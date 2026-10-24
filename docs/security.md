@@ -2,7 +2,7 @@
 
 The `security` role sets up an sshd drop-in that lets everyone log in by key only, ufw, and
 fail2ban for SSH. By default, it keeps what the server and its containers start to the internet
-and ikeward's VPN.
+and ikeward's VPN, but what the network needs, such as DHCP and DNS.
 
 ## SSH and the firewall
 
@@ -19,18 +19,20 @@ address, as in `-p 0.0.0.0:8080:80`, is open to every network the host is on.
 
 ## Outbound
 
-Unless `security_outbound` is false, as below, what the server and Docker's containers start goes
-to the internet and to `ikeward0`, ikeward's VPN ([ikeward](ikeward.md)), and nowhere else. An
-nftables table of ws's own, `inet ws`, drops the rest. `security-outbound.service` loads it from
-`/usr/local/lib/ws/security/outbound.nft` at boot, before the network comes up. `ufw status verbose`
-still shows outgoing traffic allowed.
+Unless `security_outbound` is false, as below, an nftables table of ws's own, `inet ws`, keeps
+what the server and Docker's containers start to the internet and to `ikeward0`, ikeward's VPN
+([ikeward](ikeward.md)). Elsewhere, only what the list below names passes.
+`security-outbound.service` loads the table from `/usr/local/lib/ws/security/outbound.nft` at
+boot, before the network comes up. `ufw status verbose` still shows outgoing traffic allowed.
 
 These pass:
 
 - replies, to the Mac or any other host, over the LAN, the cable or `wg0`;
 - what leaves by loopback, `ikeward0`, `docker0` or a `br-` bridge;
-- DHCP and DHCPv6 by networkd's user, `systemd-network`, and IPv6's router and neighbour
-  discovery and MLD reports;
+- DHCP's renewals, releases and declines, and DHCPv6, to any address, by networkd's user,
+  `systemd-network`. networkd sends DHCP's discovers and its other requests by AF_PACKET, which
+  the table never sees;
+- IPv6's router and neighbour discovery and MLD reports, to any address, whoever sends them;
 - lookups to port 53 by resolved's user, `systemd-resolve`, to resolved's own DNS servers. resolved
   asks them for the server and its containers ([Names](docker.md#names)).
 
@@ -41,8 +43,23 @@ address:
   `224.0.0.0/4` and `255.255.255.255`;
 - IPv6's `fc00::/7`, `fe80::/10` and `ff00::/8`.
 
-These hold the LAN, the cable and `wg0`, so the server opens no connection to the router's LAN
-address, the Mac or another host of the LAN. The rest is the internet, and passes.
+These hold the LAN, the cable, `wg0`, and a VM host's or a cloud's private network, none of them
+named in a rule. By the kind of machine ws runs on, they hold:
+
+- on the LAN, `10.88.0.0/24`, whose router, `10.88.0.1`, is the gateway and the DHCP server, and
+  the cable to the Mac, `10.77.0.0/30`;
+- on a cloud VM, the cloud's private network, if any, and its metadata service at
+  `169.254.169.254`. A gateway at a public address, as some clouds give, is the internet to the
+  table, and passes;
+- on a VM on the Mac, the Mac's network for its VMs: the Mac is the gateway and the DHCP server,
+  and NATs what ws sends on;
+- on each, `wg0`, `10.99.0.0/24`.
+
+So, but for DHCP and resolved's lookups, the server opens no connection to the Mac or another host
+of these, nor to a gateway at a private address. From the server, a UDP send there fails at once
+with "Operation not permitted", and ping shows only loss. A TCP connect hangs until the program
+gives up or its retries run out, after about 2 minutes, as the drop sends no reset. The rest is
+the internet, and passes.
 
 resolved's servers are the `nameserver` lines of `/run/systemd/resolve/resolv.conf`, from DHCP,
 DHCPv6, router advertisements, `DNS=` or a client such as `resolvectl`. The sets `resolvers4` and
@@ -63,13 +80,21 @@ gives. A DHCPv6 address alone, or a prefix without that flag, routes through the
 passes.
 
 What a container sends out of the server drops alike, but where it leaves by `ikeward0` or a
-bridge. What comes in by any other link, as the Mac's packets from `wg0` to `ikeward0`, is ufw's
-to judge ([Forwarding](ikeward.md#forwarding)).
+bridge. A container on the host's network meets the table as the server's own processes do. What
+comes in by any other link, as the Mac's packets from `wg0` to `ikeward0`, is ufw's to judge
+([Forwarding](ikeward.md#forwarding)).
 
 The caveats:
 
+- root gets past the table. Its programs meet the table, but it can stop `security-outbound`,
+  delete the table, or send by AF_PACKET, which the table never sees. So can any user who can
+  become root: the `sudo` group's members, as the installer's user or a cloud image's `ubuntu`,
+  and the `docker` group's ([The docker group](docker.md#the-docker-group)). `ws_user` is root by
+  default ([group_vars/all.yml](../group_vars/all.yml)), and in the `docker` group otherwise. The
+  table binds the other users and the bridged containers.
 - The router answers at its public address too, which the table takes for the internet: the
-  packet leaves by the same gateway. A rule on the router drops it ([The router](router.md)).
+  packet leaves by the same gateway. A rule on the router drops it for a machine on the LAN
+  ([The router](router.md)).
 - A private DNS server of resolved's, as the router, hears only resolved's lookups. A program that
   asks it for names itself, not resolved at `127.0.0.53`, gets no answer. chrony, which the `base`
   role installs, keeps time from Ubuntu's pools on the internet.
@@ -82,17 +107,22 @@ The caveats:
   keepalive every 25 seconds. Should the Mac fall silent past conntrack's UDP timeout, 2 minutes,
   ws's packets to it drop until its next one.
 - An IPv6 route through a global gateway, rather than a link-local one, drops as if on the link.
+- The drops name no link: they cover the cable and `wg0` while their subnets, of
+  `network_direct_link_address` and `wireguard_address`, lie in the ranges above.
 - A Docker network given a bridge name of its own, not `br-`, is no bridge to the table: the
   server's packets to its containers drop, and theirs go out unchecked.
-- Docker's macvlan and ipvlan networks never meet the table, nor does AF_PACKET from a process with
-  CAP_NET_RAW, as a host-network container's by default. No role runs one today.
+- Docker's macvlan and ipvlan networks never meet the table, nor does AF_PACKET from a
+  host-network container, which Docker gives CAP_NET_RAW by default. No role runs either today.
 - `nftables.service` stays off. Its `/etc/nftables.conf` flushes every table: ufw's, Docker's,
   fail2ban's and ikeward's.
+- A table that fails to load at boot leaves the network up without it.
 - `nft list table inet ws` shows the table, and `systemctl status security-outbound` why it failed
   to load. A load says in `journalctl -u security-outbound` which servers it left out, and when it
   loaded the table without the sets' elements, after which the unit still shows active. A fill says
   which it left out in `journalctl -u security-resolvers`. `systemctl stop security-outbound`
   removes this table alone, until the next boot or run.
+- A dry run checks no file it would write, neither the table nor sshd's drop-in
+  ([Dry runs](../README.md#dry-runs)).
 
 A run checks the file with `nft -c` before it lands. It then loads the file in a network namespace
 of its own, as the unit loads it, and compares that table with the kernel's, as
