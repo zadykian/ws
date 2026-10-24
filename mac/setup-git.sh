@@ -9,8 +9,6 @@
 git_dir=$HOME/.config/ws
 # git's XDG file, which git reads before ~/.gitconfig.
 git_xdg=${XDG_CONFIG_HOME:-$HOME/.config}/git/config
-# Secretive's agent: its socket, and a .pub in PublicKeys for each key it holds (Secretive 4.0.0).
-secretive=$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data
 
 # git_mac sets git up from mac.conf's WS_GIT_NAME, WS_GIT_EMAIL and WS_GIT_SIGNING_KEY, and leaves
 # it alone without them.
@@ -28,8 +26,8 @@ git_mac() {
 # git_public to the key's type and base64. Without WS_GIT_SIGNING_KEY, the key is
 # ~/.ssh/id_ed25519_signing, which it makes once with no passphrase, as the shell role does on ws:
 # git signs unattended, in a rebase too. It makes no other key, and replaces no .pub. It stops where
-# the .pub is missing, holds more than a public key's line, as a private key does, or ssh-keygen
-# can't read it.
+# the .pub is missing or unreadable, holds more than a public key's line, as a private key does, or
+# ssh-keygen can't read it.
 git_key() {
     git_pub=${WS_GIT_SIGNING_KEY:-$HOME/.ssh/id_ed25519_signing.pub}
     case $git_pub in
@@ -54,7 +52,9 @@ git_key() {
         ws_die "$git_pub, mac.conf's WS_GIT_SIGNING_KEY, is missing: make the key first, as" \
             "docs/mac-git.md says"
     fi
-    git_public=$(awk 'NF { n++; key = $1 " " $2 } END { if (n == 1) print key }' "$git_pub")
+    git_public=$(awk 'NF { n++; key = $1 " " $2 } END { if (n == 1) print key }' "$git_pub" \
+        2>/dev/null) || ws_die "cannot read $git_pub: make it readable, or name another .pub in" \
+        "mac.conf's WS_GIT_SIGNING_KEY"
     case $git_public in
     *' '*[!A-Za-z0-9+/=]*) git_public= ;;
     ssh-?*' '?* | ecdsa-sha2-?*' '?* | sk-?*' '?*) ;;
@@ -93,17 +93,17 @@ git_gh() {
 # ~/.config/ws/secretive-ssh-keygen, which gives ssh-keygen Secretive's agent. So a terminal and an
 # IDE sign alike, whatever agent the app that runs git has. Under --check, before the key is made,
 # it writes no allowed signers.
-# shellcheck disable=SC2154 # ws_tmp, lib.sh's, sets ws_tmpfile
+# shellcheck disable=SC2154 # ws_tmp, lib.sh's, sets ws_tmpfile, and ws_secretive is setup-conf.sh's
 git_files() {
     git_program=
     case $git_pub in
-    "$secretive"/PublicKeys/*.pub)
+    "$ws_secretive"/PublicKeys/*.pub)
         git_program=$git_dir/secretive-ssh-keygen
         ws_put "$git_program" 755 <<EOF
 #!/bin/sh
 # Written by ws's mac/setup.sh: git's gpg.ssh.program, ssh-keygen with Secretive's agent, which
 # holds the signing key. Its next run replaces changes made here.
-SSH_AUTH_SOCK='$secretive/socket.ssh'
+SSH_AUTH_SOCK='$ws_secretive/socket.ssh'
 export SSH_AUTH_SOCK
 exec ssh-keygen "\$@"
 EOF
