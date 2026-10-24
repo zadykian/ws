@@ -80,8 +80,22 @@ must take both back, and spare a script's own. Last, `ws_conf` must read an empt
 must print nothing. Set, it must run one `networksetup -setmanual`, a stand-in's, through sudo, and
 then none. It must warn of a disabled service. It must stop on one networksetup lacks, or one with a
 router outside the cable's `/30`. It must stop too on a `-setmanual` that fails or changes nothing,
-and name what differs ([mac-setup-checks.sh](../.github/mac-setup-checks.sh)). Where wireguard-go
-makes no utun, the job fails, as the daemon runs the same wireguard-go.
+and name what differs ([mac-setup-checks.sh](../.github/mac-setup-checks.sh)). With `WS_GIT_NAME`
+and `WS_GIT_EMAIL`, it must make git's signing key once, an ed25519 key with no passphrase. It must
+stop on a `WS_GIT_SIGNING_KEY` that is missing, or a `.pub` that holds more than a public key. So
+must the default key or its `.pub` alone. git must then sign a commit and verify it. A
+`~/.gitconfig` must get the include of `~/.config/ws/gitconfig` at its top, once, keep its own
+lines, and name its own settings. An include below them, or a second one, must stop `setup.sh`
+before it writes a file, as must a link that lacks the include. One whose file has it must pass. The
+settings of git's XDG file must be named. With a key that an agent holds at Secretive's socket,
+`--check` must show the wrapper and write none, and git sign whatever `SSH_AUTH_SOCK` names. Its
+credential command for GitHub must be a stand-in gh's, which must add the key to its login once.
+Logged out, gh must draw a warning at each run. Logged in, `setup.sh` must warn of a 404 or another
+error of gh's, and of an add that leaves the account without the key. It must add the key where the
+account lacks it, and `--check` name the add before the key is made. Where `PATH` has no gh,
+`setup.sh` must install Homebrew's once, and only with git's keys
+([mac-git-checks.sh](../.github/mac-git-checks.sh)). Where wireguard-go makes no utun, the job
+fails, as the daemon runs the same wireguard-go.
 
 ## The rules
 
