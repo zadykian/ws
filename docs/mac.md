@@ -50,12 +50,17 @@ order of [The Mac's tunnel](#the-macs-tunnel). `WS_CABLE_SERVICE` names the netw
 the display's adapter, in quotes where it holds a blank: [The cable](#the-cable). `WS_GIT_NAME`
 and `WS_GIT_EMAIL`, which go together, are the author of git's commits on the Mac, the name in
 quotes where it holds a blank. `WS_GIT_SIGNING_KEY` is the `.pub` of the key that signs them, by
-its path from `/` or `~/`: [git on the Mac](mac-git.md).
+its path from `/` or `~/`: [git on the Mac](mac-git.md). `WS_IDENTITY` is the `.pub` of the key that
+ssh offers ws, and `WS_IDENTITY_AGENT` the socket of its agent, in quotes where it holds a blank:
+[ssh's hosts](#sshs-hosts).
 
 `WS_USER` is the user ssh logs in as, `root` by default: the playbook's `ws_user`, where a run set
 another. A key with an empty value, as `WS_REMOTE=`, takes its default, as a missing line does:
-`root` for `WS_USER`, 51820 for `WS_PORT`, `~/.ssh/id_ed25519_signing.pub` for `WS_GIT_SIGNING_KEY`,
-and none for the others.
+`root` for `WS_USER`, 51820 for `WS_PORT` and `~/.ssh/id_ed25519_signing.pub` for
+`WS_GIT_SIGNING_KEY`. Where Secretive's socket is there and `PublicKeys` holds one key for ws,
+`WS_IDENTITY` and `WS_IDENTITY_AGENT` take that key and the socket. Several stop the script
+([ssh's hosts](#sshs-hosts)). With none, or no socket, `WS_IDENTITY` takes the file key's `.pub`,
+`~/.ssh/id_ed25519.pub`, and `WS_IDENTITY_AGENT` none, as the others do.
 
 `WS_TUNNEL_NETWORKS` sends more IPv4 networks through the tunnel, split by blanks. `WS_RESOLVERS`
 sends a domain's names to nameservers behind it, in `DOMAIN=ADDRESS` pairs split by blanks. Each
@@ -83,11 +88,24 @@ goes:
 - elsewhere, to `WS_REMOTE` on `WS_REMOTE_PORT`, over IPv4, as the forward takes IPv4 alone.
 
 ssh picks the way from the Mac's own addresses (`Match localnetwork`, OpenSSH 9.4 and later), and
-probes nothing. Both hosts log in as `WS_USER` with `~/.ssh/id_ed25519`, its passphrase kept in
-the Keychain, and check ws's host key under the one name `ws` (`HostKeyAlias`). So `known_hosts` has
-one entry for ws whichever way ssh goes. A host on another network that uses the LAN's subnet then
-meets a host key mismatch, where ssh stops. A session ends after 90 s without word from ws, far
-longer than a switch of the tunnel takes.
+probes nothing. Both hosts log in as `WS_USER` with the key below, and check ws's host key under
+the one name `ws` (`HostKeyAlias`). So `known_hosts` has one entry for ws whichever way ssh goes. A
+host on another network that uses the LAN's subnet then meets a host key mismatch, where ssh stops.
+A session ends after 90 s without word from ws, far longer than a switch of the tunnel takes.
+
+ssh offers ws one key alone (`IdentitiesOnly`). Where Secretive's agent has its socket in
+`~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data`, which stays after Secretive quits,
+the key is its one `.pub` in `Data/PublicKeys`. That leaves out git's signing key, a `-cert.pub` and
+a name of other than letters, digits and `._@+-`. The script stops on several, and names them.
+Without one, or elsewhere, the key is `~/.ssh/id_ed25519`, its passphrase kept in the Keychain.
+Where `config.d/ws` gave ws that key, the script warns as Secretive's replaces it: add Secretive's
+`.pub` to ws's `authorized_keys`, or keep the file key with `WS_IDENTITY=~/.ssh/id_ed25519.pub`.
+`WS_IDENTITY` names any `.pub`, as one of Secretive's. Its agent is the one whose socket
+`WS_IDENTITY_AGENT` names, else Secretive's where the `.pub` is there. Else ssh reads the file
+beside the `.pub`. The script stops where that `.pub`, but the file key's, is missing or unreadable.
+It stops too where the `.pub` holds other than one public key's line, as a private key or a
+certificate does. So does a key that ssh-keygen cannot read, or one of a type that ws's OpenSSH
+lacks, as Secretive's ML-DSA keys on macOS 26.
 
 The script puts `Include config.d/ws` first in `~/.ssh/config`, as ssh keeps the first value it
 reads for each key. So neither the file's own settings nor the other files of `config.d` override
@@ -100,12 +118,14 @@ to. It stops where the line is missing there, rather than replace the link with 
 `~/.ssh/config.d` is a link, the script warns as it writes `config.d/ws` there, as the file holds
 `mac.conf`'s addresses. It stops where `config.d/ws` is a file it did not write, rather than
 replace it. It warns of a `Host` or `Match` of `~/.ssh/config`'s own for `ws` or `ws-ssh`, whose
-settings come after those of `config.d/ws`.
+settings come after those of `config.d/ws`. Remove an older `Host ws` there, whose `IdentityFile`
+would add a key to ws's.
 
-ssh keeps the first `IgnoreUnknown` it reads too. `config.d/ws` needs one for `UseKeychain`, which
-only Apple's ssh knows, so it carries the patterns of every `IgnoreUnknown` in `~/.ssh/config`.
-Run the script again after a change to those. A pattern in a file that `~/.ssh/config` includes
-must be in `~/.ssh/config` too, as the script reads no other file.
+ssh keeps the first `IgnoreUnknown` it reads too. `config.d/ws` needs one for the file key's
+`UseKeychain`, which only Apple's ssh knows, and keeps it with an agent's key. So it carries the
+patterns of every `IgnoreUnknown` in `~/.ssh/config`. Run the script again after a change to those.
+A pattern in a file that `~/.ssh/config` includes must be in `~/.ssh/config` too, as the script
+reads no other file.
 
 Before it writes, the script has `ssh -G`, for `ws` and `ws-ssh`, read the new `config.d/ws` alone.
 Then it reads it first, `~/.ssh/config` next, without its own Include of the old file, and the
