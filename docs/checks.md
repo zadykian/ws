@@ -63,15 +63,51 @@ and fails where they differ from the repository's.
 
 A workflow of its own, `mac-wizard.yml`, runs `mac/wizard.sh` on GitHub's macOS runner, from a copy
 of the checkout at `~/repository/ws`. `standin.sh` gives the wizard what a new Mac and a user would,
-such as `mac.conf`'s answers and dash. Then `checks.sh` runs the cases beside it in order, and stops
-at the first that fails ([checks.sh](../.github/mac-wizard/checks.sh)). The wizard must refuse an
-unknown argument and root. A run must stop where another holds the lock, and leave it. A fresh
-`--check`, by sh and by dash, must find brew with its directories taken off `PATH`. As
-`setup.sh --check` must, it must change nothing, and it must leave no lock or temporary file.
-The first run, with that `PATH` too, must install what `setup.sh` installs, and load no daemon
-without `WS_PUBLIC_KEY`. It must drop the Mac's key, which `setup.sh` prints until then, and end
-with that step as one left by hand. A second run and `--check` must print nothing, by sh and by
-dash.
+such as `mac.conf`'s answers, dash, and a `gh` logged in to GitHub, first on the wizard's `PATH`.
+Then `checks.sh` runs the cases beside it in order, and stops at the first that fails
+([checks.sh](../.github/mac-wizard/checks.sh)). The wizard must refuse an unknown argument and root.
+A run must stop where another holds the lock, and leave it. A fresh `--check`, by sh and by dash,
+must find brew with its directories taken off `PATH`. As `setup.sh --check` must, it must change
+nothing, and it must leave no lock or temporary file. The job's `mac.conf` names `~/.ssh/id_ed25519`
+as the ssh key for ws, which `--check` must show it would make. With no terminal and a `mac.conf`
+that names none, a run must stop at the Mac key stage, naming `WS_IDENTITY`, and make nothing. The
+first run, with that `PATH` too, must make that key, with no passphrase, add it to that login,
+install what `setup.sh` installs, and load no daemon without `WS_PUBLIC_KEY`. It must drop the Mac's
+key, which `setup.sh` prints until then, and end with that step as one left by hand. A second run
+and `--check` must print nothing, by sh and by dash. Then a stand-in for Secretive's agent, an
+`ssh-agent` at its socket, holds a P-256 key, whose `.pub` a `mac.conf` of its own names in
+`WS_IDENTITY`. `--check` must print nothing of the Mac key stage while the agent lists the key. With
+git's name, it must say that it would wait for git's key made in Secretive, unless
+`WS_GIT_SIGNING_KEY` is empty. Once the agent lacks the key, a run and `--check` must stop at the
+stage, naming the socket. Last, without the login of the stand-in `gh`, a run with no terminal must
+stop at gh's stage, naming `gh auth login`. With a login that lacks the scopes, or the signing one
+alone, it must name `gh auth refresh`. `--check` must say it would run each.
+
+`standin.sh` starts an `sshd` of its own as ws, at `127.0.0.1:22022`, where the job's `mac.conf`
+leads, with a host key made there. A fresh `--check` must show the Host key stage after `setup.sh`.
+The first run must warn that ws faces the internet, and add ws's key to `known_hosts`, as
+`WS_HOST_KEY` gives its fingerprint. Without that line, a run with no terminal must stop without
+`WS_HOST_KEY` and with another fingerprint, and `--check` must show the line. With a `mac.conf`
+of no way to ws, a run must stop, naming [The router](router.md). With one whose `WS_REMOTE`
+doesn't answer, ws's address must come from `WS_FIRST_ADDRESS`.
+
+The cases give `mac.conf`'s other answers in the environment. With no terminal, a missing answer
+must stop a run and `--check` within 60 s, naming its key. A bad one from the environment must stop
+`--check`, with the form the key takes. `--check` must show the environment's answers as the lines
+it would add to `mac.conf`, and the first run must add them at its end. Typed at a terminal of
+`script`'s after bad ones, each asked again, the same answers must show the same lines, and empty
+lines the defaults. After the first run, they must write the same `mac.conf`.
+
+Last, `mac/bootstrap.sh`, run by `sh` with the clone's file on stdin, as `curl | sh` runs it, must
+find the runner's Command Line Tools and brew with that `PATH`. It must leave the clone's commit and
+files alone, set its `core.hooksPath` once, and run the wizard, which then prints nothing. So a
+second run and `--check` must print nothing at all. Where `WS_CONF` names no file, the wizard under
+`bootstrap.sh --check` must show the lines it would write there, from the answers in the
+environment, and write none. In a home without a clone, `--check` must list the clone and the
+wizard's stages, as `wizard.sh` runs them, and make nothing. Then its functions, all but its last
+line, must download Homebrew's pinned `.pkg` and pass its check of the SHA-256 and signer. A run
+makes that check before the install, which the case never runs. The log shows `pkgutil`'s chain. The
+check must refuse the `.pkg` cut short, and another signer.
 
 ## The Mac
 

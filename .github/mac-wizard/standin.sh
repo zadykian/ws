@@ -1,6 +1,6 @@
 #!/bin/sh
-# The stand-ins of the wizard's job, made once before checks.sh runs the cases: what a new Mac and
-# its user give the wizard, on GitHub's macOS runner.
+# The stand-ins of the wizard's job, made once before checks.sh runs the cases: what a new Mac, its
+# user and ws give the wizard, on GitHub's macOS runner.
 
 set -eu
 
@@ -16,9 +16,11 @@ for dir in /usr/local /usr/local/libexec; do
         sudo chmod 755 "$dir"
     fi
 done
-# mac.conf's answers: ws by the router's name and port alone, as a Mac away from home has it.
+# mac.conf's answers: ws by the router's name and port alone, as a Mac away from home has it. ws's
+# key is the file ~/.ssh/id_ed25519, named, as a run with no terminal to ask for another needs it.
 mkdir -p ~/.config/ws
-printf '%s\n' WS_REMOTE=localhost WS_REMOTE_PORT=22022 >~/.config/ws/mac.conf
+printf '%s\n' WS_REMOTE=localhost WS_REMOTE_PORT=22022 'WS_IDENTITY=~/.ssh/id_ed25519.pub' \
+    >~/.config/ws/mac.conf
 # dash, which macOS has as /bin/dash, from Homebrew where the runner lacks it.
 command -v dash >/dev/null || brew install dash
 # PATH as a shell that predates Homebrew has it, without the directories that hold brew, for the
@@ -37,3 +39,44 @@ echo "$path" >"$RUNNER_TEMP/path"
 # A stand-in JetBrains Gateway.app, an empty directory, spares the runs the cask's download, as in
 # mac.yml.
 mkdir -p ~/Applications/"JetBrains Gateway.app"
+# A stand-in gh, logged in to github.com, for the runner's, which has no login. The wizard puts
+# /opt/homebrew/bin first on PATH, so the stand-in replaces the runner's link there. Its state is in
+# $RUNNER_TEMP/gh: login is there while it has one, and noscope where its login lacks the scopes,
+# which gh api answers with a 404. nosign gives that 404 for the signing keys alone. keys holds its
+# login's keys, and log its calls.
+mkdir -p "$RUNNER_TEMP/gh"
+: >"$RUNNER_TEMP/gh/keys"
+touch "$RUNNER_TEMP/gh/login"
+rm -f /opt/homebrew/bin/gh
+cat >/opt/homebrew/bin/gh <<EOF
+#!/bin/sh
+state='$RUNNER_TEMP/gh'
+echo "\$*" >>"\$state/log"
+[ -f "\$state/login" ] || [ "\$1" != api ] || exit 4
+case \$* in
+'auth status -h github.com') [ -f "\$state/login" ] ;;
+'api --paginate user/keys --jq .[].key')
+    [ ! -f "\$state/noscope" ] || { echo 'gh: Not Found (HTTP 404)' >&2 && exit 1; }
+    cat "\$state/keys"
+    ;;
+'api --paginate user/ssh_signing_keys --jq .[].key')
+    [ ! -f "\$state/nosign" ] || { echo 'gh: Not Found (HTTP 404)' >&2 && exit 1; }
+    ;;
+'ssh-key add '*) awk 'NF { print \$1, \$2; exit }' "\$3" >>"\$state/keys" ;;
+*) echo "gh: the stand-in takes no \$*" >&2 && exit 2 ;;
+esac
+EOF
+chmod 755 /opt/homebrew/bin/gh
+# ws's stand-in: an sshd of its own at 127.0.0.1:22022, where mac.conf's WS_REMOTE and its port
+# lead, with a host key made here. The cases answer the Host key stage with its fingerprint.
+ws=$RUNNER_TEMP/ws
+mkdir -p "$ws"
+ssh-keygen -q -t ed25519 -N '' -C ws -f "$ws/host_key" </dev/null
+ssh-keygen -l -f "$ws/host_key.pub" | awk '{ print $2 }' >"$ws/fingerprint"
+printf '%s\n' 'ListenAddress 127.0.0.1:22022' "HostKey $ws/host_key" "PidFile $ws/sshd.pid" \
+    'PasswordAuthentication no' 'KbdInteractiveAuthentication no' >"$ws/sshd_config"
+# sshd 9.8 and later refuse an address for a while after connections that don't log in, which the
+# cases make in a row. The stand-in takes them, where its sshd knows the setting.
+! sudo /usr/sbin/sshd -G -f "$ws/sshd_config" -o PerSourcePenalties=no >/dev/null 2>&1 ||
+    echo 'PerSourcePenalties no' >>"$ws/sshd_config"
+sudo /usr/sbin/sshd -f "$ws/sshd_config"
