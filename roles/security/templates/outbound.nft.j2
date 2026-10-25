@@ -5,7 +5,7 @@
 # and wg0, none of them named. Replies pass, so ws still answers the Mac, over WireGuard too, as
 # the Mac speaks first and keeps the flow alive.
 #
-# security-outbound.service loads the file with nft -f, one transaction that replaces this table
+# security-outbound.service loads it through resolvers.sh, one transaction that replaces this table
 # and no other: nftables.conf would flush ufw's, Docker's, fail2ban's and ikeward's tables too. No
 # rule holds a set of ranges, or of names with *. The kernel fills such a set after its rules take
 # effect, and in a lab, packets to the LAN got past a reload. Each run loads the file in an empty
@@ -14,6 +14,15 @@
 destroy table inet ws
 
 table inet ws {
+    # resolved's DNS servers, which resolvers.sh fills.
+    set resolvers4 {
+        type ipv4_addr
+    }
+
+    set resolvers6 {
+        type ipv6_addr
+    }
+
     chain output {
         type filter hook output priority filter; policy accept;
         ct state established,related accept
@@ -29,9 +38,15 @@ table inet ws {
             nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert,
             mld-listener-report, mld2-listener-report
         } accept
-        # resolved asks the DNS server DHCP names, the router, for ws and its containers.
-        meta skuid "systemd-resolve" meta l4proto { tcp, udp } th dport 53 accept
+        # resolved's lookups for ws and its containers pass to its servers. private judges the rest.
+        meta skuid "systemd-resolve" meta l4proto { tcp, udp } th dport 53 jump dns
         jump private
+    }
+
+    # Unfilled, the sets accept nothing: a lookup to a private server drops, to a public one passes.
+    chain dns {
+        ip daddr @resolvers4 accept
+        ip6 daddr @resolvers6 accept
     }
 
     # Docker's containers. What comes in by another link, as wg0's way to ikeward0, is ufw's to
