@@ -9,6 +9,16 @@
     group: root
     mode: "0755"
 
+# Before the table and the unit that runs it: a run cut short, then a boot, still loads a table.
+- name: Write the fill of resolved's servers
+  ansible.builtin.copy:
+    src: resolvers.sh
+    dest: "{{ security_resolvers_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Load the outbound table
+
 # nft -c checks the file in the kernel, which a container without NET_ADMIN refuses: --skip-tags
 # systemd skips the check. CI's playbook job runs it on the file after the play (docs/checks.md).
 - name: Write the outbound table
@@ -34,10 +44,10 @@
 
 # A run cut short before the handler leaves the old table in force. A table flushed or deleted by
 # hand leaves the unit active. Nothing else would notify the handler, so the run compares the
-# kernel's table with the file's, loaded in a network namespace of the task's own. -st leaves out
-# counters' values and named sets' elements, not the counters themselves. unshare needs
+# kernel's table with the file's, loaded in a network namespace of the task's own as the unit loads
+# it. -s leaves out counters' values, not the counters nor the sets' elements. unshare needs
 # CAP_SYS_ADMIN, which CI's container lacks. A dry run skips the write's check, so an old file that
-# fails to load counts there as a reload due. One with no file yet has none to load.
+# fails to load counts there as a reload due. One with no file or fill yet has none to load.
 - name: List the table that the outbound file loads
   ansible.builtin.command:
     argv:
@@ -45,18 +55,21 @@
       - --net
       - sh
       - -c
-      - nft -f "$1" && nft -st list table inet ws
+      - '"$1" "$2" && nft -s list table inet ws'
       - sh
+      - "{{ security_resolvers_script }}"
       - "{{ security_outbound_file }}"
   register: security_outbound_loaded
   changed_when: false
   failed_when: not ansible_check_mode and security_outbound_loaded.rc != 0
   check_mode: false
-  when: not ansible_check_mode or security_outbound_file is file
+  when: >-
+    not ansible_check_mode
+    or (security_outbound_file is file and security_resolvers_script is file)
   tags: [systemd]
 
 - name: Compare the outbound table in force with its file's
-  ansible.builtin.command: nft -st list table inet ws
+  ansible.builtin.command: nft -s list table inet ws
   register: security_outbound_table
   changed_when: >-
     security_outbound_table.rc != 0
