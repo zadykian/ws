@@ -9,7 +9,8 @@
     group: root
     mode: "0755"
 
-# Before the table and the unit that runs it: a run cut short, then a boot, still loads a table.
+# The fill, its units and its watchers go in before the table and its unit. So a run cut short, then
+# a boot, finds the old table, or the new one with what fills its sets.
 - name: Write the fill of resolved's servers
   ansible.builtin.copy:
     src: resolvers.sh
@@ -18,6 +19,29 @@
     group: root
     mode: "0755"
   notify: Load the outbound table
+
+- name: Write the fill's units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ security_resolvers_watchers + ['security-resolvers.service'] }}"
+  notify: Watch resolved's servers anew
+
+# WantedBy=sysinit.target and timers.target: the path unit watches from before the table loads. It
+# reads the units first, as no handler has run yet. A dry run where the units aren't written yet has
+# none to enable.
+- name: Enable and start the fill's path unit and timer
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: "{{ security_resolvers_watchers }}"
+  when: not ansible_check_mode or ('/etc/systemd/system/' ~ item) is file
+  tags: [systemd]
 
 # nft -c checks the file in the kernel, which a container without NET_ADMIN refuses: --skip-tags
 # systemd skips the check. CI's playbook job runs it on the file after the play (docs/checks.md).
@@ -77,22 +101,23 @@
     or security_outbound_table.stdout != security_outbound_loaded.stdout | default('')
   failed_when: false
   check_mode: false
-  notify: Load the outbound table
+  notify: [Load the outbound table, Watch resolved's servers anew]
   tags: [systemd]
 
-# A unit written by a run cut short is in force only after the handler's daemon-reload, as is one
+# A unit written by a run cut short is in force only after the handlers' daemon-reload. So is one
 # systemd failed to load, such as one removed while active, then reloaded. systemd_service fails
 # on the latter, so a failure here is a reload due too. A dry run with no unit yet has none.
-- name: Look for a change to security-outbound.service that systemd hasn't read
+- name: Look for a change to the outbound units that systemd hasn't read
   ansible.builtin.systemd_service:
-    name: security-outbound.service
+    name: "{{ item | basename }}"
+  loop: "{{ security_outbound_units }}"
   register: security_outbound_unit
   changed_when: >-
     security_outbound_unit.status.LoadState | default('') != 'loaded'
     or security_outbound_unit.status.NeedDaemonReload | default('') == 'yes'
   failed_when: false
-  when: not ansible_check_mode or '/etc/systemd/system/security-outbound.service' is file
-  notify: Load the outbound table
+  when: not ansible_check_mode or item is file
+  notify: [Load the outbound table, Watch resolved's servers anew]
   tags: [systemd]
 
 - name: Load the outbound table now
