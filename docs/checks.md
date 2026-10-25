@@ -113,7 +113,8 @@ The files script, `mac/wizard-remote-files.sh`, must clone another repository by
 `gh`, whose `apply.sh` must run as root over `ssh`. Its stamp must follow, which `status` must
 list, as `OWNER/REPO`. A clone again must leave the clone alone, and remove the stamp. A clone of
 another owner's repository of that name must stop. Its `words` must print git's hash of root's word
-list, or `-` without one, and the list for that hash alone.
+list, or `-` without one, and the list for that hash alone. Its `link` must list the wired ports,
+and `link PORT` name one in `host_vars` once, which then takes `10.77.0.1`.
 
 The wizard's stage ws's run must wait for Root's key under a fresh `--check`. The first run must run
 the playbook through the remote script, and each run since must read ws's `status` alone. A run must
@@ -154,7 +155,12 @@ For the Hook on the Mac stage, the stand-in `gh` on the Mac clones it, with `.gi
 empty `Brewfile`. A run must clone it once, set its `core.hooksPath`, and name `gh auth setup-git`
 by hand, unless git's config names gh's credential command. The next run must print nothing. The
 stand-in ws's word list, of stand-in words, must go to the Mac once, mode 600, and none of it be
-printed. Once the Mac's differs, `--check` must show no diff.
+printed. Once the Mac's differs, `--check` must show no diff. For the Cable stage, ws's ports are a
+stand-in sysfs. Undocked, a run must print nothing, one that acts name the dock, and `WS_CABLE_PORT`
+end the wait. Docked, a run must stop with no terminal, and with `WS_CABLE_PORT` name the port in
+`host_vars`, run the roles, and stop at the service. Typed, an empty line must take the `169.254`
+one, which `setup.sh` sets, and `ping` reach `10.77.0.1`. An empty `WS_CABLE_SERVICE` must be
+written alone.
 
 The cases give `mac.conf`'s other answers in the environment. With no terminal, a missing answer
 must stop a run and `--check` within 60 s, naming its key. A bad one from the environment must stop
