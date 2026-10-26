@@ -20,11 +20,12 @@ The rest is the docs, the lint gates' tools and CI.
 - `mac/`: the Mac's side, POSIX sh, run on the Mac ([The Mac](docs/mac.md)).
 - `docs/`: a page per role; `mac.md`, `router.md` and `checks.md`; `helix-keymap.md`, the index of
   the keymap's pages in `docs/helix-keymap/`.
-- `tools/`: the gates' tools. `run` pins the binaries, `files` lists a gate's files, `sizecheck`
-  caps them and `commits` checks the messages.
+- `tools/`: the gates' tools. `run` pins the binaries, `files` lists a gate's files and `sizecheck`
+  caps them.
 - `.githooks/`: the hooks that check each commit for the words of the local list and for secrets.
 - `.github/workflows/`: `ci.yml`, with the jobs `lint`, `playbook` and `signoz`; `mac.yml`, with
-  `mac`; and `fast-forward.yml`, which lands a pull request on a `/ff` comment.
+  `mac`; `rules.yml`, the checks of zadykian/actions, which warn alone; and `fast-forward.yml`,
+  which lands a pull request on a `/ff` comment.
 
 ## Commands
 
@@ -33,11 +34,10 @@ make lint                         # every gate, as CI's lint job runs it; -k goe
 make vale FILES=README.md         # one gate alone; the gates that check files take FILES
 make ansible-lint FILES=roles/base/tasks/main.yml   # this file alone: no syntax check of site.yml
 make shell                        # ShellCheck and shfmt -d -i 4 on every shell script
-make commits BASE=origin/BRANCH   # the messages from BRANCH, the one below in a stack, to HEAD
 ```
 
 The gates are `shell`, `yamllint`, `ansible-lint`, `ruff`, `sizecheck`, `vale`, `lychee`, `rumdl`,
-`actionlint`, `zizmor`, `gitleaks` and `commits` ([Checks](docs/checks.md#make-lint)). `make lint`
+`actionlint`, `zizmor` and `gitleaks` ([Checks](docs/checks.md#make-lint)). `make lint`
 needs Python 3.12 to 3.14, on Linux or on macOS on arm64. It installs the Python tools and the
 collections into `.cache`, and `tools/run` downloads the rest there.
 
@@ -59,8 +59,10 @@ LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//'
 - Pull requests are stacked, each on the one below it, and CI runs on each whatever its base.
 - They land on `main` by fast-forward only, as the commits CI checked. GitHub's merge methods are
   all refused: never run `gh pr merge`.
-- Rebase onto `main`, then comment `/ff` on the pull request (`.github/workflows/fast-forward.yml`).
-  It pushes the head to `main`, closes the pull request's linked issues and deletes the branch.
+- A comment `/ff` on the pull request lands it, as
+  [`/flow:land`](https://github.com/zadykian/skills/blob/main/skills/land/SKILL.md) does
+  (`.github/workflows/fast-forward.yml`). It pushes the head to `main`, closes the pull request's
+  linked issues and deletes the branch.
 - The maintainer pushes a pull request that changes `.github/workflows` by hand,
   `git push origin SHA:main`, as the workflow's token may not push such a change.
 - `.claude/settings.json` denies `gh pr merge` and the usual forms of a push to `main`. A rule
@@ -105,40 +107,25 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   `# shellcheck disable=SCNNNN`, each with the reason beside it. Never lower a severity, add an
   exclusion or keep a baseline: every file passes every gate outright, and `.yamllint`,
   `.ansible-lint`, `ruff.toml` and `.vale.ini` are never weakened.
-- The caps: files of 300 lines or fewer and the README of 150 or fewer (`tools/sizecheck`,
-  [writing.md](.claude/rules/writing.md)). Sentences are of 30 words or fewer, and prose is wrapped
-  at 100 columns (the `writing` skill).
+- The caps are those of the
+  [writing](https://github.com/zadykian/skills/blob/main/skills/writing/SKILL.md#the-caps-and-vale)
+  skill, which `make sizecheck`, `make vale` and `make rumdl` check.
 
 ## Commits
 
-Messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), as
-`git log` on `main` shows them, and `make commits` checks them ([tools/commits](tools/commits)).
-
-- The header is `type(scope): description`, of 72 columns at most. The type is `feat`, `fix`,
-  `build`, `chore`, `ci`, `docs`, `perf`, `refactor`, `style` or `test`.
-- The scope, optional, is the role changed, such as `docker` or `signoz`, or `mac`; none for a
-  change across the repository. The description is a short noun phrase, lower case but for proper
-  nouns, with no trailing period: `feat(base): a swappiness of 10`.
-- The body is a list of bullets wrapped at 72 columns: what was wrong or missing, what changed, and
-  what was checked.
-- Commits and pull requests are cut as the `atomic-commits` skill of the `flow` plugin says. A pull
-  request's title is a header, as a commit's. Its body starts `Part of #N.` or, on the one that
-  completes issue N, `Closes #N.`, then `## What` and what was checked.
-- Commits are signed, as the ruleset on `main` requires.
+Commits and pull requests follow the
+[atomic-commits](https://github.com/zadykian/skills/blob/main/skills/atomic-commits/SKILL.md)
+skill. Commits are signed, as the ruleset on `main` requires.
 
 ## Where else to look
 
 - `.claude/rules/`: the roles' invariants in [roles.md](.claude/rules/roles.md), what each document
-  holds in [docs.md](.claude/rules/docs.md), and the writing rules in
-  [writing.md](.claude/rules/writing.md), loaded with the files they cover. The writing rules add
-  to the `writing` skill's policy.
+  holds in [docs.md](.claude/rules/docs.md), and ws's facts beside the `writing` skill in
+  [writing.md](.claude/rules/writing.md), loaded with the files they cover.
 - Plugins of the `zadykian` marketplace, [zadykian/skills](https://github.com/zadykian/skills),
   which `.claude/settings.json` enables: `flow`, with `/flow:issue`, and `/flow:land`, run by
   hand only; `docs`, with `/docs:trim`; and `lint`, with `/lint:split-file`.
-- Agents in `.claude/agents/`: `doc-editor`, which edits prose to the writing policy.
-- Hooks: the lint plugin's, which run `make lint-file` on each file Claude edits, and
-  `make lint-tree` in the trees the turn changed as it ends. Both run a tree's code only where each
-  commit since `origin/main` bears its author's signature, nothing is staged, and the gates' code
-  matches `HEAD`, as [.claude/lint-gates](.claude/lint-gates) adds to it. A diff applied to a tree,
-  or a merge left unstaged, goes unseen, so read an outside pull request at its commits
+- Hooks: the lint plugin's, which run `make lint-file` on each file Claude edits and
+  `make lint-tree` as a turn ends, on a tree the maintainer vouches for. The gate code includes
+  what [.claude/lint-gates](.claude/lint-gates) lists
   ([Claude's hooks](docs/checks.md#claudes-hooks)).
