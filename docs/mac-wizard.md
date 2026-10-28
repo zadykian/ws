@@ -43,16 +43,16 @@ hand. The stages, in order, the first two `bootstrap.sh`'s, before the wizard st
 13. Hook on ws: another repository's `apply.sh`, as root on ws, where `mac.conf` names one, below.
 14. Hook on the Mac: that repository's clone in `~/repository/REPO`, its hooks and its `Brewfile`,
     and ws's word list, below.
-15. Cable: ws's port of the cable in its `host_vars`, and the Mac's service of the cable, below.
+15. Cable: on the LAN, ws's port of the cable in its `host_vars`, and the Mac's service, below.
 
 ## The answers
 
 | Question | Kept in | Default | Asked |
 |---|---|---|---|
 | The machine ws runs on: `lan`, `cloud` or `mac-vm` | `WS_TARGET` | `lan` | always |
-| ws's home LAN | `WS_LAN` | `10.88.0.0/24` | always |
+| ws's home LAN | `WS_LAN` | `10.88.0.0/24` | but on a cloud VM |
 | ws's address on the LAN | `WS_LAN_ADDRESS` | `10.88.0.10`, where the LAN holds it | with a LAN |
-| The router's name on the internet | `WS_REMOTE` | none | always |
+| The router's name on the internet | `WS_REMOTE` | none | but on a VM on the Mac |
 | The router's port forwarded to ws's 22 | `WS_REMOTE_PORT` | `22022` | with a name |
 | git's name on the Mac | `WS_GIT_NAME` | the `shell` role's, `zadykian` | always |
 | git's email on the Mac | `WS_GIT_EMAIL` | the `shell` role's, `me@zadykian.dev` | with a name |
@@ -63,8 +63,9 @@ hand. The stages, in order, the first two `bootstrap.sh`'s, before the wizard st
 
 Each answer goes in `mac.conf`, under the key that [mac.conf](mac.md#macconf) explains, but the
 first and the last two. `WS_TARGET` names ws's machine: one on the LAN, a cloud VM, which needs
-`WS_REMOTE` and `WS_REMOTE_PORT`, or a VM on the Mac, which needs `WS_LAN`.
-[Another repository](#another-repository) explains the last two. The defaults are
+`WS_REMOTE` and `WS_REMOTE_PORT`, or a VM on the Mac, which needs `WS_LAN`. The table gives the
+questions on the LAN, and [The wizard's targets](mac-targets.md) the others, with the keys that each
+refuses. [Another repository](#another-repository) explains the last two. The defaults are
 [The router](router.md)'s LAN, lease and forward, and ws's own git identity. A key's answer comes
 from the first of these that has one:
 
@@ -124,18 +125,19 @@ password login off.
 
 ## ws's host key
 
-The stage reads ws's ed25519 key with `ssh-keyscan`, at the host and port that `ssh -G ws-ssh`
-gives ([ssh's hosts](mac.md#sshs-hosts)). Where no way matches, it stops, naming
-[The router](router.md). A new ws has a lease from the router's pool, not its static address. So
-where ws gives no key within 10 s, the stage asks ws's address now, as the router's leases show it.
-ssh takes that address for the rest of the run, and `mac.conf` keeps nothing of it. An empty answer
-stops the run, as before Ubuntu's install.
+The stage reads ws's ed25519 key with `ssh-keyscan`, at the host and port that `ssh -G ws-ssh` gives
+([ssh's hosts](mac.md#sshs-hosts)). Where no way matches, it stops, naming [The router](router.md),
+or off the LAN what the target needs, as a VM on the Mac started. A new ws has a lease from the
+router's pool, not its static address. So where ws gives no key within 10 s, the stage asks ws's
+address now, as the router's leases show it. Off the LAN, [The wizard's targets](mac-targets.md)
+says where it shows. ssh takes that address for the rest of the run, and `mac.conf` keeps nothing of
+it. An empty answer stops the run, as before Ubuntu's install.
 
 The stage shows the key's fingerprint. At ws's console, `ssh-keygen -lf
 /etc/ssh/ssh_host_ed25519_key.pub` prints ws's own: answer `yes` where they match, or paste what it
 prints. Any other answer stops the run. The key goes in `known_hosts` as `ws`, the name that
-`HostKeyAlias` gives each way. From then on, the stage reads nothing from ws. Through the router's
-forward, the stage warns that a new ws faces the internet until its run sets up the `security` role
+`HostKeyAlias` gives each way. From then on, the stage reads nothing from ws. Through `WS_REMOTE`,
+the stage warns that a new ws faces the internet until its run sets up the `security` role
 ([security](security.md)). With no terminal, `WS_FIRST_ADDRESS` and `WS_HOST_KEY` give the
 answers. A linked `known_hosts` stops the stage, and a run prints the key's line for its target.
 
@@ -247,8 +249,9 @@ its target. The wizard never prints the list: `--check` says it would copy it, w
 ## The cable
 
 The stage sets up the cable from the Mac's display to a port of ws's, outside the router
-([The direct link](network.md#the-direct-link)). The wizard's files script lists ws's wired ports
-but the uplink, each with its carrier and IPv4 addresses. Where none has carrier, as the Mac isn't
+([The direct link](network.md#the-direct-link)). A cloud VM and a VM on the Mac skip it. The
+wizard's files script lists ws's wired ports but the uplink, each with its carrier and IPv4
+addresses. Where none has carrier, as the Mac isn't
 docked, the stage waits, and the closing list says to dock the Mac and run the line again. Docked,
 the stage asks ws's port of the cable, the one with carrier by default. It names the port in
 `host_vars/localhost.yml` on ws, then runs `bootstrap.sh --tags network,wireguard` there, as both
@@ -277,11 +280,12 @@ After a run in which a stage acted, the wizard lists each of these that applies:
 - What [The Mac](mac.md) leaves by hand: macOS's grant of the local network to an app, and
   Gateway's connection to ws.
 - ws's lease, made static, where the Host key stage asked ws's address, and the router's forwards
-  where `mac.conf` has `WS_REMOTE` ([The router](router.md)).
+  where `mac.conf` has `WS_REMOTE` ([The router](router.md)). Off the LAN, `mac.conf`'s way to ws
+  instead, and a cloud VM's firewall for the tunnel ([The wizard's targets](mac-targets.md)).
 - ws's outbound table, which `security_outbound: false` in ws's `host_vars` keeps off, where
   `WS_TARGET` isn't `cloud`, as after a move from a cloud VM: that line removed, then `--update`.
-- The tunnel's handshake, where the Host key stage asked ws's address: once ws's lease is static,
-  the wizard again, which checks it.
+- The tunnel's handshake, where the Host key stage asked ws's address: the wizard again, which
+  checks it, once ws's lease is static. Off the LAN, once `mac.conf`'s way leads to ws.
 - `gh auth setup-git`, where git's config names no credential command of gh's for github.com, as
   `setup.sh`'s does with git's name ([git](mac-git.md)). Through it, pushes from the Mac's clones
   take gh's login.
