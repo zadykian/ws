@@ -112,15 +112,15 @@ must print the stamps and the stand-ins' states. Those are `wg0`'s key, the Mac'
 its peer, gh's and claude's logins, Secure Boot that refuses the fans' driver, and `host_vars`'
 outbound table. A full `run` must run `bootstrap.sh` with no arguments in a unit of its own, with
 root's `HOME` and a UTF-8 locale. It must print the log, and stamp the clone's commit, 0 and `on`;
-with `-e security_outbound=false`, `off`, and turn the table off in `host_vars`, as its `outbound`
-does but through a link. A tagged run after it must start its own unit and leave that stamp. A run
-during another's unit must follow it. A full run cut off must remove the stamp of the one before, so
-that the next starts a unit again. The files script, `mac/wizard-remote-files.sh`, must clone
-another repository by the stand-in `gh`, whose `apply.sh` must run as root over `ssh`. Its stamp
-must follow, which `status` must list, as `OWNER/REPO`. A clone again must leave it alone and remove
-the stamp, and one of another owner's repository of that name stop. Its `words` must print git's
-hash of root's word list, or `-` without one, and the list for that hash alone. Its `link` must list
-the wired ports, and `link PORT` name one in `host_vars` once, which then takes `10.77.0.1`.
+with `-e security_outbound=false`, `off`, and write the line of its `outbound`, which stops on a
+link. A tagged run after it must start its own unit and leave that stamp. A run during another's
+unit must follow it. A full run cut off must remove the stamp of the one before, so the next starts
+a unit again. The files script, `mac/wizard-remote-files.sh`, must clone another repository by the
+stand-in `gh`, whose `apply.sh` must run as root over `ssh`. Its stamp must follow, which `status`
+must list, as `OWNER/REPO`. A clone again must leave it alone and remove the stamp, and one of
+another owner's repository of that name stop. Its `words` must print git's hash of root's word list,
+or `-` without one, and the list for that hash alone. Its `link` must list the wired ports, and
+`link PORT` name one in `host_vars` once, which `status` names once the roles give `10.77.0.1`.
 
 The wizard's stage ws's run must wait for Root's key under a fresh `--check`. The first run must run
 the playbook through the remote script, and each run since must read ws's `status` alone, once, and
@@ -163,10 +163,10 @@ by hand, unless git's config names gh's credential command. The next run must pr
 stand-in ws's word list, of stand-in words, must go to the Mac once, mode 600, and none of it be
 printed. Once the Mac's differs, `--check` must show no diff. For the Cable stage, ws's ports are a
 stand-in sysfs. Undocked, a run must print nothing, one that acts name the dock, and `WS_CABLE_PORT`
-end the wait. Docked, a run must stop with no terminal, and with `WS_CABLE_PORT` name the port in
-`host_vars`, run the roles, and stop at the service. Typed, an empty line must take the `169.254`
-one, which `setup.sh` sets, and `ping` reach `10.77.0.1`. An empty `WS_CABLE_SERVICE` must be
-written alone.
+end the wait. Docked, one with no terminal must stop, and one with `WS_CABLE_PORT` name the port,
+run the roles, and stop at the service. Typed, an empty line must take the `169.254` one, and `ping`
+answer. The next run must read no `link`, and one after ws's install or a failed roles' run name the
+port again.
 
 The cases give `mac.conf`'s other answers in the environment. With no terminal, a missing answer
 must stop a run and `--check` within 60 s, naming its key. A bad one from the environment must stop
