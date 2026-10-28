@@ -68,31 +68,31 @@ A workflow of its own, `mac-wizard.yml`, runs `mac/wizard.sh` on GitHub's macOS 
 of the checkout at `~/repository/ws`. `standin.sh` gives the wizard what a new Mac and a user would,
 such as `mac.conf`'s answers, dash, and a `gh` logged in to GitHub, first on the wizard's `PATH`.
 Then `checks.sh` runs the cases beside it in order, and stops at the first that fails
-([checks.sh](../.github/mac-wizard/checks.sh)). The wizard must refuse an unknown argument and root.
-A run must stop where another holds the lock, and leave it. A fresh `--check`, by sh and by dash,
-must find brew with its directories taken off `PATH`. As `setup.sh --check` must, it must change
-nothing, and it must leave no lock or temporary file. The job's `mac.conf` names `~/.ssh/id_ed25519`
-as the ssh key for ws, which `--check` must show it would make. With no terminal and a `mac.conf`
-that names none, a run must stop at the Mac key stage, naming `WS_IDENTITY`, and make nothing. The
-first run, with that `PATH` too, must make that key, with no passphrase, add it to that login,
-install what `setup.sh` installs. It must drop the Mac's key, which `setup.sh` prints, and leave
-no step of the tunnel by hand, as the Tunnel stage, below, takes it. A second run
-and `--check` must print nothing, by sh and by dash. Then a stand-in for Secretive's agent, an
-`ssh-agent` at its socket, holds a P-256 key, whose `.pub` a `mac.conf` of its own names in
-`WS_IDENTITY`. `--check` must print nothing of the Mac key stage while the agent lists the key. With
-git's name, it must say that it would wait for git's key made in Secretive, unless
-`WS_GIT_SIGNING_KEY` is empty. Once the agent lacks the key, a run and `--check` must stop at the
-stage, naming the socket. Last, without the login of the stand-in `gh`, a run with no terminal must
-stop at gh's stage, naming `gh auth login`. With a login that lacks the scopes, or the signing one
-alone, it must name `gh auth refresh`. `--check` must say it would run each.
+([checks.sh](../.github/mac-wizard/checks.sh)). The wizard must refuse an unknown argument, root,
+and a `WS_HOOK` of `WS`, as the files script must. A run must stop where another holds the lock, and
+leave it. A fresh `--check`, by sh and by dash, must find brew with its directories taken off
+`PATH`. As `setup.sh --check` must, it must change nothing, and it must leave no lock or temporary
+file. The job's `mac.conf` names `~/.ssh/id_ed25519` as the ssh key for ws, which `--check` must
+show it would make. With no terminal and a `mac.conf` that names none, a run must stop at the Mac
+key stage, naming `WS_IDENTITY`, and make nothing. The first run, with that `PATH` too, must make
+that key, with no passphrase, add it to that login, install what `setup.sh` installs. It must drop
+the Mac's key, which `setup.sh` prints, and leave no step of the tunnel by hand, as the Tunnel
+stage, below, takes it. A second run and `--check` must print nothing, by sh and by dash. Then a
+stand-in for Secretive's agent, an `ssh-agent` at its socket, holds a P-256 key, whose `.pub` a
+`mac.conf` of its own names in `WS_IDENTITY`. `--check` must print nothing of the Mac key stage
+while the agent lists the key. With git's name, it must say that it would wait for git's key made in
+Secretive, unless `WS_GIT_SIGNING_KEY` is empty. Once the agent lacks the key, a run and `--check`
+must stop at the stage, naming the socket. Last, without the login of the stand-in `gh`, a run with
+no terminal must stop at gh's stage, naming `gh auth login`. With a login that lacks the scopes, or
+the signing one alone, it must name `gh auth refresh`. `--check` must say it would run each.
 
 `standin.sh` starts an `sshd` of its own as ws, at `127.0.0.1:22022`, where the job's `mac.conf`
 leads, with a host key made there. A fresh `--check` must show the Host key stage after `setup.sh`.
 The first run must warn that ws faces the internet, and add ws's key to `known_hosts`, as
 `WS_HOST_KEY` gives its fingerprint. Without that line, a run with no terminal must stop without
-`WS_HOST_KEY` and with another fingerprint, and `--check` must show the line. With a `mac.conf`
-of no way to ws, a run must stop, naming [The router](router.md). With one whose `WS_REMOTE`
-doesn't answer, ws's address must come from `WS_FIRST_ADDRESS`.
+`WS_HOST_KEY` and with another fingerprint, and `--check` must show the line, or stop at a link, as
+a run must. With a `mac.conf` of no way to ws, a run must stop, naming [The router](router.md). With
+one whose `WS_REMOTE` doesn't answer, ws's address must come from `WS_FIRST_ADDRESS`.
 
 Root logs in to that `sshd` by root's own `authorized_keys`. The cases fill it from the stand-in
 `gh`'s keys, as Ubuntu's installer and the README's step do for ws. Each session runs `ws.sh`, which
@@ -160,13 +160,13 @@ be the secret, no terminal, and the next run print nothing. An unreadable item m
 before `apply.sh`, and a failed run leave no stamp. For the Hook on the Mac stage, the stand-in `gh`
 on the Mac clones it, with `.githooks` and an empty `Brewfile`. A run must clone it once, set its
 `core.hooksPath`, and name `gh auth setup-git` by hand, unless git's config names gh's credential
-command. The next run must print nothing. ws's word list, of stand-in words, must go to the Mac
-once, mode 600, and none of it be printed. Once the Mac's differs, `--check` must show no diff. For
-the Cable stage, ws's ports are a stand-in sysfs. Undocked, a run must print nothing, one that acts
-name the dock, and `WS_CABLE_PORT` end the wait. Docked, one with no terminal must stop, one with
-`WS_CABLE_PORT` name the port, run the roles, read its late address, and stop at the service. Typed,
-an empty line must take the `169.254` one, and `ping` answer. The next must read no `link`, and one
-after ws's install or a failed roles' run name it again.
+command. The next run must print nothing. The stand-in ws's word list must go to the Mac once, mode
+600, and none of it be printed. Once the Mac's differs, `--check` must show no diff, or stop at a
+link, as a run must. For the Cable stage, ws's ports are a stand-in sysfs. Undocked, a run must
+print nothing, one that acts name the dock, and `WS_CABLE_PORT` end the wait. Docked, one with no
+terminal must stop, one with `WS_CABLE_PORT` name the port, run the roles, read its late address,
+and stop at the service. Typed, an empty line must take the `169.254` one, and `ping` answer. The
+next must read no `link`, and one after ws's install or a failed roles' run name it again.
 
 The cases give `mac.conf`'s other answers in the environment. With no terminal, a missing answer
 must stop a run and `--check` within 60 s, naming its key. A bad one from the environment must stop
