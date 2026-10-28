@@ -49,6 +49,7 @@ hand. The stages, in order, the first two `bootstrap.sh`'s, before the wizard st
 
 | Question | Kept in | Default | Asked |
 |---|---|---|---|
+| The machine ws runs on: `lan`, `cloud` or `mac-vm` | `WS_TARGET` | `lan` | always |
 | ws's home LAN | `WS_LAN` | `10.88.0.0/24` | always |
 | ws's address on the LAN | `WS_LAN_ADDRESS` | `10.88.0.10`, where the LAN holds it | with a LAN |
 | The router's name on the internet | `WS_REMOTE` | none | always |
@@ -61,7 +62,9 @@ hand. The stages, in order, the first two `bootstrap.sh`'s, before the wizard st
 | The Keychain item of its `apply.sh`'s secret | `WS_HOOK_SECRET` | none | with a repository |
 
 Each answer goes in `mac.conf`, under the key that [mac.conf](mac.md#macconf) explains, but the
-last two, which [Another repository](#another-repository) does. The defaults are
+first and the last two. `WS_TARGET` names ws's machine: one on the LAN, a cloud VM, which needs
+`WS_REMOTE` and `WS_REMOTE_PORT`, or a VM on the Mac, which needs `WS_LAN`.
+[Another repository](#another-repository) explains the last two. The defaults are
 [The router](router.md)'s LAN, lease and forward, and ws's own git identity. A key's answer comes
 from the first of these that has one:
 
@@ -161,13 +164,20 @@ wizard prints the unit's log until it ends, and stops where the run fails. A fir
 40 minutes. The unit goes on where ssh drops, as when the Mac sleeps, and the next run of the wizard
 follows it to its end.
 
-Each run writes its unit and status in `/var/lib/ws-wizard/last` on ws. A run without arguments, as
-the stage's, removes `/var/lib/ws-wizard/run` as it starts, and writes the clone's commit and the
-status there as it ends. The stage is done where that status is 0 and no unit runs. So a second run
-of the wizard runs no playbook, and one after a run cut short starts again. With `--update`, the
-stage runs the playbook again, and the remote script first pulls ws's clone, by fast-forward, where
-the clone is on `main` with nothing uncommitted. The run passes no `-e`, so the `ikeward` role
+Each run writes its unit and status in `/var/lib/ws-wizard/last` on ws. A full run, as the stage's,
+with `-e` pairs alone, removes `/var/lib/ws-wizard/run` as it starts. As it ends, it writes the
+clone's commit and the status there, and `off` where its `-e` turned the outbound table off. The
+stage is done where that status is 0 and no unit runs. So a second run of the wizard runs no
+playbook, and one after a run cut short starts again. With `--update`, the stage runs the playbook
+again, and the remote script first pulls ws's clone, by fast-forward, where the clone is on `main`
+with nothing uncommitted. The run passes no file of the `ikeward` role's variables, so the role
 leaves the VPN as it finds it ([The profile](ikeward.md#the-profile)).
+
+On a cloud VM, the outbound table drops the metadata service ([Outbound](security.md#outbound)). So
+with `WS_TARGET=cloud`, the run passes `-e security_outbound=false`, and its unit then names that
+in ws's `host_vars`, for each run after. The stage is done there once a run with that `-e` passed
+and `host_vars` has the line. After a unit without it, which the run followed, a run of its own
+goes. Where the line alone is missing, the stage writes it, and runs no playbook.
 
 ## gh on ws
 
@@ -264,6 +274,8 @@ After a run in which a stage acted, the wizard lists each of these that applies:
   Gateway's connection to ws.
 - ws's lease, made static, where the Host key stage asked ws's address, and the router's forwards
   where `mac.conf` has `WS_REMOTE` ([The router](router.md)).
+- ws's outbound table, which `security_outbound: false` in ws's `host_vars` keeps off, where
+  `WS_TARGET` isn't `cloud`, as after a move from a cloud VM: that line removed, then `--update`.
 - The tunnel's handshake, where the Host key stage asked ws's address: once ws's lease is static,
   the wizard again, which checks it.
 - `gh auth setup-git`, where git's config names no credential command of gh's for github.com, as
