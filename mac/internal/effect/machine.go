@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -16,6 +17,15 @@ type OSMachine struct {
 	Sudo []string
 	// Owner is the uid:gid that root files get. Empty means 0:0; tests set their own.
 	Owner string
+	// Stderr takes what RunShown and Pass pass on. Nil means os.Stderr.
+	Stderr io.Writer
+}
+
+func (m OSMachine) stderr() io.Writer {
+	if m.Stderr == nil {
+		return os.Stderr
+	}
+	return m.Stderr
 }
 
 func (m OSMachine) sudo() []string {
@@ -48,6 +58,31 @@ func (m OSMachine) RunRoot(ctx context.Context, name string, args ...string) ([]
 	return output(m.command(ctx, append(append(m.sudo(), name), args...)))
 }
 
+// RunShown runs the command and returns its standard output. Its standard error goes to Stderr.
+func (m OSMachine) RunShown(ctx context.Context, root bool, name string, args ...string) ([]byte, error) {
+	cmd := m.command(ctx, m.argv(root, name, args))
+	cmd.Stderr = m.stderr()
+	return output(cmd)
+}
+
+// Pass runs the command with its standard output and error sent to Stderr, and standard input kept,
+// so that sudo can ask for a password.
+func (m OSMachine) Pass(ctx context.Context, root bool, name string, args ...string) error {
+	cmd := m.command(ctx, m.argv(root, name, args))
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, m.stderr(), m.stderr()
+	if err := cmd.Run(); err != nil {
+		return commandError(cmd, err)
+	}
+	return nil
+}
+
+func (m OSMachine) argv(root bool, name string, args []string) []string {
+	if root {
+		return append(append(m.sudo(), name), args...)
+	}
+	return append([]string{name}, args...)
+}
+
 func (OSMachine) command(ctx context.Context, argv []string) *exec.Cmd {
 	return exec.CommandContext(ctx, argv[0], argv[1:]...) //nolint:gosec // the steps name the command
 }
@@ -67,3 +102,44 @@ func commandError(cmd *exec.Cmd, err error) error {
 	}
 	return fmt.Errorf("%v: %w", cmd.Args, err)
 }
+
+// Stat describes the path. A link that points nowhere has a Link and no Mode.
+func (OSMachine) Stat(path string) (Info, error) {
+	var info Info
+	if l, err := os.Readlink(path); err == nil {
+		info.Link = l
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		if info.Link != "" && errors.Is(err, fs.ErrNotExist) {
+			return info, nil
+		}
+		return Info{}, err
+	}
+	info.Mode = fi.Mode()
+	return info, nil
+}
+
+// ReadDir returns the names in the directory, sorted.
+func (OSMachine) ReadDir(path string) ([]string, error) {
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, len(entries))
+	for i, e := range entries {
+		names[i] = e.Name()
+	}
+	return names, nil
+}
+
+// Mkdir makes the directory with exactly perm, whatever the umask.
+func (m OSMachine) Mkdir(path string, perm fs.FileMode) error {
+	if err := os.Mkdir(path, perm); err != nil {
+		return err
+	}
+	return m.Chmod(path, perm)
+}
+
+// Chmod sets the mode of the file a link points to.
+func (OSMachine) Chmod(path string, perm fs.FileMode) error { return os.Chmod(path, perm) }
