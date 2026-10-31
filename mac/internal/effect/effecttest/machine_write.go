@@ -40,6 +40,20 @@ func (m *Machine) Run(_ context.Context, name string, args ...string) ([]byte, e
 	return m.run("run", name, args)
 }
 
+// RunInput records the command as Run's, and its input in Inputs, and returns its result from the table.
+func (m *Machine) RunInput(_ context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+	m.mu.Lock()
+	m.Inputs = append(m.Inputs, string(stdin))
+	m.mu.Unlock()
+	return m.run("run", name, args)
+}
+
+// PassInput records the command as RunInput does, and returns the error of its result.
+func (m *Machine) PassInput(ctx context.Context, stdin []byte, name string, args ...string) error {
+	_, err := m.RunInput(ctx, stdin, name, args...)
+	return err
+}
+
 // RunRoot records the command as root's and returns its result from the table.
 func (m *Machine) RunRoot(_ context.Context, name string, args ...string) ([]byte, error) {
 	return m.run("root", name, args)
@@ -116,11 +130,14 @@ func (m *Machine) ReadDir(path string) ([]string, error) {
 	return names, nil
 }
 
-// Mkdir makes the directory.
+// Mkdir makes the directory, or fails with fs.ErrExist where it is there.
 func (m *Machine) Mkdir(path string, perm fs.FileMode) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.Calls = append(m.Calls, fmt.Sprintf("mkdir %s %o", path, perm))
+	if _, ok := m.Dirs[path]; ok {
+		return &fs.PathError{Op: "mkdir", Path: path, Err: fs.ErrExist}
+	}
 	m.Dirs[path] = perm.Perm()
 	return nil
 }
