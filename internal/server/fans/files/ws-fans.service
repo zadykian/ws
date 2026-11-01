@@ -7,10 +7,10 @@ Documentation=https://github.com/zadykian/ws/blob/main/docs/fans.md
 After=systemd-modules-load.service
 
 [Service]
-ExecStart=/usr/bin/python3 -B /usr/local/lib/ws-fans/ws-fans.py /etc/ws-fans.json
+ExecStart=/usr/local/lib/ws-fans server fans /etc/ws-fans.json
 Restart=on-failure
 RestartSec=5
-# /sys and /dev stay writable, for hwmon's files and NVIDIA's devices, which NVML reads.
+# /sys and /dev stay writable, for hwmon's files and NVIDIA's devices, which nvidia-smi reads.
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
