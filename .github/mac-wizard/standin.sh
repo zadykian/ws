@@ -131,21 +131,17 @@ case $SSH_ORIGINAL_COMMAND in
 esac
 EOF
 chmod 755 "$ws/ws.sh"
-# ws's programs that the remote script runs, as stand-ins, in bin and where root's claude is. ws's
-# clone, root's, holds the stand-in bootstrap.sh alone.
+# ws's programs that the remote script runs, as stand-ins, in bin and where root's claude is.
 mkdir -p "$ws/bin" "$ws/units"
-for each in systemd-run systemctl journalctl wg mokutil modinfo ip; do
+for each in systemd-run systemctl journalctl wg mokutil modinfo ip curl; do
     ln -s "$here/ws-standin.sh" "$ws/bin/$each"
 done
 : >"$ws/run.log"
-: >"$ws/bootstrap.log"
-clone=$ws/root/root/repository/ws
-sudo mkdir -p "$ws/root/root/.local/bin" "$clone"
+: >"$ws/server.log"
+: >"$ws/install.log"
+sudo mkdir -p "$ws/root/root/.local/bin" "$ws/root/usr/local/bin"
+sudo ln -s "$here/ws-standin.sh" "$ws/root/usr/local/bin/ws"
 sudo ln -s "$here/ws-standin.sh" "$ws/root/root/.local/bin/claude"
-sudo ln -s "$here/ws-standin.sh" "$clone/bootstrap.sh"
-sudo git -C "$clone" init -q -b main
-sudo git -C "$clone" add bootstrap.sh
-sudo git -C "$clone" -c user.name=ws -c user.email=ws@example.com commit -q -m ws
 # ws's claude, root's, logged in, and ws's signing key, which root's git config names and the
 # stand-in gh lists, as the shell role and the stages leave them. So no run of the wizard opens a
 # session on ws for a login.
@@ -186,3 +182,18 @@ chmod 755 /opt/homebrew/bin/nc
 : >"$ws/log"
 : >"$ws/conns"
 sudo /usr/sbin/sshd -f "$ws/sshd_config"
+# The releases of ws, at 127.0.0.1:22080, which WS_RELEASES_URL names job-wide: the job's build is
+# release v0.0.0, the latest, so that --update finds this ws and stays. A case that adds another
+# release writes the tag to latest. The server goes on after this step.
+releases=$RUNNER_TEMP/releases
+mkdir -p "$releases/download/v0.0.0"
+cp ~/.local/bin/ws "$releases/download/v0.0.0/ws-darwin-arm64"
+cp ~/repository/ws/install.sh "$releases/download/v0.0.0/install.sh"
+(cd "$releases/download/v0.0.0" && shasum -a 256 ws-darwin-arm64 >ws.sha256)
+echo v0.0.0 >"$releases/latest"
+nohup python3 -I "$here/../release-standin.py" "$releases" 22080 >"$RUNNER_TEMP/releases.log" 2>&1 &
+for _ in $(seq 50); do
+    curl -fsS -o /dev/null -w '%{redirect_url}' http://127.0.0.1:22080/latest >/dev/null 2>&1 && break
+    sleep 0.1
+done
+curl -fsS -o /dev/null -w '%{redirect_url}' http://127.0.0.1:22080/latest | grep -qx 'http://127.0.0.1:22080/tag/v0.0.0'

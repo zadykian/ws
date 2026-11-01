@@ -35,11 +35,12 @@ Each role is a tag of `site.yml`, with a page of its own:
 
 `mac/` sets up the Mac that works on the server, and Ghostty on it: [The Mac](docs/mac.md).
 
-On a new Mac with Apple silicon, one line installs Apple's Command Line Tools and Homebrew, clones
-this repository and runs the Mac's wizard ([The Mac's wizard](docs/mac-wizard.md)):
+On a new Mac with Apple silicon, one line installs ws's binary. Then `ws mac wizard` installs
+Apple's Command Line Tools and Homebrew, and sets up the rest ([The Mac's wizard](docs/mac-wizard.md)):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/zadykian/ws/main/mac/bootstrap.sh | sh
+curl -fsSL https://github.com/zadykian/ws/releases/latest/download/install.sh | sh
+~/.local/bin/ws mac wizard
 ```
 
 ## A new machine
@@ -107,7 +108,7 @@ or `dockerd --validate`, only as it writes the file.
 ## By hand
 
 Secrets are never in this repository. On a new machine, [The Mac's wizard](docs/mac-wizard.md)
-checks root's key and runs `bootstrap.sh`, which installs the latest ws and applies it. Then it
+checks root's key and installs its own ws on ws and runs `ws server apply`. Then it
 adds ws's signing key to GitHub, logs claude in there, and gives `wg0` the Mac's key. Without the
 wizard, the gh login, `gh auth setup-git`, the claude login and the Mac's key stay manual.
 ws's gh takes a fine-grained personal access token, which `WS_HOOK`'s repository's vault logs gh

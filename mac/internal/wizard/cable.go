@@ -55,9 +55,10 @@ var cableEndAt = regexp.MustCompile(`(^| )` + regexp.QuoteMeta(cableEnd) + `/`)
 // Name is the stage's name.
 func (*Cable) Name() string { return cableStage }
 
-// WaitsOn is empty: Plan says itself that the stage is after ws's run, which makes
-// /etc/ws/host_vars.yml on ws, where it has no cable to see off the LAN, as wizard-cable.sh's cable_after.
-func (*Cable) WaitsOn() string { return "" }
+// WaitsOn is Homebrew: under --check on a new Mac, Answers is skipped and writes no mac.conf to read.
+// Plan says itself that the stage is after ws's run, which makes /etc/ws/host_vars.yml on ws, where
+// it has no cable to see off the LAN, as wizard-cable.sh's cable_after.
+func (*Cable) WaitsOn() string { return homebrewStage }
 
 type cableChange string
 
@@ -149,7 +150,7 @@ func (c *Cable) Plan(ctx context.Context) (step.Plan, error) {
 	}
 	if !c.lacks() {
 		return c.change("name " + cf.CablePort + " in /etc/ws/host_vars.yml on ws again, and run " +
-			"bootstrap.sh --tags network,wireguard there")
+			"ws server apply -- --tags network,wireguard there")
 	}
 	if none {
 		return c.change("write an empty WS_CABLE_SERVICE in mac.conf, for no cable")
@@ -160,7 +161,7 @@ func (c *Cable) Plan(ctx context.Context) (step.Plan, error) {
 	if portSet && !c.Host.Check {
 		// Apply reads the ports once, and names the port that the environment gives.
 		return c.change("ask ws's port of the cable, name it in /etc/ws/host_vars.yml on ws, and run " +
-			"bootstrap.sh --tags network,wireguard there")
+			"ws server apply -- --tags network,wireguard there")
 	}
 	if err := c.read(ctx, "link"); err != nil {
 		return step.Plan{}, err
@@ -170,7 +171,7 @@ func (c *Cable) Plan(ctx context.Context) (step.Plan, error) {
 	}
 	if c.end() == "" {
 		return c.change("ask ws's port of the cable, name it in /etc/ws/host_vars.yml on ws, and run " +
-			"bootstrap.sh --tags network,wireguard there")
+			"ws server apply -- --tags network,wireguard there")
 	}
 	return c.change("ask the Mac's service of the cable, write it in mac.conf as WS_CABLE_SERVICE, run " +
 		"ws mac apply, which gives it 10.77.0.2, and ping " + cableEnd)
