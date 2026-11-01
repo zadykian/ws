@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -10,9 +11,15 @@ import (
 	"github.com/zadykian/ws/mac/internal/effect/effecttest"
 )
 
+// testWizardEnv returns the environment of a Mac whose Command Line Tools and Homebrew are there.
 func testWizardEnv(goos string, uid int, stderr *bytes.Buffer) wizardEnv {
 	env := map[string]string{"TMPDIR": "/t/"}
-	return wizardEnv{goos: goos, uid: uid, pid: 7, m: effecttest.NewMachine(),
+	m := effecttest.NewMachine()
+	m.Results["xcode-select -p"] = effecttest.Result{Out: []byte("/clt\n")}
+	m.Files["/clt/usr/bin/git"] = nil
+	m.Modes["/clt/usr/bin/git"] = 0o755
+	m.Results["/opt/homebrew/bin/brew --version"] = effecttest.Result{}
+	return wizardEnv{goos: goos, uid: uid, pid: 7, m: m,
 		getenv: func(k string) string { return env[k] },
 		lookup: func(k string) (string, bool) { v, ok := env[k]; return v, ok }, pwd: "/p", stdin: strings.NewReader(""), stderr: stderr}
 }
@@ -80,5 +87,22 @@ func TestIsTerminalIsNotDevNull(t *testing.T) {
 	defer func() { _ = null.Close() }()
 	if isTerminal(null) {
 		t.Error("isTerminal(/dev/null) = true")
+	}
+}
+
+func TestWizardCheckOnANewMacStopsAtHomebrew(t *testing.T) {
+	var stderr bytes.Buffer
+	e := testWizardEnv("darwin", 501, &stderr)
+	m := e.m.(*effecttest.Machine)
+	m.Results["xcode-select -p"] = effecttest.Result{Err: errors.New("exit status 2")}
+	m.Results["/opt/homebrew/bin/brew --version"] = effecttest.Result{Err: errors.New("no brew")}
+	if got := wizardCommand(context.Background(), []string{"--check"}, e); got != 0 {
+		t.Fatalf("status = %d, stderr = %q", got, stderr.String())
+	}
+	for _, want := range []string{"Tools: would run xcode-select --install", "Homebrew: after Tools", "Answers: after Homebrew",
+		"gh on the Mac: after Homebrew", "ws mac apply: after Homebrew"} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Errorf("stderr = %q, want %q", stderr.String(), want)
+		}
 	}
 }
