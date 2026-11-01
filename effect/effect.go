@@ -65,6 +65,16 @@ type Machine interface {
 	// RootAttrs returns the owner and mode of a file, read through sudo, and fs.ErrNotExist where
 	// it is missing.
 	RootAttrs(path string) (Attrs, error)
+	// WriteAtomic replaces a file through a pending file, so that a reader sees the old file or the
+	// new one whole, and sets the owner and mode of a. Another owner than ws's own needs root.
+	WriteAtomic(path string, data []byte, a Attrs) error
+	// Download fetches the URL into path through a pending file, which replaces path only where the
+	// SHA-256 of the body, in hex, is sum. It sets the owner and mode of a.
+	Download(ctx context.Context, url, path, sum string, a Attrs) error
+	// Chown sets the owner of the file a link points to.
+	Chown(path string, uid, gid int) error
+	// Symlink makes path a link to target, and replaces a file or link there.
+	Symlink(target, path string) error
 	// Mkdir makes the directory with exactly perm, whatever the umask.
 	Mkdir(path string, perm fs.FileMode) error
 	// Chmod sets the mode of the file a link points to.

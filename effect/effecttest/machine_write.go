@@ -2,6 +2,7 @@ package effecttest
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"io/fs"
 	"sort"
@@ -88,6 +89,16 @@ func (m *Machine) run(kind, name string, args []string) ([]byte, error) {
 	line := strings.Join(append([]string{name}, args...), " ")
 	m.Calls = append(m.Calls, kind+" "+line)
 	r, ok := m.Results[line]
+	if !ok && kind == "root" && name == "rm" {
+		for _, a := range args {
+			delete(m.Files, a)
+			delete(m.Root, a)
+		}
+		return nil, nil
+	}
+	if !ok && kind == "root" && name == "mkdir" {
+		return nil, nil
+	}
 	if !ok {
 		return nil, fmt.Errorf("effecttest: no result for %q", line)
 	}
@@ -165,8 +176,56 @@ func (m *Machine) Chmod(path string, perm fs.FileMode) error {
 	m.Calls = append(m.Calls, fmt.Sprintf("chmod %s %o", path, perm))
 	if _, ok := m.Dirs[path]; ok {
 		m.Dirs[path] = perm.Perm()
+	} else if a, ok := m.Root[path]; ok {
+		a.Mode = perm.Perm()
+		m.Root[path] = a
 	} else {
 		m.Modes[path] = perm.Perm()
 	}
 	return nil
+}
+
+// WriteAtomic stores the file with its mode and owner.
+func (m *Machine) WriteAtomic(path string, data []byte, a effect.Attrs) error {
+	if err := m.write("atomic", path, data, a.Mode); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Owners[path] = [2]int{a.UID, a.GID}
+	return nil
+}
+
+// Chown records the owner of the file or directory.
+func (m *Machine) Chown(path string, uid, gid int) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Calls = append(m.Calls, fmt.Sprintf("chown %s %d:%d", path, uid, gid))
+	m.Owners[path] = [2]int{uid, gid}
+	return nil
+}
+
+// Symlink stores the link.
+func (m *Machine) Symlink(target, path string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Calls = append(m.Calls, "symlink "+target+" "+path)
+	m.Links[path] = target
+	return nil
+}
+
+// Download stores the page of Pages at the URL, or fails and stores nothing on a missing page or a
+// sum that differs.
+func (m *Machine) Download(_ context.Context, url, path, sum string, a effect.Attrs) error {
+	m.mu.Lock()
+	body, ok := m.Pages[url]
+	m.Calls = append(m.Calls, "download "+url)
+	m.mu.Unlock()
+	if !ok {
+		return fmt.Errorf("download %s: 404 Not Found", url)
+	}
+	if got := fmt.Sprintf("%x", sha256.Sum256(body)); got != sum {
+		return fmt.Errorf("download %s: SHA-256 is %s, want %s", url, got, sum)
+	}
+	return m.WriteAtomic(path, body, a)
 }
