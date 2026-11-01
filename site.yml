@@ -9,13 +9,9 @@
       tags: [network]
     - role: wireguard
       tags: [wireguard]
-    - role: ikeward
-      tags: [ikeward]
     - role: fans
       tags: [fans]
     - role: claude
       tags: [claude]
     - role: helix
       tags: [helix]
-    - role: jetbrains
-      tags: [jetbrains]
