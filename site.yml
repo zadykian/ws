@@ -3,10 +3,6 @@
   hosts: localhost
   connection: local
   roles:
-    - role: network
-      tags: [network]
-    - role: wireguard
-      tags: [wireguard]
     - role: fans
       tags: [fans]
     - role: claude
