@@ -17,7 +17,7 @@ wsbin=$HOME/.local/bin/ws
 remote_sh=$HOME/repository/ws/mac/wizard-remote.sh
 ws=$RUNNER_TEMP/ws
 stamp=$ws/root/var/lib/ws-wizard/run
-vars=$ws/root/root/repository/ws/host_vars/localhost.yml
+vars="$ws/root"/etc/ws/host_vars.yml
 fail=0
 
 # error MESSAGE... prints an ::error:: line, and fails the script at its end.
@@ -79,7 +79,7 @@ grep -q '^wizard-remote\.sh: following ws-wizard-' "$RUNNER_TEMP/run.err" &&
     error "a run during a dropped ssh's unit exited $status, or started one"
 rm "$ws/bootstrap.wait"
 out=$(env -u WS_TARGET "$wsbin" mac wizard --check --update </dev/null 2>&1)
-printf '%s\n' "$out" | grep -q "^ws mac wizard: ws's run: would pull ws's clone " ||
+printf '%s\n' "$out" | grep -q "^ws mac wizard: ws's run: would run bootstrap.sh on ws, which installs the latest ws, " ||
     error "ws mac wizard --check --update named no run of the playbook: $out"
 
 WS_CONF=$RUNNER_TEMP/cloud.conf
@@ -110,7 +110,7 @@ started 0 2 && sudo grep -qx 'security_outbound: false' "$vars" && [ "$status" =
 rm "$WS_CONF"
 unset WS_CONF
 "$wsbin" mac wizard --update </dev/null >"$RUNNER_TEMP/run.out" 2>&1
-grep -q "^- ws's outbound table: off, as ws's host_vars names security_outbound: false, " \
+grep -q "^- ws's outbound table: off, as ws's /etc/ws/host_vars.yml names security_outbound: false, " \
     "$RUNNER_TEMP/run.out" || error "ws mac wizard --update on the LAN named no table left off"
 sudo rm -r "${vars%/*}"
 exit "$fail"
