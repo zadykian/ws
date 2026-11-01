@@ -66,7 +66,7 @@ func (h *HookMac) plan(ctx context.Context, hook string) ([]step.Change, error) 
 	url, _ := h.M.Run(ctx, "git", "-C", dir, "remote", "get-url", "origin")
 	u := strings.TrimSuffix(strings.TrimSpace(string(url)), ".git")
 	if !originOf(hook).MatchString(u) {
-		return nil, fmt.Errorf("%s: %s is not %s's clone, its origin '%s': move it aside", hookMacStage, dir, hook, u)
+		return nil, fmt.Errorf("%s: %s is not %s's clone, its origin '%s': move it aside", hookMacStage, dir, hookRepo(hook), u)
 	}
 	var cs []step.Change
 	if _, err := h.M.Stat(dir + "/.githooks"); err == nil {
@@ -108,4 +108,10 @@ func hookRepo(v string) string {
 func hookTag(v string) string {
 	_, tag, _ := strings.Cut(v, "@")
 	return tag
+}
+
+// hookName returns REPO of WS_HOOK's value.
+func hookName(v string) string {
+	repo := hookRepo(v)
+	return repo[strings.Index(repo, "/")+1:]
 }
