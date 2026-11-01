@@ -34,7 +34,8 @@ type wizardEnv struct {
 	// tty tells whether stdin is a terminal, which the questions need.
 	tty    bool
 	stderr io.Writer
-	// stdout gets the text that the Tunnel step prints once mac.conf names ws's key.
+	// stdout gets the usage that -h asks for, as wizard.sh printed it, and the text that the Tunnel
+	// step prints once mac.conf names ws's key.
 	stdout io.Writer
 }
 
@@ -69,7 +70,7 @@ func wizardRefusal(e wizardEnv) string {
 	return ""
 }
 
-// repoDir returns the clone that holds the roles, which wizard.sh found from its own path: WS_REPO,
+// repoDir returns the clone that holds the roles: WS_REPO,
 // else where bootstrap.sh clones it.
 func repoDir(getenv func(string) string) string {
 	return cmp.Or(getenv("WS_REPO"), getenv("HOME")+"/repository/ws")
@@ -81,7 +82,7 @@ func wizardStages(e wizardEnv, p effect.Prompt, out effect.Out, prog string, o w
 	conf := confPath(e.getenv, e.pwd)
 	scratch := strings.TrimRight(cmp.Or(e.getenv("TMPDIR"), "/tmp"), "/") + "/" + wizard.LockName + "/mac.conf"
 	// Under --check the stages after Answers read the mac.conf that it would write, a file in the lock,
-	// as wizard.sh pointed WS_CONF there.
+	// as the old script pointed WS_CONF there.
 	later := conf
 	if check {
 		later = scratch
@@ -100,7 +101,7 @@ func wizardStages(e wizardEnv, p effect.Prompt, out effect.Out, prog string, o w
 	hookWs := &wizard.HookWs{Host: host, Run: run, Mac: hook, User: e.getenv("USER"), Tty: e.tty, M: e.m, Out: out,
 		Files: &wizard.Remote{SSH: host.SSH, Script: mac.RemoteFilesScript}}
 	cable := &wizard.Cable{Host: host, Run: run, Root: root, Files: hookWs.Files, Setup: setup, Env: e.lookup,
-		P: p, Tty: e.tty, M: e.m, Out: out}
+		P: p, Prog: prog, Tty: e.tty, M: e.m, Out: out}
 	hand.Late(cable.Hand)
 	return []step.Step{
 		&wizard.Answers{Conf: conf, Roles: repoDir(e.getenv) + "/roles/shell/defaults/main.yml",
@@ -130,7 +131,7 @@ func wizardCommand(ctx context.Context, args []string, e wizardEnv) int {
 	prog := cmp.Or(e.getenv("WS_PROG"), "ws wizard")
 	o, help, err := wizardOptionsOf(args)
 	if help {
-		_, _ = fmt.Fprintln(e.stderr, strings.Replace(wizardUsage, "ws wizard", prog, 1))
+		_, _ = fmt.Fprintln(e.stdout, strings.Replace(wizardUsage, "ws wizard", prog, 1))
 		return 0
 	}
 	if err == nil && wizardRefusal(e) != "" {
@@ -155,7 +156,7 @@ func wizardCommand(ctx context.Context, args []string, e wizardEnv) int {
 	}
 	_, err = wizard.Run(ctx, e.m, out, wizardStages(e, signalPrompt{term}, out, prog, o, hand), o.check, tmp, e.pid, closing)
 	if err != nil {
-		// The runner names the stage before the stage's own message, which wizard.sh printed alone.
+		// The runner names the stage before the stage's own message, which the old script printed alone.
 		if inner := errors.Unwrap(err); inner != nil {
 			err = inner
 		}
