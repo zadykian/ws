@@ -1,6 +1,5 @@
 // Package values holds the machine's values, ws's host_vars.yml, as one typed struct. The file
-// is parsed once; the playbook reads the same file, so a key that no role knows is refused here
-// and there.
+// is parsed once, and a key that no role knows is refused.
 package values
 
 import (
@@ -34,7 +33,7 @@ type Values struct {
 	Wireguard Wireguard `yaml:",inline"`
 }
 
-// Shared holds the keys that group_vars/all.yml shares between the roles.
+// Shared holds the keys that the roles share.
 type Shared struct {
 	// User is the user the roles set the machine up for.
 	User string `yaml:"ws_user"`
@@ -58,17 +57,11 @@ func Parse(data []byte) (Values, error) {
 	return v, nil
 }
 
-// Load reads the values at path on m, with the KEY=VALUE pairs set over them, as Override does. A
-// file that does not exist gives Default.
-func Load(m effect.Machine, path string, pairs ...string) (Values, error) {
+// Load reads the values at path on m. A file that does not exist gives Default.
+func Load(m effect.Machine, path string) (Values, error) {
 	data, err := m.ReadFile(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Values{}, err
-	}
-	if len(pairs) > 0 {
-		if data, err = Override(data, pairs); err != nil {
-			return Values{}, fmt.Errorf("%s: %w", path, err)
-		}
 	}
 	v, err := Parse(data)
 	if err != nil {
