@@ -1,24 +1,24 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 
-# The grammars the playbook fetches and builds with hx --grammar. Without this list, hx would
+# The grammars ws fetches and builds with hx --grammar. Without this list, hx would
 # take every grammar it knows, more than two hundred.
-use-grammars = { only = {{ helix_grammars | to_json }} }
+use-grammars = { only = {{.Grammars}} }
 
-# The gopls the playbook installs, at its pinned version, rather than any gopls on PATH.
+# The gopls that ws installs, at its pinned version, rather than any gopls on PATH.
 [language-server.gopls]
-command = {{ helix_gopls | to_json }}
+command = {{.Gopls}}
 
 # gopls alone: helix's defaults add golangci-lint-langserver, which nothing installs.
 [[language]]
 name = "go"
 language-servers = ["gopls"]
 
-# C#'s server, the one behind VS Code's C# extension, which the playbook installs as a .NET tool,
+# C#'s server, the one behind VS Code's C# extension, which ws installs as a .NET tool,
 # by the name helix's own defaults give it after 25.07. --autoLoadProjects has it load the one .sln
 # or .slnx at the root helix gives it, that of the git repository hx started in, or else every
 # project under that root.
 [language-server.roslyn-language-server]
-command = {{ helix_roslyn | to_json }}
+command = {{.Roslyn}}
 args = ["--stdio", "--autoLoadProjects"]
 
 # roslyn-language-server alone: helix's defaults are OmniSharp and csharp-ls, which nothing
