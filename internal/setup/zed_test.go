@@ -12,11 +12,13 @@ import (
 	"github.com/zadykian/ws/internal/setup"
 )
 
+const zedKeymap = "// Written by github.com/zadykian/ws, whose next run replaces any change.\n[]\n"
+
 func zedStep(m *effecttest.Machine, out *effecttest.Out) *setup.Zed {
 	m.Dirs["/h/Applications/Zed.app"] = 0o755
 	m.Files["/h/Library/Fonts/JetBrainsMonoNerdFontMono-Regular.ttf"] = nil
 	return &setup.Zed{
-		Home: "/h", Settings: []byte("{}\n"), M: m, Out: out,
+		Home: "/h", Settings: []byte("{}\n"), Keymap: []byte(zedKeymap), M: m, Out: out,
 		LookPath: func(string) (string, error) { return "brew", nil },
 	}
 }
@@ -38,7 +40,7 @@ func TestZedFailedInstallIsAWarningAndTheSecondPlanIsEmpty(t *testing.T) {
 	m.Results["brew list --cask zed"] = effecttest.Result{Err: errors.New("no")}
 	m.Results["brew install --cask zed"] = effecttest.Result{Err: errors.New("down")}
 	p, err := s.Plan(context.Background())
-	if err != nil || len(p.Changes) != 5 {
+	if err != nil || len(p.Changes) != 6 {
 		t.Fatalf("Plan = %v, %v; want the install and the files", p.Changes, err)
 	}
 	if err := s.Apply(context.Background(), p); err != nil {
@@ -69,8 +71,8 @@ func TestZedFirstRunMakesTheDirectoriesAndWritesTheFile(t *testing.T) {
 	m := effecttest.NewMachine()
 	s := zedStep(m, &effecttest.Out{})
 	p, err := s.Plan(context.Background())
-	if err != nil || len(p.Changes) != 4 || !strings.Contains(p.Changes[0].String(), "/h/.config,") {
-		t.Fatalf("Plan = %v, %v; want ~/.config, ~/.config/zed and both files", p.Changes, err)
+	if err != nil || len(p.Changes) != 5 || !strings.Contains(p.Changes[0].String(), "/h/.config,") {
+		t.Fatalf("Plan = %v, %v; want ~/.config, ~/.config/zed and the three files", p.Changes, err)
 	}
 	if err := s.Apply(context.Background(), p); err != nil {
 		t.Fatal(err)
@@ -78,6 +80,9 @@ func TestZedFirstRunMakesTheDirectoriesAndWritesTheFile(t *testing.T) {
 	want := "// Written by ws mac apply: its next run replaces changes made here.\n{}\n"
 	if got := string(m.Files["/h/.config/zed/global_settings.json"]); got != want {
 		t.Errorf("global_settings.json = %q", got)
+	}
+	if got := string(m.Files["/h/.config/zed/keymap.json"]); got != zedKeymap {
+		t.Errorf("keymap.json = %q; want mac/zed-keymap.json as it is", got)
 	}
 	if p, err = s.Plan(context.Background()); err != nil || len(p.Changes) != 0 {
 		t.Errorf("second Plan = %v, %v; want none", p.Changes, err)
@@ -142,5 +147,38 @@ func TestZedWarnsOfALinkedDirectoryWhereAWriteIsPlanned(t *testing.T) {
 	if _, err := s.Plan(context.Background()); err != nil || len(out.Lines) != 1 ||
 		!strings.Contains(out.Lines[0], "is a link to /dots/zed: Zed's files go there") {
 		t.Errorf("out %v; want the link's warning", out.Lines)
+	}
+}
+
+func TestZedReplacesAKeymapThatStartsWithTheMark(t *testing.T) {
+	m, out := effecttest.NewMachine(), &effecttest.Out{}
+	s := zedStep(m, out)
+	m.Dirs["/h/.config/zed"] = 0o755
+	old := "// Written by github.com/zadykian/ws, an older line 1.\n[]\n"
+	m.Files["/h/.config/zed/keymap.json"] = []byte(old)
+	p, _ := s.Plan(context.Background())
+	if err := s.Apply(context.Background(), p); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(m.Files["/h/.config/zed/keymap.json"]); got != zedKeymap || strings.Contains(strings.Join(out.Lines, "\n"), "warn") {
+		t.Errorf("keymap.json = %q, out %v; want ws's, with no warning", got, out.Lines)
+	}
+	if p, err := s.Plan(context.Background()); err != nil || len(p.Changes) != 0 {
+		t.Errorf("second Plan = %v, %v; want none", p.Changes, err)
+	}
+}
+
+func TestZedLeavesAKeymapWithAnotherFirstLineAndWarnsOnce(t *testing.T) {
+	m, out := effecttest.NewMachine(), &effecttest.Out{}
+	s := zedStep(m, out)
+	m.Dirs["/h/.config/zed"] = 0o755
+	m.Files["/h/.config/zed/keymap.json"] = []byte("[]\n")
+	p, _ := s.Plan(context.Background())
+	if err := s.Apply(context.Background(), p); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(m.Files["/h/.config/zed/keymap.json"]); got != "[]\n" ||
+		strings.Count(strings.Join(out.Lines, "\n"), "keymap.json is not ws's: move it away") != 1 {
+		t.Errorf("keymap.json = %q, out %v; want it left, with one warning", got, out.Lines)
 	}
 }
