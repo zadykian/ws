@@ -8,6 +8,7 @@ import (
 	"io/fs"
 
 	"github.com/zadykian/ws/effect"
+	"github.com/zadykian/ws/step"
 )
 
 // File is a file with its content, mode and owner.
@@ -41,6 +42,8 @@ func (c writeFile) String() string {
 	}
 	return fmt.Sprintf("%s %s\n%s", c.why, c.f.Path, effect.Diff(c.f.Path, c.before, c.f.Content))
 }
+
+func (writeFile) Kind() step.ChangeKind { return step.Write }
 
 func (c writeFile) Apply(context.Context) error {
 	if c.f.edit != nil {
@@ -78,4 +81,35 @@ func (f File) Plan(context.Context) ([]Change, error) {
 		return []Change{writeFile{f, before, fmt.Sprintf("set owner %d:%d and mode %o of", f.UID, f.GID, f.Mode.Perm())}}, nil
 	}
 	return nil, nil
+}
+
+// Report compares the file as Plan does. A file that exists and differs stands against ws. A secret
+// shows no diff and no sum, as a sum would let a guess be checked.
+func (f File) Report(context.Context) ([]step.Item, error) {
+	item := step.Item{Kind: step.FileItem, Name: f.Path, Want: attrsText(f.attrs()), Found: missing}
+	before, got, ok, err := readRoot(f.M, f.Path)
+	if !ok {
+		return []step.Item{item}, err
+	}
+	item.Found = attrsText(got)
+	switch {
+	case !bytes.Equal(before, f.Content):
+		item.Found += ", other content"
+		item.Conflict = f.conflict(before)
+		if !f.Secret {
+			item.Diff = effect.Diff(f.Path, before, f.Content)
+		}
+	case got != f.attrs():
+		item.Conflict = attrsChanged
+	}
+	return []step.Item{item}, nil
+}
+
+// conflict says how the file's content stands against ws. ws keeps no sum of what it wrote, so a
+// change by hand reads the same as a file from another version of ws.
+func (f File) conflict(before []byte) string {
+	if bytes.Contains(f.Content, writtenBy) && !bytes.Contains(before, writtenBy) {
+		return "holds no Written by line: ws did not write it"
+	}
+	return "differs from what ws writes: a change by hand, or another version of ws"
 }
