@@ -1,8 +1,8 @@
 # The terminal UI
 
 ws draws a full-screen display on a terminal, with Bubble Tea, Bubbles and Lip Gloss. Its code is
-`internal/tui`. No command draws a screen yet: the package holds the parts, and `--plain` is in
-place for the commands that will.
+`internal/tui`. `ws server apply` and `ws mac apply` draw [the run screen](#the-run-screen). The other
+commands print lines for now.
 
 ## Modes
 
@@ -14,7 +14,9 @@ A command draws a screen only where each of these holds:
 
 Anywhere else ws prints lines, as before, byte for byte. That covers CI, a pipe and the unit on
 ws, which reads the last line of a run. The wizard's cases in `.github/mac-wizard` that run under
-`script -q` get a terminal, so each passes `--plain`.
+`script -q` get a terminal, so each passes `--plain`. CI's `playbook` job runs `ws server apply
+--check` under `script` to draw the screen ([The `playbook` job](checks.md#the-playbook-job)), and
+a case of the `mac` job does so with `ws mac apply --check` ([The Mac](checks.md#the-mac)).
 
 The screen draws on stderr, where ws's lines go. Stdout and the exit codes stay what they were.
 The mode is chosen in `cmd/ws/screen.go`.
@@ -90,6 +92,14 @@ The other pane is a window on what the run prints, under the current step's name
   escapes and control characters go.
 - Under `--check`, each step's changes show in it, a file's diff in color.
 
+The window goes with the screen. The last line of `ws server apply`, an error and what stays by hand
+print on the normal screen, and `--plain` keeps every line of a run. What `ws mac apply` prints on
+stdout, the commands that make the Mac ws's peer, waits for the screen's end.
+
+What stays by hand holds the lines that the maintainer acts on past a run: ws's WireGuard key, and
+what a step leaves to do. A step says one through `effect.SayLasting`, which a plain run prints in
+place.
+
 ### Stopping a run
 
 A step cut halfway can leave a machine between two states, so a run stops between its steps. That
@@ -123,9 +133,10 @@ A screen owns the terminal, so a step's commands stay off it.
   sudo, such as brew's, would ask again without one.
 - `effect.Foreground` runs a command that talks to the maintainer. The screen suspends, and the
   command has the terminal until it ends. In plain mode it does what `Pass` does, but for a signal.
-- `Bridge.Foreground` runs such a command on a machine. The screen releases the terminal first.
-  The command has ws's own standard input and error. The screen draws again after it, even after
-  a failure. A screen that can't leave runs nothing.
+- `Bridge.Foreground` runs such a command on a machine. A root command's ticket comes first, as
+  only the screen can ask for it. Then the screen releases the terminal, and the command has ws's
+  own standard input and error. The screen draws again after it, even after a failure. A screen
+  that can't leave runs nothing.
 - The wizard's steps hold it as `F` beside `M`. It runs `ssh-keygen` and `ssh-add` for the Mac's
   key, gh's login, and `claude auth login` over `ssh -t`. With no `F`, a step does `M.Pass`.
 - A run that ends sends such a command SIGTERM, and kills it 2 seconds later. A kill alone would
@@ -139,8 +150,8 @@ sudo asks at `/dev/tty`, under a screen. `Bridge.Machine` gives a run's steps a 
 can't ask, and takes the password in a hidden field:
 
 - Its root commands run by `sudo -n --`, which fails where it would ask.
-- Before each one, `sudo -n -v` looks for a ticket. A valid one asks nothing, and neither does a
-  sudo that wants no password.
+- Before each one, `sudo -n -- true` looks for a ticket. A valid one asks nothing, and neither does
+  a sudo that wants no password. `sudo -n -v` would ask of a NOPASSWD user in a Mac's admin group.
 - With none, the field asks for sudo's password on this machine, and `sudo -S -v` checks it, up to
   three times. Any refusal asks again, as sudo's words differ by version, so a user outside
   sudoers sees them after the third. ws drops the password once sudo has checked it.
@@ -151,7 +162,8 @@ can't ask, and takes the password in a hidden field:
 - A stage that has sudo ask ahead of its lines calls `effect.Validate`. That is `sudo -v` in plain
   mode, and the same field under a screen.
 
-ws runs as root on the server, with no sudo, so there it asks nothing.
+ws runs as root on the server, with no sudo, so there it asks nothing. `ws mac apply` asks at its
+first root command, so a run that needs none asks nothing.
 
 ## The terminal comes back
 

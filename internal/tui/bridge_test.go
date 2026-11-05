@@ -61,6 +61,16 @@ func TestBridgeLinesHoldWhatAPlainRunPrints(t *testing.T) {
 	}
 }
 
+func TestBridgeSendsEachWarningOnce(t *testing.T) {
+	b, sent := testBridge(io.Discard)
+	for _, name := range []string{"a", "a", "b"} {
+		b.Warn("no %s", name)
+	}
+	if want := []tea.Msg{Line{Warned, "warning: no a"}, Line{Warned, "warning: no b"}}; !slices.Equal(*sent, want) {
+		t.Errorf("sent %v, want %v", *sent, want)
+	}
+}
+
 func TestBridgeByHandPrintsAsAPlainRunDoes(t *testing.T) {
 	var got, want bytes.Buffer
 	plain := effect.NewTerminal(strings.NewReader(""), &want)
@@ -74,6 +84,20 @@ func TestBridgeByHandPrintsAsAPlainRunDoes(t *testing.T) {
 	b.flush()
 	if got.String() != want.String() {
 		t.Errorf("printed %q, want %q", got.String(), want.String())
+	}
+}
+
+func TestBridgeSayLastingStaysPastTheScreenOnce(t *testing.T) {
+	var got bytes.Buffer
+	b, sent := testBridge(&got)
+	effect.SayLasting(b, "the key: %s", "k")
+	effect.SayLasting(b, "the key: %s", "k")
+	if len(*sent) != 2 || (*sent)[0] != (Line{Said, "the key: k"}) {
+		t.Fatalf("sent %v, want the line twice", *sent)
+	}
+	b.flush()
+	if want := "\nWhat stays by hand:\n- the key: k\n"; got.String() != want {
+		t.Errorf("printed %q, want %q", got.String(), want)
 	}
 }
 
