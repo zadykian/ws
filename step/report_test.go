@@ -35,6 +35,21 @@ func TestReadShowsAPlanAloneWithoutAReporter(t *testing.T) {
 	}
 }
 
+// titled is a change whose text names nothing, as a bare diff.
+type titled string
+
+func (t titled) String() string { return string(t) }
+func (titled) Title() string    { return "would write /a" }
+
+func TestPendingOfPutsATitleFirst(t *testing.T) {
+	if got, want := step.PendingOf(titled("+a\n")).Text, "would write /a\n+a\n"; got != want {
+		t.Errorf("text = %q, want %q", got, want)
+	}
+	if got := step.PendingOf(change("b")).Text; got != "b" {
+		t.Errorf("text = %q, want the change's own", got)
+	}
+}
+
 func TestReadTakesTheItemsOfAReporter(t *testing.T) {
 	log := []string{}
 	items := []step.Item{{Kind: step.FileItem, Name: "/a", Want: "present", Found: "missing"}}
@@ -102,6 +117,29 @@ func TestReadShowsOneFailureOfAStep(t *testing.T) {
 	}
 	if len(got[1].Items) != 1 || got[1].Items[0].Conflict != "report" {
 		t.Errorf("items = %+v, want the report's failure", got[1].Items)
+	}
+}
+
+// itemized is a change that stands as an item.
+type itemized string
+
+func (i itemized) String() string { return "write " + string(i) }
+func (i itemized) Item() step.Item {
+	return step.Item{Kind: step.FileItem, Name: string(i), Found: "planned"}
+}
+
+func TestReadShowsTheItemsOfChangesNoReportNamed(t *testing.T) {
+	log := []string{}
+	named := step.Item{Kind: step.FileItem, Name: "/a", Found: "reported"}
+	s := reporting{&fake{name: "s", todo: []step.Change{itemized("/a"), itemized("/b"), change("c")}, log: &log},
+		[]step.Item{named}, nil}
+	got, err := step.Read(t.Context(), []step.Step{s})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []step.Item{named, itemized("/b").Item()}
+	if !reflect.DeepEqual(got[0].Items, want) {
+		t.Errorf("items = %+v, want %+v", got[0].Items, want)
 	}
 }
 
