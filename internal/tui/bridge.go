@@ -77,6 +77,8 @@ type Bridge struct {
 	// hand keeps what ByHand gets, to print once the terminal is back.
 	lock sync.Mutex
 	hand *effect.Terminal
+	// rec keeps the run for its log and its end.
+	rec record
 }
 
 // newBridge returns a bridge that prints what stays by hand on w. Run sets send, as the program's
@@ -128,11 +130,14 @@ func (b *Bridge) Raw(format string, a ...any) {
 	b.send(Line{Copied, fmt.Sprintf(format, a...)})
 }
 
-// Warn sends a line that starts with "warning: ", once, as a step plans again after it applies.
+// Warn sends a line that starts with "warning: ", once, as a step plans again after it applies. It
+// stays past the screen: a step that warns passes, and the line is all that says what it gave up.
 func (b *Bridge) Warn(format string, a ...any) {
 	line := fmt.Sprintf("warning: "+format, a...)
 	if _, sent := b.warned.LoadOrStore(line, true); !sent {
-		b.send(Line{Warned, line})
+		l := Line{Warned, line}
+		b.rec.keep(l)
+		b.send(l)
 	}
 }
 
@@ -165,7 +170,9 @@ func (b *Bridge) Observe(e step.Event) {
 	switch {
 	case e.Kind == step.Planned && e.Check:
 		for _, c := range e.Changes {
-			b.send(changeLine(name, c))
+			l := changeLine(name, c)
+			b.rec.keep(l)
+			b.send(l)
 		}
 	case e.Kind == step.Started:
 		b.Say("%s: applying %d change(s)", name, len(e.Changes))
