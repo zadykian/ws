@@ -40,6 +40,10 @@ the first two of which install what the rest needs:
 13. Tunnel: the Mac's WireGuard key as `wg0`'s peer on ws, and `wg0`'s as `WS_PUBLIC_KEY`, below.
 14. Cable: on the LAN, ws's port of the cable in its `host_vars.yml`, and the Mac's service, below.
 
+Each stage names the machine it acts on, in `internal/wizard/machine.go`. Sudo, ws on ws, ws's run
+and claude on ws are ws's, and the rest are the Mac's. A stage that changes both is the Mac's where
+its last change lands there, as the Tunnel and the Cable do.
+
 ## The answers
 
 | Question | Kept in | Default | Asked |
@@ -175,6 +179,10 @@ script's `install TAG URL` runs the `install.sh` of `WS_RELEASES_URL` or
 is no release: put a Linux build of the tree at `/usr/local/bin/ws` (`tools/build`), then run again.
 With `--update`, ws on the Mac comes first, before the lock: where `/latest` names another release,
 its `install.sh` runs, then the command again. A ws that is no release stays, with a warning.
+
+The script's `state` prints `ws server state --json`, with a run's `HOME` and locale. The report
+comes back over ssh, so it reaches no journal. The wizard takes it from a ws of its own version
+alone: another version's names other steps.
 
 ## ws's run
 
