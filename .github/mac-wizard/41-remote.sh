@@ -3,10 +3,12 @@
 # over ssh as the wizard sends it. status must print the stamps and each state of the stand-ins.
 # First come wg0's key, a Mac's key it lacks, Secure Boot that refuses the fans' driver, and no
 # login of claude's. Then its login, with no signing key in root's git config, and Secure Boot
-# off. A full run must run ws server apply without arguments in a unit of its own, with root's HOME and
-# a UTF-8 locale, print its log and exit 0. It must stamp ws's version, 0 and on in run, and the unit
+# off. state must print ws's report, with root's HOME and a UTF-8 locale, and exit with ws's status.
+# A full run must run ws server apply with --json alone in a unit of its own, with root's HOME and
+# a UTF-8 locale, print its log, event lines too, and exit 0. It must stamp ws's version, 0 and on in run, and the unit
 # and 0 in last. A tagged run after it must start its own unit, exit with its status, and leave run
-# as it was. A run during another's unit must follow that unit and start none. A full run whose unit
+# as it was. A run during a full unit, or one of the same steps, must follow that unit and start
+# none, and one of other steps during a part's unit must refuse it. A full run whose unit
 # is cut off must exit 1 and remove the run stamp that the one before left. The next must start a
 # unit of its own, as must one after outbound, which stamps off in run, as /etc/ws/host_vars.yml,
 # a file of mode 0600 in a directory of 0755, names security_outbound: false. One with an argument, as
@@ -88,6 +90,14 @@ sudo git config -f "$ws/root/home/$(id -un)/.gitconfig" user.signingkey \
 mv "$RUNNER_TEMP/wg0" "$ws/wg0"
 sudo mv "$RUNNER_TEMP/mac.pub" "$peer"
 
+remote state
+[ "$status" = 0 ] && [ "$out" = "report of $(wsv) with /root and C.UTF-8" ] ||
+    error "state exited $status, printing '$out'"
+echo 3 >"$ws/server.status"
+remote state
+[ "$status" = 3 ] || error "a state that fails exited $status"
+rm "$ws/server.status"
+
 # units prints how many units systemd-run started, and unit the last one's name.
 units() {
     wc -l <"$ws/run.log"
@@ -96,13 +106,25 @@ unit() {
     sed -n 's/.* --unit=\([^ ]*\) .*/\1/p' "$ws/run.log" | tail -n 1
 }
 
+# started ARG... runs the remote script's run with ARGs in the background, until its unit is up.
+started() {
+    ssh -o BatchMode=yes -o HostName=localhost -o Port=22022 ws sudo -n sh -s -- run "$@" <"$remote_sh" >"$RUNNER_TEMP/first" 2>&1 &
+    first=$!
+    tries=0
+    until ls "$ws"/units/*.on >/dev/null 2>&1 || [ "$tries" = 20 ]; do
+        sleep 1
+        tries=$((tries + 1))
+    done
+    n=$(units)
+}
+
 # The stamp's version is the stand-in ws's, which the wizard's install left in ws.version.
 sha=$(wsv)
 n=$(units)
 remote run
 full=$(unit)
 printf '%s\n' "$out" | grep -qx 'PLAY RECAP' && [ "$status" = 0 ] &&
-    [ "$(units)" -eq $((n + 1)) ] && [ "$(stamp run) / $(stamp last)" = "$sha 0 on - / $full 0" ] &&
+    printf '%s\n' "$out" | grep -q '^{"event":"done",' && [ "$(units)" -eq $((n + 1)) ] && [ "$(stamp run) / $(stamp last)" = "$sha 0 on - / $full 0" ] &&
     [ "$(tail -n 1 "$ws/server.log")" = '' ] || error "a full run exited $status"
 tail -n 1 "$ws/run.log" | grep -q -- '--collect .* --setenv=LC_ALL=C.UTF-8 --setenv=HOME=/root ' ||
     error "a full run's unit lacked root's HOME or a UTF-8 locale"
@@ -114,20 +136,24 @@ remote run --only devtools
     error "a tagged run exited $status"
 rm "$ws/server.status"
 echo 4 >"$ws/server.wait"
-ssh -o BatchMode=yes -o HostName=localhost -o Port=22022 ws sudo -n sh -s -- run <"$remote_sh" >"$RUNNER_TEMP/first" 2>&1 &
-first=$!
-tries=0
-until ls "$ws"/units/*.on >/dev/null 2>&1 || [ "$tries" = 20 ]; do
-    sleep 1
-    tries=$((tries + 1))
-done
-n=$(units)
+started
 remote run --only other
 wait "$first"
 first=$?
 printf '%s\n' "$out" | grep -q '^wizard-remote\.sh: following ws-wizard-' &&
     ! grep -q other "$ws/server.log" && [ "$first" = 0 ] && [ "$status" = 0 ] &&
     [ "$(units)" -eq "$n" ] || error "a run during another's unit exited $status, or started one"
+started --only devtools
+remote run --only other
+printf '%s\n' "$out" | grep -q '^wizard-remote\.sh: ws-wizard-[^ ]* runs other steps on ws' &&
+    [ "$status" = 1 ] && ! grep -q other "$ws/server.log" && [ "$(units)" -eq "$n" ] ||
+    error "a run during a part's unit of other steps exited $status, or started one"
+remote run --only devtools
+wait "$first"
+first=$?
+printf '%s\n' "$out" | grep -q '^wizard-remote\.sh: following ws-wizard-' && [ "$first" = 0 ] &&
+    [ "$status" = 0 ] && [ "$(units)" -eq "$n" ] ||
+    error "a run during a part's unit of its steps exited $status, or started one"
 rm "$ws/server.wait" "$RUNNER_TEMP/first"
 touch "$ws/server.cut"
 remote run
