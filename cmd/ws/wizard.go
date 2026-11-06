@@ -27,7 +27,8 @@ func newWizardCmd(p process) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "wizard",
 		Short: "set the Mac up in stages",
-		Long: "The stages run under a lock, and what stays by hand is listed after a run in which a stage " +
+		Long: "At a terminal the stages open as two lists, by the machine each runs on, and the ones chosen run. " +
+			"The stages run under a lock, and what stays by hand is listed after a run in which a stage " +
 			"acted. Under --check each stage prints what it would do and changes nothing.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error { return runWizard(c, p, o) },
@@ -149,11 +150,16 @@ func runWizard(c *cobra.Command, p process, o wizardOptions) error {
 	out := progOut{term, prog, map[string]bool{}}
 	obs := out
 	if o.update {
-		// Its own run, before the lock: the new ws takes the place of this process, which would leave the lock held.
+		// Its own run, before the lock: the new ws takes the place of this process, which would leave the
+		// lock held. It runs before the screen too, on lines, or the new ws would find a terminal left raw.
 		u := &wizard.MacUpdate{M: p.machine, Out: out, Version: p.version, URL: p.releases, Home: p.getenv("HOME"), Args: p.argv}
 		if _, err := step.RunWith(ctx, []step.Step{u}, step.Options{Observer: obs, Check: o.check}); err != nil {
 			return unwrapStep(err)
 		}
+	}
+	if drawsScreen(c, p) {
+		stop() // The screen takes the signals, and asks before a signal ends a run.
+		return wizardScreen{c, p, o}.draw()
 	}
 	hand := &wizard.Hand{}
 	closing := func(ctx context.Context) {
