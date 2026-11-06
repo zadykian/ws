@@ -13,13 +13,14 @@ The checks of `rootless` and `mac-cld` are on their own pages ([rootless](checks
 CI also builds ws from the tree, never from a release, in an Ubuntu 26.04 container with no git, so
 that the build is `devel`. It runs `ws server apply` twice from root's home, as `zadykian` and as
 root, a cloud VM's user. The steps that need a booted systemd skip and say so, and the second run's
-last line must be `changed: none`. Then `nft -c`, with the container's NET_ADMIN, checks the
-outbound table the run wrote and the users it names, and a find that the user owns its home. The
-Zed wrapper's [checks](../.github/zed-terminal-checks.sh) run on the files it installed. Root's leg
-has no table. The run leaves out its own check ([Outbound](security.md#outbound)). Its
-`/etc/ws/host_vars.yml` gives a swap file of 64 MiB, as the runner's disk has no room for one of its
-RAM's size. Its board is not MSI's, so `fans` leaves its fans alone. It gives no VPN profile, so
-`ikeward` does nothing.
+last line must be `changed: none`. Under `script`, `ws server apply --check` must then draw [the run
+screen](tui.md#the-run-screen) and end on `would change: none`. Then `nft -c`, with the container's
+NET_ADMIN, checks the outbound table the run wrote and the users it names, and a find that the user
+owns its home. The Zed wrapper's [checks](../.github/zed-terminal-checks.sh) run on the files it
+installed. Root's leg has no table. The run leaves out its own check
+([Outbound](security.md#outbound)). Its `/etc/ws/host_vars.yml` gives a swap file of 64 MiB, as the
+runner's disk has no room for one of its RAM's size. Its board is not MSI's, so `fans` leaves its
+fans alone. It gives no VPN profile, so `ikeward` does nothing.
 
 ## The install script
 
@@ -178,7 +179,8 @@ Ghostty's and Zed's apps, the font and cld, which `ws mac apply` leaves alone, s
 job's runs their downloads. Without ws's key, `ws mac apply` must make the Mac's key and load no
 daemon, while `ssh -G ws` gives the tunnel's end. The public key it prints must be the Mac's, as
 must the key in the command that gives it to ws. With a stand-in's key it must load the daemon,
-which must run. Then a second run and `--check` must print nothing, and `ssh -G` must give `ws` the
+which must run. Then a second run and `--check` must print nothing. Under `script`, `--check` must
+draw [the run screen](tui.md#the-run-screen) and leave it. `ssh -G` must give `ws` the
 tunnel's end. The stand-in for ws is a second wireguard-go on the runner, with the printed key as
 its peer. It answers on loopback both as the LAN and as `WS_REMOTE`, and `ws mac tunnel status` must
 show a handshake on each in turn. The daemon must take the SIGHUPs for a new `tunnel.conf` and
