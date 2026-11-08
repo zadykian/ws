@@ -11,6 +11,8 @@
 # - units/NAME is a unit's log, as the journal holds it, and units/NAME.on is there while it runs;
 # - run.log holds systemd-run's arguments, and server.log the arguments of ws server apply past its
 #   --json, which it requires, a line each; values.log holds those of ws server values set, a line each, each argument in brackets;
+# - secrets.log holds the arguments of ws server secrets, a line each, secrets.in its last stdin,
+#   and keys what its keys prints;
 # - creds/UNIT holds a unit's credentials, and seen/ the identity and the secrets file that
 #   ws server apply --secrets found, identity and secrets.age;
 # - server.wait holds the seconds that ws server apply runs, and server.status its status, and that
@@ -85,16 +87,17 @@ systemd-run)
         --unit=*) unit=${1#--unit=} ;;
         -p)
             shift
-            case $1 in LoadCredential=*) cred=${1#LoadCredential=} ;; esac
+            case $1 in LoadCredentialEncrypted=*) cred=${1#LoadCredentialEncrypted=} ;; esac
             ;;
         esac
         shift
     done
     touch "$s/units/$unit.on"
-    # A credential is copied before systemd-run returns, as Type=exec has it, to a directory of the
-    # unit's, which only the unit's job sees as CREDENTIALS_DIRECTORY.
+    # A credential is copied from the credstore before systemd-run returns, as Type=exec has it, to a
+    # directory of the unit's, which only the unit's job sees as CREDENTIALS_DIRECTORY.
     if [ -n "$cred" ]; then
-        mkdir -p "$s/creds/$unit" && cp "${cred#*:}" "$s/creds/$unit/${cred%%:*}" || exit 1
+        store="$s/root"/etc/credstore.encrypted
+        mkdir -p "$s/creds/$unit" && cp "$store/$cred" "$s/creds/$unit/$cred" || exit 1
         CREDENTIALS_DIRECTORY=$s/creds/$unit
         export CREDENTIALS_DIRECTORY
     fi
@@ -149,6 +152,13 @@ ws)
     case $1 in
     version) cat "$s/ws.version" 2>/dev/null ;;
     server)
+        if [ "$2" = secrets ]; then
+            shift 2
+            echo "$*" >>"$s/secrets.log"
+            cat >"$s/secrets.in"
+            [ "$1" != keys ] || cat "$s/keys"
+            exit
+        fi
         if [ "$2 ${3-}" = 'values set' ]; then
             shift 3
             printf '[%s]' "$@" >>"$s/values.log"

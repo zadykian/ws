@@ -7,22 +7,57 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 
+	"filippo.io/age"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
 	"github.com/zadykian/ws/effect"
-	"github.com/zadykian/ws/internal/keychain"
 	"github.com/zadykian/ws/internal/secrets"
 )
+
+// secretsKey keeps the identity of ws's secrets file: its credential.
+type secretsKey interface {
+	Identity(ctx context.Context) (age.Identity, error)
+}
 
 // secretsStore is the secrets file and the identity that opens it.
 type secretsStore struct {
 	m    effect.Machine
-	k    keychain.Keychain
+	k    secretsKey
 	path string
+	// write replaces the file with s, sealed to id.
+	write func(s secrets.Secrets, id age.Identity) error
+}
+
+// openStore returns the store that a command edits, or why the command doesn't run.
+type openStore func() (secretsStore, error)
+
+// secretsEditCmds returns set, unset and keys, which edit the store that open returns.
+func secretsEditCmds(p process, open openStore) []*cobra.Command {
+	return []*cobra.Command{newSecretsSetCmd(p, open), {
+		Use:   "unset KIND NAME",
+		Short: "drop an entry",
+		Args:  cobra.ExactArgs(2),
+		RunE: func(c *cobra.Command, args []string) error {
+			return editIn(c, open, func(s *secrets.Secrets) error { return s.Unset(args[0], args[1]) })
+		},
+	}, {
+		Use:   "keys",
+		Short: "print each entry as KIND NAME, never a value",
+		Args:  cobra.NoArgs,
+		RunE:  func(c *cobra.Command, _ []string) error { return secretsKeys(c, open) },
+	}}
+}
+
+// editIn opens the store and edits it with fn.
+func editIn(c *cobra.Command, open openStore, fn func(*secrets.Secrets) error) error {
+	s, err := open()
+	if err != nil {
+		return err
+	}
+	return s.edit(c.Context(), fn)
 }
 
 // edit reads the file with its references as written, applies fn and writes the file again. A file
@@ -39,12 +74,12 @@ func (s secretsStore) edit(ctx context.Context, fn func(*secrets.Secrets) error)
 	if err := fn(&cur); err != nil {
 		return err
 	}
-	return secrets.WriteFile(s.m, s.path, cur, id)
+	return s.write(cur, id)
 }
 
 // newSecretsSetCmd returns ws mac secrets set, with a command per kind.
-func newSecretsSetCmd(p process) *cobra.Command {
-	cmds := []*cobra.Command{newSecretsSetGitCmd(p), newSecretsSetFileCmd(p)}
+func newSecretsSetCmd(p process, open openStore) *cobra.Command {
+	cmds := []*cobra.Command{newSecretsSetGitCmd(open), newSecretsSetFileCmd(p, open)}
 	for _, kind := range []string{secrets.KindToken, secrets.KindEnv, secrets.KindPassword} {
 		cmds = append(cmds, &cobra.Command{
 			Use:   kind + " NAME",
@@ -55,7 +90,7 @@ func newSecretsSetCmd(p process) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return newSecretsStore(p).edit(c.Context(), func(s *secrets.Secrets) error { return s.Set(kind, args[0], value) })
+				return editIn(c, open, func(s *secrets.Secrets) error { return s.Set(kind, args[0], value) })
 			},
 		})
 	}
@@ -63,7 +98,7 @@ func newSecretsSetCmd(p process) *cobra.Command {
 }
 
 // newSecretsSetGitCmd returns ws mac secrets set git.
-func newSecretsSetGitCmd(p process) *cobra.Command {
+func newSecretsSetGitCmd(open openStore) *cobra.Command {
 	var g secrets.Git
 	c := &cobra.Command{
 		Use:   "git URL",
@@ -74,28 +109,59 @@ func newSecretsSetGitCmd(p process) *cobra.Command {
 			if g.Token, err = readValue(c.InOrStdin(), c.ErrOrStderr(), secrets.KindGit+" "+args[0]); err != nil {
 				return err
 			}
-			return newSecretsStore(p).edit(c.Context(), func(s *secrets.Secrets) error { s.SetGit(args[0], g); return nil })
+			return editIn(c, open, func(s *secrets.Secrets) error {
+				// A flag left out keeps the entry's, so that a form sets a token alone.
+				cur := s.Git[args[0]]
+				if !c.Flags().Changed("username") {
+					g.Username = cur.Username
+				}
+				if !c.Flags().Changed("proactive-auth") {
+					g.ProactiveAuth = cur.ProactiveAuth
+				}
+				s.SetGit(args[0], g)
+				return nil
+			})
 		},
 	}
-	c.Flags().StringVar(&g.Username, "username", "", "the user name that git sends with the token")
-	c.Flags().BoolVar(&g.ProactiveAuth, "proactive-auth", false, "send the token before the server asks for it")
+	c.Flags().StringVar(&g.Username, "username", "", "the user name that git sends with the token, else the entry's")
+	c.Flags().BoolVar(&g.ProactiveAuth, "proactive-auth", false, "send the token before the server asks for it, "+
+		"else as the entry does")
 	return c
 }
 
-// newSecretsSetFileCmd returns ws mac secrets set file.
-func newSecretsSetFileCmd(p process) *cobra.Command {
+// newSecretsSetFileCmd returns set file.
+func newSecretsSetFileCmd(p process, open openStore) *cobra.Command {
 	return &cobra.Command{
-		Use:   "file NAME PATH",
-		Short: "set a profile file (vpn_p12, vpn_sswan) from the file at PATH",
-		Args:  cobra.ExactArgs(2),
+		Use:   "file NAME [PATH]",
+		Short: "set a profile file (vpn_p12, vpn_sswan) from the file at PATH, or from stdin",
+		Args:  cobra.RangeArgs(1, 2),
 		RunE: func(c *cobra.Command, args []string) error {
-			data, err := p.machine.ReadFile(args[1])
+			data, err := readProfile(c, p, args)
 			if err != nil {
 				return err
 			}
-			return newSecretsStore(p).edit(c.Context(), func(s *secrets.Secrets) error { return s.SetFile(args[0], data) })
+			return editIn(c, open, func(s *secrets.Secrets) error { return s.SetFile(args[0], data) })
 		},
 	}
+}
+
+// readProfile reads the file at args[1], else stdin whole, as bytes: a terminal is refused, as no
+// prompt takes a .p12.
+func readProfile(c *cobra.Command, p process, args []string) ([]byte, error) {
+	if len(args) == 2 {
+		return p.machine.ReadFile(args[1])
+	}
+	if f, ok := c.InOrStdin().(*os.File); ok && term.IsTerminal(int(f.Fd())) {
+		return nil, fmt.Errorf("give the file %s as PATH, or on stdin from a file", args[0])
+	}
+	data, err := io.ReadAll(c.InOrStdin())
+	if err != nil {
+		return nil, fmt.Errorf("read the file %s: %w", args[0], err)
+	}
+	if len(data) == 0 {
+		return nil, fmt.Errorf("the file %s on stdin is empty", args[0])
+	}
+	return data, nil
 }
 
 // readValue reads a secret: at a terminal, a line with no echo, asked on stderr; else all of stdin,
@@ -124,7 +190,11 @@ func readValue(stdin io.Reader, stderr io.Writer, what string) (string, error) {
 }
 
 // secretsKeys prints each entry as KIND NAME, never a value.
-func secretsKeys(c *cobra.Command, s secretsStore) error {
+func secretsKeys(c *cobra.Command, open openStore) error {
+	s, err := open()
+	if err != nil {
+		return err
+	}
 	id, err := s.k.Identity(c.Context())
 	if err != nil {
 		return err
@@ -139,7 +209,7 @@ func secretsKeys(c *cobra.Command, s secretsStore) error {
 	return nil
 }
 
-func newSecretsStore(p process) secretsStore {
-	return secretsStore{m: p.machine, k: keychain.Keychain{M: p.machine, User: p.getenv("USER")},
-		path: filepath.Join(p.getenv("HOME"), secretsFile)}
+// sayOut prints a line on stdout after the command's path.
+func sayOut(c *cobra.Command, format string, a ...any) {
+	_, _ = fmt.Fprintf(c.OutOrStdout(), "%s: "+format+"\n", append([]any{c.CommandPath()}, a...)...)
 }

@@ -74,24 +74,21 @@ removes `~/.secrets/env`, if ws wrote it.
 
 `ws server apply --secrets FILE` takes the secrets of the roles from a TOML file that age encrypts,
 in armor. `ws` decrypts it in its process with an X25519 identity. A run without `--secrets`, as
-CI's, has no secrets. [The Mac's secrets](mac-secrets.md) says the file's tables, its references
-and its values.
+CI's, has no secrets. [ws's secrets](mac-secrets.md) says the file's tables, its references and
+its values.
 
-The identity stays in the Mac's Keychain, made by `ws mac secrets init`
-([The identity](mac-secrets.md#the-identity)). `ws server apply` reads it from the systemd
-credential `ws-secrets`, in `$CREDENTIALS_DIRECTORY`, for `--secrets` and `--check` alike. Without
-the credential it fails and names `LoadCredential`. It reads no standard input and no terminal. The
-Mac's wizard starts the run as a unit with `LoadCredential=ws-secrets:PATH`. By hand, on a server, as
-root, after `sudo -i`:
+The identity stays in ws's credential, made by `ws server secrets init`, or by `ws mac secrets
+init` from the Mac ([ws's file](mac-secrets.md#wss-file)). `ws server apply` reads it from
+the systemd credential `ws-secrets`, in `$CREDENTIALS_DIRECTORY`, for `--secrets` and `--check`
+alike. Without the credential it fails and names `LoadCredential`. It reads no standard input and
+no terminal. The wizard starts the run as a unit with `LoadCredentialEncrypted=ws-secrets`. By
+hand, on a server, as root, with ws's file:
 
 ```sh
-umask 077 && mkdir -p /run/ws && cat >/run/ws/identity   # the identity on stdin, on a tmpfs
-systemd-run --pty --wait -p LoadCredential=ws-secrets:/run/ws/identity ws server apply --secrets /root/secrets.age
-rm -f /run/ws/identity
+systemd-run --pty --wait -p LoadCredentialEncrypted=ws-secrets ws server apply --secrets /etc/ws/secrets.age
 ```
 
-The identity stays on `/run`, a tmpfs, at mode 600, and goes once the run ends. Keep it off the
-disk, where a snapshot or a reboot would keep it.
+systemd decrypts the credential for the unit alone, and drops it once the run ends.
 
 The roles read these tables, and ws refuses any other key:
 
