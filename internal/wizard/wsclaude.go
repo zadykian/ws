@@ -39,10 +39,11 @@ func (claudeLogin) String() string {
 
 // Plan is empty where WS_USER's claude on ws has a login.
 func (c *WsClaude) Plan(ctx context.Context) (step.Plan, error) {
-	if c.Run.Remote.Status(ctx) && c.Run.Remote.Get("claude") == "ok" {
+	s, ok := c.Run.Remote.status(ctx)
+	if ok && s.Claude == "ok" {
 		return step.Plan{}, nil
 	}
-	if c.Run.Remote.Get("claude") == "none" {
+	if s.Claude == "none" {
 		fix := "run the wizard with --update"
 		if c.Here != nil {
 			fix = "run sudo ws server apply"
@@ -63,7 +64,7 @@ func (c *WsClaude) Apply(ctx context.Context, _ step.Plan) error {
 	}
 	c.Run.Host.Out.Say("%s: claude auth login runs as WS_USER on ws: take its steps at this terminal, "+
 		"and open the address it shows in the Mac's browser", claudeStage)
-	c.Run.Remote.Forget()
+	c.Run.Remote.stale()
 	if err := c.Run.Host.SSH.Pass(ctx, "-t", "ws", `exec bash -lc "claude auth login"`); err != nil {
 		return errors.New(claudeStage + ": WS_USER's claude on ws still has no login, as above; run the wizard again")
 	}
@@ -78,7 +79,7 @@ func (c *WsClaude) here(ctx context.Context) error {
 	}
 	c.Run.Out.Say("%s: claude auth login runs as WS_USER: take its steps at this terminal, "+
 		"and open the address it shows in a browser", claudeStage)
-	c.Run.Remote.Forget()
+	c.Run.Remote.stale()
 	if err := c.Here.PassForeground(ctx, false, "runuser", "-l", cmp.Or(want.User, c.Run.Default), "-c",
 		"claude auth login"); err != nil {
 		return errors.New(claudeStage + ": WS_USER's claude still has no login, as above; run the wizard again")
