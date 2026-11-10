@@ -15,16 +15,15 @@ const cableLink = "eth0 - -\neth1 1 -\n"
 // does.
 func newCable(t *testing.T, status wsStatus, link string, env map[string]string) (*Cable, *effecttest.Machine, *effecttest.Prompt) {
 	root, m := newLogin(effecttest.Result{Out: []byte("ok\n")})
-	r := &WsRun{Host: root.Host, Want: root.Host.ReadConf, Check: root.Host.Check, Out: root.Host.Out,
-		Version: "v1.2.3", Default: "zadykian", Remote: &Remote{Shell: SSHShell{SSH: root.Host.SSH}, Script: []byte("x")}}
 	status.Run = idleRun.Run
-	m.Results[remoteLine(r.Remote, "status")] = effecttest.Result{Out: status.text()}
+	out := &effecttest.Out{}
+	ws := macSession(m, root.Ws.ssh(), out, status)
 	m.Results["mkdir -p /h"] = effecttest.Result{}
-	files := r.Remote.Beside([]byte("f"))
-	m.Results[remoteLine(files, "link")] = effecttest.Result{Out: []byte(link)}
+	m.Results[remoteLine(ws.files, "link")] = effecttest.Result{Out: []byte(link)}
 	p := &effecttest.Prompt{T: t, Answers: map[string]string{}}
-	c := &Cable{Host: r.Host, Run: r, Login: root, Files: files, Setup: &Setup{Run: func(context.Context, bool) (bool, error) { return false, nil }},
-		Env: func(k string) (string, bool) { v, ok := env[k]; return v, ok }, P: p, Tty: true, M: m, Out: r.Host.Out}
+	c := &Cable{Ws: ws, Conf: "/h/mac.conf", Version: "v1.2.3", Default: "zadykian",
+		MacApply: func(context.Context, bool) (bool, error) { return false, nil },
+		Env:      func(k string) (string, bool) { v, ok := env[k]; return v, ok }, P: p, Tty: true, M: m, Out: out}
 	return c, m, p
 }
 
@@ -57,9 +56,9 @@ func TestCablePlan(t *testing.T) {
 
 func TestCableApplyAsksPortAndService(t *testing.T) {
 	c, m, p := newCable(t, wsStatus{}, cableLink, nil)
-	m.Results[remoteLine(c.Files, "link", "eth1")] = effecttest.Result{}
-	m.Results[remoteLine(c.Run.Remote, "run", "--only", "network,wireguard")] = effecttest.Result{}
-	m.Results[remoteLine(c.Files, "wait", "eth1")] = effecttest.Result{Out: []byte("eth1 1 10.77.0.1/24\n")}
+	m.Results[remoteLine(c.Ws.files, "link", "eth1")] = effecttest.Result{}
+	m.Results[remoteLine(c.Ws.remote, "run", "--only", "network,wireguard")] = effecttest.Result{}
+	m.Results[remoteLine(c.Ws.files, "wait", "eth1")] = effecttest.Result{Out: []byte("eth1 1 10.77.0.1/24\n")}
 	m.Results["networksetup -listallnetworkservices"] = effecttest.Result{Out: []byte("An asterisk (*) denotes that a network service is disabled.\nWi-Fi\nUSB LAN\n")}
 	m.Results["networksetup -getinfo Wi-Fi"] = effecttest.Result{Out: []byte("IP address: 10.0.0.2\n")}
 	m.Results["networksetup -getinfo USB LAN"] = effecttest.Result{Out: []byte("IP address: 169.254.3.4\n")}
@@ -106,8 +105,8 @@ func TestCableHand(t *testing.T) {
 func TestCablePlanAfterRunUnderCheck(t *testing.T) {
 	c, m, _ := newCable(t, wsStatus{}, cableLink, nil)
 	m.Files["/h/mac.conf"] = []byte("WS_TARGET=lan\n" + wayConf)
-	c.Host.Check = true
-	delete(m.Results, remoteLine(c.Run.Remote, "status"))
+	c.Check = true
+	delete(m.Results, remoteLine(c.Ws.remote, "status"))
 	p, err := c.Plan(context.Background())
 	out := strings.Join(c.Out.(*effecttest.Out).Lines, "\n")
 	if err != nil || len(p.Changes) != 0 || out != "say: Cable: after ws's run" {
@@ -118,7 +117,7 @@ func TestCablePlanAfterRunUnderCheck(t *testing.T) {
 func TestCablePlanAfterRunWithNoWayUnderCheck(t *testing.T) {
 	c, m, _ := newCable(t, wsStatus{}, cableLink, nil)
 	m.Files["/h/mac.conf"] = []byte("WS_TARGET=lan\n" + wayConf)
-	c.Host.Check = true
+	c.Check = true
 	for k := range m.Results {
 		if strings.HasPrefix(k, "ssh -G") {
 			delete(m.Results, k)
