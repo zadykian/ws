@@ -7,9 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"path/filepath"
-	"slices"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
@@ -70,14 +68,6 @@ func (o progOut) Warn(format string, a ...any) {
 	}
 }
 
-func sshStep(c conf.Conf, home string, m effect.Machine, out effect.Out, again bool) step.Step {
-	return setup.SSH{Conf: c, Home: home, M: m, Out: out, Now: time.Now, Again: again}
-}
-
-// setupBuild returns the steps of a run on the effects given to it. text takes what the run prints
-// on stdout.
-type setupBuild func(m effect.Machine, out effect.Out, text io.Writer) []step.Step
-
 // macOf returns the Mac's steps over the process's environment and the effects given to it.
 // No other function builds a Mac. text takes what a run prints on stdout.
 func macOf(p process, c conf.Conf, m effect.Machine, out effect.Out, text io.Writer) setup.Mac {
@@ -132,6 +122,9 @@ func loadMacConf(p process) (settings conf.Conf, err error) {
 	return settings, nil
 }
 
+// setupRun runs ws mac apply's steps on the effects given to it. It names no step in its errors.
+type setupRun func(ctx context.Context, m effect.Machine, out effect.Out, text io.Writer, o step.Options) error
+
 // runMacApply runs the steps that args name, or every step, from mac.conf. Under check it prints
 // each change and makes none.
 func runMacApply(c *cobra.Command, p process, args []string, check bool) error {
@@ -139,66 +132,43 @@ func runMacApply(c *cobra.Command, p process, args []string, check bool) error {
 	if err != nil {
 		return err
 	}
-	buildFor := func(check bool) setupBuild {
-		return func(m effect.Machine, out effect.Out, text io.Writer) []step.Step {
-			steps := macOf(p, settings, m, out, text).Steps(check)
-			switch {
-			case len(args) == 1:
-				return slices.DeleteFunc(steps, func(s step.Step) bool { return s.Name() != args[0] })
-			case check:
-				// Nothing is applied, so a second plan would only repeat the first.
-				return steps
-			}
-			// cld's restore tabs change ssh's file, so ssh runs once more.
-			return slices.Concat(steps, []step.Step{sshStep(settings, p.getenv("HOME"), m, out, true)})
-		}
+	var only string
+	if len(args) == 1 {
+		only = args[0]
 	}
-	build := buildFor(check)
+	var run setupRun = func(ctx context.Context, m effect.Machine, out effect.Out, text io.Writer, o step.Options) error {
+		_, err := macOf(p, settings, m, out, text).Run(ctx, setup.Options{Options: o, Only: only})
+		return unwrapStep(err)
+	}
+	rowsOf := func(check bool) tui.Group {
+		o := setup.Options{Options: step.Options{Check: check}, Only: only}
+		return tui.NewGroup("", macOf(p, settings, nil, nil, nil).Rows(o))
+	}
 	if opensList(c, p, len(args) == 1) {
-		chosen, ok, err := pickSetup(c, p, buildFor)
+		chosen, ok, err := pickSetup(c, p, rowsOf(true), run)
 		if err != nil || !ok {
 			return err
 		}
-		return setupOnScreen(c, p, buildFor(chosen.Check), chosen)
+		return setupOnScreen(c, p, rowsOf(chosen.Check), run, chosen)
 	}
 	if drawsScreen(c, p) {
-		return setupOnScreen(c, p, build, step.Options{Check: check})
+		return setupOnScreen(c, p, rowsOf(check), run, step.Options{Check: check})
 	}
 	term := effect.NewTerminal(strings.NewReader(""), c.ErrOrStderr())
 	out := progOut{term, c.CommandPath(), map[string]bool{}}
-	err = runSetup(c.Context(), build(p.machine, out, c.OutOrStdout()), step.Options{Observer: out, Check: check})
+	err = run(c.Context(), p.machine, out, c.OutOrStdout(), step.Options{Observer: out, Check: check})
 	term.Flush()
 	return err
 }
 
-// setupOnScreen is a run of ws mac apply under the run screen. The plain effects name the screen's
-// rows, and the run builds its steps again on the screen's effects. What a run prints on stdout
-// waits for the screen's end, as it would paint over the screen at a terminal.
-func setupOnScreen(c *cobra.Command, p process, build setupBuild, o step.Options) error {
-	rows := tui.NewGroup("", build(p.machine, nil, io.Discard))
+// setupOnScreen is a run of ws mac apply under the run screen. The rows name the screen's steps,
+// and the run acts on the screen's effects. What a run prints on stdout waits for the screen's end,
+// as it would paint over the screen at a terminal.
+func setupOnScreen(c *cobra.Command, p process, rows tui.Group, run setupRun, o step.Options) error {
 	return drawRun(c, p, runTitle(c, o.Check), []tui.Group{rows}, func(ctx context.Context, b *tui.Bridge) error {
 		e := b.Effects()
-		return runSetup(ctx, build(e.M, b, e.Text), b.Options(o))
+		return run(ctx, e.M, b, e.Text, b.Options(o))
 	})
-}
-
-// runSetup is finishSetup for the command, which names itself in its errors.
-func runSetup(ctx context.Context, steps []step.Step, o step.Options) error {
-	_, err := finishSetup(ctx, steps, o)
-	return unwrapStep(err)
-}
-
-// finishSetup runs steps under o, then what each leaves for the end of a run that passed. A step
-// left out leaves nothing, as it applied nothing. It reports what step.RunWith does.
-func finishSetup(ctx context.Context, steps []step.Step, o step.Options) (bool, error) {
-	changed, err := step.RunWith(ctx, steps, o)
-	for _, s := range steps {
-		left := o.LeftOut != nil && o.LeftOut(o.Parent, s.Name())
-		if f, ok := s.(interface{ Finish(context.Context) error }); ok && err == nil && !left {
-			err = f.Finish(ctx)
-		}
-	}
-	return changed, err
 }
 
 // unwrapStep returns the error of a step, without the step and stage that the runner names before
