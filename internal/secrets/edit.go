@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// The kinds of an entry, as ws mac secrets names them.
+// The kinds of an entry, as ws server secrets names them.
 const (
 	KindToken    = "token"
 	KindEnv      = "env"
@@ -15,9 +15,10 @@ const (
 	KindPassword = "password"
 )
 
-// Set puts value under the kind and the name: a token, an env variable or a password. A git
-// entry and a file have their own forms, SetGit and SetFile. The error names the kind and the
-// name, never the value; Decode checks the name of an env variable when the file is written.
+// Set puts value under the kind and the name: a token, an env variable or a password. A git entry
+// takes value as its token and keeps the rest; a file has its own form, SetFile. The error names
+// the kind and the name, never the value; Decode checks the name of an env variable when the file
+// is written.
 func (s *Secrets) Set(kind, name, value string) error {
 	switch {
 	case kind == KindToken && name == "github":
@@ -26,6 +27,10 @@ func (s *Secrets) Set(kind, name, value string) error {
 		s.Token.AzureDevOps = value
 	case kind == KindPassword && name == "vpn_p12":
 		s.Password.VPNP12 = value
+	case kind == KindGit:
+		g := s.Git[name]
+		g.Token = value
+		s.SetGit(name, g)
 	case kind == KindEnv:
 		if s.Env == nil {
 			s.Env = map[string]string{}
@@ -60,7 +65,7 @@ func (s *Secrets) SetFile(name string, data []byte) error {
 
 // Unset drops the entry, and fails where the file lacks it.
 func (s *Secrets) Unset(kind, name string) error {
-	if !slices.Contains(s.Keys(), kind+" "+name) {
+	if !slices.Contains(s.Keys(), Label(kind, name)) {
 		return fmt.Errorf("%s %s is not in the file", kind, name)
 	}
 	switch kind {
@@ -76,12 +81,24 @@ func (s *Secrets) Unset(kind, name string) error {
 	return nil
 }
 
+// Label is an entry's label, "KIND NAME", as Keys lists it.
+func Label(kind, name string) string { return kind + " " + name }
+
+// CutLabel splits a label at its first space, so that a git URL or any name keeps the rest.
+func CutLabel(label string) (kind, name string, err error) {
+	kind, name, ok := strings.Cut(label, " ")
+	if !ok {
+		return "", "", fmt.Errorf("%q names no entry: want KIND NAME", label)
+	}
+	return kind, name, nil
+}
+
 // Keys lists the entries as "KIND NAME", sorted, and never a value.
 func (s Secrets) Keys() []string {
 	var keys []string
 	add := func(kind, name string, held bool) {
 		if held {
-			keys = append(keys, kind+" "+name)
+			keys = append(keys, Label(kind, name))
 		}
 	}
 	add(KindToken, "github", s.Token.GitHub != "")
