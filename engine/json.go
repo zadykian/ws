@@ -1,4 +1,4 @@
-package cmd
+package engine
 
 import (
 	"encoding/json"
@@ -16,6 +16,10 @@ type jsonEvents struct {
 	err  error
 }
 
+// Err returns the first write error, which stopped the lines.
+func (j *jsonEvents) Err() error { return j.err }
+
+// newJSONEvents returns events that print to w and pass each one on to next.
 func newJSONEvents(w io.Writer, next step.Observer) *jsonEvents {
 	return &jsonEvents{enc: json.NewEncoder(w), next: next}
 }

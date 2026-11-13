@@ -1,18 +1,20 @@
 package cmd
 
 import (
+	"github.com/zadykian/ws/engine"
 	"github.com/zadykian/ws/engine/core/wizard"
 	"slices"
 	"testing"
 
+	"github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // wizardProcess returns a root process on a machine that holds vars as host_vars, booted or not,
 // whose remote script reports status as host_vars' ws_user reads it.
-func wizardProcess(vars string, booted bool, status string) (process, *effecttest.Machine) {
+func wizardProcess(vars string, booted bool, status string) (cli.Env, *effecttest.Machine) {
 	p, m := valuesProcess(vars)
-	p.goos = "linux"
+	p.GOOS = "linux"
 	if booted {
 		m.Dirs["/run/systemd/system"] = 0o755
 	}
@@ -25,7 +27,7 @@ func wizardProcess(vars string, booted bool, status string) (process, *effecttes
 // the signing key wait on the run.
 func TestServerWizardStagesReadHostVars(t *testing.T) {
 	p, m := wizardProcess("---\nsecurity_outbound: false\nws_user: root\n", false, "")
-	stages := serverWizardStages(wizardEffects{p: p, hand: &wizard.Hand{}}, wizardOptions{})
+	stages := serverWizardStages(wizardEffects{p: p, hand: &wizard.Hand{}}, engine.WizardOptions{})
 	var got []string
 	for _, s := range stages {
 		got = append(got, s.Name()+" < "+s.WaitsOn())
