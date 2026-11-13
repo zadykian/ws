@@ -1,10 +1,10 @@
 package zed
 
 import (
+	"github.com/zadykian/ws/engine/core/resource/file"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/roles/client/macos/internal/change"
 	"github.com/zadykian/ws/roles/client/macos/internal/userfile"
 )
 
@@ -40,7 +40,7 @@ func (z *Zed) files() ([]step.Change, error) {
 		cs = append(cs, planned...)
 	}
 	if _, err := z.M.Stat(dir + "/settings.json"); err != nil {
-		cs = append(cs, change.Write{Path: dir + "/settings.json", Before: nil, After: []byte(zedSeed), Exists: false, Mode: 0o644})
+		cs = append(cs, file.UserWrite{Path: dir + "/settings.json", Before: nil, After: []byte(zedSeed), Exists: false, Mode: 0o644})
 	}
 	link.Warn(z.Out, len(cs), "Zed's files go there")
 	return cs, nil
@@ -48,15 +48,15 @@ func (z *Zed) files() ([]step.Change, error) {
 
 // dirs returns ~/.config and Zed's directory in it.
 func (z *Zed) dirs() userfile.Dirs {
-	return userfile.Dirs{{M: z.M, Path: z.Home + "/.config", Mode: 0o755}, {M: z.M, Path: z.Home + "/.config/zed", Mode: 0o755}}
+	return userfile.Dirs{{M: z.M, Out: z.Out, Path: z.Home + "/.config", Mode: 0o755}, {M: z.M, Out: z.Out, Path: z.Home + "/.config/zed", Mode: 0o755}}
 }
 
 // whole returns global_settings.json and keymap.json, the files that ws replaces whole.
 func (z *Zed) whole() []userfile.File {
 	dir := z.Home + "/.config/zed"
 	return []userfile.File{
-		{M: z.M, Path: dir + "/global_settings.json", Text: z.Settings, Mode: 0o644, Own: zedOwn(zedHeader, true)},
-		{M: z.M, Path: dir + "/keymap.json", Text: z.Keymap, Mode: 0o644, Own: zedOwn(zedKeymapMark, false)},
+		{M: z.M, Out: z.Out, Path: dir + "/global_settings.json", Text: z.Settings, Mode: 0o644, Own: zedOwn(zedHeader, true)},
+		{M: z.M, Out: z.Out, Path: dir + "/keymap.json", Text: z.Keymap, Mode: 0o644, Own: zedOwn(zedKeymapMark, false)},
 	}
 }
 

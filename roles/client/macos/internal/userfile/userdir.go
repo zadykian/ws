@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/zadykian/ws/engine/core/resource/file"
 	"io/fs"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/roles/client/macos/internal/change"
 )
 
 // errNotDir is a plan's error for a path that holds no directory: a step stops there, and its
@@ -19,6 +19,7 @@ var errNotDir = errors.New("is not a directory")
 // its report read it alike, from one stat.
 type Dir struct {
 	M    effect.Machine
+	Out  effect.Out
 	Path string
 	Mode fs.FileMode
 	// Fix says whether a run sets Mode where the mode differs. Otherwise a run makes the directory
@@ -47,9 +48,9 @@ func (d Dir) read() (found Found, info effect.Info, err error) {
 func (d Dir) change(found Found) []step.Change {
 	switch {
 	case !found.Exists:
-		return []step.Change{change.MakeDir{Path: d.Path, Mode: d.Mode}}
+		return []step.Change{file.UserMkdir{Path: d.Path, Mode: d.Mode}}
 	case d.Fix && found.Mode.Perm() != d.Mode:
-		return []step.Change{change.SetMode{Path: d.Path, Mode: d.Mode}}
+		return []step.Change{file.UserChmod{Path: d.Path, Mode: d.Mode}}
 	}
 	return nil
 }
@@ -116,9 +117,9 @@ func (ds Dirs) Report(ctx context.Context) ([]step.Item, error) {
 
 // WsDirs is ~/.config and ws's directory in it, which git, zsh and the tunnel write under. A run
 // sets the mode of ws's directory, which holds mac.conf.
-func WsDirs(m effect.Machine, home string) Dirs {
+func WsDirs(m effect.Machine, out effect.Out, home string) Dirs {
 	return Dirs{
-		{M: m, Path: home + "/.config", Mode: 0o755},
-		{M: m, Path: home + "/.config/ws", Mode: 0o700, Fix: true},
+		{M: m, Out: out, Path: home + "/.config", Mode: 0o755},
+		{M: m, Out: out, Path: home + "/.config/ws", Mode: 0o700, Fix: true},
 	}
 }
