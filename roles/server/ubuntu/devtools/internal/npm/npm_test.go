@@ -1,4 +1,4 @@
-package devtools
+package npm
 
 import (
 	"context"
@@ -28,30 +28,6 @@ func npmCommand(user, home string) string {
 
 func newInstall(m *effecttest.Machine) npmInstall {
 	return npmInstall{M: m, Account: testAccount(1000), Digest: "abc"}
-}
-
-func TestTheDirectoriesPlanInOrderForAHomeWithNoLocal(t *testing.T) {
-	m := runServers(t, "ws", "/home/ws")
-	var made []string
-	for _, c := range m.Calls {
-		if p, ok := strings.CutPrefix(c, "mkdir "); ok && strings.Contains(p, "/.local") {
-			made = append(made, p)
-		}
-	}
-	want := []string{"/home/ws/.local", "/home/ws/.local/lib", wsDir}
-	if len(made) != 3 {
-		t.Fatalf("made %v", made)
-	}
-	for i, p := range want {
-		if !strings.HasPrefix(made[i], p) || m.Owners[p] != [2]int{1000, 1000} || m.Dirs[p] != 0o755 {
-			t.Errorf("%s: made %q, owner %v, mode %v", p, made[i], m.Owners[p], m.Dirs[p])
-		}
-	}
-	for _, name := range []string{"package.json", "package-lock.json"} {
-		if len(m.Files[wsDir+"/"+name]) == 0 || m.Owners[wsDir+"/"+name] != [2]int{1000, 1000} {
-			t.Errorf("%s missing or not the user's", name)
-		}
-	}
 }
 
 func TestNpmPlansAChangeForAMissingNpmOrStamp(t *testing.T) {
@@ -119,7 +95,7 @@ func TestNpmApplyNamesNodeWhereNpmIsMissing(t *testing.T) {
 
 func TestTheStampIsTheDigestOfBothFiles(t *testing.T) {
 	m := effecttest.NewMachine()
-	parts, err := serverFiles(m, testAccount(1))
+	parts, err := Files(m, testAccount(1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +111,7 @@ func TestTheStampIsTheDigestOfBothFiles(t *testing.T) {
 
 func TestTheFormatterLinkPlansBeforeItsTargetExists(t *testing.T) {
 	m := effecttest.NewMachine()
-	parts, err := serverFiles(m, testAccount(1000))
+	parts, err := Files(m, testAccount(1000))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +134,7 @@ func TestTheFormatterLinkPlansBeforeItsTargetExists(t *testing.T) {
 func TestTheServerFilesRefuseALink(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Links[wsDir] = "/srv/target"
-	parts, err := serverFiles(m, testAccount(1000))
+	parts, err := Files(m, testAccount(1000))
 	if err != nil {
 		t.Fatal(err)
 	}

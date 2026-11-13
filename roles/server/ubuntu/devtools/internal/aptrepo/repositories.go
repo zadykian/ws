@@ -1,4 +1,5 @@
-package devtools
+// Package aptrepo sets up the apt repositories of third parties: each one's key and .sources file.
+package aptrepo
 
 import (
 	"context"
@@ -19,15 +20,27 @@ const (
 	sourcesDir = "/etc/apt/sources.list.d"
 )
 
+// Repository is a third-party apt repository: a deb822 .sources file, with its key in
+// /etc/apt/keyrings. The role removes both files of a repository it no longer needs. A key fetched
+// again must hold a certificate at least, and each one's primary fingerprint must be pinned here. A
+// renewed key keeps its fingerprint, and a key the vendor drops leaves the rest pinned. Another
+// key, in place of them or beside them, is not pinned.
+type Repository struct {
+	Name, Key, URIs, Suites, Components string
+	// Fingerprints are the primary fingerprints of the certificates the key file may hold.
+	Fingerprints []string
+	Needed       bool
+}
+
 // Repositories sets up the apt repositories: it removes the sources they replace and those no
 // longer needed, then writes each needed repository's key and .sources file. Apt refuses two
 // sources of one repository whose keys differ, so the old sources go before the new ones come. A
 // run that stops between the two leaves a repository missing, never defined twice.
 type Repositories struct {
 	M effect.Machine
-	// repos lists the repositories by the release's codename. Nil means repositories; tests pin
-	// their own keys.
-	repos func(release string) []Repository
+	// List gives the repositories by the release's codename, and Replaced the files they replace.
+	List     func(release string) []Repository
+	Replaced func(release string) []string
 }
 
 // Plan fetches each key again at every run, so that a renewed key replaces the old one: Charm's
@@ -40,14 +53,10 @@ func (r Repositories) Plan(ctx context.Context) ([]host.Change, error) {
 		return nil, err
 	}
 	var parts []host.Resource
-	for _, path := range replacedFiles(release) {
+	for _, path := range r.Replaced(release) {
 		parts = append(parts, host.Absent{M: r.M, Path: path})
 	}
-	list := repositories
-	if r.repos != nil {
-		list = r.repos
-	}
-	repos := list(release)
+	repos := r.List(release)
 	for _, repo := range repos {
 		if !repo.Needed {
 			parts = append(parts,
