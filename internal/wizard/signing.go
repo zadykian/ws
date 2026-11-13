@@ -3,7 +3,7 @@ package wizard
 import (
 	"context"
 	"errors"
-	"fmt"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 
 	"github.com/zadykian/ws/engine/core/step"
 )
@@ -26,34 +26,18 @@ type SigningGitHub interface {
 	lacks(ctx context.Context, ws *Session, line string) (step.Change, error)
 	// add adds line, or names it to add.
 	add(ctx context.Context, ws *Session, line string) error
-	// machine is the machine that the stage acts on.
-	machine() Machine
+	// side is the side that the stage acts on.
+	side() guided.Side
 }
 
 // Name is the stage's name.
 func (*Signing) Name() string { return signingStage }
 
+// Side is its GitHub's: the Mac, whose gh login takes ws's signing key, or ws.
+func (s *Signing) Side() guided.Side { return s.GitHub.side() }
+
 // WaitsOn is ws's run, which makes the key.
 func (*Signing) WaitsOn() string { return runStage }
-
-// MacGitHub is the Mac's gh login, which lists and adds the key. ws's own gh holds no token that may
-// add it. The stage runs after the gh stage, which makes the login.
-type MacGitHub struct {
-	Gh GhCLI
-	// Lock is the run's lock, which holds the key's file for gh.
-	Lock string
-	// Check is set under --check, where the gh stage is pending and has not made the login yet.
-	Check bool
-}
-
-func (*MacGitHub) machine() Machine { return OnMac }
-
-type signingAdd struct{ title string }
-
-func (c signingAdd) String() string {
-	return signingStage + ": would run gh ssh-key add --type signing --title " + c.title +
-		" for ws's signing key"
-}
 
 // line returns ws's signing key as status prints it, or none where WS_USER's git config on ws names
 // no key file.
@@ -93,49 +77,4 @@ func (s *Signing) Apply(ctx context.Context, _ step.Plan) error {
 		return err
 	}
 	return s.GitHub.add(ctx, s.Ws, line)
-}
-
-// lacks is empty where the Mac's gh lists the key among its login's signing keys. gh's errors other
-// than a 404, which shows its login lacks the scope, stop it, as the gh stage mends first.
-func (s *MacGitHub) lacks(ctx context.Context, ws *Session, line string) (step.Change, error) {
-	path, _, err := s.Gh.ghPath(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := s.Gh.M.Run(ctx, path, "auth", "status", "-h", "github.com"); err != nil {
-		if s.Check {
-			s.Gh.Out.Say("%s: after %s on the Mac", signingStage, ghStage)
-			return nil, nil
-		}
-		return nil, errors.New(signingStage + ": the Mac's gh has no login: the stage " + ghStage + " mends it")
-	}
-	keys, err := s.Gh.api(ctx, path, "user/ssh_signing_keys")
-	if err != nil {
-		return nil, err
-	}
-	for _, k := range keys {
-		if k == line {
-			return nil, nil
-		}
-	}
-	return signingAdd{ws.known().Hostname}, nil
-}
-
-// add adds the key to the Mac's gh login, titled with ws's hostname, from a file in the lock.
-func (s *MacGitHub) add(ctx context.Context, ws *Session, line string) error {
-	path, _, err := s.Gh.ghPath(ctx)
-	if err != nil {
-		return err
-	}
-	title := ws.known().Hostname
-	file := s.Lock + "/signing.pub"
-	if err := s.Gh.M.WriteFile(file, []byte(line+"\n"), 0o600); err != nil {
-		return fmt.Errorf("%s: %w", signingStage, err)
-	}
-	add := "gh ssh-key add --type signing --title " + title
-	if _, err := s.Gh.M.Run(ctx, path, "ssh-key", "add", file, "--type", "signing", "--title", title); err != nil {
-		return fmt.Errorf("%s: %s failed", signingStage, add)
-	}
-	s.Gh.Out.Say("%s: ran %s for ws's signing key", signingStage, add)
-	return nil
 }

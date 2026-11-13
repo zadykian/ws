@@ -3,6 +3,8 @@ package wizard
 import (
 	"context"
 	"errors"
+	"github.com/zadykian/ws/engine/core/remote"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/step"
@@ -22,7 +24,7 @@ type HostKey struct {
 	Tty, Check bool
 	// Env looks up a variable of the environment.
 	Env func(string) (string, bool)
-	SSH SSH
+	SSH remote.SSH
 	M   effect.Machine
 	P   effect.Prompt
 	Out effect.Out
@@ -30,6 +32,9 @@ type HostKey struct {
 
 // Name is the stage's name.
 func (*HostKey) Name() string { return hostStage }
+
+// Side is the Mac: known_hosts holds ws's host key.
+func (*HostKey) Side() guided.Side { return OnMac }
 
 // WaitsOn is ws client macos apply, which writes config.d/ws.
 func (*HostKey) WaitsOn() string { return setupStage }
@@ -59,12 +64,8 @@ func macConf(m effect.Machine, path string) (conf.Conf, error) {
 
 // known tells whether known_hosts holds a key under ws. It reads no key of ws's, as ws's sshd counts
 // each connection that doesn't log in against the Mac's address (PerSourcePenalties).
-func (h *HostKey) known(ctx context.Context, file string) bool { return hostKnown(ctx, h.M, file) }
-
-// hostKnown is known, on m.
-func hostKnown(ctx context.Context, m effect.Machine, file string) bool {
-	_, err := m.Run(ctx, "ssh-keygen", "-F", "ws", "-f", file)
-	return err == nil
+func (h *HostKey) known(ctx context.Context, file string) bool {
+	return remote.KnownHost(ctx, h.M, file)
 }
 
 // noWay is the stop where no way leads to ws, naming what ws's target needs.

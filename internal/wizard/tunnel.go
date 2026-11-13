@@ -2,6 +2,8 @@ package wizard
 
 import (
 	"context"
+	"github.com/zadykian/ws/engine/core/remote"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -27,14 +29,14 @@ type Tunnel struct {
 	// Ws is the session to ws, whose files script names the Mac's key as wg0's peer.
 	Ws *Session
 	// SSH is the Mac's ssh to ws.
-	SSH SSH
+	SSH remote.SSH
 	// Conf is mac.conf's path. Check is set under --check.
 	Conf  string
 	Check bool
 	// MacApply runs ws client macos apply, as the Setup stage's Run does, again once WS_PUBLIC_KEY is
 	// wg0's.
 	MacApply func(ctx context.Context, check bool) (bool, error)
-	Hand     *Hand
+	Hand     *guided.Hand
 	Home     string
 	Sleep    func(time.Duration)
 	M        effect.Machine
@@ -45,6 +47,9 @@ type Tunnel struct {
 
 // Name is the stage's name.
 func (*Tunnel) Name() string { return tunnelStage }
+
+// Side is the Mac: the stage ends in the Mac's WireGuard configuration and mac.conf.
+func (*Tunnel) Side() guided.Side { return OnMac }
 
 // WaitsOn is ws's run, which makes wg0.
 func (*Tunnel) WaitsOn() string { return runStage }

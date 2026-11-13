@@ -3,6 +3,7 @@ package wizard
 import (
 	"context"
 	"fmt"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 
 	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/engine/core/effect"
@@ -23,6 +24,9 @@ type WsInstall struct {
 
 // Name is the stage's name.
 func (*WsInstall) Name() string { return installStage }
+
+// Side is ws: this release is installed there.
+func (*WsInstall) Side() guided.Side { return OnWs }
 
 // WaitsOn is the Sudo stage, which the remote script needs.
 func (*WsInstall) WaitsOn() string { return sudoStage }

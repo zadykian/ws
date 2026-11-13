@@ -2,32 +2,13 @@ package wizard
 
 import (
 	"context"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/roles/client/macos/conf"
 )
-
-func TestMacHand(t *testing.T) {
-	for name, tc := range map[string]struct {
-		target string
-		status wsStatus
-		want   string
-	}{
-		"lan":   {"lan", wsStatus{FansRefused: true}, "ws's fans' driver"},
-		"local": {"lan", wsStatus{}, "macOS's local network"},
-		"cloud": {"cloud", wsStatus{OutboundOff: true}, "The provider's firewall: UDP 51820"},
-		"off":   {"lan", wsStatus{OutboundOff: true}, "ws's outbound table"},
-	} {
-		r, _ := newRun(tc.target, tc.status, false, false)
-		h := &Hand{}
-		r.Ws.Hand(context.Background(), h)
-		if got := strings.Join(h.lines, "\n"); !strings.Contains(got, tc.want) {
-			t.Errorf("%s: Hand = %q; want %q", name, got, tc.want)
-		}
-	}
-}
 
 // ws's own list holds ws's lines alone, with nothing of the Mac's, and each device's key.
 func TestWsHand(t *testing.T) {
@@ -47,15 +28,15 @@ func TestWsHand(t *testing.T) {
 		r.Want = func() (conf.Conf, error) { return conf.Conf{Target: tc.target}, nil }
 		far.Reach = r
 		ws.reach = far
-		h := &Hand{}
+		h := &guided.Hand{}
 		ws.Hand(context.Background(), h)
 		var got []string
-		for _, l := range h.lines {
+		for _, l := range h.Lines() {
 			head, _, _ := strings.Cut(l, ":")
 			got = append(got, head)
 		}
 		if !slices.Equal(got, tc.want) {
-			t.Errorf("%s: Hand = %q; want %q", name, h.lines, tc.want)
+			t.Errorf("%s: Hand = %q; want %q", name, h.Lines(), tc.want)
 		}
 	}
 }

@@ -3,11 +3,13 @@ package cmd
 import (
 	"context"
 	"errors"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/remote"
 	"github.com/zadykian/ws/internal/wizard"
 	"github.com/zadykian/ws/roles/client/macos/mac"
 )
@@ -138,17 +140,17 @@ func TestWizardUpdateCheckInstallsNothing(t *testing.T) {
 	}
 }
 
-// TestWizardStagesNameTheirMachines puts the lists of the two machines on firm ground: each stage
+// TestWizardStagesStateTheirSides puts the lists of the two machines on firm ground: each stage
 // that the wizard runs names the machine it acts on.
-func TestWizardStagesNameTheirMachines(t *testing.T) {
+func TestWizardStagesStateTheirSides(t *testing.T) {
 	var out strings.Builder
-	stages := wizardStages(wizardEffects{p: fakeProcess(), prog: "ws client macos wizard", text: &out, hand: &wizard.Hand{},
+	stages := wizardStages(wizardEffects{p: fakeProcess(), prog: "ws client macos wizard", text: &out, hand: &guided.Hand{},
 		sudo: &wizard.Sudo{}}, wizardOptions{})
 	onWs := 0
 	for _, s := range stages {
-		m, ok := wizard.MachineOf(s)
+		m, ok := guided.SideOf(s)
 		if !ok {
-			t.Errorf("%s names no machine", s.Name())
+			t.Errorf("%s states no side", s.Name())
 		}
 		if m == wizard.OnWs {
 			onWs++
@@ -181,7 +183,7 @@ func TestWizardReadsWhatServerStatePrints(t *testing.T) {
 		t.Fatalf("status = %d", status)
 	}
 	m := wsOverSSH{effecttest.NewMachine(), []byte("ws " + p.version + "\n"), []byte(stdout)}
-	ws := wizard.NewSession(wizard.MacReach{SSH: wizard.SSH{M: m, Lock: "/t/l"}},
+	ws := wizard.NewSession(wizard.MacReach{SSH: remote.SSH{M: m, Lock: "/t/l"}},
 		wizard.Scripts{Remote: mac.RemoteScript})
 	roles, err := ws.State(context.Background(), p.version)
 	if err != nil {

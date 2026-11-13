@@ -3,6 +3,8 @@ package wizard
 import (
 	"context"
 	"fmt"
+	"github.com/zadykian/ws/engine/core/remote"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 	"regexp"
 	"strings"
 
@@ -32,7 +34,7 @@ type Cable struct {
 	// its ssh logs in, in this run.
 	Ws *Session
 	// SSH is the Mac's ssh to ws.
-	SSH SSH
+	SSH remote.SSH
 	// Conf is mac.conf's path. Check is set under --check.
 	Conf  string
 	Check bool
@@ -62,6 +64,13 @@ var cableEndAt = regexp.MustCompile(`(^| )` + regexp.QuoteMeta(cableEnd) + `/`)
 
 // Name is the stage's name.
 func (*Cable) Name() string { return cableStage }
+
+// Locks is ws client macos apply, whose steps the stage applies itself, so a list holds them on
+// beside it. A plain run's Cable reads Homebrew as ever.
+func (*Cable) Locks() string { return setupStage }
+
+// Side is the Mac: the cable's service, after ws's port in host_vars.yml.
+func (*Cable) Side() guided.Side { return OnMac }
 
 // WaitsOn is Homebrew: under --check on a new Mac, Answers is skipped and writes no mac.conf to
 // read. Plan says itself that the stage is after ws's run, as wizard-cable.sh's cable_after did.
@@ -149,7 +158,7 @@ func (c *Cable) Plan(ctx context.Context) (step.Plan, error) {
 	}
 	in := false
 	if err == nil {
-		in, _ = c.SSH.login(ctx, w)
+		in, _ = c.SSH.Login(ctx, w)
 	}
 	_, portSet := c.Env("WS_CABLE_PORT")
 	svc, svcSet := c.Env("WS_CABLE_SERVICE")

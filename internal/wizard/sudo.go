@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/zadykian/ws/engine/core/remote"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -31,7 +33,7 @@ const (
 // ssh's stdin, never in an argument, a message or the environment.
 type Sudo struct {
 	// SSH is the Mac's ssh to ws.
-	SSH SSH
+	SSH remote.SSH
 	// Tty tells whether a terminal is there to ask. Check is set under --check.
 	Tty, Check bool
 	P          effect.Hidden
@@ -43,6 +45,9 @@ type Sudo struct {
 
 // Name is the stage's name.
 func (*Sudo) Name() string { return sudoStage }
+
+// Side is ws: how its scripts reach root.
+func (*Sudo) Side() guided.Side { return OnWs }
 
 // WaitsOn is the stage that checks the login, without which sudo answers nothing.
 func (*Sudo) WaitsOn() string { return loginStage }
@@ -75,7 +80,7 @@ func (s *Sudo) Plan(ctx context.Context) (step.Plan, error) {
 		s.way = sudoOpen
 		return step.Plan{}, nil
 	case strings.Contains(err.Error(), "exit status 255"):
-		return step.Plan{}, errors.New(sudoStage + ": ssh to ws failed: " + stderrOf(err))
+		return step.Plan{}, errors.New(sudoStage + ": ssh to ws failed: " + remote.Stderr(err))
 	case s.Check && s.Tty:
 		return step.Plan{}, s.ask(ctx, w.User)
 	}
@@ -109,7 +114,7 @@ func (s *Sudo) ask(ctx context.Context, user string) error {
 			s.way, s.password = sudoAsked, password
 			return nil
 		}
-		why := stderrOf(err)
+		why := remote.Stderr(err)
 		if !strings.Contains(why, "Authentication failed") {
 			return fmt.Errorf("%s: sudo on ws stopped: %s", sudoStage, why)
 		}
@@ -120,10 +125,10 @@ func (s *Sudo) ask(ctx context.Context, user string) error {
 	}
 }
 
-// rooted returns the command and stdin that run cmd as root on ws, with in as cmd's stdin. -k drops
+// Rooted returns the command and stdin that run cmd as root on ws, with in as cmd's stdin. -k drops
 // a cached credential, so that the first line is always sudo's: with one, sudo would pass the line
 // on. A nil Sudo runs cmd as the login, as the tests do.
-func (s *Sudo) rooted(cmd []string, in []byte) ([]string, []byte, error) {
+func (s *Sudo) Rooted(cmd []string, in []byte) ([]string, []byte, error) {
 	if s == nil {
 		return cmd, in, nil
 	}

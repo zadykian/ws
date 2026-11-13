@@ -2,6 +2,7 @@ package wizard
 
 import (
 	"context"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 	"strings"
 	"testing"
 	"time"
@@ -26,14 +27,14 @@ func TestTunnelApply(t *testing.T) {
 			effecttest.Result{Out: []byte("ok\n")}
 		ran := false
 		tun.MacApply = func(context.Context, bool) (bool, error) { ran = true; return true, nil }
-		tun.Hand, tun.Sleep = &Hand{}, func(time.Duration) {}
+		tun.Hand, tun.Sleep = &guided.Hand{}, func(time.Duration) {}
 		if err := tun.Apply(context.Background(), step.Plan{}); err != nil {
 			t.Fatalf("%s: Apply = %v", name, err)
 		}
 		if got := string(m.Files["/h/mac.conf"]); !strings.Contains(got, "WS_PUBLIC_KEY="+keyB+"\n") || !ran {
 			t.Errorf("%s: mac.conf = %q, setup ran %v; want wg0's key and a run", name, got, ran)
 		}
-		if got := strings.Join(tun.Hand.lines, "\n"); !strings.Contains(got, tc.hand) || (tc.hand != "") != tun.none {
+		if got := strings.Join(tun.Hand.Lines(), "\n"); !strings.Contains(got, tc.hand) || (tc.hand != "") != tun.none {
 			t.Errorf("%s: closing list = %q, none = %v", name, got, tun.none)
 		}
 	}

@@ -1,14 +1,10 @@
-package wizard
+package remote
 
 import (
 	"context"
-	"net/netip"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/roles/client/macos/conf"
-	"github.com/zadykian/ws/roles/client/macos/tunnel/daemon"
-	tunnel "github.com/zadykian/ws/roles/client/macos/tunnel/plan"
 )
 
 // FirstFile is the file in the lock that holds the address that the Host key or Login stage asked,
@@ -25,8 +21,8 @@ type SSH struct {
 	Lock string
 	// Home is the user's, which a ~/ in known_hosts' path means.
 	Home string
-	// Conf is mac.conf's path, which the direct way to ws comes from.
-	Conf string
+	// Ways finds the direct way to ws. Nil means none, and ssh leads through config.d/ws.
+	Ways Ways
 }
 
 // First returns the address that the Host key stage asked, or an empty string.
@@ -38,34 +34,24 @@ func (s SSH) First() string {
 	return strings.TrimSpace(string(b))
 }
 
-// way finds the direct way to ws from mac.conf and the Mac's addresses. The address that the Host
-// key stage asked takes the place of the way's host. A failed ifconfig counts as no addresses, as
-// in the daemon. A mac.conf that can't be read or parsed leaves no way. With no way and that
-// address, the port stays ssh's own.
-func (s SSH) way(ctx context.Context) (tunnel.Direct, bool) {
-	var d tunnel.Direct
-	var found bool
-	if text, err := s.M.ReadFile(s.Conf); err == nil {
-		if c, errs := conf.Parse(string(text)); len(errs) == 0 {
-			out, err := s.M.Run(ctx, "ifconfig")
-			if err != nil {
-				out = nil
-			}
-			d, found = tunnel.DirectWay(daemon.ParseIfconfig(string(out), ""), tunnelConf(c), c.RemotePort)
-		}
-	}
-	if first := s.First(); first != "" {
-		d.Host, found = first, true
-	}
-	return d, found
+// Ways finds the direct way to ws, which the transport leaves to the side that has one.
+type Ways interface {
+	// Direct returns the host and port that ssh reaches ws at, and false where no way is given.
+	Direct(ctx context.Context) (host, port string, ok bool)
+	// Missing returns why no way leads to ws, or nil where it has no reason of its own to give.
+	Missing() error
 }
 
-// tunnelConf takes the keys of mac.conf that a direct way reads. conf checked them already.
-func tunnelConf(c conf.Conf) tunnel.Conf {
-	t := tunnel.Conf{Remote: c.Remote}
-	t.LAN, _ = netip.ParsePrefix(c.LAN)
-	t.LANServer, _ = netip.ParseAddr(c.LANAddress)
-	return t
+// way finds the direct way to ws from Ways. The address that the Host key stage asked takes the place
+// of the way's host. With no way and that address, the port stays ssh's own.
+func (s SSH) way(ctx context.Context) (host, port string, found bool) {
+	if s.Ways != nil {
+		host, port, found = s.Ways.Direct(ctx)
+	}
+	if first := s.First(); first != "" {
+		host, found = first, true
+	}
+	return host, port, found
 }
 
 // room tells whether the lock's path leaves room for a socket's. A master binds its socket at the
@@ -77,7 +63,7 @@ func (s SSH) room() bool {
 	return !strings.ContainsAny(s.Lock, "%$") && len(s.Lock) <= 77
 }
 
-// shared returns the options that every call needs, with the master's socket in the lock. ssh stops
+// Shared returns the options that every call needs, with the master's socket in the lock. ssh stops
 // where known_hosts lacks ws's key, or holds another, and adds nothing there. The first call opens
 // a master connection for the calls after it, so a key that asks Touch ID at each login, as
 // Secretive's does, asks once a run.
@@ -85,7 +71,7 @@ func (s SSH) room() bool {
 //     here. BatchMode stays with the calls, as only a login reads it.
 //   - A master lives 30 minutes past its last call, which outlasts a Homebrew install between two.
 //   - It runs no LocalCommand, as config.d/ws's that starts cld's watcher in a Ghostty pane.
-func (s SSH) shared(socket string) []string {
+func (s SSH) Shared(socket string) []string {
 	var a []string
 	if s.room() {
 		a = append(a, "-o", "ControlMaster=auto", "-o", "ControlPath="+s.Lock+"/"+socket,
@@ -95,23 +81,23 @@ func (s SSH) shared(socket string) []string {
 		"-o", "CheckHostIP=no", "-o", "ServerAliveInterval=15", "-o", "PermitLocalCommand=no")
 }
 
-// argv returns ssh's arguments for a direct call, whose host in args is ws.
+// Argv returns ssh's arguments for a direct call, whose host in args is ws.
 //   - The way's host and port go before args as options, over config.d/ws's, which leads through the
 //     tunnel. The address that the Host key stage asked replaces the way's host.
 //   - AddressFamily=inet goes on every call: the ways are IPv4 by conf and WS_REMOTE takes IPv4 alone.
 //   - The socket is direct, so that a call never rides the tunnel's master. The address that the
 //     Host key stage asked adds .1, so that a master made before it never carries a call to it.
-func (s SSH) argv(ctx context.Context, args []string) []string {
-	d, found := s.way(ctx)
+func (s SSH) Argv(ctx context.Context, args []string) []string {
+	host, port, found := s.way(ctx)
 	socket := "direct"
 	if s.First() != "" {
 		socket += ".1"
 	}
-	a := s.shared(socket)
+	a := s.Shared(socket)
 	if found {
-		a = append(a, "-o", "HostName="+d.Host)
-		if d.Port != "" {
-			a = append(a, "-o", "Port="+d.Port)
+		a = append(a, "-o", "HostName="+host)
+		if port != "" {
+			a = append(a, "-o", "Port="+port)
 		}
 	}
 	return append(append(a, "-o", "AddressFamily=inet"), args...)
@@ -119,11 +105,11 @@ func (s SSH) argv(ctx context.Context, args []string) []string {
 
 // Run runs ssh with the arguments, and returns its standard output.
 func (s SSH) Run(ctx context.Context, args ...string) ([]byte, error) {
-	return s.M.Run(ctx, "ssh", s.argv(ctx, args)...)
+	return s.M.Run(ctx, "ssh", s.Argv(ctx, args)...)
 }
 
 // Tunnel runs ssh through the tunnel, as config.d/ws leads, on a master of its own in the lock and
 // with none of the way's options.
 func (s SSH) Tunnel(ctx context.Context, args ...string) ([]byte, error) {
-	return s.M.Run(ctx, "ssh", append(s.shared("%n"), args...)...)
+	return s.M.Run(ctx, "ssh", append(s.Shared("%n"), args...)...)
 }

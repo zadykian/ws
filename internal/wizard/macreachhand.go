@@ -2,6 +2,7 @@ package wizard
 
 import (
 	"cmp"
+	guided "github.com/zadykian/ws/engine/core/wizard"
 
 	"github.com/zadykian/ws/roles/client/macos/conf"
 )
@@ -10,8 +11,8 @@ import (
 // remote script's status. ws's gh login is a step of ws server ubuntu apply, by token.github, so
 // the list leaves it out. mac.conf has WS_LAN_ADDRESS with WS_LAN alone, so the lease names an
 // address only with a LAN. Off the LAN, away's lines take the router's place.
-func (r MacReach) hand(h *Hand, s wsStatus) {
-	_, c, err := loadConf(confFile{r.SSH.Conf, runStage, r.SSH.M, r.Out})
+func (r MacReach) hand(h *guided.Hand, s wsStatus) {
+	_, c, err := loadConf(confFile{r.Conf, runStage, r.SSH.M, r.Out})
 	if err != nil {
 		return
 	}
@@ -40,31 +41,10 @@ func (r MacReach) hand(h *Hand, s wsStatus) {
 	}
 }
 
-// hand adds what stays by hand of ws alone, after a run of ws's own wizard. That is the Mac's
-// list, less the tunnel, the cable and the Mac's own lines. ws's host_vars names its target, so its
-// outbound table follows that, and no mac.conf names another. The wizard adds no device's key to
-// ws, so each goes from GitHub by hand.
-func (r WsReach) hand(h *Hand, s wsStatus) {
-	fans(h, s)
-	if c, err := r.Want(); err == nil && c.Target == "lan" {
-		h.Add("ws's lease, on a machine on the LAN: static, as docs/router.md has it.")
-	}
-	h.Add("Each device's ssh key on ws: ssh-import-id gh:LOGIN, run as WS_USER, adds the keys that GitHub " +
-		"lists for LOGIN (docs/security.md, SSH and the firewall).")
-}
-
-// fans adds the fans' driver where Secure Boot refused it, as the remote script's status read.
-func fans(h *Hand, s wsStatus) {
-	if s.FansRefused {
-		h.Add("ws's fans' driver: with Secure Boot on, DKMS's key, enrolled at ws's console " +
-			"(docs/fans.md, Secure Boot).")
-	}
-}
-
 // away adds what stays by hand of a cloud VM or a VM on the Mac, which have no router. Where the
 // run asked ws's address, mac.conf's way must lead to it. A cloud VM's provider must let the tunnel
 // in (docs/mac-targets.md).
-func away(h *Hand, c conf.Conf, first string) {
+func away(h *guided.Hand, c conf.Conf, first string) {
 	target := c.Target
 	way := "WS_LAN_ADDRESS"
 	if target == "cloud" {
