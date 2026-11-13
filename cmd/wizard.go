@@ -2,7 +2,8 @@ package cmd
 
 import (
 	"errors"
-	guided "github.com/zadykian/ws/engine/core/wizard"
+	"github.com/zadykian/ws/engine/core/wizard"
+	"github.com/zadykian/ws/roles/client/macos/stages/host"
 	"github.com/zadykian/ws/roles/server/ubuntu/session"
 	"github.com/zadykian/ws/roles/server/ubuntu/stages"
 	"io"
@@ -14,7 +15,11 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/remote"
 	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/internal/wizard"
+	"github.com/zadykian/ws/roles/client/macos/stages/answers"
+	"github.com/zadykian/ws/roles/client/macos/stages/gh"
+	"github.com/zadykian/ws/roles/client/macos/stages/keys"
+	"github.com/zadykian/ws/roles/client/macos/stages/link"
+	"github.com/zadykian/ws/roles/client/macos/stages/tools"
 	"github.com/zadykian/ws/roles/server/ubuntu/values"
 )
 
@@ -70,10 +75,10 @@ type wizardEffects struct {
 	// text takes what a run prints on stdout.
 	text io.Writer
 	obs  step.Observer
-	hand *guided.Hand
+	hand *wizard.Hand
 	// sudo is the stage that finds how to reach root on ws. A run takes it from the scan before it, so
 	// that its password is asked once.
-	sudo *wizard.Sudo
+	sudo *host.Sudo
 	// stop is the run's Stop, which reaches the steps of ws client macos apply too. Nil runs all.
 	stop func() error
 	// events hears ws's run. A plain run has none: it follows ws's run by its lines.
@@ -85,7 +90,7 @@ func wizardStages(e wizardEffects, o wizardOptions) []step.Step {
 	p, ask, out, prog, hand := e.p, e.ask, e.out, e.prog, e.hand
 	check := o.check
 	conf := confPath(p.getenv, p.pwd)
-	lock := guided.LockPath(p.lockDir())
+	lock := wizard.LockPath(p.lockDir())
 	scratch := lock + "/mac.conf"
 	// Under --check the stages after Answers read the mac.conf that it would write, a file in the lock,
 	// as the old script pointed WS_CONF there.
@@ -93,41 +98,41 @@ func wizardStages(e wizardEffects, o wizardOptions) []step.Step {
 	if check {
 		later = scratch
 	}
-	gh := &wizard.Gh{GhCLI: wizard.GhCLI{Conf: later, Home: p.getenv("HOME"), M: p.machine, Out: out}, Tty: p.tty, F: e.talks}
-	host := &wizard.HostKey{Conf: later, Lock: lock, Tty: p.tty, Check: check, Env: p.lookup,
+	ghStage := &gh.Gh{CLI: gh.CLI{Conf: later, Home: p.getenv("HOME"), M: p.machine, Out: out}, Tty: p.tty, F: e.talks}
+	hostKey := &host.Key{Conf: later, Lock: lock, Tty: p.tty, Check: check, Env: p.lookup,
 		SSH: remote.SSH{M: p.machine, F: e.talks, Lock: lock, Home: p.getenv("HOME"),
-			Ways: wizard.MacWays{M: p.machine, Conf: later}}, M: p.machine, P: ask, Out: out}
+			Ways: host.MacWays{M: p.machine, Conf: later}}, M: p.machine, P: ask, Out: out}
 	sudo := e.sudo
-	ws := session.New(wizard.MacReach{SSH: host.SSH, Sudo: sudo, Conf: later, Out: out},
+	ws := session.New(host.MacReach{SSH: hostKey.SSH, Sudo: sudo, Conf: later, Out: out},
 		session.Scripts{Remote: session.RemoteScript, Files: session.RemoteFilesScript, Events: e.events})
-	sudo.SSH, sudo.Tty, sudo.Check, sudo.P, sudo.Out = host.SSH, p.tty, check, e.hidden, out
-	install := &wizard.WsInstall{Ws: ws, Version: p.version, URL: p.releases, Out: out}
+	sudo.SSH, sudo.Tty, sudo.Check, sudo.P, sudo.Out = hostKey.SSH, p.tty, check, e.hidden, out
+	install := &tools.WsInstall{Ws: ws, Version: p.version, URL: p.releases, Out: out}
 	run := &stages.WsRun{Ws: ws, Await: install.Name(), Check: check, Out: out, Version: p.version, Update: o.update, Only: o.only}
 	hand.Late(ws.Hand)
-	hand.Late(gh.Hand)
+	hand.Late(ghStage.Hand)
 	setup := wizardSetup(e, o.left, later)
-	login := &wizard.Login{SSH: host.SSH, Ws: ws, Gh: gh.GhCLI, Tty: p.tty, Check: check, Env: p.lookup, P: ask, Out: out}
-	cable := &wizard.Cable{Ws: ws, SSH: host.SSH, Conf: later, Check: check, RunDone: run.RunDone,
+	login := &host.Login{SSH: hostKey.SSH, Ws: ws, Gh: ghStage.CLI, Tty: p.tty, Check: check, Env: p.lookup, P: ask, Out: out}
+	cable := &link.Cable{Ws: ws, SSH: hostKey.SSH, Conf: later, Check: check, RunDone: run.RunDone,
 		MacApply: setup.Run, Env: p.lookup, P: ask, Prog: prog, Tty: p.tty, M: p.machine, Out: out}
 	hand.Late(cable.Hand)
 	return []step.Step{
-		&wizard.Tools{M: p.machine, Out: out, Sleep: time.Sleep},
-		&wizard.Homebrew{Lock: lock, M: p.machine, Out: out},
-		&wizard.Answers{Conf: conf, Defaults: shellDefaults(),
+		&tools.Tools{M: p.machine, Out: out, Sleep: time.Sleep},
+		&tools.Homebrew{Lock: lock, M: p.machine, Out: out},
+		&answers.Answers{Conf: conf, Defaults: shellDefaults(),
 			Prog: prog, Tty: p.tty, Check: check, Scratch: scratch, M: p.machine, P: ask, Out: out, Env: p.lookup},
-		&wizard.MacKey{Conf: later, Home: p.getenv("HOME"),
+		&keys.MacKey{Conf: later, Home: p.getenv("HOME"),
 			Lock: lock, Tty: p.tty,
 			M: p.machine, P: ask, Out: out, Sleep: time.Sleep},
-		gh,
+		ghStage,
 		setup,
-		host,
+		hostKey,
 		login,
 		sudo,
 		install,
 		run,
 		&stages.WsClaude{Ws: ws, Tty: p.tty},
-		&stages.Signing{Ws: ws, GitHub: &wizard.MacGitHub{Gh: gh.GhCLI, Lock: lock, Check: check}},
-		&wizard.Tunnel{SSH: host.SSH, Ws: ws, Conf: later, Check: check, MacApply: setup.Run, Hand: hand, Home: p.getenv("HOME"),
+		&stages.Signing{Ws: ws, GitHub: &gh.MacGitHub{Gh: ghStage.CLI, Lock: lock, Check: check}},
+		&link.Tunnel{SSH: hostKey.SSH, Ws: ws, Conf: later, Check: check, MacApply: setup.Run, Hand: hand, Home: p.getenv("HOME"),
 			Sleep: time.Sleep, M: p.machine, Out: out},
 		cable,
 	}
@@ -148,7 +153,7 @@ func runWizard(c *cobra.Command, p process, o wizardOptions) error {
 		// Its own run, before the lock: the new ws takes the place of this process, which would leave the
 		// lock held. It runs before the screen too, on lines, or the new ws would find a terminal left raw.
 		before = append(before, func(out effect.Out) step.Step {
-			return &wizard.MacUpdate{M: p.machine, Out: out, Version: p.version, URL: p.releases,
+			return &tools.MacUpdate{M: p.machine, Out: out, Version: p.version, URL: p.releases,
 				Home: p.getenv("HOME"), Args: p.argv}
 		})
 	}
