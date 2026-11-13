@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"github.com/zadykian/ws/engine/core/remote"
+	"github.com/zadykian/ws/roles/server/ubuntu/session"
+	"github.com/zadykian/ws/roles/server/ubuntu/session/sessiontest"
 	"slices"
 	"strings"
 	"testing"
@@ -31,17 +33,17 @@ func (h heard) steps() []string {
 }
 
 // newFollow returns a session over ws's fake, whose runs' events go to events.
-func newFollow(m *effecttest.Machine, events step.Observer) *Session {
-	reach := fakeReach{Reach: MacReach{SSH: remote.SSH{M: m, Lock: "/t/l"}}, M: m}
-	return NewSession(reach, Scripts{Remote: []byte("echo\n"), Files: []byte("true\n"), Events: events})
+func newFollow(m *effecttest.Machine, events step.Observer) *session.Session {
+	reach := sessiontest.Reach{Reach: MacReach{SSH: remote.SSH{M: m, Lock: "/t/l"}}, M: m}
+	return session.New(reach, session.Scripts{Remote: []byte("echo\n"), Files: []byte("true\n"), Events: events})
 }
 
 func TestFollowHandsEventsOnAndPassesTheLog(t *testing.T) {
 	m := effecttest.NewMachine()
 	h := &heard{}
 	r := newFollow(m, h)
-	m.Results[opLine("run", "--only", "wireguard")] = effecttest.Result{Out: []byte(runLog)}
-	if err := r.run(context.Background(), []string{"--only", "wireguard"}); err != nil {
+	m.Results[sessiontest.Op("run", "--only", "wireguard")] = effecttest.Result{Out: []byte(runLog)}
+	if err := r.Run(context.Background(), []string{"--only", "wireguard"}); err != nil {
 		t.Fatal(err)
 	}
 	if got := h.steps(); !slices.Equal(got, []string{"ssh/keys"}) {
@@ -56,9 +58,9 @@ func TestFollowHearsAReplayAgain(t *testing.T) {
 	m := effecttest.NewMachine()
 	h := &heard{}
 	r := newFollow(m, h)
-	m.Results[opLine("run")] = effecttest.Result{Out: []byte(runLog)}
+	m.Results[sessiontest.Op("run")] = effecttest.Result{Out: []byte(runLog)}
 	for range 2 {
-		if err := r.run(context.Background(), nil); err != nil {
+		if err := r.Run(context.Background(), nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -70,8 +72,8 @@ func TestFollowHearsAReplayAgain(t *testing.T) {
 func TestFollowDropsEventsThatNoOneHears(t *testing.T) {
 	m := effecttest.NewMachine()
 	r := newFollow(m, nil)
-	m.Results[opLine("run")] = effecttest.Result{Out: []byte(runLog)}
-	if err := r.run(context.Background(), nil); err != nil {
+	m.Results[sessiontest.Op("run")] = effecttest.Result{Out: []byte(runLog)}
+	if err := r.Run(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
 	if slices.ContainsFunc(m.Passed, func(l string) bool { return strings.Contains(l, "event") }) {
@@ -84,17 +86,17 @@ func TestFollowReadsStatusAgainAfterAFailure(t *testing.T) {
 	h := &heard{}
 	r := newFollow(m, h)
 	drop := errors.New("ssh dropped")
-	m.Results[opLine("status")] = effecttest.Result{Out: wsStatus{}.text()}
-	m.Results[opLine("run")] = effecttest.Result{Out: []byte(runLog), Err: drop}
-	r.status(context.Background())
-	if err := r.run(context.Background(), nil); !errors.Is(err, drop) {
+	m.Results[sessiontest.Op("status")] = effecttest.Result{Out: sessiontest.Text(session.Status{})}
+	m.Results[sessiontest.Op("run")] = effecttest.Result{Out: []byte(runLog), Err: drop}
+	r.Status(context.Background())
+	if err := r.Run(context.Background(), nil); !errors.Is(err, drop) {
 		t.Fatalf("Follow = %v, want ssh's error", err)
 	}
 	if len(*h) != 1 {
 		t.Errorf("heard %d events; want those before the drop", len(*h))
 	}
-	m.Results[opLine("status")] = effecttest.Result{Out: wsStatus{Active: "ws-wizard-1"}.text()}
-	if s, _ := r.status(context.Background()); s.Active != "ws-wizard-1" {
+	m.Results[sessiontest.Op("status")] = effecttest.Result{Out: sessiontest.Text(session.Status{Active: "ws-wizard-1"})}
+	if s, _ := r.Status(context.Background()); s.Active != "ws-wizard-1" {
 		t.Errorf("active = %q; want the status read again", s.Active)
 	}
 }
@@ -102,10 +104,10 @@ func TestFollowReadsStatusAgainAfterAFailure(t *testing.T) {
 func TestFollowRunsOnAMachineWithoutLines(t *testing.T) {
 	m := effecttest.NewMachine()
 	ssh := remote.SSH{M: struct{ effect.Machine }{m}, Lock: "/t/l"}
-	r := NewSession(MacReach{SSH: ssh}, Scripts{Remote: []byte("echo\n")})
+	r := session.New(MacReach{SSH: ssh}, session.Scripts{Remote: []byte("echo\n")})
 	args := []string{"-o", "BatchMode=yes", "ws", "sh", "-s", "--", "run"}
 	m.Results["ssh "+strings.Join(ssh.Argv(context.Background(), args), " ")] = effecttest.Result{}
-	if err := r.run(context.Background(), nil); err != nil {
+	if err := r.Run(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := m.Calls[len(m.Calls)-1]; !strings.HasSuffix(got, "-- run") {
@@ -119,27 +121,31 @@ func TestEachRunIsFollowed(t *testing.T) {
 	ctx, h := context.Background(), &heard{}
 	log := effecttest.Result{Out: []byte(runLog)}
 
-	r, m := newRun("lan", wsStatus{}, false, false)
-	r.Ws.events = h
-	m.Results[opLine("run")] = log
-	if err := r.run(ctx); err != nil {
+	r, m := newRun("lan", idleRun, true, false)
+	r.Ws.Hear(h)
+	m.Results[sessiontest.Op("run")] = log
+	plan, err := r.Plan(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Apply(ctx, plan); err != nil {
 		t.Fatal(err)
 	}
 
-	c, m, _ := newCable(t, wsStatus{}, cableLink, nil)
-	c.Ws.events = h
-	m.Results[opLine("link", "eth1")] = effecttest.Result{}
-	m.Results[opLine("run", "--only", "network,wireguard")] = log
+	c, m, _ := newCable(t, session.Status{}, cableLink, nil)
+	c.Ws.Hear(h)
+	m.Results[sessiontest.Op("link", "eth1")] = effecttest.Result{}
+	m.Results[sessiontest.Op("run", "--only", "network,wireguard")] = log
 	if err := c.name(ctx, "eth1"); err != nil {
 		t.Fatal(err)
 	}
 
-	tun, m := newTunnel(keyA, wsStatus{}, false)
-	tun.Ws.events = h
+	tun, m := newTunnel(keyA, session.Status{}, false)
+	tun.Ws.Hear(h)
 	m.Results["sudo -v"] = effecttest.Result{}
 	m.Results[libexec+" client macos tunnel key"] = effecttest.Result{Out: []byte(keyA + "\n")}
-	m.Results[opLine("peer", keyA)] = effecttest.Result{}
-	m.Results[opLine("run", "--only", "wireguard")] = log
+	m.Results[sessiontest.Op("peer", keyA)] = effecttest.Result{}
+	m.Results[sessiontest.Op("run", "--only", "wireguard")] = log
 	if err := tun.Apply(ctx, step.Plan{}); err == nil || !strings.Contains(err.Error(), "lacks the Mac's key") {
 		t.Errorf("Apply = %v; want the stop past the run", err)
 	}

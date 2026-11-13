@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"github.com/zadykian/ws/engine/core/remote"
 	guided "github.com/zadykian/ws/engine/core/wizard"
+	"github.com/zadykian/ws/roles/server/ubuntu/session"
+	"github.com/zadykian/ws/roles/server/ubuntu/stages"
 	"regexp"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/roles/client/macos/conf"
 )
 
 // cableStage names the stage in its messages.
@@ -32,14 +33,14 @@ const cableEnd = "10.77.0.1"
 type Cable struct {
 	// Ws is the session to ws, whose files script lists and names the ports. ws is read only where
 	// its ssh logs in, in this run.
-	Ws *Session
+	Ws *session.Session
 	// SSH is the Mac's ssh to ws.
 	SSH remote.SSH
 	// Conf is mac.conf's path. Check is set under --check.
 	Conf  string
 	Check bool
 	// RunDone is ws's run's verdict, which the stage waits on under --check.
-	RunDone func(ctx context.Context, c conf.Conf) bool
+	RunDone func(ctx context.Context, w session.Want) bool
 	// MacApply runs ws client macos apply, as the Setup stage's Run does, which gives the Mac's
 	// service its address.
 	MacApply func(ctx context.Context, check bool) (bool, error)
@@ -87,9 +88,9 @@ func (c *Cable) read(ctx context.Context, port string) error {
 	var out []byte
 	var err error
 	if port == "" {
-		out, err = c.Ws.ports(ctx)
+		out, err = c.Ws.Ports(ctx)
 	} else {
-		out, err = c.Ws.waitPorts(ctx, port)
+		out, err = c.Ws.WaitPorts(ctx, port)
 	}
 	if err != nil {
 		return fmt.Errorf("%s: link failed on ws: %w", cableStage, err)
@@ -146,7 +147,7 @@ func (c *Cable) lacks() bool {
 // ws keeps down. It reads ws only where the login reached it in this run. Under --check it says
 // that the stage is after ws's run, where that run has changes to make.
 func (c *Cable) Plan(ctx context.Context) (step.Plan, error) {
-	cf, err := c.Ws.want()
+	cf, err := macConf(c.M, c.Conf)
 	if err != nil || cf.Target != "lan" {
 		return step.Plan{}, err
 	}
@@ -167,8 +168,8 @@ func (c *Cable) Plan(ctx context.Context) (step.Plan, error) {
 		in && c.holds(ctx, cf.CablePort)) {
 		return step.Plan{}, nil
 	}
-	if c.Check && !none && (!in || !c.RunDone(ctx, cf)) {
-		c.Out.Say("%s: after %s", cableStage, runStage)
+	if c.Check && !none && (!in || !c.RunDone(ctx, session.Want{Target: cf.Target, User: cf.User})) {
+		c.Out.Say("%s: after %s", cableStage, stages.RunStage)
 		return step.Plan{}, nil
 	}
 	if !c.lacks() {

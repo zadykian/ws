@@ -4,6 +4,8 @@ import (
 	"context"
 	"github.com/zadykian/ws/engine/core/remote"
 	guided "github.com/zadykian/ws/engine/core/wizard"
+	"github.com/zadykian/ws/roles/server/ubuntu/session"
+	"github.com/zadykian/ws/roles/server/ubuntu/stages"
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -27,7 +29,7 @@ const (
 // and ssh ws log in through it. Without a handshake, the closing list says so, and the run goes on.
 type Tunnel struct {
 	// Ws is the session to ws, whose files script names the Mac's key as wg0's peer.
-	Ws *Session
+	Ws *session.Session
 	// SSH is the Mac's ssh to ws.
 	SSH remote.SSH
 	// Conf is mac.conf's path. Check is set under --check.
@@ -52,7 +54,7 @@ func (*Tunnel) Name() string { return tunnelStage }
 func (*Tunnel) Side() guided.Side { return OnMac }
 
 // WaitsOn is ws's run, which makes wg0.
-func (*Tunnel) WaitsOn() string { return runStage }
+func (*Tunnel) WaitsOn() string { return stages.RunStage }
 
 type tunnelChange string
 
@@ -63,7 +65,7 @@ func (c tunnelChange) String() string { return tunnelStage + ": would " + string
 // through it. Where the run asked ws's address, ws isn't at the ways that ws-tunnel tries. Where
 // the check found no handshake, ws-tunnel has none. A later run checks those two.
 func (t *Tunnel) Plan(ctx context.Context) (step.Plan, error) {
-	c, err := t.Ws.want()
+	c, err := macConf(t.M, t.Conf)
 	if err != nil {
 		return step.Plan{}, err
 	}
@@ -72,7 +74,7 @@ func (t *Tunnel) Plan(ctx context.Context) (step.Plan, error) {
 		t.Out.Say("%s: after ws client macos apply", tunnelStage)
 		return step.Plan{}, nil
 	}
-	s, ok := t.Ws.status(ctx)
+	s, ok := t.Ws.Status(ctx)
 	if ok && c.PublicKey != "" && s.WgKey == c.PublicKey && s.Peered && mac != "" && s.MacKey == mac &&
 		t.loaded(ctx) && (t.SSH.First() != "" || t.none || (t.port(ctx) && t.via(ctx))) {
 		return step.Plan{}, nil
