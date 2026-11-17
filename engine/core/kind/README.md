@@ -24,8 +24,9 @@ Its templates and sources sit beside it, and a path in the spec is relative to t
   error. The spec's text fills as it loads, with `add`, `mul`, `div` and `fail MSG`, which stops
   the render with MSG. A unit's template fills as it plans, as an earlier unit may make the
   account or the file that it reads. It takes `envvar FILE NAME` and the facts `mem_mib`, `cpus`,
-  `fs_bytes PATH...`, `uid NAME` and `installed_version NAME` too. The last gives dpkg's version
-  of an installed package, else "".
+  `fs_bytes PATH...`, `uid NAME`, `installed_version NAME` and `kernel_release` too.
+  `installed_version` gives dpkg's version of an installed package, else "", and
+  `kernel_release` the running kernel's, as `uname -r` prints it.
 - **when.** Any unit takes `when = { FACT = "WANT" }`, and runs where every FACT of the machine
   gives its WANT, and `"!WANT"` where it does not. Elsewhere it plans nothing, and says so in a
   line. An empty WANT, negated or not, holds on no machine, so a value left empty turns the unit
@@ -108,6 +109,36 @@ simulate = false            # check that apt finds each name, and install none
 - `simulate` runs `apt-get install -s` of the names as the unit plans, and fails with apt's error
   where one is missing. It changes nothing, so it tries a role's names on a machine that installs
   none of them. It reads apt's lists as an earlier `apt-get update` left them.
+
+### dkms
+
+```toml
+[dkms.NAME]
+module = "name"             # DKMS's name of the source, as its dkms.conf gives it
+version = "1.0"             # DKMS's version of the pin
+url = "https://host/name.tar.gz"
+sha256 = "…"
+strip = 1                   # leading parts of each name dropped as the tarball unpacks
+conf = "dkms.conf"          # a source written as the tree's dkms.conf, {version} for version
+load = "name"               # the module loaded once built
+unload = ["other"]          # loaded modules unloaded first; goes with load
+hint = "…"                  # follows the line of a refused load; goes with load
+```
+
+- The tarball waits in `/var/cache/ws`, checked against its SHA-256, and unpacks whole as
+  `/usr/src/MODULE-VERSION`, so a new version is a new tree. `conf` replaces the tree's own
+  `dkms.conf`, so that the version is pinned in one place.
+- DKMS adds the version, then builds and installs it for the running kernel, `uname -r`. It builds
+  it again for each later kernel by itself. Another version of the module in DKMS goes first, with
+  its source. A version that `dkms status` gives in no plain word's form is left alone, with a
+  warning. Before `/usr/sbin/dkms` exists, as in a dry run before its package, DKMS holds nothing.
+- The packages of DKMS and of the kernel's headers are the role's own: a `packages` unit that this
+  one waits on by `after`.
+- `load` is loaded by `modprobe` once built, after each module of `unload` that the kernel holds is
+  unloaded. Without booted systemd it loads nothing, and says so.
+- With Secure Boot on, the kernel refuses the module until DKMS's key is enrolled, by hand at the
+  console. The run says so, with `hint`, and goes on. The mark `/run/ws-refused-LOAD` keeps the
+  runs until the next reboot from trying again. Any other failure of the load fails the unit.
 
 ### service
 
