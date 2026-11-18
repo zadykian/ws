@@ -11,7 +11,7 @@ Before=docker.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart={{.Script}} {{.Interfaces}}
+ExecStart=/usr/local/lib/ws/wireguard/docker-user.sh wg0{{ with .Cable.Port }} {{ . }}{{ end }}
 
 [Install]
 WantedBy=docker.service

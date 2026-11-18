@@ -26,9 +26,11 @@ Its templates and sources sit beside it, and a path in the spec is relative to t
   takes `self` too, the path of the ws that runs the units, so that a command of ws runs before the
   pinned binary is installed, or without booted systemd. A unit's template fills as it plans, as an
   earlier unit may make the account or the file that it reads. It takes `envvar FILE NAME` and the
-  facts `mem_mib`, `cpus`, `fs_bytes PATH...`, `uid NAME`, `installed_version NAME` and
-  `kernel_release` too. `installed_version` gives dpkg's version of an installed package, else "",
-  and `kernel_release` the running kernel's, as `uname -r` prints it.
+  facts `mem_mib`, `cpus`, `fs_bytes PATH...`, `uid NAME`, `installed_version NAME`,
+  `kernel_release` and `root_file PATH` too. `installed_version` gives dpkg's version of an
+  installed package, else "", and `kernel_release` the running kernel's, as `uname -r` prints it.
+  `root_file` gives a file's text, read as root and trimmed, else "". A spec names no secret's file
+  with it, as a file's diff would show the secret.
 - **when.** Any unit takes `when = { FACT = "WANT" }`, and runs where every FACT of the machine
   gives its WANT, and `"!WANT"` where it does not. Elsewhere it plans nothing, and says so in a
   line. An empty WANT, negated or not, holds on no machine, so a value left empty turns the unit
@@ -57,6 +59,7 @@ The kinds follow, and then [`ws unit`](#ws-unit), which plans and applies the un
 path = "/abs/path"          # each missing parent is made, root's at 0755
 mode = 0o644                # the default
 owner = "root"              # the default; another owner's file lies below its home
+group = "NAME"              # a file of root's takes this group of /etc/group
 template = "name.tmpl"      # or source = "name", copied unchanged
 check = ["cmd", "{}"]       # {} is the new file's path; a refusal leaves the live file
 check_booted = false        # run check with booted systemd alone
@@ -81,6 +84,8 @@ after = "KIND/NAME"
   fails before the restart leaves it owed to the next run. A file that its check refused leaves
   the restart owed too, and the service keeps the live file.
 - A secret file takes no check, as a refusal's error shows what the checker prints.
+- `group` is read from `/etc/group` as the unit plans, so a package that mise installs may bring
+  it, and a missing group fails the plan. It takes a file of root's, and never sits by `group_of`.
 - A file in `/etc/systemd/system` makes systemd read its units again.
 - An owner other than root takes the home that the system gives: `getent passwd` on Linux, and
   `dscl` on macOS, which the side names. A path outside it, or a link on the way, is refused, and
@@ -207,8 +212,8 @@ reboot = { module = "name", package = "name", hint = "…" }             # notes
 ```
 
 - A new state is one field of `stateSpec`, of a type that makes its resource.
-- `ufw` owns the rules that carry its comment: those in `rules` are added, the others deleted. A
-  rule's address or port left out is any.
+- `ufw` owns the rules of its comment, and with `owns` those whose fields hold its values: those
+  in `rules` are added, the others deleted. A rule's address or port left out is any.
 - `routes` fails where a route of the moment overlaps `pool`, but for an on-link route of the main
   table, or `net` on a device other than `dev`. `addr` fails where `iface` lacks `want`. Each error
   ends with `hint`, as the run cannot mend either.
