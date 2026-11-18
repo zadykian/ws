@@ -53,7 +53,7 @@ Its [`frame`](roles/client/macos/frame) is what the Mac's roles of mise's config
 A new Mac with Apple silicon follows [the Mac's runbook](roles/client/macos/runbook.md), as
 `install.sh` is the server's alone. By hand, it installs ws's binary and mise, each checked against
 its SHA-256, and clones a release's tree into `/opt/ws`. Then it writes the values ([The Mac's
-values](roles/client/macos/values/README.md)) and runs `mise -C /opt/ws bootstrap` ([The
+values](roles/client/macos/values/README.md)) and runs `MISE_LOCKED=1 mise -C /opt/ws bootstrap` ([The
 Mac](roles/client/macos/README.md)). [The server's runbook](roles/server/ubuntu/runbook.md) lists
 the server's own steps.
 
@@ -158,7 +158,8 @@ CI runs `make lint`, which lints the code, the docs and the workflows, and scans
 secrets. It runs the bootstrap twice in a container, and mise's plan must exit 0 before the second
 and after it. It tries `install.sh`, forges SigNoz's compose files again, and sets up a Mac on
 GitHub's macOS runner by the bootstrap. A pushed tag `vX.Y.Z` publishes the
-release whose tree `install.sh` runs: [Releases](.github/workflows/release.md). The rules workflow warns where a
+release whose tree `install.sh` runs, and `vX.Y.Z-rc.N` a pre-release of `feat/mise`:
+[Releases](.github/workflows/release.md). The rules workflow warns where a
 pull request breaks the rules of zadykian/toolkit's skills, and the issues workflow where an issue
 strays from its issue form. The hooks in `.githooks` check each commit before git makes it.
 [Checks](.github/workflows) and [The gates](.tools) have the details.
