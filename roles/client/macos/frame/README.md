@@ -9,7 +9,7 @@ server, and loads no file of the server's.
 
 | File | What it holds |
 | --- | --- |
-| [`mise.toml`](../../../../mise.toml) | Both sides': mise's settings, `locked` among them, and the pin of ws, with `macos-arm64` among its platforms. |
+| [`mise.toml`](../../../../mise.toml) | Both sides': mise's settings, `locked` among them, and no pin of ws. |
 | [`mise.mac.toml`](../../../../mise.mac.toml) | The Mac's: the frame's line, `ws:state/ws-binary`, and [the check of the values](#the-check-of-the-values). |
 | [`plugins/ws`](../../../../plugins/ws) | The plugin: a hook runs one `ws unit read` or `ws unit write` ([ws unit](../../../../engine/core/kind/README.md#ws-unit)). |
 | `units.toml.tmpl` here | The role `frame`: the unit that keeps `/usr/local/bin/ws`. |
@@ -90,8 +90,6 @@ user and asks no password. macOS always has that directory. The file is not unde
 files are root's and read through sudo. Nor is it a unit of ws's: a unit runs in the packages'
 phase, and a template renders before it.
 
-A pass prints one line, so that the next plan finds the file unchanged. A first run, and the run
-that brings a new pin, render it before mise installs the pin's ws, and print the same line then.
-The first unit's read refuses a bad value on that run, as the facts check the files too.
-`TestValuesCheckRunsTheCommandAndPassesWithNoWs` runs the file's command with a stand-in for mise
-and ws.
+The template runs `/usr/local/bin/ws`, and fails a run without it, naming `install.sh`. A pass
+prints one line, so that the next plan finds the file unchanged. `TestValuesCheckRunsTheCommand`
+runs the file's command with a stand-in for ws.
