@@ -24,7 +24,8 @@ const ikewardKeys = "WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS"
 // newIkewardCmd returns ws macos ikeward, the commands of the VPN's second way to its networks.
 func newIkewardCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("ikeward", "the commands of ikeward, the VPN's second way to its networks",
-		newIkewardInstallCmd(p, server), newIkewardOnCmd(p, server), newIkewardOffCmd(p))
+		newIkewardInstallCmd(p, server), newIkewardOnCmd(p, server), newIkewardOffCmd(p),
+		newIkewardStatusCmd(p, server))
 }
 
 // newIkewardInstallCmd returns ws macos ikeward install.
