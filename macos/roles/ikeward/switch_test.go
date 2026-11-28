@@ -3,6 +3,7 @@ package ikeward_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -23,6 +24,8 @@ const (
 	floorsText = "10.20.0.0/16 10.30.0.0/16"
 )
 
+var floors = strings.Fields(floorsText)
+
 // exit is the error of a command that exits with its status.
 type exit int
 
@@ -37,6 +40,24 @@ func switchMachine(tier string) *effecttest.Machine {
 		m.Results[line] = effecttest.Result{}
 	}
 	return m
+}
+
+// signalled is a machine whose commands end with their context, as exec's do, and whose context
+// ends as the command at cancelAt starts, as a Ctrl-C does.
+type signalled struct {
+	*effecttest.Machine
+	cancelAt string
+	cancel   context.CancelFunc
+}
+
+func (s signalled) Pass(ctx context.Context, root bool, name string, args ...string) error {
+	if strings.Join(append([]string{name}, args...), " ") == s.cancelAt {
+		s.cancel()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return s.Machine.Pass(ctx, root, name, args...)
 }
 
 // switcher is the switch on m, whose pauses have lab's daemon take the yield that the file holds,
@@ -60,6 +81,149 @@ func inOrder(t *testing.T, calls []string, want ...string) {
 			t.Fatalf("%q does not come after %d in\n%q", w, at, calls)
 		}
 		at += i + 1
+	}
+}
+
+// taken fails t where a call of calls holds part.
+func taken(t *testing.T, calls []string, part string) {
+	if slices.ContainsFunc(calls, func(c string) bool { return strings.Contains(c, part) }) {
+		t.Errorf("a call holds %q:\n%q", part, calls)
+	}
+}
+
+func TestOnReadsTheGuardYieldsThenRunsIkewardOn(t *testing.T) {
+	m := switchMachine("none")
+	if err := switcher(m, nil).On(context.Background(), "lab", floors, false); err != nil {
+		t.Fatal(err)
+	}
+	inOrder(t, m.Calls, "root "+statusLine, "read "+tunnel.For("lab").State, "write root "+tunnel.YieldFile+" 644",
+		"root launchctl kill SIGHUP system/"+tunnel.For("lab").Label, "root "+onLine)
+	if got := string(m.Files[tunnel.YieldFile]); got != "10.20.0.0/16\n10.30.0.0/16\n" {
+		t.Errorf("the yield = %q, want the floors", got)
+	}
+	taken(t, m.Calls, "ikeward off")
+}
+
+func TestOnWhileOnChangesNothingAndSkipsTheGuard(t *testing.T) {
+	m := switchMachine("lan")
+	m.Results[statusLine] = effecttest.Result{Out: []byte("ok\n")}
+	var out bytes.Buffer
+	if err := switcher(m, &out).On(context.Background(), "lab", floors, false); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"root " + statusLine}; !slices.Equal(m.Calls, want) {
+		t.Errorf("calls = %q, want %q alone", m.Calls, want)
+	}
+	if !strings.Contains(out.String(), "on already") {
+		t.Errorf("out = %q, want it to say the VPN is on already", out.String())
+	}
+}
+
+func TestOnFailsWhereIkewardIsNeitherOnNorOff(t *testing.T) {
+	m := switchMachine("none")
+	m.Results[statusLine] = effecttest.Result{Out: []byte("charon: dead\n"), Err: exit(1)}
+	var out bytes.Buffer
+	err := switcher(m, &out).On(context.Background(), "lab", floors, false)
+	if err == nil || !strings.Contains(err.Error(), "ws macos ikeward off") {
+		t.Errorf("err = %v, want one that names off", err)
+	}
+	if out.String() != "charon: dead\n" {
+		t.Errorf("out = %q, want ikeward's status", out.String())
+	}
+	if want := []string{"root " + statusLine}; !slices.Equal(m.Calls, want) {
+		t.Errorf("calls = %q, want %q alone", m.Calls, want)
+	}
+}
+
+func TestOnRefusesWhileTheKeysServerMayAnswer(t *testing.T) {
+	m := switchMachine("lan")
+	err := switcher(m, nil).On(context.Background(), "lab", floors, false)
+	if err == nil || !strings.Contains(err.Error(), "same certificate") {
+		t.Errorf("err = %v, want the guard's refusal", err)
+	}
+	taken(t, m.Calls, tunnel.YieldFile)
+	taken(t, m.Calls, "/usr/local/sbin/ikeward o")
+}
+
+func TestOnForcePassesTheGuard(t *testing.T) {
+	m := switchMachine("lan")
+	if err := switcher(m, nil).On(context.Background(), "lab", floors, true); err != nil {
+		t.Fatal(err)
+	}
+	inOrder(t, m.Calls, "root "+statusLine, "write root "+tunnel.YieldFile+" 644", "root "+onLine)
+	if i := slices.Index(m.Calls, "read "+tunnel.For("lab").State); i < slices.Index(m.Calls, "write root "+tunnel.YieldFile+" 644") {
+		t.Errorf("read lab's state before the yield, as the guard does: calls = %q", m.Calls)
+	}
+}
+
+func TestOnGoesBackWhereIkewardOnFails(t *testing.T) {
+	m := switchMachine("none")
+	m.Results[onLine] = effecttest.Result{Err: exit(1)}
+	err := switcher(m, nil).On(context.Background(), "lab", floors, false)
+	if err == nil || !strings.Contains(err.Error(), "ikeward on") || !strings.Contains(err.Error(), "exit status 1") {
+		t.Errorf("err = %v, want ikeward's error", err)
+	}
+	inOrder(t, m.Calls, "root "+onLine, "root "+keepLine, "root rm -f "+tunnel.YieldFile, "root "+offLine)
+	if _, ok := m.Files[tunnel.YieldFile]; ok {
+		t.Error("the way back kept the yield")
+	}
+}
+
+// A Ctrl-C before ikeward's on starts no on. One during it leaves on to end by itself, and the way
+// back runs after it.
+func TestOnGoesBackWhereACtrlCComesBeforeOn(t *testing.T) {
+	m := switchMachine("none")
+	m.Files[tunnel.For("lab").State] = []byte(stateAt("none", floorsText))
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := switcher(m, nil).On(ctx, "lab", floors, false)
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want the Ctrl-C", err)
+	}
+	taken(t, m.Calls, "root "+onLine)
+	inOrder(t, m.Calls, "root "+keepLine, "root rm -f "+tunnel.YieldFile, "root "+offLine)
+}
+
+func TestOnRunsIkewardOnToItsEndPastACtrlC(t *testing.T) {
+	m := switchMachine("none")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := switcher(m, nil)
+	s.M = signalled{m, onLine, cancel}
+	if err := s.On(ctx, "lab", floors, false); err != nil {
+		t.Fatal(err)
+	}
+	taken(t, m.Calls, "ikeward off")
+}
+
+func TestTheWayBackRunsPastACtrlC(t *testing.T) {
+	m := switchMachine("none")
+	m.Results[onLine] = effecttest.Result{Err: exit(1)}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := switcher(m, nil)
+	s.M = signalled{m, onLine, cancel}
+	if err := s.On(ctx, "lab", floors, false); err == nil || strings.Contains(err.Error(), "way back failed") {
+		t.Errorf("err = %v, want ikeward's error alone", err)
+	}
+	inOrder(t, m.Calls, "root "+onLine, "root "+keepLine, "root rm -f "+tunnel.YieldFile, "root "+offLine)
+}
+
+func TestOnGoesBackWhereTheYieldFails(t *testing.T) {
+	m := switchMachine("none")
+	err := ikeward.Switch{M: m, Sleep: func(time.Duration) {}}.On(context.Background(), "lab", floors, false)
+	if err == nil || !strings.Contains(err.Error(), "has not taken the yield") {
+		t.Errorf("err = %v, want the daemon that did not take the yield", err)
+	}
+	taken(t, m.Calls, "root "+onLine)
+	inOrder(t, m.Calls, "write root "+tunnel.YieldFile+" 644", "root "+keepLine, "root rm -f "+tunnel.YieldFile, "root "+offLine)
+}
+
+func TestOnRefusesAFloorThatIsNoNetwork(t *testing.T) {
+	m := switchMachine("none")
+	err := switcher(m, nil).On(context.Background(), "lab", []string{"10.20.0.0"}, false)
+	if err == nil || !strings.Contains(err.Error(), "'10.20.0.0'") || len(m.Calls) != 0 {
+		t.Errorf("err = %v, calls = %q, want the floor named before any call", err, m.Calls)
 	}
 }
 
