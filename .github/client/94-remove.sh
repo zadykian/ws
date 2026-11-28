@@ -3,8 +3,9 @@
 # state, log, ssh host and known_hosts entry go, and ws's stay, with its daemon still shaking hands.
 # remove runs mise bootstrap, as setup runs it. The bootstrap takes lab's daemon and files away, and
 # its host out of /etc/ws/ssh_config.
-# The runner has no fnox key file, so remove leaves lab's key in the secrets to the user. remove
-# refuses a name with no file, and the Mac's last server. Then the plan exits 0.
+# The runner has no fnox key file, so remove leaves lab's key in the secrets to the user. lab holds
+# no keys of ikeward, so remove leaves ikeward alone. remove refuses a name with no file, and the
+# Mac's last server. Then the plan exits 0.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
@@ -43,6 +44,12 @@ grep -qx 'removed lab' "$RUNNER_TEMP/remove.out" || {
 grep -q "^By hand: this Mac has no fnox key, .*: from a Mac that has one, drop lab's host key, $key, from the secrets" \
     "$RUNNER_TEMP/remove.out" || {
     echo "::error::ws macos remove lab did not leave the secrets' key by hand"
+    exit 1
+}
+
+# lab's file holds no keys of ikeward, so remove goes as before, and says nothing of it.
+! grep -qi ikeward "$RUNNER_TEMP/remove.out" || {
+    echo "::error::ws macos remove lab, whose file holds no keys of ikeward, printed of ikeward"
     exit 1
 }
 
