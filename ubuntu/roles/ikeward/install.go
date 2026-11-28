@@ -9,12 +9,13 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // binary is where the role's binary unit puts ikeward, and where its services, the routing's and
-// strongSwan run it: install refuses to run as any other program.
-const binary = "/usr/local/sbin/ikeward"
+// strongSwan run it.
+const binary = ikewardinstall.Binary
 
 // exitChanged is what ikeward install --exit-code exits with where install would change anything,
 // and 0 where not.
@@ -40,24 +41,17 @@ func (i Install) Ready() error {
 	if i.Values.Profile == "" || !i.InRun || i.profile().present() {
 		return nil
 	}
-	return fmt.Errorf("WS_IKEWARD_PROFILE is %s, and %s or %s is empty", i.Values.Profile, P12Var, SswanVar)
+	return fmt.Errorf("WS_IKEWARD_PROFILE is %s, and %s or %s is empty", i.Values.Profile, ikewardinstall.P12Var,
+		ikewardinstall.SswanVar)
 }
 
 func (i Install) profile() profile {
 	return profile{m: i.M, name: i.Values.Profile, files: i.Profile}
 }
 
-// args are install's arguments, from the profile's files and the remote network's values. --probe
-// stays ikeward's default, the first domain. The password goes on standard input, never here.
+// args are install's arguments, from the profile's files and the remote network's values.
 func (i Install) args(p profile) []string {
-	args := []string{"install", "--p12", p.base() + ".p12", "--sswan", p.base() + ".sswan", "--dns", i.Values.DNS}
-	for _, d := range i.Values.Domains {
-		args = append(args, "--domain="+d)
-	}
-	for _, f := range i.Values.Floors {
-		args = append(args, "--floor="+f)
-	}
-	return args
+	return ikewardinstall.Args(p.base(), i.Values.DNS, i.Values.Domains, i.Values.Floors)
 }
 
 // run runs install with the flags, on the password. It returns install's exit code with its output,
