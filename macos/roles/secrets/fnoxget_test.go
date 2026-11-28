@@ -52,8 +52,8 @@ func TestFnoxGetRefusesAnEmptyValue(t *testing.T) {
 func TestFnoxGetKeepsTheValueOutOfItsError(t *testing.T) {
 	_, c := getting(t, effecttest.Result{Out: []byte(value + "\n"), Err: errors.New("exit status 1")})
 	got, err := c.FnoxGet(context.Background(), "ws-a", "WS_IKEWARD_PASSWORD")
-	if err == nil || got != nil || strings.Contains(err.Error(), value) {
-		t.Errorf("a failed fnox get gives %q, %v; want an error without the value", got, err)
+	if err == nil || got != nil || strings.Contains(err.Error(), value) || !strings.Contains(err.Error(), "touch") {
+		t.Errorf("a failed fnox get gives %q, %v; want an error without the value, naming the touch", got, err)
 	}
 }
 
