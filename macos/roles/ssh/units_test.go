@@ -50,7 +50,6 @@ func unitsOn(t *testing.T, m *effecttest.Machine, vm bool) []kind.Unit {
 
 func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Results[userPath+"/ws macos keys --check"] = effecttest.Result{}
 	m.Results[userPath+"mkdir -m 700 /Users/v/.ssh"] = effecttest.Result{}
 	m.Results["ssh -G -F /etc/ws/ssh_config.ws-check localhost"] = effecttest.Result{}
 	m.Results["/ws macos ssh included"] = effecttest.Result{Err: exited("exit 1")}
@@ -161,6 +160,18 @@ func TestSSHKeyUnitsMakeTheKeysAsTheUser(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestSSHConfigFollowsTheLoginKey: ssh's text names the login key's .pub, so the file goes in once
+// the unit that makes the key has run.
+func TestSSHConfigFollowsTheLoginKey(t *testing.T) {
+	var names []string
+	for _, u := range macUnits(t, effecttest.NewMachine()) {
+		names = append(names, u.Name)
+	}
+	if key, config := slices.Index(names, "state/ssh-auth-key"), slices.Index(names, "file/ssh-config"); key < 0 || config < key {
+		t.Errorf("units run in the order %q, want state/ssh-auth-key before file/ssh-config", names)
 	}
 }
 
