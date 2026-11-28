@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -56,10 +57,22 @@ func TestStatusExitsWithIkewardsStatusWhereOff(t *testing.T) {
 	}
 }
 
-func TestStatusExitsOneWhereIkewardIsNeitherOnNorOff(t *testing.T) {
-	code, out := statusOf(t, statusMachine(exit(1), "none", ""))
-	if code != 1 || !strings.Contains(out, "ikeward: neither on nor off") || !strings.Contains(out, "ikeward says") {
-		t.Errorf("status = %d, out = %q, want 1 and ikeward's own text", code, out)
+// Any status but 0 and 5 reads as failing, with its status, and names off, or install where
+// ikeward holds no profile.
+func TestStatusReadsAnyOtherAsFailing(t *testing.T) {
+	for _, code := range []int{1, 2, 3} {
+		for profile, want := range map[bool]string{true: "run ws macos ikeward off, then on",
+			false: "ikeward holds no profile, as /etc/ikeward is missing: run ws macos ikeward install"} {
+			m := statusMachine(exit(code), "none", "")
+			if profile {
+				m.Dirs[ikeward.ConfDir] = 0o755
+			}
+			got, out := statusOf(t, m)
+			if got != 1 || !strings.Contains(out, fmt.Sprintf("ikeward: failing, as its status exits %d\n", code)) ||
+				!strings.Contains(out, "ikeward says") || !strings.Contains(out, want) || strings.Contains(out, "neither") {
+				t.Errorf("status %d, profile %t: exit %d, out = %q, want 1, the status and %q", code, profile, got, out, want)
+			}
+		}
 	}
 }
 
@@ -73,9 +86,9 @@ func TestStatusWarnsWhileOnWhereTheServerAnswers(t *testing.T) {
 	}
 }
 
-func TestStatusWarnsWhereIkewardIsNeitherOnNorOffAndTheServerAnswers(t *testing.T) {
+func TestStatusWarnsWhereIkewardIsFailingAndTheServerAnswers(t *testing.T) {
 	code, out := statusOf(t, statusMachine(exit(1), "lan", floorsText))
-	if code != 1 || !strings.Contains(out, "warning: lab answers by its lan path while ikeward is neither on nor off") ||
+	if code != 1 || !strings.Contains(out, "warning: lab answers by its lan path while ikeward is failing") ||
 		!strings.Contains(out, "ws macos ikeward off") {
 		t.Errorf("status = %d, out = %q, want 1 and a warning that names off", code, out)
 	}
@@ -120,16 +133,20 @@ func TestStatusDoesNotDisagreeWhereOnAndTheDaemonIsInItsFirstRound(t *testing.T)
 
 func TestStatusDisagreesWhereOffHoldsAYield(t *testing.T) {
 	code, out := statusOf(t, statusMachine(exit(5), "none", floorsText))
-	if code != 1 || !strings.Contains(out, "warning: ikeward is off, and the tunnel daemon of lab yields") {
-		t.Errorf("status = %d, out = %q, want 1 and a warning", code, out)
+	if code != 1 || !strings.Contains(out, "warning: ikeward is off, and the tunnel daemon of lab yields") ||
+		strings.Contains(out, "route delete") {
+		t.Errorf("status = %d, out = %q, want 1 and a warning that names no route delete", code, out)
 	}
 }
 
-func TestStatusDisagreesWhereNeitherHoldsAYield(t *testing.T) {
+// ikeward's own text names its off and route delete for a reject at a floor. While a daemon yields,
+// that reject is the daemon's, and either would send its network in clear.
+func TestStatusDisagreesWhereFailingHoldsAYield(t *testing.T) {
 	code, out := statusOf(t, statusMachine(exit(1), "none", floorsText))
-	if code != 1 || !strings.Contains(out, "warning: ikeward is neither on nor off, and the tunnel daemon of lab yields") ||
-		!strings.Contains(out, "ws macos ikeward off") {
-		t.Errorf("status = %d, out = %q, want 1 and a warning that names off", code, out)
+	if code != 1 || !strings.Contains(out, "warning: ikeward is failing, and the tunnel daemon of lab yields "+
+		floorsText+" still: the reject routes there are the daemons', which ws macos ikeward off alone removes: "+
+		"not ikeward's own off, and not route delete") {
+		t.Errorf("status = %d, out = %q, want 1 and a warning that names the daemons' rejects", code, out)
 	}
 }
 

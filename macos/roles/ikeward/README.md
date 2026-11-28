@@ -47,17 +47,25 @@ The profile is in a server's secrets, which the Mac decrypts by a touch of the N
 read it. A person runs `ws macos ikeward install` once, as the user, for the server whose file holds
 [the VPN's keys](../../values/README.md#the-vpns-keys), or the one `--server` names:
 
-1. In a temporary clone of the secrets, it reads `WS_IKEWARD_P12`, the `.p12` in base64,
+1. Where `/etc/ikeward` holds a profile, it runs `sudo /usr/local/sbin/ikeward status`, and goes
+   on where the VPN is off, 5, and no tunnel daemon yields. Otherwise it stops, before the secrets,
+   and names `ws macos ikeward off`. With no profile it asks no status.
+2. In a temporary clone of the secrets, it reads `WS_IKEWARD_P12`, the `.p12` in base64,
    `WS_IKEWARD_SSWAN` and `WS_IKEWARD_PASSWORD` under the server's hostname, by `fnox get`
    ([A server's value](../secrets/README.md#a-servers-value)): three touches of the Nano.
-2. As root, it removes a `/var/run/ws-ikeward` left over, makes it again, 0700, and writes
+3. As root, it removes a `/var/run/ws-ikeward` left over, makes it again, 0700, and writes
    `NAME.p12` and `NAME.sswan` there, root's and 0600. NAME is the server's name on the Mac, as
    ikeward names its files by it.
-3. It runs `sudo /usr/local/sbin/ikeward install`, with the keys' `--dns`, `--domain` and `--floor`,
+4. It runs `sudo /usr/local/sbin/ikeward install`, with the keys' `--dns`, `--domain` and `--floor`,
    and the password on its standard input alone.
-4. It removes the directory, whatever install returns, and after a Ctrl-C too.
+5. It removes the directory, whatever install returns, and after a Ctrl-C too.
 
-`--dry-run` reaches ikeward's install alone: ws still decrypts, asks sudo and writes the files.
+Not an install while on: ikeward's install then starts charon again, and drops each floor that the
+values no longer name. A tunnel daemon's reject at its yield is that floor, and the daemon never
+adds it back, so the network would go in clear until `off`.
+
+`--dry-run` asks no status, as ikeward's dry run changes nothing, and reaches ikeward's install
+alone: ws still decrypts, asks sudo and writes the files.
 `/var/run` is on disk on macOS, so a crash leaves root's two files until the next install removes
 them. The password is never on disk. CI's Mac has no Nano and no secrets, so no case of CI runs the
 command, and a real Mac's trial does.
@@ -69,13 +77,15 @@ runs `ws macos ikeward on` and `off` as the user, and each calls sudo for its st
 server whose file holds the keys, or the one `--server` names:
 
 1. It runs `sudo /usr/local/sbin/ikeward status`. On 0 the VPN is on: it changes nothing, and
-   skips the guard. On 5 it goes on. Any other status fails, and names `off`.
+   skips the guard. On 5 it goes on. Any other status reads as failing, with that status, as the
+   VPN may be on with a check that fails. It names `off`, then `on`, or `install` where
+   `/etc/ikeward` is missing, as ikeward then holds no profile.
 2. [The guard](#the-guard) reads that server's tunnel daemon. `--force` passes it.
 3. The daemons yield the server's `WS_IKEWARD_FLOORS` ([A yield](../tunnel/README.md#a-yield)),
    and it waits until each took them.
 4. It runs `sudo /usr/local/sbin/ikeward on`.
 5. Where the yield or ikeward's `on` fails, it runs `off`'s steps, after a Ctrl-C too, and fails
-   with the error.
+   with the error. A failed `on` names `install` too, for a change of the floors since then.
 
 `off` reads no values:
 
@@ -86,8 +96,10 @@ server whose file holds the keys, or the one `--server` names:
 Each step may run again, so `off` ends clean from any state that `on` leaves. It stops at a failed
 step, and names itself. Not ikeward's `off` first: the floors would go before a daemon routes. Not
 the daemons watching the VPN: the order would be a race. The yield takes the floors of the values,
-and ikeward's `on` those that install gave it, so a change to `WS_IKEWARD_FLOORS` takes an install
-again.
+and ikeward's `on` those that install gave it, so a change to `WS_IKEWARD_FLOORS` takes `off`, then
+`install`, then `on`. Where the two differ, ikeward's `on` fails at a daemon's route, or a range
+stays a reject with no floor: neither goes in clear. No check compares them, as ws reads no file
+of ikeward's.
 
 CI's Mac runs `on`, `off`, `status` and `uninstall` against a stand-in of ikeward, which logs its
 calls ([The Mac](../../../.github/workflows/README.md#the-mac)). A real Mac's trial runs them
@@ -116,18 +128,23 @@ each path again before its tier is `none`. So `on` refuses that long after the s
   A `--server` that is unknown or holds no keys is refused, as `on` refuses it. Where no server is
   known without it, status says that the guard is not read, and goes on.
 
-It exits as ikeward's status does: 0 with the VPN on, 5 with it off, 1 with neither.
+It exits 0 where ikeward's status gives on, and 5 where off. Any other status reads as failing,
+with that status, and exits 1: the VPN may be on with a check that fails. It names `off`, then
+`on`, or `install` where `/etc/ikeward` is missing.
 It exits 1 too, with a `warning:` line, in these cases:
 
-- While ikeward is on or neither, the server answers by a path, as the guard would refuse
+- While ikeward is on or failing, the server answers by a path, as the guard would refuse
   `on`. The server came back and the two take turns on one address, so the Mac's VPN goes silent,
   and ikeward's own status may say so by 1. The warning names `off`. A daemon in its first round
   shows no warning, as it has no tier yet.
 - ikeward is on, and a loaded daemon with a state yields none of the networks. Its routes and
   ikeward's floors compete. A daemon with no state is in its first round and shows nothing.
-- ikeward is off or neither, and a daemon still yields. The daemon's reject stands at a floor, so
-  ikeward's own status calls it neither, and says to run its `off`. The warning names
-  `ws macos ikeward off`, which takes the yield back.
+- ikeward is off, and a daemon still yields. The warning names `off`, which takes the yield back.
+- ikeward is failing, and a daemon yields: the VPN may be on with a check that fails, where a
+  yield is the normal state. Where a reject stands at a floor, ikeward's own text names its `off`
+  and `route delete`. Either takes the daemon's reject away, and its network goes in clear. So the
+  warning says the rejects are the daemons', which `ws macos ikeward off` alone removes, as it
+  takes the yield back.
 
 `on` reads the guard once, and nothing of ws runs while the VPN is on. So a person runs `status`
 to look, after the server comes back or where the VPN seems silent. Not macOS's switch in the menu
@@ -137,7 +154,9 @@ bar, which knows nothing of strongSwan. Not a watcher.
 
 `ws macos ikeward uninstall` takes the profile off the Mac, as the user. It reads no values:
 
-1. Where `/etc/ikeward` is missing, ikeward holds no profile: it changes nothing, and calls no sudo.
+1. Where `/etc/ikeward` and `/var/db/ikeward` are both missing, ikeward holds no profile: it
+   changes nothing, and calls no sudo. ikeward's uninstall removes the first before the second, so
+   one alone is a failed uninstall, to run again.
 2. It runs [`off`'s steps](#the-switch), so the daemons take the ranges back.
 3. `sudo /usr/local/sbin/ikeward uninstall` removes ikeward's files.
 

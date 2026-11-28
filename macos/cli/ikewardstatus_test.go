@@ -17,7 +17,7 @@ func TestIkewardStatusExitsWithIkewardsStatusAndPrintsTheReport(t *testing.T) {
 		want int
 	}{
 		{"on", nil, "none", 0},
-		{"neither", exitError(1), "none", 1},
+		{"failing", exitError(3), "none", 1},
 	} {
 		p, m := switchFixture(c.tier)
 		m.Results[ikewardStatus] = effecttest.Result{Err: c.vpn}
