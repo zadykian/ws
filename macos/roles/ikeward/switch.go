@@ -21,7 +21,7 @@ const statusOff = 5
 // back before the floors go.
 type Switch struct {
 	M effect.Machine
-	// Out takes ikeward's status where on reads it and stops.
+	// Out takes the report of Show, and ikeward's status where on reads it and stops.
 	Out io.Writer
 	// Sleep waits between the reads of the daemons' states. Nil means time.Sleep.
 	Sleep func(time.Duration)
