@@ -243,3 +243,9 @@ they are. So does a Mac where init never ran, which has no fnox key file to encr
 then goes on, and prints a line that names the key, to drop it by hand from a Mac that can. That
 line holds the key's last copy on the Mac, as remove drops it from `~/.ssh/known_hosts`. A key that
 remove leaves in the secrets so, add lists at its next run.
+
+After the secrets, and before the host, remove takes ikeward's profile off where NAME's file holds
+its keys, as [`ws macos ikeward uninstall`](../ikeward/README.md#the-uninstall) does. Where ikeward
+holds no profile, that calls no sudo. `--skip-secrets` does not skip it, and a failure there stops
+remove with the server whole too. Not first: the secrets keep their place, first, as they read the
+host's key before the host goes.

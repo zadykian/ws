@@ -58,3 +58,19 @@ func newIkewardOffCmd(p enginecli.Env) *cobra.Command {
 		},
 	}
 }
+
+// newIkewardUninstallCmd returns ws macos ikeward uninstall.
+func newIkewardUninstallCmd(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "uninstall",
+		Short: "turn ikeward's VPN off, and take its profile off the Mac",
+		Long: "Where " + ikeward.ConfDir + " is missing, ikeward holds no profile: it changes nothing and asks no " +
+			"sudo. Otherwise it runs off's steps, so that the tunnel daemons take the ranges back, then sudo " +
+			ikewardinstall.Binary + " uninstall, which removes its files. Not ikeward's uninstall alone: the yield " +
+			"would stay. It reads no values: where a step fails, it stops: run it again.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			return ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}.Uninstall(c.Context(), "ws macos ikeward uninstall")
+		},
+	}
+}
