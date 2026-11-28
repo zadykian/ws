@@ -169,6 +169,21 @@ would show a commit that ws signs under the maintainer's email as verified.
 4. Ping the server's tunnel address, `10.99.N.1` for slot N, and run `ssh NAME`. A handshake must
    come within 30 s.
 
+## ikeward
+
+Skip it where no server's secrets hold ikeward's profile. Run each command as the user: it asks
+sudo for `/usr/local/sbin/ikeward`, root's and on no `PATH` ([ikeward](roles/ikeward/README.md)).
+
+1. Write `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` in that server's file, as
+   root, from its profile ([The VPN's keys](values/README.md#the-vpns-keys)).
+2. Run `ws macos ikeward install`. The Nano asks its PIN and a touch for each of its three reads.
+3. Where the server answers by no path, run `ws macos ikeward on`. Its guard refuses while the
+   server's tunnel daemon has a tier, so about 45 s after the server goes down too.
+4. Ping an address of the floors, as `WS_IKEWARD_DNS`. `ws macos ikeward status` must exit 0,
+   with no `warning:` line.
+5. Run `ws macos ikeward off`. `ws macos ikeward status` must exit 5, as
+   `sudo /usr/local/sbin/ikeward status` does.
+
 ## The cable
 
 Skip it on a cloud VM. A guest follows its host's: the host's file alone names the cable, and each
@@ -197,8 +212,8 @@ of its guests tries it at its own port.
 - GPG's and the YubiKey's keys ([devtools](roles/devtools/README.md)).
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
-- ikeward's start. Setup installs strongSwan and ikeward alone, and ikeward is
-  `/usr/local/sbin/ikeward`, on no PATH ([ikeward](roles/ikeward/README.md)).
+- ikeward's profile and its start, by [its step](#ikeward). Setup installs strongSwan and ikeward
+  alone, and ikeward is `/usr/local/sbin/ikeward`, on no PATH ([ikeward](roles/ikeward/README.md)).
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
 - The upgrades. Setup installs each cask and formula at its latest and never upgrades it:
