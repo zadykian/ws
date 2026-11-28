@@ -66,3 +66,15 @@ func TestUninstallStopsAtAFailedStepAndNamesItsCommand(t *testing.T) {
 		}
 	}
 }
+
+// ikeward's uninstall removes /etc/ikeward first: where it then fails at /var/db/ikeward, uninstall
+// must still run again.
+func TestUninstallRunsWhereTheRecordsAloneStand(t *testing.T) {
+	m := switchMachine("none")
+	m.Dirs[ikeward.RecordsDir] = 0o700
+	m.Results[uninstallLine] = effecttest.Result{}
+	if err := switcher(m, nil).Uninstall(context.Background(), "ws macos ikeward uninstall"); err != nil {
+		t.Fatal(err)
+	}
+	inOrder(t, m.Calls, "root "+keepLine, "root "+offLine, "root "+uninstallLine)
+}
