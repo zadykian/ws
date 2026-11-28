@@ -89,6 +89,10 @@ the daemons watching the VPN: the order would be a race. The yield takes the flo
 and ikeward's `on` those that install gave it, so a change to `WS_IKEWARD_FLOORS` takes an install
 again.
 
+CI's Mac runs `on`, `off`, `status` and `uninstall` against a stand-in of ikeward, which logs its
+calls ([The Mac](../../../.github/workflows/README.md#the-mac)). A real Mac's trial runs them
+against ikeward.
+
 ### The guard
 
 The server that holds the keys holds the profile's certificate too. While it may answer, the Mac's

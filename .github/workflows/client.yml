@@ -33,7 +33,8 @@ jobs:
   # answers the tunnel's handshakes on loopback, as the LAN (127.0.0.0/8) and as WS_REMOTE
   # (localhost). The daemon's status must show each in turn.
   # Last, ws macos tunnel routes --server ws and ws macos resolver, then the keys'.
-  # Then a second server's cases, 90-clash, 92-second and 94-remove (client-servers.md). Last, one
+  # Then a second server's cases, 90-clash, 92-second and 94-remove (client-servers.md), and
+  # ikeward's commands against a stand-in of its binary (95-ikeward-switch). Last, one
   # more bootstrap must call no sudo, and its plan and mise dot status --missing exit 0
   # (96-converged). A stand-in that makes no utun fails the job, as the daemon's device makes one.
   # Gated as ci.yml's server job.

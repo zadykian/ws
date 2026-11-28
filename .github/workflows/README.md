@@ -176,7 +176,14 @@ program, and the allowed signers must trust the key's `.pub`. It must sign a com
 verify-commit` it, whatever `SSH_AUTH_SOCK` names, with gh as GitHub's credential command. A
 `~/.gitconfig` must get the include of `/etc/ws/gitconfig` at its top, once, and keep its own lines,
 its mode and a copy. An include below them, a second one or a link must stop the bootstrap
-([client-git-checks.sh](../client-git-checks.sh)). Last, after a second server's cases, one more bootstrap
+([client-git-checks.sh](../client-git-checks.sh)). After a second server's cases, case 95 runs
+[ikeward's commands](../../macos/roles/ikeward/README.md#the-switch) against a stand-in of
+`/usr/local/sbin/ikeward`, which logs its calls and exits as told. CI has no VPN, profile or Nano, so
+no install runs. ws's daemon must leave a network out at `ws macos tunnel yield`, with a reject
+there, and take it back. `on` must refuse while ws has a handshake, and pass by `--force`. It must
+yield before ikeward's `on`, and run `off`'s steps where that fails. `status` must warn while on,
+and `uninstall` run `off`'s steps before ikeward's own. mise's binary goes back after
+([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Last, one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
 ([96-converged.sh](../client/96-converged.sh)). Where wireguard-go makes no utun, the job fails, as the
 daemon's device makes a utun too.
