@@ -2,12 +2,14 @@
 
 GitHub's runner is macOS 26.7.2. It drops the `apps` role and the wallpaper's unit, has no display,
 and never logs out. So what no doc settles is tried on the Mac itself, reset to a clean macOS 27, in
-one sitting, once every sub-issue of #1533 is on `main`. These are the ten trials of #1578 and the
-eleventh of #1712. None has run: the build had no Mac, and trial 11 waits for the releases of ws
-and seward. A failure changes the role that its trial names, never the trial.
+one sitting, once every sub-issue of #1533 is on `main`. These are the seventeen trials: the ten of
+#1578, the eleventh of #1712, and six of ikeward's switch, issue 1753, which only a Mac with a
+server's profile runs. None has run: the build had no Mac, and trial 11 waits for the releases of ws
+and seward. A failure changes the role that its trial names, never the trial. A trial that fails
+becomes an issue of its own.
 The scripts run nothing in CI, but [checks-test.sh](checks-test.sh) tries their functions in `lint`,
 against stand-ins for the tools and on the real roles' files. It sources prefs.sh's cases from
-[prefs-test.sh](prefs-test.sh).
+[prefs-test.sh](prefs-test.sh) and ikeward.sh's from [ikeward-test.sh](ikeward-test.sh).
 
 ## The scripts
 
@@ -21,6 +23,7 @@ reads. The first run, the second and each step by hand are the person's, as the 
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7. |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9. |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11. |
+| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 11 to 16. |
 | [lib.sh](lib.sh) | Sourced by the four. | Setup's plan and status, the roles' apps and hotkeys. |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
@@ -49,6 +52,7 @@ enclave's keys, a login and GitHub's reading of a commit are proved on the Mac a
 ## The trials
 
 Run them in this order. Trials 1 and 2 first, as a first run puts every later trial's state in place.
+Trials 11 to 16 come after the ten, and trial 15 before the rest of them: its install is theirs.
 
 **1. The first run installs everything, and the Mac then converges.**
 
@@ -229,3 +233,80 @@ Run them in this order. Trials 1 and 2 first, as a first run puts every later tr
   and see that the agent answers after a reboot and a login.
 - A failure goes to seward as an issue, or changes [ssh](../roles/ssh/README.md)'s units, as the
   keys' units are there.
+
+## ikeward's switch
+
+Trials 11 to 16 need the release of ikeward that setup's pin names. They need a server whose
+secrets hold [the VPN's keys](../values/README.md#the-vpns-keys), the Nano, an up tunnel and the
+network that it reaches. NETWORK below is one of that server's `WS_IKEWARD_FLOORS`, as `10.0.0.0/16`.
+[ikeward's own trials](https://github.com/zadykian/ikeward/issues/51) are apart. A trial of the six
+that fails ends in
+[the role's page](../roles/ikeward/README.md) or [the tunnel's](../roles/tunnel/README.md).
+
+**11. The switch moves the networks, and none goes in clear.**
+
+- Where: the Mac, and `ping NETWORK's host` in a loop in a second terminal. Run `ikeward.sh 11
+  daemon NETWORK...`. Start `sudo tcpdump -i IFACE -w /tmp/uplink.pcap`, IFACE the uplink that
+  `route -n get default` names. Run `ws macos ikeward on --force`, as the guard refuses an up
+  tunnel (trial 12), and, after a minute, `ikeward.sh 11 on NETWORK...`. Then run `ws macos
+  ikeward off`, stop the capture, and run `ikeward.sh 11 daemon NETWORK...` and `ikeward.sh 11 clear
+  /tmp/uplink.pcap NETWORK...`. Remove the capture.
+- It checks: before `on`, ikeward is off, no yield stands and a daemon's utun carries each network.
+  While on, the yield names each, and a utun that no daemon owns carries it. After `off`, a daemon
+  carries them again. The capture holds packets, and none goes to a network: an encrypted packet
+  goes to the server.
+- Passes: every line is `ok`. By hand, the pings never stop for more than a few seconds.
+- Record: the packets in clear, where the count is not 0, and the step that sent them. [The
+  tunnel's yield](../roles/tunnel/README.md#a-yield) leaves one step in clear, between a network's
+  delete and its reject. The script fails on any packet: one a network is that gap, more says that
+  the reject did not hold.
+- A failure changes: [tunnel](../roles/tunnel/README.md)'s yield or [ikeward](../roles/ikeward/README.md)'s order.
+
+**12. One certificate behind the server's router.**
+
+- Where: the Mac and the real server, the tunnel up, and the server behind its router with the VPN
+  profile's certificate. `ikeward.sh 12`, then `ws macos ikeward on`, then `on --force`.
+- It checks: a daemon has a tier other than `none`, and `ws macos ikeward status` prints a guard
+  that refuses. It prints the daemons' tiers and the status.
+- Passes: every line is `ok`, `on` refuses and names the certificate, and `on --force` passes.
+- By hand, note: what the server's `ikeward status`, `wg` and `journalctl -u strongswan.service`
+  show, and what the Mac's pings do, after `--force`. The two take turns on one address. Then `ws
+  macos ikeward off`.
+- A failure changes: the guard of [ikeward](../roles/ikeward/README.md#the-guard).
+
+**13. The server comes back while on.**
+
+- Where: the Mac, on, started while the server's tunnel was down. Bring the server back, wait for
+  a path, and run `ikeward.sh 13`. Take it down again, wait 45 s, and run `ikeward.sh 13 down`.
+- It checks: `status` exits 1 with a `warning:` that names `off`, then exits 0 with none.
+- Passes: every line is `ok`. Record what the Mac's pings to NETWORK do between: the page says
+  that its VPN goes silent, and that `status` is the one way to learn it.
+- A failure changes: the status of [ikeward](../roles/ikeward/README.md#the-status).
+
+**14. A reboot while on.**
+
+- Where: the Mac, on. Reboot, log in without a run of setup, and run `ikeward.sh 14 booted
+  NETWORK...`. Run `ws macos ikeward off` and `ikeward.sh 14 off`.
+- It checks: ikeward is not on, the yield file is gone and a daemon carries each network. Status
+  exits 1 where the names' files of ikeward stand, which a reboot leaves, and it prints them. After
+  `off`, status exits 5 and none stands.
+- Passes: every line is `ok`. By hand, `scutil --dns` lists no resolver for ikeward's domains.
+- A failure changes: ikeward's `off` or the tunnel's yield file, which `/var/run` should clear.
+
+**15. `install` from the real secrets.**
+
+- Where: the Mac, with a YubiKey for the Nano. Run `ws macos ikeward install`, and count the
+  touches and the PIN's asks. Then `ikeward.sh 15`.
+- It checks: `/var/run` holds no `ws-ikeward`, `.p12` or `.sswan`. `/etc/ikeward` is root's, and
+  ikeward is installed and off. It prints what the directory holds.
+- Passes: every line is `ok`. By hand, three touches and the PIN, no prompt of sudo beside the
+  keys, and `sudo ikeward status` exits 5.
+- A failure changes: [the install](../roles/ikeward/README.md#the-install).
+
+**16. Setup's run while on changes nothing.**
+
+- Where: the Mac, on. Run `sudo -k` and `ws macos setup`, in one terminal, then `ikeward.sh 16`.
+- It checks: ikeward is on and the yield stands. Setup's plan exits 0, mise finds nothing
+  missing, and sudo asks for a password: the run called none.
+- Passes: every line is `ok`, and the run asked no password.
+- A failure changes: [the unit](../roles/ikeward/README.md#the-unit) of the copy.
