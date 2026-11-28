@@ -47,17 +47,25 @@ The profile is in a server's secrets, which the Mac decrypts by a touch of the N
 read it. A person runs `ws macos ikeward install` once, as the user, for the server whose file holds
 [the VPN's keys](../../values/README.md#the-vpns-keys), or the one `--server` names:
 
-1. In a temporary clone of the secrets, it reads `WS_IKEWARD_P12`, the `.p12` in base64,
+1. Where `/etc/ikeward` holds a profile, it runs `sudo /usr/local/sbin/ikeward status`, and goes
+   on where the VPN is off, 5, and no tunnel daemon yields. Otherwise it stops, before the secrets,
+   and names `ws macos ikeward off`. With no profile it asks no status.
+2. In a temporary clone of the secrets, it reads `WS_IKEWARD_P12`, the `.p12` in base64,
    `WS_IKEWARD_SSWAN` and `WS_IKEWARD_PASSWORD` under the server's hostname, by `fnox get`
    ([A server's value](../secrets/README.md#a-servers-value)): three touches of the Nano.
-2. As root, it removes a `/var/run/ws-ikeward` left over, makes it again, 0700, and writes
+3. As root, it removes a `/var/run/ws-ikeward` left over, makes it again, 0700, and writes
    `NAME.p12` and `NAME.sswan` there, root's and 0600. NAME is the server's name on the Mac, as
    ikeward names its files by it.
-3. It runs `sudo /usr/local/sbin/ikeward install`, with the keys' `--dns`, `--domain` and `--floor`,
+4. It runs `sudo /usr/local/sbin/ikeward install`, with the keys' `--dns`, `--domain` and `--floor`,
    and the password on its standard input alone.
-4. It removes the directory, whatever install returns, and after a Ctrl-C too.
+5. It removes the directory, whatever install returns, and after a Ctrl-C too.
 
-`--dry-run` reaches ikeward's install alone: ws still decrypts, asks sudo and writes the files.
+Not an install while on: ikeward's install then starts charon again, and drops each floor that the
+values no longer name. A tunnel daemon's reject at its yield is that floor, and the daemon never
+adds it back, so the network would go in clear until `off`.
+
+`--dry-run` asks no status, as ikeward's dry run changes nothing, and reaches ikeward's install
+alone: ws still decrypts, asks sudo and writes the files.
 `/var/run` is on disk on macOS, so a crash leaves root's two files until the next install removes
 them. The password is never on disk. CI's Mac has no Nano and no secrets, so no case of CI runs the
 command, and a real Mac's trial does.
@@ -86,8 +94,8 @@ server whose file holds the keys, or the one `--server` names:
 Each step may run again, so `off` ends clean from any state that `on` leaves. It stops at a failed
 step, and names itself. Not ikeward's `off` first: the floors would go before a daemon routes. Not
 the daemons watching the VPN: the order would be a race. The yield takes the floors of the values,
-and ikeward's `on` those that install gave it, so a change to `WS_IKEWARD_FLOORS` takes an install
-again.
+and ikeward's `on` those that install gave it, so a change to `WS_IKEWARD_FLOORS` takes `off`, then
+`install`, then `on`.
 
 CI's Mac runs `on`, `off`, `status` and `uninstall` against a stand-in of ikeward, which logs its
 calls ([The Mac](../../../.github/workflows/README.md#the-mac)). A real Mac's trial runs them
