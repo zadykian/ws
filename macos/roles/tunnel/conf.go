@@ -82,7 +82,7 @@ func (p prune) Plan(ctx context.Context) ([]resource.Change, error) {
 	var cs []step.Change
 	for _, name := range gone {
 		d := For(name)
-		if loaded(ctx, p.c.M, d.Label) {
+		if Loaded(ctx, p.c.M, d.Label) {
 			cs = append(cs, bootout{launchd.Launchctl{M: p.c.M}, d.Label})
 		}
 		for _, path := range []string{d.Dir, d.State, d.Log} {

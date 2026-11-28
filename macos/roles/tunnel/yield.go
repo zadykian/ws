@@ -53,7 +53,7 @@ func (y Yielder) Yield(ctx context.Context, nets []netip.Prefix) error {
 	l := launchd.Launchctl{M: y.M}
 	for _, name := range names {
 		d := For(name)
-		if !loaded(ctx, y.M, d.Label) {
+		if !Loaded(ctx, y.M, d.Label) {
 			continue // it reads the file as it starts
 		}
 		if err := l.Signal(ctx, d.Label, "SIGHUP"); err != nil {
