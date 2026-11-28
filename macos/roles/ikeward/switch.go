@@ -21,7 +21,7 @@ const statusOff = 5
 // back before the floors go.
 type Switch struct {
 	M effect.Machine
-	// Out takes ikeward's status where on reads it and stops.
+	// Out takes the report of Show, and ikeward's status where on reads it and stops.
 	Out io.Writer
 	// Sleep waits between the reads of the daemons' states. Nil means time.Sleep.
 	Sleep func(time.Duration)
@@ -95,16 +95,20 @@ func (s Switch) back(ctx context.Context, err error) error {
 // take the ranges back, and a last off removes the floors left. It stops at a failed step, so no
 // range goes in clear, and each step may run again.
 func (s Switch) Off(ctx context.Context) error {
+	return s.off(ctx, "ws macos ikeward off")
+}
+
+// off is Off, whose errors name again, the command that runs its steps again.
+func (s Switch) off(ctx context.Context, again string) error {
 	if err := s.M.Pass(ctx, true, ikewardinstall.Binary, "off", "--keep-floors"); err != nil {
-		return fmt.Errorf("ikeward off --keep-floors: %w: the floors and the yield stay: run ws macos ikeward "+
-			"off again", err)
+		return fmt.Errorf("ikeward off --keep-floors: %w: the floors and the yield stay: run %s again", err, again)
 	}
 	if err := s.yielder().Yield(ctx, nil); err != nil {
-		return fmt.Errorf("cannot take the floors back from ikeward: %w: ikeward's floors stay: run ws macos "+
-			"ikeward off again", err)
+		return fmt.Errorf("cannot take the floors back from ikeward: %w: ikeward's floors stay: run %s again",
+			err, again)
 	}
 	if err := s.M.Pass(ctx, true, ikewardinstall.Binary, "off"); err != nil {
-		return fmt.Errorf("ikeward off: %w: run ws macos ikeward off again", err)
+		return fmt.Errorf("ikeward off: %w: run %s again", err, again)
 	}
 	return nil
 }
