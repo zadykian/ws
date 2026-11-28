@@ -82,6 +82,21 @@ func Open(ctx context.Context, m effect.Machine, r Repo) (*Clone, error) {
 	return c, nil
 }
 
+// OpenTree opens a clone of the repository that the tree names, whose fnox runs with keyFile and
+// getenv's PATH.
+func OpenTree(ctx context.Context, m effect.Machine, getenv func(string) string, keyFile string) (*Clone, error) {
+	repo, err := RepoOf(m, Tree)
+	if err != nil {
+		return nil, err
+	}
+	c, err := Open(ctx, m, repo)
+	if err != nil {
+		return nil, err
+	}
+	c.FnoxEnv = fnoxEnv(getenv, keyFile)
+	return c, nil
+}
+
 // Close removes the clone and its directory. A clone holds fnox's ciphertexts alone, yet it goes
 // on every path, as nothing reads it once the command ends. It runs on a ctx that a signal
 // ended too, as a command never starts on an ended one.
@@ -117,7 +132,8 @@ func (c *Clone) FnoxGet(ctx context.Context, profile, name string) ([]byte, erro
 	}
 	out, err := c.M.RunTerminal(ctx, "env", c.fnoxArgv([]string{"-P", profile, "get", name})...)
 	if err != nil {
-		return nil, fmt.Errorf("cannot read %s of %s by fnox get: %w", name, profile, err)
+		return nil, fmt.Errorf("cannot read %s of %s by fnox get: %w: give the Nano's PIN and a touch, and where "+
+			"fnox.toml declares no %s, run ws macos secrets init", name, profile, err, name)
 	}
 	if value := bytes.TrimSuffix(out, []byte("\n")); len(value) > 0 {
 		return value, nil
