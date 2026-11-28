@@ -112,16 +112,12 @@ func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 // change clones the repository, edits its fnox files by edit, writes them and encrypts their values
 // again, then runs finish while the clone stays.
 func (h HostKeys) change(ctx context.Context, edit func(Files) (Files, []string, error), finish func(edited) error) error {
-	repo, err := RepoOf(h.M, Tree)
-	if err != nil {
-		return err
-	}
-	clone, err := Open(ctx, h.M, repo)
+	clone, err := OpenTree(ctx, h.M, h.Getenv, h.KeyFile)
 	if err != nil {
 		return err
 	}
 	defer clone.Close(ctx)
-	clone.FnoxEnv = fnoxEnv(h.Getenv, h.KeyFile)
+	repo := clone.Repo
 	keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
 	if err != nil {
 		return err
