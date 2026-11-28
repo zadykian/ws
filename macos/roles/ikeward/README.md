@@ -62,6 +62,46 @@ read it. A person runs `ws macos ikeward install` once, as the user, for the ser
 them. The password is never on disk. CI's Mac has no Nano and no secrets, so no case of CI runs the
 command, and a real Mac's trial does.
 
+## The switch
+
+ikeward's own `on` cannot take the VPN's networks alone, as a tunnel daemon routes them. A person
+runs `ws macos ikeward on` and `off` as the user, and each calls sudo for its steps. `on` takes the
+server whose file holds the keys, or the one `--server` names:
+
+1. It runs `sudo /usr/local/sbin/ikeward status`. On 0 the VPN is on: it changes nothing, and
+   skips the guard. On 5 it goes on. Any other status fails, and names `off`.
+2. [The guard](#the-guard) reads that server's tunnel daemon. `--force` passes it.
+3. The daemons yield the server's `WS_IKEWARD_FLOORS` ([A yield](../tunnel/README.md#a-yield)),
+   and it waits until each took them.
+4. It runs `sudo /usr/local/sbin/ikeward on`.
+5. Where the yield or ikeward's `on` fails, it runs `off`'s steps, after a Ctrl-C too, and fails
+   with the error.
+
+`off` reads no values:
+
+1. `sudo /usr/local/sbin/ikeward off --keep-floors`: the floors stay, so no range goes in clear.
+2. It removes the yield, and waits until the daemons route the ranges again.
+3. `sudo /usr/local/sbin/ikeward off` removes the floors that are left.
+
+Each step may run again, so `off` ends clean from any state that `on` leaves. It stops at a failed
+step, and names itself. Not ikeward's `off` first: the floors would go before a daemon routes. Not
+the daemons watching the VPN: the order would be a race. The yield takes the floors of the values,
+and ikeward's `on` those that install gave it, so a change to `WS_IKEWARD_FLOORS` takes an install
+again.
+
+### The guard
+
+The server that holds the keys holds the profile's certificate too. While it may answer, the Mac's
+VPN and its own take turns on one address. So the guard reads its tunnel daemon's state:
+
+- No daemon of the server loaded passes, and so does a tier of `none`.
+- A state missing or a tier empty refuses: the daemon's first round is under way, until which the
+  file is missing or its tier empty. Wait, or pass `--force`.
+- Any other tier refuses, and says that the server holds the same certificate.
+
+A tier outlives a server that went down by about 45 s: the daemon misses its pings, then tries
+each path again before its tier is `none`. So `on` refuses that long after the server goes down.
+
 ## Root runs the user's files
 
 ikeward starts Homebrew's charon, and runs swanctl, as root. Their files and libraries are the
