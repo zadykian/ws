@@ -41,6 +41,27 @@ mise installs ikeward for the tree alone. [`state.ikeward`](units.toml.tmpl) cop
 finds no `ikeward`, and the pages and the runbook name `/usr/local/sbin/ikeward` in full. ws runs
 it by sudo, by that path.
 
+## The install
+
+The profile is in a server's secrets, which the Mac decrypts by a touch of the Nano, so no unit can
+read it. A person runs `ws macos ikeward install` once, as the user, for the server whose file holds
+[the VPN's keys](../../values/README.md#the-vpns-keys), or the one `--server` names:
+
+1. In a temporary clone of the secrets, it reads `WS_IKEWARD_P12`, the `.p12` in base64,
+   `WS_IKEWARD_SSWAN` and `WS_IKEWARD_PASSWORD` under the server's hostname, by `fnox get`
+   ([A server's value](../secrets/README.md#a-servers-value)): three touches of the Nano.
+2. As root, it removes a `/var/run/ws-ikeward` left over, makes it again, 0700, and writes
+   `NAME.p12` and `NAME.sswan` there, root's and 0600. NAME is the server's name on the Mac, as
+   ikeward names its files by it.
+3. It runs `sudo /usr/local/sbin/ikeward install`, with the keys' `--dns`, `--domain` and `--floor`,
+   and the password on its standard input alone.
+4. It removes the directory, whatever install returns, and after a Ctrl-C too.
+
+`--dry-run` reaches ikeward's install alone: ws still decrypts, asks sudo and writes the files.
+`/var/run` is on disk on macOS, so a crash leaves root's two files until the next install removes
+them. The password is never on disk. CI's Mac has no Nano and no secrets, so no case of CI runs the
+command, and a real Mac's trial does.
+
 ## Root runs the user's files
 
 ikeward starts Homebrew's charon, and runs swanctl, as root. Their files and libraries are the
