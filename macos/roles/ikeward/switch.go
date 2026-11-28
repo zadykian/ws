@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/netip"
 	"time"
 
@@ -61,26 +62,40 @@ func (s Switch) On(ctx context.Context, name string, floors []string, force bool
 	// A Ctrl-C ends exec's sudo by a kill and leaves ikeward running, which the way back would race.
 	// So ikeward's on ends by itself: it gets the Ctrl-C too, from the terminal.
 	if err := s.M.Pass(context.WithoutCancel(ctx), true, ikewardinstall.Binary, "on"); err != nil {
-		return s.back(ctx, fmt.Errorf("ikeward on: %w", err))
+		return s.back(ctx, fmt.Errorf("ikeward on: %w: where WS_IKEWARD_FLOORS changed since the install, run ws "+
+			"macos ikeward install, then on, as on sets the floors that install gave ikeward", err))
 	}
 	return nil
 }
 
-// status reports whether ikeward's VPN is on, from its status: 0 on, 5 off. Any other is neither,
-// whose output it prints, and fails.
+// status reports whether ikeward's VPN is on, from its status: 0 on, 5 off. Any other is failing:
+// it prints ikeward's output, and fails with what to run.
 func (s Switch) status(ctx context.Context) (bool, error) {
 	out, err := s.M.RunRoot(ctx, ikewardinstall.Binary, "status")
-	if err == nil {
+	switch exitOf(err) {
+	case 0:
 		_, err = fmt.Fprintln(s.Out, "ikeward's VPN is on already: on changes nothing")
 		return true, err
-	}
-	var exit interface{ ExitCode() int }
-	if errors.As(err, &exit) && exit.ExitCode() == statusOff {
+	case statusOff:
 		return false, nil
 	}
 	_, _ = s.Out.Write(out)
-	return false, fmt.Errorf("ikeward status: %w: the VPN is neither on nor off: run ws macos ikeward off, "+
-		"then on again", err)
+	mend, merr := s.mend()
+	if merr != nil {
+		return false, errors.Join(err, merr)
+	}
+	return false, fmt.Errorf("ikeward status: %w, so the VPN is failing: %s", err, mend)
+}
+
+// mend says what to run where ikeward's status is failing: install where ConfDir is missing, as
+// ikeward then holds no profile, and off, then on, where it stands.
+func (s Switch) mend() (string, error) {
+	if _, err := s.M.Stat(ConfDir); errors.Is(err, fs.ErrNotExist) {
+		return "ikeward holds no profile, as " + ConfDir + " is missing: run ws macos ikeward install", nil
+	} else if err != nil {
+		return "", fmt.Errorf("cannot stat %s: %w", ConfDir, err)
+	}
+	return "run ws macos ikeward off, then on", nil
 }
 
 // back runs Off after a failed on, and fails with on's error, and with Off's where it fails too.

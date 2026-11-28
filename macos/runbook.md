@@ -175,6 +175,8 @@ sudo for `/usr/local/sbin/ikeward`, root's and on no `PATH` ([ikeward](roles/ike
 5. Run `ws macos ikeward off`. `ws macos ikeward status` must exit 5, as
    `sudo /usr/local/sbin/ikeward status` does.
 
+To change the keys later, run `off`, then `install`, then `on`: install refuses while the VPN is on.
+
 ## The cable
 
 Skip it on a cloud VM. A guest follows its host's: the host's file alone names the cable, and each
