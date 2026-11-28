@@ -3,7 +3,7 @@
 ikeward is a second way to the networks of ikeward's VPN, from a server's profile: the Mac's tunnel
 reaches them through that server alone. This role installs what ikeward needs, strongSwan and
 ikeward's own binary. It sets nothing up and starts nothing. `ws macos ikeward install` and `on`
-do that, by hand, and `status` looks at it.
+do that, by hand, `status` looks at it, and `uninstall` takes it off.
 
 ## strongSwan
 
@@ -128,6 +128,18 @@ It exits 1 too, with a `warning:` line, in these cases:
 `on` reads the guard once, and nothing of ws runs while the VPN is on. So a person runs `status`
 to look, after the server comes back or where the VPN seems silent. Not macOS's switch in the menu
 bar, which knows nothing of strongSwan. Not a watcher.
+
+## The uninstall
+
+`ws macos ikeward uninstall` takes the profile off the Mac, as the user. It reads no values:
+
+1. Where `/etc/ikeward` is missing, ikeward holds no profile: it changes nothing, and calls no sudo.
+2. It runs [`off`'s steps](#the-switch), so the daemons take the ranges back.
+3. `sudo /usr/local/sbin/ikeward uninstall` removes ikeward's files.
+
+It stops at a failed step, and names itself to run again. Not ikeward's `uninstall` alone: it runs
+ikeward's `off`, and the yield would stay. The role's binary and strongSwan stay, as setup installs
+them.
 
 ## Root runs the user's files
 
