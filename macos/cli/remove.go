@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -13,6 +14,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/etcws"
+	"github.com/zadykian/ws/macos/roles/ikeward"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -26,7 +28,9 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			"the recipients of fnox.toml and of every profile file, whose values it encrypts again with the Nano, by " +
 			"a pull request, and from the repository's deploy keys. Where that fails, nothing else changes. Where " +
 			"known_hosts holds no key of NAME, where this Mac has no fnox key, or with --skip-secrets, as where the " +
-			"secrets are out of reach, it leaves them and prints what to do there by hand. It then deletes " +
+			"secrets are out of reach, it leaves them and prints what to do there by hand. Where NAME's file holds " +
+			ikewardKeys + ", it then takes ikeward's profile off as ws macos ikeward uninstall does, --skip-secrets " +
+			"or not: where that fails, nothing else changes. It then deletes " +
 			"servers/NAME beside values.yml and NAME's entry in known_hosts, and leaves the server as it is. " +
 			"mise's bootstrap then takes its daemon, routes and host off. It refuses the Mac's last server, as " +
 			"the bootstrap takes a Mac with none for a stray WS_VALUES and prunes no daemon, and takes no --server: " +
@@ -86,15 +90,26 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		}
 	}
 	// A file that ws refuses goes all the same, as remove is the way out of it, and names no cable.
+	// Conf is empty where the file did not parse alone, so a clash keeps NAME's keys of ikeward.
+	gone, _ := fleet.Server(name)
+	keys := gone.Conf.IkewardDNS != ""
 	var cable string
-	if gone, _ := fleet.Server(name); gone.Err == nil {
+	if gone.Err == nil {
 		cable = gone.Conf.CableService
 	}
-	// The secrets go first, as they read the host's key, then the host: a failure of either leaves
-	// the server whole, and remove runs again.
+	// The secrets go first, as they read the host's key, then ikeward's profile, then the host: a
+	// failure of any leaves the server whole, and remove runs again.
 	byHand, err := dropSecrets(c, p, name, skip)
 	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
+	}
+	if keys {
+		sw := ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}
+		// A Ctrl-C would kill sudo mid-step and leave ikeward running, as for on: ikeward gets it
+		// from the terminal and ends by itself.
+		if err := sw.Uninstall(context.WithoutCancel(c.Context()), "ws macos remove "+name); err != nil {
+			return fmt.Errorf("%s stays on the Mac: %w", name, err)
+		}
 	}
 	if err := forgetHost(c, p, name); err != nil {
 		return err
