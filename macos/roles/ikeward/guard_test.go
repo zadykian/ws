@@ -54,7 +54,7 @@ func TestGuardRefusesWhileTheFirstRoundIsUnderWay(t *testing.T) {
 func TestGuardRefusesWhileTheServerMayAnswer(t *testing.T) {
 	for _, tier := range []string{"lan", "cable", "remote"} {
 		r, err := ikeward.Guard(context.Background(), withDaemon(effecttest.NewMachine(), tier), "lab")
-		if err != nil || r.Passes || !strings.Contains(r.Why, "lab may answer by its "+tier+" path") ||
+		if err != nil || r.Passes || r.Tier != tier || !strings.Contains(r.Why, "lab may answer by its "+tier+" path") ||
 			!strings.Contains(r.Why, "same certificate") || !strings.Contains(r.Why, "--force") {
 			t.Errorf("tier %s: Guard = %+v, %v, want a refusal that names the path and the certificate", tier, r, err)
 		}
