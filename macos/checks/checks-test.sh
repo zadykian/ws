@@ -223,6 +223,8 @@ unset MISE_OUT
 
 # shellcheck source=macos/checks/prefs-test.sh
 . "$dir/prefs-test.sh"
+# shellcheck source=macos/checks/ikeward-test.sh
+. "$dir/ikeward-test.sh"
 
 # claude resolves into the cask's directory, and its sum is the one before.
 printf 'binary' >"$tmp/Caskroom/claude-code/claude"
