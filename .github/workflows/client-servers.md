@@ -27,7 +27,8 @@ Four cases of the `client` job work on a second server:
   exit 0. A second bootstrap must call no sudo.
 - `client/94-remove.sh` runs `remove lab`: its files, daemon, host and `known_hosts` line must go, and
   ws's stay. The runner has no fnox key file, so remove must print its line that names lab's key,
-  to drop it from the secrets by hand. `remove box` and `remove ws` must refuse, and the plan then
+  to drop it from the secrets by hand. lab holds no keys of ikeward, so remove must print nothing
+  of ikeward. `remove box` and `remove ws` must refuse, and the plan then
   exit 0.
 
 Cases 90, 92 and 94 of the `client` job run near the end, before case 96's last bootstrap, as
