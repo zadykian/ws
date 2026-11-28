@@ -3,7 +3,7 @@
 ikeward is a second way to the networks of ikeward's VPN, from a server's profile: the Mac's tunnel
 reaches them through that server alone. This role installs what ikeward needs, strongSwan and
 ikeward's own binary. It sets nothing up and starts nothing. `ws macos ikeward install` and `on`
-do that, by hand.
+do that, by hand, and `status` looks at it.
 
 ## strongSwan
 
@@ -101,6 +101,33 @@ VPN and its own take turns on one address. So the guard reads its tunnel daemon'
 
 A tier outlives a server that went down by about 45 s: the daemon misses its pings, then tries
 each path again before its tier is `none`. So `on` refuses that long after the server goes down.
+
+## The status
+
+`ws macos ikeward status` reads, as the user, and changes nothing. It prints three readings:
+
+- ikeward's own, by `sudo /usr/local/sbin/ikeward status`: its files and its socket are root's.
+- The yield: each loaded tunnel daemon whose state names networks as `yielded`.
+- [The guard's](#the-guard) reading for the server that holds the keys, or the one `--server` names.
+  A `--server` that is unknown or holds no keys is refused, as `on` refuses it. Where no server is
+  known without it, status says that the guard is not read, and goes on.
+
+It exits as ikeward's status does: 0 with the VPN on, 5 with it off, 1 with neither.
+It exits 1 too, with a `warning:` line, in these cases:
+
+- While ikeward is on or neither, the server answers by a path, as the guard would refuse
+  `on`. The server came back and the two take turns on one address, so the Mac's VPN goes silent,
+  and ikeward's own status may say so by 1. The warning names `off`. A daemon in its first round
+  shows no warning, as it has no tier yet.
+- ikeward is on, and a loaded daemon with a state yields none of the networks. Its routes and
+  ikeward's floors compete. A daemon with no state is in its first round and shows nothing.
+- ikeward is off or neither, and a daemon still yields. The daemon's reject stands at a floor, so
+  ikeward's own status calls it neither, and says to run its `off`. The warning names
+  `ws macos ikeward off`, which takes the yield back.
+
+`on` reads the guard once, and nothing of ws runs while the VPN is on. So a person runs `status`
+to look, after the server comes back or where the VPN seems silent. Not macOS's switch in the menu
+bar, which knows nothing of strongSwan. Not a watcher.
 
 ## Root runs the user's files
 
