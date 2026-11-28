@@ -33,6 +33,14 @@ func TestPairs(t *testing.T) {
 			"WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS go together"},
 		{"ikeward dns outside", Text("WS_IKEWARD_DNS", "10.30.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
 			"WS_IKEWARD_FLOORS", "10.20.0.0/16 10.40.0.0/16"), "WS_IKEWARD_DNS=10.30.0.53 is in no floor of WS_IKEWARD_FLOORS"},
+		{"ikeward floor a /32", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
+			"WS_IKEWARD_FLOORS", "10.20.0.0/16 10.40.0.1/32"), "WS_IKEWARD_FLOORS's 10.40.0.1/32 is a /32, " +
+			"which ikeward refuses on macOS: a grant's route would replace it: give its /31, 10.40.0.0/31"},
+		{"ikeward floor wider than ikeward's bound", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS",
+			"corp.test", "WS_IKEWARD_FLOORS", "10.20.0.0/16 172.0.0.0/7"), "WS_IKEWARD_FLOORS's 172.0.0.0/7 is " +
+			"wider than /8, which ikeward refuses: it would take the VPN server's own traffic"},
+		{"ikeward floor at ikeward's bound", Text("WS_IKEWARD_DNS", "11.0.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
+			"WS_IKEWARD_FLOORS", "11.0.0.0/8 10.40.0.0/31"), ""},
 		{"ikeward domain resolved elsewhere", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS",
 			"corp.test", "WS_IKEWARD_FLOORS", "10.20.0.0/16", "WS_RESOLVERS", "corp.test=10.20.0.99"),
 			"WS_IKEWARD_DOMAINS's corp.test is a WS_RESOLVERS domain too, which lacks WS_IKEWARD_DNS=10.20.0.53"},

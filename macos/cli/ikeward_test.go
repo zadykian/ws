@@ -183,3 +183,25 @@ func TestIkewardInstallHelpSaysEachReadAsksThePIN(t *testing.T) {
 		t.Errorf("the help says %q, want the PIN asked for each read", long)
 	}
 }
+
+// Where ikeward holds a profile, its status comes before any secret: an install while on would
+// drop a floor under a daemon's yield.
+func TestIkewardInstallAsksTheStatusBeforeTheSecrets(t *testing.T) {
+	const statusLine = "/usr/local/sbin/ikeward status"
+	p, mac := ikewardFixture()
+	mac.Dirs[ikeward.ConfDir] = 0o755
+	mac.Results[statusLine] = effecttest.Result{}
+	status, _, stderr := ikewardWs(p)
+	if status == 0 || !strings.Contains(stderr, "run ws macos ikeward off, then install, then on") ||
+		callAt(mac.Calls, " git clone ") >= 0 || callAt(mac.Calls, "fnox") >= 0 {
+		t.Errorf("status %d, stderr %q, calls %q; want a refusal before the clone", status, stderr, mac.Calls)
+	}
+
+	p, mac = ikewardFixture()
+	mac.Dirs[ikeward.ConfDir] = 0o755
+	mac.Results[statusLine] = effecttest.Result{Err: exitError(5)}
+	status, _, stderr = ikewardWs(p)
+	if at := callAt(mac.Calls, "root "+statusLine); status != 0 || at < 0 || at > callAt(mac.Calls, " git clone ") {
+		t.Errorf("status %d, stderr %q, calls %q; want the status, then the install", status, stderr, mac.Calls)
+	}
+}

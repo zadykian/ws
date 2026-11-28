@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// ikewardPairs checks that the three ikeward keys come together and the resolver lies in a floor.
-// It checks that a domain that WS_RESOLVERS names too names the resolver there.
+// ikewardPairs checks that the three ikeward keys come together, that ikeward takes each floor, and
+// that the resolver lies in a floor. It checks that a domain that WS_RESOLVERS names too names the resolver there.
 func ikewardPairs(c Conf) []Error {
 	held := 0
 	for _, v := range []string{c.IkewardDNS, c.IkewardDomains, c.IkewardFloors} {
@@ -21,7 +21,13 @@ func ikewardPairs(c Conf) []Error {
 		return nil
 	case held != 3:
 		return []Error{{0, "WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS go together"}}
-	case !inFloor(c.IkewardDNS, c.IkewardFloors):
+	}
+	for _, f := range strings.Fields(c.IkewardFloors) {
+		if why := floorRefusal(netip.MustParsePrefix(f)); why != "" {
+			return []Error{{0, "WS_IKEWARD_FLOORS's " + f + " is " + why}}
+		}
+	}
+	if !inFloor(c.IkewardDNS, c.IkewardFloors) {
 		return []Error{{0, "WS_IKEWARD_DNS=" + c.IkewardDNS + " is in no floor of WS_IKEWARD_FLOORS: " +
 			"ikeward routes a resolver inside a floor alone"}}
 	}
@@ -30,6 +36,25 @@ func ikewardPairs(c Conf) []Error {
 			"WS_IKEWARD_DNS=%s: /etc/resolver holds one file a domain", apart[0], c.IkewardDNS)}}
 	}
 	return nil
+}
+
+// ikewardMinBits is the shortest prefix of a floor that ikeward's install takes, its routing.MinBits.
+const ikewardMinBits = 8
+
+// floorRefusal says why ikeward's install on macOS refuses floor, or nothing where it takes it. It
+// mirrors the two refusals that need no VPN server's address, so that they come before the Nano's
+// touches.
+func floorRefusal(floor netip.Prefix) string {
+	switch {
+	case floor.Bits() < ikewardMinBits:
+		return fmt.Sprintf("wider than /%d, which ikeward refuses: it would take the VPN server's own traffic",
+			ikewardMinBits)
+	case floor.Bits() == 32:
+		wider := netip.PrefixFrom(floor.Addr(), 31).Masked()
+		return "a /32, which ikeward refuses on macOS: a grant's route would replace it: give its /31, " +
+			wider.String()
+	}
+	return ""
 }
 
 // inFloor reports whether the address dns lies in one of the networks of floors. Both passed their

@@ -119,19 +119,32 @@ func TestOnWhileOnChangesNothingAndSkipsTheGuard(t *testing.T) {
 	}
 }
 
-func TestOnFailsWhereIkewardIsNeitherOnNorOff(t *testing.T) {
-	m := switchMachine("none")
-	m.Results[statusLine] = effecttest.Result{Out: []byte("charon: dead\n"), Err: exit(1)}
-	var out bytes.Buffer
-	err := switcher(m, &out).On(context.Background(), "lab", floors, false)
-	if err == nil || !strings.Contains(err.Error(), "ws macos ikeward off") {
-		t.Errorf("err = %v, want one that names off", err)
-	}
-	if out.String() != "charon: dead\n" {
-		t.Errorf("out = %q, want ikeward's status", out.String())
-	}
-	if want := []string{"root " + statusLine}; !slices.Equal(m.Calls, want) {
-		t.Errorf("calls = %q, want %q alone", m.Calls, want)
+// A status other than 0 and 5 reads as failing, with its status: the VPN may be on with a check
+// that fails. With a profile, off then on mends it; with none, install does.
+func TestOnFailsWhereIkewardsStatusFails(t *testing.T) {
+	for _, code := range []int{1, 2, 3} {
+		for profile, want := range map[bool]string{true: "run ws macos ikeward off, then on",
+			false: "run ws macos ikeward install"} {
+			m := switchMachine("none")
+			if profile {
+				m.Dirs[ikeward.ConfDir] = 0o755
+			}
+			m.Results[statusLine] = effecttest.Result{Out: []byte("charon: dead\n"), Err: exit(code)}
+			var out bytes.Buffer
+			err := switcher(m, &out).On(context.Background(), "lab", floors, false)
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("exit status %d", code)) ||
+				!strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "neither") {
+				t.Errorf("status %d, profile %t: err = %v, want the status and %q", code, profile, err, want)
+			}
+			if out.String() != "charon: dead\n" {
+				t.Errorf("out = %q, want ikeward's status", out.String())
+			}
+			if want := []string{"root " + statusLine, "stat " + ikeward.ConfDir}; !slices.Equal(m.Calls, want) {
+				t.Errorf("calls = %q, want %q alone: the status, then what to mend", m.Calls, want)
+			}
+			taken(t, m.Calls, tunnel.YieldFile)
+			taken(t, m.Calls, "/usr/local/sbin/ikeward o")
+		}
 	}
 }
 
@@ -160,8 +173,9 @@ func TestOnGoesBackWhereIkewardOnFails(t *testing.T) {
 	m := switchMachine("none")
 	m.Results[onLine] = effecttest.Result{Err: exit(1)}
 	err := switcher(m, nil).On(context.Background(), "lab", floors, false)
-	if err == nil || !strings.Contains(err.Error(), "ikeward on") || !strings.Contains(err.Error(), "exit status 1") {
-		t.Errorf("err = %v, want ikeward's error", err)
+	if err == nil || !strings.Contains(err.Error(), "ikeward on") || !strings.Contains(err.Error(), "exit status 1") ||
+		!strings.Contains(err.Error(), "WS_IKEWARD_FLOORS changed since the install, run ws macos ikeward install") {
+		t.Errorf("err = %v, want ikeward's error, and install named for a change of the floors", err)
 	}
 	inOrder(t, m.Calls, "root "+onLine, "root "+keepLine, "root rm -f "+tunnel.YieldFile, "root "+offLine)
 	if _, ok := m.Files[tunnel.YieldFile]; ok {

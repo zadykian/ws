@@ -13,26 +13,32 @@ import (
 )
 
 // Show prints ikeward's VPN, the networks that each loaded tunnel daemon yields, and the guard's
-// reading for name, the server of the keys. nameErr says why none is known. It returns ikeward's
-// status: 0 on, 5 off, 1 neither. It returns 1 too where it warns of a server that answers while
-// ikeward is not off, or where the yield and ikeward disagree.
+// reading for name, the server of the keys. nameErr says why none is known. It returns 0 on, 5 off,
+// and 1 for any other status, which is failing: the VPN may be on with a check that fails. It
+// returns 1 too where it warns of a server that answers while ikeward is not off, or where the
+// yield and ikeward disagree.
 func (s Switch) Show(ctx context.Context, name string, nameErr error) (int, error) {
 	out, err := s.M.RunRoot(ctx, ikewardinstall.Binary, "status")
-	code, vpn := 1, "neither on nor off"
-	var exit interface{ ExitCode() int }
-	switch {
-	case err == nil:
-		code, vpn = 0, "on"
-	case errors.As(err, &exit) && exit.ExitCode() == statusOff:
-		code, vpn = statusOff, "off"
+	code, vpn, label := 1, "failing", "failing"
+	switch status := exitOf(err); {
+	case status == 0:
+		code, vpn, label = 0, "on", "on"
+	case status == statusOff:
+		code, vpn, label = statusOff, "off", "off"
+	case status > 0:
+		label = fmt.Sprintf("failing, as its status exits %d", status)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "ikeward: %s\n", vpn)
+	fmt.Fprintf(&b, "ikeward: %s\n", label)
 	if text := strings.TrimSpace(string(out)); text != "" {
 		fmt.Fprintln(&b, text)
 	}
-	if code == 1 && err != nil {
-		fmt.Fprintf(&b, "ikeward status: %v\n", err)
+	if code == 1 {
+		mend, merr := s.mend()
+		if merr != nil {
+			return 1, merr
+		}
+		fmt.Fprintf(&b, "ikeward status: %v: %s\n", err, mend)
 	}
 	yields, err := s.yields(ctx)
 	if err != nil {
@@ -48,9 +54,11 @@ func (s Switch) Show(ctx context.Context, name string, nameErr error) (int, erro
 			warns = append(warns, "ikeward is on, and the tunnel daemon of "+idle+" yields none of its networks: "+
 				"the routes and ikeward's floors compete: run ws macos ikeward off, then on")
 		}
-	} else if len(yields.nets) > 0 {
-		warns = append(warns, "ikeward is "+vpn+", and the tunnel daemon of "+yields.nets[0].name+" yields its "+
-			"networks still: run ws macos ikeward off")
+	} else {
+		for _, y := range yields.nets {
+			warns = append(warns, "ikeward is "+vpn+", and the tunnel daemon of "+y.name+" yields "+y.nets+
+				" still: "+yieldAdvice(code))
+		}
 	}
 	for _, w := range warns {
 		fmt.Fprintf(&b, "warning: %s\n", w)
@@ -60,6 +68,17 @@ func (s Switch) Show(ctx context.Context, name string, nameErr error) (int, erro
 	}
 	_, err = fmt.Fprint(s.Out, b.String())
 	return code, err
+}
+
+// yieldAdvice is what to run where a daemon yields while ikeward is not on. A failing ikeward may
+// name its off and route delete for a reject at a floor. That reject is the daemon's, and either
+// would send its network in clear. Off names no reject, so it needs no such advice.
+func yieldAdvice(code int) string {
+	if code == statusOff {
+		return "run ws macos ikeward off"
+	}
+	return "the reject routes there are the daemons', which ws macos ikeward off alone removes: " +
+		"not ikeward's own off, and not route delete"
 }
 
 // guardLines writes the guard's reading to b. While ikeward is not off, held, it returns the warning
