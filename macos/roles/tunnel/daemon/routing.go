@@ -68,7 +68,13 @@ func (d *Daemon) route(ctx context.Context, a tunnel.Allowed) {
 	d.rejects = ran.Rejects
 	var applied []string
 	d.routed, d.unroutable, applied = plan.Applied(ran.Failed, a.Out, d.unroutable, d.Tun)
-	d.yielded = d.set.Yield
+	// A reject that a failed take-back keeps still stands for the yield, so the state shows it.
+	d.yielded = slices.Clone(d.set.Yield)
+	for _, y := range d.rejects {
+		if !slices.Contains(d.yielded, y) {
+			d.yielded = append(d.yielded, y)
+		}
+	}
 	for _, line := range append(ran.Logs, applied...) {
 		d.say("%s", line)
 	}

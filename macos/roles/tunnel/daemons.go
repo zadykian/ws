@@ -111,15 +111,15 @@ func Reread(ctx context.Context, m effect.Machine, out effect.Out, skip ...strin
 	}
 	var cs []step.Change
 	for _, name := range names {
-		if label := For(name).Label; !slices.Contains(skip, name) && loaded(ctx, m, label) {
+		if label := For(name).Label; !slices.Contains(skip, name) && Loaded(ctx, m, label) {
 			cs = append(cs, reread{launchd.Launchctl{M: m}, out, label})
 		}
 	}
 	return cs, nil
 }
 
-// loaded is whether launchd has the daemon loaded, which print shows the user with no root.
-func loaded(ctx context.Context, m effect.Machine, label string) bool {
+// Loaded is whether launchd has the daemon loaded, which print shows the user with no root.
+func Loaded(ctx context.Context, m effect.Machine, label string) bool {
 	_, err := m.Run(ctx, "launchctl", "print", "system/"+label)
 	return err == nil
 }

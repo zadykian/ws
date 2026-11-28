@@ -123,8 +123,12 @@ func TestAYieldLeavesARejectThatATakeBackKeepsWhereItFails(t *testing.T) {
 	if n := slices.Index(r.m.runs, rejectAt); slices.Contains(r.m.runs[n+1:], "route -q -n delete -inet 10.20.0.0/16") {
 		t.Errorf("removed the reject that it put back: commands = %q", r.m.runs)
 	}
-	if s := stateOf(t, r); !slices.Equal(s.Routes, []netip.Prefix{far}) || !slices.Equal(r.rejects, []netip.Prefix{corp}) {
-		t.Errorf("state = %q, rejects = %v", s.Encode(), r.rejects)
+	// The reject still stands for the yield, so the state keeps it. A caller that waits for the
+	// take-back must not read it as done.
+	s := stateOf(t, r)
+	if !slices.Equal(s.Routes, []netip.Prefix{far}) || !slices.Equal(r.rejects, []netip.Prefix{corp}) ||
+		!slices.Equal(s.Yielded, []netip.Prefix{corp}) {
+		t.Errorf("state = %q, rejects = %v, want the reject kept as yielded", s.Encode(), r.rejects)
 	}
 }
 
