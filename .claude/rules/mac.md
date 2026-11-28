@@ -41,7 +41,9 @@ The rules a change to the ws CLI keeps, in `cmd/`, `engine/`, `ubuntu/`, `macos/
   pointer at run time.
 - `ws macos remove NAME` changes nothing on the server itself. Before the Mac's files, it
   takes the server's key from the secrets' recipients and its deploy keys, and a failure there
-  keeps the server whole. `--skip-secrets` leaves the secrets, and prints the key. It then takes
+  keeps the server whole. `--skip-secrets` leaves the secrets, and prints the key. Where the
+  server's file holds ikeward's keys, it then runs `ws macos ikeward uninstall`'s steps, whatever
+  `--skip-secrets`, and a failure there keeps the server whole too. It then takes
   the Mac's files of that server away, and runs
   `mise -C /opt/ws/macos bootstrap`, which takes its daemon and hosts away.
   It takes no `--server`
