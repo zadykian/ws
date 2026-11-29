@@ -73,7 +73,9 @@ resolver and the collector. apt must reboot the host after an upgrade that asks 
 take keys alone, and a second key of root's must fail the plan at the lockout guard, as
 `WS_SECURITY_MAC_KEY` names the first. A container must resolve a name through the bridge and send
 OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). The job checks the pool, the bridge,
-its ACLs, the profile, the image and the table of sources.
+its ACLs, the profile, the image and the table of sources, whose `ws_guest_out` must end with the
+drop out `ikeward0` ([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner
+has no VPN profile, so `ikeward` does nothing.
 
 `ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB
 reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id,
@@ -128,7 +130,7 @@ and hold one `Co-authored-by` trailer, which
 `env -i HOME=/root git commit -S` signs and verifies through the host's agent
 ([Signing](../../ubuntu/roles/git/README.md#signing)). `ws ubuntu ssh list` must exit 0 and show
 the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)). With no NVIDIA GPU, `nvidia` checks its
-names alone. Without a VPN profile, `ikeward` does nothing.
+names alone.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
 the internet. A guest holds no filter, so the cases hold no table. Then:

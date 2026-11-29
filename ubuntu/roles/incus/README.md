@@ -39,7 +39,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC and the disk. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
-| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, and what may leave by a guest's tunnel. |
+| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0`. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
 | `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. |
 
@@ -88,7 +88,8 @@ is no managed bridge fails the run.
 `ws-ingress` holds the allows of what reaches the guests. The bridge's default for ingress is
 drop, so the ACL has allows alone. It holds one for each peer of each guest's tunnel, and none for
 a guest with no peers. A peer of `WS_IKEWARD_FORWARD_FROM` in that guest's values passes to any
-destination, as ikeward keeps no rule of its own. Any other peer passes to the guest's own
+destination, and still forwards into no VPN ([The guests](../ikeward/README.md#the-guests)). Any
+other peer passes to the guest's own
 addresses: its address on the bridge and the slot's `10.99.N.1`. The rules name each peer by its
 address, which its slot keeps apart from the other tunnels' peers. The unit reads the guests' own
 values. It fails where two tunnels share a slot or a port, or a guest sets no slot
@@ -99,9 +100,8 @@ the ACL to the packets that the host forwards: CI's `host` job runs it.
 
 Each guest takes the profile `ws`: `security.privileged` off, `security.nesting`, and
 `security.idmap.isolated`, which gives it a range of root's IDs of its own. `linux.kernel_modules`
-names what Docker in a guest needs, and what ikeward needs: the xfrm modules `xfrm_user`, `xfrm_algo`,
-`esp4` and `xfrm_interface` for strongSwan's ESP tunnel and its link, and `nft_masq` for its
-masquerade. A guest cannot load them. `br_netfilter` is not
+names what Docker in a guest needs, which a guest cannot load. No VPN runs in a guest, so none of
+ikeward's modules is there. `br_netfilter` is not
 one, so a Docker network in a guest with `enable_icc` off, or with the userland proxy off, fails: ws
 does not support it. Its NIC joins the bridge with `security.mac_filtering` and `security.port_isolation`,
 and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](sockets.md#the-link-to-signoz).
@@ -112,23 +112,26 @@ changes, so no guest waits for a restart.
 ## The table of sources
 
 Incus's MAC filter holds a guest's MAC, and `security.port_isolation` keeps it from the other
-guests' ports. Neither holds its IP address. Incus's IPv4 filter would, but it drops the replies of
-the VPN, which leave a guest under a source that is not its own. So `ws_sources`, a table in
-nftables' bridge family, filters at the bridge, with no `br_netfilter`. It acts on a guest's port.
+guests' ports. Neither holds its IP address. `ws_sources`, a table in nftables' bridge family,
+does: it filters at the bridge, with no `br_netfilter`. It acts on a guest's port.
 Its hooks see every bridge of the host, so they take the frames of Incus's bridge alone, and those
 of Docker's bridges pass untouched. It drops a frame of any ether type but ARP, IPv4 and IPv6 first:
 a VLAN tag would hide a source from the rules, and the host strips the tag. An ARP sender or a
 source address in the bridge's subnet or in the tunnel's slots, `10.99.0.0/20`, must be an address
-that the port owns. Another IPv4 source passes toward the guest's own slot, `10.99.N.0/24`, alone,
-as the VPN's reply to a peer, and so does a lease asked from `0.0.0.0`. The rest drops: Incus's NAT
+that the port owns. A lease asked from `0.0.0.0` passes. Any other IPv4 source drops: Incus's NAT
 rewrites the bridge's subnet alone, so such a source would reach the LAN unchanged. A guest's own
 addresses are its address on the bridge and its slot's `10.99.N.1`, which it holds on `eth0`, so
 that a peer's replies leave from it.
 
 What comes in by a guest's port takes the guest's mark, 4096 + N, before any accept. The table
 `ws_guest_out`, in the `ip` family at the same priority, drops what leaves by `wgN` with another mark
-([tunnel](../tunnel/README.md#the-forward)). So a guest cannot send into another guest's tunnel
-under a source that the first table passes, as a forged reply of the VPN.
+([tunnel](../tunnel/README.md#the-forward)). So a guest cannot send into another guest's tunnel.
+Its last rule drops every forward out `ikeward0`, the host's VPN
+([ikeward](../ikeward/README.md)). That covers a guest's, a container's of Docker's bridges, and a
+peer's of `wg0` or of a guest's tunnel. It names no source, so it holds on a host with no VPN too.
+It sits at priority -300, as no route rule of ufw's would hold: ws's ufw puts no route first, and
+Docker accepts its bridges' forwards before ufw. The host's own packets take the output hook, which
+no rule of the table holds, so they still leave by `ikeward0`.
 
 The set `owned4` holds each guest's addresses with its port. The file lists them from
 `WS_INCUS_GUESTS` and the guests' own values, so each load fills the set. A boot gives a guest its
