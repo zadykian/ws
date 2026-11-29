@@ -30,31 +30,39 @@ release fills in.
 
 ## The steps by hand
 
-A cloud VM has no installer, so it takes these steps. So does any server whose installer ran
-without the file, which is a host: bare metal.
+A cloud VM has no installer, so it takes these steps. So does a server whose installer ran
+without the file. Either is a host, bare metal or a cloud VM, and runs its guests
+([The guests of a host](#the-guests-of-a-host)).
 
-1. Log in as the installer's user, by key. Run `sudo -H ssh-import-id gh:LOGIN`, which imports the
-   GitHub account's keys into `/root/.ssh/authorized_keys`, which root logs in by afterward
-   ([SSH](roles/security/README.md#ssh)). ws copies no key from
-   the installer's `authorized_keys`. A host then keeps the Mac's line alone: delete each other
-   line, and set `WS_SECURITY_MAC_KEY` to the Mac key's fingerprint in step 3. Do the same in the
-   installer's user's own `~/.ssh/authorized_keys`, which holds the account's keys, the iPad's
-   too, and the user holds sudo. A cloud VM takes the same steps once it becomes a host.
-2. Let in SSH, TCP port 22, and the tunnel's UDP port, `WS_TUNNEL_PORT`, 51820 by default, where
-   the machine ends the tunnel. Do so in the provider's firewall, or the network's where the
-   machine has no provider. A guest holds no filter of its
-   own ([No filter](roles/security/README.md#no-filter)), and every tunnel peer reaches the VPN
-   there.
-3. Where a value differs from its default, write `/etc/ws/values.yml`, root's and mode 600, with
-   each such value. Where none is, the bootstrap writes it ([the values](../README.md#running-it-again)).
-   A cloud VM has no host to take SigNoz and a tunnel from, so set `WS_SELF_CONTAINED: true` there,
-   which makes it run both ([signoz](roles/signoz/README.md#the-self-contained-mode)). Setup
-   refuses a guest outside a container with the mode off.
-4. Run `install.sh` as root, by the three lines of
+1. Log in by key, as root or as the installer's or the provider's user. On a cloud VM,
+   cloud-init has put the provider's keys in root's `/root/.ssh/authorized_keys` behind a forced
+   command that refuses a login. ssh-import-id skips a key that is there, so delete those lines
+   first. Then run
+   `ssh-import-id gh:LOGIN` as root, by `sudo -H` from the user, which imports the GitHub
+   account's keys into root's file ([SSH](roles/security/README.md#ssh)). ws copies no key from
+   another file. Keep the Mac's line alone, delete each other, and set `WS_SECURITY_MAC_KEY` to
+   the Mac key's fingerprint in step 4.
+2. A cloud VM holds no user but root. Its provider's user takes sudo with no password, so that
+   user's key is root's too, and the guard never reads it. Give the cloud-config
+   `disable_root: false` and `users: []` where the provider takes one. Otherwise, once root logs
+   in, run `userdel -r USER`, USER the provider's user. A host on bare metal keeps the installer's
+   user, and keeps the Mac's line alone in its `~/.ssh/authorized_keys` too, as it holds sudo.
+3. Let in TCP 22, and UDP at the host's `WS_TUNNEL_PORT`, 51820 by default, and at each guest's
+   ([The guests of a host](#the-guests-of-a-host)). Do so in the provider's firewall, or the
+   network's where the machine has no provider. ufw stays on at the host and lets in the same
+   ports ([The host's firewall](roles/security/README.md#the-hosts-firewall)). Oracle's Ubuntu
+   image is the exception: its rules of its own in `/etc/iptables` reject ahead of ufw's chains.
+   Remove those rules before the setup, or take another image.
+4. Write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY` and each value
+   that differs from its default ([the values](../README.md#running-it-again)). A cloud VM's pool
+   takes an attached volume whole: set `WS_INCUS_POOL_SOURCE` to its `/dev/disk/by-id/ID`
+   ([incus](roles/incus/README.md#the-objects)).
+5. Run `install.sh` as root, by the three lines of
    [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It
    installs ws alone, as `/usr/local/bin/ws`, which root's `PATH` holds, and prints the next command.
-5. Run `ws ubuntu guest setup` as root on a guest, a cloud VM, and `ws ubuntu host setup` on a
-   host. A host holds no secret, so the secrets below are a guest's alone.
+6. Run `ws ubuntu host setup` as root. A host holds no secret. Where the machine lacks their
+   hardware, as a cloud VM, the roles `fans` and `cable` and nvidia's driver stay off by their
+   facts.
 
 ## The guests of a host
 
