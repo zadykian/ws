@@ -29,7 +29,8 @@ for f in /etc/apt/sources.list.d/*; do
 done
 apt-get update
 
-# Root logs in by key, as the installer's host does, so the lockout guard passes.
+# Root logs in by key, as the installer's host does, so the lockout guard passes. The key stands
+# for the Mac's, which alone logs in to a host.
 keys=$(mktemp -d)
 ssh-keygen -q -t ed25519 -N '' -f "$keys/key"
 install -d -m 700 /root/.ssh
@@ -43,7 +44,8 @@ truncate -s 16G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
 # The swap file is small, as the runner's disk has no room for one the size of its RAM.
 install -d -m 755 /etc/ws
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" >/etc/ws/values.yml
+mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" >/etc/ws/values.yml
 chmod 600 /etc/ws/values.yml
 # apt's daily timers keep the stamps of the image's build, which would start an upgrade under the
 # bootstrap, as server-checks.sh explains. A new machine has none.
@@ -76,6 +78,14 @@ must "no fans driver" bash -c "! (dkms status 2>/dev/null | grep -q nct6687)"
 must "apt reboots the host after an upgrade that asks for it" \
     bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
 must "sshd takes keys alone" bash -c "sshd -T | grep -qx 'passwordauthentication no'"
+# A second key of root's, as another device's, fails the lockout guard: the Mac's key alone logs in.
+ssh-keygen -q -t ed25519 -N '' -f "$keys/other"
+cp /root/.ssh/authorized_keys "$keys/authorized_keys"
+cat "$keys/other.pub" >>/root/.ssh/authorized_keys
+second=$(mktemp)
+must "a second key of root's fails the plan at the lockout guard" bash -c \
+    "! /usr/local/bin/ws ubuntu host setup --in-place --plan </dev/null >'$second' 2>&1 && grep -qF 'another fingerprint than $mac_key' '$second'"
+install -m 600 "$keys/authorized_keys" /root/.ssh/authorized_keys
 must "ufw is on, denying what comes in and allowing what goes out" \
     bash -c "ufw status verbose | grep -E 'Status: active|Default: deny \(incoming\), allow \(outgoing\)' | wc -l | grep -qx 2"
 must "ufw lets SSH in" bash -c "ufw status | grep -qE '^22/tcp +ALLOW'"
