@@ -14,6 +14,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/resource/file"
+	"github.com/zadykian/ws/ubuntu/roles/devtools"
 )
 
 // inputName is the form of an input's name, which is its variable's and fnox's too.
@@ -194,5 +195,18 @@ func TestClaudesEndpointIsTheKeepersAlone(t *testing.T) {
 	}
 	if _, has := secretsFiles(t, "keeper")["otelcol"].Bootstrap.Secrets["OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT"]; !has {
 		t.Error("otelcol's mise.keeper.toml declares no OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT")
+	}
+}
+
+// gh's token is the host's input alone: a guest's gh holds a placeholder, and the host's
+// forwarder adds the token.
+func TestGHsTokenIsTheKeepersAlone(t *testing.T) {
+	for role, f := range secretsFiles(t, "secrets") {
+		if _, has := f.Bootstrap.Secrets[devtools.TokenVar]; has {
+			t.Errorf("%s's mise.secrets.toml declares %s, which a guest's run loads", role, devtools.TokenVar)
+		}
+	}
+	if _, has := secretsFiles(t, "keeper")["secrets"].Bootstrap.Secrets[devtools.TokenVar]; !has {
+		t.Errorf("the secrets role's mise.keeper.toml declares no %s", devtools.TokenVar)
 	}
 }

@@ -98,7 +98,7 @@ their values, from fnox. The file holds `[bootstrap.secrets]` and `[bootstrap.fi
 no unit's line. Each input takes one form, a comment above it:
 
 ```toml
-WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
+WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 ```
 
 - The name is the input's, its variable's and fnox's, and one role declares it. A run with the env
@@ -115,9 +115,8 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
   the plan shows what the run changes
   ([The specs](../../../engine/core/kind/README.md#the-specs)). So do the commands of ws that
   read git's tokens ([Git credentials](../git/README.md#git-credentials)). An input may write no
-  file of mise's, as gh's token and a host's VPN profile. ws's own commands read those from the
-  run's env alone ([gh](../devtools/README.md#gh),
-  [The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
+  file of mise's, as a host's VPN profile. ws's own commands read those from the run's env alone
+  ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
 - A unit may write the input's file itself, where a check must refuse a value or a change must
   restart a service. otelcol's `claude.env` on a host is one
   ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)). Its template's
