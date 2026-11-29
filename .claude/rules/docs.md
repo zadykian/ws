@@ -17,12 +17,11 @@ What each document holds. How to write them is in the `writing` skill and [writi
   mean by each.
 - A page lives beside the code it describes, as that directory's `README.md`. A second page stands
   beside it, named for its subject, where the cap keeps two apart or no package fits:
-  `zed/projects.md`, `cable/router.md`, `runbook.md` of each side, `macos/checks/ikeward.md`,
-  `file.md`, `state.md` and
-  `launchd.md` of `engine/core/kind`, and `.github/workflows/server.md`, `client-cld.md`,
-  `client-servers.md` and `release.md`. CI's page is
-  `.github/workflows/README.md`, never `.github/README.md`, which GitHub would show in place of
-  the root's.
+  `zed/projects.md`, `cable/router.md`, `incus/sockets.md`, `runbook.md` of each side,
+  `macos/checks/ikeward.md`, `file.md`, `state.md` and `launchd.md` of `engine/core/kind`, and
+  `.github/workflows/server.md`, `client-cld.md`, `client-servers.md` and `release.md`. CI's page is
+  `.github/workflows/README.md`, never `.github/README.md`, which GitHub would show in place of the
+  root's.
 - A role's page is the `README.md` in its directory, `ubuntu/roles/NAME/`: what it sets up
   and the values that change it. It gives the role's caveats too, such as what a run replaces or
   what a dry run shows.

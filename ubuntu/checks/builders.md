@@ -151,14 +151,16 @@ as root on the host. A cloud VM is a guest in the self-contained mode, out of an
 
 48. The real proxy device makes the socket owned by uid 800 at 0600 in an idmapped guest:
     `guests.sh 9` checks the owner and mode.
-49. forkproxy runs as 65534 on the host and still reaches `127.0.0.1:14317`:
-    `ps -o user= -p "$(pgrep -f 'forkproxy.*NAME' | head -n 1)"` prints `nobody`, and check 9 passes.
-50. Incus makes `/var/lib/ws/otlp` from the image's template file, so a guest's first start does
-    not fail the device: launch a new guest and `incus list` shows it `Running`.
+49. forkproxy runs as the guest's id on the host and still reaches `127.0.0.1:14317`:
+    `pgrep -u "$(incus config get NAME user.ws.uid)" -f forkproxy` finds it, and check 9 passes.
+    CI's `host` job settles it for its guest `ci`: "the guest's forkproxy runs as its id".
+50. Incus makes `/var/lib/ws/otlp`, `agent` and `forward` from the image's template files, so a
+    guest's first start does not fail a device: launch a new guest and `incus list` shows it
+    `Running`. CI's `host` job checks the three in its guest `ci`.
 51. A collector's `unix://` exporter works over the real device, and SigNoz receives a guest's
     data: check 9.
-52. A profile whose device lost `security.uid`, `security.gid` or `mode` is edited back by the next
-    run: `incus profile device unset ws otlp mode`, then `ws ubuntu host setup` restores it. A
+52. A guest whose device lost `security.uid`, `security.gid` or `mode` is edited back by the next
+    run: `incus config device unset NAME otlp mode`, then `ws ubuntu host setup` restores it. A
     missing directory fails a guest's start: remove `/var/lib/ws/otlp` from a stopped guest's
     disk and start it, and `incus start` fails on the device.
 

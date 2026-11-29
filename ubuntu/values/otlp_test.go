@@ -3,7 +3,7 @@ package values
 import "testing"
 
 // One exporter endpoint on each side. The host's own SigNoz and a self-contained guest's are on
-// loopback. A guest under a host reaches the host's by the profile's socket.
+// loopback. A guest under a host reaches the host's by the socket that its device makes.
 func TestTheExportersEndpointFollowsTheSideAndTheMode(t *testing.T) {
 	guest, err := Parse(nil)
 	if err != nil {

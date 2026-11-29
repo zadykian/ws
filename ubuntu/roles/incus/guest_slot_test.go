@@ -62,7 +62,7 @@ func TestAHeldGuestWhoseRouteDiffersAtItsOwnSlotIsStillEdited(t *testing.T) {
 	if err != nil {
 		t.Fatalf("err = %v, want none: the seed names the slot", err)
 	}
-	changes, err := steps[0].Plan(t.Context())
+	changes, err := steps[firstInstance].Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}

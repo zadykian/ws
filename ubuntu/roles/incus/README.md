@@ -11,6 +11,7 @@ units ([The frame](../frame/README.md)):
 | [`units.toml.tmpl`](units.toml.tmpl) | The units, which run `ws ubuntu host incus OBJECT`. |
 | [`files/`](files) | The table of sources and its service's unit file. |
 | [`object/`](object) | The package that reads, compares and writes one of Incus's objects. |
+| [`sockets.md`](sockets.md) | How a guest reaches the host's services by a socket. |
 
 mise takes Zabbly's key only where its primary fingerprint is the one that the source pins,
 `4EFC 5906 96CB 15B8 7C73 A3AD 82CC 8797 C838 DCFD`: a changed key fails the
@@ -40,7 +41,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, and what may leave by a guest's tunnel. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
-| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its instance, launched or edited, and started. |
+| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. |
 
 The first five run in that order: the bridge names the ACLs, and the profile names the bridge and
 the pool. The image follows, then the table of sources, the set that it holds, and the guests.
@@ -93,45 +94,7 @@ names what Docker in a guest needs, and what ikeward needs: the xfrm modules `xf
 masquerade. A guest cannot load them. `br_netfilter` is not
 one, so a Docker network in a guest with `enable_icc` off, or with the userland proxy off, fails: ws
 does not support it. Its NIC joins the bridge with `security.mac_filtering` and `security.port_isolation`,
-and its disk is on the pool. Its proxy device `otlp` is [the link to SigNoz](#the-link-to-signoz).
-
-## The link to SigNoz
-
-A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. The
-profile's device `otlp` carries the guest's collector to the host's SigNoz:
-
-| Key | Value |
-| --- | --- |
-| `type`, `bind` | `proxy`, `instance`: the device listens in the guest and connects from the host. |
-| `listen` | `unix:/var/lib/ws/otlp/signoz.sock`, a socket in the guest. |
-| `connect` | `tcp:127.0.0.1:14317`, SigNoz's intake on the host's loopback. |
-| `uid`, `gid`, `mode` | `800`, `800` and `0600`: the socket is `otelcol-contrib`'s alone. |
-| `security.uid`, `security.gid` | `65534` for both: the proxy never runs as the host's root. |
-
-The device needs no ACL rule and no ufw rule. The guest's connection ends in its own namespace.
-The host's side is a new connection on `lo`, which the bridge's ACL and ufw's input chain never
-filter. The ACL does not deny the host whole, though: Incus's own table accepts DNS, DHCP and some
-ICMP to the host ahead of it, and [ufw](#ufw) decides those.
-
-**Why a socket.** SigNoz on a guest's loopback port would let any process there send to `14317` and
-pass the guest's collector. No sender's default names a socket file, so none sends to it by mistake.
-Root can open the file, on purpose alone. The host keeps `127.0.0.1:14317` open to any local
-process, as it does `14318`: Docker publishes a port and no socket. Closing it would take a filter
-by user, which a guest does not hold.
-
-**The socket's owner.** The device's own defaults, 0, 0 and 0644, would admit root alone, as a
-connect needs write on the socket, and `otelcol-contrib` is not root. So the profile sets them by
-number. They are the IDs of `values.OtelcolID`, and the profile is shared,
-so they are fixed: the guest's role [otelcol](../otelcol/README.md) makes
-the account with them before the `.deb`.
-
-**The socket's directory.** The device makes none, and a guest whose directory is missing at its
-first start fails the device, so Incus stops the guest. The directory is not in `/run` or `/tmp`,
-which a guest mounts after its devices start. The image holds it, as the template of a file
-`README` in it: Incus makes the directory of a template's path as it creates the instance.
-
-A self-contained guest, which runs its own SigNoz, exports to its loopback and uses no socket. The
-host refuses a guest whose values turn that mode on, as its tunnel would need a LAN address.
+and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](sockets.md#the-link-to-signoz).
 
 ## The table of sources
 
@@ -214,8 +177,8 @@ the image's metadata, whose templates write cloud-init's NoCloud seed in
 | `user-data`, `vendor-data` | The instance's `cloud-init.user-data` and `cloud-init.vendor-data`, or `#cloud-config` and `{}`. |
 | `network-config` | The instance's `cloud-init.network-config`, or DHCP on `eth0`. |
 
-The image holds one more file, `/var/lib/ws/otlp/README`, so that the directory of
-[the SigNoz link's socket](#the-link-to-signoz) exists at a guest's first start.
+The image holds three more files, `README` in `/var/lib/ws/otlp`, `agent` and `forward`, so that
+[the directories of a guest's sockets](sockets.md#the-sockets-in-a-guest) exist at its first start.
 
 cloud-init then makes the host keys, the name and the netplan on the first boot. The seed is
 written as an instance is created or copied, so a changed key of it reaches a guest that is made
@@ -238,9 +201,10 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | Key | Value |
 | --- | --- |
 | `profiles` | `ws` alone. |
-| `config` | `limits.cpu` and `limits.memory`, from the list. |
+| `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](sockets.md#a-guests-id). |
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
+| `devices.otlp` | [The link to SigNoz](sockets.md#the-link-to-signoz), whose proxy runs as the guest's id. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 
 The card is NVIDIA's, which several guests may hold at once, time-sliced and with no memory
@@ -297,4 +261,4 @@ The unit passes no `--secrets`, as a host holds no secret. The secrets come by h
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
 | `ws ubuntu host guests setup NAME [--secrets]` | The push and the setup above, whatever the guest's plan says. `--secrets` runs the task `secrets`. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](sockets.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |

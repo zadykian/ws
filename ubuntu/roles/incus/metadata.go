@@ -46,11 +46,14 @@ var seeds = []struct{ file, key, fallback string }{
 	{file: "network-config", key: "cloud-init.network-config", fallback: "version: 2\nethernets:\n  eth0:\n    dhcp4: true"},
 }
 
-// socketMark is the one file of the directory of the OTLP socket. The profile's proxy device makes
-// the socket, never its directory, and a missing one fails the guest's start. Incus makes a
-// template's directory, so the image holds it by this file. The directory stays outside /run and
-// /tmp, which a guest mounts after its devices start.
-const socketMark = "otlp.tpl"
+// socketMark is the one file of each directory of a guest's sockets. A guest's proxy device makes
+// its socket, never its directory, and a missing one fails the guest's start. Incus makes a
+// template's directory, so the image holds each by this file. The directories stay outside /run
+// and /tmp, which a guest mounts after its devices start.
+const socketMark = "sockets.tpl"
+
+// socketDirs are the directories of the sockets that a guest's devices make.
+var socketDirs = []string{path.Dir(values.OTLPSocket), path.Dir(values.AgentSocket), path.Dir(values.ForwardGHSocket)}
 
 // incusArch names the architectures of an image as Incus does, by dpkg's name.
 var incusArch = map[string]string{"amd64": "x86_64", "arm64": "aarch64"}
@@ -83,7 +86,9 @@ func Metadata(arch string) (tarball []byte, id string, err error) {
 		return nil, "", err
 	}
 	files[path.Join("templates", socketMark)] = mark
-	templates[path.Join(path.Dir(values.OTLPSocket), "README")] = map[string]any{"when": []string{"create", "copy"}, "template": socketMark}
+	for _, dir := range socketDirs {
+		templates[path.Join(dir, "README")] = map[string]any{"when": []string{"create", "copy"}, "template": socketMark}
+	}
 	created := imageCreated()
 	meta, err := yaml.Marshal(map[string]any{
 		"architecture":  incus,

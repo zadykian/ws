@@ -1,0 +1,90 @@
+# A guest's sockets
+
+This page of the [incus](README.md) role says how a guest reaches the host's services by a socket.
+
+## A guest's id
+
+Each guest has an id on the host, `900000 + n`, n from 1, as its uid and its gid. The instance keeps
+it as `user.ws.uid`. A guest that holds none takes the lowest n that no instance holds. ws never
+changes one that it holds, so a guest's removal moves no other guest's id. The host's passwd and
+group hold no entry for it: Incus and systemd's tmpfiles take it by number. It sits below root's
+range, which starts at `1000000` ([The ID range](README.md#the-id-range)), so no id that a guest maps
+meets it.
+
+The run fails before it makes or edits any instance where a guest of ws's holds an id out of
+`900001` to `999999`. So it does where two guests of ws's hold one id. Set it back by hand.
+
+## A guest's directory
+
+Each guest of ws's has a directory on the host, `/run/ws/guests/NAME`, root's and `0710`, with its
+id as its group. It holds the sockets that one guest alone opens: the agent's `agent.sock` and the
+forwarder's `forward.sock`, root's and `0666`. A guest's devices connect as its id, so a guest
+passes its own directory alone. A socket unit cannot take the id as `SocketUser=`, as systemd fails
+a socket whose id has no record.
+
+`state/incus-guests` writes `/etc/tmpfiles.d/ws-guests.conf` whole, before the instances, with a
+line `d /run/ws/guests/NAME 0710 0 ID -` a guest. A guest of ws's that the list lacks keeps its
+line while it holds an id. The unit then runs `systemd-tmpfiles --create` on the file where a
+directory is missing, or holds another mode or owner, which its `--check` reads. `/run` is a tmpfs,
+so at boot `systemd-tmpfiles-setup.service` makes the directories again, before any socket starts.
+A socket made first makes its directory `0700` and root's, and the `d` line sets the mode and the
+group. `ws ubuntu host guests remove NAME` takes the guest's line and its directory away.
+
+## The link to SigNoz
+
+A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. Each
+guest's own device `otlp` carries its collector to the host's SigNoz:
+
+| Key | Value |
+| --- | --- |
+| `type`, `bind` | `proxy`, `instance`: the device listens in the guest and connects from the host. |
+| `listen` | `unix:/var/lib/ws/otlp/signoz.sock`, a socket in the guest. |
+| `connect` | `tcp:127.0.0.1:14317`, SigNoz's intake on the host's loopback. |
+| `uid`, `gid`, `mode` | `800`, `800` and `0600`: the socket is `otelcol-contrib`'s alone. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id) for both: the proxy never runs as the host's root. |
+
+The device is the instance's, not the profile's, as its proxy runs as the guest's id. Its intake
+stays TCP on the host's loopback, which no id gates. The device needs no ACL rule and no ufw rule.
+The guest's connection ends in its own namespace. The host's side is a new connection on `lo`, which
+the bridge's ACL and ufw's input chain never filter. The ACL does not deny the host whole, though:
+Incus's own table accepts DNS, DHCP and some ICMP to the host ahead of it, and [ufw](README.md#ufw)
+decides those.
+
+**Why a socket.** SigNoz on a guest's loopback port would let any process there send to `14317` and
+pass the guest's collector. No sender's default names a socket file, so none sends to it by mistake.
+Root can open the file, on purpose alone. The host keeps `127.0.0.1:14317` open to any local
+process, as it does `14318`: Docker publishes a port and no socket. Closing it would take a filter
+by user, which a guest does not hold.
+
+**The socket's owner.** The device's own defaults, 0, 0 and 0644, would admit root alone, as a
+connect needs write on the socket, and `otelcol-contrib` is not root. So the device sets them by
+number. They are the IDs of `values.OtelcolID`, the same in every guest,
+so they are fixed: the guest's role [otelcol](../otelcol/README.md) makes
+the account with them before the `.deb`.
+
+**The socket's directory.** The image holds it, as [the sockets in a guest](#the-sockets-in-a-guest)
+say.
+
+A self-contained guest, which runs its own SigNoz, exports to its loopback and uses no socket. The
+host refuses a guest whose values turn that mode on, as its tunnel would need a LAN address.
+
+## The sockets in a guest
+
+A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of its own:
+
+| Socket | Its device |
+| --- | --- |
+| `/var/lib/ws/otlp/signoz.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
+| `/var/lib/ws/agent/agent.sock` | The host's ssh agent of the guest's keys. |
+| `/var/lib/ws/forward/gh.sock` | The host's forwarder of gh's calls to GitHub. |
+
+A device makes its socket and no directory. A guest whose directory is missing at its start fails
+the device, so Incus stops the guest. The directories are not in `/run` or `/tmp`, which a guest
+mounts after its devices start, over what Incus binds there. The image holds the three, as the
+template of a file `README` in each: Incus makes the directory of a template's path as it creates
+the instance. So the agent's and the forwarder's devices add none.
+
+A guest made from an image before the three lacks `agent` and `forward`. Its `otlp` still works, as
+`/var/lib/ws/otlp` is there. The agent's and the forwarder's devices stop its start, so launch it
+anew from the new image: take it out of `WS_INCUS_GUESTS`, run `ws ubuntu host guests remove
+NAME`, and list it again.
