@@ -28,7 +28,7 @@ func hostOnlyUnits(lines []string) map[string]bool {
 }
 
 // filterWords are what a guest's files may not hold in a line that is no comment: a guest filters
-// nothing. A host isolates a container, and a cloud VM has its provider's firewall.
+// nothing, as its host isolates it. A cloud VM is a host, whose roles hold ufw.
 var filterWords = []string{"ufw", "firewall", "inet ws", "outbound.nft", "WS_SECURITY_OUTBOUND"}
 
 // TestGuestHoldsNoFilter fails where a role's guest file or spec sets up ufw, a firewall or the
