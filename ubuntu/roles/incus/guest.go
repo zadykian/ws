@@ -30,8 +30,8 @@ func guestKind(alias string) object.Kind {
 // Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
 // id on the host, its NIC with its slot's address as a route, and its disk. Where gpu is on, it
 // holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
-// profile's. The seed is a key of the create alone. An instance with no profile ws is no guest of
-// ws's.
+// profile's. The seed, its network-config and its vendor-data, is a key of the create alone. An
+// instance with no profile ws is no guest of ws's.
 func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
 	g := t.Guest
 	return object.Object{
@@ -47,7 +47,7 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 				"otlp": otlpDevice(id),
 			},
 		},
-		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t)}},
+		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t), vendorKey: vendorData}},
 		Check: func(have map[string]any) error {
 			if profiles, _ := have["profiles"].([]any); !slices.Contains(profiles, any(ProfileName)) {
 				return fmt.Errorf("it takes no profile %s: it is no guest of ws's, and ws never turns an instance into one", ProfileName)
@@ -75,6 +75,14 @@ func otlpDevice(id int) map[string]any {
 
 // seedKey is the instance's key that holds its network-config, which the image's template reads.
 const seedKey = "cloud-init.network-config"
+
+// vendorKey is the instance's key that holds its vendor-data, which the image's template reads.
+const vendorKey = "cloud-init.vendor-data"
+
+// vendorData gives a new guest's root the GitHub account's keys at its first boot, as the
+// installer gives a host's. The guest's lockout guard then passes, and ws copies no key of the
+// host's. A failed import leaves no key, and the check fails cloud-init, whose log says why.
+const vendorData = "#cloud-config\nruncmd:\n  - [ssh-import-id, gh:zadykian]\n  - [test, -s, /root/.ssh/authorized_keys]\n"
 
 // nvidiaVendor is NVIDIA's PCI vendor ID, as Incus's gpu device names it.
 const nvidiaVendor = "10de"

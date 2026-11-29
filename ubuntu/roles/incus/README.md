@@ -220,10 +220,14 @@ address is the lease that the bridge's DHCP gives, and the port's name is the on
 host. A guest of ws's that the list lacks gets a warning, and no deletion: remove it with
 `ws ubuntu host guests remove NAME`.
 
-The create alone sets the seed, `cloud-init.network-config`: DHCP on `eth0` and the slot's address
-as a host route. A guest needs a slot from 1 to 15. Another address, or slot 0, the host's, fails
-the plan before any instance. So does a guest whose seed holds another slot than its values. Set the
-old slot again, or unlist it, remove it with its old slot, then list it with the new.
+The create alone sets the seed. `cloud-init.network-config` holds DHCP on `eth0` and the slot's
+address as a host route. `cloud-init.vendor-data` runs `ssh-import-id gh:zadykian` as root, then
+checks that root's `authorized_keys` holds a key, as the installer gives a host's root the account's
+keys. ws copies no key of the host's. A failed import fails cloud-init, so the guest is not set up,
+and cloud-init's log says why. A guest needs a slot from 1 to 15. Another address, or slot 0, the
+host's, fails the plan before any instance. So does a guest whose seed holds another slot than its
+values. Set the old slot again, or unlist it, remove it with its old slot, then list it with the
+new.
 
 ## Storage
 
