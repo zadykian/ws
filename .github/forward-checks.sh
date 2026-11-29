@@ -60,6 +60,12 @@ must "a guest's own Authorization is dropped" \
     test "$(status http://api.github.com/installation/repositories -H 'Authorization: token made-up')" = 200
 must "the tarball's redirect to codeload goes back as sent" grep -qE '^302 https://codeload\.github\.com/' \
     <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --unix-socket "$sock" http://api.github.com/repos/zadykian/ws/tarball)
+# ci's curl and gh reach GitHub by its device forward-gh, with no token of ci's
+# (ubuntu/roles/devtools/README.md#gh).
+in_ci() { incus exec ci -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "$@"; }
+must "ci's curl reaches GitHub by gh's socket" test "$(in_ci curl -s -o /dev/null -w '%{http_code}' \
+    --unix-socket /var/lib/ws/forward/gh.sock http://api.github.com/repos/zadykian/ws)" = 200
+must "ci's gh reads ws's repository" test "$(in_ci gh api repos/zadykian/ws --jq .full_name)" = zadykian/ws
 
 # The journal: a line a call, and no value, compared and never printed.
 journalctl -u "$unit.service" -o cat --no-pager >"$log"
