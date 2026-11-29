@@ -169,6 +169,25 @@ func TestAYieldWhoseRejectFailsKeepsTheRouteAndIsNotTaken(t *testing.T) {
 	}
 }
 
+func TestReloadPutsBackARejectThatAnotherProgramDeleted(t *testing.T) {
+	r := onTheCable(t)
+	withOffice(r)
+	ctx := context.Background()
+	r.reload(ctx)
+	r.m.Files[paths.Yield] = []byte("10.20.0.0/16\n")
+	r.reload(ctx)
+	// ikeward's off, run by hand, takes its floor, which is the daemon's reject.
+	r.m.routes.Answer("route", []string{"-q", "-n", "delete", "-inet", corp.String()})
+	r.m.runs = nil
+	r.reload(ctx)
+	if !slices.Contains(r.m.runs, rejectAt) || r.m.routes.At(corp) != "reject" || !slices.Equal(r.rejects, []netip.Prefix{corp}) {
+		t.Errorf("commands = %q, table at corp = %q, rejects = %v, want the reject back", r.m.runs, r.m.routes.At(corp), r.rejects)
+	}
+	if want := "finds the -reject route to 10.20.0.0/16 gone"; !slices.Contains(r.lines(), want) {
+		t.Errorf("log = %q, want %q", r.lines(), want)
+	}
+}
+
 func TestAMovedYieldRejectsAtTheNewFloorAndLeavesTheOld(t *testing.T) {
 	r := onTheCable(t)
 	withOffice(r)
