@@ -133,10 +133,9 @@ jobs:
         run: sudo journalctl -n 80 --no-pager -u docker.service
 
   # The host's setup, as server is the guest's. It runs ws ubuntu host setup on the tree twice, on a
-  # booted runner. Then it runs the cases of host-checks.sh. As a try, continue-on-error keeps its
-  # failure from failing release.yml's call or a pull request's checks. That holds until a run
-  # shows that the job passes. Gated as server. Its pool is a loop device, and its one guest stops
-  # the second part of the run, as host-checks.sh says.
+  # booted runner. Then it runs the cases of host-checks.sh. It fails a pull request and
+  # release.yml's call. A try case of host-checks.sh warns alone. Gated as server. Its pool is a
+  # loop device, and its one guest stops the second part of the run, as host-checks.sh says.
   host:
     if: >-
       (github.event.action != 'opened' || !github.event.pull_request.draft) &&
@@ -144,7 +143,6 @@ jobs:
       (github.event_name != 'pull_request' ||
       (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
       github.event.repository.default_branch)
-    continue-on-error: true
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     permissions:

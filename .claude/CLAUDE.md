@@ -99,9 +99,9 @@ It installs yamllint into `.cache`, and `.tools/run` downloads the rest there.
 The tests are CI's jobs ([Checks](../.github/workflows/README.md)). `server` builds ws and runs
 `ws ubuntu guest setup` twice as root on a booted runner, with setup's plan. It checks the config that
 Fresh reads too, Docker's forward policy and published ports, and the secrets task
-([The server job](../.github/workflows/server.md)). `host`, a try that fails no pull request, runs
-`ws ubuntu host setup` twice the same way, with fans off by their fact
-([The host job](../.github/workflows/README.md#the-host-job)).
+([The server job](../.github/workflows/server.md)). `host` runs `ws ubuntu host setup` twice the
+same way, with fans off by their fact. It fails a pull request, but for its try cases, which warn
+alone ([The host job](../.github/workflows/README.md#the-host-job)).
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`
 sets up a Mac on GitHub's macOS runner by `ws macos setup`, whose last run must call no sudo and whose
