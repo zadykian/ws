@@ -195,7 +195,8 @@ jobs:
         run: .github/install-checks.sh
       - name: ws update's cases
         run: .github/update-checks.sh
-      # The installer's cloud-init, which the runner has not: Ubuntu 26.04's, in a container.
+      # The installer's cloud-init, which the runner has not: Ubuntu 26.04's, in a container. Its
+      # ssh-keygen runs the first boot's line that keeps the Mac's key.
       - name: The autoinstall file
         env:
           IMAGE: >-
@@ -203,7 +204,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/ws:ro" -w /ws "$IMAGE" sh -ec '
               apt-get update -qq
-              apt-get install -qq -y --no-install-recommends cloud-init >/dev/null
+              apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
               .github/autoinstall-checks.sh'
 
   # SigNoz's compose files in ubuntu/roles/signoz are foundryctl's, forged from the casting
