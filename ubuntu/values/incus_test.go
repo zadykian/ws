@@ -29,6 +29,7 @@ func TestParseHostRefusesABadIncusValue(t *testing.T) {
 		"WS_INCUS_BRIDGE_ADDRESS: 10.0.0.1/7\n":                                       "outside the private ranges",
 		"WS_INCUS_BRIDGE_DNS: [192.168.1.1]\n":                                        "a private address",
 		"WS_INCUS_BRIDGE_DNS: [100.64.0.1]\n":                                         "a private address",
+		"WS_INCUS_BRIDGE_DNS: [168.63.129.16]\n":                                      "a provider's address",
 		"WS_INCUS_BRIDGE_ADDRESS: 10.99.4.1/24\n":                                     "overlaps 10.99.0.0/20",
 		"WS_INCUS_BRIDGE_ADDRESS: 10.98.0.1/15\n":                                     "overlaps 10.99.0.0/20",
 		"WS_INCUS_BRIDGE_ADDRESS: 10.77.0.1/24\n":                                     "overlaps 10.77.0.0/30",

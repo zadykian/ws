@@ -5,7 +5,7 @@
 # and the profile names the bridge and the pool. A guest launches from the image, and its address
 # goes in the set before it runs.
 
-# The egress ACL: the private ranges dropped, the rest allowed.
+# The egress ACL: the private ranges and a provider's addresses dropped, the rest allowed.
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
