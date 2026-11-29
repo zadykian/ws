@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"slices"
 
 	"go.yaml.in/yaml/v3"
 
@@ -91,6 +92,13 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	}
 	if err := h.privateCheck(); err != nil {
 		return Host{}, err
+	}
+	if at := slices.IndexFunc(h.Incus.Guests, Guest.Private); at >= 0 {
+		keys, err := h.privateKeys()
+		if err != nil {
+			return Host{}, err
+		}
+		h.Incus.Guests[at].pushed = string(keys)
 	}
 	return h, nil
 }

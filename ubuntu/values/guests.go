@@ -44,6 +44,8 @@ type Guest struct {
 	own      *Values
 	tunnel   *GuestTunnel
 	noTunnel error
+	// pushed are the keys that the host adds to the guest's copy of its own file (PushedKeys).
+	pushed string
 }
 
 // Source is an address that a guest may send from, with the name of the port that carries it.
