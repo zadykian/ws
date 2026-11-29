@@ -14,8 +14,10 @@ lines sit in `mise.host.toml` ([The frame](../frame/README.md)). Its Go is in th
 | `state/forward-credentials` | Writes the drop-ins of [the credentials](#the-credentials). |
 | `state/forward-servers` | Writes [git's other servers](#gits-other-servers). |
 
-The sockets wait on incus's `state/incus-guests`, which makes each guest's directory of sockets. The
-credentials wait on the secrets role's `credential/ws-git-tokens`, which seals them.
+The units wait on the secrets role's `credential/ws-git-tokens`, which seals the credentials, and
+incus's `state/incus-guests` waits on them: a guest's setup clones through its forwarder. The
+socket makes the guest's directory of sockets first, and incus's tmpfiles line then sets it, as the
+agent's socket does ([A guest's directory](../incus/sockets.md#a-guests-directory)).
 
 ## The sockets
 
@@ -86,7 +88,10 @@ username = 'token'
 ```
 
 A guest's git reaches the server at `http://127.0.0.1:14380/KEY/`. An empty `WS_GIT_TOKENS`
-removes the file, and a run without the task keeps it.
+removes the file, and a run without the task keeps it. The host pushes the file to the guest of
+`WS_PRIVATE_NETWORK` alone, at the same path, before
+[its setup](../incus/README.md#a-guests-setup). Once the host's file goes, the guest's copy stays,
+and the forwarder answers its routes with 404.
 
 ## What it stops
 

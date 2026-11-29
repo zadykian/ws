@@ -255,8 +255,8 @@ const (
 // SetUp returns the resources that set a running guest up. It pushes ws's binary, the guest's own
 // values and the .pub of its signing key, then runs the guest's setup. The values file is the
 // guest's own on the host, and is pushed where the host holds one, the VPN's resolver after it
-// for the guest of WS_PRIVATE_NETWORK. The .pub is the host's, which
-// never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
+// for the guest of WS_PRIVATE_NETWORK. That guest gets the host's file of git's servers too, where
+// the host holds one. The .pub is the host's, which never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
 // out. So the host's tree goes too, and the guest runs it in place. The setup is due where the
 // guest's own plan is, or always with force, and secrets adds the task that clones the secrets.
 // What the setup prints goes to out.
@@ -266,6 +266,10 @@ func SetUp(m effect.Machine, g values.Guest, version string, secrets, force bool
 		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true, After: g.PushedKeys()},
 		Pushed{M: m, Guest: g.Name, From: path.Join(values.AgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
 			MadeBy: agentKeysUnit},
+	}
+	if g.Private() {
+		steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.GitServersFile, To: values.GitServersFile, Mode: "0644",
+			Optional: true})
 	}
 	inPlace := !check.Release(version)
 	if inPlace {

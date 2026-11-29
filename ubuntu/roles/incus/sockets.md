@@ -37,8 +37,9 @@ sets it. `guests remove` stops and disables the
 socket before it takes the directory.
 
 The [forward](../forward/README.md#the-sockets) role's `ws-forward@NAME.socket` listens at
-`forward.sock` and `forward-git.sock`. Its unit `state/forward-guests` starts it after
-`state/incus-guests`, which made the directory. `guests remove` stops and disables it too.
+`forward.sock` and `forward-git.sock`. Its unit `state/forward-guests` starts it before
+`state/incus-guests`, as the agent's, so a guest's setup reaches GitHub through it. `guests remove`
+stops and disables it too.
 
 ## The link to SigNoz
 
