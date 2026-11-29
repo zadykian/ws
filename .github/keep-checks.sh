@@ -28,3 +28,13 @@ history_clean() {
     ! grep -qF "$token" "$dir/history" && grep -qxF 'echo kept >/dev/null' "$dir/history"
 }
 must "bash's history keeps no line with a token's shape" history_clean
+
+# claude keeps a session's transcript 14 days. A daily timer runs the history command, which exits
+# 0 where no history file is there yet (ubuntu/roles/claude/README.md#what-claude-keeps).
+cleanup_days() {
+    python3 -c 'import json, sys; sys.exit(json.load(open(sys.argv[1])).get("cleanupPeriodDays") != 14)' \
+        /root/.claude/settings.json
+}
+must "claude's settings hold cleanupPeriodDays at 14" cleanup_days
+must "the history timer is enabled and waits" systemctl is-active --quiet ws-claude-history.timer
+must "the history service runs" systemctl start ws-claude-history.service
