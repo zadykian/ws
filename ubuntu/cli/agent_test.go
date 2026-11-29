@@ -6,6 +6,7 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/pem"
+	"errors"
 	"io"
 	"net"
 	"path/filepath"
@@ -32,7 +33,7 @@ func runServe(ctx context.Context, m *effecttest.Machine, dir string, listeners 
 		}
 		return ""
 	}
-	c := newAgentCmd(enginecli.Env{Machine: m, Getenv: getenv}, listeners)
+	c := newAgentCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
 	c.SetArgs(append([]string{"serve"}, args...))
 	c.SetOut(io.Discard)
 	c.SetErr(io.Discard)
@@ -105,5 +106,36 @@ func TestAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: serve = %v, want an error with %q", tc.name, err, tc.want)
 		}
+	}
+}
+
+func TestAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(guestsFile)
+	m.Files["/etc/group"] = []byte("tss:x:107:\n")
+	m.Dirs["/var/lib/ws"] = 0o755
+	for _, name := range []string{"sign", "deploy"} {
+		m.Results["systemd-creds encrypt --with-key=host --name="+name+" - -"] = effecttest.Result{Out: []byte("c2VhbGVk\n")}
+	}
+	u := &effecttest.Units{}
+	run := func(args ...string) error {
+		c := newAgentCmd(enginecli.Env{Machine: m}, u, nil)
+		c.SetArgs(append([]string{"keys"}, args...))
+		c.SetOut(io.Discard)
+		c.SetErr(io.Discard)
+		return c.Execute()
+	}
+	err := run("--check")
+	if !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "/var/lib/ws/keys/guests/lab/sign.cred") {
+		t.Fatalf("keys --check = %v, want lab's key due", err)
+	}
+	if len(m.Inputs) != 0 || len(u.Calls) != 0 {
+		t.Errorf("keys --check sealed %d keys and called %q, want nothing", len(m.Inputs), u.Calls)
+	}
+	if err := run(); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("--check"); err != nil {
+		t.Errorf("keys --check after a run = %v, want nothing due", err)
 	}
 }
