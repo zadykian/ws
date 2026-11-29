@@ -223,7 +223,7 @@ CI's runs do. The plan changes nothing, and exits 0 where a run would change not
 
 A host takes them alike: `ws macos secrets add HOST` makes its keeper the recipient and runs
 `ws ubuntu host setup --secrets` there, whose last line is the keeper's recipient and its
-fingerprint. Its timer fetches hourly after ([On a host](roles/secrets/README.md#on-a-host)).
+fingerprint. Its timer fetches hourly after ([The task](roles/secrets/README.md#the-task)).
 
 A run under ws's secrets, or its plan, goes through `ws ubuntu guest setup`, whose task `secrets`
 fetches them by the host key and passes its arguments to the bootstrap

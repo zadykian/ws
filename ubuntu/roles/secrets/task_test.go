@@ -23,13 +23,13 @@ func TestTaskClonesAndRunsTheBootstrapUnderFnox(t *testing.T) {
 		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
 	}
 	f.cloned()
-	bootstrap := "-C " + f.side + " -E ws,secrets bootstrap"
+	bootstrap := "-C " + f.side + " -E ws,keeper bootstrap"
 	fnox := f.log("fnox")
 	for _, want := range []string{
 		"cwd=" + f.clone(),
 		"argv=-P ws-a --if-missing error exec -- true",
 		"argv=-P ws-a --if-missing error exec -- mise " + bootstrap,
-		"key=" + f.prefix + hostKey,
+		"key=" + f.prefix + hostKeep + "/tmp.",
 		"age_key=\n", "age_identity=\n", "config=\n", "daemon=off",
 	} {
 		if !strings.Contains(fnox, want) {
@@ -101,8 +101,8 @@ func TestTaskNamesAddWhereGitHubRefusesTheKey(t *testing.T) {
 	f.refused(code, out, addHint)
 	ssh := f.log("ssh")
 	for _, want := range []string{
-		"-F /dev/null", "-i " + f.prefix + hostKey,
-		"-o IdentitiesOnly=yes", "-o IdentityAgent=none", "-o BatchMode=yes",
+		"-F /dev/null", "-i " + f.prefix + hostDeploy,
+		"-o IdentitiesOnly=yes", "-o IdentityAgent=" + f.prefix + hostAgent, "-o BatchMode=yes",
 		"-o UserKnownHostsFile=" + filepath.Join(f.side, "../roles/secrets/github_known_hosts"),
 		"-o GlobalKnownHostsFile=/dev/null", "-o StrictHostKeyChecking=yes", "-o UpdateHostKeys=no",
 	} {
@@ -119,7 +119,7 @@ func TestTaskNamesAddWithoutAProfile(t *testing.T) {
 	f.refused(code, out, addHint)
 }
 
-func TestTaskNamesAddWhereTheKeyOpensNothing(t *testing.T) {
+func TestTaskNamesAddWhereTheKeeperOpensNothing(t *testing.T) {
 	f := newFixture(t)
 	f.env["FAKE_DECRYPT"] = "1"
 	code, out := f.run()

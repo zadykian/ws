@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,7 +14,6 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
-	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/ubuntu/roles/devtools"
 )
@@ -147,16 +148,18 @@ func TestSecretInputsAreTheHiddenList(t *testing.T) {
 	}
 }
 
-// Each side reads the inputs in the run of the task that gives them, which is mise's task of the
-// side's run directory. The host's is a link to the guest's.
-func TestTheSideReadsTheInputsInTheSecretsTask(t *testing.T) {
-	for name, side := range map[string]enginecli.UnitSide{"guest": unitSide(""), "host": hostSide("")} {
-		if side.Task != secretsTask || !slices.Equal(side.Hidden, secretInputs) {
-			t.Errorf("the %s's task is %q, hiding %q; want %q, hiding secretInputs", name, side.Task, side.Hidden, secretsTask)
-		}
-		if fi, err := os.Stat(filepath.Join("..", name, "mise-tasks", secretsTask)); err != nil || fi.Mode()&0o111 == 0 {
-			t.Errorf("%s/mise-tasks/%s is no executable task: %v", name, secretsTask, err)
-		}
+// The host reads the inputs in the run of the task that gives them, mise's task of its run
+// directory. A guest has no task: its host keeps its secrets.
+func TestTheHostReadsTheInputsInTheSecretsTask(t *testing.T) {
+	side := hostSide("")
+	if side.Task != secretsTask || !slices.Equal(side.Hidden, secretInputs) {
+		t.Errorf("the host's task is %q, hiding %q; want %q, hiding secretInputs", side.Task, side.Hidden, secretsTask)
+	}
+	if fi, err := os.Lstat(filepath.Join("..", "host", "mise-tasks", secretsTask)); err != nil || !fi.Mode().IsRegular() || fi.Mode()&0o111 == 0 {
+		t.Errorf("host/mise-tasks/%s is no executable file: %v", secretsTask, err)
+	}
+	if _, err := os.Lstat(filepath.Join("..", "guest", "mise-tasks")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the guest's run directory holds mise-tasks: %v", err)
 	}
 }
 

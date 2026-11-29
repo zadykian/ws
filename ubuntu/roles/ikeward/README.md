@@ -51,7 +51,7 @@ the `.p12`.
 
 The profile is three of mise's secret inputs, which `mise.keeper.toml` declares
 ([Secret inputs](../frame/README.md#secret-inputs)). The host's secrets task alone loads them, under
-the env `keeper` ([On a host](../secrets/README.md#on-a-host)). mise writes no file of them: the
+the env `keeper` ([The task](../secrets/README.md#the-task)). mise writes no file of them: the
 task's fnox sets them in the run's env, and ws's `ikeward check` and `install` read them there. A run
 state keeps them for ws's own commands alone, so ikeward's files rest nowhere but in ikeward's own
 install.
