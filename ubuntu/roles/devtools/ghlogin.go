@@ -35,18 +35,6 @@ type GHLogin struct {
 	M     effect.Machine
 	U     account.User
 	Token string
-	// Hidden names the secret inputs, which gh's env never holds, as the account's command reaches
-	// no input of ws's run.
-	Hidden []string
-}
-
-// gh returns the gh command of args as the account, from an env without Hidden.
-func (g GHLogin) gh(args ...string) (string, []string) {
-	argv := []string{}
-	for _, name := range g.Hidden {
-		argv = append(argv, "-u", name)
-	}
-	return "env", append(append(argv, "gh"), args...)
 }
 
 // Plan reads gh's token for github.com, and plans the login where that differs from Token. A gh
@@ -55,8 +43,7 @@ func (g GHLogin) Plan(ctx context.Context) ([]resource.Change, error) {
 	if g.Token == "" {
 		return nil, nil
 	}
-	name, args := g.gh("auth", "token", "-h", "github.com")
-	out, err := g.U.Output(ctx, g.M, name, args...)
+	out, err := g.U.Output(ctx, g.M, "gh", "auth", "token", "-h", "github.com")
 	if err == nil && strings.TrimSpace(string(out)) == g.Token {
 		return nil, nil
 	}
@@ -70,6 +57,6 @@ type logIn struct{ g GHLogin }
 func (c logIn) String() string { return "log gh in to github.com by " + TokenVar }
 
 func (c logIn) Apply(ctx context.Context) error {
-	name, args := c.g.gh("auth", "login", "-h", "github.com", "-p", "https", "--insecure-storage", "--with-token")
-	return c.g.U.PassInput(ctx, c.g.M, []byte(c.g.Token+"\n"), name, args...)
+	return c.g.U.PassInput(ctx, c.g.M, []byte(c.g.Token+"\n"), "gh", "auth", "login", "-h", "github.com", "-p", "https",
+		"--insecure-storage", "--with-token")
 }

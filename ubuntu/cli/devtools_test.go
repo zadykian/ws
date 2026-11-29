@@ -12,7 +12,7 @@ import (
 // In the secrets task's run, gh's login takes the token from WS_GITHUB_TOKEN. Elsewhere a stale
 // variable counts for nothing: there is no token, so gh's login stays and gh is never asked.
 func TestDevtoolsGHLoginTakesTheTokenInputInTheSecretsTask(t *testing.T) {
-	gh := "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env -u " + strings.Join(secretInputs, " -u ") + " gh"
+	gh := "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin gh"
 	for i, c := range []struct {
 		env    map[string]string
 		status int
@@ -41,7 +41,7 @@ func TestDevtoolsGHLoginTakesTheTokenInputInTheSecretsTask(t *testing.T) {
 
 // The login gives gh the input's token on its input, and names no value in a command or a line.
 func TestDevtoolsGHLoginLogsInByTheInput(t *testing.T) {
-	gh := "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env -u " + strings.Join(secretInputs, " -u ") + " gh"
+	gh := "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin gh"
 	p, m := valuesProcess("---\n")
 	p = clitest.WithEnv(p, map[string]string{"MISE_TASK_NAME": "secrets", "WS_GITHUB_TOKEN": "dummy-b"})
 	m.Results[gh+" auth login -h github.com -p https --insecure-storage --with-token"] = effecttest.Result{}
