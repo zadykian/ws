@@ -14,7 +14,7 @@ it has any:
 - [`frame`](ubuntu/roles/frame): what each role of mise's config leans on, and
   `/usr/local/bin/ws`, the machine's one ws.
 - [`base`](ubuntu/roles/base): packages, the locale, the timezone, security updates, a host's reboot
-  after them and a swap file, as mise's packages and units.
+  after them, swap on zram and, on a host, no core dumps, as mise's packages and units.
 - [`security`](ubuntu/roles/security): SSH by key only and fail2ban, as mise's config and units. A
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.

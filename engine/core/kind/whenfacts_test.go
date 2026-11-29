@@ -8,7 +8,24 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// The facts beside the board's and the GPU's: interface, set and container.
+// The facts beside the board's and the GPU's: interface, exists, set and container.
+
+func TestExistsHoldsWhereThePathIs(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files["/etc/a.conf"] = nil
+	if got, _ := planGated(t, m, `{ exists = "/etc/a.conf" }`); got == nil {
+		t.Error("/etc/a.conf exists: plan = none, want the file")
+	}
+	got, said := planGated(t, m, `{ exists = "/etc/b.conf" }`)
+	if got != nil || !slices.Contains(said, `say: file/a: off on this machine, as its exists is not "/etc/b.conf"`) {
+		t.Errorf("no /etc/b.conf: plan = %q, said %q; want none, and why", got, said)
+	}
+	e, _, _, _ := testEnv()
+	_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ exists = "etc/a.conf" }`), "r/a": "x"}))
+	if err == nil || !strings.Contains(err.Error(), `when: exists "etc/a.conf" is not of the form`) {
+		t.Errorf("load with a relative path = %v, want it refused", err)
+	}
+}
 
 func TestInterfaceHoldsWhereTheLinkExists(t *testing.T) {
 	m := effecttest.NewMachine()
