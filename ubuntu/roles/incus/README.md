@@ -94,7 +94,7 @@ names what Docker in a guest needs, and what ikeward needs: the xfrm modules `xf
 masquerade. A guest cannot load them. `br_netfilter` is not
 one, so a Docker network in a guest with `enable_icc` off, or with the userland proxy off, fails: ws
 does not support it. Its NIC joins the bridge with `security.mac_filtering` and `security.port_isolation`,
-and its disk is on the pool. Its proxy device `otlp` is [the link to SigNoz](sockets.md#the-link-to-signoz).
+and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](sockets.md#the-link-to-signoz).
 
 ## The table of sources
 
@@ -204,6 +204,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](sockets.md#a-guests-id). |
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
+| `devices.otlp` | [The link to SigNoz](sockets.md#the-link-to-signoz), whose proxy runs as the guest's id. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 
 The card is NVIDIA's, which several guests may hold at once, time-sliced and with no memory

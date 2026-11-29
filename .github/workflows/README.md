@@ -43,7 +43,9 @@ device, which `WS_INCUS_POOL_SOURCE` names. After the two runs the job checks th
 bridge, its ACLs, the profile, the image and the table of sources. Then it declares one guest,
 `ci`, and runs setup a third time. The guest's own setup runs the build of the tree, which names
 no release. So the run must fail there. By then the guest runs, with its NIC's port, its address
-in the table of sources and its quota reserved in the pool. So the plan with a guest stays due on
+in the table of sources and its quota reserved in the pool. It holds the first id, 900001, as which
+its proxy to SigNoz runs, and an empty OTLP export from it reaches the host's SigNoz through its
+socket. So the plan with a guest stays due on
 a runner: [the real machine's checks](../../ubuntu/checks/README.md) run it with a release. It sets the
 runner up as `server` does, in [server](server.md), and runs it as
 [bootstrap.sh](../bootstrap.sh) does with `WS_SIDE=host`.

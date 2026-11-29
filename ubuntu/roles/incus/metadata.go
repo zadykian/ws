@@ -46,7 +46,7 @@ var seeds = []struct{ file, key, fallback string }{
 	{file: "network-config", key: "cloud-init.network-config", fallback: "version: 2\nethernets:\n  eth0:\n    dhcp4: true"},
 }
 
-// socketMark is the one file of the directory of the OTLP socket. The profile's proxy device makes
+// socketMark is the one file of the directory of the OTLP socket. A guest's proxy device makes
 // the socket, never its directory, and a missing one fails the guest's start. Incus makes a
 // template's directory, so the image holds it by this file. The directory stays outside /run and
 // /tmp, which a guest mounts after its devices start.
