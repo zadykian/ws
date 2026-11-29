@@ -102,7 +102,8 @@ STUB
 printf '#!/bin/sh\necho Linux\n' >"$bin/uname"
 printf '#!/bin/sh\n[ "$*" = "-z -w 3 192.168.1.10 22" ]\n' >"$bin/nc"
 
-# nvidia-smi runs until the test kills it. systemctl names ws-fans' cgroup and its run's ID.
+# nvidia-smi runs until the test kills it. systemctl names ws-fans' cgroup and its run's ID, and
+# says whether ws-keep-fetch ran (FETCH_RAN, its exit's time) and its Result.
 # journalctl prints the messages of one run alone, the one its filter names, from JOURNAL. Each
 # line there is a run's ID, a tab and the message.
 printf '#!/bin/sh\nwhile :; do sleep 1; done\n' >"$bin/nvidia-smi"
@@ -111,6 +112,8 @@ cat >"$bin/systemctl" <<'STUB'
 case "$*" in
 "show -p ControlGroup --value ws-fans.service") echo /ws-fans.slice/ws-fans.service ;;
 "show -p InvocationID --value ws-fans.service") echo 5f0c3e7a9d2b4c1e8f6a0b3d7c9e2f41 ;;
+"show -p ExecMainExitTimestampMonotonic --value ws-keep-fetch.service") echo "${FETCH_RAN:-0}" ;;
+"show -p Result --value ws-keep-fetch.service") echo "${FETCH_RESULT:-success}" ;;
 *) exit 1 ;;
 esac
 STUB
@@ -120,13 +123,13 @@ cat >"$bin/journalctl" <<'STUB'
 awk -F '\t' -v id="${5#_SYSTEMD_INVOCATION_ID=}" '$1 == id { print $2 }' "$JOURNAL"
 STUB
 
-# incus pushes a file and runs a guest's script as PUSH and RUN say. It finds a guest's file, link or
-# running daemon where HELD is 0. ws lists no guest.
+# incus pushes a file and runs a guest's script as PUSH and RUN say. It finds a guest's file, link,
+# running daemon or a line that grep seeks where HELD is 0. ws lists no guest.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
 "file push"*) exit "${PUSH:-0}" ;;
-*"test -e"* | *"link show"* | *"is-active"*) exit "${HELD:-1}" ;;
+*"test -e"* | *"link show"* | *"is-active"* | *" grep "*) exit "${HELD:-1}" ;;
 *bash*) echo "ok   fine" && exit "${RUN:-0}" ;;
 esac
 STUB
