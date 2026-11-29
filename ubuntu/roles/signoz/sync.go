@@ -9,7 +9,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// Sync returns the steps of ws ubuntu guest signoz sync, in the order they run. The wait for
+// Sync returns the steps of ws ubuntu host signoz sync, in the order they run. The wait for
 // SigNoz's API comes first, as the retention and the dashboards both call it. SigNoz keeps its
 // data for v's retention days and serves its API at v's URL.
 func Sync(v values.Signoz, m effect.Machine, out effect.Out) []step.Step {

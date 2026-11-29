@@ -10,7 +10,7 @@ import (
 
 func TestSyncRunsReadyFirst(t *testing.T) {
 	var names, waits []string
-	for _, s := range Sync(values.Default().Signoz, effecttest.NewMachine(), &effecttest.Out{}) {
+	for _, s := range Sync(values.DefaultHost().Signoz, effecttest.NewMachine(), &effecttest.Out{}) {
 		names, waits = append(names, s.Name()), append(waits, s.WaitsOn())
 	}
 	if want := []string{"signoz ready", "signoz retention", "signoz dashboards"}; !slices.Equal(names, want) {
