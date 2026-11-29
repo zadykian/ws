@@ -70,8 +70,7 @@ and CI.
 - `.githooks/`: the hooks that check each commit for the words of the local list and for secrets.
 - `.claude/`: this file, the rules of `rules/`, Claude Code's `settings.json` and the lint
   plugin's `lint-gates` ([Where else to look](#where-else-to-look)).
-- `.github/workflows/`: `ci.yml`, with the jobs `lint`, `server`, `host`, `install` and
-  `signoz`;
+- `.github/workflows/`: `ci.yml`, with the jobs `lint`, `host`, `install` and `signoz`;
   `client.yml`, with `client`, whose cases are `.github/client/NN-*.sh`; `client-cld.yml`, with
   `client-cld`; `rules.yml`,
   the checks of zadykian/toolkit on a pull request; and `issues.yml`, its check of an issue. The
@@ -96,12 +95,12 @@ The gates are `shell`, `yamllint`, `tombi`, `stylua`, `sizecheck`, `vale`, `lych
 unzip, on Linux or on macOS on arm64.
 It installs yamllint into `.cache`, and `.tools/run` downloads the rest there.
 
-The tests are CI's jobs ([Checks](../.github/workflows/README.md)). `server` builds ws and runs
-`ws ubuntu guest setup` twice as root on a booted runner, with setup's plan. It checks the config that
-Fresh reads too, Docker's forward policy and published ports, and the secrets task
-([The server job](../.github/workflows/server.md)). `host` runs `ws ubuntu host setup` twice the
-same way, with fans off by their fact. It fails a pull request, but for its try cases, which warn
-alone ([The host job](../.github/workflows/README.md#the-host-job)).
+The tests are CI's jobs ([Checks](../.github/workflows/README.md)). `host` builds ws and runs
+`ws ubuntu host setup` twice as root on a booted runner, with setup's plan and fans off by their
+fact. Its first run sets the guest `ci` up by the build and the tree. In `ci` it checks the config
+that Fresh reads too, Docker's forward policy and published ports, and the secrets task. It fails a
+pull request, but for its try cases, which warn alone
+([The host job](../.github/workflows/host.md)).
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`
 sets up a Mac on GitHub's macOS runner by `ws macos setup`, whose last run must call no sudo and whose
@@ -137,11 +136,11 @@ LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//'
 
 Each rule links where the repository gives its reason: a doc, a comment or a CI job.
 
-- `mise bootstrap` sets up the machine that runs it. CI's `server` job runs it on a booted runner
-  ([The server job](../.github/workflows/server.md)).
-- A second run changes nothing: CI's `server` job runs `ws ubuntu guest setup` twice. It fails where
-  `ws ubuntu guest setup --plan` does not exit 0, after the first run and after the second
-  ([server-checks.sh](../.github/server-checks.sh)). CI's `client` job asks the same of
+- `mise bootstrap` sets up the machine that runs it. CI's `host` job runs it on a booted runner,
+  and in its guest `ci` ([The host job](../.github/workflows/host.md)).
+- A second run changes nothing: CI's `host` job runs `ws ubuntu host setup` twice, then `ci`'s
+  setup by force. It fails where `ws ubuntu host setup --plan`, which holds `ci`'s, does not exit
+  0 after each ([host-checks.sh](../.github/host-checks.sh)). CI's `client` job asks the same of
   `ws macos setup --plan` after its first run, and no sudo of its second
   ([28-bootstrap.sh](../.github/client/28-bootstrap.sh)).
 - `release.yml` checks a release's files and notes for the local list's words before it publishes

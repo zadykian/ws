@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# The host job's two kinds of case, which host-checks.sh sources and never runs
-# (.github/workflows/README.md#the-host-job). A must fails the job, and a try warns alone.
+# The host job's two kinds of case, which host-checks.sh and guest-checks.sh source and never run
+# (.github/workflows/host.md). A must fails the job, and a try warns alone.
 
 fail() {
     echo "::error::$*"
