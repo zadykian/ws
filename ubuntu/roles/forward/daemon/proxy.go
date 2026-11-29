@@ -34,12 +34,20 @@ type Config struct {
 type handler struct {
 	c       Config
 	servers map[string]Server
+	// git makes this the git socket's: git's loopback alone, and every other Host 403.
+	git bool
 }
 
-// New returns the forwarder of c: it routes a call by its Host, adds its token, and passes it and
-// its answer as sent, a redirect too. It reads no body.
-func New(c Config) http.Handler {
-	h := handler{c: c, servers: map[string]Server{}}
+// New returns the forwarder of c for gh's socket. It routes a call by its Host, adds its token, and
+// passes it and its answer as sent, a redirect too. It reads no body, and refuses git's loopback.
+func New(c Config) http.Handler { return newHandler(c, false) }
+
+// NewGit returns the forwarder of c for the socket that git's port leads to, which any process of
+// the guest opens. It routes git's loopback alone, so GitHub's API gets no token there.
+func NewGit(c Config) http.Handler { return newHandler(c, true) }
+
+func newHandler(c Config, git bool) handler {
+	h := handler{c: c, servers: map[string]Server{}, git: git}
 	for _, s := range c.Servers {
 		h.servers[s.Key] = s
 	}
@@ -100,7 +108,10 @@ func (h handler) route(r *http.Request) (target, int, string) {
 	if slices.Contains(strings.Split(r.URL.Path, "/"), "..") {
 		return target{}, http.StatusBadRequest, "a path with .. goes nowhere"
 	}
-	if host == values.ForwardGitAddress {
+	if h.git != (host == values.ForwardGitAddress) {
+		return target{}, http.StatusForbidden, "git's loopback and GitHub's hosts go by sockets of their own"
+	}
+	if h.git {
 		return h.loopback(r)
 	}
 	auth := ""

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func TestServersWritesNoToken(t *testing.T) {
@@ -18,9 +19,9 @@ func TestServersWritesNoToken(t *testing.T) {
 		want   []string
 	}{
 		{"no task", tokens, false, nil},
-		{"tokens", tokens, true, []string{"create " + ServersFile}},
+		{"tokens", tokens, true, []string{"create " + values.GitServersFile}},
 		{"a second run", tokens, true, nil},
-		{"empty", "", true, []string{"remove " + ServersFile}},
+		{"empty", "", true, []string{"remove " + values.GitServersFile}},
 	} {
 		rs, err := Servers(m, tc.tokens, tc.held)
 		if err != nil {
@@ -35,10 +36,10 @@ func TestServersWritesNoToken(t *testing.T) {
 			t.Errorf("%s: plan %q, want %q", tc.name, got, tc.want)
 		}
 		if tc.name == "tokens" {
-			text := string(m.Files[ServersFile])
+			text := string(m.Files[values.GitServersFile])
 			want := "[[server]]\nurl = 'https://git.example.org/group'\nkey = 'git.example.org_group'\nusername = 'me'\n"
-			if !strings.HasSuffix(text, want) || strings.Contains(text, "made-up") || m.Modes[ServersFile] != 0o644 {
-				t.Errorf("%s = %q, mode %o; want %q, 0644", ServersFile, text, m.Modes[ServersFile], want)
+			if !strings.HasSuffix(text, want) || strings.Contains(text, "made-up") || m.Modes[values.GitServersFile] != 0o644 {
+				t.Errorf("%s = %q, mode %o; want %q, 0644", values.GitServersFile, text, m.Modes[values.GitServersFile], want)
 			}
 		}
 	}

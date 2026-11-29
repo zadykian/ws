@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -73,7 +74,7 @@ func forwardCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 // forwardServers returns ws ubuntu host forward servers, which state/forward-servers runs.
 func forwardServers(p enginecli.Env) *cobra.Command {
 	return procedure("servers", "name git's other servers for the guests, with no token",
-		"In the run of the secrets task, it writes "+forward.ServersFile+" from "+git.TokensVar+": each server's "+
+		"In the run of the secrets task, it writes "+values.GitServersFile+" from "+git.TokensVar+": each server's "+
 			"URL, the key of its route on git's loopback, and its username. An empty "+git.TokensVar+" removes it, "+
 			"and another run keeps it.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
@@ -100,8 +101,9 @@ func forwardGuests(p enginecli.Env, u effect.Units) *cobra.Command {
 func forwardServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve GUEST",
-		Short: "forward GUEST's calls to GitHub, with the host's tokens, on the socket that systemd passes",
-		Long: "It serves the one socket that systemd passes, until SIGTERM. A call to api.github.com, github.com, " +
+		Short: "forward GUEST's calls to GitHub, with the host's tokens, on the two sockets that systemd passes",
+		Long: "It serves the two sockets that systemd passes, until SIGTERM: the first takes gh's calls, the second git's " +
+			"loopback, whose port any process of the guest may open. On the first, a call to api.github.com, github.com, " +
 			"gist.github.com or uploads.github.com gets the token of the credential " + githubTokenCredential + ", from " +
 			"$CREDENTIALS_DIRECTORY, and a guest's own Authorization is dropped. codeload.github.com, any host under " +
 			"githubusercontent.com and the stores of Actions' results get no token, and another Host gets 403. On " +
@@ -119,15 +121,15 @@ func forwardServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *co
 			if err != nil {
 				return err
 			}
-			if len(ls) != 1 || ls[0] == nil {
-				return fmt.Errorf("systemd passed %d sockets, want one: run it from its socket unit", len(ls))
+			if len(ls) != 2 || ls[0] == nil || ls[1] == nil {
+				return fmt.Errorf("systemd passed %d sockets, want two: run it from its socket unit", len(ls))
 			}
 			stderr := c.ErrOrStderr()
 			cfg.Log = func(line string) { _, _ = fmt.Fprintln(stderr, line) }
 			cfg.Transport = forwarder.Transport(forwarder.NewDialer(allow), nil)
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGTERM, syscall.SIGINT)
 			defer stop()
-			return forwardRun(ctx, ls[0], forwarder.New(cfg))
+			return forwardRun(ctx, []served{{ls[0], forwarder.New(cfg)}, {ls[1], forwarder.NewGit(cfg)}})
 		},
 	}
 }
@@ -173,23 +175,33 @@ func forwardConfig(p enginecli.Env, guest string) (forwarder.Config, []netip.Pre
 	return cfg, allow, nil
 }
 
-// forwardRun serves h on l until ctx ends, then lets the calls under way end for ten seconds.
-func forwardRun(ctx context.Context, l net.Listener, h http.Handler) error {
-	srv := &http.Server{Handler: h, ReadHeaderTimeout: 30 * time.Second}
-	done := make(chan error, 1)
-	go func() { done <- srv.Serve(l) }()
+// served is a socket and the handler that answers on it.
+type served struct {
+	l net.Listener
+	h http.Handler
+}
+
+// forwardRun serves each socket until ctx ends or one fails, then lets the calls under way end for
+// ten seconds.
+func forwardRun(ctx context.Context, all []served) error {
+	done := make(chan error, len(all))
+	srvs := make([]*http.Server, len(all))
+	for i, a := range all {
+		srvs[i] = &http.Server{Handler: a.h, ReadHeaderTimeout: 30 * time.Second}
+		go func() { done <- srvs[i].Serve(a.l) }()
+	}
+	var first error
 	select {
-	case err := <-done:
-		return err
+	case first = <-done:
+		if errors.Is(first, http.ErrServerClosed) {
+			first = nil
+		}
 	case <-ctx.Done():
 	}
 	end, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(end); err != nil {
-		return err
+	for _, srv := range srvs {
+		first = cmp.Or(first, srv.Shutdown(end))
 	}
-	if err := <-done; !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
+	return first
 }

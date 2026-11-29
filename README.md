@@ -169,9 +169,10 @@ diff included, but a secret's. A run by hand of `ws unit write UNIT` sets up tha
 ## By hand
 
 Secrets are never in this repository. The claude login, ws's signing key on GitHub and the Mac's key
-as `wg0`'s peer stay manual. ws's gh logs in as the machine account `@zadykiand`, by its classic
-personal access token, scopes `repo`, `workflow` and `read:org`, which the secrets task's run takes
-from the secret input `WS_GITHUB_TOKEN` ([gh](ubuntu/roles/devtools/README.md#gh)). The
+as `wg0`'s peer stay manual. ws's gh acts as the machine account `@zadykiand`, by its classic
+personal access token, scopes `repo`, `workflow` and `read:org`. The host keeps it as the secret
+input `WS_GITHUB_TOKEN`, and its forwarder adds it to a guest's calls
+([gh](ubuntu/roles/devtools/README.md#gh)). The
 signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay manual:
 
 - the machine account `@zadykiand`. Verify `su@zadykian.dev` on it, so that GitHub verifies its

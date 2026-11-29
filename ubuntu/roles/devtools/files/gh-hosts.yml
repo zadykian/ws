@@ -1,0 +1,11 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# gh's login with no token: ws-forward stands in for one, which the host's forwarder drops for its
+# own (ubuntu/roles/devtools/README.md#gh).
+---
+github.com:
+    users:
+        zadykiand:
+            oauth_token: ws-forward
+    git_protocol: https
+    oauth_token: ws-forward
+    user: zadykiand

@@ -78,13 +78,18 @@ func ask(t *testing.T, sock, host, path string) int {
 	return resp.StatusCode
 }
 
-// serve answers on the passed socket with no dial: 403 for a Host off the list, and 404 for a key
-// that the credentials hold no server of. The journal gets a line a call.
+// serve answers on the two passed sockets with no dial. A Host off the list gets 403, as does
+// GitHub's API on git's socket. A key with no server gets 404. The journal gets a line a call.
 func TestForwardServeAnswersOnThePassedSocket(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[forwardCreds+"/ws-github-token"] = []byte("made-up-token\n")
-	sock := filepath.Join(t.TempDir(), "forward.sock")
+	dir := t.TempDir()
+	sock, gitSock := filepath.Join(dir, "forward.sock"), filepath.Join(dir, "forward-git.sock")
 	l, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitL, err := net.Listen("unix", gitSock)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,13 +98,16 @@ func TestForwardServeAnswersOnThePassedSocket(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- runForwardServe(ctx, m, map[string]string{"CREDENTIALS_DIRECTORY": forwardCreds}, stderr,
-			func() ([]net.Listener, error) { return []net.Listener{l}, nil }, "ci")
+			func() ([]net.Listener, error) { return []net.Listener{l, gitL}, nil }, "ci")
 	}()
 	if got := ask(t, sock, "127.0.0.1", "/"); got != http.StatusForbidden {
 		t.Errorf("Host 127.0.0.1: %d, want 403", got)
 	}
-	if got := ask(t, sock, "127.0.0.1:14380", "/git.example.org/r.git"); got != http.StatusNotFound {
+	if got := ask(t, gitSock, "127.0.0.1:14380", "/git.example.org/r.git"); got != http.StatusNotFound {
 		t.Errorf("a key with no server: %d, want 404", got)
+	}
+	if got := ask(t, gitSock, "api.github.com", "/user"); got != http.StatusForbidden {
+		t.Errorf("GitHub's API on git's socket: %d, want 403", got)
 	}
 	cancel()
 	select {
@@ -110,8 +118,8 @@ func TestForwardServeAnswersOnThePassedSocket(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("serve did not stop with its context")
 	}
-	if lines := strings.Count(stderr.String(), "guest=ci "); lines != 2 || strings.Contains(stderr.String(), "made-up") {
-		t.Errorf("stderr %q, want two lines and no token", stderr.String())
+	if lines := strings.Count(stderr.String(), "guest=ci "); lines != 3 || strings.Contains(stderr.String(), "made-up") {
+		t.Errorf("stderr %q, want three lines and no token", stderr.String())
 	}
 }
 
@@ -129,7 +137,7 @@ func TestForwardServeRefusesWhatItCannotServe(t *testing.T) {
 		{"a path for a guest", nil, "../ci", "is not of the form"},
 		{"a bad table", creds, "ci", "ws-git-tokens: the table 1 of 1"},
 		{"a bad range", map[string]string{"WS_FORWARD_ALLOW": "10.0.0.0/33"}, "ci", "which is no range"},
-		{"no socket", nil, "ci", "systemd passed 0 sockets"},
+		{"no socket", nil, "ci", "systemd passed 0 sockets, want two"},
 	} {
 		err := runForwardServe(context.Background(), m, tc.env, io.Discard, none, tc.guest)
 		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "made-up") {
@@ -170,12 +178,12 @@ func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
 	}
 }
 
-// The forwarder's sockets start once the guests' directories stand, and its drop-ins load the
-// credentials once they are sealed.
-func TestTheForwardersComeAfterTheGuests(t *testing.T) {
-	before(t, "state/incus-guests", "file/forward-socket", "file/forward-service", "state/forward-guests")
-	before(t, "file/forward-service", "state/forward-guests", "state/forward-credentials")
-	before(t, "credential/ws-git-tokens", "state/forward-credentials", "state/forward-servers")
+// The forwarders stand, with their credentials and servers, before the guests' setups, which clone
+// through them, and after the agents' keys, whose `/run/ws/guests` they need.
+func TestTheForwardersComeBeforeTheGuests(t *testing.T) {
+	before(t, "state/agent-keys", "credential/ws-git-tokens", "file/forward-socket")
+	before(t, "credential/ws-git-tokens", "file/forward-socket", "file/forward-service", "state/forward-guests")
+	before(t, "state/forward-guests", "state/forward-credentials", "state/forward-servers", "state/incus-guests")
 }
 
 // servers writes git-servers.toml in the secrets task's run alone, with no token.
