@@ -94,8 +94,9 @@ collector sends only claude's metrics elsewhere. SigNoz's UI listens on loopback
 until removed by hand.
 
 The role replaces an endpoint already in `env`. To keep sending claude's metrics to a remote
-collector, set its endpoint first as the secret input `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`, which
-the `otelcol` role reads: [claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere).
+collector, set its endpoint first as the host's secret input `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`,
+which the `otelcol` role reads. A guest's metrics go there through its host's collector:
+[claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere).
 claude reads the keys as it starts, so a session started before keeps sending where it did. A key
 the role removes still applies where the shell exports it.
 

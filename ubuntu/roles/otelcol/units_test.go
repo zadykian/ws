@@ -85,8 +85,16 @@ func TestEndpointCheck(t *testing.T) {
 		{"http://127.0.0.1:4318", true},
 		{"http://0.0.0.0:4317", false},
 		{"http://[::]:4317", false},
+		{"http://[::1]:4317", false},
+		{"http://[0:0:0:0:0:0:0:1]:4317", false},
+		{"http://[fd00::1]:4319", true},
 		{"http://[0:0::0]:4317", false},
 		{"http://[::ffff:127.0.0.1]:4317", false},
+		{"http://[::ffff:7f00:1]:4317", false},
+		{"http://[::ffff:7F00:0001]:4319", false},
+		{"http://[0:0:0:0:0:ffff:7f00:1]:4319", false},
+		{"http://[::ffff:0:0]:4319", false},
+		{"http://[::ffff:7f00:2]:4319", true},
 		{"http://localhost:4317", false},
 		{"https://LocalHost.:4317", false},
 		{"http://a.localhost:4317", false},
@@ -95,6 +103,12 @@ func TestEndpointCheck(t *testing.T) {
 		{"https://172.17.0.1:4317", false},
 		{"http://172.17.0.1:4318", true},
 		{"http://172x17y0z1:4317", true},
+		{"http://127.0.0.1:4319", false},
+		{"http://localhost:4319", false},
+		{"http://[::1]:4319", false},
+		{"http://[::]:4319", false},
+		{"http://0.0.0.0:4319", false},
+		{"https://collector.example:4319", true},
 	} {
 		path := filepath.Join(dir, "claude.env")
 		if err := os.WriteFile(path, []byte("# header\n"+variable+"="+c.url+"\n"), 0o600); err != nil {
@@ -145,6 +159,7 @@ func loaded(t *testing.T, e kind.Env) []kind.Unit {
 	return all
 }
 
+// The host's collector follows claude.env. Each test of the endpoint takes the host's values.
 func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
 	for _, c := range []struct {
 		env, endpoint   string
@@ -155,7 +170,7 @@ func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
 		{variable + "=https://c.example:4317\n", "https://c.example:4317", true, false},
 		{"export " + variable + "='http://c.example:4317'\n", "http://c.example:4317", true, true},
 	} {
-		m, e := machine(t, c.env)
+		m, e := hostMachine(t, c.env)
 		units := collector(t, e)
 		if _, err := step.Run(t.Context(), kind.Steps(units), e.Out, false); err != nil {
 			t.Fatalf("env %q: %v", c.env, err)
@@ -191,7 +206,7 @@ func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
 }
 
 func TestEndpointGoneRemovesClaudeEnv(t *testing.T) {
-	m, e := machine(t, variable+"=https://c.example:4317\n")
+	m, e := hostMachine(t, variable+"=https://c.example:4317\n")
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +225,7 @@ func TestEndpointGoneRemovesClaudeEnv(t *testing.T) {
 // The config that names the endpoint's variable goes before claude.env, which sets it: a refused
 // config keeps both.
 func TestRefusedConfigKeepsClaudeEnv(t *testing.T) {
-	m, e := machine(t, variable+"=https://c.example:4317\n")
+	m, e := hostMachine(t, variable+"=https://c.example:4317\n")
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +251,7 @@ func restarts(u *effecttest.Units) int {
 }
 
 func TestTwoFilesChangeOneRestart(t *testing.T) {
-	_, e := machine(t, variable+"=https://c.example:4317\n")
+	_, e := hostMachine(t, variable+"=https://c.example:4317\n")
 	u := e.U.(*effecttest.Units)
 	u.States = map[string]effect.UnitState{"otelcol-contrib.service": {Enabled: true, Active: true}}
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
@@ -252,7 +267,7 @@ func TestTwoFilesChangeOneRestart(t *testing.T) {
 }
 
 func TestRefusedConfigLeavesTheLiveFile(t *testing.T) {
-	m, e := machine(t, "")
+	m, e := hostMachine(t, "")
 	u := e.U.(*effecttest.Units)
 	u.States = map[string]effect.UnitState{"otelcol-contrib.service": {Enabled: true, Active: true}}
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {

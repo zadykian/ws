@@ -39,28 +39,30 @@ socket before it takes the directory.
 ## The link to SigNoz
 
 A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. Each
-guest's own device `otlp` carries its collector to the host's SigNoz:
+guest's own device `otlp` carries its collector to the host's, which sends to SigNoz:
 
 | Key | Value |
 | --- | --- |
 | `type`, `bind` | `proxy`, `instance`: the device listens in the guest and connects from the host. |
 | `listen` | `unix:/var/lib/ws/otlp/signoz.sock`, a socket in the guest. |
-| `connect` | `tcp:127.0.0.1:14317`, SigNoz's intake on the host's loopback. |
+| `connect` | `tcp:127.0.0.1:4319`, the host collector's receiver of the guests, on its loopback. |
 | `uid`, `gid`, `mode` | `800`, `800` and `0600`: the socket is `otelcol-contrib`'s alone. |
 | `security.uid`, `security.gid` | [The guest's id](#a-guests-id) for both: the proxy never runs as the host's root. |
 
-The device is the instance's, not the profile's, as its proxy runs as the guest's id. Its intake
-stays TCP on the host's loopback, which no id gates. The device needs no ACL rule and no ufw rule.
+The device is the instance's, not the profile's, as its proxy runs as the guest's id. The
+receiver stays TCP on the host's loopback, which no id gates. So a guest picks the name that its
+data carries, another guest's too, and what it sends as claude's reaches the remote collector
+([otelcol](../otelcol/README.md#the-guests-data)). The device needs no ACL rule and no ufw rule.
 The guest's connection ends in its own namespace. The host's side is a new connection on `lo`, which
 the bridge's ACL and ufw's input chain never filter. The ACL does not deny the host whole, though:
 Incus's own table accepts DNS, DHCP and some ICMP to the host ahead of it, and [ufw](README.md#ufw)
 decides those.
 
-**Why a socket.** SigNoz on a guest's loopback port would let any process there send to `14317` and
-pass the guest's collector. No sender's default names a socket file, so none sends to it by mistake.
-Root can open the file, on purpose alone. The host keeps `127.0.0.1:14317` open to any local
-process, as it does `14318`: Docker publishes a port and no socket. Closing it would take a filter
-by user, which a guest does not hold.
+**Why a socket.** A port on a guest's loopback would let any process there send to the host's
+collector and pass the guest's. No sender's default names a socket file, so none sends to it by mistake.
+Root can open the file, on purpose alone. The host keeps `127.0.0.1:4319` open to any local
+process, as it does SigNoz's `14317` and `14318`, which Docker publishes as ports. No gate by id
+stands on it, though each guest's proxy connects as that guest's id.
 
 **The socket's owner.** The device's own defaults, 0, 0 and 0644, would admit root alone, as a
 connect needs write on the socket, and `otelcol-contrib` is not root. So the device sets them by

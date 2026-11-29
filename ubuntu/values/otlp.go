@@ -5,7 +5,10 @@ const (
 	// SignozIntake is SigNoz's OTLP/gRPC intake on the host's loopback. It stays open to any local
 	// process there: Docker publishes a port and no socket.
 	SignozIntake = "127.0.0.1:14317"
-	// OTLPSocket is where a guest's collector reaches the host's intake, in a directory that the
+	// GuestsIntake is the host's collector's OTLP/gRPC receiver of its guests, on its loopback, which
+	// each guest's device connects to. Their data passes the collector on its way to SigNoz.
+	GuestsIntake = "127.0.0.1:4319"
+	// OTLPSocket is where a guest's collector reaches the host's collector, in a directory that the
 	// image holds: the proxy device makes none (ubuntu/roles/incus/sockets.md).
 	OTLPSocket = "/var/lib/ws/otlp/signoz.sock"
 	// OtelcolID is the user ID and the group ID of otelcol-contrib in every guest. A guest's device
@@ -27,7 +30,7 @@ const (
 const AgentKeyDir = "/var/lib/ws/keys"
 
 // OTLPEndpoint is a guest's exporter endpoint of the collector's config: the socket that its
-// device makes to the host's intake.
+// device makes to the host's collector.
 func (Values) OTLPEndpoint() string { return "unix://" + OTLPSocket }
 
 // OTLPEndpoint is the host's exporter endpoint: its own SigNoz, on loopback.
@@ -39,3 +42,10 @@ func (Values) Sensors() bool { return false }
 
 // Sensors is true on the host, which has the board's sensors.
 func (Host) Sensors() bool { return true }
+
+// ReceivesGuests reports whether the collector takes the guests' data, on GuestsIntake: a guest has
+// none.
+func (Values) ReceivesGuests() bool { return false }
+
+// ReceivesGuests is true on the host, whose guests' devices connect to its collector.
+func (Host) ReceivesGuests() bool { return true }

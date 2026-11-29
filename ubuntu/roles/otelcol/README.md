@@ -7,7 +7,8 @@ the machine, from `mise bootstrap`. Its `mise.host.toml` installs node_exporter,
 containers: a socket on the bridge address with its proxy, and a host's ufw rules for it. The
 collector takes OTLP on loopback, and from those containers through that socket. It reads the
 journal and the machine's metrics, and on a host its temperatures from node_exporter. It sends it
-all to SigNoz, and claude's metrics to another collector where one is set.
+all to SigNoz. A host sends claude's metrics, its guests' among them, to another collector where
+one is set.
 
 ## The collector
 
@@ -21,6 +22,8 @@ VM. It:
 
 - takes OTLP on `127.0.0.1:4317` (gRPC) and `127.0.0.1:4318` (HTTP), and answers its health check
   on `127.0.0.1:13133`;
+- on a host, takes its guests' data on `127.0.0.1:4319` (gRPC), and sends it on under each
+  guest's name ([below](#the-guests-data));
 - reads the journal at priority info and above through `journalctl`, as a member of
   `systemd-journal`, which a drop-in gives the service. journald forwards nothing to rsyslog
   ([base](../base/README.md#the-journal)), so the files under `/var/log` hold no second copy;
@@ -32,8 +35,9 @@ VM. It:
   ([below](#the-tokens-shapes));
 - sends it all to SigNoz's intake by gRPC, with the machine's name added as `host.name`
   ([below](#the-exporters-endpoint));
-- sends claude's metrics to a remote collector too, where the secret input
-  `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` holds one: [below](#claudes-metrics-elsewhere).
+- on a host, sends claude's metrics, its own and its guests', to a remote collector too, where the
+  host's secret input `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` holds one:
+  [below](#claudes-metrics-elsewhere).
 
 A journal line's message is its body and its priority its severity; its other fields are
 attributes, such as `journald._SYSTEMD_UNIT`, its unit. Its process's ID, executable and command
@@ -105,6 +109,17 @@ device names the account by number, which the `.deb`, with its own `useradd --sy
 fix. `mise.guest.toml` makes the group and the user with the IDs of `values.OtelcolID`, before the
 package, whose preinst keeps an account that it finds.
 
+## The guests' data
+
+A host's collector takes its guests' OTLP by gRPC on `127.0.0.1:4319`, the receiver `otlp/guests`.
+Each guest's device `otlp` connects there from the guest's socket
+([incus](../incus/sockets.md#the-link-to-signoz)), so the guests' data passes the host's
+collector on its way to SigNoz. Its pipelines for traces and logs mask the tokens' shapes as the
+others do, and the metrics' holds no text to mask. They run no `resource_detection`, which would
+put the host's name in place of the guest's. The port is TCP on the host's loopback, so no id gates
+it. A guest picks the name that its data carries, another guest's too. What it sends as claude's
+reaches the remote collector ([below](#claudes-metrics-elsewhere)). A guest's collector takes none.
+
 ## Docker's containers
 
 Port 4317 is the machine's own collector, the one destination for every sender, and 14317 is
@@ -128,19 +143,25 @@ and expect the collector's answer ([otlp-checks.sh](../../../.github/otlp-checks
 
 ## claude's metrics elsewhere
 
-`OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` is the role's [secret input](../frame/README.md#secret-inputs),
-which its `mise.secrets.toml` declares and for which mise writes no file. Where the input holds a
-value, the collector sends claude's metrics there as well, over OTLP/gRPC. The service's part
+`OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` is a host's [secret input](../frame/README.md#secret-inputs),
+which the role's `mise.keeper.toml` declares and for which mise writes no file. Where the input
+holds a value, the host's collector sends claude's metrics there as well, over OTLP/gRPC: those of
+its own receiver and those of [its guests](#the-guests-data). The service's part
 `/etc/otelcol-contrib/claude.env`, root's at 0600, holds it under ws's header, and systemd passes it
-to the collector alone. Under the secrets task the templates take the input from the run's env, so
-the plan shows the change that the run makes. An empty input removes the file. A run without the
-task, whose env may hold a stale value, reads `claude.env` itself. It keeps the file, plans nothing,
-and reports the pipeline as the machine has it. The value is a URL, `http://HOST:PORT` for gRPC
-without TLS or `https://HOST:PORT`. The role refuses any other. It refuses one that leads back to
-the collector's own receiver on `127.0.0.1:4317` or on the bridge address too, which would send
-the metrics around without end. Only the metrics whose resource has
-`service.name` `claude-code` go, as claude sends them, without the host's name. claude's traces and
-logs, with the prompts' text and the tools' details, stay in SigNoz.
+to the collector alone. Under the keeper's secrets task the templates take the input from the run's
+env, so the plan shows the change that the run makes. An empty input removes the file. A run without
+the task, whose env may hold a stale value, reads `claude.env` itself. It keeps the file, plans
+nothing, and reports the pipeline as the machine has it. The value is a URL, `http://HOST:PORT` for
+gRPC without TLS or `https://HOST:PORT`. The role refuses any other. It refuses one that leads back
+to either receiver, `4317` or `4319` on the machine's own addresses, or `4317` on the bridge
+address, which would send the metrics around without end. Only the metrics whose resource has
+`service.name` `claude-code` go, as claude sends them, with no machine's name: the processor
+`resource/claude` deletes the `host.name` that a guest's collector adds. claude's traces and logs,
+with the prompts' text and the tools' details, stay in SigNoz.
+
+A guest's collector sends claude's metrics to SigNoz alone, through its host, as no guest stands
+outside a host. Its config has no second pipeline, and its run writes no `claude.env` and removes
+one that it finds, which restarts the collector once.
 
 The templates read that one variable from the last line of `claude.env` that sets it, with or
 without `export` and quotes, without running the file. Only root reads the file, and a drop-in adds

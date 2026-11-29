@@ -157,7 +157,7 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
 
 48. The real proxy device makes the socket owned by uid 800 at 0600 in an idmapped guest:
     `guests.sh 9` checks the owner and mode.
-49. forkproxy runs as the guest's id on the host and still reaches `127.0.0.1:14317`:
+49. forkproxy runs as the guest's id on the host and still reaches `127.0.0.1:4319`:
     `pgrep -u "$(incus config get NAME user.ws.uid)" -f forkproxy` finds it, and check 9 passes.
     CI's `host` job settles it for its guest `ci`: "the guest's forkproxy runs as its id".
 50. Incus makes `/var/lib/ws/otlp`, `agent` and `forward` from the image's template files, so a
