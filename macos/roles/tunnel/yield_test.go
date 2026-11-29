@@ -33,7 +33,8 @@ func yieldMachine() *effecttest.Machine {
 }
 
 func stateWith(yield string) string {
-	return "tier=lan\nendpoint=192.0.2.7:51820\ninterface=utun4\nsince=0\nroutes=\nleft_out=\nyielded=" + yield + "\n"
+	return "tier=lan\nendpoint=192.0.2.7:51820\ninterface=utun4\nsince=0\nroutes=\nleft_out=\nyield=" + yield +
+		"\nyielded=" + yield + "\n"
 }
 
 // takes returns a Sleep that has each daemon of names show yield at the first pause, and counts the

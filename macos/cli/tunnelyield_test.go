@@ -40,7 +40,7 @@ func TestTunnelYieldWritesTheFileAndSignals(t *testing.T) {
 	label := tunnel.For("ws").Label
 	m.Results["launchctl print system/"+label] = effecttest.Result{}
 	m.Results["launchctl kill SIGHUP system/"+label] = effecttest.Result{}
-	m.Files[tunnel.For("ws").State] = []byte("tier=lan\nyielded=10.20.0.0/16\n")
+	m.Files[tunnel.For("ws").State] = []byte("tier=lan\nyield=10.20.0.0/16\nyielded=10.20.0.0/16\n")
 	if status, stdout, stderr := runWs(p, "macos", "tunnel", "yield", "10.20.0.0/16"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and no line", status, stdout, stderr)
 	}

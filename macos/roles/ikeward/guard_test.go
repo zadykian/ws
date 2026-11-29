@@ -23,9 +23,10 @@ func withDaemon(m *effecttest.Machine, tier string) *effecttest.Machine {
 	return m
 }
 
-// stateAt is a daemon's state at tier, with the networks of yield yielded.
+// stateAt is a daemon's state at tier, with the networks of yield taken, and a reject at each.
 func stateAt(tier, yield string) string {
-	return "tier=" + tier + "\nendpoint=\ninterface=utun4\nsince=0\nroutes=\nleft_out=\nyielded=" + yield + "\n"
+	return "tier=" + tier + "\nendpoint=\ninterface=utun4\nsince=0\nroutes=\nleft_out=\nyield=" + yield +
+		"\nyielded=" + yield + "\n"
 }
 
 func TestGuardPassesWithNoDaemonLoaded(t *testing.T) {

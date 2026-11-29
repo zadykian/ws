@@ -100,12 +100,12 @@ func (y Yielder) wait(ctx context.Context, pending []Daemon, want []netip.Prefix
 	return errs
 }
 
-// took is whether d's state shows want, which the daemon writes once its routes took the yield.
+// took is whether d's state shows want taken, which the daemon writes once its routes ran.
 func (y Yielder) took(d Daemon, want []netip.Prefix) bool {
 	text, err := y.M.ReadFile(d.State)
 	if err != nil {
 		return false
 	}
 	s, err := plan.ParseState(string(text))
-	return err == nil && slices.Equal(s.Yielded, want)
+	return err == nil && s.Took(want)
 }

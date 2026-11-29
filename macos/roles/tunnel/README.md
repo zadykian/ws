@@ -47,9 +47,10 @@ back. It removes the rejects that it left once the yield no longer holds them, a
 reject that the yield still holds stays at a stop, as the other owner's floor too.
 
 A missing file yields nothing, and a daemon skips a line that is no IPv4 network. A reboot clears
-the file. `ws macos tunnel status` prints the yield that the routes took, as `yielded to another
-owner: NETWORKS`. A reject that a failed take-back keeps counts as still yielded. A caller that
-waits does not read the take-back as done.
+the file. `ws macos tunnel status` prints the rejects that the daemon holds, as `yielded to another
+owner: NETWORKS`, and none where no network of its lies under the yield. Its state keeps the yield
+that the routes took apart, for a caller that waits. A reject that a failed take-back keeps counts
+as still yielded, so the caller does not read the take-back as done.
 
 `sudo /usr/local/bin/ws macos tunnel yield [CIDR...]` refuses a network that is no IPv4 network,
 writes the file whole and has every loaded daemon read it, by SIGHUP. With no network it removes
