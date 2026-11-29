@@ -60,3 +60,18 @@ func TestDropHostRefusesALabelOfNoHost(t *testing.T) {
 		}
 	}
 }
+
+// lab comes back as ws-b. ws-a's older keeper, whose agent's key went, is a stray; ws-b's new pair
+// is none.
+func TestAddListsAKeeperOfNoDeployKey(t *testing.T) {
+	mac := addMac(holding(olderKeeper), "")
+	_, byHand, err := add(mac, "ws-b")
+	if err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	want := "By hand: the secrets hold " + olderKeeper + " under ws-a, a keeper whose label titles no deploy " +
+		"key: where no server holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys"
+	if len(byHand) != 1 || byHand[0] != want {
+		t.Errorf("Add lists %q, want the one line %q", byHand, want)
+	}
+}
