@@ -65,8 +65,8 @@ read it. A person runs `ws macos ikeward install` once, as the user, for the ser
 6. It removes the directory, whatever install returns, and after a Ctrl-C too.
 
 Not an install while on: ikeward's install then starts charon again, and drops each floor that the
-values no longer name. A tunnel daemon's reject at its yield is that floor, and the daemon never
-adds it back, so the network would go in clear until `off`.
+values no longer name. A tunnel daemon's reject at its yield is that floor. The daemon adds it back
+at its next read or try alone, so the network would go in clear until then.
 
 `--dry-run` asks no status, as ikeward's dry run changes nothing, and reaches ikeward's install
 alone: ws still decrypts, asks sudo and writes the files. So it refuses a missing tool all the same.

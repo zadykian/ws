@@ -62,6 +62,15 @@ func (d *Daemon) keepOut(a tunnel.Allowed) {
 // holds. A network it cannot route, as one another route already takes, is logged once and tried
 // again each time. A yield's route leaves a -reject route, and the state the yield that it took.
 func (d *Daemon) route(ctx context.Context, a tunnel.Allowed) {
+	// A reject that another program deleted, as a by-hand ikeward off, is no longer the daemon's,
+	// so the plan adds it again where the yield holds it.
+	standing := routing.Standing(ctx, d.M, d.rejects)
+	for _, y := range d.rejects {
+		if !slices.Contains(standing, y) {
+			d.say("finds the -reject route to %s gone", y)
+		}
+	}
+	d.rejects = standing
 	plan := tunnel.Routes(a.Want, d.routed).WithRejects(d.set.Held, d.set.Yield, d.rejects)
 	ran := routing.RunRoutes(ctx, d.M, plan, d.Tun, d.rejects)
 	d.rejects = ran.Rejects
