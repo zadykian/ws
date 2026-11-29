@@ -27,16 +27,46 @@ import (
 // The credentials that the forwarder's drop-ins load by name. WS_FORWARD_ALLOW names the private
 // ranges that it dials all the same: the VPN's floors.
 const (
-	githubTokenCredential = "ws-github-token" //nolint:gosec // G101: a credential's name, no value
-	gitTokensCredential   = "ws-git-tokens"   //nolint:gosec // G101: a credential's name, no value
-	forwardAllowVar       = "WS_FORWARD_ALLOW"
+	githubTokenCredential = forward.GitHubToken
+	gitTokensCredential   = forward.GitTokens
+	forwardAllowVar       = forward.Allow
 )
 
 // newForwardCmd returns ws ubuntu host forward: the forward role's commands. listeners gives the
 // sockets that systemd passes, by activation's in a real run.
 func newForwardCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
 	return enginecli.Group("forward", "the forward role's commands: the guests' way to GitHub, with the host's tokens",
-		forwardGuests(p, u), forwardServe(p, listeners))
+		forwardGuests(p, u), forwardCredentials(p, u), forwardServe(p, listeners))
+}
+
+// hostGuests loads the host's values and gives its guests' names.
+func hostGuests(p enginecli.Env) (values.Host, []string, error) {
+	v, err := values.LoadHost(p.Machine, hostVars)
+	if err != nil {
+		return v, nil, err
+	}
+	var guests []string
+	for _, g := range v.Incus.Guests {
+		guests = append(guests, g.Name)
+	}
+	return v, guests, nil
+}
+
+// forwardCredentials returns ws ubuntu host forward credentials, which state/forward-credentials runs.
+func forwardCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
+	return procedure("credentials", "load the credentials in each guest's forwarder",
+		"It writes the drop-in by which each forwarder loads "+forward.GitHubToken+", and the one of the guest of "+
+			"WS_PRIVATE_NETWORK, which loads "+forward.GitTokens+" and allows WS_IKEWARD_FLOORS. Another guest's "+
+			"such drop-in goes. It reloads systemd where one changed, and restarts a running forwarder that "+
+			"started before its credential, its drop-in or ws's binary last changed.",
+		func(context.Context, effect.Out) ([]resource.Resource, error) {
+			v, guests, err := hostGuests(p)
+			if err != nil {
+				return nil, err
+			}
+			private, _ := v.Incus.PrivateGuest()
+			return forward.Credentials(p.Machine, u, guests, private.Name, v.Ikeward.FloorPrefixes())
+		})
 }
 
 // forwardGuests returns ws ubuntu host forward guests, which the unit state/forward-guests runs.
@@ -45,13 +75,9 @@ func forwardGuests(p enginecli.Env, u effect.Units) *cobra.Command {
 		"It enables and starts "+forward.Socket("GUEST")+" for each guest of WS_INCUS_GUESTS, in the guest's directory "+
 			"of sockets. It stops and disables the socket and the forwarder of a guest that the list lacks.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
-			v, err := values.LoadHost(p.Machine, hostVars)
+			_, guests, err := hostGuests(p)
 			if err != nil {
 				return nil, err
-			}
-			var guests []string
-			for _, g := range v.Incus.Guests {
-				guests = append(guests, g.Name)
 			}
 			return forward.Guests(p.Machine, u, guests)
 		})

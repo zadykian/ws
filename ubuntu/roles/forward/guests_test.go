@@ -11,22 +11,18 @@ import (
 	"github.com/zadykian/ws/engine/core/step"
 )
 
-// settle plans and applies rs, and gives the changes' headlines.
+// settle plans rs whole, as a run does, applies the plan, and gives the changes' headlines.
 func settle(rs []resource.Resource) ([]string, error) {
-	var got []string
-	for _, r := range rs {
-		cs, err := r.Plan(context.Background())
-		if err != nil {
-			return got, err
-		}
-		for _, c := range cs {
-			if err := c.Apply(context.Background()); err != nil {
-				return got, err
-			}
-			got = append(got, step.Headline(c))
-		}
+	g := resource.Group{Parts: rs}
+	p, err := g.Plan(context.Background())
+	if err != nil {
+		return nil, err
 	}
-	return got, nil
+	var got []string
+	for _, c := range p.Changes {
+		got = append(got, step.Headline(c))
+	}
+	return got, g.Apply(context.Background(), p)
 }
 
 // Each guest's socket is enabled and started; a gone guest's socket and forwarder stop, and a
