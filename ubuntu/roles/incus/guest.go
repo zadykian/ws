@@ -3,6 +3,7 @@ package incus
 import (
 	"context"
 	"fmt"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,8 +31,8 @@ func guestKind(alias string) object.Kind {
 }
 
 // Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
-// id on the host, its NIC with its slot's address as a route, and its disk. Where gpu is on, it
-// holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
+// id on the host, its NIC with its slot's address as a route, and its disk. Its links reach SigNoz
+// and the agent of its key. Where gpu is on, it holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
 // profile's. The seed, its network-config and its vendor-data, is a key of the create alone. An
 // instance with no profile ws is no guest of ws's.
 func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
@@ -43,10 +44,11 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 			"profiles":    []any{ProfileName},
 			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
 			"devices": map[string]any{
-				"eth0": nicDevice(nicKeys(t)),
-				"root": rootDevice(g.Disk),
-				"gpu":  gpuDevice(gpu),
-				"otlp": otlpDevice(id),
+				"eth0":  nicDevice(nicKeys(t)),
+				"root":  rootDevice(g.Disk),
+				"gpu":   gpuDevice(gpu),
+				"otlp":  otlpDevice(id),
+				"agent": agentDevice(g.Name, id),
 			},
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t), vendorKey: vendorData}},
@@ -71,6 +73,19 @@ func otlpDevice(id int) map[string]any {
 		"type": "proxy", "bind": "instance",
 		"listen": "unix:" + values.OTLPSocket, "connect": "tcp:" + values.SignozIntake,
 		"uid": owner, "gid": owner, "mode": "0600",
+		"security.uid": proxy, "security.gid": proxy,
+	}
+}
+
+// agentDevice links a guest's ssh-keygen to the host's agent of its key, by the socket in the
+// guest's own directory on the host (sockets.md). Its socket in the guest is root's alone. Its
+// proxy runs as the guest's id, which that directory admits.
+func agentDevice(name string, id int) map[string]any {
+	proxy := strconv.Itoa(id)
+	return map[string]any{
+		"type": "proxy", "bind": "instance",
+		"listen": "unix:" + values.AgentSocket, "connect": "unix:" + path.Join(GuestDir{Name: name}.Path(), "agent.sock"),
+		"uid": "0", "gid": "0", "mode": "0600",
 		"security.uid": proxy, "security.gid": proxy,
 	}
 }
@@ -199,16 +214,26 @@ func seedAddress(seed string) (string, bool) {
 // guestValuesPath is where a guest reads its values, as a host does.
 const guestValuesPath = "/etc/ws/values.yml"
 
-// SetUp returns the resources that set a running guest up: ws's binary and the guest's own values
-// pushed, then the guest's setup. The values file is the guest's own on the host, and is pushed
-// where the host holds one. Where version, the host's ws's, names no release, the guest has no tag
-// to check out. So the host's tree goes too, and the guest runs it in place. The setup is due where
-// the guest's own plan is, or always with force, and secrets adds the task that clones the
-// secrets. What the setup prints goes to out.
+// signPub is where a guest's git finds the .pub of its signing key, whose key the host's agent
+// holds. agentKeysUnit makes the .pub on the host, before any guest's launch.
+const (
+	signPub       = "/root/.ssh/ws-sign.pub"
+	agentKeysUnit = "state/agent-keys"
+)
+
+// SetUp returns the resources that set a running guest up. It pushes ws's binary, the guest's own
+// values and the .pub of its signing key, then runs the guest's setup. The values file is the
+// guest's own on the host, and is pushed where the host holds one. The .pub is the host's, which
+// never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
+// out. So the host's tree goes too, and the guest runs it in place. The setup is due where the
+// guest's own plan is, or always with force, and secrets adds the task that clones the secrets.
+// What the setup prints goes to out.
 func SetUp(m effect.Machine, g values.Guest, version string, secrets, force bool, out effect.Out) []resource.Resource {
 	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},
 		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true},
+		Pushed{M: m, Guest: g.Name, From: path.Join(values.AgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
+			MadeBy: agentKeysUnit},
 	}
 	inPlace := !check.Release(version)
 	if inPlace {
