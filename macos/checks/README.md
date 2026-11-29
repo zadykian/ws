@@ -216,7 +216,8 @@ Trials 11 to 16 come after the ten, and trial 15 before the rest of them: its in
 
 Trials 11 to 16 need the release of ikeward that setup's pin names. They need a server whose
 secrets hold [the VPN's keys](../values/README.md#the-vpns-keys), the Nano, an up tunnel and the
-network that it reaches. NETWORK below is one of that server's `WS_IKEWARD_FLOORS`, as `10.0.0.0/16`.
+network that it reaches. NETWORK below is one of that server's `WS_IKEWARD_FLOORS` and of its
+`WS_TUNNEL_NETWORKS`, as `10.0.0.0/16`.
 [ikeward's own trials](https://github.com/zadykian/ikeward/issues/51) are apart. A trial of the six
 that fails ends in
 [the role's page](../roles/ikeward/README.md) or [the tunnel's](../roles/tunnel/README.md).
@@ -230,9 +231,10 @@ that fails ends in
   ikeward off`, stop the capture, and run `ikeward.sh 11 daemon NETWORK...` and `ikeward.sh 11 clear
   /tmp/uplink.pcap NETWORK...`. Remove the capture.
 - It checks: before `on`, ikeward is off, no yield stands and a daemon's utun carries each network.
-  While on, the yield names each, and a utun that no daemon owns carries it. After `off`, a daemon
-  carries them again. The capture holds packets, and none goes to a network: an encrypted packet
-  goes to the server.
+  While on, the yield names each, and its own route is a reject, its floor. A utun that no daemon
+  owns carries it over the floor, by the grant or its halves. After `off`, a daemon carries them
+  again. What carries a network is what carries its first host, as `10.0.0.1`. The capture holds
+  packets, and none goes to a network: an encrypted packet goes to the server.
 - Passes: every line is `ok`. By hand, the pings never stop for more than a few seconds.
 - Record: the packets in clear, where the count is not 0, and the step that sent them. [The
   tunnel's yield](../roles/tunnel/README.md#a-yield) leaves one step in clear, between a network's

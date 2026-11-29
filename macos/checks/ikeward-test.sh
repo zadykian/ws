@@ -7,27 +7,50 @@
 mkdir -p "$tmp/run" "$tmp/resolver"
 export WS_RUN=$tmp/run WS_RESOLVER=$tmp/resolver
 
-# ws prints the file ST_OUT and exits ST for status, and exits PLAN for the rest. route prints the
-# interface that ROUTES gives an address, and tcpdump the lines of PCAP, those to a prefix with a filter.
+# ws prints the file ST_OUT and exits ST for status, and exits PLAN for the rest. tcpdump prints the
+# lines of PCAP, those to a prefix with a filter.
 stub ws 'case "$*" in "macos ikeward status") cat "${ST_OUT:-/dev/null}"; exit "${ST:-0}" ;; *) exit "${PLAN:-0}" ;; esac'
-stub route 'a=${4%/*}; i=$(awk -v a="$a" "\$1 == a { print \$2 }" "$ROUTES"); [ -n "$i" ] || exit 1
-printf "   route to: %s\n  interface: %s\n      flags: <UP,DONE>\n" "$a" "$i"'
+# route answers from ROUTES, a line a route: its prefix, its interface, and REJECT for a reject. With
+# a mask it answers with that prefix's own route, and with none with the narrowest that holds the
+# address. Either answers with the default route where no route fits, as a Mac's does.
+stub route "$(
+    cat <<'ROUTE'
+awk -v dst="$4" '
+function num(a, f) { split(a, f, "."); return ((f[1] * 256 + f[2]) * 256 + f[3]) * 256 + f[4] }
+BEGIN { masked = dst ~ /\// }
+{ split($1, p, "/"); s = 2 ^ (32 - p[2]) }
+masked && $1 == dst || !masked && p[2] > bits && int(num(p[1]) / s) == int(num(dst) / s) {
+    bits = p[2]; to = p[1]; via = $2; flags = $3 == "REJECT" ? "UP,DONE,REJECT,STATIC" : "UP,DONE,STATIC"
+}
+END {
+    if (to == "") { to = "default"; via = "en0"; flags = "UP,GATEWAY,DONE,STATIC" }
+    printf "destination: %s\n  interface: %s\n      flags: <%s>\n", to, via, flags
+}' "$ROUTES"
+ROUTE
+)"
 stub tcpdump 'if [ $# -eq 2 ]; then cat "$2"; else p=$(echo "${3##* }" | cut -d. -f1-2).; grep -F "> $p" "$2"; fi; exit 0'
 stub stat 'echo "${OWNER:-root}"'
 stub sudo '[ "$1" = -n ] && exit "${TICKET:-1}"; "$@"'
 
-# Two daemons' utuns, a route each, the networks 10.1 on a daemon's utun and 10.2 on ikeward's.
+# Two daemons' utuns carry their networks, 10.1 and 10.4. While on, the floor of 10.2 is a reject
+# on lo0, and ikeward's grant lies over it by its halves on utun9. The floor of 10.3 has no grant
+# over it, and the grant of 10.5 no floor under it.
 printf 'tier=direct\ninterface=utun5\nyielded=\n' >"$tmp/run/ws-tunnel.lab.state"
 printf 'tier=none\ninterface=utun6\n' >"$tmp/run/ws-tunnel.edge.state"
-printf '10.1.0.0 utun5\n10.2.0.0 utun9\n10.3.0.0 lo0\n10.4.0.0 utun6\n' >"$tmp/routes"
+printf '%s\n' '10.1.0.0/16 utun5' '10.4.0.0/16 utun6' '10.2.0.0/16 lo0 REJECT' '10.2.0.0/17 utun9' \
+    '10.2.128.0/17 utun9' '10.3.0.0/16 lo0 REJECT' '10.5.0.0/16 utun9' >"$tmp/routes"
 export ROUTES=$tmp/routes
 expect "a network on a daemon's utun" ok inside ikeward.sh routed_by_daemon 10.1.0.0/16
 expect "a network on another daemon's utun" ok inside ikeward.sh routed_by_daemon 10.4.0.0/16
 expect "a network on ikeward's utun, for a daemon" fail inside ikeward.sh routed_by_daemon 10.2.0.0/16
 expect "a network with no route, for a daemon" fail inside ikeward.sh routed_by_daemon 10.9.0.0/16
-expect "a network on ikeward's utun" ok inside ikeward.sh routed_by_ikeward 10.2.0.0/16
+expect "a floor under ikeward's halves" ok inside ikeward.sh routed_by_ikeward 10.2.0.0/16
 expect "a network on a daemon's utun, for ikeward" fail inside ikeward.sh routed_by_ikeward 10.1.0.0/16
-expect "a reject on lo0, for ikeward" fail inside ikeward.sh routed_by_ikeward 10.3.0.0/16
+expect "a floor with no grant over it, for ikeward" fail inside ikeward.sh routed_by_ikeward 10.3.0.0/16
+expect "a floor that ikeward's halves lie over" ok inside ikeward.sh floor_stands 10.2.0.0/16
+expect "a grant with no floor under it" fail inside ikeward.sh floor_stands 10.5.0.0/16
+expect "a half of a floor, read as a floor" fail inside ikeward.sh floor_stands 10.2.0.0/17
+expect "a network inside a floor, read as one" fail inside ikeward.sh floor_stands 10.3.0.0/24
 
 # Trial 11: before on, while on, and the capture.
 : >"$tmp/run/ws-tunnel.yield"
@@ -40,6 +63,9 @@ ST=0 expect "a switch that is on" ok nofail ikeward.sh check11 on 10.2.0.0/16
 ST=5 expect "a switch that is off, read as on" fail nofail ikeward.sh check11 on 10.2.0.0/16
 ST=0 expect "a yield that lacks a network" fail nofail ikeward.sh check11 on 10.2.0.0/16 10.5.0.0/16
 ST=0 expect "a network that stays on a daemon's utun" fail nofail ikeward.sh check11 on 10.1.0.0/16
+printf '%s\n' 10.2.0.0/16 10.3.0.0/16 10.5.0.0/16 >"$tmp/run/ws-tunnel.yield"
+ST=0 expect "a floor with no grant over it, while on" fail nofail ikeward.sh check11 on 10.3.0.0/16
+ST=0 expect "a grant with no floor under it, while on" fail nofail ikeward.sh check11 on 10.5.0.0/16
 expect "a call of trial 11 with no state" fail inside ikeward.sh check11
 printf 'IP 192.168.1.5 > 203.0.113.9: ESP\nIP 192.168.1.5 > 203.0.113.9: UDP\n' >"$tmp/pcap-esp"
 printf 'IP 192.168.1.5 > 203.0.113.9: ESP\nIP 192.168.1.5 > 10.2.0.7: ICMP\n' >"$tmp/pcap-clear"
