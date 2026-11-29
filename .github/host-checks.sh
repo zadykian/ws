@@ -73,6 +73,8 @@ must "no ws-fans service" test ! -e /etc/systemd/system/ws-fans.service
 must "no fans config" test ! -e /etc/ws/fans.json
 must "no fans driver" bash -c "! (dkms status 2>/dev/null | grep -q nct6687)"
 
+must "apt reboots the host after an upgrade that asks for it" \
+    bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
 must "sshd takes keys alone" bash -c "sshd -T | grep -qx 'passwordauthentication no'"
 must "ufw is on, denying what comes in and allowing what goes out" \
     bash -c "ufw status verbose | grep -E 'Status: active|Default: deny \(incoming\), allow \(outgoing\)' | wc -l | grep -qx 2"

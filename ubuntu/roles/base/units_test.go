@@ -95,3 +95,25 @@ func testUpgradesAllowThePPAsOrigin(t *testing.T, file string) {
 		t.Errorf("%s lacks %s", f.Source, want)
 	}
 }
+
+// A host reboots for a kernel's fix at 04:00 on its own, as no one may be there to reboot it. apt
+// reads its files in order, so the reboot's file sorts after the stock 50unattended-upgrades.
+func TestAHostRebootsAfterAnUpgradeAtFour(t *testing.T) {
+	const name = "51unattended-upgrades-reboot"
+	conf, err := os.ReadFile("files/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`Unattended-Upgrade::Automatic-Reboot "true";`, `Unattended-Upgrade::Automatic-Reboot-Time "04:00";`} {
+		if !strings.Contains(string(conf), want+"\n") {
+			t.Errorf("files/%s lacks %s", name, want)
+		}
+	}
+	spec, err := os.ReadFile("units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(spec), `path = "/etc/apt/apt.conf.d/`+name+`"`) {
+		t.Errorf("units.toml.tmpl writes no /etc/apt/apt.conf.d/%s", name)
+	}
+}
