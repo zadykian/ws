@@ -26,7 +26,7 @@ it has any:
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.
 - [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
-  units.
+  units. The VPN's resolver on the one guest that reaches it.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
   NVIDIA GPU. A container takes the userspace alone, by its switch, and the host gives it the card.
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
