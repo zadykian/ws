@@ -18,6 +18,15 @@ func machine(t *testing.T, env string) (*effecttest.Machine, kind.Env) {
 	return machineOf(t, env, v)
 }
 
+// hostMachine is machine for the host's values, whose collector alone sends claude's metrics on.
+func hostMachine(t *testing.T, env string) (*effecttest.Machine, kind.Env) {
+	v, err := values.ParseHost(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return machineOf(t, env, v)
+}
+
 // machineOf is machine for a side's own values, such as the host's.
 func machineOf(t *testing.T, env string, data any) (*effecttest.Machine, kind.Env) {
 	m := effecttest.NewMachine()

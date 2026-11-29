@@ -58,6 +58,7 @@ mise's: `mise.keeper.toml` declares their inputs, which the host's task alone lo
 
 ikeward's `mise.keeper.toml` declares the VPN's profile in the same env, and no unit seals it: ws's
 `ikeward install` reads it from the run's env alone ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
+otelcol's declares claude's endpoint, which its unit writes to `claude.env`, sealed by none.
 
 Its plan opens each and compares, so a second run seals nothing. An empty input removes the
 credential, and one that does not open fails the run and stays, naming the keys' reset.
@@ -184,14 +185,15 @@ and its host's, and no other host's.
 
 ### The inputs
 
-Each input of a server role's `mise.secrets.toml` is a secret of that name
-([Secret inputs](../frame/README.md#secret-inputs)). init declares each one in `fnox.toml`, empty,
-so that mise finds each input set where a server has no value. An empty input writes no file, or
-removes the one there.
+Each input of a server role's `mise.secrets.toml`, or of a host's `mise.keeper.toml`, is a secret
+of that name ([Secret inputs](../frame/README.md#secret-inputs)). init declares each one in
+`fnox.toml`, empty, so that mise finds each input set where a server has no value. An empty input
+writes no file, or removes the one there. The table lists the roles' but ikeward's, which
+[its page](../ikeward/README.md#the-profiles-inputs) lists.
 
 | Input | Role | What mise or ws does with it |
 | --- | --- | --- |
-| `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | `/etc/otelcol-contrib/claude.env`, which a unit writes |
+| `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | A host's, of `mise.keeper.toml`: its `/etc/otelcol-contrib/claude.env`, which a unit writes |
 | `WS_GITHUB_TOKEN` | [devtools](../devtools/README.md#gh) | gh's login, read from the run's env |
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | `/etc/ws/git-tokens.toml`, TOML of each URL's token |
 

@@ -192,10 +192,11 @@ must "the file holds both values after the refusals" holds
 must "a plan after the refusals leaves nothing to do" task --plan
 
 # The files that the roles' inputs write: root's 600, under ws's header
-# (ubuntu/roles/frame/README.md#secret-inputs). mise writes git's, and otelcol's unit claude.env.
-# The seed leaves their inputs empty, so none is there yet. gh's token is in gh's login alone.
+# (ubuntu/roles/frame/README.md#secret-inputs). mise writes git's. The seed leaves its input empty,
+# so no such file is there yet. gh's token is in gh's login alone. claude's endpoint is the
+# host's input.
 header='# Written by github.com/zadykian/ws, whose next run replaces any change made here.'
-secret_files=(/etc/ws/git-tokens.toml /etc/otelcol-contrib/claude.env)
+secret_files=(/etc/ws/git-tokens.toml)
 none() {
     local f
     for f in "$@"; do [ ! -e "$f" ] || return 1; done
@@ -206,11 +207,7 @@ kept() { sha256sum "${kept_files[@]}" && stat -c '%n %a %U %G' "${kept_files[@]}
 must "no file is there while its input is empty" none "${secret_files[@]}"
 value WS_GITHUB_TOKEN age >"$work/gh"
 wrap=$'["https://git.invalid"]\ntoken = "%s"\nusername = "ci"\n' value WS_GIT_TOKENS age >"$work/git"
-# The endpoint is of a host that resolves nowhere, which otelcol's check takes as a remote.
-wrap='https://ci-%s.invalid:4317' value OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT age >"$work/otel"
-# endpoint prints the input's value, for a comparison alone.
-endpoint() { printf 'https://ci-%s.invalid:4317' "$(cat "$work/otel")"; }
-publish "ci: give gh and git a token, and otelcol an endpoint"
+publish "ci: give gh and git a token"
 # GitHub refuses a dummy token, so root's gh holds it as a login with it would. gh's unit
 # then compares it with the input, and where they differ, logs in again and fails.
 sh -c 'umask 077 && mkdir -p ~/.config/gh && cat >~/.config/gh/hosts.yml' <<YAML
@@ -225,16 +222,17 @@ YAML
 # The shell's file and gh's of old, which a run removes where ws wrote them.
 printf '%s\nexport OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=x\n' "$header" >/etc/ws/env
 printf '%s\nold\n' "$header" >/etc/ws/gh-token
-must "a run writes git's and otelcol's files" task
+# A guest sends claude's metrics through its host alone, so its run removes the claude.env of old.
+printf '%s\nOTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=https://old.invalid:4317\n' "$header" >/etc/otelcol-contrib/claude.env
+must "a run writes git's file" task
 must "the run removes the /etc/ws/env that ws wrote" test ! -e /etc/ws/env
 must "the run removes the /etc/ws/gh-token that ws wrote" test ! -e /etc/ws/gh-token
+must "the run removes the guest's claude.env" test ! -e /etc/otelcol-contrib/claude.env
+refused "the guest's config has claude's exporter" grep -qF otlp_grpc/claude /etc/otelcol-contrib/config.yaml
 for f in "${secret_files[@]}"; do
     must "$f is root's 600" test "$(stat -c '%a %U %G' "$f")" = '600 root root'
     must "$f opens with ws's header" test "$(head -n 1 "$f")" = "$header"
 done
-# The endpoint's line is compared, never printed.
-must "claude.env sets the endpoint" cmp -s <(tail -n 1 /etc/otelcol-contrib/claude.env) \
-    <(printf 'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=%s\n' "$(endpoint)")
 # credential asks root's git for git.invalid's credential, as a clone would. Its answer is
 # compared, never printed.
 credential() {
@@ -245,10 +243,10 @@ credential() {
         grep -qxF -f <(printf 'password=%s\n' "$(cat "$work/git")") <<<"$out"
 }
 must "root's git gets the token through ws's program" credential
-must "the run with the two files leaves nothing to do" task --plan
+must "the run with git's file leaves nothing to do" task --plan
 sums=$(kept)
 must "a run without the env runs" boot
-must "a run without the env keeps the two files and gh's login" test "$sums" = "$(kept)"
+must "a run without the env keeps git's file and gh's login" test "$sums" = "$(kept)"
 must "a plan without the env leaves nothing to do" boot plan --detailed-exitcode
 
 # A file at git's path that ws didn't write stops the run under the env, which keeps it. A run
@@ -268,9 +266,8 @@ must "root's git gets the token again" credential
 
 fx set WS_GITHUB_TOKEN --provider age </dev/null
 fx set WS_GIT_TOKENS --provider age </dev/null
-fx set OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT --provider age </dev/null
-publish "ci: empty the three inputs"
-must "a run with the three inputs empty runs" task
+publish "ci: empty the two inputs"
+must "a run with the two inputs empty runs" task
 must "an empty input removes its file" none "${secret_files[@]}"
 must "the run without the files leaves nothing to do" task --plan
 
