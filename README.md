@@ -19,9 +19,9 @@ it has any:
 - [`security`](ubuntu/roles/security): SSH by key only and fail2ban, as mise's config and units. A
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.
-- [`secrets`](ubuntu/roles/secrets): fnox, which decrypts ws's secrets, as mise's config, and
-  the task `secrets`, which fetches them and runs the bootstrap under them. On a host, the keeper
-  that opens them, and the credentials it seals for the host's services.
+- [`secrets`](ubuntu/roles/secrets): on a host, fnox, which decrypts ws's secrets, as mise's
+  config, and the task `secrets`, which fetches them and runs the bootstrap under them. The keeper
+  opens them, and seals credentials for the host's services. A guest's run removes its clone of old.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.
@@ -133,8 +133,9 @@ release, then runs that ws's setup of the machine's side: `ws ubuntu guest setup
 `--version X.Y.Z` picks a release, and `X.Y.Z-rc.N` a pre-release
 ([Update](.github/workflows/release.md#update)).
 
-The units read their secrets from mise's secret inputs, which the task `secrets` fetches and
-decrypts on ws ([The repository](ubuntu/roles/secrets/README.md#the-repository)). The
+A host's units read their secrets from mise's secret inputs, which its task `secrets` fetches and
+decrypts ([The repository](ubuntu/roles/secrets/README.md#the-repository)). A guest's read none:
+its host serves them by sockets. The
 values of a machine go in `/etc/ws/values.yml`, which only root reads, and every run reads them.
 The first run writes it where none is, each key at its default, and no run changes it after
 ([The values file](ubuntu/roles/frame/README.md#the-values-file)). The server's user is
@@ -153,7 +154,7 @@ that [the server's runbook](ubuntu/runbook.md) gives:
 ws ubuntu guest setup --plan
 ```
 
-`ws ubuntu guest setup --secrets --plan` plans through the task `secrets`, which fetches the secrets
+`ws ubuntu host setup --secrets --plan` plans through the task `secrets`, which fetches the secrets
 first ([The task](ubuntu/roles/secrets/README.md#the-task)).
 
 A plan adds no apt source and writes no file. So a unit that waits on another with changes reads
