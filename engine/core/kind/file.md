@@ -53,7 +53,8 @@ after = "KIND/NAME"
   line is in sync. A link whose target lacks the line is refused. A `check` runs on the new
   text before that copy, so a refusal leaves the file unchanged.
 - Without `has`, a line of the file that equals the line, spaces aside, holds it. A line of more
-  than one line needs `has`. Any exit of `has` but 0 and 1 fails the plan with its stderr.
+  than one line needs `has`. Any exit of `has` but 0 and 1 fails the plan with its stderr. A `has`
+  of `self` gets the variables that the side hides, as a `run` of ws's does ([state](state.md)).
 - A `line` takes `owner`, `mode`, `line_at`, `check`, `has`, `after` and `when` alone.
 - A `link` takes `after` and `when` alone, beside its path. Root owns it, and its missing parents
   are made as a file's. A link to another target is pointed again, and a file or a link in its

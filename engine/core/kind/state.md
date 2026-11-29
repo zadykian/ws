@@ -37,8 +37,9 @@ swap = { size_mib = 1024, hint = "…" }                                 # /dev/
 - With `prints`, the check holds where its output, white space at its ends aside, is `prints`,
   whatever its exit status: `systemctl is-enabled` exits 1 on a masked unit.
 - A `run` whose program is not ws's own, as `self` names it, gets no variable that the side hides
-  (`kind.Env.Hidden`): the server's secret inputs. An installer runs code the run fetched, which
-  must not see a token. ws reads its values from the run's env, and keeps them.
+  (`kind.Env.Hidden`): the server's secret inputs. The server's machine drops them from every
+  command, as an installer runs code the run fetched, which must not see a token. A `run` of ws's
+  own, its command and its check, gets them handed over by name, as ws reads its values there.
 - A `run`'s `path`, such as `["/home/USER/.local/bin"]`, puts its directories before the system's
   in the command's and the check's `PATH`. An installer that puts its tool there warns where `PATH`
   lacks it.
