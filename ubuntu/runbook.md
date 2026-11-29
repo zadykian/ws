@@ -11,7 +11,9 @@ runs the host's setup of that release, `ws ubuntu host setup`, so the steps by h
 done. A host holds no secret, so none comes after it.
 
 1. Fill the file's host name, root's hash, from `mkpasswd -m sha-512`, and the values, as a `|`
-   block of `/etc/ws/values.yml`'s text, or `""` where no value differs.
+   block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's
+   fingerprint, as `ssh-keygen -lf` of its `.pub` prints it on the Mac
+   ([SSH](roles/security/README.md#ssh)).
 2. Copy it as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
 3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone.
    Leave the pool's partition unformatted, with no filesystem, and note its
@@ -19,7 +21,9 @@ done. A host holds no secret, so none comes after it.
 4. Read the first boot's run in `/var/log/cloud-init-output.log`, or by
    `cloud-init status --wait --long`. The values on the volume cannot name the partition, which
    exists after the storage step, so the run fails at the pool. Put the partition in
-   `/etc/ws/values.yml` as `WS_INCUS_POOL_SOURCE`, and run `ws ubuntu host setup` again.
+   `/etc/ws/values.yml` as `WS_INCUS_POOL_SOURCE`, and run `ws ubuntu host setup` again. Before
+   the setup, the first boot keeps root's line of the Mac key's fingerprint alone. Where no line
+   has it, the setup's guard fails and names the keys.
 
 [The autoinstall file](../.github/workflows/release.md#the-autoinstall-file) says what the
 release fills in.
@@ -32,7 +36,10 @@ without the file, which is a host: bare metal.
 1. Log in as the installer's user, by key. Run `sudo -H ssh-import-id gh:LOGIN`, which imports the
    GitHub account's keys into `/root/.ssh/authorized_keys`, which root logs in by afterward
    ([SSH](roles/security/README.md#ssh)). ws copies no key from
-   the installer's `authorized_keys`.
+   the installer's `authorized_keys`. A host then keeps the Mac's line alone: delete each other
+   line, and set `WS_SECURITY_MAC_KEY` to the Mac key's fingerprint in step 3. Do the same in the
+   installer's user's own `~/.ssh/authorized_keys`, which holds the account's keys, the iPad's
+   too, and the user holds sudo. A cloud VM takes the same steps once it becomes a host.
 2. Let in SSH, TCP port 22, and the tunnel's UDP port, `WS_TUNNEL_PORT`, 51820 by default, where
    the machine ends the tunnel. Do so in the provider's firewall, or the network's where the
    machine has no provider. A guest holds no filter of its

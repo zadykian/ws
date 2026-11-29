@@ -13,8 +13,8 @@ it has any:
 
 - [`frame`](ubuntu/roles/frame): what each role of mise's config leans on, and
   `/usr/local/bin/ws`, the machine's one ws.
-- [`base`](ubuntu/roles/base): packages, the locale, the timezone, security updates and a swap file,
-  as mise's packages and units.
+- [`base`](ubuntu/roles/base): packages, the locale, the timezone, security updates, a host's reboot
+  after them and a swap file, as mise's packages and units.
 - [`security`](ubuntu/roles/security): SSH by key only and fail2ban, as mise's config and units. A
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.
@@ -85,12 +85,14 @@ Install Ubuntu Server 26.04 by hand from its installer. In it, turn OpenSSH on, 
 account's keys, and leave password login off. ws sets the server up for root. Root's keys come from
 the GitHub account alone: the installer imports them into its own user's home, and ws copies no key
 from another account's file. So log in as the installer's user, by key, and run `sudo -H
-ssh-import-id gh:LOGIN` ([the runbook](ubuntu/runbook.md)). A cloud VM has no installer: its
-default user holds the provider's keys, which must be the account's. cloud-init has put the same
-keys in root's `authorized_keys` behind a forced command that refuses a login, and ssh-import-id
-skips a key that is there. So delete those lines first, then import the keys into root the same way.
-A VM with root alone logs in as root, where `WS_TARGET=cloud`. An image with Docker holds Docker's
-apt source, which apt refuses beside mise's: remove it first
+ssh-import-id gh:LOGIN` ([the runbook](ubuntu/runbook.md)). A host then keeps the Mac's key alone,
+in root's file and the installer's user's, and `WS_SECURITY_MAC_KEY` holds its fingerprint
+([SSH](ubuntu/roles/security/README.md#ssh)). A cloud VM has no installer: its default user holds
+the provider's keys, which must be the account's.
+cloud-init has put the same keys in root's `authorized_keys` behind a forced command that refuses a
+login, and ssh-import-id skips a key that is there. So delete those lines first, then import the
+keys into root the same way. A VM with root alone logs in as root, where `WS_TARGET=cloud`. An image
+with Docker holds Docker's apt source, which apt refuses beside mise's: remove it first
 ([docker](ubuntu/roles/docker/README.md)).
 
 Then, logged in as that user, write `/etc/ws/values.yml` where a value differs from its default,
@@ -172,8 +174,10 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
   commit that ws signs under the maintainer's email as verified
   ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
 - other peers' public keys on the server, as in [The tunnel](ubuntu/roles/tunnel/README.md#the-tunnel);
-- another device's SSH key on the server: `ssh-import-id gh:LOGIN`, run as root
-  ([SSH](ubuntu/roles/security/README.md#ssh));
+- another device's SSH key in a guest, as a host takes the Mac's alone: `ssh-import-id gh:LOGIN`,
+  run as root there ([SSH](ubuntu/roles/security/README.md#ssh));
+- a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and `WS_SECURITY_MAC_KEY`,
+  together;
 - ikeward's VPN profile, in the server's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
   role's variables, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
 - with Secure Boot on, DKMS's key, enrolled at the console: [Secure Boot](ubuntu/roles/fans/README.md#secure-boot);
