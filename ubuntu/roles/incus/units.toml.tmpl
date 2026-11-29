@@ -89,7 +89,7 @@ after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
 
 # The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
-# from the image, edited where its keys differ, and started.
+# from the image, edited where its keys differ, and started. After the agents' keys and sockets.
 [state.incus-guests]
-after = "state/incus-owned"
+after = "state/agent-keys"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }

@@ -30,6 +30,12 @@ so at boot `systemd-tmpfiles-setup.service` makes the directories again, before 
 A socket made first makes its directory `0700` and root's, and the `d` line sets the mode and the
 group. `ws ubuntu host guests remove NAME` takes the guest's line and its directory away.
 
+The [agent](../agent/README.md#the-sockets) role's `ws-agent@NAME.socket` listens at `agent.sock`.
+Its unit `state/agent-keys` starts it before `state/incus-guests`, after it makes `/run/ws/guests`
+`0755`. So at a guest's first run the socket makes the guest's directory alone, and the `d` line then
+sets it. `guests remove` stops and disables the
+socket before it takes the directory.
+
 ## The link to SigNoz
 
 A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. Each
