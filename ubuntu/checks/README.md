@@ -21,6 +21,7 @@ change nothing but where a check says so. Run `host.sh` and `guests.sh` as root.
 | [mac.sh](mac.sh) | On the Mac, as its user. | 4, and 5's refusal. |
 | [lan.sh](lan.sh) `HOST_ADDRESS [GUEST_ADDRESS...]` | On another machine on the LAN. | 8's LAN part. |
 | [keeper.sh](keeper.sh) `[CHECK...]` | On the host, the real one or a cloud VM. | 12 or 13, by the host's TPM, then 14 and 15. |
+| [forward.sh](forward.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16 and 18. |
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run `ws ubuntu host
 setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME --secrets` for the
@@ -201,3 +202,39 @@ each with its own host key and name.**
   under `/root/.ssh`. A guest's gh holds no token's shape in its `hosts.yml`, and its miserc
   names the env `guest` alone.
 - Passes: every line is `ok`.
+
+**16. The VPN's guest reaches the VPN, and no other guest does.**
+
+- Where: the host, `host.sh 5`, then `forward.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT
+  is a TCP service of the VPN's networks, and NAME a name in one of its domains. Again after each
+  of `systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
+- It checks: one guest holds `WS_PRIVATE_NETWORK`, and the host's VPN is up. That guest's NIC
+  holds `ws-egress-vpn`, and each other's `ws-egress`. In that guest, resolved's drop-in and
+  eth0's are there, a name outside the VPN resolves, and NAME resolves. The host routes its packet
+  to ADDRESS out `ikeward0`, and it reaches ADDRESS:PORT. No other guest resolves NAME or reaches
+  ADDRESS:PORT.
+- Passes: every line is `ok`, each time. By hand: `mac.sh 4 NAME` still logs in to that guest.
+  From a peer that its `WS_IKEWARD_FORWARD_FROM` lists, with its tunnel up, `ssh` reaches a host
+  of the VPN through it.
+
+**17. A guest's claude metrics reach the remote collector, with no machine's name.**
+
+- Where: a guest, then the remote collector's backend, by hand.
+- In a guest, run a session of claude. Within a few minutes the backend of
+  `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` shows that session's `claude_code.` metrics, through the
+  host's receiver on `127.0.0.1:4319`.
+- Passes: the backend shows them, and none holds `host.name` among its resource's attributes.
+
+**18. gh and git in a guest reach GitHub by the host's forwarder, with the owner's token.**
+
+- Where: the host, `forward.sh 18`, with `GIT_REPO=URL`, a repository on a server of
+  `/etc/ws/forward/git-servers.toml`. Then a guest, by hand.
+- It checks, from each guest: the gh that ws installs, whose version an `info` line gives,
+  passes `gh auth status` and `gh api user`. `gh release download` of ws's latest `ws.sha256`
+  follows its redirect to a release's asset host. `gh run view --log` reads Actions' blob hosts.
+  git lists ws's `main`, and in the VPN's guest GIT_REPO, by its server's route. The forwarder's
+  journal holds a line of each call, and no token's shape.
+- Passes: every line is `ok`. By hand, in a guest, in a sandbox repository of the owner's: push a
+  branch with `git push`, and clone a gist and push to it. Open two stacked pull requests and land
+  them as `/flow:land` does, by `gh stack link`, `gh pr ready`, `gh pr edit --base` and
+  `gh pr merge`. Each passes, and `journalctl -u ws-forward@GUEST.service` holds its lines.

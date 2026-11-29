@@ -47,6 +47,11 @@ keeper() { (
     . "$dir/keeper.sh"
     "$@"
 ); }
+forward() { (
+    # shellcheck disable=SC1091 # the path is the test's variable
+    . "$dir/forward.sh"
+    "$@"
+); }
 
 # ufw prints a number below 10 padded, as "[ 1]".
 cat >"$tmp/ufw-first" <<'UFW'
@@ -227,6 +232,29 @@ expect "a guest with no secret of old" ok keeper holds_none g1
 HELD=0 expect "a guest that holds one" fail keeper holds_none g1
 expect "a guest whose gh holds no token" ok keeper no_token incus exec g1 --
 HELD=0 expect "a guest whose gh holds a token" fail keeper no_token incus exec g1 --
+
+# The VPN's guest is the one whose values hold WS_PRIVATE_NETWORK: true.
+mkdir -p "$tmp/guests/lab" "$tmp/guests/build"
+printf 'WS_PRIVATE_NETWORK: true\n' >"$tmp/guests/lab/values.yml"
+printf 'WS_PRIVATE_NETWORK: false\n' >"$tmp/guests/build/values.yml"
+vpn_guest() { [ "$(private_guest "$tmp/guests")" = lab ]; }
+expect "the VPN's guest is lab alone" ok forward vpn_guest
+printf 'WS_PRIVATE_NETWORK: True # the VPN\n' >"$tmp/guests/lab/values.yml"
+expect "the VPN's guest, as YAML reads a bool" ok forward vpn_guest
+
+# The forwarder's journal: a line a call, and no token's shape.
+{
+    echo 'guest=lab method="GET" host="api.github.com" path="/user" status=200'
+    echo 'guest=lab method="GET" host="release-assets.githubusercontent.com" path="/a" status=200'
+    echo 'guest=build method="GET" host="github.com" path="/zadykian/ws.git/info/refs" status=403'
+} >"$tmp/forward-log"
+expect "a call to the API" ok forward has_call "$tmp/forward-log" lab 'api\.github\.com'
+expect "a call to a release's asset" ok forward has_call "$tmp/forward-log" lab '[a-z.-]*githubusercontent\.com'
+expect "another guest's call" fail forward has_call "$tmp/forward-log" lab 'github\.com'
+expect "a call refused" fail forward has_call "$tmp/forward-log" build 'github\.com'
+expect "a journal with no token" ok forward tokenless "$tmp/forward-log"
+printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/forward-log"
+expect "a journal with a token's shape" fail forward tokenless "$tmp/forward-log"
 
 [ "$failed" -eq 0 ] || exit 1
 echo "checks-test: ok"
