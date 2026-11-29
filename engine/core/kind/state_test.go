@@ -186,6 +186,24 @@ func TestStateRunCheck(t *testing.T) {
 	}
 }
 
+// systemctl is-enabled exits 1 on a masked unit, so a check with prints reads its output alone.
+func TestStateRunCheckPrints(t *testing.T) {
+	e, m, _, _ := testEnv()
+	const check = rootRun + "systemctl is-enabled a.service"
+	units := loadState(t, e, "run = { user = \"root\", command = [\"systemctl\", \"mask\", \"a.service\"], "+
+		"check = [\"systemctl\", \"is-enabled\", \"a.service\"], prints = \"masked\" }\n")
+	m.Results[check] = effecttest.Result{Out: []byte("masked\n"), Err: errors.New("exit status 1")}
+	if got := headlines(t, units[0].Step); got != nil {
+		t.Errorf("plan where the check prints masked = %q, want none", got)
+	}
+	m.Results[check] = effecttest.Result{Out: []byte("enabled\n")}
+	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"run systemctl mask a.service as root"}) {
+		t.Errorf("plan where the check prints enabled = %q, want the run", got)
+	}
+	stateRefused(t, e, "run = { user = \"root\", command = [\"sh\"], creates = [\"/x\"], prints = \"y\" }\n",
+		"prints goes with check")
+}
+
 func TestStateRunPutsItsPathFirst(t *testing.T) {
 	e, m, _, _ := testEnv()
 	const first = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " +

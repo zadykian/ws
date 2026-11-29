@@ -13,6 +13,7 @@ ufw = { comment = "ws: NAME", rules = [{ action = "allow", interface = "IN0", ou
 routes = { pool = "CIDR", net = "CIDR", dev = "docker0", hint = "…" }  # refuses an overlap
 addr = { iface = "docker0", want = "CIDR", hint = "…" }                # refuses a missing address
 run = { user = "USER", command = ["cmd"], creates = ["/path"] }        # or check = ["cmd"]
+run = { user = "root", command = ["cmd"], check = ["cmd"], prints = "masked" }
 reboot = { module = "name", package = "name", hint = "…" }             # notes a reboot that is due
 locale = { name = "en_US.UTF-8", hint = "…" }                          # generated, and LANG
 timezone = { name = "Etc/UTC", hint = "…" }                            # /etc/localtime's zone
@@ -33,6 +34,8 @@ swap = { size_mib = 1024, hint = "…" }                                 # /swap
   dotnet fails on a missing runtime directory. It takes exactly one of `creates`, which runs where
   a path is missing, and `check`, which runs where the check, as `user` too, exits other than 0. A
   procedure that stays a command of ws runs this way.
+- With `prints`, the check holds where its output, white space at its ends aside, is `prints`,
+  whatever its exit status: `systemctl is-enabled` exits 1 on a masked unit.
 - A `run` whose program is not ws's own, as `self` names it, gets no variable that the side hides
   (`kind.Env.Hidden`): the server's secret inputs. An installer runs code the run fetched, which
   must not see a token. ws reads its values from the run's env, and keeps them.

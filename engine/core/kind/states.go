@@ -125,12 +125,14 @@ func (s addrState) resource(_ Env) (resource.Resource, error) {
 // where Check, run as User too, exits other than 0. It takes exactly one of the two. A procedure
 // that stays a command of ws runs through it, with that command's own check. On Linux User is root
 // alone, and the run gets no session's env. macOS has no systemd. There Check runs as ws's own
-// user, whatever User, so that a read asks no password (run.go).
+// user, whatever User, so that a read asks no password (run.go). With Prints, the check holds
+// where its output is Prints, whatever its exit status, as systemctl is-enabled exits 1 on masked.
 type runState struct {
 	User    string   `toml:"user"`
 	Command []string `toml:"command"`
 	Creates []string `toml:"creates"`
 	Check   []string `toml:"check"`
+	Prints  string   `toml:"prints"`
 	// Path holds directories that the command and its check find before the system's PATH. An
 	// installer that puts its tool in one warns where PATH lacks it.
 	Path []string `toml:"path"`
@@ -151,6 +153,9 @@ func (s runState) resource(e Env) (resource.Resource, error) {
 	}
 	if len(s.Check) > 0 && s.Check[0] == "" {
 		return nil, errors.New("check names no command")
+	}
+	if s.Prints != "" && len(s.Check) == 0 {
+		return nil, errors.New("prints goes with check")
 	}
 	for _, p := range s.Creates {
 		if !path.IsAbs(p) || path.Clean(p) != p {

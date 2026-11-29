@@ -42,31 +42,33 @@ func (c runCommand) String() string {
 	return "run " + strings.Join(c.r.s.Command, " ") + " as " + c.r.s.User
 }
 
-func (c runCommand) Apply(ctx context.Context) error { return c.r.exec(ctx, true, c.r.s.Command) }
+func (c runCommand) Apply(ctx context.Context) error {
+	_, err := c.r.exec(ctx, true, c.r.s.Command)
+	return err
+}
 
 // exec runs a command line as root, with its PATH (pathEnv). With pass set, it passes the output
-// to ws's standard error, and otherwise drops it, as a check's exit status alone counts. Linux
+// to ws's standard error, and otherwise returns it, for a check's prints. Linux
 // calls the machine in ws's own env, which unset trims of the hidden names. It drops the caller's
 // session too: no run reads root's session, and dotnet fails on a missing runtime directory. macOS
 // has no systemd and no such session (macExec).
-func (r runAs) exec(ctx context.Context, pass bool, line []string) error {
+func (r runAs) exec(ctx context.Context, pass bool, line []string) ([]byte, error) {
 	if r.sys == MacOS {
 		return r.macExec(ctx, pass, line)
 	}
 	session := []string{"-u", "XDG_RUNTIME_DIR", "-u", "DBUS_SESSION_BUS_ADDRESS"}
 	argv := slices.Concat([]string{"HOME=/root", "env"}, r.unset(line), session, []string{r.pathEnv()}, line)
 	if pass {
-		return r.m.Pass(ctx, false, "env", argv...)
+		return nil, r.m.Pass(ctx, false, "env", argv...)
 	}
-	_, err := r.m.Run(ctx, "env", argv...)
-	return err
+	return r.m.Run(ctx, "env", argv...)
 }
 
 // macExec runs a command line on the Mac, where ws runs as the user and sudo alone switches. A
 // check, run with pass unset, runs as ws's own user, as a read must ask no password. A check of
 // root's paths reads what the Mac keeps readable by all. A command runs as ws's user with no sudo,
 // as root through sudo, or as another user through root's sudo.
-func (r runAs) macExec(ctx context.Context, pass bool, line []string) error {
+func (r runAs) macExec(ctx context.Context, pass bool, line []string) ([]byte, error) {
 	argv := slices.Concat([]string{"env"}, r.unset(line), []string{r.pathEnv()}, line)
 	root := false
 	switch {
@@ -77,14 +79,14 @@ func (r runAs) macExec(ctx context.Context, pass bool, line []string) error {
 		argv, root = slices.Concat([]string{"sudo", "-u", r.s.User, "-H"}, argv), true
 	}
 	if pass {
-		return r.m.Pass(ctx, root, argv[0], argv[1:]...)
+		return nil, r.m.Pass(ctx, root, argv[0], argv[1:]...)
 	}
-	_, err := r.m.Run(ctx, argv[0], argv[1:]...)
-	return err
+	return r.m.Run(ctx, argv[0], argv[1:]...)
 }
 
-// Plan plans the command where a path of Creates is missing, or where Check fails. A check that
-// cannot run fails too, and the command runs: the check's command is the run's to make work.
+// Plan plans the command where a path of Creates is missing, or where Check fails, or prints other
+// than Prints. A check that cannot run fails too, and the command runs: the check's command is the
+// run's to make work.
 func (r runAs) Plan(ctx context.Context) ([]resource.Change, error) {
 	for _, p := range r.s.Creates {
 		_, err := r.m.Stat(p)
@@ -98,7 +100,11 @@ func (r runAs) Plan(ctx context.Context) ([]resource.Change, error) {
 	if len(r.s.Check) == 0 {
 		return nil, nil
 	}
-	if err := r.exec(ctx, false, r.s.Check); err != nil {
+	out, err := r.exec(ctx, false, r.s.Check)
+	if r.s.Prints != "" && strings.TrimSpace(string(out)) == r.s.Prints {
+		return nil, nil
+	}
+	if r.s.Prints != "" || err != nil {
 		return []resource.Change{runCommand{r}}, nil //nolint:nilerr // a failed check is the run to do
 	}
 	return nil, nil
