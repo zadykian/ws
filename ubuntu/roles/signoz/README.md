@@ -1,7 +1,7 @@
 # signoz
 
 The `signoz` role, mise's config and ws's units in `ubuntu/roles/signoz`, runs
-[SigNoz](https://signoz.io) in Docker, which keeps the machine's telemetry for 90 days. Its UI and
+[SigNoz](https://signoz.io) in Docker, which keeps the machine's telemetry for 30 days. Its UI and
 its OTLP/gRPC intake listen on loopback, with no login. It has a dashboard of the host and one of
 claude's usage.
 
@@ -56,12 +56,16 @@ otelcol's units wait on the sync.
 
 ## Retention
 
-SigNoz keeps traces, metrics and logs for 90 days, `WS_SIGNOZ_RETENTION_DAYS`; its own default is 15
+SigNoz keeps traces, metrics and logs for 30 days, `WS_SIGNOZ_RETENTION_DAYS`; its own default is 15
 days, and 30 for metrics. The role sets it through SigNoz's API before anything is sent, as a change
 applies only to data that comes in after it. It sets it after SigNoz's schema migrator has finished
 too, as the migrator sets its own. Settings › General in the UI shows it; rules set there to keep
 some logs for another time stay. `ws ubuntu SIDE signoz sync --check` reads it and reports
 what it would change, and skips it where SigNoz isn't running.
+
+Thirty days bound how long a secret that a session printed rests in SigNoz, where the collector's
+mask missed it ([otelcol](../otelcol/README.md#the-tokens-shapes)). ws scrubs nothing that SigNoz
+stored: the retention ends it.
 
 ## The dashboards
 

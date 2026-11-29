@@ -103,7 +103,7 @@ ip netns exec lab ip link set veth1 up
 ip netns exec lab ip link set lo up
 
 install -d -m 755 /etc/ws
-# The swap file is small, as the runner's disk has no room for one the size of its RAM. The runner is
+# zram's device is small, as a trial swaps little, and waagent's swap file goes for it. The runner is
 # no container and has no host, so the guest runs SigNoz and its tunnel itself, as a cloud VM does.
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SELF_CONTAINED: true' >/etc/ws/values.yml
 chmod 600 /etc/ws/values.yml
@@ -258,6 +258,9 @@ must "a container reaches the internet" \
 # Docker's containers send OTLP/gRPC to the bridge address, and the collector takes it
 # (ubuntu/roles/otelcol/README.md#dockers-containers).
 must "a container's OTLP reaches the collector on the bridge address" "$(dirname "$0")/otlp-checks.sh" "$image"
+# A token's shape in a span, a log and a journal line reaches SigNoz as ****
+# (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
+must "a token in a span, a log and a journal line reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh"
 
 # A port published with no address goes on loopback, as a guest holds no filter
 # (ubuntu/roles/docker/README.md#published-ports). It answers on the host, not on the
@@ -278,6 +281,9 @@ address=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{
 must "root reaches a container's address" up "http://$address/"
 must "root reaches a published port" fetch http://127.0.0.1:18080/
 docker stop -t 0 ws-probe >/dev/null
+
+# The places that keep text hold no line with a token's shape.
+must "the history, claude's files and the journal keep no token's shape" "$(dirname "$0")/keep-checks.sh"
 
 # The shell's line refuses a link at ~/.bashrc. A dry run is enough, as the refusal is in the plan.
 mv /root/.bashrc /root/.bashrc.orig
