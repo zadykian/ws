@@ -51,7 +51,8 @@ guest's own device `otlp` carries its collector to the host's, which sends to Si
 
 The device is the instance's, not the profile's, as its proxy runs as the guest's id. The
 receiver stays TCP on the host's loopback, which no id gates. So a guest picks the name that its
-data carries, another guest's too ([otelcol](../otelcol/README.md#the-guests-data)). The device needs no ACL rule and no ufw rule.
+data carries, another guest's too, and what it sends as claude's reaches the remote collector
+([otelcol](../otelcol/README.md#the-guests-data)). The device needs no ACL rule and no ufw rule.
 The guest's connection ends in its own namespace. The host's side is a new connection on `lo`, which
 the bridge's ACL and ufw's input chain never filter. The ACL does not deny the host whole, though:
 Incus's own table accepts DNS, DHCP and some ICMP to the host ahead of it, and [ufw](README.md#ufw)
