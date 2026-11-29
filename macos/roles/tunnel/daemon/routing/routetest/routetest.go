@@ -98,29 +98,17 @@ func (t *Table) index(n netip.Prefix) int {
 	return slices.IndexFunc(t.routes, func(r Route) bool { return r.Net == n })
 }
 
-// best returns n's own route, else the narrowest that holds its address, and false where only the
-// default does.
-func (t *Table) best(n netip.Prefix) (Route, bool) {
-	if i := t.index(n); i >= 0 {
-		return t.routes[i], true
-	}
-	var best Route
-	for _, r := range t.routes {
-		if r.Net.Contains(n.Addr()) && (!best.Net.IsValid() || r.Net.Bits() > best.Net.Bits()) {
-			best = r
-		}
-	}
-	return best, best.Net.IsValid()
-}
-
-// get is route -n get's answer of the best route to n, in a Mac's words.
+// get is route -n get's answer for n, in a Mac's words. A lookup with a mask, the one form the
+// daemon runs, answers n's own route, else the default, as CI's macOS runner showed. That no wider
+// route answers in its place is read from xnu's sources, not from a run.
 func (t *Table) get(n netip.Prefix) string {
 	to := "   route to: " + n.Addr().String() + "\n"
-	r, ok := t.best(n)
-	if !ok {
+	i := t.index(n)
+	if i < 0 {
 		return to + "destination: default\n       mask: default\n    gateway: 192.168.1.1\n" +
 			"  interface: en0\n      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING>\n"
 	}
+	r := t.routes[i]
 	out := to + "destination: " + r.Net.Addr().String() + "\n"
 	if r.Net.Bits() < 32 || r.Masked {
 		out += "       mask: " + net.IP(net.CIDRMask(r.Net.Bits(), 32)).String() + "\n"

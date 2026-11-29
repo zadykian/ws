@@ -7,7 +7,7 @@ import (
 )
 
 // RoutePlan is the routes to delete and to add so that the routes in place are the networks wanted.
-// Reject and Unreject are the -reject routes to add and to delete at a yield (WithRejects).
+// Reject and Unreject are the -reject routes to add and to let go at a yield (WithRejects).
 type RoutePlan struct {
 	Want, Delete, Add []netip.Prefix
 	Reject, Unreject  []netip.Prefix

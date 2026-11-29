@@ -180,7 +180,8 @@ its mode and a copy. An include below them, a second one or a link must stop the
 [ikeward's commands](../../macos/roles/ikeward/README.md#the-switch) against a stand-in of
 `/usr/local/sbin/ikeward`, which logs its calls and exits as told. CI has no VPN, profile or Nano, so
 no install runs. ws's daemon must leave a network out at `ws macos tunnel yield`, with a reject
-there, and take it back. `on` must refuse while ws has a handshake, and pass by `--force`. It must
+there, and take it back. A yield wider than a network keeps its reject until the take-back, which
+removes it. `on` must refuse while ws has a handshake, and pass by `--force`. It must
 yield before ikeward's `on`, and run `off`'s steps where that fails. `status` must warn while on,
 and `uninstall` run `off`'s steps before ikeward's own. mise's binary goes back after
 ([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Last, one more bootstrap
