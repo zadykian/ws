@@ -18,13 +18,10 @@ import (
 type reach struct {
 	// name is the server that add acts on.
 	name string
-	// ssh is the server ssh logs in to: the server itself, or the guest's host.
+	// ssh is the server ssh logs in to, the host itself.
 	ssh string
 	// target is ssh's arguments to ssh, with the first contact's address and port where given.
 	target []string
-	// host is the guest's host, and empty for a host. add sets none, as it refuses a guest; a
-	// guest's commands run through its host by incus exec.
-	host string
 }
 
 // reachOf returns how add reaches the server s. It refuses a server whose own file is refused, and
@@ -40,13 +37,9 @@ func reachOf(s values.Server, address string, port int) (reach, error) {
 	return reach{name: s.Name, ssh: s.Name, target: sshTarget(s.Name, address, port)}, nil
 }
 
-// command returns ssh's arguments that run args at the server: in the guest by incus exec, where
-// the server is one.
+// command returns ssh's arguments that run args at the host.
 func (r reach) command(args ...string) []string {
-	if r.host == "" {
-		return append(append([]string(nil), r.target...), args...)
-	}
-	return append(append(append([]string(nil), r.target...), "incus", "exec", r.name, "--"), args...)
+	return append(append([]string(nil), r.target...), args...)
 }
 
 // keeperOf reads the host's keeper and its agent's deploy key by ssh, over the link that

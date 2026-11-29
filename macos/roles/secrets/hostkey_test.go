@@ -194,16 +194,25 @@ func TestDropKeyTakesTheKeyFromEveryList(t *testing.T) {
 	}
 }
 
-// A guest's host key stays in the tables until its drop, which takes it as a keeper's.
-func TestDropKeyTakesAGuestsHostKey(t *testing.T) {
+// A guest's host key of old stays in the tables until its drop, which takes it and the guest's
+// profile, as no guest holds a secret now. A keeper's profile stays.
+func TestDropKeyTakesAGuestsHostKeyAndProfile(t *testing.T) {
 	in := repository()
 	in["fnox.ws-g.toml"] = []byte(strings.ReplaceAll(profileWrote, `ws-a = "`+keeperKey, `ws-g = "`+otherHost))
 	f, changed, labels, err := secrets.DropKey(in, otherHost)
 	if err != nil || !slices.Equal(changed, []string{"fnox.ws-g.toml"}) || !slices.Equal(labels, []string{"ws-g"}) {
 		t.Fatalf("DropKey gives %q, %q, %v, want fnox.ws-g.toml and ws-g", changed, labels, err)
 	}
-	if r := recipientsOf(t, f["fnox.ws-g.toml"], secrets.ProfileProvider); len(r) != 2 {
-		t.Errorf("fnox.ws-g.toml's recipients are %v, want nano and backup alone", r)
+	if _, ok := f["fnox.ws-g.toml"]; ok {
+		t.Error("the guest's profile stays")
+	}
+	if string(f["fnox.ws-a.toml"]) != string(in["fnox.ws-a.toml"]) || string(f[secrets.SharedFile]) != string(in[secrets.SharedFile]) {
+		t.Error("the drop of a guest changed the host's files")
+	}
+	in["fnox.ws-g.toml"] = []byte(strings.ReplaceAll(profileWrote, `ws-a = "`+keeperKey, `ws-a = "`+otherHost))
+	f, changed, _, err = secrets.DropKey(in, otherHost)
+	if err != nil || !slices.Equal(changed, []string{"fnox.ws-g.toml"}) || f["fnox.ws-g.toml"] == nil {
+		t.Errorf("a key under another label gives %q, %v; want the file kept, its recipient gone", changed, err)
 	}
 }
 

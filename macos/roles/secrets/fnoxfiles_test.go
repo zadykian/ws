@@ -55,14 +55,25 @@ func TestReadFilesSkipsTheLocalFile(t *testing.T) {
 func TestWriteFilesWritesTheNamedFiles(t *testing.T) {
 	m := effecttest.NewMachine()
 	f := secrets.Files{"fnox.toml": []byte("a"), "fnox.ws-a.toml": []byte("b")}
-	if err := secrets.WriteFiles(m, cloneDir, f, []string{"fnox.ws-a.toml"}); err != nil {
+	if err := secrets.WriteFiles(t.Context(), m, cloneDir, f, []string{"fnox.ws-a.toml"}); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(m.Calls, []string{"write " + cloneDir + "/fnox.ws-a.toml 644"}) || string(m.Files[cloneDir+"/fnox.ws-a.toml"]) != "b" {
 		t.Errorf("WriteFiles ran %q", m.Calls)
 	}
-	if err := secrets.WriteFiles(m, cloneDir, f, []string{"fnox.ws-b.toml"}); err == nil {
-		t.Error("WriteFiles of a file it lacks gives no error")
+	// A file that f lacks is one that the edit removed, as a guest's profile.
+	gone := "rm -f -- " + cloneDir + "/fnox.ws-b.toml"
+	m.Results[gone] = effecttest.Result{}
+	if err := secrets.WriteFiles(t.Context(), m, cloneDir, f, []string{"fnox.ws-b.toml"}); err != nil ||
+		!slices.Contains(m.Calls, "run "+gone) {
+		t.Errorf("WriteFiles of a file it lacks gives %v, calls %q; want it removed", err, m.Calls)
+	}
+	// A file that no profile owns is never removed: the caller listed it by mistake.
+	shared := "rm -f -- " + cloneDir + "/fnox.toml"
+	m.Results[shared] = effecttest.Result{}
+	if err := secrets.WriteFiles(t.Context(), m, cloneDir, secrets.Files{}, []string{"fnox.toml"}); err == nil ||
+		slices.Contains(m.Calls, "run "+shared) {
+		t.Errorf("WriteFiles of fnox.toml, which it lacks, gives %v, calls %q; want an error and no removal", err, m.Calls)
 	}
 }
 
