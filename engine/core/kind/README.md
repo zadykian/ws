@@ -138,9 +138,8 @@ simulate = false            # check that apt finds each name, and install none
 - mise's own apt takes a fixed list. This kind's list follows the machine, as its template fills
   when the unit plans, with the facts above: `{{ with installed_version "x" }}y={{ . }}{{ end }}`.
 - apt-get updates its lists, then installs what dpkg lacks. Recommends follow apt's default.
-- A word that is no package's name, such as an option or a path, fails the plan. So does a word
-  that ends in a dash, which apt-get reads as a removal. A template that gives no name plans
-  nothing.
+- A word that is no package's name, such as an option or a path, fails the plan. So does a word that
+  ends in a dash, which apt-get reads as a removal. A template that gives no name plans nothing.
 - `simulate` runs `apt-get install -s` of the names as the unit plans, and fails with apt's error
   where one is missing. It changes nothing, so it tries a role's names on a machine that installs
   none of them. It reads apt's lists as an earlier `apt-get update` left them.
