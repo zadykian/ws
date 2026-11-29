@@ -20,7 +20,8 @@ it has any:
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.
 - [`secrets`](ubuntu/roles/secrets): fnox, which decrypts ws's secrets, as mise's config, and
-  the task `secrets`, which fetches them by the host key and runs the bootstrap under them.
+  the task `secrets`, which fetches them and runs the bootstrap under them. On a host, the keeper
+  that opens them, and the credentials it seals for the host's services.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.
@@ -83,8 +84,8 @@ A release's `autoinstall.yaml` answers the installer of a new host, and the firs
 host's setup. Fill its host name, root's hash and the values. Copy it as `user-data` to a volume
 labelled `CIDATA`, beside an empty `meta-data`, and boot the installer with the volume:
 [The server's runbook](ubuntu/runbook.md#a-new-server-from-the-installer) has the steps. A host
-holds no secret. A cloud VM is a host with no installer, and takes the steps by hand, as a host
-whose installer ran without the file does.
+keeps its guests' secrets. A cloud VM is a host with no installer, and takes the steps by hand, as a
+host whose installer ran without the file does.
 
 Install Ubuntu Server 26.04 by hand from its installer. In it, turn OpenSSH on, import the GitHub
 account's keys, and leave password login off. ws sets the server up for root. Root's keys come from

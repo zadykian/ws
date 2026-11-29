@@ -130,6 +130,11 @@ jobs:
           key: ${{ steps.kept.outputs.key }}
       - name: The guest's cases
         run: sudo incus exec ci -- bash /opt/ws/.github/guest-checks.sh
+      # The host's run under its keeper, whose token is the job's, masked: GitHub's own.
+      - name: The keeper
+        env:
+          WS_CI_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=WS_CI_TOKEN bash .github/keeper-checks.sh
       # Last, as a later push of the tree would drop the fixture that it writes in ci's /opt/ws.
       - name: The secrets task
         run: sudo incus exec ci -- bash /opt/ws/.github/secrets-checks.sh

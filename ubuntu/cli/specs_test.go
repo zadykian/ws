@@ -28,12 +28,14 @@ const (
 
 // roleFiles are the mise files a role may hold, each loaded by its env. A plain mise.toml would
 // load in every env. mise.secrets.toml loads under the env secrets, which the secrets task adds.
-var roleFiles = []string{"mise.guest.toml", "mise.host.toml", "mise.secrets.toml"}
+// mise.keeper.toml loads under the env keeper, which the host's secrets task adds.
+var roleFiles = []string{"mise.guest.toml", "mise.host.toml", "mise.keeper.toml", "mise.secrets.toml"}
 
 // specNames returns the names of the units that the roles' specs give the side for v, the side's
 // values.
 func specNames(side string, v any) ([]string, error) {
-	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath}
+	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath,
+		Hidden: secretInputs}
 	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), "mise."+side+".toml"))
 	if err != nil {
 		return nil, err
@@ -83,8 +85,9 @@ func TestSpecsMatchMiseLines(t *testing.T) {
 		clitest.CompareLines(t, "every "+side+" ("+file+")", specLines(t, side, v), lines)
 	}
 
-	// mise.toml loads on the Mac too, and mise.secrets.toml under the secrets task alone.
-	for _, glob := range []string{treeRoot + "/mise.toml", rolesDir + "/*/mise.secrets.toml"} {
+	// mise.toml loads on the Mac too, and mise.secrets.toml and mise.keeper.toml under the secrets
+	// task alone.
+	for _, glob := range []string{treeRoot + "/mise.toml", rolesDir + "/*/mise.secrets.toml", rolesDir + "/*/mise.keeper.toml"} {
 		for name := range clitest.MiseLines(t, glob) {
 			t.Errorf("%s: \"ws:%s\" belongs in a side's mise file", glob, name)
 		}

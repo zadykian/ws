@@ -8,7 +8,7 @@ A person does these steps at ws, in this order. The Mac's side sets them in its 
 A release publishes `autoinstall.yaml`, the installer's answers for Ubuntu Server 26.04. With it
 the installer sets root's keys from the GitHub account, and the console password. The first boot
 runs the host's setup of that release, `ws ubuntu host setup`, so the steps by hand below are not
-done. A host holds no secret, so none comes after it.
+done. The secrets come after it, by `ws macos secrets add HOST` on the Mac.
 
 1. Fill the file's host name, root's hash, from `mkpasswd -m sha-512`, and the values, as a `|`
    block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's
@@ -60,7 +60,8 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
 5. Run `install.sh` as root, by the three lines of
    [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It
    installs ws alone, as `/usr/local/bin/ws`, which root's `PATH` holds, and prints the next command.
-6. Run `ws ubuntu host setup` as root. A host holds no secret. Where the machine lacks their
+6. Run `ws ubuntu host setup` as root. A host keeps its guests' secrets, by
+   [its keeper](roles/secrets/README.md#the-keeper). Where the machine lacks their
    hardware, as a cloud VM, the roles `fans` and `cable` and nvidia's driver stay off by their
    facts.
 
@@ -122,11 +123,15 @@ The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value t
 ### The keys' reset
 
 After a TPM is turned on, off or cleared, or the host has a new board, `state/agent-keys` fails on a
-key of the other form, or a key no longer opens. Then make every key anew:
+key of the other form, or a key no longer opens. The keeper and a credential that no longer open
+fail too. Then make every key anew:
 
-1. Remove `/var/lib/ws/keys`.
-2. Run `ws ubuntu host setup`, which makes each key again.
-3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key.
+1. Remove `/var/lib/ws/keys`, `/var/lib/ws/keeper`, `/var/lib/ws/secrets` and
+   `/etc/credstore.encrypted/ws-*`. With the clone gone, setup makes the keys before the task runs.
+2. Run `ws ubuntu host setup`, which makes each key and the keeper again.
+3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key and keeper. It seals
+   the host's profile to the new recipient and clones the secrets again, and the next
+   `ws ubuntu host setup --secrets` seals the credentials again.
 4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
 
 A guest gone for good keeps its key, for a guest launched anew under its name. To end it, remove
@@ -179,6 +184,10 @@ ws ubuntu guest setup --plan
 
 The tree's `locked = true` installs a tool only as the lock holds it, by its URL and checksum, as
 CI's runs do. The plan changes nothing, and exits 0 where a run would change nothing.
+
+A host takes them alike: `ws macos secrets add HOST` makes its keeper the recipient and runs
+`ws ubuntu host setup --secrets` there, whose last line is the keeper's recipient and its
+fingerprint. Its timer fetches hourly after ([On a host](roles/secrets/README.md#on-a-host)).
 
 A run under ws's secrets, or its plan, goes through `ws ubuntu guest setup`, whose task `secrets`
 fetches them by the host key and passes its arguments to the bootstrap

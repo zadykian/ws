@@ -28,7 +28,7 @@ var unitName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 var kindsOn = map[string][]System{
 	"file": {Linux, MacOS}, "state": {Linux, MacOS}, "tree": {Linux, MacOS}, "launchd": {MacOS},
 	"deb": {Linux}, "binary": {Linux}, "packages": {Linux}, "dkms": {Linux}, "service": {Linux},
-	"guard": {Linux}, "compose": {Linux},
+	"guard": {Linux}, "compose": {Linux}, "credential": {Linux},
 }
 
 // Env is what a kind builds its units on: the machine, systemd's units, the lines, the side's
@@ -115,6 +115,11 @@ func Load(e Env, specs fs.FS) ([]Unit, error) {
 	units := make([]Unit, 0, len(order))
 	for _, name := range order {
 		k := all[name]
+		// A credential's file takes the unit's own name.
+		if n, ok := k.(interface{ named(string) unitKind }); ok {
+			_, own, _ := strings.Cut(name, "/")
+			k = n.named(own)
+		}
 		dir, err := fs.Sub(specs, path.Dir(where[name]))
 		if err != nil {
 			return nil, err

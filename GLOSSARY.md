@@ -45,6 +45,12 @@ A resource type that ws writes once in Go, for what mise's own parts lack, such 
 `deb`. It names no role's word ([kind](engine/core/kind/README.md)).
 _Avoid_: plugin, module
 
+**Keeper**:
+A host's age identity, sealed by `systemd-creds` as `/var/lib/ws/keeper/keeper.cred`, which opens
+its guests' secrets. Its recipient, `keeper.pub`, is the one the Mac seals the host's profile to
+([The keeper](ubuntu/roles/secrets/README.md#the-keeper)).
+_Avoid_: vault key, master key
+
 **Machine account**:
 The GitHub account `@zadykiand`, `su@zadykian.dev`, that ws's git and gh act as. Its classic token,
 scopes `repo`, `workflow` and `read:org`, is the secret input `WS_GITHUB_TOKEN`, and its settings
