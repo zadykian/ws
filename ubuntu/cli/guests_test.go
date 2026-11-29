@@ -18,6 +18,12 @@ import (
 
 const guestsFile = "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
 
+// labPub is the .pub of lab's key on the host, and labPubPush its push to lab, as root's and 0644.
+const (
+	labPub     = "/var/lib/ws/keys/guests/lab/sign.pub"
+	labPubPush = "incus file push --create-dirs --uid 0 --gid 0 --mode 0644 " + labPub + " lab/root/.ssh/ws-sign.pub"
+)
+
 // runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
 // output and the error.
 func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, error) {
@@ -37,8 +43,10 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
+	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
+	m.Results[labPubPush] = effecttest.Result{}
 	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{})
 	c.SetArgs([]string{"setup", "lab"})
 	c.SetOut(&bytes.Buffer{})
@@ -69,6 +77,10 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
+	}
+	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
+	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /root/.ssh/ws-sign.pub`] = effecttest.Result{
+		Out: fmt.Appendf(nil, "%x  /root/.ssh/ws-sign.pub\n", sha256.Sum256(m.Files[labPub])),
 	}
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
 	m.Results[`incus exec lab -- sh -c test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@" sh /usr/local/bin/ws --secrets`] = effecttest.Result{}

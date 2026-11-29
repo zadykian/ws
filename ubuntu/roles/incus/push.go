@@ -24,6 +24,8 @@ type Pushed struct {
 	Mode string
 	// Optional leaves the guest's copy alone where the host holds no file.
 	Optional bool
+	// MadeBy names the host's unit that makes From, which a missing file's error names.
+	MadeBy string
 }
 
 // Plan plans the push where the guest's copy differs.
@@ -31,6 +33,10 @@ func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
 	want, err := p.M.ReadFile(p.From)
 	if errors.Is(err, fs.ErrNotExist) && p.Optional {
 		return nil, nil
+	}
+	if errors.Is(err, fs.ErrNotExist) && p.MadeBy != "" {
+		return nil, fmt.Errorf("the host lacks %s for the guest %s, which the host's unit %s makes: run ws ubuntu host setup",
+			p.From, p.Guest, p.MadeBy)
 	}
 	if err != nil {
 		return nil, err
