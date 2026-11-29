@@ -47,3 +47,19 @@ linger = "root"
 [state.claude-restore]
 after = "state/claude-linger"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "restore"], check = ["{{ self }}", "ubuntu", "guest", "claude", "restore", "--check"] }
+
+# claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older
+# than the transcripts, by the command above. A change of either file restarts the timer once.
+[service.claude-history]
+unit = "ws-claude-history.timer"
+enabled = true
+run = "running"
+after = "state/claude-restore"
+
+[[service.claude-history.file]]
+path = "/etc/systemd/system/ws-claude-history.service"
+source = "files/ws-claude-history.service"
+
+[[service.claude-history.file]]
+path = "/etc/systemd/system/ws-claude-history.timer"
+source = "files/ws-claude-history.timer"
