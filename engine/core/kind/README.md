@@ -22,14 +22,13 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
 - **The order.** Units run by name, each moved behind the unit that its `after` names, ahead of the
   next by name. An `after` that no spec holds, or a loop, fails the load.
 - **Two renders.** Both are Go templates over the side's values, and a key the values lack is an
-  error. The spec's text fills as it loads, with `add`, `mul`, `div`,
-  `has_prefix TEXT PREFIX`, `json VALUE`, which quotes a value as Go's JSON encoder does, and
-  `fail MSG`, which stops the render with MSG. It takes `self` too, the path of the ws that runs the
-  units, so that a command of ws runs that ws, wherever its file is. It takes `side`, the name of
-  the side that `ws unit` serves, as in `ws ubuntu {{ side }} signoz`. A unit's template
-  fills as it plans, as an earlier unit may make the file that it reads. It takes
-  `envvar FILE NAME` and the facts `mem_mib`, `cpus`, `fs_bytes PATH...`,
-  `installed_version NAME`, `kernel_release` and `root_file PATH` too.
+  error. The spec's text fills as it loads, with `add`, `mul`, `div`, `has_prefix TEXT PREFIX`,
+  `json VALUE`, which quotes a value as Go's JSON encoder does, and `fail MSG`, which stops the
+  render with MSG. It takes `self` too, the path of the ws that runs the units, so that a command of
+  ws runs that ws, wherever its file is. It takes `side`, the name of the side that `ws unit`
+  serves, as in `ws ubuntu {{ side }} signoz`. A unit's template fills as it plans, as an earlier
+  unit may make the file that it reads. It takes `envvar FILE NAME` and the facts `mem_mib`, `cpus`,
+  `fs_bytes PATH...`, `installed_version NAME`, `kernel_release` and `root_file PATH` too.
   `installed_version` gives dpkg's version of an installed package, else "", and `kernel_release`
   the running kernel's, as `uname -r` prints it. `root_file` gives a file's text, read as root and
   trimmed, else "". A spec names no secret's file with it, as a file's diff would show the secret.
@@ -57,6 +56,7 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
   | `interface` | A network interface of that name, of any state, from `/sys/class/net`: a name the kernel takes, with no `/` |
   | `set` | Any WANT, so that a value of the side's turns the unit on where set and off where empty; `"!WANT"` fails the load |
   | `side` | The side that `ws unit` serves, a lower-case word. A unit of another side is no unit of this one: the load leaves it out, so that mise's file for the side needs no line for it |
+  | `tpm` | `yes` where the kernel's resource manager of a TPM 2.0, `/dev/tpmrm0`, is there, as `HasTPM` reads it |
 
 - **Load and plan.** Each kind checks its fields as the spec loads, so a bad field fails before any
   unit runs. The resources are made as each unit plans.
