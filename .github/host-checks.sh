@@ -239,6 +239,10 @@ must "a metric of ci's reaches SigNoz under ci's name" guest_metric
 must "a token in a span, a log and a journal line reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
 must "the guest holds its own values, as the host pushed them" \
     bash -c "incus exec ci -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/ci/values.yml"
+# ci takes no WS_PRIVATE_NETWORK, so its copy holds no resolver of the VPN, and it writes neither
+# the resolver's file nor eth0's route for every other name.
+must "the guest holds no resolver of the VPN" bash -c \
+    "! incus exec ci -- sh -c 'test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || test -e /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf'"
 # The guest's directory of sockets: its id passes it, and another id does not. The guests unit's
 # run sets a changed mode and group back, and says so. Its log names the directory's change.
 dir=/run/ws/guests/ci
