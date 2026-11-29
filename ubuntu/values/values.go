@@ -33,8 +33,7 @@ type Values struct {
 // Shared holds the keys that the roles share.
 type Shared struct {
 	// SelfContained is a guest's mode, off by default: the guest runs SigNoz and its own tunnel,
-	// where a guest under a host takes both from the host. A cloud VM has no host, so it runs so.
-	// The host's own file takes no such key.
+	// where a guest under a host takes both from the host. The host's own file takes no such key.
 	SelfContained bool `yaml:"WS_SELF_CONTAINED"`
 }
 

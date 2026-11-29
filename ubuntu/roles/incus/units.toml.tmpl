@@ -5,7 +5,8 @@
 # and the profile names the bridge and the pool. A guest launches from the image, and its address
 # goes in the set before it runs.
 
-# The egress ACL: the private ranges dropped, the rest allowed.
+# The egress ACL: the private ranges, a provider's addresses and the host's own dropped, the rest
+# allowed.
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
@@ -14,7 +15,7 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
 
-# The ZFS pool, on the partition that WS_INCUS_POOL_SOURCE names.
+# The ZFS pool, on the partition or the whole disk that WS_INCUS_POOL_SOURCE names.
 [state.incus-pool]
 after = "state/incus-ingress"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }

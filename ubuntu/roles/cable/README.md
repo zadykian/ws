@@ -52,7 +52,7 @@ So does a machine where systemd-networkd isn't running. netplan's settings may h
 such as Wi-Fi passwords, so the run prints none of them, even with `-v`. A networkd file of another
 source, in `/etc/systemd/network`, goes unchecked.
 
-A machine without the interface, as a cloud VM, is left alone. There the guard
+A host without the interface, as a cloud VM, is left alone. There the guard
 and the file are off by `when = { interface = ... }`
 ([when](../../../engine/core/kind/README.md#the-specs)), and each says so in a line. With the variable empty, as by default,
 the file goes, and so does the address.
