@@ -25,6 +25,6 @@ func newGHLoginCmd(p enginecli.Env) *cobra.Command {
 			"login unchanged, as an empty one does. The devtools role's run state runs it.",
 		func(_ context.Context, _ effect.Out) ([]resource.Resource, error) {
 			return []resource.Resource{devtools.GHLogin{M: p.Machine, U: rootUser,
-				Token: devtools.RunToken(p.TaskEnv(secretsTask)), Hidden: secretInputs}}, nil
+				Token: devtools.RunToken(p.TaskEnv(secretsTask))}}, nil
 		})
 }

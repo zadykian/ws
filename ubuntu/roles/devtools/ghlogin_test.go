@@ -40,13 +40,13 @@ func TestRunTokenTakesTheInputOfTheRun(t *testing.T) {
 // the token plans nothing; without one, it stays.
 func TestGHLoginLogsInByTheTokenOnItsInput(t *testing.T) {
 	for _, u := range []account.User{{Name: "root", Home: "/root"}} {
-		gh := "env -i -C /root HOME=/root " + account.SystemPath + " env -u A -u B gh"
+		gh := "env -i -C /root HOME=/root " + account.SystemPath + " gh"
 		m := effecttest.NewMachine()
 		m.Results[gh+" auth token -h github.com"] = effecttest.Result{Out: []byte("dummy-a\n")}
 		m.Results[gh+" auth login -h github.com -p https --insecure-storage --with-token"] = effecttest.Result{}
 		for token, due := range map[string]int{"dummy-a": 0, "dummy-b": 1, "": 0} {
 			m.Calls, m.Inputs = nil, nil
-			g := GHLogin{M: m, U: u, Token: token, Hidden: []string{"A", "B"}}
+			g := GHLogin{M: m, U: u, Token: token}
 			changes, err := g.Plan(t.Context())
 			if err != nil || len(changes) != due {
 				t.Fatalf("%s, token %q: plan = %d changes, %v; want %d", u.Name, token, len(changes), err, due)
