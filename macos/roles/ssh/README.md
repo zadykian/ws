@@ -14,7 +14,7 @@ mise installs it for the tree alone, on no shell's `PATH`, so `state.seward` cop
 `/usr/local/bin/seward`, which `/etc/paths` puts on every shell's. Each copy goes in under a
 temporary name first, and one there that differs is replaced. Where mise has no seward, that
 unit alone fails. To move seward on, change the pin, lock it again and change `WS_SEWARD_VERSION`
-in the service below.
+in the service below. A test holds the two versions equal.
 
 ### The agent
 
@@ -69,7 +69,9 @@ exits 2 and runs nothing.
   ([The agent](#the-agent)).
 - `file.ssh-config` writes `/etc/ws/ssh_config`, root's and 644, from the facts' text. ssh reads
   the new file alone once more before it goes in.
-- `state.ssh-dir` makes `~/.ssh`, the user's and 0700, where missing, as ssh makes it.
+- `state.ssh-dir` makes `~/.ssh`, the user's and 0700, where missing, as ssh makes it. One that
+  is there loses the write bits of its group and of others, before the keys' units run. seward
+  makes no key in a directory that another user may write to.
 - `file.ssh-include` puts `Include /etc/ws/ssh_config` first in `~/.ssh/config`, the user's and 600.
 
 ## ssh's hosts
