@@ -202,6 +202,7 @@ check14() {
     case $when in
     booted)
         check "14 ikeward is not on" status_not 0
+        [ -z "$(named_files)" ] || check "14 status exits 1, as names' files stand" status_is 1
         check "14 the yield is gone" yield_gone
         for net; do check "14 $net goes through a daemon's utun" routed_by_daemon "$net"; done
         info "14 names' files of ikeward that stand: $(named_files | tr '\n' ' ')"
