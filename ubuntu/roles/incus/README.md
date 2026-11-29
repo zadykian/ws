@@ -36,7 +36,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-ingress` | The ACL `ws-ingress` | Ingress: each guest's tunnel peers allowed in. |
 | `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
 | `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT, no IPv6 and the ACLs. |
-| `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, autostart, daily snapshots, an isolated NIC and the disk. |
+| `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC and the disk. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, and what may leave by a guest's tunnel. |
@@ -95,6 +95,9 @@ masquerade. A guest cannot load them. `br_netfilter` is not
 one, so a Docker network in a guest with `enable_icc` off, or with the userland proxy off, fails: ws
 does not support it. Its NIC joins the bridge with `security.mac_filtering` and `security.port_isolation`,
 and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](sockets.md#the-link-to-signoz).
+`security.guestapi` is off, so a guest has no `/dev/incus`, whose answers hold its instance's
+config and devices. No code of ws's reads it. Incus takes it from a running guest as the profile
+changes, so no guest waits for a restart.
 
 ## The table of sources
 
@@ -167,7 +170,7 @@ would break the pin. A new release is a new date and two new sums in [image.go](
 [metadata.go](metadata.go).
 
 The tarball holds no SSH host key, an empty `/etc/netplan`, the name `ubuntu` and an empty machine-id,
-and a container under Incus has `/dev/incus` alone, so cloud-init finds no datasource. So ws writes
+and a guest has no `/dev/incus` ([The profile](#the-profile)), so cloud-init finds no datasource. So ws writes
 the image's metadata, whose templates write cloud-init's NoCloud seed in
 `/var/lib/cloud/seed/nocloud-net` as an instance is created:
 

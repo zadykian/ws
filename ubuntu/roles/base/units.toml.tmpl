@@ -14,6 +14,13 @@ timezone = { name = "{{ .Base.Timezone }}", hint = "Set WS_BASE_TIMEZONE to anot
 path = "/etc/apt/apt.conf.d/20auto-upgrades"
 source = "files/20auto-upgrades"
 
+# A host reboots at 04:00 where an upgrade asks for it, so a kernel's fix needs no hand. A guest
+# shares its host's kernel, and its sessions come back by their restore.
+[file.base-reboot]
+path = "/etc/apt/apt.conf.d/51unattended-upgrades-reboot"
+source = "files/51unattended-upgrades-reboot"
+when = { side = "host" }
+
 [service.base-apt-daily]
 unit = "apt-daily.timer"
 enabled = true
