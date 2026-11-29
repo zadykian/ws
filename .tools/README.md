@@ -42,9 +42,10 @@ check files take `FILES`, as in `make vale FILES=README.md`:
   `go test -race -count=1` on both, and cgo is on for the race detector alone, as ws builds with
   `CGO_ENABLED=0`. `LAZYGIT_SCHEMA` names lazygit's config schema, for
   [the lazygit role's test](../ubuntu/roles/lazygit/README.md#the-config).
-- `checks`: the five tests of the checks, shell, which `make lint` runs whole:
+- `checks`: the six tests of the checks, shell, which `make lint` runs whole:
   `.github/words-check-test.sh`, `.github/warnings-check-test.sh`,
-  `.github/update-checks-test.sh`, `ubuntu/checks/checks-test.sh` and `macos/checks/checks-test.sh`.
+  `.github/update-checks-test.sh`, `.github/case-checks-test.sh`, `ubuntu/checks/checks-test.sh`
+  and `macos/checks/checks-test.sh`.
   `gotest` leaves them out, as they are no Go.
 
 `lint/` holds each linter's config, and the Makefile passes it by flag, so that no linter takes
