@@ -2,9 +2,10 @@
 
 The `secrets` role installs fnox, which decrypts ws's secrets on a guest and on a host, for the task
 `secrets`. Its `mise.guest.toml` and `mise.host.toml` pin fnox, and `github_known_hosts` pins
-GitHub's key for [the fetch](#the-fetch). The secrets sit in a repository of fnox's files
-([The repository](#the-repository)). On a host, its units make [the keeper](#the-keeper), the
-tmpfs it opens into, and [the credentials](#the-credentials).
+GitHub's key for [the fetch](#the-fetch). A guest holds no secret of its own: its one unit,
+`state/secrets-clone-gone`, removes the clone that its own task once fetched. The secrets sit in
+a repository of fnox's files ([The repository](#the-repository)). On a host, its units make
+[the keeper](#the-keeper), the tmpfs it opens into, and [the credentials](#the-credentials).
 
 ## fnox
 
@@ -174,17 +175,17 @@ and its host's, and no other host's.
 
 ### The inputs
 
-Each input of a server role's `mise.secrets.toml`, or of a host's `mise.keeper.toml`, is a secret
-of that name ([Secret inputs](../frame/README.md#secret-inputs)). init declares each one in
-`fnox.toml`, empty, so that mise finds each input set where a server has no value. An empty input
-writes no file, or removes the one there. The table lists the roles' but ikeward's, which
+Each input of a role's `mise.keeper.toml` is a secret of that name
+([Secret inputs](../frame/README.md#secret-inputs)). init declares each one in `fnox.toml`, empty,
+so that mise finds each input set where a host has no value. An empty input seals nothing, and
+removes what a unit made of it. The table lists the roles' but ikeward's, which
 [its page](../ikeward/README.md#the-profiles-inputs) lists.
 
 | Input | Role | What mise or ws does with it |
 | --- | --- | --- |
 | `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | A host's, of `mise.keeper.toml`: its `/etc/otelcol-contrib/claude.env`, which a unit writes |
 | `WS_GITHUB_TOKEN` | [forward](../forward/README.md#the-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-github-token`, the guests' forwarders' token |
-| `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | `/etc/ws/git-tokens.toml`, TOML of each URL's token, which no unit reads, until #1774; the host's forwarder's |
+| `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-git-tokens`, TOML of each URL's token, the host's forwarder's |
 
 A value of one server goes in its fnox profile, and wins there over the shared empty one, as a
 host's inputs of ikeward's do.
