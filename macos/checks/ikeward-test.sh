@@ -52,20 +52,30 @@ expect "a grant with no floor under it" fail inside ikeward.sh floor_stands 10.5
 expect "a half of a floor, read as a floor" fail inside ikeward.sh floor_stands 10.2.0.0/17
 expect "a network inside a floor, read as one" fail inside ikeward.sh floor_stands 10.3.0.0/24
 
-# Trial 11: before on, while on, and the capture.
+# Trial 11: before on, while on, and the capture. While on, the server's tunnel is up, so status
+# exits 1 with the guard's warning: alone, beside another, or while ikeward is failing.
+printf 'ikeward: on\nguard: lab refuses: lab may answer\nwarning: lab answers by its lan path while ikeward is on: run ws macos ikeward off\n' >"$tmp/st-on"
+{ cat "$tmp/st-on" && echo 'warning: ikeward is on, and the tunnel daemon of edge yields none of its networks'; } >"$tmp/st-more"
+sed 's/^ikeward: on$/ikeward: failing, as its status exits 1/; s/ is on:/ is failing:/' "$tmp/st-on" >"$tmp/st-failing"
+printf 'ikeward: on\nguard: lab passes: no path\n' >"$tmp/st-quiet"
 : >"$tmp/run/ws-tunnel.yield"
 ST=5 expect "a switch that waits for on" ok nofail ikeward.sh check11 daemon 10.1.0.0/16 10.4.0.0/16
 ST=0 expect "ikeward on, before the switch" fail nofail ikeward.sh check11 daemon 10.1.0.0/16
 ST=5 expect "a network that a daemon does not route" fail nofail ikeward.sh check11 daemon 10.2.0.0/16
 printf '10.2.0.0/16\n' >"$tmp/run/ws-tunnel.yield"
 ST=5 expect "a yield that stands before on" fail nofail ikeward.sh check11 daemon 10.1.0.0/16
-ST=0 expect "a switch that is on" ok nofail ikeward.sh check11 on 10.2.0.0/16
-ST=5 expect "a switch that is off, read as on" fail nofail ikeward.sh check11 on 10.2.0.0/16
-ST=0 expect "a yield that lacks a network" fail nofail ikeward.sh check11 on 10.2.0.0/16 10.5.0.0/16
-ST=0 expect "a network that stays on a daemon's utun" fail nofail ikeward.sh check11 on 10.1.0.0/16
+export ST_OUT=$tmp/st-on
+ST=1 expect "a switch that is on beside the up tunnel" ok nofail ikeward.sh check11 on 10.2.0.0/16
+ST_OUT=$tmp/st-quiet ST=0 expect "a status with no warning of the tunnel" fail nofail ikeward.sh check11 on 10.2.0.0/16
+ST_OUT=$tmp/st-more ST=1 expect "a warning beside the guard's" fail nofail ikeward.sh check11 on 10.2.0.0/16
+ST_OUT=$tmp/st-failing ST=1 expect "a switch that fails, read as on" fail nofail ikeward.sh check11 on 10.2.0.0/16
+ST_OUT=/dev/null ST=5 expect "a switch that is off, read as on" fail nofail ikeward.sh check11 on 10.2.0.0/16
+ST=1 expect "a yield that lacks a network" fail nofail ikeward.sh check11 on 10.2.0.0/16 10.5.0.0/16
+ST=1 expect "a network that stays on a daemon's utun" fail nofail ikeward.sh check11 on 10.1.0.0/16
 printf '%s\n' 10.2.0.0/16 10.3.0.0/16 10.5.0.0/16 >"$tmp/run/ws-tunnel.yield"
-ST=0 expect "a floor with no grant over it, while on" fail nofail ikeward.sh check11 on 10.3.0.0/16
-ST=0 expect "a grant with no floor under it, while on" fail nofail ikeward.sh check11 on 10.5.0.0/16
+ST=1 expect "a floor with no grant over it, while on" fail nofail ikeward.sh check11 on 10.3.0.0/16
+ST=1 expect "a grant with no floor under it, while on" fail nofail ikeward.sh check11 on 10.5.0.0/16
+unset ST_OUT
 expect "a call of trial 11 with no state" fail inside ikeward.sh check11
 printf 'IP 192.168.1.5 > 203.0.113.9: ESP\nIP 192.168.1.5 > 203.0.113.9: UDP\n' >"$tmp/pcap-esp"
 printf 'IP 192.168.1.5 > 203.0.113.9: ESP\nIP 192.168.1.5 > 10.2.0.7: ICMP\n' >"$tmp/pcap-clear"
@@ -84,13 +94,11 @@ ST_OUT=$tmp/st-refuses ST=5 expect "daemons with no path" fail nofail ikeward.sh
 printf 'tier=direct\ninterface=utun5\nyielded=\n' >"$tmp/run/ws-tunnel.lab.state"
 
 # Trial 13: the server comes back while on, then goes away again.
-printf 'ikeward: on\nguard: lab refuses: lab may answer\nwarning: lab answers by its direct path while ikeward is on: run ws macos ikeward off\n' >"$tmp/st-warns"
-printf 'ikeward: on\nguard: lab passes: no path\n' >"$tmp/st-quiet"
-ST_OUT=$tmp/st-warns ST=1 expect "a status that warns, naming off" ok nofail ikeward.sh check13
+ST_OUT=$tmp/st-on ST=1 expect "a status that warns, naming off" ok nofail ikeward.sh check13
 ST_OUT=$tmp/st-quiet ST=1 expect "a status that exits 1 with no warning" fail nofail ikeward.sh check13
-ST_OUT=$tmp/st-warns ST=0 expect "a warning with status 0" fail nofail ikeward.sh check13
+ST_OUT=$tmp/st-on ST=0 expect "a warning with status 0" fail nofail ikeward.sh check13
 ST_OUT=$tmp/st-quiet ST=0 expect "a status that passes after the server went" ok nofail ikeward.sh check13 down
-ST_OUT=$tmp/st-warns ST=1 expect "a status that still warns after the server went" fail nofail ikeward.sh check13 down
+ST_OUT=$tmp/st-on ST=1 expect "a status that still warns after the server went" fail nofail ikeward.sh check13 down
 
 # Trial 14: after a reboot, then after off. The names' files are the resolver's, one of ikeward's.
 rm "$tmp/run/ws-tunnel.yield"
@@ -116,12 +124,15 @@ OWNER=zadykian ST=5 expect "ikeward's directory owned by the user" fail nofail i
 
 # Trial 16: setup's run while on, with the plan at 0 and no ticket of sudo.
 printf '10.2.0.0/16\n' >"$tmp/run/ws-tunnel.yield"
-ST=0 expect "a setup run that changes nothing while on" ok nofail ikeward.sh check16
-ST=0 TICKET=0 expect "a setup run that left a ticket of sudo" fail nofail ikeward.sh check16
-ST=0 PLAN=2 expect "a plan that differs while on" fail nofail ikeward.sh check16
-ST=5 expect "a run that ended ikeward" fail nofail ikeward.sh check16
+export ST_OUT=$tmp/st-on
+ST=1 expect "a setup run that changes nothing while on" ok nofail ikeward.sh check16
+ST=1 TICKET=0 expect "a setup run that left a ticket of sudo" fail nofail ikeward.sh check16
+ST=1 PLAN=2 expect "a plan that differs while on" fail nofail ikeward.sh check16
+ST_OUT=$tmp/st-quiet ST=0 expect "a status with no warning of the tunnel" fail nofail ikeward.sh check16
+ST_OUT=/dev/null ST=5 expect "a run that ended ikeward" fail nofail ikeward.sh check16
 rm "$tmp/run/ws-tunnel.yield"
-ST=0 expect "a yield that is gone after the run" fail nofail ikeward.sh check16
+ST=1 expect "a yield that is gone after the run" fail nofail ikeward.sh check16
+unset ST_OUT
 
 stub sudo '"$@"'
 rm "$tmp/bin/route" "$tmp/bin/tcpdump" "$tmp/bin/stat"
