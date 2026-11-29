@@ -36,6 +36,10 @@ Its unit `state/agent-keys` starts it before `state/incus-guests`, after it make
 sets it. `guests remove` stops and disables the
 socket before it takes the directory.
 
+The [forward](../forward/README.md#the-sockets) role's `ws-forward@NAME.socket` listens at
+`forward.sock`. Its unit `state/forward-guests` starts it after `state/incus-guests`, which made
+the directory. `guests remove` stops and disables it too.
+
 ## The link to SigNoz
 
 A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. Each
