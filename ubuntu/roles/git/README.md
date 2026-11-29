@@ -8,12 +8,12 @@ The `git` role sets git up from `mise bootstrap`. Its `mise.guest.toml` installs
   [The push check](#the-push-check).
 - `file/git-keygen`: `/etc/ws/agent-ssh-keygen`, root's and 755, git's `gpg.ssh.program`
   ([Signing](#signing)).
-- `guard/git-check`: `ws ubuntu guest git check`, after the key and its file, so that a refused
+- `guard/git-check`: `ws ubuntu guest git check`, after the signers' file, so that a refused
   token or clone stops no signing, and before the include, the tokens and the clones. It refuses a
   clone or a tokens file the role would act on, and names what shadows ws's settings.
 - `file/git-include`: the include at the top of `~/.gitconfig`.
-- `state/git-key` and `file/git-signers`: the key that signs commits and the file that trusts it
-  ([Signing](#signing)).
+- `file/git-key-gone` and `file/git-signers`: a guest's own signing key of old removed, and the file
+  that trusts the host's key ([Signing](#signing)).
 - `state/git-tokens` and `state/git-clones`: `ws ubuntu guest git tokens` and `clones`, each with
   `--check` as its check ([Git credentials](#git-credentials), [Clones](#clones)).
 
@@ -55,31 +55,30 @@ the remote deleted, a landed pull request's say. A `false` in `~/.gitconfig` kee
 
 ## Signing
 
-`/etc/ws/gitconfig` signs each commit with an SSH key of the machine's own: the `.pub`
-at `/root/.ssh/ws-sign.pub`, a constant. The private key lies beside it, as `ws-sign`.
-`state/git-key` runs `ws ubuntu ssh keygen ws-sign` as root
-([The SSH keys](../../runbook.md#the-ssh-keys)): an ed25519 key with no passphrase, as tools and
-claude commit unattended. It names both files in `creates`, so that a lost `.pub` comes back. The
-key only signs. The role does not register it with GitHub:
-[The signing key](../devtools/README.md#the-signing-key).
+`/etc/ws/gitconfig` signs each commit with the guest's key, which its host holds, in its TPM or
+sealed ([agent](../agent/README.md#the-keys)). No file in the guest holds the private key. The
+`.pub` is the host's, which each setup pushes to `/root/.ssh/ws-sign.pub`, a constant
+([The link to the agent](../incus/sockets.md#the-link-to-the-agent)). `file/git-key-gone` removes
+`/root/.ssh/ws-sign`, a guest's own key of old, which no unit makes now.
 
 `gpg.ssh.program` is `/etc/ws/agent-ssh-keygen`, which runs `ssh-keygen` with `SSH_AUTH_SOCK` at the
 guest's socket of the host's agent, `/var/lib/ws/agent/agent.sock`. So a shell, a unit and claude
 sign alike, whatever agent their environment names. An agent forwarded from the Mac, which holds
 no key of the guest's, is passed by. Not `/etc/environment` or `IdentityAgent`: a unit starts
-from a cleared environment, and `ssh-keygen -Y sign` reads no ssh_config.
+from a cleared environment, and `ssh-keygen -Y sign` reads no ssh_config. `ws ubuntu ssh list`
+shows the key with the store `host` ([The SSH keys](../../runbook.md#the-ssh-keys)).
 
-Where the key is lost and its `.pub` stays, keygen exits 1, and the unit fails each run until
-`ws ubuntu ssh remove ws-sign` clears the `.pub`.
-
-To revoke the key, delete it in `@zadykiand`'s settings on GitHub, then run
-`ws ubuntu ssh remove ws-sign`. The next run makes a new key, and its `.pub` goes to
-`@zadykiand` by hand. A key deleted on GitHub alone needs that too.
+The role does not register the key with GitHub:
+[The signing key](../devtools/README.md#the-signing-key). To revoke it, follow
+[A guest's signing key](../../runbook.md#a-guests-signing-key). `ws ubuntu ssh remove ws-sign` in a
+guest deletes the `.pub` alone, which the next setup pushes again.
+A guest holds no ssh key for GitHub either:
+[A guest's key for GitHub](../../runbook.md#a-guests-key-for-github) removes one made by hand.
 
 Each commit there is by the machine account, `zadykiand <su@zadykian.dev>`, from
 `gitcfg.WS()`. `git verify-commit` trusts the key for `su@zadykian.dev` through `/etc/ws/allowed_signers`,
 root's and 644, the Mac's path too. Its unit reads the `.pub` through the account, which refuses a
-link on the way, and runs after the key's. Each run replaces a change made to it. A `values.yml`
+link on the way. Each run replaces a change made to it. A `values.yml`
 that names `shell_git_allowed_signers` is refused. So `git verify-commit` fails here
 on a commit another key signed, an older machine's say, though GitHub verifies it by the account's
 keys.
@@ -89,8 +88,8 @@ wins over the role's. The guard names any it finds while the include is missing,
 is in.
 To sign with another key, set it there.
 
-A plan makes no key, so on a machine without one it shows the key's creation, and the allowed
-signers file without a key. The file's write, after the key's, puts the key in.
+The host pushes the `.pub` before the guest's setup, and its plan, read it. A host that lacks the
+`.pub` fails the guest's setup, naming `state/agent-keys`.
 
 ## The co-author trailer
 
