@@ -18,9 +18,9 @@ The run fails before it makes or edits any instance where a guest of ws's holds 
 
 Each guest of ws's has a directory on the host, `/run/ws/guests/NAME`, root's and `0710`, with its
 id as its group. It holds the sockets that one guest alone opens: the agent's `agent.sock` and the
-forwarder's `forward.sock`, root's and `0666`. A guest's devices connect as its id, so a guest
-passes its own directory alone. A socket unit cannot take the id as `SocketUser=`, as systemd fails
-a socket whose id has no record.
+forwarder's `forward.sock` and `forward-git.sock`, root's and `0666`. A guest's devices connect as
+its id, so a guest passes its own directory alone. A socket unit cannot take the id as
+`SocketUser=`, as systemd fails a socket whose id has no record.
 
 `state/incus-guests` writes `/etc/tmpfiles.d/ws-guests.conf` whole, before the instances, with a
 line `d /run/ws/guests/NAME 0710 0 ID -` a guest. A guest of ws's that the list lacks keeps its
@@ -37,8 +37,8 @@ sets it. `guests remove` stops and disables the
 socket before it takes the directory.
 
 The [forward](../forward/README.md#the-sockets) role's `ws-forward@NAME.socket` listens at
-`forward.sock`. Its unit `state/forward-guests` starts it after `state/incus-guests`, which made
-the directory. `guests remove` stops and disables it too.
+`forward.sock` and `forward-git.sock`. Its unit `state/forward-guests` starts it after
+`state/incus-guests`, which made the directory. `guests remove` stops and disables it too.
 
 ## The link to SigNoz
 
@@ -97,6 +97,25 @@ setup pushes `/var/lib/ws/keys/guests/NAME/sign.pub` to the guest's `/root/.ssh/
 host makes the key before a guest's launch, by `state/agent-keys`. So a `.pub` that the host lacks
 fails the guest's setup, naming that unit.
 
+## The links to the forwarder
+
+Each guest's own devices `forward-gh` and `forward-git` carry its gh and its git to the host's
+[forwarder](../forward/README.md#the-forwarder), `ws-forward@NAME.socket`, which adds the token. A
+device has one listen, so gh's socket and git's port take one each:
+
+| Key | Value |
+| --- | --- |
+| `type`, `bind` | `proxy`, `instance`: each device listens in the guest and connects from the host. |
+| `listen` | `forward-gh`: `unix:/var/lib/ws/forward/gh.sock`. `forward-git`: `tcp:127.0.0.1:14380`, as git takes no socket. |
+| `connect` | `forward-gh`: `unix:/run/ws/guests/NAME/forward.sock`. `forward-git`: `unix:/run/ws/guests/NAME/forward-git.sock`. Both in [the guest's directory](#a-guests-directory). |
+| `uid`, `gid`, `mode` | `forward-gh`'s: `0`, `0` and `0600`, root's alone. A port takes none. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id), for both. |
+
+gh names the socket as its `http_unix_socket` ([devtools](../devtools/README.md#gh)). The port
+stays open to any process of the guest. Its socket reaches git's routes alone, and the forwarder
+answers any other Host there with 403, so that `api.github.com` takes no token by it. A process of
+the guest can still push by git's routes, as the forwarder adds the token there.
+
 ## The sockets in a guest
 
 A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of its own:
@@ -105,7 +124,7 @@ A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of
 | --- | --- |
 | `/var/lib/ws/otlp/signoz.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
 | `/var/lib/ws/agent/agent.sock` | `agent`, [the link to the agent](#the-link-to-the-agent). |
-| `/var/lib/ws/forward/gh.sock` | The host's forwarder of gh's calls to GitHub. |
+| `/var/lib/ws/forward/gh.sock` | `forward-gh`, [the links to the forwarder](#the-links-to-the-forwarder). |
 
 A device makes its socket and no directory. A guest whose directory is missing at its start fails
 the device, so Incus stops the guest. The directories are not in `/run` or `/tmp`, which a guest
