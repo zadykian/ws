@@ -31,7 +31,7 @@ A role keeps its directory, `ubuntu/roles/ROLE/`, and its page there:
   `[bootstrap.packages]`, files, directories, tools, and the services, with each file
   entry that names a service in `notify`. `mise.host.toml` holds what every host gets, in the same
   form. A role that both run holds both. A role's file names its side: `ws unit` of a side serves
-  the roles that hold its file. `mise.secrets.toml` holds its
+  the roles that hold its file. `mise.keeper.toml` holds a host's
   [secret inputs](#secret-inputs). A role holds no plain `mise.toml`, which every env would load.
 - **The side's link,** `ubuntu/guest/mise/conf.d` or `ubuntu/host/mise/conf.d`, to `../../roles`.
   mise loads each role's directory through it as a fragment, and a relative `source` resolves from
@@ -76,8 +76,8 @@ ws runs them by `KIND/NAME`, each moved behind the unit that its `after` names, 
 ## The machine's env
 
 The machine's miserc, `/etc/mise/miserc.toml`, names the side's one env as the set `ws`: `guest`
-on a guest, and `host` on a host. A run by `-E ws,secrets`, the secrets task's, adds the env
-`secrets` to the set, which no other run loads, and the host's task adds `keeper`.
+on a guest, and `host` on a host. The host's secrets task runs by `-E ws,keeper`, which adds the
+env `keeper` to the set, and no other run loads it. A guest's run loads its one env alone.
 `ws ubuntu guest setup` and `ws ubuntu host setup` each write the miserc. A guest runs in a
 container under a host, so the guest's setup refuses a machine outside one and names the host's.
 `ws update` refuses a miserc of another env, or of two, and the side's setup writes it again.
@@ -92,35 +92,30 @@ tree and `false` outside it.
 
 ## Secret inputs
 
-A role's secret is an input of mise's, which its `mise.secrets.toml` declares. The env `secrets`
-alone loads the file, so the [secrets task](../secrets/README.md#the-task) alone gives the inputs
-their values, from fnox. The file holds `[bootstrap.secrets]` and `[bootstrap.files."PATH"]`, and
-no unit's line. Each input takes one form, a comment above it:
+A host's secret is an input of mise's, which a role's `mise.keeper.toml` declares. The env
+`keeper` alone loads the file, so the host's [secrets task](../secrets/README.md#the-task) alone
+gives the inputs their values, from fnox. The file holds `[bootstrap.secrets]` alone: no file of
+mise's and no unit's line. A guest declares no input: its host keeps its secrets, and serves them
+by sockets. Each input takes one form, a comment above it:
 
 ```toml
 WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 ```
 
 - The name is the input's, its variable's and fnox's, and one role declares it. A run with the env
-  needs each input set, empty where a server has no value.
-- A file of an input's is a `template`, root's, mode `0600`, with `remove_empty`: an empty input
-  removes it.
-- The file's content opens with a guard that mise's `exec` runs, in a plan and a run alike. Where
-  the path holds a file whose first line is not ws's header, both stop and name it, and mise
-  replaces nothing. mise's files step runs before ws's units, so no unit could guard it.
-- A run without the env, as CI's `host` bootstrap, loads none of these files. It keeps the secret
-  files as they are, a file by hand included, and its plan lists none.
-- A unit reads a file that the same run wrote: mise's files step comes first. A plan writes none.
-  So a template's `envvar` takes an input from the run's env in the secrets task's run alone, and
-  the plan shows what the run changes
-  ([The specs](../../../engine/core/kind/README.md#the-specs)). An input may write no
-  file of mise's, as a host's VPN profile. ws's own commands read those from the run's env alone
-  ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
-- A unit may write the input's file itself, where a check must refuse a value or a change must
-  restart a service. otelcol's `claude.env` on a host is one
-  ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)). Its template's
-  `envvar` reads the input in the secrets task's run, and the file itself in any other, so that a
-  run without the env keeps it.
+  needs each input set, empty where a host has no value.
+- A `credential` unit seals each input for the host's services
+  ([credential](../../../engine/core/kind/credential.md)). Its `envvar` takes the input from the
+  run's env in the secrets task's run alone, so that the plan shows what the run changes
+  ([The specs](../../../engine/core/kind/README.md#the-specs)). A run without the env keeps the
+  credential.
+- Two roles' inputs have none. ikeward's install reads its inputs from the env
+  ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)). otelcol's `claude.env` holds
+  its input, which a unit writes, so that a check refuses a bad value and a change restarts the
+  service. Its template's `envvar` reads the input in the task's run, and the file itself in any
+  other ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)).
+- A run without the env, as CI's `host` bootstrap, loads none of these files, and its plan lists
+  no change of theirs.
 - No command that ws starts gets an input in its env: the server's machine drops each from every
   one, `systemd-creds`, apt and an installer among them. A kind hands them to a command of ws's
   own alone, which reads them from its env
@@ -129,14 +124,8 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
   from a cleared env, with `HOME` and `PATH` alone. What mise itself runs, as its apt packages and
   their maintainer scripts, starts under fnox's exec and keeps every input.
 
-A host's inputs are a role's `mise.keeper.toml`, in the same form, under the env `keeper` that
-the host's task adds. It writes no file: a `credential` unit seals each input for the host's
-services ([credential](../../../engine/core/kind/credential.md)), and a run without the env keeps
-the credential. Two roles' inputs have none: ikeward's, which its install reads from the env, and
-otelcol's, which its `claude.env` holds.
-
-[`secretfiles_test.go`](../../cli/secretfiles_test.go) holds each file to the form and its guard,
-and the inputs to the list that a run drops.
+[`secretfiles_test.go`](../../cli/secretfiles_test.go) holds each file to the form, and the inputs
+to the list that a run drops.
 
 ## The plugin
 

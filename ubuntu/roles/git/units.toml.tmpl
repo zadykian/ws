@@ -36,6 +36,13 @@ has = ["{{ self }}", "ubuntu", "guest", "git", "included"]
 path = "/root/.ssh/ws-sign"
 absent = true
 
+# git's tokens that a guest's secrets task wrote, which the host's forwarder holds now. ours stops
+# the run at a file there by hand, so that its value is moved into the secrets first.
+[file.git-tokens-gone]
+path = "/etc/ws/git-tokens.toml"
+absent = true
+ours = true
+
 # The file that trusts the key for the email of each commit, in git verify-commit, root's and 644.
 [file.git-signers]
 after = "file/git-key-gone"

@@ -117,10 +117,10 @@ No value enters a step's arguments: a commit's title and body, a branch and the 
 
 ## The inputs and fnox.toml
 
-Each server role that needs a secret declares it as an input in its `mise.secrets.toml`, under
-mise's `[bootstrap.secrets]`. A host's own inputs, which its keeper's task alone loads, stand in
-`mise.keeper.toml` in the same form. The input's variable is its secret's name in fnox too, as
-`fnox exec` exports each secret under its own name. The Go package here reads the inputs of the
+Each server role that needs a secret declares it as an input in its `mise.keeper.toml`, under
+mise's `[bootstrap.secrets]`, which a host's secrets task alone loads. A guest declares none. The
+input's variable is its secret's name in fnox too, as `fnox exec` exports each secret under its own
+name. The Go package here reads the inputs of the
 roles in `/opt/ws/ubuntu/roles`, each variable once. A variable is of capitals, digits and
 underscores, and a role without the files declares none.
 
