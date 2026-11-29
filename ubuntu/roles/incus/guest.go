@@ -198,7 +198,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
 	for i, g := range guests {
 		steps = append(steps, Guest(m, tunnels[i], ids[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
-		steps = append(steps, SetUp(m, g, version, false, false, out)...)
+		steps = append(steps, SetUp(m, g, version, false, out)...)
 	}
 	return append(steps, BridgeACLsOff(m)), nil
 }
@@ -258,9 +258,8 @@ const (
 // for the guest of WS_PRIVATE_NETWORK. That guest gets the host's file of git's servers too, where
 // the host holds one. The .pub is the host's, which never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
 // out. So the host's tree goes too, and the guest runs it in place. The setup is due where the
-// guest's own plan is, or always with force, and secrets adds the task that clones the secrets.
-// What the setup prints goes to out.
-func SetUp(m effect.Machine, g values.Guest, version string, secrets, force bool, out effect.Out) []resource.Resource {
+// guest's own plan is, or always with force. What the setup prints goes to out.
+func SetUp(m effect.Machine, g values.Guest, version string, force bool, out effect.Out) []resource.Resource {
 	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},
 		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true, After: g.PushedKeys()},
@@ -275,5 +274,5 @@ func SetUp(m effect.Machine, g values.Guest, version string, secrets, force bool
 	if inPlace {
 		steps = append(steps, Tree{M: m, Guest: g.Name, Dir: setup.TreeDir})
 	}
-	return append(steps, Setup{M: m, Name: g.Name, Secrets: secrets, Force: force, InPlace: inPlace, Out: out})
+	return append(steps, Setup{M: m, Name: g.Name, Force: force, InPlace: inPlace, Out: out})
 }
