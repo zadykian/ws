@@ -58,10 +58,23 @@ type runner struct {
 	ran Ran
 }
 
-// route runs route's verb for the network n, with args after it, and tells whether it passed.
+// route runs route's verb for the network n, with args after it, and tells whether the table holds
+// what it asked for. macOS's route exits 0 where an add or a delete fails, and says so in text
+// alone, so route -n get reads the table after it. An add counts where n's own route stood already.
 func (r *runner) route(verb string, n netip.Prefix, args ...string) bool {
-	_, err := r.m.Run(r.ctx, "route", append([]string{"-q", "-n", verb, "-inet", n.String()}, args...)...)
-	return err == nil
+	if _, err := r.m.Run(r.ctx, "route", append([]string{"-q", "-n", verb, "-inet", n.String()}, args...)...); err != nil {
+		return false
+	}
+	a, ok := r.get(n)
+	switch {
+	case verb == "delete":
+		return !ok || a.route != n
+	case !ok || a.route != n:
+		return false
+	case slices.Contains(args, "-reject"):
+		return a.reject
+	}
+	return !a.reject && a.iface == r.tun
 }
 
 // get returns what route -n get says of the best route to n, and false where none answers.
