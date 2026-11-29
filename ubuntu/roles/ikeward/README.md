@@ -112,15 +112,27 @@ the filter is the daemon's alone.
 
 ## The guests
 
-No guest runs the VPN or reaches it. The host's table `ws_guest_out` drops every forward out
-`ikeward0`, a guest's, a container's and a tunnel's peer's alike. It lets the host's own packets
-through ([The table of sources](../incus/README.md#the-table-of-sources)). So the host forwards
-nothing into the VPN, and the role turns no forwarding on.
+The host's table `ws_guest_out` drops every forward out `ikeward0`, a guest's, a container's and a
+tunnel's peer's alike. It lets the host's own packets through
+([The table of sources](../incus/README.md#the-table-of-sources)). The role turns no forwarding on.
 
-`WS_IKEWARD_FORWARD_FROM` stays a guest's key, in its own file on the host, which the host's ingress
-ACL alone reads: it admits those peers to any destination
-([The ingress ACL](../incus/README.md#the-ingress-acl)). Their packets still end at their guest,
-which forwards into no VPN. The guest's values check no form of the addresses.
+One guest of a host may reach the VPN's networks, by a switch in its own file on the host, out of
+its root's reach:
+
+```yaml
+WS_PRIVATE_NETWORK: true            # this guest reaches the floors through the host
+WS_IKEWARD_FORWARD_FROM: [10.99.1.2] # and so do these peers of its tunnel
+```
+
+The ranges it reaches are the host's `WS_IKEWARD_FLOORS`. The host's load refuses:
+
+- the switch without `WS_IKEWARD_PROFILE`, and a second guest with it, naming both;
+- no floor, a floor that overlaps the bridge's subnet, the tunnel's slots `10.99.0.0/20` or the
+  cable's `10.77.0.0/30`, and a `WS_IKEWARD_DNS` outside every floor;
+- `WS_IKEWARD_FORWARD_FROM` in another guest's file, and an address there that is no peer of the
+  guest's tunnel, with a profile or without;
+- `WS_PRIVATE_DNS` or `WS_PRIVATE_DOMAINS` in a guest's own file: the host writes them into the
+  copy that it pushes to that guest alone.
 
 ## The plan
 
