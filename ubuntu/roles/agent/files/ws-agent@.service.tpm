@@ -1,0 +1,17 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. ssh-tpm-agent
+# serves the guest's key, made in the TPM, and sees that one directory of the keys alone. Its
+# default directory is under HOME, which it panics without.
+[Unit]
+Description=The ssh agent of the guest %i's key, in the TPM
+# A restart of the socket stops it, as systemd refuses to listen while its service runs.
+Requires=ws-agent@%i.socket
+After=ws-agent@%i.socket
+
+[Service]
+ExecStart=/usr/bin/ssh-tpm-agent --key-dir /var/lib/ws/keys/guests/%i
+DynamicUser=yes
+SupplementaryGroups=tss
+DeviceAllow=/dev/tpmrm0 rw
+TemporaryFileSystem=/var/lib/ws/keys
+BindReadOnlyPaths=/var/lib/ws/keys/guests/%i
+RestrictAddressFamilies=AF_UNIX
