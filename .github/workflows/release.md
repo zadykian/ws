@@ -54,8 +54,8 @@ Three blanks stay the maintainer's. A new server takes these steps, which
 [the README](../../README.md#a-new-machine) name:
 
 1. Fill `HOSTNAME`, the machine's name, `HASH`, root's password hash for the console, from
-   `mkpasswd -m sha-512`, and `VALUES`, the text of `/etc/ws/values.yml` as a `|` block, or `""`
-   where no value differs.
+   `mkpasswd -m sha-512`, and `VALUES`, the text of `/etc/ws/values.yml` as a `|` block. It holds
+   `WS_SECURITY_MAC_KEY`, the Mac key's fingerprint, which a host needs.
 1. Copy the file as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
 1. Boot the installer with the volume attached and `autoinstall` on the kernel's line.
 1. Read the first boot's run in `/var/log/cloud-init-output.log`, or by

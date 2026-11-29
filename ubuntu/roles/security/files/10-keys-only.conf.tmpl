@@ -5,5 +5,7 @@
 # which may allow passwords.
 PasswordAuthentication no
 KbdInteractiveAuthentication no
+# sshd's default adds .ssh/authorized_keys2, which the guard of a host's keys does not read.
+AuthorizedKeysFile .ssh/authorized_keys
 # Root logs in by key alone.
 PermitRootLogin prohibit-password
