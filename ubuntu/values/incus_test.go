@@ -19,7 +19,7 @@ func TestIncusDefaults(t *testing.T) {
 
 func TestParseHostRefusesABadIncusValue(t *testing.T) {
 	for data, want := range map[string]string{
-		"WS_INCUS_POOL_SOURCE: sdb1\n":                                                "WS_INCUS_POOL_SOURCE",
+		"WS_INCUS_POOL_SOURCE: sdb1\n":                                                "as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID",
 		"WS_INCUS_POOL_SOURCE: /dev/sdb1 x\n":                                         "WS_INCUS_POOL_SOURCE",
 		"WS_INCUS_POOL_SOURCE: /home/x\n":                                             "WS_INCUS_POOL_SOURCE",
 		"WS_INCUS_BRIDGE_ADDRESS: 10.100.0.0/24\n":                                    "WS_INCUS_BRIDGE_ADDRESS: 10.100.0.0 is the address of the subnet",
@@ -62,6 +62,13 @@ func TestParseHostTakesAnIncusPartition(t *testing.T) {
 	}
 	if h.Incus.PoolSource != "/dev/disk/by-partuuid/0a1b" || h.Incus.BridgeAddress != "10.100.4.1/22" || !slices.Equal(h.Incus.BridgeDNS, []string{"8.8.8.8"}) {
 		t.Errorf("Incus = %+v", h.Incus)
+	}
+}
+
+func TestParseHostTakesAWholeDiskForThePool(t *testing.T) {
+	h, err := ParseHost([]byte("WS_INCUS_POOL_SOURCE: /dev/disk/by-id/virtio-ws-pool\n"))
+	if err != nil || h.Incus.PoolSource != "/dev/disk/by-id/virtio-ws-pool" {
+		t.Errorf("PoolSource = %q, err = %v, want the disk", h.Incus.PoolSource, err)
 	}
 }
 
