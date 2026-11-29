@@ -1,12 +1,12 @@
 #!/bin/bash
-# The host job's cases, as root on a runner that booted (.github/workflows/README.md#the-host-job).
-# They check the host's setup on a booted machine. It runs twice, and the second changes nothing.
-# Fans stay off where the board is not theirs. ufw holds SSH and Docker's rules for its resolver
-# and the collector, sshd takes keys alone, and a container resolves a name and sends OTLP. Incus
-# holds its objects, on a pool on a loop device, and one declared guest runs. Run as
-# `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and the tree in /opt/ws, as
-# server-checks.sh has them. A must case fails the job, and a try case, which waits on a service
-# outside the runner, warns alone (case-checks.sh).
+# The host job's cases on the host, as root on a runner that booted (.github/workflows/host.md).
+# They check the host's setup and its guest ci's on a booted machine. It runs twice, and the second
+# changes nothing. Fans stay off where the board is not theirs. ufw holds SSH and Docker's rules
+# for its resolver and the collector, sshd takes keys alone, and a container resolves a name and
+# sends OTLP. Incus holds its objects, on a pool on a loop device, and ci runs, set up by the
+# tree's build. Run as `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and the
+# tree in /opt/ws. A must case fails the job, and a try case, which waits on a service outside the
+# runner, warns alone (case-checks.sh). guest-checks.sh then runs in ci.
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -15,12 +15,14 @@ image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3
 unset XDG_CONFIG_HOME
 sed -i '/^XDG_/d' /etc/environment
 echo '#clear APT::Architecture-Variants;' >>/etc/apt/apt.conf
-export HOME=/root DEBIAN_FRONTEND=noninteractive WS_SIDE=host
+export HOME=/root DEBIAN_FRONTEND=noninteractive
 
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
 
-# The image's Docker and its sources are not ws's, as in server-checks.sh: ws installs its own.
+# The image's Docker and its sources are not ws's: ws installs its own. The purge leaves docker0.
+# apt refuses one repository signed by two keys, and mise adds each with its own key. So the
+# image's sources of Docker and of the git-core PPA go.
 rm -rf /usr/libexec/docker/cli-plugins
 apt-get purge -y docker-ce docker-ce-cli containerd.io
 rm -rf /etc/docker /var/lib/docker /var/lib/containerd
@@ -40,16 +42,56 @@ install -m 600 "$keys/key.pub" /root/.ssh/authorized_keys
 # pool on the device itself, which ws's values name as a host's installer leaves a partition. Its
 # size passes the guest's quota, which the pool reserves whole.
 pool_file=/mnt/ws-pool.img
-truncate -s 16G "$pool_file"
+truncate -s 32G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
 # zram's device is small, as a trial swaps little, and waagent's swap file goes for it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" >/etc/ws/values.yml
+# One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
+# guest's roles, Docker's and devtools' among them, so it takes most of the runner.
+printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' >>/etc/ws/values.yml
 chmod 600 /etc/ws/values.yml
-# apt's daily timers keep the stamps of the image's build, which would start an upgrade under the
-# bootstrap, as server-checks.sh explains. A new machine has none.
+install -d -m 700 /etc/ws/guests/ci
+printf '%s\n' --- 'WS_TUNNEL_ADDRESS: 10.99.1.1/24' 'WS_TUNNEL_PORT: 51821' >/etc/ws/guests/ci/values.yml
+chmod 600 /etc/ws/guests/ci/values.yml
+
+# apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
+# start, systemd takes a stamp from before the boot as a run missed at the boot, and adds the
+# timer's RandomizedDelaySec, which each daemon-reload draws again. The bootstrap starts the timers,
+# then reloads systemd for each unit it enables. So a draw soon falls in the past, and
+# unattended-upgrade holds dpkg's lock under the bootstrap. A new machine's timers have no stamp
+# before their first start, so the stamps go.
+apt_units=(apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service)
+# apt_state shows what starts an upgrade: the uptime, the stamps, and apt's timers and services.
+apt_state() {
+    echo "uptime: $(cut -d' ' -f1 /proc/uptime) s"
+    ls -l --time-style=+%FT%T /var/lib/systemd/timers/stamp-apt-daily* /var/lib/apt/periodic || true
+    systemctl show -p Id,LastTriggerUSec,NextElapseUSecRealtime \
+        -p InactiveExitTimestamp,InactiveEnterTimestamp "${apt_units[@]}"
+}
+apt_state
 rm -fv /var/lib/systemd/timers/stamp-apt-daily{,-upgrade}.timer
+
+# apt_quiet holds where no apt command of the log $1 waited for dpkg's lock, and neither of apt's
+# daily services ran. The image keeps them off, so a run is the bootstrap's. systemd's lines since
+# $2, in seconds since the epoch, show its reloads and a service's start among them.
+apt_quiet() {
+    local status=0 unit
+    apt_state
+    journalctl --no-pager -o short-iso-precise --since "@$2" _PID=1 |
+        grep -E 'Reloading finished|apt-daily' || true
+    if grep -m 5 -e 'Waiting for cache lock' -e 'Could not get lock' "$1"; then
+        status=1
+    fi
+    for unit in apt-daily.service apt-daily-upgrade.service; do
+        if [ "$(systemctl show -P InactiveExitTimestampMonotonic "$unit")" != 0 ]; then
+            echo "$unit ran"
+            status=1
+        fi
+    done
+    return "$status"
+}
 
 # The tree must be root's alone, as setup's guard needs, and /opt and /usr/share too, for mise's.
 chown -R 0:0 /opt/ws
@@ -63,11 +105,22 @@ exits() {
     "$@" || status=$?
     [ "$status" = "$want" ]
 }
+# The host's plan holds each guest's, so a plan of 0 holds ci's too. The forced setup of ci then
+# runs its bootstrap a second time, and must change nothing either.
 must "the plan before the first run has changes to make" exits 2 setup --plan
-must "the first setup runs" setup
+log=$(mktemp)
+since=$(date +%s)
+if ! "$check" -- "$(dirname "$0")/bootstrap.sh" --in-place </dev/null > >(tee "$log") 2>&1; then
+    apt_quiet "$log" "$since" || true
+    fail "the first setup runs"
+fi
+echo "ok: the first setup runs"
+must "no upgrade ran, and no apt command waited for dpkg's lock" apt_quiet "$log" "$since"
 must "the first setup leaves nothing to do" setup --plan
 must "the second setup runs" setup
 must "the second setup leaves nothing to do" setup --plan
+must "the guest's forced setup runs" "$check" -- /usr/local/bin/ws ubuntu host guests setup ci </dev/null
+must "the guest's forced setup leaves nothing to do" setup --plan
 
 # The runner's board is no fans' board, so the fans' units are off by their fact: no service, no
 # config and no driver.
@@ -127,23 +180,11 @@ must "ufw lets the guests' DHCP in on the bridge" \
     bash -c "ufw show added | grep -qE 'allow in on incusbr0 .*port 67'"
 must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
 
-# One declared guest. Its setup runs the pushed ws, which this job builds from the tree. That ws
-# names no release, so the guest refuses it, and the run fails there, after the guest exists. So
-# the plan stays due. Check 10 of ubuntu/checks/README.md shows a second run with a release.
-install -d -m 700 /etc/ws/guests/ci
-printf '%s\n' --- 'WS_TUNNEL_ADDRESS: 10.99.1.1/24' 'WS_TUNNEL_PORT: 51821' >/etc/ws/guests/ci/values.yml
-chmod 600 /etc/ws/guests/ci/values.yml
-printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 8GiB}' >>/etc/ws/values.yml
-log=$(mktemp)
-status=0
-/usr/local/bin/ws ubuntu host setup --in-place </dev/null >"$log" 2>&1 || status=$?
-tail -n 5 "$log"
-must "a run with a guest stops at the guest's own setup, which refuses this build" \
-    bash -c "[ $status -ne 0 ] && grep -q 'names no release tag' '$log'"
+# The guest ci, which the runs made and set up by the build and the tree that they pushed.
 must "the guest is launched and runs" bash -c "incus list ci --format csv -c s | grep -qx RUNNING"
 must "a crash in the guest leaves no core" incus exec ci -- bash -c "$(declare -f no_core); no_core"
 must "the guest's root volume holds its quota as refquota and refreservation" \
-    bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/ci | sort -u)\" = 8589934592 ]"
+    bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/ci | sort -u)\" = 25769803776 ]"
 must "the guest takes the profile ws and its NIC's port" \
     bash -c "incus config show ci | grep -q -- '- ws' && [ \"\$(incus config device get ci eth0 host_name)\" = ws-ci ]"
 # The profile takes /dev/incus away, and cloud-init still finds its seed. ci started after the first
@@ -167,14 +208,18 @@ otlp_from_guest() {
             grep -qiE "^grpc-status: 0[[:space:]]*$"'
 }
 must "the guest's OTLP export reaches the host's SigNoz through its socket" otlp_from_guest
+# The guest sends a token's shape in a span, a log and a journal line. It reaches the host's SigNoz
+# as **** (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
+must "a token in a span, a log and a journal line reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
+must "the guest holds its own values, as the host pushed them" \
+    bash -c "incus exec ci -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/ci/values.yml"
 # The guest's directory of sockets: its id passes it, and another id does not. The guests unit's
-# run sets a changed mode and group back, and says so. It stops at the guest's own setup again,
-# after the directory, so its check would fail there before it named the directory.
+# run sets a changed mode and group back, and says so. Its log names the directory's change.
 dir=/run/ws/guests/ci
 must "the guest's directory is root's and 0710, with its id as its group" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
 chmod 0700 "$dir"
 chgrp 0 "$dir"
-/usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || true
+/usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || cat "$log"
 must "the guests unit finds the directory changed" grep -qF "set the directory $dir by systemd-tmpfiles" "$log"
 must "the guests unit sets the directory back" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
 systemd-run --unit=ws-check-sock --socket-property="ListenStream=$dir/check.sock" --socket-property=SocketMode=0666 /bin/true

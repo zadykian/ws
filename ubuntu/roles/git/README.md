@@ -116,9 +116,9 @@ commit keeps its author too. A revert's and an am's is the machine's own, with n
 push check refuses it until `git commit --amend --no-edit` runs the hook on it. A `reword` of
 `git rebase -i`, and a `git commit` or a `--continue` after a conflict, run it. Hooks in git's
 config came in git 2.54, which [the PPA](../base/README.md#git) gives. The test of the hook, where
-the test's binary stands for ws, skips on an older git. `server`'s check of a signed commit holds
-the one trailer on the set-up machine
-([The `server` job](../../../.github/workflows/server.md)).
+the test's binary stands for ws, skips on an older git. `host`'s check of a signed commit, in its
+guest, holds the one trailer on the set-up machine
+([The `host` job](../../../.github/workflows/host.md)).
 
 ## The push check
 
@@ -218,7 +218,7 @@ stays until the input changes. Where two URLs match, the longer one wins. gh's p
 answers for GitHub, except below an entry's URL there.
 
 `tokens.gitconfig` follows the file whole: a URL the file lacks loses its program, and without the
-file, `tokens.gitconfig` goes. A run without the `secrets` env, as CI's `server` bootstrap, keeps
+file, `tokens.gitconfig` goes. A run without the `secrets` env, as CI's `host` bootstrap, keeps
 the file, and so its programs. A plan writes no file. So in the secrets task's run, the guard and the
 tokens take the input from the run's env, and the plan shows the run's change. No token reaches
 `tokens.gitconfig`, `~/.gitconfig` or the run's output.

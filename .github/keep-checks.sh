@@ -1,7 +1,7 @@
 #!/bin/bash
-# The server job's cases for the places that keep text: bash's history, claude's files and the
-# journal. Each must keep no line with a token's shape. server-checks.sh runs it as root, after
-# setup (.github/workflows/server.md).
+# The host job's cases for the places that keep text: bash's history, claude's files and the
+# journal. Each must keep no line with a token's shape. guest-checks.sh runs it as root in the
+# guest ci, after setup (.github/workflows/host.md).
 set -euo pipefail
 
 fail() {
