@@ -12,8 +12,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// The secret inputs of ikeward's mise.secrets.toml, which the secrets task's fnox sets in the run's
-// env from the server's own profile. The .p12 is binary, so its input holds it in base64.
+// The secret inputs of ikeward's mise.keeper.toml, which the host's secrets task's fnox sets in the
+// run's env from the host's own profile. The .p12 is binary, so its input holds it in base64.
 const (
 	P12Var      = "WS_IKEWARD_P12"
 	SswanVar    = "WS_IKEWARD_SSWAN"

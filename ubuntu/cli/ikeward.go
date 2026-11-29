@@ -13,20 +13,20 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// newIkewardCmd returns ws ubuntu guest ikeward: the commands that the ikeward role's units run.
+// newIkewardCmd returns ws ubuntu host ikeward: the commands that the ikeward role's units run.
 // The wait is tries tries, pause apart.
 func newIkewardCmd(p enginecli.Env, tries int, pause time.Duration) *cobra.Command {
 	return enginecli.Group("ikeward", "the ikeward role's check, install and wait, which its units run",
 		newIkewardCheckCmd(p), newIkewardInstallCmd(p), newIkewardWaitCmd(p, tries, pause))
 }
 
-// newIkewardCheckCmd returns ws ubuntu guest ikeward check.
+// newIkewardCheckCmd returns ws ubuntu host ikeward check.
 func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "fail where the run's secrets hold no profile for WS_IKEWARD_PROFILE",
-		Long: "It reads the values of " + guestVars + " and the profile's variables, " + ikeward.P12Var + ", " +
-			ikeward.SswanVar + " and " + ikeward.PasswordVar + ", which the secrets task sets. It fails where " +
+		Long: "It reads the values of " + hostVars + " and the profile's variables, " + ikeward.P12Var + ", " +
+			ikeward.SswanVar + " and " + ikeward.PasswordVar + ", which the host's secrets task sets. It fails where " +
 			"WS_IKEWARD_PROFILE is empty, or where the variables are set and either file's is empty, as install " +
 			"would. A run without them passes. The ikeward role's guard runs it, so that the run stops before " +
 			"ikeward's binary downloads, and a plan shows why.",
@@ -42,7 +42,7 @@ func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 // or fails where the run's secrets hold no profile for it. A check, which applies nothing, passes
 // no out.
 func ikewardReady(p enginecli.Env, out effect.Out) (ikeward.Install, error) {
-	v, err := values.Load(p.Machine, guestVars)
+	v, err := values.LoadHost(p.Machine, hostVars)
 	if err != nil {
 		return ikeward.Install{}, err
 	}
@@ -57,12 +57,12 @@ func ikewardReady(p enginecli.Env, out effect.Out) (ikeward.Install, error) {
 	return i, i.Ready()
 }
 
-// newIkewardInstallCmd returns ws ubuntu guest ikeward install.
+// newIkewardInstallCmd returns ws ubuntu host ikeward install.
 func newIkewardInstallCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "install",
 		Short: "run ikeward install from the profile of the run's secrets, where its dry run says it would change anything",
-		Long: "It reads the values of " + guestVars + " and the profile's variables, as check does. It writes the " +
+		Long: "It reads the values of " + hostVars + " and the profile's variables, as check does. It writes the " +
 			"profile's two files into /run/ikeward-profile, which only root may enter, runs ikeward install " +
 			"--dry-run on them with the .p12's password on standard input, and removes them. Where the dry run " +
 			"exits 4, install would change something, and it runs install. It fails where check would. Without " +
@@ -85,7 +85,7 @@ func newIkewardInstallCmd(p enginecli.Env) *cobra.Command {
 	return c
 }
 
-// newIkewardWaitCmd returns ws ubuntu guest ikeward wait.
+// newIkewardWaitCmd returns ws ubuntu host ikeward wait.
 func newIkewardWaitCmd(p enginecli.Env, tries int, pause time.Duration) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "wait",
