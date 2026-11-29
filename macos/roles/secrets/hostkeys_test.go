@@ -237,13 +237,14 @@ func TestDropLandsTheChangeBeforeItDeletesTheDeployKey(t *testing.T) {
 		landed[0].Body != want.Body || !slices.Equal(landed[0].Files, want.Files) {
 		t.Errorf("Drop landed %+v, want %+v", landed, want)
 	}
-	wantFnox := [][]string{{"reencrypt", "-p", "age", "-f"}, {"-P", "ws-a", "reencrypt", "-p", "host", "-f"}}
+	// The guest's profile goes whole, so fnox encrypts the shared values alone again.
+	wantFnox := [][]string{{"reencrypt", "-p", "age", "-f"}}
 	if !slices.EqualFunc(mac.Fnoxed(), wantFnox, slices.Equal) {
 		t.Errorf("Drop ran fnox %q, want %q", mac.Fnoxed(), wantFnox)
 	}
 	files := mac.Files()
-	if profile, ok := files["fnox.ws-a.toml"]; !ok || strings.Contains(files["fnox.toml"]+profile, labKey) {
-		t.Errorf("Drop left the files %q, want ws-a's profile kept and the key out of both", files)
+	if _, ok := files["fnox.ws-a.toml"]; ok || strings.Contains(files["fnox.toml"], labKey) {
+		t.Errorf("Drop left the files %q, want ws-a's profile gone and the key out of fnox.toml", files)
 	}
 	if !strings.HasPrefix(out, "opened "+secretstest.Pull) {
 		t.Errorf("Drop said %q, want the pull request first", out)

@@ -148,6 +148,9 @@ func (f *Mac) reply(name string, args []string) (string, bool) {
 	switch {
 	case name == "git" && len(args) > 2 && args[0] == "-C" && args[1] == f.Dir:
 		return f.git(args[2:])
+	case name == "rm" && len(args) == 3 && args[0] == "-f" && args[1] == "--" && strings.HasPrefix(args[2], f.Dir+"/"):
+		delete(f.Machine.Files, args[2])
+		return "", true
 	case name == secrets.GH && len(args) > 1 && args[0] == "pr" && args[1] == "create":
 		f.landed = append(f.landed, landing(args[2:], f.staged))
 		return "Creating pull request\n" + Pull + "\n", true
@@ -177,6 +180,8 @@ func (f *Mac) git(args []string) (string, bool) {
 			switch {
 			case there && !was:
 				fmt.Fprintf(&out, "?? %s\n", name)
+			case !there && was:
+				fmt.Fprintf(&out, " D %s\n", name)
 			case there && !slices.Equal(now, before):
 				fmt.Fprintf(&out, " M %s\n", name)
 			}
