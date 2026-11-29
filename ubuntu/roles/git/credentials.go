@@ -2,11 +2,10 @@ package git
 
 import (
 	"embed"
-	"regexp"
-	"strings"
 
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/internal/etcws"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // gitFiles is the template of the tokens' include.
@@ -30,20 +29,11 @@ type section struct {
 	Proactive bool
 }
 
-// notKey matches each run of characters other than letters, digits, ., _ and -.
-var notKey = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
-
-// credentialKey returns the key that names a URL to ws's credential program: the URL without its
-// scheme, each run of other characters as _. A shell takes it as is.
-func credentialKey(url string) string {
-	return notKey.ReplaceAllString(strings.TrimPrefix(url, "https://"), "_")
-}
-
 // sections returns the sections of tokens.gitconfig, in the order of creds, which is the URLs'.
 func sections(creds []Credential) []section {
 	var all []section
 	for _, c := range creds {
-		all = append(all, section{URL: c.URL, Key: credentialKey(c.URL), Proactive: c.ProactiveAuth})
+		all = append(all, section{URL: c.URL, Key: values.GitServerKey(c.URL), Proactive: c.ProactiveAuth})
 	}
 	return all
 }

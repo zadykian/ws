@@ -5,10 +5,11 @@ import (
 	"io"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// Answer is git's credential program for the URL whose key is key, as credentialKey gives it. git
-// runs it as the account, with its action, and its request on the standard input. For get, it
+// Answer is git's credential program for the URL whose key is key, as values.GitServerKey gives
+// it. git runs it as the account, with its action, and its request on the standard input. For get, it
 // writes the URL's username and token from TokensFile. For store and erase it writes nothing, so that a
 // token the server refuses stays as mise wrote it. Without the file, or the key in it, git gets
 // nothing and asks its next program. It reads no values.yml, which the account may not read.
@@ -26,7 +27,7 @@ func Answer(m effect.Machine, key, action string, in io.Reader, out io.Writer) e
 		return err
 	}
 	for _, c := range credentialsOf(tokens) {
-		if credentialKey(c.URL) != key {
+		if values.GitServerKey(c.URL) != key {
 			continue
 		}
 		username := c.Username
