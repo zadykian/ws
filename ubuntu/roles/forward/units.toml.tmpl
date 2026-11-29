@@ -19,3 +19,9 @@ when = { side = "host" }
 after = "file/forward-service"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forward", "guests"], check = ["{{ self }}", "ubuntu", "host", "forward", "guests", "--check"] }
 when = { side = "host" }
+
+# The drop-ins that load the secrets role's credentials, and a restart where one changed.
+[state.forward-credentials]
+after = "credential/ws-git-tokens"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forward", "credentials"], check = ["{{ self }}", "ubuntu", "host", "forward", "credentials", "--check"] }
+when = { side = "host" }

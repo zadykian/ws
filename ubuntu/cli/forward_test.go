@@ -170,10 +170,12 @@ func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
 	}
 }
 
-// The forwarder's sockets start once the guests' directories stand.
+// The forwarder's sockets start once the guests' directories stand, and its drop-ins load the
+// credentials once they are sealed.
 func TestTheForwardersComeAfterTheGuests(t *testing.T) {
 	before(t, "state/incus-guests", "file/forward-socket", "file/forward-service", "state/forward-guests")
-	before(t, "file/forward-service", "state/forward-guests")
+	before(t, "file/forward-service", "state/forward-guests", "state/forward-credentials")
+	before(t, "credential/ws-git-tokens", "state/forward-credentials")
 }
 
 func TestForwardGuestsStartsTheValuesGuestsSockets(t *testing.T) {
