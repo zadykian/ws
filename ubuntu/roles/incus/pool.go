@@ -23,9 +23,9 @@ var poolKind = object.Kind{
 	Keys:   []string{"description", "config"},
 }
 
-// Pool is the ZFS pool on the partition of WS_INCUS_POOL_SOURCE. Incus never moves a pool, and
-// ZFS's create wipes the partition, so a pool on another partition is refused, not remade. A
-// host that holds its pool needs no value. Its volumes count a quota by refquota, so that the
+// Pool is the ZFS pool on the device of WS_INCUS_POOL_SOURCE, a partition or a whole disk, as a
+// cloud VM's attached volume. Incus never moves a pool, and ZFS's create wipes the device, so a
+// pool on another device is refused, not remade. A host that holds its pool needs no value. Its volumes count a quota by refquota, so that the
 // snapshots stay out of a guest's disk quota. They reserve it too, so that no guest's snapshots
 // take another's space. A restore of an older snapshot drops the newer ones, as ZFS restores the
 // latest alone.
@@ -39,19 +39,18 @@ func Pool(m effect.Machine, v values.Incus) object.Object {
 		First: map[string]any{"config": map[string]any{"source": v.PoolSource}},
 		OnCreate: func() error {
 			if v.PoolSource == "" {
-				return errors.New("WS_INCUS_POOL_SOURCE names no partition: set it in /etc/ws/values.yml to the one the pool takes, as /dev/disk/by-partuuid/ID")
+				return errors.New("WS_INCUS_POOL_SOURCE names no device: set it in /etc/ws/values.yml to the partition or the whole disk that the pool takes, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID")
 			}
 			return nil
 		},
-		Check: func(have map[string]any) error { return samePartition(have, v.PoolSource) },
+		Check: func(have map[string]any) error { return sameDevice(have, v.PoolSource) },
 	}
 }
 
-// samePartition compares the partition that a pool was made on with want. ZFS's create sets the
-// pool's source to its name and keeps the partition in volatile.initial_source. So that key is
-// the one to read, and source the fallback for a driver that keeps none. An empty want compares
-// nothing.
-func samePartition(have map[string]any, want string) error {
+// sameDevice compares the device that a pool was made on with want. ZFS's create sets the pool's
+// source to its name and keeps the device in volatile.initial_source. So that key is the one to
+// read, and source the fallback for a driver that keeps none. An empty want compares nothing.
+func sameDevice(have map[string]any, want string) error {
 	if want == "" {
 		return nil
 	}

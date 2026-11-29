@@ -4,22 +4,28 @@ Each line is a claim that a sub-issue's builder could not prove, as its handoff 
 where it runs, its command and what passes. The [checks](README.md) hold the issue's eleven. A
 line that a script covers names it. The rest are by hand, on the host unless the line says
 otherwise. Run `ws ubuntu host setup` twice first, with the guests of the checks. `incus` is run
-as root on the host. A cloud VM is a guest in the self-contained mode, out of any host.
+as root on the host. A cloud VM is a host too, set up by the runbook's steps by hand.
 
-## A cloud VM
+## A cloud host
 
-1. A first run of setup leaves `iptables -S FORWARD` at accept with no reboot, and wg0 reaches
-   `ikeward0`. Run `ws ubuntu guest setup`, then `iptables -S FORWARD | head -n 1`, which prints
-   `-P FORWARD ACCEPT`, and from a peer of wg0 `ping` an address of the VPN's network.
-2. With the provider's firewall open for SSH and the tunnel's UDP port alone, a peer reaches the
-   VPN, and `nft list ruleset` holds nothing of ws's but fail2ban's table.
-3. A full setup on a machine that is no container ran: `ws ubuntu guest setup` ends, and
-   `ws ubuntu guest setup --plan` exits 0. `mise bootstrap`'s `units.verified` is its own.
-4. CI's `host` job runs the forward-policy case and the ports on loopback in its guest `ci`, on a
-   booted runner. Its first run on the landing pull request shows it. [The host job](../../.github/workflows/host.md)
+1. A cloud VM set up by [the steps by hand](../runbook.md#the-steps-by-hand) runs
+   `ws ubuntu host setup` twice, and `ws ubuntu host setup --plan` exits 0 after each. `fans`,
+   `cable` and nvidia's driver say in a line that they are off by their facts.
+2. The provider's firewall lets in TCP 22 and the tunnels' UDP ports alone, the host's and each
+   guest's. The Mac then reaches the host and each guest through its tunnel, and
+   `ufw status verbose` shows incoming denied.
+3. The drops: `incus network acl show ws-egress` holds the host's public address as a `/32`, and
+   `168.63.129.16/32`. In a guest, `curl -m 5 http://169.254.169.254/` fails, and so does
+   `ping -c 1 -W 2 ADDRESS`, ADDRESS the host's public one. The bridge has no IPv6
+   (`ipv6.address: none`), so `ip -6 address show scope global` in a guest prints nothing, and no
+   guest reaches the host's IPv6 address. The pool on the attached volume:
+   `incus storage show ws` holds its `/dev/disk/by-id/ID` as `volatile.initial_source`, and
+   `zpool list ws` lists it after a reboot.
 
 ## The host's first boot and its firewall
 
+4. CI's `host` job runs the forward-policy case and the ports on loopback in its guest `ci`, on a
+   booted runner. Its first run on the landing pull request shows it. [The host job](../../.github/workflows/host.md)
 5. CI's `host` job has never run. Its first run must show the setup twice with plan 0 after each.
    It must show fans off by their fact, ufw with SSH and Docker's rules, sshd taking keys alone,
    and a container resolving a name. It proves `otlp-checks.sh` on alpine and ufw's rule line for

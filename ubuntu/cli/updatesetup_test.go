@@ -22,19 +22,17 @@ func TestUpdateSetupsFollowTheMiserc(t *testing.T) {
 	if args, err := UpdateSetups().Pick(m); err != nil || !reflect.DeepEqual(args, []string{"ubuntu", "host", "setup"}) {
 		t.Errorf("args = %v, err = %v; want the host's setup", args, err)
 	}
-	for side, envs := range map[string][]string{
-		"guest": {"guest", setup.SelfContained},
-		"host":  {"host", setup.SelfContained},
-	} {
-		m.Files[setup.MisercPath] = setup.Miserc(envs...)
-		if args, err := UpdateSetups().Pick(m); err != nil || !reflect.DeepEqual(args, []string{"ubuntu", side, "setup"}) {
-			t.Errorf("with the mode: args = %v, err = %v; want the %s's setup", args, err, side)
-		}
-	}
-	for _, envs := range [][]string{{"macos"}, {setup.SelfContained}, {"guest", "host"}, {"guest", "macos"}} {
-		m.Files[setup.MisercPath] = setup.Miserc(envs...)
-		if _, err := UpdateSetups().Pick(m); err == nil || !strings.Contains(err.Error(), "guest or host") {
-			t.Errorf("envs %v: err = %v; want the envs refused", envs, err)
+}
+
+// A miserc of another env, or of two, is refused with its envs: the side's setup writes it again.
+// The env self-contained is one, as an earlier setup wrote it beside the side's.
+func TestUpdateSetupsRefuseAMisercOfAnotherEnv(t *testing.T) {
+	m := effecttest.NewMachine()
+	for _, envs := range []string{`"macos"`, `"self-contained"`, `"host", "self-contained"`, `"guest", "self-contained"`, `"guest", "host"`} {
+		m.Files[setup.MisercPath] = []byte("env = [\"ws\"]\n[env_sets]\nws = [" + envs + "]\n")
+		_, err := UpdateSetups().Pick(m)
+		if err == nil || !strings.Contains(err.Error(), "guest or host alone") || !strings.Contains(err.Error(), "ws ubuntu host setup") {
+			t.Errorf("envs %s: err = %v; want the envs refused, naming the setups", envs, err)
 		}
 	}
 }

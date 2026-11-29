@@ -32,9 +32,9 @@ A command's `--check` fails where a change is due, and its plan shows the change
 
 | Unit | Object | Keys |
 | --- | --- | --- |
-| `state/incus-acl` | The ACL `ws-egress` | Egress: the private ranges dropped, the rest allowed. |
+| `state/incus-acl` | The ACL `ws-egress` | Egress: the private ranges, a provider's addresses and the host's own dropped, the rest allowed. |
 | `state/incus-ingress` | The ACL `ws-ingress` | Ingress: each guest's tunnel peers allowed in. |
-| `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
+| `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`, a partition or a whole disk. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
 | `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT, no IPv6 and the ACLs. |
 | `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC and the disk. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
@@ -46,18 +46,23 @@ A command's `--check` fails where a change is due, and its plan shows the change
 The first five run in that order: the bridge names the ACLs, and the profile names the bridge and
 the pool. The image follows, then the table of sources, the set that it holds, and the guests.
 
-The pool's source is compared against `volatile.initial_source`, as ZFS's create sets `source` to
-the pool's name. A pool made on another partition fails the run, as Incus never moves one and a
-create wipes the partition. A host that holds its pool needs no value. Where the pool is missing and
-the value empty, the run fails and names the key:
+The pool takes its device whole: a partition, or a whole disk. The pool's source is compared
+against `volatile.initial_source`, as ZFS's create sets `source` to the pool's name. A pool made on
+another device fails the run, as Incus never moves one and a create wipes the device. A host that
+holds its pool needs no value. Where the pool is missing and the value empty, the run fails and
+names the key:
 
 ```yaml
 ---
 WS_INCUS_POOL_SOURCE: /dev/disk/by-partuuid/0a1b2c3d-01
 ```
 
-The runbook leaves the partition unformatted ([The install](../../runbook.md)). Only a booted host
-shows that Incus takes the YAML as written: CI's `host` job runs the units.
+The installer's host takes a partition, which the runbook leaves unformatted
+([The install](../../runbook.md)). A cloud VM takes an attached volume whole, by its
+`/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows it: a provider's volume keeps that name
+across a boot, where `/dev/sdb` may not. A loop file would not do, as nothing sets it up at boot,
+so the pool would not import. Only a booted host shows that Incus takes the YAML as written: CI's
+`host` job runs the units.
 
 ## The bridge
 
@@ -68,10 +73,15 @@ and the cable's `10.77.0.0/30`. Its DHCP hands out `WS_INCUS_BRIDGE_DNS`, as `9.
 one is refused. Egress is dropped by default, and ingress is the ingress ACL's.
 
 The egress ACL drops `10.0.0.0/8`, `100.64.0.0/10`, `169.254.0.0/16`, `172.16.0.0/12`, `192.168.0.0/16`,
-`224.0.0.0/4` and `255.255.255.255`, then allows the rest. The host's own addresses must sit among
-them, or a guest would reach the host's services. The values refuse a bridge address outside
-them, and the cable's /30 sits among them. Incus applies each drop before any allow. A network
-named `incusbr0` that is no managed bridge fails the run.
+`224.0.0.0/4` and `255.255.255.255`, then allows the rest. So no guest reaches the host's private
+addresses or a provider's metadata at `169.254.169.254`. The values refuse a bridge address
+outside them, and the cable's /30 sits among them. The drop takes two more. One is each global
+address of the host's outside the ranges, as a cloud VM's public one, which the plan reads by
+`ip -j -4 address show scope global`. An address that moves edits the ACL at the next run. The
+other is Azure's platform address, `168.63.129.16`. waagent's rule lets the host's root alone
+reach it, and a guest's forwarded packet never meets that rule. A resolver there is refused, as
+one in the ranges is. Incus applies each drop before any allow. A network named `incusbr0` that
+is no managed bridge fails the run.
 
 ## The ingress ACL
 
@@ -158,8 +168,8 @@ not take. So a name reaches a command, a path or YAML once checked.
 A guest's own values sit on the host, in `/etc/ws/guests/NAME/values.yml`, root's and 600. The host
 reads each file once, as the guest's values, and the load resolves the guest's tunnel from them or
 holds the reason it has none. The guests' unit and the tunnels' list refuse one that does not parse,
-or one that sets `WS_SELF_CONTAINED`. The load refuses the self-contained mode alone, so that the
-fans, the cable and SigNoz run with a bad file. A missing file gives the guest its defaults.
+as one that holds a key of the host's, such as `WS_SIGNOZ_URL`. The load fails on none, so that
+the fans, the cable and SigNoz run with a bad file. A missing file gives the guest its defaults.
 
 ## The image
 

@@ -1,20 +1,16 @@
-{{- /* The mode is a guest's own value. The host's file has none, and a host always ends a tunnel. */ -}}
-{{- $own := true }}{{ if eq side "guest" }}{{ $own = .SelfContained }}{{ end -}}
-# tunnel's units: wg0, the machine's own end of a WireGuard tunnel for the Mac, from networkd's own
-# files. On a host each guest's tunnel ends there too. A guest runs wg0 in the self-contained mode
-# alone. README.md says why each stands.
+# tunnel's units, a host's alone. They set up wg0, the host's own end of a WireGuard tunnel for the
+# Mac, from networkd's own files, and each guest's tunnel, which ends there too. README.md says why
+# each stands.
 
 # Refuses a networkd that does not run, and a peer's key file that holds no key, before wg0's key and
 # files change. It names each peer left out, and says the server's public key.
 [guard.tunnel]
-command = ["{{ self }}", "ubuntu", "{{ side }}", "tunnel", "check"]
-when = { set = "{{ if $own }}yes{{ end }}" }
+command = ["{{ self }}", "ubuntu", "host", "tunnel", "check"]
 
 # wg0's private key, made once and never shown, root:systemd-network 0640.
 [state.tunnel-key]
 after = "guard/tunnel"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "{{ side }}", "tunnel", "key"], check = ["{{ self }}", "ubuntu", "{{ side }}", "tunnel", "key", "--check"] }
-when = { set = "{{ if $own }}yes{{ end }}" }
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tunnel", "key"], check = ["{{ self }}", "ubuntu", "host", "tunnel", "key", "--check"] }
 
 # wg0's files, which networkd reads as the group systemd-network. A change reloads networkd, which
 # updates wg0 in place, but for its key.
@@ -23,7 +19,6 @@ after = "state/tunnel-key"
 unit = "systemd-networkd.service"
 run = "running"
 reload = true
-when = { set = "{{ if $own }}yes{{ end }}" }
 
 [[service.tunnel.file]]
 path = "/etc/systemd/network/60-wg0.netdev"
@@ -38,15 +33,11 @@ template = "60-wg0.network.tmpl"
 # wg0 made again where it holds another key than the file's, and the wait for it to hold the file's.
 [state.tunnel-wg0]
 after = "service/tunnel"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "{{ side }}", "tunnel", "wg0"], check = ["{{ self }}", "ubuntu", "{{ side }}", "tunnel", "wg0", "--check"] }
-when = { set = "{{ if $own }}yes{{ end }}" }
-
-# A host's alone from here: a guest has no tunnel of a guest's to end.
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tunnel", "wg0"], check = ["{{ self }}", "ubuntu", "host", "tunnel", "wg0", "--check"] }
 
 # The host's own tunnel's UDP port. SSH is the host's rule, and so are wg0's input rules.
 [state.tunnel-ufw]
 after = "state/tunnel-wg0"
-when = { side = "host" }
 
 [state.tunnel-ufw.ufw]
 comment = "tunnel wg0: its port"
@@ -59,19 +50,16 @@ rules = [{ action = "allow", proto = "udp", to_port = "{{ .Tunnel.Port }}", dir 
 [guard.tunnel-guests]
 command = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "check"]
 after = "state/incus-owned"
-when = { side = "host" }
 
 # Each guest's interface key, made once and never shown, root:systemd-network 0640.
 [state.tunnel-guest-keys]
 after = "guard/tunnel-guests"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "key"], check = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "key", "--check"] }
-when = { side = "host" }
 
 # Each guest's interface: its two files, networkd's reload, and the wait for the key.
 [state.tunnel-guest-links]
 after = "state/tunnel-guest-keys"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "links"], check = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "links", "--check"] }
-when = { side = "host" }
 
 # networkd keeps the rule and the route of each guest's tunnel, which ip adds and no .network file
 # names. It removes any such rule or route as it starts or reconfigures a link, so it must keep them.
@@ -80,7 +68,6 @@ when = { side = "host" }
 unit = "systemd-networkd.service"
 run = "running"
 after = "state/tunnel-guest-links"
-when = { side = "host" }
 
 [[service.tunnel-networkd.file]]
 path = "/etc/systemd/networkd.conf.d/60-ws-tunnel.conf"
@@ -93,7 +80,6 @@ unit = "tunnel-forward.service"
 enabled = true
 run = "running"
 after = "service/tunnel-networkd"
-when = { side = "host" }
 
 [[service.tunnel-forward.file]]
 path = "/etc/systemd/system/tunnel-forward.service"
@@ -103,10 +89,8 @@ source = "tunnel-forward.service"
 [state.tunnel-guest-forward]
 after = "service/tunnel-forward"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "forward"], check = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "forward", "--check"] }
-when = { side = "host" }
 
 # Each guest's UDP port in, its route to the bridge, and no input on its interface.
 [state.tunnel-guest-ufw]
 after = "state/tunnel-guest-forward"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "ufw"], check = ["{{ self }}", "ubuntu", "host", "tunnel", "guests", "ufw", "--check"] }
-when = { side = "host" }

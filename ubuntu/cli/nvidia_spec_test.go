@@ -45,7 +45,7 @@ func TestNvidiaOffWithoutTheGPU(t *testing.T) {
 		"no PCI devices": effecttest.NewMachine()} {
 		out := &effecttest.Out{}
 		m.Results[nvidiaCheck()] = effecttest.Result{}
-		steps := specUnits(t, m, out)
+		steps := hostSteps(t, m, out)
 		for _, unit := range []string{"packages/nvidia-archive", "packages/nvidia", "state/nvidia-reboot"} {
 			if got, err := planned(t, steps, unit); err != nil || got != nil {
 				t.Errorf("%s: %s plans %q, %v; want none", name, unit, got, err)
@@ -65,7 +65,7 @@ func TestNvidiaOffWithoutTheGPU(t *testing.T) {
 func TestNvidiaArchiveOffWithTheGPU(t *testing.T) {
 	m, out := withNvidia(), &effecttest.Out{}
 	m.Results[nvidiaCheck()] = effecttest.Result{Err: errors.New("E: Unable to locate package " + nvidiaSMI)}
-	if got, err := planned(t, specUnits(t, m, out), "packages/nvidia-archive"); err != nil || got != nil {
+	if got, err := planned(t, hostSteps(t, m, out), "packages/nvidia-archive"); err != nil || got != nil {
 		t.Errorf("plan = %q, %v; want none", got, err)
 	}
 	want := []string{`say: packages/nvidia-archive: off on this machine, as its gpu_vendor is "0x10de"`}
@@ -77,7 +77,7 @@ func TestNvidiaArchiveOffWithTheGPU(t *testing.T) {
 func TestNvidiaArchiveChecksEveryName(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[nvidiaCheck()] = effecttest.Result{Err: errors.New("E: Unable to locate package " + nvidiaSMI)}
-	if _, err := planned(t, specUnits(t, m, &effecttest.Out{}), "packages/nvidia-archive"); err == nil ||
+	if _, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia-archive"); err == nil ||
 		!strings.Contains(err.Error(), "Unable to locate") {
 		t.Errorf("plan with a name gone = %v; want apt's error", err)
 	}
@@ -107,7 +107,7 @@ func TestNvidiaInstallsTheFlavorsModules(t *testing.T) {
 			for _, mod := range tc.modules {
 				want += " " + nvidiaModules + mod
 			}
-			if got, err := planned(t, specUnits(t, m, &effecttest.Out{}), "packages/nvidia"); err != nil || !slices.Equal(got, []string{want}) {
+			if got, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia"); err != nil || !slices.Equal(got, []string{want}) {
 				t.Errorf("%s, class %s: plan = %q, %v; want %q", tc.name, class, got, err, want)
 			}
 		}
@@ -117,7 +117,7 @@ func TestNvidiaInstallsTheFlavorsModules(t *testing.T) {
 func TestNvidiaRefusesAnotherKernel(t *testing.T) {
 	m := withNvidia()
 	m.Packages = effecttest.Packages{"linux-image-generic-hwe-24.04": {Version: "6.8.0-90.91", Status: "ii"}}
-	if _, err := planned(t, specUnits(t, m, &effecttest.Out{}), "packages/nvidia"); err == nil ||
+	if _, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia"); err == nil ||
 		!strings.Contains(err.Error(), "no NVIDIA modules") {
 		t.Errorf("plan = %v; want the flavors refused", err)
 	}
@@ -130,7 +130,7 @@ func TestNvidiaRebootNote(t *testing.T) {
 		if loaded != "" {
 			m.Files["/sys/module/nvidia/version"] = []byte(loaded)
 		}
-		got, err := planned(t, specUnits(t, m, out), "state/nvidia-reboot")
+		got, err := planned(t, hostSteps(t, m, out), "state/nvidia-reboot")
 		said := strings.Join(out.Lines, "\n")
 		if err != nil || got != nil {
 			t.Errorf("loaded %q: plan = %q, %v; want none", loaded, got, err)
@@ -150,7 +150,7 @@ func TestNvidiaNamesOneBranch(t *testing.T) {
 	for _, f := range nvidiaFlavors {
 		m.Packages["linux-image-"+f] = effecttest.Package{Version: "7.0.0-42.42", Status: "ii"}
 	}
-	steps := specUnits(t, m, &effecttest.Out{})
+	steps := hostSteps(t, m, &effecttest.Out{})
 	got, err := planned(t, steps, "packages/nvidia")
 	if err != nil || len(got) != 1 {
 		t.Fatalf("plan = %q, %v; want one install", got, err)
@@ -163,7 +163,7 @@ func TestNvidiaNamesOneBranch(t *testing.T) {
 	// The check runs where the GPU is not.
 	const simulation = "run apt-get install -s "
 	bare := effecttest.NewMachine()
-	_, _ = planned(t, specUnits(t, bare, &effecttest.Out{}), "packages/nvidia-archive")
+	_, _ = planned(t, hostSteps(t, bare, &effecttest.Out{}), "packages/nvidia-archive")
 	i := slices.IndexFunc(bare.Calls, func(c string) bool { return strings.HasPrefix(c, simulation) })
 	if i < 0 {
 		t.Fatalf("the archive's check ran %q, no simulation", bare.Calls)

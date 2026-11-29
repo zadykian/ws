@@ -73,7 +73,8 @@ to the latest release, or to `--version`'s, and runs that ws's setup, with sudo 
 
 GitHub is the only source of the server's keys: nothing copies a key to the server. Root takes the
 account's keys from GitHub, as [the server's runbook](../ubuntu/runbook.md) says, so run this step
-before it. A cloud VM takes the keys its provider holds, which must be the account's.
+before it. A cloud host takes the keys its provider holds, which must be the account's, and its
+guests take the account's from GitHub as any host's do.
 
 ## The secrets
 
@@ -113,7 +114,8 @@ guest's key. Read the host's, as below.
 
 Log in with `ssh -o HostName=ADDRESS NAME`, as the tunnel is not up yet. It must log in as root by
 the Mac's key, which root took from GitHub ([The server's runbook](../ubuntu/runbook.md)). A cloud
-image whose root refuses a login takes `disable_root: false` and `users: []` in its cloud-config.
+VM holds no user but root: its cloud-config takes `disable_root: false` and `users: []`, or
+`userdel -r` takes the provider's user ([The steps by hand](../ubuntu/runbook.md#the-steps-by-hand)).
 Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest has no
 login before its tunnel: log in to its host, which runs `incus exec NAME -- bash` for it.
 
@@ -126,7 +128,7 @@ login before its tunnel: log in to its host, which runs `incus exec NAME -- bash
    ([The tunnel](../ubuntu/roles/tunnel/README.md#the-tunnel)). A guest's go in its own values on
    its host, `/etc/ws/guests/NAME/values.yml`.
 2. Run `install.sh` by the three lines of [Install](../.github/workflows/release.md#install),
-   `set -o pipefail` among them, and then `ws ubuntu guest setup`. Check ws with `ws version`.
+   `set -o pipefail` among them, and then `ws ubuntu host setup`. Check ws with `ws version`.
 3. For a guest, run the host's setup first and the guest's through it
    ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)). Run
    `ws macos secrets add NAME --address ADDRESS`, with `--port PORT` off the LAN, ADDRESS being
@@ -162,7 +164,7 @@ would show a commit that ws signs under the maintainer's email as verified.
 
 ## The cable
 
-Skip it on a cloud VM. A guest follows its host's: the host's file alone names the cable, and each
+Skip it on a cloud host. A guest follows its host's: the host's file alone names the cable, and each
 of its guests tries it at its own port.
 
 1. Dock the Mac. At ws, list the wired ports with their carrier: `ip -br link` and `ip -br addr`.

@@ -19,7 +19,7 @@ func TestIncusDefaults(t *testing.T) {
 
 func TestParseHostRefusesABadIncusValue(t *testing.T) {
 	for data, want := range map[string]string{
-		"WS_INCUS_POOL_SOURCE: sdb1\n":                                                "WS_INCUS_POOL_SOURCE",
+		"WS_INCUS_POOL_SOURCE: sdb1\n":                                                "as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID",
 		"WS_INCUS_POOL_SOURCE: /dev/sdb1 x\n":                                         "WS_INCUS_POOL_SOURCE",
 		"WS_INCUS_POOL_SOURCE: /home/x\n":                                             "WS_INCUS_POOL_SOURCE",
 		"WS_INCUS_BRIDGE_ADDRESS: 10.100.0.0/24\n":                                    "WS_INCUS_BRIDGE_ADDRESS: 10.100.0.0 is the address of the subnet",
@@ -29,6 +29,7 @@ func TestParseHostRefusesABadIncusValue(t *testing.T) {
 		"WS_INCUS_BRIDGE_ADDRESS: 10.0.0.1/7\n":                                       "outside the private ranges",
 		"WS_INCUS_BRIDGE_DNS: [192.168.1.1]\n":                                        "a private address",
 		"WS_INCUS_BRIDGE_DNS: [100.64.0.1]\n":                                         "a private address",
+		"WS_INCUS_BRIDGE_DNS: [168.63.129.16]\n":                                      "a provider's address",
 		"WS_INCUS_BRIDGE_ADDRESS: 10.99.4.1/24\n":                                     "overlaps 10.99.0.0/20",
 		"WS_INCUS_BRIDGE_ADDRESS: 10.98.0.1/15\n":                                     "overlaps 10.99.0.0/20",
 		"WS_INCUS_BRIDGE_ADDRESS: 10.77.0.1/24\n":                                     "overlaps 10.77.0.0/30",
@@ -61,6 +62,13 @@ func TestParseHostTakesAnIncusPartition(t *testing.T) {
 	}
 	if h.Incus.PoolSource != "/dev/disk/by-partuuid/0a1b" || h.Incus.BridgeAddress != "10.100.4.1/22" || !slices.Equal(h.Incus.BridgeDNS, []string{"8.8.8.8"}) {
 		t.Errorf("Incus = %+v", h.Incus)
+	}
+}
+
+func TestParseHostTakesAWholeDiskForThePool(t *testing.T) {
+	h, err := ParseHost([]byte("WS_INCUS_POOL_SOURCE: /dev/disk/by-id/virtio-ws-pool\n"))
+	if err != nil || h.Incus.PoolSource != "/dev/disk/by-id/virtio-ws-pool" {
+		t.Errorf("PoolSource = %q, err = %v, want the disk", h.Incus.PoolSource, err)
 	}
 }
 
