@@ -19,10 +19,11 @@ const sshDir = ".ssh"
 // privateKeyHead opens an OpenSSH private key.
 var privateKeyHead = []byte("-----BEGIN OPENSSH PRIVATE KEY-----")
 
-// newSSHCmd returns ws ubuntu ssh: the keys in root's ~/.ssh, for a host and a guest alike.
-func newSSHCmd(p enginecli.Env) *cobra.Command {
+// newSSHCmd returns ws ubuntu ssh: the keys in root's ~/.ssh, for a host and a guest alike. list
+// asks the host's agent at agentSocket for a key that no file holds.
+func newSSHCmd(p enginecli.Env, agentSocket string) *cobra.Command {
 	return enginecli.Group("ssh", "the SSH keys in root's ~/.ssh, of a host and of a guest",
-		newSSHKeygenCmd(p), newSSHListCmd(p), newSSHRemoveCmd(p))
+		newSSHKeygenCmd(p), newSSHListCmd(p, agentSocket), newSSHRemoveCmd(p))
 }
 
 // sshNameArg checks that a command takes one name that internal/sshkey allows, before any path is
