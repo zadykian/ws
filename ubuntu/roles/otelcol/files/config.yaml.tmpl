@@ -16,8 +16,8 @@ receivers:
         endpoint: 127.0.0.1:4317
       http:
         endpoint: 127.0.0.1:4318
-  # Through the host's journalctl, from the journal's end at each start. rsyslog's files under
-  # /var/log repeat the journal, so they are not read.
+  # Through the host's journalctl, from the journal's end at each start. base's drop-in turns
+  # journald's forward to rsyslog off, so its files under /var/log repeat none of it.
   journald:
     priority: info
     # MESSAGE becomes the body and PRIORITY the severity, and the other fields become attributes,

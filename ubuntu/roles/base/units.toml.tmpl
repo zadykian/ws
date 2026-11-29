@@ -39,6 +39,16 @@ enabled = true
 run = "running"
 after = "file/base-upgrades"
 
+# journald forwards nothing to rsyslog, and restarts once where the file changes, as it reads its
+# config as it starts. The journal holds each line still, and rotates it out by its size.
+[service.base-journald]
+unit = "systemd-journald.service"
+run = "running"
+
+[[service.base-journald.file]]
+path = "/etc/systemd/journald.conf.d/syslog.conf"
+source = "files/journald-syslog.conf"
+
 # The one swap, on zram, so that no swapped page reaches a disk. A container shares its host's
 # kernel, and so its swap: the unit is off there.
 [state.base-swap]
