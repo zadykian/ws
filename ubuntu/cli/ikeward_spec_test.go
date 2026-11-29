@@ -9,6 +9,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const (
@@ -17,8 +18,8 @@ const (
 	ikewardPeer = ikewardValues + "WS_IKEWARD_FORWARD_FROM: [10.99.0.2]\n"
 )
 
-// ikewardUnits are ikeward's six units.
-var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-sysctl",
+// ikewardUnits are ikeward's seven units.
+var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-journal", "file/ikeward-sysctl",
 	"state/ikeward-install", "state/ikeward-status", "state/ikeward-sysctl"}
 
 func TestIkewardSpecOffWithoutProfile(t *testing.T) {
@@ -103,12 +104,49 @@ func TestIkewardOrder(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"guard/ikeward", "binary/ikeward"},
 		{"guard/ikeward", "file/ikeward-sysctl"},
-		{"binary/ikeward", "state/ikeward-install"},
+		{"binary/ikeward", "file/ikeward-journal"},
+		{"file/ikeward-journal", "state/ikeward-install"},
 		{"state/ikeward-install", "state/ikeward-status"},
 		{"file/ikeward-sysctl", "state/ikeward-sysctl"},
 	} {
 		if at(pair[0]) < 0 || at(pair[0]) > at(pair[1]) {
 			t.Errorf("%s runs at %d, after %s at %d", pair[0], at(pair[0]), pair[1], at(pair[1]))
 		}
+	}
+}
+
+// journald drops a line of the VPN's daemon with a token's shape by the collector's patterns. The
+// drop-in comes before the install, and systemd reads it at once.
+func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
+	const dropIn = "/etc/systemd/system/strongswan.service.d/ws-tokens.conf"
+	patterns := func(text []byte) []string {
+		var got []string
+		for line := range strings.Lines(string(text)) {
+			if strings.HasPrefix(line, "LogFilterPatterns=") {
+				got = append(got, line)
+			}
+		}
+		return got
+	}
+	collector, err := os.ReadFile("../roles/otelcol/files/tokens.conf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := effecttest.NewMachine()
+	u := &effecttest.Units{}
+	v, err := values.Parse([]byte(ikewardValues))
+	if err != nil {
+		t.Fatal(err)
+	}
+	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: selfPath})
+	applyUnit(t, units, "file/ikeward-journal")
+	if got, want := patterns(m.Files[dropIn]), patterns(collector); len(got) != 5 || !slices.Equal(got, want) {
+		t.Errorf("%s denies %q, want the collector's %q", dropIn, got, want)
+	}
+	if !slices.Contains(u.Calls, "daemon-reload") {
+		t.Errorf("calls %q, want a daemon-reload", u.Calls)
+	}
+	if got := applyUnit(t, units, "file/ikeward-journal"); got != nil {
+		t.Errorf("second plan = %q, want none", got)
 	}
 }

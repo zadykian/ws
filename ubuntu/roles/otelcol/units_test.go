@@ -132,7 +132,7 @@ func loaded(t *testing.T, e kind.Env) []kind.Unit {
 	fsys := fstest.MapFS{
 		"signoz/units.toml.tmpl": {Data: []byte("[state.signoz-sync.run]\nuser = \"root\"\ncommand = [\"true\"]\ncreates = [\"/etc\"]\n")},
 	}
-	for _, name := range []string{"files/journal.conf", "files/claude.conf", "files/claude.env.tmpl", "files/config.yaml.tmpl",
+	for _, name := range []string{"files/journal.conf", "files/claude.conf", "files/tokens.conf", "files/claude.env.tmpl", "files/config.yaml.tmpl",
 		"files/otelcol-docker.service", "files/otelcol-docker.socket.tmpl"} {
 		fsys["otelcol/"+name] = &fstest.MapFile{Data: specText(t, name)}
 	}
@@ -183,7 +183,7 @@ func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
 		if ok && (!strings.Contains(string(got), "\n"+variable+"="+c.endpoint+"\n") || m.Modes[envFile] != 0o600) {
 			t.Errorf("env %q: claude.env = %q, mode %o; want the line, 0600", c.env, got, m.Modes[envFile])
 		}
-		for _, name := range []string{"journal.conf", "claude.conf"} {
+		for _, name := range []string{"journal.conf", "claude.conf", "tokens.conf"} {
 			if len(m.Files[dropIns+name]) == 0 {
 				t.Errorf("env %q: %s is not written", c.env, name)
 			}
