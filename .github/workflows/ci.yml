@@ -142,6 +142,11 @@ jobs:
         run: |
           sudo journalctl -n 80 --no-pager -u docker.service
           sudo incus exec ci -- journalctl -n 80 --no-pager -u docker.service || true
+      # A guest that never came up says why in cloud-init's log. What it reaches is the host's to
+      # show, by its NIC's ACLs and the rules of Incus and ufw. No line fails the step.
+      - name: The guest's first boot
+        if: failure()
+        run: sudo bash .github/host-failure.sh || true
 
   # install.sh with a stub of ws for each target, served on loopback: .github/install-checks.sh.
   # Each stub installs as /usr/local/bin/ws. A wrong sum and a missing file are refused. So is a
