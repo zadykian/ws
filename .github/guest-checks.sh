@@ -85,6 +85,8 @@ must "a policy at drop makes the plan due" exits 2 setup --plan
 must "the setup runs" setup
 must "Docker's forward policy is accept after the setup, with forwarding on" forward_policy
 must "the plan finds nothing due after it" exits 0 setup --plan
+# A guest's secrets are its host's: guest-secrets-checks.sh prints its own cases.
+bash "$(dirname "$0")/guest-secrets-checks.sh"
 
 # A guest runs no SigNoz and ends no tunnel of its own, so its miserc names its env alone. The key
 # of the mode that ran both is unknown, so the plan refuses it before any write.

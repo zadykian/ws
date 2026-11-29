@@ -7,62 +7,63 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/setup"
 )
 
-const (
-	taskLine     = "/usr/local/bin/mise -C /opt/ws/ubuntu/guest run secrets"
-	taskPlanLine = taskLine + " -- plan --detailed-exitcode"
-)
+const hostTaskPlanLine = hostTaskLine + " -- plan --detailed-exitcode"
 
 func ran(m *effecttest.Machine, line string) bool {
 	return slices.Contains(m.Calls, "run "+line)
 }
 
-func TestSetupSecretsRunsTheTaskInPlaceOfTheBootstrapAfterTheSteps(t *testing.T) {
+// A guest's secrets are its host's: its setup takes no --secrets, and a clone of old runs no task.
+func TestGuestSetupRefusesSecretsAsAnUnknownFlag(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
-	m.Results[taskLine] = effecttest.Result{}
-	if status, stderr := runSetup(p, rel, "--secrets"); status != 0 {
+	status, stderr := runSetup(p, rel, "--secrets")
+	if status != 2 || !strings.Contains(stderr, "unknown flag: --secrets") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+	leftNothing(t, m, false)
+}
+
+func TestGuestSetupRunsTheBootstrapWhereAClonesStands(t *testing.T) {
+	rel := setupRelease(miseBody)
+	p, m := setupProcess(rel)
+	m.Dirs[cloneDir] = 0o700
+	if status, stderr := runSetup(p, rel); status != 0 {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
 	}
-	if !ran(m, taskLine) || ran(m, bootstrapLine) {
+	if !ran(m, bootstrapLine) || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, "run secrets") }) {
 		t.Errorf("calls = %q", m.Calls)
 	}
-	if task, steps := indexOf(m, "run "+taskLine), indexOf(m, "run git -C /opt/ws clean"); task < steps {
+}
+
+func TestHostSetupSecretsRunsTheTaskInPlaceOfTheBootstrapAfterTheSteps(t *testing.T) {
+	rel := setupRelease(miseBody)
+	p, m := hostProcess(rel)
+	if status, _, stderr := runHostSetup(p, rel, "--secrets"); status != 0 {
+		t.Fatalf("status = %d, stderr = %q", status, stderr)
+	}
+	if !ran(m, hostTaskLine) || ran(m, hostBootstrapLine) {
+		t.Errorf("calls = %q", m.Calls)
+	}
+	if task, steps := indexOf(m, "run "+hostTaskLine), indexOf(m, "run git -C /opt/ws clean"); task < steps {
 		t.Errorf("the task ran at %d, before the tree's checkout at %d", task, steps)
 	}
 }
 
-func TestSetupRunsTheTaskWhereTheClonesStandsAndTheBootstrapWhereItDoesNot(t *testing.T) {
-	for name, clone := range map[string]bool{"a clone": true, "no clone": false} {
-		t.Run(name, func(t *testing.T) {
-			rel := setupRelease(miseBody)
-			p, m := setupProcess(rel)
-			m.Results[taskLine] = effecttest.Result{}
-			if clone {
-				m.Dirs[cloneDir] = 0o700
-			}
-			if status, stderr := runSetup(p, rel); status != 0 {
-				t.Fatalf("status = %d, stderr = %q", status, stderr)
-			}
-			if ran(m, taskLine) != clone || ran(m, bootstrapLine) == clone {
-				t.Errorf("calls = %q", m.Calls)
-			}
-		})
-	}
-}
-
-func TestSetupSecretsStopsWhereTheTaskFails(t *testing.T) {
+func TestHostSetupSecretsStopsWhereTheTaskFails(t *testing.T) {
 	rel := setupRelease(miseBody)
-	p, m := setupProcess(rel)
-	m.Results[taskLine] = effecttest.Result{Err: errors.New("secrets: no host key")}
-	status, stderr := runSetup(p, rel, "--secrets")
-	if status != 1 || !strings.Contains(stderr, "no host key") {
+	p, m := hostProcess(rel)
+	m.Results[hostTaskLine] = effecttest.Result{Err: errors.New("secrets: no keeper")}
+	status, _, stderr := runHostSetup(p, rel, "--secrets")
+	if status != 1 || !strings.Contains(stderr, "no keeper") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }
 
-func TestSetupPlanSecretsPlansThroughTheTask(t *testing.T) {
+func TestHostSetupPlanSecretsPlansThroughTheTask(t *testing.T) {
 	for name, tc := range map[string]struct {
 		args   []string
 		clone  bool
@@ -77,31 +78,33 @@ func TestSetupPlanSecretsPlansThroughTheTask(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			rel := setupRelease(miseBody)
-			p, m := setupProcess(rel)
+			p, m := hostProcess(rel)
 			standing(m, rel)
-			m.Results[taskPlanLine] = tc.result
+			m.Files[setup.MisercPath] = setup.Miserc("host")
+			m.Results[hostTaskPlanLine] = tc.result
 			if tc.clone {
 				m.Dirs[cloneDir] = 0o700
 			}
-			if status, _ := runSetup(p, rel, tc.args...); status != tc.status {
+			if status, _, _ := runHostSetup(p, rel, tc.args...); status != tc.status {
 				t.Errorf("status = %d, want %d", status, tc.status)
 			}
-			if !ran(m, taskPlanLine) || ran(m, planLine) || ran(m, taskLine) {
+			if !ran(m, hostTaskPlanLine) || ran(m, hostPlanLine) || ran(m, hostTaskLine) {
 				t.Errorf("calls = %q", m.Calls)
 			}
 		})
 	}
 }
 
-func TestSetupPlanLeavesTheTaskOutWhereAStepIsDue(t *testing.T) {
+func TestHostSetupPlanLeavesTheTaskOutWhereAStepIsDue(t *testing.T) {
 	rel := setupRelease(miseBody)
-	p, m := setupProcess(rel)
+	p, m := hostProcess(rel)
 	standing(m, rel)
+	m.Files[setup.MisercPath] = setup.Miserc("host")
 	m.Results["git -C /opt/ws rev-parse --verify -q HEAD^{commit}"] = effecttest.Result{Out: []byte("old\n")}
-	if status, stderr := runSetup(p, rel, "--plan", "--secrets"); status != 2 || !strings.Contains(stderr, "would check out v1.2.3") {
+	if status, _, stderr := runHostSetup(p, rel, "--plan", "--secrets"); status != 2 || !strings.Contains(stderr, "would check out v1.2.3") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
-	if ran(m, taskPlanLine) || ran(m, taskLine) {
+	if ran(m, hostTaskPlanLine) || ran(m, hostTaskLine) {
 		t.Errorf("the task ran: %q", m.Calls)
 	}
 }

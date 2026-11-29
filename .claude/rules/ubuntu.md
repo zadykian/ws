@@ -18,16 +18,15 @@ steps, and each role's README says what it sets up.
   ([The order](../../ubuntu/roles/frame/README.md#the-order)).
 - A role holds its spec, `units.toml.tmpl`, where it has units, with its templates. It holds its
   mise files by env: `mise.guest.toml` for every guest and `mise.host.toml` for the host.
-  `mise.secrets.toml` is under the env `secrets`, which the secrets task adds, and
-  `mise.keeper.toml` under `keeper`, which the host's task adds. The role
-  `secrets` has no spec. Each side's one link, `ubuntu/guest/mise/conf.d` and
+  `mise.keeper.toml` is under `keeper`, which the host's secrets task adds. A guest takes no
+  secret. Each side's one link, `ubuntu/guest/mise/conf.d` and
   `ubuntu/host/mise/conf.d`, loads them, and `ws unit` serves a side the specs of the roles that
   hold its file. A spec runs a command of its side's group as `ws ubuntu {{ side }} NAME`, or one of
   `ws ubuntu ssh`, which both sides share, and a unit of one side holds `when = { side = "host" }`.
   A role holds no plain `mise.toml`, which every env would load
   ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - Each unit of a spec is a line `"ws:KIND/NAME" = "in-sync"` of its role's `mise.guest.toml`
-  and `mise.host.toml`, whichever side runs it, never of `mise.secrets.toml` or `mise.keeper.toml`.
+  and `mise.host.toml`, whichever side runs it, never of `mise.keeper.toml`.
   `TestSpecsMatchMiseLines` fails on a line missing or extra ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - A path is one role's: where two roles' mise files declare it, mise keeps the later fragment's by
   name and drops the other with no error.
@@ -35,14 +34,12 @@ steps, and each role's README says what it sets up.
   parsed once from the machine's file with unknown keys refused. A role's units read it and add no
   key without a commit of their own
   ([values.go](../../ubuntu/values/values.go)).
-- A role's secret is an input of its `mise.secrets.toml`, in the one form the frame's page gives
-  ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)). Go reads a value
-  from the run's env or from the input's file, and no other. mise writes that file, as git's
-  tokens, or a unit does, as otelcol's `claude.env`. ikeward's and otelcol's inputs write no file
-  of mise's. One that mise writes counts in the env in the secrets task's run alone,
-  where a plan writes no file ([env.go](../../engine/cli/env.go)). A host's inputs are a role's
-  `mise.keeper.toml`, which writes no file: a `credential` unit seals each, but two. ikeward's
-  install reads its own from the run's env, and otelcol's `claude.env` holds its endpoint.
+- A host's secret is an input of a role's `mise.keeper.toml`, in the one form the frame's page
+  gives ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)). It writes no file
+  of mise's: a `credential` unit seals each, but two. ikeward's install reads its own from the
+  run's env, and otelcol's `claude.env`, which a unit writes, holds its endpoint. Go reads a value
+  from the run's env in the secrets task's run alone, or from that file, and no other
+  ([env.go](../../engine/cli/env.go)). A guest's units read no input.
   Of the commands that ws starts, only one of ws's own sees an input in its env: the server's
   machine drops each from the rest. What mise itself runs keeps them
   ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)).
@@ -90,12 +87,12 @@ steps, and each role's README says what it sets up.
   Each run replaces a change made to it by hand ([shell](../../ubuntu/roles/shell/README.md), [git](../../ubuntu/roles/git/README.md)).
 - A tool that updates itself, such as claude or rustup, is installed only where missing
   ([claude's units](../../ubuntu/roles/claude/units.toml.tmpl)).
-- The task `secrets` fails closed: root alone, a clean clone, and `--if-missing error`, so no value
-  is left out. A guest fetches by its host key and a host by its deploy key, against GitHub's
-  pinned key ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
-- A unit that reads a file of a secret input follows it whole: a run removes what it lacks. In the
-  secrets task's run, it reads the input itself, so that a plan shows the change. A run without
-  the `secrets` env keeps the file, so it keeps what a run with it made
+- The task `secrets` is the host's alone. It fails closed: root alone, a clean clone fetched by
+  the host's deploy key against GitHub's pinned key, and `--if-missing error`, so no value is left
+  out ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
+- A unit that reads a secret input follows it whole: a run removes what it lacks. In the secrets
+  task's run, it reads the input itself, so that a plan shows the change. A run without the
+  `keeper` env keeps what a run with it made
   ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)).
 
 ## Downloads and keys

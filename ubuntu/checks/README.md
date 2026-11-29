@@ -23,11 +23,10 @@ change nothing but where a check says so. Run `host.sh` and `guests.sh` as root.
 | [keeper.sh](keeper.sh) `[CHECK...]` | On the host, the real one or a cloud VM. | 12 or 13, by the host's TPM, then 14 and 15. |
 | [forward.sh](forward.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16 and 18. |
 
-Set the host and two guests up first, as the [runbook](../runbook.md) says. Run `ws ubuntu host
-setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME --secrets` for the
-one that needs the secrets. Two guests are the least: checks 2, 3 and 11 need a second. Give one
-`WS_NVIDIA_GPU: true`, each its tunnel slot and peers, and the host ikeward's values. Take the
-snapshots of each, as check 6 says.
+Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
+`ws ubuntu host setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME`.
+Two guests are the least: checks 2, 3 and 11 need a second. Give one `WS_NVIDIA_GPU: true`, each its
+tunnel slot and peers, and the host ikeward's values. Take the snapshots of each, as check 6 says.
 
 ## The checks
 
@@ -142,13 +141,14 @@ shows it under the guest's `host.name`. Nothing in that guest listens on `14317`
   build that names no release too, whose guests take the host's tree and run it in place.
 - Passes: every line is `ok`.
 
-**11. A new guest takes a lease, resolves a name and fetches its secrets. Several run at once,
-each with its own host key and name.**
+**11. A new guest takes a lease, resolves a name and holds no secret. Several run at once, each
+with its own host key and name.**
 
 - Where: the host, `guests.sh 11`, after a guest is new: `ws ubuntu host setup`, then `ws ubuntu
-  host guests setup NAME --secrets`.
+  host guests setup NAME`.
 - It checks: each guest holds the address its list gives, is named as its list says and resolves
-  a name. It has the secrets' clone. No two guests share an SSH host key. It fails with one guest.
+  a name. It holds no clone of the secrets and no fnox. No two guests share an SSH host key. It
+  fails with one guest.
 - Passes: every line is `ok`, with two or more guests running.
 
 **12. The TPM seals the keeper's secrets and holds the guests' keys, with nobody at the keyboard.**
