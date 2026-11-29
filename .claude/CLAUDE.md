@@ -160,9 +160,9 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   SHA-256 that `.github/autoinstall.sh` fills in
   ([autoinstall.yaml](../ubuntu/autoinstall.yaml)). So is mise's binary. `ws ubuntu guest setup`
   and `ws macos setup` hold its SHA-256 for each target ([mise.go](../internal/setup/mise.go)).
-  So is the server's fnox:
-  GitHub's digest of its release asset for each platform is in `ubuntu/guest/mise/mise.guest.lock`,
-  and the host's lock holds the same entry ([secrets](../ubuntu/roles/secrets/README.md#fnox)). So is
+  So is the host's fnox:
+  GitHub's digest of its release asset for each platform is in `ubuntu/host/mise/mise.host.lock`
+  ([secrets](../ubuntu/roles/secrets/README.md#fnox)). So is
   yamllint ([lint-requirements.in](../.github/lint-requirements.in)), and so are the Mac's gh, fnox,
   age-plugin-yubikey, seward and ikeward, by `macos/mise/mise.macos.lock`
   ([git](../macos/roles/git/README.md#gh), [secrets](../macos/roles/secrets/README.md#the-tools),
