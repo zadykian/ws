@@ -14,6 +14,22 @@ meets it.
 The run fails before it makes or edits any instance where a guest of ws's holds an id out of
 `900001` to `999999`. So it does where two guests of ws's hold one id. Set it back by hand.
 
+## A guest's directory
+
+Each guest of ws's has a directory on the host, `/run/ws/guests/NAME`, root's and `0710`, with its
+id as its group. It holds the sockets that one guest alone opens: the agent's `agent.sock` and the
+forwarder's `forward.sock`, root's and `0666`. A guest's devices connect as its id, so a guest
+passes its own directory alone. A socket unit cannot take the id as `SocketUser=`, as systemd fails
+a socket whose id has no record.
+
+`state/incus-guests` writes `/etc/tmpfiles.d/ws-guests.conf` whole, before the instances, with a
+line `d /run/ws/guests/NAME 0710 0 ID -` a guest. A guest of ws's that the list lacks keeps its
+line while it holds an id. The unit then runs `systemd-tmpfiles --create` on the file where a
+directory is missing, or holds another mode or owner, which its `--check` reads. `/run` is a tmpfs,
+so at boot `systemd-tmpfiles-setup.service` makes the directories again, before any socket starts.
+A socket made first makes its directory `0700` and root's, and the `d` line sets the mode and the
+group.
+
 ## The link to SigNoz
 
 A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. Each

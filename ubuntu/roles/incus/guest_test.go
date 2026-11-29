@@ -246,10 +246,10 @@ func TestGuestsMakeTheInstanceOfAGuestOfASlotFromItsTunnel(t *testing.T) {
 	}
 	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
 	steps, err := Guests(t.Context(), m, []values.Guest{guest}, &effecttest.Out{})
-	if err != nil || len(steps) != 5 {
+	if err != nil || len(steps) != firstInstance+5 {
 		t.Fatalf("steps = %d, err = %v", len(steps), err)
 	}
-	changes, err := steps[0].Plan(t.Context())
+	changes, err := steps[firstInstance].Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -287,7 +287,7 @@ func TestGuestsGiveTheGPUToAGuestWhoseValuesSetIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changes, err := steps[0].Plan(t.Context())
+	changes, err := steps[firstInstance].Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
