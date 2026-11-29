@@ -16,8 +16,8 @@ The run fails before it makes or edits any instance where a guest of ws's holds 
 
 ## The link to SigNoz
 
-A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. The
-profile's device `otlp` carries the guest's collector to the host's SigNoz:
+A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. Each
+guest's own device `otlp` carries its collector to the host's SigNoz:
 
 | Key | Value |
 | --- | --- |
@@ -25,12 +25,14 @@ profile's device `otlp` carries the guest's collector to the host's SigNoz:
 | `listen` | `unix:/var/lib/ws/otlp/signoz.sock`, a socket in the guest. |
 | `connect` | `tcp:127.0.0.1:14317`, SigNoz's intake on the host's loopback. |
 | `uid`, `gid`, `mode` | `800`, `800` and `0600`: the socket is `otelcol-contrib`'s alone. |
-| `security.uid`, `security.gid` | `65534` for both: the proxy never runs as the host's root. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id) for both: the proxy never runs as the host's root. |
 
-The device needs no ACL rule and no ufw rule. The guest's connection ends in its own namespace.
-The host's side is a new connection on `lo`, which the bridge's ACL and ufw's input chain never
-filter. The ACL does not deny the host whole, though: Incus's own table accepts DNS, DHCP and some
-ICMP to the host ahead of it, and [ufw](README.md#ufw) decides those.
+The device is the instance's, not the profile's, as its proxy runs as the guest's id. Its intake
+stays TCP on the host's loopback, which no id gates. The device needs no ACL rule and no ufw rule.
+The guest's connection ends in its own namespace. The host's side is a new connection on `lo`, which
+the bridge's ACL and ufw's input chain never filter. The ACL does not deny the host whole, though:
+Incus's own table accepts DNS, DHCP and some ICMP to the host ahead of it, and [ufw](README.md#ufw)
+decides those.
 
 **Why a socket.** SigNoz on a guest's loopback port would let any process there send to `14317` and
 pass the guest's collector. No sender's default names a socket file, so none sends to it by mistake.
@@ -39,8 +41,8 @@ process, as it does `14318`: Docker publishes a port and no socket. Closing it w
 by user, which a guest does not hold.
 
 **The socket's owner.** The device's own defaults, 0, 0 and 0644, would admit root alone, as a
-connect needs write on the socket, and `otelcol-contrib` is not root. So the profile sets them by
-number. They are the IDs of `values.OtelcolID`, and the profile is shared,
+connect needs write on the socket, and `otelcol-contrib` is not root. So the device sets them by
+number. They are the IDs of `values.OtelcolID`, the same in every guest,
 so they are fixed: the guest's role [otelcol](../otelcol/README.md) makes
 the account with them before the `.deb`.
 
