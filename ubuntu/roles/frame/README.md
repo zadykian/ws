@@ -77,10 +77,10 @@ ws runs them by `KIND/NAME`, each moved behind the unit that its `after` names, 
 
 The machine's miserc, `/etc/mise/miserc.toml`, names the side's one env as the set `ws`: `guest`
 on a guest, and `host` on a host. A run by `-E ws,secrets`, the secrets task's, adds the env
-`secrets` to the set, which no other run loads. `ws ubuntu guest setup` and `ws ubuntu host setup`
-each write the miserc. A guest runs in a container under a host, so the guest's setup refuses a
-machine outside one and names the host's. `ws update` refuses a miserc of another env, or of two,
-and the side's setup writes it again.
+`secrets` to the set, which no other run loads, and the host's task adds `keeper`.
+`ws ubuntu guest setup` and `ws ubuntu host setup` each write the miserc. A guest runs in a
+container under a host, so the guest's setup refuses a machine outside one and names the host's.
+`ws update` refuses a miserc of another env, or of two, and the side's setup writes it again.
 
 The same commands write `/etc/mise/config.toml`, which trusts the tree: its `trusted_config_paths`,
 under `[settings]`, names `/opt/ws`, so that a run by hand needs no `mise trust`. mise reads that
@@ -127,6 +127,11 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
   ([run](../../../engine/core/kind/state.md)), so that an installer never sees a value. The
   commands that ws runs for cld, claude and git start from a cleared env, with `HOME` and `PATH`
   alone.
+
+A host's inputs are a role's `mise.keeper.toml`, in the same form, under the env `keeper` that
+the host's task adds. It writes no file: a `credential` unit seals each input for the host's
+services ([credential](../../../engine/core/kind/credential.md)), and a run without the env keeps
+the credential.
 
 [`secretfiles_test.go`](../../cli/secretfiles_test.go) holds each file to the form and its guard,
 and the inputs to the list that a run drops.
