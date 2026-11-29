@@ -259,8 +259,10 @@ that fails ends in
 **13. The server comes back while on.**
 
 - Where: the Mac, on, started while the server's tunnel was down. Bring the server back, wait for
-  a path, and run `ikeward.sh 13`. Take it down again, wait 45 s, and run `ikeward.sh 13 down`.
-- It checks: `status` exits 1 with a `warning:` that names `off`, then exits 0 with none.
+  a path, and run `ikeward.sh 13`. Take it down again, and run `ikeward.sh 13 down`.
+- It checks: `status` exits 1 with a `warning:` that names `off`. Then, once the daemon's tier reads
+  `none`, it exits 0 with none. The script waits up to 120 s for that tier, which outlives the
+  server by about 45 s.
 - Passes: every line is `ok`. Record what the Mac's pings to NETWORK do between: the page says
   that its VPN goes silent, and that `status` is the one way to learn it.
 - A failure changes: the status of [ikeward](../roles/ikeward/README.md#the-status).
