@@ -132,7 +132,7 @@ without TLS or `https://HOST:PORT`. The role refuses any other. It refuses one t
 the collector's own receiver on `127.0.0.1:4317` or on the bridge address too, which would send
 the metrics around without end. Only the metrics whose resource has
 `service.name` `claude-code` go, as claude sends them, without the host's name. claude's traces and
-logs, with the prompts' and responses' text and the tools' details and output, stay in SigNoz.
+logs, with the prompts' text and the tools' details, stay in SigNoz.
 
 The templates read that one variable from the last line of the file that sets it, with or without
 `export` and quotes, without running the file. The value goes to `/etc/otelcol-contrib/claude.env`,
