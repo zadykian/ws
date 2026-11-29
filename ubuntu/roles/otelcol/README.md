@@ -32,8 +32,8 @@ VM. It:
   ([below](#the-tokens-shapes));
 - sends it all to SigNoz's intake by gRPC, with the machine's name added as `host.name`
   ([below](#the-exporters-endpoint));
-- sends claude's metrics to a remote collector too, where `/etc/ws/env` sets
-  `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`: [below](#claudes-metrics-elsewhere).
+- sends claude's metrics to a remote collector too, where the secret input
+  `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` holds one: [below](#claudes-metrics-elsewhere).
 
 A journal line's message is its body and its priority its severity; its other fields are
 attributes, such as `journald._SYSTEMD_UNIT`, its unit. Its process's ID, executable and command
@@ -129,9 +129,9 @@ and expect the collector's answer ([otlp-checks.sh](../../../.github/otlp-checks
 
 ## claude's metrics elsewhere
 
-`OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` is a [secret input](../frame/README.md#secret-inputs) of the
-`shell` role's ([The env file](../shell/README.md#the-env-file)). Where the input holds a value, the
-collector sends claude's metrics there as well, over OTLP/gRPC. The service's part
+`OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` is the role's [secret input](../frame/README.md#secret-inputs),
+which its `mise.secrets.toml` declares and for which mise writes no file. Where the input holds a
+value, the collector sends claude's metrics there as well, over OTLP/gRPC. The service's part
 `/etc/otelcol-contrib/claude.env`, root's at 0600, holds it under ws's header, and systemd passes it
 to the collector alone. Under the secrets task the templates take the input from the run's env, so
 the plan shows the change that the run makes. An empty input removes the file. A run without the
