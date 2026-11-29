@@ -51,7 +51,7 @@ func (s Switch) Show(ctx context.Context, name string, nameErr error) (int, erro
 	}
 	if code == 0 {
 		for _, idle := range yields.idle {
-			warns = append(warns, "ikeward is on, and the tunnel daemon of "+idle+" yields none of its networks: "+
+			warns = append(warns, "ikeward is on, and the tunnel daemon of "+idle+" has taken no yield: "+
 				"the routes and ikeward's floors compete: run ws macos ikeward off, then on")
 		}
 	} else {
@@ -107,14 +107,15 @@ func (s Switch) guardLines(ctx context.Context, b *strings.Builder, name string,
 	return nil, nil
 }
 
-// yielded is a loaded daemon's name with the networks its state names as yielded.
+// yielded is a loaded daemon's name with the rejects its state names as yielded.
 type yielded struct {
 	name string
 	nets string
 }
 
-// yieldState is what the loaded daemons' states show: who yields what, and who has a state and
-// yields none. A daemon with no state is in its first round, and shows neither.
+// yieldState is what the loaded daemons' states show: who holds rejects at the yield, and who
+// has a state that took no yield. A daemon with no state is in its first round, and shows neither.
+// A daemon with no network under the yield takes it and holds none.
 type yieldState struct {
 	loaded []string
 	nets   []yielded
@@ -143,10 +144,10 @@ func (s Switch) yields(ctx context.Context) (yieldState, error) {
 		if err != nil {
 			return ys, fmt.Errorf("%s: %w", d.State, err)
 		}
-		switch {
-		case len(st.Yielded) > 0:
+		if len(st.Yielded) > 0 {
 			ys.nets = append(ys.nets, yielded{name, plan.JoinNets(st.Yielded)})
-		case !first:
+		}
+		if !first && len(st.Yield) == 0 {
 			ys.idle = append(ys.idle, name)
 		}
 	}

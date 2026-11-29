@@ -103,8 +103,23 @@ func TestStatusDoesNotWarnWhereTheFirstRoundIsUnderWay(t *testing.T) {
 
 func TestStatusDisagreesWhereOnHoldsNoYield(t *testing.T) {
 	code, out := statusOf(t, statusMachine(nil, "none", ""))
-	if code != 1 || !strings.Contains(out, "warning: ikeward is on, and the tunnel daemon of lab yields none") {
+	if code != 1 || !strings.Contains(out, "warning: ikeward is on, and the tunnel daemon of lab has taken no yield") {
 		t.Errorf("status = %d, out = %q, want 1 and a warning", code, out)
+	}
+}
+
+// A daemon with no network under the floors takes the yield and holds no reject: it yields nothing,
+// and agrees with ikeward.
+func TestStatusNamesNoYieldOfADaemonThatHoldsNoNetworkUnderIt(t *testing.T) {
+	m := statusMachine(nil, "none", floorsText)
+	d := tunnel.For("far")
+	m.Files[d.Plist] = []byte("x")
+	m.Files[d.State] = []byte("tier=none\nyield=" + floorsText + "\nyielded=\n")
+	m.Results["launchctl print system/"+d.Label] = effecttest.Result{}
+	code, out := statusOf(t, m)
+	if code != 0 || !strings.Contains(out, "yield: lab "+floorsText+"\n") || strings.Contains(out, "yield: far") ||
+		strings.Contains(out, "warning") {
+		t.Errorf("status = %d, out = %q, want 0, lab's yield alone and no warning", code, out)
 	}
 }
 
@@ -116,8 +131,8 @@ func TestStatusDisagreesWhereOneDaemonYieldsAndAnotherDoesNot(t *testing.T) {
 	m.Files[d.State] = []byte(stateAt("none", ""))
 	m.Results["launchctl print system/"+d.Label] = effecttest.Result{}
 	code, out := statusOf(t, m)
-	if code != 1 || !strings.Contains(out, "warning: ikeward is on, and the tunnel daemon of far yields none") ||
-		strings.Contains(out, "daemon of lab yields none") {
+	if code != 1 || !strings.Contains(out, "warning: ikeward is on, and the tunnel daemon of far has taken no yield") ||
+		strings.Contains(out, "daemon of lab has taken no yield") {
 		t.Errorf("status = %d, out = %q, want 1 and a warning of far alone", code, out)
 	}
 }

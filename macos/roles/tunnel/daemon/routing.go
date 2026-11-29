@@ -61,20 +61,14 @@ func (d *Daemon) keepOut(a tunnel.Allowed) {
 
 // route routes the networks that a wants into the tunnel, and stops routing what it no longer
 // holds. A network it cannot route, as one another route already takes, is logged once and tried
-// again each time. A yield's route leaves a -reject route, and status the yield that it took.
+// again each time. A yield's route leaves a -reject route, and the state the yield that it took.
 func (d *Daemon) route(ctx context.Context, a tunnel.Allowed) {
 	plan := tunnel.Routes(a.Want, d.routed).WithRejects(d.set.Held, d.set.Yield, d.rejects)
 	ran := routing.RunRoutes(ctx, d.M, plan, d.Tun, d.rejects)
 	d.rejects = ran.Rejects
 	var applied []string
 	d.routed, d.unroutable, applied = plan.Applied(ran.Failed, a.Out, d.unroutable, d.Tun)
-	// A reject that a failed take-back keeps still stands for the yield, so the state shows it.
-	d.yielded = slices.Clone(d.set.Yield)
-	for _, y := range d.rejects {
-		if !slices.Contains(d.yielded, y) {
-			d.yielded = append(d.yielded, y)
-		}
-	}
+	d.taken = d.set.Yield
 	for _, line := range append(ran.Logs, applied...) {
 		d.say("%s", line)
 	}
@@ -96,7 +90,7 @@ func (d *Daemon) unreject(ctx context.Context) {
 func (d *Daemon) writeState(ctx context.Context) {
 	s := tunnel.State{
 		Tier: d.inUse.Tier, Interface: d.Tun, Since: d.since, Routes: d.routed, LeftOut: d.allowed.Out,
-		Yielded: d.yielded,
+		Yield: d.taken, Yielded: d.rejects,
 	}
 	if d.inUse.Host.IsValid() {
 		s.Endpoint = netip.AddrPortFrom(d.inUse.Host, d.set.Conf.Port).String()

@@ -61,7 +61,7 @@ type Daemon struct {
 	routed     []netip.Prefix
 	unroutable []netip.Prefix
 	told       []netip.Prefix
-	yielded    []netip.Prefix // the yield that the routes last took
+	taken      []netip.Prefix // the yield that the routes last took
 	rejects    []netip.Prefix // the -reject routes that the daemon left at a yield
 }
 

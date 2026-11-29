@@ -36,7 +36,7 @@ func switchFixture(tier string) (enginecli.Env, *effecttest.Machine) {
 	d := tunnel.For("lab")
 	m.Dirs["/Library/LaunchDaemons"] = 0o755
 	m.Files[d.Plist] = []byte("x")
-	m.Files[d.State] = []byte("tier=" + tier + "\nyielded=10.20.0.0/16 10.30.0.0/16\n")
+	m.Files[d.State] = []byte("tier=" + tier + "\nyield=10.20.0.0/16 10.30.0.0/16\nyielded=10.20.0.0/16 10.30.0.0/16\n")
 	m.Results["launchctl print system/"+d.Label] = effecttest.Result{}
 	m.Results["launchctl kill SIGHUP system/"+d.Label] = effecttest.Result{}
 	m.Results[ikewardStatus] = effecttest.Result{Err: exitError(5)}

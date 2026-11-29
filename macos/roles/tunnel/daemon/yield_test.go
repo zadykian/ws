@@ -61,6 +61,22 @@ func TestADaemonThatStartsWithAYieldLeavesItsNetworksOut(t *testing.T) {
 	}
 }
 
+func TestADaemonWithNoNetworkUnderTheYieldTakesItAndYieldsNone(t *testing.T) {
+	r := onTheCable(t)
+	withOffice(r)
+	ctx := context.Background()
+	r.reload(ctx)
+	r.m.Files[paths.Yield] = []byte("192.0.2.0/24\n")
+	r.reload(ctx)
+	s := stateOf(t, r)
+	if !s.Took([]netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}) || len(s.Yielded) != 0 || !slices.Equal(s.Routes, office) {
+		t.Errorf("state = %q, want the yield taken, no reject and the routes whole", s.Encode())
+	}
+	if got := s.Format(t0, tunnel.Stats{}); strings.Contains(got, "yielded") {
+		t.Errorf("status = %q, want no network yielded", got)
+	}
+}
+
 func TestReloadYieldsANetworkAndTakesItBack(t *testing.T) {
 	r := onTheCable(t)
 	withOffice(r)
