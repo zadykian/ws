@@ -226,7 +226,8 @@ Every change lands on `main` by a pull request, from a temporary clone
   inputs.
 - `ws macos secrets add HOST` makes the host's keeper a recipient and its agent's key the deploy
   key, then runs `ws ubuntu host setup --secrets` there.
-- `ws macos remove NAME` takes that key out of both.
+- `ws macos remove HOST` takes the hostname's label out of both, and its agent's deploy key by the
+  same title.
 
 A value goes in by hand, in a clone, on a branch: `fnox set NAME --provider age` for a shared one,
 `fnox -P HOSTNAME set NAME --provider host` for one server's, the value on standard input. The
