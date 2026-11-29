@@ -56,8 +56,8 @@ func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
 	}
 }
 
-// The host keeps its guests' secrets: its setup runs the task where the clone stands, or by
-// --secrets, as a guest's does.
+// The host keeps its guests' secrets: its setup alone runs the task, where the clone stands or by
+// --secrets.
 func TestHostSetupRunsTheTaskWhereTheClonesStandsOrBySecrets(t *testing.T) {
 	for name, mend := range map[string]func(m *effecttest.Machine) []string{
 		"clone":     func(m *effecttest.Machine) []string { m.Dirs[cloneDir] = 0o700; return nil },

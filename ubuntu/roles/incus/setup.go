@@ -15,8 +15,6 @@ import (
 type Setup struct {
 	M    effect.Machine
 	Name string
-	// Secrets runs the setup with --secrets, which clones the secrets on its first run.
-	Secrets bool
 	// Force plans the run whatever the guest's plan says, as ws ubuntu host guests setup asks.
 	Force bool
 	// InPlace runs the guest's setup with --in-place, on the tree that Tree pushed.
@@ -49,9 +47,6 @@ func (s Setup) flags() []string {
 	var flags []string
 	if s.InPlace {
 		flags = append(flags, "--in-place")
-	}
-	if s.Secrets {
-		flags = append(flags, "--secrets")
 	}
 	return flags
 }
