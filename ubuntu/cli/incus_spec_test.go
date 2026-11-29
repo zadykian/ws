@@ -50,11 +50,11 @@ func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
 	units := incusUnits(t, effecttest.NewMachine())
 	var order []string
 	for _, u := range units {
-		if strings.HasPrefix(u.Name, "state/incus-") && u.Name != "state/incus-ufw" {
+		if strings.HasPrefix(u.Name, "state/incus-") {
 			order = append(order, u.Name)
 		}
 	}
-	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-pool", "state/incus-bridge", "state/incus-profile", "state/incus-image", "state/incus-owned", "state/incus-guests"}
+	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-pool", "state/incus-bridge", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-owned", "state/incus-guests"}
 	if !slices.Equal(order, want) {
 		t.Errorf("units %q, want %q", order, want)
 	}
