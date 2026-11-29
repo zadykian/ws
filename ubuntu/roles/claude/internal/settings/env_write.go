@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"bytes"
 	"encoding/json/jsontext"
 	"sort"
 )
@@ -45,4 +46,42 @@ func writeObject(enc *jsontext.Encoder, seen map[string]bool, set map[string]str
 		return err
 	}
 	return enc.WriteToken(jsontext.EndObject)
+}
+
+// replaceValue reads a top-level key's value and writes want in its place, and names the key in
+// the edit where the two differ.
+func replaceValue(dec *jsontext.Decoder, enc *jsontext.Encoder, key string, want jsontext.Value, edit *envEdit) error {
+	old, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	old = old.Clone()
+	if err := old.Compact(); err != nil {
+		return err
+	}
+	if !bytes.Equal(old, want) {
+		edit.Set = append(edit.Set, key+"="+string(want))
+	}
+	return enc.WriteValue(want)
+}
+
+// writeMissingTop adds the top-level keys of top that the settings lack, in the order of their name.
+func writeMissingTop(enc *jsontext.Encoder, seen map[string]bool, top map[string]jsontext.Value, edit *envEdit) error {
+	var names []string
+	for k := range top {
+		if !seen[k] {
+			names = append(names, k)
+		}
+	}
+	sort.Strings(names)
+	for _, k := range names {
+		if err := enc.WriteToken(jsontext.String(k)); err != nil {
+			return err
+		}
+		if err := enc.WriteValue(top[k]); err != nil {
+			return err
+		}
+		edit.Set = append(edit.Set, k+"="+string(top[k]))
+	}
+	return nil
 }

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -30,7 +31,8 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 				"file ("+claudeReadme+"#user-settings).", claude.SettingsParts),
 		claudeProcedure(p, u, "telemetry", "set claude's telemetry keys in the env of its user settings",
 			"It sets the keys of WS_CLAUDE_TELEMETRY_ENV and removes those that would send elsewhere, and names "+
-				"each key, never its value ("+claudeReadme+"#telemetry).", claude.TelemetryParts),
+				"each key, never its value ("+claudeReadme+"#telemetry). It sets cleanupPeriodDays too, so that "+
+				"claude keeps a session's transcript "+strconv.Itoa(claude.KeepDays)+" days ("+claudeReadme+"#what-claude-keeps).", claude.TelemetryParts),
 		claudeProcedure(p, u, "marketplaces", "add the plugin marketplaces of WS_CLAUDE_MARKETPLACES that claude lacks",
 			"An empty list asks claude nothing ("+claudeReadme+"#plugin-marketplaces).", claude.MarketplacesParts),
 		claudeProcedure(p, u, "restore", "start root's systemd, and have it restore cld's sessions at boot",
