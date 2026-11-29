@@ -25,6 +25,7 @@ reads. The first run, the second and each step by hand are the person's, as the 
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11. |
 | [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 11 to 16. |
 | [lib.sh](lib.sh) | Sourced by the four. | Setup's plan and status, the roles' apps and hotkeys. |
+| [ikeward-routes.sh](ikeward-routes.sh) | Sourced by ikeward.sh. | The routes and the yield it reads. |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
 the formulae and the hotkeys from its roles' files, so a change of a role reaches them.
