@@ -87,9 +87,9 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (b
 	return byHand, nil
 }
 
-// Drop takes key out of the recipients in the secrets and lands the change. Then it deletes each
-// deploy key that holds key, whatever its title, as a server whose hostname changed may hold it
-// under another. server is the Mac's name for the machine.
+// Drop takes key, a guest's ssh host key, out of the recipients in the secrets and lands the change.
+// Then it deletes each deploy key that holds key, whatever its title, as a server whose hostname
+// changed may hold it under another.
 func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 	var labels []string
 	drop := func(f Files) (out Files, changed []string, err error) {
@@ -97,23 +97,48 @@ func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 		return out, changed, err
 	}
 	return h.change(ctx, drop, func(e edited) error {
-		if len(e.changed) == 0 {
-			_, _ = fmt.Fprintf(h.Out, "the secrets' recipients hold no host key of %s\n", server)
-		} else if _, err := e.clone.Land(ctx, h.Out, Change{Topic: "remove-" + strings.Join(labels, "-"),
-			Title: "chore: remove the host key of " + values.List(labels),
-			Body:  "Removed by ws macos remove " + server + ".", Files: e.changed}); err != nil {
+		if err := h.land(ctx, e, server, "host key", labels); err != nil {
 			return err
 		}
-		for _, k := range e.keys {
-			if k.Key != key {
-				continue
-			}
+		return h.deleteKeys(ctx, e, func(k DeployKey) bool { return k.Key == key })
+	})
+}
+
+// DropHost takes the label hostname out of the recipients in the secrets and lands the change. Then
+// it deletes the deploy key titled hostname. It goes by the label, not by the keeper that the host
+// holds now, so that a keeper that changed, or a rerun after the change landed, leaves none behind.
+func (h HostKeys) DropHost(ctx context.Context, server, hostname string) error {
+	drop := func(f Files) (Files, []string, error) { return dropLabel(f, hostname) }
+	return h.change(ctx, drop, func(e edited) error {
+		if err := h.land(ctx, e, server, "keeper", []string{hostname}); err != nil {
+			return err
+		}
+		return h.deleteKeys(ctx, e, func(k DeployKey) bool { return k.Title == hostname })
+	})
+}
+
+// land lands the change that dropped what of labels, where it changed a file.
+func (h HostKeys) land(ctx context.Context, e edited, server, what string, labels []string) error {
+	if len(e.changed) == 0 {
+		_, _ = fmt.Fprintf(h.Out, "the secrets' recipients hold no %s of %s\n", what, server)
+		return nil
+	}
+	_, err := e.clone.Land(ctx, h.Out, Change{Topic: "remove-" + strings.Join(labels, "-"),
+		Title: "chore: remove the " + what + " of " + values.List(labels),
+		Body:  "Removed by ws macos remove " + server + ".", Files: e.changed})
+	return err
+}
+
+// deleteKeys deletes each of e's deploy keys that match says.
+func (h HostKeys) deleteKeys(ctx context.Context, e edited, match func(DeployKey) bool) error {
+	for _, k := range e.keys {
+		if match(k) {
 			if err := h.deleteKey(ctx, e.repo, k); err != nil {
 				return err
 			}
 		}
-		return nil
-	})
+	}
+	return nil
 }
 
 // change clones the repository, edits its fnox files by edit, writes them and encrypts their values
