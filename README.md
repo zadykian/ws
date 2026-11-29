@@ -82,29 +82,31 @@ A release's `autoinstall.yaml` answers the installer of a new host, and the firs
 host's setup. Fill its host name, root's hash and the values. Copy it as `user-data` to a volume
 labelled `CIDATA`, beside an empty `meta-data`, and boot the installer with the volume:
 [The server's runbook](ubuntu/runbook.md#a-new-server-from-the-installer) has the steps. A host
-holds no secret. A cloud VM has no installer, and any other server takes the steps by hand.
+holds no secret. A cloud VM is a host with no installer, and takes the steps by hand, as a host
+whose installer ran without the file does.
 
 Install Ubuntu Server 26.04 by hand from its installer. In it, turn OpenSSH on, import the GitHub
 account's keys, and leave password login off. ws sets the server up for root. Root's keys come from
 the GitHub account alone: the installer imports them into its own user's home, and ws copies no key
 from another account's file. So log in as the installer's user, by key, and run `sudo -H
-ssh-import-id gh:LOGIN` ([the runbook](ubuntu/runbook.md)). A host then keeps the Mac's key alone,
-in root's file and the installer's user's, and `WS_SECURITY_MAC_KEY` holds its fingerprint
-([SSH](ubuntu/roles/security/README.md#ssh)). A cloud VM has no installer: its default user holds
-the provider's keys, which must be the account's.
-cloud-init has put the same keys in root's `authorized_keys` behind a forced command that refuses a
-login, and ssh-import-id skips a key that is there. So delete those lines first, then import the
-keys into root the same way. A VM with root alone logs in as root, where `WS_TARGET=cloud`. An image
-with Docker holds Docker's apt source, which apt refuses beside mise's: remove it first
-([docker](ubuntu/roles/docker/README.md)).
+ssh-import-id gh:LOGIN` ([the runbook](ubuntu/runbook.md#the-steps-by-hand)). A host then keeps
+the Mac's key alone, in root's file and the installer's user's, and `WS_SECURITY_MAC_KEY` holds its
+fingerprint ([SSH](ubuntu/roles/security/README.md#ssh)).
 
-Then, logged in as that user, write `/etc/ws/values.yml` where a value differs from its default,
-root's and mode 600 ([the values](#running-it-again)). Run `install.sh` through `sudo`, by the
-three lines of [Install](.github/workflows/release.md#install), which fail where curl does. It
-installs ws alone. Then run `ws ubuntu guest setup` as root, which installs mise and runs its bootstrap,
-which sets each role up. Once the secrets
-hold `WS_GITHUB_TOKEN`, the secrets task logs gh in ([By hand](#by-hand)). The Mac's
-`ws macos secrets add NAME` runs it first, as [the server's runbook](ubuntu/runbook.md) says.
+A cloud VM's default user holds the provider's keys, which must be the account's. cloud-init has
+put the same keys in root's `authorized_keys` behind a forced command that refuses a login, and
+ssh-import-id skips a key that is there. So delete those lines first, then import the keys into
+root the same way. The VM then holds no user but root: its cloud-config gives `disable_root: false`
+and `users: []`, or `userdel -r` takes the provider's user, whose sudo needs no password. Root logs
+in, where `WS_TARGET=cloud`. Its pool takes an attached volume whole, and its provider's firewall
+lets in SSH and the tunnels' UDP ports. An image with Docker holds Docker's apt source, which apt
+refuses beside mise's: remove it first ([docker](ubuntu/roles/docker/README.md)).
+
+Then write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY` and each value that
+differs from its default ([the values](#running-it-again)). Run `install.sh` as root, by the three
+lines of [Install](.github/workflows/release.md#install), which fail where curl does. It installs ws
+alone. Then run `ws ubuntu host setup` as root, which installs mise and runs its bootstrap, which
+sets each role up and launches the guests ([The guests of a host](ubuntu/runbook.md#the-guests-of-a-host)).
 
 Then do what stays by hand, below.
 
