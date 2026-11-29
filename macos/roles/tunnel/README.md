@@ -41,12 +41,17 @@ networks, also one that it left out before. No packet goes in clear before the o
 stands there. One step is the exception: a network that equals its yielded one goes in clear
 between the delete of its route and its reject. The reject sits at the yielded prefix, not a
 narrower one, which would win over the other owner's routes by length. A reject that stands there
-already stays, and the daemon takes it as its own, as after a restart. A daemon routes a network
-again over a reject at its prefix, whoever added it. Where that add fails, it puts the reject
-back. The daemon lets go of a reject that the yield no longer holds, with no delete, as it may
-stand for another daemon's network too. It keeps one that holds a network whose add failed where
-no route of that network's own stands, as the network would go in clear. Its stop deletes no
-reject.
+already stays, and the daemon takes it as its own, as after a restart. Where its add fails, and no
+route stands at that prefix, the daemon keeps the routes under it, and puts back a route that it
+deleted there. It tries again at its next plan, and its state leaves that network out of the yield
+it took. Where another route stands at the prefix, the networks under it follow that route, and the
+deletes go on.
+
+A daemon routes a network again over a reject at its prefix, whoever added it. Where that add
+fails, it puts the reject back. The daemon lets go of a reject that the yield no longer holds, with
+no delete, as it may stand for another daemon's network too. It keeps one that holds a network
+whose add failed where no route of that network's own stands, as the network would go in clear. Its
+stop deletes no reject.
 
 A missing file yields nothing, and a daemon skips a line that is no IPv4 network. A reboot clears
 the file. `ws macos tunnel status` prints the rejects that the daemon holds, as `yielded to another

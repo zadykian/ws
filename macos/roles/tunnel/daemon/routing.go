@@ -67,7 +67,12 @@ func (d *Daemon) route(ctx context.Context, a tunnel.Allowed) {
 	d.rejects = ran.Rejects
 	var applied []string
 	d.routed, d.unroutable, applied = plan.Applied(ran.Failed, a.Out, d.unroutable, d.Tun)
-	d.taken = d.set.Yield
+	// A kept route stands, so the next plan deletes it once its reject stands. A yield with no
+	// reject is not taken, so that the Yielder fails and names the daemon.
+	d.routed = append(d.routed, ran.Kept...)
+	d.taken = slices.DeleteFunc(slices.Clone(d.set.Yield), func(y netip.Prefix) bool {
+		return slices.Contains(ran.NoReject, y)
+	})
 	for _, line := range append(ran.Logs, applied...) {
 		d.say("%s", line)
 	}
