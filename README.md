@@ -32,6 +32,8 @@ it has any:
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
 - [`agent`](ubuntu/roles/agent): on a host, an ssh agent a guest, and one of its own deploy key. The
   host keeps each key in its TPM, or sealed by its key.
+- [`forward`](ubuntu/roles/forward): on a host, a forwarder a guest, which adds the host's tokens to
+  the guest's calls to GitHub and git's servers.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
   `~/.bashrc` and `~/.profile`, and a history that keeps no line with a token's shape.
 - [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and commits
@@ -117,7 +119,7 @@ Then do what stays by hand, below.
 A host is the machine that runs the guests. `ws ubuntu host setup` sets it up as `ws ubuntu guest
 setup` sets up a guest, on its own run directory, `ubuntu/host`. It runs the roles that hold a
 `mise.host.toml`: `frame`, `base`, `security`, `docker`, `nvidia`, `signoz`, `otelcol`, `fans`,
-`cable`, `incus` and `tunnel`, which ends its own tunnel and each guest's.
+`cable`, `incus`, `forward`, and `tunnel`, which ends its own tunnel and each guest's.
 Its values are `/etc/ws/values.yml` too, with its own type: `ws ubuntu host values check` and
 `set`. The installer's first boot runs `ws update`, then `ws ubuntu host setup`
 ([the runbook](ubuntu/runbook.md)).

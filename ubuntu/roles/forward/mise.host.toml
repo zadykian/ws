@@ -1,0 +1,5 @@
+# forward's lines for every host: the forwarder's units and each guest's socket.
+[bootstrap.packages]
+"ws:file/forward-socket" = "in-sync"
+"ws:file/forward-service" = "in-sync"
+"ws:state/forward-guests" = "in-sync"
