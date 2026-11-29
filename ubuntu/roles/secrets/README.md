@@ -1,9 +1,10 @@
 # secrets
 
-The `secrets` role installs fnox, which decrypts ws's secrets on the server, for the task
-`secrets`. It has no spec and no unit: its `mise.guest.toml` pins fnox, and `github_known_hosts`
-pins GitHub's key for [the fetch](#the-fetch). The secrets sit in a repository of fnox's files
-([The repository](#the-repository)).
+The `secrets` role installs fnox, which decrypts ws's secrets on a guest and on a host, for the task
+`secrets`. Its `mise.guest.toml` and `mise.host.toml` pin fnox, and `github_known_hosts` pins
+GitHub's key for [the fetch](#the-fetch). The secrets sit in a repository of fnox's files
+([The repository](#the-repository)). On a host, its units make [the keeper](#the-keeper), the
+tmpfs it opens into, and [the credentials](#the-credentials).
 
 ## fnox
 
@@ -19,10 +20,12 @@ alone. The registry's name, `fnox`, takes the `packslip` backend, which asks Git
 release on each first install, unauthenticated. A runner or a cloud host behind a shared address
 meets the API's limit there, and the install fails.
 
-- To bump fnox, change its version in `[tools]`, and the sums in `pins_test.go` to GitHub's
+- To bump fnox, change its version in both `[tools]`, and the sums in `pins_test.go` to GitHub's
   digests of the new assets. Then write the lock again in a container with git and mise:
   `MISE_ENV=guest mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`, which writes
-  `ubuntu/guest/mise/mise.guest.lock`.
+  `ubuntu/guest/mise/mise.guest.lock`. Copy fnox's entry into
+  `ubuntu/host/mise/mise.host.lock`, below the same header: `lock_test.go` holds the two equal, as
+  a `mise lock` of the host's env gives the same file.
 - The Mac pins the same version of fnox, as both sides read one repository of secrets.
 
 ## The keeper
@@ -38,6 +41,23 @@ A keeper that stands is opened, its identity parsed and discarded, and `keeper.p
 where it differs. One that does not open fails the run and stays, as a new identity would no longer
 open what the Mac sealed to the old recipient. A TPM turned on, off or cleared, or a new board,
 needs [the keys' reset](../../runbook.md#the-keys-reset).
+
+The unit `state/keeper-key` runs `ws ubuntu host keeper key` after `state/agent-keys`. Then
+`service/keeper-tmpfs` mounts `/run/ws/keep`, a tmpfs of `0700`, `noswap` and 16M, by
+`run-ws-keep.mount`.
+
+### The credentials
+
+The host's services take its secrets as credentials that `systemd-creds` seals, never as files of
+mise's: `mise.keeper.toml` declares their inputs, which the host's task alone loads, under the env
+`keeper`. Each is a unit of the kind [credential](../../../engine/core/kind/credential.md), in
+`/etc/credstore.encrypted/`, by the key that seals the keeper:
+
+- `credential/ws-github-token` seals `WS_GITHUB_TOKEN`, the machine account's token.
+- `credential/ws-git-tokens` seals `WS_GIT_TOKENS` whole, its TOML a table per server's URL.
+
+Its plan opens each and compares, so a second run seals nothing. An empty input removes the
+credential, and one that does not open fails the run and stays, naming the keys' reset.
 
 ## The task
 
