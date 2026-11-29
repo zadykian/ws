@@ -16,7 +16,10 @@ func TestSettingsIsTheSharedText(t *testing.T) {
 		"# ssh-keygen reads the private key beside it.\n" +
 		"\tsigningkey = \"/h/k.pub\"\n" +
 		"[gpg]\n\tformat = ssh\n" +
-		"[gpg \"ssh\"]\n\tallowedSignersFile = \"/etc/ws/allowed_signers\"\n\tprogram = \"/h/sign\"\n" +
+		"[gpg \"ssh\"]\n\tallowedSignersFile = \"/etc/ws/allowed_signers\"\n" +
+		"# ssh-keygen with the agent that holds the key, which the program names, so that a shell, a\n" +
+		"# unit and an IDE sign alike, whatever agent their environment names.\n" +
+		"\tprogram = \"/h/sign\"\n" +
 		"[commit]\n\tgpgsign = true\n[tag]\n\tgpgsign = true\n" +
 		"# A fetch drops the remote-tracking branches that the remote deleted, a landed pull request's\n" +
 		"# say, so that Zed's and lazygit's branch lists hold none.\n" +

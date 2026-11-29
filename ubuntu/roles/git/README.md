@@ -6,6 +6,8 @@ The `git` role sets git up from `mise bootstrap`. Its `mise.guest.toml` installs
 - `file/git-config`: `/etc/ws/gitconfig`, root's and 644, from `files/ws.gitconfig.tmpl`. Each
   run replaces any change made to it. It holds the hooks of [The co-author trailer](#the-co-author-trailer) and
   [The push check](#the-push-check).
+- `file/git-keygen`: `/etc/ws/agent-ssh-keygen`, root's and 755, git's `gpg.ssh.program`
+  ([Signing](#signing)).
 - `guard/git-check`: `ws ubuntu guest git check`, after the key and its file, so that a refused
   token or clone stops no signing, and before the include, the tokens and the clones. It refuses a
   clone or a tokens file the role would act on, and names what shadows ws's settings.
@@ -60,6 +62,12 @@ at `/root/.ssh/ws-sign.pub`, a constant. The private key lies beside it, as `ws-
 claude commit unattended. It names both files in `creates`, so that a lost `.pub` comes back. The
 key only signs. The role does not register it with GitHub:
 [The signing key](../devtools/README.md#the-signing-key).
+
+`gpg.ssh.program` is `/etc/ws/agent-ssh-keygen`, which runs `ssh-keygen` with `SSH_AUTH_SOCK` at the
+guest's socket of the host's agent, `/var/lib/ws/agent/agent.sock`. So a shell, a unit and claude
+sign alike, whatever agent their environment names. An agent forwarded from the Mac, which holds
+no key of the guest's, is passed by. Not `/etc/environment` or `IdentityAgent`: a unit starts
+from a cleared environment, and `ssh-keygen -Y sign` reads no ssh_config.
 
 Where the key is lost and its `.pub` stays, keygen exits 1, and the unit fails each run until
 `ws ubuntu ssh remove ws-sign` clears the `.pub`.

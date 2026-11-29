@@ -11,6 +11,9 @@
 	format = ssh
 [gpg "ssh"]
 	allowedSignersFile = "/etc/ws/allowed_signers"
+# ssh-keygen with the agent that holds the key, which the program names, so that a shell, a
+# unit and an IDE sign alike, whatever agent their environment names.
+	program = "/etc/ws/agent-ssh-keygen"
 [commit]
 	gpgsign = true
 [tag]

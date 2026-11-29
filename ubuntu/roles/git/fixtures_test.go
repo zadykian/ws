@@ -29,7 +29,7 @@ const (
 // git's chain waits on.
 func role(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"git/units.toml.tmpl", "git/files/ws.gitconfig.tmpl", "git/files/allowed_signers.tmpl",
+	for _, name := range []string{"git/units.toml.tmpl", "git/files/ws.gitconfig.tmpl", "git/files/allowed_signers.tmpl", "git/files/agent-ssh-keygen",
 		"frame/units.toml.tmpl", "frame/files/values.yml.tmpl"} {
 		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
 		if err != nil {

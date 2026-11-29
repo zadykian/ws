@@ -5,6 +5,7 @@
 "apt:openssh-client" = "latest"
 "ws:file/git-config" = "in-sync"
 "ws:file/git-include" = "in-sync"
+"ws:file/git-keygen" = "in-sync"
 "ws:file/git-signers" = "in-sync"
 "ws:guard/git-check" = "in-sync"
 "ws:state/git-clones" = "in-sync"

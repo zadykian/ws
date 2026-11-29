@@ -11,11 +11,12 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/gitcfg"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func TestGitUnits(t *testing.T) {
 	_, e := machine(t)
-	want := []string{"file/git-config", "file/git-include", "file/git-signers", "guard/git-check",
+	want := []string{"file/git-config", "file/git-include", "file/git-keygen", "file/git-signers", "guard/git-check",
 		"state/git-clones", "state/git-key", "state/git-tokens"}
 	got := kind.Names(units(t, e))
 	slices.Sort(got)
@@ -44,7 +45,7 @@ func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
 		t.Fatal(err)
 	}
-	settings := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Gh: "/usr/bin/gh"})
+	settings := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Gh: "/usr/bin/gh", Program: "/etc/ws/agent-ssh-keygen"})
 	got := string(m.Files["/etc/ws/gitconfig"])
 	if _, rest, ok := strings.Cut(got, "at its top.\n"); !ok || !strings.HasPrefix(rest, settings) {
 		t.Errorf("gitconfig = %q, want gitcfg's settings below the header", got)
@@ -143,6 +144,23 @@ func TestGitKeyIsMadeOnce(t *testing.T) {
 	delete(m.Files, "/root/.ssh/ws-sign.pub")
 	if got := changes(t, units(t, e, "state/git-key")[0]); got == nil {
 		t.Error("plan with a lost .pub = none, want the key's command")
+	}
+}
+
+// git signs through the script, which names the guest's socket of the host's agent.
+func TestGitKeygenGivesSshKeygenTheHostsAgent(t *testing.T) {
+	m, e := machine(t)
+	if err := write(t, e, units(t, e, "file/git-keygen")); err != nil {
+		t.Fatal(err)
+	}
+	const p = "/etc/ws/agent-ssh-keygen"
+	want := "#!/bin/sh\n" + file.Header("#") + "\n"
+	got := string(m.Files[p])
+	if !strings.HasPrefix(got, want) || m.Modes[p] != 0o755 || m.Owners[p] != [2]int{} {
+		t.Errorf("%s = %q, mode %o, owner %v; want ws's header on line 2, root's, 755", p, got, m.Modes[p], m.Owners[p])
+	}
+	if !strings.HasSuffix(got, "\nSSH_AUTH_SOCK="+values.AgentSocket+"\nexport SSH_AUTH_SOCK\nexec ssh-keygen \"$@\"\n") {
+		t.Errorf("%s = %q, want ssh-keygen run with SSH_AUTH_SOCK at %s", p, got, values.AgentSocket)
 	}
 }
 
