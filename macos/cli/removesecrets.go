@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -11,47 +12,65 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// dropSecrets takes the host key of the server called name out of the secrets repository, so that a
-// removed server opens no value. The key leaves every table of recipients, whose values it encrypts
-// again, then the repository's deploy keys. The key is NAME's ed25519 line in known_hosts. Without
-// one, remove cannot tell which key is NAME's. add may never have run. Or ssh-keygen -R emptied the
-// line, as add's advice after a rebuild says, while the key stays a recipient. byHand is a line for
-// the user there, so that such a key stays in sight. byHand also tells the user where this Mac has
-// no fnox key to encrypt with, as on a Mac where init never ran. So it does where skip leaves the
-// secrets, as on a Mac that cannot reach them. It names the key then, as remove goes on to drop it
-// from known_hosts.
-func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool) (byHand string, err error) {
+// dropSecrets takes name's key out of the secrets. A host's goes by the hostname that ssh gives, a
+// guest's by its known_hosts line (#1774). Where it reads none, has no fnox key or skips the
+// secrets, byHand is the user's line to drop it by hand.
+func dropSecrets(c *cobra.Command, p enginecli.Env, name string, guest, skip bool) (byHand string, err error) {
 	ctx, m := c.Context(), p.Machine
 	home := p.Getenv("HOME")
 	if home == "" {
 		return "", errors.New("HOME is not set: known_hosts has no place")
 	}
-	key, err := secrets.HostKey(ctx, m, home, name)
-	if err != nil {
-		return "", err
-	}
-	if key == "" {
-		return fmt.Sprintf("By hand: known_hosts holds no host key of %s: where add ran for it, drop its hostname's "+
-			"recipients and deploy key from the secrets", name), nil
+	what, key := "the keeper and deploy key of "+name+"'s hostname", ""
+	if guest {
+		if key, err = secrets.HostKey(ctx, m, home, name); err != nil {
+			return "", err
+		}
+		if key == "" {
+			return fmt.Sprintf("By hand: known_hosts holds no host key of %s: where add ran for it, drop its hostname's "+
+				"recipients and deploy key from the secrets", name), nil
+		}
+		what = fmt.Sprintf("%s's host key, %s,", name, key)
 	}
 	if skip {
-		return fmt.Sprintf("By hand: remove skipped the secrets: drop %s's host key, %s, from the secrets' "+
-			"recipients and deploy keys", name, key), nil
+		return fmt.Sprintf("By hand: remove skipped the secrets: drop %s from the secrets' recipients and deploy keys",
+			what), nil
 	}
 	keyFile, err := secrets.KeyFile(p.Getenv)
 	if err != nil {
 		return "", err
 	}
 	if _, err := m.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Sprintf("By hand: this Mac has no fnox key, %s: from a Mac that has one, drop %s's host key, %s, "+
-			"from the secrets' recipients and deploy keys", keyFile, name, key), nil
+		return fmt.Sprintf("By hand: this Mac has no fnox key, %s: from a Mac that has one, drop %s from the "+
+			"secrets' recipients and deploy keys", keyFile, what), nil
 	} else if err != nil {
 		return "", fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
 	}
 	keys := secrets.HostKeys{M: m, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile}
-	if err := keys.Drop(ctx, name, key); err != nil {
-		return "", fmt.Errorf("%w: remove drops %s's host key from the secrets by git, gh and the Nano, or leaves "+
+	if guest {
+		err = keys.Drop(ctx, name, key)
+	} else if hostname := hostnameOfHost(c, p, name); hostname == "" {
+		return fmt.Sprintf("By hand: ssh gave no hostname of %s, as it is down or known_hosts holds no key of it: where add "+
+			"ran for it, drop the keeper and deploy key of its hostname from the secrets' recipients and deploy keys",
+			name), nil
+	} else {
+		err = keys.DropHost(ctx, name, hostname)
+	}
+	if err != nil {
+		return "", fmt.Errorf("%w: remove drops %s's key from the secrets by git, gh and the Nano, or leaves "+
 			"it to you by --skip-secrets", err, name)
 	}
 	return "", nil
+}
+
+// hostnameOfHost is the hostname that the host name gives by ssh, empty where ssh cannot reach it
+// within ten seconds or without a prompt, or the answer names no profile. BatchMode leaves a host
+// that known_hosts does not hold unasked, as the answer picks the label to drop.
+func hostnameOfHost(c *cobra.Command, p enginecli.Env, name string) string {
+	out, err := p.Machine.Run(c.Context(), "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", name, "hostname")
+	hostname := strings.TrimSpace(string(out))
+	if err != nil || secrets.CheckHostname(hostname) != nil {
+		return ""
+	}
+	return hostname
 }
