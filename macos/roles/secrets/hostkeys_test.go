@@ -3,6 +3,7 @@ package secrets_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"slices"
 	"strings"
@@ -20,8 +21,11 @@ const (
 	labKey         = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILab"
 	olderKey       = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld"
 	otherKey       = "ssh-ed25519 AAAA"
+	labDeploy      = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYLab"
+	olderDeploy    = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
+	olderKeeper    = "age1keeperwsaprevqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
 	deployKeysLine = secrets.GH + " api --paginate repos/o/n/keys"
-	postKey        = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + labKey + " -F read_only=true"
+	postKey        = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + labDeploy + " -F read_only=true"
 	sealed         = "fnox-age-batch-v1:c2VhbGVk"
 )
 
@@ -78,11 +82,14 @@ func hostKeysOn(mac *secretstest.Mac, out io.Writer) secrets.HostKeys {
 	return secrets.HostKeys{M: mac, Getenv: home, Out: out, KeyFile: "/h/.config/fnox/age.txt"}
 }
 
-// add runs the add of labKey as hostname on mac, and gives what it said and its lines by hand.
+// labKeeper is what lab's setup leaves: its keeper and its agent's deploy key.
+var labKeeper = secrets.Keeper{Recipient: keeperKey, DeployKey: labDeploy}
+
+// add runs the add of labKeeper as hostname on mac, and gives what it said and its lines by hand.
 func add(mac *secretstest.Mac, hostname string) (out string, byHand []string, err error) {
 	var buf bytes.Buffer
 	h := hostKeysOn(mac, &buf)
-	byHand, err = h.Add(context.Background(), "lab", hostname, labKey)
+	byHand, err = h.Add(context.Background(), "lab", hostname, labKeeper)
 	return buf.String(), byHand, err
 }
 
@@ -113,7 +120,7 @@ func TestAddRunsGitGhAndFnoxInOrder(t *testing.T) {
 		}
 		at = i
 	}
-	want := secrets.Change{Topic: "add-ws-a", Title: "chore: add the host key of ws-a",
+	want := secrets.Change{Topic: "add-ws-a", Title: "chore: add the keeper of ws-a",
 		Body: "Added by ws macos secrets add lab.", Files: []string{"fnox.toml", "fnox.ws-a.toml"}}
 	landed := mac.Landed()
 	if len(landed) != 1 || landed[0].Topic != want.Topic || landed[0].Title != want.Title ||
@@ -123,16 +130,16 @@ func TestAddRunsGitGhAndFnoxInOrder(t *testing.T) {
 	if fnoxed := mac.Fnoxed(); len(fnoxed) != 1 {
 		t.Errorf("Add ran fnox %q, want one reencrypt of fnox.toml: the new profile holds no value", fnoxed)
 	}
-	if !strings.Contains(mac.Files()["fnox.ws-a.toml"], labKey) || !strings.Contains(out, secretstest.Pull) {
-		t.Errorf("Add left the profile %q and said %q, want the key there and the link", mac.Files(), out)
+	if !strings.Contains(mac.Files()["fnox.ws-a.toml"], keeperKey) || !strings.Contains(out, secretstest.Pull) {
+		t.Errorf("Add left the profile %q and said %q, want the keeper there and the link", mac.Files(), out)
 	}
 }
 
 func TestAddOpensNoPullRequestWhereNothingChanged(t *testing.T) {
-	mac := addMac(holding(labKey), labKnown)
-	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labKey, ReadOnly: true}}
+	mac := addMac(holding(keeperKey), labKnown)
+	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	out, _, err := add(mac, "ws-a")
-	if err != nil || !strings.Contains(out, "the secrets already hold the host key of ws-a") {
+	if err != nil || !strings.Contains(out, "the secrets already hold the keeper of ws-a") {
 		t.Fatalf("Add of a key in place: %v, said %q", err, out)
 	}
 	if len(mac.Fnoxed()) != 0 || len(mac.Landed()) != 0 || callAt(mac.Calls, " -X ") >= 0 {
@@ -140,9 +147,9 @@ func TestAddOpensNoPullRequestWhereNothingChanged(t *testing.T) {
 	}
 }
 
-func TestAddReplacesARebuiltServersKey(t *testing.T) {
-	mac := addMac(holding(olderKey), labKnown)
-	mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderKey, ReadOnly: true}}
+func TestAddReplacesARebuiltHostsKeeperAndDeployKey(t *testing.T) {
+	mac := addMac(holding(olderKeeper), labKnown)
+	mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
 	if _, _, err := add(mac, "ws-a"); err != nil {
 		t.Fatalf("Add of a rebuilt server: %v", err)
 	}
@@ -156,8 +163,37 @@ func TestAddReplacesARebuiltServersKey(t *testing.T) {
 	if !slices.EqualFunc(mac.Fnoxed(), want, slices.Equal) {
 		t.Errorf("Add ran fnox %q, want %q", mac.Fnoxed(), want)
 	}
-	if files := mac.Files(); strings.Contains(files["fnox.toml"]+files["fnox.ws-a.toml"], olderKey) {
-		t.Errorf("the older key stays in %q", files)
+	if files := mac.Files(); strings.Contains(files["fnox.toml"]+files["fnox.ws-a.toml"], olderKeeper) {
+		t.Errorf("the older keeper stays in %q", files)
+	}
+}
+
+// The user compares a keeper that the secrets lack, before the Nano's touch; a no changes nothing.
+func TestAddAsksBeforeANewKeeperGoesIn(t *testing.T) {
+	for _, answer := range []error{nil, errors.New("the keeper of lab is not the console's")} {
+		mac := addMac(holding(olderKeeper), labKnown)
+		asked := 0
+		h := hostKeysOn(mac, io.Discard)
+		h.Confirm = func(context.Context) error {
+			asked++
+			if len(mac.Fnoxed()) > 0 {
+				t.Error("Confirm runs after fnox")
+			}
+			return answer
+		}
+		_, err := h.Add(context.Background(), "lab", "ws-a", labKeeper)
+		if asked != 1 || !errors.Is(err, answer) {
+			t.Errorf("answer %v: asked %d times, Add gives %v", answer, asked, err)
+		}
+		if answer != nil && (len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0 || callAt(mac.Calls, " -X ") >= 0) {
+			t.Errorf("a no still ran fnox, landed or changed a deploy key: %q", mac.Calls)
+		}
+	}
+	mac := addMac(holding(keeperKey), labKnown)
+	h := hostKeysOn(mac, io.Discard)
+	h.Confirm = func(context.Context) error { return errors.New("asked") }
+	if _, err := h.Add(context.Background(), "lab", "ws-a", labKeeper); err != nil {
+		t.Errorf("Add of a keeper in place asks: %v", err)
 	}
 }
 

@@ -11,10 +11,11 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// gh's calls on the deploy keys of o/n.
+// gh's calls on the deploy keys of o/n, and ws-a's agent's deploy key.
 const (
+	deployKey  = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYDeployA"
 	keysLine   = secrets.GH + " api --paginate repos/o/n/keys --jq .[] | [.id, .title, .key, .read_only] | @tsv"
-	postLine   = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + hostKey + " -F read_only=true"
+	postLine   = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + deployKey + " -F read_only=true"
 	deleteLine = secrets.GH + " api -X DELETE repos/o/n/keys/7"
 )
 
@@ -86,7 +87,7 @@ func TestPlanDeployKeys(t *testing.T) {
 func TestAddDeployKeyIsReadOnly(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[postLine] = effecttest.Result{}
-	if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", "ws-a", hostKey); err != nil {
+	if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", "ws-a", deployKey); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(m.Calls, []string{"run " + postLine}) || !strings.HasSuffix(m.Calls[0], " -F read_only=true") {
@@ -96,7 +97,8 @@ func TestAddDeployKeyIsReadOnly(t *testing.T) {
 
 func TestAddDeployKeyRefusesABadKeyOrTitle(t *testing.T) {
 	m := effecttest.NewMachine()
-	for _, tc := range [][2]string{{"ws-a", "ssh-rsa AAAAB3"}, {"@title", hostKey}, {"nano", hostKey}} {
+	// A host key is no agent's: a TPM makes no ed25519 key.
+	for _, tc := range [][2]string{{"ws-a", "ssh-rsa AAAAB3"}, {"ws-a", hostKey}, {"@title", deployKey}, {"nano", deployKey}} {
 		if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", tc[0], tc[1]); err == nil {
 			t.Errorf("AddDeployKey of %q passes, want a refusal", tc)
 		}
