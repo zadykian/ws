@@ -13,8 +13,8 @@ import (
 )
 
 // Host is every key of a host's file. A role that runs on the guest and the host reads the same
-// section by the same name, so a section is the guest's. Fans, Cable and Incus are the host's own:
-// the roles that read them run on the host alone. Security holds a host's own keys of a role that
+// section by the same name, so a section is the guest's. Fans, Cable, Signoz and Incus are the
+// host's own: the roles that read them run on the host alone. Security holds a host's own keys of a role that
 // runs on both. Tunnel is the host's own tunnel, wg0.
 type Host struct {
 	Base   Base   `yaml:",inline"`
@@ -32,8 +32,13 @@ type Host struct {
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Security: Security{}, Signoz: d.Signoz, Incus: defaultIncus(), Tunnel: d.Tunnel,
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Tunnel: d.Tunnel,
 	}
+}
+
+// defaultSignoz returns SigNoz's keys as the host's own SigNoz takes them.
+func defaultSignoz() Signoz {
+	return Signoz{URL: "http://127.0.0.1:3301", RetentionDays: 30, Dashboards: []string{"host", "claude"}}
 }
 
 // ParseHost returns the values that data gives over DefaultHost. It refuses a key that no role of
