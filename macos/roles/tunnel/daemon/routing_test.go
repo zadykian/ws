@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/macos/roles/tunnel/daemon/routing/routetest"
 	"github.com/zadykian/ws/macos/roles/tunnel/daemon/settings"
 	tunnel "github.com/zadykian/ws/macos/roles/tunnel/plan"
 )
@@ -41,12 +42,16 @@ func TestAllowLogsAnOutNetworkOnce(t *testing.T) {
 
 func TestRouteLogsAFailureOnce(t *testing.T) {
 	r := newRig("")
-	r.m.table["route -q -n add -inet 192.168.1.0/24 -interface utun4"] = effecttest.Result{Err: errTest}
+	// The Mac's own route to its LAN stands, so the add exits 0 and changes nothing.
+	r.m.routes = routetest.New(routetest.Into(lan, "en0"))
 	for range 2 {
 		r.route(context.Background(), tunnel.Allowed{Want: []netip.Prefix{lan, far}})
 	}
 	if !slices.Equal(r.routed, []netip.Prefix{far}) || !slices.Equal(r.unroutable, []netip.Prefix{lan}) {
 		t.Errorf("routed = %v, unroutable = %v", r.routed, r.unroutable)
+	}
+	if r.m.routes.At(lan) != "en0" || r.m.routes.At(far) != "utun4" {
+		t.Errorf("table at the LAN, far = %q, %q", r.m.routes.At(lan), r.m.routes.At(far))
 	}
 	want := []string{"cannot route 192.168.1.0/24 into utun4, as another route to it may be in the way"}
 	if !slices.Equal(r.lines(), want) {
