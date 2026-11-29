@@ -14,7 +14,7 @@ mise installs it for the tree alone, on no shell's `PATH`, so `state.seward` cop
 `/usr/local/bin/seward`, which `/etc/paths` puts on every shell's. Each copy goes in under a
 temporary name first, and one there that differs is replaced. Where mise has no seward, that
 unit alone fails. To move seward on, change the pin, lock it again and change `WS_SEWARD_VERSION`
-in the service below.
+in the service below. A test holds the two versions equal.
 
 ### The agent
 
