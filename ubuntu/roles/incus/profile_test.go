@@ -61,10 +61,11 @@ func TestTheProfileHoldsNoProxy(t *testing.T) {
 	}
 }
 
-func TestTheProfileLoadsTheModulesOfAGuestsVPN(t *testing.T) {
+// The VPN runs on the host, so a guest asks for none of its modules.
+func TestTheProfileLoadsNoModuleOfAVPN(t *testing.T) {
 	for _, mod := range []string{"xfrm_user", "xfrm_algo", "esp4", "xfrm_interface", "nft_masq"} {
-		if !slices.Contains(KernelModules, mod) {
-			t.Errorf("KernelModules lacks %s, which ikeward's tunnel, link and masquerade need: %q", mod, KernelModules)
+		if slices.Contains(KernelModules, mod) {
+			t.Errorf("KernelModules holds %s, a module of the host's VPN: %q", mod, KernelModules)
 		}
 	}
 }
