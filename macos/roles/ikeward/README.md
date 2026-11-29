@@ -19,7 +19,8 @@ mise pins `"github:zadykian/ikeward"` by its version, from the release's `ikewar
 bootstrap, which runs locked, downloads from that URL alone and checks the file. The pin names mise's
 `github` backend, as fnox's does ([the tools](../secrets/README.md#the-tools)), not the `http`
 backend, and no kind of ws's. To move it on, change the pin and lock it again, by `MISE_ENV=macos
-mise -C macos lock --platform macos-arm64` in a copy of the tree.
+MISE_LOCKED=0 mise -C macos lock --platform macos-arm64` in a copy of the tree. Under the tree's
+setting `locked`, `mise lock` leaves a new pin out.
 
 The server's ikeward is pinned apart, in [its unit](../../../ubuntu/roles/ikeward/units.toml.tmpl),
 and a release for the Mac changes nothing there. A fix of the Mac's side is a new tag, and a new
