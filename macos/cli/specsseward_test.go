@@ -8,14 +8,15 @@ import (
 )
 
 // TestSewardServiceRunsTheCopy keeps seward's agent a user service that runs the copy in
-// /usr/local/bin after mise's tools. Its environment holds the version, so that a new pin changes
-// the plist, which restarts the agent.
+// /usr/local/bin after mise's tools. Its environment holds the pin's version, so that a new pin
+// changes the plist, which restarts the agent.
 func TestSewardServiceRunsTheCopy(t *testing.T) {
 	text, err := os.ReadFile(macRolesDir + "/ssh/" + macRoleFile)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var c struct {
+		Tools     map[string]string `toml:"tools"`
 		Bootstrap struct {
 			Services map[string]struct {
 				Scope         string            `toml:"scope"`
@@ -35,7 +36,8 @@ func TestSewardServiceRunsTheCopy(t *testing.T) {
 	if s.Scope != "user" || s.Command != "/usr/local/bin/seward agent" || !s.RequiresTools {
 		t.Errorf("seward's service = %+v, want a user service of /usr/local/bin/seward agent with requires_tools", s)
 	}
-	if s.Environment["WS_SEWARD_VERSION"] == "" {
-		t.Errorf("seward's service environment = %v, want WS_SEWARD_VERSION, which a new pin changes", s.Environment)
+	pin, version := c.Tools["github:zadykian/seward"], s.Environment["WS_SEWARD_VERSION"]
+	if pin == "" || pin != version {
+		t.Errorf("seward's pin is %q and WS_SEWARD_VERSION %q, want the same version", pin, version)
 	}
 }
