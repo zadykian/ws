@@ -44,8 +44,9 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 			"console. It keeps the deploy key as the repository's read-only deploy key, titled with the hostname, " +
 			"and lands the change by a pull request once its checks pass. It then runs ws ubuntu host setup " +
 			"--secrets on the host over ssh -t, which fetches the secrets and seals the guests' values. --address " +
-			"and --port reach the host before the tunnel is up. Last, it prints each host key that the secrets " +
-			"hold and known_hosts gives no host, to drop by hand where no server holds it now. " +
+			"and --port reach the host before the tunnel is up. Last, it prints each key of the secrets " +
+			"that ties to no host: an ed25519 key that known_hosts lacks, a keeper of no deploy key, or a deploy " +
+			"key of no keeper, to drop by hand where no server holds it now. " +
 			"Each step changes nothing where it is done, so run it again where one fails.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {

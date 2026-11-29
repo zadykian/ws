@@ -19,7 +19,8 @@ func TestStraysAreTheHostKeysThatKnownHostsLacks(t *testing.T) {
 	}
 	keys := []secrets.DeployKey{{ID: 1, Title: "ws-x", Key: hostKey, ReadOnly: true},
 		{ID: 2, Title: "ws-old", Key: newerKey, ReadOnly: true},
-		{ID: 3, Title: "ci", Key: "ssh-rsa AAAAB3NzaC1yc2E", ReadOnly: true}}
+		{ID: 3, Title: "ci", Key: "ssh-rsa AAAAB3NzaC1yc2E", ReadOnly: true},
+		{ID: 4, Title: "ws-b", Key: deployKey, ReadOnly: true}}
 	strays, err := secrets.Strays(f, keys, map[string]bool{otherHost: true})
 	want := []secrets.Stray{{Key: hostKey, Names: []string{"ws-a", "ws-x"}}, {Key: newerKey, Names: []string{"ws-old"}}}
 	same := func(a, b secrets.Stray) bool { return a.Key == b.Key && slices.Equal(a.Names, b.Names) }
@@ -37,5 +38,22 @@ func TestStraysFailOnATableOfAnotherForm(t *testing.T) {
 	f[secrets.SharedFile] = append(f[secrets.SharedFile], "\n[providers.age.recipients.more]\n"...)
 	if _, err := secrets.Strays(f, nil, nil); err == nil {
 		t.Error("Strays reads a table that ws cannot")
+	}
+}
+
+// A keeper is no deploy key, so a keeper and its agent's key pair by label and title. The Nano and
+// the backup pair with none.
+func TestStraysAreTheKeepersAndDeployKeysOfNoPair(t *testing.T) {
+	f, _, err := secrets.SetHostKey(repository(), "ws-b", otherKeeper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := []secrets.DeployKey{{ID: 1, Title: "ws-a", Key: deployKey, ReadOnly: true},
+		{ID: 2, Title: "ws-old", Key: olderDeploy, ReadOnly: true}}
+	strays, err := secrets.Strays(f, keys, nil)
+	want := []secrets.Stray{{Key: otherKeeper, Names: []string{"ws-b"}}, {Key: olderDeploy, Names: []string{"ws-old"}}}
+	same := func(a, b secrets.Stray) bool { return a.Key == b.Key && slices.Equal(a.Names, b.Names) }
+	if err != nil || !slices.EqualFunc(strays, want, same) {
+		t.Errorf("Strays gives %v, %v, want %v", strays, err, want)
 	}
 }
