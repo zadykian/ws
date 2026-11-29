@@ -7,6 +7,13 @@
 path = "/etc/ws/gitconfig"
 template = "files/ws.gitconfig.tmpl"
 
+# git's gpg.ssh.program: ssh-keygen with the host's agent at the guest's socket, as no file in the
+# guest holds the key. A shell, a unit and claude then sign alike, whatever their environment.
+[file.git-keygen]
+path = "/etc/ws/agent-ssh-keygen"
+mode = 0o755
+source = "files/agent-ssh-keygen"
+
 # Refuses a bad clone or tokens file, and notes what in the account's files shadows ws's settings.
 # It runs before the include goes in, and before the tokens and the clones. It runs after the
 # signing key and its file, so that a refused token or clone stops no signing.
