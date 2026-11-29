@@ -3,27 +3,44 @@ package routing
 import (
 	"context"
 	"errors"
-	"net"
 	"net/netip"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/macos/roles/tunnel/daemon/routing/routetest"
 	tunnel "github.com/zadykian/ws/macos/roles/tunnel/plan"
 )
 
+// mac is effecttest's Machine whose route commands a Mac's table answers. A line that Results
+// scripts wins, for an answer that the table never gives.
+type mac struct {
+	*effecttest.Machine
+	routes *routetest.Table
+}
+
+func newMac(routes ...routetest.Route) mac {
+	return mac{Machine: effecttest.NewMachine(), routes: routetest.New(routes...)}
+}
+
+func (m mac) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	line := strings.Join(append([]string{name}, args...), " ")
+	if _, scripted := m.Results[line]; !scripted {
+		if r, ok := m.routes.Answer(name, args); ok {
+			m.Calls = append(m.Calls, "run "+line)
+			return r.Out, r.Err
+		}
+	}
+	return m.Machine.Run(ctx, name, args...)
+}
+
 func TestRunRoutes(t *testing.T) {
 	a, b, c := netip.MustParsePrefix("10.1.0.0/16"), netip.MustParsePrefix("10.2.0.0/16"), netip.MustParsePrefix("10.3.0.0/16")
-	m := effecttest.NewMachine()
-	for _, n := range []netip.Prefix{a, b} {
-		m.Results["route -n get -inet "+n.String()] = effecttest.Result{Out: []byte(getOn(n, "utun4"))}
-	}
-	m.Results["route -q -n delete -inet 10.1.0.0/16"] = effecttest.Result{Err: errors.New("not in table")}
-	m.Results["route -q -n delete -inet 10.2.0.0/16"] = effecttest.Result{}
-	m.Results["route -q -n add -inet 10.3.0.0/16 -interface utun4"] = effecttest.Result{Err: errors.New("exists")}
-	m.Results["route -q -n add -inet 10.4.0.0/16 -interface utun4"] = effecttest.Result{}
 	d := netip.MustParsePrefix("10.4.0.0/16")
+	m := newMac(routetest.Into(a, "utun4"), routetest.Into(b, "utun4"), routetest.Into(c, "utun5"))
+	// The delete of a exits 0 and leaves the route, as a Mac's route does where it fails.
+	m.Results["route -q -n delete -inet 10.1.0.0/16"] = effecttest.Result{}
 	ran := RunRoutes(context.Background(), m, tunnel.RoutePlan{Delete: []netip.Prefix{a, b}, Add: []netip.Prefix{c, d}}, "utun4", nil)
 	if !slices.Equal(ran.Failed, []netip.Prefix{c}) {
 		t.Errorf("failed = %v, want [%v]", ran.Failed, c)
@@ -32,41 +49,30 @@ func TestRunRoutes(t *testing.T) {
 		t.Errorf("logs = %q", ran.Logs)
 	}
 	want := []string{
-		"run route -n get -inet 10.1.0.0/16", "run route -q -n delete -inet 10.1.0.0/16",
-		"run route -n get -inet 10.2.0.0/16", "run route -q -n delete -inet 10.2.0.0/16",
+		"run route -n get -inet 10.1.0.0/16", "run route -q -n delete -inet 10.1.0.0/16", "run route -n get -inet 10.1.0.0/16",
+		"run route -n get -inet 10.2.0.0/16", "run route -q -n delete -inet 10.2.0.0/16", "run route -n get -inet 10.2.0.0/16",
 		// A failed add looks for a -reject route in its place, to take the network back.
 		"run route -q -n add -inet 10.3.0.0/16 -interface utun4", "run route -n get -inet 10.3.0.0/16",
-		"run route -q -n add -inet 10.4.0.0/16 -interface utun4",
+		"run route -n get -inet 10.3.0.0/16",
+		"run route -q -n add -inet 10.4.0.0/16 -interface utun4", "run route -n get -inet 10.4.0.0/16",
 	}
 	if !slices.Equal(m.Calls, want) {
 		t.Errorf("calls = %q, want %q", m.Calls, want)
 	}
+	if got := []string{m.routes.At(a), m.routes.At(b), m.routes.At(c), m.routes.At(d)}; !slices.Equal(got, []string{"utun4", "none", "utun5", "utun4"}) {
+		t.Errorf("table at a, b, c, d = %q", got)
+	}
 }
-
-// getOn is route -n get's answer for the route to n through the interface.
-func getOn(n netip.Prefix, iface string) string {
-	a := n.Addr().String()
-	return "   route to: " + a + "\ndestination: " + a + "\n       mask: " + net.IP(net.CIDRMask(n.Bits(), 32)).String() +
-		"\n  interface: " + iface + "\n      flags: <UP,DONE,STATIC,PRCLONING>\n"
-}
-
-// getDefault is route -n get's answer where the default route, through en0, is the best match.
-const getDefault = "   route to: 10.4.0.0\ndestination: default\n       mask: default\n    gateway: 192.168.1.1\n" +
-	"  interface: en0\n      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING>\n"
 
 func TestRunRoutesDeletesOnTheDaemonsOwnUtunAlone(t *testing.T) {
 	own, other, none := netip.MustParsePrefix("10.1.0.0/16"), netip.MustParsePrefix("10.2.0.0/16"), netip.MustParsePrefix("10.3.0.0/16")
-	deflt, wider, mac := netip.MustParsePrefix("10.4.0.0/16"), netip.MustParsePrefix("10.5.0.0/16"), netip.MustParsePrefix("10.6.0.0/16")
-	m := effecttest.NewMachine()
-	m.Results["route -n get -inet 10.1.0.0/16"] = effecttest.Result{Out: []byte(getOn(own, "utun4"))}
-	m.Results["route -n get -inet 10.2.0.0/16"] = effecttest.Result{Out: []byte(getOn(other, "utun5"))}
-	m.Results["route -q -n delete -inet 10.1.0.0/16"] = effecttest.Result{}
+	deflt, wider, en0 := netip.MustParsePrefix("192.0.2.0/24"), netip.MustParsePrefix("10.5.0.0/16"), netip.MustParsePrefix("10.6.0.0/16")
+	// A wider route through the daemon's own utun answers where the network's own is gone, and
+	// the default where none holds it.
+	m := newMac(routetest.Into(own, "utun4"), routetest.Into(other, "utun5"),
+		routetest.Into(netip.MustParsePrefix("10.0.0.0/8"), "utun4"), routetest.Into(en0, "en0"))
 	m.Results["route -n get -inet 10.3.0.0/16"] = effecttest.Result{Err: errors.New("not in table")}
-	m.Results["route -n get -inet 10.4.0.0/16"] = effecttest.Result{Out: []byte(getDefault)}
-	// A wider route through the daemon's own utun answers where the network's own is gone.
-	m.Results["route -n get -inet 10.5.0.0/16"] = effecttest.Result{Out: []byte(getOn(netip.MustParsePrefix("10.0.0.0/8"), "utun4"))}
-	m.Results["route -n get -inet 10.6.0.0/16"] = effecttest.Result{Out: []byte(getOn(mac, "en0"))}
-	plan := tunnel.RoutePlan{Delete: []netip.Prefix{own, other, none, deflt, wider, mac}}
+	plan := tunnel.RoutePlan{Delete: []netip.Prefix{own, other, none, deflt, wider, en0}}
 	ran := RunRoutes(context.Background(), m, plan, "utun4", nil)
 	if len(ran.Failed) != 0 {
 		t.Errorf("failed = %v", ran.Failed)
@@ -83,25 +89,22 @@ func TestRunRoutesDeletesOnTheDaemonsOwnUtunAlone(t *testing.T) {
 			t.Errorf("deleted by %q", call)
 		}
 	}
+	if m.routes.At(own) != "none" || m.routes.At(other) != "utun5" || m.routes.At(en0) != "en0" {
+		t.Errorf("table at own, other, en0 = %q, %q, %q", m.routes.At(own), m.routes.At(other), m.routes.At(en0))
+	}
 }
 
 func TestRunRoutesDeletesAHostRoute(t *testing.T) {
 	// A Mac's answer for a /32 may hold no mask line, or a mask of all ones. Each is the route's own.
 	bare, ones := netip.MustParsePrefix("10.7.0.9/32"), netip.MustParsePrefix("10.7.0.10/32")
-	m := effecttest.NewMachine()
-	m.Results["route -n get -inet 10.7.0.9/32"] = effecttest.Result{
-		Out: []byte("   route to: 10.7.0.9\ndestination: 10.7.0.9\n  interface: utun4\n      flags: <UP,HOST,DONE,STATIC>\n"),
-	}
-	m.Results["route -n get -inet 10.7.0.10/32"] = effecttest.Result{Out: []byte(getOn(ones, "utun4"))}
-	m.Results["route -q -n delete -inet 10.7.0.9/32"] = effecttest.Result{}
-	m.Results["route -q -n delete -inet 10.7.0.10/32"] = effecttest.Result{}
+	masked := routetest.Into(ones, "utun4")
+	masked.Masked = true
+	m := newMac(routetest.Into(bare, "utun4"), masked)
 	ran := RunRoutes(context.Background(), m, tunnel.RoutePlan{Delete: []netip.Prefix{bare, ones}}, "utun4", nil)
 	if len(ran.Failed) != 0 || len(ran.Logs) != 0 {
 		t.Errorf("failed = %v, logs = %q", ran.Failed, ran.Logs)
 	}
-	for _, n := range []string{"10.7.0.9/32", "10.7.0.10/32"} {
-		if !slices.Contains(m.Calls, "run route -q -n delete -inet "+n) {
-			t.Errorf("no delete of %s: calls = %q", n, m.Calls)
-		}
+	if m.routes.At(bare) != "none" || m.routes.At(ones) != "none" {
+		t.Errorf("table at the host routes = %q, %q, want both deleted: calls = %q", m.routes.At(bare), m.routes.At(ones), m.Calls)
 	}
 }

@@ -8,15 +8,11 @@ import (
 // reject adds a -reject route at y. One that stands there already, the other owner's or one
 // that the daemon left before, stays, and the daemon takes it as its own.
 func (r *runner) reject(y netip.Prefix) {
-	if r.route("add", y, "127.0.0.1", "-reject") {
-		r.own(y)
+	if !r.route("add", y, "127.0.0.1", "-reject") {
+		r.log("cannot add a -reject route to %s, so it may go in clear until the other owner routes it", y)
 		return
 	}
-	if a, ok := r.get(y); ok && a.route == y && a.reject {
-		r.own(y)
-		return
-	}
-	r.log("cannot add a -reject route to %s, so it may go in clear until the other owner routes it", y)
+	r.own(y)
 }
 
 // replace takes a -reject route that stands at n, whoever added it, for n's route into the utun.
