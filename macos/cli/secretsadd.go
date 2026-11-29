@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -224,7 +223,8 @@ func hostKey(c *cobra.Command, p enginecli.Env, r reach) (string, error) {
 }
 
 // readLine reads a line of in, trimmed. ctx's end stops the wait, as a Ctrl-C reaches ws as ctx's
-// end alone, and the read stays blocked past it until the process ends.
+// end alone, and the read stays blocked past it until the process ends. It reads a byte at a time,
+// so that the next question finds the next line.
 func readLine(ctx context.Context, in io.Reader) (string, error) {
 	type reply struct {
 		line string
@@ -232,11 +232,23 @@ func readLine(ctx context.Context, in io.Reader) (string, error) {
 	}
 	read := make(chan reply, 1)
 	go func() {
-		line, err := bufio.NewReader(in).ReadString('\n')
-		if errors.Is(err, io.EOF) && line != "" {
-			err = nil
+		var line []byte
+		b := make([]byte, 1)
+		for {
+			n, err := in.Read(b)
+			if n == 1 && b[0] == '\n' {
+				break
+			}
+			line = append(line, b[:n]...)
+			if errors.Is(err, io.EOF) && len(line) > 0 {
+				break
+			}
+			if err != nil {
+				read <- reply{"", err}
+				return
+			}
 		}
-		read <- reply{strings.TrimSpace(line), err}
+		read <- reply{strings.TrimSpace(string(line)), nil}
 	}()
 	select {
 	case r := <-read:
