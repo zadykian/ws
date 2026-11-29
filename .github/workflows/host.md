@@ -93,6 +93,9 @@ The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key 
 in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s
 `guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays
 ([agent](../../ubuntu/roles/agent/README.md)). `ssh-tpm-agent` and `tpm2-tools` are installed.
+`ci`'s device `agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
+on `/var/lib/ws/agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
+holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
 
 ## The guest's cases
 
