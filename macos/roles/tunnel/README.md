@@ -23,7 +23,9 @@ A daemon deletes a route only where `route -n get` names the network itself, by 
 and mask, and says the route goes through its own utun. A wider route or the default that answers
 in its place counts as gone. A /32 counts with no mask line, as a host route's answer may hold
 none. A daemon leaves a route that goes through another utun or the Mac's own interface alone, and
-logs `leaves the route to NETWORK alone: it goes through IFACE, not UTUN`.
+logs `leaves the route to NETWORK alone: it goes through IFACE, not UTUN`. macOS's `route` exits 0
+where an add or a delete fails, so a daemon reads `route -n get` after each, and counts it done
+only where the table shows it.
 
 ## A yield
 
