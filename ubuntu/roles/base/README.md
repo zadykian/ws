@@ -9,7 +9,7 @@ mise config and a spec of ws's units ([The frame](../frame/README.md)):
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | The git-core PPA, the packages, and the units of every guest. |
 | [`mise.host.toml`](mise.host.toml) | The same lines, for a host. |
-| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades and apt's timers, the swap file and the swappiness. |
+| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, the swap file and the swappiness. |
 | [`files/`](files) | The files that the units write, and the allowance of the PPA's origin. |
 
 The values are `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MB` and `WS_BASE_SWAPPINESS`
@@ -56,6 +56,12 @@ ucf, which keeps the file for the package, takes the header for a change made by
 upgrade of unattended-upgrades that ships other settings asks which file to keep, and keeps the
 role's where no one answers. Where the package's is taken, the next run writes the role's back.
 apt's daily timers and unattended-upgrades' check at shutdown are enabled and kept running.
+
+A host reboots at 04:00 after an upgrade that asks for a reboot, as a kernel's fix does. Its unit
+`file/base-reboot` writes [files/51unattended-upgrades-reboot](files/51unattended-upgrades-reboot),
+which sorts after the stock file and sets `Automatic-Reboot` and its time. No value sets either. A
+guest shares its host's kernel and has no unit: its claude sessions come back by
+[their restore](../claude/README.md#sessions-after-a-reboot). Its line is in `mise.host.toml` alone.
 
 ## The swap file
 
