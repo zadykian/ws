@@ -149,6 +149,8 @@ must "it stays as the case left it" test "$changed" = "$(sha256sum "$creds/ws-gi
 cp -p "$work/sealed" "$creds/ws-github-token"
 must "a run after the first is back runs" task
 must "the token opens after it" opens ws-github-token "$token"
+# ci's forwarder, by the job's token that the keeper sealed (forward-checks.sh).
+bash "$(dirname "$0")/forward-checks.sh" "$work/values"
 
 # The values reach no file of the host: root's, the machine's own and ws's.
 leaks=$(grep -rIlF -f "$work/values" /etc /root /var/lib/ws /opt 2>/dev/null || true)
