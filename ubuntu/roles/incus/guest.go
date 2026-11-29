@@ -131,10 +131,15 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, out ef
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range Strays(held, guests) {
+	strays := Strays(held, guests)
+	for _, name := range strays {
 		out.Warn("the guest %s is not in WS_INCUS_GUESTS: ws deletes none, so remove it by hand with ws ubuntu host guests remove %s", name, name)
 	}
-	var steps []resource.Resource
+	dirs := strayDirs(held, strays)
+	for i, g := range guests {
+		dirs = append(dirs, GuestDir{Name: g.Name, ID: ids[i]})
+	}
+	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
 	for i, g := range guests {
 		steps = append(steps, Guest(m, tunnels[i], ids[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, false, false, out)...)

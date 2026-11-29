@@ -91,7 +91,7 @@ func TestGuestsGiveAHeldGuestWithNoIDOneByAnEdit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changes, err := steps[0].Plan(t.Context())
+	changes, err := steps[firstInstance].Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}

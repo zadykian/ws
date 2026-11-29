@@ -41,7 +41,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, and what may leave by a guest's tunnel. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
-| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its instance, launched or edited, and started. |
+| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. |
 
 The first five run in that order: the bridge names the ACLs, and the profile names the bridge and
 the pool. The image follows, then the table of sources, the set that it holds, and the guests.

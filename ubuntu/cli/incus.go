@@ -66,7 +66,9 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 // list, starts a stopped one, and sets each up.
 func incusGuests(p enginecli.Env) *cobra.Command {
 	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
-		"It reads each guest from incus, launches the one that is missing from the image, and edits the keys "+
+		"It first writes /etc/tmpfiles.d/ws-guests.conf, a directory of sockets a guest of ws's under /run/ws/guests, "+
+			"and runs systemd-tmpfiles --create where one is missing or holds another mode or owner.\n\n"+
+			"It reads each guest from incus, launches the one that is missing from the image, and edits the keys "+
 			"that ws declares where they differ: its limits, its id on the host, its NIC at its address and its disk's "+
 			"quota. A guest that holds no id takes the lowest free one from 900001, and keeps it. It starts "+
 			"a guest that is stopped. A guest of ws's that the list lacks gets a warning, and is never deleted.\n\n"+
