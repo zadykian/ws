@@ -34,7 +34,9 @@ func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "install",
 		Short: "install ikeward's profile from the secrets of the server that holds ikeward's keys",
-		Long: "It takes the server whose file holds " + ikewardKeys + ", or the one --server names. Where " +
+		Long: "It takes the server whose file holds " + ikewardKeys + ", or the one --server names. It refuses " +
+			"where " + ikewardinstall.Binary + " or strongSwan's " + ikeward.Swanctl + " is missing, and names ws " +
+			"macos setup, which installs them. Where " +
 			ikeward.ConfDir + " holds a profile, it runs sudo " + ikewardinstall.Binary + " status, and refuses " +
 			"unless the VPN is off and no tunnel daemon yields: run ws macos ikeward off, then install, then on. In a temporary " +
 			"clone of the secrets repository, it reads that server's " + ikewardinstall.P12Var + ", " +
@@ -42,8 +44,9 @@ func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 			"three touches of the Nano, which asks its PIN and a touch for each. As root, it makes " + ikeward.RunDir + " anew, " +
 			"0700, and writes the .p12 and the .sswan there, named by the server's name on the Mac. It runs " +
 			ikewardinstall.Binary + " install with the keys' --dns, --domain and --floor, and the password on its " +
-			"standard input alone. It removes the directory whatever install returns. --dry-run asks no status, and " +
-			"reaches ikeward's install alone, which then changes nothing.",
+			"standard input alone. It removes the directory whatever install returns. --dry-run refuses a missing " +
+			"tool too, as it reads the secrets, but asks no status, and reaches ikeward's install alone, which " +
+			"then changes nothing.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that install still removes its files.
