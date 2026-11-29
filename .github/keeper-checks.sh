@@ -1,8 +1,9 @@
 #!/bin/bash
 # The host job's cases of the keeper, as root on the host, before the secrets task's cases in ci
 # (.github/workflows/host.md). A bare repository on disk stands in for GitHub's, and the keeper's
-# recipient opens the host's profile. Its values are the job's token, masked, and git's tokens for
-# a server that resolves nowhere. No output of the task's holds a value.
+# recipient opens the host's profile. Its values are the job's token, masked, git's tokens for a
+# server that resolves nowhere, and claude's endpoint, of a host that resolves nowhere too. No
+# output of the task's holds a value.
 set -euo pipefail
 
 export HOME=/root
@@ -73,6 +74,11 @@ git_tokens=$(printf '["https://git.ws.invalid"]\ntoken = "%s"' "$other")
 printf '%s\n' "$token" "$other" >"$work/values"
 printf %s "$token" | fx -P "$host" set WS_GITHUB_TOKEN --provider host
 printf %s "$git_tokens" | fx -P "$host" set WS_GIT_TOKENS --provider host
+# otelcol's check takes the endpoint as a remote. claude.env holds it, so no leak case reads it.
+endpoint=https://ci-$(openssl rand -hex 8).invalid:4317
+echo "::add-mask::$endpoint"
+printf '%s\n' "$endpoint" >"$work/endpoint"
+printf %s "$endpoint" | fx -P "$host" set OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT --provider host
 inputs=$(mise -C /opt/ws/ubuntu/host -E ws,keeper bootstrap secrets status --json | jq -r '.[].env')
 for name in $inputs; do
     grep -qE "^$name *=" "$seed/fnox.toml" "$seed/fnox.$host.toml" || fx set "$name" --provider age </dev/null
@@ -99,6 +105,16 @@ must "the machine account's token opens" opens ws-github-token "$token"
 must "git's tokens open" opens ws-git-tokens "$git_tokens"
 must "the credentials are root's 600" test "$(stat -c '%U %a' "$creds"/ws-* | sort -u)" = 'root 600'
 must "the host holds no file of git's tokens" test ! -e /etc/ws/git-tokens.toml
+# claude's metrics, the host's and ci's, leave by the host's collector alone. The endpoint's line is
+# compared, never printed.
+otel=/etc/otelcol-contrib
+must "the host's claude.env sets the endpoint" cmp -s <(tail -n 1 "$otel/claude.env") \
+    <(printf 'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=%s\n' "$endpoint")
+must "the host's claude.env is root's 600" test "$(stat -c '%a %U %G' "$otel/claude.env")" = '600 root root'
+must "the host's metrics/claude takes both receivers" \
+    grep -qxF '      receivers: [otlp, otlp/guests]' <(grep -A 1 -xF '    metrics/claude:' "$otel/config.yaml")
+must "ci holds no claude.env" incus exec ci -- test ! -e "$otel/claude.env"
+must "ci's config has no exporter of claude's" incus exec ci -- bash -c "! grep -qF otlp_grpc/claude $otel/config.yaml"
 must "the run leaves nothing to do" task --plan
 before=$(sums)
 must "the second run runs" task
@@ -138,7 +154,7 @@ must "the token opens after it" opens ws-github-token "$token"
 leaks=$(grep -rIlF -f "$work/values" /etc /root /var/lib/ws /opt 2>/dev/null || true)
 [ -z "$leaks" ] || fail "a file of the host holds a value: $leaks"
 echo "ok: no file of the host holds a value"
-if grep -qF -f "$work/values" "$work/out"; then
+if grep -qF -f "$work/values" -f "$work/endpoint" "$work/out"; then
     fail "an output of the task's holds a value"
 fi
 echo "ok: no output of the task's holds a value"
