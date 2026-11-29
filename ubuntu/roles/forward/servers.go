@@ -1,6 +1,8 @@
 package forward
 
 import (
+	"path"
+
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -11,7 +13,8 @@ import (
 )
 
 // Servers is values.GitServersFile from tokens, WS_GIT_TOKENS's TOML, where held is true: the run of the
-// secrets task. Empty tokens remove it, and a run without the task keeps it.
+// secrets task. Empty tokens remove it, and a run without the task keeps it. Its directory comes
+// first, as no other unit makes it.
 func Servers(m effect.Machine, tokens string, held bool) ([]resource.Resource, error) {
 	switch {
 	case !held:
@@ -32,5 +35,8 @@ func Servers(m effect.Machine, tokens string, held bool) ([]resource.Resource, e
 		return nil, err
 	}
 	content := append([]byte(file.Header("#")+"\n"), text...)
-	return []resource.Resource{file.File{M: m, Path: values.GitServersFile, Mode: 0o644, Content: content}}, nil
+	return []resource.Resource{
+		file.Dir{M: m, Path: path.Dir(values.GitServersFile), Mode: 0o755, CreateOnly: true},
+		file.File{M: m, Path: values.GitServersFile, Mode: 0o644, Content: content},
+	}, nil
 }
