@@ -77,11 +77,13 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
    and sets it up, without the secrets. A new guest's root takes the GitHub account's keys at its
    first boot, as the installer's host does.
-3. Where the guest needs the secrets, make its host key a recipient as for any server
+3. Put each new guest's signing key on GitHub, as
+   [A guest's signing key](#a-guests-signing-key) says.
+4. Where the guest needs the secrets, make its host key a recipient as for any server
    ([the secrets](../macos/runbook.md#the-secrets)), then run
    `ws ubuntu host guests setup NAME --secrets` on the host. `ws ubuntu host guests list` shows
    each guest's state.
-4. To take a guest away, take it out of the list, then run
+5. To take a guest away, take it out of the list, then run
    `ws ubuntu host guests remove NAME`, which asks first. Run `ws macos remove NAME` on the Mac
    where it knows the guest as a server.
 
@@ -110,6 +112,26 @@ name exits 2.
 
 A host keeps each guest's key and its own deploy key under `/var/lib/ws/keys`, in its TPM where it
 has one ([agent](roles/agent/README.md#the-keys)).
+
+### A guest's signing key
+
+A guest signs its commits by the host's agent, which holds its key
+([Signing](roles/git/README.md#signing)). Until GitHub knows the key, the guest's commits show
+unverified, and the ruleset on `main` refuses them.
+
+- After a guest's first run, add `/var/lib/ws/keys/guests/NAME/sign.pub` of the host to
+  `@zadykiand`'s settings on GitHub, as a signing key. Delete the guest's old file key there.
+- To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and `sign.pub`,
+  in that directory. The next `ws ubuntu host setup` makes a new key, restarts its agent and pushes
+  the `.pub`, which goes to GitHub as above.
+- After [the keys' reset](#the-keys-reset), each guest's key is new, and goes to GitHub the same way.
+
+### A guest's key for GitHub
+
+A guest holds no ssh key for GitHub. Root in a guest could copy one, and it pushes by the
+account's rights, not the token's. Where a guest holds one made by hand, `ws ubuntu ssh list` shows
+it. Run `ws ubuntu ssh remove NAME` there, then delete its `.pub` from `@zadykiand`'s settings on
+GitHub, as an authentication key or a deploy key. `ws-sign` is the host's, not such a key.
 
 ### The TPM's lockout
 
