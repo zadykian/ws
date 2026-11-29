@@ -71,20 +71,39 @@ ws ubuntu guest setup --secrets --plan
   exits 2, and mise then prints `[secrets] ERROR task failed`, as it does for any task that exits
   other than 0. That line reports the 2, not a failed plan, and no flag of `mise run` or option of
   a task drops it ([The host job](../../../.github/workflows/host.md)).
-- `WS_SECRETS_PREFIX`, for the tests alone, stands for `/` in front of the host key and
-  `/var/lib/ws`. The task runs as root with no sudo, and takes the variable as it stands.
+- `WS_SECRETS_PREFIX`, for the tests alone, stands for `/` in front of the machine's paths. The
+  task runs as root with no sudo, and takes the variable as it stands.
 
 A run of the bootstrap without the task loads no `secrets` env, and keeps the files that env's
 inputs write as they are.
 
+### On a host
+
+`ubuntu/host/mise-tasks/secrets` is a link to the guest's task, which tells the side by the
+directory that mise runs it from. Its caller is `ws ubuntu host setup --secrets`, and it differs so:
+
+- It fetches by the deploy key that the host's agent serves: `-i
+  /var/lib/ws/keys/host/deploy.pub -o IdentitiesOnly=yes -o IdentityAgent=/run/ws/host-agent.sock`.
+- It opens by [the keeper](#the-keeper). `systemd-creds decrypt` writes its identity to a file of
+  `/run/ws/keep`, a tmpfs of `0700` that never swaps, which `FNOX_AGE_KEY_FILE` names and the
+  task's exit removes. The bootstrap runs as `mise -E ws,keeper bootstrap`, and the locked check
+  names `ws,keeper` too.
+- It refuses a host without the agent's socket, the deploy key, the keeper or the tmpfs, which
+  setup makes. A keeper that does not open fails it, naming the keys' reset.
+- It takes `flock` on `/run/ws/secrets.lock` before the fetch, and holds it to its exit, as the
+  timer runs it too.
+- A run that exits 0 with no arguments writes its commit to `/var/lib/ws/keeper/ran`. With
+  `WS_SECRETS_IF_MOVED=1`, the task stops after the fetch where the clone's `HEAD` is that commit.
+
 ## The fetch
 
 The task clones the repository that `WS_SECRETS_REPO` names, in the root `mise.toml`, into
-`/var/lib/ws/secrets`, root's and 700, on `main`. A later run fast-forwards it. The host key is the
-repository's read-only deploy key, titled with the hostname.
+`/var/lib/ws/secrets`, root's and 700, on `main`. A later run fast-forwards it. A guest's host key,
+or a host's deploy key, is the repository's read-only deploy key, titled with the hostname.
 
 - ssh reads nothing of root's own. `-F /dev/null` keeps root's `~/.ssh/config` out, since
-  `IdentitiesOnly` still takes a config's keys. `IdentityAgent=none` keeps an agent's keys out.
+  `IdentitiesOnly` still takes a config's keys. A guest's `IdentityAgent=none` keeps an agent's
+  keys out, and a host's names its own agent.
   `BatchMode=yes` asks nothing.
 - GitHub's ed25519 key alone proves github.com, as
   [github_known_hosts](github_known_hosts) pins it. `pins_test.go` checks it against GitHub's

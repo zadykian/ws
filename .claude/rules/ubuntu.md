@@ -84,9 +84,9 @@ steps, and each role's README says what it sets up.
   Each run replaces a change made to it by hand ([shell](../../ubuntu/roles/shell/README.md), [git](../../ubuntu/roles/git/README.md)).
 - A tool that updates itself, such as claude or rustup, is installed only where missing
   ([claude's units](../../ubuntu/roles/claude/units.toml.tmpl)).
-- The task `secrets` fails closed: root alone, a clean clone fetched by the host key against
-  GitHub's pinned key, and `--if-missing error`, so no value is left out
-  ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
+- The task `secrets` fails closed: root alone, a clean clone, and `--if-missing error`, so no value
+  is left out. A guest fetches by its host key and a host by its deploy key, against GitHub's
+  pinned key ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
 - A unit that reads a file of a secret input follows it whole: a run removes what it lacks, such
   as a git token's program. In the secrets task's run, it reads the input itself, so that a plan
   shows the change. A run without the `secrets` env keeps the file, so it keeps what a run with it
