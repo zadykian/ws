@@ -47,7 +47,9 @@ by force, and the plan must exit 0 after each. Neither run nor plan may print a 
 its exit code ([The warnings check](README.md#the-warnings-check)). No apt command of the first run
 may wait for dpkg's lock, and neither of apt's daily services may run. The log shows the timers and
 their stamps before it and after it, and systemd's reloads, so that a failure shows what started
-the upgrade. A failure prints the system daemon's log, on the host and in `ci`.
+the upgrade. A failure prints the system daemon's log, on the host and in `ci`. It prints `ci`'s
+first boot too, by [host-failure.sh](../host-failure.sh): cloud-init's state and log, what `ci`
+reaches, its NIC's ACLs, and Incus's and ufw's rules.
 
 apt's packages come from GitHub's cache, as a source that is down fails the first setup.
 Launchpad's 503s did so four times on 2026-11-23 (#1511). The cache holds the host's packages:
