@@ -154,8 +154,11 @@ takes no `--server`: the argument is the consent. It first takes NAME's host key
 secrets ([The secrets](../roles/secrets/README.md#ws-macos-remove)), and stops with the
 server whole where that fails. `--skip-secrets` leaves the secrets, and prints the key to drop by
 hand. Where NAME's file holds ikeward's keys, it then takes ikeward's profile off, and stops so too
-where that fails ([The uninstall](../roles/ikeward/README.md#the-uninstall)). It then deletes `servers/NAME` and NAME's entry in
-`known_hosts`, and runs `mise -C /opt/ws/macos bootstrap`, whose units take
+where that fails ([The uninstall](../roles/ikeward/README.md#the-uninstall)). In a file that ws
+refuses, a line that passes and names one of the keys counts. A refused line may have held them.
+So where the file is unread or holds a refused line, and ikeward holds a profile, remove prints
+`ws macos ikeward uninstall` as a line to do by hand. It then deletes `servers/NAME` and NAME's
+entry in `known_hosts`, and runs `mise -C /opt/ws/macos bootstrap`, whose units take
 NAME's daemon, hosts and routes away. A server that stays and whose file ws refuses, NAME's clashes
 aside, stops it before it deletes anything, as those units would fail. A refusal of `values.yml`
 stops it first and alone. Where the bootstrap fails,
