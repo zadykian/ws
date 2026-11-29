@@ -20,6 +20,20 @@ func TestParseEmptyGivesDefault(t *testing.T) {
 	}
 }
 
+// SigNoz keeps neither claude's answers nor what a tool returned, where a token would rest. The
+// prompts and the tools' details stay, as the Claude dashboard reads them.
+func TestDefaultTelemetryLeavesAnswersAndToolContentOut(t *testing.T) {
+	env := Default().Claude.TelemetryEnv
+	for key, want := range map[string]string{
+		"OTEL_LOG_ASSISTANT_RESPONSES": "0", "OTEL_LOG_TOOL_CONTENT": "0",
+		"OTEL_LOG_USER_PROMPTS": "1", "OTEL_LOG_TOOL_DETAILS": "1",
+	} {
+		if env[key] != want {
+			t.Errorf("%s = %q, want %q", key, env[key], want)
+		}
+	}
+}
+
 func TestParseReadsZedNofile(t *testing.T) {
 	for in, want := range map[string]int{"": 65536, "WS_ZED_NOFILE: 4096\n": 4096} {
 		got, err := Parse([]byte(in))
