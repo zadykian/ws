@@ -1,5 +1,5 @@
 #!/bin/bash
-# The real Mac's checks of ikeward's switch beside the tunnel daemons: trials 11 to 16. Run as the
+# The real Mac's checks of ikeward's switch beside the tunnel daemons: trials 12 to 17. Run as the
 # Mac's user, as `ikeward.sh TRIAL [ARG...]`, where the page, macos/checks/README.md, says which
 # step by hand comes before each call. It changes nothing: it reads the routes, the states and
 # ws's status, and sudo reads ikeward's own.
@@ -143,109 +143,109 @@ no_sudo_ticket() {
     }
 }
 
-# check11 daemon|on NETWORK... reads the routes before on and after off, and while on.
-# check11 clear PCAP NETWORK... reads a capture of the uplink.
-check11() {
+# check12 daemon|on NETWORK... reads the routes before on and after off, and while on.
+# check12 clear PCAP NETWORK... reads a capture of the uplink.
+check12() {
     local when=${1:-} net
     [ $# -gt 0 ] && shift
     case $when in
     daemon)
-        check "11 ikeward is off" status_is 5
-        check "11 the yield is gone" yield_gone
-        for net; do check "11 $net goes through a daemon's utun" routed_by_daemon "$net"; done
+        check "12 ikeward is off" status_is 5
+        check "12 the yield is gone" yield_gone
+        for net; do check "12 $net goes through a daemon's utun" routed_by_daemon "$net"; done
         ;;
     on)
-        on_beside_server 11
-        check "11 the yield names each network" yield_holds "$@"
+        on_beside_server 12
+        check "12 the yield names each network" yield_holds "$@"
         for net; do
-            check "11 $net's own route is a reject, its floor" floor_stands "$net"
-            check "11 $net goes through ikeward's utun, over its floor" routed_by_ikeward "$net"
+            check "12 $net's own route is a reject, its floor" floor_stands "$net"
+            check "12 $net goes through ikeward's utun, over its floor" routed_by_ikeward "$net"
         done
         ;;
     clear)
         local pcap=${1:-}
         [ $# -gt 0 ] && shift
-        check "11 the capture holds no packet to a network, in clear" clear_packets "$pcap" "$@"
+        check "12 the capture holds no packet to a network, in clear" clear_packets "$pcap" "$@"
         ;;
     *)
-        echo "usage: ikeward.sh 11 daemon NETWORK... | 11 on NETWORK... | 11 clear PCAP NETWORK..." >&2
+        echo "usage: ikeward.sh 12 daemon NETWORK... | 12 on NETWORK... | 12 clear PCAP NETWORK..." >&2
         exit 2
         ;;
     esac
 }
 
-check12() {
-    info "12 the daemons' tiers: $(tiers | tr '\n' ' ')"
-    check "12 a tunnel daemon has a path to a server" test -n "$(tiers | grep -vx 'none')"
-    check "12 the guard refuses" status_says '^guard: .* refuses'
-    info "12 status: $("$ws" macos ikeward status 2>&1 | tr '\n' '|')"
-}
-
-# check13 reads status after the server came back, or with `down` after it went away again, once
-# its daemon finds no path.
 check13() {
-    if [ "${1:-}" = down ]; then
-        check "13 the server's daemon finds no path, within 120 s" tier_none
-        check "13 ikeward's status passes again" status_is 0
-        check "13 status has no warning" test -z "$("$ws" macos ikeward status 2>&1 | grep '^warning:')"
-        return
-    fi
-    check "13 status exits 1" status_is 1
-    check "13 status warns of the server's path, and names off" status_says '^warning: .*ikeward off'
+    info "13 the daemons' tiers: $(tiers | tr '\n' ' ')"
+    check "13 a tunnel daemon has a path to a server" test -n "$(tiers | grep -vx 'none')"
+    check "13 the guard refuses" status_says '^guard: .* refuses'
     info "13 status: $("$ws" macos ikeward status 2>&1 | tr '\n' '|')"
 }
 
-# check14 booted NETWORK... reads the Mac after the reboot, and `off` reads it after ws's off.
+# check14 reads status after the server came back, or with `down` after it went away again, once
+# its daemon finds no path.
 check14() {
+    if [ "${1:-}" = down ]; then
+        check "14 the server's daemon finds no path, within 120 s" tier_none
+        check "14 ikeward's status passes again" status_is 0
+        check "14 status has no warning" test -z "$("$ws" macos ikeward status 2>&1 | grep '^warning:')"
+        return
+    fi
+    check "14 status exits 1" status_is 1
+    check "14 status warns of the server's path, and names off" status_says '^warning: .*ikeward off'
+    info "14 status: $("$ws" macos ikeward status 2>&1 | tr '\n' '|')"
+}
+
+# check15 booted NETWORK... reads the Mac after the reboot, and `off` reads it after ws's off.
+check15() {
     local when=${1:-} net
     [ $# -gt 0 ] && shift
     case $when in
     booted)
-        check "14 ikeward is not on" status_not 0
-        [ -z "$(named_files)" ] || check "14 status exits 1, as names' files stand" status_is 1
-        check "14 the yield is gone" yield_gone
-        for net; do check "14 $net goes through a daemon's utun" routed_by_daemon "$net"; done
-        info "14 names' files of ikeward that stand: $(named_files | tr '\n' ' ')"
+        check "15 ikeward is not on" status_not 0
+        [ -z "$(named_files)" ] || check "15 status exits 1, as names' files stand" status_is 1
+        check "15 the yield is gone" yield_gone
+        for net; do check "15 $net goes through a daemon's utun" routed_by_daemon "$net"; done
+        info "15 names' files of ikeward that stand: $(named_files | tr '\n' ' ')"
         ;;
     off)
-        check "14 ikeward is off" status_is 5
-        check "14 no names' file names ikeward" no_names
+        check "15 ikeward is off" status_is 5
+        check "15 no names' file names ikeward" no_names
         ;;
     *)
-        echo "usage: ikeward.sh 14 booted NETWORK... | 14 off" >&2
+        echo "usage: ikeward.sh 15 booted NETWORK... | 15 off" >&2
         exit 2
         ;;
     esac
 }
 
-check15() {
-    check "15 /var/run holds no file of the install" no_run_files
-    check "15 ikeward's directory is root's" test "$(sudo stat -f %Su /etc/ikeward 2>&1)" = root
-    check "15 ikeward is installed and off" status_is 5
-    info "15 /etc/ikeward holds: $(sudo ls /etc/ikeward 2>&1 | tr '\n' ' ')"
+check16() {
+    check "16 /var/run holds no file of the install" no_run_files
+    check "16 ikeward's directory is root's" test "$(sudo stat -f %Su /etc/ikeward 2>&1)" = root
+    check "16 ikeward is installed and off" status_is 5
+    info "16 /etc/ikeward holds: $(sudo ls /etc/ikeward 2>&1 | tr '\n' ' ')"
 }
 
-# check16 reads the sudo ticket first: ws's status calls sudo, and would leave one.
-check16() {
-    check "16 setup's run called no sudo" no_sudo_ticket
-    on_beside_server 16
-    check "16 the yield stands" test -s "$yield_file"
-    check "16 setup's plan exits 0" plan_zero
-    check "16 mise's status finds nothing missing" status_zero
+# check17 reads the sudo ticket first: ws's status calls sudo, and would leave one.
+check17() {
+    check "17 setup's run called no sudo" no_sudo_ticket
+    on_beside_server 17
+    check "17 the yield stands" test -s "$yield_file"
+    check "17 setup's plan exits 0" plan_zero
+    check "17 mise's status finds nothing missing" status_zero
 }
 
 main() {
     local arg=${1:-}
     [ $# -gt 0 ] && shift
     case $arg in
-    11) check11 "$@" ;;
-    12) check12 ;;
-    13) check13 "$@" ;;
+    12) check12 "$@" ;;
+    13) check13 ;;
     14) check14 "$@" ;;
-    15) check15 ;;
+    15) check15 "$@" ;;
     16) check16 ;;
+    17) check17 ;;
     *)
-        echo "usage: ikeward.sh TRIAL [ARG...], TRIAL one of 11 to 16" >&2
+        echo "usage: ikeward.sh TRIAL [ARG...], TRIAL one of 12 to 17" >&2
         exit 2
         ;;
     esac

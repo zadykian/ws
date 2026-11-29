@@ -23,7 +23,7 @@ reads. The first run, the second and each step by hand are the person's, as the 
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7. |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9. |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11. |
-| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 11 to 16. |
+| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 17. |
 | [lib.sh](lib.sh) | Sourced by the five. | Setup's plan and status, the roles' apps and hotkeys. |
 | [ikeward-routes.sh](ikeward-routes.sh) | Sourced by ikeward.sh. | The routes and the yield it reads. |
 
@@ -53,7 +53,7 @@ enclave's keys, a login and GitHub's reading of a commit are proved on the Mac a
 ## The trials
 
 Run them in this order. Trials 1 and 2 first, as a first run puts every later trial's state in place.
-Trials 11 to 16, of [ikeward's switch](ikeward.md), come after the ten, and trial 15 before the
+Trials 12 to 17, of [ikeward's switch](ikeward.md), come after the eleven, and trial 16 before the
 rest of them: its install is theirs.
 
 **1. The first run installs everything, and the Mac then converges.**
