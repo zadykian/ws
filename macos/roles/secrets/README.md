@@ -118,10 +118,10 @@ No value enters a step's arguments: a commit's title and body, a branch and the 
 
 ## The inputs and fnox.toml
 
-Each server role that needs a secret declares it as an input in its `mise.secrets.toml`, under
-mise's `[bootstrap.secrets]`. A host's own inputs, which its keeper's task alone loads, stand in
-`mise.keeper.toml` in the same form. The input's variable is its secret's name in fnox too, as
-`fnox exec` exports each secret under its own name. The Go package here reads the inputs of the
+Each server role that needs a secret declares it as an input in its `mise.keeper.toml`, under
+mise's `[bootstrap.secrets]`, which a host's secrets task alone loads. A guest declares none. The
+input's variable is its secret's name in fnox too, as `fnox exec` exports each secret under its own
+name. The Go package here reads the inputs of the
 roles in `/opt/ws/ubuntu/roles`, each variable once. A variable is of capitals, digits and
 underscores, and a role without the files declares none.
 
@@ -154,7 +154,8 @@ A host opens the values of its guests and its own by its keeper, an age identity
 seals. Its recipient, `/var/lib/ws/keeper/keeper.pub`, `age1` and 58 characters, is a recipient
 twice, under the label of the host's hostname: in `fnox.toml`'s table and in its profile file's,
 `fnox.HOSTNAME.toml` ([The recipients](../../../ubuntu/roles/secrets/README.md#the-recipients)).
-A guest's SSH host key stays in the tables, under its own label, until its drop.
+A guest's SSH host key of old, from when a guest took its own, stays in the tables under its own
+label. Its drop takes it and the guest's profile file.
 
 The Go package here edits a table by its lines, `nano` first, then `backup`, then the servers by
 name, and keeps every other byte of the file. A table with a line of another form, a comment
@@ -247,8 +248,9 @@ then stay as they are, and remove prints a line to drop the hostname's recipient
 by hand. Else, in a temporary clone, remove:
 
 1. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
-2. Takes the label, or the guest's key, from every table of recipients, as above. It encrypts
-   again the values of each changed file that holds one, with the Nano's PIN and a touch.
+2. Takes the label, or the guest's key, from every table of recipients, as above. A guest's own
+   profile file goes whole, as no guest holds a secret now. It encrypts again the values of each
+   changed file that holds one, with the Nano's PIN and a touch.
 3. Lands the changed files by a pull request, and opens none where the table held none.
 4. Deletes each deploy key titled with the hostname, or, for a guest, each that holds the key,
    whatever its title. A rerun after step 3 landed still deletes it.

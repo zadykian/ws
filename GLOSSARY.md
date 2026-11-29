@@ -35,9 +35,9 @@ directory is `ubuntu/host`. A unit that one side alone runs holds `when = { side
 _Avoid_: hypervisor, server
 
 **Input**:
-One of mise's secret inputs, which a role's `mise.secrets.toml` declares. Its name is its variable's
-and fnox's. mise or a unit writes a secret file from it, or ws reads it from the run's env ([Secret
-inputs](ubuntu/roles/frame/README.md#secret-inputs)).
+One of mise's secret inputs, which a role's `mise.keeper.toml` declares for a host. Its name is its
+variable's and fnox's. A unit seals it or writes a secret file from it, or ws reads it from the
+run's env. A guest takes none ([Secret inputs](ubuntu/roles/frame/README.md#secret-inputs)).
 _Avoid_: entry
 
 **Kind**:
@@ -134,6 +134,5 @@ values. The guest holds none of its own ([A guest](macos/values/README.md#a-gues
 **ws's directory**:
 `/etc/ws`, root's and 755 on both sides, holds git's `gitconfig` and `allowed_signers`. On the Mac
 it also holds `servers/`, which only sudo writes, and the script
-`ssh-keygen`. On ws it also holds `values.yml`, the fans' `fans.json`, and the file that
-mise writes from git's secret input, `git-tokens.toml`.
+`ssh-keygen`. On ws it also holds `values.yml` and the fans' `fans.json`.
 _Avoid_: config directory

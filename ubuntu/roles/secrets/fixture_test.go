@@ -2,6 +2,7 @@ package secrets_test
 
 import (
 	"errors"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,9 +13,18 @@ import (
 
 // runLine and addHint are the words of the task's refusals that a caller acts on.
 const (
-	runLine = "ws ubuntu guest setup --secrets"
-	addHint = "ws macos secrets add NAME"
-	hostKey = "/etc/ssh/ssh_host_ed25519_key"
+	runLine = "ws ubuntu host setup --secrets"
+	addHint = "ws macos secrets add HOST"
+)
+
+// The host's paths under the fixture's prefix.
+const (
+	hostAgent  = "/run/ws/host-agent.sock"
+	hostDeploy = "/var/lib/ws/keys/host/deploy.pub"
+	hostKeeper = "/var/lib/ws/keeper/keeper.cred"
+	hostKeep   = "/run/ws/keep"
+	hostLock   = "/run/ws/secrets.lock"
+	hostRan    = "/var/lib/ws/keeper/ran"
 )
 
 // fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
@@ -23,7 +33,7 @@ const (
 var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as systemd-creds, hold no secret
 	"id":       `echo "${FAKE_UID:-0}"`,
 	"hostname": `echo "${FAKE_HOST-ws-a}"`,
-	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ${FAKE_ENV:-ws,secrets} settings get locked" ]; then
+	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ws,keeper settings get locked" ]; then
 	echo "${FAKE_LOCKED-true}"
 	exit 0
 fi
@@ -55,8 +65,9 @@ echo IDENTITY-OF-THE-FAKE-KEEPER`,
 echo "${FAKE_FSTYPE-tmpfs}"`,
 }
 
-// fixture is a machine for the task under a temporary directory. A prefix stands for /, a bare
+// fixture is a host for the task under a temporary directory. A prefix stands for /, a bare
 // repository of secrets is on main, a work tree pushes to it, and the fakes come first in PATH.
+// The host's agent socket, deploy key, keeper and tmpfs are in place, as setup makes them.
 type fixture struct {
 	t      *testing.T
 	root   string
@@ -70,16 +81,11 @@ type fixture struct {
 }
 
 func newFixture(t *testing.T) *fixture {
-	return sideFixture(t, "guest")
-}
-
-// sideFixture is a fixture whose task runs from the run directory of side, as mise runs it there.
-func sideFixture(t *testing.T, name string) *fixture {
 	if runtime.GOOS != "linux" {
 		t.Skip("the task runs on a Linux server alone")
 	}
 	root := t.TempDir()
-	side, err := filepath.Abs("../../" + name)
+	side, err := filepath.Abs("../../host")
 	if err == nil {
 		side, err = filepath.EvalSymlinks(side)
 	}
@@ -92,14 +98,12 @@ func sideFixture(t *testing.T, name string) *fixture {
 		task: filepath.Join(side, "mise-tasks/secrets"),
 	}
 	bin := filepath.Join(root, "bin")
-	for _, d := range []string{bin, f.logs, filepath.Dir(f.prefix + hostKey), filepath.Join(root, "home"), filepath.Join(root, "tmp")} {
+	for _, d := range []string{bin, f.logs, filepath.Join(root, "home"), filepath.Join(root, "tmp")} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(f.prefix+hostKey, []byte("not a key\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	f.hostParts()
 	for name, body := range fakes {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/bash\n"+body+"\n"), 0o700); err != nil { //nolint:gosec // a fake that the task runs
 			t.Fatal(err)
@@ -115,6 +119,35 @@ func sideFixture(t *testing.T, name string) *fixture {
 		"WS_SECRETS_REPO": f.origin, "WS_SECRETS_PREFIX": f.prefix, "FAKE_LOG": f.logs, "FAKE_SIDE": side,
 	}
 	return f
+}
+
+// hostParts makes the host's parts that setup makes before the task: its agent's socket, its deploy
+// key, its keeper and the tmpfs, which findmnt's fake tells.
+func (f *fixture) hostParts() {
+	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostKeeper)} {
+		if err := os.MkdirAll(f.prefix+d, 0o700); err != nil {
+			f.t.Fatal(err)
+		}
+	}
+	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostKeeper: "sealed\n"} {
+		if err := os.WriteFile(f.prefix+p, []byte(text), 0o600); err != nil {
+			f.t.Fatal(err)
+		}
+	}
+	// A socket's path has a cap of 108 bytes, so the socket starts short and moves in.
+	short, err := os.MkdirTemp("", "s")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	f.t.Cleanup(func() { _ = os.RemoveAll(short) })
+	l, err := (&net.ListenConfig{}).Listen(f.t.Context(), "unix", filepath.Join(short, "a"))
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	f.t.Cleanup(func() { _ = l.Close() })
+	if err := os.Rename(filepath.Join(short, "a"), f.prefix+hostAgent); err != nil {
+		f.t.Fatal(err)
+	}
 }
 
 // git runs git in dir with an environment of its own, so that no config of the caller's applies.

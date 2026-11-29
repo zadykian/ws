@@ -37,13 +37,13 @@ var filterWords = []string{"ufw", "firewall", "inet ws", "outbound.nft", "WS_SEC
 // hold it, and the guest drops that unit as it loads.
 func TestGuestHoldsNoFilter(t *testing.T) {
 	var files []string
-	for _, name := range []string{"units.toml.tmpl", "mise.guest.toml", "mise.secrets.toml"} {
+	for _, name := range []string{"units.toml.tmpl", "mise.guest.toml"} {
 		found, err := filepath.Glob(filepath.Join(rolesDir, "*", name))
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, f := range found {
-			if _, err := os.Stat(filepath.Join(filepath.Dir(f), "mise.guest.toml")); err == nil || name == "mise.secrets.toml" {
+			if _, err := os.Stat(filepath.Join(filepath.Dir(f), "mise.guest.toml")); err == nil {
 				files = append(files, f)
 			}
 		}

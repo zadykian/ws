@@ -213,7 +213,7 @@ func TestTheGuestListsATreeAsTheHostDoes(t *testing.T) {
 func TestAGuestTakesTheHostsTreeWhereItsWsNamesNoRelease(t *testing.T) {
 	m := effecttest.NewMachine()
 	for version, inPlace := range map[string]bool{release: false, "v1.0.0-rc.2": false, "devel": true, "v1.0.1-0.20261129-abcdef": true} {
-		steps := SetUp(m, values.Guest{Name: "lab"}, version, false, false, &effecttest.Out{})
+		steps := SetUp(m, values.Guest{Name: "lab"}, version, false, &effecttest.Out{})
 		trees, setups := 0, 0
 		for _, s := range steps {
 			switch s := s.(type) {

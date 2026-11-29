@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's cases of the keeper, as root on the host, before the secrets task's cases in ci
+# The host job's cases of the keeper and the secrets task, as root on the host
 # (.github/workflows/host.md). A bare repository on disk stands in for GitHub's, and the keeper's
 # recipient opens the host's profile. Its values are the job's token, masked, git's tokens for a
 # server that resolves nowhere, and claude's endpoint, of a host that resolves nowhere too. No
@@ -29,8 +29,7 @@ must() {
 
 [ -n "${WS_CI_TOKEN:-}" ] || fail "the step passes no WS_CI_TOKEN"
 [ ! -e "$local" ] || fail "$local stands before the cases"
-# mise.local.toml points the task at the bare repository. The host's push of its tree leaves each
-# out, so ci's own stays the secrets task's.
+# mise.local.toml points the task at the bare repository, which the trap removes with the work.
 unit=ws-keep-fetch.service
 drop=/run/systemd/system/$unit.d
 trap 'rm -rf -- "$work" "$local" "$drop"' EXIT
@@ -80,8 +79,10 @@ echo "::add-mask::$endpoint"
 printf '%s\n' "$endpoint" >"$work/endpoint"
 printf %s "$endpoint" | fx -P "$host" set OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT --provider host
 inputs=$(mise -C /opt/ws/ubuntu/host -E ws,keeper bootstrap secrets status --json | jq -r '.[].env')
+# Each input is declared empty in fnox.toml, as the Mac's init declares each, so that the cases
+# prove that the profile's value wins under -P.
 for name in $inputs; do
-    grep -qE "^$name *=" "$seed/fnox.toml" "$seed/fnox.$host.toml" || fx set "$name" --provider age </dev/null
+    grep -qE "^$name *=" "$seed/fnox.toml" || fx set "$name" --provider age </dev/null
 done
 gs add -A
 gs commit -q -m "ci: seed the host's secrets"
@@ -151,6 +152,8 @@ must "a run after the first is back runs" task
 must "the token opens after it" opens ws-github-token "$token"
 # ci's forwarder, by the job's token that the keeper sealed (forward-checks.sh).
 bash "$(dirname "$0")/forward-checks.sh" "$work/values"
+# The task's refusals and its plan, on this seed (secrets-checks.sh).
+bash "$(dirname "$0")/secrets-checks.sh" "$work"
 
 # The values reach no file of the host: root's, the machine's own and ws's.
 leaks=$(grep -rIlF -f "$work/values" /etc /root /var/lib/ws /opt 2>/dev/null || true)

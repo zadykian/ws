@@ -13,19 +13,16 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// InputsFile is the file of a server's role that declares its secret inputs, under mise's
-// [bootstrap.secrets].
-const InputsFile = "mise.secrets.toml"
-
-// KeeperInputsFile declares a host's own inputs, which its keeper's task alone loads (#1767).
+// KeeperInputsFile is the file of a host's role that declares its secret inputs, under mise's
+// [bootstrap.secrets], which the host's secrets task alone loads. A guest declares none.
 const KeeperInputsFile = "mise.keeper.toml"
 
 // inputName is a name that is at once an input's variable and its secret in fnox. fnox exec
 // exports a secret under its own name, and mise reads that variable.
 var inputName = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
 
-// Inputs reads the variables of every secret input that the server's roles under roles declare in
-// either file, sorted, each once. A role without the files declares none.
+// Inputs reads the variables of every secret input that the server's roles under roles declare,
+// sorted, each once. A role without the file declares none.
 func Inputs(m effect.Machine, roles string) ([]string, error) {
 	names, err := m.ReadDir(roles)
 	if err != nil {
@@ -41,13 +38,11 @@ func Inputs(m effect.Machine, roles string) ([]string, error) {
 		if !info.Mode.IsDir() {
 			continue
 		}
-		for _, file := range []string{path.Join(dir, InputsFile), path.Join(dir, KeeperInputsFile)} {
-			envs, err := inputsOf(m, file)
-			if err != nil {
-				return nil, err
-			}
-			all = append(all, envs...)
+		envs, err := inputsOf(m, path.Join(dir, KeeperInputsFile))
+		if err != nil {
+			return nil, err
 		}
+		all = append(all, envs...)
 	}
 	slices.Sort(all)
 	return slices.Compact(all), nil

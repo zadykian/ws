@@ -98,17 +98,17 @@ func TestAGuestWhoseOwnPlanIsDueOrWhoseWsIsMissingGetsASetup(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 		m.Results[readyKey()] = effecttest.Result{}
-		m.Results[key(inGuest("lab", planScript, wsInGuest, "--secrets"))] = effecttest.Result{Err: exit(code)}
-		m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup --secrets"] = effecttest.Result{}
-		changes, err := Setup{M: m, Name: "lab", Secrets: true}.Plan(t.Context())
+		m.Results[key(inGuest("lab", planScript, wsInGuest))] = effecttest.Result{Err: exit(code)}
+		m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup"] = effecttest.Result{}
+		changes, err := Setup{M: m, Name: "lab"}.Plan(t.Context())
 		if err != nil || len(changes) != 1 {
 			t.Fatalf("exit %d: changes = %v, err = %v", code, changes, err)
 		}
 		if err := changes[0].Apply(t.Context()); err != nil {
 			t.Errorf("exit %d: %v", code, err)
 		}
-		if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup --secrets") {
-			t.Errorf("exit %d: calls %q lack the setup with --secrets", code, m.Calls)
+		if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup") {
+			t.Errorf("exit %d: calls %q lack the setup", code, m.Calls)
 		}
 	}
 }
@@ -118,16 +118,16 @@ func TestAGuestSetupInPlacePassesInPlaceToItsPlanAndItsRun(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}
-	m.Results[key(inGuest("lab", planScript, wsInGuest, "--in-place", "--secrets"))] = effecttest.Result{Err: exit(2)}
-	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup --in-place --secrets"] = effecttest.Result{}
-	changes, err := Setup{M: m, Name: "lab", Secrets: true, InPlace: true}.Plan(t.Context())
+	m.Results[key(inGuest("lab", planScript, wsInGuest, "--in-place"))] = effecttest.Result{Err: exit(2)}
+	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup --in-place"] = effecttest.Result{}
+	changes, err := Setup{M: m, Name: "lab", InPlace: true}.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
 	if err := changes[0].Apply(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup --in-place --secrets") {
+	if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup --in-place") {
 		t.Errorf("calls %q lack the setup with --in-place", m.Calls)
 	}
 }

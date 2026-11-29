@@ -54,7 +54,7 @@ func TestAGuestsAgentConnectsToItsOwnDirectoryAsItsID(t *testing.T) {
 
 // A guest's setup gets the .pub of its key from the host, before the setup that signs with it.
 func TestAGuestsSetupTakesItsSigningPubFromTheHostFirst(t *testing.T) {
-	steps := SetUp(effecttest.NewMachine(), values.Guest{Name: "lab"}, release, false, false, &effecttest.Out{})
+	steps := SetUp(effecttest.NewMachine(), values.Guest{Name: "lab"}, release, false, &effecttest.Out{})
 	pub, setup := -1, -1
 	for i, s := range steps {
 		switch s := s.(type) {

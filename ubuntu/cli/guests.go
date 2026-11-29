@@ -77,16 +77,13 @@ func guestsList(p enginecli.Env) *cobra.Command {
 
 // guestsSetup returns ws ubuntu host guests setup.
 func guestsSetup(p enginecli.Env) *cobra.Command {
-	secrets := new(bool)
-	c := &cobra.Command{
+	return &cobra.Command{
 		Use:   "setup NAME",
 		Short: "push ws and the guest's values to a guest, and run its setup",
 		Long: "It pushes the host's ws and the guest's own values, /etc/ws/guests/NAME/values.yml where it exists, " +
 			"then runs ws ubuntu guest setup in the guest, whether its own plan finds a change or not. " +
 			"Where the host's ws names no release, it pushes the host's tree in /opt/ws too, where the guest's " +
-			"differs, and the setup runs it with --in-place. " +
-			"--secrets adds the task that clones the secrets on its first run: it needs the guest's key among " +
-			"the secrets' recipients, which the runbook says how to add. The guest must run.",
+			"differs, and the setup runs it with --in-place. The guest must run.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			g, err := declared(p, args[0])
@@ -96,11 +93,9 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 			term := effect.NewTerminal(c.ErrOrStderr())
 			defer term.Flush()
 			out := linesOf(term, c.CommandPath())
-			return settle(c.Context(), out, incus.SetUp(p.Machine, g, p.Version, *secrets, true, out), false)
+			return settle(c.Context(), out, incus.SetUp(p.Machine, g, p.Version, true, out), false)
 		},
 	}
-	secrets = c.Flags().Bool("secrets", false, "run the task secrets in the guest, which clones the secrets on its first run")
-	return c
 }
 
 // guestsRemove returns ws ubuntu host guests remove.

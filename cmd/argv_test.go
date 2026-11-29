@@ -27,7 +27,7 @@ var quoted = regexp.MustCompile(`"([^"]*)"`)
 var commandFiles = []string{
 	"../ubuntu/roles/fans/files/ws-fans.service",
 	"../ubuntu/roles/git/files/tokens.gitconfig.tmpl",
-	"../ubuntu/guest/mise-tasks/secrets",
+	"../ubuntu/host/mise-tasks/secrets",
 }
 
 // TestSpecsRunCommandsThatExist finds each ws command that a role's spec or a file runs in the

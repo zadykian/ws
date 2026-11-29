@@ -75,14 +75,12 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
    ends the guest's tunnel ([tunnel](roles/tunnel/README.md#the-guests-tunnels)). Let in each
    port, as the host's own, in the network's firewall.
 2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
-   and sets it up, without the secrets. A new guest's root takes the GitHub account's keys at its
+   and sets it up. A new guest's root takes the GitHub account's keys at its
    first boot, as the installer's host does.
 3. Put each new guest's signing key on GitHub, as
    [A guest's signing key](#a-guests-signing-key) says.
-4. Where the guest needs the secrets, make its host key a recipient as for any server
-   ([the secrets](../macos/runbook.md#the-secrets)), then run
-   `ws ubuntu host guests setup NAME --secrets` on the host. `ws ubuntu host guests list` shows
-   each guest's state.
+4. A guest takes no secret of its own: the host keeps them, and serves its guests by sockets
+   ([forward](roles/forward/README.md)). `ws ubuntu host guests list` shows each guest's state.
 5. To take a guest away, take it out of the list, then run
    `ws ubuntu host guests remove NAME`, which asks first. Run `ws macos remove NAME` on the Mac
    where it knows the guest as a server.
@@ -138,10 +136,10 @@ host's, not such a key.
 
 ### The guests' tokens of old
 
-A guest set up before its host's forwarder took the tokens from the secrets: gh's login held
-`WS_GITHUB_TOKEN`, and `/etc/ws/git-tokens.toml` holds `WS_GIT_TOKENS`. Once no guest is a
-recipient of the secrets, after #1774, replace both on the Mac: a new classic token for
-`@zadykiand`, and a new token for each server of `WS_GIT_TOKENS`. Run the host's setup with the
+A guest set up before its host's forwarder took the tokens from the secrets held them: gh's login
+held `WS_GITHUB_TOKEN`, and `/etc/ws/git-tokens.toml` `WS_GIT_TOKENS`. No guest is a recipient of
+the secrets now, so replace both on the Mac: a new classic token for `@zadykiand`, and a new token
+for each server of `WS_GIT_TOKENS`. Run the host's setup with the
 secrets, then revoke the old tokens on GitHub and on each server.
 
 ### The TPM's lockout
@@ -195,10 +193,11 @@ in `/opt/ws/ubuntu/guest` with umask 022, from `/`. A second run changes nothing
 - A ws of another version than `/usr/local/bin/ws`, which the units run, is refused before any
   write, `--in-place` included, and so is a missing file there. `ws update --version X.Y.Z`
   installs that release there.
-- `--plan` plans these steps, and mise's bootstrap, or the task `secrets` where setup would run it,
-  where none of them is due, and changes nothing. It exits 0 where nothing would change, and 2
-  where something would.
-- `--secrets` runs the task `secrets` in place of the bootstrap, as below.
+- `--plan` plans these steps, and mise's bootstrap where none of them is due, and changes nothing.
+  It exits 0 where nothing would change, and 2 where something would. A host's plan goes through
+  the task `secrets` where its setup would run it.
+- A guest takes no `--secrets`: its host keeps its secrets. A host's `--secrets` runs the task
+  `secrets` in place of the bootstrap, as below.
 - `ws update`, as root, brings ws to the latest release, or to `--version`'s, and runs that ws's
   setup, once a setup has written the miserc. A new release, or a trial's end, takes it, not `install.sh`
   ([Update](../.github/workflows/release.md#update)).
@@ -223,20 +222,12 @@ CI's runs do. The plan changes nothing, and exits 0 where a run would change not
 
 A host takes them alike: `ws macos secrets add HOST` makes its keeper the recipient and runs
 `ws ubuntu host setup --secrets` there, whose last line is the keeper's recipient and its
-fingerprint. Its timer fetches hourly after ([On a host](roles/secrets/README.md#on-a-host)).
+fingerprint. Its timer fetches hourly after ([The task](roles/secrets/README.md#the-task)).
 
-A run under ws's secrets, or its plan, goes through `ws ubuntu guest setup`, whose task `secrets`
-fetches them by the host key and passes its arguments to the bootstrap
-([The task](roles/secrets/README.md#the-task)):
+Without `--secrets`, a host's setup runs the task where `/var/lib/ws/secrets` stands, and the
+bootstrap where it does not. `--plan` plans through the task there, so the clone fast-forwards
+first, and the plan reads the secrets that origin holds. A run of the bootstrap without the task
+loads no `keeper` env, and leaves what that env's inputs made unchanged.
 
-```sh
-ws ubuntu guest setup --secrets
-ws ubuntu guest setup --secrets --plan
-```
-
-Without `--secrets`, setup runs the task where `/var/lib/ws/secrets` stands, and the bootstrap
-where it does not. `--plan` plans through the task there, so the clone fast-forwards first, and
-the plan reads the secrets that origin holds.
-
-A run of the bootstrap without the task loads no `secrets` env, and keeps the files that env's
-inputs write as they are.
+A guest's run removes its clone of the secrets and `/etc/ws/git-tokens.toml`, which its own task
+once wrote ([secrets](roles/secrets/README.md), [git](roles/git/README.md#git-credentials)).
