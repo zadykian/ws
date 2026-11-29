@@ -18,7 +18,8 @@ steps, and each role's README says what it sets up.
   ([The order](../../ubuntu/roles/frame/README.md#the-order)).
 - A role holds its spec, `units.toml.tmpl`, where it has units, with its templates. It holds its
   mise files by env: `mise.guest.toml` for every guest and `mise.host.toml` for the host.
-  `mise.secrets.toml` is under the env `secrets`, which the secrets task adds. The role
+  `mise.secrets.toml` is under the env `secrets`, which the secrets task adds, and
+  `mise.keeper.toml` under `keeper`, which the host's task adds. The role
   `secrets` has no spec. Each side's one link, `ubuntu/guest/mise/conf.d` and
   `ubuntu/host/mise/conf.d`, loads them, and `ws unit` serves a side the specs of the roles that
   hold its file. A spec runs a command of its side's group as `ws ubuntu {{ side }} NAME`, or one of
@@ -26,7 +27,7 @@ steps, and each role's README says what it sets up.
   A role holds no plain `mise.toml`, which every env would load
   ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - Each unit of a spec is a line `"ws:KIND/NAME" = "in-sync"` of its role's `mise.guest.toml`
-  and `mise.host.toml`, whichever side runs it, never of `mise.secrets.toml`.
+  and `mise.host.toml`, whichever side runs it, never of `mise.secrets.toml` or `mise.keeper.toml`.
   `TestSpecsMatchMiseLines` fails on a line missing or extra ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - A path is one role's: where two roles' mise files declare it, mise keeps the later fragment's by
   name and drops the other with no error.
@@ -39,7 +40,8 @@ steps, and each role's README says what it sets up.
   from the run's env or from the input's file, and no other. mise writes that file, as git's
   tokens, or a unit does, as otelcol's `claude.env`. ikeward's and otelcol's inputs write no file
   of mise's. One that mise writes counts in the env in the secrets task's run alone,
-  where a plan writes no file ([env.go](../../engine/cli/env.go)).
+  where a plan writes no file ([env.go](../../engine/cli/env.go)). A host's inputs are a role's
+  `mise.keeper.toml`, which writes no file: a `credential` unit seals each.
   A role's type holds that role's values alone, as `ikeward.Profile`. ws holds no store of the
   secrets and no struct that gathers them: they reach the server by fnox alone
   ([The repository](../../ubuntu/roles/secrets/README.md#the-repository)).

@@ -12,6 +12,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
+	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
@@ -35,10 +36,10 @@ type secretsFile struct {
 	} `toml:"bootstrap"`
 }
 
-// secretsFiles returns each role's mise.secrets.toml by the role's name. It decodes each strictly,
-// so a key outside the form, such as a file's group or an input's short form, fails the test.
-func secretsFiles(t *testing.T) map[string]secretsFile {
-	paths, err := filepath.Glob(rolesDir + "/*/mise.secrets.toml")
+// secretsFiles returns each role's mise file of the env, secrets or keeper, by the role's name. It
+// decodes each strictly, so a key outside the form, such as a file's group, fails the test.
+func secretsFiles(t *testing.T, env string) map[string]secretsFile {
+	paths, err := filepath.Glob(rolesDir + "/*/mise." + env + ".toml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,8 +72,15 @@ func oursGuard(path string) string {
 // Each input is a table whose env is its own name, empty allowed. fnox exports a secret by the name
 // it holds, and an input that a server's secrets leave empty must not stop the run.
 func TestSecretInputsTakeOneForm(t *testing.T) {
+	for _, env := range []string{"secrets", "keeper"} {
+		secretInputsTakeOneForm(t, env)
+	}
+}
+
+// secretInputsTakeOneForm is TestSecretInputsTakeOneForm for one env's files.
+func secretInputsTakeOneForm(t *testing.T, env string) {
 	seen := map[string]string{}
-	for role, f := range secretsFiles(t) {
+	for role, f := range secretsFiles(t, env) {
 		for name, in := range f.Bootstrap.Secrets {
 			if !inputName.MatchString(name) || in.Env != name || !in.AllowEmpty {
 				t.Errorf("%s: input %s has env %q, allow_empty %v; want a name of %s, env the same, allow_empty",
@@ -89,7 +97,7 @@ func TestSecretInputsTakeOneForm(t *testing.T) {
 // Each file is root's at 600, a template that an empty render removes, and its content opens with
 // the guard.
 func TestSecretFilesTakeOneForm(t *testing.T) {
-	for role, f := range secretsFiles(t) {
+	for role, f := range secretsFiles(t, "secrets") {
 		for path, sf := range f.Bootstrap.Files {
 			if !sf.Template || !sf.RemoveEmpty || sf.Owner != "root" || sf.Mode != "0600" {
 				t.Errorf("%s: %s is template %v, remove_empty %v, owner %q, mode %q; want true, true, root, 0600",
@@ -106,10 +114,31 @@ func TestSecretFilesTakeOneForm(t *testing.T) {
 	}
 }
 
-// The run drops each input from a command that is not ws's, by the list.
+// The host's inputs write no file: a credential unit seals each.
+func TestKeeperInputsWriteNoFile(t *testing.T) {
+	files := secretsFiles(t, "keeper")
+	if len(files) == 0 {
+		t.Fatal("no role holds a mise.keeper.toml")
+	}
+	for role, f := range files {
+		if len(f.Bootstrap.Files) != 0 {
+			t.Errorf("%s: mise.keeper.toml writes %d files, want none", role, len(f.Bootstrap.Files))
+		}
+	}
+}
+
+// The run drops each input from a command that is not ws's, by the list. The host's inputs are
+// some of the guest's, as its run hides the same list.
 func TestSecretInputsAreTheHiddenList(t *testing.T) {
+	for _, f := range secretsFiles(t, "keeper") {
+		for name := range f.Bootstrap.Secrets {
+			if !slices.Contains(secretInputs, name) {
+				t.Errorf("the host's input %s is not in secretInputs %q", name, secretInputs)
+			}
+		}
+	}
 	var got []string
-	for _, f := range secretsFiles(t) {
+	for _, f := range secretsFiles(t, "secrets") {
 		for name := range f.Bootstrap.Secrets {
 			got = append(got, name)
 		}
@@ -120,14 +149,16 @@ func TestSecretInputsAreTheHiddenList(t *testing.T) {
 	}
 }
 
-// The side reads the inputs in the run of the task that gives them, which is mise's task of the
-// side's run directory.
+// Each side reads the inputs in the run of the task that gives them, which is mise's task of the
+// side's run directory. The host's is a link to the guest's.
 func TestTheSideReadsTheInputsInTheSecretsTask(t *testing.T) {
-	if got := unitSide("").Task; got != secretsTask {
-		t.Errorf("the side's task is %q, want %q", got, secretsTask)
-	}
-	if fi, err := os.Stat(filepath.Join("..", "guest", "mise-tasks", secretsTask)); err != nil || fi.Mode()&0o111 == 0 {
-		t.Errorf("guest/mise-tasks/%s is no executable task: %v", secretsTask, err)
+	for name, side := range map[string]enginecli.UnitSide{"guest": unitSide(""), "host": hostSide("")} {
+		if side.Task != secretsTask || !slices.Equal(side.Hidden, secretInputs) {
+			t.Errorf("the %s's task is %q, hiding %q; want %q, hiding secretInputs", name, side.Task, side.Hidden, secretsTask)
+		}
+		if fi, err := os.Stat(filepath.Join("..", name, "mise-tasks", secretsTask)); err != nil || fi.Mode()&0o111 == 0 {
+			t.Errorf("%s/mise-tasks/%s is no executable task: %v", name, secretsTask, err)
+		}
 	}
 }
 

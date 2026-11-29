@@ -20,7 +20,8 @@ it has any:
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.
 - [`secrets`](ubuntu/roles/secrets): fnox, which decrypts ws's secrets, as mise's config, and
-  the task `secrets`, which fetches them by the host key and runs the bootstrap under them.
+  the task `secrets`, which fetches them and runs the bootstrap under them. On a host, the keeper
+  that opens them, and the credentials it seals for the host's services.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.

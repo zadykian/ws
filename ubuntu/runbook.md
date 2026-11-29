@@ -122,11 +122,15 @@ The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value t
 ### The keys' reset
 
 After a TPM is turned on, off or cleared, or the host has a new board, `state/agent-keys` fails on a
-key of the other form, or a key no longer opens. Then make every key anew:
+key of the other form, or a key no longer opens. The keeper and a credential that no longer open
+fail too. Then make every key anew:
 
-1. Remove `/var/lib/ws/keys`.
-2. Run `ws ubuntu host setup`, which makes each key again.
-3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key.
+1. Remove `/var/lib/ws/keys`, `/var/lib/ws/keeper`, `/var/lib/ws/secrets` and
+   `/etc/credstore.encrypted/ws-*`. With the clone gone, setup makes the keys before the task runs.
+2. Run `ws ubuntu host setup`, which makes each key and the keeper again.
+3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key and keeper. It seals
+   the host's profile to the new recipient and clones the secrets again, and the next
+   `ws ubuntu host setup --secrets` seals the credentials again.
 4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
 
 A guest gone for good keeps its key, for a guest launched anew under its name. To end it, remove
