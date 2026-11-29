@@ -46,8 +46,8 @@ func TestTheHostHoldsATunnelOfItsOwn(t *testing.T) {
 }
 
 func TestEachGuestHoldsATunnelAtItsSlotAndPort(t *testing.T) {
-	h := loadedHost(t, labAndBuild, map[string]string{
-		"lab":   "WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_TUNNEL_PORT: 51821\nWS_IKEWARD_FORWARD_FROM: [10.99.1.2]\n",
+	h := loadedHost(t, vpnHost, map[string]string{
+		"lab":   privateLab,
 		"build": "WS_TUNNEL_ADDRESS: 10.99.2.1/24\nWS_TUNNEL_PORT: 51822\nWS_TUNNEL_PEERS:\n  - {name: mac, address: 10.99.2.2}\n  - {name: tv, address: 10.99.2.5}\n",
 	})
 	got, err := h.GuestTunnels()

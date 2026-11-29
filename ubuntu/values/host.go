@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"slices"
 
 	"go.yaml.in/yaml/v3"
 
@@ -75,7 +76,8 @@ func decodeHost(data []byte) (Host, error) {
 
 // LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
 // file that does not exist gives DefaultHost. A guest's file that does not read or names no slot
-// fails nothing here: the guest holds the reason, and GuestTunnels asks for it.
+// fails nothing here: the guest holds the reason, and GuestTunnels asks for it. What the guests'
+// files ask of the VPN and the host cannot give fails the load (privateCheck).
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	data, err := m.ReadFile(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -87,6 +89,16 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	}
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i] = g.Load(m)
+	}
+	if err := h.privateCheck(); err != nil {
+		return Host{}, err
+	}
+	if at := slices.IndexFunc(h.Incus.Guests, Guest.Private); at >= 0 {
+		keys, err := h.privateKeys()
+		if err != nil {
+			return Host{}, err
+		}
+		h.Incus.Guests[at].pushed = string(keys)
 	}
 	return h, nil
 }

@@ -32,19 +32,19 @@ A command's `--check` fails where a change is due, and its plan shows the change
 
 | Unit | Object | Keys |
 | --- | --- | --- |
-| `state/incus-acl` | The ACL `ws-egress` | Egress: the private ranges, a provider's addresses and the host's own dropped, the rest allowed. |
+| `state/incus-acl` | The ACLs `ws-egress` and `ws-egress-vpn` | Egress: the private ranges, a provider's addresses and the host's own dropped, the rest allowed. `ws-egress-vpn` leaves the floors out ([The VPN's guest](private.md)). |
 | `state/incus-ingress` | The ACL `ws-ingress` | Ingress: each guest's tunnel peers allowed in. |
 | `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`, a partition or a whole disk. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
-| `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT, no IPv6 and the ACLs. |
-| `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC and the disk. |
+| `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT and no IPv6. |
+| `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC with the ACLs, and the disk. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
-| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0`. |
+| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
-| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. |
+| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
-The first five run in that order: the bridge names the ACLs, and the profile names the bridge and
-the pool. The image follows, then the table of sources, the set that it holds, and the guests.
+The first five run in that order: the profile names the ACLs, the bridge and the pool. The image
+follows, then the table of sources, the set that it holds, and the guests.
 
 The pool takes its device whole: a partition, or a whole disk. The pool's source is compared
 against `volatile.initial_source`, as ZFS's create sets `source` to the pool's name. A pool made on
@@ -70,7 +70,10 @@ so the pool would not import. Only a booted host shows that Incus takes the YAML
 `10.100.0.1/24` by default, in the private ranges below and off the tunnel's slots `10.99.0.0/20`
 and the cable's `10.77.0.0/30`. Its DHCP hands out `WS_INCUS_BRIDGE_DNS`, as `9.9.9.9` and
 `1.1.1.1`, so no guest asks the host's resolver. The ACL drops a resolver in the private ranges, so
-one is refused. Egress is dropped by default, and ingress is the ingress ACL's.
+one is refused. The bridge holds no ACL: each guest's NIC holds `ws-egress` and `ws-ingress`, with
+egress and ingress dropped by default. A drop in the network's chain would be final, so no second
+ACL sits beside a NIC's. A bridge that an earlier ws gave ACLs keeps them until `state/incus-guests`
+has edited each guest's NIC, which replaces the profile's, and then loses them.
 
 The egress ACL drops `10.0.0.0/8`, `100.64.0.0/10`, `169.254.0.0/16`, `172.16.0.0/12`, `192.168.0.0/16`,
 `224.0.0.0/4` and `255.255.255.255`, then allows the rest. So no guest reaches the host's private
@@ -85,12 +88,11 @@ is no managed bridge fails the run.
 
 ## The ingress ACL
 
-`ws-ingress` holds the allows of what reaches the guests. The bridge's default for ingress is
+`ws-ingress` holds the allows of what reaches the guests. Each NIC's default for ingress is
 drop, so the ACL has allows alone. It holds one for each peer of each guest's tunnel, and none for
-a guest with no peers. A peer of `WS_IKEWARD_FORWARD_FROM` in that guest's values passes to any
-destination, and still forwards into no VPN ([The guests](../ikeward/README.md#the-guests)). Any
-other peer passes to the guest's own
-addresses: its address on the bridge and the slot's `10.99.N.1`. The rules name each peer by its
+a guest with no peers. Each peer passes to the guest's own addresses: its address on the bridge and
+the slot's `10.99.N.1`. A peer of `WS_IKEWARD_FORWARD_FROM` takes the same, as the host sends it to
+the VPN before the guest sees it ([The VPN's guest](private.md)). The rules name each peer by its
 address, which its slot keeps apart from the other tunnels' peers. The unit reads the guests' own
 values. It fails where two tunnels share a slot or a port, or a guest sets no slot
 ([tunnel](../tunnel/README.md#the-guests-tunnels)). Only a booted host shows that Incus applies
@@ -127,7 +129,8 @@ What comes in by a guest's port takes the guest's mark, 4096 + N, before any acc
 `ws_guest_out`, in the `ip` family at the same priority, drops what leaves by `wgN` with another mark
 ([tunnel](../tunnel/README.md#the-forward)). So a guest cannot send into another guest's tunnel.
 Its last rule drops every forward out `ikeward0`, the host's VPN
-([ikeward](../ikeward/README.md)). That covers a guest's, a container's of Docker's bridges, and a
+([ikeward](../ikeward/README.md)), but the guest of `WS_PRIVATE_NETWORK`'s
+([The VPN's guest](private.md)). That covers a guest's, a container's of Docker's bridges, and a
 peer's of `wg0` or of a guest's tunnel. It names no source, so it holds on a host with no VPN too.
 It sits at priority -300, as no route rule of ufw's would hold: ws's ufw puts no route first, and
 Docker accepts its bridges' forwards before ufw. The host's own packets take the output hook, which
@@ -218,7 +221,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | --- | --- |
 | `profiles` | `ws` alone. |
 | `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](sockets.md#a-guests-id). |
-| `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. |
+| `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. The guest of `WS_PRIVATE_NETWORK` takes `ws-egress-vpn` in place of `ws-egress`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
 | `devices.otlp` | [The link to SigNoz](sockets.md#the-link-to-signoz), whose proxy runs as the guest's id. |
 | `devices.agent` | [The link to the agent](sockets.md#the-link-to-the-agent), on every guest, by the guest's own directory. |

@@ -26,12 +26,13 @@ func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 	}
 	for _, want := range []string{
 		"ipv4.address: 10.100.0.1/24", `ipv4.nat: "true"`, "ipv6.address: none", "dns.nameservers: 9.9.9.9,1.1.1.1",
-		"security.acls: ws-egress,ws-ingress", "security.acls.default.egress.action: drop",
-		"security.acls.default.ingress.action: drop",
 	} {
 		if !strings.Contains(m.Inputs[0], want) {
 			t.Errorf("the bridge's YAML lacks %q:\n%s", want, m.Inputs[0])
 		}
+	}
+	if strings.Contains(m.Inputs[0], "security.acls") {
+		t.Errorf("the bridge holds an ACL, which each NIC holds:\n%s", m.Inputs[0])
 	}
 }
 
@@ -39,7 +40,31 @@ func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 const oneBridge = `[{"name":"eth0","type":"physical","managed":false,"config":{}},
 {"name":"incusbr0","description":"ws's bridge for the guests","type":"bridge","managed":true,"status":"Created","used_by":["/1.0/profiles/ws"],
 "config":{"ipv4.address":"10.100.0.1/24","ipv4.nat":"true","ipv6.address":"none","dns.nameservers":"9.9.9.9,1.1.1.1",
-"security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","volatile.network.ipv4.address":"10.100.0.1"}}]`
+"volatile.network.ipv4.address":"10.100.0.1"}}]`
+
+// heldACLs is oneBridge as an earlier ws left it, with the ACLs on the bridge.
+func heldACLs() string {
+	return strings.Replace(oneBridge, `"volatile.network`,
+		`"security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","volatile.network`, 1)
+}
+
+// A bridge that holds the ACLs, as before each NIC held them, loses them once the guests' NICs
+// hold theirs, and not at the bridge's own unit.
+func TestABridgeThatHoldsTheACLsLosesThemAfterTheGuests(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[netList] = effecttest.Result{Out: []byte(heldACLs())}
+	if changes, err := Bridge(m, bridgeValues).Plan(context.Background()); err != nil || len(changes) != 0 {
+		t.Errorf("the bridge's unit plans %v, err = %v: the ACLs stay until the guests' NICs hold theirs", changes, err)
+	}
+	changes, err := BridgeACLsOff(m).Plan(context.Background())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	want := "edit the network incusbr0: config.security.acls, config.security.acls.default.egress.action, config.security.acls.default.ingress.action"
+	if head, _, _ := strings.Cut(changes[0].String(), "\n"); head != want {
+		t.Errorf("first line = %q, want %q", head, want)
+	}
+}
 
 func TestABridgeThatHoldsItsKeysIsLeftAlone(t *testing.T) {
 	m := effecttest.NewMachine()

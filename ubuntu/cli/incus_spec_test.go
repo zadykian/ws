@@ -82,15 +82,20 @@ func runIncus(m *effecttest.Machine, args ...string) error {
 }
 
 func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
-	for _, tc := range []struct{ object, list, create string }{
-		{"acl", "network acl list", "network acl create ws-egress"},
-		{"ingress", "network acl list", "network acl create ws-ingress"},
-		{"bridge", "network list", "network create incusbr0 --type bridge"},
-		{"profile", "profile list", "profile create ws"},
+	for _, tc := range []struct {
+		object, list string
+		creates      []string
+	}{
+		{"acl", "network acl list", []string{"network acl create ws-egress", "network acl create ws-egress-vpn"}},
+		{"ingress", "network acl list", []string{"network acl create ws-ingress"}},
+		{"bridge", "network list", []string{"network create incusbr0 --type bridge"}},
+		{"profile", "profile list", []string{"profile create ws"}},
 	} {
 		m := effecttest.NewMachine()
 		m.Results["incus "+tc.list+" --format json"] = effecttest.Result{Out: []byte("[]")}
-		m.Results["incus "+tc.create] = effecttest.Result{}
+		for _, c := range tc.creates {
+			m.Results["incus "+c] = effecttest.Result{}
+		}
 		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}
 		if err := runIncus(m, tc.object, "--check"); !errors.Is(err, enginecli.ErrDue) {
 			t.Errorf("%s --check = %v, want a change due", tc.object, err)
@@ -98,8 +103,8 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 		if len(m.Inputs) != 0 {
 			t.Errorf("%s --check wrote %q", tc.object, m.Inputs)
 		}
-		if err := runIncus(m, tc.object); err != nil || len(m.Inputs) != 1 {
-			t.Errorf("%s = %v, with %d writes, want one create", tc.object, err, len(m.Inputs))
+		if err := runIncus(m, tc.object); err != nil || len(m.Inputs) != len(tc.creates) {
+			t.Errorf("%s = %v, with %d writes, want %d creates", tc.object, err, len(m.Inputs), len(tc.creates))
 		}
 	}
 }
