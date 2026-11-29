@@ -62,10 +62,29 @@ number. They are the IDs of `values.OtelcolID`, the same in every guest,
 so they are fixed: the guest's role [otelcol](../otelcol/README.md) makes
 the account with them before the `.deb`.
 
-**The socket's directory.** The device makes none, and a guest whose directory is missing at its
-first start fails the device, so Incus stops the guest. The directory is not in `/run` or `/tmp`,
-which a guest mounts after its devices start. The image holds it, as the template of a file
-`README` in it: Incus makes the directory of a template's path as it creates the instance.
+**The socket's directory.** The image holds it, as [the sockets in a guest](#the-sockets-in-a-guest)
+say.
 
 A self-contained guest, which runs its own SigNoz, exports to its loopback and uses no socket. The
 host refuses a guest whose values turn that mode on, as its tunnel would need a LAN address.
+
+## The sockets in a guest
+
+A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of its own:
+
+| Socket | Its device |
+| --- | --- |
+| `/var/lib/ws/otlp/signoz.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
+| `/var/lib/ws/agent/agent.sock` | The host's ssh agent of the guest's keys. |
+| `/var/lib/ws/forward/gh.sock` | The host's forwarder of gh's calls to GitHub. |
+
+A device makes its socket and no directory. A guest whose directory is missing at its start fails
+the device, so Incus stops the guest. The directories are not in `/run` or `/tmp`, which a guest
+mounts after its devices start, over what Incus binds there. The image holds the three, as the
+template of a file `README` in each: Incus makes the directory of a template's path as it creates
+the instance. So the agent's and the forwarder's devices add none.
+
+A guest made from an image before the three lacks `agent` and `forward`. Its `otlp` still works, as
+`/var/lib/ws/otlp` is there. The agent's and the forwarder's devices stop its start, so launch it
+anew from the new image: take it out of `WS_INCUS_GUESTS`, run `ws ubuntu host guests remove
+NAME`, and list it again.

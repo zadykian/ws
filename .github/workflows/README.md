@@ -46,10 +46,11 @@ run must fail there. By then the guest runs, with its NIC's port, its address in
 sources and its quota reserved in the pool. It holds the first id, 900001, as which its proxy to
 SigNoz runs, and an empty OTLP export from it reaches the host's SigNoz through its socket. Its
 directory of sockets on the host is `0710`, with that id as its group. The guests unit sets a
-changed mode back, and a socket in it admits that id and refuses another. So the plan with a guest
-stays due on a runner: [the real machine's checks](../../ubuntu/checks/README.md) run it with a
-release. It sets the runner up as `server` does, in [server](server.md), and runs it as
-[bootstrap.sh](../bootstrap.sh) does with `WS_SIDE=host`.
+changed mode back, and a socket in it admits that id and refuses another. The image made the guest's
+three directories of sockets under `/var/lib/ws`. So the plan with a guest stays due on a runner:
+[the real machine's checks](../../ubuntu/checks/README.md) run it with a release. It sets the runner
+up as `server` does, in [server](server.md), and runs it as [bootstrap.sh](../bootstrap.sh) does
+with `WS_SIDE=host`.
 
 The job fails a pull request, and `release.yml`'s call too: the build, each run of the setup, each
 plan and each `must` case count. A mirror's 503 fails the job as well, and the run is rerun. A
