@@ -77,6 +77,19 @@ must "no fans driver" bash -c "! (dkms status 2>/dev/null | grep -q nct6687)"
 
 must "apt reboots the host after an upgrade that asks for it" \
     bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
+
+# A crash leaves no core, though root raises its own limit: the pipe to false keeps none, and apport,
+# masked, writes none to /var/crash. The same holds in a guest, whose core settings are the host's.
+no_core() {
+    local dir crashes
+    dir=$(mktemp -d)
+    crashes=$(ls -A /var/crash 2>/dev/null || true)
+    (cd "$dir" && bash -c "ulimit -c unlimited 2>/dev/null; kill -SEGV \$\$") || true
+    [ -z "$(ls -A "$dir")" ] && [ "$(ls -A /var/crash 2>/dev/null || true)" = "$crashes" ]
+}
+must "apport is masked" test "$(systemctl is-enabled apport.service || true)" = masked
+must "a crash on the host leaves no core" no_core
+
 must "sshd takes keys alone" bash -c "sshd -T | grep -qx 'passwordauthentication no'"
 # A second key of root's, as another device's, fails the lockout guard: the Mac's key alone logs in.
 ssh-keygen -q -t ed25519 -N '' -f "$keys/other"
@@ -127,6 +140,7 @@ tail -n 5 "$log"
 must "a run with a guest stops at the guest's own setup, which refuses this build" \
     bash -c "[ $status -ne 0 ] && grep -q 'names no release tag' '$log'"
 must "the guest is launched and runs" bash -c "incus list ci --format csv -c s | grep -qx RUNNING"
+must "a crash in the guest leaves no core" incus exec ci -- bash -c "$(declare -f no_core); no_core"
 must "the guest's root volume holds its quota as refquota and refreservation" \
     bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/ci | sort -u)\" = 8589934592 ]"
 must "the guest takes the profile ws and its NIC's port" \
