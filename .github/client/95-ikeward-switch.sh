@@ -2,7 +2,8 @@
 # ikeward's commands against a stand-in of /usr/local/sbin/ikeward, as CI has no VPN, no profile and
 # no Nano, so no install runs. The stand-in logs each call with the yield it finds, and exits as the
 # case tells it. ws's file gets the VPN's keys, whose floor is a network that ws's daemon routes. At
-# a yield, the daemon must leave it out, with a reject there, and take it back after. on must refuse
+# a yield, the daemon must leave it out, with a reject there, and take it back after. A yield wider
+# than a network must leave its reject until the take-back, which removes it. on must refuse
 # while ws's daemon has a handshake, pass with --force, yield before ikeward's on, and run off's
 # steps where ikeward's on fails. status must warn while on, and uninstall run off's steps before
 # ikeward's own. The binary, the keys and the network go back with the case, even on a failure, so
@@ -15,7 +16,12 @@ set -eo pipefail
 bin=/usr/local/sbin/ikeward
 conf=/etc/ws
 net=198.51.100.0/24
+# floor is a yield wider than sub, a network of ws's daemon, with no route at the floor's own prefix.
+# Case 80 routes the block too, and ends with it gone.
+floor=203.0.113.0/24
+sub=203.0.113.64/26
 yield=/var/run/ws-tunnel.yield
+rejects=/var/run/ws-tunnel.rejects
 standin=$RUNNER_TEMP/ikeward
 fail=0
 
@@ -40,8 +46,9 @@ cp "$bin" "$standin/real"
 # back puts the Mac as the case found it: the yield taken back, the network, the profile's
 # directory and the keys gone, and mise's binary in place.
 back() {
-    [ ! -e "$yield" ] || sudo "$TUNNEL" macos tunnel yield || true
+    [ ! -e "$yield" ] && [ ! -e "$rejects" ] || sudo "$TUNNEL" macos tunnel yield || true
     ws macos tunnel routes --server ws ikeward || true
+    ws macos tunnel routes --server ws wide || true
     sudo rm -rf /etc/ikeward
     sudo install -o root -g wheel -m 0755 "$standin/real" "$bin" || true
     conf_set "$conf" WS_IKEWARD_DNS WS_IKEWARD_DOMAINS WS_IKEWARD_FLOORS || true
@@ -83,11 +90,14 @@ run() {
 
 # tunnel_status prints ws's daemon's status.
 tunnel_status() { sudo "$TUNNEL" macos tunnel status --server ws 2>&1 || true; }
-# answer prints what route -n get says of the network.
-answer() { route -n get -inet "$net" 2>&1 || true; }
-routed() { answer | grep -q "interface: $utun\$"; }
-rejected() { answer | grep -q 'flags:.*REJECT'; }
-yielded() { tunnel_status | grep -qx "yielded to another owner: $net"; }
+# answer [NETWORK] prints what route -n get says of the network, net by default, asked with its mask.
+answer() { route -n get -inet "${1:-$net}" 2>&1 || true; }
+routed() { answer "$@" | grep -q "interface: $utun\$"; }
+rejected() { answer "$@" | grep -q 'flags:.*REJECT'; }
+# yielded [NETWORK] succeeds where ws's daemon's status names the network, net by default, as yielded.
+yielded() { tunnel_status | sed -n 's/^yielded to another owner: //p' | tr ' ' '\n' | grep -qxF "${1:-$net}"; }
+# shellcheck disable=SC2329 # called through until_ok
+sub_gone() { ! routed "$sub"; }
 # shellcheck disable=SC2329 # called through until_ok
 shaken() { tunnel_status | grep -Eq '^latest handshake: [0-9]+ s ago$'; }
 
@@ -110,16 +120,34 @@ utun=$(tunnel_status | sed -n 's/^interface: //p')
 ws macos tunnel routes --server ws ikeward "$net"
 until_ok 20 routed || error "$net is not routed into the daemon's $utun"
 
-# The yield by hand: a reject in place of the route, then the route again.
-sudo "$TUNNEL" macos tunnel yield "$net" || error "ws macos tunnel yield $net failed"
+# The yield by hand: a reject in place of the route, then the route again. sub's reject sits at the
+# wider floor, which the take-back must remove once the daemon routes sub again.
+ws macos tunnel routes --server ws wide "$sub"
+until_ok 20 routed "$sub" || error "$sub is not routed into the daemon's $utun"
+sudo "$TUNNEL" macos tunnel yield "$net" "$floor" || error "ws macos tunnel yield $net $floor failed"
 yielded || error "ws macos tunnel status shows no yield of $net: $(tunnel_status)"
 rejected || error "no -reject route stands at $net while ws's daemon yields it: $(answer)"
 ! routed || error "$net is still routed into $utun while ws's daemon yields it"
 sudo grep -qF "leaves $net out, as it yields $net to another owner" /var/log/ws-tunnel.ws.log ||
     error "ws's daemon logged no network that it leaves out"
+yielded "$floor" || error "ws macos tunnel status shows no yield of $floor: $(tunnel_status)"
+rejected "$floor" || error "no -reject route stands at $floor while ws's daemon yields it: $(answer "$floor")"
+! routed "$sub" || error "$sub is still routed into $utun while ws's daemon yields $floor"
+route -n get 203.0.113.65 2>&1 | grep -q 'flags:.*REJECT' ||
+    error "203.0.113.65, in $sub, meets no reject while $floor is yielded: $(route -n get 203.0.113.65 2>&1)"
+# The tests' table answers a masked lookup with the network's own route, else the default.
+masked=$(answer "$sub")
+printf 'route -n get -inet %s, while %s is yielded:\n%s\n' "$sub" "$floor" "$masked"
+! grep -q 'destination: 203\.0\.113\.64$' <<<"$masked" || error "$sub's own route still stands under the yield"
 sudo "$TUNNEL" macos tunnel yield || error 'ws macos tunnel yield with no network failed'
 ! yielded || error "ws macos tunnel status shows the yield after its take-back: $(tunnel_status)"
+! yielded "$floor" || error "ws macos tunnel status shows $floor after its take-back: $(tunnel_status)"
 until_ok 10 routed || error "$net is not routed into $utun again after the take-back: $(answer)"
+until_ok 10 routed "$sub" || error "$sub is not routed into $utun again after the take-back: $(answer "$sub")"
+! rejected "$floor" || error "a -reject route stands at $floor after the take-back: $(answer "$floor")"
+[ ! -e "$rejects" ] || error "$rejects stands after the take-back: $(cat "$rejects")"
+ws macos tunnel routes --server ws wide
+until_ok 20 sub_gone || error "$sub is still routed into $utun"
 
 # The guard reads ws's daemon, which has a handshake, as 94-remove.sh left it.
 until_ok 60 shaken || {
