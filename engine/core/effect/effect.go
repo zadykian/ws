@@ -118,9 +118,13 @@ type Machine interface {
 	// Pass runs the command, through sudo where root is set. It passes its standard output and
 	// error to ws's standard error, as a script's command with its output sent to stderr does.
 	Pass(ctx context.Context, root bool, name string, args ...string) error
-	// Exec replaces ws with the command, whose environment is ws's with env's entries set. It
-	// returns only where it fails to start the command.
+	// Exec replaces ws with the command, whose environment is ws's, less what the machine hides,
+	// with env's entries set. It returns only where it fails to start the command.
 	Exec(name string, args, env []string) error
+	// Hand returns the Machine whose commands keep the named variables of ws's env, where this one
+	// drops them from every command as they may hold a secret. Where it drops none, it may return
+	// itself.
+	Hand(names []string) Machine
 }
 
 // Lines runs a command whose output ws reads as it comes. It stands beside Machine.

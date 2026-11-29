@@ -128,7 +128,7 @@ func TestKeeperInputsWriteNoFile(t *testing.T) {
 	}
 }
 
-// The run drops each input from a command that is not ws's, by the list: the inputs of both envs,
+// The machine drops each input from a command that is not ws's, by the list: the inputs of both envs,
 // as both sides' runs hide the same list.
 func TestSecretInputsAreTheHiddenList(t *testing.T) {
 	var got []string

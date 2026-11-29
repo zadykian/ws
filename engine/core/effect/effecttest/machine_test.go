@@ -93,3 +93,25 @@ func TestMachineReadHomeFileRefusesLinksDirectoriesAndOversize(t *testing.T) {
 		}
 	}
 }
+
+func TestHandRecordsTheNamesOfEachCommand(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results["ws x"], m.Results["sh y"] = effecttest.Result{}, effecttest.Result{}
+	ctx := context.Background()
+	h := m.Hand([]string{"A", "B"})
+	if _, err := h.Run(ctx, "ws", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Pass(ctx, true, "ws", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Run(ctx, "sh", "y"); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Handed["ws x"]; !slices.Equal(got, []string{"A", "B"}) || m.Handed["sh y"] != nil {
+		t.Errorf("Handed = %q, want A and B for ws x alone", m.Handed)
+	}
+	if want := []string{"run ws x", "root ws x", "run sh y"}; !slices.Equal(m.Calls, want) {
+		t.Errorf("Calls = %q, want %q", m.Calls, want)
+	}
+}

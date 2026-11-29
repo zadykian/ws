@@ -213,7 +213,8 @@ NAME = { default = "${OTHER}" }
 - In `fnox.HOSTNAME.toml`, the line replaces the empty NAME of `fnox.toml` under that profile
   alone, and so gives one server another input's value.
 - OTHER is an input as well, never a secret of its own. fnox gives each secret to the run's env,
-  and a run state hides the inputs alone from a command that is not ws's ([run](../../../engine/core/kind/state.md)).
+  and the server's machine hides the inputs alone from a command that is not ws's
+  ([Secret inputs](../frame/README.md#secret-inputs)).
 - A shared value never refers to a profile's: under any other profile, fnox would fail as it
   loads. A name that no file holds fails the run, one of the env too, and so does a loop.
 - A reference goes in by hand, in a clone, on a branch, as a value does. The `values` check lets a

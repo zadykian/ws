@@ -123,10 +123,13 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
   ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)). Its template's
   `envvar` reads the input in the secrets task's run, and the file itself in any other, so that a
   run without the env keeps it.
-- A run state drops each input from the env of a command whose program is not ws's
-  ([run](../../../engine/core/kind/state.md)), so that an installer never sees a value. The
-  commands that ws runs for cld, claude and git start from a cleared env, with `HOME` and `PATH`
-  alone.
+- No command that ws starts gets an input in its env: the server's machine drops each from every
+  one, `systemd-creds`, apt and an installer among them. A kind hands them to a command of ws's
+  own alone, which reads them from its env
+  ([run](../../../engine/core/kind/state.md)). A command that needs a value takes it on its
+  standard input or from a file of root's. The commands that ws runs for cld, claude and git start
+  from a cleared env, with `HOME` and `PATH` alone. What mise itself runs, as its apt packages and
+  their maintainer scripts, starts under fnox's exec and keeps every input.
 
 A host's inputs are a role's `mise.keeper.toml`, in the same form, under the env `keeper` that
 the host's task adds. It writes no file: a `credential` unit seals each input for the host's

@@ -216,9 +216,9 @@ command = ["/abs/cmd"]      # or: the command, as root, exits 0
   machine where `home` is not the one `getent passwd` gives USER: the file kind writes below it.
 - `fingerprint`, as `ssh-keygen -l` prints it, fails a login's key of another, or itself empty.
 - A unit that would close a login waits on the guard by its `after`.
-- `command` is a role's own check, a command of ws where Go holds it. It runs as root on every
-  machine, containers too. Its exit 0 passes, and says each line of its output once a run. Any
-  other fails the plan with the command's error, its standard error and its output.
+- `command` is a role's own check, a command of ws where Go holds it, run as root on every machine,
+  containers too. One of `self` gets the variables the side hides ([state](state.md)). Exit 0 passes
+  and says each line of its output once a run. Any other fails the plan with its error and output.
 
 ### compose
 

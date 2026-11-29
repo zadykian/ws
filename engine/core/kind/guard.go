@@ -52,7 +52,7 @@ func (s guardSpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Reso
 		if !path.IsAbs(s.Command[0]) {
 			return nil, fmt.Errorf("command %q: its program is no absolute path", s.Command[0])
 		}
-		r = commandCheck{m: e.M, out: e.Out, argv: s.Command, said: new(bool)}
+		r = commandCheck{m: handTo(e.M, e.Self, e.Hidden, s.Command[0]), out: e.Out, argv: s.Command, said: new(bool)}
 	case s.LoginKey != "" && len(s.Command) == 0:
 		if err := checkUser("login_key", s.LoginKey); err != nil {
 			return nil, err
