@@ -131,7 +131,8 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
 A host's inputs are a role's `mise.keeper.toml`, in the same form, under the env `keeper` that
 the host's task adds. It writes no file: a `credential` unit seals each input for the host's
 services ([credential](../../../engine/core/kind/credential.md)), and a run without the env keeps
-the credential.
+the credential. Two roles' inputs have none: ikeward's, which its install reads from the env, and
+otelcol's, which its `claude.env` holds.
 
 [`secretfiles_test.go`](../../cli/secretfiles_test.go) holds each file to the form and its guard,
 and the inputs to the list that a run drops.

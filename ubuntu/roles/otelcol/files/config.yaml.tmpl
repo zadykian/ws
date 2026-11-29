@@ -1,10 +1,13 @@
-{{- $endpoint := envvar "/etc/otelcol-contrib/claude.env" "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT" -}}
+{{- $endpoint := "" -}}
+{{- if .ReceivesGuests -}}
+{{- $endpoint = envvar "/etc/otelcol-contrib/claude.env" "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT" -}}
+{{- end -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
 # It starts from SigNoz's config for a collector on a VM, with every port on loopback. It adds the
 # journal, and on a host node_exporter's temperatures and its guests' data, and leaves the
-# per-process metrics out. Where
-# claude.env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT, claude's metrics go there too.
+# per-process metrics out. Where a host's claude.env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT,
+# claude's metrics, its own and its guests', go there too.
 
 extensions:
   health_check:
@@ -101,6 +104,11 @@ processors:
   filter/claude:
     metric_conditions:
       - resource.attributes["service.name"] != "claude-code"
+  # A guest's collector names its machine in each metric, which the remote collector does not get.
+  resource/claude:
+    attributes:
+      - key: host.name
+        action: delete
 {{- end }}
 
 exporters:
@@ -162,10 +170,10 @@ service:
       exporters: [otlp_grpc/signoz]
 {{- end }}
 {{- if $endpoint }}
-    # claude's metrics as claude sends them: resource_detection adds host.name to a copy of its own,
-    # in the metrics pipeline above.
+    # claude's metrics, the host's and its guests', as claude sends them: resource_detection adds
+    # host.name to a copy of the host's own, in the metrics pipeline above.
     metrics/claude:
-      receivers: [otlp]
-      processors: [memory_limiter, filter/claude, batch]
+      receivers: [otlp, otlp/guests]
+      processors: [memory_limiter, filter/claude, resource/claude, batch]
       exporters: [otlp_grpc/claude]
 {{- end }}
