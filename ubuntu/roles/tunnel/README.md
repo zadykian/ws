@@ -4,13 +4,10 @@ The `tunnel` role sets up `wg0`, the server's end of a WireGuard tunnel for the 
 `10.99.N.1/24` at its slot, N, on UDP port 51820, from networkd's own files. Its key is made on
 the server, and each peer's public key is read from `/etc/wireguard`.
 
-The role is mise's packages, `wireguard-tools` and `systemd`, in `mise.self-contained.toml`, and the
-units of [its spec](units.toml.tmpl), four on a guest and twelve on a host, whose lines sit in
-`mise.guest.toml` and `mise.host.toml`
-([The frame](../frame/README.md)). A guest runs its four in the self-contained mode alone, as
-[SigNoz's page](../signoz/README.md#the-self-contained-mode) says: a guest under a host has the
-host's tunnel. What Go holds stays Go, as `ws ubuntu SIDE tunnel check`,
-`tunnel key` and `tunnel wg0`, which the units run, SIDE being `guest` or `host`. The values'
+The role is a host's: mise's packages, `wireguard-tools` and `systemd`, and the twelve units of
+[its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` alone
+([The frame](../frame/README.md)). A guest has the host's tunnel. What Go holds stays Go, as
+`ws ubuntu host tunnel check`, `tunnel key` and `tunnel wg0`, which the units run. The values'
 check refuses the settings the role cannot use, as the values load.
 
 | Unit | What it does |
@@ -20,7 +17,7 @@ check refuses the settings the role cannot use, as the values load.
 | `service/tunnel` | Writes wg0's `.netdev` and `.network`, and reloads systemd-networkd where either changes. |
 | `state/tunnel-wg0` | Runs `tunnel wg0`, which makes wg0 again on a new key and waits for it, where `--check` finds wg0 without the file's key. |
 
-A host holds more units, which end each guest's tunnel ([The guests' tunnels](#the-guests-tunnels)).
+The other eight end each guest's tunnel ([The guests' tunnels](#the-guests-tunnels)).
 
 ## The tunnel
 

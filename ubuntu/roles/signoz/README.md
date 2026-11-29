@@ -5,23 +5,18 @@ The `signoz` role, mise's config and ws's units in `ubuntu/roles/signoz`, runs
 its OTLP/gRPC intake listen on loopback, with no login. It has a dashboard of the host and one of
 claude's usage.
 
-## The self-contained mode
+## The host's alone
 
-A guest under a host has no SigNoz: its collector sends to the host's by a socket
-([the link](../incus/sockets.md#the-link-to-signoz)). A guest that has no host runs SigNoz
-itself. Its values say so, `WS_SELF_CONTAINED: true`, off by default, and its setup adds
-the env `self-contained` to the miserc ([The machine's env](../frame/README.md#the-machines-env)).
-The env's `mise.self-contained.toml` holds the directories and files of `/opt/signoz`. The units
-stay in the spec of every guest, and their `when` turns them off where the miserc lacks the env: a
-value never takes a unit out. The host loads the env always.
+The role is a host's: its lines are in `mise.host.toml` alone, and its keys, `WS_SIGNOZ_*`, in
+the host's values. A guest has no SigNoz: its collector sends to the host's by a socket
+([the link](../incus/sockets.md#the-link-to-signoz)).
 
 ## The stack
 
 SigNoz runs on the system's Docker daemon from the compose files in
-`ubuntu/roles/signoz/deployment`, which mise copies to `/opt/signoz` (`mise.self-contained.toml`).
-A host runs it, and so does a guest in [the self-contained mode](#the-self-contained-mode). A guest
-holds no filter, so only two ports are published, on loopback: the UI on `127.0.0.1:3301` and the
-OTLP/gRPC intake on `127.0.0.1:14317`, which the machine's collector alone uses. 3301 was SigNoz's
+`ubuntu/roles/signoz/deployment`, which mise copies to `/opt/signoz` (`mise.host.toml`). Only two
+ports are published, on loopback: the UI on `127.0.0.1:3301` and the OTLP/gRPC intake on
+`127.0.0.1:14317`, which the host's collector and the guests' sockets alone use. 3301 was SigNoz's
 UI port before 8080, which dev servers often take.
 
 ClickHouse, SigNoz's database, may use 4 GB of memory. Without a limit of its own, it would size
@@ -39,17 +34,16 @@ ssh -N -L 3301:127.0.0.1:3301 root@SERVER
 A `LocalForward 3301 127.0.0.1:3301` in the client's `~/.ssh/config` does the same.
 
 mise copies the files first. Then ws's units (`units.toml.tmpl`) run in this order, after
-Docker's. They call `ws ubuntu SIDE signoz` of the side that loads them. otelcol's units hang
-below the sync:
+Docker's. They call `ws ubuntu host signoz`. otelcol's units hang below the sync:
 
-- `state/signoz-password` runs `ws ubuntu SIDE signoz password` where its `--check` fails: where
+- `state/signoz-password` runs `ws ubuntu host signoz password` where its `--check` fails: where
   `root.env` is missing, or has another owner or mode.
 - `compose/signoz`, of the kind `compose`, ups the project. It keeps the SHA-256 of the files in
   `/opt/signoz`, `root.env` included, in `/var/lib/ws/compose/signoz`. Where they differ from the
   last good up, as after a new password or a forge, it recreates every container. A container
   would not see a bind-mounted file's change otherwise. Otherwise it ups only where a service that
   keeps running is down, as an up runs the schema migrator again.
-- `state/signoz-sync` runs `ws ubuntu SIDE signoz sync` where its `--check` fails: it waits for
+- `state/signoz-sync` runs `ws ubuntu host signoz sync` where its `--check` fails: it waits for
   the API, then sets the retention and the dashboards.
 
 otelcol's units wait on the sync.
@@ -60,7 +54,7 @@ SigNoz keeps traces, metrics and logs for 30 days, `WS_SIGNOZ_RETENTION_DAYS`; i
 days, and 30 for metrics. The role sets it through SigNoz's API before anything is sent, as a change
 applies only to data that comes in after it. It sets it after SigNoz's schema migrator has finished
 too, as the migrator sets its own. Settings › General in the UI shows it; rules set there to keep
-some logs for another time stay. `ws ubuntu SIDE signoz sync --check` reads it and reports
+some logs for another time stay. `ws ubuntu host signoz sync --check` reads it and reports
 what it would change, and skips it where SigNoz isn't running.
 
 Thirty days bound how long a secret that a session printed rests in SigNoz, where the collector's
@@ -113,7 +107,7 @@ for a newer release. It never removes a file, hence the `rm`.
 
 A new SigNoz may return the dashboards with fields added or dropped, and the role would then replace
 them on every run. So after changing SigNoz's image, unlock any dashboard locked in the UI, reported
-or not, as the refresh stops at one. Then run `ws ubuntu guest signoz sync` (`host` on a host), refresh
+or not, as the refresh stops at one. Then run `ws ubuntu host signoz sync`, refresh
 `host.json` and `claude.json` from SigNoz as
 `ubuntu/roles/signoz/internal/dashboards/dashboards/README.md` says,
 review their diff, and commit them with the casting. A second run must then leave both dashboards as
