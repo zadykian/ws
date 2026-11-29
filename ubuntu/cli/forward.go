@@ -74,7 +74,7 @@ func forwardCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 // forwardServers returns ws ubuntu host forward servers, which state/forward-servers runs.
 func forwardServers(p enginecli.Env) *cobra.Command {
 	return procedure("servers", "name git's other servers for the guests, with no token",
-		"In the run of the secrets task, it writes "+forward.ServersFile+" from "+git.TokensVar+": each server's "+
+		"In the run of the secrets task, it writes "+values.GitServersFile+" from "+git.TokensVar+": each server's "+
 			"URL, the key of its route on git's loopback, and its username. An empty "+git.TokensVar+" removes it, "+
 			"and another run keeps it.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
