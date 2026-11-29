@@ -23,10 +23,10 @@ const (
 )
 
 // Miserc returns the content of MisercPath for the machine's side: the set ws names the env of the
-// side's files, which mise loads before any config. The secrets task adds its env by -E ws,secrets.
+// side's files, which mise loads before any config. The secrets task adds its env by -E ws,ENV.
 // The key env sits above the table, which TOML would put it in otherwise.
 func Miserc(env string) []byte {
-	return fmt.Appendf(nil, `# ws's env, %s, as the set ws. The secrets task adds secrets by -E ws,secrets. env sits
+	return fmt.Appendf(nil, `# ws's env, %s, as the set ws. The secrets task adds its env by -E ws,ENV. env sits
 # above the table, which TOML would put it in.
 env = ["ws"]
 [env_sets]

@@ -21,9 +21,9 @@ import (
 const osRelease = "/etc/os-release"
 
 // unitsDir is the root of the specs, a units.toml.tmpl in each role's directory, in the checkout
-// that ws ubuntu guest setup makes at /opt/ws. runDir is where mise runs for the guest, which holds
-// the link to the roles, its lock and its tasks. hostRunDir is the host's, which holds the link
-// alone: the host pins no tool and has no secret.
+// that ws ubuntu SIDE setup makes at /opt/ws. runDir is where mise runs for the guest, and
+// hostRunDir for the host: each holds the link to the roles, its lock and its tasks. The host pins
+// fnox, which opens its secrets by its keeper.
 const (
 	unitsDir   = "/opt/ws/ubuntu/roles"
 	runDir     = "/opt/ws/ubuntu/guest"
@@ -44,7 +44,8 @@ func hostSide(vars string) enginecli.UnitSide {
 		Units: units.OSUnits{}, Root: true, Platform: ubuntu,
 		Values: func(_ context.Context, m effect.Machine) (any, error) {
 			return values.LoadHost(m, vars)
-		}}
+		},
+		Hidden: secretInputs, Task: secretsTask}
 }
 
 // unitSide returns the server's side of ws unit, with its values read from vars.
