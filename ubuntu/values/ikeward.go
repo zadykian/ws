@@ -12,7 +12,8 @@ import (
 // names the files that install writes. The role's units quote it in TOML's double quotes, so check
 // refuses a quote, a backslash and a control character, which would end the string or break it.
 // ikeward install refuses to run without the resolver and a domain, and its error names its flags,
-// not these keys. Without a profile, nothing is checked, as the role is off.
+// not these keys. A floor must be an IPv4 range. Without a profile, nothing is checked, as the
+// role is off.
 func (v Ikeward) check() error {
 	if v.Profile == "" {
 		return nil
@@ -30,5 +31,5 @@ func (v Ikeward) check() error {
 	if len(v.Domains) == 0 {
 		return errors.New("a profile needs at least one domain in WS_IKEWARD_DOMAINS")
 	}
-	return nil
+	return v.floorsCheck()
 }

@@ -21,7 +21,7 @@ type Values struct {
 	Base    Base         `yaml:",inline"`
 	Claude  Claude       `yaml:",inline"`
 	Docker  Docker       `yaml:",inline"`
-	Ikeward IkewardPeers `yaml:",inline"`
+	Ikeward IkewardGuest `yaml:",inline"`
 	Git     Git          `yaml:",inline"`
 	Nvidia  Nvidia       `yaml:",inline"`
 	Tunnel  Tunnel       `yaml:",inline"`
@@ -30,7 +30,8 @@ type Values struct {
 
 // Parse returns the values that data gives over Default. It refuses a key that no role knows, a key
 // twice, and a build cache value that dockerd cannot read. It refuses a swap size or a swappiness that the
-// kernel cannot take, and a tunnel that its role cannot set up. Empty data gives Default.
+// kernel cannot take, and a tunnel that its role cannot set up. It refuses a resolver or a domain of
+// the VPN's that resolved cannot take. Empty data gives Default.
 func Parse(data []byte) (Values, error) {
 	v, err := decode(data)
 	if err != nil {
@@ -43,6 +44,9 @@ func Parse(data []byte) (Values, error) {
 		return Values{}, err
 	}
 	if err := v.Tunnel.check(); err != nil {
+		return Values{}, err
+	}
+	if err := v.Ikeward.check(); err != nil {
 		return Values{}, err
 	}
 	return v, nil
