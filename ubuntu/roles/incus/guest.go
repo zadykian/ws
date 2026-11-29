@@ -113,9 +113,14 @@ func gpuDevice(on bool) any {
 
 // nicKeys are the NIC's own keys: its port's name and its address, and the slot's address as a
 // route. Incus then sends that address to this NIC, which is where the host's tunnel for the guest
-// delivers.
+// delivers. The guest of WS_PRIVATE_NETWORK takes the egress ACL that leaves the VPN's floors out
+// of its drop.
 func nicKeys(t values.GuestTunnel) map[string]any {
-	return map[string]any{"host_name": t.Guest.Port(), "ipv4.address": t.Guest.Address, "ipv4.routes": t.SlotAddress().String() + "/32"}
+	keys := map[string]any{"host_name": t.Guest.Port(), "ipv4.address": t.Guest.Address, "ipv4.routes": t.SlotAddress().String() + "/32"}
+	if t.Guest.Private() {
+		keys["security.acls"] = VPNACLName + "," + IngressACLName
+	}
+	return keys
 }
 
 // seedNetwork is the guest's network-config. It holds DHCP on eth0, which gives the NIC's address,
@@ -166,7 +171,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 		steps = append(steps, Guest(m, tunnels[i], ids[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, version, false, false, out)...)
 	}
-	return steps, nil
+	return append(steps, BridgeACLsOff(m)), nil
 }
 
 // refuseChangedSlots fails where a guest of ws's that Incus holds has a seed that names another
