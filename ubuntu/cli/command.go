@@ -32,7 +32,7 @@ func Command(p enginecli.Env) *cobra.Command {
 // hostCmd returns ws ubuntu host, the commands of a host: the machine that runs the guests.
 func hostCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("host", "the commands for an Ubuntu host", newAgentCmd(p, units.OSUnits{}, activation.Listeners), newFansCmd(p),
-		newTPMCmd(p), newKeeperCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}),
+		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTPMCmd(p), newKeeperCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}),
 		newTunnelCmd(p, units.OSUnits{}, newTunnelGuestsCmd(p, units.OSUnits{})), newValuesCmd(p, hostValues), newSignozCmd(p),
 		newSetupCmd(p, liveSetup(), hostSetup))
 }
@@ -40,7 +40,6 @@ func hostCmd(p enginecli.Env) *cobra.Command {
 // guestCmd returns ws ubuntu guest, the commands of a guest: a container under a host that runs
 // the roles.
 func guestCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("guest", "the commands for an Ubuntu guest", newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait),
-		newGitCmd(p), newDevtoolsCmd(p), newClaudeCmd(p, units.OSUnits{}), newValuesCmd(p, guestValues),
+	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newDevtoolsCmd(p), newClaudeCmd(p, units.OSUnits{}), newValuesCmd(p, guestValues),
 		newSetupCmd(p, liveSetup(), guestSetup))
 }

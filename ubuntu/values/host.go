@@ -13,14 +13,15 @@ import (
 )
 
 // Host is every key of a host's file. A role that runs on the guest and the host reads the same
-// section by the same name, so a section is the guest's. Fans, Cable, Signoz and Incus are the
-// host's own: the roles that read them run on the host alone. Security holds a host's own keys of a role that
-// runs on both. Tunnel is the host's own tunnel, wg0.
+// section by the same name, so a section is the guest's. Fans, Cable, Ikeward, Signoz and Incus are
+// the host's own: the roles that read them run on the host alone. Security holds a host's own keys
+// of a role that runs on both. Tunnel is the host's own tunnel, wg0.
 type Host struct {
-	Base   Base   `yaml:",inline"`
-	Docker Docker `yaml:",inline"`
-	Fans   Fans   `yaml:",inline"`
-	Cable  Cable  `yaml:",inline"`
+	Base    Base    `yaml:",inline"`
+	Docker  Docker  `yaml:",inline"`
+	Fans    Fans    `yaml:",inline"`
+	Cable   Cable   `yaml:",inline"`
+	Ikeward Ikeward `yaml:",inline"`
 	// Security is the security role's keys that a host alone holds.
 	Security Security `yaml:",inline"`
 	Signoz   Signoz   `yaml:",inline"`
@@ -32,7 +33,7 @@ type Host struct {
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Tunnel: d.Tunnel,
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Tunnel: d.Tunnel,
 	}
 }
 
@@ -49,7 +50,7 @@ func ParseHost(data []byte) (Host, error) {
 	if err != nil {
 		return Host{}, err
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Security.check, h.Incus.check, h.Tunnel.check} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Incus.check, h.Tunnel.check} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
