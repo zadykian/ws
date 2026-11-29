@@ -6,7 +6,6 @@ import (
 	"compress/gzip"
 	"errors"
 	"io"
-	"path"
 	"strings"
 	"testing"
 
@@ -54,8 +53,8 @@ func TestMetadataDescribesAContainerImageWithTheSeedsTemplates(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(files["metadata.yaml"]), &meta); err != nil {
 		t.Fatal(err)
 	}
-	if meta.Architecture != "x86_64" || len(meta.Templates) != 5 {
-		t.Fatalf("metadata = %+v, want x86_64, the four seed files and the socket's directory", meta)
+	if meta.Architecture != "x86_64" || len(meta.Templates) != 7 {
+		t.Fatalf("metadata = %+v, want x86_64, the four seed files and the three sockets' directories", meta)
 	}
 	for _, name := range []string{"meta-data", "user-data", "vendor-data", "network-config"} {
 		entry, ok := meta.Templates["/var/lib/cloud/seed/nocloud-net/"+name]
@@ -74,9 +73,9 @@ func TestMetadataDescribesAContainerImageWithTheSeedsTemplates(t *testing.T) {
 	}
 }
 
-// The proxy device makes the guest's socket and no directory, and a missing one fails the guest's
-// start. So the image holds the directory, by a file that a template of Incus's makes.
-func TestMetadataHoldsTheDirectoryOfTheOTLPSocket(t *testing.T) {
+// A proxy device makes a guest's socket and no directory, and a missing one fails the guest's
+// start. So the image holds each socket's directory, by a file that a template of Incus's makes.
+func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
 	tarball, _, err := Metadata("amd64")
 	if err != nil {
 		t.Fatal(err)
@@ -91,15 +90,20 @@ func TestMetadataHoldsTheDirectoryOfTheOTLPSocket(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(files["metadata.yaml"]), &meta); err != nil {
 		t.Fatal(err)
 	}
-	entry, ok := meta.Templates[path.Dir(values.OTLPSocket)+"/README"]
-	if !ok || strings.Join(entry.When, ",") != "create,copy" {
-		t.Fatalf("templates = %+v, want a file in %s, written as the instance is created", meta.Templates, path.Dir(values.OTLPSocket))
+	for _, dir := range []string{"/var/lib/ws/otlp", "/var/lib/ws/agent", "/var/lib/ws/forward"} {
+		entry, ok := meta.Templates[dir+"/README"]
+		if !ok || strings.Join(entry.When, ",") != "create,copy" {
+			t.Errorf("templates = %+v, want a file in %s, written as the instance is created", meta.Templates, dir)
+			continue
+		}
+		if _, ok := files["templates/"+entry.Template]; !ok {
+			t.Errorf("the tarball lacks templates/%s", entry.Template)
+		}
 	}
-	if _, ok := files["templates/"+entry.Template]; !ok {
-		t.Errorf("the tarball lacks templates/%s", entry.Template)
-	}
-	if strings.HasPrefix(values.OTLPSocket, "/run/") || strings.HasPrefix(values.OTLPSocket, "/tmp/") {
-		t.Errorf("the socket %s is in /run or /tmp, which a guest mounts after its devices start", values.OTLPSocket)
+	for _, sock := range []string{values.OTLPSocket, values.AgentSocket, values.ForwardGHSocket} {
+		if strings.HasPrefix(sock, "/run/") || strings.HasPrefix(sock, "/tmp/") || !strings.HasPrefix(sock, "/var/lib/ws/") {
+			t.Errorf("the socket %s is not under /var/lib/ws, or is in /run or /tmp, which a guest mounts after its devices start", sock)
+		}
 	}
 }
 

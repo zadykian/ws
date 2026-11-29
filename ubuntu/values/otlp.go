@@ -13,6 +13,15 @@ const (
 	OtelcolID = 800
 )
 
+// The guest's ends of the host's agent and forwarder, beside OTLPSocket and outside /run, which a
+// guest mounts over what Incus binds there. The image holds their directories too.
+const (
+	// AgentSocket is where a guest's ssh reaches the host's agent of its keys.
+	AgentSocket = "/var/lib/ws/agent/agent.sock"
+	// ForwardGHSocket is where a guest's gh reaches the host's forwarder to GitHub.
+	ForwardGHSocket = "/var/lib/ws/forward/gh.sock"
+)
+
 // OTLPEndpoint is the exporter's endpoint of the collector's config: the intake on loopback where
 // the guest runs SigNoz, else the socket that the guest's device makes.
 func (v Values) OTLPEndpoint() string {

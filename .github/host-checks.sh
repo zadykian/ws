@@ -153,4 +153,7 @@ connects() {
 must "the guest's id connects to a socket in its directory" connects 900001
 must "another id cannot pass the guest's directory" exits 1 connects 900002
 systemctl stop ws-check-sock.socket ws-check-sock.service
+for d in otlp agent forward; do
+    must "the image made the guest's directory /var/lib/ws/$d" incus exec ci -- test -d "/var/lib/ws/$d"
+done
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"

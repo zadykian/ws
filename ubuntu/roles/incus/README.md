@@ -177,8 +177,8 @@ the image's metadata, whose templates write cloud-init's NoCloud seed in
 | `user-data`, `vendor-data` | The instance's `cloud-init.user-data` and `cloud-init.vendor-data`, or `#cloud-config` and `{}`. |
 | `network-config` | The instance's `cloud-init.network-config`, or DHCP on `eth0`. |
 
-The image holds one more file, `/var/lib/ws/otlp/README`, so that the directory of
-[the SigNoz link's socket](sockets.md#the-link-to-signoz) exists at a guest's first start.
+The image holds three more files, `README` in `/var/lib/ws/otlp`, `agent` and `forward`, so that
+[the directories of a guest's sockets](sockets.md#the-sockets-in-a-guest) exist at its first start.
 
 cloud-init then makes the host keys, the name and the netplan on the first boot. The seed is
 written as an instance is created or copied, so a changed key of it reaches a guest that is made
