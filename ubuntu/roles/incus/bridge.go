@@ -22,23 +22,19 @@ var bridgeKind = object.Kind{
 }
 
 // Bridge is the managed bridge incusbr0: NATed, with no IPv6, and its DHCP handing out the
-// resolvers of WS_INCUS_BRIDGE_DNS, not the host's. The egress and ingress ACLs are on it, and egress and
-// ingress are dropped but for what those ACLs allow. A name that another network holds is refused, as an edit
-// would turn that network into the guests'.
+// resolvers of WS_INCUS_BRIDGE_DNS, not the host's. It holds no ACL of ws's: each guest's NIC holds
+// its own (BridgeACLsOff). A drop in the network's chain would end a packet that the NIC's ACL
+// allows. A name that another network holds is refused, as an edit would turn it into the guests'.
 func Bridge(m effect.Machine, v values.Incus) object.Object {
 	return object.Object{
 		M: m, Kind: bridgeKind, Name: BridgeName, Args: []string{"--type", "bridge"},
 		Want: map[string]any{
 			"description": "ws's bridge for the guests",
 			"config": map[string]any{
-				"ipv4.address":                        v.BridgeAddress,
-				"ipv4.nat":                            "true",
-				"ipv6.address":                        "none",
-				"dns.nameservers":                     strings.Join(v.BridgeDNS, ","),
-				"security.acls":                       ACLName + "," + IngressACLName,
-				"security.acls.default.egress.action": "drop",
-				// Only what the ingress ACL allows reaches a guest, a tunnel's peer.
-				"security.acls.default.ingress.action": "drop",
+				"ipv4.address":    v.BridgeAddress,
+				"ipv4.nat":        "true",
+				"ipv6.address":    "none",
+				"dns.nameservers": strings.Join(v.BridgeDNS, ","),
 			},
 		},
 		Check: func(have map[string]any) error {
@@ -47,5 +43,21 @@ func Bridge(m effect.Machine, v values.Incus) object.Object {
 			}
 			return nil
 		},
+	}
+}
+
+// BridgeACLsOff takes the ACLs off a bridge that an earlier ws gave them. Guests runs it last, once
+// each guest's NIC holds its own. The bridge's stay until then, so no guest runs with none.
+func BridgeACLsOff(m effect.Machine) object.Object {
+	return object.Object{
+		M: m, Kind: bridgeKind, Name: BridgeName,
+		Want: map[string]any{
+			"config": map[string]any{
+				"security.acls":                        nil,
+				"security.acls.default.egress.action":  nil,
+				"security.acls.default.ingress.action": nil,
+			},
+		},
+		OnCreate: func() error { return errors.New("state/incus-bridge makes it first") },
 	}
 }

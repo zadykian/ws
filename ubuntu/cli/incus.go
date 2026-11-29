@@ -16,23 +16,19 @@ import (
 // each object that ws makes in Incus.
 func newIncusCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("incus", "the incus role's objects, which its units make",
-		incusObject(p, "acl", "make the egress ACL of the guests",
-			"It reads the ACL from incus, and creates it where it is missing, or edits its description and its egress "+
-				"rules where they differ. It drops the private ranges, Azure's platform address and the host's global "+
-				"addresses outside the ranges, which ip lists, and allows the rest.",
-			func(values.Incus) resource.Resource { return incus.EgressACL(p.Machine) }),
+		incusACL(p),
 		incusIngress(p),
 		incusObject(p, "pool", "make Incus's ZFS pool on the device of WS_INCUS_POOL_SOURCE",
 			"It reads the pool from incus, and creates it where it is missing, from the keys that ws declares, on a "+
 				"partition or a whole disk. It fails where the pool was made on another device, as Incus never moves a pool.",
 			func(v values.Incus) resource.Resource { return incus.Pool(p.Machine, v) }),
-		incusObject(p, "bridge", "make the guests' bridge, with the ACLs on it",
+		incusObject(p, "bridge", "make the guests' bridge",
 			"It creates incusbr0 where it is missing, and edits the keys that ws declares where they differ: its "+
-				"subnet, its DHCP's resolvers, NAT, no IPv6 and the ACLs with egress and ingress dropped by default.",
+				"subnet, its DHCP's resolvers, NAT and no IPv6. It leaves an ACL that an earlier ws put there to guests, which removes it.",
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
 		incusObject(p, "profile", "make the profile that each guest takes",
 			"It creates the profile ws where it is missing, and edits the keys and devices that ws declares where "+
-				"they differ: unprivileged, nesting, an isolated NIC on the bridge and the disk on the pool.",
+				"they differ: unprivileged, nesting, an isolated NIC on the bridge with the ACLs, and the disk on the pool.",
 			func(values.Incus) resource.Resource { return incus.Profile(p.Machine) }),
 		incusObject(p, "image", "import the image that the guests launch from",
 			"It downloads Ubuntu's root tarball of the pinned release, checked against its SHA-256, writes the "+
@@ -47,13 +43,29 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 		incusGuests(p))
 }
 
+// incusACL returns ws ubuntu host incus acl: the two egress ACLs. Each guest takes the first, and
+// the guest of WS_PRIVATE_NETWORK the second, which leaves the host's floors out of its drop.
+func incusACL(p enginecli.Env) *cobra.Command {
+	return procedure("acl", "make the egress ACLs of the guests",
+		"It reads each ACL from incus, and creates it where it is missing, or edits its description and its egress "+
+			"rules where they differ. ws-egress drops the private ranges, Azure's platform address and the host's global "+
+			"addresses outside the ranges, which ip lists, and allows the rest. ws-egress-vpn, which the guest of "+
+			"WS_PRIVATE_NETWORK takes, drops the same less the ranges of WS_IKEWARD_FLOORS.",
+		func(context.Context, effect.Out) ([]resource.Resource, error) {
+			h, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return nil, err
+			}
+			return []resource.Resource{incus.EgressACL(p.Machine), incus.VPNEgressACL(p.Machine, h.Ikeward.FloorPrefixes())}, nil
+		})
+}
+
 // incusIngress returns ws ubuntu host incus ingress: the ACL of what reaches the guests. It reads each
 // guest's own values for its tunnel, so it fails where two tunnels clash.
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
 		"It reads the ACL from incus, and creates it where it is missing, or edits its ingress rules where they "+
-			"differ. It allows each peer of each guest's tunnel to reach the guest's own addresses, and a peer of "+
-			"WS_IKEWARD_FORWARD_FROM to reach any destination, which the host forwards into no VPN. The bridge drops the rest.",
+			"differ. It allows each peer of each guest's tunnel to reach the guest's own addresses. Each NIC drops the rest.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			t, err := guestTunnels(p)
 			if err != nil {
@@ -79,7 +91,8 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 			"It then pushes the host's ws and the guest's own values into each guest where they differ, and runs "+
 			"the guest's ws ubuntu guest setup where the guest's own plan finds a change, for up to an hour. "+
 			"Where the host's ws names no release, the host's tree in /opt/ws goes too, and the guest's setup runs "+
-			"it with --in-place.",
+			"it with --in-place.\n\n"+
+			"Last it takes any ACL off the bridge, as each guest's NIC holds its own by then.",
 		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {

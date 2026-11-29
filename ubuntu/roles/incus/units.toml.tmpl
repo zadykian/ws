@@ -1,17 +1,16 @@
 # The incus role's units. mise adds Zabbly's repository, the packages and the ID range first. Each
 # unit makes one object in Incus by a command of ws's, whose --check fails where a change is due.
 # README.md says what each holds. The order is the ACLs, the pool, the bridge, the profile and the
-# image, then the table of sources, the set that it holds, and the guests. The bridge names the ACLs,
-# and the profile names the bridge and the pool. A guest launches from the image, and its address
+# image, then the table of sources, the set that it holds, and the guests. The profile names the
+# ACLs, the bridge and the pool. A guest launches from the image, and its address
 # goes in the set before it runs.
 
-# The egress ACL: the private ranges, a provider's addresses and the host's own dropped, the rest
-# allowed.
+# The egress ACLs: the private ranges, a provider's addresses and the host's own dropped, the rest
+# allowed. ws-egress-vpn, of the guest of WS_PRIVATE_NETWORK, leaves the floors out of its drop.
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
-# The ingress ACL: each guest's tunnel peers allowed to reach it, and those of its
-# WS_IKEWARD_FORWARD_FROM to any destination.
+# The ingress ACL: each guest's tunnel peers allowed to reach its own addresses.
 [state.incus-ingress]
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
@@ -21,7 +20,7 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingr
 after = "state/incus-ingress"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
-# The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS, with the ACLs on it.
+# The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS. Each guest's NIC holds the ACLs, not the bridge.
 [state.incus-bridge]
 after = "state/incus-pool"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "bridge"], check = ["{{ self }}", "ubuntu", "host", "incus", "bridge", "--check"] }
