@@ -128,10 +128,21 @@ unverified, and the ruleset on `main` refuses them.
 
 ### A guest's key for GitHub
 
-A guest holds no ssh key for GitHub. Root in a guest could copy one, and it pushes by the
-account's rights, not the token's. Where a guest holds one made by hand, `ws ubuntu ssh list` shows
-it. Run `ws ubuntu ssh remove NAME` there, then delete its `.pub` from `@zadykiand`'s settings on
-GitHub, as an authentication key or a deploy key. `ws-sign` is the host's, not such a key.
+A guest holds no ssh key for GitHub. Its git leads ssh's forms of GitHub's URLs to the host's
+forwarder ([Git credentials](roles/git/README.md#git-credentials)). Such a key serves only a form
+that no line leads away, as `ssh://git@github.com:22/` or an ssh alias. Root in a guest could copy
+one, and it pushes by the account's rights, not the token's. Where a guest holds one made by hand,
+`ws ubuntu ssh list` shows it. Run `ws ubuntu ssh remove NAME` there, then delete its `.pub` from
+`@zadykiand`'s settings on GitHub, as an authentication key or a deploy key. `ws-sign` is the
+host's, not such a key.
+
+### The guests' tokens of old
+
+A guest set up before its host's forwarder took the tokens from the secrets: gh's login held
+`WS_GITHUB_TOKEN`, and `/etc/ws/git-tokens.toml` holds `WS_GIT_TOKENS`. Once no guest is a
+recipient of the secrets, after #1774, replace both on the Mac: a new classic token for
+`@zadykiand`, and a new token for each server of `WS_GIT_TOKENS`. Run the host's setup with the
+secrets, then revoke the old tokens on GitHub and on each server.
 
 ### The TPM's lockout
 

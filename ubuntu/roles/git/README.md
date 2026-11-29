@@ -9,8 +9,8 @@ The `git` role sets git up from `mise bootstrap`. Its `mise.guest.toml` installs
 - `file/git-keygen`: `/etc/ws/agent-ssh-keygen`, root's and 755, git's `gpg.ssh.program`
   ([Signing](#signing)).
 - `guard/git-check`: `ws ubuntu guest git check`, after the signers' file, so that a refused
-  token or clone stops no signing, and before the include, the tokens and the clones. It refuses a
-  clone or a tokens file the role would act on, and names what shadows ws's settings.
+  server or clone stops no signing, and before the include, the routes and the clones. It refuses a
+  clone or a servers file the role would act on, and names what shadows ws's settings.
 - `file/git-include`: the include at the top of `~/.gitconfig`.
 - `file/git-key-gone` and `file/git-signers`: a guest's own signing key of old removed, and the file
   that trusts the host's key ([Signing](#signing)).
@@ -41,13 +41,6 @@ Where the include is missing and the file sets identity or signing of its own, s
 `user.email` or `user.signingkey`, the guard names them: they win over `/etc/ws/gitconfig`'s. So
 it names those of git's XDG file, `~/.config/git/config`, which lose to them. The Mac writes the
 same file at the same path.
-
-`/etc/ws/gitconfig` has gh's credential program already, as `gh auth setup-git` writes it, so
-nothing needs running on ws. Where it runs, gh writes its two credential sections to `~/.gitconfig`
-with `--global`, below the include. Their empty `helper =` line resets the helpers of
-`/etc/ws/tokens.gitconfig` for the URLs under them: a token for a path on GitHub stops answering.
-Remove those sections where they stand. The guard warns of a section of `~/.gitconfig` that
-resets a token's credential helper, by the section's name alone.
 
 `/etc/ws/gitconfig` takes its settings from `internal/gitcfg`, which the Mac writes too, so
 that both sides prune. It sets `fetch.prune`, so a fetch drops the remote-tracking branches that
@@ -194,55 +187,52 @@ in a temporary directory. The test of the hook's wiring skips on an older git.
 
 ## Git credentials
 
-git's tokens for servers besides GitHub are one secret input of the role's `mise.secrets.toml`,
-`WS_GIT_TOKENS` ([Secret inputs](../frame/README.md#secret-inputs)). Its value is TOML, a table per
-server's URL, or a path on it, which covers the repositories below it:
+A guest's git holds no token and no credential program. It reaches GitHub by the host's
+[forwarder](../forward/README.md#the-forwarder), which adds the token, on the loopback port
+`127.0.0.1:14380` of the guest's device `forward-git`
+([The links to the forwarder](../incus/sockets.md#the-links-to-the-forwarder)).
+`/etc/ws/gitconfig` leads each form of GitHub's and gist's URLs there by `url.insteadOf`:
 
-```toml
-["https://git.example.com"]
-token = "TOKEN"
-username = "bob"        # token by default, as such servers take any
-proactive_auth = true   # for a server that sends no 401
+```ini
+[url "http://127.0.0.1:14380/github.com/"]
+	insteadOf = https://github.com/
+	insteadOf = git@github.com:
+	insteadOf = ssh://git@github.com/
 ```
 
-`proactive_auth` has git send the token with its first request, by `http.<url>.proactiveAuth`.
-mise writes the value whole to `/etc/ws/git-tokens.toml`, below ws's header, and removes the file
-where the input is empty. A file there by hand stops a run with the secrets task, before a
-credential program takes it in. The guard refuses the file where
-a key is unknown, or a token or a username is not one word. It refuses a URL that holds a space, a
-quote or a backslash, and one of `http://`, as git would send its token in clear. It names a line
-and a key, never a value.
+So the two ssh forms go there too. A guest's key for GitHub serves only a form that no line leads
+away, as `ssh://git@github.com:22/` or an ssh alias. The forwarder's call to GitHub is HTTPS. A
+remote keeps its URL, and `git remote -v` shows it as set.
 
-`/etc/ws/tokens.gitconfig`, which `/etc/ws/gitconfig` includes, gets a credential program for each
-URL of the file: `ws ubuntu guest git credential KEY`, where `KEY` is the URL without its scheme,
-each run of other characters than letters, digits, `.`, `_` and `-` as `_`. No two URLs may give
-the same key. The program names `/usr/local/bin/ws`, the machine's one ws
-([ws at a fixed path](../frame/README.md#ws-at-a-fixed-path)). git runs it as root, and it reads the
-URL's token from the file.
-It reads no `values.yml`. Root owns both files, and the tokens' is at 0600.
-The program ignores git's requests to store or erase a credential, so a token the server refuses
-stays until the input changes. Where two URLs match, the longer one wins. gh's program still
-answers for GitHub, except below an entry's URL there.
+git's tokens for servers besides GitHub are the host's secret input `WS_GIT_TOKENS`, which the
+forwarder of the guest of `WS_PRIVATE_NETWORK` alone adds
+([Git's other servers](../forward/README.md#gits-other-servers)). The host pushes that guest
+`/etc/ws/forward/git-servers.toml`, which names each server's URL and key, never a token.
+`state/git-tokens` writes `/etc/ws/tokens.gitconfig`, root's and 644, which `/etc/ws/gitconfig`
+includes. It leads each URL to the forwarder's route of its key:
 
-`tokens.gitconfig` follows the file whole: a URL the file lacks loses its program, and without the
-file, `tokens.gitconfig` goes. A run without the `secrets` env, as CI's `host` bootstrap, keeps
-the file, and so its programs. A plan writes no file. So in the secrets task's run, the guard and the
-tokens take the input from the run's env, and the plan shows the run's change. No token reaches
-`tokens.gitconfig`, `~/.gitconfig` or the run's output.
+```ini
+[url "http://127.0.0.1:14380/git.example.com/"]
+	insteadOf = https://git.example.com/
+```
 
-To revoke a token, revoke it on the server first, then remove its table from the input and run the
-[secrets task](../secrets/README.md#the-task).
+It follows the servers file whole, and goes without it. The guard refuses the file where a key is
+unknown, or a URL holds a space, a quote, a backslash, a `#` or a `;`, or is not `https://`. Where
+two URLs match, git takes the longer.
+
+Until #1774, the guest's run of the secrets task still writes `WS_GIT_TOKENS` to
+`/etc/ws/git-tokens.toml`, root's at 0600, from `mise.secrets.toml`. No unit reads it.
 
 ## Clones
 
 `WS_GIT_CLONES` lists repositories to clone once, as the machine's `values.yml` sets it,
 and is empty by default. Each entry takes:
 
-- `repo`: the repository's URL or path, with no token, which [Git credentials](#git-credentials)
-  give;
+- `repo`: the repository's URL or path, with no token, which the forwarder adds
+  ([Git credentials](#git-credentials));
 - `dest`: the clone's path, absolute or relative to `/root`.
 
-Each repository is cloned as root, after the tokens are written, where its `dest` is missing.
+Each repository is cloned as root, after the routes are written, where its `dest` is missing.
 A run never pulls, resets or removes a clone, and leaves alone a `dest` that exists, clone or not.
 A private server behind the host's VPN, of the `ikeward` role, is out of a guest's reach
 ([The guests](../ikeward/README.md#the-guests)). A clone that fails, as from a server out of reach, fails its

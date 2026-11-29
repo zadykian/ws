@@ -1,6 +1,6 @@
 # git's units. ~/.gitconfig includes ws's settings, in /etc/ws/gitconfig, at its top. The host's
-# agent holds the key that signs commits, which a file trusts. The tokens and the clones stay
-# commands of ws. README.md says why each stands.
+# agent holds the key that signs commits, which a file trusts. The routes of git's other servers
+# and the clones stay commands of ws. README.md says why each stands.
 
 # ws's settings, root's and 644, which the account's file includes.
 [file.git-config]
@@ -14,9 +14,9 @@ path = "/etc/ws/agent-ssh-keygen"
 mode = 0o755
 source = "files/agent-ssh-keygen"
 
-# Refuses a bad clone or tokens file, and notes what in the account's files shadows ws's settings.
-# It runs before the include goes in, and before the tokens and the clones. It runs after the
-# signers' file, so that a refused token or clone stops no signing.
+# Refuses a bad clone or servers file, and notes what in the account's files shadows ws's settings.
+# It runs before the include goes in, and before the routes and the clones. It runs after the
+# signers' file, so that a refused server or clone stops no signing.
 [guard.git-check]
 after = "file/git-signers"
 command = ["{{ self }}", "ubuntu", "guest", "git", "check"]
@@ -42,14 +42,13 @@ after = "file/git-key-gone"
 path = "/etc/ws/allowed_signers"
 template = "files/allowed_signers.tmpl"
 
-# The credential program of each URL of /etc/ws/git-tokens.toml, which follow the file whole, after
-# the guard that refuses a bad file. The secrets task's plan writes no file, so there they follow
-# the input in the run's env.
+# The route to the forwarder of each URL of /etc/ws/forward/git-servers.toml, which the host pushes.
+# They follow the file whole, after the guard that refuses a bad file.
 [state.git-tokens]
 after = "guard/git-check"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "git", "tokens"], check = ["{{ self }}", "ubuntu", "guest", "git", "tokens", "--check"] }
 
-# The clones of WS_GIT_CLONES, each made once by the account, after the tokens they may need.
+# The clones of WS_GIT_CLONES, each made once by the account, after the routes they may need.
 [state.git-clones]
 after = "state/git-tokens"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "git", "clones"], check = ["{{ self }}", "ubuntu", "guest", "git", "clones", "--check"] }

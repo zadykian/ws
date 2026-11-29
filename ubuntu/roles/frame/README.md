@@ -113,8 +113,7 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 - A unit reads a file that the same run wrote: mise's files step comes first. A plan writes none.
   So a template's `envvar` takes an input from the run's env in the secrets task's run alone, and
   the plan shows what the run changes
-  ([The specs](../../../engine/core/kind/README.md#the-specs)). So do the commands of ws that
-  read git's tokens ([Git credentials](../git/README.md#git-credentials)). An input may write no
+  ([The specs](../../../engine/core/kind/README.md#the-specs)). An input may write no
   file of mise's, as a host's VPN profile. ws's own commands read those from the run's env alone
   ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
 - A unit may write the input's file itself, where a check must refuse a value or a change must
