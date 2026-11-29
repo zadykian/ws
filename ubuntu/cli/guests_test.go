@@ -16,9 +16,10 @@ import (
 
 const guestsFile = "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
 
-// runGuests runs ws ubuntu host guests with stdin, and returns the standard output and the error.
+// runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
+// output and the error.
 func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m})
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"})
 	var out bytes.Buffer
 	c.SetArgs(args)
 	c.SetIn(strings.NewReader(stdin))
@@ -26,6 +27,23 @@ func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, err
 	c.SetErr(&bytes.Buffer{})
 	err := c.Execute()
 	return out.String(), err
+}
+
+// A build that names no release pushes the host's tree too, by the guests unit's rule. Here the
+// host's tree is no checkout, so the setup stops there.
+func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(guestsFile)
+	m.Files["/usr/local/bin/ws"] = []byte("binary")
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
+	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"})
+	c.SetArgs([]string{"setup", "lab"})
+	c.SetOut(&bytes.Buffer{})
+	c.SetErr(&bytes.Buffer{})
+	if err := c.Execute(); err == nil || !strings.Contains(err.Error(), "tree /opt/ws is no checkout") {
+		t.Errorf("err = %v, want the host's tree read", err)
+	}
 }
 
 func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {

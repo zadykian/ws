@@ -213,7 +213,7 @@ func resolvedWith(t *testing.T, g values.Guest, text string) values.Guest {
 func TestGuestsRefuseAnAddressOfAnotherPrefixLengthBeforeAnyInstance(t *testing.T) {
 	m := effecttest.NewMachine()
 	guest := resolvedWith(t, lab, "WS_TUNNEL_ADDRESS: 10.99.3.1/25\nWS_TUNNEL_PEERS: []\n")
-	_, err := Guests(t.Context(), m, []values.Guest{guest}, &effecttest.Out{})
+	_, err := Guests(t.Context(), m, []values.Guest{guest}, release, &effecttest.Out{})
 	if err == nil || !strings.Contains(err.Error(), "not a slot's 10.99.N.1/24") {
 		t.Fatalf("err = %v, want the tunnel's refusal of the /25", err)
 	}
@@ -226,7 +226,7 @@ func TestGuestsRefuseAGuestOfSlotZeroAmongSeveral(t *testing.T) {
 	m := effecttest.NewMachine()
 	other := values.Guest{Name: "other", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB"}
 	guests := []values.Guest{resolvedWith(t, lab, "WS_TUNNEL_ADDRESS: 10.99.1.1/24\n"), resolvedWith(t, other, "")}
-	_, err := Guests(t.Context(), m, guests, &effecttest.Out{})
+	_, err := Guests(t.Context(), m, guests, release, &effecttest.Out{})
 	if err == nil || !strings.Contains(err.Error(), "other: WS_TUNNEL_ADDRESS is 10.99.0.1/24, slot 0") {
 		t.Fatalf("err = %v, want the refusal of other's slot 0", err)
 	}
@@ -245,7 +245,7 @@ func TestGuestsMakeTheInstanceOfAGuestOfASlotFromItsTunnel(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
-	steps, err := Guests(t.Context(), m, []values.Guest{guest}, &effecttest.Out{})
+	steps, err := Guests(t.Context(), m, []values.Guest{guest}, release, &effecttest.Out{})
 	if err != nil || len(steps) != firstInstance+5 {
 		t.Fatalf("steps = %d, err = %v", len(steps), err)
 	}
@@ -266,7 +266,7 @@ func TestGuestsMakeTheInstanceOfAGuestOfASlotFromItsTunnel(t *testing.T) {
 // A guest that no load resolved has no tunnel to give, and the plan fails before it asks Incus.
 func TestGuestsRefuseAGuestThatNoLoadResolved(t *testing.T) {
 	m := effecttest.NewMachine()
-	_, err := Guests(t.Context(), m, []values.Guest{lab}, &effecttest.Out{})
+	_, err := Guests(t.Context(), m, []values.Guest{lab}, release, &effecttest.Out{})
 	if err == nil || !strings.Contains(err.Error(), "not loaded") || len(m.Calls) != 0 {
 		t.Errorf("err = %v, calls = %q, want the guest named as not loaded and no call", err, m.Calls)
 	}
@@ -283,7 +283,7 @@ func TestGuestsGiveTheGPUToAGuestWhoseValuesSetIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
-	steps, err := Guests(t.Context(), m, []values.Guest{guest}, &effecttest.Out{})
+	steps, err := Guests(t.Context(), m, []values.Guest{guest}, release, &effecttest.Out{})
 	if err != nil {
 		t.Fatal(err)
 	}

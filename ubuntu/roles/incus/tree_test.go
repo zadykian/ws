@@ -15,7 +15,11 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/values"
 )
+
+// release is the version of a host's ws that names a release, so its guests take no tree.
+const release = "v1.0.0"
 
 const lsFiles = "git -C /opt/ws ls-files -z -co --exclude-standard --exclude=mise.local.toml"
 
@@ -201,5 +205,35 @@ func TestTheGuestListsATreeAsTheHostDoes(t *testing.T) {
 	}
 	if n := differing(want, have); n != 0 {
 		t.Errorf("%d paths differ: the guest lists %v", n, have)
+	}
+}
+
+// The tree goes, and the setup runs in place, where the host's ws names no release. A release's
+// ws checks its own tag out in the guest.
+func TestAGuestTakesTheHostsTreeWhereItsWsNamesNoRelease(t *testing.T) {
+	m := effecttest.NewMachine()
+	for version, inPlace := range map[string]bool{release: false, "v1.0.0-rc.2": false, "devel": true, "v1.0.1-0.20261129-abcdef": true} {
+		steps := SetUp(m, values.Guest{Name: "lab"}, version, false, false, &effecttest.Out{})
+		trees, setups := 0, 0
+		for _, s := range steps {
+			switch s := s.(type) {
+			case Tree:
+				if setups > 0 {
+					t.Errorf("%s: the tree goes after the setup", version)
+				}
+				trees++
+				if s.Dir != "/opt/ws" || s.Guest != "lab" {
+					t.Errorf("%s: tree = %+v", version, s)
+				}
+			case Setup:
+				setups++
+				if s.InPlace != inPlace {
+					t.Errorf("%s: InPlace = %v, want %v", version, s.InPlace, inPlace)
+				}
+			}
+		}
+		if want := map[bool]int{true: 1}[inPlace]; trees != want || setups != 1 {
+			t.Errorf("%s: %d trees and %d setups, want %d and 1", version, trees, setups, want)
+		}
 	}
 }
