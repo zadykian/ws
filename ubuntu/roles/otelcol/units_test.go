@@ -20,7 +20,6 @@ import (
 )
 
 const (
-	envPath  = "/etc/ws/env"
 	envFile  = "/etc/otelcol-contrib/claude.env"
 	config   = "/etc/otelcol-contrib/config.yaml"
 	variable = "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT"
@@ -196,8 +195,7 @@ func TestEndpointGoneRemovesClaudeEnv(t *testing.T) {
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
 		t.Fatal(err)
 	}
-	delete(m.Files, envPath)
-	units := collector(t, e)
+	units := collector(t, secretsRun(e, ""))
 	if _, err := step.Run(t.Context(), kind.Steps(units), e.Out, false); err != nil {
 		t.Fatal(err)
 	}
@@ -217,9 +215,8 @@ func TestRefusedConfigKeepsClaudeEnv(t *testing.T) {
 		t.Fatal(err)
 	}
 	live := string(m.Files[config])
-	delete(m.Files, envPath)
 	m.Results[checkLine(t, config)] = effecttest.Result{Err: errors.New("invalid config")}
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err == nil {
+	if _, err := step.Run(t.Context(), kind.Steps(collector(t, secretsRun(e, ""))), e.Out, false); err == nil {
 		t.Fatal("a config the validator refuses was applied")
 	}
 	if _, ok := m.Files[envFile]; !ok || string(m.Files[config]) != live {
@@ -239,15 +236,14 @@ func restarts(u *effecttest.Units) int {
 }
 
 func TestTwoFilesChangeOneRestart(t *testing.T) {
-	m, e := machine(t, variable+"=https://c.example:4317\n")
+	_, e := machine(t, variable+"=https://c.example:4317\n")
 	u := e.U.(*effecttest.Units)
 	u.States = map[string]effect.UnitState{"otelcol-contrib.service": {Enabled: true, Active: true}}
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
 		t.Fatal(err)
 	}
 	before := restarts(u)
-	m.Files[envPath] = []byte(variable + "=https://d.example:4317\n")
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
+	if _, err := step.Run(t.Context(), kind.Steps(collector(t, secretsRun(e, "https://d.example:4317"))), e.Out, false); err != nil {
 		t.Fatal(err)
 	}
 	if got := restarts(u) - before; got != 1 {
@@ -264,9 +260,8 @@ func TestRefusedConfigLeavesTheLiveFile(t *testing.T) {
 	}
 	live := string(m.Files[config])
 	before := restarts(u)
-	m.Files[envPath] = []byte(variable + "=https://c.example:4317\n")
 	m.Results[checkLine(t, config)] = effecttest.Result{Err: errors.New("invalid config")}
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err == nil {
+	if _, err := step.Run(t.Context(), kind.Steps(collector(t, secretsRun(e, "https://c.example:4317"))), e.Out, false); err == nil {
 		t.Fatal("a config the validator refuses was applied")
 	}
 	if string(m.Files[config]) != live {

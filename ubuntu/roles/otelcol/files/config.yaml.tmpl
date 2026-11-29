@@ -1,9 +1,9 @@
-{{- $endpoint := envvar "/etc/ws/env" "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT" -}}
+{{- $endpoint := envvar "/etc/otelcol-contrib/claude.env" "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT" -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
 # It starts from SigNoz's config for a collector on a VM, with every port on loopback. It adds the
 # journal, and on a host node_exporter's temperatures, and leaves the per-process metrics out. Where
-# /etc/ws/env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT, claude's metrics go there too.
+# claude.env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT, claude's metrics go there too.
 
 extensions:
   health_check:

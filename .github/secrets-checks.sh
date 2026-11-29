@@ -194,10 +194,10 @@ must "the file holds both values after the refusals" holds
 must "a plan after the refusals leaves nothing to do" task --plan
 
 # The files that the roles' inputs write: root's 600, under ws's header
-# (ubuntu/roles/frame/README.md#secret-inputs). The seed leaves their inputs empty, so
-# none is there yet.
+# (ubuntu/roles/frame/README.md#secret-inputs). mise writes two, and otelcol's unit claude.env.
+# The seed leaves their inputs empty, so none is there yet.
 header='# Written by github.com/zadykian/ws, whose next run replaces any change made here.'
-secret_files=(/etc/ws/gh-token /etc/ws/git-tokens.toml /etc/ws/env)
+secret_files=(/etc/ws/gh-token /etc/ws/git-tokens.toml /etc/otelcol-contrib/claude.env)
 none() {
     local f
     for f in "$@"; do [ ! -e "$f" ] || return 1; done
@@ -210,7 +210,7 @@ wrap=$'["https://git.invalid"]\ntoken = "%s"\nusername = "ci"\n' value WS_GIT_TO
 wrap='https://ci-%s.invalid:4317' value OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT age >"$work/otel"
 # endpoint prints the input's value, for a comparison alone.
 endpoint() { printf 'https://ci-%s.invalid:4317' "$(cat "$work/otel")"; }
-publish "ci: give gh and git a token, and the shell an endpoint"
+publish "ci: give gh and git a token, and otelcol an endpoint"
 # GitHub refuses a dummy token, so root's gh holds it as a login with it would. gh's unit
 # then compares it with the file's last line, and where they differ, logs in again and fails.
 sh -c 'umask 077 && mkdir -p ~/.config/gh && cat >~/.config/gh/hosts.yml' <<YAML
@@ -222,17 +222,17 @@ github.com:
     user: ci
     oauth_token: $(cat "$work/gh")
 YAML
-must "a run writes gh's, git's and the shell's files" task
+# The shell's file of old, which a run removes where ws wrote it.
+printf '%s\nexport OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=x\n' "$header" >/etc/ws/env
+must "a run writes gh's, git's and otelcol's files" task
+must "the run removes the /etc/ws/env that ws wrote" test ! -e /etc/ws/env
 for f in "${secret_files[@]}"; do
     must "$f is root's 600" test "$(stat -c '%a %U %G' "$f")" = '600 root root'
     must "$f opens with ws's header" test "$(head -n 1 "$f")" = "$header"
 done
-# The endpoint's line, and what sh makes of it, are compared, never printed.
-must "/etc/ws/env exports the endpoint in single quotes" cmp -s <(tail -n 1 /etc/ws/env) \
-    <(printf "export OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT='%s'\n" "$(endpoint)")
-# shellcheck disable=SC2016 # The sh that runs expands the name, from the file it sources.
-must "sh reads the endpoint from /etc/ws/env" cmp -s <(endpoint) \
-    <(sh -c '. /etc/ws/env && printf %s "$OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT"')
+# The endpoint's line is compared, never printed.
+must "claude.env sets the endpoint" cmp -s <(tail -n 1 /etc/otelcol-contrib/claude.env) \
+    <(printf 'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=%s\n' "$(endpoint)")
 must "gh's file ends with its token" cmp -s <(tail -n 1 /etc/ws/gh-token) <(cat "$work/gh" && echo)
 # credential asks root's git for git.invalid's credential, as a clone would. Its answer is
 # compared, never printed.
