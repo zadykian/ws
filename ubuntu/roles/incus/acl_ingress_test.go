@@ -39,7 +39,9 @@ func TestEachPeerGetsOneAllowToTheGuestsOwnAddresses(t *testing.T) {
 	}
 }
 
-func TestAPeerThatTheGuestForwardsForReachesAnyDestination(t *testing.T) {
+// A peer of WS_IKEWARD_FORWARD_FROM reaches its guest's addresses alone, as any peer: the host
+// sends its packets to the VPN before the guest sees them.
+func TestAForwardedPeerReachesItsGuestAlone(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[aclList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
@@ -52,11 +54,8 @@ func TestAPeerThatTheGuestForwardsForReachesAnyDestination(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := m.Inputs[0]
-	if n := strings.Count(body, "destination:"); n != 1 {
-		t.Errorf("the ACL names %d destinations, want one: the forwarded-for peer has none:\n%s", n, body)
-	}
-	if !strings.Contains(body, "source: 10.99.1.2\n") {
-		t.Errorf("the ACL lacks the forwarded-for peer:\n%s", body)
+	if n := strings.Count(body, "destination: 10.100.0.10,10.99.1.1\n"); n != 2 || !strings.Contains(body, "source: 10.99.1.2\n") {
+		t.Errorf("the ACL gives %d of the 2 peers the guest's addresses alone:\n%s", n, body)
 	}
 }
 
