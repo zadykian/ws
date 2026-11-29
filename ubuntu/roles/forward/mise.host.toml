@@ -1,6 +1,8 @@
-# forward's lines for every host: the forwarder's units, each guest's socket and its credentials.
+# forward's lines for every host: the forwarder's units, each guest's socket, its credentials and
+# git's other servers.
 [bootstrap.packages]
 "ws:file/forward-socket" = "in-sync"
 "ws:file/forward-service" = "in-sync"
 "ws:state/forward-guests" = "in-sync"
 "ws:state/forward-credentials" = "in-sync"
+"ws:state/forward-servers" = "in-sync"

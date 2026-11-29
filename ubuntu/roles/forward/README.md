@@ -12,6 +12,7 @@ lines sit in `mise.host.toml` ([The frame](../frame/README.md)). Its Go is in th
 | `file/forward-service` | Writes `ws-forward@.service`, which runs `ws ubuntu host forward serve GUEST`. |
 | `state/forward-guests` | Starts [the sockets](#the-sockets). |
 | `state/forward-credentials` | Writes the drop-ins of [the credentials](#the-credentials). |
+| `state/forward-servers` | Writes [git's other servers](#gits-other-servers). |
 
 The sockets wait on incus's `state/incus-guests`, which makes each guest's directory of sockets. The
 credentials wait on the secrets role's `credential/ws-git-tokens`, which seals them.
@@ -65,6 +66,22 @@ no failure: its part stays empty. systemd reloads where a drop-in changed. A run
 restarts where its credential, its drop-in, its service's unit or ws's binary changed since it
 started, by their mtimes, as it reads each once. A changed socket unit takes effect when the
 socket next starts.
+
+## Git's other servers
+
+`ws ubuntu host forward servers`, the unit `state/forward-servers`, writes
+`/etc/ws/forward/git-servers.toml`, root's and `0644`, in the secrets task's run alone. It names
+each server of `WS_GIT_TOKENS`, with no token:
+
+```toml
+[[server]]
+url = 'https://git.example.org/group'
+key = 'git.example.org_group'
+username = 'token'
+```
+
+A guest's git reaches the server at `http://127.0.0.1:14380/KEY/`. An empty `WS_GIT_TOKENS`
+removes the file, and a run without the task keeps it.
 
 ## What it stops
 
