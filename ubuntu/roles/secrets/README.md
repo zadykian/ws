@@ -193,7 +193,7 @@ writes no file, or removes the one there. The table lists the roles' but ikeward
 
 | Input | Role | What mise or ws does with it |
 | --- | --- | --- |
-| `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | `/etc/otelcol-contrib/claude.env`, which a unit writes |
+| `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | A host's, of `mise.keeper.toml`: its `/etc/otelcol-contrib/claude.env`, which a unit writes |
 | `WS_GITHUB_TOKEN` | [devtools](../devtools/README.md#gh) | gh's login, read from the run's env |
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | `/etc/ws/git-tokens.toml`, TOML of each URL's token |
 

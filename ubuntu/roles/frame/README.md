@@ -119,7 +119,7 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
   run's env alone ([gh](../devtools/README.md#gh),
   [The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
 - A unit may write the input's file itself, where a check must refuse a value or a change must
-  restart a service, as otelcol's `claude.env`
+  restart a service. otelcol's `claude.env` on a host is one
   ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)). Its template's
   `envvar` reads the input in the secrets task's run, and the file itself in any other, so that a
   run without the env keeps it.
