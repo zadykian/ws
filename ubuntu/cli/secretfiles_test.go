@@ -127,23 +127,19 @@ func TestKeeperInputsWriteNoFile(t *testing.T) {
 	}
 }
 
-// The run drops each input from a command that is not ws's, by the list. The host's inputs are
-// some of the guest's, as its run hides the same list.
+// The run drops each input from a command that is not ws's, by the list: the inputs of both envs,
+// as both sides' runs hide the same list.
 func TestSecretInputsAreTheHiddenList(t *testing.T) {
-	for _, f := range secretsFiles(t, "keeper") {
-		for name := range f.Bootstrap.Secrets {
-			if !slices.Contains(secretInputs, name) {
-				t.Errorf("the host's input %s is not in secretInputs %q", name, secretInputs)
+	var got []string
+	for _, env := range []string{"secrets", "keeper"} {
+		for _, f := range secretsFiles(t, env) {
+			for name := range f.Bootstrap.Secrets {
+				got = append(got, name)
 			}
 		}
 	}
-	var got []string
-	for _, f := range secretsFiles(t, "secrets") {
-		for name := range f.Bootstrap.Secrets {
-			got = append(got, name)
-		}
-	}
 	slices.Sort(got)
+	got = slices.Compact(got)
 	if want := slices.Sorted(slices.Values(secretInputs)); !slices.Equal(got, want) {
 		t.Errorf("the inputs of the roles' files are %q, and secretInputs %q", got, want)
 	}
