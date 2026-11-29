@@ -81,7 +81,7 @@ Two are off, at `0`, as no dashboard reads them and a token that a tool prints w
   Read returned, or an MCP tool's or a web fetch's result. With tool details, an Edit's diff and the
   text a Write wrote go too. claude cuts each at 60 KB.
 
-So SigNoz holds what each session was asked and what it ran, for 90 days
+So SigNoz holds what each session was asked and what it ran, for 30 days
 ([Retention](../signoz/README.md#retention)). That includes a secret a command line or a prompt
 held, but the collector masks a token's shape on the way
 ([otelcol](../otelcol/README.md#the-tokens-shapes)). The logs and traces stay on the server: the
