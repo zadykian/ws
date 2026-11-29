@@ -81,6 +81,10 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
 - A container's empty OTLP/gRPC export to the bridge address, port 4317, gets the collector's
   answer. One to port 4318 is refused ([otlp-checks.sh](../otlp-checks.sh),
   [Docker's containers](../../ubuntu/roles/otelcol/README.md#dockers-containers)).
+- A span and a log go to the collector's OTLP/HTTP port, and a journal line goes by `logger`, each
+  with a made-up GitHub token. Each reaches SigNoz's ClickHouse with `****` in its place. No body
+  or attribute there holds the token ([redaction-checks.sh](../redaction-checks.sh),
+  [The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)).
 - A port published with no address answers on loopback, and not on the address of another network.
   A guest holds no filter, so they go on loopback
   ([Published ports](../../ubuntu/roles/docker/README.md#published-ports)).

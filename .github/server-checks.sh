@@ -258,6 +258,9 @@ must "a container reaches the internet" \
 # Docker's containers send OTLP/gRPC to the bridge address, and the collector takes it
 # (ubuntu/roles/otelcol/README.md#dockers-containers).
 must "a container's OTLP reaches the collector on the bridge address" "$(dirname "$0")/otlp-checks.sh" "$image"
+# A token's shape in a span, a log and a journal line reaches SigNoz as ****
+# (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
+must "a token in a span, a log and a journal line reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh"
 
 # A port published with no address goes on loopback, as a guest holds no filter
 # (ubuntu/roles/docker/README.md#published-ports). It answers on the host, not on the
