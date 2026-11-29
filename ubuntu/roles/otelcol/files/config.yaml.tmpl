@@ -56,6 +56,18 @@ processors:
     check_interval: 1s
     limit_mib: 512
     spike_limit_mib: 128
+  # A token that a tool prints would rest in SigNoz in the clear. So the part of a value that has a
+  # token's shape goes as ****, under any key or in a body. allow_all_keys keeps every key, which
+  # the processor drops otherwise. A key's PEM block goes whole, or to the end of a value cut short.
+  redaction/tokens:
+    allow_all_keys: true
+    blocked_values:
+      - 'gh[pos]_[A-Za-z0-9]{36}'
+      - 'github_pat_[A-Za-z0-9_]{22,}'
+      - 'sk-ant-[A-Za-z0-9_-]{20,}'
+      - 'AGE-SECRET-KEY-1[0-9A-Z]{58}'
+      - '(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\z)'
+    summary: silent
   # A resource per process that writes to the journal would fill SigNoz's table of resources,
   # which expects few of them.
   resource/journald:
@@ -111,7 +123,7 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
     metrics:
       receivers: [otlp, host_metrics{{ if .Sensors }}, prometheus{{ end }}]
@@ -119,11 +131,11 @@ service:
       exporters: [otlp_grpc/signoz]
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
     logs/journald:
       receivers: [journald]
-      processors: [memory_limiter, resource/journald, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource/journald, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
 {{- if $endpoint }}
     # claude's metrics as claude sends them: resource_detection adds host.name to a copy of its own,

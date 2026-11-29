@@ -28,6 +28,8 @@ VM. It:
   network, and the count of processes;
 - on a host, scrapes temperatures and fans from node_exporter on `127.0.0.1:9100` every 60
   seconds, as the host's metrics have none;
+- masks what has a token's shape in each trace and log, before it sends them
+  ([below](#the-tokens-shapes));
 - sends it all to SigNoz's intake by gRPC, with the machine's name added as `host.name`
   ([below](#the-exporters-endpoint));
 - sends claude's metrics to a remote collector too, where `/etc/ws/env` sets
@@ -61,6 +63,25 @@ so until the service replaces it. A host's ufw denies what comes in meanwhile.
 The `.deb`'s unit stops it at once, and the service enables it again once the config is in place.
 The `.deb`'s unit waits on signoz's sync, so that SigNoz's retention is set before the collector
 sends ([signoz](../signoz/README.md#retention)).
+
+## The tokens' shapes
+
+A token that a tool prints, or that a session types, would rest in SigNoz in the clear for its
+retention. So the processor `redaction/tokens` runs right after the memory limiter in each pipeline
+of traces and logs, the journal's included. It looks under every key, a resource's, a span's or a
+log's, and in a log's body. There it puts `****` in place of each part that has one of these shapes:
+
+- GitHub's tokens: `ghp_`, `gho_` and `ghs_` with 36 letters and digits, and `github_pat_`;
+- Anthropic's keys, `sk-ant-`, and age's identities, `AGE-SECRET-KEY-1`;
+- a private key's PEM block, from its first line to its last, or to the value's end where the
+  value cuts it short.
+
+It keeps every key and the rest of each value. A run of base64 or hex alone stays, as a SHA-256
+fits that alphabet and ws's units log many. A key's base64 line that comes alone, apart from its
+first line, stays too: ws's units print no key. The metrics hold no text, so their pipelines
+leave the processor out. What SigNoz stored before stays until its retention ends it. A trial of
+the 0.162.0 collector masked each shape in a log's body, a string or a map. It masked them in a
+log's, a span's and a resource's attributes too, and kept a SHA-256.
 
 ## The exporter's endpoint
 
