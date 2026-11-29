@@ -17,7 +17,7 @@ run = { user = "root", command = ["cmd"], check = ["cmd"], prints = "masked" }
 reboot = { module = "name", package = "name", hint = "…" }             # notes a reboot that is due
 locale = { name = "en_US.UTF-8", hint = "…" }                          # generated, and LANG
 timezone = { name = "Etc/UTC", hint = "…" }                            # /etc/localtime's zone
-swap = { size_mib = 1024, hint = "…" }                                 # /swapfile; 0 for none
+swap = { size_mib = 1024, hint = "…" }                                 # /dev/zram0; 0 for none
 ```
 
 - A new state is one field of `stateSpec`, of a type that makes its resource.
@@ -55,11 +55,13 @@ swap = { size_mib = 1024, hint = "…" }                                 # /swap
   `timedatectl`, and keeps `/etc/timezone` in step where the machine has it. A name that is no
   path below that directory fails the load, and one that is no zone file the plan, each with `hint`
   after.
-- `swap` keeps `/swapfile` of `size_mib` MiB, or the RAM rounded up to a whole GiB where unset, in
-  `/etc/fstab` and swapped to, and removes the installer's `/swap.img`. A file of another size is
-  made again, under another name until `mkswap` has made it a swap area. The plan reads
-  `/proc/swaps`, `/proc/meminfo`, the free space of `/` and `/swapfile`. It fails where the disk
-  lacks room for the file and 2 GiB more, with `hint` after. It fails too where swapping an area
-  off would bring back more than half the memory available. At 0 it removes the file. The kernel's
-  swap is the host's in a container, so a spec turns the unit off there by
-  `when = { container = "!yes" }`.
+- `swap` keeps `/dev/zram0` of `size_mib` MiB, or the RAM rounded up to a whole GiB where unset,
+  as the one swap. It writes `/etc/systemd/zram-generator.conf`, which stands over the package's,
+  reloads systemd, and starts `systemd-zram-setup@zram0.service` and `dev-zram0.swap`. A change of
+  size restarts the setup, which makes the device again. At 0 the setup stops, and the file names no
+  device. Then every other area of `/proc/swaps` is swapped off, each swap line of `/etc/fstab`
+  goes, and so do the areas' files and the installer's `/swap.img`. The plan reads `/proc/swaps`,
+  `/proc/meminfo` and the file. It fails where swapping the areas off, zram's included, would
+  bring back more than half the memory available in all. A size below 0 fails the load, with
+  `hint` after. The kernel's swap is the host's in a container, and the generator does nothing
+  there, so a spec turns the unit off by `when = { container = "!yes" }`.

@@ -6,8 +6,8 @@ type Base struct {
 	Locale string `yaml:"WS_BASE_LOCALE"`
 	// Timezone is the system's time zone.
 	Timezone string `yaml:"WS_BASE_TIMEZONE"`
-	// SwapSizeMB is the swap file's size in MiB, and 0 is none. Nil, unset, is the RAM rounded up to a
-	// whole GiB.
+	// SwapSizeMB is the zram device's size in MiB, and 0 is none. Nil, unset, is the RAM rounded up
+	// to a whole GiB.
 	SwapSizeMB *int `yaml:"WS_BASE_SWAP_SIZE_MB,omitempty"`
 	// Swappiness is vm.swappiness.
 	Swappiness int `yaml:"WS_BASE_SWAPPINESS"`
