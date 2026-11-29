@@ -175,7 +175,29 @@ func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
 func TestTheForwardersComeAfterTheGuests(t *testing.T) {
 	before(t, "state/incus-guests", "file/forward-socket", "file/forward-service", "state/forward-guests")
 	before(t, "file/forward-service", "state/forward-guests", "state/forward-credentials")
-	before(t, "credential/ws-git-tokens", "state/forward-credentials")
+	before(t, "credential/ws-git-tokens", "state/forward-credentials", "state/forward-servers")
+}
+
+// servers writes git-servers.toml in the secrets task's run alone, with no token.
+func TestForwardServersWritesInTheTasksRunAlone(t *testing.T) {
+	tokens := "[\"https://git.example.org\"]\ntoken = \"made-up\"\n" //nolint:gosec // G101: a made-up value of a test
+	for _, task := range []string{"", "secrets"} {
+		m := effecttest.NewMachine()
+		env := map[string]string{"MISE_TASK_NAME": task, "WS_GIT_TOKENS": tokens}
+		p := enginecli.Env{Machine: m, Getenv: func(n string) string { return env[n] },
+			LookupEnv: func(n string) (string, bool) { v, ok := env[n]; return v, ok }}
+		c := newForwardCmd(p, &effecttest.Units{}, nil)
+		c.SetArgs([]string{"servers"})
+		c.SetOut(io.Discard)
+		c.SetErr(io.Discard)
+		if err := c.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		text, written := m.Files["/etc/ws/forward/git-servers.toml"]
+		if written != (task == "secrets") || strings.Contains(string(text), "made-up") {
+			t.Errorf("task %q: git-servers.toml %q, written %v", task, text, written)
+		}
+	}
 }
 
 func TestForwardGuestsStartsTheValuesGuestsSockets(t *testing.T) {

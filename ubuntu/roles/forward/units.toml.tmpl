@@ -25,3 +25,9 @@ when = { side = "host" }
 after = "credential/ws-git-tokens"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forward", "credentials"], check = ["{{ self }}", "ubuntu", "host", "forward", "credentials", "--check"] }
 when = { side = "host" }
+
+# git's other servers for the guests, by URL, key and username, in the secrets task's run.
+[state.forward-servers]
+after = "state/forward-credentials"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forward", "servers"], check = ["{{ self }}", "ubuntu", "host", "forward", "servers", "--check"] }
+when = { side = "host" }
