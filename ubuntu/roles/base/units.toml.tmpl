@@ -58,3 +58,29 @@ in_force = ["cat", "/proc/sys/vm/swappiness"]
 loads = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
 when = { container = "!yes" }
 after = "file/base-swappiness"
+
+# Cores off on a host: a core writes a process's memory to disk, secrets included. A guest's
+# core_pattern and suid_dumpable are its host's, as is the program that a pipe runs.
+[file.base-cores]
+path = "/etc/sysctl.d/99-cores.conf"
+source = "files/99-cores.conf"
+when = { side = "host" }
+
+[file.base-core-limit]
+path = "/etc/systemd/system.conf.d/99-cores.conf"
+source = "files/99-core-limit.conf"
+when = { side = "host" }
+
+# systemd reads its own defaults as it starts, so the limit takes a re-exec.
+[state.base-core-limit]
+run = { user = "root", command = ["systemctl", "daemon-reexec"], check = ["systemctl", "show", "--value", "--property=DefaultLimitCORE"], prints = "0" }
+when = { side = "host" }
+after = "file/base-core-limit"
+
+[service.base-cores]
+unit = "systemd-sysctl.service"
+run = "running"
+in_force = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern"]
+loads = ["awk", "-F", " *= *", '$1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 }', "/etc/sysctl.d/99-cores.conf"]
+when = { side = "host" }
+after = "file/base-cores"
