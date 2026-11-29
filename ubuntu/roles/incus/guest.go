@@ -28,17 +28,18 @@ func guestKind(alias string) object.Kind {
 }
 
 // Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
-// NIC with its slot's address as a route, and its disk. Where gpu is on, it holds the host's NVIDIA
-// card too. Each device is whole, as a device of an instance replaces the profile's. The seed is
-// a key of the create alone. An instance with no profile ws is no guest of ws's.
-func Guest(m effect.Machine, t values.GuestTunnel, gpu bool, alias string) object.Object {
+// id on the host, its NIC with its slot's address as a route, and its disk. Where gpu is on, it
+// holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
+// profile's. The seed is a key of the create alone. An instance with no profile ws is no guest of
+// ws's.
+func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
 	g := t.Guest
 	return object.Object{
 		M: m, Kind: guestKind(alias), Name: g.Name,
 		Want: map[string]any{
 			"description": "ws's guest " + g.Name,
 			"profiles":    []any{ProfileName},
-			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory},
+			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
 			"devices": map[string]any{
 				"eth0": nicDevice(nicKeys(t)),
 				"root": rootDevice(g.Disk),
@@ -109,12 +110,16 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, out ef
 	if err := refuseChangedSlots(held, guests, tunnels); err != nil {
 		return nil, err
 	}
+	ids, err := guestIDs(held, guests)
+	if err != nil {
+		return nil, err
+	}
 	for _, name := range Strays(held, guests) {
 		out.Warn("the guest %s is not in WS_INCUS_GUESTS: ws deletes none, so remove it by hand with ws ubuntu host guests remove %s", name, name)
 	}
 	var steps []resource.Resource
 	for i, g := range guests {
-		steps = append(steps, Guest(m, tunnels[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
+		steps = append(steps, Guest(m, tunnels[i], ids[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, false, false, out)...)
 	}
 	return steps, nil
