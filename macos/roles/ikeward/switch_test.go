@@ -291,8 +291,8 @@ func TestOffStopsAtAFailedStepAndNamesOffAgain(t *testing.T) {
 	m = switchMachine("none")
 	m.Files[tunnel.For("lab").State] = []byte(stateAt("none", "10.20.0.0/16"))
 	err = ikeward.Switch{M: m, Sleep: func(time.Duration) {}}.Off(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "run ws macos ikeward off again") {
-		t.Errorf("err = %v, want one that names off again", err)
+	if err == nil || !strings.Contains(err.Error(), "has not routed its networks again: run ws macos ikeward off again") {
+		t.Errorf("err = %v, want one that names the floors that stay, and off again", err)
 	}
 	if slices.Contains(m.Calls, "root "+offLine) {
 		t.Errorf("ran ikeward off before the daemons took the floors back: calls = %q", m.Calls)
