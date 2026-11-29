@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
 )
@@ -35,6 +36,15 @@ func (r runAs) unset(line []string) []string {
 	return opts
 }
 
+// handTo returns m, or where program is ws's own, the machine that hands it the hidden names. ws
+// reads the run's inputs from them, and the machine drops them from every other command.
+func handTo(m effect.Machine, ws string, hidden []string, program string) effect.Machine {
+	if ws == "" || program != ws || len(hidden) == 0 {
+		return m
+	}
+	return m.Hand(hidden)
+}
+
 // runCommand is the run of a run state's command.
 type runCommand struct{ r runAs }
 
@@ -58,10 +68,11 @@ func (r runAs) exec(ctx context.Context, pass bool, line []string) ([]byte, erro
 	}
 	session := []string{"-u", "XDG_RUNTIME_DIR", "-u", "DBUS_SESSION_BUS_ADDRESS"}
 	argv := slices.Concat([]string{"HOME=/root", "env"}, r.unset(line), session, []string{r.pathEnv()}, line)
+	m := handTo(r.m, r.ws, r.hidden, line[0])
 	if pass {
-		return nil, r.m.Pass(ctx, false, "env", argv...)
+		return nil, m.Pass(ctx, false, "env", argv...)
 	}
-	return r.m.Run(ctx, "env", argv...)
+	return m.Run(ctx, "env", argv...)
 }
 
 // macExec runs a command line on the Mac, where ws runs as the user and sudo alone switches. A
@@ -78,10 +89,11 @@ func (r runAs) macExec(ctx context.Context, pass bool, line []string) ([]byte, e
 	default:
 		argv, root = slices.Concat([]string{"sudo", "-u", r.s.User, "-H"}, argv), true
 	}
+	m := handTo(r.m, r.ws, r.hidden, line[0])
 	if pass {
-		return nil, r.m.Pass(ctx, root, argv[0], argv[1:]...)
+		return nil, m.Pass(ctx, root, argv[0], argv[1:]...)
 	}
-	return r.m.Run(ctx, argv[0], argv[1:]...)
+	return m.Run(ctx, argv[0], argv[1:]...)
 }
 
 // Plan plans the command where a path of Creates is missing, or where Check fails, or prints other
