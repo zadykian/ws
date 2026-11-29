@@ -32,7 +32,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 
 | Unit | Object | Keys |
 | --- | --- | --- |
-| `state/incus-acl` | The ACL `ws-egress` | Egress: the private ranges and a provider's addresses dropped, the rest allowed. |
+| `state/incus-acl` | The ACL `ws-egress` | Egress: the private ranges, a provider's addresses and the host's own dropped, the rest allowed. |
 | `state/incus-ingress` | The ACL `ws-ingress` | Ingress: each guest's tunnel peers allowed in. |
 | `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
 | `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT, no IPv6 and the ACLs. |
@@ -68,13 +68,15 @@ and the cable's `10.77.0.0/30`. Its DHCP hands out `WS_INCUS_BRIDGE_DNS`, as `9.
 one is refused. Egress is dropped by default, and ingress is the ingress ACL's.
 
 The egress ACL drops `10.0.0.0/8`, `100.64.0.0/10`, `169.254.0.0/16`, `172.16.0.0/12`, `192.168.0.0/16`,
-`224.0.0.0/4` and `255.255.255.255`, then allows the rest. The host's own addresses must sit among
-them, or a guest would reach the host's services. The values refuse a bridge address outside
-them, and the cable's /30 sits among them. The drop takes Azure's platform address too,
-`168.63.129.16`. waagent's rule lets the host's root alone reach it, and a guest's forwarded packet
-never meets that rule. A resolver there is refused, as one in the ranges is. Incus applies each
-drop before any allow. A network
-named `incusbr0` that is no managed bridge fails the run.
+`224.0.0.0/4` and `255.255.255.255`, then allows the rest. So no guest reaches the host's private
+addresses or a provider's metadata at `169.254.169.254`. The values refuse a bridge address
+outside them, and the cable's /30 sits among them. The drop takes two more. One is each global
+address of the host's outside the ranges, as a cloud VM's public one, which the plan reads by
+`ip -j -4 address show scope global`. An address that moves edits the ACL at the next run. The
+other is Azure's platform address, `168.63.129.16`. waagent's rule lets the host's root alone
+reach it, and a guest's forwarded packet never meets that rule. A resolver there is refused, as
+one in the ranges is. Incus applies each drop before any allow. A network named `incusbr0` that
+is no managed bridge fails the run.
 
 ## The ingress ACL
 
