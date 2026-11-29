@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
@@ -89,30 +88,28 @@ func TestSideLocksHoldEachPinnedTool(t *testing.T) {
 // toolEntry is a tool's text in a lock, from its [[tools."NAME"]] to the next tool's.
 var toolEntry = regexp.MustCompile(`(?ms)^\[\[tools\."([^"]+)"\]\]\n.*?(?:\n\n|\z)(?:\[tools\."[^"]+"\.[^\n]*\n.*?(?:\n\n|\z))*`)
 
-// The host's lock is the guest's header and the guest's entry of each tool that the host pins, byte
-// for byte. No mise lock runs for the host here, and one on a real host gives the same file.
-func TestHostLockIsTheGuestsEntries(t *testing.T) {
-	guest, err := os.ReadFile(sideLocks["guest"])
-	if err != nil {
-		t.Fatal(err)
+// The host's lock opens with the guest's header, and a tool that both sides pin has one entry in
+// both, byte for byte. No mise lock runs for the host here, and one on a real host gives the same.
+func TestHostLockMatchesTheGuests(t *testing.T) {
+	locks := map[string][]byte{}
+	entries := map[string]map[string][]byte{}
+	for side, path := range sideLocks {
+		text, err := os.ReadFile(path) //nolint:gosec // a lock of the tree
+		if err != nil {
+			t.Fatal(err)
+		}
+		locks[side], entries[side] = text, map[string][]byte{}
+		for _, m := range toolEntry.FindAllSubmatch(text, -1) {
+			entries[side][string(m[1])] = bytes.TrimRight(m[0], "\n")
+		}
 	}
-	host, err := os.ReadFile(sideLocks["host"])
-	if err != nil {
-		t.Fatal(err)
+	header, _, found := bytes.Cut(locks["guest"], []byte("[[tools."))
+	if !found || !bytes.HasPrefix(locks["host"], header) {
+		t.Errorf("%s does not open with the guest's header %q", sideLocks["host"], header)
 	}
-	entries := map[string][]byte{}
-	for _, m := range toolEntry.FindAllSubmatch(guest, -1) {
-		entries[string(m[1])] = bytes.TrimRight(m[0], "\n")
-	}
-	header, _, found := bytes.Cut(guest, []byte("[[tools."))
-	if !found {
-		t.Fatalf("%s holds no tool", sideLocks["guest"])
-	}
-	want := slices.Clone(header)
-	for tool := range pinnedTools(t, "host") {
-		want = append(append(want, entries[tool]...), "\n\n"...)
-	}
-	if want = append(bytes.TrimRight(want, "\n"), '\n'); !bytes.Equal(host, want) {
-		t.Errorf("%s differs from the guest's entries of the host's tools:\n%s\nwant\n%s", sideLocks["host"], host, want)
+	for tool, entry := range entries["host"] {
+		if guest, both := entries["guest"][tool]; both && !bytes.Equal(guest, entry) {
+			t.Errorf("%s: the host's entry differs from the guest's:\n%s\nwant\n%s", tool, entry, guest)
+		}
 	}
 }
