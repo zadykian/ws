@@ -1,8 +1,16 @@
 package cli
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"os/exec"
 
+	"github.com/spf13/cobra"
+
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/agekey"
+	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -39,4 +47,53 @@ func (r reach) command(args ...string) []string {
 		return append(append([]string(nil), r.target...), args...)
 	}
 	return append(append(append([]string(nil), r.target...), "incus", "exec", r.name, "--"), args...)
+}
+
+// keeperOf reads the host's keeper and its agent's deploy key by ssh, over the link that
+// known_hosts trusts.
+func keeperOf(ctx context.Context, m effect.Machine, r reach) (secrets.Keeper, error) {
+	pub, err := hostFile(ctx, m, r, agekey.KeeperPub)
+	if err != nil {
+		return secrets.Keeper{}, err
+	}
+	deploy, err := hostFile(ctx, m, r, secrets.DeployPub)
+	if err != nil {
+		return secrets.Keeper{}, err
+	}
+	k, err := secrets.KeeperOf(pub, deploy)
+	if err != nil {
+		return secrets.Keeper{}, fmt.Errorf("%s: %w: run ws ubuntu host setup there", r.name, err)
+	}
+	return k, nil
+}
+
+// hostFile reads file on the host by ssh. cat's exit 1 is a file that is not there, as ssh's own
+// failure exits 255.
+func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]byte, error) {
+	out, err := m.Run(ctx, "ssh", r.command("cat", file)...)
+	var ee *exec.ExitError
+	if errors.As(err, &ee) && ee.ExitCode() == 1 {
+		return nil, fmt.Errorf("%s holds no %s: run ws ubuntu host setup there first, which makes it", r.name, file)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot read %s of %s by ssh: %w", file, r.name, err)
+	}
+	return out, nil
+}
+
+// confirmKeeper asks the user to compare the keeper's line with the one that the host's setup
+// printed last at its console. Nothing else proves that the recipient is the host's own.
+func confirmKeeper(ctx context.Context, c *cobra.Command, name, recipient string) error {
+	_, _ = fmt.Fprintf(c.ErrOrStderr(), "The secrets do not hold this keeper of %s yet. %s reads\n\n    keeper: %s %s\n\n"+
+		"At the host's console, ws ubuntu host setup prints its own as its last line.\n"+
+		"Does the console print the same fingerprint? (yes/no) [no]: ", name, agekey.KeeperPub, recipient,
+		agekey.Fingerprint(recipient))
+	answer, err := readLine(ctx, c.InOrStdin())
+	if err != nil {
+		return fmt.Errorf("no answer on the keeper of %s, so nothing changed: %w", name, err)
+	}
+	if answer != "yes" {
+		return fmt.Errorf("the keeper of %s is not the console's, so nothing changed", name)
+	}
+	return nil
 }

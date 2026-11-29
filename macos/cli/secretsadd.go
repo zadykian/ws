@@ -16,12 +16,13 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/values"
 )
 
 // hostSecretsRun runs the host's own ws, as root, in its setup with the secrets. Its task fetches
-// the secrets repository on a first run.
+// the secrets repository on a first run, then seals the guests' values under the host's keeper.
 var hostSecretsRun = []string{"/usr/local/bin/ws", "ubuntu", "host", "setup", "--secrets"}
 
 // newSecretsAddCmd returns ws macos secrets add.
@@ -30,17 +31,21 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	var port int
 	c := &cobra.Command{
 		Use:   "add NAME",
-		Short: "add a host's key to the secrets, and run the host's setup with them there",
-		Long: "NAME is a host, a cloud VM too; a guest is refused, as its host keeps its secrets. It takes the " +
-			"ed25519 host key of NAME from known_hosts. Where known_hosts holds none, it scans the host, prints the " +
-			"key's fingerprint, and records the key once you say that the host's console prints the same. It " +
-			"reads the host's hostname by ssh. In a temporary clone of the secrets repository, it makes the key " +
-			"the hostname's recipient in fnox.toml and in fnox.HOSTNAME.toml, and encrypts their values again, " +
-			"which asks for the Nano's PIN and a touch. It keeps the key as the repository's read-only deploy " +
-			"key, titled with the hostname, and lands the change by a pull request once its checks pass. It then " +
-			"runs ws ubuntu host setup --secrets on the host over ssh -t, which fetches the secrets on a first " +
-			"run. --address and --port reach the host before the tunnel is up. Last, it prints each host key " +
-			"that the secrets hold and known_hosts gives no host, to drop by hand where no server holds it now. " +
+		Short: "add a host's keeper to the secrets, and run the host's setup with them there",
+		Long: "NAME is a host, a cloud VM too; a guest is refused, as its host keeps its secrets. ssh's link to " +
+			"the host rests on its ed25519 host key in known_hosts. Where known_hosts holds none, add scans the " +
+			"host, prints the key's fingerprint, and records the key once you say that the host's console prints " +
+			"the same. Over that link it reads the host's hostname, its keeper's recipient from " +
+			agekey.KeeperPub + " and its agent's deploy key from " + secrets.DeployPub + ", which the host's " +
+			"setup makes: run ws ubuntu host setup there first. In a temporary clone of the secrets repository, " +
+			"it makes the keeper the hostname's recipient in fnox.toml and in fnox.HOSTNAME.toml, and encrypts " +
+			"their values again, which asks for the Nano's PIN and a touch. Where the secrets do not hold that " +
+			"keeper yet, it first prints the keeper's line, which the host's setup prints last, to compare at the " +
+			"console. It keeps the deploy key as the repository's read-only deploy key, titled with the hostname, " +
+			"and lands the change by a pull request once its checks pass. It then runs ws ubuntu host setup " +
+			"--secrets on the host over ssh -t, which fetches the secrets and seals the guests' values. --address " +
+			"and --port reach the host before the tunnel is up. Last, it prints each host key that the secrets " +
+			"hold and known_hosts gives no host, to drop by hand where no server holds it now. " +
 			"Each step changes nothing where it is done, so run it again where one fails.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -87,16 +92,20 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 	if err != nil {
 		return err
 	}
-	key, err := hostKey(c, p, r)
-	if err != nil {
+	if err := trustHost(c, p, r); err != nil {
 		return err
 	}
 	hostname, err := hostnameOf(c.Context(), p.Machine, r)
 	if err != nil {
 		return err
 	}
-	keys := secrets.HostKeys{M: p.Machine, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile}
-	byHand, err := keys.Add(c.Context(), name, hostname, key)
+	keeper, err := keeperOf(c.Context(), p.Machine, r)
+	if err != nil {
+		return err
+	}
+	keys := secrets.HostKeys{M: p.Machine, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile,
+		Confirm: func(ctx context.Context) error { return confirmKeeper(ctx, c, name, keeper.Recipient) }}
+	byHand, err := keys.Add(c.Context(), name, hostname, keeper)
 	if err != nil {
 		return err
 	}
@@ -154,28 +163,28 @@ func addFlags(name, address string, port int) []string {
 	return args
 }
 
-// hostKey is the host's ed25519 host key that known_hosts holds under name. Where it holds none,
-// it scans the host at ssh's address. It records the scanned key once the user says that the
-// host's console prints the same fingerprint, as nothing else proves the key the host's.
-func hostKey(c *cobra.Command, p enginecli.Env, r reach) (string, error) {
+// trustHost makes sure that known_hosts holds the host's ed25519 key under its name, which ssh's
+// link to it rests on. Where it holds none, it scans the host at ssh's address, and records the key
+// once the user says that the host's console prints the same fingerprint.
+func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	ctx, m, home, name := c.Context(), p.Machine, p.Getenv("HOME"), r.name
 	if home == "" {
-		return "", errors.New("HOME is not set: known_hosts has no place")
+		return errors.New("HOME is not set: known_hosts has no place")
 	}
 	if key, err := secrets.HostKey(ctx, m, home, name); err != nil || key != "" {
-		return key, err
+		return err
 	}
 	host, port, err := sshAddress(ctx, m, r.target)
 	if err != nil {
-		return "", err
+		return err
 	}
 	key, err := secrets.ScanHostKey(ctx, m, host, port)
 	if err != nil {
-		return "", err
+		return err
 	}
 	fingerprint, err := secrets.Fingerprint(ctx, m, key)
 	if err != nil {
-		return "", err
+		return err
 	}
 	_, _ = fmt.Fprintf(c.ErrOrStderr(), "%s holds no host key of %s. The server at %s:%d offers the key\n\n    %s\n\n"+
 		"At the server's console, ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub prints its own.\n"+
@@ -183,16 +192,16 @@ func hostKey(c *cobra.Command, p enginecli.Env, r reach) (string, error) {
 		fingerprint)
 	answer, err := readLine(ctx, c.InOrStdin())
 	if err != nil {
-		return "", fmt.Errorf("no answer on the host key of %s, so nothing changed: %w", name, err)
+		return fmt.Errorf("no answer on the host key of %s, so nothing changed: %w", name, err)
 	}
 	if answer != "yes" {
-		return "", fmt.Errorf("the host key of %s is not the console's, so nothing changed", name)
+		return fmt.Errorf("the host key of %s is not the console's, so nothing changed", name)
 	}
 	if err := secrets.RecordHostKey(m, home, name, key); err != nil {
-		return "", err
+		return err
 	}
 	_, _ = fmt.Fprintf(c.ErrOrStderr(), "recorded the host key of %s in %s\n", name, secrets.KnownHosts(home))
-	return key, nil
+	return nil
 }
 
 // readLine reads a line of in, trimmed. ctx's end stops the wait, as a Ctrl-C reaches ws as ctx's

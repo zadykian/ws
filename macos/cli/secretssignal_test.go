@@ -24,7 +24,7 @@ func TestSecretsAddRemovesTheCloneOnASignal(t *testing.T) {
 		p, mac := addFixture(nil)
 		mac.Results[checksLine] = effecttest.Result{Out: []byte(pending)}
 		p.Machine = &signaled{Mac: mac, sig: sig, at: checksLine}
-		status, _, stderr := addWs(p, "", "lab")
+		status, _, stderr := addWs(p, "yes\n", "lab")
 		if status != 1 || !strings.Contains(stderr, "stopped waiting for the checks") {
 			t.Errorf("add on %v: status = %d, stderr = %q", sig, status, stderr)
 		}

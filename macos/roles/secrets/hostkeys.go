@@ -20,6 +20,9 @@ type HostKeys struct {
 	Out io.Writer
 	// KeyFile is fnox's age key file, whose stub the Nano's PIN and touch open.
 	KeyFile string
+	// Confirm asks the user to compare a keeper that the secrets do not hold yet. Its error stops
+	// Add, and nothing changes. nil asks nothing.
+	Confirm func(context.Context) error
 }
 
 // edited is a clone whose files an edit changed, and whose values fnox encrypted again.
@@ -31,32 +34,36 @@ type edited struct {
 	changed []string
 }
 
-// Add makes key the recipient of hostname in the secrets, keeps it as the repository's deploy key
-// titled hostname, and lands the change. The deploy keys are read first, so that gh's login fails
-// before the Nano asks for a touch. A change of no recipient lands nothing. server is the Mac's name
-// for the machine. byHand is a line for each host key that the secrets keep and that known_hosts
-// gives no host. A server that came back with another hostname leaves its older key so.
-func (h HostKeys) Add(ctx context.Context, server, hostname, key string) (byHand []string, err error) {
+// Add makes k's keeper hostname's recipient and its deploy key the read-only one titled hostname,
+// and lands a change where one is due. It lists the deploy keys before the Nano's touch, and runs
+// Confirm before fnox. server is the Mac's name. byHand lists the secrets' stray keys.
+func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (byHand []string, err error) {
 	known, err := knownKeys(h.M, h.Getenv("HOME"))
 	if err != nil {
 		return nil, err
 	}
-	set := func(f Files) (Files, []string, error) { return setHostKey(f, hostname, key) }
+	set := func(f Files) (Files, []string, error) {
+		out, changed, err := setHostKey(f, hostname, k.Recipient)
+		if err == nil && len(changed) > 0 && h.Confirm != nil {
+			err = h.Confirm(ctx)
+		}
+		return out, changed, err
+	}
 	err = h.change(ctx, set, func(e edited) error {
 		// GitHub changes no deploy key in place, so an older key goes before the new one comes.
-		drop, add := planDeployKeys(e.keys, hostname, key)
-		for _, k := range drop {
-			if err := h.deleteKey(ctx, e.repo, k); err != nil {
+		drop, add := planDeployKeys(e.keys, hostname, k.DeployKey)
+		for _, d := range drop {
+			if err := h.deleteKey(ctx, e.repo, d); err != nil {
 				return err
 			}
 		}
 		if add {
-			if err := addDeployKey(ctx, h.M, GH, e.repo.Slug(), hostname, key); err != nil {
+			if err := addDeployKey(ctx, h.M, GH, e.repo.Slug(), hostname, k.DeployKey); err != nil {
 				return err
 			}
 			_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, e.repo.Slug())
 		}
-		kept := slices.DeleteFunc(e.keys, func(k DeployKey) bool { return slices.Contains(drop, k) })
+		kept := slices.DeleteFunc(e.keys, func(d DeployKey) bool { return slices.Contains(drop, d) })
 		left, err := strays(e.files, kept, known)
 		if err != nil {
 			return err
@@ -67,10 +74,10 @@ func (h HostKeys) Add(ctx context.Context, server, hostname, key string) (byHand
 				"recipients and deploy keys", s.Key, values.List(s.Names)))
 		}
 		if len(e.changed) == 0 {
-			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the host key of %s\n", hostname)
+			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the keeper of %s\n", hostname)
 			return nil
 		}
-		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the host key of " + hostname,
+		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the keeper of " + hostname,
 			Body: "Added by ws macos secrets add " + server + ".", Files: e.changed})
 		return err
 	})
