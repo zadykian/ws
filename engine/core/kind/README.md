@@ -52,6 +52,7 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
   | --- | --- |
   | `board_vendor` | The board's maker, from `/sys/class/dmi/id/board_vendor` |
   | `container` | `yes` where Docker, Podman or systemd marks the machine a container, which shares its host's kernel |
+  | `exists` | A path of any type, which the machine has: an absolute path with no white space |
   | `gpu_vendor` | The PCI vendor of a device of class `0x03`, from `/sys/bus/pci/devices`: `0x` and four hex digits in lower case, such as `0x1234` |
   | `interface` | A network interface of that name, of any state, from `/sys/class/net`: a name the kernel takes, with no `/` |
   | `set` | Any WANT, so that a value of the side's turns the unit on where set and off where empty; `"!WANT"` fails the load |
