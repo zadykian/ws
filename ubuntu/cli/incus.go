@@ -76,13 +76,15 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 			"where a guest that Incus holds was made at another slot, or where a guest of ws's holds an id out of range "+
 			"or another's.\n\n"+
 			"It then pushes the host's ws and the guest's own values into each guest where they differ, and runs "+
-			"the guest's ws ubuntu guest setup where the guest's own plan finds a change, for up to an hour.",
+			"the guest's ws ubuntu guest setup where the guest's own plan finds a change, for up to an hour. "+
+			"Where the host's ws names no release, the host's tree in /opt/ws goes too, and the guest's setup runs "+
+			"it with --in-place.",
 		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			return incus.Guests(ctx, p.Machine, v.Incus.Guests, out)
+			return incus.Guests(ctx, p.Machine, v.Incus.Guests, p.Version, out)
 		})
 }
 

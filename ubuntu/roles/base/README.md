@@ -34,8 +34,9 @@ The PPA's index for apt's amd64v3 variant holds no `git`. A machine that set
 [files/52unattended-upgrades-git-core](files/52unattended-upgrades-git-core) goes to
 `/etc/apt/apt.conf.d/` and allows the PPA's origin, so unattended-upgrades installs each release of
 its git within a day.
-[The `server` job](../../../.github/workflows/server.md) proves the move to the PPA's git. It starts
-from Ubuntu's, as the runner's image has the PPA's. It fails where the setup leaves a git below 2.54.
+[The `host` job](../../../.github/workflows/host.md) proves the move to the PPA's git in its guest
+`ci`. It starts from Ubuntu's, which the guest's image holds. It fails where the setup leaves a
+git below 2.54.
 
 Setting a global `core.hooksPath` would not serve: a repository that sets its own, as ws does with
 `.githooks`, skips it. Hooks in git's config run beside the repository's own.

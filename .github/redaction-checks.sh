@@ -1,10 +1,12 @@
 #!/bin/bash
-# The server job's check that the collector masks a token's shape on its way to SigNoz, run as root
-# after setup, where the machine runs SigNoz. It sends a span and a log with a made-up GitHub token
-# to the collector's OTLP/HTTP port, and a journal line by logger. It then reads each from
-# ClickHouse.
+# The host job's check that a guest's collector masks a token's shape on its way to the host's
+# SigNoz. It runs on the host as root after setup, with the guest's name as $1. In the guest, it sends a
+# span and a log with a made-up GitHub token to the collector's OTLP/HTTP port, and a journal line
+# by logger. It then reads each from the host's ClickHouse.
 # ubuntu/roles/otelcol/README.md#the-tokens-shapes
 set -euo pipefail
+
+guest=$1
 
 mark=ws-redact-$(cut -c 1-8 /proc/sys/kernel/random/uuid)
 # Made up at run time, of the shape alone, so that no file holds one.
@@ -12,7 +14,7 @@ token=ghp_$(tr -d - </proc/sys/kernel/random/uuid | cut -c 1-32)abcd
 now=$(date +%s%N)
 
 post() {
-    curl --silent --show-error --fail --max-time 10 -H 'Content-Type: application/json' \
+    incus exec "$guest" -- curl --silent --show-error --fail --max-time 10 -H 'Content-Type: application/json' \
         --data-binary @- "http://127.0.0.1:4318/v1/$1"
 }
 
@@ -26,7 +28,7 @@ post traces >/dev/null <<EOF
  "startTimeUnixNano":"$now","endTimeUnixNano":"$((now + 1000000))",
  "attributes":[{"key":"ws.check","value":{"stringValue":"token $token"}}]}]}]}]}
 EOF
-logger -p user.info -t ws-redact "$mark-journal $token"
+incus exec "$guest" -- logger -p user.info -t ws-redact "$mark-journal $token"
 
 query() { docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "$1" 2>&1; }
 

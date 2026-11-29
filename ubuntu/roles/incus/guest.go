@@ -9,8 +9,10 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -30,8 +32,8 @@ func guestKind(alias string) object.Kind {
 // Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
 // id on the host, its NIC with its slot's address as a route, and its disk. Where gpu is on, it
 // holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
-// profile's. The seed is a key of the create alone. An instance with no profile ws is no guest of
-// ws's.
+// profile's. The seed, its network-config and its vendor-data, is a key of the create alone. An
+// instance with no profile ws is no guest of ws's.
 func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
 	g := t.Guest
 	return object.Object{
@@ -47,7 +49,7 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 				"otlp": otlpDevice(id),
 			},
 		},
-		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t)}},
+		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t), vendorKey: vendorData}},
 		Check: func(have map[string]any) error {
 			if profiles, _ := have["profiles"].([]any); !slices.Contains(profiles, any(ProfileName)) {
 				return fmt.Errorf("it takes no profile %s: it is no guest of ws's, and ws never turns an instance into one", ProfileName)
@@ -75,6 +77,14 @@ func otlpDevice(id int) map[string]any {
 
 // seedKey is the instance's key that holds its network-config, which the image's template reads.
 const seedKey = "cloud-init.network-config"
+
+// vendorKey is the instance's key that holds its vendor-data, which the image's template reads.
+const vendorKey = "cloud-init.vendor-data"
+
+// vendorData gives a new guest's root the GitHub account's keys at its first boot, as the
+// installer gives a host's. The guest's lockout guard then passes, and ws copies no key of the
+// host's. A failed import leaves no key, and the check fails cloud-init, whose log says why.
+const vendorData = "#cloud-config\nruncmd:\n  - [ssh-import-id, gh:zadykian]\n  - [test, -s, /root/.ssh/authorized_keys]\n"
 
 // nvidiaVendor is NVIDIA's PCI vendor ID, as Incus's gpu device names it.
 const nvidiaVendor = "10de"
@@ -104,11 +114,11 @@ func seedNetwork(t values.GuestTunnel) string {
 }
 
 // Guests returns the resources that settle each guest of the list, in order: its instance, its
-// start, and its setup. The guests are the host's load's, each with its tunnel. It fails where a
-// guest has none, before it reads Incus: every guest needs a slot. It fails too where a held
-// guest's seed names another slot, before any instance is made or edited. A guest of ws's that the
-// list lacks gets a warning on out, and no deletion.
-func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, out effect.Out) ([]resource.Resource, error) {
+// start, and its setup by the host's ws, of version. The guests are the host's load's, each with
+// its tunnel. It fails where a guest has none, before it reads Incus: every guest needs a slot. It
+// fails too where a held guest's seed names another slot, before any instance is made or edited.
+// A guest of ws's that the list lacks gets a warning on out, and no deletion.
+func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out) ([]resource.Resource, error) {
 	tunnels := make([]values.GuestTunnel, len(guests))
 	for i, g := range guests {
 		var err error
@@ -142,7 +152,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, out ef
 	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
 	for i, g := range guests {
 		steps = append(steps, Guest(m, tunnels[i], ids[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
-		steps = append(steps, SetUp(m, g, false, false, out)...)
+		steps = append(steps, SetUp(m, g, version, false, false, out)...)
 	}
 	return steps, nil
 }
@@ -191,12 +201,18 @@ const guestValuesPath = "/etc/ws/values.yml"
 
 // SetUp returns the resources that set a running guest up: ws's binary and the guest's own values
 // pushed, then the guest's setup. The values file is the guest's own on the host, and is pushed
-// where the host holds one. The setup is due where the guest's own plan is, or always with force,
-// and secrets adds the task that clones the secrets. What the setup prints goes to out.
-func SetUp(m effect.Machine, g values.Guest, secrets, force bool, out effect.Out) []resource.Resource {
-	return []resource.Resource{
+// where the host holds one. Where version, the host's ws's, names no release, the guest has no tag
+// to check out. So the host's tree goes too, and the guest runs it in place. The setup is due where
+// the guest's own plan is, or always with force, and secrets adds the task that clones the
+// secrets. What the setup prints goes to out.
+func SetUp(m effect.Machine, g values.Guest, version string, secrets, force bool, out effect.Out) []resource.Resource {
+	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},
 		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true},
-		Setup{M: m, Name: g.Name, Secrets: secrets, Force: force, Out: out},
 	}
+	inPlace := !check.Release(version)
+	if inPlace {
+		steps = append(steps, Tree{M: m, Guest: g.Name, Dir: setup.TreeDir})
+	}
+	return append(steps, Setup{M: m, Name: g.Name, Secrets: secrets, Force: force, InPlace: inPlace, Out: out})
 }

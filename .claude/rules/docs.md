@@ -18,7 +18,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
 - A page lives beside the code it describes, as that directory's `README.md`. A second page stands
   beside it, named for its subject, where the cap keeps two apart or no package fits:
   `zed/projects.md`, `cable/router.md`, `incus/sockets.md`, `runbook.md` of each side, `file.md`,
-  `state.md` and `launchd.md` of `engine/core/kind`, and `.github/workflows/server.md`, `client-cld.md`,
+  `state.md` and `launchd.md` of `engine/core/kind`, and `.github/workflows/host.md`, `client-cld.md`,
   `client-servers.md` and `release.md`. CI's page is
   `.github/workflows/README.md`, never `.github/README.md`, which GitHub would show in place of
   the root's.
@@ -58,7 +58,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [CI's README](../../.github/workflows/README.md) says what CI's other jobs check, and what the
   hooks of `.githooks` and Claude's hooks do.
   [client-cld.md](../../.github/workflows/client-cld.md) says what the job `client-cld` checks.
-  [server.md](../../.github/workflows/server.md) says what `server` checks.
+  [host.md](../../.github/workflows/host.md) says what `host` checks.
 - [The zed role's README](../../ubuntu/roles/zed/README.md) is the page of the `zed` role:
   what runs on ws, Zed's downloads, trust and the limits.
   [projects.md](../../ubuntu/roles/zed/projects.md) is a project's `.zed/settings.json`,

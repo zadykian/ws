@@ -138,7 +138,8 @@ shows it under the guest's `host.name`. Nothing in that guest listens on `14317`
 **10. `ws ubuntu host setup` and a guest's setup each plan nothing on a second run.**
 
 - Where: the host. Run `ws ubuntu host setup` twice, then `host.sh 10`.
-- It checks: the host's plan, and each guest's plan through `incus exec`, exit 0.
+- It checks: the host's plan, and each guest's plan through `incus exec`, exit 0. It holds for a
+  build that names no release too, whose guests take the host's tree and run it in place.
 - Passes: every line is `ok`.
 
 **11. A new guest takes a lease, resolves a name and fetches its secrets. Several run at once,

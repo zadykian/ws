@@ -15,15 +15,15 @@ as root on the host. A cloud VM is a guest in the self-contained mode, out of an
    VPN, and `nft list ruleset` holds nothing of ws's but fail2ban's table.
 3. A full setup on a machine that is no container ran: `ws ubuntu guest setup` ends, and
    `ws ubuntu guest setup --plan` exits 0. `mise bootstrap`'s `units.verified` is its own.
-4. CI's `server` job runs the forward-policy case and the ports on loopback on a booted runner.
-   Its first run on the landing pull request shows it. [The server job](../../.github/workflows/server.md)
+4. CI's `host` job runs the forward-policy case and the ports on loopback in its guest `ci`, on a
+   booted runner. Its first run on the landing pull request shows it. [The host job](../../.github/workflows/host.md)
 
 ## The host's first boot and its firewall
 
 5. CI's `host` job has never run. Its first run must show the setup twice with plan 0 after each.
    It must show fans off by their fact, ufw with SSH and Docker's rules, sshd taking keys alone,
    and a container resolving a name. It proves `otlp-checks.sh` on alpine and ufw's rule line for
-   4317. It proves plan 0 after the socket's units too. [The host job](../../.github/workflows/README.md#the-host-job)
+   4317. It proves plan 0 after the socket's units too. [The host job](../../.github/workflows/host.md)
 6. The first boot after the installer reaches `ws ubuntu host setup` with no `values.yml` error:
    `ws ubuntu host values check` exits 0, and `cloud-init status --long` ends `done`.
 7. With ufw and Docker on the host, a published port on another address is open on every

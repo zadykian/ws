@@ -1,0 +1,239 @@
+package incus
+
+import (
+	"archive/tar"
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/values"
+)
+
+// release is the version of a host's ws that names a release, so its guests take no tree.
+const release = "v1.0.0"
+
+const lsFiles = "git -C /opt/ws ls-files -z -co --exclude-standard --exclude=mise.local.toml"
+
+// hostTree is a host's checkout: a file, a script, a link and a file that git tracks and the tree
+// lost, below two directories.
+func hostTree() *effecttest.Machine {
+	m := effecttest.NewMachine()
+	m.Results[lsFiles] = effecttest.Result{Out: []byte("mise.toml\x00ubuntu/guest/run.sh\x00ubuntu/guest/conf.d\x00gone.txt\x00")}
+	m.Files["/opt/ws/mise.toml"] = []byte("[settings]\n")
+	m.Files["/opt/ws/ubuntu/guest/run.sh"] = []byte("#!/bin/sh\n")
+	m.Modes["/opt/ws/ubuntu/guest/run.sh"] = 0o755
+	m.Links["/opt/ws/ubuntu/guest/conf.d"] = "../roles"
+	m.Dirs["/opt/ws/ubuntu"] = 0o755
+	m.Dirs["/opt/ws/ubuntu/guest"] = 0o750
+	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
+	return m
+}
+
+// hostManifest is hostTree as the guest lists a tree alike.
+func hostManifest() map[string]string {
+	return map[string]string{
+		"mise.toml":           fmt.Sprintf("f 644 %x", sha256.Sum256([]byte("[settings]\n"))),
+		"ubuntu":              "d 755",
+		"ubuntu/guest":        "d 750",
+		"ubuntu/guest/run.sh": fmt.Sprintf("f 755 %x", sha256.Sum256([]byte("#!/bin/sh\n"))),
+		"ubuntu/guest/conf.d": "l ../roles",
+	}
+}
+
+func listKey() string { return key(inGuest("lab", listScript, listProgram, "/opt/ws")) }
+
+func listed(t *testing.T, tree map[string]string) effecttest.Result {
+	out, err := json.Marshal(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return effecttest.Result{Out: out}
+}
+
+func TestTheHostsTreeIsWhatGitListsWithTheDirectoriesAboveIt(t *testing.T) {
+	m := hostTree()
+	tree, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.host(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for p, e := range tree {
+		got[p] = e.String()
+	}
+	if want := hostManifest(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("manifest = %v\nwant %v", got, want)
+	}
+}
+
+func TestATreeThatTheGuestHoldsAlikeIsNotPushed(t *testing.T) {
+	m := hostTree()
+	m.Results[listKey()] = listed(t, hostManifest())
+	if changes, err := (Tree{M: m, Guest: "lab", Dir: "/opt/ws"}).Plan(t.Context()); err != nil || len(changes) != 0 {
+		t.Errorf("changes = %v, err = %v, want none", changes, err)
+	}
+}
+
+// entries reads the tarball that the push sent, by name, with the link's target as its body.
+func entries(t *testing.T, tarball string) map[string]*tar.Header {
+	got := map[string]*tar.Header{}
+	r := tar.NewReader(strings.NewReader(tarball))
+	for {
+		h, err := r.Next()
+		if errors.Is(err, io.EOF) {
+			return got
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		got[h.Name] = h
+	}
+}
+
+func TestAChangedOrExtraPathPushesTheWholeTreeAsRoots(t *testing.T) {
+	m := hostTree()
+	have := hostManifest()
+	have["mise.toml"] = "f 644 00"
+	have["mise.local.toml"] = "f 644 00"
+	m.Results[listKey()] = listed(t, have)
+	m.Results[key(inGuest("lab", replaceScript, "/opt/ws"))] = effecttest.Result{}
+	changes, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if got := changes[0].String(); got != "push the host's tree /opt/ws to the guest lab, where 2 of its paths differ" {
+		t.Errorf("change = %q", got)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	got := entries(t, m.Inputs[0])
+	want := map[string]struct {
+		flag byte
+		mode int64
+		link string
+	}{
+		"mise.toml": {tar.TypeReg, 0o644, ""}, "ubuntu/": {tar.TypeDir, 0o755, ""}, "ubuntu/guest/": {tar.TypeDir, 0o750, ""},
+		"ubuntu/guest/run.sh": {tar.TypeReg, 0o755, ""}, "ubuntu/guest/conf.d": {tar.TypeSymlink, 0o777, "../roles"},
+	}
+	if len(got) != len(want) {
+		t.Errorf("the tarball holds %d entries, want %d", len(got), len(want))
+	}
+	for name, w := range want {
+		h := got[name]
+		if h == nil || h.Typeflag != w.flag || h.Mode != w.mode || h.Linkname != w.link || h.Uid != 0 || h.Gid != 0 {
+			t.Errorf("%s = %+v, want type %c, mode %o, link %q, root's", name, h, w.flag, w.mode, w.link)
+		}
+	}
+}
+
+func TestAGuestThatHoldsNoTreeOrDoesNotRunIsPushed(t *testing.T) {
+	m := hostTree()
+	m.Results[listKey()] = effecttest.Result{Err: exit(missing)}
+	if changes, err := (Tree{M: m, Guest: "lab", Dir: "/opt/ws"}).Plan(t.Context()); err != nil || len(changes) != 1 {
+		t.Errorf("no tree: changes = %v, err = %v, want the push", changes, err)
+	}
+	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped"}]`)}
+	if changes, err := (Tree{M: m, Guest: "lab", Dir: "/opt/ws"}).Plan(t.Context()); err != nil || len(changes) != 1 {
+		t.Errorf("stopped: changes = %v, err = %v, want the push", changes, err)
+	}
+}
+
+func TestAHostsTreeThatIsNoCheckoutFailsThePlan(t *testing.T) {
+	m := hostTree()
+	m.Results[lsFiles] = effecttest.Result{Err: errors.New("fatal: not a git repository")}
+	_, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.Plan(t.Context())
+	if err == nil || !strings.Contains(err.Error(), "no checkout") {
+		t.Errorf("err = %v, want the tree named no checkout", err)
+	}
+}
+
+// TestTheGuestListsATreeAsTheHostDoes runs listProgram on a tree of the test's own, as a guest's
+// python3 does, and compares its manifest with the host's of the same files.
+func TestTheGuestListsATreeAsTheHostDoes(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("no python3 to run the guest's program")
+	}
+	dir := t.TempDir()
+	for _, d := range []struct {
+		name string
+		mode os.FileMode
+	}{{"ubuntu", 0o755}, {"ubuntu/guest", 0o750}} {
+		if err := os.Mkdir(filepath.Join(dir, d.name), d.mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(filepath.Join(dir, d.name), d.mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, f := range []struct {
+		name, body string
+		mode       os.FileMode
+	}{{"mise.toml", "[settings]\n", 0o644}, {"ubuntu/guest/run.sh", "#!/bin/sh\n", 0o755}} {
+		if err := os.WriteFile(filepath.Join(dir, f.name), []byte(f.body), f.mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(filepath.Join(dir, f.name), f.mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("../roles", filepath.Join(dir, "ubuntu/guest/conf.d")); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), python, "-I", "-c", listProgram, dir) //nolint:gosec // python3 from PATH runs the guest's own program
+	cmd.Env = []string{}
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var have map[string]string
+	if err := json.Unmarshal(bytes.TrimSpace(out), &have); err != nil {
+		t.Fatal(err)
+	}
+	want, err := Tree{M: hostTree(), Guest: "lab", Dir: "/opt/ws"}.host(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := differing(want, have); n != 0 {
+		t.Errorf("%d paths differ: the guest lists %v", n, have)
+	}
+}
+
+// The tree goes, and the setup runs in place, where the host's ws names no release. A release's
+// ws checks its own tag out in the guest.
+func TestAGuestTakesTheHostsTreeWhereItsWsNamesNoRelease(t *testing.T) {
+	m := effecttest.NewMachine()
+	for version, inPlace := range map[string]bool{release: false, "v1.0.0-rc.2": false, "devel": true, "v1.0.1-0.20261129-abcdef": true} {
+		steps := SetUp(m, values.Guest{Name: "lab"}, version, false, false, &effecttest.Out{})
+		trees, setups := 0, 0
+		for _, s := range steps {
+			switch s := s.(type) {
+			case Tree:
+				if setups > 0 {
+					t.Errorf("%s: the tree goes after the setup", version)
+				}
+				trees++
+				if s.Dir != "/opt/ws" || s.Guest != "lab" {
+					t.Errorf("%s: tree = %+v", version, s)
+				}
+			case Setup:
+				setups++
+				if s.InPlace != inPlace {
+					t.Errorf("%s: InPlace = %v, want %v", version, s.InPlace, inPlace)
+				}
+			}
+		}
+		if want := map[bool]int{true: 1}[inPlace]; trees != want || setups != 1 {
+			t.Errorf("%s: %d trees and %d setups, want %d and 1", version, trees, setups, want)
+		}
+	}
+}
