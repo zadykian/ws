@@ -21,6 +21,8 @@ VM. It:
 
 - takes OTLP on `127.0.0.1:4317` (gRPC) and `127.0.0.1:4318` (HTTP), and answers its health check
   on `127.0.0.1:13133`;
+- on a host, takes its guests' data on `127.0.0.1:4319` (gRPC), and sends it on under each
+  guest's name ([below](#the-guests-data));
 - reads the journal at priority info and above through `journalctl`, as a member of
   `systemd-journal`, which a drop-in gives the service. journald forwards nothing to rsyslog
   ([base](../base/README.md#the-journal)), so the files under `/var/log` hold no second copy;
@@ -104,6 +106,17 @@ The guest's collector runs as `otelcol-contrib`, and the socket is that account'
 device names the account by number, which the `.deb`, with its own `useradd --system`, would not
 fix. `mise.guest.toml` makes the group and the user with the IDs of `values.OtelcolID`, before the
 package, whose preinst keeps an account that it finds.
+
+## The guests' data
+
+A host's collector takes its guests' OTLP by gRPC on `127.0.0.1:4319`, the receiver `otlp/guests`.
+Each guest's device `otlp` connects there from the guest's socket
+([incus](../incus/sockets.md#the-link-to-signoz)), so the guests' data passes the host's
+collector on its way to SigNoz. Its pipelines for traces and logs mask the tokens' shapes as the
+others do, and the metrics' holds no text to mask. They run no `resource_detection`, which would
+put the host's name in place of the guest's. The port is TCP on the host's loopback, so no id gates
+it: a guest picks the name that its data carries, another guest's too. A guest's collector takes
+none.
 
 ## Docker's containers
 
