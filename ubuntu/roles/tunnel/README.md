@@ -121,14 +121,25 @@ What leaves by `wgN` must have come in by that guest's NIC. The table of sources
 in by a guest's port with the guest's mark, 4096 + N. A table of the way out drops what leaves by
 `wgN` with another mark
 ([incus](../incus/README.md#the-table-of-sources)). So no guest sends into another's tunnel. Nor
-does any forward leave by the host's VPN, `ikeward0`, a peer's included.
+does any forward leave by the host's VPN, `ikeward0`, a peer's included, but those below.
+
+The guest of `WS_PRIVATE_NETWORK` may list peers in `WS_IKEWARD_FORWARD_FROM`
+([The guests](../ikeward/README.md#the-guests)). Its table then holds a `throw` of each range of
+`WS_IKEWARD_FLOORS`, which ends the table's lookup. ikeward's rules come next. Its table 220 routes
+the range out `ikeward0` while the VPN is up, and its unreachable floor answers "No route to host"
+while the VPN is down. So a listed peer reaches the VPN's networks, and any other address through
+the guest. A throw that no tunnel wants goes, as after the list empties or a floor goes. What
+leaves the guest's tunnel by `ikeward0` passes the table of the way out
+([The VPN's guest](../incus/private.md#the-way-out)).
 
 ### The firewall of a host
 
 ufw opens each tunnel's UDP port, the host's own included, and routes each interface to the bridge.
 It denies any input on `wgN`, inserted first, so no service of the host's answers a peer, SSH
 included. ufw's own rules for ICMP echo and DHCP come ahead of the deny. Each tunnel's rules carry a
-comment of their own, `tunnel wgN: ...`. A tunnel that no guest holds loses its port and route
+comment of their own, `tunnel wgN: ...`. A peer of `WS_IKEWARD_FORWARD_FROM` is routed from `wgN`
+out `ikeward0` by a rule of that comment, and an unlisted peer's packet out `ikeward0` drops.
+A tunnel that no guest holds loses its port and route
 rules, but not its deny. Its interface, key and peers stay until `ws ubuntu host guests remove`
 deletes them with the guest, so that the next guest of the slot takes none of them. What a peer
 reaches in the guest is the ingress ACL's ([incus](../incus/README.md#the-ingress-acl)).
