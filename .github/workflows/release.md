@@ -214,6 +214,10 @@ the next patch version, or the next `rc.N`.
 Three settings are not files, so set them by hand once:
 
 - the secret `FORBIDDEN_WORDS`, the lines of `~/.config/ws/forbidden-words`;
-- a ruleset on the tags `v*` that blocks their update and deletion;
+- a ruleset on the tags `v*` that blocks their update and deletion. It lets any writer create
+  one, and a guest's root writes through the host's token
+  ([forward](../../ubuntu/roles/forward/README.md)). So a guest can tag a release that
+  `ws update` takes. A ruleset on who creates a `v*` tag closes it once that token is the machine
+  account's, which is no admin;
 - immutable releases, so that a published release's files and tag never change. The `publish` job
   reads the setting after it creates a release, and fails where the setting is off.
