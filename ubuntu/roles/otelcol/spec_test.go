@@ -8,14 +8,14 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// renderedSpec is units.toml.tmpl filled with the default values, as the check's bridge address
-// needs.
+// renderedSpec is units.toml.tmpl filled with a guest's default values, as the check's bridge
+// address needs.
 func renderedSpec(t *testing.T) []byte {
 	v, err := values.Parse(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	tmpl, err := template.New("units.toml.tmpl").Parse(string(specText(t, "units.toml.tmpl")))
+	tmpl, err := template.New("units.toml.tmpl").Funcs(template.FuncMap{"side": func() string { return "guest" }}).Parse(string(specText(t, "units.toml.tmpl")))
 	if err != nil {
 		t.Fatal(err)
 	}

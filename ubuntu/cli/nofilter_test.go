@@ -32,8 +32,9 @@ func hostOnlyUnits(lines []string) map[string]bool {
 var filterWords = []string{"ufw", "firewall", "inet ws", "outbound.nft", "WS_SECURITY_OUTBOUND"}
 
 // TestGuestHoldsNoFilter fails where a role's guest file or spec sets up ufw, a firewall or the
-// outbound table, or names the key that turned the table off. A unit of a spec that runs on the
-// host alone may hold ufw: the host's roles hold it, and the guest drops that unit as it loads.
+// outbound table, or names the key that turned the table off. A guest loads the spec of a role that
+// holds its file alone. A unit of a spec that runs on the host alone may hold ufw: the host's roles
+// hold it, and the guest drops that unit as it loads.
 func TestGuestHoldsNoFilter(t *testing.T) {
 	var files []string
 	for _, name := range []string{"units.toml.tmpl", "mise.guest.toml", "mise.secrets.toml"} {
@@ -41,7 +42,11 @@ func TestGuestHoldsNoFilter(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		files = append(files, found...)
+		for _, f := range found {
+			if _, err := os.Stat(filepath.Join(filepath.Dir(f), "mise.guest.toml")); err == nil || name == "mise.secrets.toml" {
+				files = append(files, f)
+			}
+		}
 	}
 	for _, f := range files {
 		text, err := os.ReadFile(f) //nolint:gosec // a file of the tree, found by the test
