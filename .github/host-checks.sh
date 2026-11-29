@@ -174,7 +174,7 @@ must "Incus's pool is ZFS, on the loop device" \
     bash -c "incus storage show ws | grep -q 'driver: zfs' && incus storage show ws | grep -qF 'volatile.initial_source: $loop'"
 must "the bridge is managed, at its default address" \
     bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.100.0.1/24"
-must "the bridge takes both ACLs" bash -c "incus network show incusbr0 | grep -q ws-egress && incus network show incusbr0 | grep -q ws-ingress"
+must "the bridge holds no ACL, as each NIC holds its own" bash -c "! incus network show incusbr0 | grep -q security.acls"
 must "the profile ws holds no proxy, as each guest holds its own" bash -c "! incus profile show ws | grep -q 'otlp:'"
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
 must "the table of sources and its set are loaded" \
@@ -193,6 +193,10 @@ must "the guest's root volume holds its quota as refquota and refreservation" \
     bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/ci | sort -u)\" = 25769803776 ]"
 must "the guest takes the profile ws and its NIC's port" \
     bash -c "incus config show ci | grep -q -- '- ws' && [ \"\$(incus config device get ci eth0 host_name)\" = ws-ci ]"
+must "the guest's NIC holds both ACLs and drops the rest both ways" \
+    bash -c "[ \"\$(incus config device get ci eth0 security.acls)\" = ws-egress,ws-ingress ] &&
+    [ \"\$(incus config device get ci eth0 security.acls.default.egress.action)\" = drop ] &&
+    [ \"\$(incus config device get ci eth0 security.acls.default.ingress.action)\" = drop ]"
 # The profile takes /dev/incus away, and cloud-init still finds its seed. ci started after the first
 # run's edit of the profile.
 must "the guest has no /dev/incus" incus exec ci -- test ! -e /dev/incus
@@ -200,6 +204,9 @@ must "the guest's cloud-init finishes from its seed" \
     bash -c "timeout 300 incus exec ci -- cloud-init status --wait | grep -qx 'status: done'"
 must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10"
 must "the ingress ACL lets the guest's tunnel peer in" bash -c "incus network acl show ws-ingress | grep -qF 10.99.1.2"
+# This runner has no profile, so the VPN's ACL drops what ws-egress drops.
+must "the VPN's egress ACL is made, with no floor out of its drop" \
+    bash -c "incus network acl show ws-egress-vpn | grep -qF 10.0.0.0/8"
 # The guest's proxy to the host's collector runs as the guest's id, the first. It carries an empty
 # OTLP export from the guest's socket to the collector's receiver of the guests.
 must "the guest holds the first id, and its proxy runs as it" bash -c "[ \"\$(incus config get ci user.ws.uid)\" = 900001 ] &&
