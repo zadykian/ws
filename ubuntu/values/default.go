@@ -27,7 +27,7 @@ func Default() Values {
 			AddressPool: "172.16.0.0/12", AddressPoolSize: 20,
 			PublishIP: "127.0.0.1", BuildCacheKeepDays: 90,
 		},
-		Ikeward: IkewardPeers{},
+		Ikeward: IkewardGuest{},
 		Tunnel: Tunnel{
 			Address: "10.99.0.1/24", Port: 51820,
 		},
