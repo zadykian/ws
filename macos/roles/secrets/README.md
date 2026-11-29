@@ -1,9 +1,9 @@
 # The secrets on the Mac
 
-The Mac keeps ws's secrets in fnox, in the private secrets repository, encrypted to the YubiKey 5C
-Nano, to a backup key and to each server's host key. This role installs the tools that do it.
-`ws macos secrets init` sets the repository up, `ws macos secrets add NAME` adds a
-server to it, and `ws macos remove NAME` takes a server's key out.
+The Mac keeps ws's secrets in fnox, in the private secrets repository. It encrypts them to the
+YubiKey 5C Nano, to a backup key and to each host's keeper, which keeps its guests' values. This role
+installs the tools that do it. `ws macos secrets init` sets the repository up, `ws macos secrets
+add HOST` adds a host to it, and `ws macos remove NAME` takes a server's key out.
 
 ## The tools
 
@@ -119,10 +119,11 @@ No value enters a step's arguments: a commit's title and body, a branch and the 
 ## The inputs and fnox.toml
 
 Each server role that needs a secret declares it as an input in its `mise.secrets.toml`, under
-mise's `[bootstrap.secrets]`. The input's variable is its secret's name in fnox too, as `fnox exec`
-exports each secret under its own name. The Go package here reads the inputs of the roles in
-`/opt/ws/ubuntu/roles`, each variable once. A variable is of capitals, digits and
-underscores, and a role without the file declares none.
+mise's `[bootstrap.secrets]`. A host's own inputs, which its keeper's task alone loads, stand in
+`mise.keeper.toml` in the same form. The input's variable is its secret's name in fnox too, as
+`fnox exec` exports each secret under its own name. The Go package here reads the inputs of the
+roles in `/opt/ws/ubuntu/roles`, each variable once. A variable is of capitals, digits and
+underscores, and a role without the files declares none.
 
 `fnox.toml` and its recipients, a table of labels, take the layout that the server's page gives
 ([The files](../../../ubuntu/roles/secrets/README.md#the-files)). ws reads the labels and the
@@ -147,18 +148,19 @@ backup.
 A release may declare a new input. A server's run of it fails at mise, which finds no value of
 the input, until init runs again on a Mac whose `/opt/ws` holds that release.
 
-## A server's key
+## A host's keeper
 
-A server opens the values by its SSH host key, `/etc/ssh/ssh_host_ed25519_key`. Its public half,
-`ssh-ed25519` and the key, is a recipient twice, under the label of the server's hostname: in
-`fnox.toml`'s table and in its profile file's, `fnox.HOSTNAME.toml`
-([The recipients](../../../ubuntu/roles/secrets/README.md#the-recipients)).
+A host opens the values of its guests and its own by its keeper, an age identity that the host
+seals. Its recipient, `/var/lib/ws/keeper/keeper.pub`, `age1` and 58 characters, is a recipient
+twice, under the label of the host's hostname: in `fnox.toml`'s table and in its profile file's,
+`fnox.HOSTNAME.toml` ([The recipients](../../../ubuntu/roles/secrets/README.md#the-recipients)).
+A guest's SSH host key stays in the tables, under its own label, until its drop.
 
 The Go package here edits a table by its lines, `nano` first, then `backup`, then the servers by
 name, and keeps every other byte of the file. A table with a line of another form, a comment
 included, stops it. A new profile file holds the Nano's and the backup's recipients of `fnox.toml`,
-and no value. A rebuilt server's key replaces the older one under its label. A key under another
-label, of a server whose hostname changed, leaves that label first. A removed server's key leaves
+and no value. A rebuilt host's keeper replaces the older one under its label. A keeper under
+another label, of a host whose hostname changed, leaves that label first. A removed server's key leaves
 every table, while its profile file stays with its values for a rebuild. Where the tables already
 hold what they should, nothing changes, and nothing is encrypted again.
 
@@ -186,63 +188,77 @@ sets the Mac up with it:
 
 ## ws macos secrets add
 
-Run `ws macos secrets add NAME` as yourself, with the Nano plugged in, once init has run
-and ws's `install.sh` and `ws ubuntu guest setup` have ended ([the runbook](../../runbook.md#ws-on-ws)). NAME is a server of
-the Mac's. Before the tunnel is up, `--address` and `--port` reach the server as ssh's `HostName`
-and `Port`. A guest, whose file names its `WS_HOST`, has no address, so they reach its host. The host
-answers for it: it reads the guest's key and hostname by `incus exec`, and runs the setup
-([The guests of a host](../../../ubuntu/runbook.md#the-guests-of-a-host)). add refuses a host that
-a guest's file names, as a host holds no secret, and a server whose own file ws refuses. The command:
+Run `ws macos secrets add HOST` as yourself, with the Nano plugged in, once init has run and ws's
+`install.sh` and `ws ubuntu host setup` have ended at the host
+([the runbook](../../runbook.md#ws-on-ws)). HOST is a server of the Mac's whose file names no
+`WS_HOST`, a cloud VM too, whether a guest names it yet or not. Before the tunnel is up,
+`--address` and `--port` reach it as ssh's `HostName` and `Port`. add refuses a guest, whose host
+keeps its secrets, and names that host to add instead. It refuses a server whose own file ws
+refuses. The command:
 
-1. Takes NAME's ed25519 key from `~/.ssh/known_hosts`. Where it holds none, it scans the server,
-   prints the key's fingerprint, and asks whether the server's console prints the same. A `yes`
-   records the key under NAME, and any other answer, or a Ctrl-C, stops it with no change. A
-   guest's host reads the guest's key instead, on each run, and the Mac records it with no
-   question, as it trusts the host. The key read replaces an older one, as of a guest made again,
-   by `ssh-keygen -R`. It stops where `known_hosts` holds no key of the host: check the host's at its
-   console first, as [ws's host key](../../runbook.md#wss-host-key) says.
-2. Reads the server's hostname by `ssh NAME hostname`, which must serve as a profile, as above.
-3. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
-4. In a temporary clone, sets the key as above. It encrypts again the values of each changed file
-   that holds one, by `fnox reencrypt`, which asks for the Nano's PIN and a touch.
-5. Keeps one read-only deploy key titled with the hostname that holds the key, and deletes an older
-   one first, as GitHub changes none in place.
-6. Lands the changed files by a pull request, and opens none where the key was in place.
-7. Runs `/usr/local/bin/ws ubuntu guest setup --secrets` over `ssh -t`, as root, even where nothing
-   landed. A first add finds no clone there, so that run fetches the secrets. A guest's host runs
-   `/usr/local/bin/ws ubuntu host guests setup NAME --secrets` instead, which runs the guest's.
+1. Takes HOST's ed25519 key from `~/.ssh/known_hosts`, which ssh's link to it rests on. Where it
+   holds none, it scans the host, prints the key's fingerprint, and asks whether the host's console
+   prints the same. A `yes` records the key under HOST, and any other answer, or a Ctrl-C, stops it
+   with no change.
+2. Reads the host's hostname by `ssh HOST hostname`, which must serve as a profile, as above.
+3. Reads the keeper's recipient, `/var/lib/ws/keeper/keeper.pub`, and the host agent's deploy key,
+   `/var/lib/ws/keys/host/deploy.pub`, a P-256 key with a TPM or without, by `ssh HOST cat`. A
+   host without either stops it: run `ws ubuntu host setup` there first, which makes both.
+4. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
+5. In a temporary clone, sets the keeper as above. Where that changes a table, it first prints
+   `keeper: RECIPIENT SHA256:…`, the line that the host's setup prints last, and asks whether the
+   console's is the same. A `no` stops it with no change. It encrypts again the values of each
+   changed file that holds one, by `fnox reencrypt`, which asks for the Nano's PIN and a touch.
+6. Keeps one read-only deploy key titled with the hostname that holds the agent's key, and deletes
+   an older one first, as GitHub changes none in place.
+7. Lands the changed files by a pull request, and opens none where the keeper was in place.
+8. Runs `/usr/local/bin/ws ubuntu host setup --secrets` over `ssh -t`, as root, even where nothing
+   landed. A first add finds no clone there, so that run fetches the secrets. A value changed in
+   the secrets reaches the host so, or within the hour by the host's own fetch
+   ([The task](../../../ubuntu/roles/secrets/README.md#the-task)).
 
-Last, add prints a line for each host key that the secrets hold, as a recipient or a deploy key,
-and that `~/.ssh/known_hosts` gives no host. A server that came back with another hostname and
-another key leaves its older ones so. Its values hold no hostname, and `ssh-keygen -R NAME` dropped
-its older key, so add cannot tell them from another server's. Drop such a key by hand where no
+Last, add prints a line for each key of the secrets that ties to no host:
+
+- a guest's ed25519 key, a recipient or a deploy key, that `~/.ssh/known_hosts` gives no host;
+- a keeper whose label titles no deploy key;
+- an agent's deploy key whose title labels no keeper.
+
+A server that came back with another hostname and another key leaves its older ones so. Its values
+hold no hostname, so add cannot tell them from another server's. Drop such a key by hand where no
 server holds it now.
 
 A step that is done changes nothing, so a run that fails runs again whole. gh's login adds the
 deploy keys, and needs admin on the repository. Where that login is revoked, GitHub deletes every
-deploy key it added. Each server's fetch then fails until add runs again for it.
+deploy key it added. Each host's fetch then fails until add runs again for it.
 
 ## ws macos remove
 
 `ws macos remove NAME` ([The Mac's values](../../values/README.md)) takes the server's key
-out of the secrets first. A removed server then opens no value. The key is NAME's ed25519 line in
-`~/.ssh/known_hosts`. Where it holds none, remove cannot tell which key is NAME's: add may never
-have run, or `ssh-keygen -R` emptied the line while the key stays a recipient. The secrets then
-stay as they are, and remove prints a line to drop the hostname's recipients and deploy key by
-hand. Else, in a temporary clone, remove:
+out of the secrets first. A removed server then opens no value. A host's key is the label of its
+hostname. remove reads it by `ssh NAME hostname`, with no prompt and ten seconds to connect, so
+that a host that `known_hosts` does not hold is none to ask. It drops the label whatever keeper
+it holds, as a keeper that the host rebuilt since add matches no key. A guest's key is its ed25519
+line in `~/.ssh/known_hosts`, a recipient still where add once took the guest. A guest counts so
+whatever clash its file has, as it names its host.
+
+Where remove reads none, it cannot tell which key is NAME's. The host may be down, or add may
+never have run. Or `ssh-keygen -R` emptied the line while the key stays a recipient. The secrets
+then stay as they are, and remove prints a line to drop the hostname's recipients and deploy key
+by hand. Else, in a temporary clone, remove:
 
 1. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
-2. Takes the key from every table of recipients, as above, and encrypts again the values of each
-   changed file that holds one, with the Nano's PIN and a touch.
-3. Lands the changed files by a pull request, and opens none where the key was no recipient.
-4. Deletes each deploy key that holds the key, whatever its title.
+2. Takes the label, or the guest's key, from every table of recipients, as above. It encrypts
+   again the values of each changed file that holds one, with the Nano's PIN and a touch.
+3. Lands the changed files by a pull request, and opens none where the table held none.
+4. Deletes each deploy key titled with the hostname, or, for a guest, each that holds the key,
+   whatever its title. A rerun after step 3 landed still deletes it.
 
 A failure in any step stops remove with the server whole, so it runs again. The steps need the
 network, gh's login and the Nano. Where they cannot work, `--skip-secrets` leaves the secrets as
 they are. So does a Mac where init never ran, which has no fnox key file to encrypt with. remove
-then goes on, and prints a line that names the key, to drop it by hand from a Mac that can. That
-line holds the key's last copy on the Mac, as remove drops it from `~/.ssh/known_hosts`. A key that
-remove leaves in the secrets so, add lists at its next run.
+then goes on. It prints a line that names what to drop by hand from a Mac that can. For a guest
+it names the key, whose last copy on the Mac goes as remove drops NAME from `~/.ssh/known_hosts`.
+A key that remove leaves in the secrets so, add lists at its next run.
 
 After the secrets, and before the host, remove takes ikeward's profile off where NAME's file holds
 its keys, as [`ws macos ikeward uninstall`](../ikeward/README.md#the-uninstall) does. Where ikeward

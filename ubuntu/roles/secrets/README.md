@@ -139,8 +139,8 @@ or a host's deploy key, is the repository's read-only deploy key, titled with th
   differs from origin's `main`. That is a link, a change, a file or a commit of its own, another
   branch or origin, or a `main` that origin rewrote. Remove the clone, and the next run clones it
   again.
-- A Mac mends three refusals by `ws macos secrets add NAME`: GitHub refuses the host key,
-  the repository holds no profile of the hostname, or the host key opens none of its values.
+- A Mac mends three refusals by `ws macos secrets add HOST`: GitHub refuses the deploy key, the
+  repository holds no profile of the hostname, or the keeper opens none of its values.
 
 ## The repository
 
@@ -154,9 +154,10 @@ server reads it by [the task](#the-task) and [the fetch](#the-fetch) above. The 
 - `fnox.toml` holds the values that every server shares. `root = true` keeps fnox from a file
   above the clone, and `if_missing = "error"` fails a run at a value that no key opens. Its
   provider `age`, of type age, encrypts each value to every recipient.
-- `fnox.HOSTNAME.toml` is one server's profile, its own values, which fnox reads beside
-  `fnox.toml` under `-P HOSTNAME` alone. Its provider `host`, of type age, encrypts to the Nano,
-  the backup and that server alone, and each of its values names `provider = "host"`. The name
+- `fnox.HOSTNAME.toml` is one host's profile, the values of the host and of its guests, which fnox
+  reads beside `fnox.toml` under `-P HOSTNAME` alone. Its provider `host`, of type age, encrypts
+  to the Nano, the backup and that host's keeper alone, and each of its values names
+  `provider = "host"`. The name
   differs from `age`, as fnox merges providers by name. Under the profile, a second `age` would
   replace the shared one, and a re-encryption would hand the shared values to one server alone.
 
@@ -170,11 +171,13 @@ Mac.
   time it decrypts.
 - `backup`: a plain age key, which opens every value where the Nano is lost. `ws macos
   secrets init` prints it once, and writes it nowhere.
-- each server's hostname: its SSH host key, `/etc/ssh/ssh_host_ed25519_key`. The same key is the
-  repository's read-only deploy key, titled with the hostname.
+- each host's hostname: its keeper's recipient, `/var/lib/ws/keeper/keeper.pub`. The repository's
+  read-only deploy key titled with the hostname is the host agent's
+  `/var/lib/ws/keys/host/deploy.pub`, a P-256 key with a TPM or without. A guest's SSH host key
+  stays under the guest's hostname until its drop.
 
-A server's key is a recipient of `fnox.toml` and of its own profile alone, so it opens the shared
-values and its own, and no other server's.
+A keeper is a recipient of `fnox.toml` and of its own profile alone, so it opens the shared values
+and its host's, and no other host's.
 
 ### The inputs
 
@@ -221,9 +224,10 @@ Every change lands on `main` by a pull request, from a temporary clone
 
 - `ws macos secrets init` starts `fnox.toml` with the Nano and the backup, and declares the
   inputs.
-- `ws macos secrets add NAME` makes the server's host key a recipient and its deploy key,
-  then runs `ws ubuntu guest setup --secrets` there.
-- `ws macos remove NAME` takes that key out of both.
+- `ws macos secrets add HOST` makes the host's keeper a recipient and its agent's key the deploy
+  key, then runs `ws ubuntu host setup --secrets` there.
+- `ws macos remove HOST` takes the hostname's label out of both, and its agent's deploy key by the
+  same title.
 
 A value goes in by hand, in a clone, on a branch: `fnox set NAME --provider age` for a shared one,
 `fnox -P HOSTNAME set NAME --provider host` for one server's, the value on standard input. The
