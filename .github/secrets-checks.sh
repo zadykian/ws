@@ -193,8 +193,7 @@ must "a plan after the refusals leaves nothing to do" task --plan
 
 # The files that the roles' inputs write: root's 600, under ws's header
 # (ubuntu/roles/frame/README.md#secret-inputs). mise writes git's. The seed leaves its input empty,
-# so no such file is there yet. gh's token is in gh's login alone. claude's endpoint is the
-# host's input.
+# so no such file is there yet. gh's token and claude's endpoint are the host's inputs.
 header='# Written by github.com/zadykian/ws, whose next run replaces any change made here.'
 secret_files=(/etc/ws/git-tokens.toml)
 none() {
@@ -205,19 +204,14 @@ none() {
 kept_files=("${secret_files[@]}" /root/.config/gh/hosts.yml)
 kept() { sha256sum "${kept_files[@]}" && stat -c '%n %a %U %G' "${kept_files[@]}"; }
 must "no file is there while its input is empty" none "${secret_files[@]}"
-value WS_GITHUB_TOKEN age >"$work/gh"
 wrap=$'["https://git.invalid"]\ntoken = "%s"\nusername = "ci"\n' value WS_GIT_TOKENS age >"$work/git"
-publish "ci: give gh and git a token"
-# GitHub refuses a dummy token, so root's gh holds it as a login with it would. gh's unit
-# then compares it with the input, and where they differ, logs in again and fails.
-sh -c 'umask 077 && mkdir -p ~/.config/gh && cat >~/.config/gh/hosts.yml' <<YAML
+publish "ci: give git a token"
+# gh's login of old held a token, which the run writes over with the placeholder
+# (ubuntu/roles/devtools/README.md#gh).
+sh -c 'umask 077 && mkdir -p ~/.config/gh && cat >~/.config/gh/hosts.yml' <<'YAML'
 github.com:
-    users:
-        ci:
-            oauth_token: $(cat "$work/gh")
-    git_protocol: https
+    oauth_token: ci-old-token
     user: ci
-    oauth_token: $(cat "$work/gh")
 YAML
 # The shell's file and gh's of old, which a run removes where ws wrote them.
 printf '%s\nexport OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=x\n' "$header" >/etc/ws/env
@@ -228,6 +222,8 @@ must "a run writes git's file" task
 must "the run removes the /etc/ws/env that ws wrote" test ! -e /etc/ws/env
 must "the run removes the /etc/ws/gh-token that ws wrote" test ! -e /etc/ws/gh-token
 must "the run removes the guest's claude.env" test ! -e /etc/otelcol-contrib/claude.env
+must "the run writes gh's login over the token of old" bash -c \
+    "grep -qxF '    oauth_token: ws-forward' ~/.config/gh/hosts.yml && ! grep -qF ci-old-token ~/.config/gh/hosts.yml"
 refused "the guest's config has claude's exporter" grep -qF otlp_grpc/claude /etc/otelcol-contrib/config.yaml
 for f in "${secret_files[@]}"; do
     must "$f is root's 600" test "$(stat -c '%a %U %G' "$f")" = '600 root root'
@@ -264,10 +260,9 @@ must "a run after the file by hand writes git's file again" task
 must "git's file opens with ws's header again" test "$(head -n 1 "$git_file")" = "$header"
 must "root's git gets the token again" credential
 
-fx set WS_GITHUB_TOKEN --provider age </dev/null
 fx set WS_GIT_TOKENS --provider age </dev/null
-publish "ci: empty the two inputs"
-must "a run with the two inputs empty runs" task
+publish "ci: empty git's input"
+must "a run with git's input empty runs" task
 must "an empty input removes its file" none "${secret_files[@]}"
 must "the run without the files leaves nothing to do" task --plan
 

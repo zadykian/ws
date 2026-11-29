@@ -81,7 +81,7 @@ func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
 	names := kind.Names(units(t, e))
 	for _, chain := range [][]string{
 		{"file/devtools-npm-lock", "file/devtools-npm-package", "state/devtools-npm", "file/devtools-sql-formatter"},
-		{"state/devtools-gh-telemetry", "state/devtools-gh-login"},
+		{"state/devtools-gh-telemetry", "state/devtools-gh-socket"},
 	} {
 		for i := 1; i < len(chain); i++ {
 			if slices.Index(names, chain[i-1]) > slices.Index(names, chain[i]) {
@@ -92,7 +92,7 @@ func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
 	const as = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS "
 	tools := "PATH=/root/.dotnet/tools:" + strings.TrimPrefix(systemPath, "PATH=")
 	for name, path := range map[string]string{"state/devtools-npm": systemPath, "state/devtools-gh-telemetry": systemPath,
-		"state/devtools-roslyn": tools} {
+		"state/devtools-gh-socket": systemPath, "state/devtools-roslyn": tools} {
 		m.Calls = nil
 		if got := changes(t, units(t, e, name)[0]); len(got) != 1 {
 			t.Errorf("%s: plan = %q, want the command, as its check fails", name, got)
@@ -101,13 +101,6 @@ func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
 		if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, want) }) {
 			t.Errorf("%s: calls %q, want the check as %q", name, m.Calls, want)
 		}
-	}
-	// gh's login is ws's own, which reads the token and runs gh.
-	m.Calls = nil
-	changes(t, units(t, e, "state/devtools-gh-login")[0])
-	want := as + systemPath + " /usr/local/bin/ws ubuntu guest devtools gh-login --check"
-	if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasSuffix(c, want) }) {
-		t.Errorf("gh-login: calls %q, want the check as %q", m.Calls, want)
 	}
 }
 

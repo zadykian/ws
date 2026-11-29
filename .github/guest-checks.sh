@@ -185,6 +185,12 @@ signing_key_listed() {
 }
 must "ws ubuntu ssh list shows the signing key ws-sign, from the host" signing_key_listed
 
+# gh holds no token: its login is the placeholder, and it calls the host's forwarder by its socket
+# (ubuntu/roles/devtools/README.md#gh). forward-checks.sh reaches GitHub through it.
+gh_placeholder() { [ "$(grep -c 'oauth_token:' /root/.config/gh/hosts.yml)" = "$(grep -cx '[[:space:]]*oauth_token: ws-forward' /root/.config/gh/hosts.yml)" ]; }
+must "gh's login holds the placeholder alone" gh_placeholder
+must "gh calls GitHub by the forwarder's socket" test "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = /var/lib/ws/forward/gh.sock
+
 # The pulls ahead of the runs, as a run of an image not yet pulled warns.
 must "docker pulls the image" docker pull -q "$image"
 must "docker runs a container" docker run --rm "$image" true
