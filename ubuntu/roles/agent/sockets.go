@@ -67,6 +67,19 @@ func sockets(m effect.Machine, u effect.Units, f form, keys []Key, guests []stri
 	return rs, nil
 }
 
+// StopGuest disables and stops the guest name's agent's socket and its agent, as before its
+// directory of sockets goes. Its key stays.
+func StopGuest(ctx context.Context, u effect.Units, name string) error {
+	socket := "ws-agent@" + name + ".socket"
+	if err := u.Disable(ctx, socket); err != nil {
+		return err
+	}
+	if err := u.Stop(ctx, socket); err != nil {
+		return err
+	}
+	return u.Stop(ctx, GuestKey(name).Service)
+}
+
 // goneGuests are the guests that hold a key directory or an enabled socket, but that guests lacks.
 func goneGuests(m effect.Machine, guests []string) ([]string, error) {
 	var gone []string
