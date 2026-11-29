@@ -48,9 +48,9 @@ type Env struct {
 	// User is the account that ws runs as on the Mac, where a run state's command of that user
 	// needs no sudo. Empty on the server, which runs as root.
 	User string
-	// Hidden names the variables of the run's env that a run state drops from a command whose
-	// program is not Self. They may hold a secret's value, and a command such as an installer runs
-	// code that the run fetched. They are mise's inputs, which envvar reads from the run's env.
+	// Hidden names the variables of the run's env that M drops from every command, as they may
+	// hold a secret's value. A run state, a guard or a has whose program is Self gets them (handTo).
+	// They are mise's inputs, which envvar reads from the run's env.
 	Hidden []string
 	// LookupEnv reads the run's env, and tells a variable set but empty from one the run never set.
 	// Nil reads none.

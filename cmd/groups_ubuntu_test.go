@@ -3,8 +3,11 @@
 package cmd
 
 import (
+	"slices"
 	"strings"
 	"testing"
+
+	ubuntucli "github.com/zadykian/ws/ubuntu/cli"
 )
 
 func TestUbuntuGroupOnLinux(t *testing.T) {
@@ -26,5 +29,12 @@ func TestUbuntuGroupOnLinux(t *testing.T) {
 func TestUpdateEndsInASidesSetupOnLinux(t *testing.T) {
 	if status, stdout, _ := runGroups(fakeProcess(), "update", "--help"); status != 0 || !strings.Contains(stdout, "ws ubuntu guest setup or ws ubuntu host setup, and none where it has no side yet") {
 		t.Errorf("status = %d, stdout = %q, want an update that ends in ws ubuntu guest or host setup", status, stdout)
+	}
+}
+
+func TestTheServersMachineHidesTheSecretInputs(t *testing.T) {
+	m := serverMachine()
+	if want := ubuntucli.SecretInputs(); len(want) == 0 || !slices.Equal(m.Hidden, want) || m.Sudo == nil || len(m.Sudo) != 0 {
+		t.Errorf("the machine hides %q with sudo %q; want %q, with root's commands bare", m.Hidden, m.Sudo, want)
 	}
 }
