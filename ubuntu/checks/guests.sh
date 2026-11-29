@@ -151,7 +151,8 @@ check11() {
         check "11 $g took its lease $(address_of "$g")" lease "$g" "$(address_of "$g")"
         check "11 $g is named $g" bash -c "[ \"\$(incus exec $g -- hostname)\" = $g ]"
         check "11 $g resolves a name" incus exec "$g" -- getent hosts github.com
-        check "11 $g fetched its secrets" incus exec "$g" -- test -d /var/lib/ws/secrets/.git
+        check "11 $g holds no clone of the secrets" incus exec "$g" -- test ! -e /var/lib/ws/secrets
+        check "11 $g's mise has no fnox" incus exec "$g" -- bash -c '! mise -C /opt/ws/ubuntu/guest which fnox'
         keys+="$(key_of "$g")"$'\n'
     done
     [ "$(printf '%s' "$keys" | grep -c .)" -ge 2 ] || fail "11 several guests run" "set up a second guest"
