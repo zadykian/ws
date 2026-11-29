@@ -22,11 +22,12 @@ const Signers = etcws.Dir + "/allowed_signers"
 // Inputs are the values of the settings.
 type Inputs struct {
 	// Key is the signing key's .pub and Gh GitHub's CLI, each as an absolute path. Program is
-	// gpg.ssh.program, or empty to sign with ssh-keygen as found.
+	// gpg.ssh.program, or empty to sign with ssh-keygen as found. An empty Gh gives git no
+	// credential program, as a guest reaches GitHub by its host's forwarder.
 	Key, Gh, Program string
 }
 
-// Settings returns the sections of id, signing, fetch and credentials, with tabs. The name
+// Settings returns the sections of id, signing, fetch and gh's credentials, with tabs. The name
 // and the paths go in quotes. The email and gh's command stay bare, as gh auth setup-git writes them.
 func Settings(id Identity, in Inputs) string {
 	var b strings.Builder
@@ -46,6 +47,9 @@ func Settings(id Identity, in Inputs) string {
 	b.WriteString("# A fetch drops the remote-tracking branches that the remote deleted, a landed pull " +
 		"request's\n# say, so that Zed's and lazygit's branch lists hold none.\n")
 	b.WriteString("[fetch]\n\tprune = true\n")
+	if in.Gh == "" {
+		return b.String()
+	}
 	b.WriteString("# GitHub CLI's credential helper, byte for byte as `gh auth setup-git` writes it, the " +
 		"space after\n# the empty helper's = included, so that running that changes nothing here. The " +
 		"empty helper\n# drops any set before it.\n")

@@ -229,16 +229,9 @@ for f in "${secret_files[@]}"; do
     must "$f is root's 600" test "$(stat -c '%a %U %G' "$f")" = '600 root root'
     must "$f opens with ws's header" test "$(head -n 1 "$f")" = "$header"
 done
-# credential asks root's git for git.invalid's credential, as a clone would. Its answer is
-# compared, never printed.
-credential() {
-    local out
-    out=$(printf 'protocol=https\nhost=git.invalid\n\n' |
-        GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null) &&
-        grep -qx 'username=ci' <<<"$out" &&
-        grep -qxF -f <(printf 'password=%s\n' "$(cat "$work/git")") <<<"$out"
-}
-must "root's git gets the token through ws's program" credential
+# git's file holds the token, which no unit reads: git asks no program for it
+# (ubuntu/roles/git/README.md#git-credentials).
+refused "root's git holds a credential program" git config --get-regexp '^credential[.]'
 must "the run with git's file leaves nothing to do" task --plan
 sums=$(kept)
 must "a run without the env runs" boot
@@ -258,7 +251,7 @@ must "the refused run keeps the file by hand" grep -qx '# by hand' "$git_file"
 rm "$git_file"
 must "a run after the file by hand writes git's file again" task
 must "git's file opens with ws's header again" test "$(head -n 1 "$git_file")" = "$header"
-must "root's git gets the token again" credential
+must "git's file holds the input's table again" grep -qxF '["https://git.invalid"]' "$git_file"
 
 fx set WS_GIT_TOKENS --provider age </dev/null
 publish "ci: empty git's input"
