@@ -1,7 +1,7 @@
 # claude
 
 The `claude` role sets claude and cld up from `mise bootstrap`. Its `mise.guest.toml` installs
-curl, which fetches the installers, and names the nine units of its `units.toml.tmpl`. They run one
+curl, which fetches the installers, and names the ten units of its `units.toml.tmpl`. They run one
 after another, in this order, after git's tokens:
 
 - `state/claude-install` and `state/claude-cld-install`: claude, from its native installer, and
@@ -13,6 +13,8 @@ after another, in this order, after git's tokens:
   `telemetry` sets how long claude keeps a session too ([What claude keeps](#what-claude-keeps)).
 - `state/claude-linger` and `state/claude-restore`: lingering for root, then
   `ws ubuntu guest claude restore` ([Sessions after a reboot](#sessions-after-a-reboot)).
+- `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
+  `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
 ## Installs and updates
 
@@ -103,8 +105,20 @@ the role removes still applies where the shell exports it, as from `/etc/ws/env`
 A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
 session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
 recall. `ws ubuntu guest claude telemetry` sets `cleanupPeriodDays` at 14 too, a top-level key
-of `~/.claude/settings.json`, and its `--check` names it. claude then deletes a transcript 14 days
-after its last use, as it starts. cld's restore resumes the sessions of that time.
+of `~/.claude/settings.json`, and its `--check` names it. claude's sweep then deletes a transcript
+past 14 days of age. cld's restore resumes the sessions of that time.
+
+claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
+until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
+next boot after a day the machine was off. The command drops each line whose `timestamp` is older
+than 14 days, milliseconds since the epoch or an RFC 3339 string. It keeps a line whose time it
+cannot read, and the last one where claude is still writing it. It writes the file only where it
+drops a line, as root's at 0600, through the home's guard and by a rename. Its output shows no
+prompt. claude appends to the file, so a prompt typed between the read and the rename leaves the
+recall, and stays in its transcript.
+
+`CLAUDE_CODE_SKIP_PROMPT_HISTORY` would keep both out, but it stops the transcripts too, which
+cld's restore resumes.
 
 ## Plugin marketplaces
 

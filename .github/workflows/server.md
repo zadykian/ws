@@ -92,6 +92,8 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
 - [keep-checks.sh](../keep-checks.sh) holds the cases for the places that keep text. An interactive
   bash, through root's `~/.bashrc`, keeps a line with a made-up GitHub token out of its history
   file, and the line after it in ([The history](../../ubuntu/roles/shell/README.md#the-history)).
+  claude's settings hold `cleanupPeriodDays` at 14, `ws-claude-history.timer` is active, and its
+  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)).
 - A link at `~/.bashrc` is refused, by `ws unit write --dry-run` of the shell's line
   ([Shell](../../ubuntu/roles/shell/README.md)).
 
