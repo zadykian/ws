@@ -59,7 +59,7 @@ const fnoxTool = "github:jdx/fnox"
 // The lock's fnox entry is at the version that [tools] pins, and downloads each platform's asset of
 // that release against GitHub's digest. A bump moves the pin, the lock and these sums together.
 func TestFnoxLockHoldsGitHubsDigests(t *testing.T) {
-	text, err := os.ReadFile("mise.guest.toml")
+	text, err := os.ReadFile("mise.host.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestFnoxLockHoldsGitHubsDigests(t *testing.T) {
 	if len(c.Tools) != 1 || version != "1.50.0" {
 		t.Fatalf("[tools] pins %v, want %s alone at the version of the sums, 1.50.0", c.Tools, fnoxTool)
 	}
-	text, err = os.ReadFile("../../guest/mise/mise.guest.lock")
+	text, err = os.ReadFile("../../host/mise/mise.host.lock")
 	if err != nil {
 		t.Fatal(err)
 	}

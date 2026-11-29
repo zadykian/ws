@@ -12,7 +12,7 @@ moved to mise is its config, with its spec where it has units, and holds no Go.
 | [`mise.toml`](../../../mise.toml) | Both sides': mise's settings, among them `locked`, and no pin of ws. |
 | [`ubuntu/guest/mise/mise.guest.lock`](../../guest/mise/mise.guest.lock) | The roles' tools: each download's url and SHA-256 for each platform ([devtools](../devtools/README.md#the-tools)). |
 | [`mise.guest.toml`](../../../mise.guest.toml) | The guest's: dpkg's options, `/etc/ws`, the check against a silent skip and [the check of the values](#the-check-of-the-values). |
-| [`mise.host.toml`](../../../mise.host.toml) | The host's, the same in its form. Its lock, [`ubuntu/host/mise/mise.host.lock`](../../host/mise/mise.host.lock), holds fnox's entry as the guest's does. |
+| [`mise.host.toml`](../../../mise.host.toml) | The host's, the same in its form. Its lock, [`ubuntu/host/mise/mise.host.lock`](../../host/mise/mise.host.lock), holds fnox's entry, which no guest installs. |
 | [`plugins/ws`](../../../plugins/ws) | The plugin: a hook runs one `ws unit read` or `ws unit write` ([ws unit](../../../engine/core/kind/README.md#ws-unit)), linked as [a system plugin](#the-plugin). |
 | `units.toml.tmpl`, `mise.guest.toml`, `mise.host.toml`, `files/` here | The role `frame`: the unit that writes [the values file](#the-values-file). |
 
