@@ -113,6 +113,25 @@ func TestAGuestWhoseOwnPlanIsDueOrWhoseWsIsMissingGetsASetup(t *testing.T) {
 	}
 }
 
+// A guest that took the host's tree plans and runs its setup on it in place.
+func TestAGuestSetupInPlacePassesInPlaceToItsPlanAndItsRun(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
+	m.Results[readyKey()] = effecttest.Result{}
+	m.Results[key(inGuest("lab", planScript, wsInGuest, "--in-place", "--secrets"))] = effecttest.Result{Err: exit(2)}
+	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup --in-place --secrets"] = effecttest.Result{}
+	changes, err := Setup{M: m, Name: "lab", Secrets: true, InPlace: true}.Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup --in-place --secrets") {
+		t.Errorf("calls %q lack the setup with --in-place", m.Calls)
+	}
+}
+
 func TestAGuestPlanThatFailsOtherwiseFailsTheRun(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
