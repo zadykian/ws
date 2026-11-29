@@ -23,7 +23,8 @@ The runner's `/etc/ws/values.yml` sets a zram device of 64 MiB, which base makes
 place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop device, which
 `WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. The file declares `ci`, with 4
 CPUs, 6 GiB of memory and 24 GiB of disk, and `ci`'s own values name its tunnel. The cases are
-[host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) and
+[host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
+`ci`, [keeper-checks.sh](../keeper-checks.sh) on the host, and
 [secrets-checks.sh](../secrets-checks.sh) in `ci`, through `incus exec`.
 
 CI builds ws from the tree, never from a release. The tree goes in `/opt/ws`, root's alone, and
@@ -146,6 +147,25 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
   ([The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)).
 - A link at `~/.bashrc` is refused, by `ws unit write --dry-run` of the shell's line
   ([Shell](../../ubuntu/roles/shell/README.md)).
+
+## The keeper
+
+Then [the keeper](../../ubuntu/roles/secrets/README.md#the-keeper) on the host, by
+[keeper-checks.sh](../keeper-checks.sh). The runner has no TPM, so the host's key seals it. A bare
+repository on disk stands in for GitHub's, as `WS_SECRETS_REPO` in the host's
+`/opt/ws/mise.local.toml` names it, which the case removes at its end. The host's push of its tree
+leaves that file out, so `ci`'s stays its own. The seed's recipient is the host's `keeper.pub`. Its
+profile holds `WS_GITHUB_TOKEN`, the job's `github.token`, and `WS_GIT_TOKENS`, a token for a
+`.invalid` server, each masked. `ws ubuntu host setup --in-place --secrets` runs under the keeper,
+and its last line is the keeper's recipient and its fingerprint. `systemd-creds decrypt` of each
+credential gives its value back, root's at 600, and the host holds no `/etc/ws/git-tokens.toml`.
+The plan exits 0, and a second run keeps the keeper and the credentials byte for byte. The timer is
+on, and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-keep-fetch.service`
+started by systemd, whose `ExecStart=` a drop-in of `/run` sets to the tree's ws with `--in-place`.
+A credential with a byte changed fails the run, names the keys' reset, and keeps the case's bytes.
+The case then puts the first back, and a run runs. No output of the task's holds a value, and no
+file under `/etc`, `/root`, `/var/lib/ws` or `/opt` does. The timer's start by the release's ws
+needs a release: a real host shows it.
 
 ## The secrets task
 

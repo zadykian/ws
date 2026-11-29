@@ -8,7 +8,7 @@ A person does these steps at ws, in this order. The Mac's side sets them in its 
 A release publishes `autoinstall.yaml`, the installer's answers for Ubuntu Server 26.04. With it
 the installer sets root's keys from the GitHub account, and the console password. The first boot
 runs the host's setup of that release, `ws ubuntu host setup`, so the steps by hand below are not
-done. A host holds no secret, so none comes after it.
+done. The secrets come after it, by `ws macos secrets add HOST` on the Mac.
 
 1. Fill the file's host name, root's hash, from `mkpasswd -m sha-512`, and the values, as a `|`
    block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's
@@ -60,7 +60,8 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
 5. Run `install.sh` as root, by the three lines of
    [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It
    installs ws alone, as `/usr/local/bin/ws`, which root's `PATH` holds, and prints the next command.
-6. Run `ws ubuntu host setup` as root. A host holds no secret. Where the machine lacks their
+6. Run `ws ubuntu host setup` as root. A host keeps its guests' secrets, by
+   [its keeper](roles/secrets/README.md#the-keeper). Where the machine lacks their
    hardware, as a cloud VM, the roles `fans` and `cable` and nvidia's driver stay off by their
    facts.
 
@@ -185,6 +186,10 @@ ws ubuntu guest setup --plan
 
 The tree's `locked = true` installs a tool only as the lock holds it, by its URL and checksum, as
 CI's runs do. The plan changes nothing, and exits 0 where a run would change nothing.
+
+A host takes them alike: `ws macos secrets add HOST` makes its keeper the recipient and runs
+`ws ubuntu host setup --secrets` there, whose last line is the keeper's recipient and its
+fingerprint. Its timer fetches hourly after ([On a host](roles/secrets/README.md#on-a-host)).
 
 A run under ws's secrets, or its plan, goes through `ws ubuntu guest setup`, whose task `secrets`
 fetches them by the host key and passes its arguments to the bootstrap
