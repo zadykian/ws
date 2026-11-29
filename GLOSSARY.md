@@ -17,7 +17,7 @@ system plugin.
 _Avoid_: skeleton, scaffold
 
 **Guest**:
-A machine that `ws ubuntu guest setup` sets up: a cloud VM or a system container, whose roles hold
+A machine that `ws ubuntu guest setup` sets up: a system container under a host, whose roles hold
 a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`. It takes
 SigNoz and a tunnel from its host, unless its values turn the self-contained mode on.
 _Avoid_: server, node
@@ -28,8 +28,9 @@ link lies on the way to it.
 _Avoid_: user file, plain file
 
 **Host**:
-The machine that runs the guests, which `ws ubuntu host setup` sets up. Its roles hold a
-`mise.host.toml`, it has the hardware's roles, `fans` and `cable`, and it filters by ufw. Its run
+The machine that runs the guests, bare metal or a cloud VM, which `ws ubuntu host setup` sets up.
+Its roles hold a `mise.host.toml`, and it filters by ufw. It has the hardware's roles, `fans` and
+`cable`, which stay off by their facts where it lacks the hardware, as a cloud VM does. Its run
 directory is `ubuntu/host`. A unit that one side alone runs holds `when = { side = "host" }`.
 _Avoid_: hypervisor, server
 

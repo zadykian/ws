@@ -3,7 +3,7 @@
 The `nvidia` role gives a machine NVIDIA's headless driver from Ubuntu's archive, and gives a
 container the card's userspace. A host holds the kernel modules and `nvidia-smi`, which
 [ws-fans](../fans/README.md) reads for the GPU's temperature. A guest that is a container holds the
-userspace alone, where its switch is on. A cloud VM with a GPU holds both, as a host does. The role
+userspace alone, where its switch is on. A cloud VM is a host, so with a GPU it holds both. The role
 is units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and `mise.guest.toml`
 ([The frame](../frame/README.md)). It takes one value, a guest's `WS_NVIDIA_GPU`.
 
@@ -27,7 +27,7 @@ A container shows its host's PCI devices, so the fact says nothing of the contai
 The driver's units add `container = "!yes"`, and a container takes its units by its switch instead
 ([A guest's card](#a-guests-card)).
 
-A machine without a GPU, as a cloud VM without one, gets no driver. There the units say in a line
+A host without a GPU, as most cloud VMs, gets no driver. There the units say in a line
 that they are off, and read `in-sync`. The archive's check runs there alone, by
 `when = { gpu_vendor = "!0x10de" }`: `apt-get install -s` of every name below, each
 flavor's modules included, so that CI's run fails where one leaves the archive. It reads apt's lists

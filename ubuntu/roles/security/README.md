@@ -44,9 +44,8 @@ installer's user, which holds sudo, drops each other key too.
 ufw and a table of ws's own sit on the machine they guard, where the agent runs as root and gets
 past them. So a guest holds none, and no other role sets one up:
 
-- A system container is isolated by its host, which filters what it sends and what reaches it.
-- A cloud VM has its provider's firewall, where the runbook has you let in SSH, and the tunnel's UDP
-  port where the VM ends the tunnel ([the runbook](../../runbook.md#the-steps-by-hand)).
+- A guest is a system container, isolated by its host, which filters what it sends and what
+  reaches it. A cloud VM is a host, and filters as any host does, below.
 - Docker's published ports go on `127.0.0.1` ([docker](../docker/README.md#published-ports)): reach
   one through an SSH tunnel. A port published on another address, as in `-p 0.0.0.0:8080:80`, is open
   to every network the machine is on, wherever nothing filters it.
@@ -62,6 +61,16 @@ A host sets up ufw in `mise.host.toml`: incoming denied, outgoing allowed, and t
 TCP 22. mise merges rules by name. So `TestFirewallLetsSSHIn` holds that rule whole, and
 `TestFirewallSSHRuleIsSecuritysAlone` holds that no other file names it or port 22. A role that
 needs a port opens it by a unit of its own, as docker's `state/docker-dns` does.
+
+ufw stays on at every host, a cloud VM too, and no flag turns it off: a flag would not be kept
+between runs. Its incoming default shuts a guest's way into the host. Its rules do a cloud VM no
+harm. TCP 22 comes in from any address, so the Mac's login and a provider's console over SSH keep
+their way. Outgoing is allowed, so cloud-init, the provider's agent and its metadata answer as
+before. The tunnels' UDP ports come in from any address, and no rule names a LAN's range or the
+cable's interface ([tunnel](../tunnel/README.md#the-firewall)). ufw's `before.rules` pass DHCP's
+answers, ICMP and IPv6's neighbour discovery. SigNoz publishes on `127.0.0.1` alone, so Docker's
+way past ufw opens no port. The provider's firewall lets in the same ports
+([the runbook](../../runbook.md#the-steps-by-hand)).
 
 ## Links under the home
 
