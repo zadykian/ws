@@ -1,0 +1,5 @@
+# ikeward's lines for every guest: the resolver of the guest of WS_PRIVATE_NETWORK, which the host
+# writes into its values, and eth0's route for every other name. Any other guest holds neither file.
+[bootstrap.packages]
+"ws:file/ikeward-link" = "in-sync"
+"ws:file/ikeward-resolved" = "in-sync"

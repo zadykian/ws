@@ -1,0 +1,8 @@
+{{- with .Ikeward.PrivateDNS -}}
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. The VPN's names
+# go to the VPN's resolver, which the host routes out ikeward0. Each domain is a route alone, and
+# eth0 takes every other name (ws-vpn.conf in its network's drop-in).
+[Resolve]
+DNS={{ . }}
+Domains={{ range $i, $d := $.Ikeward.PrivateDomains }}{{ if $i }} {{ end }}~{{ $d }}{{ end }}
+{{ end -}}

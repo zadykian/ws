@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/zadykian/ws/internal/cablenet"
 )
 
@@ -147,4 +149,30 @@ func (h Host) privateHostCheck(name string) error {
 		return errors.New(strings.Replace(err.Error(), "WS_PRIVATE_DOMAINS", "WS_IKEWARD_DOMAINS", 1))
 	}
 	return nil
+}
+
+// privateKeys are the host's resolver and domains, as the keys that the guest of
+// WS_PRIVATE_NETWORK reads from its copy of its own file.
+func (h Host) privateKeys() ([]byte, error) {
+	return yaml.Marshal(struct {
+		DNS     string   `yaml:"WS_PRIVATE_DNS"`
+		Domains []string `yaml:"WS_PRIVATE_DOMAINS,flow,omitempty"`
+	}{h.Ikeward.DNS, h.Ikeward.Domains})
+}
+
+// PushedKeys are the lines that the host adds after the guest's own file in the guest's copy. The
+// guest of WS_PRIVATE_NETWORK takes the VPN's resolver and domains, and another guest none.
+// privateCheck refuses both keys in the own file, so neither stands twice.
+func (g Guest) PushedKeys() string { return g.pushed }
+
+// Pushed is the guest's copy of its own file: the file, then keys on a line of their own.
+func Pushed(own []byte, keys string) []byte {
+	if len(keys) == 0 {
+		return own
+	}
+	out := slices.Clone(own)
+	if len(out) > 0 && out[len(out)-1] != '\n' {
+		out = append(out, '\n')
+	}
+	return append(out, keys...)
 }
