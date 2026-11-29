@@ -21,7 +21,7 @@ func before(t *testing.T, first string, then ...string) {
 }
 
 // The collector's units run after signoz's units, so that SigNoz's retention is set before the
-// collector sends. The endpoint they read is in /etc/ws/env, which mise writes before any unit.
+// collector sends.
 func TestOtelcolRunsAfterSignoz(t *testing.T) {
 	before(t, "state/signoz-password", "deb/otelcol")
 	before(t, "state/signoz-sync", "deb/otelcol")

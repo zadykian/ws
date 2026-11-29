@@ -121,9 +121,14 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
   the plan shows what the run changes
   ([The specs](../../../engine/core/kind/README.md#the-specs)). So do the commands of ws that
   read git's tokens and gh's ([Git credentials](../git/README.md#git-credentials),
-  [gh](../devtools/README.md#gh)). An input may write no file, as
+  [gh](../devtools/README.md#gh)). An input may write no file of mise's, as
   ikeward's profile, which ws's own commands read from the run's env
   ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
+- A unit may write the input's file itself, where a check must refuse a value or a change must
+  restart a service, as otelcol's `claude.env`
+  ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)). Its template's
+  `envvar` reads the input in the secrets task's run, and the file itself in any other, so that a
+  run without the env keeps it.
 - A run state drops each input from the env of a command whose program is not ws's
   ([run](../../../engine/core/kind/state.md)), so that an installer never sees a value. The
   commands that ws runs for cld, claude and git start from a cleared env, with `HOME` and `PATH`
