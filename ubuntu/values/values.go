@@ -18,7 +18,6 @@ import (
 // Values is every key of the file. A key left out of the file keeps the default that Default gives.
 // Each role's keys sit in a struct of its name, inlined, so that a role's steps read v.Role.Key.
 type Values struct {
-	Shared  `yaml:",inline"`
 	Base    Base    `yaml:",inline"`
 	Claude  Claude  `yaml:",inline"`
 	Docker  Docker  `yaml:",inline"`
@@ -28,13 +27,6 @@ type Values struct {
 	Signoz  Signoz  `yaml:",inline"`
 	Tunnel  Tunnel  `yaml:",inline"`
 	Zed     Zed     `yaml:",inline"`
-}
-
-// Shared holds the keys that the roles share.
-type Shared struct {
-	// SelfContained is a guest's mode, off by default: the guest runs SigNoz and its own tunnel,
-	// where a guest under a host takes both from the host. The host's own file takes no such key.
-	SelfContained bool `yaml:"WS_SELF_CONTAINED"`
 }
 
 // Parse returns the values that data gives over Default. It refuses a key that no role knows, a key

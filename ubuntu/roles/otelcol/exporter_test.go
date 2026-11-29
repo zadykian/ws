@@ -33,14 +33,9 @@ func rendered(t *testing.T, data any, env string) map[string]any {
 }
 
 // SigNoz takes the collector's data by gRPC with no TLS, at the one endpoint that each side's values
-// give. That is the loopback intake on the host and in a self-contained guest, and the socket in
-// any other.
+// give. That is the loopback intake on the host, and the socket in a guest.
 func TestCollectorSendsToSigNozAtItsSidesEndpoint(t *testing.T) {
 	guest, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	self, err := values.Parse([]byte("WS_SELF_CONTAINED: true\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,9 +47,8 @@ func TestCollectorSendsToSigNozAtItsSidesEndpoint(t *testing.T) {
 		data any
 		want string
 	}{
-		"a guest under a host":   {guest, "unix:///var/lib/ws/otlp/signoz.sock"},
-		"a self-contained guest": {self, "127.0.0.1:14317"},
-		"the host":               {host, "127.0.0.1:14317"},
+		"a guest":  {guest, "unix:///var/lib/ws/otlp/signoz.sock"},
+		"the host": {host, "127.0.0.1:14317"},
 	} {
 		signoz := exporter(rendered(t, c.data, ""), "otlp_grpc/signoz")
 		tls, _ := signoz["tls"].(map[string]any)
