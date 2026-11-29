@@ -2,6 +2,7 @@ package forward
 
 import (
 	"net/netip"
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -65,6 +66,24 @@ func TestCredentialsWritesTheDropIns(t *testing.T) {
 	m.Dirs[unitsDir+"/ws-forward@lab.service.d"] = 0o755
 	if got := credentials(t, m, u, ""); !slices.Contains(got, "remove "+privateDropIn("lab")) {
 		t.Errorf("plan with no private guest %q, want lab's drop-in removed", got)
+	}
+}
+
+// A drop-in's directory comes before it. A new host's units directory holds none, and a write into
+// a missing one failed the host's first setup.
+func TestCredentialsMakeADropInsDirectoryBeforeIt(t *testing.T) {
+	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
+	m.Dirs[unitsDir] = 0o755
+	got := credentials(t, m, u, "lab")
+	for _, p := range []string{everyDropIn, privateDropIn("lab")} {
+		dir := slices.IndexFunc(got, func(l string) bool { return strings.HasPrefix(l, "create directory "+path.Dir(p)+",") })
+		at := slices.IndexFunc(got, func(l string) bool { return strings.HasPrefix(l, "create "+p) })
+		if dir < 0 || at < dir {
+			t.Errorf("plan %q: the directory of %s at %d, the file at %d", got, p, dir, at)
+		}
+		if m.Dirs[path.Dir(p)] != 0o755 {
+			t.Errorf("%s has mode %o, want 0755", path.Dir(p), m.Dirs[path.Dir(p)])
+		}
 	}
 }
 

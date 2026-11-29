@@ -19,7 +19,7 @@ func TestServersWritesNoToken(t *testing.T) {
 		want   []string
 	}{
 		{"no task", tokens, false, nil},
-		{"tokens", tokens, true, []string{"create " + values.GitServersFile}},
+		{"tokens", tokens, true, []string{"create directory", "create " + values.GitServersFile}},
 		{"a second run", tokens, true, nil},
 		{"empty", "", true, []string{"remove " + values.GitServersFile}},
 	} {
