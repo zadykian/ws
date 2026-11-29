@@ -17,8 +17,7 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
 
 - **TOML, decoded strictly.** A table is a kind, and a key under it a unit of that kind. A field
   that no kind has, or a value of the wrong type, fails the load, naming its key and line.
-- **The names.** A unit's name within its kind takes letters, digits, `.`, `_` and `-`. A name in
-  two specs fails the load.
+- **The names.** A unit's name in its kind takes letters, digits, `.`, `_`, `-`: one in two fails.
 - **The order.** Units run by name, each moved behind the unit that its `after` names, ahead of the
   next by name. An `after` that no spec holds, or a loop, fails the load.
 - **Two renders.** Both are Go templates over the side's values, and a key the values lack is an
@@ -58,15 +57,15 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
   | `side` | The side that `ws unit` serves, a lower-case word. A unit of another side is no unit of this one: the load leaves it out, so that mise's file for the side needs no line for it |
   | `tpm` | `yes` where the kernel's resource manager of a TPM 2.0, `/dev/tpmrm0`, is there, as `HasTPM` reads it |
 
-- **Load and plan.** Each kind checks its fields as the spec loads, so a bad field fails before any
-  unit runs. The resources are made as each unit plans.
+- **Load and plan.** A kind checks its fields as the spec loads, before any unit runs, and makes
+  its resources as each unit plans.
 
 ## The kinds
 
-The kinds follow, and then [`ws unit`](#ws-unit), which plans and applies the units for mise.
-macOS takes `file`, `state` with `run` alone, `tree` and `launchd`, and Linux every kind but
-`launchd`: the others read apt, systemd, sysfs or `/proc`, and on macOS would read in sync having
-done nothing. Any other kind fails the load, as `kindsOn` in `kind.go` says.
+The kinds follow, then [`ws unit`](#ws-unit), which applies them for mise. macOS takes `file`,
+`state` with `run` alone, `tree` and `launchd`, Linux all but `launchd`: the others read apt,
+systemd, sysfs or `/proc`, and on macOS would read in sync having done nothing. Any other kind
+fails the load, as `kindsOn` in `kind.go` says.
 
 ### file
 
@@ -99,9 +98,8 @@ arch_names = { amd64 = "x86_64" }        # the asset's spelling of an architectu
 path = "/usr/local/sbin/name"            # root's, at mode = 0o755 where unset
 ```
 
-A release's program, with no package around it. The download is checked against its SHA-256 before
-it makes the file, so a wrong sum leaves none, and a file of another content is made again.
-ikeward's binary is one.
+A release's program, with no package around it, as ikeward's. The download is checked against its
+SHA-256 before it makes the file, so a wrong sum leaves none, and another content is made again.
 
 ### tree
 
@@ -167,8 +165,7 @@ hint = "…"                  # follows the line of a refused load; goes with lo
   its source. A version that `dkms status` gives in no plain word's form is left alone, with a
   warning. Before `/usr/sbin/dkms` exists, as in a dry run before its package, DKMS holds nothing.
 - DKMS's packages and the kernel's headers are the role's own, a `packages` unit named by `after`.
-- `load` is loaded by `modprobe` once built, after each module of `unload` that the kernel holds is
-  unloaded.
+- `load` is loaded by `modprobe` once built, after each module of `unload` the kernel holds goes.
 - With Secure Boot on, the kernel refuses the module until DKMS's key is enrolled, by hand at the
   console. The run says so, with `hint`, and goes on. The mark `/run/ws-refused-LOAD` keeps the
   runs until the next reboot from trying again. Any other failure of the load fails the unit.
@@ -242,15 +239,18 @@ project = "name"            # lowercase letters, digits, '_' and '-'
 
 ### launchd
 
-A family of LaunchDaemons on macOS, which launchd runs as root from boot. It loads each daemon, and
-restarts it or sends it SIGHUP where a file it reads changes. Its keys and rules are on
-[its own page](launchd.md).
+A family of LaunchDaemons on macOS, which launchd runs as root from boot, each restarted or sent
+SIGHUP where a file it reads changes. Its keys and rules are on [its own page](launchd.md).
+
+### credential
+
+An input of the run, sealed by `systemd-creds` where a service's `LoadCredentialEncrypted=` finds
+it, by the TPM where the fact `tpm` holds. Its keys and rules are on [its own page](credential.md).
 
 ## ws unit
 
-`ws unit` plans and applies the units for mise's plugin `ws`, a package manager plugin. Each unit is
-a package, `"ws:KIND/NAME" = "in-sync"` under `[bootstrap.packages]`. It sits at ws's root, and on
-the server it runs as root.
+`ws unit`, at ws's root, plans and applies the units for mise's package manager plugin `ws`. Each
+unit is a package, `"ws:KIND/NAME" = "in-sync"` under `[bootstrap.packages]`.
 
 mise calls it through [`plugins/ws`](../../../plugins/ws), which holds no check of its own. Each
 hook runs one `ws unit read --whole` or `ws unit write`, with every unit the hook gets, and finds

@@ -60,6 +60,8 @@ type spec struct {
 	Compose map[string]composeSpec `toml:"compose"`
 	// Launchd is a family of LaunchDaemons of macOS, restarted where their program changes.
 	Launchd map[string]launchdSpec `toml:"launchd"`
+	// Credential is an input of the run, sealed by systemd-creds where systemd's units load it.
+	Credential map[string]credentialSpec `toml:"credential"`
 }
 
 // parse fills the spec's text, named name in errors, with e.Data, pure's funcs, self and side, and
