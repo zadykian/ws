@@ -21,7 +21,7 @@ fail() {
 }
 
 # ports are the TCP ports a service of ws's or Docker's could open by mistake.
-ports="53 80 443 2375 3301 4317 4318 8080 8443 9000 9100 13133 14317 14318"
+ports="53 80 443 2375 3301 4317 4318 4319 8080 8443 9000 9100 13133 14317 14318"
 
 open() { nc -z -w 3 "$1" "$2" >/dev/null 2>&1; }
 
