@@ -13,6 +13,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/roles/agent"
+	"github.com/zadykian/ws/ubuntu/roles/forward"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 	"github.com/zadykian/ws/ubuntu/roles/tunnel"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -108,7 +109,7 @@ func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 		Use:   "remove NAME",
 		Short: "delete a guest with its disk and snapshots, after asking",
 		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk and " +
-			"the snapshots go with it. So do its agent's socket, stopped and disabled, and the guest's directory of " +
+			"the snapshots go with it. So do its agent's and its forwarder's sockets, stopped and disabled, and the guest's directory of " +
 			"sockets on the host, with its line of " +
 			"tmpfiles's config, and its tunnel on the host: the interface wgN of the slot " +
 			"that its values name, its key and its peers' keys, so that the next guest of the slot gets a key of " +
@@ -154,10 +155,14 @@ func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
 			// A failed directory goes last: the tunnel's key must not stay for the next guest of the slot.
-			// The agent listens in the directory, so it stops first. Its key stays, as GitHub knows it.
+			// The agent and the forwarder listen in the directory, so they stop first. Its key stays, as GitHub knows it.
 			dirErr := agent.StopGuest(c.Context(), u, name)
 			if dirErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its agent's socket ws-agent@%s.socket\n", name)
+				dirErr = forward.StopGuest(c.Context(), u, name)
+			}
+			if dirErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its forwarder's socket %s\n", forward.Socket(name))
 				dirErr = incus.RemoveDir(c.Context(), p.Machine, name)
 			}
 			if dirErr == nil {

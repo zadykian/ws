@@ -4,10 +4,14 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -15,6 +19,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	forwarder "github.com/zadykian/ws/ubuntu/roles/forward/daemon"
 )
 
 // forwardCreds is the forwarder's directory of credentials in these tests.
@@ -43,7 +48,7 @@ func (s *syncBuffer) String() string {
 func runForwardServe(ctx context.Context, m *effecttest.Machine, env map[string]string, stderr io.Writer,
 	listeners func() ([]net.Listener, error), args ...string) error {
 	getenv := func(name string) string { return env[name] }
-	c := newForwardCmd(enginecli.Env{Machine: m, Getenv: getenv}, listeners)
+	c := newForwardCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
 	c.SetArgs(append([]string{"serve"}, args...))
 	c.SetOut(io.Discard)
 	c.SetErr(stderr)
@@ -130,5 +135,65 @@ func TestForwardServeRefusesWhatItCannotServe(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "made-up") {
 			t.Errorf("%s: serve = %v, want an error with %q and no value", tc.name, err, tc.want)
 		}
+	}
+}
+
+// The service's IPAddressDeny= lists the ranges that the forwarder's own dialer refuses, localhost
+// as 127.0.0.0/8 and ::1.
+func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
+	text, err := os.ReadFile(rolesDir + "/forward/files/ws-forward@.service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for line := range strings.Lines(string(text)) {
+		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "IPAddressDeny=")
+		if !ok {
+			continue
+		}
+		for _, f := range strings.Fields(rest) {
+			if f == "localhost" {
+				got = append(got, "127.0.0.0/8", "::1/128")
+				continue
+			}
+			got = append(got, netip.MustParsePrefix(f).String())
+		}
+	}
+	var want []string
+	for _, p := range forwarder.Denied {
+		want = append(want, p.String())
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("IPAddressDeny= %q, want %q", got, want)
+	}
+}
+
+// The forwarder's sockets start once the guests' directories stand.
+func TestTheForwardersComeAfterTheGuests(t *testing.T) {
+	before(t, "state/incus-guests", "file/forward-socket", "file/forward-service", "state/forward-guests")
+	before(t, "file/forward-service", "state/forward-guests")
+}
+
+func TestForwardGuestsStartsTheValuesGuestsSockets(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(guestsFile)
+	u := &effecttest.Units{}
+	run := func(args ...string) error {
+		c := newForwardCmd(enginecli.Env{Machine: m}, u, nil)
+		c.SetArgs(append([]string{"guests"}, args...))
+		c.SetOut(io.Discard)
+		c.SetErr(io.Discard)
+		return c.Execute()
+	}
+	if err := run("--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "ws-forward@lab.socket") {
+		t.Fatalf("guests --check = %v, want lab's socket due", err)
+	}
+	if err := run(); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("--check"); err != nil {
+		t.Errorf("guests --check after a run = %v, want nothing due", err)
 	}
 }
