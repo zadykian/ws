@@ -55,7 +55,7 @@ expect "a network inside a floor, read as one" fail inside ikeward.sh floor_stan
 # Trial 11: before on, while on, and the capture. While on, the server's tunnel is up, so status
 # exits 1 with the guard's warning: alone, beside another, or while ikeward is failing.
 printf 'ikeward: on\nguard: lab refuses: lab may answer\nwarning: lab answers by its lan path while ikeward is on: run ws macos ikeward off\n' >"$tmp/st-on"
-{ cat "$tmp/st-on" && echo 'warning: ikeward is on, and the tunnel daemon of edge yields none of its networks'; } >"$tmp/st-more"
+{ cat "$tmp/st-on" && echo 'warning: ikeward is on, and the tunnel daemon of edge has taken no yield'; } >"$tmp/st-more"
 sed 's/^ikeward: on$/ikeward: failing, as its status exits 1/; s/ is on:/ is failing:/' "$tmp/st-on" >"$tmp/st-failing"
 printf 'ikeward: on\nguard: lab passes: no path\n' >"$tmp/st-quiet"
 : >"$tmp/run/ws-tunnel.yield"
