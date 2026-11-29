@@ -209,14 +209,15 @@ rules, a command that runs once. Its keys and rules are on [its own page](state.
 [guard.NAME]                # plans nothing; fails where a later unit would lock the machine out
 login_key = "USER"          # with home: USER holds a key that sshd takes
 home = "/home/USER"
+fingerprint = "SHA256:..."  # optional, with hint, which ends its refusals: that key alone logs in
 command = ["/abs/cmd"]      # or: the command, as root, exits 0
 ```
 
 - `login_key` reads `home/.ssh/authorized_keys` through the home's link guard. It fails where the
   file holds no key that lets a login in, or sshd would pass it over for its owner or mode. A key
-  behind a `command=` option does not count, as cloud-init's lines for root.
-- `login_key` fails on every machine where `home` is not the one `getent passwd` gives USER: the
-  file kind writes USER's files below that one.
+  behind a `command=` option does not count, as cloud-init's lines for root. It fails on every
+  machine where `home` is not the one `getent passwd` gives USER: the file kind writes below it.
+- `fingerprint`, as `ssh-keygen -l` prints it, fails a login's key of another, or itself empty.
 - A unit that would close a login waits on the guard by its `after`.
 - `command` is a role's own check, a command of ws where Go holds it. It runs as root on every
   machine, containers too. Its exit 0 passes, and says each line of its output once a run. Any
