@@ -35,6 +35,11 @@ func ikewardPairs(c Conf) []Error {
 		}
 		floors = append(floors, p)
 	}
+	// ikeward's settings check takes a global unicast resolver alone, after the Nano's touches.
+	if !netip.MustParseAddr(c.IkewardDNS).IsGlobalUnicast() {
+		return []Error{{0, "WS_IKEWARD_DNS=" + c.IkewardDNS + " is no global unicast address, which ikeward " +
+			"refuses: give the VPN's resolver, not a loopback, link-local, multicast or broadcast one, nor 0.0.0.0"}}
+	}
 	if !inFloor(c.IkewardDNS, c.IkewardFloors) {
 		return []Error{{0, "WS_IKEWARD_DNS=" + c.IkewardDNS + " is in no floor of WS_IKEWARD_FLOORS: " +
 			"ikeward routes a resolver inside a floor alone"}}

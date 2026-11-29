@@ -69,7 +69,8 @@ bad name that holds A server's `values.yml` is refused too. Where another server
 `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` name the networks that ikeward
 takes on the Mac, from the profile of the server whose file holds them. No command sets them.
 
-- `WS_IKEWARD_DNS` is the VPN's resolver, an IPv4 address.
+- `WS_IKEWARD_DNS` is the VPN's resolver, a global unicast IPv4 address, as ikeward's install
+  refuses a loopback, link-local, multicast or broadcast one, and `0.0.0.0`.
 - `WS_IKEWARD_DOMAINS` are the domains whose names go to it, split by blanks, each once and in
   lower case.
 - `WS_IKEWARD_FLOORS` are the networks that ikeward holds while on and that the daemons yield,
