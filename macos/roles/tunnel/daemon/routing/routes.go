@@ -114,8 +114,8 @@ func (r *runner) get(n netip.Prefix) (answer, bool) {
 func (r *runner) delete(n netip.Prefix) {
 	a, ok := r.get(n)
 	if !ok || a.route != n {
-		// route get answers with the best match, as a wider route or the default, where the
-		// network's own is gone. That route is not the network's to delete.
+		// Where the network's own route is gone, route get answers with another, as the default.
+		// That route is not the network's to delete.
 		return
 	}
 	if a.iface != r.tun {
