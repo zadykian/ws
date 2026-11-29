@@ -30,6 +30,9 @@ func TestUnitValuesLoadTheFile(t *testing.T) {
 	}
 }
 
+// selfContained is the values of a guest in the mode.
+const selfContained = "---\nWS_SELF_CONTAINED: true\n"
+
 // The mode of the units is the miserc's env, which the files follow, whatever the values say
 // before the next setup.
 func TestUnitValuesTakeTheModeFromTheMiserc(t *testing.T) {
