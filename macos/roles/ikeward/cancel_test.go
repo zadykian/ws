@@ -49,7 +49,7 @@ func TestReadyReturnsACtrlCAtSudosPromptAsItIs(t *testing.T) {
 		m.Results[statusLine] = effecttest.Result{Out: []byte("sudo: a password is required\n"), Err: end}
 		ctx, cancel := context.WithCancel(context.Background())
 		var out bytes.Buffer
-		i := installer(m, &out)
+		i := installer(withTools(m), &out)
 		i.M = atPrompt{m, cancel}
 		err := i.Ready(ctx)
 		if !errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "not off") || out.Len() > 0 {

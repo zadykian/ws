@@ -8,12 +8,23 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/macos/roles/ikeward"
 	"github.com/zadykian/ws/macos/roles/tunnel"
 )
 
-// readyOf runs Ready for lab's install on m, with dryRun, and returns its error and its output.
+// withTools puts ikeward's binary and strongSwan's swanctl on m, as setup does.
+func withTools(m *effecttest.Machine) *effecttest.Machine {
+	for _, tool := range []string{ikewardinstall.Binary, ikeward.Swanctl} {
+		m.Files[tool] = []byte("tool")
+	}
+	return m
+}
+
+// readyOf runs Ready for lab's install on m, with setup's tools and dryRun, and returns its error
+// and its output.
 func readyOf(m *effecttest.Machine, dryRun bool) (string, error) {
+	withTools(m)
 	var out bytes.Buffer
 	i := installer(m, &out)
 	i.DryRun = dryRun
@@ -66,6 +77,24 @@ func TestReadyRefusesWhileADaemonYields(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "lab yields "+floorsText) ||
 		!strings.Contains(err.Error(), "ws macos ikeward off") {
 		t.Errorf("err = %v, want the daemon's yield and off named", err)
+	}
+}
+
+// Without setup's tools, ikeward's install fails after the secrets' touches, a dry run's too.
+func TestReadyRefusesWhereSetupLeftOutATool(t *testing.T) {
+	for _, tool := range []string{ikewardinstall.Binary, ikeward.Swanctl} {
+		for _, dryRun := range []bool{false, true} {
+			m := installed()
+			i := installer(withTools(m), &bytes.Buffer{})
+			delete(m.Files, tool)
+			i.DryRun = dryRun
+			err := i.Ready(context.Background())
+			if err == nil || !strings.Contains(err.Error(), tool+" is missing") ||
+				!strings.Contains(err.Error(), "run ws macos setup") {
+				t.Errorf("%s, dry run %t: err = %v, want the tool and setup named", tool, dryRun, err)
+			}
+			taken(t, m.Calls, "root ")
+		}
 	}
 }
 

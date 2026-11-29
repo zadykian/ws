@@ -48,25 +48,28 @@ The profile is in a server's secrets, which the Mac decrypts by a touch of the N
 read it. A person runs `ws macos ikeward install` once, as the user, for the server whose file holds
 [the VPN's keys](../../values/README.md#the-vpns-keys), or the one `--server` names:
 
-1. Where `/etc/ikeward` holds a profile, it runs `sudo /usr/local/sbin/ikeward status`, and goes
+1. It stops where `/usr/local/sbin/ikeward` or strongSwan's swanctl is missing, and names
+   `ws macos setup`, which installs both. Else ikeward's install would fail after the three touches.
+   swanctl is `/opt/homebrew/opt/strongswan/bin/swanctl`, where ikeward runs it.
+2. Where `/etc/ikeward` holds a profile, it runs `sudo /usr/local/sbin/ikeward status`, and goes
    on where the VPN is off, 5, and no tunnel daemon yields. Otherwise it stops, before the secrets,
    and names `ws macos ikeward off`. With no profile it asks no status.
-2. In a temporary clone of the secrets, it reads `WS_IKEWARD_P12`, the `.p12` in base64,
+3. In a temporary clone of the secrets, it reads `WS_IKEWARD_P12`, the `.p12` in base64,
    `WS_IKEWARD_SSWAN` and `WS_IKEWARD_PASSWORD` under the server's hostname, by `fnox get`
    ([A server's value](../secrets/README.md#a-servers-value)): three touches of the Nano.
-3. As root, it removes a `/var/run/ws-ikeward` left over, makes it again, 0700, and writes
+4. As root, it removes a `/var/run/ws-ikeward` left over, makes it again, 0700, and writes
    `NAME.p12` and `NAME.sswan` there, root's and 0600. NAME is the server's name on the Mac, as
    ikeward names its files by it.
-4. It runs `sudo /usr/local/sbin/ikeward install`, with the keys' `--dns`, `--domain` and `--floor`,
+5. It runs `sudo /usr/local/sbin/ikeward install`, with the keys' `--dns`, `--domain` and `--floor`,
    and the password on its standard input alone.
-5. It removes the directory, whatever install returns, and after a Ctrl-C too.
+6. It removes the directory, whatever install returns, and after a Ctrl-C too.
 
 Not an install while on: ikeward's install then starts charon again, and drops each floor that the
 values no longer name. A tunnel daemon's reject at its yield is that floor, and the daemon never
 adds it back, so the network would go in clear until `off`.
 
 `--dry-run` asks no status, as ikeward's dry run changes nothing, and reaches ikeward's install
-alone: ws still decrypts, asks sudo and writes the files.
+alone: ws still decrypts, asks sudo and writes the files. So it refuses a missing tool all the same.
 `/var/run` is on disk on macOS, so a crash leaves root's two files until the next install removes
 them. The password is never on disk. CI's Mac has no Nano and no secrets, so no case of CI runs the
 command, and a real Mac's trial does.
