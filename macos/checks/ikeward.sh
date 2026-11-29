@@ -41,6 +41,26 @@ status_says() {
     grep -Eq "$1" <<<"$out"
 }
 
+# guard_warns_alone succeeds where status's one warning is the guard's: the server answers by a
+# path while ikeward is on.
+guard_warns_alone() {
+    local warns path='^warning: .* answers by its [a-z]* path while ikeward is on: '
+    warns=$("$ws" macos ikeward status 2>&1 | grep '^warning:')
+    grep -q "$path" <<<"$warns" || {
+        echo "status gives no warning that the server answers while on"
+        return 1
+    }
+    ! grep -v "$path" <<<"$warns"
+}
+
+# on_beside_server TRIAL checks that ikeward is on while the server's tunnel is up. Status exits 1
+# then, as the guard warns that the two take turns on one address, and it gives no other warning.
+on_beside_server() {
+    check "$1 ikeward is on" status_says '^ikeward: on$'
+    check "$1 status exits 1, as the server answers" status_is 1
+    check "$1 the guard's is status's one warning" guard_warns_alone
+}
+
 # tiers prints each tunnel daemon's tier, as its state says.
 tiers() { awk -F= '$1 == "tier" { print $2 }' "$run"/ws-tunnel.*.state 2>/dev/null; }
 
@@ -118,7 +138,7 @@ check11() {
         for net; do check "11 $net goes through a daemon's utun" routed_by_daemon "$net"; done
         ;;
     on)
-        check "11 ikeward is on" status_is 0
+        on_beside_server 11
         check "11 the yield names each network" yield_holds "$@"
         for net; do
             check "11 $net's own route is a reject, its floor" floor_stands "$net"
@@ -188,7 +208,7 @@ check15() {
 # check16 reads the sudo ticket first: ws's status calls sudo, and would leave one.
 check16() {
     check "16 setup's run called no sudo" no_sudo_ticket
-    check "16 ikeward is still on" status_is 0
+    on_beside_server 16
     check "16 the yield stands" test -s "$yield_file"
     check "16 setup's plan exits 0" plan_zero
     check "16 mise's status finds nothing missing" status_zero

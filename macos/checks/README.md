@@ -232,10 +232,11 @@ that fails ends in
   ikeward off`, stop the capture, and run `ikeward.sh 11 daemon NETWORK...` and `ikeward.sh 11 clear
   /tmp/uplink.pcap NETWORK...`. Remove the capture.
 - It checks: before `on`, ikeward is off, no yield stands and a daemon's utun carries each network.
-  While on, the yield names each, and its own route is a reject, its floor. A utun that no daemon
-  owns carries it over the floor, by the grant or its halves. After `off`, a daemon carries them
-  again. What carries a network is what carries its first host, as `10.0.0.1`. The capture holds
-  packets, and none goes to a network: an encrypted packet goes to the server.
+  While on, status exits 1, and its one warning is the guard's: the tunnel stays up, so the server
+  answers by a path. The yield names each network, and its own route is a reject, its floor. A utun
+  that no daemon owns carries it over the floor, by the grant or its halves. After `off`, a daemon
+  carries them again. What carries a network is what carries its first host, as `10.0.0.1`. The
+  capture holds packets, and none goes to a network: an encrypted packet goes to the server.
 - Passes: every line is `ok`. By hand, the pings never stop for more than a few seconds.
 - Record: the packets in clear, where the count is not 0, and the step that sent them. [The
   tunnel's yield](../roles/tunnel/README.md#a-yield) leaves one step in clear, between a network's
@@ -286,8 +287,10 @@ that fails ends in
 
 **16. Setup's run while on changes nothing.**
 
-- Where: the Mac, on. Run `sudo -k` and `ws macos setup`, in one terminal, then `ikeward.sh 16`.
-- It checks: ikeward is on and the yield stands. Setup's plan exits 0, mise finds nothing
-  missing, and sudo asks for a password: the run called none.
+- Where: the Mac, on by `ws macos ikeward on --force` with the tunnel up, as in trial 11. Run
+  `sudo -k` and `ws macos setup`, in one terminal, then `ikeward.sh 16`.
+- It checks: ikeward is on, and status exits 1 with the guard's warning alone, as in trial 11. The
+  yield stands. Setup's plan exits 0, mise finds nothing missing, and sudo asks for a password: the
+  run called none.
 - Passes: every line is `ok`, and the run asked no password.
 - A failure changes: [the unit](../roles/ikeward/README.md#the-unit) of the copy.
