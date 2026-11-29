@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -12,7 +13,10 @@ import (
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/ubuntu/roles/agent"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // credentialName is the form of a credential's name, a file of the service's own directory.
@@ -20,9 +24,30 @@ var credentialName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // newAgentCmd returns ws ubuntu host agent: the agent role's commands. listeners gives the sockets
 // that systemd passes, by activation's in a real run.
-func newAgentCmd(p enginecli.Env, listeners func() ([]net.Listener, error)) *cobra.Command {
+func newAgentCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
 	return enginecli.Group("agent", "the agent role's commands: the ssh agents of the host's keys",
-		agentServe(p, listeners))
+		agentKeys(p, u), agentServe(p, listeners))
+}
+
+// agentKeys returns ws ubuntu host agent keys, which the unit state/agent-keys runs.
+func agentKeys(p enginecli.Env, u effect.Units) *cobra.Command {
+	return procedure("keys", "make the host's keys, one a guest",
+		"It makes the host's key, "+agent.HostKey().Dir+"/deploy, and each guest's of WS_INCUS_GUESTS, "+
+			values.AgentKeyDir+"/guests/GUEST/sign, once: in the TPM where /dev/tpmrm0 is there, else sealed by "+
+			"the host's key. A .pub alone is replaced, and a key of the other form fails, as its reset is the "+
+			"runbook's. It sets each directory root:tss 0750, a .tpm 0640, a .cred 0600 and a .pub 0644. A new key "+
+			"restarts its agent where it runs.",
+		func(context.Context, effect.Out) ([]resource.Resource, error) {
+			v, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return nil, err
+			}
+			var guests []string
+			for _, g := range v.Incus.Guests {
+				guests = append(guests, g.Name)
+			}
+			return agent.Keys(p.Machine, u, guests)
+		})
 }
 
 // agentServe returns ws ubuntu host agent serve, ws's own agent of a host with no TPM.
