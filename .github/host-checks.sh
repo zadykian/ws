@@ -89,6 +89,7 @@ no_core() {
 }
 must "apport is masked" test "$(systemctl is-enabled apport.service || true)" = masked
 must "a crash on the host leaves no core" no_core
+must "zram is the one swap" test "$(swapon --show=NAME --noheadings)" = /dev/zram0
 
 must "sshd takes keys alone" bash -c "sshd -T | grep -qx 'passwordauthentication no'"
 # A second key of root's, as another device's, fails the lockout guard: the Mac's key alone logs in.
