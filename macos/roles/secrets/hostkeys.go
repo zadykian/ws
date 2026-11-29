@@ -90,9 +90,9 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (b
 	return byHand, nil
 }
 
-// Drop takes key, a guest's ssh host key, out of the recipients in the secrets and lands the change.
-// Then it deletes each deploy key that holds key, whatever its title, as a server whose hostname
-// changed may hold it under another.
+// Drop takes key, a guest's ssh host key of old, out of the recipients in the secrets, removes the
+// guest's profile and lands the change. Then it deletes each deploy key that holds key, whatever its
+// title, as a server whose hostname changed may hold it under another.
 func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 	var labels []string
 	drop := func(f Files) (out Files, changed []string, err error) {
@@ -169,7 +169,7 @@ func (h HostKeys) change(ctx context.Context, edit func(Files) (Files, []string,
 	if err != nil {
 		return err
 	}
-	if err := writeFiles(h.M, clone.Dir, files, changed); err != nil {
+	if err := writeFiles(ctx, h.M, clone.Dir, files, changed); err != nil {
 		return err
 	}
 	if err := reencrypt(ctx, clone, files, changed); err != nil {

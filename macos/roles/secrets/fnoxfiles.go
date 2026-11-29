@@ -55,12 +55,19 @@ func readFiles(m effect.Machine, dir string) (Files, error) {
 	return f, nil
 }
 
-// writeFiles writes the files of f that names lists into the clone's directory dir.
-func writeFiles(m effect.Machine, dir string, f Files, names []string) error {
+// writeFiles writes the files of f that names lists into the clone's directory dir. A profile's
+// file that f lacks is one that a drop took, as a guest's, and goes: git add stages the removal.
+func writeFiles(ctx context.Context, m effect.Machine, dir string, f Files, names []string) error {
 	for _, name := range names {
 		data, ok := f[name]
 		if !ok {
-			return fmt.Errorf("no file %s to write", name)
+			if !isProfileFile(name) {
+				return fmt.Errorf("no file %s to write", name)
+			}
+			if _, err := m.Run(ctx, "rm", "-f", "--", path.Join(dir, name)); err != nil {
+				return fmt.Errorf("cannot remove %s: %w", name, err)
+			}
+			continue
 		}
 		if err := m.WriteFile(path.Join(dir, name), data, 0o644); err != nil {
 			return fmt.Errorf("cannot write %s: %w", name, err)
@@ -89,6 +96,9 @@ func CheckHostname(h string) error {
 // nothing to encrypt, so fnox runs on none. fnox asks for the Nano's PIN and touch on the terminal.
 func reencrypt(ctx context.Context, c *Clone, f Files, changed []string) error {
 	for _, name := range changed {
+		if _, ok := f[name]; !ok {
+			continue
+		}
 		held, err := hasSecrets(f[name])
 		if err != nil {
 			return fmt.Errorf("cannot read %s: %w", name, err)
