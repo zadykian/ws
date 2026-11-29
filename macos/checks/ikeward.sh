@@ -8,65 +8,11 @@ set -uo pipefail
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=macos/checks/lib.sh
 . "$dir/lib.sh"
+# shellcheck source=macos/checks/ikeward-routes.sh
+. "$dir/ikeward-routes.sh"
 
-# run holds the daemons' states and the yield, and resolver the names' files. Tests move both.
-run=${WS_RUN:-/var/run}
+# resolver holds the names' files. Tests move it, as they move run.
 resolver=${WS_RESOLVER:-/etc/resolver}
-yield_file=$run/ws-tunnel.yield
-
-# daemon_ifaces prints the utun of each tunnel daemon whose state names one.
-daemon_ifaces() {
-    awk -F= '$1 == "interface" && $2 != "" { print $2 }' "$run"/ws-tunnel.*.state 2>/dev/null
-}
-
-# iface_of NETWORK prints the interface of the route for the network. The CIDR goes whole, as the
-# tunnel daemon passes it: an address with no host part reads as a classful network.
-iface_of() { route -n get -inet "$1" 2>&1 | awk '$1 == "interface:" { print $2 }'; }
-
-# routed_by_daemon NETWORK succeeds where a tunnel daemon's utun carries the network.
-routed_by_daemon() {
-    local iface
-    iface=$(iface_of "$1")
-    if [ -n "$iface" ] && daemon_ifaces | grep -qxF "$iface"; then return 0; fi
-    echo "$1 goes through '${iface:-no interface}', not a tunnel daemon's utun"
-    return 1
-}
-
-# routed_by_ikeward NETWORK succeeds where a utun that no daemon owns carries the network.
-routed_by_ikeward() {
-    local iface
-    iface=$(iface_of "$1")
-    case $iface in
-    utun*) ;;
-    *)
-        echo "$1 goes through '${iface:-no interface}', not a utun"
-        return 1
-        ;;
-    esac
-    if daemon_ifaces | grep -qxF "$iface"; then
-        echo "$1 goes through a daemon's $iface, not ikeward's"
-        return 1
-    fi
-}
-
-# yield_holds NETWORK... succeeds where the yield file names each network.
-yield_holds() {
-    local net
-    for net; do
-        grep -qxF "$net" "$yield_file" 2>/dev/null || {
-            echo "$yield_file does not name $net"
-            return 1
-        }
-    done
-}
-
-# yield_gone succeeds where the yield file is missing or empty.
-yield_gone() {
-    [ ! -s "$yield_file" ] || {
-        echo "$yield_file names $(tr '\n' ' ' <"$yield_file")"
-        return 1
-    }
-}
 
 # status_is CODE succeeds where ws macos ikeward status exits with CODE.
 status_is() {
@@ -95,8 +41,45 @@ status_says() {
     grep -Eq "$1" <<<"$out"
 }
 
+# guard_warns_alone succeeds where status's one warning is the guard's: the server answers by a
+# path while ikeward is on.
+guard_warns_alone() {
+    local warns path='^warning: .* answers by its [a-z]* path while ikeward is on: '
+    warns=$("$ws" macos ikeward status 2>&1 | grep '^warning:')
+    grep -q "$path" <<<"$warns" || {
+        echo "status gives no warning that the server answers while on"
+        return 1
+    }
+    ! grep -v "$path" <<<"$warns"
+}
+
+# on_beside_server TRIAL checks that ikeward is on while the server's tunnel is up. Status exits 1
+# then, as the guard warns that the two take turns on one address, and it gives no other warning.
+on_beside_server() {
+    check "$1 ikeward is on" status_says '^ikeward: on$'
+    check "$1 status exits 1, as the server answers" status_is 1
+    check "$1 the guard's is status's one warning" guard_warns_alone
+}
+
 # tiers prints each tunnel daemon's tier, as its state says.
 tiers() { awk -F= '$1 == "tier" { print $2 }' "$run"/ws-tunnel.*.state 2>/dev/null; }
+
+# tier_none waits until the tier of the guard's server reads none, a read a second for 120 s at
+# most. The tier outlives the server by three missed pings, then a round of 5 s a path.
+tier_none() {
+    local name i
+    name=$("$ws" macos ikeward status 2>&1 | awk '$1 == "guard:" && $3 ~ /^(passes|refuses):$/ { print $2 }')
+    [ -n "$name" ] || {
+        echo "status's guard names no server"
+        return 1
+    }
+    for ((i = 0; i < 120; i++)); do
+        grep -qx 'tier=none' "$run/ws-tunnel.$name.state" 2>/dev/null && return 0
+        sleep 1
+    done
+    echo "the tier of $name is not none after 120 s"
+    return 1
+}
 
 # clear_packets PCAP NETWORK... succeeds where the capture holds packets and none goes to a
 # network. An encrypted packet goes to the server, so one to a network leaves in clear.
@@ -172,9 +155,12 @@ check11() {
         for net; do check "11 $net goes through a daemon's utun" routed_by_daemon "$net"; done
         ;;
     on)
-        check "11 ikeward is on" status_is 0
+        on_beside_server 11
         check "11 the yield names each network" yield_holds "$@"
-        for net; do check "11 $net goes through ikeward's utun" routed_by_ikeward "$net"; done
+        for net; do
+            check "11 $net's own route is a reject, its floor" floor_stands "$net"
+            check "11 $net goes through ikeward's utun, over its floor" routed_by_ikeward "$net"
+        done
         ;;
     clear)
         local pcap=${1:-}
@@ -195,9 +181,11 @@ check12() {
     info "12 status: $("$ws" macos ikeward status 2>&1 | tr '\n' '|')"
 }
 
-# check13 reads status after the server came back, or with `down` after it went away again.
+# check13 reads status after the server came back, or with `down` after it went away again, once
+# its daemon finds no path.
 check13() {
     if [ "${1:-}" = down ]; then
+        check "13 the server's daemon finds no path, within 120 s" tier_none
         check "13 ikeward's status passes again" status_is 0
         check "13 status has no warning" test -z "$("$ws" macos ikeward status 2>&1 | grep '^warning:')"
         return
@@ -214,6 +202,7 @@ check14() {
     case $when in
     booted)
         check "14 ikeward is not on" status_not 0
+        [ -z "$(named_files)" ] || check "14 status exits 1, as names' files stand" status_is 1
         check "14 the yield is gone" yield_gone
         for net; do check "14 $net goes through a daemon's utun" routed_by_daemon "$net"; done
         info "14 names' files of ikeward that stand: $(named_files | tr '\n' ' ')"
@@ -239,7 +228,7 @@ check15() {
 # check16 reads the sudo ticket first: ws's status calls sudo, and would leave one.
 check16() {
     check "16 setup's run called no sudo" no_sudo_ticket
-    check "16 ikeward is still on" status_is 0
+    on_beside_server 16
     check "16 the yield stands" test -s "$yield_file"
     check "16 setup's plan exits 0" plan_zero
     check "16 mise's status finds nothing missing" status_zero
