@@ -85,8 +85,8 @@ A release's `autoinstall.yaml` answers the installer of a new host, and the firs
 host's setup. Fill its host name, root's hash and the values. Copy it as `user-data` to a volume
 labelled `CIDATA`, beside an empty `meta-data`, and boot the installer with the volume:
 [The server's runbook](ubuntu/runbook.md#a-new-server-from-the-installer) has the steps. A host
-holds no secret. A cloud VM is a host with no installer, and takes the steps by hand, as a host
-whose installer ran without the file does.
+keeps its guests' secrets. A cloud VM is a host with no installer, and takes the steps by hand, as a
+host whose installer ran without the file does.
 
 Install Ubuntu Server 26.04 by hand from its installer. In it, turn OpenSSH on, import the GitHub
 account's keys, and leave password login off. ws sets the server up for root. Root's keys come from

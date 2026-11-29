@@ -278,7 +278,7 @@ pushes the whole tree where one differs. One tarball, root's with the modes kept
 guard then checks it. A guest that took a tree holds no checkout, so a release's setup fails there
 until `/opt/ws` goes by hand.
 
-The unit passes no `--secrets`, as a host holds no secret. The secrets come by hand
+The unit passes no `--secrets`: a guest's secrets come by hand
 ([The guests of a host](../../runbook.md#the-guests-of-a-host)).
 
 ## By hand

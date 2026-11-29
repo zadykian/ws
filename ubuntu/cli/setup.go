@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
+	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
@@ -18,22 +20,22 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/fetch"
 	"github.com/zadykian/ws/engine/core/update"
+	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/internal/setup"
 )
 
-// setupSide is what a side's setup differs in: its name, its values, whether it runs the task
-// secrets and whether it runs in a container alone. A host holds no secret, so its setup runs no
-// task.
+// setupSide is what a side's setup differs in: its name, its values, whether it runs in a container
+// alone and whether it ends by its keeper's recipient. A host keeps its guests' secrets.
 type setupSide struct {
 	name      string
 	values    valuesSide
-	secrets   bool
 	container bool
+	keeper    bool
 }
 
 var (
-	guestSetup = setupSide{name: "guest", values: guestValues, secrets: true, container: true}
-	hostSetup  = setupSide{name: "host", values: hostValues}
+	guestSetup = setupSide{name: "guest", values: guestValues, container: true}
+	hostSetup  = setupSide{name: "host", values: hostValues, keeper: true}
 )
 
 // env returns the env of the side's miserc, its name. A guest runs under a host, which runs its
@@ -88,20 +90,17 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 			"against its SHA-256, where mise --version differs, and writes " + setup.MisercPath + " and " +
 			setup.ConfigPath + ". It checks this ws's release tag out in " + setup.TreeDir + ", cleans the tree, " +
 			"links its plugin into mise's, and runs mise's bootstrap in the " + side.name + "'s roles. " +
-			"A second run changes nothing.\n\n" + secretsHelp(side) +
+			"A second run changes nothing.\n\n" + secretsHelp + keeperHelp(side) +
 			"A ws that names no release tag, devel included, is refused: pass --in-place to run the tree " +
 			"in " + setup.TreeDir + " as it stands, after the guard. So is a ws of another version than " +
 			update.File + ", which the units run, or one where that file is missing, --in-place included: " +
 			"ws update --version installs a release there.\n\n" +
-			planHelp(side) + "It exits 0 where nothing would change and 2 where something would.",
+			planHelp + "It exits 0 where nothing would change and 2 where something would.",
 		Args: cobra.NoArgs,
 	}
 	inPlace := c.Flags().Bool("in-place", false, "run the tree in "+setup.TreeDir+" as it stands, after the guard")
 	plan := c.Flags().Bool("plan", false, "plan setup's steps, and mise's where none is due: exit 2 where a change is due, and change nothing")
-	secrets := new(bool)
-	if side.secrets {
-		secrets = c.Flags().Bool("secrets", false, "run the task secrets, which clones the secrets on its first run")
-	}
+	secrets := c.Flags().Bool("secrets", false, "run the task secrets, which clones the secrets on its first run")
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if p.Euid != 0 {
 			return errors.New("run it as root")
@@ -144,36 +143,53 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 		if err := settle(c.Context(), out, steps, false); err != nil {
 			return err
 		}
-		return runBootstrap(c.Context(), p.Machine, side, *secrets, nil)
+		if err := runBootstrap(c.Context(), p.Machine, side, *secrets, nil); err != nil {
+			return err
+		}
+		if side.keeper {
+			return printKeeper(p.Machine, c.OutOrStdout())
+		}
+		return nil
 	}
 	return c
 }
 
-// secretsHelp is the help of --secrets, for a side that has the flag.
-func secretsHelp(side setupSide) string {
-	if !side.secrets {
-		return "The " + side.name + " holds no secret, so its setup runs no task.\n\n"
+const (
+	// secretsHelp is the help of --secrets.
+	secretsHelp = "--secrets runs the task secrets in its place, which clones the secrets on its first run and " +
+		"runs the bootstrap under them. Without it, setup runs the task where " + cloneDir + " stands.\n\n"
+	// planHelp is the help of --plan.
+	planHelp = "--plan plans these steps, and mise's bootstrap, or the task where setup would run it, where " +
+		"none of them is due. The task fetches the secrets first, and the plan changes nothing else. "
+)
+
+// keeperHelp names the line that a side with a keeper ends by.
+func keeperHelp(side setupSide) string {
+	if !side.keeper {
+		return ""
 	}
-	return "--secrets runs the task secrets in its place, which clones the secrets on its first run and runs " +
-		"the bootstrap under them. Without it, setup runs the task where " + cloneDir + " stands.\n\n"
+	return "Its last line is the keeper's recipient, from " + agekey.KeeperPub + ", and its fingerprint, " +
+		"which ws macos secrets add HOST shows to compare.\n\n"
 }
 
-// planHelp is the help of --plan, which names the task for a side that runs it.
-func planHelp(side setupSide) string {
-	if !side.secrets {
-		return "--plan plans these steps, and mise's bootstrap, where none of them is due. "
+// printKeeper prints the keeper's recipient and its fingerprint. The bootstrap made the file, so a
+// run that ended well and finds none, or another form, fails.
+func printKeeper(m effect.Machine, w io.Writer) error {
+	text, err := m.ReadFile(agekey.KeeperPub)
+	if err != nil {
+		return fmt.Errorf("the keeper's recipient: %w", err)
 	}
-	return "--plan plans these steps, and mise's bootstrap, or the task where setup would run it, where none " +
-		"of them is due. The task fetches the secrets first, and the plan changes nothing else. "
+	r := strings.TrimSuffix(string(text), "\n")
+	if !agekey.Recipient.MatchString(r) {
+		return fmt.Errorf("%s holds no age recipient: run ws ubuntu host keeper key", agekey.KeeperPub)
+	}
+	_, err = fmt.Fprintf(w, "keeper: %s %s\n", r, agekey.Fingerprint(r))
+	return err
 }
 
 // runBootstrap runs mise's bootstrap, or the task secrets where secrets is set or the clone of the
 // secrets stands, so that a later run stays under them. The task passes args to the bootstrap whole.
-// A side that holds no secret runs the bootstrap alone.
 func runBootstrap(ctx context.Context, m effect.Machine, side setupSide, secrets bool, args []string) error {
-	if !side.secrets {
-		return runMise(ctx, m, side, append([]string{"bootstrap"}, args...)...)
-	}
 	if !secrets {
 		_, err := m.Stat(cloneDir)
 		switch {
