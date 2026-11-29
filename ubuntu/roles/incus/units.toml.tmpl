@@ -15,7 +15,7 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
 
-# The ZFS pool, on the partition that WS_INCUS_POOL_SOURCE names.
+# The ZFS pool, on the partition or the whole disk that WS_INCUS_POOL_SOURCE names.
 [state.incus-pool]
 after = "state/incus-ingress"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }

@@ -22,9 +22,9 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 				"addresses outside the ranges, which ip lists, and allows the rest.",
 			func(values.Incus) resource.Resource { return incus.EgressACL(p.Machine) }),
 		incusIngress(p),
-		incusObject(p, "pool", "make Incus's ZFS pool on the partition of WS_INCUS_POOL_SOURCE",
-			"It reads the pool from incus, and creates it where it is missing, from the keys that ws declares. "+
-				"It fails where the pool was made on another partition, as Incus never moves a pool.",
+		incusObject(p, "pool", "make Incus's ZFS pool on the device of WS_INCUS_POOL_SOURCE",
+			"It reads the pool from incus, and creates it where it is missing, from the keys that ws declares, on a "+
+				"partition or a whole disk. It fails where the pool was made on another device, as Incus never moves a pool.",
 			func(v values.Incus) resource.Resource { return incus.Pool(p.Machine, v) }),
 		incusObject(p, "bridge", "make the guests' bridge, with the ACLs on it",
 			"It creates incusbr0 where it is missing, and edits the keys that ws declares where they differ: its "+
