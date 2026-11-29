@@ -133,6 +133,6 @@ values. The guest holds none of its own ([A guest](macos/values/README.md#a-gues
 **ws's directory**:
 `/etc/ws`, root's and 755 on both sides, holds git's `gitconfig` and `allowed_signers`. On the Mac
 it also holds `servers/`, which only sudo writes, and the script
-`ssh-keygen`. On ws it also holds `values.yml`, the fans' `fans.json`, and the files that
-mise writes from the secret inputs: gh's `gh-token` and git's `git-tokens.toml`.
+`ssh-keygen`. On ws it also holds `values.yml`, the fans' `fans.json`, and the file that
+mise writes from git's secret input, `git-tokens.toml`.
 _Avoid_: config directory

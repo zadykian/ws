@@ -149,18 +149,17 @@ account is a collaborator, as `@zadykiand` is on ws's. gh logs in to github.com 
 [secret input](../frame/README.md#secret-inputs) `WS_GITHUB_TOKEN` of
 [mise.secrets.toml](mise.secrets.toml):
 
-- mise writes the token to `/etc/ws/gh-token`, root's and mode 0600, with ws's header on its
-  first line and the token on its last. mise's plan shows no value. A run without the secrets task
-  keeps the file unchanged, and an empty `WS_GITHUB_TOKEN` removes it. A file there by hand stops
-  the run under the secrets task.
+- The token stays in the input and in gh's `~/.config/gh/hosts.yml`, the one copy on the
+  machine. mise writes no file of it.
 - `state/devtools-gh-login` runs `ws ubuntu guest devtools gh-login`, as root, which runs gh as
-  the user. It compares `gh auth token -h github.com` with the file's last line. Where they
-  differ, it runs `gh auth login -h github.com -p https --insecure-storage --with-token`, the token
-  on stdin. So no command line, plan or log holds it, and gh's env holds no secret input. ws has
-  no keyring, so gh writes `~/.config/gh/hosts.yml`, mode 0600. gh's refusal fails the run.
-  Without the file, the unit leaves gh's login alone.
-- mise's plan writes no file. So in the secrets task's run, the login takes the token from
-  `WS_GITHUB_TOKEN`, and the plan shows the login that the run makes.
+  the user. In the secrets task's run, it compares `gh auth token -h github.com` with the input's
+  last line. Where they differ, it runs `gh auth login -h github.com -p https --insecure-storage
+  --with-token`, the token on stdin. So no command line, plan or log holds it, and gh's env holds
+  no secret input. ws has no keyring, so gh writes `hosts.yml`, mode 0600. gh's refusal fails the
+  run. A run or a plan without the secrets task leaves gh's login unchanged, and so does an empty
+  input. A lost login comes back by the secrets task's run alone.
+- `file/devtools-gh-token` removes the `/etc/ws/gh-token` that mise wrote before, under ws's
+  header. A file there by hand stops the run, which keeps it.
 
 gh 2.91.0 and later send telemetry unless told not to. `state/devtools-gh-telemetry`, before the
 login, reads `gh config get telemetry` as the user, and runs `gh config set telemetry disabled`
