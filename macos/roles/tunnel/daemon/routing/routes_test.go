@@ -67,10 +67,11 @@ func TestRunRoutes(t *testing.T) {
 func TestRunRoutesDeletesOnTheDaemonsOwnUtunAlone(t *testing.T) {
 	own, other, none := netip.MustParsePrefix("10.1.0.0/16"), netip.MustParsePrefix("10.2.0.0/16"), netip.MustParsePrefix("10.3.0.0/16")
 	deflt, wider, en0 := netip.MustParsePrefix("192.0.2.0/24"), netip.MustParsePrefix("10.5.0.0/16"), netip.MustParsePrefix("10.6.0.0/16")
-	// A wider route through the daemon's own utun answers where the network's own is gone, and
-	// the default where none holds it.
-	m := newMac(routetest.Into(own, "utun4"), routetest.Into(other, "utun5"),
-		routetest.Into(netip.MustParsePrefix("10.0.0.0/8"), "utun4"), routetest.Into(en0, "en0"))
+	// Where the network's own route is gone, the default answers, also where a wider route through
+	// the daemon's own utun holds it. Neither is the network's to delete.
+	eight := netip.MustParsePrefix("10.0.0.0/8")
+	m := newMac(routetest.Into(own, "utun4"), routetest.Into(other, "utun5"), routetest.Into(eight, "utun4"),
+		routetest.Into(en0, "en0"))
 	m.Results["route -n get -inet 10.3.0.0/16"] = effecttest.Result{Err: errors.New("not in table")}
 	plan := tunnel.RoutePlan{Delete: []netip.Prefix{own, other, none, deflt, wider, en0}}
 	ran := RunRoutes(context.Background(), m, plan, "utun4", nil)
@@ -89,8 +90,9 @@ func TestRunRoutesDeletesOnTheDaemonsOwnUtunAlone(t *testing.T) {
 			t.Errorf("deleted by %q", call)
 		}
 	}
-	if m.routes.At(own) != "none" || m.routes.At(other) != "utun5" || m.routes.At(en0) != "en0" {
-		t.Errorf("table at own, other, en0 = %q, %q, %q", m.routes.At(own), m.routes.At(other), m.routes.At(en0))
+	if m.routes.At(own) != "none" || m.routes.At(other) != "utun5" || m.routes.At(en0) != "en0" || m.routes.At(eight) != "utun4" {
+		t.Errorf("table at own, other, en0, 10.0.0.0/8 = %q, %q, %q, %q", m.routes.At(own), m.routes.At(other),
+			m.routes.At(en0), m.routes.At(eight))
 	}
 }
 
