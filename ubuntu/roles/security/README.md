@@ -52,8 +52,9 @@ past them. So a guest holds none, and no other role sets one up:
 - The Mac's firewall stays, the one guard where a server ends its own tunnel
   ([The Mac's firewall](../../../macos/roles/firewall/README.md)).
 
-`TestGuestHoldsNoFilter` fails where a role's spec or guest file names ufw, a firewall or the old
-table, but in a unit that the host alone runs.
+`TestGuestHoldsNoFilter` fails where a guest's file names ufw, a firewall or the old table. It
+fails where the spec of a role with a guest's file names one too, but in a unit that the host
+alone runs.
 
 ## The host's firewall
 

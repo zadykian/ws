@@ -28,9 +28,7 @@ const (
 
 // roleFiles are the mise files a role may hold, each loaded by its env. A plain mise.toml would
 // load in every env. mise.secrets.toml loads under the env secrets, which the secrets task adds.
-// mise.self-contained.toml loads under the env self-contained, which a guest in the mode and every
-// host load.
-var roleFiles = []string{"mise.guest.toml", "mise.host.toml", "mise.secrets.toml", "mise.self-contained.toml"}
+var roleFiles = []string{"mise.guest.toml", "mise.host.toml", "mise.secrets.toml"}
 
 // specNames returns the names of the units that the roles' specs give the side for v, the side's
 // values.
@@ -89,6 +87,41 @@ func TestSpecsMatchMiseLines(t *testing.T) {
 	for _, glob := range []string{treeRoot + "/mise.toml", rolesDir + "/*/mise.secrets.toml"} {
 		for name := range clitest.MiseLines(t, glob) {
 			t.Errorf("%s: \"ws:%s\" belongs in a side's mise file", glob, name)
+		}
+	}
+}
+
+// hostOwn are the units of SigNoz and of the machine's own tunnel. A guest under a host takes both
+// from the host, so no guest loads them.
+var hostOwn = []string{
+	"state/signoz-password", "compose/signoz", "state/signoz-sync",
+	"guard/tunnel", "state/tunnel-key", "service/tunnel", "state/tunnel-wg0",
+}
+
+func TestOnlyAHostRunsSigNozAndATunnelOfItsOwn(t *testing.T) {
+	for side, v := range sideValues(t) {
+		names := specLines(t, side, v)
+		for _, unit := range hostOwn {
+			if slices.Contains(names, unit) != (side == "host") {
+				t.Errorf("the %s's specs: %s is there %v", side, unit, slices.Contains(names, unit))
+			}
+		}
+	}
+}
+
+// kernelOwn are the units of a machine with a kernel of its own, which a container skips. Every
+// guest is a container, so no guest loads them, and its mise file names none.
+var kernelOwn = []string{
+	"state/base-swap", "service/base-sysctl", "packages/nvidia", "state/nvidia-reboot",
+}
+
+func TestOnlyAHostRunsTheKernelsUnits(t *testing.T) {
+	for side, v := range sideValues(t) {
+		names := specLines(t, side, v)
+		for _, unit := range kernelOwn {
+			if slices.Contains(names, unit) != (side == "host") {
+				t.Errorf("the %s's specs: %s is there %v", side, unit, slices.Contains(names, unit))
+			}
 		}
 	}
 }

@@ -28,15 +28,11 @@ const (
 	loads   = `awk -F  *= * $1 == "vm.swappiness" { print $2 } ` + swappinessFile
 )
 
-// baseUnits loads the specs for the default values on m and u, and returns their units in the
-// order they run, with what they say on out.
-func baseUnits(t *testing.T, m *effecttest.Machine, u *effecttest.Units) ([]kind.Unit, *effecttest.Out) {
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+// baseUnits loads the specs of side for its default values on m and u, and returns their units in
+// the order they run, with what they say on out.
+func baseUnits(t *testing.T, side string, m *effecttest.Machine, u *effecttest.Units) ([]kind.Unit, *effecttest.Out) {
 	out := &effecttest.Out{}
-	return loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: v, Side: "guest", Self: selfPath}), out
+	return loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: sideValues(t)[side], Side: side, Self: selfPath}), out
 }
 
 func TestBaseUpgradesFileIsTodays(t *testing.T) {
@@ -45,7 +41,7 @@ func TestBaseUpgradesFileIsTodays(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
-	units, _ := baseUnits(t, m, u)
+	units, _ := baseUnits(t, "guest", m, u)
 	applyUnit(t, units, "file/base-upgrades")
 	const path = "/etc/apt/apt.conf.d/20auto-upgrades"
 	if got := m.Files[path]; !bytes.Equal(got, want) || m.Modes[path] != 0o644 || m.Owners[path] != [2]int{} {
@@ -66,7 +62,7 @@ func TestBaseSwapOffInAContainer(t *testing.T) {
 	for _, mark := range []string{"/.dockerenv", "/run/.containerenv", "/run/systemd/container"} {
 		m := effecttest.NewMachine()
 		m.Files[mark] = nil
-		units, out := baseUnits(t, m, &effecttest.Units{})
+		units, out := baseUnits(t, "host", m, &effecttest.Units{})
 		for _, name := range []string{"state/base-swap", "service/base-sysctl"} {
 			if got := applyUnit(t, units, name); got != nil {
 				t.Errorf("%s, %s: plan %q, want none", mark, name, got)
@@ -120,7 +116,7 @@ func TestBaseSysctlRestartsOnDrift(t *testing.T) {
 		}}
 		m.Results[inForce] = effecttest.Result{Out: []byte(tc.now)}
 		m.Results[loads] = effecttest.Result{Out: []byte("10\n")}
-		units, _ := baseUnits(t, m, u)
+		units, _ := baseUnits(t, "host", m, u)
 		applyUnit(t, units, "file/base-swappiness")
 		applyUnit(t, units, "service/base-sysctl")
 		restarts := 0
@@ -138,7 +134,7 @@ func TestBaseSysctlRestartsOnDrift(t *testing.T) {
 func TestBaseSwappinessFileInAContainer(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/.dockerenv"] = nil
-	units, _ := baseUnits(t, m, &effecttest.Units{})
+	units, _ := baseUnits(t, "guest", m, &effecttest.Units{})
 	applyUnit(t, units, "file/base-swappiness")
 	got := string(m.Files[swappinessFile])
 	if !strings.HasPrefix(got, "# Written by github.com/zadykian/ws") || !strings.HasSuffix(got, "\nvm.swappiness = 10\n") {

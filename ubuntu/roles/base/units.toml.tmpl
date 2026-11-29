@@ -50,10 +50,10 @@ path = "/etc/systemd/journald.conf.d/syslog.conf"
 source = "files/journald-syslog.conf"
 
 # The one swap, on zram, so that no swapped page reaches a disk. A container shares its host's
-# kernel, and so its swap: the unit is off there.
+# kernel, and so its swap: a host alone runs the unit, and one in a container skips it.
 [state.base-swap]
 swap = { {{ with .Base.SwapSizeMB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_BASE_SWAP_SIZE_MB to 0 or more" }
-when = { container = "!yes" }
+when = { side = "host", container = "!yes" }
 
 # Azure's waagent makes /mnt/swapfile again at each boot where its config turns its swap on, as
 # GitHub's runner image does. Its last setting of a key wins, and the run leaves one, at n. The
@@ -65,7 +65,7 @@ after = "state/base-swap"
 
 # The swappiness at boot, on every machine. systemd-sysctl puts it in force where the kernel's
 # differs from the file's, as after a change: it applies every file of sysctl.d, as boot does. In
-# a container vm.swappiness is the host's, so that unit is off there.
+# a container vm.swappiness is the host's, so a host alone runs that unit.
 [file.base-swappiness]
 path = "/etc/sysctl.d/99-swappiness.conf"
 template = "files/99-swappiness.conf.tmpl"
@@ -75,7 +75,7 @@ unit = "systemd-sysctl.service"
 run = "running"
 in_force = ["cat", "/proc/sys/vm/swappiness"]
 loads = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
-when = { container = "!yes" }
+when = { side = "host", container = "!yes" }
 after = "file/base-swappiness"
 
 # Cores off on a host: a core writes a process's memory to disk, secrets included. A guest's

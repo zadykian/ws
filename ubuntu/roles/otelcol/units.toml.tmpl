@@ -3,17 +3,20 @@
 # change of any of them, or of two together, restarts it once.
 
 # The package starts the collector with its own config, on every address: it stays off until the
-# service below sets it up. It waits on signoz's sync, so that SigNoz keeps what the collector
-# sends for its retention: a retention applies only to data that comes in after it. The files take
-# the endpoint from the secrets task's input, by envvar. A run without the task reads claude.env
-# itself, so it keeps what the last run with the task wrote.
+# service below sets it up. On a host it waits on signoz's sync, so that SigNoz keeps what the
+# collector sends for its retention. A retention applies only to data that comes in after it. A
+# guest loads no spec of signoz's. The files take the endpoint from the secrets task's input, by
+# envvar. A run without the task reads claude.env itself, so it keeps what the last run with the
+# task wrote.
 [deb.otelcol]
 package = "otelcol-contrib"
 version = "0.162.0"
 url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v{version}/otelcol-contrib_{version}_linux_{arch}.deb"
 sha256 = { amd64 = "0b2b37eeb83db8e19a5f9dfc60894d058c739384a226ac085e674561befaad44", arm64 = "b6163e6639989ac608ae2ba58b891128f2f31bba1b0af31a937ac5d0de7b0c23" }
 stop = "otelcol-contrib.service"
+{{- if eq side "host" }}
 after = "state/signoz-sync"
+{{- end }}
 
 [service.otelcol]
 unit = "otelcol-contrib.service"

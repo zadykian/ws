@@ -10,8 +10,8 @@ is units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and
 | Unit | Where | What it does |
 | --- | --- | --- |
 | `packages/nvidia-archive` | Without the GPU | Checks that apt finds every name below, and installs none. |
-| `packages/nvidia` | With the GPU, in no container | Installs the driver and each kernel flavor's modules. |
-| `state/nvidia-reboot` | With the GPU, in no container | Says that a reboot is due while the kernel runs another driver. |
+| `packages/nvidia` | The host, with the GPU, in no container | Installs the driver and each kernel flavor's modules. |
+| `state/nvidia-reboot` | The host, with the GPU, in no container | Says that a reboot is due while the kernel runs another driver. |
 | `service/nvidia-devices` | The host, with the GPU | Waits for the device nodes before Incus starts a guest. |
 | `packages/nvidia-userspace` | A guest's container, with the switch | Installs the userspace at the version of the host's module. |
 | `file/nvidia-userspace-pin` | A guest's container, with the switch | Pins that version against an upgrade. |
@@ -24,7 +24,8 @@ GPU: the units' `when = { gpu_vendor = "0x10de" }`
 temperature from the RTX 5080's GB203, and NVIDIA drives it by its open modules alone.
 
 A container shows its host's PCI devices, so the fact says nothing of the container's own kernel.
-The driver's units add `container = "!yes"`, and a container takes its units by its switch instead
+The driver's units are a host's, `side = "host"`, as every guest is a container, and add
+`container = "!yes"`. A guest takes its units by its switch instead
 ([A guest's card](#a-guests-card)).
 
 A host without a GPU, as most cloud VMs, gets no driver. There the units say in a line

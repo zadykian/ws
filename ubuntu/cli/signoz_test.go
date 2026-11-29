@@ -14,8 +14,8 @@ func TestSignozRefusesANonRoot(t *testing.T) {
 	for _, cmd := range []string{"password", "sync"} {
 		p := fakeProcess()
 		p.Euid = 1000
-		status, _, stderr := runWs(p, "", "ubuntu", "guest", "signoz", cmd, "--check")
-		if want := "ws ubuntu guest signoz " + cmd + ": run it as root\n"; status != 1 || stderr != want {
+		status, _, stderr := runWs(p, "", "ubuntu", "host", "signoz", cmd, "--check")
+		if want := "ws ubuntu host signoz " + cmd + ": run it as root\n"; status != 1 || stderr != want {
 			t.Errorf("%s: status = %d, stderr = %q", cmd, status, stderr)
 		}
 	}
@@ -32,9 +32,9 @@ func TestSignozPasswordCheckFailsWhereItWouldWrite(t *testing.T) {
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Dirs["/opt/signoz"] = 0o755
-	status, _, stderr := runWs(p, "", "ubuntu", "guest", "signoz", "password", "--check")
-	if status != 1 || stderr != "ws ubuntu guest signoz password: signoz password: generate the root user's password\n"+
-		"ws ubuntu guest signoz password: changes are due\n" {
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "signoz", "password", "--check")
+	if status != 1 || stderr != "ws ubuntu host signoz password: signoz password: generate the root user's password\n"+
+		"ws ubuntu host signoz password: changes are due\n" {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 	if _, ok := m.Files["/opt/signoz/root.env"]; ok {
@@ -46,7 +46,7 @@ func TestSignozPasswordWritesOnce(t *testing.T) {
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Dirs["/opt/signoz"] = 0o755
-	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "signoz", "password"); status != 0 {
+	if status, _, stderr := runWs(p, "", "ubuntu", "host", "signoz", "password"); status != 0 {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
 	}
 	first := string(m.Files["/opt/signoz/root.env"])
@@ -54,7 +54,7 @@ func TestSignozPasswordWritesOnce(t *testing.T) {
 		t.Fatalf("root.env = %q, mode %o; want a password, 600", first, m.Modes["/opt/signoz/root.env"])
 	}
 	for _, args := range [][]string{{"password", "--check"}, {"password"}} {
-		if status, _, stderr := runWs(p, "", append([]string{"ubuntu", "guest", "signoz"}, args...)...); status != 0 || stderr != "" {
+		if status, _, stderr := runWs(p, "", append([]string{"ubuntu", "host", "signoz"}, args...)...); status != 0 || stderr != "" {
 			t.Errorf("%q: status = %d, stderr = %q; want nothing to do", args, status, stderr)
 		}
 	}
@@ -81,23 +81,23 @@ func signozProcess(t *testing.T, logsDays int) enginecli.Env {
 	t.Cleanup(srv.Close)
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
-	m.Files[guestVars] = []byte("WS_SIGNOZ_URL: " + srv.URL + "\nWS_SIGNOZ_DASHBOARDS: []\n")
+	m.Files[hostVars] = []byte("WS_SIGNOZ_URL: " + srv.URL + "\nWS_SIGNOZ_DASHBOARDS: []\n")
 	m.Results["docker container ls --all --filter name=^signoz-telemetrystore-migrator$ --format {{.Status}}"] =
 		effecttest.Result{Out: []byte("Exited (0) 1 hour ago\n")}
 	return p
 }
 
 func TestSignozSyncCheckPassesWhenInSync(t *testing.T) {
-	status, _, stderr := runWs(signozProcess(t, 30), "", "ubuntu", "guest", "signoz", "sync", "--check")
+	status, _, stderr := runWs(signozProcess(t, 30), "", "ubuntu", "host", "signoz", "sync", "--check")
 	if status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr = %q; want nothing to do", status, stderr)
 	}
 }
 
 func TestSignozSyncCheckFailsWhereTheRetentionDiffers(t *testing.T) {
-	status, _, stderr := runWs(signozProcess(t, 15), "", "ubuntu", "guest", "signoz", "sync", "--check")
-	want := "ws ubuntu guest signoz sync: signoz retention: set the retention of logs to 30 days (now logs: 15 days, success)\n" +
-		"ws ubuntu guest signoz sync: changes are due\n"
+	status, _, stderr := runWs(signozProcess(t, 15), "", "ubuntu", "host", "signoz", "sync", "--check")
+	want := "ws ubuntu host signoz sync: signoz retention: set the retention of logs to 30 days (now logs: 15 days, success)\n" +
+		"ws ubuntu host signoz sync: changes are due\n"
 	if status != 1 || stderr != want {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}

@@ -11,8 +11,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/signoz"
 )
 
-// miseFiles are the mise files that hold the forged files: the mode's, which a host loads too.
-var miseFiles = []string{"mise.self-contained.toml"}
+// miseFiles are the mise files that hold the forged files: the host's, as a host alone runs SigNoz.
+var miseFiles = []string{"mise.host.toml"}
 
 // miseFile is what the test reads of an entry of a mise file.
 type miseFile struct {
