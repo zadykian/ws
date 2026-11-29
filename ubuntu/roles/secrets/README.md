@@ -25,6 +25,20 @@ meets the API's limit there, and the install fails.
   `ubuntu/guest/mise/mise.guest.lock`.
 - The Mac pins the same version of fnox, as both sides read one repository of secrets.
 
+## The keeper
+
+A host keeps its guests' secrets by its keeper, an age X25519 identity.
+`ws ubuntu host keeper key` makes it once, in memory, and seals it by `systemd-creds` as
+`/var/lib/ws/keeper/keeper.cred`, root's at `0600`, under the name `ws-keeper`. The seal takes
+`--with-key=host+tpm2` where the host has a TPM and `--with-key=host` where not, never `auto`. The
+recipient goes to `/var/lib/ws/keeper/keeper.pub`, `0644`, for the Mac to read over ssh, and
+`--check` fails where either is due.
+
+A keeper that stands is opened, its identity parsed and discarded, and `keeper.pub` written again
+where it differs. One that does not open fails the run and stays, as a new identity would no longer
+open what the Mac sealed to the old recipient. A TPM turned on, off or cleared, or a new board,
+needs [the keys' reset](../../runbook.md#the-keys-reset).
+
 ## The task
 
 The task `secrets`, `ubuntu/guest/mise-tasks/secrets`, runs the bootstrap under ws's secrets. Its
