@@ -111,16 +111,16 @@ func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
 	}
 }
 
-// A guest outside a container runs SigNoz and its own tunnel, which the mode says: setup refuses
-// one that leaves the mode off, before any write.
-func TestSetupRefusesAMachineOutsideAContainerWithTheModeOff(t *testing.T) {
+// A guest runs under a host, so setup refuses a machine outside a container, before any write,
+// and names the host's setup.
+func TestSetupRefusesAMachineOutsideAContainer(t *testing.T) {
 	for _, args := range [][]string{nil, {"--plan"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			rel := setupRelease(miseBody)
 			p, m := setupProcess(rel)
 			delete(m.Files, "/run/systemd/container")
 			status, stderr := runSetup(p, rel, args...)
-			if status != 1 || !strings.Contains(stderr, "no container") || !strings.Contains(stderr, "WS_SELF_CONTAINED: true in "+guestVars) {
+			if status != 1 || !strings.Contains(stderr, "no container") || !strings.Contains(stderr, "ws ubuntu host setup") {
 				t.Errorf("status = %d, stderr = %q", status, stderr)
 			}
 			leftNothing(t, m, false)
@@ -128,17 +128,16 @@ func TestSetupRefusesAMachineOutsideAContainerWithTheModeOff(t *testing.T) {
 	}
 }
 
-func TestSetupTakesTheModesEnvWhereTheValuesTurnItOn(t *testing.T) {
+// The mode's key is unknown now: setup refuses it as any other, before any write.
+func TestSetupRefusesTheSelfContainedKey(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
-	delete(m.Files, "/run/systemd/container")
 	m.Files[guestVars] = []byte("---\nWS_SELF_CONTAINED: true\n")
-	if status, stderr := runSetup(p, rel); status != 0 {
-		t.Fatalf("status = %d, stderr = %q", status, stderr)
+	status, stderr := runSetup(p, rel, "--plan")
+	if status != 1 || !strings.Contains(stderr, "WS_SELF_CONTAINED") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
-	if got := string(m.Files[setup.MisercPath]); got != string(setup.Miserc("guest", setup.SelfContained)) {
-		t.Errorf("miserc = %q", got)
-	}
+	leftNothing(t, m, false)
 }
 
 func TestSetupRefusesASystemButUbuntu2604(t *testing.T) {
