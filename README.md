@@ -44,8 +44,9 @@ it has any:
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
   reboot, and plugin marketplaces from a list.
-- [`signoz`](ubuntu/roles/signoz): SigNoz in Docker, which keeps the machine's telemetry for 90 days.
-- [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz.
+- [`signoz`](ubuntu/roles/signoz): SigNoz in Docker, which keeps the machine's telemetry for 30 days.
+- [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz
+  and masks the tokens' shapes on the way.
 - [`fresh`](ubuntu/roles/fresh): the Fresh editor, from the .deb of a pinned release, with the plain keys,
   JetBrains Dark and the language servers.
 - [`zed`](ubuntu/roles/zed): the settings of Zed's server for Go, C#, SQL, Docker, Ansible and HTML, the

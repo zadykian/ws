@@ -66,22 +66,28 @@ ordered walk of its JSON, so that every other key keeps its place. It writes the
 does: two spaces, a member a line, a new key at the end. `--check` lists the keys it would set or
 remove, not the file's diff, as the file may hold tokens.
 
-Four of the keys add content to the logs and traces:
+Four of the keys add content to the logs and traces. Two are on by default, as the Claude
+dashboard reads their events and the tools' names:
 
 - `OTEL_LOG_USER_PROMPTS`: each prompt's text, on its `user_prompt` event and its spans.
-- `OTEL_LOG_ASSISTANT_RESPONSES`: each response's text, on its `assistant_response` event. claude
-  would take it from `OTEL_LOG_USER_PROMPTS` where unset, so the role sets it outright.
 - `OTEL_LOG_TOOL_DETAILS`: Bash commands, file paths and each tool's input, and the real names of
   skills, agents, plugins and MCP servers.
+
+Two are off, at `0`, as no dashboard reads them and a token that a tool prints would rest there:
+
+- `OTEL_LOG_ASSISTANT_RESPONSES`: each response's text, on its `assistant_response` event. claude
+  would take it from `OTEL_LOG_USER_PROMPTS` where unset, so the role sets it outright.
 - `OTEL_LOG_TOOL_CONTENT`: what a tool returned, on its span. That is a command's output, the text
   Read returned, or an MCP tool's or a web fetch's result. With tool details, an Edit's diff and the
   text a Write wrote go too. claude cuts each at 60 KB.
 
-So SigNoz holds what each session was asked and answered, and what it ran and read, for 90 days
-([Retention](../signoz/README.md#retention)). That includes a secret a command printed or a file held. The
-logs and traces stay on the server: the collector sends only claude's metrics elsewhere. SigNoz's
-UI listens on loopback alone. A copy of `WS_CLAUDE_TELEMETRY_ENV` without these keys stops the role
-setting them, and leaves them in `env` until removed by hand.
+So SigNoz holds what each session was asked and what it ran, for 30 days
+([Retention](../signoz/README.md#retention)). That includes a secret a command line or a prompt
+held, but the collector masks a token's shape on the way
+([otelcol](../otelcol/README.md#the-tokens-shapes)). The logs and traces stay on the server: the
+collector sends only claude's metrics elsewhere. SigNoz's UI listens on loopback alone. A copy of
+`WS_CLAUDE_TELEMETRY_ENV` without these keys stops the role setting them, and leaves them in `env`
+until removed by hand.
 
 The role replaces an endpoint already in `env`. To keep sending claude's metrics to a remote
 collector, set its endpoint first as the secret input `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`
