@@ -93,7 +93,10 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
   bash, through root's `~/.bashrc`, keeps a line with a made-up GitHub token out of its history
   file, and the line after it in ([The history](../../ubuntu/roles/shell/README.md#the-history)).
   claude's settings hold `cleanupPeriodDays` at 14, `ws-claude-history.timer` is active, and its
-  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)).
+  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)). The
+  last `ForwardToSyslog=` of `systemd-analyze cat-config systemd/journald.conf` is `no`, and a line
+  that `logger` sends stays out of `/var/log/syslog` ([The
+  journal](../../ubuntu/roles/base/README.md#the-journal)).
 - A link at `~/.bashrc` is refused, by `ws unit write --dry-run` of the shell's line
   ([Shell](../../ubuntu/roles/shell/README.md)).
 
