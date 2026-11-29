@@ -5,7 +5,8 @@
 # and the collector, sshd takes keys alone, and a container resolves a name and sends OTLP. Incus
 # holds its objects, on a pool on a loop device, and one declared guest runs. Run as
 # `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and the tree in /opt/ws, as
-# server-checks.sh has them.
+# server-checks.sh has them. A must case fails the job, and a try case, which waits on a service
+# outside the runner, warns alone (case-checks.sh).
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -16,17 +17,8 @@ sed -i '/^XDG_/d' /etc/environment
 echo '#clear APT::Architecture-Variants;' >>/etc/apt/apt.conf
 export HOME=/root DEBIAN_FRONTEND=noninteractive WS_SIDE=host
 
-fail() {
-    echo "::error::$*"
-    exit 1
-}
-
-must() {
-    local name=$1
-    shift
-    "$@" || fail "$name"
-    echo "ok: $name"
-}
+# shellcheck source=.github/case-checks.sh
+. "$(dirname "$0")/case-checks.sh"
 
 # The image's Docker and its sources are not ws's, as in server-checks.sh: ws installs its own.
 rm -rf /usr/libexec/docker/cli-plugins
@@ -101,7 +93,7 @@ must "Incus's pool is ZFS, on the loop device" \
 must "the bridge is managed, at its default address" \
     bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.100.0.1/24"
 must "the bridge takes both ACLs" bash -c "incus network show incusbr0 | grep -q ws-egress && incus network show incusbr0 | grep -q ws-ingress"
-must "the profile ws holds the guests' proxy to SigNoz" bash -c "incus profile show ws | grep -q 'otlp:'"
+must "the profile ws holds no proxy, as each guest holds its own" bash -c "! incus profile show ws | grep -q 'otlp:'"
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
 must "the table of sources and its set are loaded" \
     bash -c "nft list table bridge ws_sources | grep -q owned4 && nft list table ip ws_guest_out >/dev/null"
@@ -129,4 +121,39 @@ must "the guest takes the profile ws and its NIC's port" \
     bash -c "incus config show ci | grep -q -- '- ws' && [ \"\$(incus config device get ci eth0 host_name)\" = ws-ci ]"
 must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10"
 must "the ingress ACL lets the guest's tunnel peer in" bash -c "incus network acl show ws-ingress | grep -qF 10.99.1.2"
+# The guest's proxy to SigNoz runs as the guest's id, the first. It carries an empty OTLP export
+# from the guest's socket to the host's intake, as otlp-checks.sh sends one.
+must "the guest holds the first id, and its proxy runs as it" bash -c "[ \"\$(incus config get ci user.ws.uid)\" = 900001 ] &&
+    [ \"\$(incus config device get ci otlp security.uid)\" = 900001 ] && [ \"\$(incus config device get ci otlp security.gid)\" = 900001 ]"
+must "the guest's forkproxy runs as its id" bash -c "pgrep -u 900001 -f forkproxy >/dev/null"
+otlp_from_guest() {
+    incus exec ci -- sh -ec '
+        printf "\0\0\0\0\0" | curl --silent --show-error --max-time 10 --http2-prior-knowledge \
+            --unix-socket /var/lib/ws/otlp/signoz.sock --header "content-type: application/grpc" \
+            --header "te: trailers" --data-binary @- --dump-header - --output /dev/null \
+            http://localhost/opentelemetry.proto.collector.logs.v1.LogsService/Export |
+            grep -qiE "^grpc-status: 0[[:space:]]*$"'
+}
+must "the guest's OTLP export reaches the host's SigNoz through its socket" otlp_from_guest
+# The guest's directory of sockets: its id passes it, and another id does not. The guests unit's
+# run sets a changed mode and group back, and says so. It stops at the guest's own setup again,
+# after the directory, so its check would fail there before it named the directory.
+dir=/run/ws/guests/ci
+must "the guest's directory is root's and 0710, with its id as its group" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
+chmod 0700 "$dir"
+chgrp 0 "$dir"
+/usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || true
+must "the guests unit finds the directory changed" grep -qF "set the directory $dir by systemd-tmpfiles" "$log"
+must "the guests unit sets the directory back" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
+systemd-run --unit=ws-check-sock --socket-property="ListenStream=$dir/check.sock" --socket-property=SocketMode=0666 /bin/true
+connects() {
+    setpriv --reuid="$1" --regid="$1" --clear-groups \
+        python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])' "$dir/check.sock"
+}
+must "the guest's id connects to a socket in its directory" connects 900001
+must "another id cannot pass the guest's directory" exits 1 connects 900002
+systemctl stop ws-check-sock.socket ws-check-sock.service
+for d in otlp agent forward; do
+    must "the image made the guest's directory /var/lib/ws/$d" incus exec ci -- test -d "/var/lib/ws/$d"
+done
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"

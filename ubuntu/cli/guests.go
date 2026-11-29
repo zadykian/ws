@@ -105,7 +105,8 @@ func guestsRemove(p enginecli.Env) *cobra.Command {
 		Use:   "remove NAME",
 		Short: "delete a guest with its disk and snapshots, after asking",
 		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk and " +
-			"the snapshots go with it, and so does the guest's tunnel on the host: the interface wgN of the slot " +
+			"the snapshots go with it, and so do the guest's directory of sockets on the host, with its line of " +
+			"tmpfiles's config, and its tunnel on the host: the interface wgN of the slot " +
 			"that its values name, its key and its peers' keys, so that the next guest of the slot gets a key of " +
 			"its own and none of the old peers. It refuses a guest that WS_INCUS_GUESTS still names, as the next " +
 			"run of the guests unit would launch it again, so take it out of the list first. It leaves the guest's " +
@@ -148,6 +149,11 @@ func guestsRemove(p enginecli.Env) *cobra.Command {
 				return err
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
+			// A failed directory goes last: the tunnel's key must not stay for the next guest of the slot.
+			dirErr := incus.RemoveDir(c.Context(), p.Machine, name)
+			if dirErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its directory %s and its line of %s\n", incus.GuestDir{Name: name}.Path(), incus.DirsConf)
+			}
 			if noTunnel != nil {
 				_, _ = fmt.Fprintf(c.ErrOrStderr(), "warning: %v, so no tunnel is deleted. Where %s held a slot N, delete "+
 					"/etc/systemd/network/60-wgN.*, /etc/wireguard/wgN and the interface wgN by hand, or the next guest of the slot takes its key and peers\n", noTunnel, name)
@@ -160,6 +166,9 @@ func guestsRemove(p enginecli.Env) *cobra.Command {
 			if holder >= 0 {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "The next ws ubuntu host setup gives %s a new key for %s, and %s's peers' keys go in %s again\n",
 					t.Link(), v.Incus.Guests[holder].Name, v.Incus.Guests[holder].Name, t.PeersDir())
+			}
+			if dirErr != nil {
+				return fmt.Errorf("the guest %s is deleted, but not its directory %s: %w", name, incus.GuestDir{Name: name}.Path(), dirErr)
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "On the Mac, run: ws macos remove %s\n", name)
 			return nil

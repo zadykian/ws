@@ -88,8 +88,8 @@ source = "files/incus-sources.service"
 after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
 
-# The guests of WS_INCUS_GUESTS: each launched from the image, edited where its keys differ, and
-# started.
+# The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
+# from the image, edited where its keys differ, and started.
 [state.incus-guests]
 after = "state/incus-owned"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }

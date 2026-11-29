@@ -33,15 +33,15 @@ var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8Gi
 const heldGuest = `[{"name":"other","status":"Running","profiles":["default"]},
 {"name":"lab","description":"ws's guest lab","status":"Running","architecture":"x86_64","ephemeral":false,"stateful":false,
 "profiles":["ws"],"expanded_config":{"boot.autostart":"true"},
-"config":{"limits.cpu":"4","limits.memory":"8GiB","cloud-init.network-config":"version: 2\n","image.os":"Ubuntu","volatile.idmap.base":"1000000","volatile.eth0.hwaddr":"00:16:3e:aa:bb:cc"},
+"config":{"limits.cpu":"4","limits.memory":"8GiB","user.ws.uid":"900001","cloud-init.network-config":"version: 2\n","image.os":"Ubuntu","volatile.idmap.base":"1000000","volatile.eth0.hwaddr":"00:16:3e:aa:bb:cc"},
 "devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","host_name":"ws-lab","ipv4.address":"10.100.0.10","ipv4.routes":"10.99.1.1/32","security.mac_filtering":"true","security.port_isolation":"true"},
-"root":{"type":"disk","path":"/","pool":"ws","size":"200GiB"}}}]`
+"root":{"type":"disk","path":"/","pool":"ws","size":"200GiB"},` + otlpJSON + `}}]`
 
 func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(t, lab), false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -53,7 +53,7 @@ func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
 	}
 	for _, want := range []string{
 		"profiles:\n    - ws\n", `limits.cpu: "4"`, "limits.memory: 8GiB", "host_name: ws-lab", "ipv4.address: 10.100.0.10",
-		"network: incusbr0", "size: 200GiB", "pool: ws", "cloud-init.network-config: |\n", "dhcp4: true",
+		"network: incusbr0", "size: 200GiB", "pool: ws", "cloud-init.network-config: |\n", "dhcp4: true", `user.ws.uid: "900001"`,
 	} {
 		if !strings.Contains(m.Inputs[0], want) {
 			t.Errorf("the guest's YAML lacks %q:\n%s", want, m.Inputs[0])
@@ -67,7 +67,7 @@ func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
 func TestAGuestWithItsKeysIsLeftAlone(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
-	if changes, err := Guest(m, slotted(t, lab), false, guestAlias).Plan(t.Context()); err != nil || len(changes) != 0 {
+	if changes, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none: the seed's key and Incus's own differ from nothing", changes, err)
 	}
 }
@@ -78,7 +78,7 @@ func TestAGuestWithAnotherLimitIsEditedAndKeepsIncusKeys(t *testing.T) {
 	m.Results["incus config edit lab"] = effecttest.Result{}
 	more := lab
 	more.Memory, more.Disk = "16GiB", "300GiB"
-	changes, err := Guest(m, slotted(t, more), false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(t, more), 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -103,7 +103,7 @@ func TestAGuestWithAnotherAddressOrPortIsEdited(t *testing.T) {
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
 	moved := lab
 	moved.Address = "10.100.0.11"
-	changes, err := Guest(m, slotted(t, moved), false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(t, moved), 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -115,7 +115,7 @@ func TestAGuestWithAnotherAddressOrPortIsEdited(t *testing.T) {
 func TestAnInstanceOfAnotherProfileIsNoGuestOfWs(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["default"]}]`)}
-	if _, err := Guest(m, slotted(t, lab), false, guestAlias).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no guest of ws's") {
+	if _, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no guest of ws's") {
 		t.Errorf("plan = %v, want the instance refused as no guest of ws's", err)
 	}
 }
@@ -125,7 +125,7 @@ func TestAGuestWithTheSwitchOnLaunchesWithNVIDIAsCardAndWithoutItNone(t *testing
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 		m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-		changes, err := Guest(m, slotted(t, lab), own, guestAlias).Plan(t.Context())
+		changes, err := Guest(m, slotted(t, lab), 900001, own, guestAlias).Plan(t.Context())
 		if err != nil || len(changes) != 1 {
 			t.Fatalf("switch %t: changes = %v, err = %v", own, changes, err)
 		}
@@ -145,7 +145,7 @@ func TestAGuestWhoseSwitchTurnsOnGetsTheCardAndKeepsItsOtherDevices(t *testing.T
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
 	m.Results["incus config edit lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(t, lab), true, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(t, lab), 900001, true, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -167,10 +167,10 @@ func TestAGuestWhoseSwitchTurnsOffLosesTheCard(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(held)}
 	m.Results["incus config edit lab"] = effecttest.Result{}
-	if changes, err := Guest(m, slotted(t, lab), true, guestAlias).Plan(t.Context()); err != nil || len(changes) != 0 {
+	if changes, err := Guest(m, slotted(t, lab), 900001, true, guestAlias).Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Fatalf("with the switch on: changes = %v, err = %v, want none", changes, err)
 	}
-	changes, err := Guest(m, slotted(t, lab), false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -189,7 +189,7 @@ func TestAGuestOfASlotGetsTheSlotsAddressAsARouteOnItsNIC(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(t, lab), false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -246,10 +246,10 @@ func TestGuestsMakeTheInstanceOfAGuestOfASlotFromItsTunnel(t *testing.T) {
 	}
 	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
 	steps, err := Guests(t.Context(), m, []values.Guest{guest}, &effecttest.Out{})
-	if err != nil || len(steps) != 5 {
+	if err != nil || len(steps) != firstInstance+5 {
 		t.Fatalf("steps = %d, err = %v", len(steps), err)
 	}
-	changes, err := steps[0].Plan(t.Context())
+	changes, err := steps[firstInstance].Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -287,7 +287,7 @@ func TestGuestsGiveTheGPUToAGuestWhoseValuesSetIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changes, err := steps[0].Plan(t.Context())
+	changes, err := steps[firstInstance].Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
