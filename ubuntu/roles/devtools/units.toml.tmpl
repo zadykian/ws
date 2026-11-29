@@ -101,12 +101,24 @@ user = "root"
 command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "telemetry", "disabled"]
 check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get telemetry)" = disabled ]']
 
-# gh logs in by WS_GITHUB_TOKEN in the secrets task's run alone, on its input, so the token reaches
-# no command's arguments. Elsewhere gh's login stays. ws has no keyring, so gh keeps the token in
-# ~/.config/gh/hosts.yml, mode 0600, the one copy on the machine.
-[state.devtools-gh-login]
+# gh reaches GitHub by the host's forwarder alone, at the socket of the guest's device forward-gh.
+# The forwarder adds the host's token to each call, so no file of the guest holds one.
+[state.devtools-gh-socket]
 after = "state/devtools-gh-telemetry"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "devtools", "gh-login"], check = ["{{ self }}", "ubuntu", "guest", "devtools", "gh-login", "--check"] }
+
+[state.devtools-gh-socket.run]
+user = "root"
+command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", "/var/lib/ws/forward/gh.sock"]
+check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = "$1" ]', "sh", "/var/lib/ws/forward/gh.sock"]
+
+# gh's login by a placeholder, which the forwarder drops for the host's token. gh then counts as
+# logged in. The file writes over a token of old, whose diff stays out of a plan.
+[file.devtools-gh-hosts]
+after = "state/devtools-gh-socket"
+path = "/root/.config/gh/hosts.yml"
+mode = 0o600
+secret = true
+source = "files/gh-hosts.yml"
 
 # The token's file that mise wrote, which gh's login read once a run. ours stops the run at a file
 # there by hand, so that its value is moved into the secrets first.

@@ -3,7 +3,7 @@
 The `devtools` role installs Node, the .NET SDKs, gh, glow, the libraries headless Chromium needs,
 Go, gopls, Delve, roslyn-language-server, the SQL and Docker servers and rustup. The sources, the
 packages and the tools are mise's, in [mise.guest.toml](mise.guest.toml). The tools' links, the
-.NET SDKs, gh's telemetry and login, roslyn-language-server, the npm servers and rustup are units
+.NET SDKs, gh's settings and login, roslyn-language-server, the npm servers and rustup are units
 of [units.toml.tmpl](units.toml.tmpl). Those of the account run as root. [paths.go](paths.go) names
 the servers' paths for Zed's and Fresh's tests.
 
@@ -142,28 +142,39 @@ has left behind. [files/52unattended-upgrades-github-cli](files/52unattended-upg
 goes to `/etc/apt/apt.conf.d/` and allows the repository's origin, so unattended-upgrades
 installs each release of gh within a day.
 
-gh acts as the machine account, `@zadykiand`. Its token is the account's classic one, with the
-scopes `repo`, `workflow` and `read:org`, and no expiry. gh's login refuses a classic token with no
-`read:org`. A fine-grained token cannot reach a repository of another personal account where the
-account is a collaborator, as `@zadykiand` is on ws's. gh logs in to github.com by the
-[secret input](../frame/README.md#secret-inputs) `WS_GITHUB_TOKEN` of
-[mise.secrets.toml](mise.secrets.toml):
+gh holds no token. It reaches GitHub by the host's
+[forwarder](../forward/README.md#the-forwarder) alone, which adds the host's token to each call:
 
-- The token stays in the input and in gh's `~/.config/gh/hosts.yml`, the one copy on the
-  machine. mise writes no file of it.
-- `state/devtools-gh-login` runs `ws ubuntu guest devtools gh-login`, as root, which runs gh as
-  the user. In the secrets task's run, it compares `gh auth token -h github.com` with the input's
-  last line. Where they differ, it runs `gh auth login -h github.com -p https --insecure-storage
-  --with-token`, the token on stdin. So no command line, plan or log holds it, and gh's env holds
-  no secret input. ws has no keyring, so gh writes `hosts.yml`, mode 0600. gh's refusal fails the
-  run. A run or a plan without the secrets task leaves gh's login unchanged, and so does an empty
-  input. A lost login comes back by the secrets task's run alone.
+- `state/devtools-gh-socket` runs `gh config set http_unix_socket /var/lib/ws/forward/gh.sock`
+  as root, where `gh config get` says otherwise. The socket is the guest's device `forward-gh`
+  ([The links to the forwarder](../incus/sockets.md#the-links-to-the-forwarder)).
+- `file/devtools-gh-hosts` writes root's `~/.config/gh/hosts.yml` whole, `0600`, as gh's login
+  of `zadykiand` by the placeholder `ws-forward`. gh then counts as logged in, as `gh auth status`
+  shows. The file writes over a token of old. gh sends the placeholder, and the forwarder drops it.
 - `file/devtools-gh-token` removes the `/etc/ws/gh-token` that mise wrote before, under ws's
   header. A file there by hand stops the run, which keeps it.
 
+The token is the machine account's classic one, the host's secret input `WS_GITHUB_TOKEN`, with
+the scopes `repo`, `workflow` and `read:org`, and no expiry. A fine-grained token cannot reach a
+repository of another personal account where the account is a collaborator, as `@zadykiand` is on
+ws's. The host seals it as `credential/ws-github-token`
+([The credentials](../secrets/README.md#the-credentials)). While a guest runs, it reaches each
+repository of the owner's, bound by its scopes and GitHub's rulesets alone. That holds its code,
+pull requests, tags and settings. It has no `gist` scope, so a guest makes no gist by it.
+
+mise reads gh's `hosts.yml` for a token by default. `mise.guest.toml` sets
+`github.gh_cli_tokens = false` under `[settings]`, so that mise sends no placeholder. It then calls
+GitHub with no token. A run of locked versions downloads by the lock's URLs. `mise lock`,
+`mise up` and an install that checks GitHub's attestations use the 60 calls an hour of the
+public address that the host and its guests share. Past them, a call fails until the hour turns.
+
+gh-stack's check for its update sends `hosts.yml`'s token to `api.github.com` by a client of its
+own, which takes no socket. GitHub refuses the placeholder with 401. Its other calls take gh's socket.
+
 gh 2.91.0 and later send telemetry unless told not to. `state/devtools-gh-telemetry`, before the
-login, reads `gh config get telemetry` as the user, and runs `gh config set telemetry disabled`
-where it says otherwise. Both run with `GH_TELEMETRY=0`, so that they send none themselves.
+socket, reads `gh config get telemetry` as the user, and runs `gh config set telemetry disabled`
+where it says otherwise. Both run with `GH_TELEMETRY=0`, so that they send none themselves, and so
+does the socket's unit.
 
 ## The signing key
 
