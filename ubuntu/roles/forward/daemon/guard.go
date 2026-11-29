@@ -18,9 +18,9 @@ import (
 // ErrDenied is what a dial to no address but denied ones wraps.
 var ErrDenied = errors.New("a loopback or private address, which the forwarder never dials")
 
-// Denied are the ranges that the forwarder never dials, as its unit's IPAddressDeny= lists them:
-// values.PrivateRanges, then loopback, the unspecified address, and IPv6's private, link-local and
-// multicast ranges.
+// Denied are the ranges that the forwarder never dials, as its unit's IPAddressDeny= lists them.
+// They are values.PrivateRanges, loopback and the unspecified address, and IPv6's private,
+// link-local and multicast ranges.
 var Denied = func() []netip.Prefix {
 	var all []netip.Prefix
 	for _, r := range values.PrivateRanges {
