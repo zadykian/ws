@@ -4,9 +4,9 @@
 
 # The package starts the collector with its own config, on every address: it stays off until the
 # service below sets it up. It waits on signoz's sync, so that SigNoz keeps what the collector
-# sends for its retention: a retention applies only to data that comes in after it. The files read
-# the endpoint from /etc/ws/env, which mise's files step writes before any unit, in the same run.
-# The secrets task's plan writes no file, so there they take the run's input of it, by envvar.
+# sends for its retention: a retention applies only to data that comes in after it. The files take
+# the endpoint from the secrets task's input, by envvar. A run without the task reads claude.env
+# itself, so it keeps what the last run with the task wrote.
 [deb.otelcol]
 package = "otelcol-contrib"
 version = "0.162.0"
@@ -33,7 +33,7 @@ source = "files/claude.conf"
 path = "/etc/systemd/system/otelcol-contrib.service.d/tokens.conf"
 source = "files/tokens.conf"
 
-# The remote collector's endpoint, from /etc/ws/env. The file is there where the variable is set.
+# The remote collector's endpoint, from the secret input. The file is there where the input is set.
 # The check refuses a value that is no http(s)://HOST:PORT with a port from 1 to 65535. It refuses
 # one that leads back to the collector's own receiver too, as claude's metrics would go round
 # without end. The first pattern is the form, the second the loop on the machine's own addresses.

@@ -32,8 +32,8 @@ VM. It:
   ([below](#the-tokens-shapes));
 - sends it all to SigNoz's intake by gRPC, with the machine's name added as `host.name`
   ([below](#the-exporters-endpoint));
-- sends claude's metrics to a remote collector too, where `/etc/ws/env` sets
-  `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`: [below](#claudes-metrics-elsewhere).
+- sends claude's metrics to a remote collector too, where the secret input
+  `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` holds one: [below](#claudes-metrics-elsewhere).
 
 A journal line's message is its body and its priority its severity; its other fields are
 attributes, such as `journald._SYSTEMD_UNIT`, its unit. Its process's ID, executable and command
@@ -129,22 +129,23 @@ and expect the collector's answer ([otlp-checks.sh](../../../.github/otlp-checks
 
 ## claude's metrics elsewhere
 
-`/etc/ws/env` is the file of secrets the shell reads, which mise writes from the `shell` role's
-secret inputs ([The env file](../shell/README.md#the-env-file)). mise's files step writes it before
-any unit, so the templates read the run's value. Where it sets
-`OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`, the collector sends claude's metrics there as well, over
-OTLP/gRPC. A plan writes no file, so under the secrets task the templates take the input from the
-run's env, and the plan shows the change that the run makes. A run without the task, whose env may
-hold a stale value, reads the file as it stands. The value is a URL, `http://HOST:PORT` for gRPC
+`OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` is the role's [secret input](../frame/README.md#secret-inputs),
+which its `mise.secrets.toml` declares and for which mise writes no file. Where the input holds a
+value, the collector sends claude's metrics there as well, over OTLP/gRPC. The service's part
+`/etc/otelcol-contrib/claude.env`, root's at 0600, holds it under ws's header, and systemd passes it
+to the collector alone. Under the secrets task the templates take the input from the run's env, so
+the plan shows the change that the run makes. An empty input removes the file. A run without the
+task, whose env may hold a stale value, reads `claude.env` itself. It keeps the file, plans nothing,
+and reports the pipeline as the machine has it. The value is a URL, `http://HOST:PORT` for gRPC
 without TLS or `https://HOST:PORT`. The role refuses any other. It refuses one that leads back to
 the collector's own receiver on `127.0.0.1:4317` or on the bridge address too, which would send
 the metrics around without end. Only the metrics whose resource has
 `service.name` `claude-code` go, as claude sends them, without the host's name. claude's traces and
 logs, with the prompts' text and the tools' details, stay in SigNoz.
 
-The templates read that one variable from the last line of the file that sets it, with or without
-`export` and quotes, without running the file. The value goes to `/etc/otelcol-contrib/claude.env`,
-which only root reads and a drop-in adds to the service's environment. The config names the
+The templates read that one variable from the last line of `claude.env` that sets it, with or
+without `export` and quotes, without running the file. Only root reads the file, and a drop-in adds
+it to the service's environment. The config names the
 variable, never its value, and the output leaves the value out, also where the check refuses it.
 Without the variable, the config has no second pipeline. `claude.env` is removed after the config,
 so a run cut short never leaves a config that names a missing variable. A new value restarts the

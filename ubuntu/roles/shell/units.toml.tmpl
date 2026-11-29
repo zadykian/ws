@@ -10,3 +10,10 @@ line = ". /etc/ws/bashrc"
 path = "/root/.profile"
 owner = "root"
 line = ". /etc/ws/profile"
+
+# The file that mise wrote from the shell's secret input, which otelcol's input took over. ours
+# stops the run at a file there by hand, so that its value is moved into the secrets first.
+[file.shell-env]
+path = "/etc/ws/env"
+absent = true
+ours = true
