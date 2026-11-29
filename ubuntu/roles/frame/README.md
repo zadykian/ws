@@ -12,7 +12,7 @@ moved to mise is its config, with its spec where it has units, and holds no Go.
 | [`mise.toml`](../../../mise.toml) | Both sides': mise's settings, among them `locked`, and no pin of ws. |
 | [`ubuntu/guest/mise/mise.guest.lock`](../../guest/mise/mise.guest.lock) | The roles' tools: each download's url and SHA-256 for each platform ([devtools](../devtools/README.md#the-tools)). |
 | [`mise.guest.toml`](../../../mise.guest.toml) | The guest's: dpkg's options, `/etc/ws`, the check against a silent skip and [the check of the values](#the-check-of-the-values). |
-| [`mise.host.toml`](../../../mise.host.toml) | The host's, the same in its form. The host pins no tool, so `ubuntu/host/mise/` holds the link alone and no lock. |
+| [`mise.host.toml`](../../../mise.host.toml) | The host's, the same in its form. Its lock, [`ubuntu/host/mise/mise.host.lock`](../../host/mise/mise.host.lock), holds fnox's entry as the guest's does. |
 | [`plugins/ws`](../../../plugins/ws) | The plugin: a hook runs one `ws unit read` or `ws unit write` ([ws unit](../../../engine/core/kind/README.md#ws-unit)), linked as [a system plugin](#the-plugin). |
 | `units.toml.tmpl`, `mise.guest.toml`, `mise.host.toml`, `files/` here | The role `frame`: the unit that writes [the values file](#the-values-file). |
 
@@ -77,10 +77,10 @@ ws runs them by `KIND/NAME`, each moved behind the unit that its `after` names, 
 
 The machine's miserc, `/etc/mise/miserc.toml`, names the side's one env as the set `ws`: `guest`
 on a guest, and `host` on a host. A run by `-E ws,secrets`, the secrets task's, adds the env
-`secrets` to the set, which no other run loads. `ws ubuntu guest setup` and `ws ubuntu host setup`
-each write the miserc. A guest runs in a container under a host, so the guest's setup refuses a
-machine outside one and names the host's. `ws update` refuses a miserc of another env, or of two,
-and the side's setup writes it again.
+`secrets` to the set, which no other run loads, and the host's task adds `keeper`.
+`ws ubuntu guest setup` and `ws ubuntu host setup` each write the miserc. A guest runs in a
+container under a host, so the guest's setup refuses a machine outside one and names the host's.
+`ws update` refuses a miserc of another env, or of two, and the side's setup writes it again.
 
 The same commands write `/etc/mise/config.toml`, which trusts the tree: its `trusted_config_paths`,
 under `[settings]`, names `/opt/ws`, so that a run by hand needs no `mise trust`. mise reads that
@@ -127,6 +127,11 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
   ([run](../../../engine/core/kind/state.md)), so that an installer never sees a value. The
   commands that ws runs for cld, claude and git start from a cleared env, with `HOME` and `PATH`
   alone.
+
+A host's inputs are a role's `mise.keeper.toml`, in the same form, under the env `keeper` that
+the host's task adds. It writes no file: a `credential` unit seals each input for the host's
+services ([credential](../../../engine/core/kind/credential.md)), and a run without the env keeps
+the credential.
 
 [`secretfiles_test.go`](../../cli/secretfiles_test.go) holds each file to the form and its guard,
 and the inputs to the list that a run drops.
