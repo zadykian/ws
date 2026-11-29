@@ -97,7 +97,8 @@ takes on the Mac, from the profile of the server whose file holds them. No comma
   server's own traffic. A /32 has no halves in macOS's one table, so a grant's route would replace
   it: give its /31.
 
-The three come together, each on one line: a YAML list is refused. A domain that the server's own
+The three come together, each on one line: a YAML list is refused, and a value of blanks alone
+counts as none. A domain that the server's own
 `WS_RESOLVERS` names too must name `WS_IKEWARD_DNS` there, and so for another server's, as the next
 section says. The keys are a server's, never the Mac's.
 
