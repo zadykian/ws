@@ -2,14 +2,15 @@
 
 The `base` role sets up the ground every machine stands on. It installs the packages every machine
 gets, and sets the locale `en_US.UTF-8` and the time zone UTC. It turns on unattended upgrades,
-and keeps a swap file, `/swapfile`, the size of the RAM rounded up to a whole GiB. The role holds
+and keeps a swap file, `/swapfile`, the size of the RAM rounded up to a whole GiB. On a host it
+turns core dumps off ([Cores](#cores)). The role holds
 mise config and a spec of ws's units ([The frame](../frame/README.md)):
 
 | File | What it holds |
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | The git-core PPA, the packages, and the units of every guest. |
-| [`mise.host.toml`](mise.host.toml) | The same lines, for a host. |
-| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, the swap file and the swappiness. |
+| [`mise.host.toml`](mise.host.toml) | The same lines, for a host, and the units that turn cores off. |
+| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, the swap file, the swappiness and the cores. |
 | [`files/`](files) | The files that the units write, and the allowance of the PPA's origin. |
 
 The values are `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MB` and `WS_BASE_SWAPPINESS`
@@ -86,3 +87,16 @@ cache in preference to swapping memory out. `WS_BASE_SWAPPINESS` sets another, f
 `/etc/sysctl.d/99-swappiness.conf`, and the values refuse one outside that range. Where the
 kernel's value differs from the file's, the run restarts `systemd-sysctl.service`. It applies every
 file of `/etc/sysctl.d` as boot does, so a key changed by hand there takes effect too.
+
+## Cores
+
+A core dump writes a process's memory to disk in the clear, secrets included. So a host keeps
+none, and a guest neither: `core_pattern` and `suid_dumpable` are no namespace's, and the program
+of a pipe runs in the host's. The units sit in `mise.host.toml` alone.
+
+- `/etc/sysctl.d/99-cores.conf` sets `fs.suid_dumpable = 0` and `kernel.core_pattern =
+  |/bin/false`, a pipe that keeps no core. Its name sorts after Ubuntu's `10-coredump-debian.conf`.
+  Where `/proc/sys` holds other values, the run restarts `systemd-sysctl.service`.
+- `/etc/systemd/system.conf.d/99-cores.conf` sets `DefaultLimitCORE=0:0` for every unit, which
+  the run puts in force by `systemctl daemon-reexec`. Root raises its own hard limit, and a pipe
+  ignores the limit, so no `limits.d` file would serve. Debian's soft limit of 0 stays.
