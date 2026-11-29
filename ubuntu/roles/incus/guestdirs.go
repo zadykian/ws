@@ -1,6 +1,7 @@
 package incus
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -103,5 +104,30 @@ func (c createDirs) String() string {
 
 func (c createDirs) Apply(ctx context.Context) error {
 	_, err := c.m.Run(ctx, "systemd-tmpfiles", "--create", DirsConf)
+	return err
+}
+
+// RemoveDir takes the guest name's line out of DirsConf, and its directory away with its sockets.
+func RemoveDir(ctx context.Context, m effect.Machine, name string) error {
+	dir := GuestDir{Name: name}.Path()
+	text, err := m.ReadRootFile(DirsConf)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		return err
+	default:
+		var kept []byte
+		for line := range bytes.Lines(text) {
+			if fields := strings.Fields(string(line)); len(fields) < 2 || fields[1] != dir {
+				kept = append(kept, line...)
+			}
+		}
+		if !bytes.Equal(kept, text) {
+			if err := m.WriteAtomic(DirsConf, kept, effect.Attrs{Mode: 0o644}); err != nil {
+				return err
+			}
+		}
+	}
+	_, err = m.RunRoot(ctx, "rm", "-rf", "--", dir)
 	return err
 }

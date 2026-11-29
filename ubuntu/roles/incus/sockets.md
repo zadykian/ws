@@ -28,7 +28,7 @@ line while it holds an id. The unit then runs `systemd-tmpfiles --create` on the
 directory is missing, or holds another mode or owner, which its `--check` reads. `/run` is a tmpfs,
 so at boot `systemd-tmpfiles-setup.service` makes the directories again, before any socket starts.
 A socket made first makes its directory `0700` and root's, and the `d` line sets the mode and the
-group.
+group. `ws ubuntu host guests remove NAME` takes the guest's line and its directory away.
 
 ## The link to SigNoz
 

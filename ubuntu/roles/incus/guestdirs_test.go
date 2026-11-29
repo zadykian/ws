@@ -86,3 +86,34 @@ func TestAMissingDirIsDue(t *testing.T) {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
 }
+
+func TestRemoveDirTakesTheGuestsLineAndDirectoryAway(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[DirsConf] = []byte("# Written by github.com/zadykian/ws\nd /run/ws/guests/lab 0710 0 900001 -\nd /run/ws/guests/old 0710 0 900002 -\n")
+	m.Dirs["/run/ws/guests/old"] = 0o710
+	m.Files["/run/ws/guests/old/agent.sock"] = nil
+	if err := RemoveDir(t.Context(), m, "old"); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(m.Files[DirsConf]); got != "# Written by github.com/zadykian/ws\nd /run/ws/guests/lab 0710 0 900001 -\n" {
+		t.Errorf("the file = %q, want lab's line alone", got)
+	}
+	_, sock := m.Files["/run/ws/guests/old/agent.sock"]
+	if _, ok := m.Dirs["/run/ws/guests/old"]; ok || sock {
+		t.Errorf("the directory of old stays: %v", m.Dirs)
+	}
+}
+
+func TestRemoveDirWithNoFileRemovesTheDirectoryAlone(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Dirs["/run/ws/guests/old"] = 0o710
+	if err := RemoveDir(t.Context(), m, "old"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := m.Files[DirsConf]; ok {
+		t.Errorf("RemoveDir wrote %s where there was none", DirsConf)
+	}
+	if _, ok := m.Dirs["/run/ws/guests/old"]; ok {
+		t.Errorf("the directory of old stays")
+	}
+}
