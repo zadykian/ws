@@ -23,19 +23,6 @@ func (r runAs) pathEnv() string {
 	return "PATH=" + strings.Join(r.s.Path, ":") + ":" + strings.TrimPrefix(systemPath, "PATH=")
 }
 
-// unset returns env's options that drop the hidden names from the env of line, or none where line
-// runs ws, which reads its values from the run's env. env takes its options before any NAME=VALUE.
-func (r runAs) unset(line []string) []string {
-	if line[0] == r.ws {
-		return nil
-	}
-	var opts []string
-	for _, name := range r.hidden {
-		opts = append(opts, "-u", name)
-	}
-	return opts
-}
-
 // handTo returns m, or where program is ws's own, the machine that hands it the hidden names. ws
 // reads the run's inputs from them, and the machine drops them from every other command.
 func handTo(m effect.Machine, ws string, hidden []string, program string) effect.Machine {
@@ -59,7 +46,7 @@ func (c runCommand) Apply(ctx context.Context) error {
 
 // exec runs a command line as root, with its PATH (pathEnv). With pass set, it passes the output
 // to ws's standard error, and otherwise returns it, for a check's prints. Linux
-// calls the machine in ws's own env, which unset trims of the hidden names. It drops the caller's
+// calls the machine in ws's own env, less the names the machine hides (handTo). It drops the caller's
 // session too: no run reads root's session, and dotnet fails on a missing runtime directory. macOS
 // has no systemd and no such session (macExec).
 func (r runAs) exec(ctx context.Context, pass bool, line []string) ([]byte, error) {
@@ -67,7 +54,7 @@ func (r runAs) exec(ctx context.Context, pass bool, line []string) ([]byte, erro
 		return r.macExec(ctx, pass, line)
 	}
 	session := []string{"-u", "XDG_RUNTIME_DIR", "-u", "DBUS_SESSION_BUS_ADDRESS"}
-	argv := slices.Concat([]string{"HOME=/root", "env"}, r.unset(line), session, []string{r.pathEnv()}, line)
+	argv := slices.Concat([]string{"HOME=/root", "env"}, session, []string{r.pathEnv()}, line)
 	m := handTo(r.m, r.ws, r.hidden, line[0])
 	if pass {
 		return nil, m.Pass(ctx, false, "env", argv...)
@@ -80,7 +67,7 @@ func (r runAs) exec(ctx context.Context, pass bool, line []string) ([]byte, erro
 // root's paths reads what the Mac keeps readable by all. A command runs as ws's user with no sudo,
 // as root through sudo, or as another user through root's sudo.
 func (r runAs) macExec(ctx context.Context, pass bool, line []string) ([]byte, error) {
-	argv := slices.Concat([]string{"env"}, r.unset(line), []string{r.pathEnv()}, line)
+	argv := slices.Concat([]string{"env"}, []string{r.pathEnv()}, line)
 	root := false
 	switch {
 	case !pass || r.s.User == r.self:

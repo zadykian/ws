@@ -15,6 +15,12 @@ import (
 // It runs as root, which ws unit write checks, so the machine's root commands go without sudo: a
 // container has none.
 func groups(p cli.Env) []*cobra.Command {
-	p.Machine = local.OSMachine{Sudo: []string{}}
+	p.Machine = serverMachine()
 	return []*cobra.Command{ubuntuCmd(p), unitCmd(p), cli.Update(p, true, ubuntucli.UpdateSetups())}
+}
+
+// serverMachine runs root's commands bare, and drops the secret inputs from every command's env: a
+// kind hands them to a command of ws's own alone.
+func serverMachine() local.OSMachine {
+	return local.OSMachine{Sudo: []string{}, Hidden: ubuntucli.SecretInputs()}
 }
