@@ -99,9 +99,8 @@ the ACL to the packets that the host forwards: CI's `host` job runs it.
 
 Each guest takes the profile `ws`: `security.privileged` off, `security.nesting`, and
 `security.idmap.isolated`, which gives it a range of root's IDs of its own. `linux.kernel_modules`
-names what Docker in a guest needs, and what ikeward needs: the xfrm modules `xfrm_user`, `xfrm_algo`,
-`esp4` and `xfrm_interface` for strongSwan's ESP tunnel and its link, and `nft_masq` for its
-masquerade. A guest cannot load them. `br_netfilter` is not
+names what Docker in a guest needs, which a guest cannot load. No VPN runs in a guest, so none of
+ikeward's modules is there. `br_netfilter` is not
 one, so a Docker network in a guest with `enable_icc` off, or with the userland proxy off, fails: ws
 does not support it. Its NIC joins the bridge with `security.mac_filtering` and `security.port_isolation`,
 and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](sockets.md#the-link-to-signoz).
