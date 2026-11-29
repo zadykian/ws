@@ -178,12 +178,12 @@ func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
 	}
 }
 
-// The forwarder's sockets start once the guests' directories stand, and its drop-ins load the
-// credentials once they are sealed.
-func TestTheForwardersComeAfterTheGuests(t *testing.T) {
-	before(t, "state/incus-guests", "file/forward-socket", "file/forward-service", "state/forward-guests")
-	before(t, "file/forward-service", "state/forward-guests", "state/forward-credentials")
-	before(t, "credential/ws-git-tokens", "state/forward-credentials", "state/forward-servers")
+// The forwarders stand, with their credentials and servers, before the guests' setups, which clone
+// through them, and after the agents' keys, whose `/run/ws/guests` they need.
+func TestTheForwardersComeBeforeTheGuests(t *testing.T) {
+	before(t, "state/agent-keys", "credential/ws-git-tokens", "file/forward-socket")
+	before(t, "credential/ws-git-tokens", "file/forward-socket", "file/forward-service", "state/forward-guests")
+	before(t, "state/forward-guests", "state/forward-credentials", "state/forward-servers", "state/incus-guests")
 }
 
 // servers writes git-servers.toml in the secrets task's run alone, with no token.
