@@ -23,7 +23,7 @@ func TestKeysHoldEachKindAndNoTable(t *testing.T) {
 	}
 	for name, want := range map[string]Kind{
 		"WS_BASE_TIMEZONE": Text, "WS_BASE_SWAPPINESS": Number, "WS_BASE_SWAP_SIZE_MB": Number,
-		"WS_IKEWARD_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU": Switch,
+		"WS_IKEWARD_FORWARD_FROM": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU": Switch,
 	} {
 		if got, ok := kinds[name]; !ok || got != want {
 			t.Errorf("%s: kind = %v, %t, want %v", name, got, ok, want)
@@ -43,7 +43,7 @@ func TestCheckRefusesWhatTheKindCantTake(t *testing.T) {
 		{"WS_BASE_SWAPPINESS", "ten", "a whole number"},
 		{"WS_BASE_SWAPPINESS", "1.5", "a whole number"},
 		{"WS_BASE_TIMEZONE", "a\nb", "one line"},
-		{"WS_IKEWARD_DOMAINS", "a\rb", "one line"},
+		{"WS_IKEWARD_FORWARD_FROM", "a\rb", "one line"},
 		{"WS_BASE_SWAPPINESS", "20", ""},
 		{"WS_BASE_SWAPPINESS", "", ""},
 		{"WS_BASE_TIMEZONE", "Asia/Tbilisi", ""},
@@ -59,13 +59,13 @@ func TestCheckRefusesWhatTheKindCantTake(t *testing.T) {
 }
 
 func TestTextGivesTheValueAsALine(t *testing.T) {
-	v, err := Parse([]byte("WS_IKEWARD_DOMAINS: [a.example, b.example]\n"))
+	v, err := Parse([]byte("WS_IKEWARD_FORWARD_FROM: [10.99.1.2, 10.99.1.3]\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]string{
-		"WS_IKEWARD_DOMAINS": "a.example, b.example",
-		"WS_BASE_SWAPPINESS": "10", "WS_BASE_SWAP_SIZE_MB": "", "WS_IKEWARD_DNS": "",
+		"WS_IKEWARD_FORWARD_FROM": "10.99.1.2, 10.99.1.3",
+		"WS_BASE_SWAPPINESS":      "10", "WS_BASE_SWAP_SIZE_MB": "", "WS_DOCKER_CPU_QUOTA": "",
 	} {
 		if got := v.Text(keyOf(t, name)); got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
@@ -84,8 +84,8 @@ func TestLineQuotesWhatReadsAsAnotherType(t *testing.T) {
 	}{
 		{"WS_DOCKER_MEMORY_SWAP_MAX", "0", "WS_DOCKER_MEMORY_SWAP_MAX: \"0\"\n"},
 		{"WS_BASE_TIMEZONE", "a #b", "WS_BASE_TIMEZONE: 'a #b'\n"},
-		{"WS_IKEWARD_DOMAINS", ",", "WS_IKEWARD_DOMAINS: []\n"},
-		{"WS_IKEWARD_DOMAINS", "a.example , b.example", "WS_IKEWARD_DOMAINS: [a.example, b.example]\n"},
+		{"WS_IKEWARD_FORWARD_FROM", ",", "WS_IKEWARD_FORWARD_FROM: []\n"},
+		{"WS_IKEWARD_FORWARD_FROM", "10.99.1.2 , 10.99.1.3", "WS_IKEWARD_FORWARD_FROM: [10.99.1.2, 10.99.1.3]\n"},
 		{"WS_BASE_SWAPPINESS", "20", "WS_BASE_SWAPPINESS: 20\n"},
 	} {
 		if got, err := keyOf(t, tc.key).line(tc.value); err != nil || got != tc.want {
