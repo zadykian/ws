@@ -35,11 +35,20 @@ after = "file/ikeward-sysctl"
 run = { user = "root", command = ["/usr/lib/systemd/systemd-sysctl", "--strict", "--prefix=net.ipv4.ip_forward"], check = ["grep", "-qx", "1", "/proc/sys/net/ipv4/ip_forward"] }
 when = { set = "{{ if .Ikeward.ForwardFrom }}{{ .Ikeward.Profile }}{{ end }}" }
 
+# journald drops a line of the VPN's daemon that holds a token's shape. The drop-in comes before the
+# install, so that the daemon's first start has it. A daemon already running takes it as it next
+# starts.
+[file.ikeward-journal]
+after = "binary/ikeward"
+path = "/etc/systemd/system/strongswan.service.d/ws-tokens.conf"
+source = "tokens.conf"
+when = { set = "{{ .Ikeward.Profile }}" }
+
 # ikeward install from the profile of the run's secrets, where its dry run says it would change
 # anything. The profile reaches it by the run's env, which keeps the secret inputs for ws's own
 # commands alone.
 [state.ikeward-install]
-after = "binary/ikeward"
+after = "file/ikeward-journal"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "ikeward", "install"], check = ["{{ self }}", "ubuntu", "guest", "ikeward", "install", "--check"] }
 when = { set = "{{ .Ikeward.Profile }}" }
 

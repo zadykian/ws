@@ -89,6 +89,16 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
   A guest holds no filter, so they go on loopback
   ([Published ports](../../ubuntu/roles/docker/README.md#published-ports)).
 - Root reaches a container's address and a port published on loopback.
+- [keep-checks.sh](../keep-checks.sh) holds the cases for the places that keep text. An interactive
+  bash, through root's `~/.bashrc`, keeps a line with a made-up GitHub token out of its history
+  file, and the line after it in ([The history](../../ubuntu/roles/shell/README.md#the-history)).
+  claude's settings hold `cleanupPeriodDays` at 14, `ws-claude-history.timer` is active, and its
+  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)). The
+  last `ForwardToSyslog=` of `systemd-analyze cat-config systemd/journald.conf` is `no`, and a line
+  that `logger` sends stays out of `/var/log/syslog` ([The
+  journal](../../ubuntu/roles/base/README.md#the-journal)). `systemctl show` lists the collector's
+  `LogFilterPatterns=` ([The tokens'
+  shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)).
 - A link at `~/.bashrc` is refused, by `ws unit write --dry-run` of the shell's line
   ([Shell](../../ubuntu/roles/shell/README.md)).
 

@@ -12,10 +12,11 @@ import (
 var errNotSettings = errors.New("is not a JSON object whose env is an object")
 
 // mergeEnv returns the settings with the env keys of set added or replaced and those of removed
-// gone. Every other key keeps its place, and a new one goes at the end, in the order of its name.
-// The result is written as claude writes the file: two spaces, a member a line, non-ASCII as it
-// is, a newline at the end. Empty data holds no settings yet.
-func mergeEnv(data []byte, set map[string]string, removed []string) ([]byte, envEdit, error) {
+// gone, and each top-level key of top at its JSON value. Every other key keeps its place, and a new
+// one goes at the end, in the order of its name. The result is written as claude writes the file:
+// two spaces, a member a line, non-ASCII unescaped, a newline at the end. Empty data holds no
+// settings yet.
+func mergeEnv(data []byte, set map[string]string, removed []string, top map[string]jsontext.Value) ([]byte, envEdit, error) {
 	var edit envEdit
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 {
@@ -31,6 +32,7 @@ func mergeEnv(data []byte, set map[string]string, removed []string) ([]byte, env
 		return nil, edit, err
 	}
 	sawEnv := false
+	seen := map[string]bool{}
 	for dec.PeekKind() != '}' {
 		name, err := dec.ReadToken()
 		if err != nil {
@@ -39,7 +41,15 @@ func mergeEnv(data []byte, set map[string]string, removed []string) ([]byte, env
 		if err := enc.WriteToken(name); err != nil {
 			return nil, edit, err
 		}
-		if name.String() != "env" {
+		key := name.String()
+		if want, ok := top[key]; ok {
+			seen[key] = true
+			if err := replaceValue(dec, enc, key, want, &edit); err != nil {
+				return nil, edit, err
+			}
+			continue
+		}
+		if key != "env" {
 			if err := copyValue(dec, enc); err != nil {
 				return nil, edit, err
 			}
@@ -49,9 +59,11 @@ func mergeEnv(data []byte, set map[string]string, removed []string) ([]byte, env
 		if dec.PeekKind() != '{' {
 			return nil, edit, errNotSettings
 		}
-		if edit, err = mergeObject(dec, enc, set, removed); err != nil {
+		e, err := mergeObject(dec, enc, set, removed)
+		if err != nil {
 			return nil, edit, err
 		}
+		edit.Set, edit.Removed = append(edit.Set, e.Set...), append(edit.Removed, e.Removed...)
 	}
 	if !sawEnv {
 		if err := enc.WriteToken(jsontext.String("env")); err != nil {
@@ -60,6 +72,9 @@ func mergeEnv(data []byte, set map[string]string, removed []string) ([]byte, env
 		if err := writeObject(enc, nil, set, &edit); err != nil {
 			return nil, edit, err
 		}
+	}
+	if err := writeMissingTop(enc, seen, top, &edit); err != nil {
+		return nil, edit, err
 	}
 	if err := copyToken(dec, enc); err != nil {
 		return nil, edit, err

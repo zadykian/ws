@@ -1,0 +1,10 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Its timer runs
+# it daily: it drops the entries of root's ~/.claude/history.jsonl older than claude's transcripts.
+[Unit]
+Description=Drop claude's prompt history older than its transcripts
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ws ubuntu guest claude history
+Nice=19
+IOSchedulingClass=idle

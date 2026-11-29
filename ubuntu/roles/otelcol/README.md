@@ -22,8 +22,8 @@ VM. It:
 - takes OTLP on `127.0.0.1:4317` (gRPC) and `127.0.0.1:4318` (HTTP), and answers its health check
   on `127.0.0.1:13133`;
 - reads the journal at priority info and above through `journalctl`, as a member of
-  `systemd-journal`, which a drop-in gives the service. rsyslog's files under `/var/log` repeat the
-  journal, so it leaves them out;
+  `systemd-journal`, which a drop-in gives the service. journald forwards nothing to rsyslog
+  ([base](../base/README.md#the-journal)), so the files under `/var/log` hold no second copy;
 - reads the host's metrics every 60 seconds: CPU, load, memory, paging, disks, filesystems,
   network, and the count of processes;
 - on a host, scrapes temperatures and fans from node_exporter on `127.0.0.1:9100` every 60
@@ -84,6 +84,12 @@ the 0.162.0 collector masked each shape in a log's body, a string or a map. It m
 log's, a span's and a resource's attributes too, and kept a SHA-256. CI's `server` job sends a
 span, a log and a journal line with a made-up token, and finds each masked in SigNoz
 ([redaction-checks.sh](../../../.github/redaction-checks.sh)).
+
+The collector's own errors may quote what it read, so a drop-in, `tokens.conf`, has journald drop
+each of its lines that holds one of these shapes, by `LogFilterPatterns=`. A private key's pattern
+there is its first line. The filter takes effect as the service restarts, which the drop-in's
+change brings. ikeward's daemon has the same filter
+([ikeward](../ikeward/README.md#the-journal)).
 
 ## The exporter's endpoint
 

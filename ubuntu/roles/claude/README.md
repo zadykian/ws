@@ -1,7 +1,7 @@
 # claude
 
 The `claude` role sets claude and cld up from `mise bootstrap`. Its `mise.guest.toml` installs
-curl, which fetches the installers, and names the nine units of its `units.toml.tmpl`. They run one
+curl, which fetches the installers, and names the ten units of its `units.toml.tmpl`. They run one
 after another, in this order, after git's tokens:
 
 - `state/claude-install` and `state/claude-cld-install`: claude, from its native installer, and
@@ -10,8 +10,11 @@ after another, in this order, after git's tokens:
 - `state/claude-update`, `-completion`, `-settings`, `-telemetry` and `-marketplaces`: the commands
   `ws ubuntu guest claude update`, `completion`, `settings`, `telemetry` and `marketplaces`, as
   root, each with `--check` as its check, which fails where the command would change something.
+  `telemetry` sets how long claude keeps a session too ([What claude keeps](#what-claude-keeps)).
 - `state/claude-linger` and `state/claude-restore`: lingering for root, then
   `ws ubuntu guest claude restore` ([Sessions after a reboot](#sessions-after-a-reboot)).
+- `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
+  `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
 ## Installs and updates
 
@@ -61,10 +64,11 @@ claude sends its metrics, logs and traces to the host's collector on `127.0.0.1:
 `env` of `~/.claude/settings.json` and removes each signal's own endpoint and protocol. It removes
 `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE`, so that claude sends its counters as deltas,
 its default, which the Claude dashboard counts ([signoz](../signoz/README.md#the-dashboards)). It leaves every
-other key untouched, and writes the file only where `env` changes. The role edits the file as an
-ordered walk of its JSON, so that every other key keeps its place. It writes the file as claude
-does: two spaces, a member a line, a new key at the end. `--check` lists the keys it would set or
-remove, not the file's diff, as the file may hold tokens.
+other key untouched but `cleanupPeriodDays`, and writes the file only where `env` or that key
+changes. The role edits the file as an ordered walk of its JSON, so that every other key keeps
+its place. It writes the file as claude does: two spaces, a member a line, a new key at the end.
+`--check` lists the keys it would set or remove, not the file's diff, as the file may hold
+tokens.
 
 Four of the keys add content to the logs and traces. Two are on by default, as the Claude
 dashboard reads their events and the tools' names:
@@ -95,6 +99,26 @@ collector, set its endpoint first as the secret input `OTEL_CLAUDE_EXPORTER_OTLP
 `otelcol` role reads: [claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere).
 claude reads the keys as it starts, so a session started before keeps sending where it did. A key
 the role removes still applies where the shell exports it, as from `/etc/ws/env`.
+
+## What claude keeps
+
+A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
+session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
+recall. `ws ubuntu guest claude telemetry` sets `cleanupPeriodDays` at 14 too, a top-level key
+of `~/.claude/settings.json`, and its `--check` names it. claude's sweep then deletes a transcript
+past 14 days of age. cld's restore resumes the sessions of that time.
+
+claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
+until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
+next boot after a day the machine was off. The command drops each line whose `timestamp` is older
+than 14 days, milliseconds since the epoch or an RFC 3339 string. It keeps a line whose time it
+cannot read, and the last one where claude is still writing it. It writes the file only where it
+drops a line, as root's at 0600, through the home's guard and by a rename. Its output shows no
+prompt. claude appends to the file, so a prompt typed between the read and the rename leaves the
+recall, and stays in its transcript.
+
+`CLAUDE_CODE_SKIP_PROMPT_HISTORY` would keep both out, but it stops the transcripts too, which
+cld's restore resumes.
 
 ## Plugin marketplaces
 
