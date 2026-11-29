@@ -12,8 +12,9 @@ import (
 
 // Incus is roles/incus's keys, which a host reads alone.
 type Incus struct {
-	// PoolSource is the partition that the ZFS pool takes whole, as /dev/disk/by-partuuid/ID. Empty,
-	// ws makes no pool, and says so where it would.
+	// PoolSource is the device that the ZFS pool takes whole: a partition, as
+	// /dev/disk/by-partuuid/ID, or a whole disk, as /dev/disk/by-id/ID. Empty, ws makes no pool, and
+	// says so where it would.
 	PoolSource string `yaml:"WS_INCUS_POOL_SOURCE"`
 	// BridgeAddress is the bridge's address with its prefix length. Its subnet is the guests'.
 	BridgeAddress string `yaml:"WS_INCUS_BRIDGE_ADDRESS"`
@@ -75,12 +76,12 @@ func defaultIncus() Incus {
 	return Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
 }
 
-// check refuses the values that the role's objects could not hold. An unset partition passes: the
+// check refuses the values that the role's objects could not hold. An unset device passes: the
 // pool's plan names it where it must make one.
 func (i Incus) check() error {
 	if i.PoolSource != "" && (!strings.HasPrefix(i.PoolSource, "/dev/") ||
 		strings.ContainsFunc(i.PoolSource, func(r rune) bool { return r <= ' ' || r == 0x7f })) {
-		return fmt.Errorf("WS_INCUS_POOL_SOURCE %q is not a device's path, as /dev/disk/by-partuuid/ID", i.PoolSource)
+		return fmt.Errorf("WS_INCUS_POOL_SOURCE %q is not a device's path, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID", i.PoolSource)
 	}
 	if problems := AddressProblems(i.BridgeAddress); len(problems) > 0 {
 		return errors.New("WS_INCUS_BRIDGE_ADDRESS: " + strings.Join(problems, " "))
