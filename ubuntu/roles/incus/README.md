@@ -218,6 +218,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
 | `devices.otlp` | [The link to SigNoz](sockets.md#the-link-to-signoz), whose proxy runs as the guest's id. |
+| `devices.agent` | [The link to the agent](sockets.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 
 The card is NVIDIA's, which several guests may hold at once, time-sliced and with no memory
@@ -257,8 +258,10 @@ to create a guest whose quota the pool cannot reserve: the quotas together must 
 ## A guest's setup
 
 After its start, `state/incus-guests` sets each guest up. It pushes `/usr/local/bin/ws`, and the
-guest's own values to `/etc/ws/values.yml` where the host holds a file, root's and mode 600. Each
-goes where the SHA-256 of the guest's copy differs. It then waits for the boot and for cloud-init,
+guest's own values to `/etc/ws/values.yml` where the host holds a file, root's and mode 600. Then
+it pushes the `.pub` of the guest's signing key, `/var/lib/ws/keys/guests/NAME/sign.pub`, to
+`/root/.ssh/ws-sign.pub`, root's and 644 ([The link to the agent](sockets.md#the-link-to-the-agent)).
+Each goes where the SHA-256 of the guest's copy differs. It then waits for the boot and for cloud-init,
 and asks the guest's own `ws ubuntu guest setup --plan`. Its exit 2, or no ws in the guest, makes
 the setup due, and `incus exec` runs it. A second run finds nothing due. A guest that cloud-init
 failed in is not set up, and the run fails naming it.

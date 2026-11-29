@@ -71,6 +71,26 @@ the account with them before the `.deb`.
 **The socket's directory.** The image holds it, as [the sockets in a guest](#the-sockets-in-a-guest)
 say.
 
+## The link to the agent
+
+Each guest's own device `agent` carries its `ssh-keygen` to the host's agent of the guest's key,
+[agent](../agent/README.md#the-sockets)'s `ws-agent@NAME.socket`. It stands on every guest, with a
+TPM or without, as the host serves the same socket either way:
+
+| Key | Value |
+| --- | --- |
+| `type`, `bind` | `proxy`, `instance`: the device listens in the guest and connects from the host. |
+| `listen` | `unix:/var/lib/ws/agent/agent.sock`, a socket in the guest. |
+| `connect` | `unix:/run/ws/guests/NAME/agent.sock`, in [the guest's directory](#a-guests-directory). |
+| `uid`, `gid`, `mode` | `0`, `0` and `0600`: the socket is root's alone. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id), which the guest's directory admits, and no other guest's. |
+
+The device is the instance's, as its `connect` names the guest. The guest holds no private key.
+[git](../git/README.md#signing) signs through the socket, and the `.pub` comes from the host: each
+setup pushes `/var/lib/ws/keys/guests/NAME/sign.pub` to the guest's `/root/.ssh/ws-sign.pub`. The
+host makes the key before a guest's launch, by `state/agent-keys`. So a `.pub` that the host lacks
+fails the guest's setup, naming that unit.
+
 ## The sockets in a guest
 
 A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of its own:
@@ -78,7 +98,7 @@ A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of
 | Socket | Its device |
 | --- | --- |
 | `/var/lib/ws/otlp/signoz.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
-| `/var/lib/ws/agent/agent.sock` | The host's ssh agent of the guest's keys. |
+| `/var/lib/ws/agent/agent.sock` | `agent`, [the link to the agent](#the-link-to-the-agent). |
 | `/var/lib/ws/forward/gh.sock` | The host's forwarder of gh's calls to GitHub. |
 
 A device makes its socket and no directory. A guest whose directory is missing at its start fails

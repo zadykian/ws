@@ -57,7 +57,8 @@ another, as `ssh-tpm-agent` loads every key below its directory.
 
 `ws-agent@GUEST.socket` listens at `/run/ws/guests/GUEST/agent.sock`, root's and `0666`, in the
 guest's directory of sockets ([A guest's directory](../incus/sockets.md#a-guests-directory)). Its
-directory admits the guest's id alone. `ws-host-agent.socket` listens at `/run/ws/host-agent.sock`,
+directory admits the guest's id alone, and the guest reaches it by its device `agent`
+([The link to the agent](../incus/sockets.md#the-link-to-the-agent)). `ws-host-agent.socket` listens at `/run/ws/host-agent.sock`,
 `0600`. Each service runs under `DynamicUser=yes`, and the socket starts it at the first connection.
 
 - **With a TPM:** `ssh-tpm-agent --key-dir` of the key's one directory, with the group `tss`.
