@@ -79,11 +79,13 @@ has no VPN profile, so `ikeward` does nothing.
 
 `ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB
 reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id,
-900001, as which its proxy to SigNoz runs, and an empty OTLP export from it reaches the host's
-SigNoz through its socket. A span and a log go to `ci`'s collector's OTLP/HTTP port, and a journal
-line goes by `logger` there, each with a made-up GitHub token. Each reaches the host's ClickHouse
-with `****` in its place, and no body or attribute there holds the token
-([redaction-checks.sh](../redaction-checks.sh),
+900001, as which its proxy to the host's collector runs, and an empty OTLP export from it reaches
+that collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name,
+which the host's collector keeps
+([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A span and a log go to
+`ci`'s collector's OTLP/HTTP port, and a journal line goes by `logger` there, each with a made-up
+GitHub token. Each reaches the host's ClickHouse with `****` in its place, and no body or
+attribute there holds the token ([redaction-checks.sh](../redaction-checks.sh),
 [The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)). `ci`'s
 `/etc/ws/values.yml` holds the bytes of the host's `/etc/ws/guests/ci/values.yml`. Its directory of
 sockets on the host is `0710`, with that id as its group. The guests unit sets a changed mode back,
