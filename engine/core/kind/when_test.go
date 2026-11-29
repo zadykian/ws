@@ -163,7 +163,7 @@ func TestWhenIsReadAtPlan(t *testing.T) {
 func TestWhenRefusesAnUnknownFact(t *testing.T) {
 	e, _, _, _ := testEnv()
 	for cond, want := range map[string]string{
-		`{ gpu = "x" }`:        `when: no fact "gpu"; the facts are board_vendor, container, gpu_vendor`,
+		`{ gpu = "x" }`:        `when: no fact "gpu"; the facts are board_vendor, container, exists, gpu_vendor`,
 		`{ board_vendor = 1 }`: "file.a.when (line 4",
 	} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(cond), "r/a": "x"}))
