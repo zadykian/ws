@@ -33,10 +33,11 @@ A host keeps its guests' secrets, so the Mac's key alone logs in as its root. Th
 other device log into a guest. `WS_SECURITY_MAC_KEY`, a host's value, is the Mac key's SHA-256
 fingerprint, as `ssh-keygen -l` prints it, and ws still copies no key. On a host the guard fails
 in a third case: the value is empty, or a key that lets a login in has another fingerprint. A key
-behind a forced command is none here too. [The server's runbook](../../runbook.md) keeps the line
-of that fingerprint alone. Where the Mac's key changes, its line and the value change together, by
-hand. A host keeps sshd, as the Mac's commands reach it by SSH. The guard reads root's file alone,
-so on a host set up by hand the installer's user, which holds sudo, drops each other key too.
+behind a forced command is none here too. The installer's first boot keeps the line of that
+fingerprint alone, and [the server's runbook](../../runbook.md) does so by hand. Where the Mac's
+key changes, its line and the value change together, by hand. A host keeps sshd, as the Mac's
+commands reach it by SSH. The guard reads root's file alone, so on a host set up by hand the
+installer's user, which holds sudo, drops each other key too.
 
 ## No filter
 

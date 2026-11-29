@@ -47,7 +47,8 @@ that of the release's own `install.sh`. The `build` job writes it into `dist` be
 and fails unless the file names the tag and the sum and keeps no such blank. The words check and
 the release take it as they take each file of `dist`. Its first boot runs that release:
 `ws update --version TAG`, which installs it and runs no setup where the machine has none yet, and
-then `ws ubuntu host setup`, as the installer makes a host.
+then `ws ubuntu host setup`, as the installer makes a host. A line before them keeps root's key of
+the fingerprint `WS_SECURITY_MAC_KEY` alone ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
 Three blanks stay the maintainer's. A new server takes these steps, which
 [the server's runbook](../../ubuntu/runbook.md#a-new-server-from-the-installer) and
@@ -134,7 +135,7 @@ refuses deletes nothing.
 
 A step of the job runs [autoinstall-checks.sh](../autoinstall-checks.sh) on the file
 [autoinstall.yaml](../../ubuntu/autoinstall.yaml), in an Ubuntu 26.04 container with
-cloud-init, the installer's version. [autoinstall.sh](../autoinstall.sh) fills a tag and a SHA-256
+cloud-init, the installer's version, and ssh-keygen. [autoinstall.sh](../autoinstall.sh) fills a tag and a SHA-256
 into the file's blanks. It puts `#cloud-config` first, as the tree's file cannot hold that line.
 The cases:
 
@@ -142,7 +143,10 @@ The cases:
   release's;
 - a tag that is no release's and a SHA-256 that is none are refused;
 - `cloud-init schema` passes the whole file and its `user-data`;
-- each command of `late-commands` parses as shell.
+- each command of `late-commands` parses as shell;
+- the `runcmd` line that keeps the Mac's key comes before the host's setup. Of two made-up keys
+  and a comment, it keeps the line of the value's fingerprint alone, and with a value that no line
+  has it changes nothing.
 
 The `client` job's case [16-install.sh](../client/16-install.sh) runs `install.sh` on macOS. It serves the
 tree's own build of ws as the release, with its `ws.sha256`, and checks that the file is
