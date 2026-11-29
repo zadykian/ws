@@ -64,14 +64,17 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (b
 			_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, e.repo.Slug())
 		}
 		kept := slices.DeleteFunc(e.keys, func(d DeployKey) bool { return slices.Contains(drop, d) })
+		if add {
+			kept = append(kept, DeployKey{Title: hostname, Key: k.DeployKey, ReadOnly: true})
+		}
 		left, err := strays(e.files, kept, known)
 		if err != nil {
 			return err
 		}
 		for _, s := range left {
-			byHand = append(byHand, fmt.Sprintf("By hand: the secrets hold %s under %s, a key of no host in "+
-				"known_hosts: where no server holds it now, as after a rebuild, drop it from the secrets' "+
-				"recipients and deploy keys", s.Key, values.List(s.Names)))
+			byHand = append(byHand, fmt.Sprintf("By hand: the secrets hold %s under %s, %s: where no server "+
+				"holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys",
+				s.Key, values.List(s.Names), s.Why))
 		}
 		if len(e.changed) == 0 {
 			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the keeper of %s\n", hostname)
