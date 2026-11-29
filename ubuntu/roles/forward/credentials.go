@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/netip"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -44,11 +45,15 @@ const Allow = "WS_FORWARD_ALLOW"
 // the guest that reaches the VPN, or empty, and floors are the ranges it dials there.
 func Credentials(m effect.Machine, u effect.Units, guests []string, private string, floors []netip.Prefix) ([]resource.Resource, error) {
 	header := file.Header("#") + "\n[Service]\n"
-	drops := []resource.Resource{file.File{M: m, Path: everyDropIn, Mode: 0o644,
-		Content: []byte(header + "LoadCredentialEncrypted=" + GitHubToken + "\n")}}
+	var dirs, drops []resource.Resource
+	// dropIn lists a drop-in after its directory, which no unit file of systemd's makes.
+	dropIn := func(p, lines string) {
+		dirs = append(dirs, file.Dir{M: m, Path: path.Dir(p), Mode: 0o755, CreateOnly: true})
+		drops = append(drops, file.File{M: m, Path: p, Mode: 0o644, Content: []byte(header + lines)})
+	}
+	dropIn(everyDropIn, "LoadCredentialEncrypted="+GitHubToken+"\n")
 	if private != "" {
-		drops = append(drops, file.File{M: m, Path: privateDropIn(private), Mode: 0o644,
-			Content: []byte(header + privateLines(floors))})
+		dropIn(privateDropIn(private), privateLines(floors))
 	}
 	held, err := m.ReadDir(unitsDir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -63,7 +68,7 @@ func Credentials(m effect.Machine, u effect.Units, guests []string, private stri
 			drops = append(drops, file.Absent{M: m, Path: privateDropIn(name)})
 		}
 	}
-	rs := append(slices.Clone(drops), systemd.DaemonReload{U: u, Watch: drops})
+	rs := append(slices.Concat(dirs, drops), systemd.DaemonReload{U: u, Watch: drops})
 	for _, g := range guests {
 		watched := []string{binary, everyDropIn, credstore + "/" + GitHubToken, serviceUnit}
 		if g == private {
