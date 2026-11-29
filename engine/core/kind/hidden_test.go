@@ -7,8 +7,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// rootSession is how a run state runs a command as root, after the hidden names: with the caller's
-// session dropped.
+// rootSession is how a run state runs a command as root: with the caller's session dropped.
 const rootSession = "-u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + systemPath
 
 // hiddenEnv is a machine's env whose run hides two names, and whose ws is at /w/ws.
@@ -21,9 +20,10 @@ func hiddenEnv() (Env, *effecttest.Machine) {
 // hidden is the names that hiddenEnv's run hides, as a handed command keeps them.
 var hidden = []string{"A_TOKEN", "B_TOKEN"}
 
-func TestRunDropsHiddenNamesFromAnotherProgram(t *testing.T) {
+// Another program gets no hand-over: the machine drops the hidden names from its env.
+func TestRunHandsAnotherProgramNothing(t *testing.T) {
 	e, m := hiddenEnv()
-	const line = "env HOME=/root env -u A_TOKEN -u B_TOKEN " + rootSession + " sh -c x"
+	const line = "env HOME=/root env " + rootSession + " sh -c x"
 	m.Results[line] = effecttest.Result{}
 	units := loadState(t, e, "run = { user = \"root\", command = [\"sh\", \"-c\", \"x\"], creates = [\"/x\"] }\n")
 	if err := applyOnce(t, units[0].Step); err != nil || !slices.Contains(m.Calls, "run "+line) || m.Handed != nil {
@@ -45,7 +45,7 @@ func TestRunHandsWsTheHiddenNames(t *testing.T) {
 func TestRunCheckHandsWsAlone(t *testing.T) {
 	e, m := hiddenEnv()
 	const ws, other = "env HOME=/root env " + rootSession + " /w/ws x --check",
-		"env HOME=/root env -u A_TOKEN -u B_TOKEN " + rootSession + " sh -c check"
+		"env HOME=/root env " + rootSession + " sh -c check"
 	m.Results[ws], m.Results[other] = effecttest.Result{}, effecttest.Result{}
 	for _, spec := range []string{
 		"run = { user = \"root\", command = [\"/w/ws\", \"x\"], check = [\"/w/ws\", \"x\", \"--check\"] }\n",
