@@ -35,8 +35,9 @@ func userspaceInstalled(m *effecttest.Machine, v string) {
 	}
 }
 
-// nvidiaUnits are the units of the role that a container's two modes turn on or off.
-var nvidiaUnits = []string{"packages/nvidia", "state/nvidia-reboot", "packages/nvidia-userspace", "file/nvidia-userspace-pin"}
+// nvidiaUnits are the units of the role that a container's switch turns on or off. A guest, a
+// container, loads no unit of the driver.
+var nvidiaUnits = []string{"packages/nvidia-userspace", "file/nvidia-userspace-pin"}
 
 // containerWithCard is a container that shows its host's PCI devices, NVIDIA's card among them, and
 // the module that the host loads.
@@ -70,11 +71,6 @@ func TestNvidiaContainerWithTheSwitchOnInstallsTheUserspaceAtTheHostsModule(t *t
 	userspace := userspaceAt("595.91.07")
 	if got, err := planned(t, steps, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspace}) {
 		t.Errorf("userspace plan = %q, %v; want %q alone: no driver and no module", got, err, userspace)
-	}
-	for _, name := range []string{"packages/nvidia", "state/nvidia-reboot"} {
-		if got, err := planned(t, steps, name); err != nil || got != nil {
-			t.Errorf("%s planned %q, %v; want nothing in a container", name, got, err)
-		}
 	}
 	for _, line := range out.Lines {
 		if strings.HasPrefix(line, "warn: ") {
@@ -123,24 +119,6 @@ func TestNvidiaContainerFailsWhereTheHostLoadsNoModule(t *testing.T) {
 		}
 		if _, err := u.Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "loads no nvidia module") {
 			t.Errorf("%s plan = %v, want the missing module named", u.Name, err)
-		}
-	}
-}
-
-func TestNvidiaCloudVMInstallsTheDriverWhateverItsSwitch(t *testing.T) {
-	for _, yml := range []string{"---\n", "---\nWS_NVIDIA_GPU: true\n"} {
-		m := withNvidia()
-		m.Packages = effecttest.Packages{"linux-image-generic": {Version: "7.0.0-42.42", Status: "ii"}}
-		units, _ := guestUnits(t, m, yml)
-		steps := unitSteps(units)
-		want := "install " + nvidiaDriver + " " + nvidiaSMI + " " + nvidiaModules + "generic=7.0.0-42.42"
-		if got, err := planned(t, steps, "packages/nvidia"); err != nil || !slices.Equal(got, []string{want}) {
-			t.Errorf("%q: driver plan = %q, %v; want %q", yml, got, err, want)
-		}
-		for _, name := range []string{"packages/nvidia-userspace", "file/nvidia-userspace-pin"} {
-			if got, err := planned(t, steps, name); err != nil || got != nil {
-				t.Errorf("%q: %s planned %q, %v; want nothing off a container", yml, name, got, err)
-			}
 		}
 	}
 }

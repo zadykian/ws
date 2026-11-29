@@ -109,6 +109,23 @@ func TestOnlyAHostRunsSigNozAndATunnelOfItsOwn(t *testing.T) {
 	}
 }
 
+// kernelOwn are the units of a machine with a kernel of its own, which a container skips. Every
+// guest is a container, so no guest loads them, and its mise file names none.
+var kernelOwn = []string{
+	"state/base-swap", "service/base-sysctl", "packages/nvidia", "state/nvidia-reboot",
+}
+
+func TestOnlyAHostRunsTheKernelsUnits(t *testing.T) {
+	for side, v := range sideValues(t) {
+		names := specLines(t, side, v)
+		for _, unit := range kernelOwn {
+			if slices.Contains(names, unit) != (side == "host") {
+				t.Errorf("the %s's specs: %s is there %v", side, unit, slices.Contains(names, unit))
+			}
+		}
+	}
+}
+
 // turnable returns the path of each bool and string field below Values.
 func turnable(t reflect.Type, at []int) [][]int {
 	var paths [][]int

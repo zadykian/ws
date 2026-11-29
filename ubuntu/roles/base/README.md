@@ -95,9 +95,10 @@ back more than half the memory available in all. On a host, Azure's waagent make
 again at each boot where `/etc/waagent.conf` sets `ResourceDisk.EnableSwap=y`, as GitHub's runner
 image does. Where the file exists, a run sets the key to `n`.
 
-A container shares its host's kernel, and so its swap and `vm.swappiness`: there the swap's unit
-and the restart of `systemd-sysctl` are off, and say so. The swappiness's file is written
-everywhere.
+A container shares its host's kernel, and so its swap and `vm.swappiness`. Every guest is one, so
+the swap's unit and the restart of `systemd-sysctl` are a host's alone: `side = "host"` drops them
+from a guest, whose mise file names neither. A host in a container skips both, and says so. The
+swappiness's file is written everywhere.
 
 ## The swappiness
 
