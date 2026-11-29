@@ -17,7 +17,7 @@ import (
 func TestGitUnits(t *testing.T) {
 	_, e := machine(t)
 	want := []string{"file/git-config", "file/git-include", "file/git-key-gone", "file/git-keygen", "file/git-signers",
-		"guard/git-check", "state/git-clones", "state/git-tokens"}
+		"file/git-tokens-gone", "guard/git-check", "state/git-clones", "state/git-tokens"}
 	got := kind.Names(units(t, e))
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
@@ -154,6 +154,31 @@ func TestGitKeyGoneRemovesTheGuestsOwnKey(t *testing.T) {
 	}
 	if got := changes(t, units(t, e, "file/git-key-gone")[0]); got != nil {
 		t.Errorf("second plan = %q, want none", got)
+	}
+}
+
+// The tokens' file that a guest's task wrote goes, and one there by hand stops the run, which keeps
+// it and names its path, none of its text.
+func TestGitTokensGoneRemovesTheTasksFile(t *testing.T) {
+	const tokens = "/etc/ws/git-tokens.toml" //nolint:gosec // G101: a file's path, no credential
+	m, e := machine(t)
+	m.Files[tokens] = []byte(file.Header("#") + "\n[\"https://git.example.invalid\"]\ntoken = \"dummy-a\"\n")
+	if err := apply(t, units(t, e, "file/git-tokens-gone")[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := m.Files[tokens]; ok {
+		t.Errorf("%s stayed", tokens)
+	}
+	if got := changes(t, units(t, e, "file/git-tokens-gone")[0]); got != nil {
+		t.Errorf("second plan = %q, want none", got)
+	}
+	m.Files[tokens] = []byte("dummy-a\n")
+	err := write(t, e, units(t, e, "file/git-tokens-gone"))
+	if err == nil || !strings.Contains(err.Error(), tokens) || strings.Contains(err.Error(), "dummy-a") {
+		t.Errorf("a file by hand: %v; want an error that names %s and none of its text", err, tokens)
+	}
+	if string(m.Files[tokens]) != "dummy-a\n" {
+		t.Errorf("%s by hand went", tokens)
 	}
 }
 

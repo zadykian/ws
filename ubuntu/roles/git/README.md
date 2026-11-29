@@ -220,8 +220,9 @@ It follows the servers file whole, and goes without it. The guard refuses the fi
 unknown, or a URL holds a space, a quote, a backslash, a `#` or a `;`, or is not `https://`. Where
 two URLs match, git takes the longer.
 
-Until #1774, the guest's run of the secrets task still writes `WS_GIT_TOKENS` to
-`/etc/ws/git-tokens.toml`, root's at 0600, from `mise.secrets.toml`. No unit reads it.
+`file/git-tokens-gone` removes `/etc/ws/git-tokens.toml`, which a guest's own secrets task wrote
+before the host kept the tokens. A file there by hand stops the run, so that its value moves into
+the secrets first.
 
 ## Clones
 
