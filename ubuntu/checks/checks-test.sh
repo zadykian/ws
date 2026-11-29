@@ -42,6 +42,11 @@ guest() { (
     . "$dir/guest.sh"
     "$@"
 ); }
+keeper() { (
+    # shellcheck disable=SC1091 # the path is the test's variable
+    . "$dir/keeper.sh"
+    "$@"
+); }
 
 # ufw prints a number below 10 padded, as "[ 1]".
 cat >"$tmp/ufw-first" <<'UFW'
@@ -195,6 +200,33 @@ no_guest() {
     main 1
 }
 expect "a host that lists no guest" fail guest_side no_guest
+
+# A credential's header names its key by the ID that systemd's source gives it, after Base64.
+sealed() { { printf '%b' "$(printf '%s' "$1" | sed 's/../\\x&/g')" && head -c 48 /dev/zero; } | base64 >"$tmp/$2"; }
+sealed 5a1c6a86df9d4096b1d5a65e0862f19a by-host
+sealed 1414258818a240cd900bce862db5c7b9 by-host-tpm2
+sealed 0c7cc07b117645919c4b0bea08bc20fe by-tpm2
+expect "a seal by the host's key" ok keeper sealed_by "$tmp/by-host" host
+expect "a seal by the host's key is no TPM's" fail keeper sealed_by "$tmp/by-host" host+tpm2
+expect "a seal by the host's key and the TPM's" ok keeper sealed_by "$tmp/by-host-tpm2" host+tpm2
+expect "a seal by the TPM's key alone" fail keeper sealed_by "$tmp/by-tpm2" host+tpm2
+expect "no credential" fail keeper sealed_by "$tmp/none" host
+
+# A key is of one form alone, beside its .pub.
+mkdir "$tmp/keys" && : >"$tmp/keys/sign.pub" && : >"$tmp/keys/sign.tpm"
+expect "a key in the TPM" ok keeper key_form "$tmp/keys" sign .tpm
+expect "a key in the TPM is not sealed" fail keeper key_form "$tmp/keys" sign .cred
+: >"$tmp/keys/sign.cred"
+expect "a key of both forms" fail keeper key_form "$tmp/keys" sign .tpm
+
+# A guest holds no secret of old, where incus finds none of its files.
+expect "a fetch that never ran" fail keeper fetched
+FETCH_RAN=7375761 expect "a fetch that ran and passed" ok keeper fetched
+FETCH_RAN=7375761 FETCH_RESULT=exit-code expect "a fetch that failed" fail keeper fetched
+expect "a guest with no secret of old" ok keeper holds_none g1
+HELD=0 expect "a guest that holds one" fail keeper holds_none g1
+expect "a guest whose gh holds no token" ok keeper no_token incus exec g1 --
+HELD=0 expect "a guest whose gh holds a token" fail keeper no_token incus exec g1 --
 
 [ "$failed" -eq 0 ] || exit 1
 echo "checks-test: ok"
