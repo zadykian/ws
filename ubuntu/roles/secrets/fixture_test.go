@@ -20,10 +20,10 @@ const (
 // fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
 // logs how the task called it under FAKE_LOG. fnox runs what follows its --, as fnox exec does,
 // but exits FAKE_DECRYPT for the task's first exec, of true.
-var fakes = map[string]string{
+var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as systemd-creds, hold no secret
 	"id":       `echo "${FAKE_UID:-0}"`,
 	"hostname": `echo "${FAKE_HOST-ws-a}"`,
-	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ws,secrets settings get locked" ]; then
+	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ${FAKE_ENV:-ws,secrets} settings get locked" ]; then
 	echo "${FAKE_LOCKED-true}"
 	exit 0
 fi
@@ -37,6 +37,7 @@ exit 255`,
 	echo "cwd=$PWD"
 	echo "argv=$*"
 	echo "key=${FNOX_AGE_KEY_FILE-}"
+	echo "key_text=$(cat -- "$FNOX_AGE_KEY_FILE")"
 	echo "age_key=${FNOX_AGE_KEY+set}"
 	echo "age_identity=${FNOX_AGE_IDENTITY+set}"
 	echo "config_dir=${FNOX_CONFIG_DIR-}"
@@ -47,6 +48,11 @@ while [ "$1" != -- ]; do shift; done
 shift
 [ "$1" != true ] || exit "${FAKE_DECRYPT:-0}"
 exec "$@"`,
+	"systemd-creds": `echo "$*" >>"$FAKE_LOG/systemd-creds"
+[ -z "${FAKE_OPEN:-}" ] || exit "$FAKE_OPEN"
+echo IDENTITY-OF-THE-FAKE-KEEPER`,
+	"findmnt": `echo "$*" >>"$FAKE_LOG/findmnt"
+echo "${FAKE_FSTYPE-tmpfs}"`,
 }
 
 // fixture is a machine for the task under a temporary directory. A prefix stands for /, a bare
@@ -59,15 +65,21 @@ type fixture struct {
 	seed   string
 	logs   string
 	side   string
+	task   string
 	env    map[string]string
 }
 
 func newFixture(t *testing.T) *fixture {
+	return sideFixture(t, "guest")
+}
+
+// sideFixture is a fixture whose task runs from the run directory of side, as mise runs it there.
+func sideFixture(t *testing.T, name string) *fixture {
 	if runtime.GOOS != "linux" {
 		t.Skip("the task runs on a Linux server alone")
 	}
 	root := t.TempDir()
-	side, err := filepath.Abs("../../guest")
+	side, err := filepath.Abs("../../" + name)
 	if err == nil {
 		side, err = filepath.EvalSymlinks(side)
 	}
@@ -77,6 +89,7 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{
 		t: t, root: root, prefix: filepath.Join(root, "prefix"), origin: filepath.Join(root, "origin.git"),
 		seed: filepath.Join(root, "seed"), logs: filepath.Join(root, "logs"), side: side,
+		task: filepath.Join(side, "mise-tasks/secrets"),
 	}
 	bin := filepath.Join(root, "bin")
 	for _, d := range []string{bin, f.logs, filepath.Dir(f.prefix + hostKey), filepath.Join(root, "home"), filepath.Join(root, "tmp")} {
@@ -130,18 +143,23 @@ func (f *fixture) push(name, text string) {
 // run runs the task with args and the fixture's environment alone, and returns its exit code and
 // its output.
 func (f *fixture) run(args ...string) (int, string) {
-	task := filepath.Join(f.side, "mise-tasks/secrets")
-	cmd := exec.CommandContext(f.t.Context(), "bash", append([]string{task}, args...)...) //nolint:gosec // the task under test
-	cmd.Dir = f.root
-	for k, v := range f.env {
-		cmd.Env = append(cmd.Env, k+"="+v)
-	}
+	cmd := f.command(args...)
 	out, err := cmd.CombinedOutput()
 	var exit *exec.ExitError
 	if err != nil && !errors.As(err, &exit) {
 		f.t.Fatal(err)
 	}
 	return cmd.ProcessState.ExitCode(), string(out)
+}
+
+// command is the task with args and the fixture's environment alone.
+func (f *fixture) command(args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(f.t.Context(), "bash", append([]string{f.task}, args...)...) //nolint:gosec // the task under test
+	cmd.Dir = f.root
+	for k, v := range f.env {
+		cmd.Env = append(cmd.Env, k+"="+v)
+	}
+	return cmd
 }
 
 // log returns what a fake logged, empty where it never ran.
