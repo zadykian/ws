@@ -36,7 +36,8 @@ scripts themselves run on a clean macOS 27 alone, which no runner is.
 `ubuntu-26.04` runner, and then the cases of [host-checks.sh](../host-checks.sh). The plan must exit
 2 before the first run and 0 after each, and no run or plan may print a warning. The runner's board
 is no fans' board, so no `ws-fans` service, config or driver may be there. apport must be masked,
-and a crash must leave no core, on the host and in the guest below. ufw must be on, with
+and a crash must leave no core, on the host and in the guest below. zram must be the one swap. ufw
+must be on, with
 incoming denied, outgoing allowed, SSH in and Docker's rules for its resolver and the collector.
 apt must reboot the host after an upgrade that asks for it.
 sshd must take keys alone, and a second key of root's must fail the plan at the lockout guard, as
