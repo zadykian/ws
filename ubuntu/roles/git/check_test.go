@@ -10,10 +10,10 @@ import (
 // checked runs Check on the fixture's machine with the values v.
 func checked(t *testing.T, sm stdinMachine, v values.Values) ([]string, error) {
 	_, _, g := gitFixture()
-	return Check(t.Context(), sm, g.A, v, nil)
+	return Check(t.Context(), sm, g.A, v)
 }
 
-func TestCheckWithoutTheTokensFile(t *testing.T) {
+func TestCheckWithoutTheServersFile(t *testing.T) {
 	_, sm, _ := gitFixture()
 	notes, err := checked(t, sm, values.Values{})
 	if err != nil || notes != nil {
@@ -21,12 +21,11 @@ func TestCheckWithoutTheTokensFile(t *testing.T) {
 	}
 }
 
-func TestCheckRefusesABadToken(t *testing.T) {
+func TestCheckRefusesABadServer(t *testing.T) {
 	m, sm, _ := gitFixture()
-	m.Files[TokensFile] = []byte(`["https://git.example.test/a b"]` + "\ntoken = \"hunter2\"\n")
-	_, err := checked(t, sm, values.Values{})
-	if err == nil || !strings.Contains(err.Error(), TokensFile+": each table") || strings.Contains(err.Error(), "hunter2") {
-		t.Errorf("Check = %v; want checkCredentials' refusal, with no token in it", err)
+	m.Files[serversPath] = []byte("[[server]]\nurl = 'https://git.example.test/a b'\nkey = 'k'\n")
+	if _, err := checked(t, sm, values.Values{}); err == nil || !strings.Contains(err.Error(), serversPath+": each server") {
+		t.Errorf("Check = %v; want readRoutes' refusal", err)
 	}
 }
 

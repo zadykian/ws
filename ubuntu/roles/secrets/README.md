@@ -195,7 +195,7 @@ writes no file, or removes the one there. The table lists the roles' but ikeward
 | --- | --- | --- |
 | `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | A host's, of `mise.keeper.toml`: its `/etc/otelcol-contrib/claude.env`, which a unit writes |
 | `WS_GITHUB_TOKEN` | [forward](../forward/README.md#the-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-github-token`, the guests' forwarders' token |
-| `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | `/etc/ws/git-tokens.toml`, TOML of each URL's token |
+| `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | `/etc/ws/git-tokens.toml`, TOML of each URL's token, which no unit reads, until #1774; the host's forwarder's |
 
 A value of one server goes in its fnox profile, and wins there over the shared empty one, as a
 host's inputs of ikeward's do.

@@ -66,6 +66,8 @@ in_ci() { incus exec ci -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin
 must "ci's curl reaches GitHub by gh's socket" test "$(in_ci curl -s -o /dev/null -w '%{http_code}' \
     --unix-socket /var/lib/ws/forward/gh.sock http://api.github.com/repos/zadykian/ws)" = 200
 must "ci's gh reads ws's repository" test "$(in_ci gh api repos/zadykian/ws --jq .full_name)" = zadykian/ws
+must "ci's git lists ws's main by the forwarder's port" grep -qE $'\trefs/heads/main$' \
+    <(in_ci git ls-remote https://github.com/zadykian/ws refs/heads/main)
 
 # The journal: a line a call, and no value, compared and never printed.
 journalctl -u "$unit.service" -o cat --no-pager >"$log"

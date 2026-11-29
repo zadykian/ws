@@ -45,10 +45,20 @@ func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
 		t.Fatal(err)
 	}
-	settings := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Gh: "/usr/bin/gh", Program: "/etc/ws/agent-ssh-keygen"})
+	settings := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Program: "/etc/ws/agent-ssh-keygen"})
 	got := string(m.Files["/etc/ws/gitconfig"])
 	if _, rest, ok := strings.Cut(got, "at its top.\n"); !ok || !strings.HasPrefix(rest, settings) {
 		t.Errorf("gitconfig = %q, want gitcfg's settings below the header", got)
+	}
+	if strings.Contains(got, "[credential") {
+		t.Errorf("gitconfig = %q, want no credential program", got)
+	}
+	for _, host := range []string{"github.com", "gist.github.com"} {
+		want := "[url \"http://127.0.0.1:14380/" + host + "/\"]\n\tinsteadOf = https://" + host + "/\n\tinsteadOf = git@" + host +
+			":\n\tinsteadOf = ssh://git@" + host + "/\n"
+		if !strings.Contains(got, want) {
+			t.Errorf("gitconfig = %q, want %q", got, want)
+		}
 	}
 	if !strings.HasPrefix(got, file.Header("#")) || !strings.HasSuffix(got, "\tpath = /etc/ws/tokens.gitconfig\n") {
 		t.Errorf("gitconfig = %q, want the header and the tokens' include", got)

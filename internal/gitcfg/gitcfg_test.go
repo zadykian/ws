@@ -57,4 +57,7 @@ func TestSettingsQuotesTheKeyAndNamesNoProgramWithoutOne(t *testing.T) {
 	if strings.Contains(got, "program") {
 		t.Errorf("Settings names a program with none given:\n%s", got)
 	}
+	if strings.Contains(got, "credential") {
+		t.Errorf("Settings gives git a credential program with no gh:\n%s", got)
+	}
 }

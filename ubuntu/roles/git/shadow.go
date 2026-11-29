@@ -12,18 +12,15 @@ import (
 	"github.com/zadykian/ws/internal/gitcfg"
 )
 
-// shadow finds what in the account's files shadows ws's git settings. Creds are the tokens of
-// TokensFile, whose URLs tokens.gitconfig gives a program.
+// shadow finds what in the account's files shadows ws's git settings.
 type shadow struct {
-	M     effect.Machine
-	A     account.Account
-	Creds []Credential
+	M effect.Machine
+	A account.Account
 }
 
 // notes returns the notes of ~/.gitconfig's text. Where the include is to be added, they name the
 // file's settings of identity and signing, which win over /etc/ws/gitconfig's below the include.
-// They name those of git's XDG file too, which lose to them. Each time, they name the credential
-// sections of the file that reset a token's credential helper.
+// They name those of git's XDG file too, which lose to them.
 func (s shadow) notes(ctx context.Context, text []byte, adding bool) ([]string, error) {
 	var notes []string
 	if adding {
@@ -40,11 +37,7 @@ func (s shadow) notes(ctx context.Context, text []byte, adding bool) ([]string, 
 		}
 		notes = append(notes, xdg...)
 	}
-	creds, err := s.credentials(ctx, text)
-	if err != nil {
-		return nil, err
-	}
-	return append(notes, creds...), nil
+	return notes, nil
 }
 
 // xdg returns the note of the settings of identity and signing in git's XDG file, which git reads
