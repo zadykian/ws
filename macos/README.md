@@ -285,7 +285,7 @@ With no network or address, each removes its file, `ws macos resolver` only a fi
 routes` signals the daemons itself, but launchd's unit keeps the sum of `routes.d` in its stamp. So
 the next bootstrap plans a reload and the stamp's write through sudo, which asks a password. The
 files outlive the daemon. While the daemon is stopped, the routes go with its utun, and the domain's
-lookups go out by the Mac's own network and fail. ws forwards what the tunnel sends to its VPN,
-where the `ikeward` role sets that up ([Forwarding](../ubuntu/roles/ikeward/README.md#forwarding)). Any other network behind ws needs its side set
+lookups go out by the Mac's own network and fail. A host forwards nothing that a tunnel sends into
+its VPN ([The guests](../ubuntu/roles/ikeward/README.md#the-guests)). Any other network behind ws needs its side set
 up on ws too. A network the Mac is on, inside one sent into the tunnel, keeps its part off the
 tunnel: macOS routes the narrower network to the Mac's own interface.

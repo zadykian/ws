@@ -244,8 +244,8 @@ and is empty by default. Each entry takes:
 
 Each repository is cloned as root, after the tokens are written, where its `dest` is missing.
 A run never pulls, resets or removes a clone, and leaves alone a `dest` that exists, clone or not.
-A private server may sit behind the VPN of the `ikeward` role
-([A run](../ikeward/README.md#a-run)). A clone that fails, as from a server out of reach, fails its
+A private server behind the host's VPN, of the `ikeward` role, is out of a guest's reach
+([The guests](../ikeward/README.md#the-guests)). A clone that fails, as from a server out of reach, fails its
 unit, and the next run tries again.
 
 `ws ubuntu guest git clones --check` names each missing `dest` without reaching the server. A URL

@@ -1,47 +1,44 @@
 # ikeward
 
-The `ikeward` role keeps the server on an IKEv2 VPN with
+The `ikeward` role keeps a host on an IKEv2 VPN with
 [ikeward](https://github.com/zadykian/ikeward), from a client profile that hwdsl2's `ikev2setup.sh`
-makes. It turns forwarding on for the WireGuard peers it names, so that they reach the VPN through the
-server too. The role is seven
-units of [its spec](units.toml.tmpl), whose lines sit in `mise.guest.toml`
-([The frame](../frame/README.md)). The check, the install and the wait stay Go, as
-`ws ubuntu guest ikeward check`, `install` and `wait`, which the units run.
+makes. One VPN serves a host, and no guest holds its key or runs it
+([The guests](#the-guests)). The role is five units of [its spec](units.toml.tmpl), whose lines
+sit in `mise.host.toml` ([The frame](../frame/README.md)). The check, the install and the wait stay
+Go, as `ws ubuntu host ikeward check`, `install` and `wait`, which the units run.
 
 | Unit | What it does |
 | --- | --- |
 | `guard/ikeward` | Runs `ikeward check`, which fails where the run's secrets hold no profile. |
 | `binary/ikeward` | Keeps `/usr/local/sbin/ikeward` the pinned release's binary. |
 | `file/ikeward-journal` | Writes a drop-in of `strongswan.service` that has journald drop a line with a token's shape ([The journal](#the-journal)). |
-| `file/ikeward-sysctl` | Writes `/etc/sysctl.d/99-ikeward.conf` for the peers, and removes it where none is listed. |
-| `state/ikeward-sysctl` | Puts the file's value in force where IPv4 forwarding is off. |
 | `state/ikeward-install` | Runs `ikeward install` where `ikeward install --check` finds it due. |
 | `state/ikeward-status` | Runs `ikeward wait` where `ikeward wait --check` finds it due. |
 
 Each unit is off without `WS_IKEWARD_PROFILE`, by `when = { set = ... }`
-([when](../../../engine/core/kind/README.md#the-specs)), and says so in a line. The VPN and the file
-then stay as they are.
+([when](../../../engine/core/kind/README.md#the-specs)), and says so in a line. The VPN then stays
+untouched.
 
 ## The profile
 
 ikeward reads two of the profile's files, `NAME.p12` and `NAME.sswan`, as
 [its page on the profile](https://github.com/zadykian/ikeward/blob/v0.3.0/docs/profile.md) says.
-They hold the client's key, so they stay out of this repository, in the server's fnox profile of
+They hold the client's key, so they stay out of this repository, in the host's fnox profile of
 the secrets, `fnox.HOSTNAME.toml` ([The profile's inputs](#the-profiles-inputs)). The role's
-variables go in the machine's `values.yml` ([Values](../../../README.md#running-it-again)):
+variables go in the host's `/etc/ws/values.yml` ([Values](../../../README.md#running-it-again)),
+and a guest's file refuses each as a key that no role of its knows:
 
 ```yaml
 WS_IKEWARD_PROFILE: /root/vpn/vpnclient    # vpnclient.p12 and vpnclient.sswan
 WS_IKEWARD_DNS: 10.20.0.53                 # the remote network's resolver
 WS_IKEWARD_DOMAINS: [example.internal]     # the domains whose names go to it alone
 WS_IKEWARD_FLOORS: [10.20.0.0/16]          # the ranges kept off the uplink from boot on
-WS_IKEWARD_FORWARD_FROM: [10.99.0.2]       # the WireGuard peers, the Mac at .2 of its slot: any one turns forwarding on
 ```
 
 `WS_IKEWARD_PROFILE` is an absolute path, less the extension, that names the files `install` writes.
 The values go to `ikeward install`'s flags: `--dns`, a `--domain` for each domain and a `--floor`
-for each range. A profile needs the resolver and a domain, and each peer is an IPv4 address: ws
-refuses other values as it reads them, before anything changes. The floors may be left out.
+for each range. A profile needs the resolver and a domain: ws refuses a profile without them as it
+reads the values, before anything changes. The floors may be left out.
 ikeward's [Set up](https://github.com/zadykian/ikeward/blob/v0.3.0/README.md#set-up) says what each
 means. `--probe` stays ikeward's default, the first domain. `--mobileconfig` is left out: ikeward
 reads it only where neither of the other files holds the CA, which `ikev2setup.sh` always puts in
@@ -49,9 +46,10 @@ the `.p12`.
 
 ### The profile's inputs
 
-The profile is three of mise's secret inputs, which `mise.secrets.toml` declares
-([Secret inputs](../frame/README.md#secret-inputs)). mise writes no file of them: the secrets task's
-fnox sets them in the run's env, and ws's `ikeward check` and `install` read them there. A run
+The profile is three of mise's secret inputs, which `mise.keeper.toml` declares
+([Secret inputs](../frame/README.md#secret-inputs)). The host's secrets task alone loads them, under
+the env `keeper` ([On a host](../secrets/README.md#on-a-host)). mise writes no file of them: the
+task's fnox sets them in the run's env, and ws's `ikeward check` and `install` read them there. A run
 state keeps them for ws's own commands alone, so ikeward's files rest nowhere but in ikeward's own
 install.
 
@@ -61,14 +59,14 @@ install.
 | `WS_IKEWARD_SSWAN` | The `.sswan`, whole. |
 | `WS_IKEWARD_PASSWORD` | The `.p12`'s password, empty where it has none. |
 
-The profile is one server's. So its values go in the server's own fnox file, `fnox.HOSTNAME.toml`,
+The profile is one host's. So its values go in the host's own fnox file, `fnox.HOSTNAME.toml`,
 by `fnox -P HOSTNAME set NAME --provider host`, the value on standard input. That runs in a clone
 of the secrets repository, whose `main` takes the change by a pull request. `ws macos secrets
-init` declares the three empty in the shared `fnox.toml`, and the server's fnox profile wins over it
+init` declares the three empty in the shared `fnox.toml`, and the host's fnox profile wins over it
 under `-P HOSTNAME` ([The task](../secrets/README.md#the-task)). Then remove the plain files, which
-hold the client's key, and run the secrets task.
+hold the client's key, and run `ws ubuntu host setup --secrets`.
 
-- A run of the task sets the three, empty where the server has no profile.
+- A run of the task sets the three, empty where the host has no profile.
 - A run without the task, as CI's `host` bootstrap, sets none: the guard passes, the install
   leaves the VPN alone, and the wait waits for none where `ikeward status` fails. Each says so.
 - A `.p12` that is not base64 fails the guard, which names `WS_IKEWARD_P12` alone.
@@ -76,8 +74,9 @@ hold the client's key, and run the secrets task.
 ## A run
 
 - `guard/ikeward` runs `ikeward check`, which fails where `WS_IKEWARD_PROFILE` is set, and the run
-  sets the profile's inputs but either file's empty. The binary and the forwarding's file wait on
-  it, so the run stops before anything changes, and a plan shows the guard's failure.
+  sets the profile's inputs but either file's empty. The binary waits on it, so the run stops
+  before anything changes, and a plan shows the guard's failure. The guard waits on
+  `service/incus-sources`, so the drop out `ikeward0` is in force before the VPN comes up.
 - `binary/ikeward` pins ikeward's version, and the SHA-256 of its binary for each architecture, as
   the release's `ikeward.sha256` gives it. It downloads the binary for the architecture that dpkg
   names into `/usr/local/sbin/ikeward`, where ikeward's `install.sh` would put it, checked against
@@ -111,27 +110,17 @@ the install, and reads systemd's units again, so the daemon's first start has it
 running takes it as it next starts. ikeward's own lines are its command's, run by the units, so
 the filter is the daemon's alone.
 
-## Forwarding
+## The guests
 
-`WS_IKEWARD_FORWARD_FROM` names the WireGuard peers, and any one turns forwarding on. It names
-each by its address in the tunnel, as `WS_TUNNEL_PEERS` gives it. ikeward's NAT rule gives what
-they send the address the VPN assigned. For them, the role writes
-`/etc/sysctl.d/99-ikeward.conf`, `net.ipv4.ip_forward = 1`, and puts it in force. Docker turns
-forwarding on as it starts, but the file does so at boot without Docker. A run removes the file
-where no peer is listed.
+No guest runs the VPN or reaches it. The host's table `ws_guest_out` drops every forward out
+`ikeward0`, a guest's, a container's and a tunnel's peer's alike. It lets the host's own packets
+through ([The table of sources](../incus/README.md#the-table-of-sources)). So the host forwards
+nothing into the VPN, and the role turns no forwarding on.
 
-No rule names a peer: a guest holds no filter, and the `docker` role keeps the FORWARD policy at
-accept ([The forward policy](../docker/README.md#the-forward-policy)). So with forwarding on, every
-peer of `wg0` reaches the VPN, listed or not,
-as ikeward's page on
-[NAT](https://github.com/zadykian/ikeward/blob/v0.3.0/docs/nat.md#networks-the-server-forwards)
-says. Under a host, the tunnel ends on the host. Its ingress ACL admits the listed peers to any
-destination, and any other peer to the guest's own addresses alone
-([The ingress ACL](../incus/README.md#the-ingress-acl)). A server's values.yml sends the VPN's
-networks and domains into the tunnel, as `WS_TUNNEL_NETWORKS` and `WS_RESOLVERS`
-([the server's file](../../../macos/values/README.md#the-servers-file)). A private repository's script
-may do it instead
-([Routes and resolvers of another repository](../../../macos/README.md#routes-and-resolvers-of-another-repository)).
+`WS_IKEWARD_FORWARD_FROM` stays a guest's key, in its own file on the host, which the host's ingress
+ACL alone reads: it admits those peers to any destination
+([The ingress ACL](../incus/README.md#the-ingress-acl)). Their packets still end at their guest,
+which forwards into no VPN. The guest's values check no form of the addresses.
 
 ## The plan
 
@@ -141,8 +130,7 @@ the install's check fails, as it has no binary to ask, and the install shows as 
 
 ## By hand
 
-The role never removes the VPN. Without `WS_IKEWARD_PROFILE`, it leaves the VPN and the file as
-they are. ikeward's
+The role never removes the VPN. Without `WS_IKEWARD_PROFILE`, it leaves the VPN untouched. ikeward's
 [Stop and uninstall](https://github.com/zadykian/ikeward/blob/v0.3.0/README.md#stop-and-uninstall)
 says how to stop it or remove it. The VPN's server, and the profile `ikev2setup.sh` makes there,
 are set up by hand.

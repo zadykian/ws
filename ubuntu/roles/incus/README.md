@@ -88,7 +88,8 @@ is no managed bridge fails the run.
 `ws-ingress` holds the allows of what reaches the guests. The bridge's default for ingress is
 drop, so the ACL has allows alone. It holds one for each peer of each guest's tunnel, and none for
 a guest with no peers. A peer of `WS_IKEWARD_FORWARD_FROM` in that guest's values passes to any
-destination, as ikeward keeps no rule of its own. Any other peer passes to the guest's own
+destination, and still forwards into no VPN ([The guests](../ikeward/README.md#the-guests)). Any
+other peer passes to the guest's own
 addresses: its address on the bridge and the slot's `10.99.N.1`. The rules name each peer by its
 address, which its slot keeps apart from the other tunnels' peers. The unit reads the guests' own
 values. It fails where two tunnels share a slot or a port, or a guest sets no slot
