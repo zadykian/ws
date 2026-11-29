@@ -1,6 +1,7 @@
 package secrets_test
 
 import (
+	"bytes"
 	"slices"
 	"testing"
 
@@ -8,7 +9,11 @@ import (
 )
 
 func TestStraysAreTheHostKeysThatKnownHostsLacks(t *testing.T) {
-	f, _, err := secrets.SetHostKey(repository(), "ws-b", otherHost)
+	in := repository()
+	for name, text := range in {
+		in[name] = bytes.ReplaceAll(text, []byte(keeperKey), []byte(hostKey))
+	}
+	f, _, err := secrets.SetHostKey(in, "ws-b", otherKeeper)
 	if err != nil {
 		t.Fatal(err)
 	}
