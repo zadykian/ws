@@ -69,9 +69,13 @@ func (s Switch) On(ctx context.Context, name string, floors []string, force bool
 }
 
 // status reports whether ikeward's VPN is on, from its status: 0 on, 5 off. Any other is failing:
-// it prints ikeward's output, and fails with what to run.
+// it prints ikeward's output, and fails with what to run. A Ctrl-C at sudo's prompt ends the call
+// with sudo's 1 or a kill. The VPN stays as it stood, so the context's error comes first.
 func (s Switch) status(ctx context.Context) (bool, error) {
 	out, err := s.M.RunRoot(ctx, ikewardinstall.Binary, "status")
+	if cerr := ctx.Err(); cerr != nil {
+		return false, cerr
+	}
 	switch exitOf(err) {
 	case 0:
 		_, err = fmt.Fprintln(s.Out, "ikeward's VPN is on already: on changes nothing")
