@@ -58,9 +58,9 @@ addr = { iface = "docker0", want = "{{ $bridge }}", hint = "Docker moves it only
 after = "service/docker"
 
 # A first run starts Docker with forwarding off, so Docker turns it on and sets the FORWARD policy
-# to drop, which ip-forward-no-drop leaves alone from then on. With no ufw to route what wg0 sends
-# to ikeward0, the policy goes back to accept, with no reboot. A guest's alone: a host's ufw drops
-# what it routes unless a rule allows it.
+# to drop, which ip-forward-no-drop leaves alone from then on. A boot keeps accept, so the policy
+# goes back to accept, and a first run leaves what a reboot would. A guest's alone: a host's ufw
+# drops what it routes unless a rule allows it.
 [state.docker-forward-policy]
 after = "service/docker"
 when = { side = "guest" }

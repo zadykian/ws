@@ -56,6 +56,9 @@ mise's: `mise.keeper.toml` declares their inputs, which the host's task alone lo
 - `credential/ws-github-token` seals `WS_GITHUB_TOKEN`, the machine account's token.
 - `credential/ws-git-tokens` seals `WS_GIT_TOKENS` whole, its TOML a table per server's URL.
 
+ikeward's `mise.keeper.toml` declares the VPN's profile in the same env, and no unit seals it: ws's
+`ikeward install` reads it from the run's env alone ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
+
 Its plan opens each and compares, so a second run seals nothing. An empty input removes the
 credential, and one that does not open fails the run and stays, naming the keys' reset.
 
@@ -191,12 +194,9 @@ removes the one there.
 | `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | `/etc/otelcol-contrib/claude.env`, which a unit writes |
 | `WS_GITHUB_TOKEN` | [devtools](../devtools/README.md#gh) | gh's login, read from the run's env |
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | `/etc/ws/git-tokens.toml`, TOML of each URL's token |
-| `WS_IKEWARD_P12` | [ikeward](../ikeward/README.md#the-profiles-inputs) | the `.p12` in base64, read from the run's env |
-| `WS_IKEWARD_SSWAN` | [ikeward](../ikeward/README.md#the-profiles-inputs) | the `.sswan`, read from the run's env |
-| `WS_IKEWARD_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) | the `.p12`'s password, read from the run's env |
 
-A value of one server goes in its fnox profile, and wins there over the shared empty one, as
-ikeward's inputs do.
+A value of one server goes in its fnox profile, and wins there over the shared empty one, as a
+host's inputs of ikeward's do.
 
 ### References
 

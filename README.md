@@ -25,8 +25,8 @@ it has any:
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.
-- [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN, where a profile is given, and the WireGuard
-  peers' way into it, as units.
+- [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
+  units.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
   NVIDIA GPU. A container takes the userspace alone, by its switch, and the host gives it the card.
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
@@ -186,8 +186,8 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
   run as root there ([SSH](ubuntu/roles/security/README.md#ssh));
 - a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and `WS_SECURITY_MAC_KEY`,
   together;
-- ikeward's VPN profile, in the server's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
-  role's variables, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
+- ikeward's VPN profile, in the host's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
+  role's variables in the host's values, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
 - with Secure Boot on, DKMS's key, enrolled at the console: [Secure Boot](ubuntu/roles/fans/README.md#secure-boot);
 - Fresh's trust, once per repository: press T, then Enter
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
