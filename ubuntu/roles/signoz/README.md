@@ -16,8 +16,8 @@ the host's values. A guest has no SigNoz: its collector sends to the host's by a
 SigNoz runs on the system's Docker daemon from the compose files in
 `ubuntu/roles/signoz/deployment`, which mise copies to `/opt/signoz` (`mise.host.toml`). Only two
 ports are published, on loopback: the UI on `127.0.0.1:3301` and the OTLP/gRPC intake on
-`127.0.0.1:14317`, which the host's collector and the guests' sockets alone use. 3301 was SigNoz's
-UI port before 8080, which dev servers often take.
+`127.0.0.1:14317`, which the host's collector alone uses, for its guests' data too. 3301 was
+SigNoz's UI port before 8080, which dev servers often take.
 
 ClickHouse, SigNoz's database, may use 4 GB of memory. Without a limit of its own, it would size
 itself to the host's RAM, as it cannot see the limit of `docker.slice`.
