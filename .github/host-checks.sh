@@ -287,4 +287,11 @@ must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.
 for d in otlp agent forward; do
     must "the image made the guest's directory /var/lib/ws/$d" incus exec ci -- test -d "/var/lib/ws/$d"
 done
+# ci reaches its forwarder by gh's socket and git's port, devices that connect as its id
+# (ubuntu/roles/incus/sockets.md#the-links-to-the-forwarder). Only gh's socket takes an owner.
+forward_device() { for k in listen connect security.uid security.gid uid gid mode; do printf '%s,' "$(incus config device get ci "$1" $k)"; done; }
+must "ci's device forward-gh connects as its id, its socket root's at 0600" test "$(forward_device forward-gh)" = \
+    "unix:/var/lib/ws/forward/gh.sock,unix:$dir/forward.sock,900001,900001,0,0,0600,"
+must "ci's device forward-git listens on git's port and connects as its id" test "$(forward_device forward-git)" = \
+    "tcp:127.0.0.1:14380,unix:$dir/forward-git.sock,900001,900001,,,,"
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"
