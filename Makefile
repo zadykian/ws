@@ -150,6 +150,7 @@ checks:
 	sh .github/words-check-test.sh
 	.github/warnings-check-test.sh
 	.github/update-checks-test.sh
+	.github/case-checks-test.sh
 	ubuntu/checks/checks-test.sh
 	macos/checks/checks-test.sh
 

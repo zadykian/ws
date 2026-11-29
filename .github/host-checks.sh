@@ -5,7 +5,8 @@
 # and the collector, sshd takes keys alone, and a container resolves a name and sends OTLP. Incus
 # holds its objects, on a pool on a loop device, and one declared guest runs. Run as
 # `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and the tree in /opt/ws, as
-# server-checks.sh has them.
+# server-checks.sh has them. A must case fails the job, and a try case, which waits on a service
+# outside the runner, warns alone (case-checks.sh).
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -16,17 +17,8 @@ sed -i '/^XDG_/d' /etc/environment
 echo '#clear APT::Architecture-Variants;' >>/etc/apt/apt.conf
 export HOME=/root DEBIAN_FRONTEND=noninteractive WS_SIDE=host
 
-fail() {
-    echo "::error::$*"
-    exit 1
-}
-
-must() {
-    local name=$1
-    shift
-    "$@" || fail "$name"
-    echo "ok: $name"
-}
+# shellcheck source=.github/case-checks.sh
+. "$(dirname "$0")/case-checks.sh"
 
 # The image's Docker and its sources are not ws's, as in server-checks.sh: ws installs its own.
 rm -rf /usr/libexec/docker/cli-plugins
