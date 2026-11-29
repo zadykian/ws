@@ -44,6 +44,7 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 				"eth0": nicDevice(nicKeys(t)),
 				"root": rootDevice(g.Disk),
 				"gpu":  gpuDevice(gpu),
+				"otlp": otlpDevice(id),
 			},
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t)}},
@@ -53,6 +54,22 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 			}
 			return nil
 		},
+	}
+}
+
+// otlpDevice is the link from a guest's collector to the host's SigNoz. The device listens in the
+// guest on a Unix socket, which only otelcol-contrib may open, and connects from the host to the
+// intake on its loopback. No ACL or ufw rule sees it: the guest's connection ends in the guest, and
+// the host's side is a new one on lo. The device's ids and mode are the socket's. Its defaults, 0, 0
+// and 0644, would admit root alone, as a connect needs write, and otelcol-contrib is not root.
+// security.uid and security.gid run the proxy as the guest's id, never as the host's root.
+func otlpDevice(id int) map[string]any {
+	owner, proxy := strconv.Itoa(values.OtelcolID), strconv.Itoa(id)
+	return map[string]any{
+		"type": "proxy", "bind": "instance",
+		"listen": "unix:" + values.OTLPSocket, "connect": "tcp:" + values.SignozIntake,
+		"uid": owner, "gid": owner, "mode": "0600",
+		"security.uid": proxy, "security.gid": proxy,
 	}
 }
 
