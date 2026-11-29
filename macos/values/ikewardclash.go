@@ -3,7 +3,7 @@ package values
 import "fmt"
 
 // ikewardSet reports whether c holds the ikeward keys. ikewardPairs has checked that they come
-// together, so any one stands for all three.
+// together, so the resolver, which is never blanks alone, stands for all three.
 func (c Conf) ikewardSet() bool { return c.IkewardDNS != "" }
 
 // ikewardClashes refuses a second VPN. It refuses a domain that one file takes by ikeward and the

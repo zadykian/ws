@@ -69,17 +69,23 @@ bad name that holds A server's `values.yml` is refused too. Where another server
 `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` name the networks that ikeward
 takes on the Mac, from the profile of the server whose file holds them. No command sets them.
 
-- `WS_IKEWARD_DNS` is the VPN's resolver, an IPv4 address.
+- `WS_IKEWARD_DNS` is the VPN's resolver, a global unicast IPv4 address, as ikeward's install
+  refuses a loopback, link-local, multicast or broadcast one, and `0.0.0.0`.
 - `WS_IKEWARD_DOMAINS` are the domains whose names go to it, split by blanks, each once and in
   lower case.
 - `WS_IKEWARD_FLOORS` are the networks that ikeward holds while on and that the daemons yield,
-  split by blanks. Each is clear of the cable's network and the slots', and the resolver lies
-  in one. A floor takes every range the VPN grants, as ikeward routes a grant inside a floor alone.
-  Each is a /8 to a /31, as ikeward's install refuses the rest, and the values' read refuses them
-  before the Nano's touches. A network wider than /8 would take the VPN server's own traffic. A /32
-  has no halves in macOS's one table, so a grant's route would replace it: give its /31.
+  split by blanks, each once. Each is clear of the cable's network and the slots', and the
+  resolver lies in one. A floor takes every range the VPN grants, as ikeward routes a grant
+  inside a floor alone. Each is a /8 to a /31, as ikeward's install refuses the rest, and the
+  values' read refuses them before the Nano's touches. A network wider than /8 would take the VPN
+  server's own traffic. A /32 has no halves in macOS's one table, so a grant's route would replace
+  it: give its /31. The read refuses no floor for a server's own addresses. While the VPN is on,
+  a floor takes each address inside it that no narrower route leads to. So a floor over a
+  server's `WS_LAN_ADDRESS` that the Mac reaches through its router, or over a `WS_REMOTE` given
+  as an address, cuts that path to the server until `off`.
 
-The three come together, each on one line: a YAML list is refused. A domain that the server's own
+The three come together, each on one line: a YAML list is refused, and a value of blanks alone
+counts as none. A domain that the server's own
 `WS_RESOLVERS` names too must name `WS_IKEWARD_DNS` there, and so for another server's, as the next
 section says. The keys are a server's, never the Mac's.
 
