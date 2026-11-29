@@ -1,5 +1,8 @@
 # ikeward's units: a host on an IKEv2 VPN, from the profile that the keeper's run gives. Each is
-# off without WS_IKEWARD_PROFILE, and leaves the VPN untouched. README.md says why each stands.
+# off without WS_IKEWARD_PROFILE, and leaves the VPN untouched. README.md says why each stands. A
+# guest's values hold no profile, so its two units are the resolver of the guest of
+# WS_PRIVATE_NETWORK and eth0's route for every other name.
+{{- $profile := "" }}{{ if eq side "host" }}{{ $profile = .Ikeward.Profile }}{{ end }}
 
 # Fails where the run's secrets hold no profile for WS_IKEWARD_PROFILE, as install would: before
 # the binary downloads, and in a plan. A run without the secrets passes, and keeps the VPN. After
@@ -7,7 +10,7 @@
 [guard.ikeward]
 after = "service/incus-sources"
 command = ["{{ self }}", "ubuntu", "host", "ikeward", "check"]
-when = { set = "{{ .Ikeward.Profile }}" }
+when = { side = "host", set = "{{ $profile }}" }
 
 # ikeward's release binary, where its install.sh would put it: install refuses any other program.
 [binary.ikeward]
@@ -16,7 +19,7 @@ version = "0.3.0"
 url = "https://github.com/zadykian/ikeward/releases/download/v{version}/ikeward-linux-{arch}"
 sha256 = { amd64 = "b78ba9456f246ddaa5f08f34706cf96b975ad3717a69f142cbcbd893294b2d23", arm64 = "711b9a1c72b59ce7bc453d94c790855588b529803b8789abc72ed3b405e83e3b" }
 path = "/usr/local/sbin/ikeward"
-when = { set = "{{ .Ikeward.Profile }}" }
+when = { side = "host", set = "{{ $profile }}" }
 
 # journald drops a line of the VPN's daemon that holds a token's shape. The drop-in comes before the
 # install, so that the daemon's first start has it. A daemon already running takes it as it next
@@ -25,7 +28,7 @@ when = { set = "{{ .Ikeward.Profile }}" }
 after = "binary/ikeward"
 path = "/etc/systemd/system/strongswan.service.d/ws-tokens.conf"
 source = "tokens.conf"
-when = { set = "{{ .Ikeward.Profile }}" }
+when = { side = "host", set = "{{ $profile }}" }
 
 # ikeward install from the profile of the keeper's run, where its dry run says it would change
 # anything. The profile reaches it by the run's env, which keeps the secret inputs for ws's own
@@ -33,11 +36,33 @@ when = { set = "{{ .Ikeward.Profile }}" }
 [state.ikeward-install]
 after = "file/ikeward-journal"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "install"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "install", "--check"] }
-when = { set = "{{ .Ikeward.Profile }}" }
+when = { side = "host", set = "{{ $profile }}" }
 
 # The wait for the VPN, about 2 minutes, where ikeward status fails: a later unit may need it. A run
 # without the secrets installs no VPN, so it waits for none, as wait --check says.
 [state.ikeward-status]
 after = "state/ikeward-install"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "wait"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "wait", "--check"] }
-when = { set = "{{ .Ikeward.Profile }}" }
+when = { side = "host", set = "{{ $profile }}" }
+
+# The VPN's resolver is global, so the guest of WS_PRIVATE_NETWORK would send it every name. eth0
+# takes a route-only "." from a drop-in of its netplan network, and networkd reloads. The file goes
+# from any other guest.
+[file.ikeward-link]
+path = "/etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf"
+template = "link.conf.tmpl"
+absent_when_empty = true
+service = "systemd-networkd.service"
+reload = true
+when = { side = "guest" }
+
+# The guest of WS_PRIVATE_NETWORK sends the VPN's names to the VPN's resolver, which the host writes
+# into its copy of the values and reaches through ikeward0. After eth0's route, so that no name
+# reaches it before. The file goes from any other guest.
+[file.ikeward-resolved]
+after = "file/ikeward-link"
+path = "/etc/systemd/resolved.conf.d/ws-vpn.conf"
+template = "resolved.conf.tmpl"
+absent_when_empty = true
+service = "systemd-resolved.service"
+when = { side = "guest" }

@@ -97,7 +97,7 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
     empty set prints no `elem`. Run it with guests, and again after `nft flush set bridge ws_sources
     owned4`, which `ws ubuntu host setup` mends.
 29. `incus exec` passes the exit status through: `incus exec NAME -- false; echo $?` prints 1. The
-    guest's setup works under the bridge ACL, with GitHub and apt reachable, and the guest takes
+    guest's setup works under its NIC's ACLs, with GitHub and apt reachable, and the guest takes
     the pushed ws: `incus exec NAME -- ws ubuntu guest setup --plan` exits 0.
 
 ## The table of sources
@@ -124,12 +124,12 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
 35. networkd accepts `IPv4Forwarding=yes` and a `[Route]` on an interface with no address, and
     creates `wgN` with the key file: `ip -br link show wg1` and `wg show wg1`.
 36. `ufw insert 1 deny in on wgN` goes before the host's SSH rule, and ufw's route rules by way-in
-    `wgN` pass what the bridge ACL allows: `host.sh 8` and `ufw status numbered`.
+    `wgN` pass what the NIC's ACLs allow: `host.sh 8` and `ufw status numbered`.
 37. rp_filter on `wgN` and `incusbr0` lets a peer's reply from the guest return. `mac.sh 4` logs
     in. If it hangs, `sysctl -w net.ipv4.conf.all.rp_filter=2` is the loose setting to try.
 38. A NIC `ipv4.routes` of `10.99.N.1/32` works with a static `ipv4.address`, and the guest holds
     that address: `incus exec NAME -- ip -4 -o addr show dev eth0`.
-39. The bridge's ingress ACL applies to the packets that the host forwards from `wgN` to the
+39. The NIC's ingress ACL applies to the packets that the host forwards from `wgN` to the
     guest. `ws-ingress` allows only as written. `mac.sh 4` passes. From the Mac, a port of the
     guest that the ACL leaves out, such as 8080 with a listener, does not connect.
 40. `ip rule add iif wgN lookup T priority T` and the route `default via GUEST dev incusbr0 onlink
@@ -183,8 +183,8 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
 56. `/sys/module/nvidia/version` reads in a container as the host's, and `apt-get install`
     of that package at `=V-*` takes a glob. A pin at 1001 does not make a plain `apt-get
     upgrade` downgrade it wrongly: `apt-get -s upgrade` in the guest lists no nvidia package.
-57. strongSwan's ESP tunnel comes up on the host beside Incus's, ufw's and Docker's rules, and
-    `ws_guest_out`'s drop keeps every forward off `ikeward0`: check 5.
+57. strongSwan's ESP tunnel comes up on the host beside Incus's, ufw's and Docker's rules.
+    `ws_guest_out`'s drop keeps every forward off `ikeward0` but the VPN guest's: check 5.
 58. `systemctl show incus.service -p Wants,After` names `ws-nvidia-devices.service`, and the unit
     is active with no GPU module loaded. CI's `host` job runs it on a runner with no GPU, where
     the unit is off by `gpu_vendor`.

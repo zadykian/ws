@@ -113,9 +113,14 @@ func gpuDevice(on bool) any {
 
 // nicKeys are the NIC's own keys: its port's name and its address, and the slot's address as a
 // route. Incus then sends that address to this NIC, which is where the host's tunnel for the guest
-// delivers.
+// delivers. The guest of WS_PRIVATE_NETWORK takes the egress ACL that leaves the VPN's floors out
+// of its drop.
 func nicKeys(t values.GuestTunnel) map[string]any {
-	return map[string]any{"host_name": t.Guest.Port(), "ipv4.address": t.Guest.Address, "ipv4.routes": t.SlotAddress().String() + "/32"}
+	keys := map[string]any{"host_name": t.Guest.Port(), "ipv4.address": t.Guest.Address, "ipv4.routes": t.SlotAddress().String() + "/32"}
+	if t.Guest.Private() {
+		keys["security.acls"] = VPNACLName + "," + IngressACLName
+	}
+	return keys
 }
 
 // seedNetwork is the guest's network-config. It holds DHCP on eth0, which gives the NIC's address,
@@ -166,7 +171,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 		steps = append(steps, Guest(m, tunnels[i], ids[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, version, false, false, out)...)
 	}
-	return steps, nil
+	return append(steps, BridgeACLsOff(m)), nil
 }
 
 // refuseChangedSlots fails where a guest of ws's that Incus holds has a seed that names another
@@ -220,7 +225,8 @@ const (
 
 // SetUp returns the resources that set a running guest up. It pushes ws's binary, the guest's own
 // values and the .pub of its signing key, then runs the guest's setup. The values file is the
-// guest's own on the host, and is pushed where the host holds one. The .pub is the host's, which
+// guest's own on the host, and is pushed where the host holds one, the VPN's resolver after it
+// for the guest of WS_PRIVATE_NETWORK. The .pub is the host's, which
 // never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
 // out. So the host's tree goes too, and the guest runs it in place. The setup is due where the
 // guest's own plan is, or always with force, and secrets adds the task that clones the secrets.
@@ -228,7 +234,7 @@ const (
 func SetUp(m effect.Machine, g values.Guest, version string, secrets, force bool, out effect.Out) []resource.Resource {
 	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},
-		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true},
+		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true, After: g.PushedKeys()},
 		Pushed{M: m, Guest: g.Name, From: path.Join(values.AgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
 			MadeBy: agentKeysUnit},
 	}

@@ -26,7 +26,7 @@ it has any:
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.
 - [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
-  units.
+  units. The VPN's resolver on the one guest that reaches it.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
   NVIDIA GPU. A container takes the userspace alone, by its switch, and the host gives it the card.
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
@@ -44,7 +44,7 @@ it has any:
   gopls, Delve, roslyn-language-server, the SQL, Docker and npm language servers, and rustup.
 - [`docker`](ubuntu/roles/docker): Docker Engine, its `daemon.json` and a slice for its containers.
 - [`incus`](ubuntu/roles/incus): Incus from Zabbly's repository on the host, with its ID range, ZFS
-  pool, bridge, egress ACL and profile. A table of the guests' sources and ufw's rules, as units. The
+  pool, bridge, egress ACLs and profile. A table of the guests' sources and ufw's rules, as units. The
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
   reboot, 14 days of its transcripts and prompt history, and plugin marketplaces from a list.

@@ -63,11 +63,15 @@ const (
 
 // nicDevice is the profile's NIC, with the keys of extra laid over it. A guest's own NIC takes
 // the profile's keys and adds its port's name and its address. A device of an instance replaces
-// the profile's of the same name as a whole.
+// the profile's of the same name as a whole. The NIC holds the ACLs, and drops egress and ingress
+// but for what they allow: a guest reaches the internet, and a tunnel's peer reaches its guest.
 func nicDevice(extra map[string]any) map[string]any {
 	nic := map[string]any{
 		"type": "nic", "network": BridgeName, "name": "eth0",
 		"security.mac_filtering": "true", "security.port_isolation": "true",
+		"security.acls":                        ACLName + "," + IngressACLName,
+		"security.acls.default.egress.action":  "drop",
+		"security.acls.default.ingress.action": "drop",
 	}
 	maps.Copy(nic, extra)
 	return nic

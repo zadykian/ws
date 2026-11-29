@@ -3,8 +3,9 @@
 The `ikeward` role keeps a host on an IKEv2 VPN with
 [ikeward](https://github.com/zadykian/ikeward), from a client profile that hwdsl2's `ikev2setup.sh`
 makes. One VPN serves a host, and no guest holds its key or runs it
-([The guests](#the-guests)). The role is five units of [its spec](units.toml.tmpl), whose lines
-sit in `mise.host.toml` ([The frame](../frame/README.md)). The check, the install and the wait stay
+([The guests](#the-guests)). The role is five units of [its spec](units.toml.tmpl) on a host,
+whose lines sit in `mise.host.toml`, and two on a guest, in `mise.guest.toml`
+([The frame](../frame/README.md)). The check, the install and the wait stay
 Go, as `ws ubuntu host ikeward check`, `install` and `wait`, which the units run.
 
 | Unit | What it does |
@@ -14,8 +15,10 @@ Go, as `ws ubuntu host ikeward check`, `install` and `wait`, which the units run
 | `file/ikeward-journal` | Writes a drop-in of `strongswan.service` that has journald drop a line with a token's shape ([The journal](#the-journal)). |
 | `state/ikeward-install` | Runs `ikeward install` where `ikeward install --check` finds it due. |
 | `state/ikeward-status` | Runs `ikeward wait` where `ikeward wait --check` finds it due. |
+| `file/ikeward-link` | A guest's: eth0's route-only `.`, so that the VPN's resolver takes no other name, on the guest of `WS_PRIVATE_NETWORK` alone ([The guests](#the-guests)). |
+| `file/ikeward-resolved` | A guest's: the VPN's resolver for its domains, on the same guest alone. |
 
-Each unit is off without `WS_IKEWARD_PROFILE`, by `when = { set = ... }`
+Each host's unit is off without `WS_IKEWARD_PROFILE`, by `when = { set = ... }`
 ([when](../../../engine/core/kind/README.md#the-specs)), and says so in a line. The VPN then stays
 untouched.
 
@@ -112,15 +115,37 @@ the filter is the daemon's alone.
 
 ## The guests
 
-No guest runs the VPN or reaches it. The host's table `ws_guest_out` drops every forward out
-`ikeward0`, a guest's, a container's and a tunnel's peer's alike. It lets the host's own packets
-through ([The table of sources](../incus/README.md#the-table-of-sources)). So the host forwards
-nothing into the VPN, and the role turns no forwarding on.
+The host's table `ws_guest_out` drops every forward out `ikeward0`, a guest's, a container's and a
+tunnel's peer's alike. The VPN's guest and its tunnel pass, as below. The host's own packets pass
+too ([The table of sources](../incus/README.md#the-table-of-sources)). The role turns no forwarding on.
 
-`WS_IKEWARD_FORWARD_FROM` stays a guest's key, in its own file on the host, which the host's ingress
-ACL alone reads: it admits those peers to any destination
-([The ingress ACL](../incus/README.md#the-ingress-acl)). Their packets still end at their guest,
-which forwards into no VPN. The guest's values check no form of the addresses.
+One guest of a host may reach the VPN's networks, by a switch in its own file on the host, out of
+its root's reach:
+
+```yaml
+WS_PRIVATE_NETWORK: true            # this guest reaches the floors through the host
+WS_IKEWARD_FORWARD_FROM: [10.99.1.2] # and so do these peers of its tunnel
+```
+
+The ranges it reaches are the host's `WS_IKEWARD_FLOORS`. The host's load refuses:
+
+- the switch without `WS_IKEWARD_PROFILE`, and a second guest with it, naming both;
+- no floor, a floor that overlaps the bridge's subnet, the tunnel's slots `10.99.0.0/20` or the
+  cable's `10.77.0.0/30`, and a `WS_IKEWARD_DNS` outside every floor;
+- `WS_IKEWARD_FORWARD_FROM` in another guest's file, and an address there that is no peer of the
+  guest's tunnel, with a profile or without;
+- `WS_PRIVATE_DNS` or `WS_PRIVATE_DOMAINS` in a guest's own file: the host writes them into the
+  copy that it pushes to that guest alone.
+
+The host pushes that guest its own file with `WS_PRIVATE_DNS` and `WS_PRIVATE_DOMAINS` after it,
+the host's `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS`. The guest's `file/ikeward-resolved` writes
+`/etc/systemd/resolved.conf.d/ws-vpn.conf` from them, with `DNS=` and a route-only `~DOMAIN` for
+each domain. That `DNS=` is global, and resolved sends a name that no domain routes to the global
+server too. So `file/ikeward-link` first adds `Domains=~.` to eth0's netplan network, in
+`/etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf`, and reloads networkd. eth0 then takes
+each other name, and no other name goes to the VPN's resolver. Both files go from any other guest.
+What the incus role gives that guest is [The VPN's guest](../incus/private.md), and what its
+tunnel's peers take is [The forward](../tunnel/README.md#the-forward).
 
 ## The plan
 

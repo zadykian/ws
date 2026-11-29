@@ -32,26 +32,28 @@ func newTunnelGuestsCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 		guestsProcedure(p, "key", "make the key of each guest's interface where it is missing",
 			"Each interface wgN, N the guest's slot, reads /etc/systemd/network/60-wgN.key, root:systemd-network 0640. "+
 				"A run makes the missing keys, and prints each new public key.",
-			func(out effect.Out, t []values.GuestTunnel) []resource.Resource {
+			func(out effect.Out, _ values.Host, t []values.GuestTunnel) []resource.Resource {
 				return tunnel.GuestKeys(p.Machine, out, t)
 			}),
 		guestsProcedure(p, "links", "write each guest's interface, and make networkd create it with its key",
 			"It writes 60-wgN.netdev and 60-wgN.network for each guest's slot, N, reloads networkd where a file or an "+
 				"interface is due, deleting an interface of another key first, and waits up to 10 s for each new one.",
-			func(out effect.Out, t []values.GuestTunnel) []resource.Resource {
+			func(out effect.Out, _ values.Host, t []values.GuestTunnel) []resource.Resource {
 				return []resource.Resource{tunnel.Links{M: p.Machine, Out: out, Tunnels: t, Tries: 10, Pause: time.Second}}
 			}),
 		guestsProcedure(p, "forward", "send what arrives on each guest's interface to that guest",
 			"A rule on wgN selects the table of slot N, whose route leads to the guest's address on the bridge, above an unreachable one. "+
+				"Where the guest lists peers in WS_IKEWARD_FORWARD_FROM, the table throws each range of WS_IKEWARD_FLOORS to ikeward's rules. "+
 				"The unit tunnel-forward.service runs it at boot, as the rule and the routes do not outlive a reboot, and at each start of Incus, which flushes the bridge.",
-			func(_ effect.Out, t []values.GuestTunnel) []resource.Resource {
-				return []resource.Resource{tunnel.Forward{M: p.Machine, Tunnels: t, Bridge: incus.BridgeName}}
+			func(_ effect.Out, h values.Host, t []values.GuestTunnel) []resource.Resource {
+				return []resource.Resource{tunnel.Forward{M: p.Machine, Tunnels: t, Bridge: incus.BridgeName, Floors: h.Ikeward.FloorPrefixes()}}
 			}),
 		guestsProcedure(p, "ufw", "set the host's ufw rules of each guest's tunnel",
-			"For each guest: its UDP port in, a route from wgN to the bridge, and a deny of any input on wgN, inserted first, "+
+			"For each guest: its UDP port in, a route from wgN to the bridge, one out ikeward0 from each peer of "+
+				"WS_IKEWARD_FORWARD_FROM, and a deny of any input on wgN, inserted first, "+
 				"so that no service of the host's answers a peer, SSH included. ufw's own rules for ICMP and DHCP come "+
 				"ahead of it. The port and route of a tunnel that no guest holds go, and its deny stays.",
-			func(_ effect.Out, t []values.GuestTunnel) []resource.Resource {
+			func(_ effect.Out, _ values.Host, t []values.GuestTunnel) []resource.Resource {
 				return []resource.Resource{tunnel.Firewall{M: p.Machine, Tunnels: t, Bridge: incus.BridgeName}}
 			}))
 }
@@ -78,12 +80,16 @@ func guestsCheck(p enginecli.Env, u effect.Units) *cobra.Command {
 
 // guestsProcedure returns a command that settles the resources that build gives for the guests'
 // tunnels, with --check.
-func guestsProcedure(p enginecli.Env, use, short, long string, build func(effect.Out, []values.GuestTunnel) []resource.Resource) *cobra.Command {
+func guestsProcedure(p enginecli.Env, use, short, long string, build func(effect.Out, values.Host, []values.GuestTunnel) []resource.Resource) *cobra.Command {
 	return procedure(use, short, long, func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
-		t, err := guestTunnels(p)
+		h, err := values.LoadHost(p.Machine, hostVars)
 		if err != nil {
 			return nil, err
 		}
-		return build(out, t), nil
+		t, err := h.GuestTunnels()
+		if err != nil {
+			return nil, err
+		}
+		return build(out, h, t), nil
 	})
 }

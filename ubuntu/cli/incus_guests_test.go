@@ -30,6 +30,9 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Running","profiles":["ws"]}]`)}
+	m.Results["incus network list --format json"] = effecttest.Result{Out: []byte(`[{"name":"incusbr0","type":"bridge","managed":true,` +
+		`"config":{"security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop"}}]`)}
+	m.Results["incus network edit incusbr0"] = effecttest.Result{}
 	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\n")
 	alias, err := incus.Image{M: m}.Alias(t.Context())
@@ -51,6 +54,11 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	shown, err := runIncusShown(m, "guests")
 	if err != nil || len(m.Inputs) == 0 || !strings.Contains(m.Inputs[0], "host_name: ws-lab") {
 		t.Errorf("guests = %v, inputs %q, want lab launched", err, m.Inputs)
+	}
+	launch := slices.Index(m.Calls, "run incus launch local:"+alias+" lab")
+	bridge := slices.Index(m.Calls, "run incus network edit incusbr0")
+	if launch < 0 || bridge < launch || strings.Contains(m.Inputs[len(m.Inputs)-1], "security.acls") {
+		t.Errorf("calls %q: the bridge's ACLs go after lab's launch, and its edit holds none", m.Calls)
 	}
 	if !strings.Contains(shown, "the guest old is not in WS_INCUS_GUESTS: ws deletes none") {
 		t.Errorf("stderr %q lacks the warning of the guest old", shown)

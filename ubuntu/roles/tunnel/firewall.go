@@ -15,7 +15,8 @@ import (
 )
 
 // Firewall holds the host's ufw rules of each guest's tunnel. They are its UDP port in, a route from
-// its interface to Bridge, and no input on the interface, SSH included. A peer could reach the
+// its interface to Bridge, one out ikeward0 from each peer of WS_IKEWARD_FORWARD_FROM, and no
+// input on the interface, SSH included. A peer could reach the
 // host's own sshd and ports through the interface, as ufw's SSH rule names none. So the deny
 // sits first. A tunnel's rules carry comments of its
 // own, as ufw's owner deletes any rule of its comment that it does not list. The port and the route
@@ -38,14 +39,21 @@ func denyComment(t values.GuestTunnel) string {
 	return commentPrefix + strconv.Itoa(int(t.Slot)) + denyEnding
 }
 
+// vpnLink is ikeward's interface, which a peer of WS_IKEWARD_FORWARD_FROM is routed out by.
+const vpnLink = "ikeward0"
+
 // denyEnding ends the comment of each tunnel's deny of input.
 const denyEnding = ": no input"
 
 func (f Firewall) rules(t values.GuestTunnel) []ufw.Rules {
 	port := ufw.Rule{Action: "allow", Proto: "udp", To: "any", ToPort: strconv.Itoa(t.Port), From: "any", FromPort: "any", Dir: "in"}
 	deny := ufw.Rule{Action: "deny", Proto: "any", To: "any", ToPort: "any", From: "any", FromPort: "any", Dir: "in", Interface: t.Link()}
+	open := []ufw.Rule{port, ufw.Route("allow", t.Link(), f.Bridge, "any", "")}
+	for _, peer := range t.ForwardFrom {
+		open = append(open, ufw.Route("allow", t.Link(), vpnLink, peer, ""))
+	}
 	return []ufw.Rules{
-		{M: f.M, Comment: openComment(t), Want: []ufw.Rule{port, ufw.Route("allow", t.Link(), f.Bridge, "any", "")}},
+		{M: f.M, Comment: openComment(t), Want: open},
 		{M: f.M, Comment: denyComment(t), Want: []ufw.Rule{deny}, Front: true},
 	}
 }
