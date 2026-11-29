@@ -44,7 +44,8 @@ read of every server's file. It works the clashes out once, and gives each serve
 as accepted or refused, with its refusal. The check, the facts, setup and `remove` refuse on a bad
 server's file, `remove NAME` on any but NAME's. `values print` refuses its server for its own file,
 for a clash with another's good file, and, for a guest, for its host's bad file. It never refuses
-for another's. `secrets add` refuses for the server's own file alone, and never for its host's.
+for another's. `secrets add` refuses for the server's own file alone, and a guest's file by its
+`WS_HOST`.
 
 ## The server's name
 
