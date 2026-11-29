@@ -7,10 +7,10 @@
 # Check 4 takes each guest NAME, which ssh knows as a host. It shows the tunnel's way in use, tries
 # a login by key, and reads the address that sshd in the guest saw. Run it at each place the Mac
 # connects from: docked at the cable, on the home LAN, and on a phone's hotspot, which reaches the
-# router's forward. Check 5 pings ADDRESS, an address of the VPN's network, which the guest's tunnel
-# carries. The ping must reach it. With refuse, it must not: that is a peer that
-# WS_IKEWARD_FORWARD_FROM leaves out. It prints a line a check, ok or FAIL, and exits 1 where any
-# fails. It changes nothing.
+# router's forward. Check 5 pings ADDRESS, an address of the VPN's network, sent into a guest's
+# tunnel. With reach, the ping must reach it. With refuse, it must not: the host forwards no peer's
+# packet into its VPN. It prints a line a check, ok or FAIL, and exits 1 where any fails. It changes
+# nothing.
 set -u
 
 fails=0
