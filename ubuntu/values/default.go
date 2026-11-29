@@ -17,8 +17,8 @@ func Default() Values {
 				"CLAUDE_CODE_ENHANCED_TELEMETRY_BETA": "1",
 				"OTEL_LOG_TOOL_DETAILS":               "1",
 				"OTEL_LOG_USER_PROMPTS":               "1",
-				"OTEL_LOG_ASSISTANT_RESPONSES":        "1",
-				"OTEL_LOG_TOOL_CONTENT":               "1",
+				"OTEL_LOG_ASSISTANT_RESPONSES":        "0",
+				"OTEL_LOG_TOOL_CONTENT":               "0",
 			},
 		},
 		Docker: Docker{
