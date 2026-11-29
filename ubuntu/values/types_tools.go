@@ -41,6 +41,13 @@ type Cable struct {
 	Port string `yaml:"WS_CABLE_PORT"`
 }
 
+// Security is roles/security's keys of a host's own.
+type Security struct {
+	// MacKey is the Mac key's SHA-256 fingerprint, as ssh-keygen -l prints it: the one key that
+	// logs in as root. Empty, the lockout guard fails.
+	MacKey string `yaml:"WS_SECURITY_MAC_KEY"`
+}
+
 // Address is the server's address on the cable, fixed with the Mac's end: 10.77.0.1/30.
 func (Cable) Address() netip.Prefix {
 	return cablenet.ServerPrefix()
