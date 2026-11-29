@@ -8,8 +8,8 @@ claude's usage.
 ## The self-contained mode
 
 A guest under a host has no SigNoz: its collector sends to the host's by a socket
-([the link](../incus/sockets.md#the-link-to-signoz)). A guest that has no host, as a cloud VM,
-runs SigNoz itself. Its values say so, `WS_SELF_CONTAINED: true`, off by default, and its setup adds
+([the link](../incus/sockets.md#the-link-to-signoz)). A guest that has no host runs SigNoz
+itself. Its values say so, `WS_SELF_CONTAINED: true`, off by default, and its setup adds
 the env `self-contained` to the miserc ([The machine's env](../frame/README.md#the-machines-env)).
 The env's `mise.self-contained.toml` holds the directories and files of `/opt/signoz`. The units
 stay in the spec of every guest, and their `when` turns them off where the miserc lacks the env: a

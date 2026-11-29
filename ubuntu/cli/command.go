@@ -36,7 +36,7 @@ func hostCmd(p enginecli.Env) *cobra.Command {
 		newSetupCmd(p, liveSetup(), hostSetup))
 }
 
-// guestCmd returns ws ubuntu guest, the commands of a guest: a container or a cloud VM that runs
+// guestCmd returns ws ubuntu guest, the commands of a guest: a container under a host that runs
 // the roles.
 func guestCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("guest", "the commands for an Ubuntu guest", newTunnelCmd(p, units.OSUnits{}, guestTunnel),
