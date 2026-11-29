@@ -21,7 +21,9 @@ done. A host holds no secret, so none comes after it.
 4. Read the first boot's run in `/var/log/cloud-init-output.log`, or by
    `cloud-init status --wait --long`. The values on the volume cannot name the partition, which
    exists after the storage step, so the run fails at the pool. Put the partition in
-   `/etc/ws/values.yml` as `WS_INCUS_POOL_SOURCE`, and run `ws ubuntu host setup` again.
+   `/etc/ws/values.yml` as `WS_INCUS_POOL_SOURCE`, and run `ws ubuntu host setup` again. Before
+   the setup, the first boot keeps root's line of the Mac key's fingerprint alone. Where no line
+   has it, the setup's guard fails and names the keys.
 
 [The autoinstall file](../.github/workflows/release.md#the-autoinstall-file) says what the
 release fills in.
