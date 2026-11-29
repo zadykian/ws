@@ -73,9 +73,51 @@ func TestRunRoutesLeavesARejectThatStands(t *testing.T) {
 func TestRunRoutesCannotRejectOverAnotherRoute(t *testing.T) {
 	m := newMac(routetest.Into(corp, "utun5"))
 	ran := RunRoutes(context.Background(), m, tunnel.RoutePlan{Reject: []netip.Prefix{corp}}, "utun4", nil)
-	want := []string{"cannot add a -reject route to 10.20.0.0/16, so it may go in clear until the other owner routes it"}
-	if !slices.Equal(ran.Logs, want) || len(ran.Rejects) != 0 || m.routes.At(corp) != "utun5" {
-		t.Errorf("logs = %q, rejects = %v, table = %q; want %q and the other route left", ran.Logs, ran.Rejects, m.routes.At(corp), want)
+	// The networks under corp follow the other route, not the default: none goes in clear.
+	want := []string{"cannot add a -reject route to 10.20.0.0/16, as another route stands there: the networks under it follow it"}
+	if !slices.Equal(ran.Logs, want) || len(ran.Rejects) != 0 || len(ran.NoReject) != 0 || m.routes.At(corp) != "utun5" {
+		t.Errorf("logs = %q, rejects = %v, no reject = %v, table = %q; want %q and the other route left",
+			ran.Logs, ran.Rejects, ran.NoReject, m.routes.At(corp), want)
+	}
+}
+
+// failedReject has the add of a reject at y exit 0 and change nothing, as a Mac's route does where it
+// fails, with no route at y.
+func failedReject(m mac, y netip.Prefix) {
+	m.Results["route -q -n add -inet "+y.String()+" 127.0.0.1 -reject"] = effecttest.Result{}
+}
+
+func TestRunRoutesKeepsTheRoutesUnderAYieldWhoseRejectFails(t *testing.T) {
+	m := newMac(routetest.Into(corp, "utun4"))
+	failedReject(m, wide)
+	plan := tunnel.RoutePlan{Delete: []netip.Prefix{corp}}.WithRejects([]netip.Prefix{wide}, []netip.Prefix{wide}, nil)
+	ran := RunRoutes(context.Background(), m, plan, "utun4", nil)
+	if slices.Contains(m.Calls, "run route -q -n delete -inet 10.20.0.0/16") || m.routes.At(corp) != "utun4" {
+		t.Errorf("calls = %q, table at corp = %q, want corp's route kept: it would go in clear", m.Calls, m.routes.At(corp))
+	}
+	if !slices.Equal(ran.Kept, []netip.Prefix{corp}) || !slices.Equal(ran.NoReject, []netip.Prefix{wide}) || len(ran.Rejects) != 0 {
+		t.Errorf("kept = %v, no reject = %v, rejects = %v", ran.Kept, ran.NoReject, ran.Rejects)
+	}
+	want := []string{
+		"cannot add a -reject route to 10.0.0.0/8, so it keeps the routes under it, and tries again",
+		"keeps the route to 10.20.0.0/16, as no -reject route stands at 10.0.0.0/8",
+	}
+	if !slices.Equal(ran.Logs, want) {
+		t.Errorf("logs = %q, want %q", ran.Logs, want)
+	}
+}
+
+func TestRunRoutesPutsTheRouteBackWhereItsOwnRejectFails(t *testing.T) {
+	// The reject at the network itself comes after its delete, so the route goes back.
+	m := newMac(routetest.Into(corp, "utun4"))
+	failedReject(m, corp)
+	plan := tunnel.RoutePlan{Delete: []netip.Prefix{corp}}.WithRejects([]netip.Prefix{corp}, []netip.Prefix{corp}, nil)
+	ran := RunRoutes(context.Background(), m, plan, "utun4", nil)
+	if !slices.Contains(m.Calls, "run route -q -n add -inet 10.20.0.0/16 -interface utun4") || m.routes.At(corp) != "utun4" {
+		t.Errorf("calls = %q, table at corp = %q, want the route back", m.Calls, m.routes.At(corp))
+	}
+	if !slices.Equal(ran.Kept, []netip.Prefix{corp}) || !slices.Equal(ran.NoReject, []netip.Prefix{corp}) {
+		t.Errorf("kept = %v, no reject = %v, want corp in both", ran.Kept, ran.NoReject)
 	}
 }
 

@@ -134,6 +134,20 @@ func TestAFailedTakeBackUnderAWiderFloorKeepsTheReject(t *testing.T) {
 	}
 }
 
+// A floor whose reject fails, where no route stands at it: the network under it keeps its route,
+// and the Yielder names the daemon.
+func TestAYieldWhoseRejectFailsNamesTheDaemon(t *testing.T) {
+	f := newFleet(t, server{"ws", "utun4", "10.20.0.0/16\n"})
+	f.rigs[tunnel.For("ws").Label].m.table["route -q -n add -inet 10.0.0.0/8 127.0.0.1 -reject"] = effecttest.Result{}
+	err := f.yielder().Yield(context.Background(), []netip.Prefix{wide})
+	if err == nil || !strings.Contains(err.Error(), "the daemon of ws has not taken the yield") {
+		t.Errorf("yield = %v, want ws's daemon named", err)
+	}
+	if f.routes.At(corp) != "utun4" || f.routes.At(wide) != "none" {
+		t.Errorf("table at corp, 10.0.0.0/8 = %q, %q, want corp still routed", f.routes.At(corp), f.routes.At(wide))
+	}
+}
+
 // Two daemons whose networks lie under one floor share its reject. The first to take its network
 // back leaves the reject to the other, and the Yielder removes it once both routed.
 func TestTwoDaemonsUnderOneFloorKeepItsRejectUntilBothRouted(t *testing.T) {

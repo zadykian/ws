@@ -13,16 +13,18 @@ import (
 )
 
 // Ran is what RunRoutes did. Failed holds the networks it could not add, in the plan's order,
-// and Rejects the -reject routes that the daemon holds once it ran. Logs hold a line for each
-// route it could not add or delete, or left alone.
+// and Rejects the -reject routes that the daemon holds once it ran. NoReject holds the yields
+// whose reject it could not add where no route of their own stands, and Kept the routes under
+// them that it kept. Logs hold a line for each route it could not add or delete, or left alone.
 type Ran struct {
-	Failed, Rejects []netip.Prefix
-	Logs            []string
+	Failed, Rejects, NoReject, Kept []netip.Prefix
+	Logs                            []string
 }
 
 // RunRoutes carries out a plan into the utun tun, given the daemon's rejects. It deletes first, as
 // an old route may be in the way of a new one. A reject comes before a delete, or right after the
-// delete at its own prefix: one network goes in clear for a step.
+// delete at its own prefix: one network goes in clear for a step. Where a reject fails with no
+// route at its prefix, it keeps the routes under it, as they would go in clear.
 //
 // An unreject deletes nothing, as a reject wider than a network may be another daemon's too: the
 // Yielder removes it once each daemon took the yield back. The daemon keeps one that holds a
@@ -35,9 +37,14 @@ func RunRoutes(ctx context.Context, m effect.Machine, plan tunnel.RoutePlan, tun
 		}
 	}
 	for _, n := range plan.Delete {
+		if i := slices.IndexFunc(r.ran.NoReject, func(y netip.Prefix) bool { return holds(y, n) }); i >= 0 {
+			r.ran.Kept = append(r.ran.Kept, n)
+			r.log("keeps the route to %s, as no -reject route stands at %s", n, r.ran.NoReject[i])
+			continue
+		}
 		r.delete(n)
-		if slices.Contains(plan.Reject, n) {
-			r.reject(n)
+		if slices.Contains(plan.Reject, n) && !r.reject(n) {
+			r.putBack(n)
 		}
 	}
 	var bare []netip.Prefix

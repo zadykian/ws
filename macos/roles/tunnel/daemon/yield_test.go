@@ -147,6 +147,28 @@ func TestAYieldLeavesARejectThatATakeBackKeepsWhereItFails(t *testing.T) {
 	}
 }
 
+func TestAYieldWhoseRejectFailsKeepsTheRouteAndIsNotTaken(t *testing.T) {
+	r := onTheCable(t)
+	withOffice(r)
+	ctx := context.Background()
+	r.reload(ctx)
+	// The reject's add exits 0 and changes nothing, so corp's route would leave corp in clear.
+	r.m.table[rejectAt] = effecttest.Result{}
+	r.m.Files[paths.Yield] = []byte("10.20.0.0/16\n")
+	r.reload(ctx)
+	s := stateOf(t, r)
+	if r.m.routes.At(corp) != "utun4" || !slices.Contains(s.Routes, corp) || len(s.Yield) != 0 ||
+		s.Took([]netip.Prefix{corp}) {
+		t.Errorf("state = %q, table at corp = %q, want corp routed and the yield not taken", s.Encode(), r.m.routes.At(corp))
+	}
+	// The next read tries again, and the reject takes the route's place.
+	delete(r.m.table, rejectAt)
+	r.reload(ctx)
+	if s := stateOf(t, r); r.m.routes.At(corp) != "reject" || slices.Contains(s.Routes, corp) || !s.Took([]netip.Prefix{corp}) {
+		t.Errorf("state = %q, table at corp = %q, want the yield taken", s.Encode(), r.m.routes.At(corp))
+	}
+}
+
 func TestAMovedYieldRejectsAtTheNewFloorAndLeavesTheOld(t *testing.T) {
 	r := onTheCable(t)
 	withOffice(r)
