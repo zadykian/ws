@@ -190,6 +190,13 @@ must "ws ubuntu ssh list shows the signing key ws-sign, from the host" signing_k
 gh_placeholder() { [ "$(grep -c 'oauth_token:' /root/.config/gh/hosts.yml)" = "$(grep -cx '[[:space:]]*oauth_token: ws-forward' /root/.config/gh/hosts.yml)" ]; }
 must "gh's login holds the placeholder alone" gh_placeholder
 must "gh calls GitHub by the forwarder's socket" test "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = /var/lib/ws/forward/gh.sock
+# git leads GitHub's URLs, ssh's forms too, to the forwarder's port, and holds no credential program
+# (ubuntu/roles/git/README.md#git-credentials).
+for url in https://github.com/zadykian/ws git@github.com:zadykian/ws; do
+    must "git leads $url to the forwarder" \
+        test "$(git ls-remote --get-url "$url")" = http://127.0.0.1:14380/github.com/zadykian/ws
+done
+refused "root's git holds a credential program" git config --get-regexp '^credential[.]'
 
 # The pulls ahead of the runs, as a run of an image not yet pulled warns.
 must "docker pulls the image" docker pull -q "$image"

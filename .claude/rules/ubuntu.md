@@ -93,10 +93,10 @@ steps, and each role's README says what it sets up.
 - The task `secrets` fails closed: root alone, a clean clone, and `--if-missing error`, so no value
   is left out. A guest fetches by its host key and a host by its deploy key, against GitHub's
   pinned key ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
-- A unit that reads a file of a secret input follows it whole: a run removes what it lacks, such
-  as a git token's program. In the secrets task's run, it reads the input itself, so that a plan
-  shows the change. A run without the `secrets` env keeps the file, so it keeps what a run with it
-  made ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
+- A unit that reads a file of a secret input follows it whole: a run removes what it lacks. In the
+  secrets task's run, it reads the input itself, so that a plan shows the change. A run without
+  the `secrets` env keeps the file, so it keeps what a run with it made
+  ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)).
 
 ## Downloads and keys
 
