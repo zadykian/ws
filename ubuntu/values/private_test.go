@@ -97,3 +97,25 @@ func TestAFloorIsAnIPv4Range(t *testing.T) {
 		t.Errorf("ParseHost with no profile = %v, want nothing checked", err)
 	}
 }
+
+// The host adds its resolver and domains after the own file of the guest of WS_PRIVATE_NETWORK, and
+// the guest's load reads them back. Another guest's copy is its own file alone.
+func TestTheVPNsGuestsCopyTakesTheHostsResolver(t *testing.T) {
+	h := loadedHost(t, strings.Replace(vpnHost, "[example.internal]", "[example.internal, corp.example]", 1),
+		map[string]string{"lab": "---\n" + strings.TrimSuffix(privateLab, "\n"), "build": plainBuild})
+	lab, build := h.Incus.Guests[0], h.Incus.Guests[1]
+	if keys := build.PushedKeys(); keys != "" {
+		t.Errorf("build's keys = %q, want none", keys)
+	}
+	keys := lab.PushedKeys()
+	if want := "WS_PRIVATE_DNS: 10.20.0.53\nWS_PRIVATE_DOMAINS: [example.internal, corp.example]\n"; keys != want {
+		t.Errorf("lab's keys = %q, want %q", keys, want)
+	}
+	v, err := Parse(Pushed([]byte("---\n"+strings.TrimSuffix(privateLab, "\n")), lab.PushedKeys()))
+	if err != nil || v.Ikeward.PrivateDNS != "10.20.0.53" || len(v.Ikeward.PrivateDomains) != 2 || !v.Ikeward.Private {
+		t.Errorf("the copy parses to %+v, %v", v.Ikeward, err)
+	}
+	if got := string(Pushed([]byte("A: 1"), "")); got != "A: 1" {
+		t.Errorf("a copy with no keys = %q, want the file as it is", got)
+	}
+}
