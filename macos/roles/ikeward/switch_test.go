@@ -183,14 +183,15 @@ func TestOnGoesBackWhereIkewardOnFails(t *testing.T) {
 	}
 }
 
-// A Ctrl-C before ikeward's on starts no on. One during it leaves on to end by itself, and the way
-// back runs after it.
+// A Ctrl-C before ikeward's on, here as the daemon takes the yield, starts no on. One during it
+// leaves on to end by itself, and the way back runs after it.
 func TestOnGoesBackWhereACtrlCComesBeforeOn(t *testing.T) {
 	m := switchMachine("none")
-	m.Files[tunnel.For("lab").State] = []byte(stateAt("none", floorsText))
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	err := switcher(m, nil).On(ctx, "lab", floors, false)
+	defer cancel()
+	s := switcher(m, nil)
+	s.Sleep = func(d time.Duration) { switcher(m, nil).Sleep(d); cancel() }
+	err := s.On(ctx, "lab", floors, false)
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("err = %v, want the Ctrl-C", err)
 	}

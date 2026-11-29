@@ -22,6 +22,10 @@ func (i Install) Ready(ctx context.Context) error {
 		return fmt.Errorf("cannot stat %s: %w", ConfDir, err)
 	}
 	out, err := i.M.RunRoot(ctx, ikewardinstall.Binary, "status")
+	// A Ctrl-C at sudo's prompt ends the call with sudo's 1 or a kill: no status of the VPN's.
+	if cerr := ctx.Err(); cerr != nil {
+		return cerr
+	}
 	switch code := exitOf(err); code {
 	case 0:
 		return errors.New("ikeward's VPN is on, so its install would start charon again and drop each floor " +
