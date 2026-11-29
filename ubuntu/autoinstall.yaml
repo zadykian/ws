@@ -68,5 +68,25 @@ autoinstall:
     # no pre-release. It runs no setup where the machine has none yet, so the next command runs the
     # host's.
     runcmd:
+      # Root has each of the account's keys, and a host takes the Mac's alone. So this keeps the
+      # line of WS_SECURITY_MAC_KEY's fingerprint, by a file beside it and a rename. Where none
+      # matches, nothing changes, and the setup's guard names the keys. write_files ran before.
+      - - sh
+        - -ec
+        - |
+          values=/etc/ws/values.yml keys=/root/.ssh/authorized_keys
+          print=$(sed -n 's/^WS_SECURITY_MAC_KEY:[[:space:]]*//p' "$values" |
+              sed 's/[[:space:]#].*//' | tr -d "\"'")
+          [ -n "$print" ] || exit 0
+          umask 077
+          : >"$keys.ws"
+          while IFS= read -r line || [ -n "$line" ]; do
+              got=$(printf '%s\n' "$line" | ssh-keygen -lf - 2>/dev/null | cut -d ' ' -f 2)
+              if [ "$got" = "$print" ]; then
+                  printf '%s\n' "$line" >"$keys.ws"
+                  break
+              fi
+          done <"$keys"
+          if [ -s "$keys.ws" ]; then mv "$keys.ws" "$keys"; else rm -f "$keys.ws"; fi
       - [env, HOME=/root, ws, update, --version, VERSION]
       - [env, HOME=/root, ws, ubuntu, host, setup]
