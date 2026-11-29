@@ -73,7 +73,9 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 `ws ubuntu ssh` keeps root's keys in `/root/.ssh`, on a host and on a guest. A key is a file of
 OpenSSH's ed25519 type with no passphrase, at mode 600, beside its `.pub` at 644. Each command
 refuses a link at a file or at `/root/.ssh`. A name holds letters, digits, `.`, `_` and `-`, the
-first a letter or a digit, and ends in none of `.pub`, `.sock` and `.lock`. A bad name exits 2.
+first a letter or a digit, and ends in none of `.pub`, `.sock` and `.lock`. No key takes the
+name of a file that ssh reads there, as `config` or `known_hosts`, in upper or lower case. A bad
+name exits 2.
 
 - `ws ubuntu ssh keygen NAME` makes the key and its `.pub`, and `/root/.ssh` at mode 700 where
   missing. Where the key is there and its `.pub` is not, it writes the `.pub` again by
