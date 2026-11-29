@@ -37,14 +37,17 @@ scripts themselves run on a clean macOS 27 alone, which no runner is.
 2 before the first run and 0 after each, and no run or plan may print a warning. The runner's board
 is no fans' board, so no `ws-fans` service, config or driver may be there. ufw must be on, with
 incoming denied, outgoing allowed, SSH in and Docker's rules for its resolver and the collector.
-sshd must take keys alone, and a container must resolve a name through the bridge and send OTLP to
-the collector ([otlp-checks.sh](../otlp-checks.sh)). Incus's pool is a sparse file on a loop device,
+apt must reboot the host after an upgrade that asks for it.
+sshd must take keys alone, and a second key of root's must fail the plan at the lockout guard, as
+`WS_SECURITY_MAC_KEY` names the first. A container must resolve a name through the bridge and send
+OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). Incus's pool is a sparse file on a loop device,
 which `WS_INCUS_POOL_SOURCE` names. After the two runs the job checks the pool, the bridge, its
 ACLs, the profile, the image and the table of sources. Then it declares one guest, `ci`, and runs
 setup a third time. The guest's own setup runs the build of the tree, which names no release. So the
 run must fail there. By then the guest runs, with its NIC's port, its address in the table of
-sources and its quota reserved in the pool. It holds the first id, 900001, as which its proxy to
-SigNoz runs, and an empty OTLP export from it reaches the host's SigNoz through its socket. Its
+sources and its quota reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It
+holds the first id, 900001, as which its proxy to SigNoz runs, and an empty OTLP export from it
+reaches the host's SigNoz through its socket. Its
 directory of sockets on the host is `0710`, with that id as its group. The guests unit sets a
 changed mode back, and a socket in it admits that id and refuses another. The image made the guest's
 three directories of sockets under `/var/lib/ws`. So the plan with a guest stays due on a runner:
