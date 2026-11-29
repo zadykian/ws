@@ -1,11 +1,16 @@
 # ssh's units. /etc/ws/ssh_config holds a Host for each server, through the tunnel, and ~/.ssh/config
 # includes it at its top. README.md says why each stands.
 
-# ~/.ssh, the user's and 0700, where missing, as ssh-keygen and ssh make it.
+# ~/.ssh, the user's: 0700 where missing, as ssh-keygen and ssh make it. One that is there loses
+# the write bits of its group and of others, as seward makes no key where another user may write.
+# It follows seward's copy only so that the keys, which follow it, follow both.
+[state.ssh-dir]
+after = "state/seward"
+
 [state.ssh-dir.run]
 user = "{{ .User }}"
-creates = ["{{ .Home }}/.ssh"]
-command = ["mkdir", "-m", "700", "{{ .Home }}/.ssh"]
+command = ["sh", "-c", "mkdir -p -m 700 \"$1\" && chmod go-w \"$1\"", "sh", "{{ .Home }}/.ssh"]
+check = ["sh", "-c", "[ -d \"$1\" ] && [ $((0$(stat -f %Lp \"$1\") & 022)) = 0 ]", "sh", "{{ .Home }}/.ssh"]
 
 # seward's copy goes in /usr/local/bin, which /etc/paths puts on every shell's, root:wheel and 0755,
 # as fnox's does, under a temporary name first. With no seward of mise's this unit alone fails. The
@@ -32,7 +37,7 @@ check = [
 # .pub comes back: keygen writes it again. A .pub with no key fails keygen, which says to remove it.
 # A virtual machine has no Secure Enclave, so its keys go in a file (facts .VM).
 [state.ssh-auth-key]
-after = "state/seward"
+after = "state/ssh-dir"
 
 [state.ssh-auth-key.run]
 user = "{{ .User }}"
@@ -40,7 +45,7 @@ creates = ["{{ .Home }}/.ssh/ws-auth", "{{ .Home }}/.ssh/ws-auth.pub"]
 command = ["/usr/local/bin/seward", "keygen", "ws-auth"{{ if .VM }}, "--store", "file"{{ end }}]
 
 [state.ssh-sign-key]
-after = "state/seward"
+after = "state/ssh-dir"
 
 [state.ssh-sign-key.run]
 user = "{{ .User }}"
