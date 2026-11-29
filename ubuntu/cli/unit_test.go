@@ -29,6 +29,13 @@ func TestUnitValuesLoadTheFile(t *testing.T) {
 	}
 }
 
+// A guest's units read no secret input: its host keeps its secrets, and no task gives them.
+func TestAGuestsUnitsNameNoSecretInput(t *testing.T) {
+	if side := unitSide(""); len(side.Hidden) != 0 || side.Task != "" {
+		t.Errorf("the guest's side hides %q in the task %q, want none", side.Hidden, side.Task)
+	}
+}
+
 func TestUnitPlatformIsUbuntu2604(t *testing.T) {
 	ok := "NAME=\"Ubuntu\"\nID=ubuntu\nVERSION_ID=\"26.04\"\n"
 	for _, tc := range []struct {
