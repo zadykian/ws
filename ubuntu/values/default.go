@@ -29,7 +29,7 @@ func Default() Values {
 		},
 		Ikeward: Ikeward{},
 		Signoz: Signoz{
-			URL: "http://127.0.0.1:3301", RetentionDays: 90,
+			URL: "http://127.0.0.1:3301", RetentionDays: 30,
 			Dashboards: []string{"host", "claude"},
 		},
 		Tunnel: Tunnel{
