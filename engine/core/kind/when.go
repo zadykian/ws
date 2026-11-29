@@ -56,6 +56,8 @@ var whenFacts = map[string]fact{
 	"set": {holds: anyWant, always: true},
 	// The side that ws unit serves, which Env.Side names. Load leaves a unit of another side out.
 	"side": {holds: sideFact, form: regexp.MustCompile(`^[a-z]+$`)},
+	// A TPM 2.0 behind the kernel's resource manager, which HasTPM reads.
+	"tpm": {holds: tpmFact, form: regexp.MustCompile(`^yes$`)},
 }
 
 // onSide reports whether a unit with this when is one of side: it names no side, or its side fact
@@ -194,6 +196,11 @@ func pathExists(_ context.Context, e Env, want string) (bool, error) {
 // containerFact holds where the machine is a container, by the marks that InContainer reads.
 func containerFact(_ context.Context, e Env, _ string) (bool, error) {
 	return InContainer(e.M), nil
+}
+
+// tpmFact holds where the machine has a TPM that HasTPM finds.
+func tpmFact(_ context.Context, e Env, _ string) (bool, error) {
+	return HasTPM(e.M), nil
 }
 
 // anyWant holds for any want: the fact set's, which only an empty want turns off.

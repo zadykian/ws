@@ -87,6 +87,12 @@ sockets on the host is `0710`, with that id as its group. The guests unit sets a
 and a socket in it admits that id and refuses another. The image made `ci`'s three directories of
 sockets under `/var/lib/ws`, and `ws ubuntu host guests list` shows it running.
 
+The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key under
+`/var/lib/ws/keys` is a `.cred`, `0600`, sealed by the host's key. No file there holds a private key
+in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s
+`guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays
+([agent](../../ubuntu/roles/agent/README.md)). `ssh-tpm-agent` and `tpm2-tools` are installed.
+
 ## The guest's cases
 
 The guest's cases need no setup of their own: the push gave `ci` its tree, root's, and its values,
