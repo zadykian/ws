@@ -2,7 +2,7 @@
 
 The `claude` role sets claude and cld up from `mise bootstrap`. Its `mise.guest.toml` installs
 curl, which fetches the installers, and names the ten units of its `units.toml.tmpl`. They run one
-after another, in this order, after git's tokens:
+after another, in this order, after rustup ([Sessions after a reboot](#sessions-after-a-reboot)):
 
 - `state/claude-install` and `state/claude-cld-install`: claude, from its native installer, and
   cld, from its latest release's `install.sh`, both in `~/.local/bin`, as root
@@ -56,6 +56,11 @@ Then `cld setup restore`, which has the user's systemd bring cld's sessions back
 the first login, and `restore` starts it now. The unit keeps the `PATH` of the user's login shell,
 where `cld restore sessions` finds tmux. The next run updates it, after a change to that `PATH` or
 to the command cld runs there.
+
+A first run changes that `PATH` too, by the shell's profile line and by rustup, whose env file the
+profile sources. So the role's units wait on rustup, and the profile line comes before by its
+name. A restore ahead of either would leave the unit due after the run
+([order_test.go](../../cli/order_test.go)).
 
 ## Telemetry
 
