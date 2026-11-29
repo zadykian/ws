@@ -96,7 +96,7 @@ var keys = []key{
 		"DOMAIN=ADDRESS[,ADDRESS...] split by blanks, as example.internal=10.20.0.53, each " +
 			"domain once and in lower case, with up to 3 IPv4 addresses"},
 	{"WS_IKEWARD_DNS", func(c *Conf) *string { return &c.IkewardDNS }, check.IPv4,
-		"the VPN's resolver, an IPv4 address inside WS_IKEWARD_FLOORS"},
+		"the VPN's resolver, a global unicast IPv4 address inside WS_IKEWARD_FLOORS"},
 	{"WS_IKEWARD_DOMAINS", func(c *Conf) *string { return &c.IkewardDomains }, check.Domains,
 		"domains split by blanks, as corp.example, each once and in lower case"},
 	{"WS_IKEWARD_FLOORS", func(c *Conf) *string { return &c.IkewardFloors },
