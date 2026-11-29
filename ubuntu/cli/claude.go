@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -30,17 +31,27 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 				"file ("+claudeReadme+"#user-settings).", claude.SettingsParts),
 		claudeProcedure(p, u, "telemetry", "set claude's telemetry keys in the env of its user settings",
 			"It sets the keys of WS_CLAUDE_TELEMETRY_ENV and removes those that would send elsewhere, and names "+
-				"each key, never its value ("+claudeReadme+"#telemetry).", claude.TelemetryParts),
+				"each key, never its value ("+claudeReadme+"#telemetry). It sets cleanupPeriodDays too, so that "+
+				"claude keeps a session's transcript "+strconv.Itoa(claude.KeepDays)+" days ("+claudeReadme+"#what-claude-keeps).", claude.TelemetryParts),
+		claudeCommand(p, u, "history", "drop the entries of claude's prompt history older than its transcripts",
+			"It drops each line of ~/.claude/history.jsonl whose timestamp is older than "+strconv.Itoa(claude.KeepDays)+
+				" days, and writes the file only where it drops one. Its daily timer runs it as root ("+claudeReadme+
+				"#what-claude-keeps).", claude.HistoryParts),
 		claudeProcedure(p, u, "marketplaces", "add the plugin marketplaces of WS_CLAUDE_MARKETPLACES that claude lacks",
 			"An empty list asks claude nothing ("+claudeReadme+"#plugin-marketplaces).", claude.MarketplacesParts),
 		claudeProcedure(p, u, "restore", "start root's systemd, and have it restore cld's sessions at boot",
 			"cld setup restore writes the user unit ("+claudeReadme+"#sessions-after-a-reboot).", claude.RestoreParts))
 }
 
-// claudeProcedure returns a command of claude's that settles the parts of proc, for root and the
-// values of /etc/ws/values.yml. The role's run states run it as root, each after the one before.
+// claudeProcedure returns a command of claude's that the role's run state runs, as root and after
+// the one before.
 func claudeProcedure(p enginecli.Env, u effect.Units, use, short, long string, proc claude.Procedure) *cobra.Command {
-	long += " The claude role's run state runs it as root."
+	return claudeCommand(p, u, use, short, long+" The claude role's run state runs it as root.", proc)
+}
+
+// claudeCommand returns a command of claude's that settles the parts of proc, for root and the
+// values of /etc/ws/values.yml.
+func claudeCommand(p enginecli.Env, u effect.Units, use, short, long string, proc claude.Procedure) *cobra.Command {
 	return procedure(use, short, long, func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
 		v, err := values.Load(p.Machine, guestVars)
 		if err != nil {

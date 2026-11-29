@@ -25,7 +25,8 @@ const (
 // git's chain waits on, as kind.Load finds them.
 func specs(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"claude/units.toml.tmpl", "git/units.toml.tmpl", "git/files/ws.gitconfig.tmpl",
+	for _, name := range []string{"claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
+		"claude/files/ws-claude-history.timer", "git/units.toml.tmpl", "git/files/ws.gitconfig.tmpl",
 		"git/files/allowed_signers.tmpl", "frame/units.toml.tmpl", "frame/files/values.yml.tmpl"} {
 		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
 		if err != nil {
@@ -55,7 +56,8 @@ func units(t *testing.T, e kind.Env) []kind.Unit {
 		t.Fatal(err)
 	}
 	return slices.DeleteFunc(all, func(u kind.Unit) bool {
-		return !strings.HasPrefix(u.Name, "state/claude-") && !strings.HasPrefix(u.Name, "file/claude-")
+		return !strings.HasPrefix(u.Name, "state/claude-") && !strings.HasPrefix(u.Name, "file/claude-") &&
+			!strings.HasPrefix(u.Name, "service/claude-")
 	})
 }
 
@@ -98,7 +100,7 @@ func TestClaudeUnitsChainInTheStepsOrder(t *testing.T) {
 	want := []string{"state/claude-install", "state/claude-cld-install", "state/claude-update",
 		"state/claude-completion", "state/claude-settings", "state/claude-telemetry",
 		"state/claude-marketplaces",
-		"state/claude-linger", "state/claude-restore"}
+		"state/claude-linger", "state/claude-restore", "service/claude-history"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
@@ -213,5 +215,32 @@ func TestClaudeLingerIsRootsAndRestoreRunsAsRoot(t *testing.T) {
 	apply(t, unit(t, e, "state/claude-restore"))
 	if !slices.Contains(m.Calls, "run "+line) {
 		t.Errorf("calls %q, want restore run as root", m.Calls)
+	}
+}
+
+// A daily timer runs the history command as root, also after a day the machine was off, and a
+// second run changes nothing.
+func TestClaudeHistoryTimerRunsTheCommandDaily(t *testing.T) {
+	m, e := machine(t)
+	m.Dirs["/etc/systemd/system"] = 0o755
+	apply(t, unit(t, e, "service/claude-history"))
+	for path, wants := range map[string][]string{
+		"/etc/systemd/system/ws-claude-history.service": {"Type=oneshot\n", "ExecStart=" + self + " ubuntu guest claude history\n"},
+		"/etc/systemd/system/ws-claude-history.timer":   {"OnCalendar=daily\n", "Persistent=true\n", "WantedBy=timers.target\n"},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(string(m.Files[path]), want) {
+				t.Errorf("%s lacks %q:\n%s", path, want, m.Files[path])
+			}
+		}
+	}
+	u := e.U.(*effecttest.Units)
+	for _, want := range []string{"enable ws-claude-history.timer", "start ws-claude-history.timer"} {
+		if !strings.Contains(strings.Join(u.Calls, "\n"), want) {
+			t.Errorf("calls %q lack %q", u.Calls, want)
+		}
+	}
+	if got := changes(t, unit(t, e, "service/claude-history")); got != nil {
+		t.Errorf("second plan = %q, want none", got)
 	}
 }

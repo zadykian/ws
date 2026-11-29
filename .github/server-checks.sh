@@ -258,6 +258,9 @@ must "a container reaches the internet" \
 # Docker's containers send OTLP/gRPC to the bridge address, and the collector takes it
 # (ubuntu/roles/otelcol/README.md#dockers-containers).
 must "a container's OTLP reaches the collector on the bridge address" "$(dirname "$0")/otlp-checks.sh" "$image"
+# A token's shape in a span, a log and a journal line reaches SigNoz as ****
+# (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
+must "a token in a span, a log and a journal line reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh"
 
 # A port published with no address goes on loopback, as a guest holds no filter
 # (ubuntu/roles/docker/README.md#published-ports). It answers on the host, not on the
@@ -278,6 +281,9 @@ address=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{
 must "root reaches a container's address" up "http://$address/"
 must "root reaches a published port" fetch http://127.0.0.1:18080/
 docker stop -t 0 ws-probe >/dev/null
+
+# The places that keep text hold no line with a token's shape.
+must "the history, claude's files and the journal keep no token's shape" "$(dirname "$0")/keep-checks.sh"
 
 # The shell's line refuses a link at ~/.bashrc. A dry run is enough, as the refusal is in the plan.
 mv /root/.bashrc /root/.bashrc.orig

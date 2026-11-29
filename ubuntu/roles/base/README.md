@@ -3,14 +3,15 @@
 The `base` role sets up the ground every machine stands on. It installs the packages every machine
 gets, and sets the locale `en_US.UTF-8` and the time zone UTC. It turns on unattended upgrades,
 and keeps the one swap on zram, `/dev/zram0`, the size of the RAM rounded up to a whole GiB. On a
-host it turns core dumps off ([Cores](#cores)). The role holds
+host it turns core dumps off ([Cores](#cores)), and journald forwards nothing to rsyslog
+([The journal](#the-journal)). The role holds
 mise config and a spec of ws's units ([The frame](../frame/README.md)):
 
 | File | What it holds |
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | The git-core PPA, the packages, and the units of every guest. |
 | [`mise.host.toml`](mise.host.toml) | The same lines, for a host, and the units that turn cores off and waagent's swap. |
-| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, the swap, the swappiness and the cores. |
+| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, journald, the swap, the swappiness and the cores. |
 | [`files/`](files) | The files that the units write, and the allowance of the PPA's origin. |
 
 The values are `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MB` and `WS_BASE_SWAPPINESS`
@@ -63,6 +64,17 @@ A host reboots at 04:00 after an upgrade that asks for a reboot, as a kernel's f
 which sorts after the stock file and sets `Automatic-Reboot` and its time. No value sets either. A
 guest shares its host's kernel and has no unit: its claude sessions come back by
 [their restore](../claude/README.md#sessions-after-a-reboot). Its line is in `mise.host.toml` alone.
+
+## The journal
+
+Ubuntu's `/usr/lib/systemd/journald.conf.d/syslog.conf` sets `ForwardToSyslog=yes`, so rsyslog's
+files under `/var/log` keep a second copy of each line, a token that a tool printed included. They
+keep it past the journal's rotation, and outside its access. `/etc/systemd/journald.conf.d/syslog.conf`
+sets `no`. It takes the same name, as a file of `/etc` replaces one of `/usr/lib` by its name.
+Another name would sort before Ubuntu's, which would win. Where the file changes, the run restarts
+`systemd-journald.service`, which reads its config as it starts. The kernel's messages still reach
+`kern.log`, as rsyslog reads them apart. Lines that rsyslog wrote before stay until logrotate ends
+them.
 
 ## The swap
 

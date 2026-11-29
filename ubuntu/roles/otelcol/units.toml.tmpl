@@ -29,6 +29,10 @@ source = "files/journal.conf"
 path = "/etc/systemd/system/otelcol-contrib.service.d/claude.conf"
 source = "files/claude.conf"
 
+[[service.otelcol.file]]
+path = "/etc/systemd/system/otelcol-contrib.service.d/tokens.conf"
+source = "files/tokens.conf"
+
 # The remote collector's endpoint, from /etc/ws/env. The file is there where the variable is set.
 # The check refuses a value that is no http(s)://HOST:PORT with a port from 1 to 65535. It refuses
 # one that leads back to the collector's own receiver too, as claude's metrics would go round

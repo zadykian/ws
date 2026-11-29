@@ -13,8 +13,9 @@ it has any:
 
 - [`frame`](ubuntu/roles/frame): what each role of mise's config leans on, and
   `/usr/local/bin/ws`, the machine's one ws.
-- [`base`](ubuntu/roles/base): packages, the locale, the timezone, security updates, a host's reboot
-  after them, swap on zram and, on a host, no core dumps, as mise's packages and units.
+- [`base`](ubuntu/roles/base): packages, the locale, the timezone, security updates, swap on zram and
+  a journal with no copy in rsyslog, as mise's packages and units. A host adds a reboot after
+  them and no core dumps.
 - [`security`](ubuntu/roles/security): SSH by key only and fail2ban, as mise's config and units. A
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.
@@ -29,7 +30,8 @@ it has any:
   NVIDIA GPU. A container takes the userspace alone, by its switch, and the host gives it the card.
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
-  `~/.bashrc` and `~/.profile`, and `/etc/ws/env` from mise's secret inputs.
+  `~/.bashrc` and `~/.profile`, a history that keeps no line with a token's shape, and
+  `/etc/ws/env` from mise's secret inputs.
 - [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and a key that
   signs commits. A hook adds a co-author trailer to each, and one checks each push. It sets git's
   tokens for servers besides GitHub, and clones of repositories.
@@ -43,9 +45,10 @@ it has any:
   pool, bridge, egress ACL and profile. A table of the guests' sources and ufw's rules, as units. The
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
-  reboot, and plugin marketplaces from a list.
-- [`signoz`](ubuntu/roles/signoz): SigNoz in Docker, which keeps the machine's telemetry for 90 days.
-- [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz.
+  reboot, 14 days of its transcripts and prompt history, and plugin marketplaces from a list.
+- [`signoz`](ubuntu/roles/signoz): SigNoz in Docker, which keeps the machine's telemetry for 30 days.
+- [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz
+  and masks the tokens' shapes on the way.
 - [`fresh`](ubuntu/roles/fresh): the Fresh editor, from the .deb of a pinned release, with the plain keys,
   JetBrains Dark and the language servers.
 - [`zed`](ubuntu/roles/zed): the settings of Zed's server for Go, C#, SQL, Docker, Ansible and HTML, the
