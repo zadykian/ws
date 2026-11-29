@@ -96,24 +96,32 @@ func TestReadGuestValuesParsesAGuestsFile(t *testing.T) {
 	}
 }
 
-// No guest runs SigNoz or ends its own tunnel, so the mode's key is no guest's: a guest's file
-// that holds it does not read, as with any unknown key, and the host's load keeps the reason.
-func TestAGuestsSelfContainedKeyIsUnknown(t *testing.T) {
+// No guest runs SigNoz or ends its own tunnel, so the mode's key and SigNoz's are no guest's. A
+// guest's file that holds one does not read, as with any unknown key, and the host's load keeps the
+// reason. The host's own file takes SigNoz's keys.
+func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
 	g := Guest{Name: "lab"}
-	for _, value := range []string{"true", "false"} {
-		m.Files[g.File()] = []byte("WS_SELF_CONTAINED: " + value + "\n")
-		if _, _, err := g.Read(m); err == nil || !strings.Contains(err.Error(), g.File()) || !strings.Contains(err.Error(), "field WS_SELF_CONTAINED") {
-			t.Errorf("%s: Read = %v, want the key refused, naming the guest's file", value, err)
+	for _, line := range []string{"WS_SELF_CONTAINED: true", "WS_SELF_CONTAINED: false", "WS_SIGNOZ_URL: http://127.0.0.1:3301",
+		"WS_SIGNOZ_RETENTION_DAYS: 30", "WS_SIGNOZ_DASHBOARDS: [host]"} {
+		key, _, _ := strings.Cut(line, ":")
+		m.Files[g.File()] = []byte(line + "\n")
+		if _, _, err := g.Read(m); err == nil || !strings.Contains(err.Error(), g.File()) || !strings.Contains(err.Error(), "field "+key) {
+			t.Errorf("%s: Read = %v, want the key refused, naming the guest's file", line, err)
 		}
 		h, err := LoadHost(m, "/etc/ws/values.yml")
 		if err != nil {
-			t.Fatalf("%s: LoadHost = %v, want the reason kept on the guest", value, err)
+			t.Fatalf("%s: LoadHost = %v, want the reason kept on the guest", line, err)
 		}
 		if _, err := h.Incus.Guests[slices.IndexFunc(h.Incus.Guests, func(x Guest) bool { return x.Name == "lab" })].Resolved(); err == nil ||
-			!strings.Contains(err.Error(), "WS_SELF_CONTAINED") {
-			t.Errorf("%s: the guest's tunnel resolved with the key: %v", value, err)
+			!strings.Contains(err.Error(), key) {
+			t.Errorf("%s: the guest's tunnel resolved with the key: %v", line, err)
+		}
+		if key != "WS_SELF_CONTAINED" {
+			if _, err := ParseHost([]byte(line + "\n")); err != nil {
+				t.Errorf("%s: ParseHost = %v, want the host's key taken", line, err)
+			}
 		}
 	}
 }

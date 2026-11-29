@@ -24,7 +24,6 @@ type Values struct {
 	Ikeward Ikeward `yaml:",inline"`
 	Git     Git     `yaml:",inline"`
 	Nvidia  Nvidia  `yaml:",inline"`
-	Signoz  Signoz  `yaml:",inline"`
 	Tunnel  Tunnel  `yaml:",inline"`
 	Zed     Zed     `yaml:",inline"`
 }

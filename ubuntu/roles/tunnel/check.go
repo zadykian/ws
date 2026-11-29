@@ -1,5 +1,5 @@
 // Package tunnel holds what Go keeps of the tunnel role, as the commands that its units run under
-// ws ubuntu guest tunnel: check, key and wg0. The role sets up wg0, the server's end of a
+// ws ubuntu host tunnel: check, key and wg0. The role sets up wg0, the host's end of a
 // WireGuard tunnel for the Mac. See ubuntu/roles/tunnel/README.md.
 package tunnel
 
