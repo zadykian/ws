@@ -200,8 +200,8 @@ must "the guest's cloud-init finishes from its seed" \
     bash -c "timeout 300 incus exec ci -- cloud-init status --wait | grep -qx 'status: done'"
 must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10"
 must "the ingress ACL lets the guest's tunnel peer in" bash -c "incus network acl show ws-ingress | grep -qF 10.99.1.2"
-# The guest's proxy to SigNoz runs as the guest's id, the first. It carries an empty OTLP export
-# from the guest's socket to the host's intake, as otlp-checks.sh sends one.
+# The guest's proxy to the host's collector runs as the guest's id, the first. It carries an empty
+# OTLP export from the guest's socket to the collector's receiver of the guests.
 must "the guest holds the first id, and its proxy runs as it" bash -c "[ \"\$(incus config get ci user.ws.uid)\" = 900001 ] &&
     [ \"\$(incus config device get ci otlp security.uid)\" = 900001 ] && [ \"\$(incus config device get ci otlp security.gid)\" = 900001 ]"
 must "the guest's forkproxy runs as its id" bash -c "pgrep -u 900001 -f forkproxy >/dev/null"
@@ -213,7 +213,20 @@ otlp_from_guest() {
             http://localhost/opentelemetry.proto.collector.logs.v1.LogsService/Export |
             grep -qiE "^grpc-status: 0[[:space:]]*$"'
 }
-must "the guest's OTLP export reaches the host's SigNoz through its socket" otlp_from_guest
+must "the guest's OTLP export reaches the host's collector through its socket" otlp_from_guest
+# ci's collector sends its metrics each minute through the host's, which keeps ci's name on them.
+guest_metric() {
+    local n
+    for _ in $(seq 24); do
+        n=$(docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "SELECT count()
+            FROM signoz_metrics.distributed_time_series_v4 WHERE resource_attrs['host.name'] = 'ci'" 2>&1) || true
+        [ "$n" -gt 0 ] 2>/dev/null && return 0
+        sleep 5
+    done
+    echo "::error::SigNoz holds no metric of ci's: '$n'"
+    return 1
+}
+must "a metric of ci's reaches SigNoz under ci's name" guest_metric
 # The guest sends a token's shape in a span, a log and a journal line. It reaches the host's SigNoz
 # as **** (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
 must "a token in a span, a log and a journal line reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
