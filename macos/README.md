@@ -171,7 +171,7 @@ make the Mac the server's peer, with that key as MAC_PUBLIC_KEY. They go over a 
 
 ```sh
 ssh -o HostName=ADDRESS -o Port=PORT NAME "printf '%s\n' 'MAC_PUBLIC_KEY' | tee /etc/wireguard/mac.pub >/dev/null"
-ssh -o HostName=ADDRESS -o Port=PORT NAME ws ubuntu guest setup
+ssh -o HostName=ADDRESS -o Port=PORT NAME ws ubuntu host setup
 ```
 
 A guest's tunnel ends on its host, which holds the interface's key and its peers. So the same two

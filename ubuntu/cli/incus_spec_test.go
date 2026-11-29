@@ -91,6 +91,7 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Results["incus "+tc.list+" --format json"] = effecttest.Result{Out: []byte("[]")}
 		m.Results["incus "+tc.create] = effecttest.Result{}
+		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}
 		if err := runIncus(m, tc.object, "--check"); !errors.Is(err, enginecli.ErrDue) {
 			t.Errorf("%s --check = %v, want a change due", tc.object, err)
 		}
@@ -120,7 +121,7 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 	}
 }
 
-func TestIncusPoolWithNoPartitionFailsNamingTheKey(t *testing.T) {
+func TestIncusPoolWithNoDeviceFailsNamingTheKey(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["incus storage list --format json"] = effecttest.Result{Out: []byte("[]")}
 	if err := runIncus(m, "pool"); err == nil || !strings.Contains(err.Error(), "WS_INCUS_POOL_SOURCE") {

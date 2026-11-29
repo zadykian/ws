@@ -138,9 +138,8 @@ reaches in the guest is the ingress ACL's ([incus](../incus/README.md#the-ingres
 
 ## The firewall
 
-A guest holds no filter: no ufw and no table of ws's. A system container's host isolates it. A cloud
-VM has its provider's firewall, which must let in SSH and the tunnel's UDP port, `WS_TUNNEL_PORT`
-([the runbook](../../runbook.md)). Every tunnel peer reaches the VPN there, as no rule names the
-peers of `WS_IKEWARD_FORWARD_FROM` ([Forwarding](../ikeward/README.md#forwarding)). On a cloud VM,
-a container that sends through `wg0` meets no guard but the Mac's firewall
+A guest holds no filter: no ufw and no table of ws's. Its host isolates it. A cloud VM is a host,
+whose ufw opens the tunnels' ports as above. Its provider's firewall must let in SSH, and UDP at
+the host's `WS_TUNNEL_PORT` and at each guest's ([the runbook](../../runbook.md#the-steps-by-hand)).
+What a guest sends through its tunnel to the Mac meets the Mac's firewall
 ([The Mac's firewall](../../../macos/roles/firewall/README.md)).

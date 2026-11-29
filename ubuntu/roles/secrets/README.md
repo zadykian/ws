@@ -16,7 +16,7 @@ holds disagree.
 
 The pin names mise's `github` backend, `github:jdx/fnox`, which downloads from the lock's url
 alone. The registry's name, `fnox`, takes the `packslip` backend, which asks GitHub's API for the
-release on each first install, unauthenticated. A runner or a cloud VM behind a shared address
+release on each first install, unauthenticated. A runner or a cloud host behind a shared address
 meets the API's limit there, and the install fails.
 
 - To bump fnox, change its version in `[tools]`, and the sums in `pins_test.go` to GitHub's

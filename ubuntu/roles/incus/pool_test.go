@@ -48,12 +48,30 @@ func TestAMissingPoolIsCreatedOnTheHostsPartition(t *testing.T) {
 	}
 }
 
-func TestAMissingPoolWithNoPartitionNamesTheKey(t *testing.T) {
+// A cloud VM's attached volume is a whole disk, which its stable name gives.
+func TestAMissingPoolIsCreatedOnAWholeDisk(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus storage create ws zfs"] = effecttest.Result{}
+	changes, err := Pool(m, values.Incus{PoolSource: "/dev/disk/by-id/scsi-0HC_Volume_101"}).Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(m.Inputs[0], "source: /dev/disk/by-id/scsi-0HC_Volume_101\n") {
+		t.Errorf("stdin = %q, want the disk as the source", m.Inputs[0])
+	}
+}
+
+func TestAMissingPoolWithNoDeviceNamesTheKey(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
 	_, err := Pool(m, values.Incus{}).Plan(t.Context())
-	if err == nil || !strings.Contains(err.Error(), "WS_INCUS_POOL_SOURCE") {
-		t.Errorf("err = %v, want the key named", err)
+	if err == nil || !strings.Contains(err.Error(), "WS_INCUS_POOL_SOURCE") ||
+		!strings.Contains(err.Error(), "/dev/disk/by-partuuid/ID") || !strings.Contains(err.Error(), "/dev/disk/by-id/ID") {
+		t.Errorf("err = %v, want the key named, with a partition's form and a whole disk's", err)
 	}
 }
 
@@ -67,7 +85,7 @@ func TestAPoolOnItsPartitionIsLeftAlone(t *testing.T) {
 	}
 }
 
-func TestAPoolWithNoPartitionNamedIsLeftAlone(t *testing.T) {
+func TestAPoolWithNoDeviceNamedIsLeftAlone(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte(zfsPool)}
 	if got := poolOn(m, ""); len(got) != 0 {

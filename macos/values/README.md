@@ -1,9 +1,9 @@
 # The Mac's values
 
-A server of the Mac's is a host or a cloud VM, one of two targets that the server's file's
-`WS_TARGET` names, or a guest of a host. Each target sets which of ws's ways the file names, their
-defaults, and what a few units do. A guest, a container under a host, names its host and takes the
-host's way ([A guest](#a-guest)).
+A server of the Mac's is a host or a guest of a host. A host is a machine on the LAN or a cloud
+VM, the two targets that the server's file's `WS_TARGET` names. Each target sets which of ws's
+ways the file names, their defaults, and what a few units do. A guest, a container under a host,
+names its host and takes the host's way ([A guest](#a-guest)).
 
 ## The server's file
 
@@ -162,16 +162,18 @@ the Mac's display, if any:
 
 ## A cloud VM
 
-`WS_TARGET=cloud` is a VM at a provider, reached through the internet alone:
+`WS_TARGET=cloud` is a VM at a provider, reached through the internet alone, and a host with its
+guests, as a machine on the LAN is ([The steps by hand](../../ubuntu/runbook.md#the-steps-by-hand)):
 
 - It has no `WS_LAN`.
-- The VM's root takes the Mac's key. An image whose root refuses a login takes `disable_root: false`
-  and `users: []` in its cloud-config.
+- The VM's root takes the Mac's key, and the VM holds no user but root: `disable_root: false` and
+  `users: []` in its cloud-config, or `userdel -r` of the provider's user.
 - `WS_REMOTE` is the VM's name or address, and `WS_REMOTE_PORT` its SSH port, `22` by default. The
-  target needs both.
+  target needs both. Its guests take its `WS_REMOTE` ([A guest](#a-guest)).
 - The VM needs a public IPv4 address, as the tunnel takes IPv4 alone.
-- The provider's firewall must let in TCP `WS_REMOTE_PORT`, and UDP 51820, the tunnel's, or the port
-  that `WS_TUNNEL_PORT` sets, which moves wg0's listen port on ws too.
+- The provider's firewall must let in TCP `WS_REMOTE_PORT`, and UDP at the host's tunnel port and
+  each guest's. The host's is 51820, or the port that its `WS_TUNNEL_PORT` sets, which moves wg0's
+  listen port on ws too.
 - It has no cable: `WS_CABLE_SERVICE` and `WS_CABLE_PORT` are refused.
 
 ## A guest
