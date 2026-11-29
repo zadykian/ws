@@ -43,8 +43,10 @@ between the delete of its route and its reject. The reject sits at the yielded p
 narrower one, which would win over the other owner's routes by length. A reject that stands there
 already stays, and the daemon takes it as its own, as after a restart. A daemon routes a network
 again over a reject at its prefix, whoever added it. Where that add fails, it puts the reject
-back. It removes the rejects that it left once the yield no longer holds them, and at its stop. A
-reject that the yield still holds stays at a stop, as the other owner's floor too.
+back. The daemon lets go of a reject that the yield no longer holds, with no delete, as it may
+stand for another daemon's network too. It keeps one that holds a network whose add failed where
+no route of that network's own stands, as the network would go in clear. Its stop deletes no
+reject.
 
 A missing file yields nothing, and a daemon skips a line that is no IPv4 network. A reboot clears
 the file. `ws macos tunnel status` prints the rejects that the daemon holds, as `yielded to another
@@ -57,6 +59,12 @@ writes the file whole and has every loaded daemon read it, by SIGHUP. With no ne
 the file. It returns once each daemon's state shows the change, as a caller that goes on at once
 races the daemons. It fails after 5 s, or on a failed signal, and names the daemon. The yield is
 no file of `routes.d`, which only adds networks, and whose sum launchd's unit keeps in its stamp.
+
+`/var/run/ws-tunnel.rejects`, root's, records each yielded network whose reject may still stand,
+and takes a yield's networks before the yield file. Once each daemon took the change, `yield`
+deletes the reject at each recorded network that the yield no longer holds, as root, also where no
+daemon is loaded. The record then holds the yield. A failed wait deletes none. A reject that still
+stands after its delete keeps its line, and `yield` fails and names it.
 
 ## Reading again
 

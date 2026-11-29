@@ -23,9 +23,13 @@ const (
 	LabelPrefix = "com.github.zadykian.ws-tunnel."
 )
 
-// YieldFile holds the networks that each daemon yields to another owner, a network a line. It
-// sits in /var/run, as a reboot that clears it takes the other owner's routes too.
-const YieldFile = "/var/run/ws-tunnel.yield"
+// YieldFile holds the networks that each daemon yields to another owner, a network a line, and
+// RejectsFile those yielded whose -reject routes the Yielder has not removed yet. Both sit in
+// /var/run, as a reboot that clears them takes the other owner's routes and the rejects too.
+const (
+	YieldFile   = "/var/run/ws-tunnel.yield"
+	RejectsFile = "/var/run/ws-tunnel.rejects"
+)
 
 // Daemon is one server's tunnel daemon: its launchd job and the files it keeps.
 type Daemon struct{ Name, Label, Plist, Dir, Routes, Conf, State, Log string }

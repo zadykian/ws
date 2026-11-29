@@ -13,7 +13,7 @@ import (
 )
 
 // Ran is what RunRoutes did. Failed holds the networks it could not add, in the plan's order,
-// and Rejects the -reject routes that the daemon left once it ran. Logs hold a line for each
+// and Rejects the -reject routes that the daemon holds once it ran. Logs hold a line for each
 // route it could not add or delete, or left alone.
 type Ran struct {
 	Failed, Rejects []netip.Prefix
@@ -22,7 +22,11 @@ type Ran struct {
 
 // RunRoutes carries out a plan into the utun tun, given the daemon's rejects. It deletes first, as
 // an old route may be in the way of a new one. A reject comes before a delete, or right after the
-// delete at its own prefix, and the unrejects go last: one network goes in clear for a step.
+// delete at its own prefix: one network goes in clear for a step.
+//
+// An unreject deletes nothing, as a reject wider than a network may be another daemon's too: the
+// Yielder removes it once each daemon took the yield back. The daemon keeps one that holds a
+// network it could not route, where no route of the network's own stands, as it would go in clear.
 func RunRoutes(ctx context.Context, m effect.Machine, plan tunnel.RoutePlan, tun string, rejects []netip.Prefix) Ran {
 	r := runner{ctx: ctx, m: m, tun: tun, ran: Ran{Rejects: slices.Clone(rejects)}}
 	for _, y := range plan.Reject {
@@ -36,19 +40,31 @@ func RunRoutes(ctx context.Context, m effect.Machine, plan tunnel.RoutePlan, tun
 			r.reject(n)
 		}
 	}
+	var bare []netip.Prefix
 	for _, n := range plan.Add {
-		if !r.route("add", n, "-interface", tun) && !r.replace(n) {
+		if r.route("add", n, "-interface", tun) {
+			continue
+		}
+		if routed, taken := r.replace(n); !routed {
 			r.ran.Failed = append(r.ran.Failed, n)
+			if !taken {
+				bare = append(bare, n)
+			}
 		}
 	}
 	for _, y := range plan.Unreject {
-		// A reject that a failed take-back put back stays, as its network would go in clear.
-		if !slices.Contains(r.ran.Failed, y) {
-			r.unreject(y)
+		if i := slices.IndexFunc(bare, func(n netip.Prefix) bool { return holds(y, n) }); i >= 0 {
+			r.own(y)
+			r.log("keeps the -reject route to %s, as %s, which it cannot route, would go in clear", y, bare[i])
+			continue
 		}
+		r.disown(y)
 	}
 	return r.ran
 }
+
+// holds is whether the network y holds n, equal to it or wider.
+func holds(y, n netip.Prefix) bool { return y.Bits() <= n.Bits() && y.Contains(n.Addr()) }
 
 // runner runs the routes of one plan, and keeps what it did.
 type runner struct {

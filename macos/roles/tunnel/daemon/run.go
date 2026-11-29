@@ -103,10 +103,9 @@ func (d *Daemon) replaced() bool {
 	return err == nil && !os.SameFile(d.program, now)
 }
 
-// stop removes the state file, which says that the daemon runs, and the rejects that the daemon
-// left where no yield holds them now.
+// stop removes the state file, which says that the daemon runs. It leaves its rejects, which may
+// be another daemon's too, or hold a network that it could not route: the Yielder removes them.
 func (d *Daemon) stop() {
-	d.unreject(context.Background())
 	_ = d.run(context.Background(), "rm", "-f", d.Paths.State, d.Paths.State+".new")
 	d.say("stopped")
 }
