@@ -66,7 +66,8 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
    ends the guest's tunnel ([tunnel](roles/tunnel/README.md#the-guests-tunnels)). Let in each
    port, as the host's own, in the network's firewall.
 2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
-   and sets it up, without the secrets.
+   and sets it up, without the secrets. A new guest's root takes the GitHub account's keys at its
+   first boot, as the installer's host does.
 3. Where the guest needs the secrets, make its host key a recipient as for any server
    ([the secrets](../macos/runbook.md#the-secrets)), then run
    `ws ubuntu host guests setup NAME --secrets` on the host. `ws ubuntu host guests list` shows
