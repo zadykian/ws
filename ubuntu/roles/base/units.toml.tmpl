@@ -77,10 +77,16 @@ run = { user = "root", command = ["systemctl", "daemon-reexec"], check = ["syste
 when = { side = "host" }
 after = "file/base-core-limit"
 
+# apport writes its pipe back at each boot, so the run masks it, as ubuntu-server depends on it.
+# Its stop writes core and 0, so the restart of systemd-sysctl comes after it.
+[state.base-apport]
+run = { user = "root", command = ["systemctl", "mask", "--now", "apport.service"], check = ["systemctl", "is-enabled", "apport.service"], prints = "masked" }
+when = { side = "host" }
+
 [service.base-cores]
 unit = "systemd-sysctl.service"
 run = "running"
 in_force = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern"]
 loads = ["awk", "-F", " *= *", '$1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 }', "/etc/sysctl.d/99-cores.conf"]
 when = { side = "host" }
-after = "file/base-cores"
+after = "state/base-apport"
