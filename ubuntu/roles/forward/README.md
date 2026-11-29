@@ -11,8 +11,10 @@ lines sit in `mise.host.toml` ([The frame](../frame/README.md)). Its Go is in th
 | `file/forward-socket` | Writes `ws-forward@.socket`, a socket a guest. |
 | `file/forward-service` | Writes `ws-forward@.service`, which runs `ws ubuntu host forward serve GUEST`. |
 | `state/forward-guests` | Starts [the sockets](#the-sockets). |
+| `state/forward-credentials` | Writes the drop-ins of [the credentials](#the-credentials). |
 
-The units run after incus's `state/incus-guests`, which makes each guest's directory of sockets.
+The sockets wait on incus's `state/incus-guests`, which makes each guest's directory of sockets. The
+credentials wait on the secrets role's `credential/ws-git-tokens`, which seals them.
 
 ## The sockets
 
@@ -47,6 +49,22 @@ ranges but resolved's stub, and a test holds the two equal.
 
 The journal gets a line a call: the guest, the method, the Host, the path, the status and an
 error. It holds no header, body or query, so no token.
+
+## The credentials
+
+`ws ubuntu host forward credentials`, the unit `state/forward-credentials`, writes the drop-ins by
+which systemd gives the forwarder its tokens ([The credentials](../secrets/README.md#the-credentials)):
+
+| Drop-in | Lines |
+| --- | --- |
+| `ws-forward@.service.d/ws-github-token.conf`, every guest's | `LoadCredentialEncrypted=ws-github-token` |
+| `ws-forward@GUEST.service.d/ws-git-tokens.conf`, the VPN's guest's alone | `LoadCredentialEncrypted=ws-git-tokens`, and `IPAddressAllow=` and `WS_FORWARD_ALLOW` of `WS_IKEWARD_FLOORS` |
+
+Another guest's `ws-git-tokens.conf` goes, so it answers 404 on a `/KEY/`. A missing credential is
+no failure: its part stays empty. systemd reloads where a drop-in changed. A running forwarder
+restarts where its credential, its drop-in, its service's unit or ws's binary changed since it
+started, by their mtimes, as it reads each once. A changed socket unit takes effect when the
+socket next starts.
 
 ## What it stops
 
