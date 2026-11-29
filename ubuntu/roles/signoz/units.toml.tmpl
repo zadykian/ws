@@ -1,8 +1,8 @@
 # signoz's units, a host's alone: the password, the Compose project and the sync, in that order,
-# after mise's files. Each guest sends to the host's SigNoz. The project runs on the system's
-# daemon, which docker's units set up. This chain is a root that sorts after state/docker-routes, so
-# service/docker runs before it: TestSignozRunsAfterDocker holds that. otelcol's units hang below
-# the sync.
+# after mise's files. Each guest sends to SigNoz through the host's collector. The project runs on
+# the system's daemon, which docker's units set up. This chain is a root that sorts after
+# state/docker-routes, so service/docker runs before it: TestSignozRunsAfterDocker holds that.
+# otelcol's units hang below the sync.
 
 # root.env, drawn once and read by root alone. Its check repairs the owner and mode of one there.
 [state.signoz-password.run]

@@ -114,7 +114,8 @@ func TestSecretFilesTakeOneForm(t *testing.T) {
 	}
 }
 
-// The host's inputs write no file: a credential unit seals each.
+// The host's inputs write no file of mise's. A credential unit seals each, but ikeward's and
+// otelcol's.
 func TestKeeperInputsWriteNoFile(t *testing.T) {
 	files := secretsFiles(t, "keeper")
 	if len(files) == 0 {
@@ -183,5 +184,15 @@ func TestOursGuard(t *testing.T) {
 		if ok != pass || strings.Contains(out, "dummy-marker") || !pass && !strings.Contains(out, p+": not written by ws") {
 			t.Errorf("a file of %q: ok %v, output %q; want ok %v, its path named and none of its text", text, ok, out, pass)
 		}
+	}
+}
+
+// claude's endpoint is the host's input alone: no guest's run takes it.
+func TestClaudesEndpointIsTheKeepersAlone(t *testing.T) {
+	if _, has := secretsFiles(t, "secrets")["otelcol"]; has {
+		t.Error("otelcol holds a mise.secrets.toml, which a guest's run loads")
+	}
+	if _, has := secretsFiles(t, "keeper")["otelcol"].Bootstrap.Secrets["OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT"]; !has {
+		t.Error("otelcol's mise.keeper.toml declares no OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT")
 	}
 }
