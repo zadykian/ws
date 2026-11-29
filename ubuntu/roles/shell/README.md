@@ -6,8 +6,9 @@ bash-completion and ble.sh, and writes ws's lines for bash to two files in `/etc
 `mise.secrets.toml` writes `/etc/ws/env` ([The env file](#the-env-file)):
 
 - `/etc/ws/bashrc`, from `files/bashrc`, which `~/.bashrc` sources with `. /etc/ws/bashrc`.
-  It sources `/etc/ws/env`. Its own guard of a shell that is not interactive follows, then ble.sh
-  and bash-completion. The guard returns from that file alone, so `~/.bashrc` goes on to its own.
+  It sources `/etc/ws/env`. Its own guard of a shell that is not interactive follows, then
+  `HISTIGNORE` ([The history](#the-history)), ble.sh and bash-completion. The guard returns from
+  that file alone, so `~/.bashrc` goes on to its own.
 - `/etc/ws/profile`, which `~/.profile` sources with `. /etc/ws/profile`. It sets `PATH` for the
   tools that ws's roles install, and sources rustup's env file.
 
@@ -32,6 +33,17 @@ fi
 
 A link at one of the user's files, or at a directory between the home and it, fails its unit
 alone ([Links under the home](../security/README.md#links-under-the-home)).
+
+## The history
+
+A token typed or pasted on a command line would stay in `~/.bash_history`, and ble.sh would
+suggest it again. So `HISTIGNORE` keeps out each line that holds a token's shape, the same shapes
+as the collector masks ([otelcol](../otelcol/README.md#the-tokens-shapes)): `ghp_`, `gho_`,
+`ghs_`, `github_pat_`, `sk-ant-`, `AGE-SECRET-KEY-` and `PRIVATE KEY`. ble.sh 0.4.0 checks each
+line against the same list before it adds it. bash tests a command's first line alone, so a
+prompt hook drops the entries that a heredoc's body or a quoted string's later lines added. A
+test feeds an interactive bash such lines, those included, and finds none in its history file. A
+line that `~/.bash_history` held before stays there until removed by hand.
 
 ## The env file
 

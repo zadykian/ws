@@ -29,7 +29,8 @@ it has any:
   NVIDIA GPU. A container takes the userspace alone, by its switch, and the host gives it the card.
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
-  `~/.bashrc` and `~/.profile`, and `/etc/ws/env` from mise's secret inputs.
+  `~/.bashrc` and `~/.profile`, a history that keeps no line with a token's shape, and
+  `/etc/ws/env` from mise's secret inputs.
 - [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and a key that
   signs commits. A hook adds a co-author trailer to each, and one checks each push. It sets git's
   tokens for servers besides GitHub, and clones of repositories.
