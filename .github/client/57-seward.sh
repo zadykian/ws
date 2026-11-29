@@ -21,7 +21,7 @@ cmp -s /usr/local/bin/seward "$from" || error "/usr/local/bin/seward is not mise
 owner=$(stat -f '%Su:%Sg %Lp' /usr/local/bin/seward)
 [ "$owner" = "root:wheel 755" ] || error "/usr/local/bin/seward is $owner, not root:wheel 755"
 got=$(/usr/local/bin/seward --version) || true
-[ "$got" = 0.1.0 ] || error "seward --version prints '$got', not '0.1.0'"
+[ "$got" = 'seward 0.1.0' ] || error "seward --version prints '$got', not 'seward 0.1.0'"
 [ "$fail" = 0 ] || exit 1
 
 label=dev.mise.seward
