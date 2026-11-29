@@ -197,16 +197,16 @@ The router takes a few steps once, by hand: [The router](ubuntu/roles/cable/rout
 ## Checks
 
 CI runs `make lint`, which lints the code, the docs and the workflows, and scans the commits for
-secrets. It runs `ws ubuntu guest setup` twice on a booted runner, and setup's plan must exit 0 after
-each run. It tries `install.sh` on Linux and on macOS, forges SigNoz's compose files again, and sets
-up a Mac on GitHub's macOS runner by the bootstrap. A pushed tag `vX.Y.Z` publishes the
-release whose ws `install.sh` installs, and `vX.Y.Z-rc.N` a pre-release of a `feat/` branch:
-[Releases](.github/workflows/release.md). The rules workflow warns where a
-pull request breaks the rules of zadykian/toolkit's skills, and the issues workflow where an issue
-strays from its issue form. The hooks in `.githooks` check each commit before git makes it.
-[Checks](.github/workflows) and [The gates](.tools) have the details. What only a real host and its
-guests show is [checked by hand](ubuntu/checks/README.md), with scripts, as is what a clean macOS 27
-shows of [the Mac](macos/checks/README.md).
+secrets. It runs `ws ubuntu host setup` twice on a booted runner, which sets up its guest too, and
+setup's plan must exit 0 after each run, on the host and in the guest. It tries `install.sh` on
+Linux and on macOS, forges SigNoz's compose files again, and sets up a Mac on GitHub's macOS runner
+by the bootstrap. A pushed tag `vX.Y.Z` publishes the release whose ws `install.sh` installs, and
+`vX.Y.Z-rc.N` a pre-release of a `feat/` branch: [Releases](.github/workflows/release.md). The rules
+workflow warns where a pull request breaks the rules of zadykian/toolkit's skills, and the issues
+workflow where an issue strays from its issue form. The hooks in `.githooks` check each commit
+before git makes it. [Checks](.github/workflows) and [The gates](.tools) have the details. What only
+a real host and its guests show is [checked by hand](ubuntu/checks/README.md), with scripts, as is
+what a clean macOS 27 shows of [the Mac](macos/checks/README.md).
 
 ## Pull requests
 

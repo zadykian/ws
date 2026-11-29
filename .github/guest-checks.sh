@@ -1,0 +1,191 @@
+#!/bin/bash
+# The host job's cases in its guest ci, as root, after the host's runs set ci up
+# (.github/workflows/host.md). They check what the guest's setup wrote, Docker's forward policy and
+# its published ports. Each case that expects a refusal has a control, as a broken setup refuses
+# everything. Run as `incus exec ci -- bash /opt/ws/.github/guest-checks.sh`, with the ws and the
+# tree that the host pushed.
+set -euo pipefail
+
+image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+web='while true; do printf "HTTP/1.0 200 OK\r\n\r\nhi\n" | nc -l -p 80; done'
+export HOME=/root DEBIAN_FRONTEND=noninteractive
+
+# shellcheck source=.github/case-checks.sh
+. "$(dirname "$0")/case-checks.sh"
+
+refused() {
+    local name=$1
+    shift
+    ! "$@" || fail "$name"
+    echo "ok: $name"
+}
+
+fetch() {
+    curl --silent --fail --max-time 5 --output /dev/null "$@"
+}
+
+# up waits for a port that a container has just published.
+up() {
+    local try
+    for try in $(seq 30); do
+        if fetch "$1"; then
+            return 0
+        fi
+        echo "waiting for $1, try $try"
+        sleep 1
+    done
+    return 1
+}
+
+# ci's timers hold no stamp at its first boot, so neither of apt's daily services has run. One that
+# ran under the bootstrap would hold dpkg's lock, which the host checks the first run's log for.
+apt_idle() {
+    local status=0 unit
+    for unit in apt-daily.service apt-daily-upgrade.service; do
+        if [ "$(systemctl show -P InactiveExitTimestampMonotonic "$unit")" != 0 ]; then
+            echo "$unit ran"
+            status=1
+        fi
+    done
+    return "$status"
+}
+must "apt's daily services did not run" apt_idle
+apt-get install -y --no-install-recommends netcat-openbsd
+
+# A second network, in a namespace of its own: the guest has no other. The cases below publish
+# ports and reach them from there.
+ip netns add lab
+ip link add veth0 type veth peer name veth1
+ip link set veth1 netns lab
+ip addr add 10.250.0.1/24 dev veth0
+ip link set veth0 up
+ip netns exec lab ip addr add 10.250.0.2/24 dev veth1
+ip netns exec lab ip link set veth1 up
+ip netns exec lab ip link set lo up
+
+# docker/README.md#the-forward-policy: Docker's first start may set the policy to drop, and the unit
+# sets it back to accept. ci's network namespace may take the host's forwarding, so its start need
+# not. The case sets drop itself: the plan must then be due, and the setup must set accept.
+forward_policy() {
+    local policy
+    policy=$(iptables -S FORWARD | head -n 1)
+    echo "$policy, ip_forward $(cat /proc/sys/net/ipv4/ip_forward)"
+    [ "$policy" = '-P FORWARD ACCEPT' ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ]
+}
+setup() { "$(dirname "$0")/warnings-check.sh" -- /usr/local/bin/ws ubuntu guest setup --in-place "$@" </dev/null; }
+exits() {
+    local want=$1 status=0
+    shift
+    "$@" || status=$?
+    [ "$status" = "$want" ]
+}
+must "the plan finds nothing due, as a control" exits 0 setup --plan
+iptables -P FORWARD DROP
+must "a policy at drop makes the plan due" exits 2 setup --plan
+must "the setup runs" setup
+must "Docker's forward policy is accept after the setup, with forwarding on" forward_policy
+must "the plan finds nothing due after it" exits 0 setup --plan
+
+# Hooks in git's config came in git 2.54, which Ubuntu 26.04 lacks. The guest's image holds Ubuntu's
+# git, so ws's git comes from the git-core PPA, whose source mise wrote, with the PPA's suffix.
+git_from_ppa() {
+    local version
+    version=$(git version | sed -n 's/^git version \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p')
+    echo "git $version"
+    [ "$(printf '%s\n' "$version" 2.54 | sort -V | head -n 1)" = 2.54 ] &&
+        test -f /etc/apt/sources.list.d/mise-git-core.sources &&
+        dpkg-query -W git | grep -q ppa
+}
+must "git is 2.54 or above, from the git-core PPA" git_from_ppa
+
+must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
+    "$(dirname "$0")/dotnet-checks.sh"
+
+# What the runs wrote, which needs no container. The plans that must fail, from /opt/ws and with a
+# unit's line dropped. The values file, which the host pushed and compares with its own. Zed's
+# wrapper and tmux.conf against tmux, which takes about a minute and catches a tmux release that
+# changes how list-sessions or rename-session behave.
+must "the plans that must fail do" "$(dirname "$0")/guest-plan.sh"
+must "the values file is root's at 600" test "$(stat -c '%u:%g %a' /etc/ws/values.yml)" = '0:0 600'
+must "the Zed terminal wrapper holds against tmux" \
+    sh "$(dirname "$0")/zed-terminal-checks.sh" /usr/local/lib/ws/zed
+
+# Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
+fresh_config() {
+    local shown
+    shown=$(mktemp)
+    fresh --cmd config show >"$shown" &&
+        "$(dirname "$0")/fresh-config-check.sh" /root/.config/fresh/config.json "$shown"
+}
+must "Fresh loads the config that ws wrote" fresh_config
+
+# An empty commit, made in a new repository, has git sign and verify with the key's own path, and
+# carries the one trailer that ws's hook adds. It reads the git role's key, ~/.gitconfig's include
+# of /etc/ws/gitconfig, and /etc/ws/allowed_signers as git reads them. The file's text alone cannot
+# tell that git opens a path, or runs the hook.
+signed_commit() {
+    local repo status trailers
+    repo=$(mktemp -d)
+    git -C "$repo" -c init.defaultBranch=main init -q
+    git -C "$repo" commit -q --allow-empty -m check
+    status=$(git -C "$repo" log -1 --format=%G?)
+    trailers=$(git -C "$repo" log -1 --format=%B | grep -c '^Co-authored-by: zadykian <me@zadykian.dev>$' || true)
+    rm -rf "$repo"
+    echo "signature $status, $trailers trailer(s)"
+    [ "$status" = G ] && [ "$trailers" = 1 ]
+}
+must "root signs a commit, git verifies it, and it holds one co-author trailer" signed_commit
+
+# The signing key is made by ws ubuntu ssh keygen, so list shows it, from a file, and exits 0.
+signing_key_listed() {
+    local keys
+    keys=$(ws ubuntu ssh list) || return 1
+    echo "$keys"
+    awk -F'\t' '$1 == "ws-sign" && $4 == "file" { found = 1 } END { exit !found }' <<<"$keys"
+}
+must "ws ubuntu ssh list shows the signing key ws-sign, from a file" signing_key_listed
+
+# The pulls ahead of the runs, as a run of an image not yet pulled warns.
+must "docker pulls the image" docker pull -q "$image"
+must "docker runs a container" docker run --rm "$image" true
+must "a container reaches the internet" \
+    docker run --rm "$image" wget -qO /dev/null --timeout=10 http://example.com
+# Docker's containers send OTLP/gRPC to the bridge address, and the collector takes it
+# (ubuntu/roles/otelcol/README.md#dockers-containers).
+must "a container's OTLP reaches the collector on the bridge address" "$(dirname "$0")/otlp-checks.sh" "$image"
+# The guest's collector masks a token's shape, which the host's case reads in SigNoz, as SigNoz runs
+# on the host.
+
+# A port published with no address goes on loopback, as a guest holds no filter
+# (ubuntu/roles/docker/README.md#published-ports). It answers on the host, not on the
+# address of another network. The control publishes on every address, which the lab reaches.
+docker run -d --rm --name ws-web -p 0.0.0.0:8083:80 "$image" sh -c "$web" >/dev/null
+must "a port published on every address answers on loopback" up http://127.0.0.1:8083/
+must "a port published on every address answers on another network" \
+    ip netns exec lab curl --silent --fail --max-time 5 --output /dev/null http://10.250.0.1:8083/
+docker stop -t 0 ws-web >/dev/null
+docker run -d --rm --name ws-web -p 8082:80 "$image" sh -c "$web" >/dev/null
+must "a port published with no address answers on loopback" up http://127.0.0.1:8082/
+refused "a port published with no address answers on another network" \
+    ip netns exec lab curl --silent --fail --max-time 5 --output /dev/null http://10.250.0.1:8082/
+docker stop -t 0 ws-web >/dev/null
+
+docker run -d --rm --name ws-probe -p 127.0.0.1:18080:80 "$image" sh -c "$web" >/dev/null
+address=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' ws-probe)
+must "root reaches a container's address" up "http://$address/"
+must "root reaches a published port" fetch http://127.0.0.1:18080/
+docker stop -t 0 ws-probe >/dev/null
+
+# The places that keep text hold no line with a token's shape.
+must "the history, claude's files and the journal keep no token's shape" "$(dirname "$0")/keep-checks.sh"
+
+# The shell's line refuses a link at ~/.bashrc. A dry run is enough, as the refusal is in the plan.
+mv /root/.bashrc /root/.bashrc.orig
+ln -s /etc/hostname /root/.bashrc
+# ws unit picks its side by the directory mise runs in, so the call runs in the guest's.
+if out=$(cd /opt/ws/ubuntu/guest && ws unit write --dry-run file/shell-bashrc-line 2>&1); then
+    fail "ws unit write planned through a link at ~/.bashrc"
+fi
+must "a link at ~/.bashrc is refused" grep -q 'is a link to /etc/hostname' <<<"$out"
+rm /root/.bashrc
+mv /root/.bashrc.orig /root/.bashrc
