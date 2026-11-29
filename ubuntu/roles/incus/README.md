@@ -288,13 +288,13 @@ pushes the whole tree where one differs. One tarball, root's with the modes kept
 guard then checks it. A guest that took a tree holds no checkout, so a release's setup fails there
 until `/opt/ws` goes by hand.
 
-The unit passes no `--secrets`: a guest's secrets come by hand
-([The guests of a host](../../runbook.md#the-guests-of-a-host)).
+A guest's setup runs no secrets task: the host keeps its secrets and serves them by sockets
+([secrets](../secrets/README.md)).
 
 ## By hand
 
 | Command | What it does |
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
-| `ws ubuntu host guests setup NAME [--secrets]` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. `--secrets` runs the task `secrets`. |
+| `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
 | `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](sockets.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |

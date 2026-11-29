@@ -1,61 +1,17 @@
 package secrets_test
 
 import (
-	"net"
 	"os"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 )
 
-// The host's paths under the fixture's prefix.
-const (
-	hostAgent  = "/run/ws/host-agent.sock"
-	hostDeploy = "/var/lib/ws/keys/host/deploy.pub"
-	hostKeeper = "/var/lib/ws/keeper/keeper.cred"
-	hostKeep   = "/run/ws/keep"
-	hostLock   = "/run/ws/secrets.lock"
-	hostRan    = "/var/lib/ws/keeper/ran"
-)
-
-// newHostFixture is a host's fixture: its task is the link in ubuntu/host, with the host's agent
-// socket, deploy key, keeper and tmpfs in place.
-func newHostFixture(t *testing.T) *fixture {
-	f := sideFixture(t, "host")
-	f.env["FAKE_ENV"] = "ws,keeper"
-	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostKeeper)} {
-		if err := os.MkdirAll(f.prefix+d, 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for p, text := range map[string]string{hostDeploy: "ssh-ed25519 AAAA deploy\n", hostKeeper: "sealed\n"} {
-		if err := os.WriteFile(f.prefix+p, []byte(text), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// A socket's path has a cap of 108 bytes, so the socket starts short and moves in.
-	short, err := os.MkdirTemp("", "s")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(short) })
-	l, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", filepath.Join(short, "a"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = l.Close() })
-	if err := os.Rename(filepath.Join(short, "a"), f.prefix+hostAgent); err != nil {
-		t.Fatal(err)
-	}
-	return f
-}
-
 // The host fetches by its agent's deploy key and opens by its keeper, whose identity lives in the
 // tmpfs for the run alone. A run that ends well records its commit.
 func TestHostTaskRunsTheBootstrapUnderTheKeeper(t *testing.T) {
-	f := newHostFixture(t)
+	f := newFixture(t)
 	if code, out := f.run(); code != 0 {
 		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
 	}
@@ -80,23 +36,10 @@ func TestHostTaskRunsTheBootstrapUnderTheKeeper(t *testing.T) {
 	}
 }
 
-func TestHostTaskFetchesByTheAgentsDeployKey(t *testing.T) {
-	f := newHostFixture(t)
-	f.env["WS_SECRETS_REPO"] = "git@github.com:o/r.git"
-	code, out := f.run()
-	f.refused(code, out, "ws macos secrets add HOST")
-	ssh := f.log("ssh")
-	for _, want := range []string{"-i " + f.prefix + hostDeploy, "-o IdentitiesOnly=yes", "-o IdentityAgent=" + f.prefix + hostAgent} {
-		if !strings.Contains(ssh, want) {
-			t.Errorf("ssh's arguments lack %q:\n%s", want, ssh)
-		}
-	}
-}
-
 // The timer's run stops after the fetch where nothing moved since the last run that ended well, and
 // a plan records nothing.
 func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
-	f := newHostFixture(t)
+	f := newFixture(t)
 	if code, out := f.run("plan", "--detailed-exitcode"); code != 0 {
 		t.Fatalf("the plan exits %d:\n%s", code, out)
 	}
@@ -122,7 +65,7 @@ func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
 
 // A run waits for another, such as the timer's, to end before it fetches.
 func TestHostTaskWaitsForTheLock(t *testing.T) {
-	f := newHostFixture(t)
+	f := newFixture(t)
 	lock, err := os.OpenFile(f.prefix+hostLock, os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +93,7 @@ func TestHostTaskWaitsForTheLock(t *testing.T) {
 
 // A run that was killed leaves its identity in the tmpfs, which the next run clears under the lock.
 func TestHostTaskClearsAKilledRunsIdentity(t *testing.T) {
-	f := newHostFixture(t)
+	f := newFixture(t)
 	stale := f.prefix + hostKeep + "/tmp.killed"
 	if err := os.WriteFile(stale, []byte("IDENTITY-OF-A-KILLED-RUN\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -172,7 +115,7 @@ func TestHostTaskRefusesAHostWithoutItsParts(t *testing.T) {
 		"no keeper": func(f *fixture) { _ = os.Remove(f.prefix + hostKeeper) },
 		"no tmpfs":  func(f *fixture) { f.env["FAKE_FSTYPE"] = "ext4" },
 	} {
-		f := newHostFixture(t)
+		f := newFixture(t)
 		mend(f)
 		code, out := f.run()
 		f.refused(code, out, "run ws ubuntu host setup first")
@@ -180,7 +123,7 @@ func TestHostTaskRefusesAHostWithoutItsParts(t *testing.T) {
 			t.Errorf("%s: the task fetched", name)
 		}
 	}
-	f := newHostFixture(t)
+	f := newFixture(t)
 	f.env["FAKE_OPEN"] = "1"
 	code, out := f.run()
 	f.refused(code, out, "ubuntu/runbook.md#the-keys-reset")

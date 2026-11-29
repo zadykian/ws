@@ -48,14 +48,15 @@ func hostSide(vars string) enginecli.UnitSide {
 		Hidden: secretInputs, Task: secretsTask}
 }
 
-// unitSide returns the server's side of ws unit, with its values read from vars.
+// unitSide returns the guest's side of ws unit, with its values read from vars. It reads no secret
+// input, as its host keeps its secrets and runs the secrets task alone.
 func unitSide(vars string) enginecli.UnitSide {
 	return enginecli.UnitSide{Name: "guest", RoleFile: "mise.guest.toml", Dir: unitsDir, RunDir: runDir,
 		Units: units.OSUnits{}, Root: true, Platform: ubuntu,
 		Values: func(_ context.Context, m effect.Machine) (any, error) {
 			return values.Load(m, vars)
 		},
-		Hidden: secretInputs, Task: secretsTask}
+	}
 }
 
 // ubuntu refuses a machine whose /etc/os-release names a system other than Ubuntu 26.04, the one

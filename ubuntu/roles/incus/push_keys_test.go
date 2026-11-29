@@ -56,7 +56,7 @@ func TestTheVPNsGuestsSetupPushesTheResolver(t *testing.T) {
 	}
 	want := map[string]string{"lab": "WS_PRIVATE_DNS: 10.20.0.53\nWS_PRIVATE_DOMAINS: [example.internal]\n", "build": ""}
 	for _, g := range h.Incus.Guests {
-		for _, s := range SetUp(m, g, release, false, false, &effecttest.Out{}) {
+		for _, s := range SetUp(m, g, release, false, &effecttest.Out{}) {
 			if p, ok := s.(Pushed); ok && p.To == guestValuesPath && p.After != want[g.Name] {
 				t.Errorf("%s's values push %q after the file, want %q", g.Name, p.After, want[g.Name])
 			}

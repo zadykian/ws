@@ -83,17 +83,17 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 		Out: fmt.Appendf(nil, "%x  /root/.ssh/ws-sign.pub\n", sha256.Sum256(m.Files[labPub])),
 	}
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
-	m.Results[`incus exec lab -- sh -c test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@" sh /usr/local/bin/ws --secrets`] = effecttest.Result{}
-	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup --secrets"] = effecttest.Result{}
-	if _, err := runGuests(m, "", "setup", "lab", "--secrets"); err != nil {
+	m.Results[`incus exec lab -- sh -c test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@" sh /usr/local/bin/ws`] = effecttest.Result{}
+	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup"] = effecttest.Result{}
+	if _, err := runGuests(m, "", "setup", "lab"); err != nil {
 		t.Fatal(err)
 	}
-	found := false
-	for _, c := range m.Calls {
-		found = found || c == "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup --secrets"
+	if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup") {
+		t.Errorf("calls %q lack the setup", m.Calls)
 	}
-	if !found {
-		t.Errorf("calls %q lack the setup with --secrets", m.Calls)
+	// A guest's secrets are its host's, so its setup takes no flag that runs the task.
+	if _, err := runGuests(m, "", "setup", "lab", "--secrets"); err == nil || !strings.Contains(err.Error(), "unknown flag: --secrets") {
+		t.Errorf("setup --secrets: %v, want an unknown flag", err)
 	}
 	if _, err := runGuests(m, "", "setup", "other"); err == nil || !strings.Contains(err.Error(), "names no guest other") {
 		t.Errorf("a guest that the list lacks is refused: %v", err)
