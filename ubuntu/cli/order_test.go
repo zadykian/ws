@@ -9,9 +9,9 @@ import (
 )
 
 // before fails the test where a unit of first does not run ahead of every unit of then, in the
-// units' order.
+// host's order. SigNoz's units are the host's alone.
 func before(t *testing.T, first string, then ...string) {
-	names := specLines(t, "guest", defaults(t))
+	names := specLines(t, "host", sideValues(t)["host"])
 	i := slices.Index(names, first)
 	for _, n := range then {
 		if j := slices.Index(names, n); i < 0 || j < 0 || i > j {
@@ -29,17 +29,18 @@ func TestOtelcolRunsAfterSignoz(t *testing.T) {
 }
 
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The
-// collector's service starts after SigNoz's sync, so its chain holds it.
-func TestOtelcolWaitsOnSignoz(t *testing.T) {
-	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: defaults(t), Side: "guest", Self: selfPath}
-	units := loadSpecs(t, e)
-	chain, err := kind.Closure(units, []string{"service/otelcol"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, w := range []string{"deb/otelcol", "state/signoz-sync"} {
-		if !slices.Contains(kind.Names(chain), w) {
-			t.Errorf("service/otelcol: its chain %q lacks %s", kind.Names(chain), w)
+// host's collector starts after SigNoz's sync, so its chain holds it. A guest loads no unit of
+// SigNoz's, and its chain holds the .deb alone.
+func TestOtelcolWaitsOnSignozOnTheHost(t *testing.T) {
+	for side, v := range sideValues(t) {
+		e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath}
+		chain, err := kind.Closure(loadSpecs(t, e), []string{"service/otelcol"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		names := kind.Names(chain)
+		if !slices.Contains(names, "deb/otelcol") || slices.Contains(names, "state/signoz-sync") != (side == "host") {
+			t.Errorf("the %s's service/otelcol: its chain is %q", side, names)
 		}
 	}
 }
