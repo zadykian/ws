@@ -120,11 +120,13 @@ cat >"$bin/journalctl" <<'STUB'
 awk -F '\t' -v id="${5#_SYSTEMD_INVOCATION_ID=}" '$1 == id { print $2 }' "$JOURNAL"
 STUB
 
-# incus pushes a file and runs a guest's script as PUSH and RUN say. ws lists no guest.
+# incus pushes a file and runs a guest's script as PUSH and RUN say. It finds a guest's file, link or
+# running daemon where HELD is 0. ws lists no guest.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
 "file push"*) exit "${PUSH:-0}" ;;
+*"test -e"* | *"link show"* | *"is-active"*) exit "${HELD:-1}" ;;
 *bash*) echo "ok   fine" && exit "${RUN:-0}" ;;
 esac
 STUB

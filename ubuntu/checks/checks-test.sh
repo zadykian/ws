@@ -172,6 +172,9 @@ JOURNAL=$tmp/journal-nvml expect "ws-fans with no NVML" fail host fans_problems
 JOURNAL=$tmp/journal-ended expect "ws-fans whose nvidia-smi ended" fail host fans_problems
 JOURNAL=$tmp/journal-none expect "a journal with no line of this run" fail host fans_problems
 
+expect "a guest with no ikeward" ok host no_ikeward g1
+HELD=0 expect "a guest that holds ikeward" fail host no_ikeward g1
+
 # A guest's run is a failure where incus fails or the script exits non-zero, with no FAIL line.
 # fails_after runs a check on guest g1 and prints the count of failures.
 fails_after() {
