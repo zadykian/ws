@@ -45,11 +45,16 @@ func load(m effect.Machine, file string, parse func(string) (Conf, []Error)) (Co
 		return Conf{}, err
 	}
 	c, errs := parse(string(text))
+	return c, inFile(file, errs)
+}
+
+// inFile joins errs, each in the words of the file named file.
+func inFile(file string, errs []Error) error {
 	var all []error
 	for _, e := range errs {
 		all = append(all, errors.New(e.In(file)))
 	}
-	return c, errors.Join(all...)
+	return errors.Join(all...)
 }
 
 // LoadMac reads values.yml at mac alone, which takes the Mac's keys alone: the keys of a Mac with

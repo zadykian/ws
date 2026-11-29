@@ -89,6 +89,53 @@ func TestRemoveOfAServerWithoutTheKeysLeavesIkeward(t *testing.T) {
 	}
 }
 
+// remove is the way out of a refused file, so the keys of its lines that pass still take the
+// profile off. That holds where a pair alone is refused, or a line that holds none of them.
+func TestRemoveUninstallsIkewardWhereTheFileIsRefusedButItsKeysPass(t *testing.T) {
+	for name, text := range map[string]string{
+		"a resolver in no floor": values.Text("WS_SLOT", "1", "WS_IKEWARD_DNS", "10.40.0.53",
+			"WS_IKEWARD_DOMAINS", "corp.test", "WS_IKEWARD_FLOORS", "10.20.0.0/16"),
+		"the floors alone":      values.Text("WS_SLOT", "1", "WS_IKEWARD_FLOORS", "10.20.0.0/16"),
+		"an unknown key's line": labKeys + values.Line("WS_NO_SUCH_KEY", "1") + "\n",
+	} {
+		p, m := removeFixture()
+		keysToRemove(m)
+		m.Files["/etc/ws/servers/lab/values.yml"] = []byte(text)
+		status, stdout, stderr := runWs(p, "macos", "remove", "lab")
+		if status != 0 || callAt(m.Calls, "root "+ikewardUninstall) < 0 || strings.Contains(stdout, "By hand: ikeward") {
+			t.Errorf("%s: status = %d, stdout = %q, stderr = %q, calls = %q; want ikeward's uninstall", name, status,
+				stdout, stderr, m.Calls)
+		}
+	}
+}
+
+// A refused line may hide the keys, so remove leaves the uninstall by hand where ikeward holds a
+// profile, and says nothing where it holds none.
+func TestRemoveLeavesIkewardByHandWhereARefusedLineMayHoldItsKeys(t *testing.T) {
+	const byHand = "By hand: ikeward holds a profile, and remove cannot tell whether lab's file held its keys"
+	for name, text := range map[string]string{
+		"a resolver of no address": values.Text("WS_SLOT", "1", "WS_IKEWARD_DNS", "corp"),
+		"not YAML":                 "WS_SLOT: [1\n",
+	} {
+		for _, profile := range []bool{true, false} {
+			p, m := removeFixture()
+			m.Files["/etc/ws/servers/lab/values.yml"] = []byte(text)
+			m.Results[bootstrapLine] = effecttest.Result{}
+			if profile {
+				withProfile(m)
+			}
+			status, stdout, stderr := runWs(p, "macos", "remove", "lab")
+			if status != 0 || strings.Contains(stdout, byHand) != profile || callAt(m.Calls, "root /usr/local/sbin/ikeward") >= 0 {
+				t.Errorf("%s, profile %t: status = %d, stdout = %q, stderr = %q; want no sudo of ikeward, and the "+
+					"line by hand where a profile stands", name, profile, status, stdout, stderr)
+			}
+			if profile && !strings.Contains(stdout, "run ws macos ikeward uninstall\n") {
+				t.Errorf("%s: stdout = %q; want the uninstall to run by hand", name, stdout)
+			}
+		}
+	}
+}
+
 func TestRemoveUninstallsIkewardWhereAnotherServerHoldsTheKeysToo(t *testing.T) {
 	p, m := removeFixture()
 	keysToRemove(m)

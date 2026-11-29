@@ -20,9 +20,9 @@ func newIkewardStatusCmd(p enginecli.Env, server *string) *cobra.Command {
 			"that holds " + ikewardKeys + ", or the one --server names, which it refuses where it is none or holds " +
 			"none. It exits 0 where ikeward's status gives on and 5 where off. Any other status reads as failing, " +
 			"as the VPN may be on with a check that fails, and exits 1: it names off, then on, or install where " +
-			ikeward.ConfDir + " is missing. It warns and exits 1 where, while on, the server answers by a path, so " +
-			"that it and ikeward take turns on one address, and where the yield and ikeward disagree: on with no " +
-			"yield, or a yield while off. Nothing runs while the VPN is on: run it to look.",
+			ikeward.ConfDir + " is missing. It warns and exits 1 where, while on or failing, the server answers by " +
+			"a path, so that it and ikeward take turns on one address, and where the yield and ikeward disagree: " +
+			"on with no yield, or a yield while off or failing. Nothing runs while the VPN is on: run it to look.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			s, nameErr := ikewardServer(p, *server)

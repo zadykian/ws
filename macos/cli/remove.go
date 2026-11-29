@@ -30,7 +30,9 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			"known_hosts holds no key of NAME, where this Mac has no fnox key, or with --skip-secrets, as where the " +
 			"secrets are out of reach, it leaves them and prints what to do there by hand. Where NAME's file holds " +
 			ikewardKeys + ", it then takes ikeward's profile off as ws macos ikeward uninstall does, --skip-secrets " +
-			"or not: where that fails, nothing else changes. It then deletes " +
+			"or not: where that fails, nothing else changes. In a file that ws refuses, a line that passes and " +
+			"names one of them counts. Where the file or a line of it is refused, and ikeward holds a profile, " +
+			"remove cannot tell, and prints ws macos ikeward uninstall to run by hand. It then deletes " +
 			"servers/NAME beside values.yml and NAME's entry in known_hosts, and leaves the server as it is. " +
 			"mise's bootstrap then takes its daemon, routes and host off. It refuses the Mac's last server, as " +
 			"the bootstrap takes a Mac with none for a stray WS_VALUES and prunes no daemon, and takes no --server: " +
@@ -90,9 +92,11 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		}
 	}
 	// A file that ws refuses goes all the same, as remove is the way out of it, and names no cable.
-	// Conf is empty where the file did not parse alone, so a clash keeps NAME's keys of ikeward.
+	// Its lines that pass give ikeward's keys, and any one counts, as a refused file may hold one
+	// without the rest. A refused line may have held them: then remove cannot tell.
 	gone, _ := fleet.Server(name)
-	keys := gone.Conf.IkewardDNS != ""
+	lines, whole := gone.Lines()
+	keys := lines.IkewardDNS != "" || lines.IkewardDomains != "" || lines.IkewardFloors != ""
 	var cable string
 	if gone.Err == nil {
 		cable = gone.Conf.CableService
@@ -103,11 +107,16 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}
+	unsure := false
 	if keys {
 		sw := ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}
 		// A Ctrl-C would kill sudo mid-step and leave ikeward running, as for on: ikeward gets it
 		// from the terminal and ends by itself.
 		if err := sw.Uninstall(context.WithoutCancel(c.Context()), "ws macos remove "+name); err != nil {
+			return fmt.Errorf("%s stays on the Mac: %w", name, err)
+		}
+	} else if !whole {
+		if unsure, err = ikeward.Installed(p.Machine); err != nil {
 			return fmt.Errorf("%s stays on the Mac: %w", name, err)
 		}
 	}
@@ -132,6 +141,11 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	}
 	if byHand != "" {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), byHand)
+	}
+	if unsure {
+		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: ikeward holds a profile, and remove cannot tell whether %s's "+
+			"file held its keys, as the file or a line of it was refused: where the profile was %s's, run ws macos "+
+			"ikeward uninstall\n", name, name)
 	}
 	if cable != "" {
 		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: the cable's service %s keeps 10.77.0.2: name it in another server's "+

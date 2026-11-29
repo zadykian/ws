@@ -21,11 +21,19 @@ type Server struct {
 	fileErr error
 	// ownErr is fileErr for the server's own file alone: no other server's file, no clash.
 	ownErr error
+	// lines holds the values of the file's lines that pass, and whole whether each line passed.
+	lines Conf
+	whole bool
 }
 
 // FileErr returns the refusal of the server's own file, which is missing, bad or names the server
 // as its own host. It holds no other server's refusal, as its host's, and no clash.
 func (s Server) FileErr() error { return s.ownErr }
+
+// Lines returns the values of the lines of the server's own file that pass, even where the file is
+// refused, and whether every line passed. A file that is unread or not YAML gives none of its own.
+// So remove reads the keys of a file whose pairs alone are refused.
+func (s Server) Lines() (Conf, bool) { return s.lines, s.whole }
 
 // Fleet is values.yml and each server's file beside it, read once.
 type Fleet struct {
@@ -38,10 +46,12 @@ type Fleet struct {
 	Servers []Server
 }
 
-// parsedFile is one server's file as parsed, before its host's way is given.
+// parsedFile is one server's file as parsed, before its host's way is given, and whether each of
+// its lines passed.
 type parsedFile struct {
-	conf Conf
-	err  error
+	conf  Conf
+	err   error
+	whole bool
 }
 
 // ReadFleet reads values.yml at mac and each server's file beside it, once, and works out each
@@ -54,12 +64,18 @@ func ReadFleet(m effect.Machine, mac string) Fleet {
 	names, f.NamesErr = Servers(m, mac)
 	parsed := map[string]parsedFile{}
 	for _, n := range names {
-		c, err := load(m, ServerPath(mac, n), ServerFile.Parse)
-		parsed[n] = parsedFile{c, err}
+		// ServerFile.Parse in two steps, the lines and then the pairs, so that whole tells them apart.
+		file := ServerPath(mac, n)
+		c, err := load(m, file, ServerFile.Lines)
+		whole := err == nil
+		if whole {
+			err = inFile(file, pairs(c))
+		}
+		parsed[n] = parsedFile{c, err, whole}
 	}
 	for _, n := range names {
 		p := parsed[n]
-		s := Server{Name: n, File: ServerPath(mac, n), fileErr: p.err, ownErr: p.err}
+		s := Server{Name: n, File: ServerPath(mac, n), fileErr: p.err, ownErr: p.err, lines: p.conf, whole: p.whole}
 		if p.err == nil {
 			s.Conf = join(f.Mac, p.conf)
 			if msg := resolveHost(&s.Conf, n, mac, parsed); msg != "" {
