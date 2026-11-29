@@ -9,9 +9,10 @@ by the unit `state/firewall` of the role `firewall`:
 
 ## Why
 
-A cloud VM ends its own tunnel and holds no filter of its own
-([No filter](../../../ubuntu/roles/security/README.md#no-filter)), so root there can open a
-connection to the Mac through the tunnel. The Mac's own firewall keeps it from.
+A guest holds no filter of its own
+([No filter](../../../ubuntu/roles/security/README.md#no-filter)), and a host's ufw lets every
+outgoing packet out. So root on a server can open a connection to the Mac through its tunnel.
+The Mac's own firewall keeps it from.
 
 ## The unit
 
