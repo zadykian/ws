@@ -50,14 +50,13 @@ func unitsOn(t *testing.T, m *effecttest.Machine, vm bool) []kind.Unit {
 
 func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Results[userPath+"mkdir -m 700 /Users/v/.ssh"] = effecttest.Result{}
 	m.Results["ssh -G -F /etc/ws/ssh_config.ws-check localhost"] = effecttest.Result{}
 	m.Results["/ws macos ssh included"] = effecttest.Result{Err: exited("exit 1")}
 	m.Files["/Users/v/.ssh/config"], m.Owners["/Users/v/.ssh/config"] = []byte("Host *\n    User me\n"), [2]int{501, 20}
 	m.Dirs["/Users/v/.ssh"], m.Owners["/Users/v/.ssh"] = 0o700, [2]int{501, 20}
 	units := macUnits(t, m)
 	// The fake's has answers alike whatever the file holds, so each unit applies once, and has
-	// answers 0 after. The units of seward and its keys have tests of their own.
+	// answers 0 after. The units of seward, its keys and ~/.ssh have tests of their own.
 	for _, u := range units {
 		if hasOwnTest(u.Name) {
 			continue
@@ -175,9 +174,47 @@ func TestSSHConfigFollowsTheLoginKey(t *testing.T) {
 	}
 }
 
+// TestSSHDirLosesOthersWriteBitsBeforeTheKeys: seward makes no key in a ~/.ssh that another user
+// may write to, as a hosted runner's is. So the unit mends one in place, as the user, after
+// seward's copy and before each key's unit.
+func TestSSHDirLosesOthersWriteBitsBeforeTheKeys(t *testing.T) {
+	const runs = userPath + "sh -c "
+	check := runs + "[ -d \"$1\" ] && [ $((0$(stat -f %Lp \"$1\") & 022)) = 0 ] sh /Users/v/.ssh"
+	mend := runs + "mkdir -p -m 700 \"$1\" && chmod go-w \"$1\" sh /Users/v/.ssh"
+	m := effecttest.NewMachine()
+	m.Results[check] = effecttest.Result{Err: exited("exit 1")}
+	m.Results[mend] = effecttest.Result{}
+	m.After = map[string]map[string]effecttest.Result{mend: {check: {}}}
+	units := macUnits(t, m)
+	var names []string
+	for _, u := range units {
+		names = append(names, u.Name)
+	}
+	at := slices.Index(names, "state/ssh-dir")
+	for _, key := range []string{"state/ssh-auth-key", "state/ssh-sign-key"} {
+		if slices.Index(names, "state/seward") > at || slices.Index(names, key) < at {
+			t.Errorf("units run in the order %q, want state/seward, state/ssh-dir, then %s", names, key)
+		}
+	}
+	u := unitNamed(t, units, "state/ssh-dir")
+	p, err := u.Step.Plan(t.Context())
+	if err != nil || len(p.Changes) == 0 {
+		t.Fatalf("plan = %v, %v; want a run, as the check fails", p.Changes, err)
+	}
+	if err := u.Step.Apply(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(m.Calls, "run "+mend) || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") }) {
+		t.Errorf("calls = %q, want the mkdir and chmod as the user alone", m.Calls)
+	}
+	if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
+		t.Errorf("second plan = %v, %v; want none", p.Changes, err)
+	}
+}
+
 // hasOwnTest is true of the units that seward's tests plan and apply on their own.
 func hasOwnTest(name string) bool {
-	return slices.Contains([]string{"state/seward", "state/ssh-auth-key", "state/ssh-sign-key"}, name)
+	return slices.Contains([]string{"state/seward", "state/ssh-auth-key", "state/ssh-dir", "state/ssh-sign-key"}, name)
 }
 
 // unitNamed returns the unit called name.
