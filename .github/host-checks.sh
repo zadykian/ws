@@ -127,6 +127,9 @@ must "the guest's forced setup leaves nothing to do" setup --plan
 must "no ws-fans service" test ! -e /etc/systemd/system/ws-fans.service
 must "no fans config" test ! -e /etc/ws/fans.json
 must "no fans driver" bash -c "! (dkms status 2>/dev/null | grep -q nct6687)"
+# Nor has it a TPM, so the TPM's lockout guard is off, and the first run said so.
+must "the runner has no TPM, so the lockout guard is off" bash -c \
+    "test ! -e /dev/tpmrm0 && grep -qF 'guard/tpm-lockout: off on this machine' '$log'"
 
 must "apt reboots the host after an upgrade that asks for it" \
     bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
@@ -217,6 +220,7 @@ must "the guest holds its own values, as the host pushed them" \
 # run sets a changed mode and group back, and says so. Its log names the directory's change.
 dir=/run/ws/guests/ci
 must "the guest's directory is root's and 0710, with its id as its group" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
+must "the directory above the guests' is root's and 0755" bash -c "[ \"\$(stat -c '%a %u %g' /run/ws/guests)\" = '755 0 0' ]"
 chmod 0700 "$dir"
 chgrp 0 "$dir"
 /usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || cat "$log"
@@ -230,6 +234,18 @@ connects() {
 must "the guest's id connects to a socket in its directory" connects 900001
 must "another id cannot pass the guest's directory" exits 1 connects 900002
 systemctl stop ws-check-sock.socket ws-check-sock.service
+# With no TPM, each key is sealed by the host's key and ws's agent serves it. Each agent lists the
+# key of its .pub, and the guest's refuses to drop it.
+keydir=/var/lib/ws/keys
+must "the agent's packages are installed" dpkg -s ssh-tpm-agent tpm2-tools
+lists() { SSH_AUTH_SOCK=$1 ssh-add -L | cmp - "$2"; }
+must "the host's agent lists its deploy key" lists /run/ws/host-agent.sock "$keydir/host/deploy.pub"
+must "ci's agent lists its signing key" lists "$dir/agent.sock" "$keydir/guests/ci/sign.pub"
+must "no key is in a TPM's form" bash -c "[ -z \"\$(find $keydir -name '*.tpm')\" ]"
+must "each sealed key is 0600" bash -c "[ -z \"\$(find $keydir -name '*.cred' ! -perm 0600)\" ] && [ -n \"\$(find $keydir -name '*.cred')\" ]"
+must "no file of the keys holds a private key in the clear" bash -c "! grep -rqF 'PRIVATE KEY' $keydir"
+must "ci's agent refuses to drop its key" exits 1 env SSH_AUTH_SOCK="$dir/agent.sock" ssh-add -D
+must "ci's agent keeps its key after the refusal" lists "$dir/agent.sock" "$keydir/guests/ci/sign.pub"
 for d in otlp agent forward; do
     must "the image made the guest's directory /var/lib/ws/$d" incus exec ci -- test -d "/var/lib/ws/$d"
 done
