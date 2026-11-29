@@ -87,21 +87,40 @@ func dropKey(f Files, key string) (out Files, changed, labels []string, err erro
 		}
 		dropRecipient(r, key)
 	}
-	e := edit{out: maps.Clone(f)}
-	if _, ok := f[SharedFile]; ok {
-		if err := e.apply(SharedFile, SharedProvider, drop); err != nil {
-			return nil, nil, nil, err
-		}
-	}
-	for _, name := range profileFiles(f) {
-		if err := e.apply(name, ProfileProvider, drop); err != nil {
-			return nil, nil, nil, err
-		}
+	out, changed, err = applyEverywhere(f, drop)
+	if err != nil {
+		return nil, nil, nil, err
 	}
 	if held[NanoLabel] || held[BackupLabel] {
 		return nil, nil, nil, errors.New("the key is the Nano's or the backup's recipient, which no server holds")
 	}
-	return e.out, sharedFirst(e.changed), slices.Sorted(maps.Keys(held)), nil
+	return out, changed, slices.Sorted(maps.Keys(held)), nil
+}
+
+// dropLabel takes the label hostname from every table of recipients, whatever key it holds, so that
+// a keeper that the host changed since add is out too. A file stays with its values. changed lists
+// the files it changed, as dropKey's does.
+func dropLabel(f Files, hostname string) (out Files, changed []string, err error) {
+	if err := CheckHostname(hostname); err != nil {
+		return nil, nil, err
+	}
+	return applyEverywhere(f, func(r map[string]string) { delete(r, hostname) })
+}
+
+// applyEverywhere runs change on the recipients of fnox.toml and of each profile file.
+func applyEverywhere(f Files, change func(map[string]string)) (Files, []string, error) {
+	e := edit{out: maps.Clone(f)}
+	if _, ok := f[SharedFile]; ok {
+		if err := e.apply(SharedFile, SharedProvider, change); err != nil {
+			return nil, nil, err
+		}
+	}
+	for _, name := range profileFiles(f) {
+		if err := e.apply(name, ProfileProvider, change); err != nil {
+			return nil, nil, err
+		}
+	}
+	return e.out, sharedFirst(e.changed), nil
 }
 
 // profileStart is a new profile file, whose recipients WithRecipients sets.

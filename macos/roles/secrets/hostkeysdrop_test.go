@@ -1,0 +1,62 @@
+package secrets_test
+
+import (
+	"bytes"
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/macos/roles/secrets"
+	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
+)
+
+// dropHost runs the drop of hostname as lab on mac, and gives what it said.
+func dropHost(mac *secretstest.Mac, hostname string) (out string, err error) {
+	var buf bytes.Buffer
+	err = hostKeysOn(mac, &buf).DropHost(context.Background(), "lab", hostname)
+	return buf.String(), err
+}
+
+// A host's label goes whatever key it holds, as a keeper that the host changed matches no key, and
+// its deploy key goes by the title: another's stays.
+func TestDropHostTakesTheLabelAndTheDeployKeyOfItsTitle(t *testing.T) {
+	mac := addMac(holding(olderKeeper), "")
+	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true},
+		{ID: 6, Title: "ws-b", Key: olderDeploy, ReadOnly: true}}
+	if _, err := dropHost(mac, "ws-a"); err != nil {
+		t.Fatalf("DropHost: %v", err)
+	}
+	if landed := mac.Landed(); len(landed) != 1 || landed[0].Title != "chore: remove the keeper of ws-a" {
+		t.Errorf("DropHost landed %+v, want the keeper of ws-a out", landed)
+	}
+	if callAt(mac.Calls, "-X DELETE repos/o/n/keys/5") < 0 || callAt(mac.Calls, "keys/6") >= 0 {
+		t.Errorf("DropHost must delete ws-a's deploy key alone: %q", mac.Calls)
+	}
+	if files := mac.Files(); strings.Contains(files["fnox.toml"]+files["fnox.ws-a.toml"], olderKeeper) {
+		t.Errorf("DropHost left the keeper in %q", files)
+	}
+}
+
+// A rerun after the change landed and the deletion failed has no label left, and still deletes.
+func TestDropHostWithNoLabelStillDeletesTheDeployKey(t *testing.T) {
+	mac := addMac(map[string]string{secrets.SharedFile: sprintf(startText, "")}, "")
+	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
+	out, err := dropHost(mac, "ws-a")
+	if err != nil || !strings.Contains(out, "the secrets' recipients hold no keeper of lab") {
+		t.Fatalf("DropHost of no label: %v, said %q", err, out)
+	}
+	if callAt(mac.Calls, "-X DELETE repos/o/n/keys/5") < 0 || len(mac.Landed()) != 0 {
+		t.Errorf("DropHost of no label must delete the deploy key and land nothing: %q", mac.Calls)
+	}
+}
+
+// No hostname of a profile, the Nano's and the backup's labels among them, names a label to drop.
+func TestDropHostRefusesALabelOfNoHost(t *testing.T) {
+	for _, hostname := range []string{"nano", "backup", "ws.lan", ""} {
+		mac := addMac(holding(keeperKey), "")
+		if _, err := dropHost(mac, hostname); err == nil || len(mac.Landed()) != 0 || callAt(mac.Calls, " -X DELETE ") >= 0 {
+			t.Errorf("DropHost(%q) = %v, landed %v, calls %q: want a refusal and no change", hostname, err,
+				mac.Landed(), mac.Calls)
+		}
+	}
+}
