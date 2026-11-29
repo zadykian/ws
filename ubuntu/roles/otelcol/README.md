@@ -22,8 +22,8 @@ VM. It:
 - takes OTLP on `127.0.0.1:4317` (gRPC) and `127.0.0.1:4318` (HTTP), and answers its health check
   on `127.0.0.1:13133`;
 - reads the journal at priority info and above through `journalctl`, as a member of
-  `systemd-journal`, which a drop-in gives the service. rsyslog's files under `/var/log` repeat the
-  journal, so it leaves them out;
+  `systemd-journal`, which a drop-in gives the service. journald forwards nothing to rsyslog
+  ([base](../base/README.md#the-journal)), so the files under `/var/log` hold no second copy;
 - reads the host's metrics every 60 seconds: CPU, load, memory, paging, disks, filesystems,
   network, and the count of processes;
 - on a host, scrapes temperatures and fans from node_exporter on `127.0.0.1:9100` every 60

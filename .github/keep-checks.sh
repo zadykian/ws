@@ -38,3 +38,16 @@ cleanup_days() {
 must "claude's settings hold cleanupPeriodDays at 14" cleanup_days
 must "the history timer is enabled and waits" systemctl is-active --quiet ws-claude-history.timer
 must "the history service runs" systemctl start ws-claude-history.service
+
+# The last ForwardToSyslog of journald's config is base's no. A line that logger sends now stays
+# out of rsyslog's file (ubuntu/roles/base/README.md#the-journal).
+journald_forward() {
+    local last mark
+    last=$(systemd-analyze cat-config systemd/journald.conf | grep -E '^[[:space:]]*ForwardToSyslog=' | tail -n 1)
+    mark=ws-journal-$(cut -c 1-8 /proc/sys/kernel/random/uuid)
+    logger -p user.info -t ws-journal "$mark"
+    sleep 2
+    echo "last: $last"
+    [ "$last" = ForwardToSyslog=no ] && ! grep -qsF "$mark" /var/log/syslog
+}
+must "journald forwards nothing to rsyslog" journald_forward
