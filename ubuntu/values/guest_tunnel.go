@@ -18,8 +18,8 @@ type GuestTunnel struct {
 	Slot  slot.Slot
 	Port  int
 	Peers []TunnelPeer
-	// ForwardFrom are the peers that the guest's ikeward forwards: the ACL lets them reach any
-	// destination, as ikeward keeps no rule of its own.
+	// ForwardFrom are the peers that the host sends to the VPN's floors, as it sends the guest of
+	// WS_PRIVATE_NETWORK. The host's load refuses them in any other guest.
 	ForwardFrom []string
 }
 
