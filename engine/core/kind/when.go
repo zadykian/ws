@@ -45,6 +45,8 @@ var whenFacts = map[string]fact{
 	"board_vendor": {holds: boardVendor},
 	// A container shares its host's kernel, so a unit that sets the kernel's state wants "!yes".
 	"container": {holds: containerFact, form: regexp.MustCompile(`^yes$`)},
+	// A path that exists, of any type, such as a config that some images ship alone.
+	"exists": {holds: pathExists, form: regexp.MustCompile(`^/\S*$`)},
 	// sysfs writes a vendor as 0x and four hex digits in lower case.
 	"gpu_vendor": {holds: gpuVendor, form: regexp.MustCompile(`^0x[0-9a-f]{4}$`)},
 	// The kernel takes an interface's name of 1 to 15 bytes, with no '/', ':' or white space, and
@@ -174,6 +176,15 @@ const netDevices = "/sys/class/net"
 // netInterface holds where the machine has the network interface want, of any state.
 func netInterface(_ context.Context, e Env, want string) (bool, error) {
 	_, err := e.M.Stat(netDevices + "/" + want)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// pathExists holds where the machine has the path want.
+func pathExists(_ context.Context, e Env, want string) (bool, error) {
+	_, err := e.M.Stat(want)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}

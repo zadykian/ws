@@ -39,10 +39,19 @@ enabled = true
 run = "running"
 after = "file/base-upgrades"
 
-# The swap file. A container shares its host's kernel, and so its swap: the unit is off there.
+# The one swap, on zram, so that no swapped page reaches a disk. A container shares its host's
+# kernel, and so its swap: the unit is off there.
 [state.base-swap]
-swap = { {{ with .Base.SwapSizeMB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_BASE_SWAP_SIZE_MB lower, or 0 for none" }
+swap = { {{ with .Base.SwapSizeMB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_BASE_SWAP_SIZE_MB to 0 or more" }
 when = { container = "!yes" }
+
+# Azure's waagent makes /mnt/swapfile again at each boot where its config turns its swap on, as
+# GitHub's runner image does. Its last setting of a key wins, and the run leaves one, at n. The
+# append comes before the delete: a delete of the last line ends the cycle before the append.
+[state.base-waagent-swap]
+run = { user = "root", command = ["sed", "-i", "-e", "$a ResourceDisk.EnableSwap=n", "-e", '/^[[:space:]]*ResourceDisk\.EnableSwap[[:space:]]*=/d', "/etc/waagent.conf"], check = ["awk", "-F", " *= *", '{ sub(/^[ \t]+/, "") } $1 == "ResourceDisk.EnableSwap" { v = $2 } END { print v }', "/etc/waagent.conf"], prints = "n" }
+when = { side = "host", exists = "/etc/waagent.conf" }
+after = "state/base-swap"
 
 # The swappiness at boot, on every machine. systemd-sysctl puts it in force where the kernel's
 # differs from the file's, as after a change: it applies every file of sysctl.d, as boot does. In
@@ -58,3 +67,35 @@ in_force = ["cat", "/proc/sys/vm/swappiness"]
 loads = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
 when = { container = "!yes" }
 after = "file/base-swappiness"
+
+# Cores off on a host: a core writes a process's memory to disk, secrets included. A guest's
+# core_pattern and suid_dumpable are its host's, as is the program that a pipe runs.
+[file.base-cores]
+path = "/etc/sysctl.d/99-cores.conf"
+source = "files/99-cores.conf"
+when = { side = "host" }
+
+[file.base-core-limit]
+path = "/etc/systemd/system.conf.d/99-cores.conf"
+source = "files/99-core-limit.conf"
+when = { side = "host" }
+
+# systemd reads its own defaults as it starts, so the limit takes a re-exec.
+[state.base-core-limit]
+run = { user = "root", command = ["systemctl", "daemon-reexec"], check = ["systemctl", "show", "--value", "--property=DefaultLimitCORE"], prints = "0" }
+when = { side = "host" }
+after = "file/base-core-limit"
+
+# apport writes its pipe back at each boot, so the run masks it, as ubuntu-server depends on it.
+# Its stop writes core and 0, so the restart of systemd-sysctl comes after it.
+[state.base-apport]
+run = { user = "root", command = ["systemctl", "mask", "--now", "apport.service"], check = ["systemctl", "is-enabled", "apport.service"], prints = "masked" }
+when = { side = "host" }
+
+[service.base-cores]
+unit = "systemd-sysctl.service"
+run = "running"
+in_force = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern"]
+loads = ["awk", "-F", " *= *", '$1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 }', "/etc/sysctl.d/99-cores.conf"]
+when = { side = "host" }
+after = "state/base-apport"

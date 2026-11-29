@@ -1,5 +1,5 @@
 # base's lines for every host: git's source and its upgrades, the packages every machine gets, then
-# the role's units.
+# the role's units. Those of the cores and of waagent's swap run on a host alone.
 
 # Ubuntu 26.04 ships git 2.53, and the hooks that git's config holds came in 2.54. The git-core PPA
 # gives a newer git. mise takes the PPA's key only where its primary fingerprint is this one,
@@ -37,6 +37,7 @@ mode = "0644"
 "apt:python3-pip" = "latest"
 "apt:python3-venv" = "latest"
 "apt:ripgrep" = "latest"
+"apt:systemd-zram-generator" = "latest"
 "apt:tar" = "latest"
 "apt:tzdata" = "latest"
 "apt:unattended-upgrades" = "latest"
@@ -44,13 +45,19 @@ mode = "0644"
 "apt:wget" = "latest"
 "apt:xz-utils" = "latest"
 "apt:zip" = "latest"
+"ws:file/base-core-limit" = "in-sync"
+"ws:file/base-cores" = "in-sync"
 "ws:file/base-reboot" = "in-sync"
 "ws:file/base-swappiness" = "in-sync"
 "ws:file/base-upgrades" = "in-sync"
 "ws:service/base-apt-daily" = "in-sync"
 "ws:service/base-apt-daily-upgrade" = "in-sync"
+"ws:service/base-cores" = "in-sync"
 "ws:service/base-sysctl" = "in-sync"
 "ws:service/base-unattended-upgrades" = "in-sync"
+"ws:state/base-apport" = "in-sync"
+"ws:state/base-core-limit" = "in-sync"
 "ws:state/base-locale" = "in-sync"
 "ws:state/base-swap" = "in-sync"
 "ws:state/base-timezone" = "in-sync"
+"ws:state/base-waagent-swap" = "in-sync"

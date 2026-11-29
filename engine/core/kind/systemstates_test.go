@@ -72,8 +72,8 @@ func TestTimezoneStateLinksTheZone(t *testing.T) {
 
 func TestSwapStateTakesTheRAMWithoutASize(t *testing.T) {
 	e, _, _, _ := testEnv()
-	// The swap's plan reads the disk of the machine that runs it, so the test reads the resource
-	// alone: its size, nil for the RAM's, and its hint.
+	// The swap's own tests plan the device, so this one reads the resource alone: its size, nil
+	// for the RAM's.
 	for text, want := range map[string]*int{
 		"swap = { hint = \"h\" }\n":                nil,
 		"swap = { size_mib = 0, hint = \"h\" }\n":  new(0),
@@ -84,10 +84,10 @@ func TestSwapStateTakesTheRAMWithoutASize(t *testing.T) {
 			t.Fatal(err)
 		}
 		r, err := s.Swap.resource(e)
-		got, ok := r.(swap.File)
-		if err != nil || !ok || got.Hint != "h" || got.M != e.M || (got.SizeMiB == nil) != (want == nil) ||
+		got, ok := r.(swap.Zram)
+		if err != nil || !ok || got.M != e.M || got.U != e.U || (got.SizeMiB == nil) != (want == nil) ||
 			want != nil && *got.SizeMiB != *want {
-			t.Errorf("%q: resource = %+v, %v; want a swap file of %v MiB", text, r, err, want)
+			t.Errorf("%q: resource = %+v, %v; want a zram device of %v MiB", text, r, err, want)
 		}
 	}
 }

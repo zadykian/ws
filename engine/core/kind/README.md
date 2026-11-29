@@ -52,6 +52,7 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
   | --- | --- |
   | `board_vendor` | The board's maker, from `/sys/class/dmi/id/board_vendor` |
   | `container` | `yes` where Docker, Podman or systemd marks the machine a container, which shares its host's kernel |
+  | `exists` | A path of any type, which the machine has: an absolute path with no white space |
   | `gpu_vendor` | The PCI vendor of a device of class `0x03`, from `/sys/bus/pci/devices`: `0x` and four hex digits in lower case, such as `0x1234` |
   | `interface` | A network interface of that name, of any state, from `/sys/class/net`: a name the kernel takes, with no `/` |
   | `set` | Any WANT, so that a value of the side's turns the unit on where set and off where empty; `"!WANT"` fails the load |
@@ -137,9 +138,8 @@ simulate = false            # check that apt finds each name, and install none
 - mise's own apt takes a fixed list. This kind's list follows the machine, as its template fills
   when the unit plans, with the facts above: `{{ with installed_version "x" }}y={{ . }}{{ end }}`.
 - apt-get updates its lists, then installs what dpkg lacks. Recommends follow apt's default.
-- A word that is no package's name, such as an option or a path, fails the plan. So does a word
-  that ends in a dash, which apt-get reads as a removal. A template that gives no name plans
-  nothing.
+- A word that is no package's name, such as an option or a path, fails the plan. So does a word that
+  ends in a dash, which apt-get reads as a removal. A template that gives no name plans nothing.
 - `simulate` runs `apt-get install -s` of the names as the unit plans, and fails with apt's error
   where one is missing. It changes nothing, so it tries a role's names on a machine that installs
   none of them. It reads apt's lists as an earlier `apt-get update` left them.
