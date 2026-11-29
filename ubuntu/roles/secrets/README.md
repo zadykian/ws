@@ -1,15 +1,16 @@
 # secrets
 
-The `secrets` role installs fnox, which decrypts ws's secrets on a guest and on a host, for the task
-`secrets`. Its `mise.guest.toml` and `mise.host.toml` pin fnox, and `github_known_hosts` pins
-GitHub's key for [the fetch](#the-fetch). The secrets sit in a repository of fnox's files
+The `secrets` role installs fnox, which decrypts ws's secrets on a host, for the task `secrets`. Its
+`mise.host.toml` pins fnox, and `github_known_hosts` pins GitHub's key for [the fetch](#the-fetch).
+A guest holds no secret of its own: its one unit, `state/secrets-clone-gone`, removes the clone
+that its own task once fetched. The secrets sit in a repository of fnox's files
 ([The repository](#the-repository)). On a host, its units make [the keeper](#the-keeper), the
 tmpfs it opens into, and [the credentials](#the-credentials).
 
 ## fnox
 
 mise installs fnox 1.50.0 from jdx/fnox's release on GitHub, as `[tools]` pins it, before any unit
-of ws. [mise.guest.lock](../../guest/mise/mise.guest.lock) holds the url of the asset for `linux-x64`
+of ws. [mise.host.lock](../../host/mise/mise.host.lock) holds the url of the asset for `linux-x64`
 and `linux-arm64`, with GitHub's digest of each, which mise checked against the release's
 attestations as it wrote the lock. A wrong sum fails the run, and the tree's `locked = true`
 refuses a fnox that the lock lacks. `go test` fails where the pin, the lock and the digests that `pins_test.go`
@@ -20,12 +21,11 @@ alone. The registry's name, `fnox`, takes the `packslip` backend, which asks Git
 release on each first install, unauthenticated. A runner or a cloud host behind a shared address
 meets the API's limit there, and the install fails.
 
-- To bump fnox, change its version in both `[tools]`, and the sums in `pins_test.go` to GitHub's
+- To bump fnox, change its version in `[tools]`, and the sums in `pins_test.go` to GitHub's
   digests of the new assets. Then write the lock again in a container with git and mise:
-  `MISE_ENV=guest mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`, which writes
-  `ubuntu/guest/mise/mise.guest.lock`. Copy fnox's entry into
-  `ubuntu/host/mise/mise.host.lock`, below the same header: `lock_test.go` holds the two equal, as
-  a `mise lock` of the host's env gives the same file.
+  `MISE_ENV=host mise -C ubuntu/host lock --platform linux-x64,linux-arm64`, which writes
+  `ubuntu/host/mise/mise.host.lock`. `lock_test.go` holds its header and any entry that both locks
+  share equal to the guest's.
 - The Mac pins the same version of fnox, as both sides read one repository of secrets.
 
 ## The keeper
@@ -174,17 +174,17 @@ and its host's, and no other host's.
 
 ### The inputs
 
-Each input of a server role's `mise.secrets.toml`, or of a host's `mise.keeper.toml`, is a secret
-of that name ([Secret inputs](../frame/README.md#secret-inputs)). init declares each one in
-`fnox.toml`, empty, so that mise finds each input set where a server has no value. An empty input
-writes no file, or removes the one there. The table lists the roles' but ikeward's, which
+Each input of a role's `mise.keeper.toml` is a secret of that name
+([Secret inputs](../frame/README.md#secret-inputs)). init declares each one in `fnox.toml`, empty,
+so that mise finds each input set where a host has no value. An empty input seals nothing, and
+removes what a unit made of it. The table lists the roles' but ikeward's, which
 [its page](../ikeward/README.md#the-profiles-inputs) lists.
 
 | Input | Role | What mise or ws does with it |
 | --- | --- | --- |
 | `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | A host's, of `mise.keeper.toml`: its `/etc/otelcol-contrib/claude.env`, which a unit writes |
 | `WS_GITHUB_TOKEN` | [forward](../forward/README.md#the-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-github-token`, the guests' forwarders' token |
-| `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | `/etc/ws/git-tokens.toml`, TOML of each URL's token, which no unit reads, until #1774; the host's forwarder's |
+| `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-git-tokens`, TOML of each URL's token, the host's forwarder's |
 
 A value of one server goes in its fnox profile, and wins there over the shared empty one, as a
 host's inputs of ikeward's do.

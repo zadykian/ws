@@ -98,7 +98,7 @@ func TestInstallShowsIkewardsErrorAndLeavesNoFiles(t *testing.T) {
 	}
 }
 
-// A run without the secrets env sets none of the profile's variables: the VPN stays untouched.
+// A run without the keeper env sets none of the profile's variables: the VPN stays untouched.
 func TestPlanWithoutSecretsKeepsTheVPN(t *testing.T) {
 	m := effecttest.NewMachine()
 	i := installOf(m)
