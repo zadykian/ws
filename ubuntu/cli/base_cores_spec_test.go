@@ -26,7 +26,7 @@ const (
 )
 
 // coresUnits loads the host's specs on m and u, and returns their units in the order they run.
-func coresUnits(t *testing.T, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
+func coresUnits(t *testing.T, m effect.Machine, u *effecttest.Units) []kind.Unit {
 	v, err := values.ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)

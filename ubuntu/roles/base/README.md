@@ -9,7 +9,7 @@ mise config and a spec of ws's units ([The frame](../frame/README.md)):
 | File | What it holds |
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | The git-core PPA, the packages, and the units of every guest. |
-| [`mise.host.toml`](mise.host.toml) | The same lines, for a host, and the units that turn cores off. |
+| [`mise.host.toml`](mise.host.toml) | The same lines, for a host, and the units that turn cores off and waagent's swap. |
 | [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, the swap, the swappiness and the cores. |
 | [`files/`](files) | The files that the units write, and the allowance of the PPA's origin. |
 
@@ -78,7 +78,9 @@ size that changes restarts `systemd-zram-setup@zram0.service`, which makes the d
 Once zram is on, a run swaps off each other area of `/proc/swaps`. It drops each swap line of
 `/etc/fstab`, and removes the areas' files and the installer's `/swap.img`.
 It stops before it changes the swap where swapping the areas off, zram's included, would bring
-back more than half the memory available in all.
+back more than half the memory available in all. On a host, Azure's waagent makes `/mnt/swapfile`
+again at each boot where `/etc/waagent.conf` sets `ResourceDisk.EnableSwap=y`, as GitHub's runner
+image does. Where the file exists, a run sets the key to `n`.
 
 A container shares its host's kernel, and so its swap and `vm.swappiness`: there the swap's unit
 and the restart of `systemd-sysctl` are off, and say so. The swappiness's file is written
