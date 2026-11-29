@@ -42,6 +42,7 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0600 /etc/ws/guests/lab/values.yml lab/etc/ws/values.yml"] = effecttest.Result{}
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
 	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup"] = effecttest.Result{}
+	m.Results["systemd-tmpfiles --create "+incus.DirsConf] = effecttest.Result{}
 	if err := runIncus(m, "guests", "--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "create the guest lab") {
 		t.Errorf("guests --check = %v, want the launch of lab due", err)
 	}
@@ -54,6 +55,9 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	}
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, "delete") }) {
 		t.Errorf("calls %q delete a guest", m.Calls)
+	}
+	if !strings.Contains(string(m.Files[incus.DirsConf]), "d /run/ws/guests/lab 0710 0 900001 -\n") {
+		t.Errorf("%s = %q, want lab's directory", incus.DirsConf, m.Files[incus.DirsConf])
 	}
 	if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup") {
 		t.Errorf("calls %q lack the setup of lab", m.Calls)

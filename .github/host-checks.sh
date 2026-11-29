@@ -135,4 +135,22 @@ otlp_from_guest() {
             grep -qiE "^grpc-status: 0[[:space:]]*$"'
 }
 must "the guest's OTLP export reaches the host's SigNoz through its socket" otlp_from_guest
+# The guest's directory of sockets: its id passes it, and another id does not. The guests unit's
+# run sets a changed mode and group back, and says so. It stops at the guest's own setup again,
+# after the directory, so its check would fail there before it named the directory.
+dir=/run/ws/guests/ci
+must "the guest's directory is root's and 0710, with its id as its group" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
+chmod 0700 "$dir"
+chgrp 0 "$dir"
+/usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || true
+must "the guests unit finds the directory changed" grep -qF "set the directory $dir by systemd-tmpfiles" "$log"
+must "the guests unit sets the directory back" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
+systemd-run --unit=ws-check-sock --socket-property="ListenStream=$dir/check.sock" --socket-property=SocketMode=0666 /bin/true
+connects() {
+    setpriv --reuid="$1" --regid="$1" --clear-groups \
+        python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])' "$dir/check.sock"
+}
+must "the guest's id connects to a socket in its directory" connects 900001
+must "another id cannot pass the guest's directory" exits 1 connects 900002
+systemctl stop ws-check-sock.socket ws-check-sock.service
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"
