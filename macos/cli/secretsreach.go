@@ -1,21 +1,20 @@
 package cli
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"os/exec"
 
 	"github.com/spf13/cobra"
 
-	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/values"
 )
 
-// guestKeyFile is the ed25519 host key that a guest's sshd offers, which its host reads.
-const guestKeyFile = "/etc/ssh/ssh_host_ed25519_key.pub"
-
-// reach is how ws macos secrets add gets to a server before the tunnel is up. A guest has no
-// address of its own, so its host answers. Add runs its commands in the guest by incus exec, and
-// the host's own ws runs the guest's setup.
+// reach is how ws macos secrets add gets to a host before the tunnel is up.
 type reach struct {
 	// name is the server that add acts on.
 	name string
@@ -23,21 +22,22 @@ type reach struct {
 	ssh string
 	// target is ssh's arguments to ssh, with the first contact's address and port where given.
 	target []string
-	// host is the guest's host, and empty for a server that is no guest.
+	// host is the guest's host, and empty for a host. add sets none, as it refuses a guest; a
+	// guest's commands run through its host by incus exec.
 	host string
 }
 
-// reachOf returns how add reaches the server s, from the host that its file names. It refuses a
-// server whose own file is refused.
+// reachOf returns how add reaches the server s. It refuses a server whose own file is refused, and
+// a guest, whose secrets its host keeps.
 func reachOf(s values.Server, address string, port int) (reach, error) {
 	if err := s.FileErr(); err != nil {
 		return reach{}, err
 	}
-	login := s.Name
 	if s.Conf.Host != "" {
-		login = s.Conf.Host
+		return reach{}, fmt.Errorf("%s is a guest of %s, whose keeper holds its secrets: run ws macos secrets add %s",
+			s.Name, s.Conf.Host, s.Conf.Host)
 	}
-	return reach{name: s.Name, ssh: login, target: sshTarget(login, address, port), host: s.Conf.Host}, nil
+	return reach{name: s.Name, ssh: s.Name, target: sshTarget(s.Name, address, port)}, nil
 }
 
 // command returns ssh's arguments that run args at the server: in the guest by incus exec, where
@@ -49,66 +49,51 @@ func (r reach) command(args ...string) []string {
 	return append(append(append([]string(nil), r.target...), "incus", "exec", r.name, "--"), args...)
 }
 
-// setup returns the command that runs the server's setup with the secrets, as root: the server's
-// own ws, or the host's ws pushing the guest's.
-func (r reach) setup() []string {
-	if r.host == "" {
-		return serverSecretsRun
+// keeperOf reads the host's keeper and its agent's deploy key by ssh, over the link that
+// known_hosts trusts.
+func keeperOf(ctx context.Context, m effect.Machine, r reach) (secrets.Keeper, error) {
+	pub, err := hostFile(ctx, m, r, agekey.KeeperPub)
+	if err != nil {
+		return secrets.Keeper{}, err
 	}
-	return guestSecretsRun(r.name)
+	deploy, err := hostFile(ctx, m, r, secrets.DeployPub)
+	if err != nil {
+		return secrets.Keeper{}, err
+	}
+	k, err := secrets.KeeperOf(pub, deploy)
+	if err != nil {
+		return secrets.Keeper{}, fmt.Errorf("%s: %w: run ws ubuntu host setup there", r.name, err)
+	}
+	return k, nil
 }
 
-// hostTrusted refuses a guest whose host known_hosts holds no key of. Each ssh to the guest goes to
-// the host, so that ssh's first-use prompt would decide the host and the console's proof is lost.
-// The hint is the runbook's console check, as add refuses a host.
-func hostTrusted(c *cobra.Command, p enginecli.Env, r reach) error {
-	key, err := secrets.HostKey(c.Context(), p.Machine, p.Getenv("HOME"), r.host)
-	if err != nil {
-		return err
+// hostFile reads file on the host by ssh. cat's exit 1 is a file that is not there, as ssh's own
+// failure exits 255.
+func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]byte, error) {
+	out, err := m.Run(ctx, "ssh", r.command("cat", file)...)
+	var ee *exec.ExitError
+	if errors.As(err, &ee) && ee.ExitCode() == 1 {
+		return nil, fmt.Errorf("%s holds no %s: run ws ubuntu host setup there first, which makes it", r.name, file)
 	}
-	if key == "" {
-		return fmt.Errorf("%s holds no host key of %s, the host of %s: check the host's key at its console "+
-			"and append it there under %s, as the Mac's runbook says in ws's host key",
-			secrets.KnownHosts(p.Getenv("HOME")), r.host, r.name, r.host)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read %s of %s by ssh: %w", file, r.name, err)
+	}
+	return out, nil
+}
+
+// confirmKeeper asks the user to compare the keeper's line with the one that the host's setup
+// printed last at its console. Nothing else proves that the recipient is the host's own.
+func confirmKeeper(ctx context.Context, c *cobra.Command, name, recipient string) error {
+	_, _ = fmt.Fprintf(c.ErrOrStderr(), "The secrets do not hold this keeper of %s yet. %s reads\n\n    keeper: %s %s\n\n"+
+		"At the host's console, ws ubuntu host setup prints its own as its last line.\n"+
+		"Does the console print the same fingerprint? (yes/no) [no]: ", name, agekey.KeeperPub, recipient,
+		agekey.Fingerprint(recipient))
+	answer, err := readLine(ctx, c.InOrStdin())
+	if err != nil {
+		return fmt.Errorf("no answer on the keeper of %s, so nothing changed: %w", name, err)
+	}
+	if answer != "yes" {
+		return fmt.Errorf("the keeper of %s is not the console's, so nothing changed", name)
 	}
 	return nil
-}
-
-// guestHostKey reads the guest's ed25519 host key through its host, and records it in known_hosts
-// under the guest's name. No fingerprint is compared: the host that known_hosts trusts runs the
-// guest. So the key read replaces one that known_hosts holds, as of a guest made again.
-func guestHostKey(c *cobra.Command, p enginecli.Env, r reach) (string, error) {
-	ctx, home := c.Context(), p.Getenv("HOME")
-	out, err := p.Machine.Run(ctx, "ssh", r.command("cat", guestKeyFile)...)
-	if err != nil {
-		return "", fmt.Errorf("cannot read the host key of %s through %s by ssh: %w", r.name, r.host, err)
-	}
-	key, err := secrets.PubKey(out)
-	if err != nil {
-		return "", fmt.Errorf("the host key of %s: %w", r.name, err)
-	}
-	if key == "" {
-		return "", fmt.Errorf("the guest %s offers no ed25519 host key", r.name)
-	}
-	known, err := secrets.HostKey(ctx, p.Machine, home, r.name)
-	switch {
-	case err != nil:
-		return "", err
-	case known == key:
-		return key, nil
-	case known == "":
-		err = secrets.RecordHostKey(p.Machine, home, r.name, key)
-	default:
-		err = secrets.ReplaceHostKey(ctx, p.Machine, home, r.name, key)
-	}
-	if err != nil {
-		return "", err
-	}
-	done := "recorded"
-	if known != "" {
-		done = "replaced the older key by"
-	}
-	_, _ = fmt.Fprintf(c.ErrOrStderr(), "%s the host key of %s, which %s read, in %s\n", done, r.name, r.host,
-		secrets.KnownHosts(home))
-	return key, nil
 }

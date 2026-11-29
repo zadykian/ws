@@ -34,9 +34,9 @@ it has any:
   host keeps each key in its TPM, or sealed by its key.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
   `~/.bashrc` and `~/.profile`, and a history that keeps no line with a token's shape.
-- [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and a key that
-  signs commits. A hook adds a co-author trailer to each, and one checks each push. It sets git's
-  tokens for servers besides GitHub, and clones of repositories.
+- [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and commits
+  signed by the host's agent. A hook adds a co-author trailer to each, and one checks each push.
+  It sets git's tokens for servers besides GitHub, and clones of repositories.
 - [`tmux`](ubuntu/roles/tmux): tmux from Ubuntu's archive.
 - [`lazygit`](ubuntu/roles/lazygit): lazygit from Ubuntu's archive, in JetBrains Dark, with the
   repository and its branch in the terminal's title.

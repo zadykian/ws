@@ -8,13 +8,13 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// lab comes back as ws-b with labKey, and ws-a's olderKey stays in the secrets, which known_hosts no
+// lab comes back as ws-b, and ws-a's olderKey, a guest's, stays in the secrets, which known_hosts no
 // longer holds. The cli prints the one line last, after the run's output.
 func TestSecretsAddListsTheKeysThatKnownHostsLacks(t *testing.T) {
 	p, mac := addFixture(heldBy(olderKey))
 	mac.Results[hostnameLine] = effecttest.Result{Out: []byte("ws-b\n")}
 	mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderKey, ReadOnly: true}}
-	status, stdout, stderr := addWs(p, "", "lab")
+	status, stdout, stderr := addWs(p, "yes\n", "lab")
 	want := "By hand: the secrets hold " + olderKey + " under ws-a, a key of no host in known_hosts: where no " +
 		"server holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys\n"
 	if status != 0 || !strings.HasSuffix(stdout, want) || strings.Count(stdout, "By hand") != 1 {

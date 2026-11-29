@@ -20,6 +20,9 @@ type HostKeys struct {
 	Out io.Writer
 	// KeyFile is fnox's age key file, whose stub the Nano's PIN and touch open.
 	KeyFile string
+	// Confirm asks the user to compare a keeper that the secrets do not hold yet. Its error stops
+	// Add, and nothing changes. nil asks nothing.
+	Confirm func(context.Context) error
 }
 
 // edited is a clone whose files an edit changed, and whose values fnox encrypted again.
@@ -31,46 +34,53 @@ type edited struct {
 	changed []string
 }
 
-// Add makes key the recipient of hostname in the secrets, keeps it as the repository's deploy key
-// titled hostname, and lands the change. The deploy keys are read first, so that gh's login fails
-// before the Nano asks for a touch. A change of no recipient lands nothing. server is the Mac's name
-// for the machine. byHand is a line for each host key that the secrets keep and that known_hosts
-// gives no host. A server that came back with another hostname leaves its older key so.
-func (h HostKeys) Add(ctx context.Context, server, hostname, key string) (byHand []string, err error) {
+// Add makes k's keeper hostname's recipient and its deploy key the read-only one titled hostname,
+// and lands a change where one is due. It lists the deploy keys before the Nano's touch, and runs
+// Confirm before fnox. server is the Mac's name. byHand lists the secrets' stray keys.
+func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (byHand []string, err error) {
 	known, err := knownKeys(h.M, h.Getenv("HOME"))
 	if err != nil {
 		return nil, err
 	}
-	set := func(f Files) (Files, []string, error) { return setHostKey(f, hostname, key) }
+	set := func(f Files) (Files, []string, error) {
+		out, changed, err := setHostKey(f, hostname, k.Recipient)
+		if err == nil && len(changed) > 0 && h.Confirm != nil {
+			err = h.Confirm(ctx)
+		}
+		return out, changed, err
+	}
 	err = h.change(ctx, set, func(e edited) error {
 		// GitHub changes no deploy key in place, so an older key goes before the new one comes.
-		drop, add := planDeployKeys(e.keys, hostname, key)
-		for _, k := range drop {
-			if err := h.deleteKey(ctx, e.repo, k); err != nil {
+		drop, add := planDeployKeys(e.keys, hostname, k.DeployKey)
+		for _, d := range drop {
+			if err := h.deleteKey(ctx, e.repo, d); err != nil {
 				return err
 			}
 		}
 		if add {
-			if err := addDeployKey(ctx, h.M, GH, e.repo.Slug(), hostname, key); err != nil {
+			if err := addDeployKey(ctx, h.M, GH, e.repo.Slug(), hostname, k.DeployKey); err != nil {
 				return err
 			}
 			_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, e.repo.Slug())
 		}
-		kept := slices.DeleteFunc(e.keys, func(k DeployKey) bool { return slices.Contains(drop, k) })
+		kept := slices.DeleteFunc(e.keys, func(d DeployKey) bool { return slices.Contains(drop, d) })
+		if add {
+			kept = append(kept, DeployKey{Title: hostname, Key: k.DeployKey, ReadOnly: true})
+		}
 		left, err := strays(e.files, kept, known)
 		if err != nil {
 			return err
 		}
 		for _, s := range left {
-			byHand = append(byHand, fmt.Sprintf("By hand: the secrets hold %s under %s, a key of no host in "+
-				"known_hosts: where no server holds it now, as after a rebuild, drop it from the secrets' "+
-				"recipients and deploy keys", s.Key, values.List(s.Names)))
+			byHand = append(byHand, fmt.Sprintf("By hand: the secrets hold %s under %s, %s: where no server "+
+				"holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys",
+				s.Key, values.List(s.Names), s.Why))
 		}
 		if len(e.changed) == 0 {
-			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the host key of %s\n", hostname)
+			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the keeper of %s\n", hostname)
 			return nil
 		}
-		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the host key of " + hostname,
+		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the keeper of " + hostname,
 			Body: "Added by ws macos secrets add " + server + ".", Files: e.changed})
 		return err
 	})
@@ -80,9 +90,9 @@ func (h HostKeys) Add(ctx context.Context, server, hostname, key string) (byHand
 	return byHand, nil
 }
 
-// Drop takes key out of the recipients in the secrets and lands the change. Then it deletes each
-// deploy key that holds key, whatever its title, as a server whose hostname changed may hold it
-// under another. server is the Mac's name for the machine.
+// Drop takes key, a guest's ssh host key, out of the recipients in the secrets and lands the change.
+// Then it deletes each deploy key that holds key, whatever its title, as a server whose hostname
+// changed may hold it under another.
 func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 	var labels []string
 	drop := func(f Files) (out Files, changed []string, err error) {
@@ -90,23 +100,48 @@ func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 		return out, changed, err
 	}
 	return h.change(ctx, drop, func(e edited) error {
-		if len(e.changed) == 0 {
-			_, _ = fmt.Fprintf(h.Out, "the secrets' recipients hold no host key of %s\n", server)
-		} else if _, err := e.clone.Land(ctx, h.Out, Change{Topic: "remove-" + strings.Join(labels, "-"),
-			Title: "chore: remove the host key of " + values.List(labels),
-			Body:  "Removed by ws macos remove " + server + ".", Files: e.changed}); err != nil {
+		if err := h.land(ctx, e, server, "host key", labels); err != nil {
 			return err
 		}
-		for _, k := range e.keys {
-			if k.Key != key {
-				continue
-			}
+		return h.deleteKeys(ctx, e, func(k DeployKey) bool { return k.Key == key })
+	})
+}
+
+// DropHost takes the label hostname out of the recipients in the secrets and lands the change. Then
+// it deletes the deploy key titled hostname. It goes by the label, not by the keeper that the host
+// holds now, so that a keeper that changed, or a rerun after the change landed, leaves none behind.
+func (h HostKeys) DropHost(ctx context.Context, server, hostname string) error {
+	drop := func(f Files) (Files, []string, error) { return dropLabel(f, hostname) }
+	return h.change(ctx, drop, func(e edited) error {
+		if err := h.land(ctx, e, server, "keeper", []string{hostname}); err != nil {
+			return err
+		}
+		return h.deleteKeys(ctx, e, func(k DeployKey) bool { return k.Title == hostname })
+	})
+}
+
+// land lands the change that dropped what of labels, where it changed a file.
+func (h HostKeys) land(ctx context.Context, e edited, server, what string, labels []string) error {
+	if len(e.changed) == 0 {
+		_, _ = fmt.Fprintf(h.Out, "the secrets' recipients hold no %s of %s\n", what, server)
+		return nil
+	}
+	_, err := e.clone.Land(ctx, h.Out, Change{Topic: "remove-" + strings.Join(labels, "-"),
+		Title: "chore: remove the " + what + " of " + values.List(labels),
+		Body:  "Removed by ws macos remove " + server + ".", Files: e.changed})
+	return err
+}
+
+// deleteKeys deletes each of e's deploy keys that match says.
+func (h HostKeys) deleteKeys(ctx context.Context, e edited, match func(DeployKey) bool) error {
+	for _, k := range e.keys {
+		if match(k) {
 			if err := h.deleteKey(ctx, e.repo, k); err != nil {
 				return err
 			}
 		}
-		return nil
-	})
+	}
+	return nil
 }
 
 // change clones the repository, edits its fnox files by edit, writes them and encrypts their values
