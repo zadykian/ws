@@ -120,10 +120,10 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
   So a template's `envvar` takes an input from the run's env in the secrets task's run alone, and
   the plan shows what the run changes
   ([The specs](../../../engine/core/kind/README.md#the-specs)). So do the commands of ws that
-  read git's tokens and gh's ([Git credentials](../git/README.md#git-credentials),
-  [gh](../devtools/README.md#gh)). An input may write no file of mise's, as
-  ikeward's profile, which ws's own commands read from the run's env
-  ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
+  read git's tokens ([Git credentials](../git/README.md#git-credentials)). An input may write no
+  file of mise's, as gh's token and ikeward's profile. ws's own commands read those from the run's
+  env alone ([gh](../devtools/README.md#gh),
+  [The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
 - A unit may write the input's file itself, where a check must refuse a value or a change must
   restart a service, as otelcol's `claude.env`
   ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)). Its template's
