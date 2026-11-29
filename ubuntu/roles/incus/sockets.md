@@ -2,6 +2,18 @@
 
 This page of the [incus](README.md) role says how a guest reaches the host's services by a socket.
 
+## A guest's id
+
+Each guest has an id on the host, `900000 + n`, n from 1, as its uid and its gid. The instance keeps
+it as `user.ws.uid`. A guest that holds none takes the lowest n that no instance holds. ws never
+changes one that it holds, so a guest's removal moves no other guest's id. The host's passwd and
+group hold no entry for it: Incus and systemd's tmpfiles take it by number. It sits below root's
+range, which starts at `1000000` ([The ID range](README.md#the-id-range)), so no id that a guest maps
+meets it.
+
+The run fails before it makes or edits any instance where a guest of ws's holds an id out of
+`900001` to `999999`. So it does where two guests of ws's hold one id. Set it back by hand.
+
 ## The link to SigNoz
 
 A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. The

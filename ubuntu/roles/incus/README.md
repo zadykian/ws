@@ -201,7 +201,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | Key | Value |
 | --- | --- |
 | `profiles` | `ws` alone. |
-| `config` | `limits.cpu` and `limits.memory`, from the list. |
+| `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](sockets.md#a-guests-id). |
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
