@@ -45,6 +45,14 @@ after = "file/base-upgrades"
 swap = { {{ with .Base.SwapSizeMB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_BASE_SWAP_SIZE_MB to 0 or more" }
 when = { container = "!yes" }
 
+# Azure's waagent makes /mnt/swapfile again at each boot where its config turns its swap on, as
+# GitHub's runner image does. Its last setting of a key wins, and the run leaves one, at n. The
+# append comes before the delete: a delete of the last line ends the cycle before the append.
+[state.base-waagent-swap]
+run = { user = "root", command = ["sed", "-i", "-e", "$a ResourceDisk.EnableSwap=n", "-e", '/^[[:space:]]*ResourceDisk\.EnableSwap[[:space:]]*=/d', "/etc/waagent.conf"], check = ["awk", "-F", " *= *", '{ sub(/^[ \t]+/, "") } $1 == "ResourceDisk.EnableSwap" { v = $2 } END { print v }', "/etc/waagent.conf"], prints = "n" }
+when = { side = "host", exists = "/etc/waagent.conf" }
+after = "state/base-swap"
+
 # The swappiness at boot, on every machine. systemd-sysctl puts it in force where the kernel's
 # differs from the file's, as after a change: it applies every file of sysctl.d, as boot does. In
 # a container vm.swappiness is the host's, so that unit is off there.

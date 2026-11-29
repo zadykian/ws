@@ -2,7 +2,11 @@ package cli
 
 import (
 	"bytes"
+	"context"
+	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -139,5 +143,74 @@ func TestBaseSwappinessFileInAContainer(t *testing.T) {
 	got := string(m.Files[swappinessFile])
 	if !strings.HasPrefix(got, "# Written by github.com/zadykian/ws") || !strings.HasSuffix(got, "\nvm.swappiness = 10\n") {
 		t.Errorf("the file:\n%s\nwant the header and vm.swappiness = 10", got)
+	}
+}
+
+// realTools runs sed and awk, the commands of waagent's unit, on a file of the test's own, as the
+// fake machine cannot say what they do. The rest of the machine stays fake.
+type realTools struct {
+	*effecttest.Machine
+	conf string
+}
+
+func (r realTools) Run(ctx context.Context, _ string, args ...string) ([]byte, error) {
+	i := slices.IndexFunc(args, func(a string) bool { return a == "sed" || a == "awk" })
+	if i < 0 {
+		return nil, fmt.Errorf("no sed or awk in %q", args)
+	}
+	argv := slices.Clone(args[i:])
+	for j, a := range argv {
+		if a == waagentConf {
+			argv[j] = r.conf
+		}
+	}
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) //nolint:gosec // sed or awk, with the unit's own arguments
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
+	return cmd.Output()
+}
+
+func (r realTools) Pass(ctx context.Context, _ bool, name string, args ...string) error {
+	_, err := r.Run(ctx, name, args...)
+	return err
+}
+
+const waagentConf = "/etc/waagent.conf"
+
+// waagent's swap is set off where its config exists, on a host: an image without it plans nothing.
+// The edit runs the real sed and awk on a key in each place. The fake machine would give each the
+// same result.
+func TestBaseWaagentSwapOff(t *testing.T) {
+	m := effecttest.NewMachine()
+	units := coresUnits(t, m, &effecttest.Units{})
+	if got := applyUnit(t, units, "state/base-waagent-swap"); got != nil {
+		t.Errorf("plan with no %s = %q, want none", waagentConf, got)
+	}
+	for name, in := range map[string]string{
+		"in the middle":      "A=1\nResourceDisk.EnableSwap=y\nB=2\n",
+		"on the last line":   "A=1\nResourceDisk.EnableSwap=y\n",
+		"with no final line": "A=1\nResourceDisk.EnableSwap=y",
+		"the only line":      "ResourceDisk.EnableSwap=y\n",
+		"set twice":          "ResourceDisk.EnableSwap=y\nA=1\n ResourceDisk.EnableSwap = y\n",
+		"absent":             "A=1\n",
+		"already off":        "A=1\nResourceDisk.EnableSwap=n\n",
+	} {
+		conf := filepath.Join(t.TempDir(), "waagent.conf")
+		if err := os.WriteFile(conf, []byte(in), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		m := effecttest.NewMachine()
+		m.Files[waagentConf] = []byte(in)
+		units := coresUnits(t, realTools{m, conf}, &effecttest.Units{})
+		applyUnit(t, units, "state/base-waagent-swap")
+		got, err := os.ReadFile(conf) //nolint:gosec // a temporary path of the test
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := strings.Count(string(got), "EnableSwap"); n != 1 || !strings.HasSuffix(string(got), "\nResourceDisk.EnableSwap=n\n") && string(got) != "ResourceDisk.EnableSwap=n\n" {
+			t.Errorf("%s: %q becomes %q, want one key at n, last", name, in, got)
+		}
+		if again := applyUnit(t, units, "state/base-waagent-swap"); again != nil {
+			t.Errorf("%s: a second plan = %q, want none", name, again)
+		}
 	}
 }
