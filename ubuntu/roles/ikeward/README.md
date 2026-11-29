@@ -3,7 +3,7 @@
 The `ikeward` role keeps the server on an IKEv2 VPN with
 [ikeward](https://github.com/zadykian/ikeward), from a client profile that hwdsl2's `ikev2setup.sh`
 makes. It turns forwarding on for the WireGuard peers it names, so that they reach the VPN through the
-server too. The role is six
+server too. The role is seven
 units of [its spec](units.toml.tmpl), whose lines sit in `mise.guest.toml`
 ([The frame](../frame/README.md)). The check, the install and the wait stay Go, as
 `ws ubuntu guest ikeward check`, `install` and `wait`, which the units run.
@@ -12,6 +12,7 @@ units of [its spec](units.toml.tmpl), whose lines sit in `mise.guest.toml`
 | --- | --- |
 | `guard/ikeward` | Runs `ikeward check`, which fails where the run's secrets hold no profile. |
 | `binary/ikeward` | Keeps `/usr/local/sbin/ikeward` the pinned release's binary. |
+| `file/ikeward-journal` | Writes a drop-in of `strongswan.service` that has journald drop a line with a token's shape ([The journal](#the-journal)). |
 | `file/ikeward-sysctl` | Writes `/etc/sysctl.d/99-ikeward.conf` for the peers, and removes it where none is listed. |
 | `state/ikeward-sysctl` | Puts the file's value in force where IPv4 forwarding is off. |
 | `state/ikeward-install` | Runs `ikeward install` where `ikeward install --check` finds it due. |
@@ -99,6 +100,16 @@ hold the client's key, and run the secrets task.
 The password goes on `install`'s standard input, into no argument and no output. Where `install`
 fails, the run shows ikeward's error, which holds no key and no password. `ikeward status` and
 `journalctl -u strongswan.service` show the rest.
+
+## The journal
+
+The VPN's daemon, `strongswan.service`, reads the profile's key and password, so its lines may
+quote one. `/etc/systemd/system/strongswan.service.d/ws-tokens.conf` has journald drop each of
+its lines that holds a token's shape, by `LogFilterPatterns=`. The patterns are the collector's
+([The tokens' shapes](../otelcol/README.md#the-tokens-shapes)). The run writes the drop-in before
+the install, and reads systemd's units again, so the daemon's first start has it. A daemon already
+running takes it as it next starts. ikeward's own lines are its command's, run by the units, so
+the filter is the daemon's alone.
 
 ## Forwarding
 

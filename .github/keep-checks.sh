@@ -51,3 +51,12 @@ journald_forward() {
     [ "$last" = ForwardToSyslog=no ] && ! grep -qsF "$mark" /var/log/syslog
 }
 must "journald forwards nothing to rsyslog" journald_forward
+
+# journald drops the collector's lines with a token's shape, by the drop-in's patterns.
+collector_filter() {
+    local patterns
+    patterns=$(systemctl show --value -p LogFilterPatterns otelcol-contrib.service)
+    echo "$patterns"
+    grep -qF 'AGE-SECRET-KEY-1' <<<"$patterns" && grep -qF 'PRIVATE KEY' <<<"$patterns"
+}
+must "journald filters the collector's lines with a token's shape" collector_filter

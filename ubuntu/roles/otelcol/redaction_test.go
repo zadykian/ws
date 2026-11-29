@@ -1,6 +1,8 @@
 package otelcol_test
 
 import (
+	"bufio"
+	"bytes"
 	"regexp"
 	"slices"
 	"strings"
@@ -102,4 +104,47 @@ func processor(t *testing.T, parsed map[string]any) map[string]any {
 		t.Fatalf("the config has no processor %s", redaction)
 	}
 	return p
+}
+
+// filterPatterns returns the patterns that a drop-in's LogFilterPatterns= lines deny, less their ~.
+func filterPatterns(t *testing.T, text []byte) []string {
+	var got []string
+	for s := bufio.NewScanner(bytes.NewReader(text)); s.Scan(); {
+		v, ok := strings.CutPrefix(s.Text(), "LogFilterPatterns=")
+		if !ok {
+			continue
+		}
+		p, denied := strings.CutPrefix(v, "~")
+		if !denied {
+			t.Errorf("LogFilterPatterns=%s allows, want it to deny", v)
+		}
+		got = append(got, p)
+	}
+	return got
+}
+
+// journald drops a line of the collector's with a token's shape by the processor's patterns. Its
+// private key's pattern is the block's first line, as journald matches each line alone.
+func TestJournalDropsTheCollectorsLinesWithATokensShape(t *testing.T) {
+	got := filterPatterns(t, specText(t, "files/tokens.conf"))
+	var want []string
+	for _, v := range processor(t, sides(t)["a guest"])["blocked_values"].([]any) {
+		if p := v.(string); !strings.Contains(p, "PRIVATE KEY") {
+			want = append(want, p)
+		}
+	}
+	want = append(want, "-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+	if !slices.Equal(got, want) {
+		t.Fatalf("tokens.conf denies %q, want %q", got, want)
+	}
+	x := strings.Repeat
+	for _, line := range []string{"ghp_" + x("a", 36), "github_pat_" + x("b", 22), "sk-ant-" + x("c", 20),
+		"AGE-SECRET-KEY-1" + x("D", 58), "-----BEGIN OPENSSH PRIVATE KEY-----"} {
+		if !slices.ContainsFunc(got, func(p string) bool { return regexp.MustCompile(p).MatchString("read " + line) }) {
+			t.Errorf("no pattern drops %.12s…", line)
+		}
+	}
+	if slices.ContainsFunc(got, func(p string) bool { return regexp.MustCompile(p).MatchString("sum " + x("0f", 32)) }) {
+		t.Error("a pattern drops a SHA-256")
+	}
 }
