@@ -11,7 +11,14 @@ import (
 // before fails the test where a unit of first does not run ahead of every unit of then, in the
 // host's order. SigNoz's units are the host's alone.
 func before(t *testing.T, first string, then ...string) {
-	names := specLines(t, "host", sideValues(t)["host"])
+	t.Helper()
+	beforeOn(t, "host", first, then...)
+}
+
+// beforeOn is before in the order of a side.
+func beforeOn(t *testing.T, side, first string, then ...string) {
+	t.Helper()
+	names := specLines(t, side, sideValues(t)[side])
 	i := slices.Index(names, first)
 	for _, n := range then {
 		if j := slices.Index(names, n); i < 0 || j < 0 || i > j {
@@ -26,6 +33,16 @@ func TestOtelcolRunsAfterSignoz(t *testing.T) {
 	before(t, "state/signoz-password", "deb/otelcol")
 	before(t, "state/signoz-sync", "deb/otelcol")
 	before(t, "deb/otelcol", "service/otelcol")
+}
+
+// cld's unit keeps a login shell's PATH, so claude-restore runs after each unit that changes it.
+// Those are the shell's profile line and rustup, whose env file the profile sources. A marketplace's
+// host may need git's tokens. A unit names one unit in its after, so the others hold by their names.
+func TestClaudeRunsAfterWhatSetsALoginShellsPath(t *testing.T) {
+	for _, first := range []string{"file/shell-profile-line", "state/devtools-rustup", "state/git-tokens"} {
+		beforeOn(t, "guest", first, "state/claude-install", "state/claude-marketplaces", "state/claude-restore")
+	}
+	beforeOn(t, "guest", "state/claude-linger", "state/claude-restore")
 }
 
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The
