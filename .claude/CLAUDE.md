@@ -24,7 +24,8 @@ and CI.
   guest's run directory, `mise -C /opt/ws/ubuntu/guest`, with its `conf.d` link, its lock and
   `mise-tasks/secrets`, the task that runs the bootstrap under ws's secrets
   ([The task](../ubuntu/roles/secrets/README.md#the-task)). `host/` is the host's, `mise -C
-  /opt/ws/ubuntu/host`, with its `conf.d` link. A role's mise file names its side. `values` types
+  /opt/ws/ubuntu/host`, with its `conf.d` link, its lock and a link to that task. A role's mise
+  file names its side. `values` types
   each side's values: `/etc/ws/values.yml`, on the machine alone, such as the cable's port on a host
   ([The cable](../ubuntu/roles/cable/README.md#the-cable)).
 - `go.mod` and `go.sum`: the Go module `github.com/zadykian/ws`, at the root.
@@ -160,8 +161,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   ([autoinstall.yaml](../ubuntu/autoinstall.yaml)). So is mise's binary. `ws ubuntu guest setup`
   and `ws macos setup` hold its SHA-256 for each target ([mise.go](../internal/setup/mise.go)).
   So is the server's fnox:
-  GitHub's digest of its release asset for each platform is in `ubuntu/guest/mise/mise.guest.lock`
-  ([secrets](../ubuntu/roles/secrets/README.md#fnox)). So is
+  GitHub's digest of its release asset for each platform is in `ubuntu/guest/mise/mise.guest.lock`,
+  and the host's lock holds the same entry ([secrets](../ubuntu/roles/secrets/README.md#fnox)). So is
   yamllint ([lint-requirements.in](../.github/lint-requirements.in)), and so are the Mac's gh, fnox,
   age-plugin-yubikey and seward, by `macos/mise/mise.macos.lock`
   ([git](../macos/roles/git/README.md#gh), [secrets](../macos/roles/secrets/README.md#the-tools),
