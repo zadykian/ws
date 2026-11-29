@@ -97,7 +97,14 @@ printf 'tier=direct\ninterface=utun5\nyielded=\n' >"$tmp/run/ws-tunnel.lab.state
 ST_OUT=$tmp/st-on ST=1 expect "a status that warns, naming off" ok nofail ikeward.sh check13
 ST_OUT=$tmp/st-quiet ST=1 expect "a status that exits 1 with no warning" fail nofail ikeward.sh check13
 ST_OUT=$tmp/st-on ST=0 expect "a warning with status 0" fail nofail ikeward.sh check13
-ST_OUT=$tmp/st-quiet ST=0 expect "a status that passes after the server went" ok nofail ikeward.sh check13 down
+# Down waits for lab's tier, which the guard's line names, to read none. sleep stands in for the
+# daemon: it leaves the tier, then drops it.
+stub sleep 'exit 0'
+ST_OUT=$tmp/st-quiet ST=0 expect "a tier that stays after the server went" fail nofail ikeward.sh check13 down
+printf 'ikeward: on\nguard: not read: no server holds the keys\n' >"$tmp/st-unread"
+ST_OUT=$tmp/st-unread ST=0 expect "a guard that names no server" fail nofail ikeward.sh check13 down
+stub sleep 'printf "tier=none\ninterface=utun5\n" >"$WS_RUN/ws-tunnel.lab.state"'
+ST_OUT=$tmp/st-quiet ST=0 expect "a status that passes once the tier is none" ok nofail ikeward.sh check13 down
 ST_OUT=$tmp/st-on ST=1 expect "a status that still warns after the server went" fail nofail ikeward.sh check13 down
 
 # Trial 14: after a reboot, then after off. The names' files are the resolver's, one of ikeward's.
@@ -135,5 +142,5 @@ ST=1 expect "a yield that is gone after the run" fail nofail ikeward.sh check16
 unset ST_OUT
 
 stub sudo '"$@"'
-rm "$tmp/bin/route" "$tmp/bin/tcpdump" "$tmp/bin/stat"
+rm "$tmp/bin/route" "$tmp/bin/tcpdump" "$tmp/bin/stat" "$tmp/bin/sleep"
 unset WS_RUN WS_RESOLVER ROUTES

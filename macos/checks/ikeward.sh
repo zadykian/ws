@@ -64,6 +64,23 @@ on_beside_server() {
 # tiers prints each tunnel daemon's tier, as its state says.
 tiers() { awk -F= '$1 == "tier" { print $2 }' "$run"/ws-tunnel.*.state 2>/dev/null; }
 
+# tier_none waits until the tier of the guard's server reads none, a read a second for 120 s at
+# most. The tier outlives the server by three missed pings, then a round of 5 s a path.
+tier_none() {
+    local name i
+    name=$("$ws" macos ikeward status 2>&1 | awk '$1 == "guard:" && $3 ~ /^(passes|refuses):$/ { print $2 }')
+    [ -n "$name" ] || {
+        echo "status's guard names no server"
+        return 1
+    }
+    for ((i = 0; i < 120; i++)); do
+        grep -qx 'tier=none' "$run/ws-tunnel.$name.state" 2>/dev/null && return 0
+        sleep 1
+    done
+    echo "the tier of $name is not none after 120 s"
+    return 1
+}
+
 # clear_packets PCAP NETWORK... succeeds where the capture holds packets and none goes to a
 # network. An encrypted packet goes to the server, so one to a network leaves in clear.
 clear_packets() {
@@ -164,9 +181,11 @@ check12() {
     info "12 status: $("$ws" macos ikeward status 2>&1 | tr '\n' '|')"
 }
 
-# check13 reads status after the server came back, or with `down` after it went away again.
+# check13 reads status after the server came back, or with `down` after it went away again, once
+# its daemon finds no path.
 check13() {
     if [ "${1:-}" = down ]; then
+        check "13 the server's daemon finds no path, within 120 s" tier_none
         check "13 ikeward's status passes again" status_is 0
         check "13 status has no warning" test -z "$("$ws" macos ikeward status 2>&1 | grep '^warning:')"
         return
