@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/netip"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource/launchd"
+	"github.com/zadykian/ws/macos/roles/tunnel/daemon/routing"
 	"github.com/zadykian/ws/macos/roles/tunnel/plan"
 )
 
@@ -22,7 +24,8 @@ const (
 )
 
 // Yielder hands networks to another owner, or takes them back, and waits for the daemons. A caller
-// that goes on at once races them: the other owner's floor meets a route that still stands.
+// that goes on at once races them: the other owner's floor meets a route that still stands. It
+// removes the rejects of a yield that is gone, as a daemon's reject may be another daemon's too.
 type Yielder struct {
 	M effect.Machine
 	// Sleep waits between the reads of the states. Nil means time.Sleep.
@@ -30,18 +33,34 @@ type Yielder struct {
 }
 
 // Yield writes nets, IPv4 networks each once, to YieldFile whole, or removes it where nets is
-// empty, and signals each daemon that launchd has loaded. It returns once each state shows the yield, and fails after YieldWait
-// on one that does not, or on a failed signal, naming the daemon.
+// empty, and signals each daemon that launchd has loaded. It returns once each state shows the
+// yield, and fails after YieldWait on one that does not, or on a failed signal, naming the daemon.
+//
+// RejectsFile takes nets before the yield. Once every daemon took the yield, Yield deletes the
+// -reject route at each network of RejectsFile that nets leaves out. A failed wait deletes none.
 func (y Yielder) Yield(ctx context.Context, nets []netip.Prefix) error {
 	var want []netip.Prefix
-	var text strings.Builder
 	for _, n := range nets {
 		if !slices.Contains(want, n) {
 			want = append(want, n)
-			fmt.Fprintln(&text, n)
 		}
 	}
-	if err := y.write(ctx, text.String()); err != nil {
+	record, err := y.record()
+	if err != nil {
+		return err
+	}
+	all := slices.Clone(record)
+	for _, n := range want {
+		if !slices.Contains(all, n) {
+			all = append(all, n)
+		}
+	}
+	if !slices.Equal(record, all) {
+		if err := y.write(ctx, RejectsFile, all); err != nil {
+			return err
+		}
+	}
+	if err := y.write(ctx, YieldFile, want); err != nil {
 		return err
 	}
 	names, err := Installed(y.M)
@@ -62,21 +81,64 @@ func (y Yielder) Yield(ctx context.Context, nets []netip.Prefix) error {
 		}
 		signalled = append(signalled, d)
 	}
-	return errors.Join(append(errs, y.wait(ctx, signalled, want)...)...)
+	if errs = append(errs, y.wait(ctx, signalled, want)...); len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	return y.unreject(ctx, all, want)
 }
 
-// write replaces the yield, root's and readable by all, or removes it for none.
-func (y Yielder) write(ctx context.Context, text string) error {
-	if text == "" {
-		if _, err := y.M.RunRoot(ctx, "rm", "-f", YieldFile); err != nil {
-			return fmt.Errorf("cannot remove %s: %w", YieldFile, err)
+// write replaces the file at path with nets, a network a line, root's and readable by all, or
+// removes it for none.
+func (y Yielder) write(ctx context.Context, path string, nets []netip.Prefix) error {
+	if len(nets) == 0 {
+		if _, err := y.M.RunRoot(ctx, "rm", "-f", path); err != nil {
+			return fmt.Errorf("cannot remove %s: %w", path, err)
 		}
 		return nil
 	}
-	if err := y.M.WriteRootFile(YieldFile, []byte(text), 0o644); err != nil {
-		return fmt.Errorf("cannot write %s: %w", YieldFile, err)
+	var text strings.Builder
+	for _, n := range nets {
+		fmt.Fprintln(&text, n)
+	}
+	if err := y.M.WriteRootFile(path, []byte(text.String()), 0o644); err != nil {
+		return fmt.Errorf("cannot write %s: %w", path, err)
 	}
 	return nil
+}
+
+// record reads RejectsFile, none where the file is missing. ws alone writes it, so a bad line
+// counts as none.
+func (y Yielder) record() ([]netip.Prefix, error) {
+	text, err := y.M.ReadRootFile(RejectsFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot read %s: %w", RejectsFile, err)
+	}
+	nets, _ := plan.ParseYield(string(text))
+	return nets, nil
+}
+
+// unreject deletes the -reject route at each network of record that want leaves out, where one
+// stands, as root. macOS's route exits 0 where a delete fails, so the table read after it counts.
+// The record keeps want, and each network whose reject stays, which it names.
+func (y Yielder) unreject(ctx context.Context, record, want []netip.Prefix) error {
+	gone := slices.DeleteFunc(slices.Clone(record), func(n netip.Prefix) bool { return slices.Contains(want, n) })
+	left := slices.Clone(want)
+	var errs []error
+	for _, n := range routing.Standing(ctx, y.M, gone) {
+		_, err := y.M.RunRoot(ctx, "route", "-q", "-n", "delete", "-inet", n.String())
+		if err == nil && len(routing.Standing(ctx, y.M, []netip.Prefix{n})) == 0 {
+			continue
+		}
+		left = append(left, n)
+		errs = append(errs, fmt.Errorf("cannot remove the -reject route to %s, which the yield no longer holds", n))
+	}
+	if !slices.Equal(record, left) {
+		errs = append(errs, y.write(ctx, RejectsFile, left))
+	}
+	return errors.Join(errs...)
 }
 
 // wait reads the states of pending until each shows want, and names each that does not.

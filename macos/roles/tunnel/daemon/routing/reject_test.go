@@ -94,13 +94,11 @@ func TestRunRoutesTakesBackOverItsOwnReject(t *testing.T) {
 	if len(ran.Failed) != 0 || len(ran.Rejects) != 0 || m.routes.At(corp) != "utun4" {
 		t.Errorf("failed = %v, rejects = %v, table = %q; want corp routed into utun4", ran.Failed, ran.Rejects, m.routes.At(corp))
 	}
-	// The add fails over the reject, which gives way. The unreject then finds the route in its
-	// place, and deletes nothing.
+	// The add fails over the reject, which gives way. The release then reads and deletes nothing.
 	want := []string{
 		"run route -q -n add -inet 10.20.0.0/16 -interface utun4", "run route -n get -inet 10.20.0.0/16",
 		"run route -n get -inet 10.20.0.0/16", "run route -q -n delete -inet 10.20.0.0/16", "run route -n get -inet 10.20.0.0/16",
 		"run route -q -n add -inet 10.20.0.0/16 -interface utun4", "run route -n get -inet 10.20.0.0/16",
-		"run route -n get -inet 10.20.0.0/16",
 	}
 	if !slices.Equal(m.Calls, want) {
 		t.Errorf("calls = %q, want %q", m.Calls, want)
@@ -108,15 +106,42 @@ func TestRunRoutesTakesBackOverItsOwnReject(t *testing.T) {
 }
 
 func TestRunRoutesFailsAnAddOverAnotherOwnersRoute(t *testing.T) {
-	// The other owner's route took the place of the daemon's reject, and stays the other owner's.
+	// Another route took the place of the daemon's reject, as another server's daemon's may, and
+	// stays. corp does not go in clear, so the daemon keeps no reject that would fail the take-back.
 	m := newMac(routetest.Into(corp, "utun5"))
 	ran := RunRoutes(context.Background(), m, takeBack, "utun4", []netip.Prefix{corp})
 	if !slices.Equal(ran.Failed, []netip.Prefix{corp}) || m.routes.At(corp) != "utun5" {
 		t.Errorf("failed = %v, table = %q, calls = %q; want corp failed and left", ran.Failed, m.routes.At(corp), m.Calls)
 	}
-	// The take-back failed, so the yield still stands for status.
-	if !slices.Equal(ran.Rejects, []netip.Prefix{corp}) {
-		t.Errorf("rejects = %v, want %v kept", ran.Rejects, corp)
+	if len(ran.Rejects) != 0 || slices.Contains(m.Calls, "run route -q -n delete -inet 10.20.0.0/16") {
+		t.Errorf("rejects = %v, calls = %q, want none kept and nothing deleted", ran.Rejects, m.Calls)
+	}
+}
+
+// wide is a floor wider than corp, whose reject the daemon left as corp's.
+var wide = netip.MustParsePrefix("10.0.0.0/8")
+
+func TestRunRoutesKeepsAWiderRejectOverANetworkThatItCannotRoute(t *testing.T) {
+	m := newMac(routetest.Reject(wide))
+	// The add into the utun exits 0 and changes nothing, so no route of corp's own stands.
+	m.Results["route -q -n add -inet 10.20.0.0/16 -interface utun4"] = effecttest.Result{}
+	plan := tunnel.RoutePlan{Want: []netip.Prefix{corp}, Add: []netip.Prefix{corp}}.WithRejects(nil, nil, []netip.Prefix{wide})
+	ran := RunRoutes(context.Background(), m, plan, "utun4", []netip.Prefix{wide})
+	if !slices.Equal(ran.Failed, []netip.Prefix{corp}) || !slices.Equal(ran.Rejects, []netip.Prefix{wide}) ||
+		m.routes.At(wide) != "reject" {
+		t.Errorf("failed = %v, rejects = %v, table at wide = %q; want corp failed under the reject kept",
+			ran.Failed, ran.Rejects, m.routes.At(wide))
+	}
+	want := "keeps the -reject route to 10.0.0.0/8, as 10.20.0.0/16, which it cannot route, would go in clear"
+	if !slices.Contains(ran.Logs, want) {
+		t.Errorf("logs = %q, want %q", ran.Logs, want)
+	}
+	// An add that routes corp releases the reject, which stands for the Yielder to remove.
+	m = newMac(routetest.Reject(wide))
+	ran = RunRoutes(context.Background(), m, plan, "utun4", []netip.Prefix{wide})
+	if len(ran.Failed) != 0 || len(ran.Rejects) != 0 || m.routes.At(corp) != "utun4" || m.routes.At(wide) != "reject" {
+		t.Errorf("failed = %v, rejects = %v, table at corp, wide = %q, %q", ran.Failed, ran.Rejects,
+			m.routes.At(corp), m.routes.At(wide))
 	}
 }
 
@@ -139,15 +164,14 @@ func TestRunRoutesPutsTheRejectBackWhereATakeBackFails(t *testing.T) {
 	}
 }
 
-func TestRunRoutesUnrejects(t *testing.T) {
+func TestRunRoutesUnrejectsWithNoDelete(t *testing.T) {
+	// The reject at corp may be another daemon's too, for a network of its own under it: the
+	// Yielder removes it once each daemon took the yield back.
 	m := newMac(routetest.Reject(corp))
 	plan := tunnel.RoutePlan{Add: []netip.Prefix{lab}}.WithRejects(nil, nil, []netip.Prefix{corp})
 	ran := RunRoutes(context.Background(), m, plan, "utun4", []netip.Prefix{corp})
-	want := []string{
-		"run route -q -n add -inet 10.20.5.0/24 -interface utun4", "run route -n get -inet 10.20.5.0/24",
-		"run route -n get -inet 10.20.0.0/16", "run route -q -n delete -inet 10.20.0.0/16", "run route -n get -inet 10.20.0.0/16",
-	}
-	if !slices.Equal(m.Calls, want) || len(ran.Rejects) != 0 || m.routes.At(corp) != "none" {
+	want := []string{"run route -q -n add -inet 10.20.5.0/24 -interface utun4", "run route -n get -inet 10.20.5.0/24"}
+	if !slices.Equal(m.Calls, want) || len(ran.Rejects) != 0 || m.routes.At(corp) != "reject" {
 		t.Errorf("calls = %q, rejects = %v, table = %q", m.Calls, ran.Rejects, m.routes.At(corp))
 	}
 	// A route that took the reject's place is not the daemon's to delete.

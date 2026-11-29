@@ -57,8 +57,8 @@ func Holders(own, yielded []netip.Prefix) (held []netip.Prefix) {
 }
 
 // WithRejects adds a -reject route at each network of held, from Holders. A narrower reject would
-// win over the other owner's routes by length. The daemon's rejects are not added again, and each
-// that the yield no longer holds goes.
+// win over the other owner's routes by length. The daemon's rejects are not added again, and it
+// lets go of each that the yield no longer holds.
 func (p RoutePlan) WithRejects(held, yield, rejects []netip.Prefix) RoutePlan {
 	for _, y := range held {
 		if !slices.Contains(rejects, y) && !slices.Contains(p.Reject, y) {

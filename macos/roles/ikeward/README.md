@@ -94,7 +94,8 @@ server whose file holds the keys, or the one `--server` names:
 `off` reads no values:
 
 1. `sudo /usr/local/sbin/ikeward off --keep-floors`: the floors stay, so no range goes in clear.
-2. It removes the yield, and waits until the daemons route the ranges again.
+2. It removes the yield, waits until the daemons route the ranges again, then removes the daemons'
+   rejects at the floors.
 3. `sudo /usr/local/sbin/ikeward off` removes the floors that are left.
 
 Each step may run again, so `off` ends clean from any state that `on` leaves. It stops at a failed
