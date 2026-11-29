@@ -41,8 +41,8 @@ steps, and each role's README says what it sets up.
   tokens, or a unit does, as otelcol's `claude.env`. ikeward's and otelcol's inputs write no file
   of mise's. One that mise writes counts in the env in the secrets task's run alone,
   where a plan writes no file ([env.go](../../engine/cli/env.go)). A host's inputs are a role's
-  `mise.keeper.toml`, which writes no file: a `credential` unit seals each, but ikeward's, which
-  its install reads from the run's env.
+  `mise.keeper.toml`, which writes no file: a `credential` unit seals each, but two. ikeward's
+  install reads its own from the run's env, and otelcol's `claude.env` holds its endpoint.
   A role's type holds that role's values alone, as `ikeward.Profile`. ws holds no store of the
   secrets and no struct that gathers them: they reach the server by fnox alone
   ([The repository](../../ubuntu/roles/secrets/README.md#the-repository)).
