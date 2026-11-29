@@ -283,8 +283,8 @@ that fails ends in
   touches and the PIN's asks. Then `ikeward.sh 15`.
 - It checks: `/var/run` holds no `ws-ikeward`, `.p12` or `.sswan`. `/etc/ikeward` is root's, and
   ikeward is installed and off. It prints what the directory holds.
-- Passes: every line is `ok`. By hand, three touches and the PIN, no prompt of sudo beside the
-  keys, and `sudo ikeward status` exits 5.
+- Passes: every line is `ok`. By hand, three PINs and three touches, one of each a read, no prompt
+  of sudo beside the keys, and `sudo /usr/local/sbin/ikeward status` exits 5.
 - A failure changes: [the install](../roles/ikeward/README.md#the-install).
 
 **16. Setup's run while on changes nothing.**
