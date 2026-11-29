@@ -100,3 +100,6 @@ of a pipe runs in the host's. The units sit in `mise.host.toml` alone.
 - `/etc/systemd/system.conf.d/99-cores.conf` sets `DefaultLimitCORE=0:0` for every unit, which
   the run puts in force by `systemctl daemon-reexec`. Root raises its own hard limit, and a pipe
   ignores the limit, so no `limits.d` file would serve. Debian's soft limit of 0 stays.
+- apport writes its pipe and `2` back at each boot, so the run masks `apport.service`, and stops
+  it, before the restart that writes ws's values. A purge would not serve: `ubuntu-server` depends
+  on apport, and its removal pulls `systemd-coredump`. A mask of a missing unit reads `masked` too.

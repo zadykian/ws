@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"slices"
 	"testing"
@@ -18,6 +19,8 @@ const (
 	// coresInForce and coresLoads are the commands of service/base-cores' drift.
 	coresInForce = "cat /proc/sys/fs/suid_dumpable /proc/sys/kernel/core_pattern"
 	coresLoads   = `awk -F  *= * $1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 } ` + coresFile
+	apportCheck  = asRoot + "systemctl is-enabled apport.service"
+	apportMask   = asRoot + "systemctl mask --now apport.service"
 	limitCheck   = asRoot + "systemctl show --value --property=DefaultLimitCORE"
 	limitReexec  = asRoot + "systemctl daemon-reexec"
 )
@@ -46,6 +49,26 @@ func TestBaseCoresFilesAreTodays(t *testing.T) {
 		if got := m.Files[want[0]]; string(got) != string(text) || m.Modes[want[0]] != 0o644 {
 			t.Errorf("%s: %s holds\n%s\nmode %o; want %s at 644", name, want[0], got, m.Modes[want[0]], want[1])
 		}
+	}
+}
+
+// apport's stop writes core and 0 back, so its mask runs before the restart that writes ws's values.
+func TestBaseApportMaskedBeforeTheCores(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[apportCheck] = effecttest.Result{Out: []byte("enabled\n")}
+	m.Results[apportMask] = effecttest.Result{}
+	units := coresUnits(t, m, &effecttest.Units{})
+	names := kind.Names(units)
+	if a, c := slices.Index(names, "state/base-apport"), slices.Index(names, "service/base-cores"); a < 0 || a > c {
+		t.Errorf("order %q: want state/base-apport before service/base-cores", names)
+	}
+	if got := applyUnit(t, units, "state/base-apport"); !slices.Equal(got, []string{"run systemctl mask --now apport.service as root"}) {
+		t.Errorf("plan with apport enabled = %q, want its mask", got)
+	}
+	// is-enabled exits 1 on a masked unit, and on one that a mask made where none was installed.
+	m.Results[apportCheck] = effecttest.Result{Out: []byte("masked\n"), Err: errors.New("exit status 1")}
+	if got := applyUnit(t, units, "state/base-apport"); got != nil {
+		t.Errorf("plan with apport masked = %q, want none", got)
 	}
 }
 
@@ -81,7 +104,7 @@ func TestBaseCoresRestartOnDrift(t *testing.T) {
 
 func TestBaseCoresOnAHostAlone(t *testing.T) {
 	units, _ := baseUnits(t, effecttest.NewMachine(), &effecttest.Units{})
-	for _, name := range []string{"file/base-cores", "file/base-core-limit", "state/base-core-limit", "service/base-cores"} {
+	for _, name := range []string{"file/base-cores", "file/base-core-limit", "state/base-core-limit", "state/base-apport", "service/base-cores"} {
 		if slices.Contains(kind.Names(units), name) {
 			t.Errorf("a guest loads %s, want it on a host alone", name)
 		}
