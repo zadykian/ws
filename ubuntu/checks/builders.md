@@ -1,7 +1,7 @@
 # What the builders left to the real machine
 
 Each line is a claim that a sub-issue's builder could not prove, as its handoff wrote it, with
-where it runs, its command and what passes. The [checks](README.md) hold the issue's eleven. A
+where it runs, its command and what passes. The [checks](README.md) hold the issues' own. A
 line that a script covers names it. The rest are by hand, on the host unless the line says
 otherwise. Run `ws ubuntu host setup` twice first, with the guests of the checks. `incus` is run
 as root on the host. A cloud VM is a host too, set up by the runbook's steps by hand.
@@ -188,3 +188,79 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
 58. `systemctl show incus.service -p Wants,After` names `ws-nvidia-devices.service`, and the unit
     is active with no GPU module loaded. CI's `host` job runs it on a runner with no GPU, where
     the unit is off by `gpu_vendor`.
+
+## The secrets on the host
+
+These are the open points of the build that moved a guest's secrets to its host. A guest is one
+the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWORK`.
+
+59. apport and cores: `systemctl is-enabled apport.service` prints `masked`. After a reboot,
+    `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`, as no unit
+    writes them after `systemd-sysctl`.
+60. zram: change `WS_BASE_SWAP_SIZE_MB` and run the setup, and `zramctl` shows the new size with
+    `/dev/zram0` the one swap. At `0`, after a reboot, there is no `/dev/zram0`, as ws's file
+    with no `[zram0]` stands over the package's. On Azure, check 13 after a reboot.
+61. claude's history in a guest: `tail -n 1 /root/.claude/history.jsonl | jq .timestamp` prints
+    milliseconds since the epoch, 13 digits. `systemctl status ws-claude-history.service` shows
+    its last run passed on that file. claude's own sweep keeps 14 days of transcripts:
+    `find /root/.claude/projects -name '*.jsonl' -mtime +15` prints nothing.
+62. bash's history with ble.sh attached: in a guest's ssh session, run `echo` with a made-up
+    `ghp_` and 36 letters, then `history | grep -c ghp_` prints `0`.
+63. strongSwan's journal filter: after `systemctl restart strongswan`, `systemctl show -p
+    LogFilterPatterns strongswan.service` lists the five patterns. A VPN that ran before the
+    landing logs unfiltered until that restart.
+64. A guest's first run after the landing removes `/etc/ws/env`, `/etc/ws/gh-token` and
+    `claude.env`, check 15. gh's `hosts.yml` then holds the placeholder `ws-forward` alone.
+65. A guest made before its image held `/var/lib/ws/agent` and `forward` fails to start on its new
+    devices: launch it anew, as [sockets.md](../roles/incus/sockets.md) says. After the host's
+    setup, `incus list` shows every guest `Running`.
+66. The Mac's key: after the installer's first boot, `ssh-keygen -lf /root/.ssh/authorized_keys`
+    prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY`. No guest holds
+    `/dev/incus`: `incus exec NAME -- test ! -e /dev/incus`. `apt-config dump | grep
+    Automatic-Reboot` prints `"true"`.
+67. A guest that took the host's tree, from a build that names no release, has no checkout, so a
+    release's setup fails there until `/opt/ws` goes: `incus exec NAME -- rm -rf /opt/ws`, then
+    `ws ubuntu host guests setup NAME`.
+68. A guest that ran in the self-contained mode keeps `/opt/signoz` and `wg0`, as no unit removes
+    them: `incus exec NAME -- test ! -e /opt/signoz`, and `ip link show wg0` there fails. Remove
+    them by hand where not.
+69. A cloud host: `modinfo zfs` names the module. A provider that maps a public address onto a
+    private one escapes the drop: item 3's ping from a guest fails. Where the uplink's MTU is under
+    1500, as GCP's 1460, a guest's download of 100 MB and an `scp` through its tunnel both end.
+    On Azure, `nft list ruleset | grep 168.63.129.16` shows waagent's rule in an output chain
+    alone, so the ACL's drop of the address is what stops a guest.
+70. A cloud VM with a vTPM on holds the fact `tpm`. After a stop and a start of the VM, check 12
+    passes, its seals open. Where they do not, the provider keeps no vTPM state: turn it off.
+71. A Mac with tunnels to the guests of a cloud host alone: `ws macos setup --plan` exits 0, and
+    `mac.sh 4` logs in, so the Mac's firewall keeps its rules for those tunnels.
+72. The TPM's agent: remove a guest's `sign.pub` on a host with a TPM, and `ws ubuntu host setup`
+    puts it back by `ssh-tpm-keygen --print-pubkey`, equal to its agent's `ssh-add -L`. After the
+    runbook's lockout step, `tpm2_getcap properties-variable` prints `lockoutAuthSet: 1` under
+    `TPM2_PT_PERMANENT`.
+73. With a TPM, `ssh-add -D` at a guest's agent: ssh-tpm-agent 0.8.0 takes it, and lists no key
+    until its restart. In the guest, `ssh-add -D` and `ssh-add -L`, then on the host
+    `systemctl restart ws-agent@NAME.service`, and check 14 passes. Note in the issue what it did.
+74. A change of `ws-agent@.service` reaches a running guest's agent at its next start alone. After
+    a setup that changed it, `systemctl restart ws-agent@NAME.service` for each guest.
+75. Each guest's `/var/lib/ws/keys/guests/NAME/sign.pub` is a signing key of the machine account,
+    and its old `ws-sign` key is gone from it: the account's SSH signing keys on GitHub.
+76. The host's lock: in a clone, not `/opt/ws`, `MISE_ENV=host mise -C ubuntu/host lock --platform
+    linux-x64,linux-arm64`, then `git diff --exit-code ubuntu/host/mise/mise.host.lock` exits 0.
+77. `ws macos secrets add HOST` against a host before its first setup says to run
+    `ws ubuntu host setup` there first, and against a host that is down gives ssh's failure.
+    `ws macos remove HOST` with the host down prints its `By hand:` line and changes no secret. A
+    remove of a host that answers drops its keeper and its deploy key on the secrets' repository.
+78. The VPN's guest: `ufw status` holds a route rule of each listed peer out `ikeward0`.
+    `ip route show table T | grep throw`, T being 1000 plus N, lists the floors before and after
+    `networkctl reload`. In the guest, `resolvectl domain` shows `~.` on eth0, and `networkctl
+    status eth0` names `10-netplan-eth0.network`. Check 16 passes with `ws-egress-vpn`'s prefixes.
+79. The forwarder: a run that seals a token anew restarts each `ws-forward@NAME.service` once,
+    its `ActiveEnterTimestamp` after the credential's time, and a second run restarts none. The
+    VPN's guest's `ws-forward@NAME.service.d/ws-git-tokens.conf` allows the real floors, and check
+    18's GIT_REPO passes.
+80. In a guest, `mise settings get github.gh_cli_tokens` prints `false`, and gh-stack's calls pass
+    by the forwarder, with no 401 in its journal: check 18 by hand.
+81. After the landing, replace `WS_GITHUB_TOKEN` and `WS_GIT_TOKENS` in the secrets' repository,
+    then revoke the tokens of old. Two gaps stay open until the forwarder's token is the machine
+    account's. A guest may push to the secrets' repository, which the keeper's next run loads. It
+    may also create a `v*` tag, a release that `ws update` takes.
