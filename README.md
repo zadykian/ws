@@ -22,8 +22,8 @@ it has any:
 - [`secrets`](ubuntu/roles/secrets): fnox, which decrypts ws's secrets, as mise's config, and
   the task `secrets`, which fetches them by the host key and runs the bootstrap under them.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
-- [`tunnel`](ubuntu/roles/tunnel): `wg0`, the server's end of a WireGuard tunnel for the Mac, and on
-  a host each guest's, as units.
+- [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
+  each guest's, as units.
 - [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN, where a profile is given, and the WireGuard
   peers' way into it, as units.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
@@ -47,7 +47,8 @@ it has any:
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
   reboot, 14 days of its transcripts and prompt history, and plugin marketplaces from a list.
-- [`signoz`](ubuntu/roles/signoz): SigNoz in Docker, which keeps the machine's telemetry for 30 days.
+- [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
+  guests' telemetry for 30 days.
 - [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz
   and masks the tokens' shapes on the way.
 - [`fresh`](ubuntu/roles/fresh): the Fresh editor, from the .deb of a pinned release, with the plain keys,

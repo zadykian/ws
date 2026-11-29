@@ -103,7 +103,7 @@ func TestBaseCoresRestartOnDrift(t *testing.T) {
 }
 
 func TestBaseCoresOnAHostAlone(t *testing.T) {
-	units, _ := baseUnits(t, effecttest.NewMachine(), &effecttest.Units{})
+	units, _ := baseUnits(t, "guest", effecttest.NewMachine(), &effecttest.Units{})
 	for _, name := range []string{"file/base-cores", "file/base-core-limit", "state/base-core-limit", "state/base-apport", "service/base-cores"} {
 		if slices.Contains(kind.Names(units), name) {
 			t.Errorf("a guest loads %s, want it on a host alone", name)

@@ -71,9 +71,6 @@ the account with them before the `.deb`.
 **The socket's directory.** The image holds it, as [the sockets in a guest](#the-sockets-in-a-guest)
 say.
 
-A self-contained guest, which runs its own SigNoz, exports to its loopback and uses no socket. The
-host refuses a guest whose values turn that mode on, as its tunnel would need a LAN address.
-
 ## The sockets in a guest
 
 A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of its own:

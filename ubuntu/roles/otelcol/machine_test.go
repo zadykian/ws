@@ -30,7 +30,11 @@ func machineOf(t *testing.T, env string, data any) (*effecttest.Machine, kind.En
 	for _, p := range []string{envFile, config} {
 		m.Results[checkLine(t, p)] = effecttest.Result{}
 	}
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data}
+	side := "guest"
+	if _, ok := data.(values.Host); ok {
+		side = "host"
+	}
+	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side}
 }
 
 // secretsRun is e in the secrets task's run, whose env sets the input to endpoint.

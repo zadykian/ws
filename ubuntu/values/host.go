@@ -13,8 +13,8 @@ import (
 )
 
 // Host is every key of a host's file. A role that runs on the guest and the host reads the same
-// section by the same name, so a section is the guest's. Fans, Cable and Incus are the host's own:
-// the roles that read them run on the host alone. Security holds a host's own keys of a role that
+// section by the same name, so a section is the guest's. Fans, Cable, Signoz and Incus are the
+// host's own: the roles that read them run on the host alone. Security holds a host's own keys of a role that
 // runs on both. Tunnel is the host's own tunnel, wg0.
 type Host struct {
 	Base   Base   `yaml:",inline"`
@@ -32,8 +32,13 @@ type Host struct {
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Security: Security{}, Signoz: d.Signoz, Incus: defaultIncus(), Tunnel: d.Tunnel,
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Tunnel: d.Tunnel,
 	}
+}
+
+// defaultSignoz returns SigNoz's keys as the host's own SigNoz takes them.
+func defaultSignoz() Signoz {
+	return Signoz{URL: "http://127.0.0.1:3301", RetentionDays: 30, Dashboards: []string{"host", "claude"}}
 }
 
 // ParseHost returns the values that data gives over DefaultHost. It refuses a key that no role of
@@ -69,8 +74,7 @@ func decodeHost(data []byte) (Host, error) {
 
 // LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
 // file that does not exist gives DefaultHost. A guest's file that does not read or names no slot
-// fails nothing here: the guest holds the reason, and GuestTunnels asks for it. The self-contained
-// mode fails the load, as no guest under a host may turn it on.
+// fails nothing here: the guest holds the reason, and GuestTunnels asks for it.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	data, err := m.ReadFile(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -81,11 +85,7 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 		return Host{}, fmt.Errorf("%s: %w", path, err)
 	}
 	for i, g := range h.Incus.Guests {
-		g = g.Load(m)
-		if errors.Is(g.noTunnel, errSelfContained) {
-			return Host{}, fmt.Errorf("%s: %w", path, g.noTunnel)
-		}
-		h.Incus.Guests[i] = g
+		h.Incus.Guests[i] = g.Load(m)
 	}
 	return h, nil
 }
