@@ -41,7 +41,7 @@ func (f filePart) lines(e Env, owner account.Account, rel string) file.HomeLines
 	if mode == 0 {
 		mode = 0o644
 	}
-	l := owner.Lines(e.M, rel, file.HomeLines{Lines: text, Shown: shown(text), Top: f.LineAt != "end", Mode: mode, Has: f.holds()})
+	l := owner.Lines(e.M, rel, file.HomeLines{Lines: text, Shown: shown(text), Top: f.LineAt != "end", Mode: mode, Has: f.holds(e)})
 	l.Check = f.checker()
 	l.Follow = e.System == MacOS
 	return l
@@ -61,8 +61,9 @@ func shown(text string) string {
 // holds says whether a file's text holds the line. Without has, a line of the file holds it where
 // it equals the line, spaces aside. With has, the command reads the text on its standard input.
 // Exit 0 holds and 1 lacks. Any other fails the plan with the first line of its standard error, so
-// that a command can refuse a file whose line sits out of place.
-func (f filePart) holds() func(context.Context, effect.Machine, string, []byte) (bool, error) {
+// that a command can refuse a file whose line sits out of place. A has of ws's own gets the
+// hidden names (handTo).
+func (f filePart) holds(e Env) func(context.Context, effect.Machine, string, []byte) (bool, error) {
 	if len(f.Has) == 0 {
 		want := strings.TrimSpace(f.Line)
 		return func(_ context.Context, _ effect.Machine, _ string, text []byte) (bool, error) {
@@ -75,7 +76,7 @@ func (f filePart) holds() func(context.Context, effect.Machine, string, []byte) 
 		}
 	}
 	return func(ctx context.Context, m effect.Machine, path string, text []byte) (bool, error) {
-		_, err := m.RunInput(ctx, text, f.Has[0], f.Has[1:]...)
+		_, err := handTo(m, e.Self, e.Hidden, f.Has[0]).RunInput(ctx, text, f.Has[0], f.Has[1:]...)
 		var exit *exec.ExitError
 		switch {
 		case err == nil:
