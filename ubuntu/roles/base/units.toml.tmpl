@@ -39,9 +39,10 @@ enabled = true
 run = "running"
 after = "file/base-upgrades"
 
-# The swap file. A container shares its host's kernel, and so its swap: the unit is off there.
+# The one swap, on zram, so that no swapped page reaches a disk. A container shares its host's
+# kernel, and so its swap: the unit is off there.
 [state.base-swap]
-swap = { {{ with .Base.SwapSizeMB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_BASE_SWAP_SIZE_MB lower, or 0 for none" }
+swap = { {{ with .Base.SwapSizeMB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_BASE_SWAP_SIZE_MB to 0 or more" }
 when = { container = "!yes" }
 
 # The swappiness at boot, on every machine. systemd-sysctl puts it in force where the kernel's

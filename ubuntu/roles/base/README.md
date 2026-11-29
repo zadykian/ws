@@ -2,15 +2,15 @@
 
 The `base` role sets up the ground every machine stands on. It installs the packages every machine
 gets, and sets the locale `en_US.UTF-8` and the time zone UTC. It turns on unattended upgrades,
-and keeps a swap file, `/swapfile`, the size of the RAM rounded up to a whole GiB. On a host it
-turns core dumps off ([Cores](#cores)). The role holds
+and keeps the one swap on zram, `/dev/zram0`, the size of the RAM rounded up to a whole GiB. On a
+host it turns core dumps off ([Cores](#cores)). The role holds
 mise config and a spec of ws's units ([The frame](../frame/README.md)):
 
 | File | What it holds |
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | The git-core PPA, the packages, and the units of every guest. |
 | [`mise.host.toml`](mise.host.toml) | The same lines, for a host, and the units that turn cores off. |
-| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, the swap file, the swappiness and the cores. |
+| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, the swap, the swappiness and the cores. |
 | [`files/`](files) | The files that the units write, and the allowance of the PPA's origin. |
 
 The values are `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MB` and `WS_BASE_SWAPPINESS`
@@ -64,20 +64,24 @@ which sorts after the stock file and sets `Automatic-Reboot` and its time. No va
 guest shares its host's kernel and has no unit: its claude sessions come back by
 [their restore](../claude/README.md#sessions-after-a-reboot). Its line is in `mise.host.toml` alone.
 
-## The swap file
+## The swap
 
-`WS_BASE_SWAP_SIZE_MB` sets another size in MiB, and 0 none. The file replaces the installer's
-`/swap.img`. A run stops before it changes the swap where the disk lacks room for the file and
-2 GiB more. It stops too where swapping an area off would bring back more than half the memory
-available. The values refuse a negative size.
+A swapped page holds a process's memory, secrets included, so no page reaches a disk. The one swap
+is zram, which keeps its pages compressed in memory, and none past a reboot. It needs no key, as an
+encrypted swap file would. `WS_BASE_SWAP_SIZE_MB` sets another size in MiB, and 0 none. zram takes
+memory only as pages fill it, so its size may match the RAM's. The values refuse a negative size.
 
-A file of another size is made again, not resized. `fallocate` allocates it under another name, or
-zeros do where the file system lacks `fallocate`, and on no other error. Then `mkswap` makes it a
-swap area, and a rename gives it its name. So a run cut short leaves no file that `swapon` would
-refuse.
+Ubuntu's `systemd-zram-generator` makes the device. Its file, `/etc/systemd/zram-generator.conf`,
+stands over the package's, which would make one of half the RAM, and at 0 it names no device. A
+size that changes restarts `systemd-zram-setup@zram0.service`, which makes the device again.
 
-A container shares its host's kernel, and so its swap and `vm.swappiness`: there the swap file's
-unit and the restart of `systemd-sysctl` are off, and say so. The swappiness's file is written
+Once zram is on, a run swaps off each other area of `/proc/swaps`. It drops each swap line of
+`/etc/fstab`, and removes the areas' files and the installer's `/swap.img`.
+It stops before it changes the swap where swapping the areas off, zram's included, would bring
+back more than half the memory available in all.
+
+A container shares its host's kernel, and so its swap and `vm.swappiness`: there the swap's unit
+and the restart of `systemd-sysctl` are off, and say so. The swappiness's file is written
 everywhere.
 
 ## The swappiness

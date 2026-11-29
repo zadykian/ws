@@ -42,7 +42,7 @@ install -m 600 "$keys/key.pub" /root/.ssh/authorized_keys
 pool_file=/mnt/ws-pool.img
 truncate -s 16G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
-# The swap file is small, as the runner's disk has no room for one the size of its RAM.
+# zram's device is small, as a trial swaps little, and waagent's swap file goes for it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" >/etc/ws/values.yml

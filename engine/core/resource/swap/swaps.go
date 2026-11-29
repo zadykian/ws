@@ -6,10 +6,17 @@ import (
 	"strings"
 )
 
-// swapAreas parses /proc/swaps, whose size and used columns are in KiB, and returns the KiB each
-// area holds swapped out, by its path. The kernel escapes a space in a path as \040.
-func swapAreas(swaps string) (map[string]int64, error) {
-	areas := map[string]int64{}
+// area is one swap area of /proc/swaps.
+type area struct {
+	Path    string
+	File    bool  // a swap file, not a partition or a device
+	UsedKiB int64 // what it holds swapped out
+}
+
+// swapAreas parses /proc/swaps, whose size and used columns are in KiB, and returns its areas. The
+// kernel escapes a space in a path as \040.
+func swapAreas(swaps string) ([]area, error) {
+	var areas []area
 	for i, line := range strings.Split(swaps, "\n") {
 		f := strings.Fields(line)
 		if i == 0 && len(f) > 0 && f[0] == "Filename" || len(f) == 0 {
@@ -22,7 +29,7 @@ func swapAreas(swaps string) (map[string]int64, error) {
 		if err != nil {
 			return nil, fmt.Errorf("/proc/swaps line %d: %w", i+1, err)
 		}
-		areas[strings.ReplaceAll(f[0], `\040`, " ")] = used
+		areas = append(areas, area{Path: strings.ReplaceAll(f[0], `\040`, " "), File: f[1] == "file", UsedKiB: used})
 	}
 	return areas, nil
 }
