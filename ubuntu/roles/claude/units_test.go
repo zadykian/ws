@@ -27,7 +27,7 @@ func specs(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{}
 	for _, name := range []string{"claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
 		"claude/files/ws-claude-history.timer", "git/units.toml.tmpl", "git/files/ws.gitconfig.tmpl",
-		"git/files/allowed_signers.tmpl", "frame/units.toml.tmpl", "frame/files/values.yml.tmpl"} {
+		"git/files/allowed_signers.tmpl", "git/files/agent-ssh-keygen", "frame/units.toml.tmpl", "frame/files/values.yml.tmpl"} {
 		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
 		if err != nil {
 			t.Fatal(err)

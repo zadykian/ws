@@ -137,8 +137,8 @@ fresh_config() {
 }
 must "Fresh loads the config that ws wrote" fresh_config
 
-# An empty commit, made in a new repository, has git sign and verify with the key's own path, and
-# carries the one trailer that ws's hook adds. It reads the git role's key, ~/.gitconfig's include
+# An empty commit, made in a new repository, has git sign by the host's agent and verify, and
+# carries the one trailer that ws's hook adds. It reads the pushed .pub, ~/.gitconfig's include
 # of /etc/ws/gitconfig, and /etc/ws/allowed_signers as git reads them. The file's text alone cannot
 # tell that git opens a path, or runs the hook.
 signed_commit() {
@@ -154,14 +154,36 @@ signed_commit() {
 }
 must "root signs a commit, git verifies it, and it holds one co-author trailer" signed_commit
 
-# The signing key is made by ws ubuntu ssh keygen, so list shows it, from a file, and exits 0.
+# The guest holds no private key, under any name, a hand-made key for GitHub included. git's program
+# names the host's agent, so a commit signs from an environment with no agent too
+# (ubuntu/roles/git/README.md#signing).
+no_private_key() { ! grep -rqF 'PRIVATE KEY' /root/.ssh 2>/dev/null; }
+must "the guest holds no private key in /root/.ssh" no_private_key
+must "the guest's old signing key is gone" test ! -e /root/.ssh/ws-sign
+signing_program() { [ "$(git config --get gpg.ssh.program)" = /etc/ws/agent-ssh-keygen ]; }
+must "git's gpg.ssh.program is the agent's script" signing_program
+# HOME alone stays, as git finds root's config by it.
+cleared_commit() {
+    local repo
+    repo=$(mktemp -d)
+    git -C "$repo" -c init.defaultBranch=main init -q
+    env -i HOME=/root /usr/bin/git -C "$repo" commit -q -S --allow-empty -m check &&
+        env -i HOME=/root /usr/bin/git -C "$repo" verify-commit HEAD
+    local status=$?
+    rm -rf "$repo"
+    return "$status"
+}
+must "a commit from a cleared environment signs and verifies" cleared_commit
+
+# The signing key's .pub has no key file beside it, and the host's agent lists it, so list shows
+# it with the store host, and exits 0.
 signing_key_listed() {
     local keys
     keys=$(ws ubuntu ssh list) || return 1
     echo "$keys"
-    awk -F'\t' '$1 == "ws-sign" && $4 == "file" { found = 1 } END { exit !found }' <<<"$keys"
+    awk -F'\t' '$1 == "ws-sign" && $4 == "host" { found = 1 } END { exit !found }' <<<"$keys"
 }
-must "ws ubuntu ssh list shows the signing key ws-sign, from a file" signing_key_listed
+must "ws ubuntu ssh list shows the signing key ws-sign, from the host" signing_key_listed
 
 # The pulls ahead of the runs, as a run of an image not yet pulled warns.
 must "docker pulls the image" docker pull -q "$image"

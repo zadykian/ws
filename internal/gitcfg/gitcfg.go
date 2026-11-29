@@ -38,6 +38,8 @@ func Settings(id Identity, in Inputs) string {
 	b.WriteString("[gpg]\n\tformat = ssh\n")
 	b.WriteString("[gpg \"ssh\"]\n\tallowedSignersFile = " + quote(Signers) + "\n")
 	if in.Program != "" {
+		b.WriteString("# ssh-keygen with the agent that holds the key, which the program names, so that a shell, a\n" +
+			"# unit and an IDE sign alike, whatever agent their environment names.\n")
 		b.WriteString("\tprogram = " + quote(in.Program) + "\n")
 	}
 	b.WriteString("[commit]\n\tgpgsign = true\n[tag]\n\tgpgsign = true\n")
