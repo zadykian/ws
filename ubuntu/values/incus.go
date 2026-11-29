@@ -31,6 +31,11 @@ var PrivateRanges = []string{
 	"255.255.255.255/32",
 }
 
+// PlatformAddresses are a provider's own addresses outside PrivateRanges, which the egress ACL drops
+// too: Azure's, which serves its agent and DNS. waagent lets root's packets alone reach it, but a
+// guest's forwarded packet never meets that rule.
+var PlatformAddresses = []string{"168.63.129.16/32"}
+
 // inPrivateRanges reports whether the whole of subnet lies in one of PrivateRanges.
 func inPrivateRanges(subnet netip.Prefix) bool {
 	return slices.ContainsFunc(PrivateRanges, func(r string) bool {
@@ -38,6 +43,9 @@ func inPrivateRanges(subnet netip.Prefix) bool {
 		return p.Bits() <= subnet.Bits() && p.Contains(subnet.Addr())
 	})
 }
+
+// IsPrivate reports whether addr lies in one of PrivateRanges.
+func IsPrivate(addr netip.Addr) bool { return inPrivateRanges(netip.PrefixFrom(addr, 32)) }
 
 // tunnelSlots is the range of the tunnel's slots, which no guest's subnet may overlap: the table of
 // sources drops a guest's claim on it.
@@ -104,8 +112,11 @@ func (i Incus) check() error {
 			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s twice", s)
 		}
 		seen[ip] = true
-		if inPrivateRanges(netip.PrefixFrom(ip, 32)) {
+		if IsPrivate(ip) {
 			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s, a private address: the egress ACL drops it, so no guest could resolve", s)
+		}
+		if slices.Contains(PlatformAddresses, netip.PrefixFrom(ip, 32).String()) {
+			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s, a provider's address: the egress ACL drops it, so no guest could resolve", s)
 		}
 	}
 	return guestsCheck(i.Guests, parsed)
