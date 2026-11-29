@@ -5,7 +5,6 @@ package units
 import (
 	"context"
 	"fmt"
-	"path"
 	"slices"
 
 	"github.com/coreos/go-systemd/v22/dbus"
@@ -19,19 +18,64 @@ type OSUnits struct{}
 // enabledFileStates are the states of a unit file that boot starts it in, or needs no enabling in.
 var enabledFileStates = []string{"enabled", "enabled-runtime", "static", "alias", "generated", "transient", "indirect"}
 
-func unitState(files []dbus.UnitFile, units []dbus.UnitStatus, name string) effect.UnitState {
-	var s effect.UnitState
-	for _, f := range files {
-		if path.Base(f.Path) == name {
-			s.Enabled = slices.Contains(enabledFileStates, f.Type)
-		}
+// manager is what State reads of systemd.
+type manager interface {
+	// fileState is UnitFileState, which names an instance's link: no unit file list does.
+	fileState(ctx context.Context, name string) (string, error)
+	units(ctx context.Context, name string) ([]dbus.UnitStatus, error)
+	needsReload(ctx context.Context, name string) (bool, error)
+}
+
+// bus is the manager over D-Bus.
+type bus struct{ c *dbus.Conn }
+
+func (b bus) fileState(ctx context.Context, name string) (string, error) {
+	p, err := b.c.GetUnitPropertyContext(ctx, name, "UnitFileState")
+	if err != nil {
+		return "", err
 	}
+	s, _ := p.Value.Value().(string)
+	return s, nil
+}
+
+func (b bus) units(ctx context.Context, name string) ([]dbus.UnitStatus, error) {
+	return b.c.ListUnitsByNamesContext(ctx, []string{name})
+}
+
+func (b bus) needsReload(ctx context.Context, name string) (bool, error) {
+	p, err := b.c.GetUnitPropertyContext(ctx, name, "NeedDaemonReload")
+	if err != nil {
+		return false, err
+	}
+	v, _ := p.Value.Value().(bool)
+	return v, nil
+}
+
+func unitState(fileState string, units []dbus.UnitStatus, name string) effect.UnitState {
+	s := effect.UnitState{Enabled: slices.Contains(enabledFileStates, fileState)}
 	for _, u := range units {
 		if u.Name == name {
 			s.Active, s.Failed = u.ActiveState == "active", u.ActiveState == "failed"
 		}
 	}
 	return s
+}
+
+func readState(ctx context.Context, m manager, name string) (effect.UnitState, error) {
+	file, err := m.fileState(ctx, name)
+	if err != nil {
+		return effect.UnitState{}, err
+	}
+	units, err := m.units(ctx, name)
+	if err != nil {
+		return effect.UnitState{}, err
+	}
+	s := unitState(file, units, name)
+	if len(units) == 0 {
+		return s, nil
+	}
+	s.NeedsReload, err = m.needsReload(ctx, name)
+	return s, err
 }
 
 // State asks systemd for the unit's file and for its active state.
@@ -44,24 +88,7 @@ func (OSUnits) State(ctx context.Context, name string) (effect.UnitState, error)
 		return effect.UnitState{}, err
 	}
 	defer c.Close()
-	files, err := c.ListUnitFilesByPatternsContext(ctx, nil, []string{name})
-	if err != nil {
-		return effect.UnitState{}, err
-	}
-	units, err := c.ListUnitsByNamesContext(ctx, []string{name})
-	if err != nil {
-		return effect.UnitState{}, err
-	}
-	s := unitState(files, units, name)
-	if len(units) == 0 {
-		return s, nil
-	}
-	p, err := c.GetUnitPropertyContext(ctx, name, "NeedDaemonReload")
-	if err != nil {
-		return effect.UnitState{}, err
-	}
-	s.NeedsReload, _ = p.Value.Value().(bool)
-	return s, nil
+	return readState(ctx, bus{c}, name)
 }
 
 // Enable enables the units' files, and reloads systemd, as systemctl does: D-Bus alone leaves every

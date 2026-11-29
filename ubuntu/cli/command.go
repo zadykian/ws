@@ -4,6 +4,7 @@
 package cli
 
 import (
+	"github.com/coreos/go-systemd/v22/activation"
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
@@ -29,8 +30,8 @@ func Command(p enginecli.Env) *cobra.Command {
 
 // hostCmd returns ws ubuntu host, the commands of a host: the machine that runs the guests.
 func hostCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("host", "the commands for an Ubuntu host", newFansCmd(p),
-		newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p),
+	return enginecli.Group("host", "the commands for an Ubuntu host", newAgentCmd(p, units.OSUnits{}, activation.Listeners), newFansCmd(p),
+		newTPMCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}),
 		newTunnelCmd(p, units.OSUnits{}, hostTunnel, newTunnelGuestsCmd(p, units.OSUnits{})), newValuesCmd(p, hostValues), newSignozCmd(p, hostSignoz),
 		newSetupCmd(p, liveSetup(), hostSetup))
 }

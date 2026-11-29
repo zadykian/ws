@@ -96,6 +96,36 @@ name exits 2.
   again. `--yes` skips the question, which a run with no terminal must pass. It deletes nothing
   and exits 1 where `NAME` is no OpenSSH private key.
 
+## The host's keys
+
+A host keeps each guest's key and its own deploy key under `/var/lib/ws/keys`, in its TPM where it
+has one ([agent](roles/agent/README.md#the-keys)).
+
+### The TPM's lockout
+
+Until lockoutAuth is set, any root on the host may clear the TPM, and its keys with it. Set it
+once, on a host with a TPM. Make a random value on the Mac and keep it there, as in its password
+manager. Then pass it on stdin, never as an argument, which `ps` would show:
+
+```sh
+ssh HOST 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
+```
+
+The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value too.
+
+### The keys' reset
+
+After a TPM is turned on, off or cleared, or the host has a new board, `state/agent-keys` fails on a
+key of the other form, or a key no longer opens. Then make every key anew:
+
+1. Remove `/var/lib/ws/keys`.
+2. Run `ws ubuntu host setup`, which makes each key again.
+3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key.
+4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
+
+A guest gone for good keeps its key, for a guest launched anew under its name. To end it, remove
+`/var/lib/ws/keys/guests/GUEST` and its key on GitHub.
+
 ## The checks on the real machine
 
 No doc settles some of what a host and its guests do, and CI has no runner of the host's kind.

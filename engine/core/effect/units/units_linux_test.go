@@ -13,25 +13,22 @@ import (
 )
 
 func TestUnitState(t *testing.T) {
-	file := func(state string) []dbus.UnitFile {
-		return []dbus.UnitFile{{Path: "/srv/systemd/system/a.service", Type: state}}
-	}
 	unit := func(active string) []dbus.UnitStatus {
 		return []dbus.UnitStatus{{Name: "a.service", ActiveState: active}}
 	}
 	for _, tt := range []struct {
-		files []dbus.UnitFile
+		file  string
 		units []dbus.UnitStatus
 		want  effect.UnitState
 	}{
-		{nil, nil, effect.UnitState{}},
-		{file("enabled"), unit("active"), effect.UnitState{Enabled: true, Active: true}},
-		{file("static"), unit("inactive"), effect.UnitState{Enabled: true}},
-		{file("disabled"), unit("failed"), effect.UnitState{Failed: true}},
-		{file("masked"), unit("activating"), effect.UnitState{}},
+		{"", nil, effect.UnitState{}},
+		{"enabled", unit("active"), effect.UnitState{Enabled: true, Active: true}},
+		{"static", unit("inactive"), effect.UnitState{Enabled: true}},
+		{"disabled", unit("failed"), effect.UnitState{Failed: true}},
+		{"masked", unit("activating"), effect.UnitState{}},
 	} {
-		if got := unitState(tt.files, tt.units, "a.service"); got != tt.want {
-			t.Errorf("unitState(%v, %v) = %+v, want %+v", tt.files, tt.units, got, tt.want)
+		if got := unitState(tt.file, tt.units, "a.service"); got != tt.want {
+			t.Errorf("unitState(%q, %v) = %+v, want %+v", tt.file, tt.units, got, tt.want)
 		}
 	}
 }
@@ -55,6 +52,31 @@ func TestOSUnitsRefuseABareName(t *testing.T) {
 	} {
 		if err == nil || !strings.Contains(err.Error(), "suffix") {
 			t.Errorf("%s on a bare name: %v", call, err)
+		}
+	}
+}
+
+// instances is systemd's answer for an instance of a template, whose UnitFileState reads the link
+// that enabled it while its unit file list names the template alone.
+type instances struct{ enabled map[string]bool }
+
+func (i instances) fileState(_ context.Context, name string) (string, error) {
+	if i.enabled[name] {
+		return "enabled", nil
+	}
+	return "disabled", nil
+}
+
+func (instances) units(context.Context, string) ([]dbus.UnitStatus, error) { return nil, nil }
+
+func (instances) needsReload(context.Context, string) (bool, error) { return false, nil }
+
+func TestReadStateEnabledInstance(t *testing.T) {
+	m := instances{enabled: map[string]bool{"ws-agent@g.socket": true}}
+	for name, want := range map[string]bool{"ws-agent@g.socket": true, "ws-agent@h.socket": false} {
+		got, err := readState(context.Background(), m, name)
+		if err != nil || got.Enabled != want {
+			t.Errorf("readState(%s) = %+v, %v; want Enabled %v", name, got, err, want)
 		}
 	}
 }
