@@ -11,12 +11,13 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/gitcfg"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func TestGitUnits(t *testing.T) {
 	_, e := machine(t)
-	want := []string{"file/git-config", "file/git-include", "file/git-signers", "guard/git-check",
-		"state/git-clones", "state/git-key", "state/git-tokens"}
+	want := []string{"file/git-config", "file/git-include", "file/git-key-gone", "file/git-keygen", "file/git-signers",
+		"guard/git-check", "state/git-clones", "state/git-tokens"}
 	got := kind.Names(units(t, e))
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
@@ -44,7 +45,7 @@ func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
 		t.Fatal(err)
 	}
-	settings := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Gh: "/usr/bin/gh"})
+	settings := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Gh: "/usr/bin/gh", Program: "/etc/ws/agent-ssh-keygen"})
 	got := string(m.Files["/etc/ws/gitconfig"])
 	if _, rest, ok := strings.Cut(got, "at its top.\n"); !ok || !strings.HasPrefix(rest, settings) {
 		t.Errorf("gitconfig = %q, want gitcfg's settings below the header", got)
@@ -92,22 +93,21 @@ func TestGitIncludeRefusedLeavesTheFile(t *testing.T) {
 	}
 }
 
-// A failed check stops the include, the tokens and the clones, but not the signing key's units,
-// which run before it.
+// A failed check stops the include, the tokens and the clones, but not the signing's units, which
+// run before it.
 func TestGitCheckStopsAllButSigning(t *testing.T) {
 	m, e := machine(t)
 	m.Results[check] = effecttest.Result{Out: []byte("a clone holds a token\n"), Err: errors.New("exit status 1")}
 	m.Results[included] = effecttest.Result{Err: exits(t, 1, "")}
 	m.Dirs["/root/.ssh"], m.Owners["/root/.ssh"] = 0o700, [2]int{}
-	m.Files["/root/.ssh/ws-sign"] = []byte("key")
 	m.Files["/root/.ssh/ws-sign.pub"] = []byte(pub)
 	us, err := kind.Closure(loaded(t, e), kind.Names(units(t, e)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	names := kind.Names(us)
-	if g := slices.Index(names, "guard/git-check"); slices.Index(names, "state/git-key") > g || slices.Index(names, "file/git-signers") > g {
-		t.Errorf("order = %q, want the key and its signers before the check", names)
+	if g := slices.Index(names, "guard/git-check"); slices.Index(names, "file/git-key-gone") > g || slices.Index(names, "file/git-signers") > g {
+		t.Errorf("order = %q, want the old key's removal and the signers before the check", names)
 	}
 	if err := write(t, e, us); err == nil {
 		t.Fatal("write = nil, want the check's failure")
@@ -126,23 +126,41 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 	}
 }
 
-func TestGitKeyIsMadeOnce(t *testing.T) {
+// The host's agent holds the key, so a guest's own key of old goes, and the .pub, which the host
+// pushed, stays.
+func TestGitKeyGoneRemovesTheGuestsOwnKey(t *testing.T) {
 	m, e := machine(t)
-	m.Results[keygen] = effecttest.Result{}
-	if err := apply(t, units(t, e, "state/git-key")[0]); err != nil {
+	m.Dirs["/root/.ssh"], m.Owners["/root/.ssh"] = 0o700, [2]int{}
+	m.Files["/root/.ssh/ws-sign"], m.Owners["/root/.ssh/ws-sign"] = []byte("key"), [2]int{}
+	m.Files["/root/.ssh/ws-sign.pub"] = []byte(pub)
+	if err := apply(t, units(t, e, "file/git-key-gone")[0]); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.ContainsFunc(m.Calls, func(call string) bool { return strings.HasSuffix(call, " "+keygen) }) {
-		t.Errorf("calls %q, want ws ubuntu ssh keygen ws-sign", m.Calls)
+	if _, ok := m.Files["/root/.ssh/ws-sign"]; ok {
+		t.Error("the guest's own key stays")
 	}
-	m.Files["/root/.ssh/ws-sign"] = []byte("key")
-	m.Files["/root/.ssh/ws-sign.pub"] = []byte(pub)
-	if got := changes(t, units(t, e, "state/git-key")[0]); got != nil {
+	if string(m.Files["/root/.ssh/ws-sign.pub"]) != pub {
+		t.Error("the host's .pub went with the key")
+	}
+	if got := changes(t, units(t, e, "file/git-key-gone")[0]); got != nil {
 		t.Errorf("second plan = %q, want none", got)
 	}
-	delete(m.Files, "/root/.ssh/ws-sign.pub")
-	if got := changes(t, units(t, e, "state/git-key")[0]); got == nil {
-		t.Error("plan with a lost .pub = none, want the key's command")
+}
+
+// git signs through the script, which names the guest's socket of the host's agent.
+func TestGitKeygenGivesSshKeygenTheHostsAgent(t *testing.T) {
+	m, e := machine(t)
+	if err := write(t, e, units(t, e, "file/git-keygen")); err != nil {
+		t.Fatal(err)
+	}
+	const p = "/etc/ws/agent-ssh-keygen"
+	want := "#!/bin/sh\n" + file.Header("#") + "\n"
+	got := string(m.Files[p])
+	if !strings.HasPrefix(got, want) || m.Modes[p] != 0o755 || m.Owners[p] != [2]int{} {
+		t.Errorf("%s = %q, mode %o, owner %v; want ws's header on line 2, root's, 755", p, got, m.Modes[p], m.Owners[p])
+	}
+	if !strings.HasSuffix(got, "\nSSH_AUTH_SOCK="+values.AgentSocket+"\nexport SSH_AUTH_SOCK\nexec ssh-keygen \"$@\"\n") {
+		t.Errorf("%s = %q, want ssh-keygen run with SSH_AUTH_SOCK at %s", p, got, values.AgentSocket)
 	}
 }
 

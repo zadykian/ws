@@ -246,6 +246,17 @@ must "each sealed key is 0600" bash -c "[ -z \"\$(find $keydir -name '*.cred' ! 
 must "no file of the keys holds a private key in the clear" bash -c "! grep -rqF 'PRIVATE KEY' $keydir"
 must "ci's agent refuses to drop its key" exits 1 env SSH_AUTH_SOCK="$dir/agent.sock" ssh-add -D
 must "ci's agent keeps its key after the refusal" lists "$dir/agent.sock" "$keydir/guests/ci/sign.pub"
+# ci reaches its agent by its device agent, as its id, and holds the .pub that the host pushed
+# (ubuntu/roles/incus/sockets.md#the-link-to-the-agent).
+agent_device() { incus config device get ci agent "$1"; }
+must "ci's device agent connects to its own directory as its id" bash -c "$(declare -f agent_device)
+    [ \"\$(agent_device connect)\" = unix:$dir/agent.sock ] &&
+    [ \"\$(agent_device security.uid)\" = 900001 ] && [ \"\$(agent_device security.gid)\" = 900001 ]"
+must "ci's device agent makes its socket in the guest root's alone, at 0600" bash -c "$(declare -f agent_device)
+    [ \"\$(agent_device uid)\" = 0 ] && [ \"\$(agent_device gid)\" = 0 ] && [ \"\$(agent_device mode)\" = 0600 ]"
+must "ci's agent lists its key in the guest" bash -c \
+    "incus exec ci -- env SSH_AUTH_SOCK=/var/lib/ws/agent/agent.sock ssh-add -L | cmp - $keydir/guests/ci/sign.pub"
+must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/ci/sign.pub"
 for d in otlp agent forward; do
     must "the image made the guest's directory /var/lib/ws/$d" incus exec ci -- test -d "/var/lib/ws/$d"
 done

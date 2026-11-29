@@ -93,6 +93,9 @@ The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key 
 in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s
 `guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays
 ([agent](../../ubuntu/roles/agent/README.md)). `ssh-tpm-agent` and `tpm2-tools` are installed.
+`ci`'s device `agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
+on `/var/lib/ws/agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
+holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
 
 ## The guest's cases
 
@@ -120,9 +123,11 @@ file is root's at 600, and the host compares its bytes
 `values_file_test.go`'s. The Zed wrapper's [checks](../zed-terminal-checks.sh) run on the files the
 bootstrap installed, and Fresh's on the config it loaded. Root's empty commit must sign and verify,
 and hold one `Co-authored-by` trailer, which
-[git's hook](../../ubuntu/roles/git/README.md#the-co-author-trailer) adds. `ws ubuntu ssh list`
-must exit 0 and show the key `ws-sign`, whose store is `file`
-([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)). With no NVIDIA GPU, `nvidia` checks its
+[git's hook](../../ubuntu/roles/git/README.md#the-co-author-trailer) adds. The guest holds no
+`/root/.ssh/ws-sign`, git's `gpg.ssh.program` is `/etc/ws/agent-ssh-keygen`, and a commit by
+`env -i HOME=/root git commit -S` signs and verifies through the host's agent
+([Signing](../../ubuntu/roles/git/README.md#signing)). `ws ubuntu ssh list` must exit 0 and show
+the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)). With no NVIDIA GPU, `nvidia` checks its
 names alone. Without a VPN profile, `ikeward` does nothing.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
