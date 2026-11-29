@@ -37,14 +37,14 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`, a partition or a whole disk. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
 | `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT and no IPv6. |
 | `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC with the ACLs, and the disk. |
-| `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
+| `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
 | `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
-The first five run in that order: the profile names the ACLs, the bridge and the pool. The image
-follows, then the table of sources, the set that it holds, and the guests.
+The first five run in that order: the profile names the ACLs, the bridge and the pool. ufw's rules
+follow, as a guest's first boot needs DHCP. Then come the image, the table, its set and the guests.
 
 The pool takes its device whole: a partition, or a whole disk. The pool's source is compared
 against `volatile.initial_source`, as ZFS's create sets `source` to the pool's name. A pool made on
