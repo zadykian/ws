@@ -31,12 +31,14 @@ func newAgentCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listen
 
 // agentKeys returns ws ubuntu host agent keys, which the unit state/agent-keys runs.
 func agentKeys(p enginecli.Env, u effect.Units) *cobra.Command {
-	return procedure("keys", "make the host's keys, one a guest",
+	return procedure("keys", "make the host's keys and start each guest's agent",
 		"It makes the host's key, "+agent.HostKey().Dir+"/deploy, and each guest's of WS_INCUS_GUESTS, "+
 			values.AgentKeyDir+"/guests/GUEST/sign, once: in the TPM where /dev/tpmrm0 is there, else sealed by "+
 			"the host's key. A .pub alone is replaced, and a key of the other form fails, as its reset is the "+
-			"runbook's. It sets each directory root:tss 0750, a .tpm 0640, a .cred 0600 and a .pub 0644. A new key "+
-			"restarts its agent where it runs.",
+			"runbook's. It sets each directory root:tss 0750, a .tpm 0640, a .cred 0600 and a .pub 0644.\n\n"+
+			"It enables and starts ws-host-agent.socket and each guest's ws-agent@GUEST.socket, and stops and "+
+			"disables the socket of a guest that the list lacks, whose key stays. A new key restarts its agent "+
+			"where it runs, and so does a binary replaced under a running agent.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {

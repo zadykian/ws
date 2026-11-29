@@ -54,7 +54,7 @@ func (k Key) path(f form) string { return path.Join(k.Dir, k.Name+f.suffix) }
 func (k Key) pub() string { return path.Join(k.Dir, k.Name+".pub") }
 
 // Keys are the host's keys, the host's own and one a guest of guests, in the form that the TPM
-// picks.
+// picks, and then their agents' sockets.
 func Keys(m effect.Machine, u effect.Units, guests []string) ([]resource.Resource, error) {
 	f, other := sealed, inTPM
 	if kind.HasTPM(m) {
@@ -77,7 +77,8 @@ func Keys(m effect.Machine, u effect.Units, guests []string) ([]resource.Resourc
 	for _, k := range keys {
 		rs = append(rs, keyFile{m: m, u: u, k: k, f: f, other: other, gid: gid})
 	}
-	return rs, nil
+	ss, err := sockets(m, u, f, keys, guests)
+	return append(rs, ss...), err
 }
 
 // tssGID is the id of the group tss, which tpm2-tools' tpm-udev makes, from /etc/group.
