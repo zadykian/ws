@@ -147,7 +147,7 @@ if [ "$status" != 1 ] || ! grep -qx 'ikeward: on' <<<"$out" || ! grep -qx "yield
     ! grep -qF "warning: ws answers by its $tier path while ikeward is on" <<<"$out"; then
     error "ws macos ikeward status exited $status, where 1 and the warning of ws's $tier path were due"
 fi
-calls 'status []'
+calls "status [$net]"
 
 run ws macos ikeward off
 [ "$status" = 0 ] || error "ws macos ikeward off exited $status"
