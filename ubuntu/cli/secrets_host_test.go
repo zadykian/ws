@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
@@ -53,6 +54,40 @@ func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
 		}
 		if got, err := planned(t, steps, "credential/ws-git-tokens"); err != nil || got != nil {
 			t.Errorf("%s: an empty WS_GIT_TOKENS plans %q, %v; want none", tc.name, got, err)
+		}
+	}
+}
+
+// The timer's run goes through the host's setup, and waits for the clone. journald drops a line of
+// its with a token's shape by the collector's patterns.
+func TestKeeperFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
+	service, err := os.ReadFile("../roles/secrets/files/ws-keep-fetch.service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	collector, err := os.ReadFile("../roles/otelcol/files/tokens.conf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := func(text []byte, prefix string) []string {
+		var got []string
+		for line := range strings.Lines(string(text)) {
+			if strings.HasPrefix(line, prefix) {
+				got = append(got, strings.TrimSuffix(line, "\n"))
+			}
+		}
+		return got
+	}
+	if got, want := lines(service, "LogFilterPatterns="), lines(collector, "LogFilterPatterns="); len(got) != 5 || !slices.Equal(got, want) {
+		t.Errorf("the service denies %q, want the collector's %q", got, want)
+	}
+	for prefix, want := range map[string]string{
+		"ExecStart=":                "ExecStart=/usr/local/bin/ws ubuntu host setup --secrets",
+		"Environment=":              "Environment=WS_SECRETS_IF_MOVED=1",
+		"ConditionPathIsDirectory=": "ConditionPathIsDirectory=" + cloneDir,
+	} {
+		if got := lines(service, prefix); !slices.Equal(got, []string{want}) {
+			t.Errorf("the service's %q, want %q", got, want)
 		}
 	}
 }
