@@ -81,7 +81,9 @@ fits that alphabet and ws's units log many. A key's base64 line that comes alone
 first line, stays too: ws's units print no key. The metrics hold no text, so their pipelines
 leave the processor out. What SigNoz stored before stays until its retention ends it. A trial of
 the 0.162.0 collector masked each shape in a log's body, a string or a map. It masked them in a
-log's, a span's and a resource's attributes too, and kept a SHA-256.
+log's, a span's and a resource's attributes too, and kept a SHA-256. CI's `server` job sends a
+span, a log and a journal line with a made-up token, and finds each masked in SigNoz
+([redaction-checks.sh](../../../.github/redaction-checks.sh)).
 
 ## The exporter's endpoint
 
