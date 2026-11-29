@@ -282,6 +282,9 @@ must "root reaches a container's address" up "http://$address/"
 must "root reaches a published port" fetch http://127.0.0.1:18080/
 docker stop -t 0 ws-probe >/dev/null
 
+# The places that keep text hold no line with a token's shape.
+must "the history, claude's files and the journal keep no token's shape" "$(dirname "$0")/keep-checks.sh"
+
 # The shell's line refuses a link at ~/.bashrc. A dry run is enough, as the refusal is in the plan.
 mv /root/.bashrc /root/.bashrc.orig
 ln -s /etc/hostname /root/.bashrc
