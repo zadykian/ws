@@ -12,6 +12,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/roles/agent"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 	"github.com/zadykian/ws/ubuntu/roles/tunnel"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -19,9 +20,9 @@ import (
 
 // newGuestsCmd returns ws ubuntu host guests: what the maintainer does with a guest by hand, past
 // what the incus role's units make from the list.
-func newGuestsCmd(p enginecli.Env) *cobra.Command {
+func newGuestsCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("guests", "list, set up and remove the guests of WS_INCUS_GUESTS",
-		guestsList(p), guestsSetup(p), guestsRemove(p))
+		guestsList(p), guestsSetup(p), guestsRemove(p, u))
 }
 
 // declared returns the guest of the host's list called name.
@@ -102,12 +103,13 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 }
 
 // guestsRemove returns ws ubuntu host guests remove.
-func guestsRemove(p enginecli.Env) *cobra.Command {
+func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "delete a guest with its disk and snapshots, after asking",
 		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk and " +
-			"the snapshots go with it, and so do the guest's directory of sockets on the host, with its line of " +
+			"the snapshots go with it. So do its agent's socket, stopped and disabled, and the guest's directory of " +
+			"sockets on the host, with its line of " +
 			"tmpfiles's config, and its tunnel on the host: the interface wgN of the slot " +
 			"that its values name, its key and its peers' keys, so that the next guest of the slot gets a key of " +
 			"its own and none of the old peers. It refuses a guest that WS_INCUS_GUESTS still names, as the next " +
@@ -152,7 +154,12 @@ func guestsRemove(p enginecli.Env) *cobra.Command {
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
 			// A failed directory goes last: the tunnel's key must not stay for the next guest of the slot.
-			dirErr := incus.RemoveDir(c.Context(), p.Machine, name)
+			// The agent listens in the directory, so it stops first. Its key stays, as GitHub knows it.
+			dirErr := agent.StopGuest(c.Context(), u, name)
+			if dirErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its agent's socket ws-agent@%s.socket\n", name)
+				dirErr = incus.RemoveDir(c.Context(), p.Machine, name)
+			}
 			if dirErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its directory %s and its line of %s\n", incus.GuestDir{Name: name}.Path(), incus.DirsConf)
 			}

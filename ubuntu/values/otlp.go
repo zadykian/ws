@@ -22,6 +22,10 @@ const (
 	ForwardGHSocket = "/var/lib/ws/forward/gh.sock"
 )
 
+// AgentKeyDir is where a host keeps the keys that its agents serve: guests/GUEST/sign for each
+// guest and host/deploy for its own. Each is in the TPM or sealed by the host's key.
+const AgentKeyDir = "/var/lib/ws/keys"
+
 // OTLPEndpoint is the exporter's endpoint of the collector's config: the intake on loopback where
 // the guest runs SigNoz, else the socket that the guest's device makes.
 func (v Values) OTLPEndpoint() string {

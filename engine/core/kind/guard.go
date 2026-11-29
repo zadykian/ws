@@ -78,6 +78,16 @@ func InContainer(m effect.Machine) bool {
 	return false
 }
 
+// TPMDevice is the kernel's resource manager of the TPM, which many processes share at once.
+const TPMDevice = "/dev/tpmrm0"
+
+// HasTPM reports whether the machine has a TPM 2.0 that its processes may share: the device of
+// the kernel's resource manager is there.
+func HasTPM(m effect.Machine) bool {
+	_, err := m.Stat(TPMDevice)
+	return err == nil
+}
+
 // fingerprintForm is a key's SHA-256 as ssh-keygen -l prints it: unpadded base64 of 32 bytes.
 var fingerprintForm = regexp.MustCompile(`^SHA256:[A-Za-z0-9+/]{43}$`)
 

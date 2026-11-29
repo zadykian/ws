@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 )
@@ -19,7 +21,7 @@ const guestsFile = "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu:
 // runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
 // output and the error.
 func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"})
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"}, &effecttest.Units{})
 	var out bytes.Buffer
 	c.SetArgs(args)
 	c.SetIn(strings.NewReader(stdin))
@@ -37,7 +39,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
-	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"})
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{})
 	c.SetArgs([]string{"setup", "lab"})
 	c.SetOut(&bytes.Buffer{})
 	c.SetErr(&bytes.Buffer{})
@@ -136,7 +138,17 @@ func removeMachine() *effecttest.Machine {
 // removeOld runs ws ubuntu host guests remove old with the answer, and returns its standard
 // output, its standard error and its error.
 func removeOld(m *effecttest.Machine, answer string) (string, string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m})
+	return removeOldWith(m, &effecttest.Units{}, answer)
+}
+
+// stuckUnits are systemd's units where none stops.
+type stuckUnits struct{ *effecttest.Units }
+
+func (stuckUnits) Stop(context.Context, string) error { return errors.New("busy") }
+
+// removeOldWith is removeOld with systemd's units u.
+func removeOldWith(m *effecttest.Machine, u effect.Units, answer string) (string, string, error) {
+	c := newGuestsCmd(enginecli.Env{Machine: m}, u)
 	var out, errs bytes.Buffer
 	c.SetArgs([]string{"remove", "old"})
 	c.SetIn(strings.NewReader(answer))
@@ -172,6 +184,23 @@ func TestGuestsRemoveDeletesTheGuestsTunnelAfterTheGuest(t *testing.T) {
 	guest, link := slices.Index(m.Calls, "run incus delete --force old"), slices.Index(m.Calls, "root ip link delete wg3")
 	if guest < 0 || link < guest {
 		t.Errorf("calls %q do not delete wg3 after the guest", m.Calls)
+	}
+}
+
+func TestGuestsRemoveStopsTheAgentBeforeItsDirectory(t *testing.T) {
+	m, u := removeMachine(), &effecttest.Units{}
+	out, _, err := removeOldWith(m, u, "yes\n")
+	if err != nil || !strings.Contains(out, "stopped and disabled its agent's socket ws-agent@old.socket") {
+		t.Fatalf("remove = %q, %v", out, err)
+	}
+	if want := []string{"disable ws-agent@old.socket", "stop ws-agent@old.socket", "stop ws-agent@old.service"}; !slices.Equal(u.Calls, want) {
+		t.Errorf("calls %q, want %q", u.Calls, want)
+	}
+	// A socket that does not stop keeps its directory, and the tunnel still goes.
+	m = removeMachine()
+	out, _, err = removeOldWith(m, stuckUnits{&effecttest.Units{}}, "yes\n")
+	if err == nil || slices.Contains(m.Calls, "root rm -rf -- /run/ws/guests/old") || !strings.Contains(out, "deleted its tunnel wg3") {
+		t.Errorf("remove = %q, %v, calls %q; want the directory kept, the tunnel gone and an error", out, err, m.Calls)
 	}
 }
 
