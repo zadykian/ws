@@ -1,9 +1,10 @@
 # forward's units on the host: a forwarder a guest, of its calls to GitHub and git's servers, with
 # the host's tokens. README.md says why. The guest runs none.
 
-# The forwarder's socket and service, an instance a guest, once the guests' directories stand.
+# The forwarder's socket and service, an instance a guest, before incus's guests, whose setup clones
+# through it. The socket makes the guest's directory, as the agent's does, and incus's line sets it.
 [file.forward-socket]
-after = "state/incus-guests"
+after = "credential/ws-git-tokens"
 path = "/etc/systemd/system/ws-forward@.socket"
 source = "files/ws-forward@.socket"
 when = { side = "host" }
@@ -22,7 +23,7 @@ when = { side = "host" }
 
 # The drop-ins that load the secrets role's credentials, and a restart where one changed.
 [state.forward-credentials]
-after = "credential/ws-git-tokens"
+after = "state/forward-guests"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forward", "credentials"], check = ["{{ self }}", "ubuntu", "host", "forward", "credentials", "--check"] }
 when = { side = "host" }
 
