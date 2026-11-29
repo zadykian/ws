@@ -85,6 +85,12 @@ log's, a span's and a resource's attributes too, and kept a SHA-256. CI's `serve
 span, a log and a journal line with a made-up token, and finds each masked in SigNoz
 ([redaction-checks.sh](../../../.github/redaction-checks.sh)).
 
+The collector's own errors may quote what it read, so a drop-in, `tokens.conf`, has journald drop
+each of its lines that holds one of these shapes, by `LogFilterPatterns=`. A private key's pattern
+there is its first line. The filter takes effect as the service restarts, which the drop-in's
+change brings. ikeward's daemon has the same filter
+([ikeward](../ikeward/README.md#the-journal)).
+
 ## The exporter's endpoint
 
 The values of each side give one endpoint for the exporter to SigNoz, with `tls.insecure` in both
