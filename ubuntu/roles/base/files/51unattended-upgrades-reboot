@@ -1,0 +1,3 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";

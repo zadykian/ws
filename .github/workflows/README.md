@@ -37,6 +37,7 @@ scripts themselves run on a clean macOS 27 alone, which no runner is.
 2 before the first run and 0 after each, and no run or plan may print a warning. The runner's board
 is no fans' board, so no `ws-fans` service, config or driver may be there. ufw must be on, with
 incoming denied, outgoing allowed, SSH in and Docker's rules for its resolver and the collector.
+apt must reboot the host after an upgrade that asks for it.
 sshd must take keys alone, and a container must resolve a name through the bridge and send OTLP to
 the collector ([otlp-checks.sh](../otlp-checks.sh)). Incus's pool is a sparse file on a loop device,
 which `WS_INCUS_POOL_SOURCE` names. After the two runs the job checks the pool, the bridge, its
