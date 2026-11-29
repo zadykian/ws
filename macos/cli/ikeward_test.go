@@ -12,6 +12,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/macos/roles/ikeward"
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 	"github.com/zadykian/ws/macos/values"
@@ -37,10 +38,14 @@ func fnoxGet(mac *secretstest.Mac, name string) string {
 }
 
 // ikewardFixture is lab with ikeward's keys, its host key ws-a's recipient, and the profile in its
-// secrets. ikeward's install of it passes, and the run directory's removal leaves the files in place.
+// secrets, on a Mac with setup's ikeward and swanctl. ikeward's install of it passes, and the run
+// directory's removal leaves the files in place.
 func ikewardFixture() (enginecli.Env, *secretstest.Mac) {
 	p, mac := addFixture(heldBy(labKey))
 	mac.Machine.Files["/etc/ws/servers/lab/values.yml"] = []byte(labKeys)
+	for _, tool := range []string{ikewardinstall.Binary, ikeward.Swanctl} {
+		mac.Machine.Files[tool] = []byte("tool")
+	}
 	for name, value := range map[string]string{"WS_IKEWARD_P12": base64.StdEncoding.EncodeToString([]byte("p12 bytes")),
 		"WS_IKEWARD_SSWAN": vpnSswan, "WS_IKEWARD_PASSWORD": vpnPassword} {
 		mac.Results[fnoxGet(mac, name)] = effecttest.Result{Out: []byte(value + "\n")}
@@ -181,6 +186,23 @@ func TestIkewardInstallHelpSaysEachReadAsksThePIN(t *testing.T) {
 	long := newIkewardInstallCmd(enginecli.Env{}, new(string)).Long
 	if strings.Contains(long, "PIN once") || !strings.Contains(long, "asks its PIN and a touch for each") {
 		t.Errorf("the help says %q, want the PIN asked for each read", long)
+	}
+}
+
+// Without setup's ikeward or swanctl, install stops before the clone, a dry run too: the three
+// touches would go for nothing.
+func TestIkewardInstallNeedsSetupsToolsBeforeTheSecrets(t *testing.T) {
+	for _, tool := range []string{ikewardinstall.Binary, ikeward.Swanctl} {
+		for _, args := range [][]string{nil, {"--dry-run"}} {
+			p, mac := ikewardFixture()
+			delete(mac.Machine.Files, tool)
+			status, _, stderr := ikewardWs(p, args...)
+			if status == 0 || !strings.Contains(stderr, tool+" is missing") || !strings.Contains(stderr, "run ws macos setup") ||
+				callAt(mac.Calls, " git clone ") >= 0 || callAt(mac.Calls, "fnox") >= 0 || rooted(mac.Calls) {
+				t.Errorf("%s, %q: status %d, stderr %q, calls %q; want a refusal that names setup before the clone",
+					tool, args, status, stderr, mac.Calls)
+			}
+		}
 	}
 }
 
