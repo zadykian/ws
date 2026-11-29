@@ -21,10 +21,10 @@ and CI.
 - `ubuntu/`: Ubuntu's side, its roles in `ubuntu/roles/`. Beside them sit the packages that
   serve them all, `cli` and `values`, the runbook, and `autoinstall.yaml`, the installer's
   answers ([The install job](../.github/workflows/release.md#the-install-job)). `guest/` is the
-  guest's run directory, `mise -C /opt/ws/ubuntu/guest`, with its `conf.d` link, its lock and
+  guest's run directory, `mise -C /opt/ws/ubuntu/guest`, with its `conf.d` link and its lock.
+  `host/` is the host's, `mise -C /opt/ws/ubuntu/host`, with its `conf.d` link, its lock and
   `mise-tasks/secrets`, the task that runs the bootstrap under ws's secrets
-  ([The task](../ubuntu/roles/secrets/README.md#the-task)). `host/` is the host's, `mise -C
-  /opt/ws/ubuntu/host`, with its `conf.d` link, its lock and a link to that task. A role's mise
+  ([The task](../ubuntu/roles/secrets/README.md#the-task)). A guest runs no such task. A role's mise
   file names its side. `values` types
   each side's values: `/etc/ws/values.yml`, on the machine alone, such as the cable's port on a host
   ([The cable](../ubuntu/roles/cable/README.md#the-cable)).
@@ -98,9 +98,9 @@ It installs yamllint into `.cache`, and `.tools/run` downloads the rest there.
 The tests are CI's jobs ([Checks](../.github/workflows/README.md)). `host` builds ws and runs
 `ws ubuntu host setup` twice as root on a booted runner, with setup's plan and fans off by their
 fact. Its first run sets the guest `ci` up by the build and the tree. In `ci` it checks the config
-that Fresh reads too, Docker's forward policy and published ports, and the secrets task. It fails a
-pull request, but for its try cases, which warn alone
-([The host job](../.github/workflows/host.md)).
+that Fresh reads too, Docker's forward policy and published ports, and that a guest keeps no secret.
+On the host it checks the keeper and the secrets task. It fails a pull request, but for its try
+cases, which warn alone ([The host job](../.github/workflows/host.md)).
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`
 sets up a Mac on GitHub's macOS runner by `ws macos setup`, whose last run must call no sudo and whose
