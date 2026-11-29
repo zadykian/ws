@@ -48,7 +48,8 @@ func pure() template.FuncMap {
 // here.
 func facts(ctx context.Context, e Env) template.FuncMap {
 	fm := pure()
-	// envvar reads a variable of an env file that root alone may read, or the run's input of it.
+	// envvar reads the run's input of a variable, or else the variable in an env file that root
+	// alone may read. A file that a unit writes from the input may so read itself.
 	fm["envvar"] = func(file, name string) (string, error) {
 		if v, ok := e.input(name); ok {
 			return v, nil
