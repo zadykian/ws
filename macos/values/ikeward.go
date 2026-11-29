@@ -12,7 +12,8 @@ import (
 func ikewardPairs(c Conf) []Error {
 	held := 0
 	for _, v := range []string{c.IkewardDNS, c.IkewardDomains, c.IkewardFloors} {
-		if v != "" {
+		// Blanks alone give install no --domain or --floor, which ikeward's flags refuse.
+		if strings.TrimSpace(v) != "" {
 			held++
 		}
 	}
