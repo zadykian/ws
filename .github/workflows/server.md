@@ -121,18 +121,18 @@ output of the task's holds a value. Only GitHub proves
 the fetch from github.com by a deploy key, against the key that ws pins.
 
 Then the files that the roles' [secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)
-write. The seed leaves their inputs empty, so none of gh's token, `/etc/ws/gh-token`, git's,
-`/etc/ws/git-tokens.toml`, and otelcol's `/etc/otelcol-contrib/claude.env` is there. The repository
-then gives each a value, masked in the log, otelcol's an endpoint of a `.invalid` host. The task's
-run writes the three, root's at 600, under ws's header, and `claude.env` sets the endpoint. It
-removes an `/etc/ws/env` under ws's header, which the case puts there first. GitHub refuses a dummy
-token, so root's gh holds it as a login with it would, and gh's unit compares that with the file's
-last line. Root's git gets git's token through
+write. The seed leaves their inputs empty, so neither git's `/etc/ws/git-tokens.toml` nor otelcol's
+`/etc/otelcol-contrib/claude.env` is there. The repository then gives each a value, masked in the
+log, otelcol's an endpoint of a `.invalid` host, and gh a token. The task's run writes the two,
+root's at 600, under ws's header, and `claude.env` sets the endpoint. It removes an `/etc/ws/env`
+and an `/etc/ws/gh-token` under ws's header, which the case puts there first. GitHub refuses a
+dummy token, so root's gh holds it as a login with it would, and gh's unit compares that with the
+input. Root's git gets git's token through
 [ws's program](../../ubuntu/roles/git/README.md#git-credentials). A plan through the task exits 0, and a
-run and a plan without the env `secrets` keep the three files, their bytes, mode and group. A file
-at gh's path that ws didn't write stops the run, which keeps it. A run without the env keeps it too,
-as mise loads no guard there. That run fails at gh's unit, as gh's login by the file's last line
-fails. An empty input removes its file.
+run and a plan without the env `secrets` keep the two files and gh's `hosts.yml`, their bytes, mode
+and group. A file at git's path that ws didn't write stops the run, which keeps it. A run without
+the env keeps it too, and runs, as mise loads no guard there. Once it goes, the task's run writes
+git's file again. An empty input removes its file.
 
 The runner has Azure's routes, so only CI proves them. `.github/actionlint.yaml` names the label
 `ubuntu-26.04`, as actionlint 1.7.12 doesn't know it yet. It goes once a release lists the label.

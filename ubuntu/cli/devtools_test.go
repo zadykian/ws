@@ -7,12 +7,10 @@ import (
 
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/ubuntu/roles/devtools"
 )
 
-// In the secrets task's run, gh's login takes the token from WS_GITHUB_TOKEN, which mise writes to
-// the file before it, and a plan writes nowhere. Elsewhere a stale variable counts for nothing, and
-// the file's token stands.
+// In the secrets task's run, gh's login takes the token from WS_GITHUB_TOKEN. Elsewhere a stale
+// variable counts for nothing: there is no token, so gh's login stays and gh is never asked.
 func TestDevtoolsGHLoginTakesTheTokenInputInTheSecretsTask(t *testing.T) {
 	gh := "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env -u " + strings.Join(secretInputs, " -u ") + " gh"
 	for i, c := range []struct {
@@ -26,7 +24,6 @@ func TestDevtoolsGHLoginTakesTheTokenInputInTheSecretsTask(t *testing.T) {
 	} {
 		p, m := valuesProcess("---\n")
 		p = clitest.WithEnv(p, c.env)
-		m.Files[devtools.TokenFile] = []byte("# Written by github.com/zadykian/ws\ndummy-a\n")
 		m.Results[gh+" auth token -h github.com"] = effecttest.Result{Out: []byte("dummy-a\n")}
 		status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "devtools", "gh-login", "--check")
 		if status != c.status || strings.Contains(stdout+stderr, "dummy") {
@@ -34,6 +31,10 @@ func TestDevtoolsGHLoginTakesTheTokenInputInTheSecretsTask(t *testing.T) {
 		}
 		if len(m.Inputs) != 0 {
 			t.Errorf("case %d: --check logged gh in", i)
+		}
+		asked := slices.ContainsFunc(m.Calls, func(call string) bool { return strings.Contains(call, " gh auth") })
+		if c.env["MISE_TASK_NAME"] == "" && asked {
+			t.Errorf("case %d: outside the task gh ran: %q", i, m.Calls)
 		}
 	}
 }

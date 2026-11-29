@@ -101,14 +101,19 @@ user = "root"
 command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "telemetry", "disabled"]
 check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get telemetry)" = disabled ]']
 
-# gh logs in by the token file, after the telemetry. ws reads the token
-# and gives it to gh on its input, as the account, so it never reaches a command's arguments. A plan
-# writes no file, so in the secrets task's run ws reads WS_GITHUB_TOKEN, and the plan shows the
-# login that the run makes. Without a token, gh's login stays unchanged. ws has no keyring, so gh
-# keeps the token in ~/.config/gh/hosts.yml, mode 0600.
+# gh logs in by WS_GITHUB_TOKEN in the secrets task's run alone, on its input, so the token reaches
+# no command's arguments. Elsewhere gh's login stays. ws has no keyring, so gh keeps the token in
+# ~/.config/gh/hosts.yml, mode 0600, the one copy on the machine.
 [state.devtools-gh-login]
 after = "state/devtools-gh-telemetry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "devtools", "gh-login"], check = ["{{ self }}", "ubuntu", "guest", "devtools", "gh-login", "--check"] }
+
+# The token's file that mise wrote, which gh's login read once a run. ours stops the run at a file
+# there by hand, so that its value is moved into the secrets first.
+[file.devtools-gh-token]
+path = "/etc/ws/gh-token"
+absent = true
+ours = true
 
 # roslyn-language-server, C#'s server, from nuget.org, where every version is a prerelease. The
 # version alone pins it, as nuget.org refuses a version's second upload. From 5.13.0-1.26514.10 the
