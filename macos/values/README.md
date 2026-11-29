@@ -79,7 +79,10 @@ takes on the Mac, from the profile of the server whose file holds them. No comma
   inside a floor alone. Each is a /8 to a /31, as ikeward's install refuses the rest, and the
   values' read refuses them before the Nano's touches. A network wider than /8 would take the VPN
   server's own traffic. A /32 has no halves in macOS's one table, so a grant's route would replace
-  it: give its /31.
+  it: give its /31. The read refuses no floor for a server's own addresses. While the VPN is on,
+  a floor takes each address inside it that no narrower route leads to. So a floor over a
+  server's `WS_LAN_ADDRESS` that the Mac reaches through its router, or over a `WS_REMOTE` given
+  as an address, cuts that path to the server until `off`.
 
 The three come together, each on one line: a YAML list is refused, and a value of blanks alone
 counts as none. A domain that the server's own
