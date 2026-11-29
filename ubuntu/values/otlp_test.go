@@ -31,3 +31,16 @@ func TestOnlyTheHostScrapesTheSensors(t *testing.T) {
 		t.Errorf("guest %v, host %v: want the host alone", guest.Sensors(), host.Sensors())
 	}
 }
+
+// The host's collector takes the guests' data on a port of its own, which their devices connect
+// to: SigNoz's intake is another.
+func TestOnlyTheHostReceivesTheGuests(t *testing.T) {
+	guest, _ := Parse(nil)
+	host, _ := ParseHost(nil)
+	if guest.ReceivesGuests() || !host.ReceivesGuests() {
+		t.Errorf("guest %v, host %v: want the host alone", guest.ReceivesGuests(), host.ReceivesGuests())
+	}
+	if GuestsIntake != "127.0.0.1:4319" || GuestsIntake == SignozIntake {
+		t.Errorf("the guests' receiver is %s, SigNoz's intake %s", GuestsIntake, SignozIntake)
+	}
+}
