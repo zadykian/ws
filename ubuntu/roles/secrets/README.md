@@ -115,6 +115,13 @@ directory that mise runs it from. Its caller is `ws ubuntu host setup --secrets`
 - A run that exits 0 with no arguments writes its commit to `/var/lib/ws/keeper/ran`. With
   `WS_SECRETS_IF_MOVED=1`, the task stops after the fetch where the clone's `HEAD` is that commit.
 
+`service/keeper-fetch` runs it hourly, by `ws-keep-fetch.timer`, so a value merged without
+`ws macos secrets add HOST` lands within the hour. Its service runs `ws ubuntu host setup
+--secrets` with `WS_SECRETS_IF_MOVED=1`, once the clone stands, and drops a line of a token's shape
+from the journal as [otelcol](../otelcol/README.md) does. `Persistent=true` runs an hour that the
+host was off through at its next boot. The host's setup ends by the line `keeper: RECIPIENT
+SHA256:…`, the keeper's recipient and its fingerprint, which add shows to compare.
+
 ## The fetch
 
 The task clones the repository that `WS_SECRETS_REPO` names, in the root `mise.toml`, into
