@@ -66,7 +66,7 @@ _Avoid_: download, release asset, artifact
 **Profile**:
 One server's values in the repository of ws's secrets, `fnox.HOSTNAME.toml`, by its hostname
 ([The files](ubuntu/roles/secrets/README.md#the-files)). ikeward's VPN profile differs: its
-files go in a server's profile as values.
+files go in a host's profile as values.
 _Avoid_: host file
 
 **Recipient**:

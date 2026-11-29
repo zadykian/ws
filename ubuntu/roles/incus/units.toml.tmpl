@@ -10,7 +10,8 @@
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
-# The ingress ACL: each guest's tunnel peers allowed to reach it, and what its ikeward forwards for.
+# The ingress ACL: each guest's tunnel peers allowed to reach it, and those of its
+# WS_IKEWARD_FORWARD_FROM to any destination.
 [state.incus-ingress]
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }

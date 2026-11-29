@@ -120,8 +120,8 @@ and `ManageForeignRoutes=no`.
 What leaves by `wgN` must have come in by that guest's NIC. The table of sources marks what comes
 in by a guest's port with the guest's mark, 4096 + N. A table of the way out drops what leaves by
 `wgN` with another mark
-([incus](../incus/README.md#the-table-of-sources)). So no guest sends into another's tunnel, under
-a forged source of the VPN's replies.
+([incus](../incus/README.md#the-table-of-sources)). So no guest sends into another's tunnel. Nor
+does any forward leave by the host's VPN, `ikeward0`, a peer's included.
 
 ### The firewall of a host
 

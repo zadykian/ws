@@ -14,16 +14,16 @@ change nothing but where a check says so. Run `host.sh` and `guests.sh` as root.
 
 | Script | Runs | Checks |
 | --- | --- | --- |
-| [host.sh](host.sh) `[CHECK...]` | On the host. | 2 (the host's part), 6, 7, 8 (the host's part), 10. |
-| [guests.sh](guests.sh) `CHECK... [guest=NAME...] [MAC_LAN=ADDRESS]` | On the host. It pushes [guest.sh](guest.sh) into each guest, runs it and removes it. | 1, 2, 3, 5, 9, 11. |
+| [host.sh](host.sh) `[CHECK...]` | On the host. | 2 (the host's part), 5 (the host's part), 6, 7, 8 (the host's part), 10. |
+| [guests.sh](guests.sh) `CHECK... [guest=NAME...] [MAC_LAN=ADDRESS]` | On the host. It pushes [guest.sh](guest.sh) into each guest, runs it and removes it. | 1, 2, 3, 9, 11. |
 | [guest.sh](guest.sh) `CHECK...` | In a guest, by `guests.sh`. | The guest's part of 1, 2, 3 and 9. |
-| [mac.sh](mac.sh) | On the Mac, as its user. | 4, and 5's reach. |
+| [mac.sh](mac.sh) | On the Mac, as its user. | 4, and 5's refusal. |
 | [lan.sh](lan.sh) `HOST_ADDRESS [GUEST_ADDRESS...]` | On another machine on the LAN. | 8's LAN part. |
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run `ws ubuntu host
 setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME --secrets` for the
 one that needs the secrets. Two guests are the least: checks 2, 3 and 11 need a second. Give one
-`WS_NVIDIA_GPU: true` and ikeward's values, and each its tunnel slot and peers. Take the
+`WS_NVIDIA_GPU: true`, each its tunnel slot and peers, and the host ikeward's values. Take the
 snapshots of each, as check 6 says.
 
 ## The checks
@@ -76,16 +76,13 @@ GPU.** Again after a driver update and a cold boot.
   In the guest, `fail2ban-client status sshd` lists `10.99.N.2`. Lift it with
   `fail2ban-client set sshd unbanip 10.99.N.2`.
 
-**5. ikeward in a guest: the VPN comes up, and the Mac reaches a VPN address through that guest's
-tunnel.** This reopens the design where it fails.
+**5. ikeward on the host: the VPN comes up, and nothing that the host forwards reaches it.** This
+reopens the design where it fails.
 
-- Where: the host, `guests.sh 5`, then the Mac, `mac.sh 5 ADDRESS`, ADDRESS being a host of the
-  VPN's network.
-- It checks: `ikeward status` passes in each guest that runs it, and the Mac's ping of ADDRESS is
-  answered, over the guest's tunnel (the `info` line names the Mac's utun).
-- By hand, for the peer that `WS_IKEWARD_FORWARD_FROM` leaves out: take the Mac's `10.99.N.2` out
-  of that list in the guest's values on the host, run `ws ubuntu host setup`, then `mac.sh 5
-  ADDRESS refuse` must pass. Put it back and run the setup again.
+- Where: the host, `host.sh 5`, then the Mac, `mac.sh 5 ADDRESS refuse`, ADDRESS being a host of
+  the VPN's network that the Mac sends into a guest's tunnel.
+- It checks: `ikeward status` passes on the host. No guest holds ikeward's binary or link, nor runs
+  strongSwan. The Mac's ping of ADDRESS gets no answer (the `info` line names the Mac's utun).
 - Passes: every line is `ok`.
 
 **6. A snapshot older than the latest restores a wrecked guest.**

@@ -179,6 +179,9 @@ must "the profile ws holds no proxy, as each guest holds its own" bash -c "! inc
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
 must "the table of sources and its set are loaded" \
     bash -c "nft list table bridge ws_sources | grep -q owned4 && nft list table ip ws_guest_out >/dev/null"
+# No forward leaves by the host's VPN, though this runner has none: the drop ends ws_guest_out.
+must "ws_guest_out ends with the drop out ikeward0" \
+    bash -c "nft list chain ip ws_guest_out forward | grep -v '^[[:space:]]*}' | grep . | tail -n 1 | grep -qx '[[:space:]]*oifname \"ikeward0\" drop'"
 must "ufw lets the guests' DHCP in on the bridge" \
     bash -c "ufw show added | grep -qE 'allow in on incusbr0 .*port 67'"
 must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"

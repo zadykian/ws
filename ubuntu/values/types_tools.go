@@ -21,7 +21,7 @@ type Nvidia struct {
 	GPU bool `yaml:"WS_NVIDIA_GPU"`
 }
 
-// Ikeward is roles/ikeward's keys.
+// Ikeward is roles/ikeward's keys, a host's own: no guest holds or reaches the VPN.
 type Ikeward struct {
 	// Profile is the IKEv2 profile's .p12 file. Empty, the role does nothing.
 	Profile string `yaml:"WS_IKEWARD_PROFILE"`
@@ -30,8 +30,12 @@ type Ikeward struct {
 	Domains []string `yaml:"WS_IKEWARD_DOMAINS"`
 	// Floors are the ranges kept off the uplink from boot on.
 	Floors []string `yaml:"WS_IKEWARD_FLOORS"`
-	// ForwardFrom are the tunnel addresses of the WireGuard peers. Any one turns forwarding on,
-	// and every peer of wg0 then reaches the VPN.
+}
+
+// IkewardPeers is a guest's key of the VPN, which the host reads from the guest's own file.
+type IkewardPeers struct {
+	// ForwardFrom are the tunnel addresses of the guest's WireGuard peers, which the host's
+	// ingress ACL admits to any destination.
 	ForwardFrom []string `yaml:"WS_IKEWARD_FORWARD_FROM"`
 }
 

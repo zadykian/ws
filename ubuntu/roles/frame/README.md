@@ -115,8 +115,8 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
   the plan shows what the run changes
   ([The specs](../../../engine/core/kind/README.md#the-specs)). So do the commands of ws that
   read git's tokens ([Git credentials](../git/README.md#git-credentials)). An input may write no
-  file of mise's, as gh's token and ikeward's profile. ws's own commands read those from the run's
-  env alone ([gh](../devtools/README.md#gh),
+  file of mise's, as gh's token and a host's VPN profile. ws's own commands read those from the
+  run's env alone ([gh](../devtools/README.md#gh),
   [The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
 - A unit may write the input's file itself, where a check must refuse a value or a change must
   restart a service, as otelcol's `claude.env`

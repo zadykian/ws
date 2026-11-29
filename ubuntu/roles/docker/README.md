@@ -70,11 +70,11 @@ open to every network the machine is on.
 ## The forward policy
 
 Docker sets the FORWARD policy to drop where it turns forwarding on itself. It does so on a first
-run, as mise installs Docker's package before any unit runs, so it starts with forwarding off. That
-cuts `wg0` off `ikeward0` until a reboot, when `99-ikeward.conf` turns forwarding on before Docker
-starts ([ikeward](../ikeward/README.md#forwarding)). `daemon.json` sets `ip-forward-no-drop`, so that
-no start sets the policy again. That does not undo a policy that the first start set, so the unit
-`state/docker-forward-policy` sets it back to accept, once Docker runs, where it finds drop. The
+run, as mise installs Docker's package before any unit runs, so it starts with forwarding off.
+`daemon.json` sets `ip-forward-no-drop`, so that no start sets the policy again, and a boot keeps
+accept. That does not undo a policy that the first start set, so the unit
+`state/docker-forward-policy` sets it back to accept, once Docker runs, where it finds drop. So a
+first run leaves what a reboot would. The
 unit is a guest's alone: a host's ufw drops what it routes unless a rule allows it, and the host's
 route rules count on that.
 

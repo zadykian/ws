@@ -18,10 +18,11 @@ const (
 	toAnyDescription   = "a peer that the guest forwards for reaches any destination"
 )
 
-// IngressACL holds one allow for each peer of each guest's tunnel. A peer that the guest's ikeward
-// forwards for, one of WS_IKEWARD_FORWARD_FROM, reaches any destination, as ikeward keeps no rule
-// of its own. Any other peer reaches the guest's own addresses: its address on the bridge and the
-// slot's. The bridge's default for ingress is drop, so the ACL holds allows alone.
+// IngressACL holds one allow for each peer of each guest's tunnel. A peer of the guest's
+// WS_IKEWARD_FORWARD_FROM may reach any destination. Its packets still end at its guest, which
+// forwards into no VPN, and ws_sources drops what the guest sends under the peer's source. Any
+// other peer reaches the guest's own addresses: its address on the bridge and the slot's. The
+// bridge's default for ingress is drop, so the ACL holds allows alone.
 func IngressACL(m effect.Machine, tunnels []values.GuestTunnel) object.Object {
 	rules := []any{}
 	for _, t := range tunnels {
