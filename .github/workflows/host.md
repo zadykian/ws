@@ -100,6 +100,10 @@ in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`,
 `ci`'s device `agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
 on `/var/lib/ws/agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
 holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
+`ci`'s devices `forward-gh` and `forward-git` connect to its directory's `forward.sock` and
+`forward-git.sock` as its id.
+gh's listens at `/var/lib/ws/forward/gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
+([The links to the forwarder](../../ubuntu/roles/incus/sockets.md#the-links-to-the-forwarder)).
 
 ## The guest's cases
 

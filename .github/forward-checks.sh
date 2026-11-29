@@ -9,6 +9,7 @@ set -euo pipefail
 
 values=$1
 sock=/run/ws/guests/ci/forward.sock
+gitsock=/run/ws/guests/ci/forward-git.sock
 unit=ws-forward@ci
 log=$(mktemp)
 
@@ -29,9 +30,12 @@ status() {
     curl -s -o /dev/null -w '%{http_code}' --unix-socket "$sock" "$@" "$url"
 }
 
+# gitstatus URL: the status of git's socket for a call to URL, whose host is the Host.
+gitstatus() { curl -s -o /dev/null -w '%{http_code}' --unix-socket "$gitsock" "$1"; }
+
 # No GitHub: the socket, its gate, the sandbox and the routes that never dial.
 must "ci's forwarder's socket is on" systemctl is-active --quiet "$unit.socket"
-must "the socket is root's and 0666" test "$(stat -c '%a %U' "$sock")" = '666 root'
+must "the sockets are root's and 0666" test "$(stat -c '%a %U' "$sock" "$gitsock")" = $'666 root\n666 root'
 must "the guest's id connects to its forwarder" connects 900001
 must "another id cannot reach it" exits 1 connects 900002
 denied=$(systemctl show -P IPAddressDeny "$unit.service")
@@ -43,7 +47,9 @@ must "every forwarder loads the GitHub token" grep -qxF LoadCredentialEncrypted=
 must "ci's forwarder loads no git tokens" bash -c "! systemctl cat $unit.service | grep -qF ws-git-tokens"
 must "Host 127.0.0.1 gets 403" test "$(status http://127.0.0.1/)" = 403
 must "a Host off the list gets 403" test "$(status http://example.com/)" = 403
-must "a server's route on ci gets 404" test "$(status http://127.0.0.1:14380/git.ws.invalid/r.git/info/refs)" = 404
+must "git's loopback on gh's socket gets 403" test "$(status http://127.0.0.1:14380/github.com/zadykian/ws.git/info/refs)" = 403
+must "a server's route on git's socket gets 404 on ci" test "$(gitstatus http://127.0.0.1:14380/git.ws.invalid/r.git/info/refs)" = 404
+must "GitHub's API on git's socket gets 403" test "$(gitstatus http://api.github.com/installation/repositories)" = 403
 must "git's servers file names the key, root's and 0644" bash -c "grep -qxF \"key = 'git.ws.invalid'\" /etc/ws/forward/git-servers.toml &&
     test \"\$(stat -c '%a %U' /etc/ws/forward/git-servers.toml)\" = '644 root'"
 must "git's servers file holds no value" exits 1 grep -qF -f "$values" /etc/ws/forward/git-servers.toml
