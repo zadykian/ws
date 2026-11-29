@@ -1,12 +1,6 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 # ws's lines for bash, which ~/.bashrc sources at its top.
 
-# The machine's secrets, where it has them. Above the interactive guard below, so that
-# non-interactive shells get them too.
-if [ -f /etc/ws/env ]; then
-    source /etc/ws/env
-fi
-
 # A shell that is not interactive stops here, in this file alone.
 [[ $- == *i* ]] || return
 

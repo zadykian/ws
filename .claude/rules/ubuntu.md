@@ -38,8 +38,9 @@ steps, and each role's README says what it sets up.
   ([values.go](../../ubuntu/values/values.go)).
 - A role's secret is an input of its `mise.secrets.toml`, in the one form the frame's page gives
   ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)). Go reads a value
-  from a file that mise wrote, as git's tokens, or from the run's env, and no other. ikeward's
-  inputs write no file. One that mise writes counts in the env in the secrets task's run alone,
+  from the run's env or from the input's file, and no other. mise writes that file, as git's
+  tokens, or a unit does, as otelcol's `claude.env`. ikeward's and otelcol's inputs write no file
+  of mise's. One that mise writes counts in the env in the secrets task's run alone,
   where a plan writes no file ([env.go](../../engine/cli/env.go)).
   A role's type holds that role's values alone, as `ikeward.Profile`. ws holds no store of the
   secrets and no struct that gathers them: they reach the server by fnox alone
