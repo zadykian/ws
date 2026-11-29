@@ -1,6 +1,7 @@
 package values
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -95,25 +96,24 @@ func TestReadGuestValuesParsesAGuestsFile(t *testing.T) {
 	}
 }
 
-// The mode bundles SigNoz and a tunnel of the guest's own. The host ends the tunnel of each guest at
-// a slot's address, so it refuses a guest that turns the mode on, where the host's values load.
-func TestTheHostRefusesAGuestThatTurnsTheSelfContainedModeOn(t *testing.T) {
+// No guest runs SigNoz or ends its own tunnel, so the mode's key is no guest's: a guest's file
+// that holds it does not read, as with any unknown key, and the host's load keeps the reason.
+func TestAGuestsSelfContainedKeyIsUnknown(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
-	if _, err := LoadHost(m, "/etc/ws/values.yml"); err != nil {
-		t.Fatalf("guests with no values of their own: %v", err)
-	}
 	g := Guest{Name: "lab"}
-	m.Files[g.File()] = []byte("WS_SELF_CONTAINED: true\n")
-	_, err := LoadHost(m, "/etc/ws/values.yml")
-	if err == nil || !strings.Contains(err.Error(), g.File()) || !strings.Contains(err.Error(), "WS_SELF_CONTAINED") {
-		t.Errorf("LoadHost = %v, want the refusal to name the guest's file and the key", err)
-	}
-	if _, _, err := g.Read(m); err == nil {
-		t.Error("Read took a guest in the self-contained mode")
-	}
-	m.Files[g.File()] = []byte("WS_SELF_CONTAINED: false\n")
-	if _, err := LoadHost(m, "/etc/ws/values.yml"); err != nil {
-		t.Errorf("the mode off: %v", err)
+	for _, value := range []string{"true", "false"} {
+		m.Files[g.File()] = []byte("WS_SELF_CONTAINED: " + value + "\n")
+		if _, _, err := g.Read(m); err == nil || !strings.Contains(err.Error(), g.File()) || !strings.Contains(err.Error(), "field WS_SELF_CONTAINED") {
+			t.Errorf("%s: Read = %v, want the key refused, naming the guest's file", value, err)
+		}
+		h, err := LoadHost(m, "/etc/ws/values.yml")
+		if err != nil {
+			t.Fatalf("%s: LoadHost = %v, want the reason kept on the guest", value, err)
+		}
+		if _, err := h.Incus.Guests[slices.IndexFunc(h.Incus.Guests, func(x Guest) bool { return x.Name == "lab" })].Resolved(); err == nil ||
+			!strings.Contains(err.Error(), "WS_SELF_CONTAINED") {
+			t.Errorf("%s: the guest's tunnel resolved with the key: %v", value, err)
+		}
 	}
 }

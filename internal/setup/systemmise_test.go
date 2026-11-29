@@ -23,16 +23,18 @@ func TestMiserc(t *testing.T) {
 	}
 }
 
-// A machine that takes the mode has its env after the side's, in the one set.
-func TestMisercNamesEachEnvOfTheSet(t *testing.T) {
-	var rc struct {
-		Sets map[string][]string `toml:"env_sets"`
-	}
-	if err := toml.Unmarshal(Miserc("host", SelfContained), &rc); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Join(rc.Sets["ws"], ",") != "host,self-contained" {
-		t.Errorf("the set ws = %v, want host and self-contained", rc.Sets["ws"])
+// Each side's miserc names its one env in the set.
+func TestMisercNamesTheSidesEnvAlone(t *testing.T) {
+	for _, side := range []string{"guest", "host", "macos"} {
+		var rc struct {
+			Sets map[string][]string `toml:"env_sets"`
+		}
+		if err := toml.Unmarshal(Miserc(side), &rc); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(rc.Sets["ws"], ",") != side {
+			t.Errorf("the set ws = %v, want %s alone", rc.Sets["ws"], side)
+		}
 	}
 }
 
