@@ -33,20 +33,24 @@ scripts themselves run on a clean macOS 27 alone, which no runner is.
 ## The host job
 
 `host` is `server` for the host: it runs `ws ubuntu host setup` on the tree twice, on a booted
-`ubuntu-26.04` runner, and then the cases of [host-checks.sh](../host-checks.sh). The plan must exit 2
-before the first run and 0 after each, and no run or plan may print a warning. The runner's board
+`ubuntu-26.04` runner, and then the cases of [host-checks.sh](../host-checks.sh). The plan must exit
+2 before the first run and 0 after each, and no run or plan may print a warning. The runner's board
 is no fans' board, so no `ws-fans` service, config or driver may be there. ufw must be on, with
 incoming denied, outgoing allowed, SSH in and Docker's rules for its resolver and the collector.
-sshd must take keys alone, and a container must resolve a name through the bridge and send OTLP
-to the collector ([otlp-checks.sh](../otlp-checks.sh)). Incus's pool is a sparse file on a loop
-device, which `WS_INCUS_POOL_SOURCE` names. After the two runs the job checks the pool, the
-bridge, its ACLs, the profile, the image and the table of sources. Then it declares one guest,
-`ci`, and runs setup a third time. The guest's own setup runs the build of the tree, which names
-no release. So the run must fail there. By then the guest runs, with its NIC's port, its address
-in the table of sources and its quota reserved in the pool. So the plan with a guest stays due on
-a runner: [the real machine's checks](../../ubuntu/checks/README.md) run it with a release. It sets the
-runner up as `server` does, in [server](server.md), and runs it as
-[bootstrap.sh](../bootstrap.sh) does with `WS_SIDE=host`.
+sshd must take keys alone, and a container must resolve a name through the bridge and send OTLP to
+the collector ([otlp-checks.sh](../otlp-checks.sh)). Incus's pool is a sparse file on a loop device,
+which `WS_INCUS_POOL_SOURCE` names. After the two runs the job checks the pool, the bridge, its
+ACLs, the profile, the image and the table of sources. Then it declares one guest, `ci`, and runs
+setup a third time. The guest's own setup runs the build of the tree, which names no release. So the
+run must fail there. By then the guest runs, with its NIC's port, its address in the table of
+sources and its quota reserved in the pool. It holds the first id, 900001, as which its proxy to
+SigNoz runs, and an empty OTLP export from it reaches the host's SigNoz through its socket. Its
+directory of sockets on the host is `0710`, with that id as its group. The guests unit sets a
+changed mode back, and a socket in it admits that id and refuses another. The image made the guest's
+three directories of sockets under `/var/lib/ws`. So the plan with a guest stays due on a runner:
+[the real machine's checks](../../ubuntu/checks/README.md) run it with a release. It sets the runner
+up as `server` does, in [server](server.md), and runs it as [bootstrap.sh](../bootstrap.sh) does
+with `WS_SIDE=host`.
 
 The job fails a pull request, and `release.yml`'s call too: the build, each run of the setup, each
 plan and each `must` case count. A mirror's 503 fails the job as well, and the run is rerun. A

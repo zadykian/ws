@@ -85,7 +85,7 @@ processors:
 
 exporters:
   # SigNoz's intake by gRPC, with no TLS: on loopback, where this machine runs SigNoz, else the
-  # socket that the guest's profile makes to the host's.
+  # socket that the guest's device makes to the host's.
   otlp_grpc/signoz:
     endpoint: {{ .OTLPEndpoint }}
     tls:

@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 const guestsFile = "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
@@ -82,9 +84,14 @@ func TestGuestsRemoveAsksThenDeletesAndNamesTheMacsCommand(t *testing.T) {
 			t.Fatalf("calls %q deleted before a yes", m.Calls)
 		}
 	}
+	m.Files[incus.DirsConf] = []byte("d /run/ws/guests/lab 0710 0 900001 -\nd /run/ws/guests/old 0710 0 900002 -\n")
+	m.Dirs["/run/ws/guests/old"] = 0o710
 	out, err := runGuests(m, "yes\n", "remove", "old")
 	if err != nil || !strings.Contains(out, "ws macos remove old") {
 		t.Errorf("remove = %q, %v, want the Mac's command named", out, err)
+	}
+	if _, ok := m.Dirs["/run/ws/guests/old"]; ok || string(m.Files[incus.DirsConf]) != "d /run/ws/guests/lab 0710 0 900001 -\n" {
+		t.Errorf("remove left old's directory or its line: %q", m.Files[incus.DirsConf])
 	}
 }
 
@@ -150,6 +157,18 @@ func TestGuestsRemoveDeletesTheGuestsTunnelAfterTheGuest(t *testing.T) {
 	}
 }
 
+func TestGuestsRemoveDeletesTheTunnelWhereTheDirectoryStays(t *testing.T) {
+	m := removeMachine()
+	m.Results["rm -rf -- /run/ws/guests/old"] = effecttest.Result{Err: errors.New("busy")}
+	out, _, err := removeOld(m, "yes\n")
+	if err == nil || !strings.Contains(err.Error(), "not its directory") {
+		t.Fatalf("remove = %q, %v, want the directory's failure", out, err)
+	}
+	if _, ok := m.Files["/etc/systemd/network/60-wg3.key"]; ok || !strings.Contains(out, "deleted its tunnel wg3") {
+		t.Errorf("a directory that stays leaves the tunnel's key for the next guest of the slot: %q", out)
+	}
+}
+
 func TestGuestsRemoveNamesTheListedGuestThatHoldsTheSlotNow(t *testing.T) {
 	m := removeMachine()
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte(slotThree)
@@ -186,8 +205,9 @@ func TestGuestsRemoveWithNoSlotWarnsAndDeletesNoTunnel(t *testing.T) {
 	if err != nil || !strings.Contains(out, "deleted the guest old") || !strings.Contains(warning, "values.yml is missing, so no tunnel is deleted") {
 		t.Fatalf("remove = %q, %q, %v", out, warning, err)
 	}
-	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") }) {
-		t.Errorf("calls %q change the host with no slot named", m.Calls)
+	// The guest's directory goes whatever its values hold, and nothing of a tunnel does.
+	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") && c != "root rm -rf -- /run/ws/guests/old" }) {
+		t.Errorf("calls %q change the host past the directory with no slot named", m.Calls)
 	}
 }
 

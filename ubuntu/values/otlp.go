@@ -6,15 +6,24 @@ const (
 	// guest. It stays open to any local process there: Docker publishes a port and no socket.
 	SignozIntake = "127.0.0.1:14317"
 	// OTLPSocket is where a guest's collector reaches the host's intake, in a directory that the
-	// image holds: the proxy device makes none (ubuntu/roles/incus/README.md).
+	// image holds: the proxy device makes none (ubuntu/roles/incus/sockets.md).
 	OTLPSocket = "/var/lib/ws/otlp/signoz.sock"
-	// OtelcolID is the user ID and the group ID of otelcol-contrib in every guest. The profile names
-	// them by number for the socket's owner, so ws makes the account before the .deb does.
+	// OtelcolID is the user ID and the group ID of otelcol-contrib in every guest. A guest's device
+	// names them by number for the socket's owner, so ws makes the account before the .deb does.
 	OtelcolID = 800
 )
 
+// The guest's ends of the host's agent and forwarder, beside OTLPSocket and outside /run, which a
+// guest mounts over what Incus binds there. The image holds their directories too.
+const (
+	// AgentSocket is where a guest's ssh reaches the host's agent of its keys.
+	AgentSocket = "/var/lib/ws/agent/agent.sock"
+	// ForwardGHSocket is where a guest's gh reaches the host's forwarder to GitHub.
+	ForwardGHSocket = "/var/lib/ws/forward/gh.sock"
+)
+
 // OTLPEndpoint is the exporter's endpoint of the collector's config: the intake on loopback where
-// the guest runs SigNoz, else the socket that the profile's device makes.
+// the guest runs SigNoz, else the socket that the guest's device makes.
 func (v Values) OTLPEndpoint() string {
 	if v.SelfContained {
 		return SignozIntake

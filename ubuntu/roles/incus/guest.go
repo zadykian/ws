@@ -28,21 +28,23 @@ func guestKind(alias string) object.Kind {
 }
 
 // Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
-// NIC with its slot's address as a route, and its disk. Where gpu is on, it holds the host's NVIDIA
-// card too. Each device is whole, as a device of an instance replaces the profile's. The seed is
-// a key of the create alone. An instance with no profile ws is no guest of ws's.
-func Guest(m effect.Machine, t values.GuestTunnel, gpu bool, alias string) object.Object {
+// id on the host, its NIC with its slot's address as a route, and its disk. Where gpu is on, it
+// holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
+// profile's. The seed is a key of the create alone. An instance with no profile ws is no guest of
+// ws's.
+func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
 	g := t.Guest
 	return object.Object{
 		M: m, Kind: guestKind(alias), Name: g.Name,
 		Want: map[string]any{
 			"description": "ws's guest " + g.Name,
 			"profiles":    []any{ProfileName},
-			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory},
+			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
 			"devices": map[string]any{
 				"eth0": nicDevice(nicKeys(t)),
 				"root": rootDevice(g.Disk),
 				"gpu":  gpuDevice(gpu),
+				"otlp": otlpDevice(id),
 			},
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t)}},
@@ -52,6 +54,22 @@ func Guest(m effect.Machine, t values.GuestTunnel, gpu bool, alias string) objec
 			}
 			return nil
 		},
+	}
+}
+
+// otlpDevice is the link from a guest's collector to the host's SigNoz. The device listens in the
+// guest on a Unix socket, which only otelcol-contrib may open, and connects from the host to the
+// intake on its loopback. No ACL or ufw rule sees it: the guest's connection ends in the guest, and
+// the host's side is a new one on lo. The device's ids and mode are the socket's. Its defaults, 0, 0
+// and 0644, would admit root alone, as a connect needs write, and otelcol-contrib is not root.
+// security.uid and security.gid run the proxy as the guest's id, never as the host's root.
+func otlpDevice(id int) map[string]any {
+	owner, proxy := strconv.Itoa(values.OtelcolID), strconv.Itoa(id)
+	return map[string]any{
+		"type": "proxy", "bind": "instance",
+		"listen": "unix:" + values.OTLPSocket, "connect": "tcp:" + values.SignozIntake,
+		"uid": owner, "gid": owner, "mode": "0600",
+		"security.uid": proxy, "security.gid": proxy,
 	}
 }
 
@@ -109,12 +127,21 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, out ef
 	if err := refuseChangedSlots(held, guests, tunnels); err != nil {
 		return nil, err
 	}
-	for _, name := range Strays(held, guests) {
+	ids, err := guestIDs(held, guests)
+	if err != nil {
+		return nil, err
+	}
+	strays := Strays(held, guests)
+	for _, name := range strays {
 		out.Warn("the guest %s is not in WS_INCUS_GUESTS: ws deletes none, so remove it by hand with ws ubuntu host guests remove %s", name, name)
 	}
-	var steps []resource.Resource
+	dirs := strayDirs(held, strays)
 	for i, g := range guests {
-		steps = append(steps, Guest(m, tunnels[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
+		dirs = append(dirs, GuestDir{Name: g.Name, ID: ids[i]})
+	}
+	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
+	for i, g := range guests {
+		steps = append(steps, Guest(m, tunnels[i], ids[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, false, false, out)...)
 	}
 	return steps, nil
