@@ -53,7 +53,7 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
 		"It reads the ACL from incus, and creates it where it is missing, or edits its ingress rules where they "+
 			"differ. It allows each peer of each guest's tunnel to reach the guest's own addresses, and a peer of "+
-			"WS_IKEWARD_FORWARD_FROM to reach any destination. The bridge drops the rest.",
+			"WS_IKEWARD_FORWARD_FROM to reach any destination, which the host forwards into no VPN. The bridge drops the rest.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			t, err := guestTunnels(p)
 			if err != nil {

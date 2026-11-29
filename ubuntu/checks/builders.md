@@ -170,7 +170,7 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
     missing directory fails a guest's start: remove `/var/lib/ws/otlp` from a stopped guest's
     disk and start it, and `incus start` fails on the device.
 
-## The GPU and ikeward's modules
+## The GPU and the host's VPN
 
 53. `incus config edit` accepts a `gpu` device `{type: gpu, vendorid: "10de"}`, and a second guest
     holds it too: `incus config device show NAME | grep -A2 gpu`, `guests.sh 2`.
@@ -183,8 +183,8 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
 56. `/sys/module/nvidia/version` reads in a container as the host's, and `apt-get install`
     of that package at `=V-*` takes a glob. A pin at 1001 does not make a plain `apt-get
     upgrade` downgrade it wrongly: `apt-get -s upgrade` in the guest lists no nvidia package.
-57. Each of `xfrm_user`, `xfrm_algo`, `esp4`, `xfrm_interface` and `nft_masq` loads on the host's
-    kernel, and strongSwan's ESP tunnel works in a guest: `modprobe -n -v` of each, and check 5.
+57. strongSwan's ESP tunnel comes up on the host beside Incus's, ufw's and Docker's rules, and
+    `ws_guest_out`'s drop keeps every forward off `ikeward0`: check 5.
 58. `systemctl show incus.service -p Wants,After` names `ws-nvidia-devices.service`, and the unit
     is active with no GPU module loaded. CI's `host` job runs it on a runner with no GPU, where
     the unit is off by `gpu_vendor`.

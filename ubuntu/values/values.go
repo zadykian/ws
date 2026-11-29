@@ -18,20 +18,19 @@ import (
 // Values is every key of the file. A key left out of the file keeps the default that Default gives.
 // Each role's keys sit in a struct of its name, inlined, so that a role's steps read v.Role.Key.
 type Values struct {
-	Base    Base    `yaml:",inline"`
-	Claude  Claude  `yaml:",inline"`
-	Docker  Docker  `yaml:",inline"`
-	Ikeward Ikeward `yaml:",inline"`
-	Git     Git     `yaml:",inline"`
-	Nvidia  Nvidia  `yaml:",inline"`
-	Tunnel  Tunnel  `yaml:",inline"`
-	Zed     Zed     `yaml:",inline"`
+	Base    Base         `yaml:",inline"`
+	Claude  Claude       `yaml:",inline"`
+	Docker  Docker       `yaml:",inline"`
+	Ikeward IkewardPeers `yaml:",inline"`
+	Git     Git          `yaml:",inline"`
+	Nvidia  Nvidia       `yaml:",inline"`
+	Tunnel  Tunnel       `yaml:",inline"`
+	Zed     Zed          `yaml:",inline"`
 }
 
 // Parse returns the values that data gives over Default. It refuses a key that no role knows, a key
 // twice, and a build cache value that dockerd cannot read. It refuses a swap size or a swappiness that the
-// kernel cannot take, and a tunnel or an ikeward that its role cannot set up. Empty data
-// gives Default.
+// kernel cannot take, and a tunnel that its role cannot set up. Empty data gives Default.
 func Parse(data []byte) (Values, error) {
 	v, err := decode(data)
 	if err != nil {
@@ -44,9 +43,6 @@ func Parse(data []byte) (Values, error) {
 		return Values{}, err
 	}
 	if err := v.Tunnel.check(); err != nil {
-		return Values{}, err
-	}
-	if err := v.Ikeward.check(); err != nil {
 		return Values{}, err
 	}
 	return v, nil
