@@ -5,9 +5,9 @@
 # The package starts the collector with its own config, on every address: it stays off until the
 # service below sets it up. On a host it waits on signoz's sync, so that SigNoz keeps what the
 # collector sends for its retention. A retention applies only to data that comes in after it. A
-# guest loads no spec of signoz's. The files take the endpoint from the secrets task's input, by
-# envvar. A run without the task reads claude.env itself, so it keeps what the last run with the
-# task wrote.
+# guest loads no spec of signoz's. The host's files take the endpoint from its keeper's input, by
+# envvar, as its collector alone sends claude's metrics on. A run without the task reads claude.env
+# itself, so it keeps what the last run with the task wrote. A guest's file is empty.
 [deb.otelcol]
 package = "otelcol-contrib"
 version = "0.162.0"
@@ -36,7 +36,7 @@ source = "files/claude.conf"
 path = "/etc/systemd/system/otelcol-contrib.service.d/tokens.conf"
 source = "files/tokens.conf"
 
-# The remote collector's endpoint, from the secret input. The file is there where the input is set.
+# The remote collector's endpoint, from the host's input. The file is there where the input is set.
 # The check refuses a value that is no http(s)://HOST:PORT with a port from 1 to 65535. It refuses
 # one that leads back to either receiver too, the machine's or the guests', as claude's metrics
 # would go round without end. The first pattern is the form, the second the loop on the machine's
