@@ -154,8 +154,9 @@ as root on the host. A cloud VM is a guest in the self-contained mode, out of an
 49. forkproxy runs as the guest's id on the host and still reaches `127.0.0.1:14317`:
     `pgrep -u "$(incus config get NAME user.ws.uid)" -f forkproxy` finds it, and check 9 passes.
     CI's `host` job settles it for its guest `ci`: "the guest's forkproxy runs as its id".
-50. Incus makes `/var/lib/ws/otlp` from the image's template file, so a guest's first start does
-    not fail the device: launch a new guest and `incus list` shows it `Running`.
+50. Incus makes `/var/lib/ws/otlp`, `agent` and `forward` from the image's template files, so a
+    guest's first start does not fail a device: launch a new guest and `incus list` shows it
+    `Running`. CI's `host` job checks the three in its guest `ci`.
 51. A collector's `unix://` exporter works over the real device, and SigNoz receives a guest's
     data: check 9.
 52. A guest whose device lost `security.uid`, `security.gid` or `mode` is edited back by the next
