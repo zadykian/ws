@@ -38,9 +38,9 @@ ssh -N -L 3301:127.0.0.1:3301 root@SERVER
 
 A `LocalForward 3301 127.0.0.1:3301` in the client's `~/.ssh/config` does the same.
 
-mise copies the files first, `/etc/ws/env` among them. Then ws's units (`units.toml.tmpl`) run in
-this order, after Docker's. They call `ws ubuntu SIDE signoz` of the side that loads them.
-otelcol's units, which read `/etc/ws/env`, hang below the sync:
+mise copies the files first. Then ws's units (`units.toml.tmpl`) run in this order, after
+Docker's. They call `ws ubuntu SIDE signoz` of the side that loads them. otelcol's units hang
+below the sync:
 
 - `state/signoz-password` runs `ws ubuntu SIDE signoz password` where its `--check` fails: where
   `root.env` is missing, or has another owner or mode.

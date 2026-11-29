@@ -194,15 +194,17 @@ must "the file holds both values after the refusals" holds
 must "a plan after the refusals leaves nothing to do" task --plan
 
 # The files that the roles' inputs write: root's 600, under ws's header
-# (ubuntu/roles/frame/README.md#secret-inputs). The seed leaves their inputs empty, so
-# none is there yet.
+# (ubuntu/roles/frame/README.md#secret-inputs). mise writes git's, and otelcol's unit claude.env.
+# The seed leaves their inputs empty, so none is there yet. gh's token is in gh's login alone.
 header='# Written by github.com/zadykian/ws, whose next run replaces any change made here.'
-secret_files=(/etc/ws/gh-token /etc/ws/git-tokens.toml /etc/ws/env)
+secret_files=(/etc/ws/git-tokens.toml /etc/otelcol-contrib/claude.env)
 none() {
     local f
     for f in "$@"; do [ ! -e "$f" ] || return 1; done
 }
-kept() { sha256sum "${secret_files[@]}" && stat -c '%n %a %U %G' "${secret_files[@]}"; }
+# kept prints the files' sums and modes, and gh's login's, which a run without the env keeps.
+kept_files=("${secret_files[@]}" /root/.config/gh/hosts.yml)
+kept() { sha256sum "${kept_files[@]}" && stat -c '%n %a %U %G' "${kept_files[@]}"; }
 must "no file is there while its input is empty" none "${secret_files[@]}"
 value WS_GITHUB_TOKEN age >"$work/gh"
 wrap=$'["https://git.invalid"]\ntoken = "%s"\nusername = "ci"\n' value WS_GIT_TOKENS age >"$work/git"
@@ -210,9 +212,9 @@ wrap=$'["https://git.invalid"]\ntoken = "%s"\nusername = "ci"\n' value WS_GIT_TO
 wrap='https://ci-%s.invalid:4317' value OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT age >"$work/otel"
 # endpoint prints the input's value, for a comparison alone.
 endpoint() { printf 'https://ci-%s.invalid:4317' "$(cat "$work/otel")"; }
-publish "ci: give gh and git a token, and the shell an endpoint"
+publish "ci: give gh and git a token, and otelcol an endpoint"
 # GitHub refuses a dummy token, so root's gh holds it as a login with it would. gh's unit
-# then compares it with the file's last line, and where they differ, logs in again and fails.
+# then compares it with the input, and where they differ, logs in again and fails.
 sh -c 'umask 077 && mkdir -p ~/.config/gh && cat >~/.config/gh/hosts.yml' <<YAML
 github.com:
     users:
@@ -222,18 +224,19 @@ github.com:
     user: ci
     oauth_token: $(cat "$work/gh")
 YAML
-must "a run writes gh's, git's and the shell's files" task
+# The shell's file and gh's of old, which a run removes where ws wrote them.
+printf '%s\nexport OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=x\n' "$header" >/etc/ws/env
+printf '%s\nold\n' "$header" >/etc/ws/gh-token
+must "a run writes git's and otelcol's files" task
+must "the run removes the /etc/ws/env that ws wrote" test ! -e /etc/ws/env
+must "the run removes the /etc/ws/gh-token that ws wrote" test ! -e /etc/ws/gh-token
 for f in "${secret_files[@]}"; do
     must "$f is root's 600" test "$(stat -c '%a %U %G' "$f")" = '600 root root'
     must "$f opens with ws's header" test "$(head -n 1 "$f")" = "$header"
 done
-# The endpoint's line, and what sh makes of it, are compared, never printed.
-must "/etc/ws/env exports the endpoint in single quotes" cmp -s <(tail -n 1 /etc/ws/env) \
-    <(printf "export OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT='%s'\n" "$(endpoint)")
-# shellcheck disable=SC2016 # The sh that runs expands the name, from the file it sources.
-must "sh reads the endpoint from /etc/ws/env" cmp -s <(endpoint) \
-    <(sh -c '. /etc/ws/env && printf %s "$OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT"')
-must "gh's file ends with its token" cmp -s <(tail -n 1 /etc/ws/gh-token) <(cat "$work/gh" && echo)
+# The endpoint's line is compared, never printed.
+must "claude.env sets the endpoint" cmp -s <(tail -n 1 /etc/otelcol-contrib/claude.env) \
+    <(printf 'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=%s\n' "$(endpoint)")
 # credential asks root's git for git.invalid's credential, as a clone would. Its answer is
 # compared, never printed.
 credential() {
@@ -244,32 +247,26 @@ credential() {
         grep -qxF -f <(printf 'password=%s\n' "$(cat "$work/git")") <<<"$out"
 }
 must "root's git gets the token through ws's program" credential
-must "the run with the three files leaves nothing to do" task --plan
+must "the run with the two files leaves nothing to do" task --plan
 sums=$(kept)
 must "a run without the env runs" boot
-must "a run without the env keeps the three files" test "$sums" = "$(kept)"
+must "a run without the env keeps the two files and gh's login" test "$sums" = "$(kept)"
 must "a plan without the env leaves nothing to do" boot plan --detailed-exitcode
 
-# A file at gh's path that ws didn't write stops the run under the env, which keeps it. A run
-# without the env loads no guard of mise's, so it keeps the file, and gh's unit logs in by its last
-# line. GitHub refuses that token, and a network that fails fails the login too, so the run fails
-# at gh's unit either way. Only gh's own message hangs on the network, and the case leaves it out.
-printf 'by hand\n' >/etc/ws/gh-token
-status=0
-out=$(mise -C /opt/ws/ubuntu/guest bootstrap </dev/null 2>&1) || status=$?
-printf '%s\n' "$out" | tee -a "$work/out"
-must "a run without the env fails on the file by hand" test "$status" != 0
-must "the run fails at gh's unit" \
-    grep -qF 'ws unit write: state/devtools-gh-login: applying: ' <<<"$out"
-must "gh's login by the file's last line fails" \
-    grep -qE 'ws ubuntu guest devtools gh-login: .*gh auth login .*: exit status' <<<"$out"
-refused "a run without the env stops at the guard" grep -qF 'not written by ws' <<<"$out"
-must "a run without the env keeps the file by hand" grep -qx 'by hand' /etc/ws/gh-token
-refusal "a file by hand at gh's path stops the run" '/etc/ws/gh-token: not written by ws'
-must "the refused run keeps the file by hand" grep -qx 'by hand' /etc/ws/gh-token
-rm /etc/ws/gh-token
-must "a run after the file by hand writes gh's file again" task
-must "gh's file ends with its token again" cmp -s <(tail -n 1 /etc/ws/gh-token) <(cat "$work/gh" && echo)
+# A file at git's path that ws didn't write stops the run under the env, which keeps it. A run
+# without the env loads no guard of mise's, so it keeps the file, which git's units read. It holds
+# the input's table, so that run changes nothing.
+git_file=/etc/ws/git-tokens.toml
+(umask 077 && printf '# by hand\n["https://git.invalid"]\ntoken = "%s"\nusername = "ci"\n' \
+    "$(cat "$work/git")" >"$git_file")
+must "a run without the env runs by the file by hand" boot
+must "a run without the env keeps the file by hand" grep -qx '# by hand' "$git_file"
+refusal "a file by hand at git's path stops the run" "$git_file: not written by ws"
+must "the refused run keeps the file by hand" grep -qx '# by hand' "$git_file"
+rm "$git_file"
+must "a run after the file by hand writes git's file again" task
+must "git's file opens with ws's header again" test "$(head -n 1 "$git_file")" = "$header"
+must "root's git gets the token again" credential
 
 fx set WS_GITHUB_TOKEN --provider age </dev/null
 fx set WS_GIT_TOKENS --provider age </dev/null
