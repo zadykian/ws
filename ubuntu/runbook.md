@@ -96,9 +96,10 @@ first a letter or a digit, and ends in none of `.pub`, `.sock` and `.lock`. A ba
   missing. Where the key is there and its `.pub` is not, it writes the `.pub` again by
   `ssh-keygen -y`. Where both are there, or the `.pub` alone is, it changes nothing and exits 1.
 - `ws ubuntu ssh list` prints a line for each `.pub` whose name passes the rule: `NAME`, `TYPE`,
-  `FINGERPRINT` as `ssh-keygen -l` prints it and `STORE`, which is `file`, tab-separated, with no
-  header. A `.pub` with no OpenSSH key beside it gets `-`, `-` and `error`, its reason goes to
-  standard error, and `list` exits 1.
+  `FINGERPRINT` as `ssh-keygen -l` prints it and `STORE`, tab-separated, with no header. `STORE` is
+  `file`, or `host` for a `.pub` alone whose key the host's agent at `/var/lib/ws/agent/agent.sock`
+  lists, as a guest's `ws-sign` is. A `.pub` with no OpenSSH key beside it or in that agent gets
+  `-`, `-` and `error`, its reason goes to standard error, and `list` exits 1.
 - `ws ubuntu ssh remove NAME` deletes the key and its `.pub`, whichever exist, once you type the name
   again. `--yes` skips the question, which a run with no terminal must pass. It deletes nothing
   and exits 1 where `NAME` is no OpenSSH private key.
