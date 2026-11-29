@@ -3,6 +3,8 @@ package git
 import (
 	"errors"
 	"regexp"
+
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // A URL names a section of tokens.gitconfig, which a quote or a backslash would rename or break. A
@@ -18,7 +20,7 @@ func checkCredentials(creds []Credential) error {
 	var bad bool
 	keys := map[string]bool{}
 	for _, c := range creds {
-		keys[credentialKey(c.URL)] = true
+		keys[values.GitServerKey(c.URL)] = true
 		switch {
 		case !urlPattern.MatchString(c.URL):
 			bad = true
