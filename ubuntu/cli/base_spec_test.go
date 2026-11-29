@@ -79,8 +79,8 @@ func TestBaseSwapOffInAContainer(t *testing.T) {
 	}
 }
 
-// The swap's plan reads the disk of the machine that runs it, never the fake's. So the test reads
-// the spec as the values fill it, and state.swap's own test shows that size_mib makes the size.
+// The test reads the spec as the values fill it, and the swap's own tests show that size_mib makes
+// the device's size.
 func TestBaseSwapTakesTheValuesSize(t *testing.T) {
 	text, err := os.ReadFile("../roles/base/units.toml.tmpl")
 	if err != nil {

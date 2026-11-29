@@ -1,88 +1,132 @@
 package swap
 
 import (
-	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
-// fakeDisk keeps the files a test gives it, and records the calls that change the disk.
-type fakeDisk struct {
-	files map[string]swapFileInfo
-	avail int64
-	calls []string
-}
-
-func (d *fakeDisk) Statfs(string) (int64, error)        { return d.avail, nil }
-func (d *fakeDisk) Stat(p string) (swapFileInfo, error) { return d.files[p], nil }
-func (d *fakeDisk) Restrict(p string) error             { return d.record("restrict " + p) }
-func (d *fakeDisk) Rename(from, to string) error        { return d.record("rename " + from + " " + to) }
-func (d *fakeDisk) Remove(p string) error               { return d.record("remove " + p) }
-func (d *fakeDisk) Allocate(p string, size int64) error {
-	return d.record(fmt.Sprintf("allocate %s %d", p, size))
-}
-
-func (d *fakeDisk) record(call string) error {
-	d.calls = append(d.calls, call)
-	return nil
-}
-
 const (
 	meminfoText = "MemTotal:       16314752 kB\nMemAvailable:    8000000 kB\n"
 	swapsHeader = "Filename Type Size Used Priority\n"
-	swapsImg    = "/swap.img file 4194300 1024 -2\n"
+	rootFS      = "/dev/sda1 / ext4 defaults 0 1\n"
 )
 
-// swapMachine is a machine with the files that the swap step reads, and the installer's swap file.
-func swapMachine(swaps string) *effecttest.Machine {
+// zramMachine is a machine whose /proc/swaps lists swaps, with the RAM of meminfoText.
+func zramMachine(swaps string) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files["/proc/swaps"] = []byte(swapsHeader + swaps)
 	m.Files["/proc/meminfo"] = []byte(meminfoText)
-	m.Files["/etc/fstab"] = []byte("/dev/sda1 / ext4 defaults 0 1\n/swap.img none swap sw 0 0\n")
-	for _, c := range []string{"mkswap /swapfile.new", "swapon /swapfile", "swapoff /swapfile", "swapoff /swap.img"} {
-		m.Results[c] = effecttest.Result{}
-	}
+	m.Files["/etc/fstab"] = []byte(rootFS)
+	m.Root["/etc/fstab"] = effect.Attrs{Mode: 0o644}
 	return m
 }
 
-// swapGroup is the step of the swap file of size MiB, nil for the RAM's, on the disk d.
-func swapGroup(m *effecttest.Machine, d *fakeDisk, size *int) resource.Group {
-	f := File{M: m, SizeMiB: size, Hint: "Set a lower size."}
-	return resource.Group{Title: "Swap", Parts: []resource.Resource{f.parts(d)}}
+// settle gives m and u the device of size MiB, set up and swapped to.
+func settle(m *effecttest.Machine, u *effecttest.Units, size int64) {
+	m.Files[confPath] = confText(size)
+	m.Root[confPath] = effect.Attrs{Mode: 0o644}
+	u.States = map[string]effect.UnitState{setupUnit: {Active: true}, swapUnit: {Active: true}}
 }
 
-func ptr(n int) *int { return &n }
+// apply plans the swap of size MiB, nil for the RAM's, applies it, and returns its headlines.
+func apply(t *testing.T, m *effecttest.Machine, u *effecttest.Units, size *int) []string {
+	g := resource.Group{Title: "Swap", Parts: []resource.Resource{Zram{M: m, U: u, SizeMiB: size}}}
+	p, err := g.Plan(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Apply(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range p.Changes {
+		got = append(got, c.String())
+	}
+	return got
+}
 
-func TestSwapSettled(t *testing.T) {
-	m := swapMachine("/swapfile file 4194300 0 -2\n")
-	m.Files["/etc/fstab"] = []byte("/swapfile none swap sw 0 0\n")
-	d := &fakeDisk{files: map[string]swapFileInfo{swapFile: {Exists: true, Size: 16384 * mib, Mode: 0o600}}, avail: 1}
-	p, err := swapGroup(m, d, nil).Plan(t.Context())
-	if err != nil || len(p.Changes) != 0 {
-		t.Errorf("plan = %v, %v, want none", p.Changes, err)
+func TestZramOnANewMachine(t *testing.T) {
+	m := zramMachine("/swap.img file 4194300 1024 -2\n/dev/sda2 partition 1000 0 -3\n")
+	m.Files["/etc/fstab"] = []byte(rootFS + "/swap.img none swap sw 0 0\n#/old none swap sw 0 0\nUUID=ab-cd none swap sw\n")
+	m.Files["/swap.img"], m.Root["/swap.img"] = nil, effect.Attrs{Mode: 0o600}
+	for _, c := range []string{"swapoff -- /swap.img", "swapoff -- /dev/sda2"} {
+		m.Results[c] = effecttest.Result{}
+	}
+	u := &effecttest.Units{}
+	apply(t, m, u, nil)
+	// The RAM, 15932 MiB, rounded up to a whole GiB.
+	if got := string(m.Files[confPath]); !strings.HasSuffix(got, "[zram0]\nzram-size = 16384\n") {
+		t.Errorf("the generator's config:\n%s", got)
+	}
+	if want := []string{"daemon-reload", "start " + setupUnit, "start " + swapUnit}; !slices.Equal(u.Calls, want) {
+		t.Errorf("units' calls = %q, want %q", u.Calls, want)
+	}
+	var root []string
+	for _, c := range m.Calls {
+		if strings.HasPrefix(c, "root swapoff") || strings.HasPrefix(c, "root rm -rf") {
+			root = append(root, c)
+		}
+	}
+	if want := []string{"root swapoff -- /swap.img", "root swapoff -- /dev/sda2", "root rm -rf -- /swap.img"}; !slices.Equal(root, want) {
+		t.Errorf("root's calls = %q, want %q: zram on first, then the others off, and no device removed", root, want)
+	}
+	if got := string(m.Files["/etc/fstab"]); got != rootFS+"#/old none swap sw 0 0\n" {
+		t.Errorf("fstab = %q, want no swap line but the comment", got)
 	}
 }
 
-func TestSwapRefusals(t *testing.T) {
-	for _, tt := range []struct {
-		name  string
-		size  *int
-		avail int64
-		text  string
-	}{
-		{"negative size", ptr(-1), 100000, "the swap file's size is -1 MiB"},
-		{"disk too small", ptr(1024), 3000, "too little for a swap file of 1024 MiB and 2048 MiB more. Set a lower size."},
-	} {
-		m, d := swapMachine(""), &fakeDisk{avail: tt.avail}
-		_, err := swapGroup(m, d, tt.size).Plan(t.Context())
-		if err == nil || !strings.Contains(err.Error(), tt.text) {
-			t.Errorf("%s: error = %v, want one with %q", tt.name, err, tt.text)
-		}
-		if len(d.calls) != 0 {
-			t.Errorf("%s: changed the disk: %q", tt.name, d.calls)
-		}
+func TestZramSettled(t *testing.T) {
+	m, u := zramMachine("/dev/zram0 partition 16777212 0 100\n"), &effecttest.Units{}
+	settle(m, u, 16384)
+	if got := apply(t, m, u, nil); got != nil {
+		t.Errorf("plan = %q, want none", got)
+	}
+}
+
+func TestZramOfAnotherSizeIsMadeAgain(t *testing.T) {
+	m, u := zramMachine("/dev/zram0 partition 16777212 0 100\n"), &effecttest.Units{}
+	settle(m, u, 16384)
+	apply(t, m, u, new(64))
+	if want := []string{"daemon-reload", "restart " + setupUnit}; !slices.Equal(u.Calls, want) {
+		t.Errorf("units' calls = %q, want %q", u.Calls, want)
+	}
+	if got := string(m.Files[confPath]); !strings.HasSuffix(got, "zram-size = 64\n") {
+		t.Errorf("the generator's config:\n%s", got)
+	}
+}
+
+// The device stops before the reload, which drops its units.
+func TestZramAtSizeZeroGoes(t *testing.T) {
+	m, u := zramMachine("/dev/zram0 partition 16777212 0 100\n"), &effecttest.Units{}
+	settle(m, u, 16384)
+	apply(t, m, u, new(0))
+	if want := []string{"stop " + setupUnit, "daemon-reload"}; !slices.Equal(u.Calls, want) {
+		t.Errorf("units' calls = %q, want %q", u.Calls, want)
+	}
+	if got := string(m.Files[confPath]); strings.Contains(got, "[zram") {
+		t.Errorf("the generator's config:\n%s\nwant no device", got)
+	}
+}
+
+func TestZramRefusesASwapoffThatMemoryLacks(t *testing.T) {
+	m, u := zramMachine("/swap.img file 4194300 8000000 -2\n"), &effecttest.Units{}
+	z := Zram{M: m, U: u, SizeMiB: new(64)}
+	if _, err := z.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "swapping off /swap.img brings back 7812 MiB") {
+		t.Errorf("plan = %v, want the swapoff refused", err)
+	}
+	if len(u.Calls) != 0 || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") }) {
+		t.Errorf("calls %q, %q: want nothing changed", u.Calls, m.Calls)
+	}
+}
+
+func TestZramRefusesANegativeSize(t *testing.T) {
+	m := zramMachine("")
+	if _, err := (Zram{M: m, U: &effecttest.Units{}, SizeMiB: new(-1)}).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "-1 MiB") {
+		t.Errorf("plan = %v, want the size refused", err)
 	}
 }

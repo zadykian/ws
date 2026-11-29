@@ -1,7 +1,7 @@
 package swap
 
 import (
-	"maps"
+	"slices"
 	"testing"
 )
 
@@ -16,8 +16,8 @@ func TestSwapAreas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]int64{"/swap.img": 1024, "/dev/zram0": 0, "/my swap": 10}
-	if !maps.Equal(got, want) {
+	want := []area{{"/swap.img", true, 1024}, {"/dev/zram0", false, 0}, {"/my swap", true, 10}}
+	if !slices.Equal(got, want) {
 		t.Errorf("areas = %v, want %v", got, want)
 	}
 	if none, err := swapAreas("Filename Type Size Used Priority\n"); err != nil || len(none) != 0 {
