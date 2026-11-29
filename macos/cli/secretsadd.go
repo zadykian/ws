@@ -20,15 +20,9 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// serverSecretsRun runs the server's own ws, as root, in its setup with the secrets. Its task
-// fetches the secrets repository on a first run, then runs the bootstrap under it.
-var serverSecretsRun = []string{"/usr/local/bin/ws", "ubuntu", "guest", "setup", "--secrets"}
-
-// guestSecretsRun is the host's ws, as root, setting a guest up with the secrets, as the guest has no
-// address of its own to run it at.
-func guestSecretsRun(name string) []string {
-	return []string{"/usr/local/bin/ws", "ubuntu", "host", "guests", "setup", name, "--secrets"}
-}
+// hostSecretsRun runs the host's own ws, as root, in its setup with the secrets. Its task fetches
+// the secrets repository on a first run.
+var hostSecretsRun = []string{"/usr/local/bin/ws", "ubuntu", "host", "setup", "--secrets"}
 
 // newSecretsAddCmd returns ws macos secrets add.
 func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
@@ -36,18 +30,17 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	var port int
 	c := &cobra.Command{
 		Use:   "add NAME",
-		Short: "add a server's host key to the secrets, and run the bootstrap with them there",
-		Long: "It takes the ed25519 host key of the server NAME from known_hosts. Where known_hosts holds none, it " +
-			"scans the server, prints the key's fingerprint, and records the key once you say that the server's " +
-			"console prints the same. It reads the server's hostname by ssh. In a temporary clone of the secrets " +
-			"repository, it makes the key the hostname's recipient in fnox.toml and in fnox.HOSTNAME.toml, and " +
-			"encrypts their values again, which asks for the Nano's PIN and a touch. It keeps the key as the " +
-			"repository's read-only deploy key, titled with the hostname, and lands the change by a pull request " +
-			"once its checks pass. It then runs ws ubuntu guest setup --secrets on the server over ssh -t, which fetches " +
-			"the secrets on a first run. A guest has no address: its host reads its key and hostname, by incus exec, " +
-			"the key on each run and in place of an older one in known_hosts, " +
-			"and runs ws ubuntu host guests setup NAME --secrets, and --address and --port reach the host. Last, it prints each host key that the secrets hold and known_hosts " +
-			"gives no host, to drop by hand where no server holds it now. " +
+		Short: "add a host's key to the secrets, and run the host's setup with them there",
+		Long: "NAME is a host, a cloud VM too; a guest is refused, as its host keeps its secrets. It takes the " +
+			"ed25519 host key of NAME from known_hosts. Where known_hosts holds none, it scans the host, prints the " +
+			"key's fingerprint, and records the key once you say that the host's console prints the same. It " +
+			"reads the host's hostname by ssh. In a temporary clone of the secrets repository, it makes the key " +
+			"the hostname's recipient in fnox.toml and in fnox.HOSTNAME.toml, and encrypts their values again, " +
+			"which asks for the Nano's PIN and a touch. It keeps the key as the repository's read-only deploy " +
+			"key, titled with the hostname, and lands the change by a pull request once its checks pass. It then " +
+			"runs ws ubuntu host setup --secrets on the host over ssh -t, which fetches the secrets on a first " +
+			"run. --address and --port reach the host before the tunnel is up. Last, it prints each host key " +
+			"that the secrets hold and known_hosts gives no host, to drop by hand where no server holds it now. " +
 			"Each step changes nothing where it is done, so run it again where one fails.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -79,9 +72,6 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 	if err := knownServer(fleet, dir, name); err != nil {
 		return err
 	}
-	if err := refuseHost(fleet, name); err != nil {
-		return err
-	}
 	keyFile, err := secrets.KeyFile(p.Getenv)
 	if err != nil {
 		return err
@@ -111,9 +101,9 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 		return err
 	}
 	again := strings.Join(append([]string{"ws macos secrets add"}, addFlags(name, address, port)...), " ")
-	_, _ = fmt.Fprintf(c.OutOrStdout(), "running the bootstrap with the secrets on %s, which takes 20 to 40 "+
-		"minutes on a new server\n", name)
-	run := append(append([]string{"-t"}, r.target...), r.setup()...)
+	_, _ = fmt.Fprintf(c.OutOrStdout(), "running the setup with the secrets on %s, which takes 20 to 40 "+
+		"minutes on a new host\n", name)
+	run := append(append([]string{"-t"}, r.target...), hostSecretsRun...)
 	if err = p.Machine.Pass(c.Context(), false, "ssh", run...); err != nil {
 		err = fmt.Errorf("the run of the secrets on %s: %w: run %s again", name, err, again)
 	}
@@ -135,16 +125,6 @@ func knownServer(fleet values.Fleet, dir, name string) error {
 	if _, ok := fleet.Server(name); !ok {
 		return fmt.Errorf("no server named %s in %s, which holds %s", name,
 			path.Dir(path.Dir(values.ServerPath(dir, name))), values.List(fleet.Names()))
-	}
-	return nil
-}
-
-// refuseHost refuses a server that a guest names as its host. A host holds no secret, and its setup
-// takes no --secrets, so its key as a recipient would open every shared value to no end.
-func refuseHost(fleet values.Fleet, name string) error {
-	if guests := fleet.GuestsOf(name); len(guests) > 0 {
-		return fmt.Errorf("%s is the host of %s, and a host holds no secret: run add for each guest", name,
-			values.List(guests))
 	}
 	return nil
 }
@@ -174,20 +154,13 @@ func addFlags(name, address string, port int) []string {
 	return args
 }
 
-// hostKey is the server's ed25519 host key that known_hosts holds under name. Where it holds none,
-// it scans the server at ssh's address. It records the scanned key once the user says that the
-// server's console prints the same fingerprint, as nothing else proves the key the server's. A
-// guest's host reads the guest's key on each run, which known_hosts trusts as it trusts the host.
+// hostKey is the host's ed25519 host key that known_hosts holds under name. Where it holds none,
+// it scans the host at ssh's address. It records the scanned key once the user says that the
+// host's console prints the same fingerprint, as nothing else proves the key the host's.
 func hostKey(c *cobra.Command, p enginecli.Env, r reach) (string, error) {
 	ctx, m, home, name := c.Context(), p.Machine, p.Getenv("HOME"), r.name
 	if home == "" {
 		return "", errors.New("HOME is not set: known_hosts has no place")
-	}
-	if r.host != "" {
-		if err := hostTrusted(c, p, r); err != nil {
-			return "", err
-		}
-		return guestHostKey(c, p, r)
 	}
 	if key, err := secrets.HostKey(ctx, m, home, name); err != nil || key != "" {
 		return key, err
