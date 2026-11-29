@@ -74,7 +74,7 @@ func TestEachIncusUnitRunsItsOwnCommand(t *testing.T) {
 
 // runIncus runs ws ubuntu host incus ARGS on m, with the host's default values.
 func runIncus(m *effecttest.Machine, args ...string) error {
-	c := newIncusCmd(enginecli.Env{Machine: m})
+	c := newIncusCmd(enginecli.Env{Machine: m, Version: "v1.2.3"})
 	c.SetArgs(args)
 	c.SetOut(io.Discard)
 	c.SetErr(io.Discard)

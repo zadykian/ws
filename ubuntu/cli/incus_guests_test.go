@@ -18,7 +18,7 @@ import (
 // runIncusShown is runIncus with what the command prints on its standard error.
 func runIncusShown(m *effecttest.Machine, args ...string) (string, error) {
 	var shown bytes.Buffer
-	c := newIncusCmd(enginecli.Env{Machine: m})
+	c := newIncusCmd(enginecli.Env{Machine: m, Version: "v1.2.3"})
 	c.SetArgs(args)
 	c.SetOut(io.Discard)
 	c.SetErr(&shown)

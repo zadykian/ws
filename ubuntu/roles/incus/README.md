@@ -253,11 +253,20 @@ and asks the guest's own `ws ubuntu guest setup --plan`. Its exit 2, or no ws in
 the setup due, and `incus exec` runs it. A second run finds nothing due. A guest that cloud-init
 failed in is not set up, and the run fails naming it.
 
-A guest's root controls what the host reads from it. So each exec stops after a limit: a minute for
-a checksum, 15 for the boot and the plan, and an hour for the setup. What the guest prints, and
-what its errors quote, loses its control characters, so that an escape sequence cannot write the
-operator's clipboard. The guest checks out the tag of the pushed ws, so it needs a release's ws: a
-build that names no tag fails in the guest's setup.
+A guest's root controls what the host reads from it. So each exec stops after a limit. A checksum,
+the tree's listing and its push take a minute, the boot and the plan 15 minutes, and the setup an
+hour. What the guest prints, and what its errors quote, loses its control characters, so that an
+escape sequence cannot write the operator's clipboard.
+
+A release's ws checks its own tag out in the guest. A build that names no release has no tag, so the
+host's tree goes too, and the guest's plan and setup run with `--in-place`. The tree is what `git -C
+/opt/ws ls-files -co --exclude-standard --exclude=mise.local.toml` lists, so `.git`, `.cache` and
+each `mise.local.toml` stay behind, and a host's tree that is no checkout fails the plan. The host
+compares each path's mode, SHA-256 or link with the guest's `/opt/ws`, which `python3` lists, and
+pushes the whole tree where one differs. One tarball, root's with the modes kept, goes through
+`incus exec` into a hidden directory beside `/opt/ws`, which then replaces it whole. The guest's own
+guard then checks it. A guest that took a tree holds no checkout, so a release's setup fails there
+until `/opt/ws` goes by hand.
 
 The unit passes no `--secrets`, as a host holds no secret. The secrets come by hand
 ([The guests of a host](../../runbook.md#the-guests-of-a-host)).
@@ -267,5 +276,5 @@ The unit passes no `--secrets`, as a host holds no secret. The secrets come by h
 | Command | What it does |
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
-| `ws ubuntu host guests setup NAME [--secrets]` | The push and the setup above, whatever the guest's plan says. `--secrets` runs the task `secrets`. |
+| `ws ubuntu host guests setup NAME [--secrets]` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. `--secrets` runs the task `secrets`. |
 | `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](sockets.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |
