@@ -3,20 +3,25 @@ package secrets
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// DeployKey is a deploy key of a GitHub repository. A server fetches the secrets repository by its
-// host key, which is a read-only deploy key titled with its hostname.
+// DeployKey is a deploy key of a GitHub repository. A host fetches the secrets repository by its
+// agent's key, which is a read-only deploy key titled with its hostname.
 type DeployKey struct {
 	ID       int64
 	Title    string
 	Key      string
 	ReadOnly bool
 }
+
+// deployKeyForm is a host agent's deploy key, the .pub's first two fields. A TPM makes no ed25519
+// key, so the key is P-256, on a host without one too.
+var deployKeyForm = regexp.MustCompile(`^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+={0,2}$`)
 
 // deployKeysJq turns gh's list of deploy keys into a line each, its fields split by tabs, which
 // @tsv escapes inside a field.
@@ -73,8 +78,8 @@ func deployKeyOf(line string) (DeployKey, error) {
 // addDeployKey adds key to the repository slug as a read-only deploy key titled title. -f passes
 // each field as a string, so that none reads a file by @.
 func addDeployKey(ctx context.Context, m effect.Machine, gh, slug, title, key string) error {
-	if !hostKeyForm.MatchString(key) {
-		return fmt.Errorf("the deploy key %s is not ssh-ed25519 BASE64", title)
+	if !deployKeyForm.MatchString(key) {
+		return fmt.Errorf("the deploy key %s is not ecdsa-sha2-nistp256 BASE64", title)
 	}
 	if err := CheckHostname(title); err != nil {
 		return err

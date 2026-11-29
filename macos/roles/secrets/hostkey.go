@@ -6,25 +6,26 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+
+	"github.com/zadykian/ws/internal/agekey"
 )
 
-// hostKeyForm is a server's ed25519 host key as a recipient: the .pub's first two fields.
+// hostKeyForm is a server's ed25519 host key as a recipient: the .pub's first two fields. A guest's
+// stays in the tables until its drop, and a host's keeper takes its place.
 var hostKeyForm = regexp.MustCompile(`^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$`)
 
 // errNotSetUp stops a change to a repository that init has not set up.
 var errNotSetUp = errors.New("the secrets repository is not set up: run ws macos secrets init")
 
-// setHostKey makes key the recipient of hostname's label in fnox.toml and in hostname's profile
-// file. It makes that file where missing, with the Nano's and the backup's recipients of
-// fnox.toml. It takes key from any other label first, as a server whose hostname changed keeps
-// its key. changed lists the files whose recipients changed, fnox.toml first, then by name: none
-// where key was in place.
+// setHostKey makes key, a host's keeper, the recipient of hostname's label in fnox.toml and in its
+// profile, made where missing with fnox.toml's Nano and backup. It takes key from any other label
+// first, as for a new hostname. changed lists the files it changed, fnox.toml first, then by name.
 func setHostKey(f Files, hostname, key string) (out Files, changed []string, err error) {
 	if err := CheckHostname(hostname); err != nil {
 		return nil, nil, err
 	}
-	if !hostKeyForm.MatchString(key) {
-		return nil, nil, errors.New("the host key is not of the form ssh-ed25519 BASE64")
+	if !agekey.Recipient.MatchString(key) {
+		return nil, nil, errors.New("the keeper is not of the form age1 and 58 characters of bech32")
 	}
 	text, ok := f[SharedFile]
 	if !ok {
@@ -36,6 +37,9 @@ func setHostKey(f Files, hostname, key string) (out Files, changed []string, err
 	}
 	if shared[NanoLabel] == "" || shared[BackupLabel] == "" {
 		return nil, nil, errNotSetUp
+	}
+	if key == shared[NanoLabel] || key == shared[BackupLabel] {
+		return nil, nil, errors.New("the keeper is the Nano's or the backup's recipient, which no host holds")
 	}
 	set := func(r map[string]string) {
 		dropRecipient(r, key)
@@ -67,13 +71,12 @@ func setHostKey(f Files, hostname, key string) (out Files, changed []string, err
 	return e.out, sharedFirst(e.changed), nil
 }
 
-// dropKey takes key from every table of recipients: fnox.toml's and each profile file's. A file
-// stays, with its values, so that a rebuilt server takes its profile again. changed lists the
-// files whose recipients changed, as setHostKey's does, and labels the labels that held key.
-// Neither holds a name where key is no recipient.
+// dropKey takes key, a keeper or a guest's host key, from every table of recipients. A file stays
+// with its values, so that a rebuilt server takes its profile again. changed lists the files it
+// changed, as setHostKey's does, and labels the labels that held key: none where none did.
 func dropKey(f Files, key string) (out Files, changed, labels []string, err error) {
-	if !hostKeyForm.MatchString(key) {
-		return nil, nil, nil, errors.New("the host key is not of the form ssh-ed25519 BASE64")
+	if !hostKeyForm.MatchString(key) && !agekey.Recipient.MatchString(key) {
+		return nil, nil, nil, errors.New("the key is neither a keeper, age1..., nor ssh-ed25519 BASE64")
 	}
 	held := map[string]bool{}
 	drop := func(r map[string]string) {
@@ -84,18 +87,40 @@ func dropKey(f Files, key string) (out Files, changed, labels []string, err erro
 		}
 		dropRecipient(r, key)
 	}
+	out, changed, err = applyEverywhere(f, drop)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if held[NanoLabel] || held[BackupLabel] {
+		return nil, nil, nil, errors.New("the key is the Nano's or the backup's recipient, which no server holds")
+	}
+	return out, changed, slices.Sorted(maps.Keys(held)), nil
+}
+
+// dropLabel takes the label hostname from every table of recipients, whatever key it holds, so that
+// a keeper that the host changed since add is out too. A file stays with its values. changed lists
+// the files it changed, as dropKey's does.
+func dropLabel(f Files, hostname string) (out Files, changed []string, err error) {
+	if err := CheckHostname(hostname); err != nil {
+		return nil, nil, err
+	}
+	return applyEverywhere(f, func(r map[string]string) { delete(r, hostname) })
+}
+
+// applyEverywhere runs change on the recipients of fnox.toml and of each profile file.
+func applyEverywhere(f Files, change func(map[string]string)) (Files, []string, error) {
 	e := edit{out: maps.Clone(f)}
 	if _, ok := f[SharedFile]; ok {
-		if err := e.apply(SharedFile, SharedProvider, drop); err != nil {
-			return nil, nil, nil, err
+		if err := e.apply(SharedFile, SharedProvider, change); err != nil {
+			return nil, nil, err
 		}
 	}
 	for _, name := range profileFiles(f) {
-		if err := e.apply(name, ProfileProvider, drop); err != nil {
-			return nil, nil, nil, err
+		if err := e.apply(name, ProfileProvider, change); err != nil {
+			return nil, nil, err
 		}
 	}
-	return e.out, sharedFirst(e.changed), slices.Sorted(maps.Keys(held)), nil
+	return e.out, sharedFirst(e.changed), nil
 }
 
 // profileStart is a new profile file, whose recipients WithRecipients sets.

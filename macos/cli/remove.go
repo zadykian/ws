@@ -24,11 +24,13 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
-		Long: "It first takes NAME's host key, from known_hosts, out of the secrets repository by git and gh: from " +
-			"the recipients of fnox.toml and of every profile file, whose values it encrypts again with the Nano, by " +
-			"a pull request, and from the repository's deploy keys. Where that fails, nothing else changes. Where " +
-			"known_hosts holds no key of NAME, where this Mac has no fnox key, or with --skip-secrets, as where the " +
-			"secrets are out of reach, it leaves them and prints what to do there by hand. Where NAME's file holds " +
+		Long: "It first takes NAME's key out of the secrets repository by git and gh: a host's keeper, under " +
+			"the hostname that ssh asks the host for, without a prompt, or a guest's host key, from known_hosts. " +
+			"It goes from the recipients of fnox.toml and of every profile file, whose values it encrypts " +
+			"again with the Nano, by a pull request, and from the repository's deploy keys, a host's by its " +
+			"hostname. Where that fails, nothing else changes. Where it reads no hostname or key of NAME, " +
+			"where this Mac has no fnox key, or with --skip-secrets, as where the secrets are out of " +
+			"reach, it leaves them and prints what to do there by hand. Where NAME's file holds " +
 			ikewardKeys + ", it then takes ikeward's profile off as ws macos ikeward uninstall does, --skip-secrets " +
 			"or not: where that fails, nothing else changes. In a file that ws refuses, a line that passes and " +
 			"names one of them counts. Where the file or a line of it is refused, and ikeward holds a profile, " +
@@ -46,11 +48,11 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			return runRemove(c, p, *server, args[0], skip)
 		},
 	}
-	c.Flags().BoolVar(&skip, "skip-secrets", false, "leave NAME's host key in the secrets, and print it to drop by hand")
+	c.Flags().BoolVar(&skip, "skip-secrets", false, "leave NAME's key in the secrets, and print it to drop by hand")
 	return c
 }
 
-// runRemove drops the server called name from the Mac's files, and its host key from the secrets
+// runRemove drops the server called name from the Mac's files, and its key from the secrets
 // where skip is false.
 func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool) error {
 	if p.Euid == 0 {
@@ -87,19 +89,21 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 			return values.RefuseSibling(s.Name, s.Err, fleet.GuestsOf(s.Name))
 		}
 	}
-	// A file that ws refuses goes all the same, as remove is the way out of it, and names no cable.
+	// A file that ws refuses goes all the same, as remove is the way out of it. It names no cable
+	// and no host, so remove takes it for a host's. A clash leaves the file's own WS_HOST, a guest's.
+	gone, _ := fleet.Server(name)
 	// Its lines that pass give ikeward's keys, and any one counts, as a refused file may hold one
 	// without the rest. A refused line may have held them: then remove cannot tell.
-	gone, _ := fleet.Server(name)
 	lines, whole := gone.Lines()
 	keys := lines.IkewardDNS != "" || lines.IkewardDomains != "" || lines.IkewardFloors != ""
 	var cable string
 	if gone.Err == nil {
 		cable = gone.Conf.CableService
 	}
+	guest := gone.FileErr() == nil && gone.Conf.Host != ""
 	// The secrets go first, as they read the host's key, then ikeward's profile, then the host: a
 	// failure of any leaves the server whole, and remove runs again.
-	byHand, err := dropSecrets(c, p, name, skip)
+	byHand, err := dropSecrets(c, p, name, guest, skip)
 	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}

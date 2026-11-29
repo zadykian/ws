@@ -193,10 +193,10 @@ in `/opt/ws/ubuntu/guest` with umask 022, from `/`. A second run changes nothing
   ([Update](../.github/workflows/release.md#update)).
 
 The secrets come once the Mac has run `ws macos secrets init`, one run for all servers, and
-then `ws macos secrets add NAME`, which makes ws's host key a recipient of the secrets
+then `ws macos secrets add HOST`, which makes the host's keeper a recipient of the secrets
 repository ([The secrets](../macos/runbook.md#the-secrets)). add then runs
-`ws ubuntu guest setup --secrets` at ws, whose task `secrets` clones the secrets on its first run and
-writes what they give, such as gh's login
+`ws ubuntu host setup --secrets` at the host, whose task `secrets` clones the secrets on its first
+run and seals what they give its guests
 ([The repository](roles/secrets/README.md#the-repository)). A later run under the secrets takes
 the form below.
 
