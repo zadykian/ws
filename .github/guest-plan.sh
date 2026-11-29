@@ -1,6 +1,6 @@
 #!/bin/sh
-# The server job's three plans that must fail, as root, on the tree in /opt/ws. A plan from /opt/ws,
-# which loads no role, must fail and name the server's run directory. Then a bad value in
+# The host job's three plans that must fail in its guest ci, as root, on the tree in /opt/ws. A plan
+# from /opt/ws, which loads no role, must fail and name the guest's run directory. Then a bad value in
 # /etc/ws/values.yml must fail the plan before any write, naming its key, and the file goes back.
 # mise's plan asks ws for its units' state before it renders a file, so ws unit read refuses the
 # value there. Its rule is that of ws ubuntu guest values check, which /etc/ws/values.checked runs.
@@ -13,7 +13,7 @@ set -eu
 out=$(mise -C /opt/ws bootstrap plan </dev/null 2>&1) && status=0 || status=$?
 if [ "$status" != 1 ] || ! printf '%s\n' "$out" | grep -qF 'run it as mise -C /opt/ws/ubuntu/guest'; then
     printf '%s\n' "$out"
-    echo "::error::The plan from /opt/ws exited $status, not 1 naming the server's run directory."
+    echo "::error::The plan from /opt/ws exited $status, not 1 naming the guest's run directory."
     exit 1
 fi
 

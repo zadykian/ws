@@ -114,7 +114,7 @@ WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
 - The file's content opens with a guard that mise's `exec` runs, in a plan and a run alike. Where
   the path holds a file whose first line is not ws's header, both stop and name it, and mise
   replaces nothing. mise's files step runs before ws's units, so no unit could guard it.
-- A run without the env, as CI's `server` bootstrap, loads none of these files. It keeps the secret
+- A run without the env, as CI's `host` bootstrap, loads none of these files. It keeps the secret
   files as they are, a file by hand included, and its plan lists none.
 - A unit reads a file that the same run wrote: mise's files step comes first. A plan writes none.
   So a template's `envvar` takes an input from the run's env in the secrets task's run alone, and
@@ -173,8 +173,8 @@ run reads from the machine, such as the swap's size, stays empty or `null`.
 
 The file is then the owner's: no run reads it as ws's, or changes it. Each call of ws reads the
 values as it starts, and the text reads as no file does, so the unit needs no `after`. CI's
-`server` job checks that no run changed the file
-([The server job](../../../.github/workflows/server.md)).
+`host` job checks that its guest's file holds the bytes that the host pushed
+([The host job](../../../.github/workflows/host.md)).
 
 ## The check against a silent skip
 
@@ -199,6 +199,6 @@ and the file to edit by hand: `values set` refuses while any value is bad, so th
 names it. A pass prints one fixed line, so the next plan finds the file unchanged.
 
 The template runs `/usr/local/bin/ws`, and fails a run without it, naming `install.sh`. CI's
-`server` job plans once with a bad value. It expects exit 1 that names the key, and puts the file
-back ([server-plan.sh](../../../.github/server-plan.sh)). mise's plan asks ws for its units'
+`host` job plans once with a bad value in its guest. It expects exit 1 that names the key, and puts
+the file back ([guest-plan.sh](../../../.github/guest-plan.sh)). mise's plan asks ws for its units'
 state before it renders a file, so `ws unit read` refuses the value there, by the same rule.

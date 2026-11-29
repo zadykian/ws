@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fails where a bootstrap or a plan prints a warning, as no run of ws's may. The server
+# Fails where a bootstrap or a plan prints a warning, as no run of ws's may. The host
 # job runs it on each of its own (.github/workflows/README.md#the-warnings-check):
 #
 #   warnings-check.sh LOG                checks the output that a run wrote to LOG
