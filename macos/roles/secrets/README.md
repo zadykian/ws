@@ -200,10 +200,14 @@ refuses. The command:
    the secrets reaches the host so, or within the hour by the host's own fetch
    ([The task](../../../ubuntu/roles/secrets/README.md#the-task)).
 
-Last, add prints a line for each host key that the secrets hold, as a recipient or a deploy key,
-and that `~/.ssh/known_hosts` gives no host. A guest that came back with another hostname and
-another key leaves its older ones so. Its values hold no hostname, and `ssh-keygen -R NAME` dropped
-its older key, so add cannot tell them from another server's. Drop such a key by hand where no
+Last, add prints a line for each key of the secrets that ties to no host:
+
+- a guest's ed25519 key, a recipient or a deploy key, that `~/.ssh/known_hosts` gives no host;
+- a keeper whose label titles no deploy key;
+- an agent's deploy key whose title labels no keeper.
+
+A server that came back with another hostname and another key leaves its older ones so. Its values
+hold no hostname, so add cannot tell them from another server's. Drop such a key by hand where no
 server holds it now.
 
 A step that is done changes nothing, so a run that fails runs again whole. gh's login adds the
@@ -213,21 +217,28 @@ deploy key it added. Each host's fetch then fails until add runs again for it.
 ## ws macos remove
 
 `ws macos remove NAME` ([The Mac's values](../../values/README.md)) takes the server's key
-out of the secrets first. A removed server then opens no value. The key is NAME's ed25519 line in
-`~/.ssh/known_hosts`. Where it holds none, remove cannot tell which key is NAME's: add may never
-have run, or `ssh-keygen -R` emptied the line while the key stays a recipient. The secrets then
-stay as they are, and remove prints a line to drop the hostname's recipients and deploy key by
-hand. Else, in a temporary clone, remove:
+out of the secrets first. A removed server then opens no value. A host's key is the label of its
+hostname. remove reads it by `ssh NAME hostname`, with no prompt and ten seconds to connect, so
+that a host that `known_hosts` does not hold is none to ask. It drops the label whatever keeper
+it holds, as a keeper that the host rebuilt since add matches no key. A guest's key is its ed25519
+line in `~/.ssh/known_hosts`, a recipient still where add once took the guest. A guest counts so
+whatever clash its file has, as it names its host.
+
+Where remove reads none, it cannot tell which key is NAME's. The host may be down, or add may
+never have run. Or `ssh-keygen -R` emptied the line while the key stays a recipient. The secrets
+then stay as they are, and remove prints a line to drop the hostname's recipients and deploy key
+by hand. Else, in a temporary clone, remove:
 
 1. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
-2. Takes the key from every table of recipients, as above, and encrypts again the values of each
-   changed file that holds one, with the Nano's PIN and a touch.
-3. Lands the changed files by a pull request, and opens none where the key was no recipient.
-4. Deletes each deploy key that holds the key, whatever its title.
+2. Takes the label, or the guest's key, from every table of recipients, as above. It encrypts
+   again the values of each changed file that holds one, with the Nano's PIN and a touch.
+3. Lands the changed files by a pull request, and opens none where the table held none.
+4. Deletes each deploy key titled with the hostname, or, for a guest, each that holds the key,
+   whatever its title. A rerun after step 3 landed still deletes it.
 
 A failure in any step stops remove with the server whole, so it runs again. The steps need the
 network, gh's login and the Nano. Where they cannot work, `--skip-secrets` leaves the secrets as
 they are. So does a Mac where init never ran, which has no fnox key file to encrypt with. remove
-then goes on, and prints a line that names the key, to drop it by hand from a Mac that can. That
-line holds the key's last copy on the Mac, as remove drops it from `~/.ssh/known_hosts`. A key that
-remove leaves in the secrets so, add lists at its next run.
+then goes on. It prints a line that names what to drop by hand from a Mac that can. For a guest
+it names the key, whose last copy on the Mac goes as remove drops NAME from `~/.ssh/known_hosts`.
+A key that remove leaves in the secrets so, add lists at its next run.
