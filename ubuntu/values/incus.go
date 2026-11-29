@@ -24,8 +24,8 @@ type Incus struct {
 }
 
 // PrivateRanges are the IPv4 destinations that a guest never reaches: the private and shared
-// ranges, link-local, multicast and the limited broadcast. The egress ACL drops them. So the host's
-// own addresses must sit among them, or a guest would reach the host's services.
+// ranges, link-local, multicast and the limited broadcast. The egress ACL drops them, and the host's
+// global addresses outside them, as a cloud VM's public one, so that no guest reaches its services.
 var PrivateRanges = []string{
 	"10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4",
 	"255.255.255.255/32",

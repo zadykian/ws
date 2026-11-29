@@ -18,7 +18,8 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("incus", "the incus role's objects, which its units make",
 		incusObject(p, "acl", "make the egress ACL of the guests",
 			"It reads the ACL from incus, and creates it where it is missing, or edits its description and its egress "+
-				"rules where they differ. It drops the private ranges and Azure's platform address, and allows the rest.",
+				"rules where they differ. It drops the private ranges, Azure's platform address and the host's global "+
+				"addresses outside the ranges, which ip lists, and allows the rest.",
 			func(values.Incus) resource.Resource { return incus.EgressACL(p.Machine) }),
 		incusIngress(p),
 		incusObject(p, "pool", "make Incus's ZFS pool on the partition of WS_INCUS_POOL_SOURCE",
