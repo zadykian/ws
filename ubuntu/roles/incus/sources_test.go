@@ -11,13 +11,17 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// sourcesTable fills the table of sources for two guests, lab in slot 1 and build in none.
-func sourcesTable(t *testing.T) string {
+// sourcesGuests are a host's values with two guests, lab in slot 1 and build in none.
+const sourcesGuests = "WS_INCUS_GUESTS:\n" +
+	"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n" +
+	"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n"
+
+// sourcesTable fills the table of sources for the host's values in yml, lab's own file giving it
+// slot 1.
+func sourcesTable(t *testing.T, yml string) string {
 	t.Helper()
 	m := effecttest.NewMachine()
-	m.Files["/etc/ws/values.yml"] = []byte("WS_INCUS_GUESTS:\n" +
-		"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n" +
-		"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
+	m.Files["/etc/ws/values.yml"] = []byte(yml)
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\n")
 	h, err := values.LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {
@@ -33,7 +37,12 @@ func sourcesTable(t *testing.T) string {
 // guestChain returns the rules of the table's chain from_guest, a line each.
 func guestChain(t *testing.T) []string {
 	t.Helper()
-	_, chain, _ := strings.Cut(sourcesTable(t), "chain from_guest {\n")
+	return chainRules(sourcesTable(t, sourcesGuests), "chain from_guest {\n")
+}
+
+// chainRules returns the rules of the chain that opens with head in table, a line each.
+func chainRules(table, head string) []string {
+	_, chain, _ := strings.Cut(table, head)
 	chain, _, _ = strings.Cut(chain, "\n    }\n")
 	var rules []string
 	for line := range strings.Lines(chain) {
@@ -42,16 +51,15 @@ func guestChain(t *testing.T) []string {
 	return rules
 }
 
-// A source that no guest owns leaves a guest's port toward its own slot alone, as the VPN's reply
-// to a peer. A lease is asked from 0.0.0.0. Any other IPv4 source drops, as Incus's NAT would let
-// it reach the LAN unchanged.
-func TestSourcesTablePassesAForeignSourceTowardTheGuestsSlotAlone(t *testing.T) {
+// A lease is asked from 0.0.0.0. Any other IPv4 source that no guest owns drops, toward a guest's
+// slot too. No guest forwards the VPN's replies, and Incus's NAT would let it reach the LAN
+// unchanged.
+func TestSourcesTableDropsAForeignSource(t *testing.T) {
 	got := guestChain(t)
 	want := []string{
 		"ether type ip ip saddr . iifname @owned4 accept",
 		"ether type ip ip saddr { 10.100.0.0/24, 10.99.0.0/20 } drop",
 		"ether type ip ip saddr 0.0.0.0 ip daddr 255.255.255.255 udp dport 67 accept",
-		`iifname "ws-lab" ether type ip ip daddr 10.99.1.0/24 accept`,
 		"ether type ip drop",
 	}
 	if len(got) < len(want) || !slices.Equal(got[len(got)-len(want):], want) {
@@ -62,9 +70,21 @@ func TestSourcesTablePassesAForeignSourceTowardTheGuestsSlotAlone(t *testing.T) 
 // The table's hooks see the frames of every bridge of the host, Docker's too. A frame enters the
 // chain from Incus's bridge alone, as the chain's last rule would cut Docker's containers off.
 func TestSourcesTableFiltersIncusBridgeAlone(t *testing.T) {
-	table := sourcesTable(t)
+	table := sourcesTable(t, sourcesGuests)
 	scoped := `meta ibrname "` + BridgeName + `" jump from_guest`
 	if jumps, ours := strings.Count(table, "jump from_guest"), strings.Count(table, scoped); jumps != 2 || ours != 2 {
 		t.Errorf("%d of the %d jumps to from_guest are %q, want both hooks' jumps", ours, jumps, scoped)
+	}
+}
+
+// The host's VPN is ikeward0, and no forward leaves by it: not a guest's, a container's, nor a
+// peer's of wg0. The drop ends the chain, with no guest and with two, so a pass may sit before it.
+func TestGuestOutDropsEveryForwardOutTheVPN(t *testing.T) {
+	for name, yml := range map[string]string{"no guest": "", "two guests": sourcesGuests} {
+		rules := chainRules(sourcesTable(t, yml), "table ip ws_guest_out {\n    chain forward {\n")
+		if len(rules) == 0 || rules[len(rules)-1] != `oifname "ikeward0" drop` {
+			t.Errorf("%s: ws_guest_out's forward chain is\n%s\nwant it to end with the drop out ikeward0",
+				name, strings.Join(rules, "\n"))
+		}
 	}
 }
