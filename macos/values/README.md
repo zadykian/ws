@@ -89,11 +89,12 @@ takes on the Mac, from the profile of the server whose file holds them. No comma
 - `WS_IKEWARD_DOMAINS` are the domains whose names go to it, split by blanks, each once and in
   lower case.
 - `WS_IKEWARD_FLOORS` are the networks that ikeward holds while on and that the daemons yield,
-  split by blanks. Each is clear of the cable's network and the slots', and the resolver lies
-  in one. A floor takes every range the VPN grants, as ikeward routes a grant inside a floor alone.
-  Each is a /8 to a /31, as ikeward's install refuses the rest, and the values' read refuses them
-  before the Nano's touches. A network wider than /8 would take the VPN server's own traffic. A /32
-  has no halves in macOS's one table, so a grant's route would replace it: give its /31.
+  split by blanks, each once. Each is clear of the cable's network and the slots', and the
+  resolver lies in one. A floor takes every range the VPN grants, as ikeward routes a grant
+  inside a floor alone. Each is a /8 to a /31, as ikeward's install refuses the rest, and the
+  values' read refuses them before the Nano's touches. A network wider than /8 would take the VPN
+  server's own traffic. A /32 has no halves in macOS's one table, so a grant's route would replace
+  it: give its /31.
 
 The three come together, each on one line: a YAML list is refused. A domain that the server's own
 `WS_RESOLVERS` names too must name `WS_IKEWARD_DNS` there, and so for another server's, as the next

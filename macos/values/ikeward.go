@@ -22,10 +22,18 @@ func ikewardPairs(c Conf) []Error {
 	case held != 3:
 		return []Error{{0, "WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS go together"}}
 	}
+	var floors []netip.Prefix
 	for _, f := range strings.Fields(c.IkewardFloors) {
-		if why := floorRefusal(netip.MustParsePrefix(f)); why != "" {
+		p := netip.MustParsePrefix(f)
+		why := floorRefusal(p)
+		// ikeward's settings check refuses a floor that comes twice, after the Nano's touches.
+		if why == "" && slices.Contains(floors, p) {
+			why = "given twice, which ikeward refuses: give each floor once"
+		}
+		if why != "" {
 			return []Error{{0, "WS_IKEWARD_FLOORS's " + f + " is " + why}}
 		}
+		floors = append(floors, p)
 	}
 	if !inFloor(c.IkewardDNS, c.IkewardFloors) {
 		return []Error{{0, "WS_IKEWARD_DNS=" + c.IkewardDNS + " is in no floor of WS_IKEWARD_FLOORS: " +
