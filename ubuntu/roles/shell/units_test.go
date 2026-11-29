@@ -65,7 +65,7 @@ func changes(t *testing.T, u kind.Unit) []string {
 func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
 	m, e := machine(t)
 	m.Files["/root/.bashrc"] = []byte("# stock\n")
-	want := []string{"file/shell-bashrc-line", "file/shell-profile-line"}
+	want := []string{"file/shell-bashrc-line", "file/shell-env", "file/shell-profile-line"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Fatalf("units = %q, want %q", got, want)
 	}

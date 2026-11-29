@@ -26,7 +26,7 @@ func historyBlock(t *testing.T) string {
 
 // An interactive bash with that paragraph keeps no line that holds a token's shape in its history
 // file, and keeps the others. It sees a heredoc's body and a quoted string's later lines too. The
-// bash reads no rc file, as bashrc sources /etc/ws/env.
+// bash reads no rc file, as the rest of bashrc loads the machine's ble.sh.
 func TestHistoryKeepsNoLineWithATokensShape(t *testing.T) {
 	bash, err := exec.LookPath("bash")
 	if err != nil {

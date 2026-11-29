@@ -125,7 +125,7 @@ removes the one there.
 
 | Input | Role | What mise or ws does with it |
 | --- | --- | --- |
-| `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [shell](../shell/README.md#the-env-file) | an export of `/etc/ws/env` |
+| `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | `/etc/otelcol-contrib/claude.env`, which a unit writes |
 | `WS_GITHUB_TOKEN` | [devtools](../devtools/README.md#gh) | `/etc/ws/gh-token`, gh's login |
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | `/etc/ws/git-tokens.toml`, TOML of each URL's token |
 | `WS_IKEWARD_P12` | [ikeward](../ikeward/README.md#the-profiles-inputs) | the `.p12` in base64, read from the run's env |

@@ -127,7 +127,7 @@ The secrets come once the Mac has run `ws macos secrets init`, one run for all s
 then `ws macos secrets add NAME`, which makes ws's host key a recipient of the secrets
 repository ([The secrets](../macos/runbook.md#the-secrets)). add then runs
 `ws ubuntu guest setup --secrets` at ws, whose task `secrets` clones the secrets on its first run and
-writes what they give, such as `/etc/ws/env` and gh's login
+writes what they give, such as gh's login
 ([The repository](roles/secrets/README.md#the-repository)). A later run under the secrets takes
 the form below.
 
