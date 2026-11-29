@@ -5,9 +5,11 @@
 # claude, from its native installer, where missing: it updates itself. The whole script comes before
 # any of it runs, so a failed fetch runs none. The installer refuses root where SUDO_USER is set, so
 # the unit says that root is meant. It warns where PATH lacks ~/.local/bin, which the unit puts
-# first. After git's tokens, which a private marketplace's host may need.
+# first. After rustup, the last unit that changes a login shell's PATH. claude-restore keeps that
+# PATH in cld's unit, and a later change of it would leave the unit due. The shell's profile line
+# comes before by its name. So do git's tokens, which a private marketplace's host may need.
 [state.claude-install]
-after = "state/git-tokens"
+after = "state/devtools-rustup"
 run = { user = "root", path = ["/root/.local/bin"], creates = ["/root/.local/bin/claude"], command = ["sh", "-c", 'script=$(curl -fsSL --retry 3 "$1") && printf "%s\n" "$script" | env "$2" "$3"', "sh", "https://claude.ai/install.sh", "CLAUDE_INSTALL_ALLOW_SUDO=1", "bash"] }
 
 # cld, from its latest release, where missing: the next unit updates it. Its installer would
