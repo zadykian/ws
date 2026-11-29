@@ -49,7 +49,7 @@ may wait for dpkg's lock, and neither of apt's daily services may run. The log s
 their stamps before it and after it, and systemd's reloads, so that a failure shows what started
 the upgrade. A failure prints the system daemon's log, on the host and in `ci`. It prints `ci`'s
 first boot too, by [host-failure.sh](../host-failure.sh): cloud-init's state and log, what `ci`
-reaches, its NIC's ACLs, and Incus's and ufw's rules.
+reaches, its NIC's ACLs, and Incus's and ufw's rules. Last comes what `ci`'s own plan holds due.
 
 apt's packages come from GitHub's cache, as a source that is down fails the first setup.
 Launchpad's 503s did so four times on 2026-11-23 (#1511). The cache holds the host's packages:
