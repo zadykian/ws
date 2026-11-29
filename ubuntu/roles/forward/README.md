@@ -1,0 +1,90 @@
+# forward
+
+The `forward` role gives each guest its way to GitHub, and to git's other servers, with the
+host's tokens. A guest's gh and git hold no token: each call goes to the host's forwarder, which
+adds the token and passes the call on. The role is the units of [its spec](units.toml.tmpl), whose
+lines sit in `mise.host.toml` ([The frame](../frame/README.md)). Its Go is in this directory and
+[daemon](daemon), and its commands are `ws ubuntu host forward`.
+
+| Unit | What it does |
+| --- | --- |
+| `file/forward-socket` | Writes `ws-forward@.socket`, a socket a guest. |
+| `file/forward-service` | Writes `ws-forward@.service`, which runs `ws ubuntu host forward serve GUEST`. |
+| `state/forward-guests` | Starts [the sockets](#the-sockets). |
+| `state/forward-credentials` | Writes the drop-ins of [the credentials](#the-credentials). |
+| `state/forward-servers` | Writes [git's other servers](#gits-other-servers). |
+
+The sockets wait on incus's `state/incus-guests`, which makes each guest's directory of sockets. The
+credentials wait on the secrets role's `credential/ws-git-tokens`, which seals them.
+
+## The sockets
+
+`ws-forward@GUEST.socket` listens at `/run/ws/guests/GUEST/forward.sock`, root's and `0666`, in the
+guest's directory of sockets ([A guest's directory](../incus/sockets.md#a-guests-directory)). That
+directory admits the guest's id alone. The socket starts its service at the first connection.
+
+`ws ubuntu host forward guests`, the unit `state/forward-guests`, enables and starts each socket of
+`WS_INCUS_GUESTS`. A guest gone from the list has its socket stopped and disabled, and its
+forwarder stopped. `ws ubuntu host guests remove` does the same before the guest's directory goes.
+
+## The forwarder
+
+`ws ubuntu host forward serve GUEST` takes the one socket that systemd passes and serves HTTP on
+it until SIGTERM. It routes a call by its Host:
+
+| Host | Where it goes |
+| --- | --- |
+| `api.github.com`, `github.com`, `gist.github.com`, `uploads.github.com` | There, with the token of `ws-github-token`. |
+| `codeload.github.com`, a name under `githubusercontent.com`, Actions' results | There, with no token. |
+| `127.0.0.1:14380`, git's | By the path's first part: `/github.com/` and `/gist.github.com/` to GitHub with the token, `/KEY/` to the server of `ws-git-tokens` that the key names, and another to 404. |
+| Any other | 403. |
+
+The token goes as Basic `x-access-token`, and a guest's own `Authorization` is dropped. A redirect
+goes back to the guest as GitHub sent it. Actions' results are the stores
+`productionresultssaN.blob.core.windows.net` that GitHub's meta lists under `actions_inbound`.
+
+Each call goes over TLS to the name's address. The forwarder's dialer refuses a loopback, private,
+link-local or multicast address, so a name that resolves to one gets 502. `WS_FORWARD_ALLOW`, a
+drop-in's, names ranges that it dials all the same. The service's `IPAddressDeny=` lists the same
+ranges but resolved's stub, and a test holds the two equal.
+
+The journal gets a line a call: the guest, the method, the Host, the path, the status and an
+error. It holds no header, body or query, so no token.
+
+## The credentials
+
+`ws ubuntu host forward credentials`, the unit `state/forward-credentials`, writes the drop-ins by
+which systemd gives the forwarder its tokens ([The credentials](../secrets/README.md#the-credentials)):
+
+| Drop-in | Lines |
+| --- | --- |
+| `ws-forward@.service.d/ws-github-token.conf`, every guest's | `LoadCredentialEncrypted=ws-github-token` |
+| `ws-forward@GUEST.service.d/ws-git-tokens.conf`, the VPN's guest's alone | `LoadCredentialEncrypted=ws-git-tokens`, and `IPAddressAllow=` and `WS_FORWARD_ALLOW` of `WS_IKEWARD_FLOORS` |
+
+Another guest's `ws-git-tokens.conf` goes, so it answers 404 on a `/KEY/`. A missing credential is
+no failure: its part stays empty. systemd reloads where a drop-in changed. A running forwarder
+restarts where its credential, its drop-in, its service's unit or ws's binary changed since it
+started, by their mtimes, as it reads each once. A changed socket unit takes effect when the
+socket next starts.
+
+## Git's other servers
+
+`ws ubuntu host forward servers`, the unit `state/forward-servers`, writes
+`/etc/ws/forward/git-servers.toml`, root's and `0644`, in the secrets task's run alone. It names
+each server of `WS_GIT_TOKENS`, with no token:
+
+```toml
+[[server]]
+url = 'https://git.example.org/group'
+key = 'git.example.org_group'
+username = 'token'
+```
+
+A guest's git reaches the server at `http://127.0.0.1:14380/KEY/`. An empty `WS_GIT_TOKENS`
+removes the file, and a run without the task keeps it.
+
+## What it stops
+
+A guest's root never holds the host's tokens, so it cannot take them elsewhere. It can still call
+GitHub with them while the guest runs, through its own socket alone. Only a real host shows the
+sandbox and GitHub's answer to the token.

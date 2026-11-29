@@ -23,6 +23,9 @@ const (
 	AgentSocket = "/var/lib/ws/agent/agent.sock"
 	// ForwardGHSocket is where a guest's gh reaches the host's forwarder to GitHub.
 	ForwardGHSocket = "/var/lib/ws/forward/gh.sock"
+	// ForwardGitAddress is where a guest's git reaches the forwarder, on the guest's loopback, as git
+	// takes no socket. The forwarder routes a call by this Host and the path's first part.
+	ForwardGitAddress = "127.0.0.1:14380"
 )
 
 // AgentKeyDir is where a host keeps the keys that its agents serve: guests/GUEST/sign for each

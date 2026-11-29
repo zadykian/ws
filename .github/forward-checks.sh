@@ -1,0 +1,62 @@
+#!/bin/bash
+# The host job's cases of ci's forwarder, as root on the host, after the keeper's run sealed the
+# job's token (.github/workflows/host.md). keeper-checks.sh runs it with its file of the values,
+# which no output may hold. The cases with GitHub call its API by the job's token, read-only.
+set -euo pipefail
+
+# shellcheck source=.github/case-checks.sh
+. "$(dirname "$0")/case-checks.sh"
+
+values=$1
+sock=/run/ws/guests/ci/forward.sock
+unit=ws-forward@ci
+log=$(mktemp)
+
+exits() {
+    local want=$1 status=0
+    shift
+    "$@" || status=$?
+    [ "$status" = "$want" ]
+}
+connects() {
+    setpriv --reuid="$1" --regid="$1" --clear-groups \
+        python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])' "$sock"
+}
+# status URL [CURL ARGS...]: the forwarder's status for a call to URL, whose host is the Host.
+status() {
+    local url=$1
+    shift
+    curl -s -o /dev/null -w '%{http_code}' --unix-socket "$sock" "$@" "$url"
+}
+
+# No GitHub: the socket, its gate, the sandbox and the routes that never dial.
+must "ci's forwarder's socket is on" systemctl is-active --quiet "$unit.socket"
+must "the socket is root's and 0666" test "$(stat -c '%a %U' "$sock")" = '666 root'
+must "the guest's id connects to its forwarder" connects 900001
+must "another id cannot reach it" exits 1 connects 900002
+denied=$(systemctl show -P IPAddressDeny "$unit.service")
+for range in 127.0.0.0/8 ::1/128 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 fc00::/7 fe80::/10; do
+    must "the service denies $range" grep -qwF -- "$range" <<<"$denied"
+done
+must "the service allows resolved's stub" grep -qxF 127.0.0.53/32 <(systemctl show -P IPAddressAllow "$unit.service" | tr ' ' '\n')
+must "every forwarder loads the GitHub token" grep -qxF LoadCredentialEncrypted=ws-github-token <(systemctl cat "$unit.service")
+must "ci's forwarder loads no git tokens" bash -c "! systemctl cat $unit.service | grep -qF ws-git-tokens"
+must "Host 127.0.0.1 gets 403" test "$(status http://127.0.0.1/)" = 403
+must "a Host off the list gets 403" test "$(status http://example.com/)" = 403
+must "a server's route on ci gets 404" test "$(status http://127.0.0.1:14380/git.ws.invalid/r.git/info/refs)" = 404
+must "git's servers file names the key, root's and 0644" bash -c "grep -qxF \"key = 'git.ws.invalid'\" /etc/ws/forward/git-servers.toml &&
+    test \"\$(stat -c '%a %U' /etc/ws/forward/git-servers.toml)\" = '644 root'"
+must "git's servers file holds no value" exits 1 grep -qF -f "$values" /etc/ws/forward/git-servers.toml
+
+# With GitHub: the job's token reaches its API through the forwarder, and a guest's own goes.
+must "GitHub answers the host's token" test "$(status http://api.github.com/installation/repositories)" = 200
+must "a guest's own Authorization is dropped" \
+    test "$(status http://api.github.com/installation/repositories -H 'Authorization: token made-up')" = 200
+must "the tarball's redirect to codeload goes back as sent" grep -qE '^302 https://codeload\.github\.com/' \
+    <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --unix-socket "$sock" http://api.github.com/repos/zadykian/ws/tarball)
+
+# The journal: a line a call, and no value, compared and never printed.
+journalctl -u "$unit.service" -o cat --no-pager >"$log"
+must "the journal holds a line a call" grep -qF 'guest=ci method="GET" host="api.github.com" path="/installation/repositories" status=200' "$log"
+must "the journal holds no value" exits 1 grep -qF -f "$values" "$log"
+rm -f -- "$log"

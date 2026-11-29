@@ -176,7 +176,16 @@ The plan exits 0, and a second run keeps the keeper and the credentials byte for
 on, and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-keep-fetch.service`
 started by systemd, whose `ExecStart=` a drop-in of `/run` sets to the tree's ws with `--in-place`.
 A credential with a byte changed fails the run, names the keys' reset, and keeps the case's bytes.
-The case then puts the first back, and a run runs. No output of the task's holds a value, the
+The case then puts the first back, and a run runs.
+
+[forward-checks.sh](../forward-checks.sh) then tries `ci`'s
+[forwarder](../../ubuntu/roles/forward/README.md). Its socket is root's at 0666, `ci`'s id reaches
+it and another id does not. Its service denies loopback and the private ranges, allows
+`127.0.0.53`, and loads `ws-github-token` but not `ws-git-tokens`. `Host: 127.0.0.1` and a Host off
+the list get 403, and a `/KEY/` on git's loopback 404. `git-servers.toml` names the `.invalid`
+server, root's at 0644. By the job's token, `GET /installation/repositories` gets 200, with a
+guest's own `Authorization` too, and the tarball's 302 to `codeload.github.com` comes back as sent.
+The journal holds a line a call, and no value. No output of the task's holds a value, the
 endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token. The
 timer's start by the release's ws needs a release: a real host shows it.
 
