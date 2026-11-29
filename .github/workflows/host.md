@@ -100,6 +100,10 @@ in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`,
 `ci`'s device `agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
 on `/var/lib/ws/agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
 holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
+`ci`'s devices `forward-gh` and `forward-git` connect to its directory's `forward.sock` and
+`forward-git.sock` as its id.
+gh's listens at `/var/lib/ws/forward/gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
+([The links to the forwarder](../../ubuntu/roles/incus/sockets.md#the-links-to-the-forwarder)).
 
 ## The guest's cases
 
@@ -131,8 +135,11 @@ and hold one `Co-authored-by` trailer, which
 `/root/.ssh/ws-sign`, git's `gpg.ssh.program` is `/etc/ws/agent-ssh-keygen`, and a commit by
 `env -i HOME=/root git commit -S` signs and verifies through the host's agent
 ([Signing](../../ubuntu/roles/git/README.md#signing)). `ws ubuntu ssh list` must exit 0 and show
-the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)). With no NVIDIA GPU, `nvidia` checks its
-names alone.
+the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)).
+gh's `hosts.yml` holds the placeholder `ws-forward` alone, and its `http_unix_socket` names the
+forwarder's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and
+ssh URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia`
+checks its names alone.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
 the internet. A guest holds no filter, so the cases hold no table. Then:
@@ -185,6 +192,9 @@ it and another id does not. Its service denies loopback and the private ranges, 
 the list get 403, and a `/KEY/` on git's loopback 404. `git-servers.toml` names the `.invalid`
 server, root's at 0644. By the job's token, `GET /installation/repositories` gets 200, with a
 guest's own `Authorization` too, and the tarball's 302 to `codeload.github.com` comes back as sent.
+In `ci`, curl over `/var/lib/ws/forward/gh.sock` gets 200 for ws's repository, and `gh api` reads
+it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
+`main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
 The journal holds a line a call, and no value. No output of the task's holds a value, the
 endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token. The
 timer's start by the release's ws needs a release: a real host shows it.
@@ -210,13 +220,13 @@ fetch from github.com by a deploy key, against the key that ws pins.
 
 Then the files that the roles' [secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)
 write. The seed leaves their inputs empty, so git's `/etc/ws/git-tokens.toml` is not there. The
-repository then gives it a value, masked in the log, and gh a token. The task's run writes git's
+repository then gives it a value, masked in the log. The task's run writes git's
 file, root's at 600, under ws's header. It removes an `/etc/ws/env`, an `/etc/ws/gh-token` and an
 `/etc/otelcol-contrib/claude.env` under ws's header, which the case puts there first: a guest's
-claude metrics leave through its host. `ci`'s config holds no `otlp_grpc/claude`. GitHub refuses a
-dummy token, so root's gh holds it as a login with it would, and gh's unit compares that with the
-input. Root's git gets git's token through
-[ws's program](../../ubuntu/roles/git/README.md#git-credentials). A plan through the task exits 0,
+claude metrics leave through its host. `ci`'s config holds no `otlp_grpc/claude`. The run writes gh's
+`hosts.yml` of a token of old over with [the placeholder](../../ubuntu/roles/devtools/README.md#gh).
+Root's git holds no
+[credential program](../../ubuntu/roles/git/README.md#git-credentials). A plan through the task exits 0,
 and a run and a plan without the env `secrets` keep git's file and gh's `hosts.yml`, their
 bytes, mode and group. A file at git's path that ws didn't write stops the run, which keeps it. A
 run without the env keeps it too, and runs, as mise loads no guard there. Once it goes, the task's

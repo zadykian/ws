@@ -14,14 +14,20 @@ lines sit in `mise.host.toml` ([The frame](../frame/README.md)). Its Go is in th
 | `state/forward-credentials` | Writes the drop-ins of [the credentials](#the-credentials). |
 | `state/forward-servers` | Writes [git's other servers](#gits-other-servers). |
 
-The sockets wait on incus's `state/incus-guests`, which makes each guest's directory of sockets. The
-credentials wait on the secrets role's `credential/ws-git-tokens`, which seals them.
+The units wait on the secrets role's `credential/ws-git-tokens`, which seals the credentials, and
+incus's `state/incus-guests` waits on them: a guest's setup clones through its forwarder. The
+socket makes the guest's directory of sockets first, and incus's tmpfiles line then sets it, as the
+agent's socket does ([A guest's directory](../incus/sockets.md#a-guests-directory)).
 
 ## The sockets
 
-`ws-forward@GUEST.socket` listens at `/run/ws/guests/GUEST/forward.sock`, root's and `0666`, in the
-guest's directory of sockets ([A guest's directory](../incus/sockets.md#a-guests-directory)). That
-directory admits the guest's id alone. The socket starts its service at the first connection.
+`ws-forward@GUEST.socket` listens at `/run/ws/guests/GUEST/forward.sock` for gh and at
+`forward-git.sock` for git, root's and `0666`, in the guest's directory of sockets
+([A guest's directory](../incus/sockets.md#a-guests-directory)). That directory admits the guest's
+id alone. The socket starts its service at the first connection. A guest reaches them by two
+devices of incus's, gh's socket and git's port on its loopback
+([The links to the forwarder](../incus/sockets.md#the-links-to-the-forwarder)). Any process of the
+guest opens the port, so it has a socket of its own, which takes git's routes alone.
 
 `ws ubuntu host forward guests`, the unit `state/forward-guests`, enables and starts each socket of
 `WS_INCUS_GUESTS`. A guest gone from the list has its socket stopped and disabled, and its
@@ -29,15 +35,16 @@ forwarder stopped. `ws ubuntu host guests remove` does the same before the guest
 
 ## The forwarder
 
-`ws ubuntu host forward serve GUEST` takes the one socket that systemd passes and serves HTTP on
-it until SIGTERM. It routes a call by its Host:
+`ws ubuntu host forward serve GUEST` takes the two sockets that systemd passes, in the order of
+the socket unit, and serves HTTP on them until SIGTERM. It routes a call by its Host, on
+`forward.sock` as the first three lines say, and on `forward-git.sock` by the fourth alone:
 
 | Host | Where it goes |
 | --- | --- |
 | `api.github.com`, `github.com`, `gist.github.com`, `uploads.github.com` | There, with the token of `ws-github-token`. |
 | `codeload.github.com`, a name under `githubusercontent.com`, Actions' results | There, with no token. |
 | `127.0.0.1:14380`, git's | By the path's first part: `/github.com/` and `/gist.github.com/` to GitHub with the token, `/KEY/` to the server of `ws-git-tokens` that the key names, and another to 404. |
-| Any other | 403. |
+| Any other, and a Host of the wrong socket | 403. |
 
 The token goes as Basic `x-access-token`, and a guest's own `Authorization` is dropped. A redirect
 goes back to the guest as GitHub sent it. Actions' results are the stores
@@ -81,7 +88,10 @@ username = 'token'
 ```
 
 A guest's git reaches the server at `http://127.0.0.1:14380/KEY/`. An empty `WS_GIT_TOKENS`
-removes the file, and a run without the task keeps it.
+removes the file, and a run without the task keeps it. The host pushes the file to the guest of
+`WS_PRIVATE_NETWORK` alone, at the same path, before
+[its setup](../incus/README.md#a-guests-setup). Once the host's file goes, the guest's copy stays,
+and the forwarder answers its routes with 404.
 
 ## What it stops
 

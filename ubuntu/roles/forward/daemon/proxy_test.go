@@ -20,10 +20,18 @@ func basicOf(user, password string) string {
 }
 
 // forwarder serves the guest ci with the test's token and servers, through u, each name resolving
-// to a public address. lines takes the journal's lines.
+// to a public address. lines takes the journal's lines. gitForwarder is the same on git's socket.
 func forwarder(u *upstream, servers []Server, lines *[]string) http.Handler {
-	return New(Config{Guest: "ci", Token: testToken, Servers: servers, Transport: u.transport("140.82.112.6"),
-		Log: func(l string) { *lines = append(*lines, l) }})
+	return New(config(u, servers, lines))
+}
+
+func gitForwarder(u *upstream, servers []Server, lines *[]string) http.Handler {
+	return NewGit(config(u, servers, lines))
+}
+
+func config(u *upstream, servers []Server, lines *[]string) Config {
+	return Config{Guest: "ci", Token: testToken, Servers: servers, Transport: u.transport("140.82.112.6"),
+		Log: func(l string) { *lines = append(*lines, l) }}
 }
 
 func ok(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("answer")) }
@@ -134,7 +142,7 @@ func TestTheLoopbackRoutesByItsPath(t *testing.T) {
 	for _, c := range cases {
 		u := newUpstream(t, ok)
 		var lines []string
-		w := do(forwarder(u, c.servers, &lines), http.MethodGet, "127.0.0.1:14380", c.path, "")
+		w := do(gitForwarder(u, c.servers, &lines), http.MethodGet, "127.0.0.1:14380", c.path, "")
 		switch {
 		case w.Code != c.code:
 			t.Errorf("%s: %d, want %d", c.path, w.Code, c.code)
@@ -155,9 +163,9 @@ func TestTheJournalsLineHoldsNoSecret(t *testing.T) {
 	}
 	u := newUpstream(t, ok)
 	var lines []string
-	h := forwarder(u, servers, &lines)
+	h, g := forwarder(u, servers, &lines), gitForwarder(u, servers, &lines)
 	do(h, http.MethodGet, "api.github.com", "/user?access_token=made-up-query", "")
-	do(h, http.MethodGet, "127.0.0.1:14380", "/git.example.org/r.git?made-up-query", "")
+	do(g, http.MethodGet, "127.0.0.1:14380", "/git.example.org/r.git?made-up-query", "")
 	do(h, http.MethodGet, "evil.example", "/x?made-up-query", "")
 	want := []string{
 		`guest=ci method="GET" host="api.github.com" path="/user" status=200`,
@@ -172,6 +180,29 @@ func TestTheJournalsLineHoldsNoSecret(t *testing.T) {
 			if strings.Contains(l, secret) {
 				t.Errorf("the line %q holds %q", l, secret)
 			}
+		}
+	}
+}
+
+// Any process of the guest opens git's port, so its socket takes git's loopback alone. GitHub's API
+// there gets 403 and no token, and the loopback's Host gets 403 on gh's socket.
+func TestEachSocketTakesItsOwnHostsAlone(t *testing.T) {
+	for _, c := range []struct {
+		h          func(*upstream, []Server, *[]string) http.Handler
+		host, name string
+	}{
+		{gitForwarder, "api.github.com", "git's socket, GitHub's API"},
+		{gitForwarder, "github.com", "git's socket, GitHub"},
+		{gitForwarder, "127.0.0.1", "git's socket, the loopback with no port"},
+		{forwarder, "127.0.0.1:14380", "gh's socket, git's loopback"},
+	} {
+		u := newUpstream(t, ok)
+		var lines []string
+		if w := do(c.h(u, nil, &lines), http.MethodGet, c.host, "/github.com/o/r.git/info/refs", ""); w.Code != http.StatusForbidden {
+			t.Errorf("%s: %d, want 403", c.name, w.Code)
+		}
+		if len(u.dialed) != 0 || len(u.calls) != 0 {
+			t.Errorf("%s: dialed %v, took %+v, want none", c.name, u.dialed, u.calls)
 		}
 	}
 }

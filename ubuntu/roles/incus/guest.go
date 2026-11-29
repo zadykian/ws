@@ -31,8 +31,8 @@ func guestKind(alias string) object.Kind {
 }
 
 // Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
-// id on the host, its NIC with its slot's address as a route, and its disk. Its links reach SigNoz
-// and the agent of its key. Where gpu is on, it holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
+// id on the host, its NIC with its slot's address as a route, and its disk. Its links reach SigNoz,
+// the agent of its key and its forwarder to GitHub. Where gpu is on, it holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
 // profile's. The seed, its network-config and its vendor-data, is a key of the create alone. An
 // instance with no profile ws is no guest of ws's.
 func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
@@ -44,11 +44,13 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 			"profiles":    []any{ProfileName},
 			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
 			"devices": map[string]any{
-				"eth0":  nicDevice(nicKeys(t)),
-				"root":  rootDevice(g.Disk),
-				"gpu":   gpuDevice(gpu),
-				"otlp":  otlpDevice(id),
-				"agent": agentDevice(g.Name, id),
+				"eth0":        nicDevice(nicKeys(t)),
+				"root":        rootDevice(g.Disk),
+				"gpu":         gpuDevice(gpu),
+				"otlp":        otlpDevice(id),
+				"agent":       agentDevice(g.Name, id),
+				"forward-gh":  forwardGHDevice(g.Name, id),
+				"forward-git": forwardGitDevice(g.Name, id),
 			},
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t), vendorKey: vendorData}},
@@ -86,6 +88,33 @@ func agentDevice(name string, id int) map[string]any {
 		"security.uid": proxy, "security.gid": proxy,
 	}
 }
+
+// forwardGHDevice links a guest's gh to its forwarder on the host (sockets.md). Its socket in the
+// guest is root's alone, as the agent's is.
+func forwardGHDevice(name string, id int) map[string]any {
+	proxy := strconv.Itoa(id)
+	return map[string]any{
+		"type": "proxy", "bind": "instance",
+		"listen": "unix:" + values.ForwardGHSocket, "connect": "unix:" + forwardSocket(name, "forward.sock"),
+		"uid": "0", "gid": "0", "mode": "0600",
+		"security.uid": proxy, "security.gid": proxy,
+	}
+}
+
+// forwardGitDevice links a guest's git to its forwarder by a port on the guest's loopback, as git
+// takes no socket. Any process of the guest opens the port, so it leads to a socket of its own,
+// which takes git's routes alone. A device has one listen, so gh's socket is another.
+func forwardGitDevice(name string, id int) map[string]any {
+	proxy := strconv.Itoa(id)
+	return map[string]any{
+		"type": "proxy", "bind": "instance",
+		"listen": "tcp:" + values.ForwardGitAddress, "connect": "unix:" + forwardSocket(name, "forward-git.sock"),
+		"security.uid": proxy, "security.gid": proxy,
+	}
+}
+
+// forwardSocket is the forwarder's socket file in the guest's own directory on the host.
+func forwardSocket(name, file string) string { return path.Join(GuestDir{Name: name}.Path(), file) }
 
 // seedKey is the instance's key that holds its network-config, which the image's template reads.
 const seedKey = "cloud-init.network-config"
@@ -226,8 +255,8 @@ const (
 // SetUp returns the resources that set a running guest up. It pushes ws's binary, the guest's own
 // values and the .pub of its signing key, then runs the guest's setup. The values file is the
 // guest's own on the host, and is pushed where the host holds one, the VPN's resolver after it
-// for the guest of WS_PRIVATE_NETWORK. The .pub is the host's, which
-// never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
+// for the guest of WS_PRIVATE_NETWORK. That guest gets the host's file of git's servers too, where
+// the host holds one. The .pub is the host's, which never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
 // out. So the host's tree goes too, and the guest runs it in place. The setup is due where the
 // guest's own plan is, or always with force, and secrets adds the task that clones the secrets.
 // What the setup prints goes to out.
@@ -237,6 +266,10 @@ func SetUp(m effect.Machine, g values.Guest, version string, secrets, force bool
 		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true, After: g.PushedKeys()},
 		Pushed{M: m, Guest: g.Name, From: path.Join(values.AgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
 			MadeBy: agentKeysUnit},
+	}
+	if g.Private() {
+		steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.GitServersFile, To: values.GitServersFile, Mode: "0644",
+			Optional: true})
 	}
 	inPlace := !check.Release(version)
 	if inPlace {
