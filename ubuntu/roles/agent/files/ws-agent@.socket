@@ -1,0 +1,13 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. The guest's
+# proxy connects as the guest's id, which has no user. So the socket is open to all, and its
+# directory, 0710 to the guest's group alone, is the gate.
+[Unit]
+Description=The ssh agent of the guest %i's key
+
+[Socket]
+ListenStream=/run/ws/guests/%i/agent.sock
+SocketMode=0666
+DirectoryMode=0700
+
+[Install]
+WantedBy=sockets.target

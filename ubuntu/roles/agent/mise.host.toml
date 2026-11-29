@@ -1,0 +1,12 @@
+# agent's lines for every host: ssh-tpm-agent and tpm2-tools, whose tpm-udev makes the group tss
+# on each, then the role's units. mise's packages take no when, so a host with no TPM has both.
+[bootstrap.packages]
+"apt:ssh-tpm-agent" = "latest"
+"apt:tpm2-tools" = "latest"
+"ws:file/agent-socket" = "in-sync"
+"ws:file/agent-service-tpm" = "in-sync"
+"ws:file/agent-service-key" = "in-sync"
+"ws:service/host-agent-tpm" = "in-sync"
+"ws:service/host-agent-key" = "in-sync"
+"ws:guard/tpm-lockout" = "in-sync"
+"ws:state/agent-keys" = "in-sync"
