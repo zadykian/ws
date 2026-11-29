@@ -10,7 +10,6 @@ import (
 	"net/netip"
 	"os/signal"
 	"path"
-	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -18,7 +17,11 @@ import (
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/roles/forward"
 	forwarder "github.com/zadykian/ws/ubuntu/roles/forward/daemon"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The credentials that the forwarder's drop-ins load by name. WS_FORWARD_ALLOW names the private
@@ -31,9 +34,27 @@ const (
 
 // newForwardCmd returns ws ubuntu host forward: the forward role's commands. listeners gives the
 // sockets that systemd passes, by activation's in a real run.
-func newForwardCmd(p enginecli.Env, listeners func() ([]net.Listener, error)) *cobra.Command {
+func newForwardCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
 	return enginecli.Group("forward", "the forward role's commands: the guests' way to GitHub, with the host's tokens",
-		forwardServe(p, listeners))
+		forwardGuests(p, u), forwardServe(p, listeners))
+}
+
+// forwardGuests returns ws ubuntu host forward guests, which the unit state/forward-guests runs.
+func forwardGuests(p enginecli.Env, u effect.Units) *cobra.Command {
+	return procedure("guests", "start each guest's forwarder's socket",
+		"It enables and starts "+forward.Socket("GUEST")+" for each guest of WS_INCUS_GUESTS, in the guest's directory "+
+			"of sockets. It stops and disables the socket and the forwarder of a guest that the list lacks.",
+		func(context.Context, effect.Out) ([]resource.Resource, error) {
+			v, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return nil, err
+			}
+			var guests []string
+			for _, g := range v.Incus.Guests {
+				guests = append(guests, g.Name)
+			}
+			return forward.Guests(p.Machine, u, guests)
+		})
 }
 
 // forwardServe returns ws ubuntu host forward serve, the service ws-forward@GUEST.
@@ -72,15 +93,12 @@ func forwardServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *co
 	}
 }
 
-// forwarderGuest is the form of a guest's name, which a path of the credentials takes.
-var forwarderGuest = regexp.MustCompile(`^[a-z]([a-z0-9-]*[a-z0-9])?$`)
-
 // forwardConfig reads the guest's tokens from the service's credentials, and the ranges it may dial
 // from forwardAllowVar. A missing credential leaves its part empty. No error holds a value.
 func forwardConfig(p enginecli.Env, guest string) (forwarder.Config, []netip.Prefix, error) {
 	cfg := forwarder.Config{Guest: guest}
-	if !forwarderGuest.MatchString(guest) {
-		return cfg, nil, fmt.Errorf("the guest %q is not of the form %s", guest, forwarderGuest)
+	if !forward.GuestName.MatchString(guest) {
+		return cfg, nil, fmt.Errorf("the guest %q is not of the form %s", guest, forward.GuestName)
 	}
 	read := func(name string) ([]byte, error) {
 		dir := p.Getenv("CREDENTIALS_DIRECTORY")

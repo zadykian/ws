@@ -1,0 +1,20 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. ws's forwarder
+# adds the host's tokens to the guest's calls, which the drop-ins of state/forward-credentials load.
+# It dials no loopback or private address, but resolved's stub, as its own dialer refuses them too.
+[Unit]
+Description=The forwarder of the guest %i's calls to GitHub
+# A restart of the socket stops it, as systemd refuses to listen while its service runs.
+Requires=ws-forward@%i.socket
+After=ws-forward@%i.socket network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ws ubuntu host forward serve %i
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=localhost 0.0.0.0/8 ::/128 fc00::/7 fe80::/10 ff00::/8 10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4 255.255.255.255/32
+IPAddressAllow=127.0.0.53
