@@ -2,9 +2,11 @@ package settings
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"io/fs"
+	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -28,13 +30,16 @@ var telemetryRemoved = []string{
 
 // Telemetry sends claude's telemetry to the host's collector. The keys are in claude's user
 // settings, not in .bashrc, so that the sessions cld restore sessions starts get them too. The
-// file is written only where env changes: claude reorders the keys as it writes the file, so its
-// bytes would differ at every run.
+// file is written only where env or cleanupPeriodDays changes: claude reorders the keys as it
+// writes the file, so its bytes would differ at every run.
 type Telemetry struct {
 	M    effect.Machine
 	User account.User
 	// Env is the keys to set, with their values.
 	Env map[string]string
+	// CleanupPeriodDays is the top-level key's value, the days that claude keeps a session's
+	// transcript. Zero leaves the key as it stands.
+	CleanupPeriodDays int
 }
 
 func (t Telemetry) path() string { return t.User.Home + "/.claude/settings.json" }
@@ -67,14 +72,18 @@ func (c writeSettings) Apply(ctx context.Context) error {
 	return c.t.User.PassInput(ctx, c.t.M, c.data, "sh", "-c", `umask 022 && mkdir -p "${1%/*}" && cat >"$1"`, "sh", c.t.path())
 }
 
-// Plan edits the settings in memory, and plans a write where env differs.
+// Plan edits the settings in memory, and plans a write where env or cleanupPeriodDays differs.
 func (t Telemetry) Plan(_ context.Context) ([]resource.Change, error) {
 	data, err := t.M.ReadFile(t.path())
 	created := errors.Is(err, fs.ErrNotExist)
 	if err != nil && !created {
 		return nil, err
 	}
-	out, edit, err := mergeEnv(data, t.Env, telemetryRemoved)
+	var top map[string]jsontext.Value
+	if t.CleanupPeriodDays > 0 {
+		top = map[string]jsontext.Value{"cleanupPeriodDays": jsontext.Value(strconv.Itoa(t.CleanupPeriodDays))}
+	}
+	out, edit, err := mergeEnv(data, t.Env, telemetryRemoved, top)
 	if err != nil {
 		return nil, fmt.Errorf("%s %w", t.path(), err)
 	}
