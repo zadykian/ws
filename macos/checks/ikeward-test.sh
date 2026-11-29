@@ -109,10 +109,11 @@ ST_OUT=$tmp/st-on ST=1 expect "a status that still warns after the server went" 
 
 # Trial 14: after a reboot, then after off. The names' files are the resolver's, one of ikeward's.
 rm "$tmp/run/ws-tunnel.yield"
-printf '# ikeward\nnameserver 10.9.0.1\n' >"$tmp/resolver/corp"
 printf 'nameserver 1.1.1.1\n' >"$tmp/resolver/other"
 ST=5 expect "a Mac booted off the VPN" ok nofail ikeward.sh check14 booted 10.1.0.0/16
+printf '# ikeward\nnameserver 10.9.0.1\n' >"$tmp/resolver/corp"
 ST=1 expect "a Mac booted with names' files and no job" ok nofail ikeward.sh check14 booted 10.1.0.0/16
+ST=5 expect "names' files that status reads as off" fail nofail ikeward.sh check14 booted 10.1.0.0/16
 ST=0 expect "a Mac booted with the VPN on" fail nofail ikeward.sh check14 booted 10.1.0.0/16
 ST=5 expect "names' files that stand before off" fail nofail ikeward.sh check14 off
 rm "$tmp/resolver/corp"
