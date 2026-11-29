@@ -21,6 +21,6 @@ var secretInputs = []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", devtools.Token
 // command it starts (local.OSMachine.Hidden).
 func SecretInputs() []string { return slices.Clone(secretInputs) }
 
-// secretsTask is the mise task that gives the inputs their values, mise-tasks/secrets of the side's
+// secretsTask is the mise task that gives the inputs their values, mise-tasks/secrets of the host's
 // run directory. ws reads an input from the run's env in its run alone (enginecli.Env.TaskEnv).
 const secretsTask = "secrets"

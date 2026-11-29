@@ -65,59 +65,49 @@ credential, and one that does not open fails the run and stays, naming the keys'
 
 ## The task
 
-The task `secrets`, `ubuntu/guest/mise-tasks/secrets`, runs the bootstrap under ws's secrets. Its
-caller is `ws ubuntu guest setup`, which runs it after its own steps
-([the runbook](../../runbook.md)):
+The task `secrets`, `ubuntu/host/mise-tasks/secrets`, runs a host's bootstrap under ws's secrets.
+Its caller is `ws ubuntu host setup`, which runs it after its own steps
+([the runbook](../../runbook.md)). A guest has no task: its host keeps its secrets, and serves
+them by sockets.
 
 ```sh
-ws ubuntu guest setup --secrets
-ws ubuntu guest setup --secrets --plan
+ws ubuntu host setup --secrets
+ws ubuntu host setup --secrets --plan
 ```
 
 - `--secrets` runs the task, which clones the secrets on its first run. Without it, setup runs the
   task where `/var/lib/ws/secrets` stands, and the bootstrap where it does not.
 - The task's arguments go to `mise bootstrap` whole: none is a run, and `--plan` passes
-  `plan --detailed-exitcode`. A plan fetches too, as mise needs the values to compare the secret
-  files.
-- It refuses any user but root, and a run where `mise settings get locked` does not print `true`,
-  as `MISE_LOCKED=0` makes it, so fnox runs from the lock alone. The tree's `mise.toml` sets it.
-- The profile is the hostname, one DNS label that names no recipient. The task decrypts
-  `fnox.HOSTNAME.toml` with the shared `fnox.toml` by the host key,
-  `/etc/ssh/ssh_host_ed25519_key`, then runs `mise -E ws,secrets bootstrap` under fnox. Each
-  value reaches mise as a variable of its name.
+  `plan --detailed-exitcode`. A plan fetches too, as mise needs the values to compare.
+- It refuses any user but root, and a run where `mise -E ws,keeper settings get locked` does not
+  print `true`, as `MISE_LOCKED=0` makes it, so fnox runs from the lock alone. The tree's
+  `mise.toml` sets it.
+- It refuses a host without the agent's socket, the deploy key, the keeper or the tmpfs, which
+  setup makes. A keeper that does not open fails it, naming the keys' reset.
+- The profile is the hostname, one DNS label that names no recipient. The task fetches by the
+  deploy key that the host's agent serves, and opens `fnox.HOSTNAME.toml` with the shared
+  `fnox.toml` by [the keeper](#the-keeper). `systemd-creds decrypt` writes its identity to a file
+  of `/run/ws/keep`, a tmpfs of `0700` that never swaps, which `FNOX_AGE_KEY_FILE` names and the
+  task's exit removes. Then it runs `mise -E ws,keeper bootstrap` under fnox. Each value reaches
+  mise as a variable of its name.
 - fnox fails closed: `--if-missing error` stops at a value it cannot decrypt, an empty
-  `FNOX_CONFIG_DIR` keeps root's config out, and no key but the host's takes part.
+  `FNOX_CONFIG_DIR` keeps root's config out, and no key but the keeper takes part.
+- It takes `flock` on `/run/ws/secrets.lock` before the fetch, and holds it to its exit, as the
+  timer runs it too.
 - The bootstrap runs with the caller's umask, and with none of the fetch's settings of git and
-  ssh, as fnox passes its environment on. The commands that ws runs for cld, claude and git start
-  from a cleared one, so they read no value from ws's own
+  ssh, as fnox passes its environment on. The commands that ws runs start without the inputs
   ([Secret inputs](../frame/README.md#secret-inputs)).
 - Its exit is the bootstrap's, and each refusal of its own exits 1. A plan that finds a change
   exits 2, and mise then prints `[secrets] ERROR task failed`, as it does for any task that exits
   other than 0. That line reports the 2, not a failed plan, and no flag of `mise run` or option of
   a task drops it ([The host job](../../../.github/workflows/host.md)).
+- A run that exits 0 with no arguments writes its commit to `/var/lib/ws/keeper/ran`. With
+  `WS_SECRETS_IF_MOVED=1`, the task stops after the fetch where the clone's `HEAD` is that commit.
 - `WS_SECRETS_PREFIX`, for the tests alone, stands for `/` in front of the machine's paths. The
   task runs as root with no sudo, and takes the variable as it stands.
 
-A run of the bootstrap without the task loads no `secrets` env, and keeps the files that env's
-inputs write as they are.
-
-### On a host
-
-`ubuntu/host/mise-tasks/secrets` is a link to the guest's task, which tells the side by the
-directory that mise runs it from. Its caller is `ws ubuntu host setup --secrets`, and it differs so:
-
-- It fetches by the deploy key that the host's agent serves: `-i
-  /var/lib/ws/keys/host/deploy.pub -o IdentitiesOnly=yes -o IdentityAgent=/run/ws/host-agent.sock`.
-- It opens by [the keeper](#the-keeper). `systemd-creds decrypt` writes its identity to a file of
-  `/run/ws/keep`, a tmpfs of `0700` that never swaps, which `FNOX_AGE_KEY_FILE` names and the
-  task's exit removes. The bootstrap runs as `mise -E ws,keeper bootstrap`, and the locked check
-  names `ws,keeper` too.
-- It refuses a host without the agent's socket, the deploy key, the keeper or the tmpfs, which
-  setup makes. A keeper that does not open fails it, naming the keys' reset.
-- It takes `flock` on `/run/ws/secrets.lock` before the fetch, and holds it to its exit, as the
-  timer runs it too.
-- A run that exits 0 with no arguments writes its commit to `/var/lib/ws/keeper/ran`. With
-  `WS_SECRETS_IF_MOVED=1`, the task stops after the fetch where the clone's `HEAD` is that commit.
+A run of the bootstrap without the task loads no `keeper` env, and leaves what that env's inputs
+made unchanged.
 
 `service/keeper-fetch` runs it hourly, by `ws-keep-fetch.timer`, so a value merged without
 `ws macos secrets add HOST` lands within the hour. Its service runs `ws ubuntu host setup
@@ -129,12 +119,11 @@ SHA256:…`, the keeper's recipient and its fingerprint, which add shows to comp
 ## The fetch
 
 The task clones the repository that `WS_SECRETS_REPO` names, in the root `mise.toml`, into
-`/var/lib/ws/secrets`, root's and 700, on `main`. A later run fast-forwards it. A guest's host key,
-or a host's deploy key, is the repository's read-only deploy key, titled with the hostname.
+`/var/lib/ws/secrets`, root's and 700, on `main`. A later run fast-forwards it. The host's deploy
+key is the repository's read-only deploy key, titled with the hostname.
 
 - ssh reads nothing of root's own. `-F /dev/null` keeps root's `~/.ssh/config` out, since
-  `IdentitiesOnly` still takes a config's keys. A guest's `IdentityAgent=none` keeps an agent's
-  keys out, and a host's names its own agent.
+  `IdentitiesOnly` still takes a config's keys. `IdentityAgent` names the host's own agent, and
   `BatchMode=yes` asks nothing.
 - GitHub's ed25519 key alone proves github.com, as
   [github_known_hosts](github_known_hosts) pins it. `pins_test.go` checks it against GitHub's
@@ -166,8 +155,8 @@ server reads it by [the task](#the-task) and [the fetch](#the-fetch) above. The 
   replace the shared one, and a re-encryption would hand the shared values to one server alone.
 
 No provider sets `key_file`, `identity` or `default_identity`, as each would beat the key that the
-reader names: the host key that the task gives by `FNOX_AGE_KEY_FILE`, or the Nano's stub on the
-Mac.
+reader names. The reader names the keeper's identity that the task gives by `FNOX_AGE_KEY_FILE`,
+or the Nano's stub on the Mac.
 
 ### The recipients
 
