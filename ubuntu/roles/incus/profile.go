@@ -31,8 +31,8 @@ var profileKind = object.Kind{
 	Keys:   []string{"description", "config", "devices"},
 }
 
-// Profile is what each guest takes: unprivileged, with its own range of IDs, and nesting for the
-// Docker it runs. Its NIC joins the bridge with a MAC filter and port isolation, so a guest sends
+// Profile is what each guest takes: unprivileged, with its own range of IDs, nesting for the
+// Docker it runs, and no /dev/incus, whose answers hold the instance's config. Its NIC joins the bridge with a MAC filter and port isolation, so a guest sends
 // from its own MAC alone and reaches no other guest at layer 2. Its disk is on the pool. It holds no
 // proxy: each guest's runs as that guest's id (otlpDevice).
 func Profile(m effect.Machine) object.Object {
@@ -44,6 +44,7 @@ func Profile(m effect.Machine) object.Object {
 				"security.privileged":     "false",
 				"security.nesting":        "true",
 				"security.idmap.isolated": "true",
+				"security.guestapi":       "false",
 				"linux.kernel_modules":    strings.Join(KernelModules, ","),
 				"boot.autostart":          "true",
 				"snapshots.schedule":      snapshotSchedule,

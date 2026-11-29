@@ -119,6 +119,11 @@ must "the guest's root volume holds its quota as refquota and refreservation" \
     bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/ci | sort -u)\" = 8589934592 ]"
 must "the guest takes the profile ws and its NIC's port" \
     bash -c "incus config show ci | grep -q -- '- ws' && [ \"\$(incus config device get ci eth0 host_name)\" = ws-ci ]"
+# The profile takes /dev/incus away, and cloud-init still finds its seed. ci started after the first
+# run's edit of the profile.
+must "the guest has no /dev/incus" incus exec ci -- test ! -e /dev/incus
+must "the guest's cloud-init finishes from its seed" \
+    bash -c "timeout 300 incus exec ci -- cloud-init status --wait | grep -qx 'status: done'"
 must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10"
 must "the ingress ACL lets the guest's tunnel peer in" bash -c "incus network acl show ws-ingress | grep -qF 10.99.1.2"
 # The guest's proxy to SigNoz runs as the guest's id, the first. It carries an empty OTLP export
