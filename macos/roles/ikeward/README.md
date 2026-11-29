@@ -65,8 +65,8 @@ read it. A person runs `ws macos ikeward install` once, as the user, for the ser
 6. It removes the directory, whatever install returns, and after a Ctrl-C too.
 
 Not an install while on: ikeward's install then starts charon again, and drops each floor that the
-values no longer name. A tunnel daemon's reject at its yield is that floor, and the daemon never
-adds it back, so the network would go in clear until `off`.
+values no longer name. A tunnel daemon's reject at its yield is that floor. The daemon adds it back
+at its next read or try alone, so the network would go in clear until then.
 
 `--dry-run` asks no status, as ikeward's dry run changes nothing, and reaches ikeward's install
 alone: ws still decrypts, asks sudo and writes the files. So it refuses a missing tool all the same.
@@ -94,7 +94,8 @@ server whose file holds the keys, or the one `--server` names:
 `off` reads no values:
 
 1. `sudo /usr/local/sbin/ikeward off --keep-floors`: the floors stay, so no range goes in clear.
-2. It removes the yield, and waits until the daemons route the ranges again.
+2. It removes the yield, waits until the daemons route the ranges again, then removes the daemons'
+   rejects at the floors.
 3. `sudo /usr/local/sbin/ikeward off` removes the floors that are left.
 
 Each step may run again, so `off` ends clean from any state that `on` leaves. It stops at a failed
@@ -127,7 +128,8 @@ each path again before its tier is `none`. So `on` refuses that long after the s
 `ws macos ikeward status` reads, as the user, and changes nothing. It prints three readings:
 
 - ikeward's own, by `sudo /usr/local/sbin/ikeward status`: its files and its socket are root's.
-- The yield: each loaded tunnel daemon whose state names networks as `yielded`.
+- The yield: each loaded tunnel daemon with the rejects that its state names as `yielded`. A
+  daemon with no network under the floors holds none.
 - [The guard's](#the-guard) reading for the server that holds the keys, or the one `--server` names.
   A `--server` that is unknown or holds no keys is refused, as `on` refuses it. Where no server is
   known without it, status says that the guard is not read, and goes on.
@@ -141,8 +143,8 @@ It exits 1 too, with a `warning:` line, in these cases:
   `on`. The server came back and the two take turns on one address, so the Mac's VPN goes silent,
   and ikeward's own status may say so by 1. The warning names `off`. A daemon in its first round
   shows no warning, as it has no tier yet.
-- ikeward is on, and a loaded daemon with a state yields none of the networks. Its routes and
-  ikeward's floors compete. A daemon with no state is in its first round and shows nothing.
+- ikeward is on, and a loaded daemon's state has taken no yield. Its routes and ikeward's floors
+  compete. A daemon with no state is in its first round and shows nothing.
 - ikeward is off, and a daemon still yields. The warning names `off`, which takes the yield back.
 - ikeward is failing, and a daemon yields: the VPN may be on with a check that fails, where a
   yield is the normal state. Where a reject stands at a floor, ikeward's own text names its `off`

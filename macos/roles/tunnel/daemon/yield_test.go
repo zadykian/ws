@@ -61,6 +61,22 @@ func TestADaemonThatStartsWithAYieldLeavesItsNetworksOut(t *testing.T) {
 	}
 }
 
+func TestADaemonWithNoNetworkUnderTheYieldTakesItAndYieldsNone(t *testing.T) {
+	r := onTheCable(t)
+	withOffice(r)
+	ctx := context.Background()
+	r.reload(ctx)
+	r.m.Files[paths.Yield] = []byte("192.0.2.0/24\n")
+	r.reload(ctx)
+	s := stateOf(t, r)
+	if !s.Took([]netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}) || len(s.Yielded) != 0 || !slices.Equal(s.Routes, office) {
+		t.Errorf("state = %q, want the yield taken, no reject and the routes whole", s.Encode())
+	}
+	if got := s.Format(t0, tunnel.Stats{}); strings.Contains(got, "yielded") {
+		t.Errorf("status = %q, want no network yielded", got)
+	}
+}
+
 func TestReloadYieldsANetworkAndTakesItBack(t *testing.T) {
 	r := onTheCable(t)
 	withOffice(r)
@@ -131,7 +147,48 @@ func TestAYieldLeavesARejectThatATakeBackKeepsWhereItFails(t *testing.T) {
 	}
 }
 
-func TestAMovedYieldMovesTheReject(t *testing.T) {
+func TestAYieldWhoseRejectFailsKeepsTheRouteAndIsNotTaken(t *testing.T) {
+	r := onTheCable(t)
+	withOffice(r)
+	ctx := context.Background()
+	r.reload(ctx)
+	// The reject's add exits 0 and changes nothing, so corp's route would leave corp in clear.
+	r.m.table[rejectAt] = effecttest.Result{}
+	r.m.Files[paths.Yield] = []byte("10.20.0.0/16\n")
+	r.reload(ctx)
+	s := stateOf(t, r)
+	if r.m.routes.At(corp) != "utun4" || !slices.Contains(s.Routes, corp) || len(s.Yield) != 0 ||
+		s.Took([]netip.Prefix{corp}) {
+		t.Errorf("state = %q, table at corp = %q, want corp routed and the yield not taken", s.Encode(), r.m.routes.At(corp))
+	}
+	// The next read tries again, and the reject takes the route's place.
+	delete(r.m.table, rejectAt)
+	r.reload(ctx)
+	if s := stateOf(t, r); r.m.routes.At(corp) != "reject" || slices.Contains(s.Routes, corp) || !s.Took([]netip.Prefix{corp}) {
+		t.Errorf("state = %q, table at corp = %q, want the yield taken", s.Encode(), r.m.routes.At(corp))
+	}
+}
+
+func TestReloadPutsBackARejectThatAnotherProgramDeleted(t *testing.T) {
+	r := onTheCable(t)
+	withOffice(r)
+	ctx := context.Background()
+	r.reload(ctx)
+	r.m.Files[paths.Yield] = []byte("10.20.0.0/16\n")
+	r.reload(ctx)
+	// ikeward's off, run by hand, takes its floor, which is the daemon's reject.
+	r.m.routes.Answer("route", []string{"-q", "-n", "delete", "-inet", corp.String()})
+	r.m.runs = nil
+	r.reload(ctx)
+	if !slices.Contains(r.m.runs, rejectAt) || r.m.routes.At(corp) != "reject" || !slices.Equal(r.rejects, []netip.Prefix{corp}) {
+		t.Errorf("commands = %q, table at corp = %q, rejects = %v, want the reject back", r.m.runs, r.m.routes.At(corp), r.rejects)
+	}
+	if want := "finds the -reject route to 10.20.0.0/16 gone"; !slices.Contains(r.lines(), want) {
+		t.Errorf("log = %q, want %q", r.lines(), want)
+	}
+}
+
+func TestAMovedYieldRejectsAtTheNewFloorAndLeavesTheOld(t *testing.T) {
 	r := onTheCable(t)
 	withOffice(r)
 	ctx := context.Background()
@@ -142,14 +199,18 @@ func TestAMovedYieldMovesTheReject(t *testing.T) {
 	r.m.Files[paths.Yield] = []byte("10.0.0.0/8\n")
 	r.m.runs = nil
 	r.reload(ctx)
-	wide, unreject := "route -q -n add -inet 10.0.0.0/8 127.0.0.1 -reject", "route -q -n delete -inet 10.20.0.0/16"
-	if add, del := slices.Index(r.m.runs, wide), slices.Index(r.m.runs, unreject); add < 0 || del < add {
-		t.Errorf("commands = %q, want the reject at 10.0.0.0/8 before the one at 10.20.0.0/16 goes", r.m.runs)
+	if !slices.Contains(r.m.runs, "route -q -n add -inet 10.0.0.0/8 127.0.0.1 -reject") {
+		t.Errorf("commands = %q, want the reject at 10.0.0.0/8", r.m.runs)
+	}
+	// The old reject may be another daemon's too: the Yielder removes it, once each daemon took
+	// the yield.
+	if slices.Contains(r.m.runs, "route -q -n delete -inet 10.20.0.0/16") || r.m.routes.At(corp) != "reject" {
+		t.Errorf("commands = %q, table at corp = %q, want the old reject left", r.m.runs, r.m.routes.At(corp))
 	}
 	if want := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}; !slices.Equal(r.rejects, want) ||
-		r.m.routes.At(want[0]) != "reject" || r.m.routes.At(corp) != "none" {
-		t.Errorf("rejects = %v, table at 10.0.0.0/8, corp = %q, %q, want %v",
-			r.rejects, r.m.routes.At(want[0]), r.m.routes.At(corp), want)
+		r.m.routes.At(want[0]) != "reject" || !stateOf(t, r).Took(want) {
+		t.Errorf("rejects = %v, table at 10.0.0.0/8 = %q, want %v and the yield taken",
+			r.rejects, r.m.routes.At(want[0]), want)
 	}
 }
 
@@ -175,7 +236,7 @@ func TestADaemonThatRestartsUnderAYieldTakesTheRejectThatStands(t *testing.T) {
 	}
 }
 
-func TestStopRemovesTheRejectsThatTheYieldNoLongerHolds(t *testing.T) {
+func TestStopRemovesNoReject(t *testing.T) {
 	r := onTheCable(t)
 	withOffice(r)
 	ctx := context.Background()
@@ -183,14 +244,13 @@ func TestStopRemovesTheRejectsThatTheYieldNoLongerHolds(t *testing.T) {
 	r.m.Files[paths.Yield] = []byte("10.20.0.0/16\n")
 	r.reload(ctx)
 	r.m.runs = nil
-	// The yield still holds it, so the reject is the other owner's floor as well, and stays.
+	// With the yield, the reject is the other owner's floor as well. Without it, it may be another
+	// daemon's: the Yielder removes it, once each daemon took the yield back.
 	r.stop()
-	if slices.Contains(r.m.runs, "route -q -n delete -inet 10.20.0.0/16") || r.m.routes.At(corp) != "reject" {
-		t.Errorf("removed a reject that the yield holds: commands = %q", r.m.runs)
-	}
 	delete(r.m.Files, paths.Yield)
 	r.stop()
-	if !slices.Contains(r.m.runs, "route -q -n delete -inet 10.20.0.0/16") || r.m.routes.At(corp) != "none" {
-		t.Errorf("kept a reject that no yield holds: commands = %q", r.m.runs)
+	if slices.ContainsFunc(r.m.runs, func(c string) bool { return strings.HasPrefix(c, "route ") }) ||
+		r.m.routes.At(corp) != "reject" {
+		t.Errorf("commands = %q, table at corp = %q, want the reject left", r.m.runs, r.m.routes.At(corp))
 	}
 }

@@ -111,8 +111,8 @@ func (s Switch) back(ctx context.Context, err error) error {
 }
 
 // Off turns the VPN off from any state that on leaves. ikeward's off keeps its floors, the daemons
-// take the ranges back, and a last off removes the floors left. It stops at a failed step, so no
-// range goes in clear, and each step may run again.
+// take the ranges back, then the Yielder and a last off remove the floors. It stops at a failed
+// step, so no range goes in clear, and each step may run again.
 func (s Switch) Off(ctx context.Context) error {
 	return s.off(ctx, "ws macos ikeward off")
 }
@@ -123,8 +123,9 @@ func (s Switch) off(ctx context.Context, again string) error {
 		return fmt.Errorf("ikeward off --keep-floors: %w: the floors and the yield stay: run %s again", err, again)
 	}
 	if err := s.yielder().Yield(ctx, nil); err != nil {
-		return fmt.Errorf("cannot take the floors back from ikeward: %w: ikeward's floors stay: run %s again",
-			err, again)
+		// A daemon that routed its network again took the floor at its prefix, which is its reject.
+		return fmt.Errorf("cannot take the floors back from ikeward: %w: the floors stay where a daemon "+
+			"has not routed its networks again: run %s again", err, again)
 	}
 	if err := s.M.Pass(ctx, true, ikewardinstall.Binary, "off"); err != nil {
 		return fmt.Errorf("ikeward off: %w: run %s again", err, again)

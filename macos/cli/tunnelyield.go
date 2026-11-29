@@ -20,7 +20,8 @@ func newTunnelYieldCmd(p enginecli.Env) *cobra.Command {
 		Long: "It writes " + tunnel.YieldFile + " and has each loaded daemon read it. A daemon stops routing each " +
 			"of its networks that one of them holds, and leaves a -reject route there. With no network it removes " +
 			"the file, and the daemons route their networks again. It returns once each daemon's state shows the " +
-			"change, or fails after " + tunnel.YieldWait.String() + ".",
+			"change, or fails after " + tunnel.YieldWait.String() + ". It then removes each reject that " +
+			tunnel.RejectsFile + " names and the yield no longer holds.",
 		RunE: func(c *cobra.Command, args []string) error {
 			if p.Euid != 0 {
 				return errNotRoot

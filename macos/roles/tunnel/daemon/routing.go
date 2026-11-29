@@ -7,7 +7,6 @@ import (
 	"sync"
 
 	"github.com/zadykian/ws/macos/roles/tunnel/daemon/routing"
-	"github.com/zadykian/ws/macos/roles/tunnel/daemon/settings"
 	tunnel "github.com/zadykian/ws/macos/roles/tunnel/plan"
 )
 
@@ -61,32 +60,29 @@ func (d *Daemon) keepOut(a tunnel.Allowed) {
 
 // route routes the networks that a wants into the tunnel, and stops routing what it no longer
 // holds. A network it cannot route, as one another route already takes, is logged once and tried
-// again each time. A yield's route leaves a -reject route, and status the yield that it took.
+// again each time. A yield's route leaves a -reject route, and the state the yield that it took.
 func (d *Daemon) route(ctx context.Context, a tunnel.Allowed) {
+	// A reject that another program deleted, as a by-hand ikeward off, is no longer the daemon's,
+	// so the plan adds it again where the yield holds it.
+	standing := routing.Standing(ctx, d.M, d.rejects)
+	for _, y := range d.rejects {
+		if !slices.Contains(standing, y) {
+			d.say("finds the -reject route to %s gone", y)
+		}
+	}
+	d.rejects = standing
 	plan := tunnel.Routes(a.Want, d.routed).WithRejects(d.set.Held, d.set.Yield, d.rejects)
 	ran := routing.RunRoutes(ctx, d.M, plan, d.Tun, d.rejects)
 	d.rejects = ran.Rejects
 	var applied []string
 	d.routed, d.unroutable, applied = plan.Applied(ran.Failed, a.Out, d.unroutable, d.Tun)
-	// A reject that a failed take-back keeps still stands for the yield, so the state shows it.
-	d.yielded = slices.Clone(d.set.Yield)
-	for _, y := range d.rejects {
-		if !slices.Contains(d.yielded, y) {
-			d.yielded = append(d.yielded, y)
-		}
-	}
+	// A kept route stands, so the next plan deletes it once its reject stands. A yield with no
+	// reject is not taken, so that the Yielder fails and names the daemon.
+	d.routed = append(d.routed, ran.Kept...)
+	d.taken = slices.DeleteFunc(slices.Clone(d.set.Yield), func(y netip.Prefix) bool {
+		return slices.Contains(ran.NoReject, y)
+	})
 	for _, line := range append(ran.Logs, applied...) {
-		d.say("%s", line)
-	}
-}
-
-// unreject removes the -reject routes that the daemon left and the yield, read again, no longer
-// holds. One that it holds stays, as the other owner's floor too, for that owner's off or a reboot.
-func (d *Daemon) unreject(ctx context.Context) {
-	yield, _ := settings.ReadYield(d.M, d.Paths.Yield)
-	ran := routing.RunRoutes(ctx, d.M, tunnel.RoutePlan{}.WithRejects(nil, yield, d.rejects), d.Tun, d.rejects)
-	d.rejects = ran.Rejects
-	for _, line := range ran.Logs {
 		d.say("%s", line)
 	}
 }
@@ -96,7 +92,7 @@ func (d *Daemon) unreject(ctx context.Context) {
 func (d *Daemon) writeState(ctx context.Context) {
 	s := tunnel.State{
 		Tier: d.inUse.Tier, Interface: d.Tun, Since: d.since, Routes: d.routed, LeftOut: d.allowed.Out,
-		Yielded: d.yielded,
+		Yield: d.taken, Yielded: d.rejects,
 	}
 	if d.inUse.Host.IsValid() {
 		s.Endpoint = netip.AddrPortFrom(d.inUse.Host, d.set.Conf.Port).String()
