@@ -145,9 +145,9 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
     does not.
 44. networkd keeps the rule and route of `ip` after `systemctl restart systemd-networkd`: restart
     it, then `host.sh 7`. `service/tunnel-networkd` restarts it once.
-45. On the Mac, `ssh -t HOST /usr/local/bin/ws ubuntu host guests setup NAME --secrets`
-    works, after `ssh HOST incus exec NAME -- cat /etc/ssh/ssh_host_ed25519_key.pub` and `ssh HOST
-    incus exec NAME -- hostname`, which `ws macos secrets add NAME` runs.
+45. On the Mac, `ws macos secrets add HOST` reads `ssh HOST cat /var/lib/ws/keeper/keeper.pub`
+    and `/var/lib/ws/keys/host/deploy.pub`, its `keeper:` line is the last line of the host's
+    setup, and its `ssh -t HOST /usr/local/bin/ws ubuntu host setup --secrets` works.
 46. A guest's tunnel needs its key at `/etc/wireguard/wgN/mac.pub` on the host, and the host's
     `ws ubuntu host setup` before the guest's check prints its `WS_PUBLIC_KEY`.
 47. The router forwards UDP `WS_TUNNEL_PORT` of each guest, and the host's, to the host:
