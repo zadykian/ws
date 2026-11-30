@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -168,32 +169,22 @@ func TestAddReplacesARebuiltHostsKeeperAndDeployKey(t *testing.T) {
 	}
 }
 
-// The user compares a keeper that the secrets lack, before the Nano's touch; a no changes nothing.
+// The user compares a keeper that the label lacks, before the Nano's touch; a no changes nothing.
 func TestAddAsksBeforeANewKeeperGoesIn(t *testing.T) {
-	for _, answer := range []error{nil, errors.New("the keeper of lab is not the console's")} {
-		mac := addMac(holding(olderKeeper), labKnown)
-		asked := 0
-		h := hostKeysOn(mac, io.Discard)
-		h.Confirm = func(context.Context) error {
-			asked++
-			if len(mac.Fnoxed()) > 0 {
-				t.Error("Confirm runs after fnox")
-			}
-			return answer
-		}
-		_, err := h.Add(context.Background(), "lab", "ws-a", labKeeper)
-		if asked != 1 || !errors.Is(err, answer) {
-			t.Errorf("answer %v: asked %d times, Add gives %v", answer, asked, err)
+	for _, answer := range []error{nil, errNo} {
+		mac := addMac(map[string]string{secrets.SharedFile: sprintf(startText, "")}, labKnown)
+		asked, err := addAnswering(t, mac, answer)
+		want := secrets.Taking{Label: "ws-a", Keeper: labKeeper, New: true}
+		if len(asked) != 1 || !reflect.DeepEqual(asked[0], want) || !errors.Is(err, answer) {
+			t.Errorf("answer %v: showed %+v, Add gives %v; want %+v once", answer, asked, err, want)
 		}
 		if answer != nil && (len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0 || callAt(mac.Calls, " -X ") >= 0) {
 			t.Errorf("a no still ran fnox, landed or changed a deploy key: %q", mac.Calls)
 		}
 	}
 	mac := addMac(holding(keeperKey), labKnown)
-	h := hostKeysOn(mac, io.Discard)
-	h.Confirm = func(context.Context) error { return errors.New("asked") }
-	if _, err := h.Add(context.Background(), "lab", "ws-a", labKeeper); err != nil {
-		t.Errorf("Add of a keeper in place asks: %v", err)
+	if asked, err := addAnswering(t, mac, errNo); err != nil || len(asked) != 0 {
+		t.Errorf("Add of a keeper in place asks %+v: %v", asked, err)
 	}
 }
 
