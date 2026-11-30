@@ -162,6 +162,30 @@ func TestKeysRefusesAKeyOfTheOtherForm(t *testing.T) {
 	}
 }
 
+func TestKeysRefusesALinkAtAKeysPath(t *testing.T) {
+	// A link's own mode, 0777, never matches, and a change of its mode would reach its target.
+	for _, p := range []string{ciDir + "/sign.cred", ciDir + "/sign.pub"} {
+		m, u := keysMachine(false), &effecttest.Units{}
+		if _, err := settle(m, u, "ci"); err != nil {
+			t.Fatal(err)
+		}
+		m.Files["/srv/target"] = m.Files[p]
+		delete(m.Files, p)
+		m.Links[p] = "/srv/target"
+		m.Root[p] = effect.Attrs{Mode: 0o777}
+		m.Calls = nil
+		_, err := settle(m, u, "ci")
+		if err == nil || !strings.Contains(err.Error(), p+" is a link to /srv/target") {
+			t.Errorf("a link at %s: %v, want it refused by name", p, err)
+		}
+		for _, call := range m.Calls {
+			if strings.HasPrefix(call, "chown ") || strings.HasPrefix(call, "chmod ") {
+				t.Errorf("a link at %s: %q, want no change through it", p, call)
+			}
+		}
+	}
+}
+
 func TestKeysSetsTheModesBack(t *testing.T) {
 	m, u := keysMachine(false), &effecttest.Units{}
 	if _, err := settle(m, u, "ci"); err != nil {
