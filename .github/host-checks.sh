@@ -185,9 +185,6 @@ must "the profile ws holds no proxy, as each guest holds its own" bash -c "! inc
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
 must "the table of sources and its set are loaded" \
     bash -c "nft list table bridge ws_sources | grep -q owned4 && nft list table ip ws_guest_out >/dev/null"
-# No forward leaves by the host's VPN, though this runner has none: the drop ends ws_guest_out.
-must "ws_guest_out ends with the drop out ikeward0" \
-    bash -c "nft list chain ip ws_guest_out forward | grep -v '^[[:space:]]*}' | grep . | tail -n 1 | grep -qx '[[:space:]]*oifname \"ikeward0\" drop'"
 must "ufw lets the guests' DHCP in on the bridge" \
     bash -c "ufw show added | grep -qE 'allow in on incusbr0 .*port 67'"
 must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
@@ -199,20 +196,14 @@ must "the guest's root volume holds its quota as refquota and refreservation" \
     bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/ci | sort -u)\" = 25769803776 ]"
 must "the guest takes the profile ws and its NIC's port" \
     bash -c "incus config show ci | grep -q -- '- ws' && [ \"\$(incus config device get ci eth0 host_name)\" = ws-ci ]"
-must "the guest's NIC holds both ACLs and drops the rest both ways" \
-    bash -c "[ \"\$(incus config device get ci eth0 security.acls)\" = ws-egress,ws-ingress ] &&
-    [ \"\$(incus config device get ci eth0 security.acls.default.egress.action)\" = drop ] &&
-    [ \"\$(incus config device get ci eth0 security.acls.default.ingress.action)\" = drop ]"
 # The profile takes /dev/incus away, and cloud-init still finds its seed. ci started after the first
 # run's edit of the profile.
 must "the guest has no /dev/incus" incus exec ci -- test ! -e /dev/incus
 must "the guest's cloud-init finishes from its seed" \
     bash -c "timeout 300 incus exec ci -- cloud-init status --wait | grep -qx 'status: done'"
 must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10"
-must "the ingress ACL lets the guest's tunnel peer in" bash -c "incus network acl show ws-ingress | grep -qF 10.99.1.2"
-# This runner has no profile, so the VPN's ACL drops what ws-egress drops.
-must "the VPN's egress ACL is made, with no floor out of its drop" \
-    bash -c "incus network acl show ws-egress-vpn | grep -qF 10.0.0.0/8"
+# ci's ACLs, and what it may reach: the internet, but not the host or Azure's services.
+must "ci reaches the internet alone" "$(dirname "$0")/egress-checks.sh"
 # The guest's proxy to the host's collector runs as the guest's id, the first. It carries an empty
 # OTLP export from the guest's socket to the collector's receiver of the guests.
 must "the guest holds the first id, and its proxy runs as it" bash -c "[ \"\$(incus config get ci user.ws.uid)\" = 900001 ] &&
