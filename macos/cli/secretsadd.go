@@ -39,10 +39,13 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 			agekey.KeeperPub + " and its agent's deploy key from " + secrets.DeployPub + ", which the host's " +
 			"setup makes: run ws ubuntu host setup there first. In a temporary clone of the secrets repository, " +
 			"it makes the keeper the hostname's recipient in fnox.toml and in fnox.HOSTNAME.toml, and encrypts " +
-			"their values again, which asks for the Nano's PIN and a touch. Where the secrets do not hold that " +
-			"keeper yet, it first prints the keeper's line, which the host's setup prints last, to compare at the " +
-			"console. It keeps the deploy key as the repository's read-only deploy key, titled with the hostname, " +
-			"and lands the change by a pull request once its checks pass. It then runs ws ubuntu host setup " +
+			"their values again, which asks for the Nano's PIN and a touch. Where the hostname's label does not " +
+			"hold that keeper yet, it first prints the label and the keeper's line, which the host's setup prints " +
+			"last, to compare at the console. Where the label holds another keeper, or another label holds this " +
+			"one, it names each label, the keeper's fingerprint and the new values its host opens no more, and each " +
+			"deploy key that goes, and changes them once you say yes. It asks at a terminal alone, and refuses " +
+			"elsewhere. It keeps the deploy key as the repository's read-only deploy key, titled with the " +
+			"hostname, and lands the change by a pull request once its checks pass. It then runs ws ubuntu host setup " +
 			"--secrets on the host over ssh -t, which fetches the secrets and seals the guests' values. --address " +
 			"and --port reach the host before the tunnel is up. Last, it prints each key of the secrets " +
 			"that ties to no host: an ed25519 key that known_hosts lacks, a keeper of no deploy key, or a deploy " +
@@ -105,7 +108,7 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 		return err
 	}
 	keys := secrets.HostKeys{M: p.Machine, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile,
-		Confirm: func(ctx context.Context) error { return confirmKeeper(ctx, c, name, keeper.Recipient) }}
+		Confirm: func(ctx context.Context, t secrets.Taking) error { return confirmAdd(ctx, c, p.Terminal, name, t) }}
 	byHand, err := keys.Add(c.Context(), name, hostname, keeper)
 	if err != nil {
 		return err
@@ -187,16 +190,12 @@ func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(c.ErrOrStderr(), "%s holds no host key of %s. The server at %s:%d offers the key\n\n    %s\n\n"+
+	q := fmt.Sprintf("%s holds no host key of %s. The server at %s:%d offers the key\n\n    %s\n\n"+
 		"At the server's console, ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub prints its own.\n"+
-		"Does the console print the same fingerprint? (yes/no) [no]: ", secrets.KnownHosts(home), name, host, port,
-		fingerprint)
-	answer, err := readLine(ctx, c.InOrStdin())
-	if err != nil {
-		return fmt.Errorf("no answer on the host key of %s, so nothing changed: %w", name, err)
-	}
-	if answer != "yes" {
-		return fmt.Errorf("the host key of %s is not the console's, so nothing changed", name)
+		"Does the console print the same fingerprint?", secrets.KnownHosts(home), name, host, port, fingerprint)
+	what := "the host key of " + name
+	if err := ask(ctx, c, p.Terminal, q, what, what+" is not the console's"); err != nil {
+		return err
 	}
 	if err := secrets.RecordHostKey(m, home, name, key); err != nil {
 		return err

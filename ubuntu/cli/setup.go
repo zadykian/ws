@@ -100,7 +100,7 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 		Args: cobra.NoArgs,
 	}
 	inPlace := c.Flags().Bool("in-place", false, "run the tree in "+setup.TreeDir+" as it stands, after the guard")
-	plan := c.Flags().Bool("plan", false, "plan setup's steps, and mise's where none is due: exit 2 where a change is due, and change nothing")
+	plan := c.Flags().Bool("plan", false, planFlag(side))
 	secrets := new(bool)
 	if side.keeper {
 		secrets = c.Flags().Bool("secrets", false, "run the task secrets, which clones the secrets on its first run")
@@ -176,6 +176,15 @@ func planHelp(side setupSide) string {
 	}
 	return "--plan plans these steps, and mise's bootstrap, or the task where setup would run it, where " +
 		"none of them is due. The task fetches the secrets first, and the plan changes nothing else. "
+}
+
+// planFlag is the line of --plan. A host's plan runs the task, which fetches the secrets' clone.
+func planFlag(side setupSide) string {
+	line := "plan setup's steps, and mise's where none is due: exit 2 where a change is due, and change nothing"
+	if side.keeper {
+		return line + " but the secrets' clone"
+	}
+	return line
 }
 
 // printKeeper prints the keeper's recipient and its fingerprint. The bootstrap made the file, so a

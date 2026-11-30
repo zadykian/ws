@@ -128,3 +128,16 @@ func TestHostSetupRefusesAUser(t *testing.T) {
 	}
 	leftNothing(t, m, false)
 }
+
+// A host's plan fetches the secrets' clone, which --plan's line says, and a guest's changes nothing.
+func TestSetupsPlanSaysWhatItChanges(t *testing.T) {
+	for _, c := range []struct {
+		side setupSide
+		want string
+	}{{hostSetup, "and change nothing but the secrets' clone"}, {guestSetup, "and change nothing"}} {
+		got := newSetupCmd(clitest.Env(), setupConfig{}, c.side).Flags().Lookup("plan").Usage
+		if !strings.HasSuffix(got, c.want) {
+			t.Errorf("the %s's --plan: %q, want it to end in %q", c.side.name, got, c.want)
+		}
+	}
+}
