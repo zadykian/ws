@@ -11,7 +11,9 @@ each with its check, are in [builders.md](builders.md). The scripts run nothing 
 ## The scripts
 
 Each prints a line a check, `ok` or `FAIL` with what it saw, and exits 1 where any fails. They
-change nothing but where a check says so. Run `host.sh` and `guests.sh` as root.
+change nothing but where a check says so. Run `host.sh` and `guests.sh` as root. A script of the
+host's fails before its checks where the host lists no guest, as a loop over none would pass. A
+probe of a guest fails where that guest runs no command.
 
 | Script | Runs | Checks |
 | --- | --- | --- |

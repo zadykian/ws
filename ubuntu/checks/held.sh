@@ -10,8 +10,13 @@ scan=$(dirname "${BASH_SOURCE[0]}")/scan.sh
 held=(/etc/ws/git-tokens.toml /var/lib/ws/secrets /etc/ws/gh-token /etc/ws/env /etc/otelcol-contrib/claude.env /root/.ssh/ws-sign)
 
 # holds_none succeeds where the guest holds no file of held, and no private key under root's .ssh.
+# A guest that runs no command fails it, as each probe passes where incus fails.
 holds_none() {
     local g=$1 f
+    incus exec "$g" -- true >/dev/null 2>&1 || {
+        echo "the guest $g runs no command, so no probe of it holds"
+        return 1
+    }
     for f in "${held[@]}"; do
         if incus exec "$g" -- test -e "$f"; then
             echo "the guest $g holds $f"

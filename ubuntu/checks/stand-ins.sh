@@ -142,11 +142,13 @@ STUB
 
 # incus pushes a file and runs a guest's script as PUSH and RUN say, and keeps what scan.sh reads in
 # SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
-# ws lists no guest.
+# A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. ws lists no guest.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
 "file push"*) exit "${PUSH:-0}" ;;
+*"-- true") exit "${REACH:-0}" ;;
+*"-- mise "*" ls") echo "${TOOLS:-gh 2.83.1}" && exit "${MISE:-0}" ;;
 *"-- bash /root/ws-scan.sh") cat >"${SCANNED:-/dev/null}" && echo "ok   no value" && exit "${RUN:-0}" ;;
 *"test -e"* | *"link show"* | *"is-active"* | *" grep "*) exit "${HELD:-1}" ;;
 *bash*) echo "ok   fine" && exit "${RUN:-0}" ;;

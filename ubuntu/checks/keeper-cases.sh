@@ -26,6 +26,7 @@ FETCH_RAN=7375761 expect "a fetch that ran and passed" ok keeper fetched
 FETCH_RAN=7375761 FETCH_RESULT=exit-code expect "a fetch that failed" fail keeper fetched
 expect "a guest with no secret of old" ok keeper holds_none g1
 HELD=0 expect "a guest that holds one" fail keeper holds_none g1
+REACH=1 expect "a guest that runs no command" fail keeper holds_none g1
 expect "a guest whose gh holds no token" ok keeper no_token incus exec g1 --
 HELD=0 expect "a guest whose gh holds a token" fail keeper no_token incus exec g1 --
 
