@@ -1,4 +1,4 @@
-package forward
+package gitproxy
 
 import (
 	"slices"

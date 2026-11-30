@@ -1,4 +1,4 @@
-package forward
+package gitproxy
 
 import (
 	"context"
@@ -25,15 +25,15 @@ func settle(rs []resource.Resource) ([]string, error) {
 	return got, g.Apply(context.Background(), p)
 }
 
-// Each guest's socket is enabled and started; a gone guest's socket and forwarder stop, and a
+// Each guest's socket is enabled and started; a gone guest's socket and git proxy stop, and a
 // second run plans nothing.
 func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Dirs[socketsWants] = 0o755
-	m.Links[socketsWants+"/ws-forward@gone.socket"] = unitsDir + "/ws-forward@.socket"
+	m.Links[socketsWants+"/ws-git-proxy@gone.socket"] = unitsDir + "/ws-git-proxy@.socket"
 	m.Links[socketsWants+"/ws-ssh-agent@other.socket"] = unitsDir + "/ws-ssh-agent@.socket"
 	u := &effecttest.Units{States: map[string]effect.UnitState{
-		"ws-forward@gone.socket": {Enabled: true, Active: true}, "ws-forward@gone.service": {Active: true},
+		"ws-git-proxy@gone.socket": {Enabled: true, Active: true}, "ws-git-proxy@gone.service": {Active: true},
 	}}
 	rs, err := Guests(m, u, []string{"ci", "lab"})
 	if err != nil {
@@ -43,12 +43,12 @@ func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"enable ws-forward@ci.socket", "start ws-forward@ci.socket", "enable ws-forward@lab.socket",
-		"start ws-forward@lab.socket", "disable ws-forward@gone.socket", "stop ws-forward@gone.socket", "stop ws-forward@gone.service"}
+	want := []string{"enable ws-git-proxy@ci.socket", "start ws-git-proxy@ci.socket", "enable ws-git-proxy@lab.socket",
+		"start ws-git-proxy@lab.socket", "disable ws-git-proxy@gone.socket", "stop ws-git-proxy@gone.socket", "stop ws-git-proxy@gone.service"}
 	if !slices.Equal(got, want) {
 		t.Errorf("plan %q, want %q", got, want)
 	}
-	delete(m.Links, socketsWants+"/ws-forward@gone.socket")
+	delete(m.Links, socketsWants+"/ws-git-proxy@gone.socket")
 	rs, err = Guests(m, u, []string{"ci", "lab"})
 	if err != nil {
 		t.Fatal(err)
@@ -58,12 +58,12 @@ func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
 	}
 }
 
-func TestStopGuestStopsTheSocketThenTheForwarder(t *testing.T) {
+func TestStopGuestStopsTheSocketThenTheGitProxy(t *testing.T) {
 	u := &effecttest.Units{}
 	if err := StopGuest(context.Background(), u, "old"); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"disable ws-forward@old.socket", "stop ws-forward@old.socket", "stop ws-forward@old.service"}
+	want := []string{"disable ws-git-proxy@old.socket", "stop ws-git-proxy@old.socket", "stop ws-git-proxy@old.service"}
 	if !slices.Equal(u.Calls, want) {
 		t.Errorf("calls %q, want %q", u.Calls, want)
 	}

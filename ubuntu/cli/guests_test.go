@@ -203,11 +203,11 @@ func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
 	m, u := removeMachine(), &effecttest.Units{}
 	out, _, err := removeOldWith(m, u, "yes\n")
 	if err != nil || !strings.Contains(out, "stopped and disabled its agent's socket ws-ssh-agent@old.socket") ||
-		!strings.Contains(out, "stopped and disabled its forwarder's socket ws-forward@old.socket") {
+		!strings.Contains(out, "stopped and disabled its git proxy's socket ws-git-proxy@old.socket") {
 		t.Fatalf("remove = %q, %v", out, err)
 	}
 	if want := []string{"disable ws-ssh-agent@old.socket", "stop ws-ssh-agent@old.socket", "stop ws-ssh-agent@old.service",
-		"disable ws-forward@old.socket", "stop ws-forward@old.socket", "stop ws-forward@old.service"}; !slices.Equal(u.Calls, want) {
+		"disable ws-git-proxy@old.socket", "stop ws-git-proxy@old.socket", "stop ws-git-proxy@old.service"}; !slices.Equal(u.Calls, want) {
 		t.Errorf("calls %q, want %q", u.Calls, want)
 	}
 	// A socket that does not stop keeps its directory, and the tunnel still goes.

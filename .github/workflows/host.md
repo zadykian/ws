@@ -112,10 +112,10 @@ and 20 journal lines a burst ([sshagent](../../ubuntu/roles/sshagent/README.md))
 `ci`'s device `ssh-agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
 on `/var/lib/ws/ssh-agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
 holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
-`ci`'s devices `forward-gh` and `forward-git` connect to its directory's `forward.sock` and
-`forward-git.sock` as its id.
-gh's listens at `/var/lib/ws/forward/gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
-([The links to the forwarder](../../ubuntu/roles/incus/sockets.md#the-links-to-the-forwarder)).
+`ci`'s devices `git-proxy-gh` and `git-proxy-git` connect to its directory's `git-proxy-gh.sock` and
+`git-proxy-git.sock` as its id.
+gh's listens at `/var/lib/ws/git-proxy/gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
+([The links to the git proxy](../../ubuntu/roles/incus/sockets.md#the-links-to-the-git-proxy)).
 
 ## The guest's cases
 
@@ -148,8 +148,8 @@ and hold one `Co-authored-by` trailer, which
 `env -i HOME=/root git commit -S` signs and verifies through the host's agent
 ([Signing](../../ubuntu/roles/git/README.md#signing)). `ws ubuntu ssh list` must exit 0 and show
 the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)).
-gh's `hosts.yml` holds the placeholder `ws-forward` alone, and its `http_unix_socket` names the
-forwarder's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and
+gh's `hosts.yml` holds the placeholder `ws-git-proxy` alone, and its `http_unix_socket` names the
+git proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and
 ssh URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia`
 checks its names alone.
 
@@ -199,15 +199,15 @@ build, and journald drops its lines with a token's shape ([journal-checks.sh](..
 A credential with a byte changed fails the run, names the keys' reset, and keeps the case's bytes.
 The case then puts the first back, and a run runs.
 
-[forward-checks.sh](../forward-checks.sh) then tries `ci`'s
-[forwarder](../../ubuntu/roles/forward/README.md). Its socket is root's at 0666, `ci`'s id reaches
+[git-proxy-checks.sh](../git-proxy-checks.sh) then tries `ci`'s
+[git proxy](../../ubuntu/roles/gitproxy/README.md). Its socket is root's at 0666, `ci`'s id reaches
 it and another id does not. Its service denies loopback and the private ranges, with their NAT64
 forms and 6to4. It allows `127.0.0.53`, and loads `ws-github-token` but not `ws-git-tokens`.
 `Host: 127.0.0.1` and a Host off the list get 403, and a `/KEY/` on git's loopback 404.
 `git-servers.toml` names the `.invalid` server, root's at 0644. By the job's token,
 `GET /installation/repositories` gets 200, with a guest's own `Authorization` too, and the
 tarball's 302 to `codeload.github.com` comes back as sent.
-In `ci`, curl over `/var/lib/ws/forward/gh.sock` gets 200 for ws's repository, and `gh api` reads
+In `ci`, curl over `/var/lib/ws/git-proxy/gh.sock` gets 200 for ws's repository, and `gh api` reads
 it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
 `main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
 The journal holds a line a call, and no value. No output of the task's holds a value, the

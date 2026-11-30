@@ -111,7 +111,7 @@ func TestClaudesEndpointIsTheKeepers(t *testing.T) {
 	}
 }
 
-// gh's token is the host's input: a guest's gh holds a placeholder, and the host's forwarder
+// gh's token is the host's input: a guest's gh holds a placeholder, and the host's git proxy
 // adds the token.
 func TestGHsTokenIsTheKeepers(t *testing.T) {
 	if _, has := keeperFiles(t)["secrets"].Bootstrap.Secrets[devtools.TokenVar]; !has {

@@ -19,7 +19,7 @@ import (
 const DefaultUsername = "token"
 
 // Server is one of git's servers besides GitHub, a table of WS_GIT_TOKENS, which a guest's call to
-// /KEY/ on the forwarder's loopback leads to.
+// /KEY/ on the git proxy's loopback leads to.
 type Server struct {
 	// Key is values.GitServerKey of the URL.
 	Key      string
@@ -28,7 +28,7 @@ type Server struct {
 	Token    string
 }
 
-// table is one table of WS_GIT_TOKENS, its key the server's URL. The forwarder sends the token on
+// table is one table of WS_GIT_TOKENS, its key the server's URL. The git proxy sends the token on
 // each call, so proactive_auth asks nothing more of it.
 type table struct {
 	Token         string `toml:"token"`

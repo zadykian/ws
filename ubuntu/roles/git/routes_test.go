@@ -9,9 +9,9 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/account"
 )
 
-const serversPath = "/etc/ws/forward/git-servers.toml"
+const serversPath = "/etc/ws/git-proxy/git-servers.toml"
 
-// twoServers is the host's file of git's servers, as forward.Servers writes it.
+// twoServers is the host's file of git's servers, as gitproxy.Servers writes it.
 const twoServers = `[[server]]
 url = 'https://b.example'
 key = 'b.example'
@@ -50,8 +50,8 @@ func applyRoutes(t *testing.T, r Routes) []string {
 	return shown
 }
 
-// Each server's URL goes to the forwarder's route of its key, and no section names a program.
-func TestRoutesLeadEachServerToTheForwarder(t *testing.T) {
+// Each server's URL goes to the git proxy's route of its key, and no section names a program.
+func TestRoutesLeadEachServerToTheGitProxy(t *testing.T) {
 	m, r := routesFixture(twoServers)
 	applyRoutes(t, r)
 	want, err := os.ReadFile("testdata/tokens.gitconfig")
@@ -92,7 +92,7 @@ func TestRoutesWithoutTheFileChangeNothing(t *testing.T) {
 }
 
 // A URL with a quote would break its line, and one with a # or a ; would cut it short. A key off its
-// form would break the forwarder's route.
+// form would break the git proxy's route.
 func TestRoutesRefuseABadServerBeforeWriting(t *testing.T) {
 	for _, text := range []string{
 		"[[server]]\nurl = 'https://a.example/\"x'\nkey = 'a.example_x'\n",

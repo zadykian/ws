@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// Config is what one guest's forwarder serves.
+// Config is what one guest's git proxy serves.
 type Config struct {
 	// Guest names the guest in the journal's lines.
 	Guest string
@@ -38,11 +38,11 @@ type handler struct {
 	git bool
 }
 
-// New returns the forwarder of c for gh's socket. It routes a call by its Host, adds its token, and
+// New returns the git proxy of c for gh's socket. It routes a call by its Host, adds its token, and
 // passes it and its answer as sent, a redirect too. It reads no body, and refuses git's loopback.
 func New(c Config) http.Handler { return newHandler(c, false) }
 
-// NewGit returns the forwarder of c for the socket that git's port leads to, which any process of
+// NewGit returns the git proxy of c for the socket that git's port leads to, which any process of
 // the guest opens. It routes git's loopback alone, so GitHub's API gets no token there.
 func NewGit(c Config) http.Handler { return newHandler(c, true) }
 
@@ -54,7 +54,7 @@ func newHandler(c Config, git bool) handler {
 	return h
 }
 
-// Transport is the forwarder's client: TLS by roots, the system's where nil, through d, and never
+// Transport is the git proxy's client: TLS by roots, the system's where nil, through d, and never
 // a proxy of the environment's.
 func Transport(d Dialer, roots *x509.CertPool) *http.Transport {
 	return &http.Transport{
@@ -108,7 +108,7 @@ func (h handler) route(r *http.Request) (target, int, string) {
 	if slices.Contains(strings.Split(r.URL.Path, "/"), "..") {
 		return target{}, http.StatusBadRequest, "a path with .. goes nowhere"
 	}
-	if h.git != (host == values.ForwardGitAddress) {
+	if h.git != (host == values.GitProxyGitAddress) {
 		return target{}, http.StatusForbidden, "git's loopback and GitHub's hosts go by sockets of their own"
 	}
 	if h.git {
@@ -119,7 +119,7 @@ func (h handler) route(r *http.Request) (target, int, string) {
 	case takesToken(host):
 		auth = h.githubAuth()
 	case !open(host):
-		return target{}, http.StatusForbidden, "the forwarder passes a call to GitHub's hosts alone"
+		return target{}, http.StatusForbidden, "the git proxy passes a call to GitHub's hosts alone"
 	}
 	return target{url: &url.URL{Scheme: "https", Host: host, Path: r.URL.Path, RawPath: r.URL.RawPath, RawQuery: r.URL.RawQuery}, auth: auth}, 0, ""
 }

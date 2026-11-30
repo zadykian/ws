@@ -187,15 +187,15 @@ signing_key_listed() {
 }
 must "ws ubuntu ssh list shows the signing key ws-sign, from the host" signing_key_listed
 
-# gh holds no token: its login is the placeholder, and it calls the host's forwarder by its socket
-# (ubuntu/roles/devtools/README.md#gh). forward-checks.sh reaches GitHub through it.
-gh_placeholder() { [ "$(grep -c 'oauth_token:' /root/.config/gh/hosts.yml)" = "$(grep -cx '[[:space:]]*oauth_token: ws-forward' /root/.config/gh/hosts.yml)" ]; }
+# gh holds no token: its login is the placeholder, and it calls the host's git proxy by its socket
+# (ubuntu/roles/devtools/README.md#gh). git-proxy-checks.sh reaches GitHub through it.
+gh_placeholder() { [ "$(grep -c 'oauth_token:' /root/.config/gh/hosts.yml)" = "$(grep -cx '[[:space:]]*oauth_token: ws-git-proxy' /root/.config/gh/hosts.yml)" ]; }
 must "gh's login holds the placeholder alone" gh_placeholder
-must "gh calls GitHub by the forwarder's socket" test "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = /var/lib/ws/forward/gh.sock
-# git leads GitHub's URLs, ssh's forms too, to the forwarder's port, and holds no credential program
+must "gh calls GitHub by the git proxy's socket" test "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = /var/lib/ws/git-proxy/gh.sock
+# git leads GitHub's URLs, ssh's forms too, to the git proxy's port, and holds no credential program
 # (ubuntu/roles/git/README.md#git-credentials).
 for url in https://github.com/zadykian/ws git@github.com:zadykian/ws; do
-    must "git leads $url to the forwarder" \
+    must "git leads $url to the git proxy" \
         test "$(git ls-remote --get-url "$url")" = http://127.0.0.1:14380/github.com/zadykian/ws
 done
 refused "root's git holds a credential program" git config --get-regexp '^credential[.]'

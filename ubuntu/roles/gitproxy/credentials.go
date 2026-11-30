@@ -1,4 +1,4 @@
-package forward
+package gitproxy
 
 import (
 	"context"
@@ -31,20 +31,20 @@ const (
 
 // The drop-ins: every instance's, and the one of the guest that reaches the VPN.
 const (
-	everyDropIn    = unitsDir + "/ws-forward@.service.d/" + GitHubToken + ".conf"
+	everyDropIn    = unitsDir + "/ws-git-proxy@.service.d/" + GitHubToken + ".conf"
 	privateConf    = GitTokens + ".conf"
-	instancePrefix = "ws-forward@"
+	instancePrefix = "ws-git-proxy@"
 	dropInSuffix   = ".service.d"
-	serviceUnit    = unitsDir + "/ws-forward@.service"
+	serviceUnit    = unitsDir + "/ws-git-proxy@.service"
 )
 
-// Allow is the variable of the private guest's drop-in that names the ranges its forwarder dials
+// Allow is the variable of the private guest's drop-in that names the ranges its git proxy dials
 // though private: the VPN's floors.
-const Allow = "WS_FORWARD_ALLOW"
+const Allow = "WS_GIT_PROXY_ALLOW"
 
-// Credentials are the drop-ins that load the credentials, a reload of systemd where one changes,
-// and a restart of each running forwarder that started before its files last changed. private is
-// the guest that reaches the VPN, or empty, and floors are the ranges it dials there.
+// Credentials are the drop-ins that load the credentials. A reload of systemd follows where one
+// changes, and a restart of each running git proxy that started before its files last changed.
+// private is the guest that reaches the VPN, or empty. floors are the ranges it dials there.
 func Credentials(m effect.Machine, u effect.Units, guests []string, private string, floors []netip.Prefix) ([]resource.Resource, error) {
 	header := file.Header("#") + "\n[Service]\n"
 	var dirs, drops []resource.Resource
@@ -76,7 +76,7 @@ func Credentials(m effect.Machine, u effect.Units, guests []string, private stri
 		if g == private {
 			watched = append(watched, privateDropIn(g), credstore+"/"+GitTokens)
 		}
-		rs = append(rs, staleForwarder{m: m, u: u, service: Service(g), files: watched, watch: drops})
+		rs = append(rs, staleGitProxy{m: m, u: u, service: Service(g), files: watched, watch: drops})
 	}
 	return rs, nil
 }
@@ -86,7 +86,7 @@ func privateDropIn(name string) string {
 	return unitsDir + "/" + instancePrefix + name + dropInSuffix + "/" + privateConf
 }
 
-// privateLines load git's other tokens and let the forwarder reach the floors, by systemd's filter
+// privateLines load git's other tokens and let the git proxy reach the floors, by systemd's filter
 // and by its own dialer.
 func privateLines(floors []netip.Prefix) string {
 	lines := "LoadCredentialEncrypted=" + GitTokens + "\n"
@@ -101,10 +101,10 @@ func privateLines(floors []netip.Prefix) string {
 	return lines + "IPAddressAllow=" + joined + "\nEnvironment=\"" + Allow + "=" + joined + "\"\n"
 }
 
-// staleForwarder restarts a running forwarder that started before one of its files last changed,
+// staleGitProxy restarts a running git proxy that started before one of its files last changed,
 // or that holds a credential gone from the store. A drop-in that this run writes counts as
 // changed, as its mtime moves after the plan.
-type staleForwarder struct {
+type staleGitProxy struct {
 	m       effect.Machine
 	u       effect.Units
 	service string
@@ -113,7 +113,7 @@ type staleForwarder struct {
 }
 
 // Plan compares each file's mtime with the service's start, as systemd shows it.
-func (s staleForwarder) Plan(ctx context.Context) ([]resource.Change, error) {
+func (s staleGitProxy) Plan(ctx context.Context) ([]resource.Change, error) {
 	st, err := s.u.State(ctx, s.service)
 	if err != nil || !st.Active {
 		return nil, err
@@ -167,7 +167,7 @@ func (s staleForwarder) Plan(ctx context.Context) ([]resource.Change, error) {
 
 // holds reports whether the running service holds f, a credential of the store that is missing
 // there now. Its copy outlives the sealed file, so a removed input would keep its token.
-func (s staleForwarder) holds(f string) (bool, error) {
+func (s staleGitProxy) holds(f string) (bool, error) {
 	name, ok := strings.CutPrefix(f, credstore+"/")
 	if !ok {
 		return false, nil
@@ -179,7 +179,7 @@ func (s staleForwarder) holds(f string) (bool, error) {
 	return err == nil, err
 }
 
-// restart restarts a forwarder, whose files changed since it started: why says which and how.
+// restart restarts a git proxy, whose files changed since it started: why says which and how.
 type restart struct {
 	u       effect.Units
 	service string

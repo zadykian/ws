@@ -44,7 +44,7 @@ func newUpstream(t *testing.T, answer http.HandlerFunc) *upstream {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ca := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "forward test CA"},
+	ca := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "git proxy test CA"},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour), IsCA: true,
 		KeyUsage: x509.KeyUsageCertSign, BasicConstraintsValid: true}
 	caDER, err := x509.CreateCertificate(rand.Reader, ca, ca, &caKey.PublicKey, caKey)
@@ -82,7 +82,7 @@ func newUpstream(t *testing.T, answer http.HandlerFunc) *upstream {
 	return u
 }
 
-// transport is the forwarder's client to the upstream: each name resolves to addr, and each dial
+// transport is the git proxy's client to the upstream: each name resolves to addr, and each dial
 // that the guard lets through reaches the upstream.
 func (u *upstream) transport(addr string) http.RoundTripper {
 	d := Dialer{

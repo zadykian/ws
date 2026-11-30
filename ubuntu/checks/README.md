@@ -24,7 +24,7 @@ probe of a guest fails where that guest runs no command.
 | [lan.sh](lan.sh) `HOST_ADDRESS [GUEST_ADDRESS...]` | On another machine on the LAN. | 8's LAN part. |
 | [keeper.sh](keeper.sh) `[CHECK...]` | On the host, the real one or a cloud VM. It sources [held.sh](held.sh) for 15. | 12 or 13, by the host's TPM, then 14 and 15. |
 | [scan.sh](scan.sh) `[SINCE] <VALUES` | In a guest, by `keeper.sh`, and in `ci` by CI's host job. | 15's seek of the values. |
-| [forward.sh](forward.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16 and 18. |
+| [reach.sh](reach.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16 and 18. |
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
 `ws ubuntu host setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME`.
@@ -212,7 +212,7 @@ with its own host key and name.**
 
 **16. The VPN's guest reaches the VPN, and no other guest does.**
 
-- Where: the host, `host.sh 5`, then `forward.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT
+- Where: the host, `host.sh 5`, then `reach.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT
   is a TCP service of the VPN's networks, and NAME a name in one of its domains. Again after each
   of `systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
 - It checks: one guest holds `WS_PRIVATE_NETWORK`, and the host's VPN is up. That guest's NIC
@@ -232,16 +232,16 @@ with its own host key and name.**
   host's receiver on `127.0.0.1:4319`.
 - Passes: the backend shows them, and none holds `host.name` among its resource's attributes.
 
-**18. gh and git in a guest reach GitHub by the host's forwarder, with the owner's token.**
+**18. gh and git in a guest reach GitHub by the host's git proxy, with the owner's token.**
 
-- Where: the host, `forward.sh 18`, with `GIT_REPO=URL`, a repository on a server of
-  `/etc/ws/forward/git-servers.toml`. Then a guest, by hand.
+- Where: the host, `reach.sh 18`, with `GIT_REPO=URL`, a repository on a server of
+  `/etc/ws/git-proxy/git-servers.toml`. Then a guest, by hand.
 - It checks, from each guest: the gh that ws installs, whose version an `info` line gives,
   passes `gh auth status` and `gh api user`. `gh release download` of ws's latest `ws.sha256`
   follows its redirect to a release's asset host. `gh run view --log` reads Actions' blob hosts.
-  git lists ws's `main`, and in the VPN's guest GIT_REPO, by its server's route. The forwarder's
+  git lists ws's `main`, and in the VPN's guest GIT_REPO, by its server's route. The git proxy's
   journal holds a line of each call, and no token's shape.
 - Passes: every line is `ok`. By hand, in a guest, in a sandbox repository of the owner's: push a
   branch with `git push`, and clone a gist and push to it. Open two stacked pull requests and land
   them as `/flow:land` does, by `gh stack link`, `gh pr ready`, `gh pr edit --base` and
-  `gh pr merge`. Each passes, and `journalctl -u ws-forward@GUEST.service` holds its lines.
+  `gh pr merge`. Each passes, and `journalctl -u ws-git-proxy@GUEST.service` holds its lines.

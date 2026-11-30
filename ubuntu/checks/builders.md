@@ -160,9 +160,9 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
 49. forkproxy runs as the guest's id on the host and still reaches `127.0.0.1:4319`:
     `pgrep -u "$(incus config get NAME user.ws.uid)" -f forkproxy` finds it, and check 9 passes.
     CI's `host` job settles it for its guest `ci`: "the guest's forkproxy runs as its id".
-50. Incus makes `/var/lib/ws/otlp`, `agent` and `forward` from the image's template files, so a
-    guest's first start does not fail a device: launch a new guest and `incus list` shows it
-    `Running`. CI's `host` job checks the three in its guest `ci`.
+50. Incus makes `/var/lib/ws/otlp`, `ssh-agent` and `git-proxy` from the image's template files,
+    so a guest's first start does not fail a device: launch a new guest and `incus list` shows
+    it `Running`. CI's `host` job checks the three in its guest `ci`.
 51. A collector's `unix://` exporter works over the real device, and SigNoz receives a guest's
     data: check 9.
 52. A guest whose device lost `security.uid`, `security.gid` or `mode` is edited back by the next
@@ -210,9 +210,9 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     LogFilterPatterns strongswan.service` lists the five patterns. A VPN that ran before the
     landing logs unfiltered until that restart.
 64. A guest's first run after the landing removes `/etc/ws/env`, `/etc/ws/gh-token` and
-    `claude.env`, check 15. gh's `hosts.yml` then holds the placeholder `ws-forward` alone.
-65. A guest made before its image held `/var/lib/ws/ssh-agent` and `forward` fails to start on its new
-    devices: launch it anew, as [sockets.md](../roles/incus/sockets.md) says. After the host's
+    `claude.env`, check 15. gh's `hosts.yml` then holds the placeholder `ws-git-proxy` alone.
+65. A guest made before its image held `/var/lib/ws/ssh-agent` and `git-proxy` fails to start on
+    its new devices: launch it anew, as [sockets.md](../roles/incus/sockets.md) says. After the host's
     setup, `incus list` shows every guest `Running`.
 66. The Mac's key: after the installer's first boot, `ssh-keygen -lf /root/.ssh/authorized_keys`
     prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY`. No guest holds
@@ -254,13 +254,13 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     `ip route show table T | grep throw`, T being 1000 plus N, lists the floors before and after
     `networkctl reload`. In the guest, `resolvectl domain` shows `~.` on eth0, and `networkctl
     status eth0` names `10-netplan-eth0.network`. Check 16 passes with `ws-egress-vpn`'s prefixes.
-79. The forwarder: a run that seals a token anew restarts each `ws-forward@NAME.service` once,
+79. The git proxy: a run that seals a token anew restarts each `ws-git-proxy@NAME.service` once,
     its `ActiveEnterTimestamp` after the credential's time, and a second run restarts none. The
-    VPN's guest's `ws-forward@NAME.service.d/ws-git-tokens.conf` allows the real floors, and check
+    VPN's guest's `ws-git-proxy@NAME.service.d/ws-git-tokens.conf` allows the real floors, and check
     18's GIT_REPO passes.
 80. In a guest, `mise settings get github.gh_cli_tokens` prints `false`, and gh-stack's calls pass
-    by the forwarder, with no 401 in its journal: check 18 by hand.
+    by the git proxy, with no 401 in its journal: check 18 by hand.
 81. After the landing, replace `WS_GITHUB_TOKEN` and `WS_GIT_TOKENS` in the secrets' repository,
-    then revoke the tokens of old. Two gaps stay open until the forwarder's token is the machine
+    then revoke the tokens of old. Two gaps stay open until the git proxy's token is the machine
     account's. A guest may push to the secrets' repository, which the keeper's next run loads. It
     may also create a `v*` tag, a release that `ws update` takes.

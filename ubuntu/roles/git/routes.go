@@ -22,7 +22,7 @@ import (
 )
 
 // TokensVar is the secret input of git's tokens for servers besides GitHub. The host's keeper
-// seals it for the forwarder of the guest of WS_PRIVATE_NETWORK, which adds each server's token.
+// seals it for the git proxy of the guest of WS_PRIVATE_NETWORK, which adds each server's token.
 const TokensVar = "WS_GIT_TOKENS" //nolint:gosec // G101: a variable's name, no credential
 
 // gitFiles is the template of the routes' include.
@@ -30,19 +30,19 @@ const TokensVar = "WS_GIT_TOKENS" //nolint:gosec // G101: a variable's name, no 
 //go:embed files/tokens.gitconfig.tmpl
 var gitFiles embed.FS
 
-// tokensPath holds the routes of git's other servers to the forwarder. Its name stays, so that the
+// tokensPath holds the routes of git's other servers to the git proxy. Its name stays, so that the
 // include of /etc/ws/gitconfig and the file of old keep one path.
 const tokensPath = etcws.Dir + "/tokens.gitconfig"
 
 // A URL goes into a line of tokens.gitconfig. A quote or a backslash would break it. A hash or a
-// semicolon would cut it short, as git reads the rest as a comment. A key is the forwarder's route,
+// semicolon would cut it short, as git reads the rest as a comment. A key is the git proxy's route,
 // which values.GitServerKey gives.
 var (
 	urlPattern = regexp.MustCompile(`^https://[^\s\p{Z}\v"\\#;]+[^/\s\p{Z}\v"\\#;]$`)
 	keyPattern = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 )
 
-// route is one server of values.GitServersFile, whose URL git sends to the forwarder by its key.
+// route is one server of values.GitServersFile, whose URL git sends to the git proxy by its key.
 type route struct{ URL, Key string }
 
 // readRoutes reads values.GitServersFile, which the host pushes to the guest of WS_PRIVATE_NETWORK
@@ -74,7 +74,7 @@ func readRoutes(m effect.Machine) ([]route, error) {
 	return all, nil
 }
 
-// Routes is /etc/ws/tokens.gitconfig: each server of values.GitServersFile led to the forwarder's
+// Routes is /etc/ws/tokens.gitconfig: each server of values.GitServersFile led to the git proxy's
 // route of its key, by url.insteadOf. It names no token and no program
 // (ubuntu/roles/git/README.md#git-credentials). The file follows the servers file whole, and goes
 // without it.
@@ -95,7 +95,7 @@ func (r Routes) Plan(ctx context.Context) ([]resource.Change, error) {
 	content, err := resource.Render(gitFiles, "files/tokens.gitconfig.tmpl", struct {
 		Address string
 		Routes  []route
-	}{values.ForwardGitAddress, routes})
+	}{values.GitProxyGitAddress, routes})
 	if err != nil {
 		return nil, err
 	}

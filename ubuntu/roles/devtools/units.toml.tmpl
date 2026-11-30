@@ -101,17 +101,17 @@ user = "root"
 command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "telemetry", "disabled"]
 check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get telemetry)" = disabled ]']
 
-# gh reaches GitHub by the host's forwarder alone, at the socket of the guest's device forward-gh.
-# The forwarder adds the host's token to each call, so no file of the guest holds one.
+# gh reaches GitHub by the host's git proxy alone, at the socket of the guest's device git-proxy-gh.
+# The git proxy adds the host's token to each call, so no file of the guest holds one.
 [state.devtools-gh-socket]
 after = "state/devtools-gh-telemetry"
 
 [state.devtools-gh-socket.run]
 user = "root"
-command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", "/var/lib/ws/forward/gh.sock"]
-check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = "$1" ]', "sh", "/var/lib/ws/forward/gh.sock"]
+command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", "/var/lib/ws/git-proxy/gh.sock"]
+check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = "$1" ]', "sh", "/var/lib/ws/git-proxy/gh.sock"]
 
-# gh's login by a placeholder, which the forwarder drops for the host's token. gh then counts as
+# gh's login by a placeholder, which the git proxy drops for the host's token. gh then counts as
 # logged in. The file writes over a token of old, whose diff stays out of a plan.
 [file.devtools-gh-hosts]
 after = "state/devtools-gh-socket"

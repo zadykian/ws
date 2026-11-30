@@ -2,11 +2,11 @@
 # The real machine's checks of what a guest reaches through its host, as root on the host:
 # ubuntu/checks/README.md. Run as
 #
-#   forward.sh CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]
+#   reach.sh CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]
 #
 # CHECK is a check's number on the page. 16 is the VPN's guest, the one whose values hold
 # WS_PRIVATE_NETWORK: its ACL and resolver, and a VPN's ADDRESS:PORT and NAME that it alone reaches.
-# 18 is gh and git through the forwarder, with the owner's token, and its journal. It acts on each
+# 18 is gh and git through the git proxy, with the owner's token, and its journal. It acts on each
 # guest of the host's list, or on those that guest=NAME names. GIT_REPO is a repository on a server
 # of git's that the VPN's guest lists. It prints a line a check, ok or FAIL, and exits 1 where any
 # fails. It reads GitHub and changes nothing but a temp dir in each guest, which it removes.
@@ -153,13 +153,13 @@ check18() {
             check "18 $g: git lists $git_repo by its server's route" in_guest "$g" git ls-remote "$git_repo" HEAD
         fi
         sleep 2
-        journalctl -u "ws-forward@$g.service" --since "@$since" -o cat --no-pager >"$log"
+        journalctl -u "ws-git-proxy@$g.service" --since "@$since" -o cat --no-pager >"$log"
         check "18 the journal holds $g's call to the API" has_call "$log" "$g" 'api\.github\.com'
         check "18 the journal holds $g's call to a release's asset" has_call "$log" "$g" '[a-z.-]*githubusercontent\.com'
         check "18 the journal holds $g's call to a blob host" has_call "$log" "$g" 'productionresultssa[0-9]+\.blob\.core\.windows\.net'
         check "18 the journal holds $g's call of git" has_call "$log" "$g" 'github\.com'
-        journalctl -u "ws-forward@$g.service" -o cat --no-pager >"$log"
-        check "18 the journal of $g's forwarder holds no token" tokenless "$log"
+        journalctl -u "ws-git-proxy@$g.service" -o cat --no-pager >"$log"
+        check "18 the journal of $g's git proxy holds no token" tokenless "$log"
     done
     rm -f -- "$log"
 }
@@ -167,7 +167,7 @@ check18() {
 main() {
     local arg
     [ $# -gt 0 ] || {
-        echo "usage: forward.sh CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]" >&2
+        echo "usage: reach.sh CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]" >&2
         return 2
     }
     for arg in "$@"; do
@@ -188,7 +188,7 @@ main() {
         18) check18 ;;
         *=*) ;;
         *)
-            echo "forward.sh: no check $arg here" >&2
+            echo "reach.sh: no check $arg here" >&2
             return 2
             ;;
         esac

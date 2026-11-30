@@ -1,15 +1,15 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. ws's forwarder
-# adds the host's tokens to the guest's calls, which the drop-ins of state/forward-credentials load.
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. ws's git proxy
+# adds the host's tokens to the guest's calls, which the drop-ins of state/git-proxy-credentials load.
 # It dials no loopback or private address, but resolved's stub, as its own dialer refuses them too.
 [Unit]
-Description=The forwarder of the guest %i's calls to GitHub
+Description=The git proxy of the guest %i's calls to GitHub
 # A restart of the socket stops it, as systemd refuses to listen while its service runs.
-Requires=ws-forward@%i.socket
-After=ws-forward@%i.socket network-online.target
+Requires=ws-git-proxy@%i.socket
+After=ws-git-proxy@%i.socket network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/ws ubuntu host forward serve %i
+ExecStart=/usr/local/bin/ws ubuntu host git-proxy serve %i
 DynamicUser=yes
 ProtectSystem=strict
 ProtectHome=yes

@@ -158,8 +158,8 @@ must "it stays as the case left it" test "$changed" = "$(sha256sum "$creds/ws-gi
 cp -p "$work/sealed" "$creds/ws-github-token"
 must "a run after the first is back runs" task
 must "the token opens after it" opens ws-github-token "$token"
-# ci's forwarder, by the job's token that the keeper sealed (forward-checks.sh).
-bash "$(dirname "$0")/forward-checks.sh" "$work/values"
+# ci's git proxy, by the job's token that the keeper sealed (git-proxy-checks.sh).
+bash "$(dirname "$0")/git-proxy-checks.sh" "$work/values"
 # The task's refusals and its plan, on this seed (secrets-checks.sh).
 bash "$(dirname "$0")/secrets-checks.sh" "$work"
 

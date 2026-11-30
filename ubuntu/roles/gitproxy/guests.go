@@ -1,6 +1,6 @@
-// Package forward is the forward role: a forwarder a guest, which adds the host's tokens to the
+// Package gitproxy is the gitproxy role: a git proxy a guest, which adds the host's tokens to the
 // guest's calls to GitHub. Its daemon is in daemon.
-package forward
+package gitproxy
 
 import (
 	"context"
@@ -26,11 +26,11 @@ const (
 // stand for a guest.
 var GuestName = regexp.MustCompile(`^[a-z]([a-z0-9-]*[a-z0-9])?$`)
 
-// Socket is the unit of the guest name's socket, and Service its forwarder's.
-func Socket(name string) string { return "ws-forward@" + name + ".socket" }
+// Socket is the unit of the guest name's socket, and Service its git proxy's.
+func Socket(name string) string { return "ws-git-proxy@" + name + ".socket" }
 
-// Service is the unit of the guest name's forwarder.
-func Service(name string) string { return "ws-forward@" + name + ".service" }
+// Service is the unit of the guest name's git proxy.
+func Service(name string) string { return "ws-git-proxy@" + name + ".service" }
 
 // Guests are each guest's socket, enabled and running, and the socket of a guest that guests lacks,
 // stopped and disabled.
@@ -50,7 +50,7 @@ func Guests(m effect.Machine, u effect.Units, guests []string) ([]resource.Resou
 	return rs, nil
 }
 
-// StopGuest disables and stops the guest name's socket and its forwarder, as before its directory
+// StopGuest disables and stops the guest name's socket and its git proxy, as before its directory
 // of sockets goes.
 func StopGuest(ctx context.Context, u effect.Units, name string) error {
 	if err := u.Disable(ctx, Socket(name)); err != nil {
@@ -70,7 +70,7 @@ func goneGuests(m effect.Machine, guests []string) ([]string, error) {
 	}
 	var gone []string
 	for _, w := range wants {
-		name, ok := strings.CutPrefix(w, "ws-forward@")
+		name, ok := strings.CutPrefix(w, "ws-git-proxy@")
 		if !ok {
 			continue
 		}
