@@ -154,10 +154,10 @@ with its own host key and name.**
   fails with one guest.
 - Passes: every line is `ok`, with two or more guests running.
 
-**12. The TPM seals the secrets key's secrets and holds the guests' keys, with nobody at the keyboard.**
+**12. The TPM seals the host's secrets and holds the guests' keys, with nobody at the keyboard.**
 
-- Where: the real host, `host-secrets.sh 12`, after the Mac's `ws macos secrets add HOST`. Again after a
-  reboot, and after an update of the board's firmware.
+- Where: the real host, `host-secrets.sh 12`, after the Mac's `ws macos secrets add HOST`. Again
+  after a reboot, and after an update of the board's firmware.
 - It checks: the fact `tpm` holds, and the TPM's lockoutAuth is set, as `ws ubuntu host tpm
   lockout` prints nothing. The secrets key, `ws-github-token` and `ws-git-tokens` are each
   sealed by `host+tpm2`, as their header's ID says, and each opens with no prompt. An input that is
@@ -187,8 +187,8 @@ with its own host key and name.**
 
 **14. The host's deploy key and each guest's key serve GitHub, and no agent lists another's key.**
 
-- Where: the host, `host-secrets.sh 14`, once the Mac's add has started `ws-secrets-fetch.service`, by hand
-  as below or by its timer. Then a guest and the Mac, by hand.
+- Where: the host, `host-secrets.sh 14`, once the Mac's add has started `ws-secrets-fetch.service`,
+  by hand as below or by its timer. Then a guest and the Mac, by hand.
 - It checks: the host's deploy key is P-256, and its agent lists it alone. The host holds the
   secrets' clone, and `ws-secrets-fetch.service` ran and last passed. Each guest's agent lists that
   guest's key alone, inside the guest, and its `/root/.ssh/ws-sign.pub` is the host's copy.

@@ -32,15 +32,15 @@ meets the API's limit there, and the install fails.
 
 A host keeps its guests' secrets by its secrets key, an age X25519 identity.
 `ws ubuntu host secrets-key make` makes it once, in memory, and seals it by `systemd-creds` as
-`/var/lib/ws/secrets-key/secrets-key.cred`, root's at `0600`, under the name `ws-secrets-key`. The seal takes
-`--with-key=host+tpm2` where the host has a TPM and `--with-key=host` where not, never `auto`. The
-recipient goes to `/var/lib/ws/secrets-key/secrets-key.pub`, `0644`, for the Mac to read over ssh, and
-`--check` fails where either is due.
+`/var/lib/ws/secrets-key/secrets-key.cred`, root's at `0600`, under the name `ws-secrets-key`. The
+seal takes `--with-key=host+tpm2` where the host has a TPM and `--with-key=host` where not, never
+`auto`. The recipient goes to `/var/lib/ws/secrets-key/secrets-key.pub`, `0644`, for the Mac to read
+over ssh, and `--check` fails where either is due.
 
-A secrets key that stands is opened, its identity parsed and discarded, and `secrets-key.pub` written again
-where it differs. One that does not open fails the run and stays, as a new identity would no longer
-open what the Mac sealed to the old recipient. A TPM turned on, off or cleared, or a new board,
-needs [the keys' reset](../../runbook.md#the-keys-reset).
+A secrets key that stands is opened, its identity parsed and discarded, and `secrets-key.pub`
+written again where it differs. One that does not open fails the run and stays, as a new identity
+would no longer open what the Mac sealed to the old recipient. A TPM turned on, off or cleared, or a
+new board, needs [the keys' reset](../../runbook.md#the-keys-reset).
 
 The unit `state/secrets-key` runs `ws ubuntu host secrets-key make` after `state/ssh-agent-keys`. Then
 `service/secrets-key-tmpfs` mounts `/run/ws/secretskey`, a tmpfs of `0700`, `noswap` and 16M, by
@@ -109,16 +109,16 @@ ws ubuntu host setup --secrets --plan
 A run of the bootstrap without the task loads no `secrets` env, and leaves what that env's inputs
 made unchanged.
 
-`service/secrets-fetch` runs it hourly, by `ws-secrets-fetch.timer`, so a value merged without `ws macos
-secrets add HOST` lands within the hour. Its service runs `ws ubuntu host setup --in-place
---secrets` with `WS_SECRETS_IF_MOVED=1`, once the clone stands, and drops a line of a token's shape
-from the journal as [otelcol](../otelcol/README.md) does. journald drops a line that matches, so a
-printed key's body would stay. The run covers it by printing no value: a plan's diff leaves a secret
-file's content out, and the task prints its commit alone. In place, the timer never moves the tree:
-an edit by hand stays, and `ws update` or a setup by hand checks a release out. `Persistent=true`
-runs an hour that the host was off through at its next boot. The host's setup ends by the line
-`secrets key: RECIPIENT SHA256:…`, the secrets key's recipient and its fingerprint, which add shows to
-compare.
+`service/secrets-fetch` runs it hourly, by `ws-secrets-fetch.timer`, so a value merged without
+`ws macos secrets add HOST` lands within the hour. Its service runs
+`ws ubuntu host setup --in-place --secrets` with `WS_SECRETS_IF_MOVED=1`, once the clone stands, and
+drops a line of a token's shape from the journal as [otelcol](../otelcol/README.md) does. journald
+drops a line that matches, so a printed key's body would stay. The run covers it by printing no
+value: a plan's diff leaves a secret file's content out, and the task prints its commit alone. In
+place, the timer never moves the tree: an edit by hand stays, and `ws update` or a setup by hand
+checks a release out. `Persistent=true` runs an hour that the host was off through at its next boot.
+The host's setup ends by the line `secrets key: RECIPIENT SHA256:…`, the secrets key's recipient and
+its fingerprint, which add shows to compare.
 
 ## The fetch
 
@@ -168,8 +168,8 @@ or the Nano's stub on the Mac.
   time it decrypts.
 - `backup`: a plain age key, which opens every value where the Nano is lost. `ws macos
   secrets init` prints it once, and writes it nowhere.
-- each host's hostname: its secrets key's recipient, `/var/lib/ws/secrets-key/secrets-key.pub`. The repository's
-  read-only deploy key titled with the hostname is the host agent's
+- each host's hostname: its secrets key's recipient, `/var/lib/ws/secrets-key/secrets-key.pub`. The
+  repository's read-only deploy key titled with the hostname is the host agent's
   `/var/lib/ws/keys/host/deploy.pub`, a P-256 key with a TPM or without. A guest's SSH host key
   stays under the guest's hostname until its drop.
 
