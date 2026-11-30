@@ -1,7 +1,7 @@
 # git
 
 The `git` role sets git up from `mise bootstrap`. Its `mise.guest.toml` installs git, from
-[the PPA that base sets up](../base/README.md#git), and openssh-client, and names the eight units of its `units.toml.tmpl`:
+[the PPA that base sets up](../base/README.md#git), and openssh-client, and names the nine units of its `units.toml.tmpl`:
 
 - `file/git-config`: `/etc/ws/gitconfig`, root's and 644, from `files/ws.gitconfig.tmpl`. Each
   run replaces any change made to it. It holds the hooks of [The co-author trailer](#the-co-author-trailer) and
@@ -14,6 +14,8 @@ The `git` role sets git up from `mise bootstrap`. Its `mise.guest.toml` installs
 - `file/git-include`: the include at the top of `~/.gitconfig`.
 - `file/git-key-gone` and `file/git-signers`: a guest's own signing key of old removed, and the file
   that trusts the host's key ([Signing](#signing)).
+- `file/git-tokens-gone`: the tokens' file of a guest's own secrets task of old removed
+  ([Git credentials](#git-credentials)).
 - `state/git-tokens` and `state/git-clones`: `ws ubuntu guest git tokens` and `clones`, each with
   `--check` as its check ([Git credentials](#git-credentials), [Clones](#clones)).
 
