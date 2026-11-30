@@ -28,6 +28,9 @@ must() {
 }
 
 [ -n "${WS_CI_TOKEN:-}" ] || fail "the step passes no WS_CI_TOKEN"
+token=$WS_CI_TOKEN
+# No child of the cases needs the token's name: mise, git and the units get no copy.
+unset WS_CI_TOKEN
 [ ! -e "$local" ] || fail "$local stands before the cases"
 # mise.local.toml points the task at the bare repository, which the trap removes with the work.
 unit=ws-keep-fetch.service
@@ -63,9 +66,6 @@ TOML
 printf '[providers.host]\ntype = "age"\n\n[providers.host.recipients]\n%s = "%s"\n' \
     "$host" "$recipient" >"$seed/fnox.$host.toml"
 # The host's values sit in its profile, as the Mac's add keeps them.
-token=$WS_CI_TOKEN
-# No child of the cases needs the token's name: mise, git and the units get no copy.
-unset WS_CI_TOKEN
 other=$(openssl rand -hex 16)
 echo "::add-mask::$other"
 git_tokens=$(printf '["https://git.ws.invalid"]\ntoken = "%s"' "$other")
