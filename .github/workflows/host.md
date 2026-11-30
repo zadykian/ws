@@ -79,6 +79,11 @@ job checks the pool, the bridge, its ACLs, the profile, the image and the table 
 ([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner has no VPN profile, so
 `ikeward` does nothing.
 
+Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries what it reaches.
+`ci` opens `github.com` on 22 and 443, but not the host's own address on 22, which the host opens.
+A drop proves nothing where nothing listens, so each probe that must fail has one that opens
+beside it ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
+
 `ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB
 reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id,
 900001, as which its proxy to the host's collector runs, and an empty OTLP export from it reaches
@@ -247,7 +252,11 @@ No step of the job is a try, as its cases share the script's state.
 
 ### The try cases
 
-None yet. A part that adds a try case lists it here, with the service that it waits on.
+A part that adds a try case lists it here, with the service that it waits on.
+
+- `ci` must not open Azure's metadata service, `169.254.169.254:80`, or its platform address,
+  `168.63.129.16:80`. Where the host cannot open one either, the probe proves nothing, and
+  its case warns ([egress-checks.sh](../egress-checks.sh)).
 
 The runner has Azure's routes, so only CI proves them. `.github/actionlint.yaml` names the label
 `ubuntu-26.04`, as actionlint 1.7.12 doesn't know it yet. It goes once a release lists the label.
