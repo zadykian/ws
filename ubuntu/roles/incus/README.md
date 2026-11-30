@@ -39,7 +39,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC with the ACLs, and the disk. |
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
-| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. |
+| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. No guest reaches a floor by the uplink. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
 | `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
@@ -128,13 +128,13 @@ that a peer's replies leave from it.
 What comes in by a guest's port takes the guest's mark, 4096 + N, before any accept. The table
 `ws_guest_out`, in the `ip` family at the same priority, drops what leaves by `wgN` with another mark
 ([tunnel](../tunnel/README.md#the-forward)). So a guest cannot send into another guest's tunnel.
-Its last rule drops every forward out `ikeward0`, the host's VPN
-([ikeward](../ikeward/README.md)), but the guest of `WS_PRIVATE_NETWORK`'s
-([The VPN's guest](private.md)). That covers a guest's, a container's of Docker's bridges, and a
-peer's of `wg0` or of a guest's tunnel. It names no source, so it holds on a host with no VPN too.
-It sits at priority -300, as no route rule of ufw's would hold: ws's ufw puts no route first, and
-Docker accepts its bridges' forwards before ufw. The host's own packets take the output hook, which
-no rule of the table holds, so they still leave by `ikeward0`.
+Its last rule drops every forward out `ikeward0`, the host's VPN ([ikeward](../ikeward/README.md)),
+but the guest of `WS_PRIVATE_NETWORK`'s ([The VPN's guest](private.md)). That covers a guest's, a
+container's of Docker's bridges, and a peer's of `wg0` or of a guest's tunnel. It names no source,
+so it holds on a host with no VPN too. Ahead of it, any other packet from the bridge to a floor
+drops but by a tunnel. It sits at priority -300, as no route rule of ufw's would hold: ws's ufw puts
+no route first, and Docker accepts its bridges' forwards before ufw. The host's own packets take the
+output hook, which no rule of the table holds, so they still leave by `ikeward0`.
 
 The set `owned4` holds each guest's addresses with its port. The file lists them from
 `WS_INCUS_GUESTS` and the guests' own values, so each load fills the set. A boot gives a guest its
