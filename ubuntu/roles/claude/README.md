@@ -140,9 +140,11 @@ WS_CLAUDE_MARKETPLACES:
 ```
 
 A source that names a private server stays out of this repository: its list goes in the machine's
-`values.yml`. A private source behind the host's VPN, of the `ikeward` role, is out of a guest's
-reach ([The guests](../ikeward/README.md#the-guests)). One needs its host's token, which the host's forwarder
-adds ([Git credentials](../git/README.md#git-credentials)). claude's units run after git's routes.
+`values.yml`. A private source behind the host's VPN, of the `ikeward` role, is in one guest's
+reach alone, the one whose file holds `WS_PRIVATE_NETWORK`
+([The guests](../ikeward/README.md#the-guests)). Where its server takes a token, the host's
+forwarder adds it ([Git's other servers](../forward/README.md#gits-other-servers)). From any
+other guest, the add fails its unit. claude's units run after git's routes.
 
 `ws ubuntu guest claude marketplaces` adds each name that `claude plugin marketplace list`
 lacks, so the next run finds it and changes nothing. `add` clones a git source and declares the

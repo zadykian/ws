@@ -12,8 +12,9 @@ and CI.
 ## Layout
 
 - `ubuntu/roles/NAME`: a role per directory, with its page, `README.md`, and a line in the
-  root README. It holds its mise files by env, `mise.guest.toml` for the guest and
-  `mise.host.toml` for the host, and its spec of units where it has any. The
+  root README. It holds its mise files by env, `mise.guest.toml` for the guest,
+  `mise.host.toml` for the host and `mise.keeper.toml` for the host's secrets task, and its spec
+  of units where it has any. The
   units run in the order of their `after`
   ([The order](../ubuntu/roles/frame/README.md#the-order)). Each role
   holds its pins, and its templates and files beside its spec. ws-fans, the fans' service, is
@@ -41,10 +42,11 @@ and CI.
   the guest's part and `mise.host.toml` the host's, and `plugins/ws` the plugin that hands ws's
   units to `ws unit`. A role holds
   its spec, `units.toml.tmpl`, where it has units, and its mise files by env beside its page. Each
-  side's `mise/`, `ubuntu/guest/mise/` and `macos/mise/`, holds one link, `conf.d`, to its
-  directory of roles, and its lock
-  ([The frame](../ubuntu/roles/frame/README.md)). The roles' tools lock in
-  `ubuntu/guest/mise/mise.guest.lock`. `mise.macos.toml` is the Mac's part, and
+  side's `mise/`, `ubuntu/guest/mise/`, `ubuntu/host/mise/` and `macos/mise/`, holds one link,
+  `conf.d`, to its directory of roles, and its lock
+  ([The frame](../ubuntu/roles/frame/README.md)). A guest's tools lock in
+  `ubuntu/guest/mise/mise.guest.lock`, and the host's fnox in `ubuntu/host/mise/mise.host.lock`.
+  `mise.macos.toml` is the Mac's part, and
   `macos/roles/frame` and `macos/facts` its frame and its units' values
   ([The Mac's frame](../macos/roles/frame/README.md)). `macos/mise/mise.macos.lock`
   locks the Mac's tools, gh among them, by their SHA-256.
