@@ -33,8 +33,8 @@ func Settings(id Identity, in Inputs) string {
 	var b strings.Builder
 	b.WriteString("[user]\n\tname = " + quote(id.Name) + "\n\temail = " + id.Email + "\n")
 	b.WriteString("# Each commit and tag signed with the machine's SSH key, which the allowed signers file " +
-		"trusts for the\n# email above. The public key's path, so that an agent holding the key signs " +
-		"too; otherwise\n# ssh-keygen reads the private key beside it.\n")
+		"trusts for the\n# email above. The public key's path, as an agent holds the key, and ssh-keygen " +
+		"finds it there by\n# its public half.\n")
 	b.WriteString("\tsigningkey = " + quote(in.Key) + "\n")
 	b.WriteString("[gpg]\n\tformat = ssh\n")
 	b.WriteString("[gpg \"ssh\"]\n\tallowedSignersFile = " + quote(Signers) + "\n")
