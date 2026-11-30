@@ -130,7 +130,7 @@ func forwardServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *co
 			cfg.Transport = forwarder.Transport(forwarder.NewDialer(allow), nil)
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGTERM, syscall.SIGINT)
 			defer stop()
-			return forwardRun(ctx, []served{{ls[0], forwarder.New(cfg)}, {ls[1], forwarder.NewGit(cfg)}})
+			return forwardRun(ctx, []served{{ls[0], forwarder.New(cfg)}, {ls[1], forwarder.NewGit(cfg)}}, forwardIdle)
 		},
 	}
 }
@@ -182,13 +182,17 @@ type served struct {
 	h http.Handler
 }
 
+// forwardIdle is how long a guest's keep-alive connection may idle before the server closes it.
+// With ReadHeaderTimeout alone, Go's server keeps an idle one for ever.
+const forwardIdle = 90 * time.Second
+
 // forwardRun serves each socket until ctx ends or one fails, then lets the calls under way end for
-// ten seconds.
-func forwardRun(ctx context.Context, all []served) error {
+// ten seconds. A connection that idles for idle closes.
+func forwardRun(ctx context.Context, all []served, idle time.Duration) error {
 	done := make(chan error, len(all))
 	srvs := make([]*http.Server, len(all))
 	for i, a := range all {
-		srvs[i] = &http.Server{Handler: a.h, ReadHeaderTimeout: 30 * time.Second}
+		srvs[i] = &http.Server{Handler: a.h, ReadHeaderTimeout: 30 * time.Second, IdleTimeout: idle}
 		go func() { done <- srvs[i].Serve(a.l) }()
 	}
 	var first error

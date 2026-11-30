@@ -123,6 +123,44 @@ func TestForwardServeAnswersOnThePassedSocket(t *testing.T) {
 	}
 }
 
+// The server closes a keep-alive connection once it idles, so that a guest holds no number of them
+// open, each with its goroutine and file.
+func TestForwardRunClosesAnIdleConnection(t *testing.T) {
+	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "forward.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	go func() { done <- forwardRun(ctx, []served{{l, h}}, 100*time.Millisecond) }()
+	defer func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("run = %v, want nil once it stops", err)
+		}
+	}()
+	c, err := net.Dial("unix", l.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Close() }()
+	r := bufio.NewReader(c)
+	if _, err := io.WriteString(c, "GET / HTTP/1.1\r\nHost: api.github.com\r\n\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	res, err := http.ReadResponse(r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.Copy(io.Discard, res.Body)
+	_ = res.Body.Close()
+	_ = c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if _, err := r.ReadByte(); !errors.Is(err, io.EOF) {
+		t.Errorf("an idle connection's read = %v, want EOF as the server closes it", err)
+	}
+}
+
 func TestForwardServeRefusesWhatItCannotServe(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[forwardCreds+"/ws-git-tokens"] = []byte("[\"https://a.example\"]\ntoken = \"made-up t\"\n")
