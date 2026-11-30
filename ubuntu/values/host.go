@@ -1,14 +1,10 @@
 package values
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"slices"
-
-	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/effect"
 )
@@ -44,8 +40,8 @@ func defaultSignoz() Signoz {
 }
 
 // ParseHost returns the values that data gives over DefaultHost. It refuses a key that no role of
-// the host knows, a key twice, and a value that its role cannot set up. Empty data gives
-// DefaultHost.
+// the host knows, a key twice, a second YAML document, and a value that its role cannot set up.
+// Empty data gives DefaultHost.
 func ParseHost(data []byte) (Host, error) {
 	h, err := decodeHost(data)
 	if err != nil {
@@ -62,9 +58,7 @@ func ParseHost(data []byte) (Host, error) {
 // decodeHost is ParseHost without the checks, for a part of a file.
 func decodeHost(data []byte) (Host, error) {
 	h := DefaultHost()
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	dec.KnownFields(true)
-	if err := dec.Decode(&h); err != nil && !errors.Is(err, io.EOF) {
+	if err := decodeOne(data, &h); err != nil {
 		return Host{}, err
 	}
 	if err := h.Tunnel.keepNull(data); err != nil {

@@ -39,8 +39,9 @@ type OSMachine struct {
 	// so that a read asks no password. A file the user may not read fails the read. The Mac's
 	// units set it, as they keep root's paths readable by all; writes still go through sudo.
 	UserReads bool
-	// Hidden names the variables of ws's env that no command gets, as they may hold a secret's
-	// value and a command may run code that ws fetched. Hand gives them to a command of ws's own.
+	// Hidden names the variables of ws's env that no command gets in its own env, as they may hold
+	// a secret's value. A command, or code it fetched, may log its env or pass it on. As root, it
+	// may still read ws's env in /proc. Hand gives them to a command of ws's own.
 	Hidden []string
 	// handed names the variables of Hidden that this machine's commands keep (Hand).
 	handed []string
