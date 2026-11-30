@@ -1,4 +1,4 @@
-package agent
+package sshagent
 
 import (
 	"errors"
@@ -39,14 +39,14 @@ type Key struct {
 
 // GuestKey is the key that the host serves to the guest name, for its commits and its pushes.
 func GuestKey(name string) Key {
-	return Key{Dir: path.Join(values.AgentKeyDir, "guests", name), Name: "sign", Comment: name,
-		Service: "ws-agent@" + name + ".service"}
+	return Key{Dir: path.Join(values.SSHAgentKeyDir, "guests", name), Name: "sign", Comment: name,
+		Service: "ws-ssh-agent@" + name + ".service"}
 }
 
 // HostKey is the host's own key, the deploy key that fetches the secrets.
 func HostKey() Key {
-	return Key{Dir: path.Join(values.AgentKeyDir, "host"), Name: "deploy", Comment: "deploy",
-		Service: "ws-host-agent.service"}
+	return Key{Dir: path.Join(values.SSHAgentKeyDir, "host"), Name: "deploy", Comment: "deploy",
+		Service: "ws-ssh-agent-host.service"}
 }
 
 func (k Key) path(f form) string { return path.Join(k.Dir, k.Name+f.suffix) }
@@ -65,10 +65,10 @@ func Keys(m effect.Machine, u effect.Units, guests []string) ([]resource.Resourc
 		return nil, err
 	}
 	dir := func(p string) resource.Resource { return file.Dir{M: m, Path: p, Mode: dirMode, GID: gid} }
-	guestsDir := path.Join(values.AgentKeyDir, "guests")
+	guestsDir := path.Join(values.SSHAgentKeyDir, "guests")
 	// /var/lib/ws is another unit's too, so a run only makes it, as Dir needs its parent.
-	rs := []resource.Resource{file.Dir{M: m, Path: path.Dir(values.AgentKeyDir), Mode: 0o755, CreateOnly: true},
-		dir(values.AgentKeyDir), dir(guestsDir), dir(HostKey().Dir)}
+	rs := []resource.Resource{file.Dir{M: m, Path: path.Dir(values.SSHAgentKeyDir), Mode: 0o755, CreateOnly: true},
+		dir(values.SSHAgentKeyDir), dir(guestsDir), dir(HostKey().Dir)}
 	keys := []Key{HostKey()}
 	for _, g := range guests {
 		keys = append(keys, GuestKey(g))
@@ -92,5 +92,5 @@ func tssGID(m effect.Machine) (int, error) {
 			return strconv.Atoi(f[2])
 		}
 	}
-	return 0, errors.New("the group tss is missing from /etc/group: the agent role's packages make it")
+	return 0, errors.New("the group tss is missing from /etc/group: the sshagent role's packages make it")
 }

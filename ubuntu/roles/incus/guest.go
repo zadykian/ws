@@ -48,7 +48,7 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 				"root":        rootDevice(g.Disk),
 				"gpu":         gpuDevice(gpu),
 				"otlp":        otlpDevice(id),
-				"agent":       agentDevice(g.Name, id),
+				"ssh-agent":   sshAgentDevice(g.Name, id),
 				"forward-gh":  forwardGHDevice(g.Name, id),
 				"forward-git": forwardGitDevice(g.Name, id),
 			},
@@ -76,14 +76,14 @@ func otlpDevice(id int) map[string]any {
 	}
 }
 
-// agentDevice links a guest's ssh-keygen to the host's agent of its key, by the socket in the
+// sshAgentDevice links a guest's ssh-keygen to the host's agent of its key, by the socket in the
 // guest's own directory on the host (sockets.md). Its socket in the guest is root's alone. Its
 // proxy runs as the guest's id, which that directory admits.
-func agentDevice(name string, id int) map[string]any {
+func sshAgentDevice(name string, id int) map[string]any {
 	proxy := strconv.Itoa(id)
 	return map[string]any{
 		"type": "proxy", "bind": "instance",
-		"listen": "unix:" + values.AgentSocket, "connect": "unix:" + path.Join(GuestDir{Name: name}.Path(), "agent.sock"),
+		"listen": "unix:" + values.SSHAgentSocket, "connect": "unix:" + path.Join(GuestDir{Name: name}.Path(), "ssh-agent.sock"),
 		"uid": "0", "gid": "0", "mode": "0600",
 		"security.uid": proxy, "security.gid": proxy,
 	}
@@ -246,10 +246,10 @@ func seedAddress(seed string) (string, bool) {
 const guestValuesPath = "/etc/ws/values.yml"
 
 // signPub is where a guest's git finds the .pub of its signing key, whose key the host's agent
-// holds. agentKeysUnit makes the .pub on the host, before any guest's launch.
+// holds. sshAgentKeysUnit makes the .pub on the host, before any guest's launch.
 const (
-	signPub       = "/root/.ssh/ws-sign.pub"
-	agentKeysUnit = "state/agent-keys"
+	signPub          = "/root/.ssh/ws-sign.pub"
+	sshAgentKeysUnit = "state/ssh-agent-keys"
 )
 
 // SetUp returns the resources that set a running guest up. It pushes ws's binary, the guest's own
@@ -263,8 +263,8 @@ func SetUp(m effect.Machine, g values.Guest, version string, force bool, out eff
 	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},
 		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true, After: g.PushedKeys()},
-		Pushed{M: m, Guest: g.Name, From: path.Join(values.AgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
-			MadeBy: agentKeysUnit},
+		Pushed{M: m, Guest: g.Name, From: path.Join(values.SSHAgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
+			MadeBy: sshAgentKeysUnit},
 	}
 	if g.Private() {
 		steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.GitServersFile, To: values.GitServersFile, Mode: "0644",

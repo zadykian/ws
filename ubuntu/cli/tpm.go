@@ -6,7 +6,7 @@ import (
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
-	"github.com/zadykian/ws/ubuntu/roles/agent"
+	"github.com/zadykian/ws/ubuntu/roles/sshagent"
 )
 
 // newTPMCmd returns ws ubuntu host tpm: the checks of the host's TPM.
@@ -21,13 +21,13 @@ func newTPMCmd(p enginecli.Env) *cobra.Command {
 			text, err := p.Machine.Run(c.Context(), "tpm2_getcap", "properties-variable")
 			set := false
 			if err == nil {
-				set, err = agent.LockoutSet(text)
+				set, err = sshagent.LockoutSet(text)
 			}
 			if err != nil {
 				_, _ = fmt.Fprintln(c.OutOrStdout(), "read the TPM's lockout: "+err.Error())
 			}
 			if !set {
-				_, _ = fmt.Fprintln(c.OutOrStdout(), agent.LockoutStep)
+				_, _ = fmt.Fprintln(c.OutOrStdout(), sshagent.LockoutStep)
 			}
 			return nil
 		},

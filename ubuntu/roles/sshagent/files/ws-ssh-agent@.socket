@@ -5,7 +5,7 @@
 Description=The ssh agent of the guest %i's key
 
 [Socket]
-ListenStream=/run/ws/guests/%i/agent.sock
+ListenStream=/run/ws/guests/%i/ssh-agent.sock
 SocketMode=0666
 DirectoryMode=0700
 

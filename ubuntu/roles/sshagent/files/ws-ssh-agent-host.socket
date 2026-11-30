@@ -4,7 +4,7 @@
 Description=The ssh agent of the host's deploy key
 
 [Socket]
-ListenStream=/run/ws/host-agent.sock
+ListenStream=/run/ws/ssh-agent-host.sock
 SocketMode=0600
 DirectoryMode=0755
 

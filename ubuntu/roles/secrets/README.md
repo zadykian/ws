@@ -42,7 +42,7 @@ where it differs. One that does not open fails the run and stays, as a new ident
 open what the Mac sealed to the old recipient. A TPM turned on, off or cleared, or a new board,
 needs [the keys' reset](../../runbook.md#the-keys-reset).
 
-The unit `state/keeper-key` runs `ws ubuntu host keeper key` after `state/agent-keys`. Then
+The unit `state/keeper-key` runs `ws ubuntu host keeper key` after `state/ssh-agent-keys`. Then
 `service/keeper-tmpfs` mounts `/run/ws/keep`, a tmpfs of `0700`, `noswap` and 16M, by
 `run-ws-keep.mount`.
 

@@ -26,12 +26,12 @@ var rootUser = account.User{Name: "root", Home: "/root"}
 // Command returns ws ubuntu, the commands of Ubuntu's side. ws ubuntu guest is for a guest's units
 // and its maintainer, and ws ubuntu host for a host's. ws ubuntu ssh serves both.
 func Command(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("ubuntu", "the commands for an Ubuntu machine", guestCmd(p), hostCmd(p), newSSHCmd(p, values.AgentSocket))
+	return enginecli.Group("ubuntu", "the commands for an Ubuntu machine", guestCmd(p), hostCmd(p), newSSHCmd(p, values.SSHAgentSocket))
 }
 
 // hostCmd returns ws ubuntu host, the commands of a host: the machine that runs the guests.
 func hostCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("host", "the commands for an Ubuntu host", newAgentCmd(p, units.OSUnits{}, activation.Listeners), newFansCmd(p),
+	return enginecli.Group("host", "the commands for an Ubuntu host", newSSHAgentCmd(p, units.OSUnits{}, activation.Listeners), newFansCmd(p),
 		newForwardCmd(p, units.OSUnits{}, activation.Listeners),
 		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTPMCmd(p), newKeeperCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}),
 		newTunnelCmd(p, units.OSUnits{}, newTunnelGuestsCmd(p, units.OSUnits{})), newValuesCmd(p, hostValues), newSignozCmd(p),

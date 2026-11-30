@@ -31,7 +31,7 @@ func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Dirs[socketsWants] = 0o755
 	m.Links[socketsWants+"/ws-forward@gone.socket"] = unitsDir + "/ws-forward@.socket"
-	m.Links[socketsWants+"/ws-agent@other.socket"] = unitsDir + "/ws-agent@.socket"
+	m.Links[socketsWants+"/ws-ssh-agent@other.socket"] = unitsDir + "/ws-ssh-agent@.socket"
 	u := &effecttest.Units{States: map[string]effect.UnitState{
 		"ws-forward@gone.socket": {Enabled: true, Active: true}, "ws-forward@gone.service": {Active: true},
 	}}

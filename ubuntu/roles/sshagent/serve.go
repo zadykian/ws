@@ -1,6 +1,6 @@
-// Package agent is the agent role's code. The host holds the keys, and serves each by an ssh
+// Package sshagent is the sshagent role's code. The host holds the keys, and serves each by an ssh
 // agent: a guest's to the guest, and its own to itself. ws's own agent serves a sealed key.
-package agent
+package sshagent
 
 import (
 	"bytes"

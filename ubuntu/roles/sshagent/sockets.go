@@ -1,4 +1,4 @@
-package agent
+package sshagent
 
 import (
 	"context"
@@ -49,17 +49,17 @@ func sockets(m effect.Machine, u effect.Units, f form, keys []Key, guests []stri
 	rs := []resource.Resource{
 		file.Dir{M: m, Path: runDir, Mode: 0o755},
 		file.Dir{M: m, Path: guestsRunDir, Mode: 0o755},
-		systemd.Unit{M: m, U: u, Name: "ws-host-agent.socket", Enabled: true, Run: systemd.Running},
+		systemd.Unit{M: m, U: u, Name: "ws-ssh-agent-host.socket", Enabled: true, Run: systemd.Running},
 	}
 	for _, g := range guests {
-		rs = append(rs, systemd.Unit{M: m, U: u, Name: "ws-agent@" + g + ".socket", Enabled: true, Run: systemd.Running})
+		rs = append(rs, systemd.Unit{M: m, U: u, Name: "ws-ssh-agent@" + g + ".socket", Enabled: true, Run: systemd.Running})
 	}
 	gone, err := goneGuests(m, guests)
 	if err != nil {
 		return nil, err
 	}
 	for _, g := range gone {
-		rs = append(rs, systemd.Unit{M: m, U: u, Name: "ws-agent@" + g + ".socket", Disabled: true, Run: systemd.Stopped})
+		rs = append(rs, systemd.Unit{M: m, U: u, Name: "ws-ssh-agent@" + g + ".socket", Disabled: true, Run: systemd.Stopped})
 	}
 	for _, k := range keys {
 		rs = append(rs, staleAgent{m: m, u: u, service: k.Service, binary: f.binary()})
@@ -70,7 +70,7 @@ func sockets(m effect.Machine, u effect.Units, f form, keys []Key, guests []stri
 // StopGuest disables and stops the guest name's agent's socket and its agent, as before its
 // directory of sockets goes. Its key stays.
 func StopGuest(ctx context.Context, u effect.Units, name string) error {
-	socket := "ws-agent@" + name + ".socket"
+	socket := "ws-ssh-agent@" + name + ".socket"
 	if err := u.Disable(ctx, socket); err != nil {
 		return err
 	}
@@ -88,7 +88,7 @@ func goneGuests(m effect.Machine, guests []string) ([]string, error) {
 			gone = append(gone, name)
 		}
 	}
-	dirs, err := m.ReadDir(path.Join(values.AgentKeyDir, "guests"))
+	dirs, err := m.ReadDir(path.Join(values.SSHAgentKeyDir, "guests"))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
@@ -100,7 +100,7 @@ func goneGuests(m effect.Machine, guests []string) ([]string, error) {
 		return nil, err
 	}
 	for _, w := range wants {
-		if name, ok := strings.CutPrefix(w, "ws-agent@"); ok {
+		if name, ok := strings.CutPrefix(w, "ws-ssh-agent@"); ok {
 			if name, ok := strings.CutSuffix(name, ".socket"); ok {
 				add(name)
 			}

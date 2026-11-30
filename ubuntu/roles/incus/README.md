@@ -196,7 +196,7 @@ the image's metadata, whose templates write cloud-init's NoCloud seed in
 | `user-data`, `vendor-data` | The instance's `cloud-init.user-data` and `cloud-init.vendor-data`, or `#cloud-config` and `{}`. |
 | `network-config` | The instance's `cloud-init.network-config`, or DHCP on `eth0`. |
 
-The image holds three more files, `README` in `/var/lib/ws/otlp`, `agent` and `forward`, so that
+The image holds three more files, `README` in `/var/lib/ws/otlp`, `ssh-agent` and `forward`, so that
 [the directories of a guest's sockets](sockets.md#the-sockets-in-a-guest) exist at its first start.
 
 cloud-init then makes the host keys, the name and the netplan on the first boot. The seed is
@@ -224,7 +224,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. The guest of `WS_PRIVATE_NETWORK` takes `ws-egress-vpn` in place of `ws-egress`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
 | `devices.otlp` | [The link to SigNoz](sockets.md#the-link-to-signoz), whose proxy runs as the guest's id. |
-| `devices.agent` | [The link to the agent](sockets.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
+| `devices.ssh-agent` | [The link to the agent](sockets.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
 | `devices.forward-gh`, `devices.forward-git` | [The links to the forwarder](sockets.md#the-links-to-the-forwarder), gh's socket and git's port, on every guest. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 

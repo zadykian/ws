@@ -1,4 +1,4 @@
-package agent
+package sshagent
 
 import (
 	"context"
@@ -70,8 +70,8 @@ func TestKeysMakesSealedKeysOnceWhereNoTPMIs(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"make the key " + hostDir + "/deploy.cred, sealed by the host's key, and restart ws-host-agent.service where it runs",
-		"make the key " + ciDir + "/sign.cred, sealed by the host's key, and restart ws-agent@ci.service where it runs",
+		"make the key " + hostDir + "/deploy.cred, sealed by the host's key, and restart ws-ssh-agent-host.service where it runs",
+		"make the key " + ciDir + "/sign.cred, sealed by the host's key, and restart ws-ssh-agent@ci.service where it runs",
 	} {
 		if !slices.Contains(got, want) {
 			t.Errorf("plan %q lacks %q", got, want)
@@ -115,7 +115,7 @@ func TestKeysMakesKeysInTheTPMWhereOneIs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "make the key " + ciDir + "/sign.tpm in the TPM, and restart ws-agent@ci.service where it runs"
+	want := "make the key " + ciDir + "/sign.tpm in the TPM, and restart ws-ssh-agent@ci.service where it runs"
 	if !slices.Contains(got, want) || !slices.Contains(m.Calls, "run "+keygenCI) || !slices.Contains(m.Calls, "run "+keygenOwn) {
 		t.Fatalf("plan %q, calls %q; want %q by ssh-tpm-keygen", got, m.Calls, want)
 	}
@@ -141,7 +141,7 @@ func TestKeysReplacesALonePub(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "make the key " + ciDir + "/sign.tpm in the TPM, in place of the lone " + ciDir + "/sign.pub, and restart ws-agent@ci.service where it runs"
+	want := "make the key " + ciDir + "/sign.tpm in the TPM, in place of the lone " + ciDir + "/sign.pub, and restart ws-ssh-agent@ci.service where it runs"
 	rm, keygen := slices.Index(m.Calls, "root rm -f -- "+ciDir+"/sign.pub"), slices.Index(m.Calls, "run "+keygenCI)
 	if !slices.Contains(got, want) || rm < 0 || keygen < rm {
 		t.Errorf("plan %q, calls %q; want %q, the .pub gone before ssh-tpm-keygen", got, m.Calls, want)
@@ -218,13 +218,13 @@ func TestKeysWritesAMissingPubFromItsSeal(t *testing.T) {
 func TestKeysRestartsARunningAgent(t *testing.T) {
 	// A new key restarts an agent that runs, as it loads its key once.
 	m := keysMachine(false)
-	u := &effecttest.Units{States: map[string]effect.UnitState{"ws-agent@ci.service": {Active: true}}}
-	m.Results["systemctl show -P MainPID ws-agent@ci.service"] = effecttest.Result{Out: []byte("42\n")}
+	u := &effecttest.Units{States: map[string]effect.UnitState{"ws-ssh-agent@ci.service": {Active: true}}}
+	m.Results["systemctl show -P MainPID ws-ssh-agent@ci.service"] = effecttest.Result{Out: []byte("42\n")}
 	m.Links["/proc/42/exe"] = WS
 	if _, err := settle(m, u, "ci"); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(u.Calls, "restart ws-agent@ci.service") {
+	if !slices.Contains(u.Calls, "restart ws-ssh-agent@ci.service") {
 		t.Errorf("calls %q, want the agent restarted with its new key", u.Calls)
 	}
 }

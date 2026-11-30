@@ -19,7 +19,7 @@ const (
 
 // The host's paths under the fixture's prefix.
 const (
-	hostAgent  = "/run/ws/host-agent.sock"
+	hostAgent  = "/run/ws/ssh-agent-host.sock"
 	hostDeploy = "/var/lib/ws/keys/host/deploy.pub"
 	hostKeeper = "/var/lib/ws/keeper/keeper.cred"
 	hostKeep   = "/run/ws/keep"

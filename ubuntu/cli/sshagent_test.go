@@ -22,9 +22,9 @@ import (
 )
 
 // credDir is the service's directory of credentials in these tests.
-const credDir = "/run/credentials/ws-agent@ci.service"
+const credDir = "/run/credentials/ws-ssh-agent@ci.service"
 
-// runServe runs ws ubuntu host agent serve ARGS on m, with $CREDENTIALS_DIRECTORY at dir and
+// runServe runs ws ubuntu host ssh-agent serve ARGS on m, with $CREDENTIALS_DIRECTORY at dir and
 // listeners as the sockets that systemd passed, until ctx ends.
 func runServe(ctx context.Context, m *effecttest.Machine, dir string, listeners func() ([]net.Listener, error), args ...string) error {
 	getenv := func(name string) string {
@@ -33,7 +33,7 @@ func runServe(ctx context.Context, m *effecttest.Machine, dir string, listeners 
 		}
 		return ""
 	}
-	c := newAgentCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
+	c := newSSHAgentCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
 	c.SetArgs(append([]string{"serve"}, args...))
 	c.SetOut(io.Discard)
 	c.SetErr(io.Discard)
@@ -58,7 +58,7 @@ func sealedKey(t *testing.T, m *effecttest.Machine) ssh.PublicKey {
 	return pub
 }
 
-func TestAgentServeServesTheCredentialOnThePassedSocket(t *testing.T) {
+func TestSSHAgentServesTheCredentialOnThePassedSocket(t *testing.T) {
 	m := effecttest.NewMachine()
 	pub := sealedKey(t, m)
 	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "agent.sock"))
@@ -90,7 +90,7 @@ func TestAgentServeServesTheCredentialOnThePassedSocket(t *testing.T) {
 	}
 }
 
-func TestAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
+func TestSSHAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 	m := effecttest.NewMachine()
 	sealedKey(t, m)
 	none := func() ([]net.Listener, error) { return nil, nil }
@@ -109,7 +109,7 @@ func TestAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 	}
 }
 
-func TestAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
+func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/etc/group"] = []byte("tss:x:107:\n")
@@ -119,7 +119,7 @@ func TestAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	}
 	u := &effecttest.Units{}
 	run := func(args ...string) error {
-		c := newAgentCmd(enginecli.Env{Machine: m}, u, nil)
+		c := newSSHAgentCmd(enginecli.Env{Machine: m}, u, nil)
 		c.SetArgs(append([]string{"keys"}, args...))
 		c.SetOut(io.Discard)
 		c.SetErr(io.Discard)
