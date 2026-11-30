@@ -1,7 +1,7 @@
 # git
 
 The `git` role sets git up from `mise bootstrap`. Its `mise.guest.toml` installs git, from
-[the PPA that base sets up](../base/README.md#git), and openssh-client, and names the eight units of its `units.toml.tmpl`:
+[the PPA that base sets up](../base/README.md#git), and openssh-client, and names the nine units of its `units.toml.tmpl`:
 
 - `file/git-config`: `/etc/ws/gitconfig`, root's and 644, from `files/ws.gitconfig.tmpl`. Each
   run replaces any change made to it. It holds the hooks of [The co-author trailer](#the-co-author-trailer) and
@@ -14,6 +14,8 @@ The `git` role sets git up from `mise bootstrap`. Its `mise.guest.toml` installs
 - `file/git-include`: the include at the top of `~/.gitconfig`.
 - `file/git-key-gone` and `file/git-signers`: a guest's own signing key of old removed, and the file
   that trusts the host's key ([Signing](#signing)).
+- `file/git-tokens-gone`: the tokens' file of a guest's own secrets task of old removed
+  ([Git credentials](#git-credentials)).
 - `state/git-tokens` and `state/git-clones`: `ws ubuntu guest git tokens` and `clones`, each with
   `--check` as its check ([Git credentials](#git-credentials), [Clones](#clones)).
 
@@ -204,6 +206,10 @@ So the two ssh forms go there too. A guest's key for GitHub serves only a form t
 away, as `ssh://git@github.com:22/` or an ssh alias. The forwarder's call to GitHub is HTTPS. A
 remote keeps its URL, and `git remote -v` shows it as set.
 
+`url.insteadOf` matches a URL's start as written, case and all. So a remote names `github.com` and
+`gist.github.com` in lowercase, as GitHub's own clone URLs do. One of `https://GitHub.com/` goes
+straight to GitHub with no token, and a clone of a private repository or a push fails.
+
 git's tokens for servers besides GitHub are the host's secret input `WS_GIT_TOKENS`, which the
 forwarder of the guest of `WS_PRIVATE_NETWORK` alone adds
 ([Git's other servers](../forward/README.md#gits-other-servers)). The host pushes that guest
@@ -235,9 +241,11 @@ and is empty by default. Each entry takes:
 
 Each repository is cloned as root, after the routes are written, where its `dest` is missing.
 A run never pulls, resets or removes a clone, and leaves alone a `dest` that exists, clone or not.
-A private server behind the host's VPN, of the `ikeward` role, is out of a guest's reach
-([The guests](../ikeward/README.md#the-guests)). A clone that fails, as from a server out of reach, fails its
-unit, and the next run tries again.
+A private server behind the host's VPN, of the `ikeward` role, is in the reach of the guest of
+`WS_PRIVATE_NETWORK` alone ([The guests](../ikeward/README.md#the-guests)). Its git reaches a
+server of `WS_GIT_TOKENS` through its host's forwarder, which adds the token
+([Git credentials](#git-credentials)). A clone that fails, as from such a server in another
+guest, fails its unit, and the next run tries again.
 
 `ws ubuntu guest git clones --check` names each missing `dest` without reaching the server. A URL
 of `http://` or `https://` that holds a user name or token fails the guard, as the clone's config
