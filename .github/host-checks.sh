@@ -147,7 +147,13 @@ must "apport is masked" test "$(systemctl is-enabled apport.service || true)" = 
 must "a crash on the host leaves no core" no_core
 must "zram is the one swap" test "$(swapon --show=NAME --noheadings)" = /dev/zram0
 
-must "sshd takes keys alone" bash -c "sshd -T | grep -qx 'passwordauthentication no'"
+# For root, sshd takes keys alone, and no command or CA of keys lets another in.
+keys_alone() {
+    sshd -T -C user=root,host=h,addr=127.0.0.1 |
+        grep -cxE 'passwordauthentication no|(authorizedkeyscommand|authorizedprincipalscommand|trustedusercakeys) none' |
+        grep -qx 4
+}
+must "sshd takes keys alone" keys_alone
 # A second key of root's, as another device's, fails the lockout guard: the Mac's key alone logs in.
 ssh-keygen -q -t ed25519 -N '' -f "$keys/other"
 cp /root/.ssh/authorized_keys "$keys/authorized_keys"
@@ -274,6 +280,8 @@ must "each sealed key is 0600" bash -c "[ -z \"\$(find $keydir -name '*.cred' ! 
 must "no file of the keys holds a private key in the clear" bash -c "! grep -rqF 'PRIVATE KEY' $keydir"
 must "ci's agent refuses to drop its key" exits 1 env SSH_AUTH_SOCK="$dir/agent.sock" ssh-add -D
 must "ci's agent keeps its key after the refusal" lists "$dir/agent.sock" "$keydir/guests/ci/sign.pub"
+must "ci's agent holds 64 MiB, no swap and 20 lines a burst" test "$(systemctl show -p MemoryMax,MemorySwapMax,LogRateLimitBurst \
+    ws-agent@ci.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
 # ci reaches its agent by its device agent, as its id, and holds the .pub that the host pushed
 # (ubuntu/roles/incus/sockets.md#the-link-to-the-agent).
 agent_device() { incus config device get ci agent "$1"; }

@@ -71,12 +71,13 @@ The runner's board is no fans' board, so no `ws-fans` service, config or driver 
 apport must be masked, and a crash must leave no core, on the host and in `ci`. zram must be the
 one swap. ufw must be on, with incoming denied, outgoing allowed, SSH in and Docker's rules for its
 resolver and the collector. apt must reboot the host after an upgrade that asks for it. sshd must
-take keys alone, and a second key of root's must fail the plan at the lockout guard, as
-`WS_SECURITY_MAC_KEY` names the first. A container must resolve a name through the bridge and send
-OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). The job checks the pool, the bridge,
-its ACLs, the profile, the image and the table of sources, whose `ws_guest_out` must end with the
-drop out `ikeward0` ([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner
-has no VPN profile, so `ikeward` does nothing.
+take keys alone, with no command and no CA of keys for root. A second key of root's must fail the
+plan at the lockout guard, as `WS_SECURITY_MAC_KEY` names the first. A container must resolve a
+name through the bridge and send OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). The
+job checks the pool, the bridge, its ACLs, the profile, the image and the table of sources, whose
+`ws_guest_out` must end with the drop out `ikeward0`
+([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner has no VPN profile, so
+`ikeward` does nothing.
 
 `ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB
 reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id,
@@ -100,8 +101,9 @@ sockets under `/var/lib/ws`, and `ws ubuntu host guests list` shows it running.
 The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key under
 `/var/lib/ws/keys` is a `.cred`, `0600`, sealed by the host's key. No file there holds a private key
 in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s
-`guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays
-([agent](../../ubuntu/roles/agent/README.md)). `ssh-tpm-agent` and `tpm2-tools` are installed.
+`guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays. `ci`'s holds 64 MiB, no swap
+and 20 journal lines a burst ([agent](../../ubuntu/roles/agent/README.md)). `ssh-tpm-agent` and
+`tpm2-tools` are installed.
 `ci`'s device `agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
 on `/var/lib/ws/agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
 holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
