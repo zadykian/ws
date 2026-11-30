@@ -15,3 +15,12 @@ DeviceAllow=/dev/tpmrm0 rw
 TemporaryFileSystem=/var/lib/ws/keys
 BindReadOnlyPaths=/var/lib/ws/keys/guests/%i
 RestrictAddressFamilies=AF_UNIX
+# A guest's root makes the host hold what its agent holds. ssh-tpm-agent takes 16M a request on
+# any count of connections, so this cap is its one bound: past it, the kernel ends this agent
+# alone. The swap's 0 keeps the cap off zram.
+MemoryMax=64M
+MemorySwapMax=0
+# Each request the agent refuses writes a line to the host's journal, and an honest client's write
+# none. So a guest writes 20 in ten minutes, times journald's factor of its free disk, at most.
+LogRateLimitIntervalSec=10min
+LogRateLimitBurst=20
