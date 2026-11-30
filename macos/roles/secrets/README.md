@@ -225,7 +225,8 @@ deploy key it added. Each host's fetch then fails until add runs again for it.
 ## ws macos remove
 
 `ws macos remove NAME` ([The Mac's values](../../values/README.md)) takes the server's key
-out of the secrets first. A removed server then opens no value. A host's key is the label of its
+out of the secrets first. A removed server then opens no value that changes after it
+([After remove](#after-remove)). A host's key is the label of its
 hostname. remove reads it by `ssh NAME hostname`, with no prompt and ten seconds to connect, so
 that a host that `known_hosts` does not hold is none to ask. It drops the label whatever keeper
 it holds, as a keeper that the host rebuilt since add matches no key. A guest's key is its ed25519
@@ -251,3 +252,18 @@ they are. So does a Mac where init never ran, which has no fnox key file to encr
 then goes on. It prints a line that names what to drop by hand from a Mac that can. For a guest
 it names the key, whose last copy on the Mac goes as remove drops NAME from `~/.ssh/known_hosts`.
 A key that remove leaves in the secrets so, add lists at its next run.
+
+### After remove
+
+What a removed host opened stays open to it. It keeps its keeper and its clone of the secrets,
+whose history is encrypted to that keeper. It keeps what its setup sealed too, as
+`/etc/credstore.encrypted/ws-github-token` and `ws-git-tokens`. remove changes no value, so where
+the host may be lost to another, make each value that it opened anew:
+
+1. Revoke each value of its profile, `fnox.HOSTNAME.toml`, at its source, such as a token at
+   GitHub. A rebuild of the host gets new ones in that profile.
+2. Make each shared value of `fnox.toml` anew at its source, and set it by `fnox set NAME
+   --provider age`, as the runbook's steps say
+   ([The secrets](../../runbook.md#the-secrets)).
+3. Run `ws macos secrets add HOST` for each host left, so that its setup seals the new values.
+   Then revoke the old ones.
