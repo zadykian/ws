@@ -50,6 +50,8 @@ another, as `ssh-tpm-agent` loads every key below its directory.
 - **A key of the other form fails the unit,** as a `.tpm` on a host with no TPM. A new key over it
   would stop GitHub's copy and the secrets' matching, with no word. [The keys'
   reset](../../runbook.md#the-keys-reset) says what to do.
+- **A link at a key's path, or at its `.pub`, fails the unit** by its name. Its own mode never
+  matches, and a change of its owner or mode would reach its target.
 - **Not ed25519:** a P-256 `.pub` on both forms, so neither a guest nor GitHub tells the hosts
   apart.
 
@@ -84,7 +86,8 @@ On a host with no TPM, `ws ubuntu host agent serve NAME` serves a key that the h
 systemd opens the seal by `LoadCredentialEncrypted=`, and gives the service the key as the file
 NAME of `$CREDENTIALS_DIRECTORY`. The command parses it, takes the one socket that systemd passes,
 and answers each connection there until SIGTERM. `--comment` names the key in the agent's list,
-as its `.pub` does.
+as its `.pub` does. A failed accept, as at the host's limit of files, ends no agent: it tries again
+5 ms later, the wait doubling up to 1 s.
 
 The agent lists its one key and signs with it. It refuses to add, remove, lock or unlock a key.
 So `ssh-add -D` or a lock in a guest stops none of that guest's own signing.
@@ -94,6 +97,26 @@ So `ssh-add -D` or a lock in a guest stops none of that guest's own signing.
 - **Not the keyring of `golang.org/x/crypto`:** it takes `ssh-add -D` and a lock, so a guest's
   root would stop its own signing until a restart.
 - **Not one agent for both forms:** a TPM's key never leaves the TPM.
+
+## What a guest can make it hold
+
+A guest's agent runs on the host, outside the guest's `limits.memory`. Each `ws-agent@.service`
+sets `MemoryMax=64M` and `MemorySwapMax=0`: past them, the kernel ends that guest's agent alone, and
+its socket starts it again at the next connection. The swap's 0 keeps the cap off zram.
+
+- **ws's agent** serves 64 connections at once, and the next waits for one to end, as OpenSSH's
+  `ssh-agent` does at its limit of files. A request holds 256 KiB at most, OpenSSH's own cap. It
+  has 10 s from its length to its answer.
+- **An idle connection stays:** ssh, `ssh -A` and git's signing keep theirs open between two
+  requests, so the time runs from a request's length alone.
+- **The sum:** 64 requests of 256 KiB are 16 MiB. A trial of the built agent that held them all
+  took it from 18 MiB at rest to 35 MiB.
+- **`ssh-tpm-agent`** takes a request of 16 MiB, on any count of connections, so its unit's cap is
+  its one bound.
+- **The journal:** each request that an agent refuses, and each connection that fails, writes a
+  line to the host's journal. An honest client's write none. So each `ws-agent@.service` sets
+  `LogRateLimitIntervalSec=10min` and `LogRateLimitBurst=20`. journald multiplies the burst by a
+  factor of its free disk, 6 at 1 TB, and drops the rest with one line that counts them.
 
 ## The TPM's lockout
 

@@ -34,6 +34,16 @@ type keyFile struct {
 }
 
 func (r keyFile) Plan(context.Context) ([]resource.Change, error) {
+	// A link's own mode never matches, and a change of its owner or mode would reach its target.
+	for _, p := range []string{r.k.path(r.other), r.k.path(r.f), r.k.pub()} {
+		info, err := r.m.Stat(p)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+		if info.Link != "" {
+			return nil, fmt.Errorf("%s is a link to %s: replace it with the file itself", p, info.Link)
+		}
+	}
 	if _, err := r.attrs(r.k.path(r.other)); err == nil {
 		return nil, fmt.Errorf("%s is a key of the other form, as %s: %s", r.k.path(r.other), r.where(), reset)
 	} else if !errors.Is(err, fs.ErrNotExist) {
