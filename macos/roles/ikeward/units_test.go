@@ -14,7 +14,7 @@ import (
 )
 
 // misesIkeward is where mise installs the tree's ikeward.
-const misesIkeward = "/Users/v/.local/share/mise/installs/github-zadykian-ikeward/0.4.0/ikeward"
+const misesIkeward = "/Users/v/.local/share/mise/installs/github-zadykian-ikeward/0.4.1/ikeward"
 
 // runs is the prefix of each line that a state unit runs, with the PATH it gives.
 const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c "

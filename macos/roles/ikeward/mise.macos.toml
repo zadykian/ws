@@ -3,7 +3,7 @@
 
 [tools]
 # mise's github backend, as fnox's: the release's bare asset, by the lock's URL and SHA-256.
-"github:zadykian/ikeward" = "0.4.0"
+"github:zadykian/ikeward" = "0.4.1"
 
 # strongSwan as a formula, the latest: Homebrew keeps the current bottle alone.
 [bootstrap.packages]
