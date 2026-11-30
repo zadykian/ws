@@ -206,6 +206,10 @@ So the two ssh forms go there too. A guest's key for GitHub serves only a form t
 away, as `ssh://git@github.com:22/` or an ssh alias. The forwarder's call to GitHub is HTTPS. A
 remote keeps its URL, and `git remote -v` shows it as set.
 
+`url.insteadOf` matches a URL's start as written, case and all. So a remote names `github.com` and
+`gist.github.com` in lowercase, as GitHub's own clone URLs do. One of `https://GitHub.com/` goes
+straight to GitHub with no token, and a clone of a private repository or a push fails.
+
 git's tokens for servers besides GitHub are the host's secret input `WS_GIT_TOKENS`, which the
 forwarder of the guest of `WS_PRIVATE_NETWORK` alone adds
 ([Git's other servers](../forward/README.md#gits-other-servers)). The host pushes that guest
