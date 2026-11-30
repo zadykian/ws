@@ -4,8 +4,8 @@
 	name = "zadykiand"
 	email = su@zadykian.dev
 # Each commit and tag signed with the machine's SSH key, which the allowed signers file trusts for the
-# email above. The public key's path, so that an agent holding the key signs too; otherwise
-# ssh-keygen reads the private key beside it.
+# email above. The public key's path, as an agent holds the key, and ssh-keygen finds it there by
+# its public half.
 	signingkey = "/root/.ssh/ws-sign.pub"
 [gpg]
 	format = ssh
