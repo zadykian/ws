@@ -20,7 +20,8 @@ change nothing but where a check says so. Run `host.sh` and `guests.sh` as root.
 | [guest.sh](guest.sh) `CHECK...` | In a guest, by `guests.sh`. | The guest's part of 1, 2, 3 and 9. |
 | [mac.sh](mac.sh) | On the Mac, as its user. | 4, and 5's refusal. |
 | [lan.sh](lan.sh) `HOST_ADDRESS [GUEST_ADDRESS...]` | On another machine on the LAN. | 8's LAN part. |
-| [keeper.sh](keeper.sh) `[CHECK...]` | On the host, the real one or a cloud VM. | 12 or 13, by the host's TPM, then 14 and 15. |
+| [keeper.sh](keeper.sh) `[CHECK...]` | On the host, the real one or a cloud VM. It sources [held.sh](held.sh) for 15. | 12 or 13, by the host's TPM, then 14 and 15. |
+| [scan.sh](scan.sh) `[SINCE] <VALUES` | In a guest, by `keeper.sh`, and in `ci` by CI's host job. | 15's seek of the values. |
 | [forward.sh](forward.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16 and 18. |
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
@@ -200,7 +201,11 @@ with its own host key and name.**
 - It checks: the host holds no `/etc/ws/git-tokens.toml`, `/etc/ws/gh-token` or `/etc/ws/env`.
   No guest holds those, the secrets' clone, `claude.env`, `/root/.ssh/ws-sign` or a private key
   under `/root/.ssh`. A guest's gh holds no token's shape in its `hosts.yml`, and its miserc
-  names the env `guest` alone.
+  names the env `guest` alone. [scan.sh](scan.sh), pushed into each guest, seeks the values that
+  the host sealed, GitHub's token and each git server's. It reads all files under 1 GiB, the
+  processes' environments and command lines, and the journal. Its mark, planted in each first,
+  shows that each reader sees a value. It prints the places alone, and leaves a `ws-scan` line in
+  the guest's journal. In a guest that holds images, it reads for minutes.
 - Passes: every line is `ok`.
 
 **16. The VPN's guest reaches the VPN, and no other guest does.**

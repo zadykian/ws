@@ -69,7 +69,9 @@ printf '[providers.host]\ntype = "age"\n\n[providers.host.recipients]\n%s = "%s"
 other=$(openssl rand -hex 16)
 echo "::add-mask::$other"
 git_tokens=$(printf '["https://git.ws.invalid"]\ntoken = "%s"' "$other")
-# The values, which no output may hold, in a file of the work's: none goes in an argument.
+# The values, which no output may hold, in a file of the work's: none goes in an argument. No copy
+# in ci is older than start.
+start=$(date +%s)
 printf '%s\n' "$token" "$other" >"$work/values"
 printf %s "$token" | fx -P "$host" set WS_GITHUB_TOKEN --provider host
 printf %s "$git_tokens" | fx -P "$host" set WS_GIT_TOKENS --provider host
@@ -161,6 +163,16 @@ bash "$(dirname "$0")/forward-checks.sh" "$work/values"
 # The task's refusals and its plan, on this seed (secrets-checks.sh).
 bash "$(dirname "$0")/secrets-checks.sh" "$work"
 
+# ci holds no value in a file changed since start, a process's environment or command line, or its
+# journal. scan.sh's mark shows that each reader sees one (ubuntu/checks/README.md).
+in_ci() { cat "$work/values" "$work/endpoint" | incus exec ci -- bash /opt/ws/ubuntu/checks/scan.sh "$start"; }
+must "ci holds no value in its files, its processes or its journal" in_ci
+# The config is read whole first, so that a failed read fails the case.
+config_clean() {
+    local config
+    config=$(incus config show ci --expanded) && ! grep -qF -f "$work/values" -f "$work/endpoint" <<<"$config"
+}
+must "ci's config holds no value" config_clean
 # The values reach no file of the host: root's, the machine's own and ws's.
 leaks=$(grep -rIlF -f "$work/values" /etc /root /var/lib/ws /opt 2>/dev/null || true)
 [ -z "$leaks" ] || fail "a file of the host holds a value: $leaks"
