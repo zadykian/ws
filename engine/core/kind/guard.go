@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -103,7 +104,7 @@ type keyCheck struct {
 // a directory above it, is a link: the user owns the home and root reads the file. It also fails
 // where the file is missing, holds no key that lets a login in, or is one sshd won't use, on every
 // machine. A key behind a forced command does not count. With print, it fails where print is empty,
-// or a key that lets a login in has another fingerprint.
+// a key that lets a login in has another fingerprint, or a line holds no key it can read.
 func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	home, err := k.sys.home(ctx, k.m, k.user.Name)
 	if err != nil {
@@ -118,31 +119,39 @@ func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	logins, forced := loginKeys(keys)
-	ok := len(logins) > 0
-	if !ok && forced > 0 {
+	lines := readKeys(keys)
+	ok := slices.ContainsFunc(lines, keyLine.login)
+	if !ok && slices.ContainsFunc(lines, func(l keyLine) bool { return l.forced }) {
 		return nil, fmt.Errorf("%s holds only keys behind a forced command, which refuses the login, so SSH by key "+
 			"alone would let no one in: delete those lines, then import the account's keys", file)
 	}
 	if !ok {
 		return nil, fmt.Errorf("%s holds no key, so SSH by key alone would let no one in: put the account's keys there first", file)
 	}
-	if err := k.alone(file, logins); err != nil {
+	if err := k.alone(file, lines); err != nil {
 		return nil, err
 	}
 	return nil, k.usable(file)
 }
 
-// alone fails where print is set and a login is by a key of another fingerprint, or print is empty.
-func (k keyCheck) alone(file string, logins []loginKey) error {
+// alone fails where print is set and a line lets a login in by a key of another fingerprint, or
+// print is empty. It fails closed on a line that holds no key it can read, as sshd may take a key
+// type that the guard does not know.
+func (k keyCheck) alone(file string, lines []keyLine) error {
 	switch {
 	case k.print == nil:
 		return nil
 	case *k.print == "":
 		return joinHint(fmt.Errorf("the guard of %s names no fingerprint, so it knows no key to keep", file), k.hint)
 	}
-	for _, l := range logins {
-		if fingerprintOf(l.key) != *k.print {
+	for _, l := range lines {
+		switch {
+		case l.key == "":
+			return joinHint(fmt.Errorf("line %d of %s holds no key that the guard can read, so it cannot tell "+
+				"whose key sshd may take there: delete that line, so that the key of %s alone lets a login in",
+				l.line, file, *k.print), k.hint)
+		case l.forced:
+		case fingerprintOf(l.key) != *k.print:
 			return joinHint(fmt.Errorf("line %d of %s lets a login in by a key of another fingerprint than %s: "+
 				"delete that line, so that the key of %s alone lets a login in", l.line, file, *k.print, *k.print), k.hint)
 		}
