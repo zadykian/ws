@@ -170,7 +170,9 @@ or the Nano's stub on the Mac.
   stays under the guest's hostname until its drop.
 
 A keeper is a recipient of `fnox.toml` and of its own profile alone, so it opens the shared values
-and its host's, and no other host's.
+and its host's, and no other host's. A host names its own label by its hostname, so the Mac's add
+asks before a keeper takes a label that holds another
+([ws macos secrets add](../../../macos/roles/secrets/README.md#ws-macos-secrets-add)).
 
 ### The inputs
 

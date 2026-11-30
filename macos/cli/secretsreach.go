@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -74,19 +76,64 @@ func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]by
 	return out, nil
 }
 
-// confirmKeeper asks the user to compare the keeper's line with the one that the host's setup
-// printed last at its console. Nothing else proves that the recipient is the host's own.
-func confirmKeeper(ctx context.Context, c *cobra.Command, name, recipient string) error {
-	_, _ = fmt.Fprintf(c.ErrOrStderr(), "The secrets do not hold this keeper of %s yet. %s reads\n\n    keeper: %s %s\n\n"+
-		"At the host's console, ws ubuntu host setup prints its own as its last line.\n"+
-		"Does the console print the same fingerprint? (yes/no) [no]: ", name, agekey.KeeperPub, recipient,
-		agekey.Fingerprint(recipient))
+// confirmAdd asks before an add changes the secrets, naming the label always. A keeper that the
+// label lacks is compared with the line that the host's setup printed last at its console, as
+// nothing else proves it the host's own. Then each keeper and deploy key that another label loses
+// is named, with what its host loses, as a host may answer with any hostname.
+func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name string, t secrets.Taking) error {
+	what := "the keeper of " + name
+	if t.New {
+		q := fmt.Sprintf("The label %s of the secrets does not hold this keeper of %s yet. %s reads\n\n"+
+			"    keeper: %s %s\n\nAt the host's console, ws ubuntu host setup prints its own as its last line.\n"+
+			"Does the console print the same fingerprint?", t.Label, name, agekey.KeeperPub, t.Keeper.Recipient,
+			agekey.Fingerprint(t.Keeper.Recipient))
+		if err := ask(ctx, c, terminal, q, what, what+" is not the console's"); err != nil {
+			return err
+		}
+	}
+	if len(t.Keepers) == 0 && len(t.DeployKeys) == 0 {
+		return nil
+	}
+	var q strings.Builder
+	_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the keeper of %s opens the shared values and those of %s. "+
+		"It takes from other hosts:\n\n", t.Label, name, secrets.ProfileFile(t.Label))
+	var losers []string
+	for _, l := range t.Keepers {
+		_, _ = fmt.Fprintf(&q, "    - the keeper %s leaves the label %s in %s, whose new values its host opens no more\n",
+			agekey.Fingerprint(l.Recipient), l.Label, values.List(l.Files))
+		losers = append(losers, l.Label)
+	}
+	for _, d := range t.DeployKeys {
+		if d.Key == t.Keeper.DeployKey {
+			_, _ = fmt.Fprintf(&q, "    - the deploy key %s goes, as it holds this host's key, which comes back "+
+				"titled %s\n", d.Title, t.Label)
+		} else {
+			_, _ = fmt.Fprintf(&q, "    - the deploy key %s, of another key, goes, and its host fetches the secrets no "+
+				"more\n", d.Title)
+		}
+		losers = append(losers, d.Title)
+	}
+	slices.Sort(losers)
+	who := values.List(slices.Compact(losers))
+	_, _ = fmt.Fprintf(&q, "\nA rebuilt host's older keeper and deploy key go so, and so do a renamed host's.\n"+
+		"May %s lose them?", who)
+	return ask(ctx, c, terminal, q.String(), what, who+" keep what they hold")
+}
+
+// ask puts question to the user, and gives an error that says nothing changed for any answer but
+// yes. It asks at a terminal alone, as an answer that a pipe gives is nobody's. what names the
+// subject, and no is what a no means.
+func ask(ctx context.Context, c *cobra.Command, terminal bool, question, what, no string) error {
+	if !terminal {
+		return fmt.Errorf("no terminal to ask on about %s, so nothing changed: run add at a terminal", what)
+	}
+	_, _ = fmt.Fprint(c.ErrOrStderr(), question+" (yes/no) [no]: ")
 	answer, err := readLine(ctx, c.InOrStdin())
 	if err != nil {
-		return fmt.Errorf("no answer on the keeper of %s, so nothing changed: %w", name, err)
+		return fmt.Errorf("no answer on %s, so nothing changed: %w", what, err)
 	}
 	if answer != "yes" {
-		return fmt.Errorf("the keeper of %s is not the console's, so nothing changed", name)
+		return fmt.Errorf("%s, so nothing changed", no)
 	}
 	return nil
 }
