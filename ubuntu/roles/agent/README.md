@@ -50,6 +50,8 @@ another, as `ssh-tpm-agent` loads every key below its directory.
 - **A key of the other form fails the unit,** as a `.tpm` on a host with no TPM. A new key over it
   would stop GitHub's copy and the secrets' matching, with no word. [The keys'
   reset](../../runbook.md#the-keys-reset) says what to do.
+- **A link at a key's path, or at its `.pub`, fails the unit** by its name. Its own mode never
+  matches, and a change of its owner or mode would reach its target.
 - **Not ed25519:** a P-256 `.pub` on both forms, so neither a guest nor GitHub tells the hosts
   apart.
 
