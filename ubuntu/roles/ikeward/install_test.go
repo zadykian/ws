@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -128,7 +129,7 @@ func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
 		i := installOf(effecttest.NewMachine())
 		i.Profile = p
 		err := i.Ready()
-		if err == nil || !strings.Contains(err.Error(), P12Var+" or "+SswanVar+" is empty") {
+		if err == nil || !strings.Contains(err.Error(), ikewardinstall.P12Var+" or "+ikewardinstall.SswanVar+" is empty") {
 			t.Errorf("ready = %v, want the variables named", err)
 			continue
 		}

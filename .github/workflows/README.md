@@ -96,7 +96,11 @@ SSH key that is a recipient too. Case 59 checks
 [the keys' commands](../../macos/roles/ssh/README.md#the-keys-commands): a scratch key made by
 `ws macos ssh keygen --store file` must show in `list` with that store. `remove` with no terminal
 and no `--yes` must exit 2 and delete nothing, `remove --yes` must delete both files, and a bad
-name must exit 2. Case 83 checks [devtools](../../macos/roles/devtools/README.md): `/usr/local/go` must link to
+name must exit 2. Case 61 checks [ikeward's role](../../macos/roles/ikeward/README.md):
+`/usr/local/sbin/ikeward` must be mise's, and it and its directory root's and 0755. Homebrew's
+strongSwan must stand. A
+stand-in in its place must give way at the next bootstrap, whose plan then changes nothing. Case 83
+checks [devtools](../../macos/roles/devtools/README.md): `/usr/local/go` must link to
 mise's Go 1.27.3. A login shell must find it, and each formula's command in `/opt/homebrew/bin`.
 `~/.gnupg` must be 0700, and `gpg-agent.conf` must name pinentry-mac. Case 84 checks
 [docker](../../macos/roles/docker/README.md): a login shell must find `docker`, `colima` and the
@@ -172,7 +176,15 @@ program, and the allowed signers must trust the key's `.pub`. It must sign a com
 verify-commit` it, whatever `SSH_AUTH_SOCK` names, with gh as GitHub's credential command. A
 `~/.gitconfig` must get the include of `/etc/ws/gitconfig` at its top, once, and keep its own lines,
 its mode and a copy. An include below them, a second one or a link must stop the bootstrap
-([client-git-checks.sh](../client-git-checks.sh)). Last, after a second server's cases, one more bootstrap
+([client-git-checks.sh](../client-git-checks.sh)). After a second server's cases, case 95 runs
+[ikeward's commands](../../macos/roles/ikeward/README.md#the-switch) against a stand-in of
+`/usr/local/sbin/ikeward`, which logs its calls and exits as told. CI has no VPN, profile or Nano, so
+no install runs. ws's daemon must leave a network out at `ws macos tunnel yield`, with a reject
+there, and take it back. A yield wider than a network keeps its reject until the take-back, which
+removes it. `on` must refuse while ws has a handshake, and pass by `--force`. It must
+yield before ikeward's `on`, and run `off`'s steps where that fails. `status` must warn while on,
+and `uninstall` run `off`'s steps before ikeward's own. mise's binary goes back after
+([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Last, one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
 ([96-converged.sh](../client/96-converged.sh)). Where wireguard-go makes no utun, the job fails, as the
 daemon's device makes a utun too.

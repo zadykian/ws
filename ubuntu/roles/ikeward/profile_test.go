@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/ikewardinstall"
 )
 
 func newProfile(m *effecttest.Machine) profile {
@@ -24,7 +25,7 @@ func lookupOf(env map[string]string) func(string) (string, bool) {
 }
 
 func TestProfileFromUnset(t *testing.T) {
-	p, set, err := ProfileFrom(lookupOf(map[string]string{PasswordVar: "hunter2"}))
+	p, set, err := ProfileFrom(lookupOf(map[string]string{ikewardinstall.PasswordVar: "hunter2"}))
 	if set || err != nil || len(p.P12)+len(p.Sswan)+len(p.Password) != 0 {
 		t.Errorf("ProfileFrom = %v, %v, %v; want nothing, unset", p, set, err)
 	}
@@ -35,21 +36,21 @@ func TestProfileFromDecodes(t *testing.T) {
 	p12 := []byte(strings.Repeat("\x00\xffkey", 30))
 	enc := base64.StdEncoding.EncodeToString(p12)
 	for _, in := range []string{enc, enc[:76] + "\n" + enc[76:] + "\n"} {
-		p, set, err := ProfileFrom(lookupOf(map[string]string{P12Var: in, SswanVar: "{\"x\": 1}", PasswordVar: "hunter2"}))
+		p, set, err := ProfileFrom(lookupOf(map[string]string{ikewardinstall.P12Var: in, ikewardinstall.SswanVar: "{\"x\": 1}", ikewardinstall.PasswordVar: "hunter2"}))
 		if !set || err != nil || string(p.P12) != string(p12) || string(p.Sswan) != `{"x": 1}` || p.Password != "hunter2" {
 			t.Errorf("ProfileFrom = %v, %v; want the decoded profile", set, err)
 		}
 	}
-	p, set, err := ProfileFrom(lookupOf(map[string]string{P12Var: "", SswanVar: ""}))
+	p, set, err := ProfileFrom(lookupOf(map[string]string{ikewardinstall.P12Var: "", ikewardinstall.SswanVar: ""}))
 	if !set || err != nil || len(p.P12)+len(p.Sswan) != 0 {
 		t.Errorf("ProfileFrom of empty variables = %v, %v; want set and empty", set, err)
 	}
 }
 
 func TestProfileFromBadBase64NamesTheVariable(t *testing.T) {
-	_, set, err := ProfileFrom(lookupOf(map[string]string{P12Var: "not-base64-secret!", SswanVar: "s"}))
-	if !set || err == nil || !strings.Contains(err.Error(), P12Var) {
-		t.Fatalf("ProfileFrom = %v, %v; want an error naming %s", set, err, P12Var)
+	_, set, err := ProfileFrom(lookupOf(map[string]string{ikewardinstall.P12Var: "not-base64-secret!", ikewardinstall.SswanVar: "s"}))
+	if !set || err == nil || !strings.Contains(err.Error(), ikewardinstall.P12Var) {
+		t.Fatalf("ProfileFrom = %v, %v; want an error naming %s", set, err, ikewardinstall.P12Var)
 	}
 	if strings.Contains(err.Error(), "secret") {
 		t.Errorf("error %q holds the value", err)

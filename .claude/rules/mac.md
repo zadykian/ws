@@ -31,14 +31,21 @@ The rules a change to the ws CLI keeps, in `cmd/`, `engine/`, `ubuntu/`, `macos/
 - The Mac's units, of `mise -C /opt/ws/macos bootstrap`, read as the user and never through
   sudo, so that a run that changes nothing asks no password. A file of root's that a unit writes is
   readable by all, and the Mac's config holds no root path of mise's own ([The Mac's
-  frame](../../macos/roles/frame/README.md#roots-paths)).
+  frame](../../macos/roles/frame/README.md#roots-paths)). The role `ikeward` breaks [the tunnel's
+  rule](../../macos/README.md#the-macs-tunnel), where root runs no file of the user's. Root runs
+  Homebrew's charon and swanctl, on a person's command alone
+  ([the departure](../../macos/roles/ikeward/README.md#root-runs-the-users-files)).
 - No cgo: ws builds with `CGO_ENABLED=0`. The race detector's cgo is the tests' alone
   ([Makefile](../../Makefile)).
 - `--server NAME` is `ws macos`'s persistent flag, bound once in `Command` and read through a
   pointer at run time.
 - `ws macos remove NAME` changes nothing on the server itself. Before the Mac's files, it
   takes the server's key from the secrets' recipients and its deploy keys, and a failure there
-  keeps the server whole. `--skip-secrets` leaves the secrets, and prints the key. It then takes
+  keeps the server whole. `--skip-secrets` leaves the secrets, and prints the key. Where the
+  server's file holds ikeward's keys, it then runs `ws macos ikeward uninstall`'s steps, whatever
+  `--skip-secrets`, and a failure there keeps the server whole too. A refused file holds them where
+  a line that passes names one. Where a refused line may hide them, and ikeward holds a profile, it
+  prints the uninstall as a step by hand. It then takes
   the Mac's files of that server away, and runs
   `mise -C /opt/ws/macos bootstrap`, which takes its daemon and hosts away.
   It takes no `--server`

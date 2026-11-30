@@ -2,22 +2,12 @@ package ikeward
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
-	"fmt"
 	"io/fs"
 	"path"
-	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
-)
-
-// The secret inputs of ikeward's mise.secrets.toml, which the secrets task's fnox sets in the run's
-// env from the server's own profile. The .p12 is binary, so its input holds it in base64.
-const (
-	P12Var      = "WS_IKEWARD_P12"
-	SswanVar    = "WS_IKEWARD_SSWAN"
-	PasswordVar = "WS_IKEWARD_PASSWORD" //nolint:gosec // G101: a variable's name, no credential
+	"github.com/zadykian/ws/internal/ikewardinstall"
 )
 
 // runDir is where the profile's files go for one run: in /run, where only root may enter. They keep
@@ -31,11 +21,11 @@ type Profile struct {
 	Password   string
 }
 
-// InRun reports whether the run's env, by lookup, sets either file's variable, as a run of the
-// secrets task does. A run without them leaves the VPN alone.
+// InRun reports whether the run's env, by lookup, sets either file's variable. A run of the
+// secrets task sets them, from ikeward's mise.secrets.toml. A run without them leaves the VPN alone.
 func InRun(lookup func(string) (string, bool)) bool {
-	_, p12Set := lookup(P12Var)
-	_, sswanSet := lookup(SswanVar)
+	_, p12Set := lookup(ikewardinstall.P12Var)
+	_, sswanSet := lookup(ikewardinstall.SswanVar)
 	return p12Set || sswanSet
 }
 
@@ -45,15 +35,13 @@ func ProfileFrom(lookup func(string) (string, bool)) (p Profile, set bool, err e
 	if !InRun(lookup) {
 		return Profile{}, false, nil
 	}
-	p12, _ := lookup(P12Var)
-	sswan, _ := lookup(SswanVar)
-	// base64 without -w0 wraps its lines, so the decode drops any space between them.
-	p.P12, err = base64.StdEncoding.DecodeString(strings.Join(strings.Fields(p12), ""))
-	if err != nil {
-		return Profile{}, true, fmt.Errorf("%s is not the .p12 in base64: %w", P12Var, err)
+	p12, _ := lookup(ikewardinstall.P12Var)
+	sswan, _ := lookup(ikewardinstall.SswanVar)
+	if p.P12, err = ikewardinstall.DecodeP12(p12); err != nil {
+		return Profile{}, true, err
 	}
 	p.Sswan = []byte(sswan)
-	p.Password, _ = lookup(PasswordVar)
+	p.Password, _ = lookup(ikewardinstall.PasswordVar)
 	return p, true, nil
 }
 
