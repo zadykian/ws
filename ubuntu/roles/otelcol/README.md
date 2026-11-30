@@ -40,10 +40,12 @@ VM. It:
   [below](#claudes-metrics-elsewhere).
 
 A journal line's message is its body and its priority its severity; its other fields are
-attributes, such as `journald._SYSTEMD_UNIT`, its unit. Its process's ID, executable and command
-line are dropped: as attributes of the resource, they would make each process a resource of its
-own in SigNoz. The collector reads the journal from its end each time it starts. So what the
-journal gets while the collector is down stays there alone.
+attributes, such as `journald._SYSTEMD_UNIT`, its unit. journalctl gives a message that holds a
+non-printable or non-UTF-8 byte, such as a colour's escape, as an array of numbers. The receiver
+turns it back into text, so that the mask finds a token's shape there too. Its process's ID,
+executable and command line are dropped: as attributes of the resource, they would make each
+process a resource of its own in SigNoz. The collector reads the journal from its end each time it
+starts. So what the journal gets while the collector is down stays there alone.
 
 node_exporter is Ubuntu's `prometheus-node-exporter`, without its recommends. Only the host runs
 it: a container's sysfs shows the host's hwmon, so a guest would send the host's temperatures under
@@ -72,21 +74,30 @@ sends ([signoz](../signoz/README.md#retention)).
 
 A token that a tool prints, or that a session types, would rest in SigNoz in the clear for its
 retention. So the processor `redaction/tokens` runs right after the memory limiter in each pipeline
-of traces and logs, the journal's included. It looks under every key, a resource's, a span's or a
-log's, and in a log's body. There it puts `****` in place of each part that has one of these shapes:
+of traces and logs, the journal's included. It looks in each attribute, a resource's, a scope's, a
+span's, a span event's or a log's, and in a log's body. There it puts `****` in place of each part
+that has one of these shapes:
 
-- GitHub's tokens: `ghp_`, `gho_` and `ghs_` with 36 letters and digits, and `github_pat_`;
+- GitHub's tokens: `ghp_`, `gho_`, `ghu_`, `ghs_` and `ghr_` with 36 or more letters and digits,
+  and `github_pat_`;
 - Anthropic's keys, `sk-ant-`, and age's identities, `AGE-SECRET-KEY-1`;
 - a private key's PEM block, from its first line to its last, or to the value's end where the
   value cuts it short.
 
-It keeps every key and the rest of each value. A run of base64 or hex alone stays, as a SHA-256
+It keeps every key and the rest of each value. It reads a list or a map as its JSON, which turns
+into a string where a part is masked. A run of base64 or hex alone stays, as a SHA-256
 fits that alphabet and ws's units log many. A key's base64 line that comes alone, apart from its
 first line, stays too: ws's units print no key. The metrics hold no text, so their pipelines
-leave the processor out. What SigNoz stored before stays until its retention ends it. A trial of
-the 0.162.0 collector masked each shape in a log's body, a string or a map. It masked them in a
-log's, a span's and a resource's attributes too, and kept a SHA-256. CI's `host` job sends a
-span, a log and a journal line with a made-up token in its guest, and finds each masked in SigNoz
+leave the processor out. What SigNoz stored before stays until its retention ends it.
+
+The processor reads no span's name, status message or events' names, and no link's attributes:
+a token there reaches SigNoz whole. Nor does it read a log's event name. A journal field other
+than the message comes as numbers where it holds a non-printable byte, and no shape matches them.
+
+A trial of the 0.162.0 collector masked each shape in a log's body, a string or a map. It masked
+them in a log's, a scope's, a span's, a span event's and a resource's attributes too, a list or a
+map among them. It kept a SHA-256, and found the text above unscanned. CI's `host` job sends a
+span, a log and a journal line with a made-up token in its guest. It finds each masked in SigNoz
 ([redaction-checks.sh](../../../.github/redaction-checks.sh)).
 
 The collector's own errors may quote what it read, so a drop-in, `tokens.conf`, has journald drop
@@ -117,8 +128,21 @@ Each guest's device `otlp` connects there from the guest's socket
 collector on its way to SigNoz. Its pipelines for traces and logs mask the tokens' shapes as the
 others do, and the metrics' holds no text to mask. They run no `resource_detection`, which would
 put the host's name in place of the guest's. The port is TCP on the host's loopback, so no id gates
-it. A guest picks the name that its data carries, another guest's too. What it sends as claude's
-reaches the remote collector ([below](#claudes-metrics-elsewhere)). A guest's collector takes none.
+it. A guest picks every name that its data carries, another guest's or the host's too.
+
+So the guests' three pipelines alone set the resource's attribute `ws.source` to `guest`, over any
+value the guest sent. A resource without the mark came from the host: a journal line that names
+the host's unit is the host's only where its resource lacks the mark. A record's attribute of that
+name proves nothing, as the guest sets it. The mark says no more than "a guest", as every guest's
+data comes from the one port. What a guest sends as claude's reaches the remote collector unmarked
+([below](#claudes-metrics-elsewhere)). A guest's collector takes none.
+
+A guest can fill the host's disk, as ws caps neither the rate nor the space. Any guest sends to the
+port as fast as it likes, and the memory limiter bounds the collector's memory alone. ClickHouse
+keeps what comes in, in the Docker volume `signoz-telemetrystore-0-0-data` on the host's disk, for
+the 30 days of [its retention](../signoz/README.md#retention), with no cap on its size. A cap would
+take a ClickHouse setting through SigNoz's casting, as `keep_free_space_bytes`, or a volume of its
+own size. Both are the maintainer's choice, and ws makes neither.
 
 ## Docker's containers
 
