@@ -198,7 +198,7 @@ func TestIkewardFactFromMise(t *testing.T) {
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Ikeward != (Ikeward{}) {
 		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Ikeward, err)
 	}
-	ikeward := "/Users/v/.local/share/mise/installs/github-zadykian-ikeward/0.4.0/ikeward"
+	ikeward := "/Users/v/.local/share/mise/installs/github-zadykian-ikeward/0.4.1/ikeward"
 	m.Results["mise -C /opt/ws/macos which ikeward"] = effecttest.Result{Out: []byte(ikeward + "\n")}
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil || f.Ikeward.From != ikeward {
