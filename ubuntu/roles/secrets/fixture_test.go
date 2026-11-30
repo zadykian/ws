@@ -21,10 +21,10 @@ const (
 const (
 	hostAgent  = "/run/ws/ssh-agent-host.sock"
 	hostDeploy = "/var/lib/ws/keys/host/deploy.pub"
-	hostKeeper = "/var/lib/ws/keeper/keeper.cred"
-	hostKeep   = "/run/ws/keep"
+	hostSealed = "/var/lib/ws/secrets-key/secrets-key.cred"
+	hostKeep   = "/run/ws/secretskey"
 	hostLock   = "/run/ws/secrets.lock"
-	hostRan    = "/var/lib/ws/keeper/ran"
+	hostRan    = "/var/lib/ws/secrets-key/ran"
 )
 
 // fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
@@ -33,7 +33,7 @@ const (
 var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as systemd-creds, hold no secret
 	"id":       `echo "${FAKE_UID:-0}"`,
 	"hostname": `echo "${FAKE_HOST-ws-a}"`,
-	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ws,keeper settings get locked" ]; then
+	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ws,secrets settings get locked" ]; then
 	echo "${FAKE_LOCKED-true}"
 	exit 0
 fi
@@ -60,14 +60,14 @@ shift
 exec "$@"`,
 	"systemd-creds": `echo "$*" >>"$FAKE_LOG/systemd-creds"
 [ -z "${FAKE_OPEN:-}" ] || exit "$FAKE_OPEN"
-echo IDENTITY-OF-THE-FAKE-KEEPER`,
+echo IDENTITY-OF-THE-FAKE-SECRETS-KEY`,
 	"findmnt": `echo "$*" >>"$FAKE_LOG/findmnt"
 echo "${FAKE_FSTYPE-tmpfs}"`,
 }
 
 // fixture is a host for the task under a temporary directory. A prefix stands for /, a bare
 // repository of secrets is on main, a work tree pushes to it, and the fakes come first in PATH.
-// The host's agent socket, deploy key, keeper and tmpfs are in place, as setup makes them.
+// The host's agent socket, deploy key, secrets key and tmpfs are in place, as setup makes them.
 type fixture struct {
 	t      *testing.T
 	root   string
@@ -122,14 +122,14 @@ func newFixture(t *testing.T) *fixture {
 }
 
 // hostParts makes the host's parts that setup makes before the task: its agent's socket, its deploy
-// key, its keeper and the tmpfs, which findmnt's fake tells.
+// key, its secrets key and the tmpfs, which findmnt's fake tells.
 func (f *fixture) hostParts() {
-	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostKeeper)} {
+	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostSealed)} {
 		if err := os.MkdirAll(f.prefix+d, 0o700); err != nil {
 			f.t.Fatal(err)
 		}
 	}
-	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostKeeper: "sealed\n"} {
+	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostSealed: "sealed\n"} {
 		if err := os.WriteFile(f.prefix+p, []byte(text), 0o600); err != nil {
 			f.t.Fatal(err)
 		}

@@ -124,7 +124,7 @@ func TestIkewardCheckNeedsTheProfile(t *testing.T) {
 	}
 }
 
-// A run without the keeper env leaves the VPN alone: install plans nothing and runs no ikeward.
+// A run without the secrets key env leaves the VPN alone: install plans nothing and runs no ikeward.
 func TestIkewardInstallWithoutTheSecretsKeepsTheVPN(t *testing.T) {
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, nil, "install", "--check")

@@ -17,23 +17,23 @@ func dropHost(mac *secretstest.Mac, hostname string) (out string, err error) {
 	return buf.String(), err
 }
 
-// A host's label goes whatever key it holds, as a keeper that the host changed matches no key, and
-// its deploy key goes by the title: another's stays.
+// A host's label goes whatever key it holds, as a changed secrets key matches no key. Its deploy key goes by
+// the title: another's stays.
 func TestDropHostTakesTheLabelAndTheDeployKeyOfItsTitle(t *testing.T) {
-	mac := addMac(holding(olderKeeper), "")
+	mac := addMac(holding(olderRecipient), "")
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true},
 		{ID: 6, Title: "ws-b", Key: olderDeploy, ReadOnly: true}}
 	if _, err := dropHost(mac, "ws-a"); err != nil {
 		t.Fatalf("DropHost: %v", err)
 	}
-	if landed := mac.Landed(); len(landed) != 1 || landed[0].Title != "chore: remove the keeper of ws-a" {
-		t.Errorf("DropHost landed %+v, want the keeper of ws-a out", landed)
+	if landed := mac.Landed(); len(landed) != 1 || landed[0].Title != "chore: remove the secrets key of ws-a" {
+		t.Errorf("DropHost landed %+v, want the secrets key of ws-a out", landed)
 	}
 	if callAt(mac.Calls, "-X DELETE repos/o/n/keys/5") < 0 || callAt(mac.Calls, "keys/6") >= 0 {
 		t.Errorf("DropHost must delete ws-a's deploy key alone: %q", mac.Calls)
 	}
-	if files := mac.Files(); strings.Contains(files["fnox.toml"]+files["fnox.ws-a.toml"], olderKeeper) {
-		t.Errorf("DropHost left the keeper in %q", files)
+	if files := mac.Files(); strings.Contains(files["fnox.toml"]+files["fnox.ws-a.toml"], olderRecipient) {
+		t.Errorf("DropHost left the secrets key in %q", files)
 	}
 }
 
@@ -42,7 +42,7 @@ func TestDropHostWithNoLabelStillDeletesTheDeployKey(t *testing.T) {
 	mac := addMac(map[string]string{secrets.SharedFile: sprintf(startText, "")}, "")
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	out, err := dropHost(mac, "ws-a")
-	if err != nil || !strings.Contains(out, "the secrets' recipients hold no keeper of lab") {
+	if err != nil || !strings.Contains(out, "the secrets' recipients hold no secrets key of lab") {
 		t.Fatalf("DropHost of no label: %v, said %q", err, out)
 	}
 	if callAt(mac.Calls, "-X DELETE repos/o/n/keys/5") < 0 || len(mac.Landed()) != 0 {
@@ -53,7 +53,7 @@ func TestDropHostWithNoLabelStillDeletesTheDeployKey(t *testing.T) {
 // No hostname of a profile, the Nano's and the backup's labels among them, names a label to drop.
 func TestDropHostRefusesALabelOfNoHost(t *testing.T) {
 	for _, hostname := range []string{"nano", "backup", "ws.lan", ""} {
-		mac := addMac(holding(keeperKey), "")
+		mac := addMac(holding(hostRecipient), "")
 		if _, err := dropHost(mac, hostname); err == nil || len(mac.Landed()) != 0 || callAt(mac.Calls, " -X DELETE ") >= 0 {
 			t.Errorf("DropHost(%q) = %v, landed %v, calls %q: want a refusal and no change", hostname, err,
 				mac.Landed(), mac.Calls)
@@ -61,15 +61,15 @@ func TestDropHostRefusesALabelOfNoHost(t *testing.T) {
 	}
 }
 
-// lab comes back as ws-b. ws-a's older keeper, whose agent's key went, is a stray; ws-b's new pair
+// lab comes back as ws-b. ws-a's older secrets key, whose agent's key went, is a stray; ws-b's new pair
 // is none.
-func TestAddListsAKeeperOfNoDeployKey(t *testing.T) {
-	mac := addMac(holding(olderKeeper), "")
+func TestAddListsAKeyOfNoDeployKey(t *testing.T) {
+	mac := addMac(holding(olderRecipient), "")
 	_, byHand, err := add(mac, "ws-b")
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
-	want := "By hand: the secrets hold " + olderKeeper + " under ws-a, a keeper whose label titles no deploy " +
+	want := "By hand: the secrets hold " + olderRecipient + " under ws-a, a secrets key whose label titles no deploy " +
 		"key: where no server holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys"
 	if len(byHand) != 1 || byHand[0] != want {
 		t.Errorf("Add lists %q, want the one line %q", byHand, want)

@@ -18,17 +18,17 @@ func touchedSecrets(mac *secretstest.Mac) bool {
 		callAt(mac.Calls, runLine) >= 0
 }
 
-// ws-a holds another keeper and deploy key, as after a rebuild or where another host named ws-a
-// answers. The question names the label, the older keeper's fingerprint and what its host loses.
+// ws-a holds another secrets key and deploy key, as after a rebuild or where another host named ws-a
+// answers. The question names the label, the older secrets key's fingerprint and what its host loses.
 func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 	for _, c := range []struct {
 		stdin string
 		ok    bool
 	}{{"yes\nyes\n", true}, {"yes\nno\n", false}, {"yes\n", false}} {
-		p, mac := addFixture(heldBy(olderKeeper))
+		p, mac := addFixture(heldBy(olderRecipient))
 		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
 		status, _, stderr := addWs(p, c.stdin, "lab")
-		for _, part := range []string{"label ws-a", agekey.Fingerprint(olderKeeper), "fnox.toml and fnox.ws-a.toml",
+		for _, part := range []string{"label ws-a", agekey.Fingerprint(olderRecipient), "fnox.toml and fnox.ws-a.toml",
 			"the deploy key ws-a"} {
 			if !strings.Contains(stderr, part) {
 				t.Errorf("the answers %q: stderr = %q, want %q in it", c.stdin, stderr, part)
@@ -44,10 +44,10 @@ func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 	}
 }
 
-// A keeper under another label, as a host whose hostname changed holds it, leaves that label on a
+// A secrets key under another label, as a host whose hostname changed holds it, leaves that label on a
 // yes alone.
-func TestSecretsAddNamesTheLabelThatLosesTheKeeper(t *testing.T) {
-	files := heldBy(labKeeper)
+func TestSecretsAddNamesTheLabelThatLosesTheSecretsKey(t *testing.T) {
+	files := heldBy(labRecipient)
 	files[secrets.SharedFile] = strings.Replace(files[secrets.SharedFile], "ws-a =", "ws-b =", 1)
 	files[secrets.ProfileFile("ws-b")] = strings.Replace(files[secrets.ProfileFile("ws-a")], "ws-a =", "ws-b =", 1)
 	delete(files, secrets.ProfileFile("ws-a"))
@@ -67,7 +67,7 @@ func TestSecretsAddAsksAtATerminalAlone(t *testing.T) {
 	status, _, stderr := addWs(p, "yes\nyes\n", "lab")
 	if status != 1 || !strings.Contains(stderr, "no terminal") || strings.Contains(stderr, "(yes/no)") ||
 		touchedSecrets(mac) {
-		t.Errorf("the keeper: status = %d, secrets touched = %v, stderr = %q", status, touchedSecrets(mac), stderr)
+		t.Errorf("the secrets key: status = %d, secrets touched = %v, stderr = %q", status, touchedSecrets(mac), stderr)
 	}
 	p, mac = addFixture(nil)
 	p.Terminal = false

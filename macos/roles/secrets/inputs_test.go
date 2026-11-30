@@ -15,7 +15,7 @@ import (
 // roles is where the Mac's tree holds the server's roles.
 const roles = secrets.Tree + "/ubuntu/roles"
 
-// withRoles is a machine whose tree holds the roles named, each with its mise.keeper.toml where
+// withRoles is a machine whose tree holds the roles named, each with its mise.secrets.toml where
 // files has one.
 func withRoles(names []string, files map[string]string) *effecttest.Machine {
 	m := effecttest.NewMachine()
@@ -24,7 +24,7 @@ func withRoles(names []string, files map[string]string) *effecttest.Machine {
 		m.Dirs[roles+"/"+name] = 0o755
 	}
 	for name, text := range files {
-		m.Files[roles+"/"+name+"/"+secrets.KeeperInputsFile] = []byte(text)
+		m.Files[roles+"/"+name+"/"+secrets.InputsFile] = []byte(text)
 	}
 	return m
 }
@@ -54,7 +54,7 @@ func TestInputsRefuseABadName(t *testing.T) {
 		"shell": "[bootstrap.secrets]\nendpoint = { env = \"otel-endpoint\" }\n",
 	})
 	_, err := secrets.Inputs(m, roles)
-	if err == nil || !strings.Contains(err.Error(), roles+"/shell/"+secrets.KeeperInputsFile) ||
+	if err == nil || !strings.Contains(err.Error(), roles+"/shell/"+secrets.InputsFile) ||
 		!strings.Contains(err.Error(), "endpoint") {
 		t.Errorf("a name of lowercase gives %v, want an error naming the file and the input", err)
 	}
@@ -67,7 +67,7 @@ func TestInputsRefuseAnInputWithoutEnv(t *testing.T) {
 	} {
 		m := withRoles([]string{"git"}, map[string]string{"git": text})
 		_, err := secrets.Inputs(m, roles)
-		if err == nil || !strings.Contains(err.Error(), roles+"/git/"+secrets.KeeperInputsFile) ||
+		if err == nil || !strings.Contains(err.Error(), roles+"/git/"+secrets.InputsFile) ||
 			!strings.Contains(err.Error(), "TOKEN") {
 			t.Errorf("%q gives %v, want an error naming the file and the input", text, err)
 		}
@@ -95,7 +95,7 @@ func TestInputsSkipARoleWithoutTheFile(t *testing.T) {
 // reads them from /opt/ws. A tree that declares none passes.
 func TestTheTreesInputsParse(t *testing.T) {
 	tree := os.DirFS("../../../ubuntu/roles")
-	files, err := fs.Glob(tree, "*/"+secrets.KeeperInputsFile)
+	files, err := fs.Glob(tree, "*/"+secrets.InputsFile)
 	if err != nil {
 		t.Fatal(err)
 	}

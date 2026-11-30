@@ -19,7 +19,7 @@ const cloneRun = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDR
 // guestUnits loads the role's spec on a guest, with its files.
 func guestUnits(t *testing.T) (*effecttest.Machine, []kind.Unit) {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/run-ws-keep.mount", "files/ws-keep-fetch.service", "files/ws-keep-fetch.timer"} {
+	for _, name := range []string{"units.toml.tmpl", "files/run-ws-secretskey.mount", "files/ws-secrets-fetch.service", "files/ws-secrets-fetch.timer"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)

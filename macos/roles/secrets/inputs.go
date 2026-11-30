@@ -13,9 +13,9 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// KeeperInputsFile is the file of a host's role that declares its secret inputs, under mise's
+// InputsFile is the file of a host's role that declares its secret inputs, under mise's
 // [bootstrap.secrets], which the host's secrets task alone loads. A guest declares none.
-const KeeperInputsFile = "mise.keeper.toml"
+const InputsFile = "mise.secrets.toml"
 
 // inputName is a name that is at once an input's variable and its secret in fnox. fnox exec
 // exports a secret under its own name, and mise reads that variable.
@@ -38,7 +38,7 @@ func Inputs(m effect.Machine, roles string) ([]string, error) {
 		if !info.Mode.IsDir() {
 			continue
 		}
-		envs, err := inputsOf(m, path.Join(dir, KeeperInputsFile))
+		envs, err := inputsOf(m, path.Join(dir, InputsFile))
 		if err != nil {
 			return nil, err
 		}

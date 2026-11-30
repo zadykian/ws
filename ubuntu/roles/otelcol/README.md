@@ -168,11 +168,11 @@ and expect the collector's answer ([otlp-checks.sh](../../../.github/otlp-checks
 ## claude's metrics elsewhere
 
 `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` is a host's [secret input](../frame/README.md#secret-inputs),
-which the role's `mise.keeper.toml` declares and for which mise writes no file. Where the input
+which the role's `mise.secrets.toml` declares and for which mise writes no file. Where the input
 holds a value, the host's collector sends claude's metrics there as well, over OTLP/gRPC: those of
 its own receiver and those of [its guests](#the-guests-data). The service's part
 `/etc/otelcol-contrib/claude.env`, root's at 0600, holds it under ws's header, and systemd passes it
-to the collector alone. Under the keeper's secrets task the templates take the input from the run's
+to the collector alone. Under the secrets task the templates take the input from the run's
 env, so the plan shows the change that the run makes. An empty input removes the file. A run without
 the task, whose env may hold a stale value, reads `claude.env` itself. It keeps the file, plans
 nothing, and reports the pipeline as the machine has it. The value is a URL, `http://HOST:PORT` for

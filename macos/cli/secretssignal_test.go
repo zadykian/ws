@@ -36,7 +36,7 @@ func TestSecretsAddRemovesTheCloneOnASignal(t *testing.T) {
 
 func TestRemoveRemovesTheCloneOnASignal(t *testing.T) {
 	for _, sig := range stops {
-		p, mac := removeSecretsFixture(heldBy(labKeeper))
+		p, mac := removeSecretsFixture(heldBy(labRecipient))
 		mac.Results[checksLine] = effecttest.Result{Out: []byte(pending)}
 		p.Machine = &signaled{Mac: mac, sig: sig, at: checksLine}
 		status, _, stderr := runWs(p, "macos", "remove", "lab")

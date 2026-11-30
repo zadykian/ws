@@ -5,7 +5,7 @@
 # The package starts the collector with its own config, on every address: it stays off until the
 # service below sets it up. On a host it waits on signoz's sync, so that SigNoz keeps what the
 # collector sends for its retention. A retention applies only to data that comes in after it. A
-# guest loads no spec of signoz's. The host's files take the endpoint from its keeper's input, by
+# guest loads no spec of signoz's. The host's files take the endpoint from its secret input, by
 # envvar, as its collector alone sends claude's metrics on. A run without the task reads claude.env
 # itself, so it keeps what the last run with the task wrote. A guest's file is empty.
 [deb.otelcol]
