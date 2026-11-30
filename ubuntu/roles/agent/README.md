@@ -110,6 +110,10 @@ its socket starts it again at the next connection. The swap's 0 keeps the cap of
   took it from 18 MiB at rest to 35 MiB.
 - **`ssh-tpm-agent`** takes a request of 16 MiB, on any count of connections, so its unit's cap is
   its one bound.
+- **The journal:** each request that an agent refuses, and each connection that fails, writes a
+  line to the host's journal. An honest client's write none. So each `ws-agent@.service` sets
+  `LogRateLimitIntervalSec=10min` and `LogRateLimitBurst=20`. journald multiplies the burst by a
+  factor of its free disk, 6 at 1 TB, and drops the rest with one line that counts them.
 
 ## The TPM's lockout
 
