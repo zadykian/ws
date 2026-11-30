@@ -1,0 +1,11 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Persistent runs
+# an hour that the machine was off through at its next boot.
+[Unit]
+Description=Keep SigNoz's telemetry under its storage cap hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

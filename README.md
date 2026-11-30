@@ -51,7 +51,7 @@ it has any:
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
   reboot, 14 days of its transcripts and prompt history, and plugin marketplaces from a list.
 - [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
-  guests' telemetry for 30 days.
+  guests' telemetry for 90 days.
 - [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz
   and masks the tokens' shapes on the way.
 - [`fresh`](ubuntu/roles/fresh): the Fresh editor, from the .deb of a pinned release, with the plain keys,

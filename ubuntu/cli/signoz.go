@@ -28,7 +28,18 @@ func newSignozCmd(p enginecli.Env) *cobra.Command {
 			v, err := values.LoadHost(m, hostVars)
 			return signoz.Sync(v.Signoz, m, out), err
 		})
-	return enginecli.Group("signoz", "SigNoz's steps that the signoz role's units run", password, sync)
+	var capBytes int64
+	trim := signozSteps(p, "trim", "drop the oldest days of telemetry while it passes its cap",
+		"It reads the size of SigNoz's tables in ClickHouse and, while it passes the smaller of "+
+			"WS_SIGNOZ_STORAGE_CAP_GIB and WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT of the disk, drops "+
+			"the oldest day from every table that holds one, never today's. It fails where today's data "+
+			"alone passes the cap.",
+		func(m effect.Machine, _ effect.Out) ([]step.Step, error) {
+			v, err := values.LoadHost(m, hostVars)
+			return signoz.Trim(v.Signoz, m, capBytes), err
+		})
+	trim.Flags().Int64Var(&capBytes, "cap-bytes", 0, "the cap in bytes, in place of the values' (for a trial)")
+	return enginecli.Group("signoz", "SigNoz's steps that the signoz role's units run", password, sync, trim)
 }
 
 // signozSteps returns a command of ws ubuntu host signoz that runs the steps that steps returns.
