@@ -120,6 +120,23 @@ func TestTheVPNsGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	}
 }
 
+// The host's resolver and domains reach the guest of WS_PRIVATE_NETWORK in each form of its own
+// file that the values' parser reads as one mapping.
+func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
+	for name, own := range map[string]string{
+		"a block mapping":  privateLab,
+		"a flow mapping":   "{WS_TUNNEL_ADDRESS: 10.99.1.1/24, WS_TUNNEL_PORT: 51821, WS_PRIVATE_NETWORK: true, WS_IKEWARD_FORWARD_FROM: [10.99.1.2]}\n",
+		"a document's end": "---\n# lab\n" + privateLab + "...\n",
+	} {
+		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
+		v, err := Parse(Pushed([]byte(own), lab.PushedKeys()))
+		if err != nil || v.Ikeward.PrivateDNS != "10.20.0.53" || strings.Join(v.Ikeward.PrivateDomains, ",") != "example.internal" ||
+			!v.Ikeward.Private || v.Tunnel.Port != 51821 {
+			t.Errorf("%s: the copy parses to %+v, %v", name, v.Ikeward, err)
+		}
+	}
+}
+
 // The host and the guest refuse a file of two YAML documents by its name. No load reads the
 // second, and the host's keys would land there.
 func TestAValuesFileIsOneDocument(t *testing.T) {
