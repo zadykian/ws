@@ -179,9 +179,12 @@ nothing, and reports the pipeline as the machine has it. The value is a URL, `ht
 gRPC without TLS or `https://HOST:PORT`. The role refuses any other. It refuses one that leads back
 to either receiver, `4317` or `4319` on the machine's own addresses, or `4317` on the bridge
 address, which would send the metrics around without end. Only the metrics whose resource has
-`service.name` `claude-code` go, as claude sends them, with no machine's name: the processor
-`resource/claude` deletes the `host.name` that a guest's collector adds. claude's traces and logs,
-with the prompts' text and the tools' details, stay in SigNoz.
+`service.name` `claude-code` go, with no machine's name and no repository's. The processor
+`resource/claude` deletes the `host.name` that a guest's collector adds, and `attributes/claude`
+the `vcs.*` attributes of each point, the repository's URL, owner, name, branch and commit, which
+[claude adds](../claude/README.md#telemetry). Two points that differ by those alone then reach the
+remote collector alike. claude's traces and logs, with the prompts, the responses and what the
+tools returned, stay in SigNoz.
 
 A guest's collector sends claude's metrics to SigNoz alone, through its host, as no guest stands
 outside a host. Its config has no second pipeline, and its run writes no `claude.env` and removes
