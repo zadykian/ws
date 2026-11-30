@@ -133,11 +133,11 @@ func TestTheLoopbackRoutesByItsPath(t *testing.T) {
 			call{"github.com", "/o/r.git/info/refs", "service=git-upload-pack", basicOf("x-access-token", testToken), ""}},
 		{nil, "/gist.github.com/abc.git/info/refs", 200,
 			call{"gist.github.com", "/abc.git/info/refs", "", basicOf("x-access-token", testToken), ""}},
-		{servers, "/git.example.org_group_/repo.git/info/refs", 200,
+		{servers, "/git.example.org_group/repo.git/info/refs", 200,
 			call{"git.example.org", "/group/repo.git/info/refs", "", basicOf("me", testGitToken), ""}},
-		{nil, "/git.example.org_group_/repo.git/info/refs", 404, call{}},
+		{nil, "/git.example.org_group/repo.git/info/refs", 404, call{}},
 		{servers, "/git.example.org/repo.git/info/refs", 404, call{}},
-		{servers, "/git.example.org_group_/../x", 400, call{}},
+		{servers, "/git.example.org_group/../x", 400, call{}},
 	}
 	for _, c := range cases {
 		u := newUpstream(t, ok)
