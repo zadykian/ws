@@ -53,8 +53,8 @@ S1 = { provider = "age", value = "` + sealed + `" }
 `
 
 // addFixture is lab on a Mac that ran init, with its fnox key file and lab's key in known_hosts, and
-// lab's keeper and deploy key on lab. The secrets repository holds files, or fnox.toml alone where
-// files is nil.
+// lab's keeper and deploy key on lab. add runs at a terminal. The secrets repository holds files, or
+// fnox.toml alone where files is nil.
 func addFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	m := effecttest.NewMachine()
 	oneServer(m)
@@ -73,6 +73,7 @@ func addFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	mac := secretstest.New(m, files)
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = mac
+	p.Terminal = true
 	return p, mac
 }
 
@@ -265,7 +266,7 @@ func TestSecretsAddKeepsTheValuesOutOfItsOutput(t *testing.T) {
 	for _, fail := range []error{nil, errors.New("exit status 1")} {
 		p, mac := addFixture(heldBy(olderKeeper))
 		mac.FnoxErr = fail
-		status, stdout, stderr := addWs(p, "yes\n", "lab")
+		status, stdout, stderr := addWs(p, "yes\nyes\n", "lab")
 		if (status != 0) != (fail != nil) || len(mac.Fnoxed()) == 0 {
 			t.Fatalf("add lab, fnox failing with %v: status = %d, stderr = %q", fail, status, stderr)
 		}

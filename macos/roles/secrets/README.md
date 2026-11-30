@@ -160,7 +160,9 @@ The Go package here edits a table by its lines, `nano` first, then `backup`, the
 name, and keeps every other byte of the file. A table with a line of another form, a comment
 included, stops it. A new profile file holds the Nano's and the backup's recipients of `fnox.toml`,
 and no value. A rebuilt host's keeper replaces the older one under its label. A keeper under
-another label, of a host whose hostname changed, leaves that label first. A removed server's key leaves
+another label, of a host whose hostname changed, leaves that label first. A host answers `hostname`
+with any name, and a keeper's recipient is public, so add asks before either takes from a label
+([step 5](#ws-macos-secrets-add)). A removed server's key leaves
 every table, while its profile file stays with its values for a rebuild. Where the tables already
 hold what they should, nothing changes, and nothing is encrypted again.
 
@@ -178,7 +180,8 @@ Run `ws macos secrets add HOST` as yourself, with the Nano plugged in, once init
 `WS_HOST`, a cloud VM too, whether a guest names it yet or not. Before the tunnel is up,
 `--address` and `--port` reach it as ssh's `HostName` and `Port`. add refuses a guest, whose host
 keeps its secrets, and names that host to add instead. It refuses a server whose own file ws
-refuses. The command:
+refuses. It asks its questions at a terminal alone, and where it has a question and no terminal, it
+refuses with no change. The command:
 
 1. Takes HOST's ed25519 key from `~/.ssh/known_hosts`, which ssh's link to it rests on. Where it
    holds none, it scans the host, prints the key's fingerprint, and asks whether the host's console
@@ -189,12 +192,16 @@ refuses. The command:
    `/var/lib/ws/keys/host/deploy.pub`, a P-256 key with a TPM or without, by `ssh HOST cat`. A
    host without either stops it: run `ws ubuntu host setup` there first, which makes both.
 4. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
-5. In a temporary clone, sets the keeper as above. Where that changes a table, it first prints
-   `keeper: RECIPIENT SHA256:…`, the line that the host's setup prints last, and asks whether the
-   console's is the same. A `no` stops it with no change. It encrypts again the values of each
-   changed file that holds one, by `fnox reencrypt`, which asks for the Nano's PIN and a touch.
+5. In a temporary clone, sets the keeper as above. Where the hostname's label lacks the keeper, it
+   names the label first. It prints `keeper: RECIPIENT SHA256:…`, which the host's setup prints
+   last, and asks whether the console's is the same. Next come the losses: a label's keeper that
+   leaves it, and a deploy key of another key or another title that goes. It names each label, and
+   each keeper's fingerprint and the files whose new values its host opens no more. It asks whether
+   those hosts lose them, as a rebuilt or a renamed host's do. A `no` to either stops it with no
+   change. It encrypts again the values of each changed file that holds one, by `fnox reencrypt`,
+   which asks for the Nano's PIN and a touch.
 6. Keeps one read-only deploy key titled with the hostname that holds the agent's key, and deletes
-   an older one first, as GitHub changes none in place.
+   an older one first, as GitHub changes none in place. Each of another key or title, step 5 named.
 7. Lands the changed files by a pull request, and opens none where the keeper was in place.
 8. Runs `/usr/local/bin/ws ubuntu host setup --secrets` over `ssh -t`, as root, even where nothing
    landed. A first add finds no clone there, so that run fetches the secrets. A value changed in
