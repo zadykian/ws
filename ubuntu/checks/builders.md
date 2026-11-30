@@ -211,7 +211,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     landing logs unfiltered until that restart.
 64. A guest's first run after the landing removes `/etc/ws/env`, `/etc/ws/gh-token` and
     `claude.env`, check 15. gh's `hosts.yml` then holds the placeholder `ws-forward` alone.
-65. A guest made before its image held `/var/lib/ws/agent` and `forward` fails to start on its new
+65. A guest made before its image held `/var/lib/ws/ssh-agent` and `forward` fails to start on its new
     devices: launch it anew, as [sockets.md](../roles/incus/sockets.md) says. After the host's
     setup, `incus list` shows every guest `Running`.
 66. The Mac's key: after the installer's first boot, `ssh-keygen -lf /root/.ssh/authorized_keys`
@@ -239,9 +239,9 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     `TPM2_PT_PERMANENT`.
 73. With a TPM, `ssh-add -D` at a guest's agent: ssh-tpm-agent 0.8.0 takes it, and lists no key
     until its restart. In the guest, `ssh-add -D` and `ssh-add -L`, then on the host
-    `systemctl restart ws-agent@NAME.service`, and check 14 passes. Note in the issue what it did.
-74. A change of `ws-agent@.service` reaches a running guest's agent at its next start alone. After
-    a setup that changed it, `systemctl restart ws-agent@NAME.service` for each guest.
+    `systemctl restart ws-ssh-agent@NAME.service`, and check 14 passes. Note in the issue what it did.
+74. A change of `ws-ssh-agent@.service` reaches a running guest's agent at its next start alone. After
+    a setup that changed it, `systemctl restart ws-ssh-agent@NAME.service` for each guest.
 75. Each guest's `/var/lib/ws/keys/guests/NAME/sign.pub` is a signing key of the machine account,
     and its old `ws-sign` key is gone from it: the account's SSH signing keys on GitHub.
 76. The host's lock: in a clone, not `/opt/ws`, `MISE_ENV=host mise -C ubuntu/host lock --platform

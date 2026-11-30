@@ -107,10 +107,10 @@ The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key 
 `/var/lib/ws/keys` is a `.cred`, `0600`, sealed by the host's key. No file there holds a private key
 in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s
 `guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays. `ci`'s holds 64 MiB, no swap
-and 20 journal lines a burst ([agent](../../ubuntu/roles/agent/README.md)). `ssh-tpm-agent` and
+and 20 journal lines a burst ([sshagent](../../ubuntu/roles/sshagent/README.md)). `ssh-tpm-agent` and
 `tpm2-tools` are installed.
-`ci`'s device `agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
-on `/var/lib/ws/agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
+`ci`'s device `ssh-agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
+on `/var/lib/ws/ssh-agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
 holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
 `ci`'s devices `forward-gh` and `forward-git` connect to its directory's `forward.sock` and
 `forward-git.sock` as its id.
