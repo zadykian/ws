@@ -84,7 +84,8 @@ On a host with no TPM, `ws ubuntu host agent serve NAME` serves a key that the h
 systemd opens the seal by `LoadCredentialEncrypted=`, and gives the service the key as the file
 NAME of `$CREDENTIALS_DIRECTORY`. The command parses it, takes the one socket that systemd passes,
 and answers each connection there until SIGTERM. `--comment` names the key in the agent's list,
-as its `.pub` does.
+as its `.pub` does. A failed accept, as at the host's limit of files, ends no agent: it tries again
+5 ms later, the wait doubling up to 1 s.
 
 The agent lists its one key and signs with it. It refuses to add, remove, lock or unlock a key.
 So `ssh-add -D` or a lock in a guest stops none of that guest's own signing.
