@@ -162,8 +162,8 @@ with its own host key and name.**
   lockout` prints nothing. The keeper's identity, `ws-github-token` and `ws-git-tokens` are each
   sealed by `host+tpm2`, as their header's ID says, and each opens with no prompt. An input that is
   empty has no credential, and its line says so. The host's deploy key and each guest's key are
-  `.tpm` keys, with no `.cred`. A connect to a guest's agent starts `ws-ssh-agent@GUEST.service` by its
-  socket. It runs as a user of its own in the group `tss`, and sees its own directory of keys
+  `.tpm` keys, with no `.cred`. A connect to a guest's agent starts `ws-ssh-agent@GUEST.service`
+  by its socket. It runs as a user of its own in the group `tss`, and sees its own directory of keys
   alone.
 - Passes: every line is `ok`, each time. By hand: `ws ubuntu host setup` prints no line of
   `guard/tpm-lockout`. A new guest's setup makes its key by `ssh-tpm-keygen` under

@@ -133,7 +133,7 @@ mounts after its devices start, over what Incus binds there. The image holds the
 template of a file `README` in each: Incus makes the directory of a template's path as it creates
 the instance. So the agent's and the forwarder's devices add none.
 
-A guest made from an image before the three lacks `ssh-agent` and `forward`. Its `otlp` still works, as
-`/var/lib/ws/otlp` is there. The agent's and the forwarder's devices stop its start, so launch it
-anew from the new image: take it out of `WS_INCUS_GUESTS`, run `ws ubuntu host guests remove
-NAME`, and list it again.
+A guest made from an image before the three lacks `ssh-agent` and `forward`. Its `otlp` still works,
+as `/var/lib/ws/otlp` is there. The agent's and the forwarder's devices stop its start, so launch it
+anew from the new image: take it out of `WS_INCUS_GUESTS`, run `ws ubuntu host guests remove NAME`,
+and list it again.
