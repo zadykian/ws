@@ -66,9 +66,10 @@ func ParseServers(text []byte) ([]Server, error) {
 		if t.Username == "" {
 			t.Username = DefaultUsername
 		}
+		// The key is the trimmed URL's, as git's route is: https://github.com/ is GitHub's own.
 		u.Path = strings.TrimSuffix(u.Path, "/")
 		u.RawPath = ""
-		all = append(all, Server{Key: values.GitServerKey(raw), URL: u, Username: t.Username, Token: t.Token})
+		all = append(all, Server{Key: values.GitServerKey(u.String()), URL: u, Username: t.Username, Token: t.Token})
 	}
 	slices.SortFunc(all, func(a, b Server) int { return strings.Compare(a.Key, b.Key) })
 	for i, s := range all {
