@@ -123,6 +123,14 @@ processors:
     attributes:
       - key: host.name
         action: delete
+      - pattern: ^vcs\.
+        action: delete
+  # claude names the repository in each point, its URL, owner, branch and commit, which the remote
+  # collector does not get either.
+  attributes/claude:
+    actions:
+      - pattern: ^vcs\.
+        action: delete
 {{- end }}
 
 exporters:
@@ -188,6 +196,6 @@ service:
     # host.name to a copy of the host's own, in the metrics pipeline above.
     metrics/claude:
       receivers: [otlp, otlp/guests]
-      processors: [memory_limiter, filter/claude, resource/claude, batch]
+      processors: [memory_limiter, filter/claude, resource/claude, attributes/claude, batch]
       exporters: [otlp_grpc/claude]
 {{- end }}

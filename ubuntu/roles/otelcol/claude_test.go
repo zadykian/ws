@@ -23,7 +23,7 @@ func TestAGuestWritesNoClaudeEnv(t *testing.T) {
 		if _, ok := m.Files[envFile]; ok {
 			t.Errorf("%s: a guest keeps claude.env", name)
 		}
-		for _, part := range []string{"filter/claude", "otlp_grpc/claude", "metrics/claude", "resource/claude"} {
+		for _, part := range []string{"filter/claude", "otlp_grpc/claude", "metrics/claude", "resource/claude", "attributes/claude"} {
 			if strings.Contains(string(m.Files[config]), part) {
 				t.Errorf("%s: a guest's config holds %s", name, part)
 			}
