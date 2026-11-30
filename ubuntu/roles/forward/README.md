@@ -51,9 +51,13 @@ goes back to the guest as GitHub sent it. Actions' results are the stores
 `productionresultssaN.blob.core.windows.net` that GitHub's meta lists under `actions_inbound`.
 
 Each call goes over TLS to the name's address. The forwarder's dialer refuses a loopback, private,
-link-local or multicast address, so a name that resolves to one gets 502. `WS_FORWARD_ALLOW`, a
-drop-in's, names ranges that it dials all the same. The service's `IPAddressDeny=` lists the same
-ranges but resolved's stub, and a test holds the two equal.
+link-local or multicast address, so a name that resolves to one gets 502. It refuses the
+deprecated ranges that hold an IPv4 address, IPv4-compatible `::/96` and 6to4's `2002::/16`, whole.
+Under NAT64's `64:ff9b::/96` and `64:ff9b:1::/96` it refuses the forms of the IPv4 ranges it
+refuses, so a host behind NAT64 still reaches GitHub. A network's own NAT64 prefix is not known,
+so its forms pass. `WS_FORWARD_ALLOW`, a drop-in's, names ranges that it dials all the same. The
+service's `IPAddressDeny=` lists the same ranges but resolved's stub, and a test holds the two
+equal.
 
 The journal gets a line a call: the guest, the method, the Host, the path, the status and an
 error. It holds no header, body or query, so no token.

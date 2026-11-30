@@ -19,18 +19,34 @@ import (
 var ErrDenied = errors.New("a loopback or private address, which the forwarder never dials")
 
 // Denied are the ranges that the forwarder never dials, as its unit's IPAddressDeny= lists them.
-// They are values.PrivateRanges, loopback and the unspecified address, and IPv6's private,
-// link-local and multicast ranges.
+// They are values.PrivateRanges, loopback and this network, and IPv6's private, link-local and
+// multicast ranges. Each IPv4 range counts again as NAT64 embeds it under nat64.
+//
+// The IPv4-compatible and 6to4 ranges go whole, as both are deprecated and GitHub uses neither.
+// A NAT64 range goes by its embedded ranges alone, so that a host behind NAT64 still reaches
+// GitHub, whose names have IPv4 addresses alone. A network's own NAT64 prefix is unknown here.
 var Denied = func() []netip.Prefix {
-	var all []netip.Prefix
-	for _, r := range values.PrivateRanges {
+	var v4 []netip.Prefix
+	for _, r := range append(slices.Clone(values.PrivateRanges), "0.0.0.0/8", "127.0.0.0/8") {
+		v4 = append(v4, netip.MustParsePrefix(r))
+	}
+	all := slices.Clone(v4)
+	for _, r := range []string{"::/96", "::1/128", "fc00::/7", "fe80::/10", "ff00::/8", "2002::/16"} {
 		all = append(all, netip.MustParsePrefix(r))
 	}
-	for _, r := range []string{"0.0.0.0/8", "127.0.0.0/8", "::/128", "::1/128", "fc00::/7", "fe80::/10", "ff00::/8"} {
-		all = append(all, netip.MustParsePrefix(r))
+	for _, n := range nat64 {
+		for _, r := range v4 {
+			b, a := n.Addr().As16(), r.Addr().As4()
+			copy(b[12:], a[:])
+			all = append(all, netip.PrefixFrom(netip.AddrFrom16(b), n.Bits()+r.Bits()))
+		}
 	}
 	return all
 }()
+
+// nat64 are NAT64's well-known prefix and its local-use one in the /96 form, under which RFC 6052
+// puts an IPv4 address in the last 32 bits.
+var nat64 = []netip.Prefix{netip.MustParsePrefix("64:ff9b::/96"), netip.MustParsePrefix("64:ff9b:1::/96")}
 
 // Dialer dials an upstream's address by the addresses its name resolves to, less the denied ones.
 // It dials the address it checked, so no second lookup can turn it to another.
