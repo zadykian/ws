@@ -74,6 +74,16 @@ func TestRedactionKeepsEveryKeySilently(t *testing.T) {
 	}
 }
 
+// The processor reads a list or a map attribute as its JSON, as it reads only a string's otherwise,
+// so that a token inside one is masked too.
+func TestRedactionScansListsAndMaps(t *testing.T) {
+	for side, parsed := range sides(t) {
+		if p := processor(t, parsed); p["redact_all_types"] != true {
+			t.Errorf("%s: %s = %v, want redact_all_types", side, redaction, p)
+		}
+	}
+}
+
 // The patterns, in Go's regexp as the processor runs them, mask each shape in a value and leave
 // the rest of it, a SHA-256 in hex among it. A private key's block goes whole, also cut short.
 func TestRedactionMasksTokenShapes(t *testing.T) {
