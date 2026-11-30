@@ -36,7 +36,7 @@ func DefaultHost() Host {
 
 // defaultSignoz returns SigNoz's keys as the host's own SigNoz takes them.
 func defaultSignoz() Signoz {
-	return Signoz{URL: "http://127.0.0.1:3301", RetentionDays: 30, Dashboards: []string{"host", "claude"}}
+	return Signoz{URL: "http://127.0.0.1:3301", RetentionDays: 90, StorageCapGiB: 512, StorageCapDiskPercent: 25, Dashboards: []string{"host", "claude"}}
 }
 
 // ParseHost returns the values that data gives over DefaultHost. It refuses a key that no role of
@@ -47,7 +47,7 @@ func ParseHost(data []byte) (Host, error) {
 	if err != nil {
 		return Host{}, err
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Incus.check, h.Tunnel.check} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Tunnel.check} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}

@@ -100,7 +100,7 @@ One key stays off, `ENABLE_BETA_TRACING_DETAILED`, which adds the hooks' spans a
 in the spans' attributes. claude calls it a debugging mode, outside its spans' schema, and in an
 interactive session takes it only for an organization that Anthropic allows.
 
-So SigNoz holds what each session was asked, what it ran and what came back, for 30 days
+So SigNoz holds what each session was asked, what it ran and what came back, for 90 days
 ([Retention](../signoz/README.md#retention)). That includes a secret that a prompt, a command
 line, a file claude read or a tool's output held. The collector masks a token's shape on the way
 ([otelcol](../otelcol/README.md#the-tokens-shapes)). The logs and traces stay on the host: the

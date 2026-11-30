@@ -64,12 +64,12 @@ func TestSignozPasswordWritesOnce(t *testing.T) {
 }
 
 // signozProcess returns a machine whose values point at a fake SigNoz. It keeps logs for
-// logsDays, and traces and metrics for 30 days. It holds no dashboard, and its migrator is done.
+// logsDays, and traces and metrics for 90 days. It holds no dashboard, and its migrator is done.
 func signozProcess(t *testing.T, logsDays int) enginecli.Env {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/v2/readyz", func(http.ResponseWriter, *http.Request) {})
 	mux.HandleFunc("/api/v1/settings/ttl", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = fmt.Fprint(w, `{"traces_ttl_duration_hrs": 720, "metrics_ttl_duration_hrs": 720, "status": "success"}`)
+		_, _ = fmt.Fprint(w, `{"traces_ttl_duration_hrs": 2160, "metrics_ttl_duration_hrs": 2160, "status": "success"}`)
 	})
 	mux.HandleFunc("/api/v2/settings/ttl", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = fmt.Fprintf(w, `{"default_ttl_days": %d, "status": "success", "ttl_conditions": []}`, logsDays)
@@ -88,7 +88,7 @@ func signozProcess(t *testing.T, logsDays int) enginecli.Env {
 }
 
 func TestSignozSyncCheckPassesWhenInSync(t *testing.T) {
-	status, _, stderr := runWs(signozProcess(t, 30), "", "ubuntu", "host", "signoz", "sync", "--check")
+	status, _, stderr := runWs(signozProcess(t, 90), "", "ubuntu", "host", "signoz", "sync", "--check")
 	if status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr = %q; want nothing to do", status, stderr)
 	}
@@ -96,7 +96,7 @@ func TestSignozSyncCheckPassesWhenInSync(t *testing.T) {
 
 func TestSignozSyncCheckFailsWhereTheRetentionDiffers(t *testing.T) {
 	status, _, stderr := runWs(signozProcess(t, 15), "", "ubuntu", "host", "signoz", "sync", "--check")
-	want := "ws ubuntu host signoz sync: signoz retention: set the retention of logs to 30 days (now logs: 15 days, success)\n" +
+	want := "ws ubuntu host signoz sync: signoz retention: set the retention of logs to 90 days (now logs: 15 days, success)\n" +
 		"ws ubuntu host signoz sync: changes are due\n"
 	if status != 1 || stderr != want {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
