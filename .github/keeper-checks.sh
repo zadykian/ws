@@ -141,6 +141,7 @@ must "the timer's service starts" timeout 300 systemctl start "$unit"
 journalctl -u "$unit" -o cat --no-pager >"$work/unit.log"
 cat "$work/unit.log" >>"$work/out"
 must "the service stops where nothing moved" grep -qF 'nothing moved' "$work/unit.log"
+must "the journal keeps the fetch's tokens out" "$(dirname "$0")/journal-checks.sh" "$unit"
 
 # A credential whose bytes changed fails the run, names the reset and stays as the case left it.
 cp -p "$creds/ws-github-token" "$work/sealed"
