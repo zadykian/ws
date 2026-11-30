@@ -95,6 +95,22 @@ So `ssh-add -D` or a lock in a guest stops none of that guest's own signing.
   root would stop its own signing until a restart.
 - **Not one agent for both forms:** a TPM's key never leaves the TPM.
 
+## What a guest can make it hold
+
+A guest's agent runs on the host, outside the guest's `limits.memory`. Each `ws-agent@.service`
+sets `MemoryMax=64M` and `MemorySwapMax=0`: past them, the kernel ends that guest's agent alone, and
+its socket starts it again at the next connection. The swap's 0 keeps the cap off zram.
+
+- **ws's agent** serves 64 connections at once, and the next waits for one to end, as OpenSSH's
+  `ssh-agent` does at its limit of files. A request holds 256 KiB at most, OpenSSH's own cap. It
+  has 10 s from its length to its answer.
+- **An idle connection stays:** ssh, `ssh -A` and git's signing keep theirs open between two
+  requests, so the time runs from a request's length alone.
+- **The sum:** 64 requests of 256 KiB are 16 MiB. A trial of the built agent that held them all
+  took it from 18 MiB at rest to 35 MiB.
+- **`ssh-tpm-agent`** takes a request of 16 MiB, on any count of connections, so its unit's cap is
+  its one bound.
+
 ## The TPM's lockout
 
 `ws ubuntu host tpm lockout`, the guard `guard/tpm-lockout`, reads `lockoutAuthSet` under
