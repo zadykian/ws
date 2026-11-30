@@ -22,8 +22,9 @@ const SystemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin
 // otherwise reach the command, as no login runs. env -C starts it in root's home.
 //
 // The command starts from a cleared environment, with HOME and SystemPath alone. ws's own may hold
-// a secret input's value, which a command such as cld, claude or git must not see: the secrets'
-// task keeps it. Another user than root fails, as ws runs commands as root alone.
+// a secret input's value, which the secrets' task keeps. A command such as cld, claude or git must
+// not find it in its env, to write down or pass on. As root, the command may still read ws's env
+// in /proc. Another user than root fails, as ws runs commands as root alone.
 func (u User) argv(name string, args []string) ([]string, error) {
 	if u.Name != "root" {
 		return nil, fmt.Errorf("run %s as %s: ws runs commands as root alone", name, u.Name)
