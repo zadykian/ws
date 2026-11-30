@@ -182,7 +182,8 @@ root's at 600, sets the endpoint, and its config's `metrics/claude` takes `otlp`
 plan exits 0, and a second run keeps the keeper and the credentials byte for byte. So does a run
 without `--secrets`, which runs the task as the clone stands, and its plan exits 0. The timer is on,
 and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-keep-fetch.service`
-started by systemd, whose `ExecStart=` a drop-in of `/run` sets to the tree's ws with `--in-place`.
+started by systemd, whose `ExecStart=` runs `ws ubuntu host setup --in-place --secrets` by the job's
+build.
 A credential with a byte changed fails the run, names the keys' reset, and keeps the case's bytes.
 The case then puts the first back, and a run runs.
 
