@@ -262,5 +262,5 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     by the git proxy, with no 401 in its journal: check 18 by hand.
 81. After the landing, replace `WS_GITHUB_TOKEN` and `WS_GIT_TOKENS` in the secrets' repository,
     then revoke the tokens of old. Two gaps stay open until the git proxy's token is the machine
-    account's. A guest may push to the secrets' repository, which the secrets key's next run loads. It
-    may also create a `v*` tag, a release that `ws update` takes.
+    account's. A guest may push to the secrets' repository, which the secrets task's next run loads.
+    It may also create a `v*` tag, a release that `ws update` takes.

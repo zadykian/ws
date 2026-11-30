@@ -1,9 +1,9 @@
 # The secrets on the Mac
 
 The Mac keeps ws's secrets in fnox, in the private secrets repository. It encrypts them to the
-YubiKey 5C Nano, to a backup key and to each host's secrets key, which keeps its guests' values. This role
-installs the tools that do it. `ws macos secrets init` sets the repository up, `ws macos secrets
-add HOST` adds a host to it, and `ws macos remove NAME` takes a server's key out.
+YubiKey 5C Nano, to a backup key and to each host's secrets key, which opens its guests' values.
+This role installs the tools that do it. `ws macos secrets init` sets the repository up,
+`ws macos secrets add HOST` adds a host to it, and `ws macos remove NAME` takes a server's key out.
 
 ## The tools
 
@@ -205,18 +205,19 @@ refuses with no change. The command:
    prints the same. A `yes` records the key under HOST, and any other answer, or a Ctrl-C, stops it
    with no change.
 2. Reads the host's hostname by `ssh HOST hostname`, which must serve as a profile, as above.
-3. Reads the secrets key's recipient, `/var/lib/ws/secrets-key/secrets-key.pub`, and the host agent's deploy key,
-   `/var/lib/ws/keys/host/deploy.pub`, a P-256 key with a TPM or without, by `ssh HOST cat`. A
-   host without either stops it: run `ws ubuntu host setup` there first, which makes both.
+3. Reads the secrets key's recipient, `/var/lib/ws/secrets-key/secrets-key.pub`, and the host
+   agent's deploy key, `/var/lib/ws/keys/host/deploy.pub`, a P-256 key with a TPM or without, by
+   `ssh HOST cat`. A host without either stops it: run `ws ubuntu host setup` there first, which
+   makes both.
 4. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
-5. In a temporary clone, sets the secrets key as above. Where the hostname's label lacks the secrets key, it
-   names the label first. It prints `secrets key: RECIPIENT SHA256:…`, which the host's setup prints
-   last, and asks whether the console's is the same. Next come the losses: a label's secrets key that
-   leaves it, and a deploy key of another key or another title that goes. It names each label, and
-   each secrets key's fingerprint and the files whose new values its host opens no more. It asks whether
-   those hosts lose them, as a rebuilt or a renamed host's do. A `no` to either stops it with no
-   change. It encrypts again the values of each changed file that holds one, by `fnox reencrypt`,
-   which asks for the Nano's PIN and a touch.
+5. In a temporary clone, sets the secrets key as above. Where the hostname's label lacks the secrets
+   key, it names the label first. It prints `secrets key: RECIPIENT SHA256:…`, which the host's
+   setup prints last, and asks whether the console's is the same. Next come the losses: a label's
+   secrets key that leaves it, and a deploy key of another key or another title that goes. It names
+   each label, and each secrets key's fingerprint and the files whose new values its host opens no
+   more. It asks whether those hosts lose them, as a rebuilt or a renamed host's do. A `no` to
+   either stops it with no change. It encrypts again the values of each changed file that holds one,
+   by `fnox reencrypt`, which asks for the Nano's PIN and a touch.
 6. Keeps one read-only deploy key titled with the hostname that holds the agent's key, and deletes
    an older one first, as GitHub changes none in place. Each of another key or title, step 5 named.
 7. Lands the changed files by a pull request, and opens none where the secrets key was in place.

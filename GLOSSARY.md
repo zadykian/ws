@@ -35,7 +35,7 @@ directory is `ubuntu/host`. A unit that one side alone runs holds `when = { side
 _Avoid_: hypervisor, server
 
 **Input**:
-One of mise's secret inputs, which a role's `mise.keeper.toml` declares for a host. Its name is its
+One of mise's secret inputs, which a role's `mise.secrets.toml` declares for a host. Its name is its
 variable's and fnox's. A unit seals it or writes a secret file from it, or ws reads it from the
 run's env. A guest takes none ([Secret inputs](ubuntu/roles/frame/README.md#secret-inputs)).
 _Avoid_: entry
@@ -45,11 +45,11 @@ A resource type that ws writes once in Go, for what mise's own parts lack, such 
 `deb`. It names no role's word ([kind](engine/core/kind/README.md)).
 _Avoid_: plugin, module
 
-**Keeper**:
-A host's age identity, sealed by `systemd-creds` as `/var/lib/ws/keeper/keeper.cred`, which opens
-its guests' secrets. Its recipient, `keeper.pub`, is the one the Mac seals the host's profile to
-([The keeper](ubuntu/roles/secrets/README.md#the-keeper)).
-_Avoid_: vault key, master key
+**Secrets key**:
+A host's age identity, sealed by `systemd-creds` as `/var/lib/ws/secrets-key/secrets-key.cred`,
+which opens its guests' secrets. Its recipient, `secrets-key.pub`, is the one the Mac seals the
+host's profile to ([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
+_Avoid_: keeper, vault key, master key
 
 **Machine account**:
 The GitHub account `@zadykiand`, `su@zadykian.dev`, that ws's git and gh act as. Its classic token,
@@ -71,7 +71,7 @@ _Avoid_: host file
 
 **Recipient**:
 A public key that fnox's age provider encrypts each value to. The provider's table of recipients
-names each: `nano` the Nano's, `backup` the backup key's, and a host's hostname its keeper
+names each: `nano` the Nano's, `backup` the backup key's, and a host's hostname its secrets key
 ([The recipients](ubuntu/roles/secrets/README.md#the-recipients)).
 _Avoid_: reader
 

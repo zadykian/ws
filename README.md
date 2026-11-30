@@ -19,8 +19,8 @@ it has any:
 - [`security`](ubuntu/roles/security): SSH by key only and fail2ban, as mise's config and units. A
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.
-- [`secrets`](ubuntu/roles/secrets): on a host, fnox, which decrypts ws's secrets, as mise's
-  config, and the task `secrets`, which fetches them and runs the bootstrap under them. The keeper
+- [`secrets`](ubuntu/roles/secrets): on a host, fnox, which decrypts ws's secrets, as mise's config,
+  and the task `secrets`, which fetches them and runs the bootstrap under them. The secrets key
   opens them, and seals credentials for the host's services. A guest's run removes its clone of old.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and

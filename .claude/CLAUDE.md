@@ -13,7 +13,7 @@ and CI.
 
 - `ubuntu/roles/NAME`: a role per directory, with its page, `README.md`, and a line in the
   root README. It holds its mise files by env, `mise.guest.toml` for the guest,
-  `mise.host.toml` for the host and `mise.keeper.toml` for the host's secrets task, and its spec
+  `mise.host.toml` for the host and `mise.secrets.toml` for the host's secrets task, and its spec
   of units where it has any. The
   units run in the order of their `after`
   ([The order](../ubuntu/roles/frame/README.md#the-order)). Each role
@@ -101,7 +101,7 @@ The tests are CI's jobs ([Checks](../.github/workflows/README.md)). `host` build
 `ws ubuntu host setup` twice as root on a booted runner, with setup's plan and fans off by their
 fact. Its first run sets the guest `ci` up by the build and the tree. In `ci` it checks the config
 that Fresh reads too, Docker's forward policy and published ports, and that a guest keeps no secret.
-On the host it checks the keeper and the secrets task. It fails a pull request, but for its try
+On the host it checks the secrets key and the secrets task. It fails a pull request, but for its try
 cases, which warn alone ([The host job](../.github/workflows/host.md)).
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`

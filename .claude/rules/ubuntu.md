@@ -18,7 +18,7 @@ steps, and each role's README says what it sets up.
   ([The order](../../ubuntu/roles/frame/README.md#the-order)).
 - A role holds its spec, `units.toml.tmpl`, where it has units, with its templates. It holds its
   mise files by env: `mise.guest.toml` for every guest and `mise.host.toml` for the host.
-  `mise.keeper.toml` is under `keeper`, which the host's secrets task adds. A guest takes no
+  `mise.secrets.toml` is under `secrets`, which the host's secrets task adds. A guest takes no
   secret. Each side's one link, `ubuntu/guest/mise/conf.d` and
   `ubuntu/host/mise/conf.d`, loads them, and `ws unit` serves a side the specs of the roles that
   hold its file. A spec runs a command of its side's group as `ws ubuntu {{ side }} NAME`, or one of
@@ -26,7 +26,7 @@ steps, and each role's README says what it sets up.
   A role holds no plain `mise.toml`, which every env would load
   ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - Each unit of a spec is a line `"ws:KIND/NAME" = "in-sync"` of its role's `mise.guest.toml`
-  and `mise.host.toml`, whichever side runs it, never of `mise.keeper.toml`.
+  and `mise.host.toml`, whichever side runs it, never of `mise.secrets.toml`.
   `TestSpecsMatchMiseLines` fails on a line missing or extra ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - A path is one role's: where two roles' mise files declare it, mise keeps the later fragment's by
   name and drops the other with no error.
@@ -34,7 +34,7 @@ steps, and each role's README says what it sets up.
   parsed once from the machine's file with unknown keys refused. A role's units read it and add no
   key without a commit of their own
   ([values.go](../../ubuntu/values/values.go)).
-- A host's secret is an input of a role's `mise.keeper.toml`, in the one form the frame's page
+- A host's secret is an input of a role's `mise.secrets.toml`, in the one form the frame's page
   gives ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)). It writes no file
   of mise's: a `credential` unit seals each, but two roles' inputs. ikeward's install reads its
   own from the run's env, and otelcol's `claude.env`, which a unit writes, holds its endpoint. Go
@@ -92,7 +92,7 @@ steps, and each role's README says what it sets up.
   out ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
 - A unit that reads a secret input follows it whole: a run removes what it lacks. In the secrets
   task's run, it reads the input itself, so that a plan shows the change. A run without the
-  `keeper` env keeps what a run with it made
+  `secrets` env keeps what a run with it made
   ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)).
 
 ## Downloads and keys

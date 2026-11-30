@@ -61,7 +61,7 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
    [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It
    installs ws alone, as `/usr/local/bin/ws`, which root's `PATH` holds, and prints the next command.
 6. Run `ws ubuntu host setup` as root. A host keeps its guests' secrets, by
-   [its keeper](roles/secrets/README.md#the-keeper). Where the machine lacks their
+   [its secrets key](roles/secrets/README.md#the-secrets-key). Where the machine lacks their
    hardware, as a cloud VM, the roles `fans` and `cable` and nvidia's driver stay off by their
    facts.
 
@@ -157,13 +157,13 @@ The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value t
 ### The keys' reset
 
 After a TPM is turned on, off or cleared, or the host has a new board, `state/ssh-agent-keys` fails
-on a key of the other form, or a key no longer opens. The keeper and a credential that no longer
-open fail too. Then make every key anew:
+on a key of the other form, or a key no longer opens. The secrets key and a credential that no
+longer open fail too. Then make every key anew:
 
-1. Remove `/var/lib/ws/keys`, `/var/lib/ws/keeper`, `/var/lib/ws/secrets` and
+1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
    `/etc/credstore.encrypted/ws-*`. With the clone gone, setup makes the keys before the task runs.
-2. Run `ws ubuntu host setup`, which makes each key and the keeper again.
-3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key and keeper. It seals
+2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
+3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key and secrets key. It seals
    the host's profile to the new recipient and clones the secrets again, and the next
    `ws ubuntu host setup --secrets` seals the credentials again.
 4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
@@ -203,7 +203,7 @@ in `/opt/ws/ubuntu/guest` with umask 022, from `/`. A second run changes nothing
   ([Update](../.github/workflows/release.md#update)).
 
 The secrets come once the Mac has run `ws macos secrets init`, one run for all servers, and
-then `ws macos secrets add HOST`, which makes the host's keeper a recipient of the secrets
+then `ws macos secrets add HOST`, which makes the host's secrets key a recipient of the secrets
 repository ([The secrets](../macos/runbook.md#the-secrets)). add then runs
 `ws ubuntu host setup --secrets` at the host, whose task `secrets` clones the secrets on its first
 run and seals what they give its guests
@@ -220,14 +220,14 @@ ws ubuntu guest setup --plan
 The tree's `locked = true` installs a tool only as the lock holds it, by its URL and checksum, as
 CI's runs do. The plan changes nothing, and exits 0 where a run would change nothing.
 
-A host takes them alike: `ws macos secrets add HOST` makes its keeper the recipient and runs
-`ws ubuntu host setup --secrets` there, whose last line is the keeper's recipient and its
+A host takes them alike: `ws macos secrets add HOST` makes its secrets key the recipient and runs
+`ws ubuntu host setup --secrets` there, whose last line is the secrets key's recipient and its
 fingerprint. Its timer fetches hourly after ([The task](roles/secrets/README.md#the-task)).
 
 Without `--secrets`, a host's setup runs the task where `/var/lib/ws/secrets` stands, and the
 bootstrap where it does not. `--plan` plans through the task there, so the clone fast-forwards
 first, and the plan reads the secrets that origin holds. A run of the bootstrap without the task
-loads no `keeper` env, and leaves what that env's inputs made unchanged.
+loads no `secrets` env, and leaves what that env's inputs made unchanged.
 
 A guest's run removes its clone of the secrets and `/etc/ws/git-tokens.toml`, which its own task
 once wrote ([secrets](roles/secrets/README.md), [git](roles/git/README.md#git-credentials)).
