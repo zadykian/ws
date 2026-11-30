@@ -7,6 +7,7 @@
 "ws:state/signoz-password" = "in-sync"
 "ws:compose/signoz" = "in-sync"
 "ws:state/signoz-sync" = "in-sync"
+"ws:service/signoz-trim" = "in-sync"
 
 [bootstrap.directories."/opt/signoz"]
 mode = "0755"

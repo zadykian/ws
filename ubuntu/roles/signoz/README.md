@@ -45,6 +45,9 @@ Docker's. They call `ws ubuntu host signoz`. otelcol's units hang below the sync
   keeps running is down, as an up runs the schema migrator again.
 - `state/signoz-sync` runs `ws ubuntu host signoz sync` where its `--check` fails: it waits for
   the API, then sets the retention and the dashboards.
+- `service/signoz-trim`: the timer `ws-signoz-trim.timer` and its service, which run
+  `ws ubuntu host signoz trim` hourly ([The storage cap](#the-storage-cap)). Setup writes and starts
+  the timer and never runs the trim.
 
 otelcol's units wait on the sync.
 
@@ -64,6 +67,28 @@ does. ws does not rewrite the stored data.
 Ninety days bound how long a secret that a session printed rests in SigNoz, where the collector's
 mask missed it ([otelcol](../otelcol/README.md#the-tokens-shapes)). ws scrubs nothing that SigNoz
 stored: the retention ends it.
+
+## The storage cap
+
+Neither ClickHouse nor SigNoz keeps a table under a size: a TTL takes a time, and the retention
+API a duration. So `ws ubuntu host signoz trim`, which `ws-signoz-trim.timer` runs hourly, bounds
+the size of everything in the `signoz_*` databases at the smaller of two values:
+`WS_SIGNOZ_STORAGE_CAP_GIB`, 512, and `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, 25, of the total of
+the disk under the volume `signoz-telemetrystore-0-0-data`. It reads that total at each run, so a
+grown disk raises the cap within the hour.
+
+It runs ClickHouse's client through `docker exec`, as ClickHouse publishes no port. It sums the
+active parts of every table. While the sum passes the cap, it drops the oldest day from every
+table of traces, logs and metrics that is partitioned by day, and never today. It takes a day
+from all its tables together, so that the views and the UI's joins stay aligned. SigNoz's
+metadata, analytics and meter, and every table with no day in its key, count toward the sum and
+stay. The command fails where today's data alone passes the cap, after its drops, so the unit
+shows as failed.
+
+A drop marks its parts inactive at once, and ClickHouse deletes the files about ten minutes after.
+The disk lags a run by that time, and the data that comes in within an hour can pass the cap
+before the next run. `ws ubuntu host signoz trim --check` plans the drops and applies none, and
+`--cap-bytes N` takes the cap in place of the values', for a trial.
 
 ## The dashboards
 
