@@ -104,6 +104,7 @@ func TestRedactionMasksTokenShapes(t *testing.T) {
 	for in, want := range map[string]string{
 		"gh auth ghp_" + x("a", 36) + " ok":        "gh auth **** ok",
 		"gho_" + x("B", 36) + ",ghs_" + x("9", 36): "****,****",
+		"ghu_" + x("u", 36) + ",ghr_" + x("r", 76): "****,****",
 		"t=github_pat_" + x("c1_", 10):             "t=****",
 		"key sk-ant-api03-" + x("d-", 20) + " end": "key **** end",
 		"AGE-SECRET-KEY-1" + x("Q7", 29) + "\n":    "****\n",
@@ -160,7 +161,8 @@ func TestJournalDropsTheCollectorsLinesWithATokensShape(t *testing.T) {
 		t.Fatalf("tokens.conf denies %q, want %q", got, want)
 	}
 	x := strings.Repeat
-	for _, line := range []string{"ghp_" + x("a", 36), "github_pat_" + x("b", 22), "sk-ant-" + x("c", 20),
+	for _, line := range []string{"ghp_" + x("a", 36), "ghu_" + x("u", 36), "ghr_" + x("r", 76),
+		"github_pat_" + x("b", 22), "sk-ant-" + x("c", 20),
 		"AGE-SECRET-KEY-1" + x("D", 58), "-----BEGIN OPENSSH PRIVATE KEY-----"} {
 		if !slices.ContainsFunc(got, func(p string) bool { return regexp.MustCompile(p).MatchString("read " + line) }) {
 			t.Errorf("no pattern drops %.12s…", line)
