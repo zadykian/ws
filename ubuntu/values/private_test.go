@@ -119,3 +119,44 @@ func TestTheVPNsGuestsCopyTakesTheHostsResolver(t *testing.T) {
 		t.Errorf("a copy with no keys = %q, want the file as it is", got)
 	}
 }
+
+// The host's resolver and domains reach the guest of WS_PRIVATE_NETWORK in each form of its own
+// file that the values' parser reads as one mapping.
+func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
+	for name, own := range map[string]string{
+		"a block mapping":  privateLab,
+		"a flow mapping":   "{WS_TUNNEL_ADDRESS: 10.99.1.1/24, WS_TUNNEL_PORT: 51821, WS_PRIVATE_NETWORK: true, WS_IKEWARD_FORWARD_FROM: [10.99.1.2]}\n",
+		"a document's end": "---\n# lab\n" + privateLab + "...\n",
+	} {
+		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
+		v, err := Parse(Pushed([]byte(own), lab.PushedKeys()))
+		if err != nil || v.Ikeward.PrivateDNS != "10.20.0.53" || strings.Join(v.Ikeward.PrivateDomains, ",") != "example.internal" ||
+			!v.Ikeward.Private || v.Tunnel.Port != 51821 {
+			t.Errorf("%s: the copy parses to %+v, %v", name, v.Ikeward, err)
+		}
+	}
+}
+
+// The host and the guest refuse a file of two YAML documents by its name. No load reads the
+// second, and the host's keys would land there.
+func TestAValuesFileIsOneDocument(t *testing.T) {
+	for name, own := range map[string]string{
+		"an empty second document": privateLab + "---\n",
+		"a second document":        privateLab + "---\nWS_BASE_TIMEZONE: UTC\n",
+	} {
+		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
+		if _, err := lab.Resolved(); err == nil || !strings.Contains(err.Error(), "/etc/ws/guests/lab/values.yml: ") ||
+			!strings.Contains(err.Error(), "second YAML document") {
+			t.Errorf("%s: the host's load = %v, want the file refused by its name", name, err)
+		}
+		m := guestMachine(nil)
+		m.Files["/etc/ws/values.yml"] = Pushed([]byte(own), lab.PushedKeys())
+		if _, err := Load(m, "/etc/ws/values.yml"); err == nil || !strings.Contains(err.Error(), "/etc/ws/values.yml: ") ||
+			!strings.Contains(err.Error(), "second YAML document") {
+			t.Errorf("%s: the guest's load = %v, want the file refused by its name", name, err)
+		}
+	}
+	if _, err := ParseHost([]byte(vpnHost + "---\n")); err == nil || !strings.Contains(err.Error(), "second YAML document") {
+		t.Errorf("ParseHost = %v, want the host's file refused", err)
+	}
+}

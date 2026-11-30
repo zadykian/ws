@@ -29,9 +29,10 @@ type Values struct {
 }
 
 // Parse returns the values that data gives over Default. It refuses a key that no role knows, a key
-// twice, and a build cache value that dockerd cannot read. It refuses a swap size or a swappiness that the
-// kernel cannot take, and a tunnel that its role cannot set up. It refuses a resolver or a domain of
-// the VPN's that resolved cannot take. Empty data gives Default.
+// twice, a second YAML document, and a build cache value that dockerd cannot read. It refuses a
+// swap size or a swappiness that the kernel cannot take, and a tunnel that its role cannot set up.
+// It refuses a resolver or a domain of the VPN's that resolved cannot take. Empty data gives
+// Default.
 func Parse(data []byte) (Values, error) {
 	v, err := decode(data)
 	if err != nil {
@@ -56,9 +57,7 @@ func Parse(data []byte) (Values, error) {
 // defaults of the rest.
 func decode(data []byte) (Values, error) {
 	v := Default()
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	dec.KnownFields(true)
-	if err := dec.Decode(&v); err != nil && !errors.Is(err, io.EOF) {
+	if err := decodeOne(data, &v); err != nil {
 		return Values{}, err
 	}
 	if err := v.Tunnel.keepNull(data); err != nil {
@@ -66,6 +65,23 @@ func decode(data []byte) (Values, error) {
 	}
 	v.derive()
 	return v, nil
+}
+
+// decodeOne decodes data into out and refuses a key that out lacks. It refuses a second YAML
+// document too, whose keys no load would read, the host's keys in a guest's copy among them.
+func decodeOne(data []byte, out any) error {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(out); err != nil && !errors.Is(err, io.EOF) {
+		return err
+	}
+	switch err := dec.Decode(&yaml.Node{}); {
+	case errors.Is(err, io.EOF):
+		return nil
+	case err != nil:
+		return err
+	}
+	return errors.New("the file holds a second YAML document after the first: the values are one mapping, in one document")
 }
 
 // Load reads the values at path on m. A file that does not exist gives Default.
