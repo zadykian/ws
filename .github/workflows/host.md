@@ -197,7 +197,13 @@ In `ci`, curl over `/var/lib/ws/forward/gh.sock` gets 200 for ws's repository, a
 it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
 `main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
 The journal holds a line a call, and no value. No output of the task's holds a value, the
-endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token. The
+endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token.
+`ci` holds none either. [scan.sh](../../ubuntu/checks/scan.sh) seeks each value, and the endpoint,
+in `ci`'s files changed since the case's start, its processes' environments and command lines, and
+its journal since then. A ws that copied a token into `ci`, by a file, a variable of a process or a
+log line, fails the case, which names the place. The scan plants a mark in a file, its grep's
+environment and a journal line, which shows that each reader sees a value. `ci`'s config holds
+none. The
 timer's start by the release's ws needs a release: a real host shows it.
 
 ## The secrets task
