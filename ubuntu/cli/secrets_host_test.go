@@ -58,8 +58,8 @@ func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
 	}
 }
 
-// The timer's run goes through the host's setup, and waits for the clone. journald drops a line of
-// its with a token's shape by the collector's patterns.
+// The timer's run goes through the host's setup in place, so that it never moves the tree, and waits
+// for the clone. journald drops a line of its with a token's shape by the collector's patterns.
 func TestKeeperFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
 	service, err := os.ReadFile("../roles/secrets/files/ws-keep-fetch.service")
 	if err != nil {
@@ -82,7 +82,7 @@ func TestKeeperFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
 		t.Errorf("the service denies %q, want the collector's %q", got, want)
 	}
 	for prefix, want := range map[string]string{
-		"ExecStart=":                "ExecStart=/usr/local/bin/ws ubuntu host setup --secrets",
+		"ExecStart=":                "ExecStart=/usr/local/bin/ws ubuntu host setup --in-place --secrets",
 		"Environment=":              "Environment=WS_SECRETS_IF_MOVED=1",
 		"ConditionPathIsDirectory=": "ConditionPathIsDirectory=" + cloneDir,
 	} {

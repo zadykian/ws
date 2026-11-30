@@ -111,8 +111,9 @@ made unchanged.
 
 `service/keeper-fetch` runs it hourly, by `ws-keep-fetch.timer`, so a value merged without
 `ws macos secrets add HOST` lands within the hour. Its service runs `ws ubuntu host setup
---secrets` with `WS_SECRETS_IF_MOVED=1`, once the clone stands, and drops a line of a token's shape
-from the journal as [otelcol](../otelcol/README.md) does. `Persistent=true` runs an hour that the
+--in-place --secrets` with `WS_SECRETS_IF_MOVED=1`, once the clone stands, and drops a line of a
+token's shape from the journal as [otelcol](../otelcol/README.md) does. In place, the timer never
+moves the tree: an edit by hand stays, and `ws update` or a setup by hand checks a release out. `Persistent=true` runs an hour that the
 host was off through at its next boot. The host's setup ends by the line `keeper: RECIPIENT
 SHA256:…`, the keeper's recipient and its fingerprint, which add shows to compare.
 
