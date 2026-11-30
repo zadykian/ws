@@ -34,8 +34,7 @@ unset WS_CI_TOKEN
 [ ! -e "$local" ] || fail "$local stands before the cases"
 # mise.local.toml points the task at the bare repository, which the trap removes with the work.
 unit=ws-keep-fetch.service
-drop=/run/systemd/system/$unit.d
-trap 'rm -rf -- "$work" "$local" "$drop"' EXIT
+trap 'rm -rf -- "$work" "$local"' EXIT
 printf '[env]\nWS_SECRETS_REPO = "%s"\n' "$work/secrets.git" >"$local"
 mise trust "$local"
 
@@ -132,16 +131,16 @@ must "the timer is on" systemctl is-enabled --quiet ws-keep-fetch.timer
 out=$(WS_SECRETS_IF_MOVED=1 "${setup[@]}" </dev/null 2>&1) || fail "the timer's run fails where nothing moved"
 printf '%s\n' "$out" >>"$work/out"
 must "the timer's run stops where nothing moved" grep -qF 'nothing moved' <<<"$out"
-# The unit itself starts, with the tree's ws in place of the release's, by a drop-in of /run.
-mkdir -p "$drop"
-printf '[Service]\nExecStart=\nExecStart=%s\n' "${setup[*]}" >"$drop/in-place.conf"
-systemctl daemon-reload
+# The unit itself starts, by the ws that the job installed, as the cases' own runs do.
+in_place() {
+    local line
+    line=$(systemctl show -P ExecStart "$unit") && grep -qF "argv[]=${setup[*]} ;" <<<"$line"
+}
+must "the timer's service runs setup in place" in_place
 must "the timer's service starts" timeout 300 systemctl start "$unit"
 journalctl -u "$unit" -o cat --no-pager >"$work/unit.log"
 cat "$work/unit.log" >>"$work/out"
 must "the service stops where nothing moved" grep -qF 'nothing moved' "$work/unit.log"
-rm -rf -- "$drop"
-systemctl daemon-reload
 
 # A credential whose bytes changed fails the run, names the reset and stays as the case left it.
 cp -p "$creds/ws-github-token" "$work/sealed"
