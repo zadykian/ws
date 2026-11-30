@@ -184,6 +184,7 @@ JOURNAL=$tmp/journal-none expect "a journal with no line of this run" fail host 
 
 expect "a guest with no ikeward" ok host no_ikeward g1
 HELD=0 expect "a guest that holds ikeward" fail host no_ikeward g1
+REACH=1 expect "a guest that runs no command" fail host no_ikeward g1
 
 # A guest's run is a failure where incus fails or the script exits non-zero, with no FAIL line.
 # fails_after runs a check on guest g1 and prints the count of failures.
@@ -199,12 +200,22 @@ expect "a run of check 9 that passes" fail guest_side fails_after check9
 PUSH=1 expect "a push that fails" ok guest_side fails_after check1
 RUN=1 expect "a run that exits 1 with no FAIL line" ok guest_side fails_after check1
 RUN=1 expect "the same on check 9" ok guest_side fails_after check9
+# no_guest runs a script's checks where ws lists no guest: it fails by that line alone, before any
+# check, as a loop over no guest passes.
 no_guest() {
+    local out
     # shellcheck disable=SC2034 # guests uses it
     ws=$tmp/bin/ws
-    main 1
+    out=$(main "$@") && return 1
+    [ "$out" = 'FAIL a guest is listed: the host lists none, or its list failed' ]
 }
-expect "a host that lists no guest" fail guest_side no_guest
+expect "a host that lists no guest" ok guest_side no_guest 1
+expect "the same on host.sh" ok host no_guest 5
+expect "the same on keeper.sh" ok keeper no_guest 15
+expect "the same on forward.sh" ok forward no_guest 16
+expect "a guest whose mise lists no fnox" ok guest_side no_fnox g1
+TOOLS='fnox 1.9.0' expect "a guest whose mise lists fnox" fail guest_side no_fnox g1
+MISE=1 expect "a guest whose mise fails" fail guest_side no_fnox g1
 
 # The cases of keeper.sh, held.sh and scan.sh.
 # shellcheck source=ubuntu/checks/keeper-cases.sh

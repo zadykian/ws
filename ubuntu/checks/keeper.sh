@@ -250,6 +250,10 @@ main() {
     local arg first=13
     [ ! -e "$tpm" ] || first=12
     [ $# -gt 0 ] || set -- "$first" 14 15
+    [ -n "$(guests)" ] || {
+        fail "a guest is listed" "the host lists none, or its list failed"
+        return 1
+    }
     for arg in "$@"; do
         case $arg in
         12) check12 ;;
