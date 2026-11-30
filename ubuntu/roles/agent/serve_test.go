@@ -7,8 +7,11 @@ import (
 	"crypto/rand"
 	"encoding/pem"
 	"net"
+	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
@@ -119,6 +122,37 @@ func TestTheAgentRefusesToChange(t *testing.T) {
 	}
 	if got, err := client.List(); err != nil || len(got) != 1 || string(got[0].Blob) != string(keys[0].Blob) {
 		t.Errorf("List after the refusals = %v, %v; want the key still", got, err)
+	}
+}
+
+// failing fails its first Accept as a process out of files does, and then accepts from its own.
+type failing struct {
+	net.Listener
+	failed bool
+}
+
+func (f *failing) Accept() (net.Conn, error) {
+	if !f.failed {
+		f.failed = true
+		return nil, &net.OpError{Op: "accept", Net: "unix", Err: os.NewSyscallError("accept4", syscall.EMFILE)}
+	}
+	return f.Listener.Accept()
+}
+
+func TestTheAgentOutlivesAFailedAccept(t *testing.T) {
+	key, _ := newKey(t)
+	a, err := New(key, "ci")
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn := dial(t, listening(t, func(ctx context.Context, l net.Listener, log func(string)) error {
+		return Serve(ctx, &failing{Listener: l}, a, log)
+	}))
+	if err := conn.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if keys, err := agent.NewClient(conn).List(); err != nil || len(keys) != 1 {
+		t.Errorf("List after a failed accept = %v, %v; want the key", keys, err)
 	}
 }
 
