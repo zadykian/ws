@@ -28,11 +28,13 @@ must() {
 }
 
 [ -n "${WS_CI_TOKEN:-}" ] || fail "the step passes no WS_CI_TOKEN"
+token=$WS_CI_TOKEN
+# No child of the cases needs the token's name: mise, git and the units get no copy.
+unset WS_CI_TOKEN
 [ ! -e "$local" ] || fail "$local stands before the cases"
 # mise.local.toml points the task at the bare repository, which the trap removes with the work.
 unit=ws-keep-fetch.service
-drop=/run/systemd/system/$unit.d
-trap 'rm -rf -- "$work" "$local" "$drop"' EXIT
+trap 'rm -rf -- "$work" "$local"' EXIT
 printf '[env]\nWS_SECRETS_REPO = "%s"\n' "$work/secrets.git" >"$local"
 mise trust "$local"
 
@@ -63,13 +65,12 @@ TOML
 printf '[providers.host]\ntype = "age"\n\n[providers.host.recipients]\n%s = "%s"\n' \
     "$host" "$recipient" >"$seed/fnox.$host.toml"
 # The host's values sit in its profile, as the Mac's add keeps them.
-token=$WS_CI_TOKEN
-# No child of the cases needs the token's name: mise, git and the units get no copy.
-unset WS_CI_TOKEN
 other=$(openssl rand -hex 16)
 echo "::add-mask::$other"
 git_tokens=$(printf '["https://git.ws.invalid"]\ntoken = "%s"' "$other")
-# The values, which no output may hold, in a file of the work's: none goes in an argument.
+# The values, which no output may hold, in a file of the work's: none goes in an argument. No copy
+# in ci is older than start.
+start=$(date +%s)
 printf '%s\n' "$token" "$other" >"$work/values"
 printf %s "$token" | fx -P "$host" set WS_GITHUB_TOKEN --provider host
 printf %s "$git_tokens" | fx -P "$host" set WS_GIT_TOKENS --provider host
@@ -88,11 +89,13 @@ gs add -A
 gs commit -q -m "ci: seed the host's secrets"
 gs push -q origin main
 
-setup=(/usr/local/bin/ws ubuntu host setup --in-place --secrets)
-task() {
-    "$check" -- "${setup[@]}" "$@" </dev/null 2>&1 | tee -a "$work/out"
+plain=(/usr/local/bin/ws ubuntu host setup --in-place)
+setup=("${plain[@]}" --secrets)
+run() {
+    "$check" -- "$@" </dev/null 2>&1 | tee -a "$work/out"
     return "${PIPESTATUS[0]}"
 }
+task() { run "${setup[@]}" "$@"; }
 # opens NAME VALUE: the credential NAME opens to VALUE, compared outside any argument.
 opens() {
     cmp -s <(systemd-creds decrypt --name="$1" --newline=no "$creds/$1" -) <(printf %s "$2")
@@ -120,20 +123,25 @@ must "the run leaves nothing to do" task --plan
 before=$(sums)
 must "the second run runs" task
 must "the second run keeps the keeper and the credentials" test "$before" = "$(sums)"
+# Once the clone stands, a run without --secrets runs the task too, and removes no credential.
+must "a run without --secrets runs" run "${plain[@]}"
+must "the run without --secrets keeps the keeper and the credentials" test "$before" = "$(sums)"
+must "a plan without --secrets leaves nothing to do" run "${plain[@]}" --plan
 must "the timer is on" systemctl is-enabled --quiet ws-keep-fetch.timer
 out=$(WS_SECRETS_IF_MOVED=1 "${setup[@]}" </dev/null 2>&1) || fail "the timer's run fails where nothing moved"
 printf '%s\n' "$out" >>"$work/out"
 must "the timer's run stops where nothing moved" grep -qF 'nothing moved' <<<"$out"
-# The unit itself starts, with the tree's ws in place of the release's, by a drop-in of /run.
-mkdir -p "$drop"
-printf '[Service]\nExecStart=\nExecStart=%s\n' "${setup[*]}" >"$drop/in-place.conf"
-systemctl daemon-reload
+# The unit itself starts, by the ws that the job installed, as the cases' own runs do.
+in_place() {
+    local line
+    line=$(systemctl show -P ExecStart "$unit") && grep -qF "argv[]=${setup[*]} ;" <<<"$line"
+}
+must "the timer's service runs setup in place" in_place
 must "the timer's service starts" timeout 300 systemctl start "$unit"
 journalctl -u "$unit" -o cat --no-pager >"$work/unit.log"
 cat "$work/unit.log" >>"$work/out"
 must "the service stops where nothing moved" grep -qF 'nothing moved' "$work/unit.log"
-rm -rf -- "$drop"
-systemctl daemon-reload
+must "the journal keeps the fetch's tokens out" "$(dirname "$0")/journal-checks.sh" "$unit"
 
 # A credential whose bytes changed fails the run, names the reset and stays as the case left it.
 cp -p "$creds/ws-github-token" "$work/sealed"
@@ -155,6 +163,16 @@ bash "$(dirname "$0")/forward-checks.sh" "$work/values"
 # The task's refusals and its plan, on this seed (secrets-checks.sh).
 bash "$(dirname "$0")/secrets-checks.sh" "$work"
 
+# ci holds no value in a file changed since start, a process's environment or command line, or its
+# journal. scan.sh's mark shows that each reader sees one (ubuntu/checks/README.md).
+in_ci() { cat "$work/values" "$work/endpoint" | incus exec ci -- bash /opt/ws/ubuntu/checks/scan.sh "$start"; }
+must "ci holds no value in its files, its processes or its journal" in_ci
+# The config is read whole first, so that a failed read fails the case.
+config_clean() {
+    local config
+    config=$(incus config show ci --expanded) && ! grep -qF -f "$work/values" -f "$work/endpoint" <<<"$config"
+}
+must "ci's config holds no value" config_clean
 # The values reach no file of the host: root's, the machine's own and ws's.
 leaks=$(grep -rIlF -f "$work/values" /etc /root /var/lib/ws /opt 2>/dev/null || true)
 [ -z "$leaks" ] || fail "a file of the host holds a value: $leaks"

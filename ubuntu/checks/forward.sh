@@ -178,6 +178,10 @@ main() {
         GIT_REPO=*) git_repo=${arg#*=} ;;
         esac
     done
+    [ -n "$(guests)" ] || {
+        fail "a guest is listed" "the host lists none, or its list failed"
+        return 1
+    }
     for arg in "$@"; do
         case $arg in
         16) check16 ;;

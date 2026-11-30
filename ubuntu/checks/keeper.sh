@@ -242,44 +242,18 @@ check14() {
     done
 }
 
-# Each file that a guest's secrets' run wrote of old, with the clone and the signing key.
-held=(/etc/ws/git-tokens.toml /var/lib/ws/secrets /etc/ws/gh-token /etc/ws/env /etc/otelcol-contrib/claude.env /root/.ssh/ws-sign)
-
-# holds_none succeeds where the guest holds no file of held, and no private key under root's .ssh.
-holds_none() {
-    local g=$1 f
-    for f in "${held[@]}"; do
-        if incus exec "$g" -- test -e "$f"; then
-            echo "the guest $g holds $f"
-            return 1
-        fi
-    done
-    if incus exec "$g" -- grep -rqs 'PRIVATE KEY' /root/.ssh; then
-        echo "the guest $g holds a private key under /root/.ssh"
-        return 1
-    fi
-}
-
-# no_token succeeds where the files hold no shape of a GitHub token. grep prints no line of them.
-no_token() { ! "$@" grep -qsE 'gh[opsu]_[A-Za-z0-9]{36}|github_pat_' /root/.config/gh/hosts.yml; }
-
-check15() {
-    local g f
-    for f in /etc/ws/git-tokens.toml /etc/ws/gh-token /etc/ws/env; do
-        check "15 the host holds no $f" test ! -e "$f"
-    done
-    for g in $(guests); do
-        check "15 the guest $g holds no secret of old" holds_none "$g"
-        check "15 the guest $g's gh holds no token" no_token incus exec "$g" --
-        check "15 the guest $g's miserc names the env guest alone" \
-            incus exec "$g" -- grep -qxF 'ws = ["guest"]' /etc/mise/miserc.toml
-    done
-}
+# Check 15, what no guest holds, with scan.sh's seek of the sealed values.
+# shellcheck source=ubuntu/checks/held.sh
+. "$(dirname "${BASH_SOURCE[0]}")/held.sh"
 
 main() {
     local arg first=13
     [ ! -e "$tpm" ] || first=12
     [ $# -gt 0 ] || set -- "$first" 14 15
+    [ -n "$(guests)" ] || {
+        fail "a guest is listed" "the host lists none, or its list failed"
+        return 1
+    }
     for arg in "$@"; do
         case $arg in
         12) check12 ;;

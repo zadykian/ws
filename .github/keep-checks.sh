@@ -39,24 +39,5 @@ must "claude's settings hold cleanupPeriodDays at 14" cleanup_days
 must "the history timer is enabled and waits" systemctl is-active --quiet ws-claude-history.timer
 must "the history service runs" systemctl start ws-claude-history.service
 
-# The last ForwardToSyslog of journald's config is base's no. A line that logger sends now stays
-# out of rsyslog's file (ubuntu/roles/base/README.md#the-journal).
-journald_forward() {
-    local last mark
-    last=$(systemd-analyze cat-config systemd/journald.conf | grep -E '^[[:space:]]*ForwardToSyslog=' | tail -n 1)
-    mark=ws-journal-$(cut -c 1-8 /proc/sys/kernel/random/uuid)
-    logger -p user.info -t ws-journal "$mark"
-    sleep 2
-    echo "last: $last"
-    [ "$last" = ForwardToSyslog=no ] && ! grep -qsF "$mark" /var/log/syslog
-}
-must "journald forwards nothing to rsyslog" journald_forward
-
-# journald drops the collector's lines with a token's shape, by the drop-in's patterns.
-collector_filter() {
-    local patterns
-    patterns=$(systemctl show --value -p LogFilterPatterns otelcol-contrib.service)
-    echo "$patterns"
-    grep -qF 'AGE-SECRET-KEY-1' <<<"$patterns" && grep -qF 'PRIVATE KEY' <<<"$patterns"
-}
-must "journald filters the collector's lines with a token's shape" collector_filter
+# journald forwards nothing to rsyslog and drops the collector's lines with a token's shape.
+"$(dirname "$0")/journal-checks.sh" otelcol-contrib.service

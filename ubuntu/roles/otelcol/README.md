@@ -97,8 +97,8 @@ than the message comes as numbers where it holds a non-printable byte, and no sh
 A trial of the 0.162.0 collector masked each shape in a log's body, a string or a map. It masked
 them in a log's, a scope's, a span's, a span event's and a resource's attributes too, a list or a
 map among them. It kept a SHA-256, and found the text above unscanned. CI's `host` job sends a
-span, a log and a journal line with a made-up token in its guest. It finds each masked in SigNoz
-([redaction-checks.sh](../../../.github/redaction-checks.sh)).
+span, logs and journal lines with made-up tokens, from its guest and from the host itself. It finds
+each masked in SigNoz ([redaction-checks.sh](../../../.github/redaction-checks.sh)).
 
 The collector's own errors may quote what it read, so a drop-in, `tokens.conf`, has journald drop
 each of its lines that holds one of these shapes, by `LogFilterPatterns=`. A private key's pattern

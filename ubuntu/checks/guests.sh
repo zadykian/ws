@@ -145,6 +145,17 @@ key_of() { incus exec "$1" -- ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub |
 
 lease() { incus list "$1" --format csv -c 4 | grep -q "^$2 "; }
 
+# no_fnox succeeds where the guest's mise lists its tools and none is fnox. A mise that fails proves
+# nothing, so it fails the check.
+no_fnox() {
+    local tools
+    tools=$(incus exec "$1" -- mise -C /opt/ws/ubuntu/guest ls) || {
+        echo "the guest $1's mise lists no tool"
+        return 1
+    }
+    ! grep -qw fnox <<<"$tools"
+}
+
 check11() {
     local g keys=''
     for g in $(guests); do
@@ -152,7 +163,7 @@ check11() {
         check "11 $g is named $g" bash -c "[ \"\$(incus exec $g -- hostname)\" = $g ]"
         check "11 $g resolves a name" incus exec "$g" -- getent hosts github.com
         check "11 $g holds no clone of the secrets" incus exec "$g" -- test ! -e /var/lib/ws/secrets
-        check "11 $g's mise has no fnox" incus exec "$g" -- bash -c '! mise -C /opt/ws/ubuntu/guest which fnox'
+        check "11 $g's mise has no fnox" no_fnox "$g"
         keys+="$(key_of "$g")"$'\n'
     done
     [ "$(printf '%s' "$keys" | grep -c .)" -ge 2 ] || fail "11 several guests run" "set up a second guest"
