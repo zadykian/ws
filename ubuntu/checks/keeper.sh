@@ -115,13 +115,13 @@ lockout_set() {
 # service's main process.
 agent_pid() {
     local pid
-    SSH_AUTH_SOCK=/run/ws/guests/$1/agent.sock ssh-add -L >/dev/null || {
+    SSH_AUTH_SOCK=/run/ws/guests/$1/ssh-agent.sock ssh-add -L >/dev/null || {
         echo "the agent of $1 lists no key"
         return 1
     }
-    pid=$(systemctl show -p MainPID --value "ws-agent@$1.service")
+    pid=$(systemctl show -p MainPID --value "ws-ssh-agent@$1.service")
     [ -n "$pid" ] && [ "$pid" != 0 ] || {
-        echo "ws-agent@$1.service has no process"
+        echo "ws-ssh-agent@$1.service has no process"
         return 1
     }
     echo "$pid"
@@ -135,22 +135,22 @@ tpm_agent() {
         echo "$pid"
         return 1
     }
-    systemctl show -p TriggeredBy --value "ws-agent@$g.service" | grep -qw "ws-agent@$g.socket" || {
-        echo "ws-agent@$g.service is not its socket's"
+    systemctl show -p TriggeredBy --value "ws-ssh-agent@$g.service" | grep -qw "ws-ssh-agent@$g.socket" || {
+        echo "ws-ssh-agent@$g.service is not its socket's"
         return 1
     }
     [ "$(ps -o uid= -p "$pid" | tr -d ' ')" != 0 ] || {
-        echo "ws-agent@$g.service runs as root"
+        echo "ws-ssh-agent@$g.service runs as root"
         return 1
     }
     tss=$(getent group tss | cut -d: -f3)
     awk '$1 == "Groups:"' "/proc/$pid/status" | grep -qw "$tss" || {
-        echo "ws-agent@$g.service is not in the group tss"
+        echo "ws-ssh-agent@$g.service is not in the group tss"
         return 1
     }
     seen=$(find "/proc/$pid/root$keys" "/proc/$pid/root$keys/guests" -mindepth 1 -maxdepth 1 -printf '%f ')
     [ "$seen" = "guests $g " ] || {
-        echo "ws-agent@$g.service sees $seen under $keys"
+        echo "ws-ssh-agent@$g.service sees $seen under $keys"
         return 1
     }
 }
@@ -232,12 +232,12 @@ fetched() {
 check14() {
     local g pub
     check "14 the host's deploy key is P-256" p256 "$keys/host/deploy.pub"
-    check "14 the host's agent lists its deploy key alone" lists /run/ws/host-agent.sock "$keys/host/deploy.pub"
+    check "14 the host's agent lists its deploy key alone" lists /run/ws/ssh-agent-host.sock "$keys/host/deploy.pub"
     check "14 the host holds the secrets' clone" test -d /var/lib/ws/secrets/.git
     check "14 the keeper's fetch ran and its last run passed" fetched
     for g in $(guests); do
         pub=$keys/guests/$g/sign.pub
-        check "14 the agent of $g lists its key alone" lists /var/lib/ws/agent/agent.sock "$pub" "$g"
+        check "14 the agent of $g lists its key alone" lists /var/lib/ws/ssh-agent/agent.sock "$pub" "$g"
         check "14 the guest $g holds its key's .pub" bash -c "incus exec $g -- cat /root/.ssh/ws-sign.pub | cmp -s - $pub"
     done
 }

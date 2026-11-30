@@ -264,27 +264,27 @@ systemctl stop ws-check-sock.socket ws-check-sock.service
 keydir=/var/lib/ws/keys
 must "the agent's packages are installed" dpkg -s ssh-tpm-agent tpm2-tools
 lists() { SSH_AUTH_SOCK=$1 ssh-add -L | cmp - "$2"; }
-must "the host's agent lists its deploy key" lists /run/ws/host-agent.sock "$keydir/host/deploy.pub"
-must "ci's agent lists its signing key" lists "$dir/agent.sock" "$keydir/guests/ci/sign.pub"
+must "the host's agent lists its deploy key" lists /run/ws/ssh-agent-host.sock "$keydir/host/deploy.pub"
+must "ci's agent lists its signing key" lists "$dir/ssh-agent.sock" "$keydir/guests/ci/sign.pub"
 must "no key is in a TPM's form" bash -c "[ -z \"\$(find $keydir -name '*.tpm')\" ]"
 must "each sealed key is 0600" bash -c "[ -z \"\$(find $keydir -name '*.cred' ! -perm 0600)\" ] && [ -n \"\$(find $keydir -name '*.cred')\" ]"
 must "no file of the keys holds a private key in the clear" bash -c "! grep -rqF 'PRIVATE KEY' $keydir"
-must "ci's agent refuses to drop its key" exits 1 env SSH_AUTH_SOCK="$dir/agent.sock" ssh-add -D
-must "ci's agent keeps its key after the refusal" lists "$dir/agent.sock" "$keydir/guests/ci/sign.pub"
+must "ci's agent refuses to drop its key" exits 1 env SSH_AUTH_SOCK="$dir/ssh-agent.sock" ssh-add -D
+must "ci's agent keeps its key after the refusal" lists "$dir/ssh-agent.sock" "$keydir/guests/ci/sign.pub"
 must "ci's agent holds 64 MiB, no swap and 20 lines a burst" test "$(systemctl show -p MemoryMax,MemorySwapMax,LogRateLimitBurst \
-    ws-agent@ci.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
-# ci reaches its agent by its device agent, as its id, and holds the .pub that the host pushed
+    ws-ssh-agent@ci.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
+# ci reaches its agent by its device ssh-agent, as its id, and holds the .pub that the host pushed
 # (ubuntu/roles/incus/sockets.md#the-link-to-the-agent).
-agent_device() { incus config device get ci agent "$1"; }
-must "ci's device agent connects to its own directory as its id" bash -c "$(declare -f agent_device)
-    [ \"\$(agent_device connect)\" = unix:$dir/agent.sock ] &&
-    [ \"\$(agent_device security.uid)\" = 900001 ] && [ \"\$(agent_device security.gid)\" = 900001 ]"
-must "ci's device agent makes its socket in the guest root's alone, at 0600" bash -c "$(declare -f agent_device)
-    [ \"\$(agent_device uid)\" = 0 ] && [ \"\$(agent_device gid)\" = 0 ] && [ \"\$(agent_device mode)\" = 0600 ]"
+ssh_agent_device() { incus config device get ci ssh-agent "$1"; }
+must "ci's device ssh-agent connects to its own directory as its id" bash -c "$(declare -f ssh_agent_device)
+    [ \"\$(ssh_agent_device connect)\" = unix:$dir/ssh-agent.sock ] &&
+    [ \"\$(ssh_agent_device security.uid)\" = 900001 ] && [ \"\$(ssh_agent_device security.gid)\" = 900001 ]"
+must "ci's device ssh-agent makes its socket in the guest root's alone, at 0600" bash -c "$(declare -f ssh_agent_device)
+    [ \"\$(ssh_agent_device uid)\" = 0 ] && [ \"\$(ssh_agent_device gid)\" = 0 ] && [ \"\$(ssh_agent_device mode)\" = 0600 ]"
 must "ci's agent lists its key in the guest" bash -c \
-    "incus exec ci -- env SSH_AUTH_SOCK=/var/lib/ws/agent/agent.sock ssh-add -L | cmp - $keydir/guests/ci/sign.pub"
+    "incus exec ci -- env SSH_AUTH_SOCK=/var/lib/ws/ssh-agent/agent.sock ssh-add -L | cmp - $keydir/guests/ci/sign.pub"
 must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/ci/sign.pub"
-for d in otlp agent forward; do
+for d in otlp ssh-agent forward; do
     must "the image made the guest's directory /var/lib/ws/$d" incus exec ci -- test -d "/var/lib/ws/$d"
 done
 # ci reaches its forwarder by gh's socket and git's port, devices that connect as its id
