@@ -35,7 +35,7 @@ func TestHistoryKeepsNoLineWithATokensShape(t *testing.T) {
 	dir := t.TempDir()
 	tokens := []string{
 		"ghp_" + strings.Repeat("a", 36), "gho_" + strings.Repeat("b", 36), "ghs_" + strings.Repeat("c", 36),
-		"github_pat_" + strings.Repeat("d", 30), "sk-ant-api03-" + strings.Repeat("e", 30),
+		"ghu_" + strings.Repeat("i", 36), "ghr_" + strings.Repeat("j", 76), "github_pat_" + strings.Repeat("d", 30), "sk-ant-api03-" + strings.Repeat("e", 30),
 		"AGE-SECRET-KEY-1" + strings.Repeat("F", 58), "'-----BEGIN OPENSSH PRIVATE KEY-----'",
 	}
 	input := historyBlock(t)
