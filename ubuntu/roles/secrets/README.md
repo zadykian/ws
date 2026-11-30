@@ -109,13 +109,16 @@ ws ubuntu host setup --secrets --plan
 A run of the bootstrap without the task loads no `keeper` env, and leaves what that env's inputs
 made unchanged.
 
-`service/keeper-fetch` runs it hourly, by `ws-keep-fetch.timer`, so a value merged without
-`ws macos secrets add HOST` lands within the hour. Its service runs `ws ubuntu host setup
---in-place --secrets` with `WS_SECRETS_IF_MOVED=1`, once the clone stands, and drops a line of a
-token's shape from the journal as [otelcol](../otelcol/README.md) does. In place, the timer never
-moves the tree: an edit by hand stays, and `ws update` or a setup by hand checks a release out. `Persistent=true` runs an hour that the
-host was off through at its next boot. The host's setup ends by the line `keeper: RECIPIENT
-SHA256:…`, the keeper's recipient and its fingerprint, which add shows to compare.
+`service/keeper-fetch` runs it hourly, by `ws-keep-fetch.timer`, so a value merged without `ws macos
+secrets add HOST` lands within the hour. Its service runs `ws ubuntu host setup --in-place
+--secrets` with `WS_SECRETS_IF_MOVED=1`, once the clone stands, and drops a line of a token's shape
+from the journal as [otelcol](../otelcol/README.md) does. journald drops a line that matches, so a
+printed key's body would stay. The run covers it by printing no value: a plan's diff leaves a secret
+file's content out, and the task prints its commit alone. In place, the timer never moves the tree:
+an edit by hand stays, and `ws update` or a setup by hand checks a release out. `Persistent=true`
+runs an hour that the host was off through at its next boot. The host's setup ends by the line
+`keeper: RECIPIENT SHA256:…`, the keeper's recipient and its fingerprint, which add shows to
+compare.
 
 ## The fetch
 
