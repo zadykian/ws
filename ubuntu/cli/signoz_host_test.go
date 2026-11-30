@@ -21,17 +21,17 @@ func TestHostSignozPasswordWritesOnce(t *testing.T) {
 }
 
 func TestHostSignozSyncCheckReadsTheHostsValues(t *testing.T) {
-	if status, _, stderr := runWs(signozProcess(t, 30), "", "ubuntu", "host", "signoz", "sync", "--check"); status != 0 || stderr != "" {
+	if status, _, stderr := runWs(signozProcess(t, 90), "", "ubuntu", "host", "signoz", "sync", "--check"); status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr = %q; want nothing to do", status, stderr)
 	}
 	status, _, stderr := runWs(signozProcess(t, 15), "", "ubuntu", "host", "signoz", "sync", "--check")
-	if want := "ws ubuntu host signoz sync: signoz retention: set the retention of logs to 30 days"; status != 1 || !strings.Contains(stderr, want) {
+	if want := "ws ubuntu host signoz sync: signoz retention: set the retention of logs to 90 days"; status != 1 || !strings.Contains(stderr, want) {
 		t.Errorf("status = %d, stderr = %q, want %q", status, stderr, want)
 	}
 }
 
 func TestHostSignozSyncRefusesAGuestsKey(t *testing.T) {
-	p := signozProcess(t, 30)
+	p := signozProcess(t, 90)
 	m := p.Machine.(*effecttest.Machine)
 	m.Files[hostVars] = append(m.Files[hostVars], "WS_ZED_NOFILE: 1\n"...)
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "signoz", "sync", "--check")

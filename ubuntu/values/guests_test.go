@@ -104,7 +104,8 @@ func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
 	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
 	g := Guest{Name: "lab"}
 	for _, line := range []string{"WS_SELF_CONTAINED: true", "WS_SELF_CONTAINED: false", "WS_SIGNOZ_URL: http://127.0.0.1:3301",
-		"WS_SIGNOZ_RETENTION_DAYS: 30", "WS_SIGNOZ_DASHBOARDS: [host]"} {
+		"WS_SIGNOZ_RETENTION_DAYS: 30", "WS_SIGNOZ_STORAGE_CAP_GIB: 512",
+		"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT: 25", "WS_SIGNOZ_DASHBOARDS: [host]"} {
 		key, _, _ := strings.Cut(line, ":")
 		m.Files[g.File()] = []byte(line + "\n")
 		if _, _, err := g.Read(m); err == nil || !strings.Contains(err.Error(), g.File()) || !strings.Contains(err.Error(), "field "+key) {
