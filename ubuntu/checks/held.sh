@@ -1,8 +1,8 @@
 # shellcheck shell=bash
-# Check 15 of keeper.sh, what no guest holds (ubuntu/checks/README.md). keeper.sh sources it, and
+# Check 15 of host-secrets.sh, what no guest holds (ubuntu/checks/README.md). host-secrets.sh sources it, and
 # gives it check, guests and the store of credentials.
 
-# shellcheck disable=SC2154 # keeper.sh sets store before it sources the file
+# shellcheck disable=SC2154 # host-secrets.sh sets store before it sources the file
 creds=$store
 scan=$(dirname "${BASH_SOURCE[0]}")/scan.sh
 

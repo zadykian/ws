@@ -42,14 +42,14 @@ guest() { (
     . "$dir/guest.sh"
     "$@"
 ); }
-keeper() { (
+host_secrets() { (
     # shellcheck disable=SC1091 # the path is the test's variable
-    . "$dir/keeper.sh"
+    . "$dir/host-secrets.sh"
     "$@"
 ); }
-forward() { (
+reach() { (
     # shellcheck disable=SC1091 # the path is the test's variable
-    . "$dir/forward.sh"
+    . "$dir/reach.sh"
     "$@"
 ); }
 
@@ -211,38 +211,38 @@ no_guest() {
 }
 expect "a host that lists no guest" ok guest_side no_guest 1
 expect "the same on host.sh" ok host no_guest 5
-expect "the same on keeper.sh" ok keeper no_guest 15
-expect "the same on forward.sh" ok forward no_guest 16
+expect "the same on host-secrets.sh" ok host_secrets no_guest 15
+expect "the same on reach.sh" ok reach no_guest 16
 expect "a guest whose mise lists no fnox" ok guest_side no_fnox g1
 TOOLS='fnox 1.9.0' expect "a guest whose mise lists fnox" fail guest_side no_fnox g1
 MISE=1 expect "a guest whose mise fails" fail guest_side no_fnox g1
 
-# The cases of keeper.sh, held.sh and scan.sh.
-# shellcheck source=ubuntu/checks/keeper-cases.sh
-. "$here/keeper-cases.sh"
+# The cases of host-secrets.sh, held.sh and scan.sh.
+# shellcheck source=ubuntu/checks/host-secrets-cases.sh
+. "$here/host-secrets-cases.sh"
 
 # The VPN's guest is the one whose values hold WS_PRIVATE_NETWORK: true.
 mkdir -p "$tmp/guests/lab" "$tmp/guests/build"
 printf 'WS_PRIVATE_NETWORK: true\n' >"$tmp/guests/lab/values.yml"
 printf 'WS_PRIVATE_NETWORK: false\n' >"$tmp/guests/build/values.yml"
 vpn_guest() { [ "$(private_guest "$tmp/guests")" = lab ]; }
-expect "the VPN's guest is lab alone" ok forward vpn_guest
+expect "the VPN's guest is lab alone" ok reach vpn_guest
 printf 'WS_PRIVATE_NETWORK: True # the VPN\n' >"$tmp/guests/lab/values.yml"
-expect "the VPN's guest, as YAML reads a bool" ok forward vpn_guest
+expect "the VPN's guest, as YAML reads a bool" ok reach vpn_guest
 
-# The forwarder's journal: a line a call, and no token's shape.
+# The git proxy's journal: a line a call, and no token's shape.
 {
     echo 'guest=lab method="GET" host="api.github.com" path="/user" status=200'
     echo 'guest=lab method="GET" host="release-assets.githubusercontent.com" path="/a" status=200'
     echo 'guest=build method="GET" host="github.com" path="/zadykian/ws.git/info/refs" status=403'
-} >"$tmp/forward-log"
-expect "a call to the API" ok forward has_call "$tmp/forward-log" lab 'api\.github\.com'
-expect "a call to a release's asset" ok forward has_call "$tmp/forward-log" lab '[a-z.-]*githubusercontent\.com'
-expect "another guest's call" fail forward has_call "$tmp/forward-log" lab 'github\.com'
-expect "a call refused" fail forward has_call "$tmp/forward-log" build 'github\.com'
-expect "a journal with no token" ok forward tokenless "$tmp/forward-log"
-printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/forward-log"
-expect "a journal with a token's shape" fail forward tokenless "$tmp/forward-log"
+} >"$tmp/reach-log"
+expect "a call to the API" ok reach has_call "$tmp/reach-log" lab 'api\.github\.com'
+expect "a call to a release's asset" ok reach has_call "$tmp/reach-log" lab '[a-z.-]*githubusercontent\.com'
+expect "another guest's call" fail reach has_call "$tmp/reach-log" lab 'github\.com'
+expect "a call refused" fail reach has_call "$tmp/reach-log" build 'github\.com'
+expect "a journal with no token" ok reach tokenless "$tmp/reach-log"
+printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/reach-log"
+expect "a journal with a token's shape" fail reach tokenless "$tmp/reach-log"
 
 [ "$failed" -eq 0 ] || exit 1
 echo "checks-test: ok"

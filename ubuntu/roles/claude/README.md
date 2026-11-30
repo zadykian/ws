@@ -153,7 +153,7 @@ A source that names a private server stays out of this repository: its list goes
 `values.yml`. A private source behind the host's VPN, of the `ikeward` role, is in one guest's
 reach alone, the one whose file holds `WS_PRIVATE_NETWORK`
 ([The guests](../ikeward/README.md#the-guests)). Where its server takes a token, the host's
-forwarder adds it ([Git's other servers](../forward/README.md#gits-other-servers)). From any
+git proxy adds it ([Git's other servers](../gitproxy/README.md#gits-other-servers)). From any
 other guest, the add fails its unit. claude's units run after git's routes.
 
 `ws ubuntu guest claude marketplaces` adds each name that `claude plugin marketplace list`

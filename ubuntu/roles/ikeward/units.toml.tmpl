@@ -1,6 +1,6 @@
-# ikeward's units: a host on an IKEv2 VPN, from the profile that the keeper's run gives. Each is
-# off without WS_IKEWARD_PROFILE, and leaves the VPN untouched. README.md says why each stands. A
-# guest's values hold no profile, so its two units are the resolver of the guest of
+# ikeward's units: a host on an IKEv2 VPN, from the profile that the secrets task's run gives. Each
+# is off without WS_IKEWARD_PROFILE, and leaves the VPN untouched. README.md says why each stands.
+# A guest's values hold no profile, so its two units are the resolver of the guest of
 # WS_PRIVATE_NETWORK and eth0's route for every other name.
 {{- $profile := "" }}{{ if eq side "host" }}{{ $profile = .Ikeward.Profile }}{{ end }}
 
@@ -30,7 +30,7 @@ path = "/etc/systemd/system/strongswan.service.d/ws-tokens.conf"
 source = "tokens.conf"
 when = { side = "host", set = "{{ $profile }}" }
 
-# ikeward install from the profile of the keeper's run, where its dry run says it would change
+# ikeward install from the profile of the secrets task's run, where its dry run says it would change
 # anything. The profile reaches it by the run's env, which keeps the secret inputs for ws's own
 # commands alone.
 [state.ikeward-install]

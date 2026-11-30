@@ -134,8 +134,8 @@ login before its tunnel: log in to its host, which runs `incus exec NAME -- bash
 3. For a guest, run the host's setup first and the guest's through it
    ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)). Run
    `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
-   alone. Compare the keeper's line it shows with the last line of the host's setup. It then adds
-   the host's keeper to the secrets and its agent's key as the repository's deploy key, with the
+   alone. Compare the secrets key's line it shows with the last line of the host's setup. It then adds
+   the host's secrets key to the secrets and its agent's key as the repository's deploy key, with the
    Nano's PIN and a touch. It then runs the host's setup with the secrets over `ssh -t`. A first run
    takes 20 to 40 minutes, and a dropped ssh ends it: run the command again. `ws macos secrets
    init` runs once before, as [The secrets](#the-secrets) says

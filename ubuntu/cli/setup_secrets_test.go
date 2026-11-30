@@ -56,9 +56,9 @@ func TestHostSetupSecretsRunsTheTaskInPlaceOfTheBootstrapAfterTheSteps(t *testin
 func TestHostSetupSecretsStopsWhereTheTaskFails(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
-	m.Results[hostTaskLine] = effecttest.Result{Err: errors.New("secrets: no keeper")}
+	m.Results[hostTaskLine] = effecttest.Result{Err: errors.New("secrets: no secrets key")}
 	status, _, stderr := runHostSetup(p, rel, "--secrets")
-	if status != 1 || !strings.Contains(stderr, "no keeper") {
+	if status != 1 || !strings.Contains(stderr, "no secrets key") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }

@@ -44,7 +44,7 @@ must "the run removes the /etc/ws/env that ws wrote" test ! -e /etc/ws/env
 must "the run removes the /etc/ws/gh-token that ws wrote" test ! -e /etc/ws/gh-token
 must "the run removes the guest's claude.env" test ! -e /etc/otelcol-contrib/claude.env
 must "the run writes gh's login over the token of old" bash -c \
-    "grep -qxF '    oauth_token: ws-forward' ~/.config/gh/hosts.yml && ! grep -qF ci-old-token ~/.config/gh/hosts.yml"
+    "grep -qxF '    oauth_token: ws-git-proxy' ~/.config/gh/hosts.yml && ! grep -qF ci-old-token ~/.config/gh/hosts.yml"
 must "root's git holds no credential program" bash -c "! git config --get-regexp '^credential[.]'"
 must "the plan finds nothing due after the run" exits 0 setup --plan
 

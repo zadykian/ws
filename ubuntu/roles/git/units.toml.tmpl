@@ -36,7 +36,7 @@ has = ["{{ self }}", "ubuntu", "guest", "git", "included"]
 path = "/root/.ssh/ws-sign"
 absent = true
 
-# git's tokens that a guest's secrets task wrote, which the host's forwarder holds now. ours stops
+# git's tokens that a guest's secrets task wrote, which the host's git proxy holds now. ours stops
 # the run at a file there by hand, so that its value is moved into the secrets first.
 [file.git-tokens-gone]
 path = "/etc/ws/git-tokens.toml"
@@ -49,7 +49,7 @@ after = "file/git-key-gone"
 path = "/etc/ws/allowed_signers"
 template = "files/allowed_signers.tmpl"
 
-# The route to the forwarder of each URL of /etc/ws/forward/git-servers.toml, which the host pushes.
+# The route to the git proxy of each URL of /etc/ws/git-proxy/git-servers.toml, which the host pushes.
 # They follow the file whole, after the guard that refuses a bad file.
 [state.git-tokens]
 after = "guard/git-check"

@@ -143,14 +143,14 @@ goes to `/etc/apt/apt.conf.d/` and allows the repository's origin, so unattended
 installs each release of gh within a day.
 
 gh holds no token. It reaches GitHub by the host's
-[forwarder](../forward/README.md#the-forwarder) alone, which adds the host's token to each call:
+[git proxy](../gitproxy/README.md#the-git-proxy) alone, which adds the host's token to each call:
 
-- `state/devtools-gh-socket` runs `gh config set http_unix_socket /var/lib/ws/forward/gh.sock`
-  as root, where `gh config get` says otherwise. The socket is the guest's device `forward-gh`
-  ([The links to the forwarder](../incus/sockets.md#the-links-to-the-forwarder)).
+- `state/devtools-gh-socket` runs `gh config set http_unix_socket /var/lib/ws/git-proxy/gh.sock`
+  as root, where `gh config get` says otherwise. The socket is the guest's device `git-proxy-gh`
+  ([The links to the git proxy](../incus/sockets.md#the-links-to-the-git-proxy)).
 - `file/devtools-gh-hosts` writes root's `~/.config/gh/hosts.yml` whole, `0600`, as gh's login
-  of `zadykiand` by the placeholder `ws-forward`. gh then counts as logged in, as `gh auth status`
-  shows. The file writes over a token of old. gh sends the placeholder, and the forwarder drops it.
+  of `zadykiand` by the placeholder `ws-git-proxy`. gh then counts as logged in, as `gh auth status`
+  shows. The file writes over a token of old. gh sends the placeholder, and the git proxy drops it.
 - `file/devtools-gh-token` removes the `/etc/ws/gh-token` that mise wrote before, under ws's
   header. A file there by hand stops the run, which keeps it.
 

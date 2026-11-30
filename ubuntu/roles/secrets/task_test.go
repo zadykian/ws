@@ -23,7 +23,7 @@ func TestTaskClonesAndRunsTheBootstrapUnderFnox(t *testing.T) {
 		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
 	}
 	f.cloned()
-	bootstrap := "-C " + f.side + " -E ws,keeper bootstrap"
+	bootstrap := "-C " + f.side + " -E ws,secrets bootstrap"
 	fnox := f.log("fnox")
 	for _, want := range []string{
 		"cwd=" + f.clone(),
@@ -119,7 +119,7 @@ func TestTaskNamesAddWithoutAProfile(t *testing.T) {
 	f.refused(code, out, addHint)
 }
 
-func TestTaskNamesAddWhereTheKeeperOpensNothing(t *testing.T) {
+func TestTaskNamesAddWhereTheSecretsKeyOpensNothing(t *testing.T) {
 	f := newFixture(t)
 	f.env["FAKE_DECRYPT"] = "1"
 	code, out := f.run()

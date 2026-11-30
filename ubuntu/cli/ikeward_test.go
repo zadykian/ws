@@ -124,7 +124,7 @@ func TestIkewardCheckNeedsTheProfile(t *testing.T) {
 	}
 }
 
-// A run without the keeper env leaves the VPN alone: install plans nothing and runs no ikeward.
+// A run without the secrets key env leaves the VPN alone: install plans nothing and runs no ikeward.
 func TestIkewardInstallWithoutTheSecretsKeepsTheVPN(t *testing.T) {
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, nil, "install", "--check")
@@ -177,7 +177,7 @@ func TestIkewardWaitCheckWantsTheSecrets(t *testing.T) {
 	}
 }
 
-// ikeward reads the profile's inputs in the secrets task's run alone, as the forwarder reads its
+// ikeward reads the profile's inputs in the secrets task's run alone, as the git proxy reads its
 // own. A shell's stale values in another run leave the VPN unchanged, and the check and the wait pass.
 func TestIkewardOutsideTheTaskKeepsTheVPN(t *testing.T) {
 	for _, task := range []string{"", "bootstrap"} {

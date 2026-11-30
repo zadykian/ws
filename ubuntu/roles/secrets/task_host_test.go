@@ -8,24 +8,24 @@ import (
 	"time"
 )
 
-// The host fetches by its agent's deploy key and opens by its keeper, whose identity lives in the
+// The host fetches by its agent's deploy key and opens by its secrets key, whose identity lives in the
 // tmpfs for the run alone. A run that ends well records its commit.
-func TestHostTaskRunsTheBootstrapUnderTheKeeper(t *testing.T) {
+func TestHostTaskRunsTheBootstrapUnderTheSecretsKey(t *testing.T) {
 	f := newFixture(t)
 	if code, out := f.run(); code != 0 {
 		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
 	}
 	f.cloned()
-	bootstrap := "-C " + f.side + " -E ws,keeper bootstrap"
+	bootstrap := "-C " + f.side + " -E ws,secrets bootstrap"
 	if got := f.log("mise"); got != bootstrap+"\n" {
 		t.Errorf("mise ran %q, want %q", got, bootstrap)
 	}
-	if got, want := f.log("systemd-creds"), "decrypt --name=ws-keeper "+f.prefix+hostKeeper+" -\n"; got != want {
+	if got, want := f.log("systemd-creds"), "decrypt --name=ws-secrets-key "+f.prefix+hostSealed+" -\n"; got != want {
 		t.Errorf("systemd-creds ran %q, want %q", got, want)
 	}
 	fnox := f.log("fnox")
-	if !strings.Contains(fnox, "key="+f.prefix+hostKeep+"/tmp.") || !strings.Contains(fnox, "key_text=IDENTITY-OF-THE-FAKE-KEEPER") {
-		t.Errorf("fnox read no identity of the keeper's in the tmpfs:\n%s", fnox)
+	if !strings.Contains(fnox, "key="+f.prefix+hostKeep+"/tmp.") || !strings.Contains(fnox, "key_text=IDENTITY-OF-THE-FAKE-SECRETS-KEY") {
+		t.Errorf("fnox read no identity of the secrets key in the tmpfs:\n%s", fnox)
 	}
 	if left, _ := os.ReadDir(f.prefix + hostKeep); len(left) != 0 {
 		t.Errorf("the tmpfs holds %d files after the task, want the identity gone", len(left))
@@ -55,7 +55,7 @@ func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
 		t.Errorf("the timer's run exits %d and ran mise %q, want 0 and no bootstrap:\n%s", code, f.log("mise"), out)
 	}
 	if n := strings.Count(f.log("systemd-creds"), "\n"); n != 2 {
-		t.Errorf("the keeper opened %d times, want 2, none for the stop", n)
+		t.Errorf("the secrets key opened %d times, want 2, none for the stop", n)
 	}
 	f.push("fnox.toml", "root = true\nif_missing = \"error\"\n")
 	if code, out := f.run(); code != 0 || f.log("mise") == before {
@@ -106,14 +106,14 @@ func TestHostTaskClearsAKilledRunsIdentity(t *testing.T) {
 	}
 }
 
-// A host without a part that setup makes is refused before the fetch, and so is a keeper that does
+// A host without a part that setup makes is refused before the fetch, and so is a secrets key that does
 // not open, which names the reset.
 func TestHostTaskRefusesAHostWithoutItsParts(t *testing.T) {
 	for name, mend := range map[string]func(f *fixture){
-		"no agent":  func(f *fixture) { _ = os.Remove(f.prefix + hostAgent) },
-		"no deploy": func(f *fixture) { _ = os.Remove(f.prefix + hostDeploy) },
-		"no keeper": func(f *fixture) { _ = os.Remove(f.prefix + hostKeeper) },
-		"no tmpfs":  func(f *fixture) { f.env["FAKE_FSTYPE"] = "ext4" },
+		"no agent":       func(f *fixture) { _ = os.Remove(f.prefix + hostAgent) },
+		"no deploy":      func(f *fixture) { _ = os.Remove(f.prefix + hostDeploy) },
+		"no secrets key": func(f *fixture) { _ = os.Remove(f.prefix + hostSealed) },
+		"no tmpfs":       func(f *fixture) { f.env["FAKE_FSTYPE"] = "ext4" },
 	} {
 		f := newFixture(t)
 		mend(f)

@@ -60,7 +60,7 @@ func TestTheScriptSignsByTheAgentWithNoKeyFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := filepath.Join(dir, "agent-ssh-keygen")
-	if err := os.WriteFile(script, []byte(strings.ReplaceAll(string(text), values.AgentSocket, sock)), 0o700); err != nil { //nolint:gosec // G306: the script runs
+	if err := os.WriteFile(script, []byte(strings.ReplaceAll(string(text), values.SSHAgentSocket, sock)), 0o700); err != nil { //nolint:gosec // G306: the script runs
 		t.Fatal(err)
 	}
 	public, err := os.ReadFile(key + ".pub") //nolint:gosec // G304: the .pub that the test's ssh-keygen made

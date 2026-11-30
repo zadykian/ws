@@ -51,13 +51,13 @@ the remote deleted, a landed pull request's say. A `false` in `~/.gitconfig` kee
 ## Signing
 
 `/etc/ws/gitconfig` signs each commit with the guest's key, which its host holds, in its TPM or
-sealed ([agent](../agent/README.md#the-keys)). No file in the guest holds the private key. The
+sealed ([sshagent](../sshagent/README.md#the-keys)). No file in the guest holds the private key. The
 `.pub` is the host's, which each setup pushes to `/root/.ssh/ws-sign.pub`, a constant
 ([The link to the agent](../incus/sockets.md#the-link-to-the-agent)). `file/git-key-gone` removes
 `/root/.ssh/ws-sign`, a guest's own key of old, which no unit makes now.
 
 `gpg.ssh.program` is `/etc/ws/agent-ssh-keygen`, which runs `ssh-keygen` with `SSH_AUTH_SOCK` at the
-guest's socket of the host's agent, `/var/lib/ws/agent/agent.sock`. So a shell, a unit and claude
+guest's socket of the host's agent, `/var/lib/ws/ssh-agent/agent.sock`. So a shell, a unit and claude
 sign alike, whatever agent their environment names. An agent forwarded from the Mac, which holds
 no key of the guest's, is passed by. Not `/etc/environment` or `IdentityAgent`: a unit starts
 from a cleared environment, and `ssh-keygen -Y sign` reads no ssh_config. `ws ubuntu ssh list`
@@ -84,7 +84,7 @@ is in.
 To sign with another key, set it there.
 
 The host pushes the `.pub` before the guest's setup, and its plan, read it. A host that lacks the
-`.pub` fails the guest's setup, naming `state/agent-keys`.
+`.pub` fails the guest's setup, naming `state/ssh-agent-keys`.
 
 ## The co-author trailer
 
@@ -190,9 +190,9 @@ in a temporary directory. The test of the hook's wiring skips on an older git.
 ## Git credentials
 
 A guest's git holds no token and no credential program. It reaches GitHub by the host's
-[forwarder](../forward/README.md#the-forwarder), which adds the token, on the loopback port
-`127.0.0.1:14380` of the guest's device `forward-git`
-([The links to the forwarder](../incus/sockets.md#the-links-to-the-forwarder)).
+[git proxy](../gitproxy/README.md#the-git-proxy), which adds the token, on the loopback port
+`127.0.0.1:14380` of the guest's device `git-proxy-git`
+([The links to the git proxy](../incus/sockets.md#the-links-to-the-git-proxy)).
 `/etc/ws/gitconfig` leads each form of GitHub's and gist's URLs there by `url.insteadOf`:
 
 ```ini
@@ -203,7 +203,7 @@ A guest's git holds no token and no credential program. It reaches GitHub by the
 ```
 
 So the two ssh forms go there too. A guest's key for GitHub serves only a form that no line leads
-away, as `ssh://git@github.com:22/` or an ssh alias. The forwarder's call to GitHub is HTTPS. A
+away, as `ssh://git@github.com:22/` or an ssh alias. The git proxy's call to GitHub is HTTPS. A
 remote keeps its URL, and `git remote -v` shows it as set.
 
 `url.insteadOf` matches a URL's start as written, case and all. So a remote names `github.com` and
@@ -211,11 +211,11 @@ remote keeps its URL, and `git remote -v` shows it as set.
 straight to GitHub with no token, and a clone of a private repository or a push fails.
 
 git's tokens for servers besides GitHub are the host's secret input `WS_GIT_TOKENS`, which the
-forwarder of the guest of `WS_PRIVATE_NETWORK` alone adds
-([Git's other servers](../forward/README.md#gits-other-servers)). The host pushes that guest
-`/etc/ws/forward/git-servers.toml`, which names each server's URL and key, never a token.
+git proxy of the guest of `WS_PRIVATE_NETWORK` alone adds
+([Git's other servers](../gitproxy/README.md#gits-other-servers)). The host pushes that guest
+`/etc/ws/git-proxy/git-servers.toml`, which names each server's URL and key, never a token.
 `state/git-tokens` writes `/etc/ws/tokens.gitconfig`, root's and 644, which `/etc/ws/gitconfig`
-includes. It leads each URL to the forwarder's route of its key:
+includes. It leads each URL to the git proxy's route of its key:
 
 ```ini
 [url "http://127.0.0.1:14380/git.example.com/"]
@@ -235,7 +235,7 @@ the secrets first.
 `WS_GIT_CLONES` lists repositories to clone once, as the machine's `values.yml` sets it,
 and is empty by default. Each entry takes:
 
-- `repo`: the repository's URL or path, with no token, which the forwarder adds
+- `repo`: the repository's URL or path, with no token, which the git proxy adds
   ([Git credentials](#git-credentials));
 - `dest`: the clone's path, absolute or relative to `/root`.
 
@@ -243,7 +243,7 @@ Each repository is cloned as root, after the routes are written, where its `dest
 A run never pulls, resets or removes a clone, and leaves alone a `dest` that exists, clone or not.
 A private server behind the host's VPN, of the `ikeward` role, is in the reach of the guest of
 `WS_PRIVATE_NETWORK` alone ([The guests](../ikeward/README.md#the-guests)). Its git reaches a
-server of `WS_GIT_TOKENS` through its host's forwarder, which adds the token
+server of `WS_GIT_TOKENS` through its host's git proxy, which adds the token
 ([Git credentials](#git-credentials)). A clone that fails, as from such a server in another
 guest, fails its unit, and the next run tries again.
 

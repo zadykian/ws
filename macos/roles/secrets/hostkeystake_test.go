@@ -14,7 +14,7 @@ import (
 // errNo is the user's no.
 var errNo = errors.New("no")
 
-// addAnswering runs the add of labKeeper as ws-a on mac, whose Confirm gives answer, and gives what
+// addAnswering runs the add of labSecretsKey as ws-a on mac, whose Confirm gives answer, and gives what
 // Confirm was shown each time it asked, and Add's error.
 func addAnswering(t *testing.T, mac *secretstest.Mac, answer error) ([]secrets.Taking, error) {
 	var asked []secrets.Taking
@@ -26,15 +26,15 @@ func addAnswering(t *testing.T, mac *secretstest.Mac, answer error) ([]secrets.T
 		asked = append(asked, taking)
 		return answer
 	}
-	_, err := h.Add(context.Background(), "lab", "ws-a", labKeeper)
+	_, err := h.Add(context.Background(), "lab", "ws-a", labSecretsKey)
 	return asked, err
 }
 
 // Add shows what it takes from other hosts before fnox, and a no keeps each of them whole.
 func TestAddAsksBeforeItTakesFromAnotherHost(t *testing.T) {
 	inWsB := map[string]string{
-		secrets.SharedFile:          sprintf(startText, "ws-b = \""+keeperKey+"\"\n"),
-		secrets.ProfileFile("ws-b"): sprintf(profileText, "ws-b = \""+keeperKey+"\"\n"),
+		secrets.SharedFile:          sprintf(startText, "ws-b = \""+hostRecipient+"\"\n"),
+		secrets.ProfileFile("ws-b"): sprintf(profileText, "ws-b = \""+hostRecipient+"\"\n"),
 	}
 	older := secrets.DeployKey{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}
 	underWsB := secrets.DeployKey{ID: 8, Title: "ws-b", Key: labDeploy, ReadOnly: true}
@@ -45,17 +45,17 @@ func TestAddAsksBeforeItTakesFromAnotherHost(t *testing.T) {
 		keys  []secrets.DeployKey
 		want  secrets.Taking
 	}{
-		{"a label that holds another keeper and deploy key", holding(olderKeeper), []secrets.DeployKey{older},
-			secrets.Taking{Label: "ws-a", Keeper: labKeeper, New: true,
-				Keepers:    []secrets.Leaving{{Label: "ws-a", Recipient: olderKeeper, Files: both}},
-				DeployKeys: []secrets.DeployKey{older}}},
-		{"the keeper and deploy key under another label", inWsB, []secrets.DeployKey{underWsB},
-			secrets.Taking{Label: "ws-a", Keeper: labKeeper, New: true,
-				Keepers: []secrets.Leaving{{Label: "ws-b", Recipient: keeperKey,
+		{"a label that holds another secrets key and deploy key", holding(olderRecipient), []secrets.DeployKey{older},
+			secrets.Taking{Label: "ws-a", Key: labSecretsKey, New: true,
+				SecretsKeys: []secrets.Leaving{{Label: "ws-a", Recipient: olderRecipient, Files: both}},
+				DeployKeys:  []secrets.DeployKey{older}}},
+		{"the secrets key and deploy key under another label", inWsB, []secrets.DeployKey{underWsB},
+			secrets.Taking{Label: "ws-a", Key: labSecretsKey, New: true,
+				SecretsKeys: []secrets.Leaving{{Label: "ws-b", Recipient: hostRecipient,
 					Files: []string{secrets.SharedFile, secrets.ProfileFile("ws-b")}}},
 				DeployKeys: []secrets.DeployKey{underWsB}}},
-		{"a deploy key of another key alone", holding(keeperKey), []secrets.DeployKey{older},
-			secrets.Taking{Label: "ws-a", Keeper: labKeeper, DeployKeys: []secrets.DeployKey{older}}},
+		{"a deploy key of another key alone", holding(hostRecipient), []secrets.DeployKey{older},
+			secrets.Taking{Label: "ws-a", Key: labSecretsKey, DeployKeys: []secrets.DeployKey{older}}},
 	} {
 		for _, answer := range []error{errNo, nil} {
 			mac := addMac(c.files, labKnown)
@@ -74,9 +74,9 @@ func TestAddAsksBeforeItTakesFromAnotherHost(t *testing.T) {
 }
 
 // The host's own deploy key with write access goes and comes back read-only, which takes from no
-// other host, and a keeper in place is compared no more.
+// other host. A secrets key in place is compared no more.
 func TestAddAsksNothingWhereItTakesFromNoOtherHost(t *testing.T) {
-	mac := addMac(holding(keeperKey), labKnown)
+	mac := addMac(holding(hostRecipient), labKnown)
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy}}
 	asked, err := addAnswering(t, mac, errNo)
 	if err != nil || len(asked) != 0 {

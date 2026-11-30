@@ -1,9 +1,9 @@
 # The secrets on the Mac
 
 The Mac keeps ws's secrets in fnox, in the private secrets repository. It encrypts them to the
-YubiKey 5C Nano, to a backup key and to each host's keeper, which keeps its guests' values. This role
-installs the tools that do it. `ws macos secrets init` sets the repository up, `ws macos secrets
-add HOST` adds a host to it, and `ws macos remove NAME` takes a server's key out.
+YubiKey 5C Nano, to a backup key and to each host's secrets key, which opens its guests' values.
+This role installs the tools that do it. `ws macos secrets init` sets the repository up,
+`ws macos secrets add HOST` adds a host to it, and `ws macos remove NAME` takes a server's key out.
 
 ## The tools
 
@@ -118,7 +118,7 @@ No value enters a step's arguments: a commit's title and body, a branch and the 
 
 ## The inputs and fnox.toml
 
-Each server role that needs a secret declares it as an input in its `mise.keeper.toml`, under
+Each server role that needs a secret declares it as an input in its `mise.secrets.toml`, under
 mise's `[bootstrap.secrets]`, which a host's secrets task alone loads. A guest declares none. The
 input's variable is its secret's name in fnox too, as `fnox exec` exports each secret under its own
 name. The Go package here reads the inputs of the
@@ -148,10 +148,10 @@ backup.
 A release may declare a new input. A server's run of it fails at mise, which finds no value of
 the input, until init runs again on a Mac whose `/opt/ws` holds that release.
 
-## A host's keeper
+## A host's secrets key
 
-A host opens the values of its guests and its own by its keeper, an age identity that the host
-seals. Its recipient, `/var/lib/ws/keeper/keeper.pub`, `age1` and 58 characters, is a recipient
+A host opens the values of its guests and its own by its secrets key, an age identity that the host
+seals. Its recipient, `/var/lib/ws/secrets-key/secrets-key.pub`, `age1` and 58 characters, is a recipient
 twice, under the label of the host's hostname: in `fnox.toml`'s table and in its profile file's,
 `fnox.HOSTNAME.toml` ([The recipients](../../../ubuntu/roles/secrets/README.md#the-recipients)).
 A guest's SSH host key of old, from when a guest took its own, stays in the tables under its own
@@ -160,9 +160,9 @@ label. Its drop takes it and the guest's profile file.
 The Go package here edits a table by its lines, `nano` first, then `backup`, then the servers by
 name, and keeps every other byte of the file. A table with a line of another form, a comment
 included, stops it. A new profile file holds the Nano's and the backup's recipients of `fnox.toml`,
-and no value. A rebuilt host's keeper replaces the older one under its label. A keeper under
+and no value. A rebuilt host's secrets key replaces the older one under its label. A secrets key under
 another label, of a host whose hostname changed, leaves that label first. A host answers `hostname`
-with any name, and a keeper's recipient is public, so add asks before either takes from a label
+with any name, and a secrets key's recipient is public, so add asks before either takes from a label
 ([step 5](#ws-macos-secrets-add)). A removed server's key leaves
 every table, while its profile file stays with its values for a rebuild. Where the tables already
 hold what they should, nothing changes, and nothing is encrypted again.
@@ -205,21 +205,22 @@ refuses with no change. The command:
    prints the same. A `yes` records the key under HOST, and any other answer, or a Ctrl-C, stops it
    with no change.
 2. Reads the host's hostname by `ssh HOST hostname`, which must serve as a profile, as above.
-3. Reads the keeper's recipient, `/var/lib/ws/keeper/keeper.pub`, and the host agent's deploy key,
-   `/var/lib/ws/keys/host/deploy.pub`, a P-256 key with a TPM or without, by `ssh HOST cat`. A
-   host without either stops it: run `ws ubuntu host setup` there first, which makes both.
+3. Reads the secrets key's recipient, `/var/lib/ws/secrets-key/secrets-key.pub`, and the host
+   agent's deploy key, `/var/lib/ws/keys/host/deploy.pub`, a P-256 key with a TPM or without, by
+   `ssh HOST cat`. A host without either stops it: run `ws ubuntu host setup` there first, which
+   makes both.
 4. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
-5. In a temporary clone, sets the keeper as above. Where the hostname's label lacks the keeper, it
-   names the label first. It prints `keeper: RECIPIENT SHA256:…`, which the host's setup prints
-   last, and asks whether the console's is the same. Next come the losses: a label's keeper that
-   leaves it, and a deploy key of another key or another title that goes. It names each label, and
-   each keeper's fingerprint and the files whose new values its host opens no more. It asks whether
-   those hosts lose them, as a rebuilt or a renamed host's do. A `no` to either stops it with no
-   change. It encrypts again the values of each changed file that holds one, by `fnox reencrypt`,
-   which asks for the Nano's PIN and a touch.
+5. In a temporary clone, sets the secrets key as above. Where the hostname's label lacks the secrets
+   key, it names the label first. It prints `secrets key: RECIPIENT SHA256:…`, which the host's
+   setup prints last, and asks whether the console's is the same. Next come the losses: a label's
+   secrets key that leaves it, and a deploy key of another key or another title that goes. It names
+   each label, and each secrets key's fingerprint and the files whose new values its host opens no
+   more. It asks whether those hosts lose them, as a rebuilt or a renamed host's do. A `no` to
+   either stops it with no change. It encrypts again the values of each changed file that holds one,
+   by `fnox reencrypt`, which asks for the Nano's PIN and a touch.
 6. Keeps one read-only deploy key titled with the hostname that holds the agent's key, and deletes
    an older one first, as GitHub changes none in place. Each of another key or title, step 5 named.
-7. Lands the changed files by a pull request, and opens none where the keeper was in place.
+7. Lands the changed files by a pull request, and opens none where the secrets key was in place.
 8. Runs `/usr/local/bin/ws ubuntu host setup --secrets` over `ssh -t`, as root, even where nothing
    landed. A first add finds no clone there, so that run fetches the secrets. A value changed in
    the secrets reaches the host so, or within the hour by the host's own fetch
@@ -228,8 +229,8 @@ refuses with no change. The command:
 Last, add prints a line for each key of the secrets that ties to no host:
 
 - a guest's ed25519 key, a recipient or a deploy key, that `~/.ssh/known_hosts` gives no host;
-- a keeper whose label titles no deploy key;
-- an agent's deploy key whose title labels no keeper.
+- a secrets key whose label titles no deploy key;
+- an agent's deploy key whose title labels no secrets key.
 
 A server that came back with another hostname and another key leaves its older ones so. Its values
 hold no hostname, so add cannot tell them from another server's. Drop such a key by hand where no
@@ -245,8 +246,8 @@ deploy key it added. Each host's fetch then fails until add runs again for it.
 out of the secrets first. A removed server then opens no value that changes after it
 ([After remove](#after-remove)). A host's key is the label of its
 hostname. remove reads it by `ssh NAME hostname`, with no prompt and ten seconds to connect, so
-that a host that `known_hosts` does not hold is none to ask. It drops the label whatever keeper
-it holds, as a keeper that the host rebuilt since add matches no key. A guest's key is its ed25519
+that a host that `known_hosts` does not hold is none to ask. It drops the label whatever secrets key
+it holds, as a secrets key that the host rebuilt since add matches no key. A guest's key is its ed25519
 line in `~/.ssh/known_hosts`, a recipient still where add once took the guest. A guest counts so
 whatever clash its file has, as it names its host.
 
@@ -278,8 +279,8 @@ host's key before the host goes.
 
 ### After remove
 
-What a removed host opened stays open to it. It keeps its keeper and its clone of the secrets,
-whose history is encrypted to that keeper. It keeps what its setup sealed too, as
+What a removed host opened stays open to it. It keeps its secrets key and its clone of the secrets,
+whose history is encrypted to that secrets key. It keeps what its setup sealed too, as
 `/etc/credstore.encrypted/ws-github-token` and `ws-git-tokens`. remove changes no value, so where
 the host may be lost to another, make each value that it opened anew:
 

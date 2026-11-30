@@ -8,7 +8,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/ubuntu/roles/agent"
+	"github.com/zadykian/ws/ubuntu/roles/sshagent"
 )
 
 // runLockout runs ws ubuntu host tpm lockout on m, and returns its standard output and error.
@@ -30,7 +30,7 @@ func TestTPMLockoutSaysTheRunbooksStepAndPasses(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Results["tpm2_getcap properties-variable"] = result
 		out, err := runLockout(m)
-		if err != nil || !strings.Contains(out, agent.LockoutStep) {
+		if err != nil || !strings.Contains(out, sshagent.LockoutStep) {
 			t.Errorf("%s: %q, %v; want the step, and a pass", name, out, err)
 		}
 	}

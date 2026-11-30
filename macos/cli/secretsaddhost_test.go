@@ -23,7 +23,7 @@ func TestSecretsAddRefusesAGuestNamingItsHost(t *testing.T) {
 	p, mac := addFixture(nil)
 	mac.Machine.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_HOST", "ws", "WS_SLOT", "1"))
 	status, _, stderr := addWs(p, "yes\n", "lab")
-	if want := "lab is a guest of ws, whose keeper holds its secrets: run ws macos secrets add ws"; status != 1 ||
+	if want := "lab is a guest of ws, whose secrets key opens its secrets: run ws macos secrets add ws"; status != 1 ||
 		!strings.Contains(stderr, want) {
 		t.Errorf("add of a guest: status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
@@ -46,10 +46,10 @@ func TestSecretsAddRefusesAServerThatNamesItselfAsItsHostForItsFile(t *testing.T
 	}
 }
 
-func TestSecretsAddRefusesAHostWithNoKeeper(t *testing.T) {
+func TestSecretsAddRefusesAHostWithNoSecretsKey(t *testing.T) {
 	missing := effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
 	for line, want := range map[string]string{
-		keeperLine: "lab holds no /var/lib/ws/keeper/keeper.pub: run ws ubuntu host setup there first",
+		pubLine:    "lab holds no /var/lib/ws/secrets-key/secrets-key.pub: run ws ubuntu host setup there first",
 		deployLine: "lab holds no /var/lib/ws/keys/host/deploy.pub: run ws ubuntu host setup there first",
 	} {
 		p, mac := addFixture(nil)
@@ -62,11 +62,11 @@ func TestSecretsAddRefusesAHostWithNoKeeper(t *testing.T) {
 	}
 }
 
-func TestSecretsAddStopsWhereTheKeeperIsNotTheConsoles(t *testing.T) {
+func TestSecretsAddStopsWhereTheSecretsKeyIsNotTheConsoles(t *testing.T) {
 	for _, stdin := range []string{"no\n", ""} {
 		p, mac := addFixture(nil)
 		status, _, stderr := addWs(p, stdin, "lab")
-		if status != 1 || !strings.Contains(stderr, "keeper of lab") || !strings.Contains(stderr, "nothing changed") {
+		if status != 1 || !strings.Contains(stderr, "secrets key of lab") || !strings.Contains(stderr, "nothing changed") {
 			t.Errorf("the answer %q: status = %d, stderr = %q", stdin, status, stderr)
 		}
 		if len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0 || callAt(mac.Calls, " -X ") >= 0 || callAt(mac.Calls, runLine) >= 0 {

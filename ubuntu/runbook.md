@@ -61,7 +61,7 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
    [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It
    installs ws alone, as `/usr/local/bin/ws`, which root's `PATH` holds, and prints the next command.
 6. Run `ws ubuntu host setup` as root. A host keeps its guests' secrets, by
-   [its keeper](roles/secrets/README.md#the-keeper). Where the machine lacks their
+   [its secrets key](roles/secrets/README.md#the-secrets-key). Where the machine lacks their
    hardware, as a cloud VM, the roles `fans` and `cable` and nvidia's driver stay off by their
    facts.
 
@@ -80,7 +80,7 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 3. Put each new guest's signing key on GitHub, as
    [A guest's signing key](#a-guests-signing-key) says.
 4. A guest takes no secret of its own: the host keeps them, and serves its guests by sockets
-   ([forward](roles/forward/README.md)). `ws ubuntu host guests list` shows each guest's state.
+   ([gitproxy](roles/gitproxy/README.md)). `ws ubuntu host guests list` shows each guest's state.
 5. To take a guest away, take it out of the list, then run
    `ws ubuntu host guests remove NAME`, which asks first. Run `ws macos remove NAME` on the Mac
    where it knows the guest as a server.
@@ -99,7 +99,7 @@ name exits 2.
   `ssh-keygen -y`. Where both are there, or the `.pub` alone is, it changes nothing and exits 1.
 - `ws ubuntu ssh list` prints a line for each `.pub` whose name passes the rule: `NAME`, `TYPE`,
   `FINGERPRINT` as `ssh-keygen -l` prints it and `STORE`, tab-separated, with no header. `STORE` is
-  `file`, or `host` for a `.pub` alone whose key the host's agent at `/var/lib/ws/agent/agent.sock`
+  `file`, or `host` for a `.pub` alone whose key the host's agent at `/var/lib/ws/ssh-agent/agent.sock`
   lists, as a guest's `ws-sign` is. A `.pub` with no OpenSSH key beside it or in that agent gets
   `-`, `-` and `error`, its reason goes to standard error, and `list` exits 1.
 - `ws ubuntu ssh remove NAME` deletes the key and its `.pub`, whichever exist, once you type the name
@@ -109,7 +109,7 @@ name exits 2.
 ## The host's keys
 
 A host keeps each guest's key and its own deploy key under `/var/lib/ws/keys`, in its TPM where it
-has one ([agent](roles/agent/README.md#the-keys)).
+has one ([sshagent](roles/sshagent/README.md#the-keys)).
 
 ### A guest's signing key
 
@@ -127,7 +127,7 @@ unverified, and the ruleset on `main` refuses them.
 ### A guest's key for GitHub
 
 A guest holds no ssh key for GitHub. Its git leads ssh's forms of GitHub's URLs to the host's
-forwarder ([Git credentials](roles/git/README.md#git-credentials)). Such a key serves only a form
+git proxy ([Git credentials](roles/git/README.md#git-credentials)). Such a key serves only a form
 that no line leads away, as `ssh://git@github.com:22/` or an ssh alias. Root in a guest could copy
 one, and it pushes by the account's rights, not the token's. Where a guest holds one made by hand,
 `ws ubuntu ssh list` shows it. Run `ws ubuntu ssh remove NAME` there, then delete its `.pub` from
@@ -136,7 +136,7 @@ host's, not such a key.
 
 ### The guests' tokens of old
 
-A guest set up before its host's forwarder took the tokens from the secrets held them: gh's login
+A guest set up before its host's git proxy took the tokens from the secrets held them: gh's login
 held `WS_GITHUB_TOKEN`, and `/etc/ws/git-tokens.toml` `WS_GIT_TOKENS`. No guest is a recipient of
 the secrets now, so replace both on the Mac: a new classic token for `@zadykiand`, and a new token
 for each server of `WS_GIT_TOKENS`. Run the host's setup with the
@@ -156,14 +156,14 @@ The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value t
 
 ### The keys' reset
 
-After a TPM is turned on, off or cleared, or the host has a new board, `state/agent-keys` fails on a
-key of the other form, or a key no longer opens. The keeper and a credential that no longer open
-fail too. Then make every key anew:
+After a TPM is turned on, off or cleared, or the host has a new board, `state/ssh-agent-keys` fails
+on a key of the other form, or a key no longer opens. The secrets key and a credential that no
+longer open fail too. Then make every key anew:
 
-1. Remove `/var/lib/ws/keys`, `/var/lib/ws/keeper`, `/var/lib/ws/secrets` and
+1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
    `/etc/credstore.encrypted/ws-*`. With the clone gone, setup makes the keys before the task runs.
-2. Run `ws ubuntu host setup`, which makes each key and the keeper again.
-3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key and keeper. It seals
+2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
+3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key and secrets key. It seals
    the host's profile to the new recipient and clones the secrets again, and the next
    `ws ubuntu host setup --secrets` seals the credentials again.
 4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
@@ -203,7 +203,7 @@ in `/opt/ws/ubuntu/guest` with umask 022, from `/`. A second run changes nothing
   ([Update](../.github/workflows/release.md#update)).
 
 The secrets come once the Mac has run `ws macos secrets init`, one run for all servers, and
-then `ws macos secrets add HOST`, which makes the host's keeper a recipient of the secrets
+then `ws macos secrets add HOST`, which makes the host's secrets key a recipient of the secrets
 repository ([The secrets](../macos/runbook.md#the-secrets)). add then runs
 `ws ubuntu host setup --secrets` at the host, whose task `secrets` clones the secrets on its first
 run and seals what they give its guests
@@ -220,14 +220,14 @@ ws ubuntu guest setup --plan
 The tree's `locked = true` installs a tool only as the lock holds it, by its URL and checksum, as
 CI's runs do. The plan changes nothing, and exits 0 where a run would change nothing.
 
-A host takes them alike: `ws macos secrets add HOST` makes its keeper the recipient and runs
-`ws ubuntu host setup --secrets` there, whose last line is the keeper's recipient and its
+A host takes them alike: `ws macos secrets add HOST` makes its secrets key the recipient and runs
+`ws ubuntu host setup --secrets` there, whose last line is the secrets key's recipient and its
 fingerprint. Its timer fetches hourly after ([The task](roles/secrets/README.md#the-task)).
 
 Without `--secrets`, a host's setup runs the task where `/var/lib/ws/secrets` stands, and the
 bootstrap where it does not. `--plan` plans through the task there, so the clone fast-forwards
 first, and the plan reads the secrets that origin holds. A run of the bootstrap without the task
-loads no `keeper` env, and leaves what that env's inputs made unchanged.
+loads no `secrets` env, and leaves what that env's inputs made unchanged.
 
 A guest's run removes its clone of the secrets and `/etc/ws/git-tokens.toml`, which its own task
 once wrote ([secrets](roles/secrets/README.md), [git](roles/git/README.md#git-credentials)).

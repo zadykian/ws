@@ -19,8 +19,8 @@ it has any:
 - [`security`](ubuntu/roles/security): SSH by key only and fail2ban, as mise's config and units. A
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.
-- [`secrets`](ubuntu/roles/secrets): on a host, fnox, which decrypts ws's secrets, as mise's
-  config, and the task `secrets`, which fetches them and runs the bootstrap under them. The keeper
+- [`secrets`](ubuntu/roles/secrets): on a host, fnox, which decrypts ws's secrets, as mise's config,
+  and the task `secrets`, which fetches them and runs the bootstrap under them. The secrets key
   opens them, and seals credentials for the host's services. A guest's run removes its clone of old.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
@@ -30,9 +30,9 @@ it has any:
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
   NVIDIA GPU. A container takes the userspace alone, by its switch, and the host gives it the card.
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
-- [`agent`](ubuntu/roles/agent): on a host, an ssh agent a guest, and one of its own deploy key. The
+- [`sshagent`](ubuntu/roles/sshagent): on a host, an ssh agent a guest, and one of its own deploy key. The
   host keeps each key in its TPM, or sealed by its key.
-- [`forward`](ubuntu/roles/forward): on a host, a forwarder a guest, which adds the host's tokens to
+- [`gitproxy`](ubuntu/roles/gitproxy): on a host, a git proxy a guest, which adds the host's tokens to
   the guest's calls to GitHub and git's servers.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
   `~/.bashrc` and `~/.profile`, and a history that keeps no line with a token's shape.
@@ -120,7 +120,7 @@ Then do what stays by hand, below.
 A host is the machine that runs the guests. `ws ubuntu host setup` sets it up as `ws ubuntu guest
 setup` sets up a guest, on its own run directory, `ubuntu/host`. It runs the roles that hold a
 `mise.host.toml`: `frame`, `base`, `security`, `secrets`, `docker`, `nvidia`, `signoz`, `otelcol`,
-`fans`, `cable`, `ikeward`, `incus`, `agent`, `forward`, and `tunnel`, which ends its own tunnel
+`fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy`, and `tunnel`, which ends its own tunnel
 and each guest's.
 Its values are `/etc/ws/values.yml` too, with its own type: `ws ubuntu host values check` and
 `set`. The installer's first boot runs `ws update`, then `ws ubuntu host setup`
@@ -174,7 +174,7 @@ diff included, but a secret's. A run by hand of `ws unit write UNIT` sets up tha
 Secrets are never in this repository. The claude login, ws's signing key on GitHub and the Mac's key
 as `wg0`'s peer stay manual. ws's gh acts as the machine account `@zadykiand`, by its classic
 personal access token, scopes `repo`, `workflow` and `read:org`. The host keeps it as the secret
-input `WS_GITHUB_TOKEN`, and its forwarder adds it to a guest's calls
+input `WS_GITHUB_TOKEN`, and its git proxy adds it to a guest's calls
 ([gh](ubuntu/roles/devtools/README.md#gh)). The
 signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay manual:
 

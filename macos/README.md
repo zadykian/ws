@@ -34,13 +34,15 @@ first ([The server's file](values/README.md#the-servers-file)). Then:
 ws macos setup
 ```
 
-Setup takes the steps before mise ([Setup](#setup)). Then it runs mise's bootstrap, which sets up every role
-of the Mac, and once more with the env `apps`, which installs the apps. It runs on the tree in
-`/opt/ws`, from the side's run directory, `macos` ([The Mac's frame](roles/frame/README.md)). Its units read as the user,
-and ask sudo for a change alone. `ws macos` holds the Mac's commands, darwin alone, which the units
-and the tunnel's daemons run. The user runs `ws macos secrets init` too, which sets up the secrets
-repository ([init](roles/secrets/README.md#ws-macos-secrets-init)), and `ws macos secrets add HOST`, which adds a host's keeper to it ([add](roles/secrets/README.md#ws-macos-secrets-add)). `ws
-version` prints its version.
+Setup takes the steps before mise ([Setup](#setup)). Then it runs mise's bootstrap, which sets up
+every role of the Mac, and once more with the env `apps`, which installs the apps. It runs on the
+tree in `/opt/ws`, from the side's run directory, `macos`
+([The Mac's frame](roles/frame/README.md)). Its units read as the user, and ask sudo for a change
+alone. `ws macos` holds the Mac's commands, darwin alone, which the units and the tunnel's daemons
+run. The user runs `ws macos secrets init` too, which sets up the secrets repository
+([init](roles/secrets/README.md#ws-macos-secrets-init)), and `ws macos secrets add HOST`, which adds
+a host's secrets key to it ([add](roles/secrets/README.md#ws-macos-secrets-add)). `ws version`
+prints its version.
 
 ## Setup
 

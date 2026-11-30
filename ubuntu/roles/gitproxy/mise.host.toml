@@ -1,0 +1,8 @@
+# gitproxy's lines for every host: the git proxy's units, each guest's socket, its credentials and
+# git's other servers.
+[bootstrap.packages]
+"ws:file/git-proxy-socket" = "in-sync"
+"ws:file/git-proxy-service" = "in-sync"
+"ws:state/git-proxy-guests" = "in-sync"
+"ws:state/git-proxy-credentials" = "in-sync"
+"ws:state/git-proxy-servers" = "in-sync"

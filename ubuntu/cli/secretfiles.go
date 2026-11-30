@@ -8,7 +8,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/git"
 )
 
-// secretInputs names each of mise's secret inputs that a role's mise.keeper.toml declares, for the
+// secretInputs names each of mise's secret inputs that a role's mise.secrets.toml declares, for the
 // host. An input's name is its variable's too, which the host's secrets task's fnox sets in the
 // run's env. The server's machine (SecretInputs, kind.Env.Hidden) drops each from the env of every
 // command but ws's own. An installer the run fetches then finds no value in its env to log or pass
