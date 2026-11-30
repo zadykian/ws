@@ -11,16 +11,16 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// forwardJSON is lab's two devices of the forwarder as Incus lists them, whose values are all text.
-const forwardJSON = `"forward-gh":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/forward/gh.sock",` +
-	`"connect":"unix:/run/ws/guests/lab/forward.sock","uid":"0","gid":"0","mode":"0600","security.uid":"900001","security.gid":"900001"},` +
-	`"forward-git":{"type":"proxy","bind":"instance","listen":"tcp:127.0.0.1:14380",` +
-	`"connect":"unix:/run/ws/guests/lab/forward-git.sock","security.uid":"900001","security.gid":"900001"}`
+// gitProxyJSON is lab's two devices of the git proxy as Incus lists them, whose values are all text.
+const gitProxyJSON = `"git-proxy-gh":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/git-proxy/gh.sock",` +
+	`"connect":"unix:/run/ws/guests/lab/git-proxy-gh.sock","uid":"0","gid":"0","mode":"0600","security.uid":"900001","security.gid":"900001"},` +
+	`"git-proxy-git":{"type":"proxy","bind":"instance","listen":"tcp:127.0.0.1:14380",` +
+	`"connect":"unix:/run/ws/guests/lab/git-proxy-git.sock","security.uid":"900001","security.gid":"900001"}`
 
-// Each guest reaches its own forwarder by two devices, gh's socket and git's loopback port. Each
+// Each guest reaches its own git proxy by two devices, gh's socket and git's loopback port. Each
 // connects to a socket of its own in the guest's directory on the host, as the guest's id. gh's
 // socket in the guest is root's alone.
-func TestAGuestsForwarderDevicesConnectToItsOwnDirectoryAsItsID(t *testing.T) {
+func TestAGuestsGitProxyDevicesConnectToItsOwnDirectoryAsItsID(t *testing.T) {
 	dev := values.Guest{Name: "dev", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB"}
 	for _, c := range []struct {
 		guest values.Guest
@@ -45,12 +45,12 @@ func TestAGuestsForwarderDevicesConnectToItsOwnDirectoryAsItsID(t *testing.T) {
 		}
 		dir := "unix:/run/ws/guests/" + c.guest.Name + "/"
 		want := map[string]map[string]string{
-			"forward-gh": {
-				"type": "proxy", "bind": "instance", "listen": "unix:" + values.ForwardGHSocket, "connect": dir + "forward.sock",
+			"git-proxy-gh": {
+				"type": "proxy", "bind": "instance", "listen": "unix:" + values.GitProxyGHSocket, "connect": dir + "git-proxy-gh.sock",
 				"uid": "0", "gid": "0", "mode": "0600", "security.uid": c.id, "security.gid": c.id,
 			},
-			"forward-git": {
-				"type": "proxy", "bind": "instance", "listen": "tcp:" + values.ForwardGitAddress, "connect": dir + "forward-git.sock",
+			"git-proxy-git": {
+				"type": "proxy", "bind": "instance", "listen": "tcp:" + values.GitProxyGitAddress, "connect": dir + "git-proxy-git.sock",
 				"security.uid": c.id, "security.gid": c.id,
 			},
 		}

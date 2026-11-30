@@ -189,8 +189,8 @@ removes what a unit made of it. The table lists the roles' but ikeward's, which
 | Input | Role | What mise or ws does with it |
 | --- | --- | --- |
 | `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | A host's, of `mise.keeper.toml`: its `/etc/otelcol-contrib/claude.env`, which a unit writes |
-| `WS_GITHUB_TOKEN` | [forward](../forward/README.md#the-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-github-token`, the guests' forwarders' token |
-| `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-git-tokens`, TOML of each URL's token, the host's forwarder's |
+| `WS_GITHUB_TOKEN` | [gitproxy](../gitproxy/README.md#the-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-github-token`, the guests' git proxies' token |
+| `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | A host's, of `mise.keeper.toml`: `credential/ws-git-tokens`, TOML of each URL's token, the host's git proxy's |
 
 A value of one server goes in its fnox profile, and wins there over the shared empty one, as a
 host's inputs of ikeward's do.

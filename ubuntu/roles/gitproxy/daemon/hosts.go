@@ -27,7 +27,7 @@ var resultsName = regexp.MustCompile(`^productionresultssa(0|[1-9][0-9]*)\.blob\
 // takesToken reports whether host gets the token.
 func takesToken(host string) bool { return slices.Contains(TokenHosts, host) }
 
-// open reports whether the forwarder passes a call to host with no token. Such are codeload's
+// open reports whether the git proxy passes a call to host with no token. Such are codeload's
 // archives, any host under githubusercontent.com, and Actions' stores of results.
 func open(host string) bool {
 	if !hostName.MatchString(host) {

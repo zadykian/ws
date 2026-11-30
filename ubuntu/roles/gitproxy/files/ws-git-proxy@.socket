@@ -3,11 +3,11 @@
 # directory, 0710 to the guest's group alone, is the gate. The second socket is the one that git's
 # port leads to, which any process of the guest opens. The service takes them in this order.
 [Unit]
-Description=The forwarder of the guest %i's calls to GitHub
+Description=The git proxy of the guest %i's calls to GitHub
 
 [Socket]
-ListenStream=/run/ws/guests/%i/forward.sock
-ListenStream=/run/ws/guests/%i/forward-git.sock
+ListenStream=/run/ws/guests/%i/git-proxy-gh.sock
+ListenStream=/run/ws/guests/%i/git-proxy-git.sock
 SocketMode=0666
 DirectoryMode=0700
 

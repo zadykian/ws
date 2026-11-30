@@ -19,13 +19,13 @@ func basicOf(user, password string) string {
 	return "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+password))
 }
 
-// forwarder serves the guest ci with the test's token and servers, through u, each name resolving
-// to a public address. lines takes the journal's lines. gitForwarder is the same on git's socket.
-func forwarder(u *upstream, servers []Server, lines *[]string) http.Handler {
+// ghProxy serves the guest ci with the test's token and servers, through u, each name resolving
+// to a public address. lines takes the journal's lines. gitProxy is the same on git's socket.
+func ghProxy(u *upstream, servers []Server, lines *[]string) http.Handler {
 	return New(config(u, servers, lines))
 }
 
-func gitForwarder(u *upstream, servers []Server, lines *[]string) http.Handler {
+func gitProxy(u *upstream, servers []Server, lines *[]string) http.Handler {
 	return NewGit(config(u, servers, lines))
 }
 
@@ -63,7 +63,7 @@ func TestTheTokenGoesToGitHubsHostsAlone(t *testing.T) {
 	for _, c := range cases {
 		u := newUpstream(t, ok)
 		var lines []string
-		w := do(forwarder(u, nil, &lines), http.MethodPost, c.host, "/repos/o/r?page=2", "the body")
+		w := do(ghProxy(u, nil, &lines), http.MethodPost, c.host, "/repos/o/r?page=2", "the body")
 		want := call{strings.ToLower(c.host), "/repos/o/r", "page=2", c.auth, "the body"}
 		if w.Code != http.StatusOK || w.Body.String() != "answer" || len(u.calls) != 1 || u.calls[0] != want {
 			t.Errorf("%s: %d %q, upstream took %+v; want %+v", c.host, w.Code, w.Body.String(), u.calls, want)
@@ -82,21 +82,21 @@ func TestAHostOffTheListGets403(t *testing.T) {
 	} {
 		u := newUpstream(t, ok)
 		var lines []string
-		w := do(forwarder(u, nil, &lines), http.MethodGet, host, "/", "")
+		w := do(ghProxy(u, nil, &lines), http.MethodGet, host, "/", "")
 		if w.Code != http.StatusForbidden || len(u.dialed) != 0 || len(lines) != 1 {
 			t.Errorf("%s: %d, dialed %v, lines %q; want 403, no dial and a line", host, w.Code, u.dialed, lines)
 		}
 	}
 }
 
-// A redirect goes back to the guest as sent: the forwarder follows none, so the token never reaches
+// A redirect goes back to the guest as sent: the git proxy follows none, so the token never reaches
 // its target.
 func TestARedirectGoesBackAsSent(t *testing.T) {
 	u := newUpstream(t, func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "https://codeload.github.com/o/r/legacy.tar.gz/main", http.StatusFound)
 	})
 	var lines []string
-	w := do(forwarder(u, nil, &lines), http.MethodGet, "api.github.com", "/repos/o/r/tarball", "")
+	w := do(ghProxy(u, nil, &lines), http.MethodGet, "api.github.com", "/repos/o/r/tarball", "")
 	if w.Code != http.StatusFound || w.Header().Get("Location") != "https://codeload.github.com/o/r/legacy.tar.gz/main" ||
 		len(u.calls) != 1 {
 		t.Errorf("got %d to %q after %d calls; want 302 to codeload's after one", w.Code, w.Header().Get("Location"), len(u.calls))
@@ -142,7 +142,7 @@ func TestTheLoopbackRoutesByItsPath(t *testing.T) {
 	for _, c := range cases {
 		u := newUpstream(t, ok)
 		var lines []string
-		w := do(gitForwarder(u, c.servers, &lines), http.MethodGet, "127.0.0.1:14380", c.path, "")
+		w := do(gitProxy(u, c.servers, &lines), http.MethodGet, "127.0.0.1:14380", c.path, "")
 		switch {
 		case w.Code != c.code:
 			t.Errorf("%s: %d, want %d", c.path, w.Code, c.code)
@@ -163,7 +163,7 @@ func TestTheJournalsLineHoldsNoSecret(t *testing.T) {
 	}
 	u := newUpstream(t, ok)
 	var lines []string
-	h, g := forwarder(u, servers, &lines), gitForwarder(u, servers, &lines)
+	h, g := ghProxy(u, servers, &lines), gitProxy(u, servers, &lines)
 	do(h, http.MethodGet, "api.github.com", "/user?access_token=made-up-query", "")
 	do(g, http.MethodGet, "127.0.0.1:14380", "/git.example.org/r.git?made-up-query", "")
 	do(h, http.MethodGet, "evil.example", "/x?made-up-query", "")
@@ -191,10 +191,10 @@ func TestEachSocketTakesItsOwnHostsAlone(t *testing.T) {
 		h          func(*upstream, []Server, *[]string) http.Handler
 		host, name string
 	}{
-		{gitForwarder, "api.github.com", "git's socket, GitHub's API"},
-		{gitForwarder, "github.com", "git's socket, GitHub"},
-		{gitForwarder, "127.0.0.1", "git's socket, the loopback with no port"},
-		{forwarder, "127.0.0.1:14380", "gh's socket, git's loopback"},
+		{gitProxy, "api.github.com", "git's socket, GitHub's API"},
+		{gitProxy, "github.com", "git's socket, GitHub"},
+		{gitProxy, "127.0.0.1", "git's socket, the loopback with no port"},
+		{ghProxy, "127.0.0.1:14380", "gh's socket, git's loopback"},
 	} {
 		u := newUpstream(t, ok)
 		var lines []string

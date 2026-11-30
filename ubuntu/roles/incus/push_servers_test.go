@@ -18,7 +18,7 @@ func TestTheVPNsGuestAloneGetsGitsServers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Pushed{M: m, From: "/etc/ws/forward/git-servers.toml", To: "/etc/ws/forward/git-servers.toml", Mode: "0644", Optional: true}
+	want := Pushed{M: m, From: "/etc/ws/git-proxy/git-servers.toml", To: "/etc/ws/git-proxy/git-servers.toml", Mode: "0644", Optional: true}
 	for _, g := range h.Incus.Guests {
 		pushed, setup := -1, -1
 		for i, s := range SetUp(m, g, release, false, &effecttest.Out{}) {

@@ -80,7 +80,7 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 3. Put each new guest's signing key on GitHub, as
    [A guest's signing key](#a-guests-signing-key) says.
 4. A guest takes no secret of its own: the host keeps them, and serves its guests by sockets
-   ([forward](roles/forward/README.md)). `ws ubuntu host guests list` shows each guest's state.
+   ([gitproxy](roles/gitproxy/README.md)). `ws ubuntu host guests list` shows each guest's state.
 5. To take a guest away, take it out of the list, then run
    `ws ubuntu host guests remove NAME`, which asks first. Run `ws macos remove NAME` on the Mac
    where it knows the guest as a server.
@@ -127,7 +127,7 @@ unverified, and the ruleset on `main` refuses them.
 ### A guest's key for GitHub
 
 A guest holds no ssh key for GitHub. Its git leads ssh's forms of GitHub's URLs to the host's
-forwarder ([Git credentials](roles/git/README.md#git-credentials)). Such a key serves only a form
+git proxy ([Git credentials](roles/git/README.md#git-credentials)). Such a key serves only a form
 that no line leads away, as `ssh://git@github.com:22/` or an ssh alias. Root in a guest could copy
 one, and it pushes by the account's rights, not the token's. Where a guest holds one made by hand,
 `ws ubuntu ssh list` shows it. Run `ws ubuntu ssh remove NAME` there, then delete its `.pub` from
@@ -136,7 +136,7 @@ host's, not such a key.
 
 ### The guests' tokens of old
 
-A guest set up before its host's forwarder took the tokens from the secrets held them: gh's login
+A guest set up before its host's git proxy took the tokens from the secrets held them: gh's login
 held `WS_GITHUB_TOKEN`, and `/etc/ws/git-tokens.toml` `WS_GIT_TOKENS`. No guest is a recipient of
 the secrets now, so replace both on the Mac: a new classic token for `@zadykiand`, and a new token
 for each server of `WS_GIT_TOKENS`. Run the host's setup with the

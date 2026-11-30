@@ -1,5 +1,5 @@
-// Package daemon is ws's forwarder of a guest's calls to GitHub and git's servers: ws ubuntu host
-// forward serve. It adds the host's tokens to a guest's call, and passes each call it routes.
+// Package daemon is ws's git proxy of a guest's calls to GitHub and git's servers: ws ubuntu host
+// git-proxy serve. It adds the host's tokens to a guest's call, and passes each call it routes.
 package daemon
 
 import (
@@ -16,9 +16,9 @@ import (
 )
 
 // ErrDenied is what a dial to no address but denied ones wraps.
-var ErrDenied = errors.New("a loopback or private address, which the forwarder never dials")
+var ErrDenied = errors.New("a loopback or private address, which the git proxy never dials")
 
-// Denied are the ranges that the forwarder never dials, as its unit's IPAddressDeny= lists them.
+// Denied are the ranges that the git proxy never dials, as its unit's IPAddressDeny= lists them.
 // They are values.PrivateRanges, loopback and this network, and IPv6's private, link-local and
 // multicast ranges. Each IPv4 range counts again as NAT64 embeds it under nat64.
 //
@@ -69,7 +69,7 @@ func NewDialer(allow []netip.Prefix) Dialer {
 	}, Dial: d.DialContext, Allow: allow}
 }
 
-// DialContext dials address, HOST:PORT, at the first of its addresses that the forwarder may dial.
+// DialContext dials address, HOST:PORT, at the first of its addresses that the git proxy may dial.
 func (d Dialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
@@ -101,7 +101,7 @@ func (d Dialer) DialContext(ctx context.Context, network, address string) (net.C
 	return nil, fmt.Errorf("%s resolves to %w", host, ErrDenied)
 }
 
-// Refused reports whether the forwarder never dials a: an IPv4 address mapped in IPv6 counts as
+// Refused reports whether the git proxy never dials a: an IPv4 address mapped in IPv6 counts as
 // itself.
 func (d Dialer) Refused(a netip.Addr) bool {
 	a = a.Unmap().WithZone("")

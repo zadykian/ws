@@ -32,7 +32,7 @@ func guestKind(alias string) object.Kind {
 
 // Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
 // id on the host, its NIC with its slot's address as a route, and its disk. Its links reach SigNoz,
-// the agent of its key and its forwarder to GitHub. Where gpu is on, it holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
+// the agent of its key and its git proxy to GitHub. Where gpu is on, it holds the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
 // profile's. The seed, its network-config and its vendor-data, is a key of the create alone. An
 // instance with no profile ws is no guest of ws's.
 func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
@@ -44,13 +44,13 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 			"profiles":    []any{ProfileName},
 			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
 			"devices": map[string]any{
-				"eth0":        nicDevice(nicKeys(t)),
-				"root":        rootDevice(g.Disk),
-				"gpu":         gpuDevice(gpu),
-				"otlp":        otlpDevice(id),
-				"ssh-agent":   sshAgentDevice(g.Name, id),
-				"forward-gh":  forwardGHDevice(g.Name, id),
-				"forward-git": forwardGitDevice(g.Name, id),
+				"eth0":          nicDevice(nicKeys(t)),
+				"root":          rootDevice(g.Disk),
+				"gpu":           gpuDevice(gpu),
+				"otlp":          otlpDevice(id),
+				"ssh-agent":     sshAgentDevice(g.Name, id),
+				"git-proxy-gh":  gitProxyGHDevice(g.Name, id),
+				"git-proxy-git": gitProxyGitDevice(g.Name, id),
 			},
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t), vendorKey: vendorData}},
@@ -89,32 +89,32 @@ func sshAgentDevice(name string, id int) map[string]any {
 	}
 }
 
-// forwardGHDevice links a guest's gh to its forwarder on the host (sockets.md). Its socket in the
+// gitProxyGHDevice links a guest's gh to its git proxy on the host (sockets.md). Its socket in the
 // guest is root's alone, as the agent's is.
-func forwardGHDevice(name string, id int) map[string]any {
+func gitProxyGHDevice(name string, id int) map[string]any {
 	proxy := strconv.Itoa(id)
 	return map[string]any{
 		"type": "proxy", "bind": "instance",
-		"listen": "unix:" + values.ForwardGHSocket, "connect": "unix:" + forwardSocket(name, "forward.sock"),
+		"listen": "unix:" + values.GitProxyGHSocket, "connect": "unix:" + gitProxySocket(name, "git-proxy-gh.sock"),
 		"uid": "0", "gid": "0", "mode": "0600",
 		"security.uid": proxy, "security.gid": proxy,
 	}
 }
 
-// forwardGitDevice links a guest's git to its forwarder by a port on the guest's loopback, as git
+// gitProxyGitDevice links a guest's git to its git proxy by a port on the guest's loopback, as git
 // takes no socket. Any process of the guest opens the port, so it leads to a socket of its own,
 // which takes git's routes alone. A device has one listen, so gh's socket is another.
-func forwardGitDevice(name string, id int) map[string]any {
+func gitProxyGitDevice(name string, id int) map[string]any {
 	proxy := strconv.Itoa(id)
 	return map[string]any{
 		"type": "proxy", "bind": "instance",
-		"listen": "tcp:" + values.ForwardGitAddress, "connect": "unix:" + forwardSocket(name, "forward-git.sock"),
+		"listen": "tcp:" + values.GitProxyGitAddress, "connect": "unix:" + gitProxySocket(name, "git-proxy-git.sock"),
 		"security.uid": proxy, "security.gid": proxy,
 	}
 }
 
-// forwardSocket is the forwarder's socket file in the guest's own directory on the host.
-func forwardSocket(name, file string) string { return path.Join(GuestDir{Name: name}.Path(), file) }
+// gitProxySocket is the git proxy's socket file in the guest's own directory on the host.
+func gitProxySocket(name, file string) string { return path.Join(GuestDir{Name: name}.Path(), file) }
 
 // seedKey is the instance's key that holds its network-config, which the image's template reads.
 const seedKey = "cloud-init.network-config"

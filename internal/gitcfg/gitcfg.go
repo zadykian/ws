@@ -23,7 +23,7 @@ const Signers = etcws.Dir + "/allowed_signers"
 type Inputs struct {
 	// Key is the signing key's .pub and Gh GitHub's CLI, each as an absolute path. Program is
 	// gpg.ssh.program, or empty to sign with ssh-keygen as found. An empty Gh gives git no
-	// credential program, as a guest reaches GitHub by its host's forwarder.
+	// credential program, as a guest reaches GitHub by its host's git proxy.
 	Key, Gh, Program string
 }
 

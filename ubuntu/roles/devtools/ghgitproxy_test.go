@@ -17,19 +17,19 @@ import (
 // hostsFile is gh's login of root, which holds no token.
 const hostsFile = "/root/.config/gh/hosts.yml"
 
-// gh sends each call to the socket of the guest's device to the host's forwarder, which the check
+// gh sends each call to the socket of the guest's device to the host's git proxy, which the check
 // reads back from gh.
-func TestGHSocketIsTheForwarders(t *testing.T) {
+func TestGHSocketIsThatOfTheGitProxy(t *testing.T) {
 	r := readRuns(t)["devtools-gh-socket"]
-	want := []string{"env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", values.ForwardGHSocket}
+	want := []string{"env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", values.GitProxyGHSocket}
 	if !slices.Equal(r.Command, want) || r.User != "root" {
 		t.Errorf("command %q as %q, want %q as root", r.Command, r.User, want)
 	}
-	if len(r.Check) != 5 || r.Check[4] != values.ForwardGHSocket {
-		t.Fatalf("check %q, want a shell line given %s", r.Check, values.ForwardGHSocket)
+	if len(r.Check) != 5 || r.Check[4] != values.GitProxyGHSocket {
+		t.Fatalf("check %q, want a shell line given %s", r.Check, values.GitProxyGHSocket)
 	}
 	bin := t.TempDir()
-	for answer, pass := range map[string]bool{values.ForwardGHSocket: true, "": false, "/run/other.sock": false} {
+	for answer, pass := range map[string]bool{values.GitProxyGHSocket: true, "": false, "/run/other.sock": false} {
 		fake(t, bin, "gh", `[ "$GH_TELEMETRY" = 0 ] && [ "$*" = "config get http_unix_socket" ] && echo `+answer)
 		if _, ok := script(t, r.Check, bin, r.Check[4]); ok != pass {
 			t.Errorf("gh says %q: the check passes %v, want %v", answer, ok, pass)
@@ -37,7 +37,7 @@ func TestGHSocketIsTheForwarders(t *testing.T) {
 	}
 }
 
-// gh counts as logged in by a placeholder, which the forwarder drops for the host's token. It
+// gh counts as logged in by a placeholder, which the git proxy drops for the host's token. It
 // writes over a token of old, root's alone, and a second run changes nothing.
 func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 	m, e := machine(t)
@@ -72,9 +72,9 @@ func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := hosts["github.com"]
-	if len(hosts) != 1 || h.Token != "ws-forward" || h.User != "zadykiand" || h.Protocol != "https" ||
-		len(h.Users) != 1 || h.Users["zadykiand"].Token != "ws-forward" {
-		t.Errorf("hosts = %+v, want github.com's login of zadykiand by ws-forward alone", hosts)
+	if len(hosts) != 1 || h.Token != "ws-git-proxy" || h.User != "zadykiand" || h.Protocol != "https" ||
+		len(h.Users) != 1 || h.Users["zadykiand"].Token != "ws-git-proxy" {
+		t.Errorf("hosts = %+v, want github.com's login of zadykiand by ws-git-proxy alone", hosts)
 	}
 	if got := changes(t, u); got != nil {
 		t.Errorf("second plan = %q, want none", got)

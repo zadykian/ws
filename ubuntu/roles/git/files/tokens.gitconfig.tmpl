@@ -1,6 +1,6 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
-# A run writes it from /etc/ws/forward/git-servers.toml, which the host pushes to the guest of
-# WS_PRIVATE_NETWORK alone. Each server's URL goes to the host's forwarder, which adds its token
+# A run writes it from /etc/ws/git-proxy/git-servers.toml, which the host pushes to the guest of
+# WS_PRIVATE_NETWORK alone. Each server's URL goes to the host's git proxy, which adds its token
 # (ubuntu/roles/git/README.md#git-credentials).
 {{ range .Routes -}}
 [url "http://{{ $.Address }}/{{ .Key }}/"]

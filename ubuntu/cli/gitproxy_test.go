@@ -19,11 +19,11 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	forwarder "github.com/zadykian/ws/ubuntu/roles/forward/daemon"
+	gitproxydaemon "github.com/zadykian/ws/ubuntu/roles/gitproxy/daemon"
 )
 
-// forwardCreds is the forwarder's directory of credentials in these tests.
-const forwardCreds = "/run/credentials/ws-forward@ci.service"
+// gitProxyCreds is the git proxy's directory of credentials in these tests.
+const gitProxyCreds = "/run/credentials/ws-git-proxy@ci.service"
 
 // syncBuffer is stderr that the server's goroutine writes and the test reads.
 type syncBuffer struct {
@@ -43,12 +43,12 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
-// runForwardServe runs ws ubuntu host forward serve ARGS on m with env, and listeners as the
+// runGitProxyServe runs ws ubuntu host git-proxy serve ARGS on m with env, and listeners as the
 // sockets that systemd passed, until ctx ends. Its standard error goes to stderr.
-func runForwardServe(ctx context.Context, m *effecttest.Machine, env map[string]string, stderr io.Writer,
+func runGitProxyServe(ctx context.Context, m *effecttest.Machine, env map[string]string, stderr io.Writer,
 	listeners func() ([]net.Listener, error), args ...string) error {
 	getenv := func(name string) string { return env[name] }
-	c := newForwardCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
+	c := newGitProxyCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
 	c.SetArgs(append([]string{"serve"}, args...))
 	c.SetOut(io.Discard)
 	c.SetErr(stderr)
@@ -80,11 +80,11 @@ func ask(t *testing.T, sock, host, path string) int {
 
 // serve answers on the two passed sockets with no dial. A Host off the list gets 403, as does
 // GitHub's API on git's socket. A key with no server gets 404. The journal gets a line a call.
-func TestForwardServeAnswersOnThePassedSocket(t *testing.T) {
+func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[forwardCreds+"/ws-github-token"] = []byte("made-up-token\n")
+	m.Files[gitProxyCreds+"/ws-github-token"] = []byte("made-up-token\n")
 	dir := t.TempDir()
-	sock, gitSock := filepath.Join(dir, "forward.sock"), filepath.Join(dir, "forward-git.sock")
+	sock, gitSock := filepath.Join(dir, "git-proxy-gh.sock"), filepath.Join(dir, "git-proxy-git.sock")
 	l, err := net.Listen("unix", sock)
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +97,7 @@ func TestForwardServeAnswersOnThePassedSocket(t *testing.T) {
 	stderr := &syncBuffer{}
 	done := make(chan error, 1)
 	go func() {
-		done <- runForwardServe(ctx, m, map[string]string{"CREDENTIALS_DIRECTORY": forwardCreds}, stderr,
+		done <- runGitProxyServe(ctx, m, map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}, stderr,
 			func() ([]net.Listener, error) { return []net.Listener{l, gitL}, nil }, "ci")
 	}()
 	if got := ask(t, sock, "127.0.0.1", "/"); got != http.StatusForbidden {
@@ -125,15 +125,15 @@ func TestForwardServeAnswersOnThePassedSocket(t *testing.T) {
 
 // The server closes a keep-alive connection once it idles, so that a guest holds no number of them
 // open, each with its goroutine and file.
-func TestForwardRunClosesAnIdleConnection(t *testing.T) {
-	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "forward.sock"))
+func TestGitProxyRunClosesAnIdleConnection(t *testing.T) {
+	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "git-proxy-gh.sock"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
-	go func() { done <- forwardRun(ctx, []served{{l, h}}, 100*time.Millisecond) }()
+	go func() { done <- gitProxyRun(ctx, []served{{l, h}}, 100*time.Millisecond) }()
 	defer func() {
 		cancel()
 		if err := <-done; err != nil {
@@ -161,11 +161,11 @@ func TestForwardRunClosesAnIdleConnection(t *testing.T) {
 	}
 }
 
-func TestForwardServeRefusesWhatItCannotServe(t *testing.T) {
+func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[forwardCreds+"/ws-git-tokens"] = []byte("[\"https://a.example\"]\ntoken = \"made-up t\"\n")
+	m.Files[gitProxyCreds+"/ws-git-tokens"] = []byte("[\"https://a.example\"]\ntoken = \"made-up t\"\n")
 	none := func() ([]net.Listener, error) { return nil, nil }
-	creds := map[string]string{"CREDENTIALS_DIRECTORY": forwardCreds}
+	creds := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}
 	for _, tc := range []struct {
 		name  string
 		env   map[string]string
@@ -174,20 +174,20 @@ func TestForwardServeRefusesWhatItCannotServe(t *testing.T) {
 	}{
 		{"a path for a guest", nil, "../ci", "is not of the form"},
 		{"a bad table", creds, "ci", "ws-git-tokens: the table 1 of 1"},
-		{"a bad range", map[string]string{"WS_FORWARD_ALLOW": "10.0.0.0/33"}, "ci", "which is no range"},
+		{"a bad range", map[string]string{"WS_GIT_PROXY_ALLOW": "10.0.0.0/33"}, "ci", "which is no range"},
 		{"no socket", nil, "ci", "systemd passed 0 sockets, want two"},
 	} {
-		err := runForwardServe(context.Background(), m, tc.env, io.Discard, none, tc.guest)
+		err := runGitProxyServe(context.Background(), m, tc.env, io.Discard, none, tc.guest)
 		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "made-up") {
 			t.Errorf("%s: serve = %v, want an error with %q and no value", tc.name, err, tc.want)
 		}
 	}
 }
 
-// The service's IPAddressDeny= lists the ranges that the forwarder's own dialer refuses, localhost
+// The service's IPAddressDeny= lists the ranges that the git proxy's own dialer refuses, localhost
 // as 127.0.0.0/8 and ::1.
-func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
-	text, err := os.ReadFile(rolesDir + "/forward/files/ws-forward@.service")
+func TestTheGitProxyDenyIsTheDialersOwn(t *testing.T) {
+	text, err := os.ReadFile(rolesDir + "/gitproxy/files/ws-git-proxy@.service")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
 		}
 	}
 	var want []string
-	for _, p := range forwarder.Denied {
+	for _, p := range gitproxydaemon.Denied {
 		want = append(want, p.String())
 	}
 	slices.Sort(got)
@@ -216,48 +216,48 @@ func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
 	}
 }
 
-// The forwarders stand, with their credentials and servers, before the guests' setups, which clone
+// The git proxies stand, with their credentials and servers, before the guests' setups, which clone
 // through them, and after the agents' keys, whose `/run/ws/guests` they need.
-func TestTheForwardersComeBeforeTheGuests(t *testing.T) {
-	before(t, "state/ssh-agent-keys", "credential/ws-git-tokens", "file/forward-socket")
-	before(t, "credential/ws-git-tokens", "file/forward-socket", "file/forward-service", "state/forward-guests")
-	before(t, "state/forward-guests", "state/forward-credentials", "state/forward-servers", "state/incus-guests")
+func TestTheGitProxiesComeBeforeTheGuests(t *testing.T) {
+	before(t, "state/ssh-agent-keys", "credential/ws-git-tokens", "file/git-proxy-socket")
+	before(t, "credential/ws-git-tokens", "file/git-proxy-socket", "file/git-proxy-service", "state/git-proxy-guests")
+	before(t, "state/git-proxy-guests", "state/git-proxy-credentials", "state/git-proxy-servers", "state/incus-guests")
 }
 
 // servers writes git-servers.toml in the secrets task's run alone, with no token.
-func TestForwardServersWritesInTheTasksRunAlone(t *testing.T) {
+func TestGitProxyServersWritesInTheTasksRunAlone(t *testing.T) {
 	tokens := "[\"https://git.example.org\"]\ntoken = \"made-up\"\n" //nolint:gosec // G101: a made-up value of a test
 	for _, task := range []string{"", "secrets"} {
 		m := effecttest.NewMachine()
 		env := map[string]string{"MISE_TASK_NAME": task, "WS_GIT_TOKENS": tokens}
 		p := enginecli.Env{Machine: m, Getenv: func(n string) string { return env[n] },
 			LookupEnv: func(n string) (string, bool) { v, ok := env[n]; return v, ok }}
-		c := newForwardCmd(p, &effecttest.Units{}, nil)
+		c := newGitProxyCmd(p, &effecttest.Units{}, nil)
 		c.SetArgs([]string{"servers"})
 		c.SetOut(io.Discard)
 		c.SetErr(io.Discard)
 		if err := c.Execute(); err != nil {
 			t.Fatal(err)
 		}
-		text, written := m.Files["/etc/ws/forward/git-servers.toml"]
+		text, written := m.Files["/etc/ws/git-proxy/git-servers.toml"]
 		if written != (task == "secrets") || strings.Contains(string(text), "made-up") {
 			t.Errorf("task %q: git-servers.toml %q, written %v", task, text, written)
 		}
 	}
 }
 
-func TestForwardGuestsStartsTheValuesGuestsSockets(t *testing.T) {
+func TestGitProxyGuestsStartsTheValuesGuestsSockets(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	u := &effecttest.Units{}
 	run := func(args ...string) error {
-		c := newForwardCmd(enginecli.Env{Machine: m}, u, nil)
+		c := newGitProxyCmd(enginecli.Env{Machine: m}, u, nil)
 		c.SetArgs(append([]string{"guests"}, args...))
 		c.SetOut(io.Discard)
 		c.SetErr(io.Discard)
 		return c.Execute()
 	}
-	if err := run("--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "ws-forward@lab.socket") {
+	if err := run("--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "ws-git-proxy@lab.socket") {
 		t.Fatalf("guests --check = %v, want lab's socket due", err)
 	}
 	if err := run(); err != nil {

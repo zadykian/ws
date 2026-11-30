@@ -1,4 +1,4 @@
-package forward
+package gitproxy
 
 import (
 	"path"
@@ -8,7 +8,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/ubuntu/roles/forward/daemon"
+	"github.com/zadykian/ws/ubuntu/roles/gitproxy/daemon"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
