@@ -60,7 +60,8 @@ func forwardCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 		"It writes the drop-in by which each forwarder loads "+forward.GitHubToken+", and the one of the guest of "+
 			"WS_PRIVATE_NETWORK, which loads "+forward.GitTokens+" and allows WS_IKEWARD_FLOORS. Another guest's "+
 			"such drop-in goes. It reloads systemd where one changed, and restarts a running forwarder that "+
-			"started before its credential, its drop-in or ws's binary last changed.",
+			"started before its credential, its drop-in, its unit or ws's binary last changed, or that holds "+
+			"a credential gone from the store.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			v, guests, err := hostGuests(p)
 			if err != nil {

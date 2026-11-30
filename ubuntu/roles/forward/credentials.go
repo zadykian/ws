@@ -19,12 +19,14 @@ import (
 )
 
 // The credentials that the drop-ins load from /etc/credstore.encrypted by name, as the secrets
-// role seals them, and the binary that the service runs.
+// role seals them, and the binary that the service runs. systemd copies those it finds into
+// runCredentials/UNIT as the service starts, and passes one it misses by.
 const (
-	GitHubToken = "ws-github-token"          //nolint:gosec // G101: a credential's name, no value
-	GitTokens   = "ws-git-tokens"            //nolint:gosec // G101: a credential's name, no value
-	credstore   = "/etc/credstore.encrypted" //nolint:gosec // G101: a directory's path, no value
-	binary      = "/usr/local/bin/ws"
+	GitHubToken    = "ws-github-token"          //nolint:gosec // G101: a credential's name, no value
+	GitTokens      = "ws-git-tokens"            //nolint:gosec // G101: a credential's name, no value
+	credstore      = "/etc/credstore.encrypted" //nolint:gosec // G101: a directory's path, no value
+	runCredentials = "/run/credentials"         //nolint:gosec // G101: a directory's path, no value
+	binary         = "/usr/local/bin/ws"
 )
 
 // The drop-ins: every instance's, and the one of the guest that reaches the VPN.
@@ -99,9 +101,9 @@ func privateLines(floors []netip.Prefix) string {
 	return lines + "IPAddressAllow=" + joined + "\nEnvironment=\"" + Allow + "=" + joined + "\"\n"
 }
 
-// staleForwarder restarts a running forwarder that started before one of its files last changed:
-// a credential sealed anew, a drop-in, the service's unit or ws's binary. A missing file counts as none. A drop-in
-// that this run writes counts too, as its mtime moves after the plan.
+// staleForwarder restarts a running forwarder that started before one of its files last changed,
+// or that holds a credential gone from the store. A drop-in that this run writes counts as
+// changed, as its mtime moves after the plan.
 type staleForwarder struct {
 	m       effect.Machine
 	u       effect.Units
@@ -135,6 +137,10 @@ func (s staleForwarder) Plan(ctx context.Context) ([]resource.Change, error) {
 			held = append(held, f)
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
+		} else if gone, err := s.holds(f); err != nil {
+			return nil, err
+		} else if gone {
+			return []resource.Change{restart{s.u, s.service, f + " went"}}, nil
 		}
 	}
 	if len(held) == 0 {
@@ -153,21 +159,35 @@ func (s staleForwarder) Plan(ctx context.Context) ([]resource.Change, error) {
 		if mtime, err := strconv.ParseInt(line, 10, 64); err != nil {
 			return nil, fmt.Errorf("the mtime of %s: %w", held[i], err)
 		} else if mtime > start {
-			return []resource.Change{restart{s.u, s.service, held[i]}}, nil
+			return []resource.Change{restart{s.u, s.service, held[i] + " changed"}}, nil
 		}
 	}
 	return nil, nil
 }
 
-// restart restarts a forwarder, whose files changed since it started.
+// holds reports whether the running service holds f, a credential of the store that is missing
+// there now. Its copy outlives the sealed file, so a removed input would keep its token.
+func (s staleForwarder) holds(f string) (bool, error) {
+	name, ok := strings.CutPrefix(f, credstore+"/")
+	if !ok {
+		return false, nil
+	}
+	_, err := s.m.Stat(path.Join(runCredentials, s.service, name))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// restart restarts a forwarder, whose files changed since it started: why says which and how.
 type restart struct {
 	u       effect.Units
 	service string
-	file    string
+	why     string
 }
 
 func (r restart) String() string {
-	return fmt.Sprintf("restart %s, as %s changed since it started", r.service, r.file)
+	return fmt.Sprintf("restart %s, as %s since it started", r.service, r.why)
 }
 
 func (restart) Kind() step.ChangeKind { return step.Restart }
