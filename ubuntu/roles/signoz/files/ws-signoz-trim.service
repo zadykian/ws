@@ -1,0 +1,10 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Its timer runs
+# it hourly: it drops the oldest days of SigNoz's telemetry while it passes its storage cap.
+[Unit]
+Description=Keep SigNoz's telemetry under its storage cap
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ws ubuntu host signoz trim
+Nice=19
+IOSchedulingClass=idle

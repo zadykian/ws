@@ -72,3 +72,8 @@ func TestSignozUnitsRunInOrder(t *testing.T) {
 	before(t, "state/signoz-password", "compose/signoz")
 	before(t, "compose/signoz", "state/signoz-sync")
 }
+
+// The trim timer starts once SigNoz runs, as its first run asks ClickHouse.
+func TestSignozTrimTimerRunsAfterTheProject(t *testing.T) {
+	before(t, "compose/signoz", "service/signoz-trim")
+}
