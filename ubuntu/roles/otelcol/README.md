@@ -74,21 +74,29 @@ sends ([signoz](../signoz/README.md#retention)).
 
 A token that a tool prints, or that a session types, would rest in SigNoz in the clear for its
 retention. So the processor `redaction/tokens` runs right after the memory limiter in each pipeline
-of traces and logs, the journal's included. It looks under every key, a resource's, a span's or a
-log's, and in a log's body. There it puts `****` in place of each part that has one of these shapes:
+of traces and logs, the journal's included. It looks in each attribute, a resource's, a scope's, a
+span's, a span event's or a log's, and in a log's body. There it puts `****` in place of each part
+that has one of these shapes:
 
 - GitHub's tokens: `ghp_`, `gho_` and `ghs_` with 36 letters and digits, and `github_pat_`;
 - Anthropic's keys, `sk-ant-`, and age's identities, `AGE-SECRET-KEY-1`;
 - a private key's PEM block, from its first line to its last, or to the value's end where the
   value cuts it short.
 
-It keeps every key and the rest of each value. A run of base64 or hex alone stays, as a SHA-256
+It keeps every key and the rest of each value. It reads a list or a map as its JSON, which turns
+into a string where a part is masked. A run of base64 or hex alone stays, as a SHA-256
 fits that alphabet and ws's units log many. A key's base64 line that comes alone, apart from its
 first line, stays too: ws's units print no key. The metrics hold no text, so their pipelines
-leave the processor out. What SigNoz stored before stays until its retention ends it. A trial of
-the 0.162.0 collector masked each shape in a log's body, a string or a map. It masked them in a
-log's, a span's and a resource's attributes too, and kept a SHA-256. CI's `host` job sends a
-span, a log and a journal line with a made-up token in its guest, and finds each masked in SigNoz
+leave the processor out. What SigNoz stored before stays until its retention ends it.
+
+The processor reads no span's name, status message or events' names, and no link's attributes:
+a token there reaches SigNoz whole. Nor does it read a log's event name. A journal field other
+than the message comes as numbers where it holds a non-printable byte, and no shape matches them.
+
+A trial of the 0.162.0 collector masked each shape in a log's body, a string or a map. It masked
+them in a log's, a scope's, a span's, a span event's and a resource's attributes too, a list or a
+map among them. It kept a SHA-256, and found the text above unscanned. CI's `host` job sends a
+span, a log and a journal line with a made-up token in its guest. It finds each masked in SigNoz
 ([redaction-checks.sh](../../../.github/redaction-checks.sh)).
 
 The collector's own errors may quote what it read, so a drop-in, `tokens.conf`, has journald drop

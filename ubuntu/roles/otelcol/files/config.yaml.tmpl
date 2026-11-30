@@ -73,8 +73,10 @@ processors:
   # A token that a tool prints would rest in SigNoz in the clear. So the part of a value that has a
   # token's shape goes as ****, under any key or in a body. allow_all_keys keeps every key, which
   # the processor drops otherwise. A key's PEM block goes whole, or to the end of a value cut short.
+  # redact_all_types reads a list or a map as its JSON, which then stays a string where it masks.
   redaction/tokens:
     allow_all_keys: true
+    redact_all_types: true
     blocked_values:
       - 'gh[pos]_[A-Za-z0-9]{36}'
       - 'github_pat_[A-Za-z0-9_]{22,}'
