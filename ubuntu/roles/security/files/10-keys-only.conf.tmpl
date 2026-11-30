@@ -7,5 +7,10 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 # sshd's default adds .ssh/authorized_keys2, which the guard of a host's keys does not read.
 AuthorizedKeysFile .ssh/authorized_keys
+# Nor does the guard see a key that a command or a certificate authority lets in, which a cloud
+# image may set up. So that file is the one source of keys, on every machine.
+AuthorizedKeysCommand none
+AuthorizedPrincipalsCommand none
+TrustedUserCAKeys none
 # Root logs in by key alone.
 PermitRootLogin prohibit-password
