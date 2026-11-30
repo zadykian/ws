@@ -40,10 +40,12 @@ VM. It:
   [below](#claudes-metrics-elsewhere).
 
 A journal line's message is its body and its priority its severity; its other fields are
-attributes, such as `journald._SYSTEMD_UNIT`, its unit. Its process's ID, executable and command
-line are dropped: as attributes of the resource, they would make each process a resource of its
-own in SigNoz. The collector reads the journal from its end each time it starts. So what the
-journal gets while the collector is down stays there alone.
+attributes, such as `journald._SYSTEMD_UNIT`, its unit. journalctl gives a message that holds a
+non-printable or non-UTF-8 byte, such as a colour's escape, as an array of numbers. The receiver
+turns it back into text, so that the mask finds a token's shape there too. Its process's ID,
+executable and command line are dropped: as attributes of the resource, they would make each
+process a resource of its own in SigNoz. The collector reads the journal from its end each time it
+starts. So what the journal gets while the collector is down stays there alone.
 
 node_exporter is Ubuntu's `prometheus-node-exporter`, without its recommends. Only the host runs
 it: a container's sysfs shows the host's hwmon, so a guest would send the host's temperatures under

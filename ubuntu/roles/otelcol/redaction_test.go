@@ -51,6 +51,18 @@ func TestEachPipelineOfTracesAndLogsRedactsTokens(t *testing.T) {
 	}
 }
 
+// journalctl gives a message with a non-printable or non-UTF-8 byte, such as a colour's escape, as
+// an array of numbers, in which no shape matches. The receiver turns it back into text first.
+func TestJournalMessagesReachTheProcessorAsText(t *testing.T) {
+	for side, parsed := range sides(t) {
+		receivers, _ := parsed["receivers"].(map[string]any)
+		journald, _ := receivers["journald"].(map[string]any)
+		if journald["convert_message_bytes"] != true {
+			t.Errorf("%s: the journald receiver = %v, want convert_message_bytes", side, journald)
+		}
+	}
+}
+
 // The processor keeps every key, as it drops what allowed_keys lacks otherwise, and logs no summary
 // into the data it sends.
 func TestRedactionKeepsEveryKeySilently(t *testing.T) {
