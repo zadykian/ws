@@ -92,6 +92,11 @@ func TestGuardLoginKeyCounts(t *testing.T) {
 		"a quote not closed": {keys: `from="a ssh-ed25519 AAAA` + "\n", want: "holds no key"},
 		"a certificate":      {keys: "ssh-ed25519-cert-v01@openssh.com AAAA\n"},
 		"a hardware key":     {keys: "sk-ssh-ed25519@openssh.com AAAA\n"},
+		"a signature's name": {keys: "rsa-sha2-512 AAAA\n"},
+		"webauthn":           {keys: "webauthn-sk-ecdsa-sha2-nistp256@openssh.com AAAA\n"},
+		"options, rsa-sha2":  {keys: `from="10.0.0.0/8" rsa-sha2-256 AAAA` + "\n"},
+		"a short name":       {keys: "ED25519 AAAA\n", want: "holds no key"},
+		"an unknown type":    {keys: "ssh-new@example.com AAAA\n", want: "holds no key"},
 	} {
 		e, m, _, _ := testEnv()
 		withAccount(m)
@@ -210,6 +215,40 @@ func TestGuardLetsTheKeyOfItsFingerprintAlone(t *testing.T) {
 		err := guardPlan(t, e, spec)
 		if c.want == "" && err != nil || c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
 			t.Errorf("%s: plan = %v, want %q", name, err, c.want)
+		}
+	}
+}
+
+// sshd reads a key after each of OpenSSH's type names, the signature algorithms' too, so another
+// key under any of them fails a guard with a fingerprint. A line the guard cannot read fails it,
+// as sshd may take a type the guard does not know. The guard hashes the base64 whatever key it
+// holds, so one ed25519 key stands for every type.
+func TestGuardWithAFingerprintFailsClosed(t *testing.T) {
+	const another, unread = "lets a login in by a key of another fingerprint", "holds no key that the guard can read"
+	mac, macPrint := testKey(t, 1)
+	other, _ := testKey(t, 2)
+	blob := strings.Fields(other)[1]
+	spec := loginGuard + "fingerprint = \"" + macPrint + "\"\nhint = \"Set THE_KEY\"\n"
+	for line, want := range map[string]string{
+		"rsa-sha2-256 " + blob:                                another,
+		"rsa-sha2-512 " + blob:                                another,
+		"rsa-sha2-256-cert-v01@openssh.com " + blob:           another,
+		"rsa-sha2-512-cert-v01@openssh.com " + blob:           another,
+		"webauthn-sk-ecdsa-sha2-nistp256@openssh.com " + blob: another,
+		`from="10.0.0.0/8" rsa-sha2-512 ` + blob:              another,
+		"no-pty\trsa-sha2-512\t" + blob + " u@ipad":           another,
+		"ssh-new@example.com " + blob:                         unread,
+		"no-pty ssh-new@example.com " + blob:                  unread,
+		`from="a rsa-sha2-512 ` + blob:                        unread,
+		"no-pty":                                              unread,
+	} {
+		e, m, _, _ := testEnv()
+		withAccount(m)
+		withKeys(m, mac+"\n"+line+"\n", 0o600)
+		err := guardPlan(t, e, spec)
+		if err == nil || !strings.Contains(err.Error(), "line 2 of "+keysOfU+" "+want) ||
+			!strings.Contains(err.Error(), "Set THE_KEY") {
+			t.Errorf("%q: plan = %v, want line 2: %q", line, err, want)
 		}
 	}
 }

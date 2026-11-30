@@ -2,8 +2,6 @@ package kind
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -106,7 +104,7 @@ type keyCheck struct {
 // a directory above it, is a link: the user owns the home and root reads the file. It also fails
 // where the file is missing, holds no key that lets a login in, or is one sshd won't use, on every
 // machine. A key behind a forced command does not count. With print, it fails where print is empty,
-// or a key that lets a login in has another fingerprint.
+// a key that lets a login in has another fingerprint, or a line holds no key it can read.
 func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	home, err := k.sys.home(ctx, k.m, k.user.Name)
 	if err != nil {
@@ -121,121 +119,45 @@ func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	logins, forced := loginKeys(keys)
-	ok := len(logins) > 0
-	if !ok && forced > 0 {
+	lines := readKeys(keys)
+	ok := slices.ContainsFunc(lines, keyLine.login)
+	if !ok && slices.ContainsFunc(lines, func(l keyLine) bool { return l.forced }) {
 		return nil, fmt.Errorf("%s holds only keys behind a forced command, which refuses the login, so SSH by key "+
 			"alone would let no one in: delete those lines, then import the account's keys", file)
 	}
 	if !ok {
 		return nil, fmt.Errorf("%s holds no key, so SSH by key alone would let no one in: put the account's keys there first", file)
 	}
-	if err := k.alone(file, logins); err != nil {
+	if err := k.alone(file, lines); err != nil {
 		return nil, err
 	}
 	return nil, k.usable(file)
 }
 
-// alone fails where print is set and a login is by a key of another fingerprint, or print is empty.
-func (k keyCheck) alone(file string, logins []loginKey) error {
+// alone fails where print is set and a line lets a login in by a key of another fingerprint, or
+// print is empty. It fails closed on a line that holds no key it can read, as sshd may take a key
+// type that the guard does not know.
+func (k keyCheck) alone(file string, lines []keyLine) error {
 	switch {
 	case k.print == nil:
 		return nil
 	case *k.print == "":
 		return joinHint(fmt.Errorf("the guard of %s names no fingerprint, so it knows no key to keep", file), k.hint)
 	}
-	for _, l := range logins {
-		if fingerprintOf(l.key) != *k.print {
+	for _, l := range lines {
+		switch {
+		case l.key == "":
+			return joinHint(fmt.Errorf("line %d of %s holds no key that the guard can read, so it cannot tell "+
+				"whose key sshd may take there: delete that line, so that the key of %s alone lets a login in",
+				l.line, file, *k.print), k.hint)
+		case l.forced:
+		case fingerprintOf(l.key) != *k.print:
 			return joinHint(fmt.Errorf("line %d of %s lets a login in by a key of another fingerprint than %s: "+
 				"delete that line, so that the key of %s alone lets a login in", l.line, file, *k.print, *k.print), k.hint)
 		}
 	}
 	return nil
 }
-
-// loginKey is a line of authorized_keys that lets a login in: its number and its key, the type, the
-// base64 and any comment.
-type loginKey struct {
-	line int
-	key  string
-}
-
-// loginKeys returns each line of the file that lets a login in, and how many keys it holds that a
-// forced command takes over.
-func loginKeys(keys []byte) (logins []loginKey, forced int) {
-	n := 0
-	for line := range strings.Lines(string(keys)) {
-		n++
-		if line = strings.TrimSpace(line); line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		switch opts, key, valid := keyOptions(line); {
-		case !valid:
-		case slices.ContainsFunc(opts, isCommand):
-			forced++
-		default:
-			logins = append(logins, loginKey{n, key})
-		}
-	}
-	return logins, forced
-}
-
-// fingerprintOf is the SHA-256 of a key's data, as ssh-keygen -l prints it, or "" where its base64
-// does not decode.
-func fingerprintOf(key string) string {
-	data, err := base64.StdEncoding.DecodeString(strings.Fields(key)[1])
-	if err != nil {
-		return ""
-	}
-	sum := sha256.Sum256(data)
-	return "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:])
-}
-
-// isCommand reports whether the option is command="...": the name is not case sensitive.
-func isCommand(opt string) bool {
-	name, _, _ := strings.Cut(opt, "=")
-	return strings.EqualFold(name, "command")
-}
-
-// keyOptions reads a line of authorized_keys as sshd does. The options come before the key type and
-// are split by commas. A value may be quoted, with a quote escaped by a backslash inside it. A line
-// that starts with a key type has none. key is the rest of the line. It reports false for a line
-// that holds no key after its options, or whose quote is not closed.
-func keyOptions(line string) (opts []string, key string, valid bool) {
-	if isKeyType(line) {
-		return nil, line, hasBlob(line)
-	}
-	var cur strings.Builder
-	quoted := false
-	for i := 0; i < len(line); i++ {
-		c := line[i]
-		switch {
-		case quoted && c == '\\' && i+1 < len(line) && line[i+1] == '"':
-			cur.WriteString(`\"`)
-			i++
-		case c == '"':
-			quoted = !quoted
-			cur.WriteByte(c)
-		case !quoted && (c == ' ' || c == '\t'):
-			rest := strings.TrimSpace(line[i:])
-			return append(opts, cur.String()), rest, isKeyType(rest) && hasBlob(rest)
-		case !quoted && c == ',':
-			opts, cur = append(opts, cur.String()), strings.Builder{}
-		default:
-			cur.WriteByte(c)
-		}
-	}
-	return nil, "", false
-}
-
-// isKeyType reports whether the text starts with a key type, such as ssh-ed25519, ecdsa-sha2-nistp256
-// or sk-ssh-ed25519@openssh.com.
-func isKeyType(text string) bool {
-	return strings.HasPrefix(text, "ssh-") || strings.HasPrefix(text, "ecdsa-") || strings.HasPrefix(text, "sk-")
-}
-
-// hasBlob reports whether a key type is followed by the key itself.
-func hasBlob(line string) bool { return len(strings.Fields(line)) >= 2 }
 
 // usable fails where sshd would pass the file over, which root's cp leaves behind. sshd reads it as
 // the user, and takes it only from that user or root, with no other able to write it. The home's
