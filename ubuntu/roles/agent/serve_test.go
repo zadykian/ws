@@ -33,25 +33,37 @@ func newKey(t *testing.T) ([]byte, ssh.PublicKey) {
 
 // serving serves a on a socket of its own, and returns a client of it.
 func serving(t *testing.T, a One) agent.ExtendedAgent {
+	return agent.NewClient(dial(t, listening(t, func(ctx context.Context, l net.Listener, log func(string)) error {
+		return Serve(ctx, l, a, log)
+	})))
+}
+
+// listening runs serve on a socket of its own, until the test ends, and returns the socket.
+func listening(t *testing.T, serve func(context.Context, net.Listener, func(string)) error) string {
 	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "agent.sock"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- Serve(ctx, l, a, func(line string) { t.Log(line) }) }()
+	go func() { done <- serve(ctx, l, func(line string) { t.Log(line) }) }()
 	t.Cleanup(func() {
 		cancel()
 		if err := <-done; err != nil {
 			t.Errorf("Serve = %v, want nil once its context ends", err)
 		}
 	})
-	conn, err := net.Dial("unix", l.Addr().String())
+	return l.Addr().String()
+}
+
+// dial connects to the socket until the test ends.
+func dial(t *testing.T, sock string) net.Conn {
+	conn, err := net.Dial("unix", sock)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
-	return agent.NewClient(conn)
+	return conn
 }
 
 func TestTheAgentListsAndSignsWithItsKey(t *testing.T) {
