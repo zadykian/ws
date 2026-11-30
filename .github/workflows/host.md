@@ -103,6 +103,11 @@ sockets on the host is `0710`, with that id as its group. The guests unit sets a
 and a socket in it admits that id and refuses another. The image made `ci`'s three directories of
 sockets under `/var/lib/ws`, and `ws ubuntu host guests list` shows it running.
 
+The trim of SigNoz's telemetry ([signoz-trim-checks.sh](../signoz-trim-checks.sh)) inserts a log
+three days old. `ws ubuntu host signoz trim --cap-bytes 1` then drops every past day and keeps
+today's. It fails, as today's data alone passes one byte
+([The storage cap](../../ubuntu/roles/signoz/README.md#the-storage-cap)).
+
 The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key under
 `/var/lib/ws/keys` is a `.cred`, `0600`, sealed by the host's key. No file there holds a private key
 in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s

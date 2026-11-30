@@ -231,6 +231,8 @@ guest_metric() {
     return 1
 }
 must "a metric of ci's reaches SigNoz under ci's name" guest_metric
+# The trim drops the past days of a probe's log and keeps today's (ubuntu/roles/signoz/README.md#the-storage-cap).
+must "the trim keeps SigNoz's telemetry under its cap" "$(dirname "$0")/signoz-trim-checks.sh"
 # ci and the host send tokens' shapes in a span, logs and journal lines. Each reaches the host's
 # SigNoz as **** (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
 must "a token from ci or the host reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
