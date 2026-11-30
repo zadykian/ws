@@ -136,6 +136,13 @@ name proves nothing, as the guest sets it. The mark says no more than "a guest",
 data comes from the one port. What a guest sends as claude's reaches the remote collector unmarked
 ([below](#claudes-metrics-elsewhere)). A guest's collector takes none.
 
+A guest can fill the host's disk, as ws caps neither the rate nor the space. Any guest sends to the
+port as fast as it likes, and the memory limiter bounds the collector's memory alone. ClickHouse
+keeps what comes in, in the Docker volume `signoz-telemetrystore-0-0-data` on the host's disk, for
+the 30 days of [its retention](../signoz/README.md#retention), with no cap on its size. A cap would
+take a ClickHouse setting through SigNoz's casting, as `keep_free_space_bytes`, or a volume of its
+own size. Both are the maintainer's choice, and ws makes neither.
+
 ## Docker's containers
 
 Port 4317 is the machine's own collector, the one destination for every sender, and 14317 is
