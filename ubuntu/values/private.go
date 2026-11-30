@@ -1,6 +1,7 @@
 package values
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -160,19 +161,26 @@ func (h Host) privateKeys() ([]byte, error) {
 	}{h.Ikeward.DNS, h.Ikeward.Domains})
 }
 
-// PushedKeys are the lines that the host adds after the guest's own file in the guest's copy. The
+// PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. The
 // guest of WS_PRIVATE_NETWORK takes the VPN's resolver and domains, and another guest none.
 // privateCheck refuses both keys in the own file, so neither stands twice.
 func (g Guest) PushedKeys() string { return g.pushed }
 
-// Pushed is the guest's copy of its own file: the file, then keys on a line of their own.
+// Pushed is the guest's copy of its own file: the file's mapping with keys at its end. It goes
+// through the mapping, not the text, as keys written after a flow mapping or a document's end
+// would fall outside it. A file that holds no mapping goes unchanged, for the guest's load to judge.
 func Pushed(own []byte, keys string) []byte {
-	if len(keys) == 0 {
+	var doc, add yaml.Node
+	if len(keys) == 0 || decodeOne(own, &doc) != nil || yaml.Unmarshal([]byte(keys), &add) != nil ||
+		len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode || len(add.Content) != 1 {
 		return own
 	}
-	out := slices.Clone(own)
-	if len(out) > 0 && out[len(out)-1] != '\n' {
-		out = append(out, '\n')
+	doc.Content[0].Content = append(doc.Content[0].Content, add.Content[0].Content...)
+	var out bytes.Buffer
+	enc := yaml.NewEncoder(&out)
+	enc.SetIndent(2)
+	if enc.Encode(&doc) != nil || enc.Close() != nil {
+		return own
 	}
-	return append(out, keys...)
+	return out.Bytes()
 }
