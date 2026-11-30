@@ -35,6 +35,9 @@ receivers:
     # such as journald._SYSTEMD_UNIT, the unit: otherwise the whole entry is the body. _PID, _EXE
     # and _CMDLINE become the resource's process.* attributes, which resource/journald removes.
     convert_to_semantic_conventions: true
+    # journalctl gives a message with a non-printable byte, such as a colour's escape, as numbers.
+    # redaction/tokens finds no shape in them, so the receiver makes them text again.
+    convert_message_bytes: true
   host_metrics:
     collection_interval: 60s
     scrapers:
