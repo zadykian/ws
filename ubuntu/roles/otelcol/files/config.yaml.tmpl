@@ -96,6 +96,15 @@ processors:
         action: delete
       - key: process.executable.name
         action: delete
+{{- if .ReceivesGuests }}
+  # A guest names its data as it likes, the host's names too. The mark overrides what it sent, so
+  # a resource without it came from the host itself.
+  resource/guests:
+    attributes:
+      - key: ws.source
+        value: guest
+        action: upsert
+{{- end }}
   # host.name, which SigNoz's Host dashboard filters on, from the kernel's hostname rather than DNS.
   resource_detection:
     detectors: [system]
@@ -163,15 +172,15 @@ service:
     # host's in its place.
     traces/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, redaction/tokens, batch]
+      processors: [memory_limiter, redaction/tokens, resource/guests, batch]
       exporters: [otlp_grpc/signoz]
     metrics/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, resource/guests, batch]
       exporters: [otlp_grpc/signoz]
     logs/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, redaction/tokens, batch]
+      processors: [memory_limiter, redaction/tokens, resource/guests, batch]
       exporters: [otlp_grpc/signoz]
 {{- end }}
 {{- if $endpoint }}
