@@ -11,10 +11,10 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// started makes the guest's forwarder run since start, with each of files changed at mtimes.
-func started(m *effecttest.Machine, u *effecttest.Units, guest, start string, files []string, mtimes string) {
+// started makes the guest's forwarder run since 1000, with each of files changed at mtimes.
+func started(m *effecttest.Machine, u *effecttest.Units, guest string, files []string, mtimes string) {
 	u.States[Service(guest)] = effect.UnitState{Active: true}
-	m.Results["systemctl show --timestamp=unix -P ActiveEnterTimestamp "+Service(guest)] = effecttest.Result{Out: []byte(start + "\n")}
+	m.Results["systemctl show --timestamp=unix -P ActiveEnterTimestamp "+Service(guest)] = effecttest.Result{Out: []byte("@1000\n")}
 	for _, f := range files {
 		if _, ok := m.Files[f]; !ok {
 			m.Files[f] = []byte("x")
@@ -100,8 +100,8 @@ func TestCredentialsRestartsAStaleForwarder(t *testing.T) {
 	}
 	m.Dirs[unitsDir] = 0o755
 	credentials(t, m, u, "lab")
-	started(m, u, "ci", "@1000", files(false), "900\n1000\n950\n900\n")
-	started(m, u, "lab", "@1000", files(true), "900\n900\n900\n900\n900\n1001\n")
+	started(m, u, "ci", files(false), "900\n1000\n950\n900\n")
+	started(m, u, "lab", files(true), "900\n900\n900\n900\n900\n1001\n")
 	got := credentials(t, m, u, "lab")
 	var restarts []string
 	for _, l := range got {
@@ -117,12 +117,39 @@ func TestCredentialsRestartsAStaleForwarder(t *testing.T) {
 	}
 }
 
+// A running forwarder restarts where a credential that it holds went from the store, as an empty
+// input removes it. One that holds none does not: it reads each credential once, at its start.
+func TestCredentialsRestartsAForwarderOfAGoneCredential(t *testing.T) {
+	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
+	m.Dirs[unitsDir] = 0o755
+	credentials(t, m, u, "lab")
+	files := []string{binary, everyDropIn, credstore + "/" + GitHubToken, serviceUnit, privateDropIn("lab")}
+	started(m, u, "ci", files[:4], "900\n900\n900\n900\n")
+	started(m, u, "lab", files, "900\n900\n900\n900\n900\n")
+	restarts := func() []string {
+		var all []string
+		for _, l := range credentials(t, m, u, "lab") {
+			if strings.HasPrefix(l, "restart ") {
+				all = append(all, l)
+			}
+		}
+		return all
+	}
+	if got := restarts(); len(got) != 0 {
+		t.Errorf("restarts %q of forwarders that hold no %s, want none", got, GitTokens)
+	}
+	m.Files[runCredentials+"/"+Service("lab")+"/"+GitTokens] = []byte("x")
+	if got, want := restarts(), []string{"restart ws-forward@lab.service, as " + credstore + "/ws-git-tokens went since it started"}; !slices.Equal(got, want) {
+		t.Errorf("restarts %q, want %q", got, want)
+	}
+}
+
 // A forwarder restarts where the service's unit changed since it started.
 func TestCredentialsRestartsOnAChangedUnit(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	credentials(t, m, u, "")
-	started(m, u, "ci", "@1000", []string{binary, everyDropIn, credstore + "/" + GitHubToken, serviceUnit}, "900\n900\n900\n1001\n")
+	started(m, u, "ci", []string{binary, everyDropIn, credstore + "/" + GitHubToken, serviceUnit}, "900\n900\n900\n1001\n")
 	credentials(t, m, u, "")
 	if !slices.Contains(u.Calls, "restart ws-forward@ci.service") {
 		t.Errorf("calls %q lack ci's restart", u.Calls)

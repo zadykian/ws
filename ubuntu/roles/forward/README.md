@@ -70,9 +70,10 @@ which systemd gives the forwarder its tokens ([The credentials](../secrets/READM
 
 Another guest's `ws-git-tokens.conf` goes, so it answers 404 on a `/KEY/`. A missing credential is
 no failure: its part stays empty. systemd reloads where a drop-in changed. A running forwarder
-restarts where its credential, its drop-in, its service's unit or ws's binary changed since it
-started, by their mtimes, as it reads each once. A changed socket unit takes effect when the
-socket next starts.
+reads each file once. So it restarts where its credential, its drop-in, its service's unit or
+ws's binary changed since it started, by their mtimes. It restarts too where a credential went
+from the store while systemd's copy of it, in `/run/credentials/`, stays: so it drops the token
+and the removed servers' routes. A changed socket unit takes effect when the socket next starts.
 
 ## Git's other servers
 
