@@ -114,6 +114,7 @@ func serve(ctx context.Context, l net.Listener, a One, log func(string), lim lim
 	stop := context.AfterFunc(ctx, func() { _ = l.Close() })
 	defer stop()
 	free := make(chan struct{}, lim.conns)
+	var wait time.Duration
 	for {
 		select {
 		case free <- struct{}{}:
@@ -122,11 +123,25 @@ func serve(ctx context.Context, l net.Listener, a One, log func(string), lim lim
 		}
 		conn, err := l.Accept()
 		if err != nil {
+			<-free
 			if ctx.Err() != nil {
 				return nil
 			}
-			return fmt.Errorf("accept: %w", err)
+			if errors.Is(err, net.ErrClosed) {
+				return fmt.Errorf("accept: %w", err)
+			}
+			// Any other failure may pass, as the host's limit of files or its memory: an exit would
+			// leave the guest no agent once systemd's start limit trips. So it waits, and tries again.
+			wait = min(max(2*wait, 5*time.Millisecond), time.Second)
+			log(fmt.Sprintf("accept: %v: again in %v", err, wait))
+			select {
+			case <-time.After(wait):
+			case <-ctx.Done():
+				return nil
+			}
+			continue
 		}
+		wait = 0
 		go func() {
 			defer func() { <-free }()
 			defer func() { _ = conn.Close() }()
