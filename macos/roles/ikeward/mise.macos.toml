@@ -1,0 +1,11 @@
+# ikeward's role for the Mac: ikeward's pin, strongSwan, whose charon and swanctl ikeward runs, and
+# the line of the unit that copies ikeward to root's. README.md says why each stands where it does.
+
+[tools]
+# mise's github backend, as fnox's: the release's bare asset, by the lock's URL and SHA-256.
+"github:zadykian/ikeward" = "0.4.0"
+
+# strongSwan as a formula, the latest: Homebrew keeps the current bottle alone.
+[bootstrap.packages]
+"brew:strongswan" = "latest"
+"ws:state/ikeward" = "in-sync"

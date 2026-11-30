@@ -30,7 +30,7 @@ func pairs(c Conf) []Error {
 		return refuse("WS_TARGET=" + c.Target + " has another target's key: " +
 			strings.Join(away, " ") + " (macos/values/README.md)")
 	}
-	return nil
+	return ikewardPairs(c)
 }
 
 // guestPairs checks a guest's file, whose WS_HOST gives the way: the host's endpoint, its router's
@@ -52,7 +52,7 @@ func guestPairs(c Conf) []Error {
 		return []Error{{0, "WS_HOST=" + c.Host + " names the host's way: a guest holds none of " +
 			strings.Join(own, " ") + " (macos/values/README.md)"}}
 	}
-	return nil
+	return ikewardPairs(c)
 }
 
 // foreign lists the keys of another target's way, which would lead ssh and the tunnel to a host

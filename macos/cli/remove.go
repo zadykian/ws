@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -13,6 +14,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/etcws"
+	"github.com/zadykian/ws/macos/roles/ikeward"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -26,7 +28,11 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			"the recipients of fnox.toml and of every profile file, whose values it encrypts again with the Nano, by " +
 			"a pull request, and from the repository's deploy keys. Where that fails, nothing else changes. Where " +
 			"known_hosts holds no key of NAME, where this Mac has no fnox key, or with --skip-secrets, as where the " +
-			"secrets are out of reach, it leaves them and prints what to do there by hand. It then deletes " +
+			"secrets are out of reach, it leaves them and prints what to do there by hand. Where NAME's file holds " +
+			ikewardKeys + ", it then takes ikeward's profile off as ws macos ikeward uninstall does, --skip-secrets " +
+			"or not: where that fails, nothing else changes. In a file that ws refuses, a line that passes and " +
+			"names one of them counts. Where the file or a line of it is refused, and ikeward holds a profile, " +
+			"remove cannot tell, and prints ws macos ikeward uninstall to run by hand. It then deletes " +
 			"servers/NAME and NAME's entry in known_hosts, and leaves the server as it is. " +
 			"mise's bootstrap then takes its daemon, routes and host off. It refuses the Mac's last server, as " +
 			"the bootstrap takes a Mac with none for a stray WS_VALUES and prunes no daemon, and takes no --server: " +
@@ -82,15 +88,33 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		}
 	}
 	// A file that ws refuses goes all the same, as remove is the way out of it, and names no cable.
+	// Its lines that pass give ikeward's keys, and any one counts, as a refused file may hold one
+	// without the rest. A refused line may have held them: then remove cannot tell.
+	gone, _ := fleet.Server(name)
+	lines, whole := gone.Lines()
+	keys := lines.IkewardDNS != "" || lines.IkewardDomains != "" || lines.IkewardFloors != ""
 	var cable string
-	if gone, _ := fleet.Server(name); gone.Err == nil {
+	if gone.Err == nil {
 		cable = gone.Conf.CableService
 	}
-	// The secrets go first, as they read the host's key, then the host: a failure of either leaves
-	// the server whole, and remove runs again.
+	// The secrets go first, as they read the host's key, then ikeward's profile, then the host: a
+	// failure of any leaves the server whole, and remove runs again.
 	byHand, err := dropSecrets(c, p, name, skip)
 	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
+	}
+	unsure := false
+	if keys {
+		sw := ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}
+		// A Ctrl-C would kill sudo mid-step and leave ikeward running, as for on: ikeward gets it
+		// from the terminal and ends by itself.
+		if err := sw.Uninstall(context.WithoutCancel(c.Context()), "ws macos remove "+name); err != nil {
+			return fmt.Errorf("%s stays on the Mac: %w", name, err)
+		}
+	} else if !whole {
+		if unsure, err = ikeward.Installed(p.Machine); err != nil {
+			return fmt.Errorf("%s stays on the Mac: %w", name, err)
+		}
 	}
 	if err := forgetHost(c, p, name); err != nil {
 		return err
@@ -113,6 +137,11 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	}
 	if byHand != "" {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), byHand)
+	}
+	if unsure {
+		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: ikeward holds a profile, and remove cannot tell whether %s's "+
+			"file held its keys, as the file or a line of it was refused: where the profile was %s's, run ws macos "+
+			"ikeward uninstall\n", name, name)
 	}
 	if cable != "" {
 		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: the cable's service %s keeps 10.77.0.2: name it in another server's "+

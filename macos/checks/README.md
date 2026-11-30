@@ -2,12 +2,14 @@
 
 GitHub's runner is macOS 26.7.2. It drops the `apps` role and the wallpaper's unit, has no display,
 and never logs out. So what no doc settles is tried on the Mac itself, reset to a clean macOS 27, in
-one sitting, once every sub-issue of #1533 is on `main`. These are the ten trials of #1578 and the
-eleventh of #1712. None has run: the build had no Mac, and trial 11 waits for the releases of ws
-and seward. A failure changes the role that its trial names, never the trial.
+one sitting, once every sub-issue of #1533 is on `main`. These are the seventeen trials: the ten of
+issue 1578, the eleventh of #1712, and the six of [ikeward's switch](ikeward.md), issue 1753.
+Only a Mac with a server's profile runs the six. None has run: the build had no Mac, and trial 11
+waits for the releases of ws and seward. A failure changes the role that its trial names, never
+the trial. A trial that fails becomes an issue of its own.
 The scripts run nothing in CI, but [checks-test.sh](checks-test.sh) tries their functions in `lint`,
 against stand-ins for the tools and on the real roles' files. It sources prefs.sh's cases from
-[prefs-test.sh](prefs-test.sh).
+[prefs-test.sh](prefs-test.sh) and ikeward.sh's from [ikeward-test.sh](ikeward-test.sh).
 
 ## The scripts
 
@@ -21,7 +23,9 @@ reads. The first run, the second and each step by hand are the person's, as the 
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7. |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9. |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11. |
-| [lib.sh](lib.sh) | Sourced by the four. | Setup's plan and status, the roles' apps and hotkeys. |
+| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 17. |
+| [lib.sh](lib.sh) | Sourced by the five. | Setup's plan and status, the roles' apps and hotkeys. |
+| [ikeward-routes.sh](ikeward-routes.sh) | Sourced by ikeward.sh. | The routes and the yield it reads. |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
 the formulae and the hotkeys from its roles' files, so a change of a role reaches them.
@@ -49,6 +53,8 @@ enclave's keys, a login and GitHub's reading of a commit are proved on the Mac a
 ## The trials
 
 Run them in this order. Trials 1 and 2 first, as a first run puts every later trial's state in place.
+Trials 12 to 17, of [ikeward's switch](ikeward.md), come after the eleven, and trial 16 before the
+rest of them: its install is theirs.
 
 **1. The first run installs everything, and the Mac then converges.**
 

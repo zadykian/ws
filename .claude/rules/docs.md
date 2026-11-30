@@ -17,7 +17,8 @@ What each document holds. How to write them is in the `writing` skill and [writi
   mean by each.
 - A page lives beside the code it describes, as that directory's `README.md`. A second page stands
   beside it, named for its subject, where the cap keeps two apart or no package fits:
-  `zed/projects.md`, `cable/router.md`, `runbook.md` of each side, `file.md`, `state.md` and
+  `zed/projects.md`, `cable/router.md`, `runbook.md` of each side, `macos/checks/ikeward.md`,
+  `file.md`, `state.md` and
   `launchd.md` of `engine/core/kind`, and `.github/workflows/server.md`, `client-cld.md`,
   `client-servers.md` and `release.md`. CI's page is
   `.github/workflows/README.md`, never `.github/README.md`, which GitHub would show in place of
@@ -34,6 +35,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
   the Mac's values files, [the tunnel's](../../macos/roles/tunnel/README.md) the daemons' rules, and [ghostty](../../macos/roles/ghostty/README.md) its Ghostty
   and what cld does there, [zed](../../macos/roles/zed/README.md) its Zed,
   [firewall](../../macos/roles/firewall/README.md) its firewall.
+  [Its ikeward](../../macos/roles/ikeward/README.md) is its strongSwan and ikeward.
   [Its zsh](../../macos/roles/zsh/README.md) is its shell: oh-my-zsh, its plugins and ws's settings.
   [Its power](../../macos/roles/power/README.md) is its display and the App Store's updates.
   [Its devtools](../../macos/roles/devtools/README.md) is its command-line tools, and
@@ -49,7 +51,8 @@ What each document holds. How to write them is in the `writing` skill and [writi
 - [The real machine's checks](../../ubuntu/checks/README.md) list what a person runs on a host, its
   guests, the Mac and the LAN, with the scripts beside the page. [builders.md](../../ubuntu/checks/builders.md)
   holds the open points that the builds left. [The Mac's checks](../../macos/checks/README.md) are
-  the eleven trials of a clean macOS 27, with the scripts beside the page.
+  the seventeen trials of a clean macOS 27, with the scripts beside the page. The six of ikeward's
+  switch are on [ikeward.md](../../macos/checks/ikeward.md).
 - [The kind package's README](../../engine/core/kind/README.md) says what a unit and a kind are:
   the spec, each kind's fields, and where the specs sit.
 - [release.md](../../.github/workflows/release.md), beside `release.yml`, says how to install ws,

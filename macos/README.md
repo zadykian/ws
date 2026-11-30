@@ -24,7 +24,7 @@ age-plugin-yubikey and seward by its lock, with no Homebrew ([the runbook](runbo
 ([devtools](roles/devtools/README.md)). It installs Docker's command line and colima the same way ([docker](roles/docker/README.md)). It sets the
 Dock, Finder, windows and sounds as preferences, and the wallpaper to Stone ([desktop](roles/desktop/README.md)). It makes
 the built-in keyboard's Caps Lock a Control key, sets the symbolic hotkeys and installs the keyboard
-layout ([keyboard](roles/keyboard/README.md)).
+layout ([keyboard](roles/keyboard/README.md)). It installs strongSwan and ikeward, and starts neither ([ikeward](roles/ikeward/README.md)).
 The second run installs the Mac's apps as casks, pins some in the Dock, opens seven at login and
 sets Stats's settings ([apps](roles/apps/README.md)). The runbook runs `install.sh`, which puts `ws` in `/usr/local/bin`
 from a release, checked against its `ws.sha256` ([Releases](../.github/workflows/release.md)). Write each server's values below
@@ -119,6 +119,7 @@ domain another server names stays. Its `--check` names each change, or that the 
 `routes.d` is missing. Root's files go through sudo, by the kinds' code that writes the server's.
 Sudo never changes a file in the home, nor one a link names. A file there that the user
 may not change stops the run: sudo would leave root's files where the user's go.
+The `WS_IKEWARD_*` keys are in [The VPN's keys](values/README.md#the-vpns-keys).
 
 ## ssh's hosts
 
