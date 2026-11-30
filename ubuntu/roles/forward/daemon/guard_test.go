@@ -11,7 +11,8 @@ import (
 )
 
 // A loopback, private or mapped address is refused, each of values.PrivateRanges among them, and a
-// floor of Allow passes but for loopback.
+// floor of Allow passes but for loopback. So is one that embeds such an IPv4 address: NAT64's, under
+// its two /96 prefixes, an IPv4-compatible one and a 6to4 one. A public one under NAT64 passes.
 func TestRefused(t *testing.T) {
 	floor := []netip.Prefix{netip.MustParsePrefix("10.20.0.0/16"), netip.MustParsePrefix("127.0.0.0/8")}
 	cases := []struct {
@@ -33,6 +34,18 @@ func TestRefused(t *testing.T) {
 		{"140.82.112.6", nil, false},
 		{"2606:50c0:8000::153", nil, false},
 		{"::ffff:140.82.112.6", nil, false},
+		{"64:ff9b::a9fe:a9fe", nil, true},
+		{"64:ff9b::7f00:1", nil, true},
+		{"64:ff9b::ffff:ffff", nil, true},
+		{"64:ff9b:1::a00:1", nil, true},
+		{"64:ff9b:1::c0a8:101", nil, true},
+		{"::a9fe:a9fe", nil, true},
+		{"::7f00:1", nil, true},
+		{"2002:a9fe:a9fe::1", nil, true},
+		{"2002:7f00:1::1", nil, true},
+		{"64:ff9b::8c52:7006", nil, false},
+		{"64:ff9b:1::8c52:7006", nil, false},
+		{"64:ff9b::a14:304", floor, true},
 		{"10.20.3.4", floor, false},
 		{"10.21.3.4", floor, true},
 		{"127.0.0.1", floor, true},

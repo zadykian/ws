@@ -12,8 +12,8 @@ func TestSettingsIsTheSharedText(t *testing.T) {
 		Gh: "/opt/gh", Program: "/h/sign"})
 	want := "[user]\n\tname = \"zadykian\"\n\temail = me@zadykian.dev\n" +
 		"# Each commit and tag signed with the machine's SSH key, which the allowed signers file trusts for the\n" +
-		"# email above. The public key's path, so that an agent holding the key signs too; otherwise\n" +
-		"# ssh-keygen reads the private key beside it.\n" +
+		"# email above. The public key's path, as an agent holds the key, and ssh-keygen finds it there by\n" +
+		"# its public half.\n" +
 		"\tsigningkey = \"/h/k.pub\"\n" +
 		"[gpg]\n\tformat = ssh\n" +
 		"[gpg \"ssh\"]\n\tallowedSignersFile = \"/etc/ws/allowed_signers\"\n" +
