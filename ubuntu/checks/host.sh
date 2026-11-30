@@ -201,9 +201,13 @@ check8() {
 }
 
 # no_ikeward fails where the guest holds ikeward's binary or its link, or runs strongSwan: the VPN
-# is the host's alone.
+# is the host's alone. A guest that runs no command fails it, as each probe passes where incus fails.
 no_ikeward() {
     local probe
+    incus exec "$1" -- true >/dev/null 2>&1 || {
+        echo "the guest $1 runs no command, so no probe of it holds"
+        return 1
+    }
     for probe in "test -e /usr/local/sbin/ikeward" "ip link show ikeward0" "systemctl is-active --quiet strongswan"; do
         # shellcheck disable=SC2086 # the probe's words are the command
         if incus exec "$1" -- $probe >/dev/null 2>&1; then
@@ -230,6 +234,10 @@ check10() {
 main() {
     local arg all=(2 5 6 7 8 10)
     [ $# -gt 0 ] || set -- "${all[@]}"
+    [ -n "$(guests)" ] || {
+        fail "a guest is listed" "the host lists none, or its list failed"
+        return 1
+    }
     for arg in "$@"; do
         case $arg in
         2) check2 ;;
