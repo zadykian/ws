@@ -38,8 +38,11 @@ must "ci's forwarder's socket is on" systemctl is-active --quiet "$unit.socket"
 must "the sockets are root's and 0666" test "$(stat -c '%a %U' "$sock" "$gitsock")" = $'666 root\n666 root'
 must "the guest's id connects to its forwarder" connects 900001
 must "another id cannot reach it" exits 1 connects 900002
+# systemd drops a range that a wider one of the list holds, so ::/96 stands for ::1. The NAT64 and
+# 6to4 forms of the IPv4 ranges are denied too.
 denied=$(systemctl show -P IPAddressDeny "$unit.service")
-for range in 127.0.0.0/8 ::1/128 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 fc00::/7 fe80::/10; do
+for range in 127.0.0.0/8 ::/96 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 fc00::/7 fe80::/10 \
+    64:ff9b::/104 64:ff9b::7f00:0/104 64:ff9b:1::7f00:0/104 2002::/16; do
     must "the service denies $range" grep -qwF -- "$range" <<<"$denied"
 done
 must "the service allows resolved's stub" grep -qxF 127.0.0.53/32 <(systemctl show -P IPAddressAllow "$unit.service" | tr ' ' '\n')

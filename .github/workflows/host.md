@@ -196,11 +196,12 @@ The case then puts the first back, and a run runs.
 
 [forward-checks.sh](../forward-checks.sh) then tries `ci`'s
 [forwarder](../../ubuntu/roles/forward/README.md). Its socket is root's at 0666, `ci`'s id reaches
-it and another id does not. Its service denies loopback and the private ranges, allows
-`127.0.0.53`, and loads `ws-github-token` but not `ws-git-tokens`. `Host: 127.0.0.1` and a Host off
-the list get 403, and a `/KEY/` on git's loopback 404. `git-servers.toml` names the `.invalid`
-server, root's at 0644. By the job's token, `GET /installation/repositories` gets 200, with a
-guest's own `Authorization` too, and the tarball's 302 to `codeload.github.com` comes back as sent.
+it and another id does not. Its service denies loopback and the private ranges, with their NAT64
+forms and 6to4. It allows `127.0.0.53`, and loads `ws-github-token` but not `ws-git-tokens`.
+`Host: 127.0.0.1` and a Host off the list get 403, and a `/KEY/` on git's loopback 404.
+`git-servers.toml` names the `.invalid` server, root's at 0644. By the job's token,
+`GET /installation/repositories` gets 200, with a guest's own `Authorization` too, and the
+tarball's 302 to `codeload.github.com` comes back as sent.
 In `ci`, curl over `/var/lib/ws/forward/gh.sock` gets 200 for ws's repository, and `gh api` reads
 it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
 `main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
@@ -211,8 +212,7 @@ in `ci`'s files changed since the case's start, its processes' environments and 
 its journal since then. A ws that copied a token into `ci`, by a file, a variable of a process or a
 log line, fails the case, which names the place. The scan plants a mark in a file, its grep's
 environment and a journal line, which shows that each reader sees a value. `ci`'s config holds
-none. The
-timer's start by the release's ws needs a release: a real host shows it.
+none. The timer's start by the release's ws needs a release: a real host shows it.
 
 ## The secrets task
 
