@@ -1,7 +1,8 @@
 #!/bin/bash
-# The host job's cases of ci's git proxy, as root on the host, after the keeper's run sealed the
-# job's token (.github/workflows/host.md). keeper-checks.sh runs it with its file of the values,
-# which no output may hold. The cases with GitHub call its API by the job's token, read-only.
+# The host job's cases of ci's git proxy, as root on the host, after the secrets task's run sealed
+# the job's token (.github/workflows/host.md). secrets-key-checks.sh runs it with its file of the
+# values, which no output may hold. The cases with GitHub call its API by the job's token,
+# read-only.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

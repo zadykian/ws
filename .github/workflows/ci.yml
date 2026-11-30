@@ -55,9 +55,9 @@ jobs:
   # logs in to. Its first run makes the guest ci and sets it up by the tree's build and the tree. It
   # runs twice, then ci's forced setup. Setup's plan before the first run must exit 2. After each
   # run it must change nothing, on the host and in ci. Then guest-checks.sh runs in ci, and the
-  # keeper and the secrets task on the host. Docker's forward policy and its published ports need
-  # the booted systemd. In a stack, it runs on the top pull request alone, which holds every change
-  # below it, and only where the stack rests on main.
+  # secrets key and the secrets task on the host. Docker's forward policy and its published ports
+  # need the booted systemd. In a stack, it runs on the top pull request alone, which holds every
+  # change below it, and only where the stack rests on main.
   # A pull request onto another branch, such as an integration branch, skips it: that branch's
   # pull request to main runs it. So do client.yml's and client-cld.yml's jobs.
   # Run on each of a stack of 20, these jobs kept its pull requests waiting for runners past 50
@@ -130,12 +130,12 @@ jobs:
           key: ${{ steps.kept.outputs.key }}
       - name: The guest's cases
         run: sudo incus exec ci -- bash /opt/ws/.github/guest-checks.sh
-      # The host's run under its keeper, whose token is the job's, masked: GitHub's own. The
+      # The host's run under its secrets key, whose token is the job's, masked: GitHub's own. The
       # secrets task's refusals follow on its seed.
-      - name: The keeper
+      - name: The secrets key
         env:
           WS_CI_TOKEN: ${{ github.token }}
-        run: sudo --preserve-env=WS_CI_TOKEN bash .github/keeper-checks.sh
+        run: sudo --preserve-env=WS_CI_TOKEN bash .github/secrets-key-checks.sh
       # A failed start only points to the daemon's log, on the host and in ci.
       - name: The daemon's log
         if: failure()
