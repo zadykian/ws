@@ -99,7 +99,7 @@ name exits 2.
   `ssh-keygen -y`. Where both are there, or the `.pub` alone is, it changes nothing and exits 1.
 - `ws ubuntu ssh list` prints a line for each `.pub` whose name passes the rule: `NAME`, `TYPE`,
   `FINGERPRINT` as `ssh-keygen -l` prints it and `STORE`, tab-separated, with no header. `STORE` is
-  `file`, or `host` for a `.pub` alone whose key the host's agent at `/var/lib/ws/agent/agent.sock`
+  `file`, or `host` for a `.pub` alone whose key the host's agent at `/var/lib/ws/ssh-agent/agent.sock`
   lists, as a guest's `ws-sign` is. A `.pub` with no OpenSSH key beside it or in that agent gets
   `-`, `-` and `error`, its reason goes to standard error, and `list` exits 1.
 - `ws ubuntu ssh remove NAME` deletes the key and its `.pub`, whichever exist, once you type the name
@@ -109,7 +109,7 @@ name exits 2.
 ## The host's keys
 
 A host keeps each guest's key and its own deploy key under `/var/lib/ws/keys`, in its TPM where it
-has one ([agent](roles/agent/README.md#the-keys)).
+has one ([sshagent](roles/sshagent/README.md#the-keys)).
 
 ### A guest's signing key
 
@@ -156,7 +156,7 @@ The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value t
 
 ### The keys' reset
 
-After a TPM is turned on, off or cleared, or the host has a new board, `state/agent-keys` fails on a
+After a TPM is turned on, off or cleared, or the host has a new board, `state/ssh-agent-keys` fails on a
 key of the other form, or a key no longer opens. The keeper and a credential that no longer open
 fail too. Then make every key anew:
 

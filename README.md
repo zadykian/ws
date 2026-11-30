@@ -30,7 +30,7 @@ it has any:
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
   NVIDIA GPU. A container takes the userspace alone, by its switch, and the host gives it the card.
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
-- [`agent`](ubuntu/roles/agent): on a host, an ssh agent a guest, and one of its own deploy key. The
+- [`sshagent`](ubuntu/roles/sshagent): on a host, an ssh agent a guest, and one of its own deploy key. The
   host keeps each key in its TPM, or sealed by its key.
 - [`forward`](ubuntu/roles/forward): on a host, a forwarder a guest, which adds the host's tokens to
   the guest's calls to GitHub and git's servers.
@@ -120,7 +120,7 @@ Then do what stays by hand, below.
 A host is the machine that runs the guests. `ws ubuntu host setup` sets it up as `ws ubuntu guest
 setup` sets up a guest, on its own run directory, `ubuntu/host`. It runs the roles that hold a
 `mise.host.toml`: `frame`, `base`, `security`, `secrets`, `docker`, `nvidia`, `signoz`, `otelcol`,
-`fans`, `cable`, `ikeward`, `incus`, `agent`, `forward`, and `tunnel`, which ends its own tunnel
+`fans`, `cable`, `ikeward`, `incus`, `sshagent`, `forward`, and `tunnel`, which ends its own tunnel
 and each guest's.
 Its values are `/etc/ws/values.yml` too, with its own type: `ws ubuntu host values check` and
 `set`. The installer's first boot runs `ws update`, then `ws ubuntu host setup`
