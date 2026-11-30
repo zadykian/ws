@@ -234,9 +234,10 @@ guest_metric() {
     return 1
 }
 must "a metric of ci's reaches SigNoz under ci's name" guest_metric
-# The guest sends a token's shape in a span, a log and a journal line. It reaches the host's SigNoz
-# as **** (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
-must "a token in a span, a log and a journal line reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
+# ci and the host send tokens' shapes in a span, logs and journal lines. Each reaches the host's
+# SigNoz as **** (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
+must "a token from ci or the host reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
+must "the host's journal keeps the collector's tokens out" "$(dirname "$0")/journal-checks.sh" otelcol-contrib.service
 must "the guest holds its own values, as the host pushed them" \
     bash -c "incus exec ci -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/ci/values.yml"
 # ci takes no WS_PRIVATE_NETWORK, so its copy holds no resolver of the VPN, and it writes neither
