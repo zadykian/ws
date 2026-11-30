@@ -78,7 +78,8 @@ of traces and logs, the journal's included. It looks in each attribute, a resour
 span's, a span event's or a log's, and in a log's body. There it puts `****` in place of each part
 that has one of these shapes:
 
-- GitHub's tokens: `ghp_`, `gho_` and `ghs_` with 36 letters and digits, and `github_pat_`;
+- GitHub's tokens: `ghp_`, `gho_`, `ghu_`, `ghs_` and `ghr_` with 36 or more letters and digits,
+  and `github_pat_`;
 - Anthropic's keys, `sk-ant-`, and age's identities, `AGE-SECRET-KEY-1`;
 - a private key's PEM block, from its first line to its last, or to the value's end where the
   value cuts it short.
