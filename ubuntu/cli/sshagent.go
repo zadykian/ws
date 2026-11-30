@@ -15,28 +15,28 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/ubuntu/roles/agent"
+	"github.com/zadykian/ws/ubuntu/roles/sshagent"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // credentialName is the form of a credential's name, a file of the service's own directory.
 var credentialName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
-// newAgentCmd returns ws ubuntu host agent: the agent role's commands. listeners gives the sockets
+// newSSHAgentCmd returns ws ubuntu host ssh-agent: the sshagent role's commands. listeners gives the sockets
 // that systemd passes, by activation's in a real run.
-func newAgentCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
-	return enginecli.Group("agent", "the agent role's commands: the ssh agents of the host's keys",
-		agentKeys(p, u), agentServe(p, listeners))
+func newSSHAgentCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
+	return enginecli.Group("ssh-agent", "the sshagent role's commands: the ssh agents of the host's keys",
+		sshAgentKeys(p, u), sshAgentServe(p, listeners))
 }
 
-// agentKeys returns ws ubuntu host agent keys, which the unit state/agent-keys runs.
-func agentKeys(p enginecli.Env, u effect.Units) *cobra.Command {
+// sshAgentKeys returns ws ubuntu host ssh-agent keys, which the unit state/ssh-agent-keys runs.
+func sshAgentKeys(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("keys", "make the host's keys and start each guest's agent",
-		"It makes the host's key, "+agent.HostKey().Dir+"/deploy, and each guest's of WS_INCUS_GUESTS, "+
-			values.AgentKeyDir+"/guests/GUEST/sign, once: in the TPM where /dev/tpmrm0 is there, else sealed by "+
+		"It makes the host's key, "+sshagent.HostKey().Dir+"/deploy, and each guest's of WS_INCUS_GUESTS, "+
+			values.SSHAgentKeyDir+"/guests/GUEST/sign, once: in the TPM where /dev/tpmrm0 is there, else sealed by "+
 			"the host's key. A .pub alone is replaced, and a key of the other form fails, as its reset is the "+
 			"runbook's. It sets each directory root:tss 0750, a .tpm 0640, a .cred 0600 and a .pub 0644.\n\n"+
-			"It enables and starts ws-host-agent.socket and each guest's ws-agent@GUEST.socket, and stops and "+
+			"It enables and starts ws-ssh-agent-host.socket and each guest's ws-ssh-agent@GUEST.socket, and stops and "+
 			"disables the socket of a guest that the list lacks, whose key stays. A new key restarts its agent "+
 			"where it runs, and so does a binary replaced under a running agent.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
@@ -48,12 +48,12 @@ func agentKeys(p enginecli.Env, u effect.Units) *cobra.Command {
 			for _, g := range v.Incus.Guests {
 				guests = append(guests, g.Name)
 			}
-			return agent.Keys(p.Machine, u, guests)
+			return sshagent.Keys(p.Machine, u, guests)
 		})
 }
 
-// agentServe returns ws ubuntu host agent serve, ws's own agent of a host with no TPM.
-func agentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *cobra.Command {
+// sshAgentServe returns ws ubuntu host ssh-agent serve, ws's own agent of a host with no TPM.
+func sshAgentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *cobra.Command {
 	comment := new(string)
 	c := &cobra.Command{
 		Use:   "serve NAME",
@@ -75,7 +75,7 @@ func agentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *cobr
 			if err != nil {
 				return err
 			}
-			a, err := agent.New(key, *comment)
+			a, err := sshagent.New(key, *comment)
 			clear(key)
 			if err != nil {
 				return fmt.Errorf("the credential %s: %w", name, err)
@@ -90,7 +90,7 @@ func agentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *cobr
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGTERM, syscall.SIGINT)
 			defer stop()
 			stderr := c.ErrOrStderr()
-			return agent.Serve(ctx, ls[0], a, func(line string) { _, _ = fmt.Fprintln(stderr, line) })
+			return sshagent.Serve(ctx, ls[0], a, func(line string) { _, _ = fmt.Fprintln(stderr, line) })
 		},
 	}
 	comment = c.Flags().String("comment", "", "the key's name in the agent's list, as its .pub's comment")

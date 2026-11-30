@@ -1,4 +1,4 @@
-package agent
+package sshagent
 
 import (
 	"io/fs"
@@ -16,7 +16,7 @@ func TestKeysStartsTheAgentsSockets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"enable ws-host-agent.socket", "start ws-host-agent.socket", "enable ws-agent@ci.socket", "start ws-agent@ci.socket"} {
+	for _, want := range []string{"enable ws-ssh-agent-host.socket", "start ws-ssh-agent-host.socket", "enable ws-ssh-agent@ci.socket", "start ws-ssh-agent@ci.socket"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("plan %q lacks %q", got, want)
 		}
@@ -29,15 +29,15 @@ func TestKeysServesTheValuesGuestsAlone(t *testing.T) {
 		m.Dirs[d] = 0o750
 	}
 	m.Dirs[socketsWants] = 0o755
-	m.Links[socketsWants+"/ws-agent@gone.socket"] = "/etc/systemd/system/ws-agent@.socket"
+	m.Links[socketsWants+"/ws-ssh-agent@gone.socket"] = "/etc/systemd/system/ws-ssh-agent@.socket"
 	u := &effecttest.Units{States: map[string]effect.UnitState{
-		"ws-agent@gone.socket": {Enabled: true, Active: true}, "ws-agent@old.socket": {Active: true},
+		"ws-ssh-agent@gone.socket": {Enabled: true, Active: true}, "ws-ssh-agent@old.socket": {Active: true},
 	}}
 	got, err := settle(m, u, "ci")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"disable ws-agent@gone.socket", "stop ws-agent@gone.socket", "stop ws-agent@old.socket", "start ws-agent@ci.socket"} {
+	for _, want := range []string{"disable ws-ssh-agent@gone.socket", "stop ws-ssh-agent@gone.socket", "stop ws-ssh-agent@old.socket", "start ws-ssh-agent@ci.socket"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("plan %q lacks %q", got, want)
 		}
@@ -56,8 +56,8 @@ func TestKeysRestartsAnAgentOnAReplacedBinary(t *testing.T) {
 	for _, tpm := range []bool{false, true} {
 		m := keysMachine(tpm)
 		binary := map[bool]string{false: WS, true: "/usr/bin/ssh-tpm-agent"}[tpm]
-		u := &effecttest.Units{States: map[string]effect.UnitState{"ws-agent@ci.service": {Active: true}}}
-		m.Results["systemctl show -P MainPID ws-agent@ci.service"] = effecttest.Result{Out: []byte("42\n")}
+		u := &effecttest.Units{States: map[string]effect.UnitState{"ws-ssh-agent@ci.service": {Active: true}}}
+		m.Results["systemctl show -P MainPID ws-ssh-agent@ci.service"] = effecttest.Result{Out: []byte("42\n")}
 		m.Links["/proc/42/exe"] = binary
 		if _, err := settle(m, u, "ci"); err != nil {
 			t.Fatal(err)
@@ -76,7 +76,7 @@ func TestKeysRestartsAnAgentOnAReplacedBinary(t *testing.T) {
 		// A new binary leaves the running agent on the deleted one.
 		m.Links["/proc/42/exe"] = binary + " (deleted)"
 		got, err := settle(m, u, "ci")
-		want := []string{"restart ws-agent@ci.service, whose binary " + binary + " (deleted) is not " + binary}
+		want := []string{"restart ws-ssh-agent@ci.service, whose binary " + binary + " (deleted) is not " + binary}
 		if err != nil || !slices.Equal(got, want) {
 			t.Errorf("TPM %v: %q, %v; want %q", tpm, got, err, want)
 		}
@@ -90,7 +90,7 @@ func TestKeysOpensTheDirectoriesAboveTheSockets(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := func(line string) int { return slices.Index(got, line) }
-	root, guests, start := at("create directory /run/ws, owner 0:0, mode 755"), at("create directory /run/ws/guests, owner 0:0, mode 755"), at("start ws-agent@ci.socket")
+	root, guests, start := at("create directory /run/ws, owner 0:0, mode 755"), at("create directory /run/ws/guests, owner 0:0, mode 755"), at("start ws-ssh-agent@ci.socket")
 	if root < 0 || guests < root || start < guests {
 		t.Errorf("plan %q: want /run/ws and /run/ws/guests made, in that order, before the socket starts", got)
 	}

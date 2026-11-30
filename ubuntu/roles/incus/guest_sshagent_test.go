@@ -12,9 +12,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// agentJSON is lab's agent device as Incus lists it, whose values are all text.
-const agentJSON = `"agent":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/agent/agent.sock",` +
-	`"connect":"unix:/run/ws/guests/lab/agent.sock","uid":"0","gid":"0","mode":"0600","security.uid":"900001","security.gid":"900001"}`
+// sshAgentJSON is lab's ssh-agent device as Incus lists it, whose values are all text.
+const sshAgentJSON = `"ssh-agent":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/ssh-agent/agent.sock",` +
+	`"connect":"unix:/run/ws/guests/lab/ssh-agent.sock","uid":"0","gid":"0","mode":"0600","security.uid":"900001","security.gid":"900001"}`
 
 // Each guest reaches the agent of its own key, by its own directory on the host, as its own id.
 // Its socket in the guest is root's alone.
@@ -42,12 +42,12 @@ func TestAGuestsAgentConnectsToItsOwnDirectoryAsItsID(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := map[string]string{
-			"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/agent/agent.sock",
-			"connect": "unix:/run/ws/guests/" + c.guest.Name + "/agent.sock",
+			"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/ssh-agent/agent.sock",
+			"connect": "unix:/run/ws/guests/" + c.guest.Name + "/ssh-agent.sock",
 			"uid":     "0", "gid": "0", "mode": "0600", "security.uid": c.id, "security.gid": c.id,
 		}
-		if got := guest.Devices["agent"]; !maps.Equal(got, want) {
-			t.Errorf("%s: devices.agent = %v, want %v", c.guest.Name, got, want)
+		if got := guest.Devices["ssh-agent"]; !maps.Equal(got, want) {
+			t.Errorf("%s: devices.ssh-agent = %v, want %v", c.guest.Name, got, want)
 		}
 	}
 }
@@ -62,7 +62,7 @@ func TestAGuestsSetupTakesItsSigningPubFromTheHostFirst(t *testing.T) {
 			if s.To == "/root/.ssh/ws-sign.pub" {
 				pub = i
 				if want := (Pushed{M: s.M, Guest: "lab", From: "/var/lib/ws/keys/guests/lab/sign.pub", To: "/root/.ssh/ws-sign.pub",
-					Mode: "0644", MadeBy: "state/agent-keys"}); s != want {
+					Mode: "0644", MadeBy: "state/ssh-agent-keys"}); s != want {
 					t.Errorf("push = %+v, want %+v", s, want)
 				}
 			}
@@ -79,8 +79,8 @@ func TestAGuestsSetupTakesItsSigningPubFromTheHostFirst(t *testing.T) {
 // unit that makes it.
 func TestAMissingSigningPubFailsTheSetupAndNamesItsUnit(t *testing.T) {
 	p := Pushed{M: effecttest.NewMachine(), Guest: "lab", From: "/var/lib/ws/keys/guests/lab/sign.pub", To: "/root/.ssh/ws-sign.pub",
-		Mode: "0644", MadeBy: "state/agent-keys"}
-	if _, err := p.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "state/agent-keys") {
-		t.Errorf("plan = %v, want an error that names state/agent-keys", err)
+		Mode: "0644", MadeBy: "state/ssh-agent-keys"}
+	if _, err := p.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "state/ssh-agent-keys") {
+		t.Errorf("plan = %v, want an error that names state/ssh-agent-keys", err)
 	}
 }

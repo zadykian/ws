@@ -4,8 +4,8 @@
 [Unit]
 Description=The ssh agent of the guest %i's key, in the TPM
 # A restart of the socket stops it, as systemd refuses to listen while its service runs.
-Requires=ws-agent@%i.socket
-After=ws-agent@%i.socket
+Requires=ws-ssh-agent@%i.socket
+After=ws-ssh-agent@%i.socket
 
 [Service]
 ExecStart=/usr/bin/ssh-tpm-agent --key-dir /var/lib/ws/keys/guests/%i

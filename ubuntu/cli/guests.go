@@ -12,9 +12,9 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/ubuntu/roles/agent"
 	"github.com/zadykian/ws/ubuntu/roles/forward"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
+	"github.com/zadykian/ws/ubuntu/roles/sshagent"
 	"github.com/zadykian/ws/ubuntu/roles/tunnel"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -151,9 +151,9 @@ func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
 			// A failed directory goes last: the tunnel's key must not stay for the next guest of the slot.
 			// The agent and the forwarder listen in the directory, so they stop first. Its key stays, as GitHub knows it.
-			dirErr := agent.StopGuest(c.Context(), u, name)
+			dirErr := sshagent.StopGuest(c.Context(), u, name)
 			if dirErr == nil {
-				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its agent's socket ws-agent@%s.socket\n", name)
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its agent's socket ws-ssh-agent@%s.socket\n", name)
 				dirErr = forward.StopGuest(c.Context(), u, name)
 			}
 			if dirErr == nil {

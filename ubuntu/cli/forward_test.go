@@ -219,7 +219,7 @@ func TestTheForwardersDenyIsTheDialersOwn(t *testing.T) {
 // The forwarders stand, with their credentials and servers, before the guests' setups, which clone
 // through them, and after the agents' keys, whose `/run/ws/guests` they need.
 func TestTheForwardersComeBeforeTheGuests(t *testing.T) {
-	before(t, "state/agent-keys", "credential/ws-git-tokens", "file/forward-socket")
+	before(t, "state/ssh-agent-keys", "credential/ws-git-tokens", "file/forward-socket")
 	before(t, "credential/ws-git-tokens", "file/forward-socket", "file/forward-service", "state/forward-guests")
 	before(t, "state/forward-guests", "state/forward-credentials", "state/forward-servers", "state/incus-guests")
 }

@@ -9,14 +9,14 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 )
 
-// agentUnits are the agent role's units, in their order.
-var agentUnits = []string{"file/agent-socket", "file/agent-service-tpm", "file/agent-service-key",
-	"service/host-agent-tpm", "service/host-agent-key", "guard/tpm-lockout", "state/agent-keys"}
+// sshAgentUnits are the sshagent role's units, in their order.
+var sshAgentUnits = []string{"file/ssh-agent-socket", "file/ssh-agent-service-tpm", "file/ssh-agent-service-key",
+	"service/ssh-agent-host-tpm", "service/ssh-agent-host-key", "guard/tpm-lockout", "state/ssh-agent-keys"}
 
 func TestTheAgentsKeysComeBeforeTheGuests(t *testing.T) {
 	names := kind.Names(hostTunnelUnits(t, tunnelMachine()))
 	at := func(name string) int { return slices.Index(names, name) }
-	order := append([]string{"state/tunnel-guest-ufw"}, append(slices.Clone(agentUnits), "state/incus-guests")...)
+	order := append([]string{"state/tunnel-guest-ufw"}, append(slices.Clone(sshAgentUnits), "state/incus-guests")...)
 	for i := 1; i < len(order); i++ {
 		if at(order[i-1]) < 0 || at(order[i]) < at(order[i-1]) {
 			t.Fatalf("units %q, want %s before %s", names, order[i-1], order[i])
@@ -32,10 +32,10 @@ func TestTheFactTPMPicksEachServicesForm(t *testing.T) {
 			m.Files[kind.TPMDevice] = nil
 		}
 		units := hostTunnelUnits(t, m)
-		applyUnit(t, units, "file/agent-service-tpm")
-		applyUnit(t, units, "file/agent-service-key")
-		service := string(m.Files["/etc/systemd/system/ws-agent@.service"])
-		want := map[bool]string{false: "ExecStart=/usr/local/bin/ws ubuntu host agent serve sign --comment %i",
+		applyUnit(t, units, "file/ssh-agent-service-tpm")
+		applyUnit(t, units, "file/ssh-agent-service-key")
+		service := string(m.Files["/etc/systemd/system/ws-ssh-agent@.service"])
+		want := map[bool]string{false: "ExecStart=/usr/local/bin/ws ubuntu host ssh-agent serve sign --comment %i",
 			true: "ExecStart=/usr/bin/ssh-tpm-agent --key-dir /var/lib/ws/keys/guests/%i"}[tpm]
 		if !strings.Contains(service, want+"\n") {
 			t.Errorf("TPM %v: the service\n%s\nwant %q", tpm, service, want)
