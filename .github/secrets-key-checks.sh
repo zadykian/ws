@@ -1,6 +1,6 @@
 #!/bin/bash
-# The host job's cases of the keeper and the secrets task, as root on the host
-# (.github/workflows/host.md). A bare repository on disk stands in for GitHub's, and the keeper's
+# The host job's cases of the secrets key and the secrets task, as root on the host
+# (.github/workflows/host.md). A bare repository on disk stands in for GitHub's, and the secrets key's
 # recipient opens the host's profile. Its values are the job's token, masked, git's tokens for a
 # server that resolves nowhere, and claude's endpoint, of a host that resolves nowhere too. No
 # output of the task's holds a value.
@@ -11,7 +11,7 @@ check=$(cd "$(dirname "$0")" && pwd)/warnings-check.sh
 work=$(mktemp -d)
 seed=$work/seed
 local=/opt/ws/mise.local.toml
-pub=/var/lib/ws/keeper/keeper.pub
+pub=/var/lib/ws/secrets-key/secrets-key.pub
 creds=/etc/credstore.encrypted
 reset=ubuntu/runbook.md#the-keys-reset
 
@@ -33,7 +33,7 @@ token=$WS_CI_TOKEN
 unset WS_CI_TOKEN
 [ ! -e "$local" ] || fail "$local stands before the cases"
 # mise.local.toml points the task at the bare repository, which the trap removes with the work.
-unit=ws-keep-fetch.service
+unit=ws-secrets-fetch.service
 trap 'rm -rf -- "$work" "$local"' EXIT
 printf '[env]\nWS_SECRETS_REPO = "%s"\n' "$work/secrets.git" >"$local"
 mise trust "$local"
@@ -79,7 +79,7 @@ endpoint=https://ci-$(openssl rand -hex 8).invalid:4317
 echo "::add-mask::$endpoint"
 printf '%s\n' "$endpoint" >"$work/endpoint"
 printf %s "$endpoint" | fx -P "$host" set OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT --provider host
-inputs=$(mise -C /opt/ws/ubuntu/host -E ws,keeper bootstrap secrets status --json | jq -r '.[].env')
+inputs=$(mise -C /opt/ws/ubuntu/host -E ws,secrets bootstrap secrets status --json | jq -r '.[].env')
 # Each input is declared empty in fnox.toml, as the Mac's init declares each, so that the cases
 # prove that the profile's value wins under -P.
 for name in $inputs; do
@@ -100,11 +100,11 @@ task() { run "${setup[@]}" "$@"; }
 opens() {
     cmp -s <(systemd-creds decrypt --name="$1" --newline=no "$creds/$1" -) <(printf %s "$2")
 }
-sums() { sha256sum /var/lib/ws/keeper/keeper.cred "$pub" "$creds"/ws-*; }
+sums() { sha256sum /var/lib/ws/secrets-key/secrets-key.cred "$pub" "$creds"/ws-*; }
 fingerprint=SHA256:$(printf %s "$recipient" | openssl dgst -sha256 -binary | base64 -w0 | tr -d =)
 
-must "the first run under the keeper runs" task
-must "setup ends by the keeper's recipient and fingerprint" grep -qxF "keeper: $recipient $fingerprint" "$work/out"
+must "the first run under the secrets key runs" task
+must "setup ends by the secrets key's recipient and fingerprint" grep -qxF "secrets key: $recipient $fingerprint" "$work/out"
 must "the machine account's token opens" opens ws-github-token "$token"
 must "git's tokens open" opens ws-git-tokens "$git_tokens"
 must "the credentials are root's 600" test "$(stat -c '%U %a' "$creds"/ws-* | sort -u)" = 'root 600'
@@ -122,12 +122,12 @@ must "ci's config has no exporter of claude's" incus exec ci -- bash -c "! grep 
 must "the run leaves nothing to do" task --plan
 before=$(sums)
 must "the second run runs" task
-must "the second run keeps the keeper and the credentials" test "$before" = "$(sums)"
+must "the second run keeps the secrets key and the credentials" test "$before" = "$(sums)"
 # Once the clone stands, a run without --secrets runs the task too, and removes no credential.
 must "a run without --secrets runs" run "${plain[@]}"
-must "the run without --secrets keeps the keeper and the credentials" test "$before" = "$(sums)"
+must "the run without --secrets keeps the secrets key and the credentials" test "$before" = "$(sums)"
 must "a plan without --secrets leaves nothing to do" run "${plain[@]}" --plan
-must "the timer is on" systemctl is-enabled --quiet ws-keep-fetch.timer
+must "the timer is on" systemctl is-enabled --quiet ws-secrets-fetch.timer
 out=$(WS_SECRETS_IF_MOVED=1 "${setup[@]}" </dev/null 2>&1) || fail "the timer's run fails where nothing moved"
 printf '%s\n' "$out" >>"$work/out"
 must "the timer's run stops where nothing moved" grep -qF 'nothing moved' <<<"$out"
@@ -158,7 +158,7 @@ must "it stays as the case left it" test "$changed" = "$(sha256sum "$creds/ws-gi
 cp -p "$work/sealed" "$creds/ws-github-token"
 must "a run after the first is back runs" task
 must "the token opens after it" opens ws-github-token "$token"
-# ci's git proxy, by the job's token that the keeper sealed (git-proxy-checks.sh).
+# ci's git proxy, by the job's token that the secrets task sealed (git-proxy-checks.sh).
 bash "$(dirname "$0")/git-proxy-checks.sh" "$work/values"
 # The task's refusals and its plan, on this seed (secrets-checks.sh).
 bash "$(dirname "$0")/secrets-checks.sh" "$work"

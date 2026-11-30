@@ -24,7 +24,7 @@ place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop 
 `WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. The file declares `ci`, with 4
 CPUs, 6 GiB of memory and 24 GiB of disk, and `ci`'s own values name its tunnel. The cases are
 [host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
-`ci`, through `incus exec`, and [keeper-checks.sh](../keeper-checks.sh) on the host.
+`ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host.
 
 CI builds ws from the tree, never from a release. The tree goes in `/opt/ws`, root's alone, and
 [`.tools/install-build`](../../.tools/install-build) installs the build as `/usr/local/bin/ws`, the
@@ -163,7 +163,7 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
   A guest holds no filter, so they go on loopback
   ([Published ports](../../ubuntu/roles/docker/README.md#published-ports)).
 - Root reaches a container's address and a port published on loopback.
-- [keep-checks.sh](../keep-checks.sh) holds the cases for the places that keep text. An interactive
+- [kept-text-checks.sh](../kept-text-checks.sh) holds the cases for the places that keep text. An interactive
   bash, through root's `~/.bashrc`, keeps a line with a made-up GitHub token out of its history
   file, and the line after it in ([The history](../../ubuntu/roles/shell/README.md#the-history)).
   claude's settings hold `cleanupPeriodDays` at 14, `ws-claude-history.timer` is active, and its
@@ -177,23 +177,23 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
 - A link at `~/.bashrc` is refused, by `ws unit write --dry-run` of the shell's line
   ([Shell](../../ubuntu/roles/shell/README.md)).
 
-## The keeper
+## The secrets key
 
-Then [the keeper](../../ubuntu/roles/secrets/README.md#the-keeper) on the host, by
-[keeper-checks.sh](../keeper-checks.sh). The runner has no TPM, so the host's key seals it. A bare
+Then [the secrets key](../../ubuntu/roles/secrets/README.md#the-secrets-key) on the host, by
+[secrets-key-checks.sh](../secrets-key-checks.sh). The runner has no TPM, so the host's key seals it. A bare
 repository on disk stands in for GitHub's, as `WS_SECRETS_REPO` in the host's
 `/opt/ws/mise.local.toml` names it, which the case removes at its end. The seed's recipient is the
-host's `keeper.pub`. Its profile holds `WS_GITHUB_TOKEN`, the job's `github.token`, `WS_GIT_TOKENS`,
+host's `secrets-key.pub`. Its profile holds `WS_GITHUB_TOKEN`, the job's `github.token`, `WS_GIT_TOKENS`,
 a token for a `.invalid` server, and `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`, of a `.invalid` host,
-each masked. `ws ubuntu host setup --in-place --secrets` runs under the keeper, and its last line is
-the keeper's recipient and its fingerprint. `systemd-creds decrypt` of each credential gives its
+each masked. `ws ubuntu host setup --in-place --secrets` runs under the secrets key, and its last line is
+the secrets key's recipient and its fingerprint. `systemd-creds decrypt` of each credential gives its
 value back, root's at 600, and the host holds no `/etc/ws/git-tokens.toml`. The host's `claude.env`,
 root's at 600, sets the endpoint, and its config's `metrics/claude` takes `otlp` and `otlp/guests`.
 `ci` holds no `claude.env` and its config no `otlp_grpc/claude`
 ([claude's metrics elsewhere](../../ubuntu/roles/otelcol/README.md#claudes-metrics-elsewhere)). The
-plan exits 0, and a second run keeps the keeper and the credentials byte for byte. So does a run
+plan exits 0, and a second run keeps the secrets key and the credentials byte for byte. So does a run
 without `--secrets`, which runs the task as the clone stands, and its plan exits 0. The timer is on,
-and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-keep-fetch.service`
+and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-secrets-fetch.service`
 started by systemd, whose `ExecStart=` runs `ws ubuntu host setup --in-place --secrets` by the job's
 build, and journald drops its lines with a token's shape ([journal-checks.sh](../journal-checks.sh)).
 A credential with a byte changed fails the run, names the keys' reset, and keeps the case's bytes.
@@ -221,14 +221,14 @@ none. The timer's start by the release's ws needs a release: a real host shows i
 
 ## The secrets task
 
-[secrets-checks.sh](../secrets-checks.sh) follows on the keeper's seed, on the host
+[secrets-checks.sh](../secrets-checks.sh) follows on the secrets key's seed, on the host
 ([The task](../../ubuntu/roles/secrets/README.md#the-task)). The clone is root's 700. A plan
 through the task then fetches a new value of git's tokens. It exits 2 and keeps the credential, and
 mise's line of a failed task ends it, outside the warnings check. A run seals the new value, and
 its plan exits 0. A run with `MISE_LOCKED=0`, where mise's setting locked prints `false`, is
 refused and names `ws ubuntu host setup --secrets`. A file of the clone's own, a profile that the
-keeper can't open and a missing profile are refused too, and the credential keeps its bytes. The
-last two name `ws macos secrets add HOST`. A run follows them, and its plan exits 0. The keeper's
+secrets key can't open and a missing profile are refused too, and the credential keeps its bytes. The
+last two name `ws macos secrets add HOST`. A run follows them, and its plan exits 0. The secrets key's
 leak checks then cover these values too. Only GitHub proves the fetch from github.com by a deploy
 key, against the key that ws pins.
 

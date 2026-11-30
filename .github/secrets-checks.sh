@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's cases of the secrets task's refusals and plan, as root on the host. keeper-checks
+# The host job's cases of the secrets task's refusals and plan, as root on the host. secrets-key-checks
 # runs them with its work and seed (.github/workflows/host.md). Each refusal keeps the clone
 # and the credential. Output goes to the work's out for its leak check, a new value to its values.
 set -euo pipefail
@@ -79,7 +79,7 @@ printf '[providers.host]\ntype = "age"\n\n[providers.host.recipients]\n%s = "%s"
     "$host" "$(cut -d' ' -f1,2 "$work/other.pub")" >"$seed/fnox.$host.toml"
 git_value
 publish "ci: encrypt the profile to another key"
-refusal "a profile that the keeper can't open names the add" "$hint"
+refusal "a profile that the secrets key can't open names the add" "$hint"
 gs revert --no-edit HEAD >/dev/null
 gs push -q origin main
 gs mv "fnox.$host.toml" fnox.other.toml

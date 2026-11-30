@@ -42,9 +42,9 @@ guest() { (
     . "$dir/guest.sh"
     "$@"
 ); }
-keeper() { (
+host_secrets() { (
     # shellcheck disable=SC1091 # the path is the test's variable
-    . "$dir/keeper.sh"
+    . "$dir/host-secrets.sh"
     "$@"
 ); }
 reach() { (
@@ -211,15 +211,15 @@ no_guest() {
 }
 expect "a host that lists no guest" ok guest_side no_guest 1
 expect "the same on host.sh" ok host no_guest 5
-expect "the same on keeper.sh" ok keeper no_guest 15
+expect "the same on host-secrets.sh" ok host_secrets no_guest 15
 expect "the same on reach.sh" ok reach no_guest 16
 expect "a guest whose mise lists no fnox" ok guest_side no_fnox g1
 TOOLS='fnox 1.9.0' expect "a guest whose mise lists fnox" fail guest_side no_fnox g1
 MISE=1 expect "a guest whose mise fails" fail guest_side no_fnox g1
 
-# The cases of keeper.sh, held.sh and scan.sh.
-# shellcheck source=ubuntu/checks/keeper-cases.sh
-. "$here/keeper-cases.sh"
+# The cases of host-secrets.sh, held.sh and scan.sh.
+# shellcheck source=ubuntu/checks/host-secrets-cases.sh
+. "$here/host-secrets-cases.sh"
 
 # The VPN's guest is the one whose values hold WS_PRIVATE_NETWORK: true.
 mkdir -p "$tmp/guests/lab" "$tmp/guests/build"

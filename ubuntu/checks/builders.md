@@ -145,8 +145,8 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
     does not.
 44. networkd keeps the rule and route of `ip` after `systemctl restart systemd-networkd`: restart
     it, then `host.sh 7`. `service/tunnel-networkd` restarts it once.
-45. On the Mac, `ws macos secrets add HOST` reads `ssh HOST cat /var/lib/ws/keeper/keeper.pub`
-    and `/var/lib/ws/keys/host/deploy.pub`, its `keeper:` line is the last line of the host's
+45. On the Mac, `ws macos secrets add HOST` reads `ssh HOST cat /var/lib/ws/secrets-key/secrets-key.pub`
+    and `/var/lib/ws/keys/host/deploy.pub`, its `secrets key:` line is the last line of the host's
     setup, and its `ssh -t HOST /usr/local/bin/ws ubuntu host setup --secrets` works.
 46. A guest's tunnel needs its key at `/etc/wireguard/wgN/mac.pub` on the host, and the host's
     `ws ubuntu host setup` before the guest's check prints its `WS_PUBLIC_KEY`.
@@ -249,7 +249,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
 77. `ws macos secrets add HOST` against a host before its first setup says to run
     `ws ubuntu host setup` there first, and against a host that is down gives ssh's failure.
     `ws macos remove HOST` with the host down prints its `By hand:` line and changes no secret. A
-    remove of a host that answers drops its keeper and its deploy key on the secrets' repository.
+    remove of a host that answers drops its secrets key and its deploy key on the secrets' repository.
 78. The VPN's guest: `ufw status` holds a route rule of each listed peer out `ikeward0`.
     `ip route show table T | grep throw`, T being 1000 plus N, lists the floors before and after
     `networkctl reload`. In the guest, `resolvectl domain` shows `~.` on eth0, and `networkctl
@@ -262,5 +262,5 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     by the git proxy, with no 401 in its journal: check 18 by hand.
 81. After the landing, replace `WS_GITHUB_TOKEN` and `WS_GIT_TOKENS` in the secrets' repository,
     then revoke the tokens of old. Two gaps stay open until the git proxy's token is the machine
-    account's. A guest may push to the secrets' repository, which the keeper's next run loads. It
+    account's. A guest may push to the secrets' repository, which the secrets key's next run loads. It
     may also create a `v*` tag, a release that `ws update` takes.

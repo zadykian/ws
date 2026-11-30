@@ -1,6 +1,6 @@
 #!/bin/bash
 # Seeks the values on standard input, one a line, in a guest, as root there: in its files, its
-# processes' environments and command lines, and its journal. keeper.sh pushes it into each guest
+# processes' environments and command lines, and its journal. host-secrets.sh pushes it into each guest
 # for check 15, and CI's host job runs it in ci (ubuntu/checks/README.md). Run as
 #
 #   scan.sh [SINCE] <VALUES

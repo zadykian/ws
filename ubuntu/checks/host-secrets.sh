@@ -2,7 +2,7 @@
 # The real machine's checks of the secrets that a host keeps for its guests, as root on the host:
 # ubuntu/checks/README.md. Run as
 #
-#   keeper.sh [CHECK...]
+#   host-secrets.sh [CHECK...]
 #
 # CHECK is a check's number on the page. 12 is the TPM's seals and agents. 13 is a cloud VM's seals by
 # the host's key, its swap and the provider's metadata. 14 is each guest's agent and the host's deploy
@@ -16,7 +16,7 @@ ws=/usr/local/bin/ws
 tpm=/dev/tpmrm0
 keys=/var/lib/ws/keys
 store=/etc/credstore.encrypted
-keeper=/var/lib/ws/keeper/keeper.cred
+secrets_key=/var/lib/ws/secrets-key/secrets-key.cred
 
 pass() { printf 'ok   %s\n' "$1"; }
 fail() {
@@ -72,11 +72,11 @@ opens() {
     }
 }
 
-# seals checks that the keeper's identity and both tokens are sealed by KEY and open.
+# seals checks that the secrets key and both tokens are sealed by KEY and open.
 seals() {
     local key=$1 n=$2 name
-    check "$n the keeper's identity is sealed by $key" sealed_by "$keeper" "$key"
-    check "$n the keeper's identity opens with no prompt" opens ws-keeper "$keeper"
+    check "$n the secrets key is sealed by $key" sealed_by "$secrets_key" "$key"
+    check "$n the secrets key opens with no prompt" opens ws-secrets-key "$secrets_key"
     for name in ws-github-token ws-git-tokens; do
         # An empty input has no credential: a host with no server besides GitHub has no ws-git-tokens.
         [ -e "$store/$name" ] || {
@@ -224,7 +224,7 @@ p256() { ssh-keygen -lf "$1" | grep -qE '^256 SHA256:.*\(ECDSA\)$'; }
 # fetched succeeds where the unit ran and its last run passed: Result stays success for a oneshot that
 # never ran, and ExecMainExitTimestampMonotonic is 0 then.
 fetched() {
-    local u=ws-keep-fetch.service
+    local u=ws-secrets-fetch.service
     [ "$(systemctl show -p ExecMainExitTimestampMonotonic --value "$u")" != 0 ] &&
         [ "$(systemctl show -p Result --value "$u")" = success ]
 }
@@ -234,7 +234,7 @@ check14() {
     check "14 the host's deploy key is P-256" p256 "$keys/host/deploy.pub"
     check "14 the host's agent lists its deploy key alone" lists /run/ws/ssh-agent-host.sock "$keys/host/deploy.pub"
     check "14 the host holds the secrets' clone" test -d /var/lib/ws/secrets/.git
-    check "14 the keeper's fetch ran and its last run passed" fetched
+    check "14 the secrets' fetch ran and its last run passed" fetched
     for g in $(guests); do
         pub=$keys/guests/$g/sign.pub
         check "14 the agent of $g lists its key alone" lists /var/lib/ws/ssh-agent/agent.sock "$pub" "$g"
@@ -261,7 +261,7 @@ main() {
         14) check14 ;;
         15) check15 ;;
         *)
-            echo "keeper.sh: no check $arg here" >&2
+            echo "host-secrets.sh: no check $arg here" >&2
             exit 2
             ;;
         esac
