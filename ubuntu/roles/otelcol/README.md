@@ -127,8 +127,14 @@ Each guest's device `otlp` connects there from the guest's socket
 collector on its way to SigNoz. Its pipelines for traces and logs mask the tokens' shapes as the
 others do, and the metrics' holds no text to mask. They run no `resource_detection`, which would
 put the host's name in place of the guest's. The port is TCP on the host's loopback, so no id gates
-it. A guest picks the name that its data carries, another guest's too. What it sends as claude's
-reaches the remote collector ([below](#claudes-metrics-elsewhere)). A guest's collector takes none.
+it. A guest picks every name that its data carries, another guest's or the host's too.
+
+So the guests' three pipelines alone set the resource's attribute `ws.source` to `guest`, over any
+value the guest sent. A resource without the mark came from the host: a journal line that names
+the host's unit is the host's only where its resource lacks the mark. A record's attribute of that
+name proves nothing, as the guest sets it. The mark says no more than "a guest", as every guest's
+data comes from the one port. What a guest sends as claude's reaches the remote collector unmarked
+([below](#claudes-metrics-elsewhere)). A guest's collector takes none.
 
 ## Docker's containers
 
