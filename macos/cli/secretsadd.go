@@ -22,7 +22,7 @@ import (
 )
 
 // hostSecretsRun runs the host's own ws, as root, in its setup with the secrets. Its task fetches
-// the secrets repository on a first run, then seals the guests' values under the host's keeper.
+// the secrets repository on a first run, then seals the guests' values under the host's secrets key.
 var hostSecretsRun = []string{"/usr/local/bin/ws", "ubuntu", "host", "setup", "--secrets"}
 
 // newSecretsAddCmd returns ws macos secrets add.
@@ -31,25 +31,25 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	var port int
 	c := &cobra.Command{
 		Use:   "add NAME",
-		Short: "add a host's keeper to the secrets, and run the host's setup with them there",
+		Short: "add a host's secrets key to the secrets, and run the host's setup with them there",
 		Long: "NAME is a host, a cloud VM too; a guest is refused, as its host keeps its secrets. ssh's link to " +
 			"the host rests on its ed25519 host key in known_hosts. Where known_hosts holds none, add scans the " +
 			"host, prints the key's fingerprint, and records the key once you say that the host's console prints " +
-			"the same. Over that link it reads the host's hostname, its keeper's recipient from " +
-			agekey.KeeperPub + " and its agent's deploy key from " + secrets.DeployPub + ", which the host's " +
+			"the same. Over that link it reads the host's hostname, its secrets key's recipient from " +
+			agekey.SecretsKeyPub + " and its agent's deploy key from " + secrets.DeployPub + ", which the host's " +
 			"setup makes: run ws ubuntu host setup there first. In a temporary clone of the secrets repository, " +
-			"it makes the keeper the hostname's recipient in fnox.toml and in fnox.HOSTNAME.toml, and encrypts " +
+			"it makes the secrets key the hostname's recipient in fnox.toml and in fnox.HOSTNAME.toml, and encrypts " +
 			"their values again, which asks for the Nano's PIN and a touch. Where the hostname's label does not " +
-			"hold that keeper yet, it first prints the label and the keeper's line, which the host's setup prints " +
-			"last, to compare at the console. Where the label holds another keeper, or another label holds this " +
-			"one, it names each label, the keeper's fingerprint and the new values its host opens no more, and each " +
+			"hold that secrets key yet, it first prints the label and the secrets key's line, which the host's setup prints " +
+			"last, to compare at the console. Where the label holds another secrets key, or another label holds this " +
+			"one, it names each label, the secrets key's fingerprint and the new values its host opens no more, and each " +
 			"deploy key that goes, and changes them once you say yes. It asks at a terminal alone, and refuses " +
 			"elsewhere. It keeps the deploy key as the repository's read-only deploy key, titled with the " +
 			"hostname, and lands the change by a pull request once its checks pass. It then runs ws ubuntu host setup " +
 			"--secrets on the host over ssh -t, which fetches the secrets and seals the guests' values. --address " +
 			"and --port reach the host before the tunnel is up. Last, it prints each key of the secrets " +
-			"that ties to no host: an ed25519 key that known_hosts lacks, a keeper of no deploy key, or a deploy " +
-			"key of no keeper, to drop by hand where no server holds it now. " +
+			"that ties to no host: an ed25519 key that known_hosts lacks, a secrets key of no deploy key, or a deploy " +
+			"key of no secrets key, to drop by hand where no server holds it now. " +
 			"Each step changes nothing where it is done, so run it again where one fails.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -103,13 +103,13 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 	if err != nil {
 		return err
 	}
-	keeper, err := keeperOf(c.Context(), p.Machine, r)
+	secretsKey, err := secretsKeyOf(c.Context(), p.Machine, r)
 	if err != nil {
 		return err
 	}
 	keys := secrets.HostKeys{M: p.Machine, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile,
 		Confirm: func(ctx context.Context, t secrets.Taking) error { return confirmAdd(ctx, c, p.Terminal, name, t) }}
-	byHand, err := keys.Add(c.Context(), name, hostname, keeper)
+	byHand, err := keys.Add(c.Context(), name, hostname, secretsKey)
 	if err != nil {
 		return err
 	}

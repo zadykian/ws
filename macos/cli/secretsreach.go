@@ -33,7 +33,7 @@ func reachOf(s values.Server, address string, port int) (reach, error) {
 		return reach{}, err
 	}
 	if s.Conf.Host != "" {
-		return reach{}, fmt.Errorf("%s is a guest of %s, whose keeper holds its secrets: run ws macos secrets add %s",
+		return reach{}, fmt.Errorf("%s is a guest of %s, whose secrets key opens its secrets: run ws macos secrets add %s",
 			s.Name, s.Conf.Host, s.Conf.Host)
 	}
 	return reach{name: s.Name, ssh: s.Name, target: sshTarget(s.Name, address, port)}, nil
@@ -44,20 +44,20 @@ func (r reach) command(args ...string) []string {
 	return append(append([]string(nil), r.target...), args...)
 }
 
-// keeperOf reads the host's keeper and its agent's deploy key by ssh, over the link that
+// secretsKeyOf reads the host's secrets key and its agent's deploy key by ssh, over the link that
 // known_hosts trusts.
-func keeperOf(ctx context.Context, m effect.Machine, r reach) (secrets.Keeper, error) {
-	pub, err := hostFile(ctx, m, r, agekey.KeeperPub)
+func secretsKeyOf(ctx context.Context, m effect.Machine, r reach) (secrets.Key, error) {
+	pub, err := hostFile(ctx, m, r, agekey.SecretsKeyPub)
 	if err != nil {
-		return secrets.Keeper{}, err
+		return secrets.Key{}, err
 	}
 	deploy, err := hostFile(ctx, m, r, secrets.DeployPub)
 	if err != nil {
-		return secrets.Keeper{}, err
+		return secrets.Key{}, err
 	}
-	k, err := secrets.KeeperOf(pub, deploy)
+	k, err := secrets.KeyOf(pub, deploy)
 	if err != nil {
-		return secrets.Keeper{}, fmt.Errorf("%s: %w: run ws ubuntu host setup there", r.name, err)
+		return secrets.Key{}, fmt.Errorf("%s: %w: run ws ubuntu host setup there", r.name, err)
 	}
 	return k, nil
 }
@@ -76,35 +76,35 @@ func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]by
 	return out, nil
 }
 
-// confirmAdd asks before an add changes the secrets, naming the label always. A keeper that the
-// label lacks is compared with the line that the host's setup printed last at its console, as
-// nothing else proves it the host's own. Then each keeper and deploy key that another label loses
+// confirmAdd asks before an add changes the secrets, naming the label always. A secrets key that the
+// label lacks is compared at its console with the line that the host's setup printed last.
+// Nothing else proves it the host's own. Then each secrets key and deploy key that another label loses
 // is named, with what its host loses, as a host may answer with any hostname.
 func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name string, t secrets.Taking) error {
-	what := "the keeper of " + name
+	what := "the secrets key of " + name
 	if t.New {
-		q := fmt.Sprintf("The label %s of the secrets does not hold this keeper of %s yet. %s reads\n\n"+
-			"    keeper: %s %s\n\nAt the host's console, ws ubuntu host setup prints its own as its last line.\n"+
-			"Does the console print the same fingerprint?", t.Label, name, agekey.KeeperPub, t.Keeper.Recipient,
-			agekey.Fingerprint(t.Keeper.Recipient))
+		q := fmt.Sprintf("The label %s of the secrets does not hold this secrets key of %s yet. %s reads\n\n"+
+			"    secrets key: %s %s\n\nAt the host's console, ws ubuntu host setup prints its own as its last line.\n"+
+			"Does the console print the same fingerprint?", t.Label, name, agekey.SecretsKeyPub, t.Key.Recipient,
+			agekey.Fingerprint(t.Key.Recipient))
 		if err := ask(ctx, c, terminal, q, what, what+" is not the console's"); err != nil {
 			return err
 		}
 	}
-	if len(t.Keepers) == 0 && len(t.DeployKeys) == 0 {
+	if len(t.SecretsKeys) == 0 && len(t.DeployKeys) == 0 {
 		return nil
 	}
 	var q strings.Builder
-	_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the keeper of %s opens the shared values and those of %s. "+
+	_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the secrets key of %s opens the shared values and those of %s. "+
 		"It takes from other hosts:\n\n", t.Label, name, secrets.ProfileFile(t.Label))
 	var losers []string
-	for _, l := range t.Keepers {
-		_, _ = fmt.Fprintf(&q, "    - the keeper %s leaves the label %s in %s, whose new values its host opens no more\n",
+	for _, l := range t.SecretsKeys {
+		_, _ = fmt.Fprintf(&q, "    - the secrets key %s leaves the label %s in %s, whose new values its host opens no more\n",
 			agekey.Fingerprint(l.Recipient), l.Label, values.List(l.Files))
 		losers = append(losers, l.Label)
 	}
 	for _, d := range t.DeployKeys {
-		if d.Key == t.Keeper.DeployKey {
+		if d.Key == t.Key.DeployKey {
 			_, _ = fmt.Fprintf(&q, "    - the deploy key %s goes, as it holds this host's key, which comes back "+
 				"titled %s\n", d.Title, t.Label)
 		} else {
@@ -115,7 +115,7 @@ func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name strin
 	}
 	slices.Sort(losers)
 	who := values.List(slices.Compact(losers))
-	_, _ = fmt.Fprintf(&q, "\nA rebuilt host's older keeper and deploy key go so, and so do a renamed host's.\n"+
+	_, _ = fmt.Fprintf(&q, "\nA rebuilt host's older secrets key and deploy key go so, and so do a renamed host's.\n"+
 		"May %s lose them?", who)
 	return ask(ctx, c, terminal, q.String(), what, who+" keep what they hold")
 }

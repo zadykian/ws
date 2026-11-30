@@ -17,8 +17,8 @@ const (
 	profileFile = cloneDir + "/fnox.ws-a.toml"
 	backupKey   = "age1qbackup"
 	hostKey     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostA"
-	// keeperKey is ws-a's keeper, a made-up recipient of the keeper's form.
-	keeperKey = "age1keeperwsaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+	// hostRecipient is ws-a's secrets key, a made-up recipient of the secrets key's form.
+	hostRecipient = "age1seckeywsaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
 )
 
 // fnoxWrote is fnox.toml as fnox leaves it once fnox set has added two values and #1330 a host.
@@ -31,7 +31,7 @@ type = "age"
 [providers.age.recipients]
 nano = "` + recipientB + `"
 backup = "` + backupKey + `"
-ws-a = "` + keeperKey + `"
+ws-a = "` + hostRecipient + `"
 
 [secrets]
 WS_GITHUB_TOKEN= { provider = "age", value = "YWdl" }
@@ -73,7 +73,7 @@ func TestReadConfigTakesFnoxsInlineSecrets(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("ReadConfig gives %v, %v", ok, err)
 	}
-	if conf.Recipients["ws-a"] != keeperKey || len(conf.Recipients) != 3 {
+	if conf.Recipients["ws-a"] != hostRecipient || len(conf.Recipients) != 3 {
 		t.Errorf("ReadConfig gives the recipients %v, want nano, backup and ws-a", conf.Recipients)
 	}
 	if want := []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_TOKEN"}; !slices.Equal(conf.Secrets, want) {

@@ -29,9 +29,9 @@ func removeSecretsFixture(files map[string]string) (enginecli.Env, *secretstest.
 	return p, mac
 }
 
-// A host's keeper leaves the tables, and its agent's deploy key goes by the keeper's label.
-func TestRemoveDropsTheKeeperFromTheSecretsBeforeTheHost(t *testing.T) {
-	p, mac := removeSecretsFixture(heldBy(labKeeper))
+// A host's secrets key leaves the tables, and its agent's deploy key goes by the secrets key's label.
+func TestRemoveDropsTheSecretsKeyFromTheSecretsBeforeTheHost(t *testing.T) {
+	p, mac := removeSecretsFixture(heldBy(labRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	status, stdout, stderr := runWs(p, "macos", "remove", "lab")
 	if status != 0 {
@@ -55,7 +55,7 @@ func TestRemoveDropsTheKeeperFromTheSecretsBeforeTheHost(t *testing.T) {
 }
 
 func TestRemoveKeepsTheServerWhereTheSecretsFail(t *testing.T) {
-	p, mac := removeSecretsFixture(heldBy(labKeeper))
+	p, mac := removeSecretsFixture(heldBy(labRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	mac.Results[secrets.GH+" pr checks "+secretstest.Pull+" --json name,bucket"] = effecttest.Result{
 		Out: []byte(`[{"name":"values","bucket":"fail"},{"name":"gitleaks","bucket":"pass"}]`)}
@@ -81,7 +81,7 @@ func TestRemoveWithoutTheMacsFnoxKeyLeavesItByHand(t *testing.T) {
 	m.Results[bootstrapLine] = effecttest.Result{}
 	status, stdout, stderr := runWs(p, "macos", "remove", "lab")
 	want := "removed lab\nBy hand: this Mac has no fnox key, " + fnoxKeyFile + ": from a Mac that has one, drop " +
-		"the keeper and deploy key of lab's hostname from the secrets' recipients and deploy keys\n"
+		"the secrets key and deploy key of lab's hostname from the secrets' recipients and deploy keys\n"
 	if status != 0 || stdout != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and %q", status, stdout, stderr, want)
 	}
@@ -106,7 +106,7 @@ func TestRemoveOfAGuestWithNoKeyInKnownHostsLeavesTheSecretsByHand(t *testing.T)
 }
 
 func TestRemoveOutOfReachOfTheSecretsSaysHowToGoOn(t *testing.T) {
-	p, mac := removeSecretsFixture(heldBy(labKeeper))
+	p, mac := removeSecretsFixture(heldBy(labRecipient))
 	mac.Results[secrets.GH+" api repos/o/n --jq .private"] = effecttest.Result{Err: errors.New("exit status 1")}
 	status, stdout, stderr := runWs(p, "macos", "remove", "lab")
 	for _, part := range []string{"by git, gh and the Nano", "--skip-secrets", "lab stays on the Mac: run remove again"} {
@@ -120,9 +120,9 @@ func TestRemoveOutOfReachOfTheSecretsSaysHowToGoOn(t *testing.T) {
 }
 
 func TestRemoveBySkipSecretsLeavesTheKeyByHand(t *testing.T) {
-	p, mac := removeSecretsFixture(heldBy(labKeeper))
+	p, mac := removeSecretsFixture(heldBy(labRecipient))
 	status, stdout, stderr := runWs(p, "macos", "remove", "lab", "--skip-secrets")
-	want := "removed lab\nBy hand: remove skipped the secrets: drop the keeper and deploy key of lab's " +
+	want := "removed lab\nBy hand: remove skipped the secrets: drop the secrets key and deploy key of lab's " +
 		"hostname from the secrets' recipients and deploy keys\n"
 	if status != 0 || stdout != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and %q", status, stdout, stderr, want)

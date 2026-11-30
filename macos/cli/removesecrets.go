@@ -21,7 +21,7 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, guest, skip boo
 	if home == "" {
 		return "", errors.New("HOME is not set: known_hosts has no place")
 	}
-	what, key := "the keeper and deploy key of "+name+"'s hostname", ""
+	what, key := "the secrets key and deploy key of "+name+"'s hostname", ""
 	if guest {
 		if key, err = secrets.HostKey(ctx, m, home, name); err != nil {
 			return "", err
@@ -51,7 +51,7 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, guest, skip boo
 		err = keys.Drop(ctx, name, key)
 	} else if hostname := hostnameOfHost(c, p, name); hostname == "" {
 		return fmt.Sprintf("By hand: ssh gave no hostname of %s, as it is down or known_hosts holds no key of it: where add "+
-			"ran for it, drop the keeper and deploy key of its hostname from the secrets' recipients and deploy keys",
+			"ran for it, drop the secrets key and deploy key of its hostname from the secrets' recipients and deploy keys",
 			name), nil
 	} else {
 		err = keys.DropHost(ctx, name, hostname)

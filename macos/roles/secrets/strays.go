@@ -21,12 +21,12 @@ type stray struct {
 // The reasons of a stray.
 const (
 	unknownKey    = "a key of no host in known_hosts"
-	unpairedKeep  = "a keeper whose label titles no deploy key"
-	unpairedAgent = "a deploy key whose title labels no keeper"
+	unpairedKeep  = "a secrets key whose label titles no deploy key"
+	unpairedAgent = "a deploy key whose title labels no secrets key"
 )
 
 // strays are the keys of no pair in f's recipients and keys, sorted by their first name. An ed25519
-// key pairs with known, a keeper's label with a deploy key's title. The Nano's and the backup's
+// key pairs with known, a secrets key's label with a deploy key's title. The Nano's and the backup's
 // recipients are none.
 func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 	names, why := map[string][]string{}, map[string]string{}
@@ -35,7 +35,7 @@ func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 			names[key], why[key] = append(names[key], name), reason
 		}
 	}
-	titles, keepers := map[string]bool{}, map[string]bool{}
+	titles, secretsKeys := map[string]bool{}, map[string]bool{}
 	for _, k := range keys {
 		titles[k.Title] = true
 	}
@@ -57,7 +57,7 @@ func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 			case hostKeyForm.MatchString(key) && !known[key]:
 				note(key, label, unknownKey)
 			case label != NanoLabel && label != BackupLabel && agekey.Recipient.MatchString(key):
-				keepers[label] = true
+				secretsKeys[label] = true
 				if !titles[label] {
 					note(key, label, unpairedKeep)
 				}
@@ -68,7 +68,7 @@ func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 		switch {
 		case hostKeyForm.MatchString(k.Key) && !known[k.Key]:
 			note(k.Key, k.Title, unknownKey)
-		case deployKeyForm.MatchString(k.Key) && !keepers[k.Title]:
+		case deployKeyForm.MatchString(k.Key) && !secretsKeys[k.Title]:
 			note(k.Key, k.Title, unpairedAgent)
 		}
 	}

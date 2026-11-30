@@ -24,7 +24,7 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
-		Long: "It first takes NAME's key out of the secrets repository by git and gh: a host's keeper, under " +
+		Long: "It first takes NAME's key out of the secrets repository by git and gh: a host's secrets key, under " +
 			"the hostname that ssh asks the host for, without a prompt, or a guest's host key, from known_hosts. " +
 			"It goes from the recipients of fnox.toml and of every profile file, whose values it encrypts " +
 			"again with the Nano, by a pull request, and from the repository's deploy keys, a host's by its " +

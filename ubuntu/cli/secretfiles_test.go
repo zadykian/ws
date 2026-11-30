@@ -18,9 +18,9 @@ import (
 // inputName is the form of an input's name, which is its variable's and fnox's too.
 var inputName = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
 
-// keeperFile is a role's mise.keeper.toml in the one form: its inputs alone. A credential unit
+// secretsKeyFile is a role's mise.secrets.toml in the one form: its inputs alone. A credential unit
 // seals each but ikeward's and otelcol's, and mise writes no file of them.
-type keeperFile struct {
+type secretsKeyFile struct {
 	Bootstrap struct {
 		Secrets map[string]struct {
 			Env        string `toml:"env"`
@@ -29,17 +29,17 @@ type keeperFile struct {
 	} `toml:"bootstrap"`
 }
 
-// keeperFiles returns each role's mise.keeper.toml, by the role's name. It decodes each strictly,
+// secretsKeyFiles returns each role's mise.secrets.toml, by the role's name. It decodes each strictly,
 // so a key outside the form, such as a file of mise's, fails the test.
-func keeperFiles(t *testing.T) map[string]keeperFile {
-	paths, err := filepath.Glob(rolesDir + "/*/mise.keeper.toml")
+func secretsKeyFiles(t *testing.T) map[string]secretsKeyFile {
+	paths, err := filepath.Glob(rolesDir + "/*/mise.secrets.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(paths) == 0 {
-		t.Fatal("no role holds a mise.keeper.toml")
+		t.Fatal("no role holds a mise.secrets.toml")
 	}
-	files := map[string]keeperFile{}
+	files := map[string]secretsKeyFile{}
 	for _, p := range paths {
 		text, err := os.ReadFile(p) //nolint:gosec // a file of the tree, found by the glob
 		if err != nil {
@@ -47,7 +47,7 @@ func keeperFiles(t *testing.T) map[string]keeperFile {
 		}
 		d := toml.NewDecoder(bytes.NewReader(text))
 		d.DisallowUnknownFields()
-		var f keeperFile
+		var f secretsKeyFile
 		if err := d.Decode(&f); err != nil {
 			t.Errorf("%s: %v", p, err)
 			continue
@@ -61,7 +61,7 @@ func keeperFiles(t *testing.T) map[string]keeperFile {
 // it holds, and an input that a host's secrets leave empty must not stop the run.
 func TestSecretInputsTakeOneForm(t *testing.T) {
 	seen := map[string]string{}
-	for role, f := range keeperFiles(t) {
+	for role, f := range secretsKeyFiles(t) {
 		for name, in := range f.Bootstrap.Secrets {
 			if !inputName.MatchString(name) || in.Env != name || !in.AllowEmpty {
 				t.Errorf("%s: input %s has env %q, allow_empty %v; want a name of %s, env the same, allow_empty",
@@ -75,10 +75,10 @@ func TestSecretInputsTakeOneForm(t *testing.T) {
 	}
 }
 
-// The machine drops each input from a command that is not ws's, by the list: the keeper's inputs.
+// The machine drops each input from a command that is not ws's, by the list: the host's secret inputs.
 func TestSecretInputsAreTheHiddenList(t *testing.T) {
 	var got []string
-	for _, f := range keeperFiles(t) {
+	for _, f := range secretsKeyFiles(t) {
 		for name := range f.Bootstrap.Secrets {
 			got = append(got, name)
 		}
@@ -105,16 +105,16 @@ func TestTheHostReadsTheInputsInTheSecretsTask(t *testing.T) {
 }
 
 // claude's endpoint is the host's input.
-func TestClaudesEndpointIsTheKeepers(t *testing.T) {
-	if _, has := keeperFiles(t)["otelcol"].Bootstrap.Secrets["OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT"]; !has {
-		t.Error("otelcol's mise.keeper.toml declares no OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT")
+func TestClaudesEndpointIsTheSecretsKeys(t *testing.T) {
+	if _, has := secretsKeyFiles(t)["otelcol"].Bootstrap.Secrets["OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT"]; !has {
+		t.Error("otelcol's mise.secrets.toml declares no OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT")
 	}
 }
 
 // gh's token is the host's input: a guest's gh holds a placeholder, and the host's git proxy
 // adds the token.
-func TestGHsTokenIsTheKeepers(t *testing.T) {
-	if _, has := keeperFiles(t)["secrets"].Bootstrap.Secrets[devtools.TokenVar]; !has {
-		t.Errorf("the secrets role's mise.keeper.toml declares no %s", devtools.TokenVar)
+func TestGHsTokenIsTheSecretsKeys(t *testing.T) {
+	if _, has := secretsKeyFiles(t)["secrets"].Bootstrap.Secrets[devtools.TokenVar]; !has {
+		t.Errorf("the secrets role's mise.secrets.toml declares no %s", devtools.TokenVar)
 	}
 }

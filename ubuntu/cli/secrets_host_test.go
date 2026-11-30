@@ -60,8 +60,8 @@ func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
 
 // The timer's run goes through the host's setup in place, so that it never moves the tree, and waits
 // for the clone. journald drops a line of its with a token's shape by the collector's patterns.
-func TestKeeperFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
-	service, err := os.ReadFile("../roles/secrets/files/ws-keep-fetch.service")
+func TestSecretsKeyFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
+	service, err := os.ReadFile("../roles/secrets/files/ws-secrets-fetch.service")
 	if err != nil {
 		t.Fatal(err)
 	}

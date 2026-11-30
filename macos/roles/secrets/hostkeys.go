@@ -20,7 +20,7 @@ type HostKeys struct {
 	Out io.Writer
 	// KeyFile is fnox's age key file, whose stub the Nano's PIN and touch open.
 	KeyFile string
-	// Confirm shows what Add takes where that is due: a keeper that the label lacks, to compare, or
+	// Confirm shows what Add takes where that is due: a secrets key that the label lacks, to compare, or
 	// what other labels lose. Its error stops Add, and nothing changes. nil asks nothing.
 	Confirm func(context.Context, Taking) error
 }
@@ -34,11 +34,11 @@ type edited struct {
 	changed []string
 }
 
-// Add makes k's keeper hostname's recipient and its deploy key the read-only one titled hostname,
+// Add makes k's secrets key hostname's recipient and its deploy key the read-only one titled hostname,
 // and lands a change where one is due. It lists the deploy keys before the Nano's touch, and runs
 // Confirm before fnox and before any deploy key changes. server is the Mac's name. byHand lists
 // the secrets' stray keys.
-func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (byHand []string, err error) {
+func (h HostKeys) Add(ctx context.Context, server, hostname string, k Key) (byHand []string, err error) {
 	known, err := knownKeys(h.M, h.Getenv("HOME"))
 	if err != nil {
 		return nil, err
@@ -82,10 +82,10 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (b
 				s.Key, values.List(s.Names), s.Why))
 		}
 		if len(e.changed) == 0 {
-			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the keeper of %s\n", hostname)
+			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the secrets key of %s\n", hostname)
 			return nil
 		}
-		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the keeper of " + hostname,
+		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the secrets key of " + hostname,
 			Body: "Added by ws macos secrets add " + server + ".", Files: e.changed})
 		return err
 	})
@@ -113,12 +113,12 @@ func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 }
 
 // DropHost takes the label hostname out of the recipients in the secrets and lands the change. Then
-// it deletes the deploy key titled hostname. It goes by the label, not by the keeper that the host
-// holds now, so that a keeper that changed, or a rerun after the change landed, leaves none behind.
+// it deletes the deploy key titled hostname. It goes by the label, not by the host's secrets key now.
+// So a changed key, or a rerun after the change landed, leaves none behind.
 func (h HostKeys) DropHost(ctx context.Context, server, hostname string) error {
 	drop := func(f Files, _ []DeployKey) (Files, []string, error) { return dropLabel(f, hostname) }
 	return h.change(ctx, drop, func(e edited) error {
-		if err := h.land(ctx, e, server, "keeper", []string{hostname}); err != nil {
+		if err := h.land(ctx, e, server, "secrets key", []string{hostname}); err != nil {
 			return err
 		}
 		return h.deleteKeys(ctx, e, func(k DeployKey) bool { return k.Title == hostname })

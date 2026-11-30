@@ -21,7 +21,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// TokensVar is the secret input of git's tokens for servers besides GitHub. The host's keeper
+// TokensVar is the secret input of git's tokens for servers besides GitHub. The host's secrets task
 // seals it for the git proxy of the guest of WS_PRIVATE_NETWORK, which adds each server's token.
 const TokensVar = "WS_GIT_TOKENS" //nolint:gosec // G101: a variable's name, no credential
 
