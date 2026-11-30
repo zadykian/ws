@@ -179,7 +179,8 @@ value back, root's at 600, and the host holds no `/etc/ws/git-tokens.toml`. The 
 root's at 600, sets the endpoint, and its config's `metrics/claude` takes `otlp` and `otlp/guests`.
 `ci` holds no `claude.env` and its config no `otlp_grpc/claude`
 ([claude's metrics elsewhere](../../ubuntu/roles/otelcol/README.md#claudes-metrics-elsewhere)). The
-plan exits 0, and a second run keeps the keeper and the credentials byte for byte. The timer is on,
+plan exits 0, and a second run keeps the keeper and the credentials byte for byte. So does a run
+without `--secrets`, which runs the task as the clone stands, and its plan exits 0. The timer is on,
 and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-keep-fetch.service`
 started by systemd, whose `ExecStart=` a drop-in of `/run` sets to the tree's ws with `--in-place`.
 A credential with a byte changed fails the run, names the keys' reset, and keeps the case's bytes.

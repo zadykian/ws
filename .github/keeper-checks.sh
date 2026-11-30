@@ -88,11 +88,13 @@ gs add -A
 gs commit -q -m "ci: seed the host's secrets"
 gs push -q origin main
 
-setup=(/usr/local/bin/ws ubuntu host setup --in-place --secrets)
-task() {
-    "$check" -- "${setup[@]}" "$@" </dev/null 2>&1 | tee -a "$work/out"
+plain=(/usr/local/bin/ws ubuntu host setup --in-place)
+setup=("${plain[@]}" --secrets)
+run() {
+    "$check" -- "$@" </dev/null 2>&1 | tee -a "$work/out"
     return "${PIPESTATUS[0]}"
 }
+task() { run "${setup[@]}" "$@"; }
 # opens NAME VALUE: the credential NAME opens to VALUE, compared outside any argument.
 opens() {
     cmp -s <(systemd-creds decrypt --name="$1" --newline=no "$creds/$1" -) <(printf %s "$2")
@@ -120,6 +122,10 @@ must "the run leaves nothing to do" task --plan
 before=$(sums)
 must "the second run runs" task
 must "the second run keeps the keeper and the credentials" test "$before" = "$(sums)"
+# Once the clone stands, a run without --secrets runs the task too, and removes no credential.
+must "a run without --secrets runs" run "${plain[@]}"
+must "the run without --secrets keeps the keeper and the credentials" test "$before" = "$(sums)"
+must "a plan without --secrets leaves nothing to do" run "${plain[@]}" --plan
 must "the timer is on" systemctl is-enabled --quiet ws-keep-fetch.timer
 out=$(WS_SECRETS_IF_MOVED=1 "${setup[@]}" </dev/null 2>&1) || fail "the timer's run fails where nothing moved"
 printf '%s\n' "$out" >>"$work/out"
