@@ -119,3 +119,27 @@ func TestTheVPNsGuestsCopyTakesTheHostsResolver(t *testing.T) {
 		t.Errorf("a copy with no keys = %q, want the file as it is", got)
 	}
 }
+
+// The host and the guest refuse a file of two YAML documents by its name. No load reads the
+// second, and the host's keys would land there.
+func TestAValuesFileIsOneDocument(t *testing.T) {
+	for name, own := range map[string]string{
+		"an empty second document": privateLab + "---\n",
+		"a second document":        privateLab + "---\nWS_BASE_TIMEZONE: UTC\n",
+	} {
+		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
+		if _, err := lab.Resolved(); err == nil || !strings.Contains(err.Error(), "/etc/ws/guests/lab/values.yml: ") ||
+			!strings.Contains(err.Error(), "second YAML document") {
+			t.Errorf("%s: the host's load = %v, want the file refused by its name", name, err)
+		}
+		m := guestMachine(nil)
+		m.Files["/etc/ws/values.yml"] = Pushed([]byte(own), lab.PushedKeys())
+		if _, err := Load(m, "/etc/ws/values.yml"); err == nil || !strings.Contains(err.Error(), "/etc/ws/values.yml: ") ||
+			!strings.Contains(err.Error(), "second YAML document") {
+			t.Errorf("%s: the guest's load = %v, want the file refused by its name", name, err)
+		}
+	}
+	if _, err := ParseHost([]byte(vpnHost + "---\n")); err == nil || !strings.Contains(err.Error(), "second YAML document") {
+		t.Errorf("ParseHost = %v, want the host's file refused", err)
+	}
+}
