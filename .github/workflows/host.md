@@ -83,11 +83,15 @@ reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It hol
 900001, as which its proxy to the host's collector runs, and an empty OTLP export from it reaches
 that collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name,
 which the host's collector keeps
-([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A span and a log go to
-`ci`'s collector's OTLP/HTTP port, and a journal line goes by `logger` there, each with a made-up
-GitHub token. Each reaches the host's ClickHouse with `****` in its place, and no body or
-attribute there holds the token ([redaction-checks.sh](../redaction-checks.sh),
-[The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)). `ci`'s
+([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A span and logs go to
+the OTLP/HTTP port of `ci`'s collector and of the host's, and journal lines go by `logger` and
+`systemd-cat` on both. Each holds a made-up GitHub token: a personal one, a user's, or a refresh
+token of 76 characters. Each reaches the host's ClickHouse with `****` in its place: in a body, a
+list attribute and a journal line beside a colour's escape. No body or attribute there holds a
+token ([redaction-checks.sh](../redaction-checks.sh),
+[The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)). The logs name the
+host as their source, and `ci`'s read `ws.source=guest` there. The host's journal runs
+[journal-checks.sh](../journal-checks.sh) for its collector too. `ci`'s
 `/etc/ws/values.yml` holds the bytes of the host's `/etc/ws/guests/ci/values.yml`. Its directory of
 sockets on the host is `0710`, with that id as its group. The guests unit sets a changed mode back,
 and a socket in it admits that id and refuses another. The image made `ci`'s three directories of
@@ -156,11 +160,12 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
   bash, through root's `~/.bashrc`, keeps a line with a made-up GitHub token out of its history
   file, and the line after it in ([The history](../../ubuntu/roles/shell/README.md#the-history)).
   claude's settings hold `cleanupPeriodDays` at 14, `ws-claude-history.timer` is active, and its
-  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)). The
+  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)).
+  [journal-checks.sh](../journal-checks.sh) then runs there for the collector, as on the host. The
   last `ForwardToSyslog=` of `systemd-analyze cat-config systemd/journald.conf` is `no`, and a line
   that `logger` sends stays out of `/var/log/syslog`
-  ([The journal](../../ubuntu/roles/base/README.md#the-journal)). `systemctl show` lists the
-  collector's `LogFilterPatterns=`
+  ([The journal](../../ubuntu/roles/base/README.md#the-journal)). `systemctl show` lists each of
+  the five shapes in the unit's `LogFilterPatterns=`
   ([The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)).
 - A link at `~/.bashrc` is refused, by `ws unit write --dry-run` of the shell's line
   ([Shell](../../ubuntu/roles/shell/README.md)).
@@ -183,7 +188,7 @@ plan exits 0, and a second run keeps the keeper and the credentials byte for byt
 without `--secrets`, which runs the task as the clone stands, and its plan exits 0. The timer is on,
 and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-keep-fetch.service`
 started by systemd, whose `ExecStart=` runs `ws ubuntu host setup --in-place --secrets` by the job's
-build.
+build, and journald drops its lines with a token's shape ([journal-checks.sh](../journal-checks.sh)).
 A credential with a byte changed fails the run, names the keys' reset, and keeps the case's bytes.
 The case then puts the first back, and a run runs.
 
