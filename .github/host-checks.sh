@@ -234,6 +234,7 @@ guest_metric() {
 must "a metric of ci's reaches SigNoz under ci's name" guest_metric
 # The trim drops the past days of a probe's log and keeps today's (ubuntu/roles/signoz/README.md#the-trim).
 must "the trim keeps SigNoz's telemetry under the mark" "$(dirname "$0")/signoz-trim-checks.sh"
+must "ClickHouse's volume holds the data, grows, and caps a full disk" "$(dirname "$0")/signoz-volume-checks.sh"
 # ci and the host send tokens' shapes in a span, logs and journal lines. Each reaches the host's
 # SigNoz as **** (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
 must "a token from ci or the host reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
@@ -249,8 +250,7 @@ must "the guest holds no resolver of the VPN" bash -c \
 dir=/run/ws/guests/ci
 must "the guest's directory is root's and 0710, with its id as its group" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
 must "the directory above the guests' is root's and 0755" bash -c "[ \"\$(stat -c '%a %u %g' /run/ws/guests)\" = '755 0 0' ]"
-chmod 0700 "$dir"
-chgrp 0 "$dir"
+install -d -m 0700 -g 0 "$dir"
 /usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || cat "$log"
 must "the guests unit finds the directory changed" grep -qF "set the directory $dir by systemd-tmpfiles" "$log"
 must "the guests unit sets the directory back" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
