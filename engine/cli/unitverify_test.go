@@ -13,7 +13,7 @@ import (
 )
 
 // miseStatus is the command that ws unit verify reads mise's packages by.
-const miseStatus = "mise bootstrap packages status --json"
+const miseStatus = "env WS_UNIT_READ=names mise bootstrap packages status --json"
 
 // verifyEnv runs ws unit verify on specs, with a sample of mise's status in testdata. mise printed
 // that sample for the units file/a and file/b and an apt package.
@@ -65,6 +65,24 @@ func TestVerifyFailsWithoutMise(t *testing.T) {
 	if status, _, stderr := runUnit(e, "verify"); status != 1 || !strings.Contains(stderr, "mise is not on PATH") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
+}
+
+func TestVerifyFailsWhereEnvFindsNoMise(t *testing.T) {
+	e, m := unitEnv(t, nil)
+	m.Results[miseStatus] = effecttest.Result{Err: exit127(t)}
+	if status, _, stderr := runUnit(e, "verify"); status != 1 || !strings.Contains(stderr, "mise is not on PATH") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+}
+
+// exit127 is the error of a command that exited with 127, as env does where it finds no command.
+func exit127(t *testing.T) error {
+	t.Helper()
+	err := exec.Command("sh", "-c", "exit 127").Run()
+	if err == nil {
+		t.Fatal("no exit error")
+	}
+	return err
 }
 
 func TestVerifyFailsWhereMiseFails(t *testing.T) {

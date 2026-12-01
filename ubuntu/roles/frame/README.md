@@ -174,6 +174,12 @@ where mise's plan lacks a unit of the specs. It runs `/usr/local/bin/ws`, and fa
 it, naming `install.sh`. The plugin's write hook runs `ws unit verify` again before `ws unit
 write`.
 
+The verify's mise reads the units' names alone. It runs with `WS_UNIT_READ=names`, which the
+plugin's hook passes on to `ws unit read`, so no unit is planned for a check that needs none. The
+check stays whole, as it asks mise for the packages' names and whether `ws` is loaded. A plan takes
+its states from the plugin's read, where nothing sets the variable. A stray `WS_UNIT_READ` in a
+caller's env makes each unit read `unread`, so a plan exits 2, never 0.
+
 The check runs in the run's directory, where a nested mise loads the roles as the run does. A run
 from `/opt/ws`, or from the Mac's `macos`, loads no role of the side, and a first one
 would set up the frame alone with exit 0. So the check looks for the frame's own
