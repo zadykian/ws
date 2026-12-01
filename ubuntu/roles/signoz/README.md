@@ -80,7 +80,7 @@ inserts and never fills the root. The volume is an ext4 image, `/var/lib/ws/sign
 mounted from boot on `/var/lib/ws/signoz/clickhouse` by a loop device. Its directory is
 root's at 0700.
 
-- **The size** is the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB`, 512, and
+- **The size** is the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB`, 256, and
   `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, 25, of the root's size, in whole block groups of 128 MiB.
   ext4 leaves out a last group too small for its tables, and would then stay short of the file.
   What the ext4 holds is about 2% smaller.
@@ -106,7 +106,7 @@ root's at 0700.
 Neither ClickHouse nor SigNoz keeps a table under a size: a TTL takes a time, and the retention
 API a duration. So `ws ubuntu host signoz trim`, which `ws-signoz-trim.timer` runs hourly, bounds
 the size of everything in the `signoz_*` databases at the smaller of two values:
-`WS_SIGNOZ_STORAGE_CAP_GIB`, 512, and `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, 25, of the total of
+`WS_SIGNOZ_STORAGE_CAP_GIB`, 256, and `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, 25, of the total of
 the disk under the volume `signoz-telemetrystore-0-0-data`. It reads that total at each run, so a
 grown disk raises the cap within the hour.
 

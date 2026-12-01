@@ -142,7 +142,7 @@ what it sends. Any guest sends to the port as fast as it likes, and the memory l
 collector's memory alone. ClickHouse keeps what comes in, in the Docker volume
 `signoz-telemetrystore-0-0-data` on the host's disk, for the 90 days of [its
 retention](../signoz/README.md#retention). Its size is capped: an hourly trim drops the oldest days
-while the telemetry passes the smaller of 512 GiB and 25% of the disk ([the storage
+while the telemetry passes the smaller of 256 GiB and 25% of the disk ([the storage
 cap](../signoz/README.md#the-storage-cap)). A burst within an hour can pass the cap until the next
 run.
 

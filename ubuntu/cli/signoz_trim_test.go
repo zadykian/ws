@@ -31,7 +31,7 @@ func trimProcess() func(args ...string) (int, string) {
 func TestSignozTrimCheckPassesUnderTheValuesCap(t *testing.T) {
 	run := trimProcess()
 	if status, stderr := run("--check"); status != 0 || stderr != "" {
-		t.Errorf("status = %d, stderr = %q; want nothing to do under 512 GiB", status, stderr)
+		t.Errorf("status = %d, stderr = %q; want nothing to do under 256 GiB", status, stderr)
 	}
 }
 

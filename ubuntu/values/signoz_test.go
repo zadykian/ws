@@ -7,8 +7,8 @@ import (
 
 func TestSignozKeepsNinetyDaysUnderTheSmallerOfTwoCaps(t *testing.T) {
 	s := DefaultHost().Signoz
-	if s.RetentionDays != 90 || s.StorageCapGiB != 512 || s.StorageCapDiskPercent != 25 {
-		t.Errorf("defaults = %d days, %d GiB, %d%%, want 90, 512, 25", s.RetentionDays, s.StorageCapGiB, s.StorageCapDiskPercent)
+	if s.RetentionDays != 90 || s.StorageCapGiB != 256 || s.StorageCapDiskPercent != 25 {
+		t.Errorf("defaults = %d days, %d GiB, %d%%, want 90, 256, 25", s.RetentionDays, s.StorageCapGiB, s.StorageCapDiskPercent)
 	}
 }
 
