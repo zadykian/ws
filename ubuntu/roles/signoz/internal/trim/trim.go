@@ -17,13 +17,15 @@ import (
 const container = "signoz-telemetrystore-clickhouse-0-0"
 
 // The queries, one line each. A partition's day is the date its key starts with, whether the key is
-// a Date alone or a tuple, and is null where the key holds none.
+// a Date alone or a tuple, and is null where the key holds none. The bytes are a string, as
+// ClickHouse quotes a 64-bit integer in JSON before 25.8 and writes it bare from then on.
 const (
 	queryRunning = "container ls --filter name=^" + container + "$ --filter status=running --format {{.Names}}"
 	queryDisk    = "SELECT total_space FROM system.disks WHERE name = 'default'"
 	queryToday   = "SELECT toString(today())"
 	queryParts   = "SELECT database, table, partition_id, " +
-		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, sum(bytes_on_disk) AS bytes " +
+		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, " +
+		"toString(sum(bytes_on_disk)) AS bytes " +
 		"FROM system.parts WHERE active AND startsWith(database, 'signoz_') " +
 		"GROUP BY database, table, partition_id, partition FORMAT JSONEachRow"
 )
