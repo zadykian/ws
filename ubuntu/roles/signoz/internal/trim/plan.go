@@ -49,13 +49,12 @@ func (p part) droppable(today string) bool {
 		partitionID.MatchString(p.PartitionID) && p.PartitionID[:8] == strings.ReplaceAll(*p.Day, "-", "")
 }
 
-// planDrops takes whole days, oldest first, until what is left of the rows' total is at most
-// limit. today, as YYYY-MM-DD, and every later day stay. Every row counts toward the total.
-func planDrops(rows []part, today string, limit int64) drops {
-	var total int64
+// planDrops takes whole days, oldest first, until what is left of used is at most limit, where a
+// day takes its rows' bytes from it. today, as YYYY-MM-DD, and every later day stay.
+func planDrops(rows []part, today string, used, limit int64) drops {
+	total := used
 	byDay := map[string]*dayDrop{}
 	for _, p := range rows {
-		total += p.Bytes
 		if !p.droppable(today) {
 			continue
 		}

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -21,7 +20,6 @@ const container = "signoz-telemetrystore-clickhouse-0-0"
 // ClickHouse quotes a 64-bit integer in JSON before 25.8 and writes it bare from then on.
 const (
 	queryRunning = "container ls --filter name=^" + container + "$ --filter status=running --format {{.Names}}"
-	queryDisk    = "SELECT total_space FROM system.disks WHERE name = 'default'"
 	queryToday   = "SELECT toString(today())"
 	queryParts   = "SELECT database, table, partition_id, " +
 		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, " +
@@ -31,12 +29,11 @@ const (
 )
 
 // Trim is the step that keeps the telemetry in SigNoz's ClickHouse under a cap. The cap is the
-// smaller of CapGiB and CapDiskPercent of the disk's total, or CapBytes where that is set.
+// size of the ext4 volume mounted at Mount, or CapBytes where that is set.
 type Trim struct {
-	M              effect.Machine
-	CapGiB         int
-	CapDiskPercent int
-	CapBytes       int64
+	M        effect.Machine
+	Mount    string
+	CapBytes int64
 }
 
 // Name returns the step's name.
@@ -54,22 +51,6 @@ func (t Trim) query(ctx context.Context, q string) ([]byte, error) {
 	return out, nil
 }
 
-// limit returns the cap in bytes.
-func (t Trim) limit(ctx context.Context) (int64, error) {
-	if t.CapBytes > 0 {
-		return t.CapBytes, nil
-	}
-	out, err := t.query(ctx, queryDisk)
-	if err != nil {
-		return 0, err
-	}
-	total, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
-	if err != nil || total <= 0 {
-		return 0, fmt.Errorf("clickhouse: the disk's total %q is no size", bytes.TrimSpace(out))
-	}
-	return min(int64(t.CapGiB)<<30, total/100*int64(t.CapDiskPercent)), nil
-}
-
 // Plan reads the sizes and takes the days to drop. It plans nothing where ClickHouse does not run,
 // as SigNoz may be down.
 func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
@@ -80,9 +61,13 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 	if len(bytes.TrimSpace(running)) == 0 {
 		return step.Plan{}, nil
 	}
-	limit, err := t.limit(ctx)
+	size, used, err := t.volume(ctx)
 	if err != nil {
 		return step.Plan{}, err
+	}
+	limit := size
+	if t.CapBytes > 0 {
+		limit = t.CapBytes
 	}
 	today, err := t.query(ctx, queryToday)
 	if err != nil {
@@ -101,7 +86,7 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 		}
 		rows = append(rows, p)
 	}
-	d := planDrops(rows, strings.TrimSpace(string(today)), limit)
+	d := planDrops(rows, strings.TrimSpace(string(today)), used, limit)
 	var p step.Plan
 	for _, day := range d.Days {
 		p.Changes = append(p.Changes, dropDay{t, day})

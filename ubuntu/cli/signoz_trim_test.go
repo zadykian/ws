@@ -14,7 +14,8 @@ func trimProcess() func(args ...string) (int, string) {
 	m := env.Machine.(*effecttest.Machine)
 	m.Results["docker container ls --filter name=^signoz-telemetrystore-clickhouse-0-0$ --filter status=running --format {{.Names}}"] =
 		effecttest.Result{Out: []byte("signoz-telemetrystore-clickhouse-0-0\n")}
-	m.Results[clickhouseExec+"SELECT total_space FROM system.disks WHERE name = 'default'"] = effecttest.Result{Out: []byte("107374182400\n")}
+	m.Results["findmnt -n -o FSTYPE --mountpoint /var/lib/ws/signoz/clickhouse"] = effecttest.Result{Out: []byte("ext4\n")}
+	m.Results["stat -f -c %S %b %f /var/lib/ws/signoz/clickhouse"] = effecttest.Result{Out: []byte("4096 26214400 26214000\n")}
 	m.Results[clickhouseExec+"SELECT toString(today())"] = effecttest.Result{Out: []byte("2026-11-30\n")}
 	m.Results[clickhouseExec+"SELECT database, table, partition_id, "+
 		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, toString(sum(bytes_on_disk)) AS bytes "+
@@ -31,7 +32,7 @@ func trimProcess() func(args ...string) (int, string) {
 func TestSignozTrimCheckPassesUnderTheValuesCap(t *testing.T) {
 	run := trimProcess()
 	if status, stderr := run("--check"); status != 0 || stderr != "" {
-		t.Errorf("status = %d, stderr = %q; want nothing to do under 256 GiB", status, stderr)
+		t.Errorf("status = %d, stderr = %q; want nothing to do under the volume's size", status, stderr)
 	}
 }
 
