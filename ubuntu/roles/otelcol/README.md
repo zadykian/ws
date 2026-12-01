@@ -141,10 +141,10 @@ A guest can fill SigNoz's share of the host's disk, as ws limits neither the rat
 what it sends. Any guest sends to the port as fast as it likes, and the memory limiter bounds the
 collector's memory alone. ClickHouse keeps what comes in, in the Docker volume
 `signoz-telemetrystore-0-0-data` on the host's disk, for the 90 days of [its
-retention](../signoz/README.md#retention). Its size is capped: an hourly trim drops the oldest days
-while the telemetry passes the smaller of 256 GiB and 25% of the disk ([the storage
-cap](../signoz/README.md#the-storage-cap)). A burst within an hour can pass the cap until the next
-run.
+retention](../signoz/README.md#retention). Its size is capped. It lives on a volume of a fixed size
+([the volume](../signoz/README.md#the-volume)). A trim every ten minutes drops the oldest days
+while the telemetry passes the volume's mark ([the trim](../signoz/README.md#the-trim)). Inserts
+stop at the volume's edge, and the root never fills.
 
 ## Docker's containers
 

@@ -47,7 +47,7 @@ user = "root"
 command = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "sync"]
 check = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "sync", "--check"]
 
-# SigNoz's telemetry is kept under its storage cap by a timer, which drops the oldest days. Setup
+# SigNoz's telemetry is kept under the volume's mark by a timer, which drops the oldest days. Setup
 # writes and starts the timer and never runs the trim, so a second run plans nothing.
 [service.signoz-trim]
 unit = "ws-signoz-trim.timer"

@@ -51,7 +51,7 @@ Docker's. They call `ws ubuntu host signoz`. otelcol's units hang below the sync
 - `state/signoz-sync` runs `ws ubuntu host signoz sync` where its `--check` fails: it waits for
   the API, then sets the retention and the dashboards.
 - `service/signoz-trim`: the timer `ws-signoz-trim.timer` and its service, which run
-  `ws ubuntu host signoz trim` hourly ([The storage cap](#the-storage-cap)). Setup writes and starts
+  `ws ubuntu host signoz trim` every ten minutes ([The trim](#the-trim)). Setup writes and starts
   the timer and never runs the trim.
 
 otelcol's units wait on the sync.
@@ -64,6 +64,9 @@ applies only to data that comes in after it. It sets it after SigNoz's schema mi
 too, as the migrator sets its own. Settings › General in the UI shows it; rules set there to keep
 some logs for another time stay. `ws ubuntu host signoz sync --check` reads it and reports
 what it would change, and skips it where SigNoz isn't running.
+
+The trim may cut the 90 days short, where the data passes the volume's mark
+([The trim](#the-trim)).
 
 The days already stored keep the retention they were written with. Each log row holds its own
 days. A trace or metric part takes the new TTL only when it next merges, which a closed day rarely
@@ -113,27 +116,44 @@ an insert's error goes back to the host's collector, which retries, then drops t
 telemetry that comes in meanwhile is lost, and none reaches the root. The root, Docker and the
 guests go on.
 
-## The storage cap
+## The trim
 
 Neither ClickHouse nor SigNoz keeps a table under a size: a TTL takes a time, and the retention
-API a duration. So `ws ubuntu host signoz trim`, which `ws-signoz-trim.timer` runs hourly, bounds
-the size of everything in the `signoz_*` databases at the smaller of two values:
-`WS_SIGNOZ_STORAGE_CAP_GIB`, 256, and `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, 25, of the total of
-the disk under the volume `signoz-telemetrystore-0-0-data`. It reads that total at each run, so a
-grown disk raises the cap within the hour.
+API a duration. So `ws ubuntu host signoz trim`, which `ws-signoz-trim.timer` runs every ten
+minutes, keeps the telemetry under a mark of ClickHouse's volume ([The volume](#the-volume)). It
+drops days of the 90 of the retention when the data does not fit.
 
-It runs ClickHouse's client through `docker exec`, as ClickHouse publishes no port. It sums the
-active parts of every table. While the sum passes the cap, it drops the oldest day from every
-table of traces, logs and metrics that is partitioned by day, and never today. It takes a day
-from all its tables together, so that the views and the UI's joins stay aligned. SigNoz's
-metadata, analytics and meter, and every table with no day in its key, count toward the sum and
-stay. The command fails where today's data alone passes the cap, after its drops, so the unit
-shows as failed.
+It reads the volume's ext4 by `stat -f`, once `findmnt` says `ext4` at the mount point, and fails
+otherwise: no volume under ClickHouse is a fault. Used is the volume's blocks less its
+free blocks. ClickHouse removes the parts of a drop or a merge 8 minutes after, so the trim
+subtracts the bytes of the inactive parts, which `system.parts` lists, from used. A run, and the
+plan right after it, then count a dropped day as freed. It reads those bytes first and the volume
+second: a removal between the two makes it drop less, never more.
 
-A drop marks its parts inactive at once, and ClickHouse deletes the files about ten minutes after.
-The disk lags a run by that time, and the data that comes in within an hour can pass the cap
-before the next run. `ws ubuntu host signoz trim --check` plans the drops and applies none, and
-`--cap-bytes N` takes the cap in place of the values', for a trial.
+The mark is the size S of the ext4 less a headroom h, as
+S - max(S/10, min(S/5, 8 GiB)), at 80% to 90% of S. The headroom is room for a merge, which
+ClickHouse starts only where the free space is twice its parts, and for what comes in from one run
+to the next.
+
+| Volume S | h | Mark |
+| --- | --- | --- |
+| 25 GiB | 5 GiB | 20 GiB, 80% |
+| 44 GiB | 8 GiB | 36 GiB, 82% |
+| 251 GiB | 25.1 GiB | 226 GiB, 90% |
+
+It runs ClickHouse's client through `docker exec`, as ClickHouse publishes no port. While used
+passes the mark, it drops the oldest day from every table of traces, logs and metrics that is
+partitioned by day, and never today. It takes a day from all three signals together, so that the
+views and the UI's joins stay aligned, and the volume holds the same days of each. SigNoz's
+metadata, analytics and meter, and every table with no day in its key, count toward used and
+stay.
+
+The command fails where today's data and these tables alone pass the mark, after its drops. The
+unit shows as failed until midnight UTC, when today's day can go. Inserts go on to 256 MiB under
+the volume's size, then fail. The host's root never fills.
+
+`ws ubuntu host signoz trim --check` plans the drops and applies none, and `--mark-bytes N` takes
+the mark in place of the volume's, for a trial.
 
 ## The dashboards
 
