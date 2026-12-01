@@ -1,9 +1,9 @@
 # aptcache
 
 The `aptcache` role runs apt-cacher-ng (acng) on a host, on its loopback, for Ubuntu's archive.
-Its lines sit in `mise.host.toml` and `mise.guest.toml` ([The frame](../frame/README.md)); it has no
-unit of its own yet. The host's apt reaches acng by [the probe](#the-probe). A guest's probe finds no
-port until a later change gives the guest its device.
+Its lines sit in `mise.host.toml` and `mise.guest.toml` ([The frame](../frame/README.md)); its
+one unit, `state/aptcache-auth`, is the host's ([The password](#the-password)). The host's apt reaches acng by
+[the probe](#the-probe). A guest's probe finds no port until a later change gives the guest its device.
 
 ## What it serves
 
@@ -59,3 +59,19 @@ that user can withhold or replay indexes.
 
 A host's first run downloads its packages before acng exists, so those go `DIRECT`. A guest has no
 backends file, so its probe knows Ubuntu's three hosts alone.
+
+## The password
+
+acng's report page expires and deletes the store, and it answers any client that reaches the port
+until a password shuts it. `state/aptcache-auth`, `ws ubuntu host apt-cache auth`, draws one, 32 hex
+characters of `crypto/rand`, once per host. It writes
+`/etc/apt-cacher-ng/zzz_ws_auth.conf`, `AdminAuth: ws:PASSWORD`, for root and the group
+`apt-cacher-ng`, mode 640, as the package keeps `security.conf`. acng reads each `*.conf` of its
+directory in order, so this file follows the package's. Its actions then answer 401 without the
+password, while its view answers each guest. The package's daily expiry, which runs as root, reads
+it from the same directory.
+
+The step keeps the content of a file that is there, whatever it holds, and sets its group and mode.
+It restarts `apt-cacher-ng.service` after each change, as acng reads the file as it starts. No one
+logs in with the password. The unit has no `after`: mise's packages make the group before any unit.
+It fails, naming the package, where the group is missing.

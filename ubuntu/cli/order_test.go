@@ -80,3 +80,13 @@ func TestSignozUnitsRunInOrder(t *testing.T) {
 func TestSignozTrimTimerRunsAfterTheProject(t *testing.T) {
 	before(t, "compose/signoz", "service/signoz-trim")
 }
+
+// The admin's password for acng is a host's unit alone: a guest runs no acng. The unit has no
+// after, as mise's packages make the group and the service before any unit.
+func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
+	for side, v := range sideValues(t) {
+		if has := slices.Contains(specLines(t, side, v), "state/aptcache-auth"); has != (side == "host") {
+			t.Errorf("the %s has state/aptcache-auth = %v", side, has)
+		}
+	}
+}

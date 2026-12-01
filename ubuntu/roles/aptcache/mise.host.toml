@@ -5,6 +5,7 @@
 [bootstrap.packages]
 "apt:apt-cacher-ng" = "latest"
 "apt:cron" = "latest"
+"ws:state/aptcache-auth" = "in-sync"
 
 [bootstrap.directories."/etc/apt-cacher-ng"]
 mode = "0755"
