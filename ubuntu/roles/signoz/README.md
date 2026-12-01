@@ -88,19 +88,24 @@ root's at 0700.
   ext4 leaves out a last group too small for its tables, and would then stay short of the file.
   What the ext4 holds is about 2% smaller.
 - **The blocks** are taken from the root at once, by `fallocate`: a sparse image would take them as
-  ClickHouse writes, and the root would fill before ext4 did. `mkfs.ext4` runs with
-  `-E nodiscard`, as its discard punches the file hollow, and the mount has no `discard`. Setup
-  refuses to make or grow the image where it leaves the root under 10% free, and names the most
-  that fits.
+  ClickHouse writes, and the root would fill before ext4 did. Three guards keep the file whole,
+  as the loop device answers a zero-out by punching a hole. `mkfs.ext4` runs with
+  `-E nodiscard,lazy_itable_init=0`: its discard punches the file hollow, and ext4 would zero
+  its inode tables, 1.6% of the image, in the background after the first mount. A second
+  `fallocate` follows mkfs, as mkfs punches a file with no zero range. Setup refuses to make or
+  grow the image where it leaves the root under 10% free, and names the most that fits.
 - **The filesystem** holds no share for root (`-m 0`), as ClickHouse runs as 101:101, and is
   labelled `ws-clickhouse`. mkfs copies a seed that holds `data` at 0750 for 101:101, so that
   the directory is there, with its owner, from the first mount.
-- **The mount** has the options `loop,noatime,nodev,nosuid,errors=remount-ro`. On an error ext4
+- **The mount** has the options `loop,noatime,nodev,nosuid,noinit_itable,errors=remount-ro`:
+  `noinit_itable` stops ext4's zeroing of the tables, which would punch the file, and the mount
+  has no `discard`. On an error ext4
   stops the writes, and the root goes on. `fstab` does not list it, so `fstrim.timer` leaves it
   alone, and nothing checks it at boot: ext4's journal replays at the mount. A full check is by
   hand, `e2fsck -f` with the mount stopped. A failed mount fails no boot.
 - **A larger value** grows the image: `fallocate` to the new size, `losetup -c` and `resize2fs` on
-  the mounted device, online. Where the image is unmounted, `e2fsck` runs first.
+  the mounted device, online, then `fallocate` again, as the new groups' tables leave holes.
+  Where the image is unmounted, `e2fsck` runs first.
 - **A smaller value** is refused, as a shrink may lose data. The message points to
   [the steps of a shrink by hand](../../runbook.md#signozs-volume).
 - **A host in a container** cannot make a loop device, and is refused.

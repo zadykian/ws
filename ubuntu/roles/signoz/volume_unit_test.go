@@ -18,7 +18,7 @@ func TestTheMountUnitMountsTheImageWhereTheVolumeIs(t *testing.T) {
 	}
 	for _, want := range []string{
 		"What=" + signoz.VolumeImage + "\n", "Where=" + signoz.VolumeMount + "\n", "Type=ext4\n",
-		"Options=loop,noatime,nodev,nosuid,errors=remount-ro\n", "WantedBy=local-fs.target\n",
+		"Options=loop,noatime,nodev,nosuid,noinit_itable,errors=remount-ro\n", "WantedBy=local-fs.target\n",
 	} {
 		if !strings.Contains(string(text), want) {
 			t.Errorf("the mount unit lacks %q", want)
