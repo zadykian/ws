@@ -1,0 +1,19 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. It hands the
+# guest's connections to acng on the host's loopback, which no socket of systemd's reaches.
+# It dials that address alone, as the unit allows no other.
+[Unit]
+Description=The host's apt cache, for the guest %i's apt
+# A restart of the socket stops it, as systemd refuses to listen while its service runs.
+Requires=ws-apt-cache@%i.socket
+After=ws-apt-cache@%i.socket apt-cacher-ng.service
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:3142
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1
