@@ -58,6 +58,10 @@ func (m OSMachine) RootAttrs(path string) (effect.Attrs, error) {
 // link's own owner and mode stand for it, as stat's do without -L.
 func userAttrs(path string) (effect.Attrs, error) {
 	if _, err := os.Stat(path); err != nil {
+		if errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP) {
+			// A path under a file or at a link loop is missing too, as the shell's test -e says.
+			return effect.Attrs{}, &fs.PathError{Op: "stat", Path: path, Err: fs.ErrNotExist}
+		}
 		return effect.Attrs{}, unreadable(path, err)
 	}
 	fi, err := os.Lstat(path)
@@ -72,9 +76,9 @@ func userAttrs(path string) (effect.Attrs, error) {
 }
 
 // unreadable says why a read as ws's user failed where the user lacks the right, as no sudo
-// follows it.
+// follows it. As root it adds nothing: the user is root.
 func unreadable(path string, err error) error {
-	if errors.Is(err, fs.ErrPermission) {
+	if errors.Is(err, fs.ErrPermission) && os.Geteuid() != 0 {
 		return fmt.Errorf("%s: root's file is not readable by ws's user, and a read asks no sudo: "+
 			"keep root's paths readable by all: %w", path, err)
 	}
