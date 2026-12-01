@@ -13,7 +13,7 @@ import (
 )
 
 // gitProxyJSON is lab's two devices of the git proxy as Incus lists them, whose values are all text.
-const gitProxyJSON = `"git-proxy-gh":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/git-proxy/gh.sock",` +
+const gitProxyJSON = `"git-proxy-gh":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/handles/git-proxy-gh.sock",` +
 	`"connect":"unix:/run/ws/guests/lab/git-proxy-gh.sock","uid":"0","gid":"0","mode":"0600","security.uid":"900001","security.gid":"900001"},` +
 	`"git-proxy-git":{"type":"proxy","bind":"instance","listen":"tcp:127.0.0.1:14380",` +
 	`"connect":"unix:/run/ws/guests/lab/git-proxy-git.sock","security.uid":"900001","security.gid":"900001"}`

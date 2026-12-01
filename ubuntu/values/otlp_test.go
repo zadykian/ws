@@ -18,7 +18,7 @@ func TestTheExportersEndpointFollowsTheSide(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, c := range map[string]struct{ got, want string }{
-		"a guest":  {guest.OTLPEndpoint(), "unix:///var/lib/ws/otlp/signoz.sock"},
+		"a guest":  {guest.OTLPEndpoint(), "unix:///var/lib/ws/handles/otlp.sock"},
 		"the host": {host.OTLPEndpoint(), "127.0.0.1:14317"},
 	} {
 		if c.got != c.want {

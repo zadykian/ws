@@ -68,7 +68,7 @@ must "the tarball's redirect to codeload goes back as sent" grep -qE '^302 https
 # (ubuntu/roles/devtools/README.md#gh).
 in_ci() { incus exec ci -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "$@"; }
 must "ci's curl reaches GitHub by gh's socket" test "$(in_ci curl -s -o /dev/null -w '%{http_code}' \
-    --unix-socket /var/lib/ws/git-proxy/gh.sock http://api.github.com/repos/zadykian/ws)" = 200
+    --unix-socket /var/lib/ws/handles/git-proxy-gh.sock http://api.github.com/repos/zadykian/ws)" = 200
 must "ci's gh reads ws's repository" test "$(in_ci gh api repos/zadykian/ws --jq .full_name)" = zadykian/ws
 must "ci's git lists ws's main by the git proxy's port" grep -qE $'\trefs/heads/main$' \
     <(in_ci git ls-remote https://github.com/zadykian/ws refs/heads/main)

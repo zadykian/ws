@@ -46,10 +46,9 @@ var seeds = []struct{ file, key, fallback string }{
 	{file: "network-config", key: "cloud-init.network-config", fallback: "version: 2\nethernets:\n  eth0:\n    dhcp4: true"},
 }
 
-// socketMark is the one file of each directory of a guest's sockets. A guest's proxy device makes
+// socketMark is the one file of the directory of a guest's sockets. A guest's proxy device makes
 // its socket, never its directory, and a missing one fails the guest's start. Incus makes a
-// template's directory, so the image holds each by this file. The directories stay outside /run
-// and /tmp, which a guest mounts after its devices start.
+// template's directory, so the image holds it by this file.
 const socketMark = "sockets.tpl"
 
 // incusArch names the architectures of an image as Incus does, by dpkg's name.
@@ -83,9 +82,7 @@ func Metadata(arch string) (tarball []byte, id string, err error) {
 		return nil, "", err
 	}
 	files[path.Join("templates", socketMark)] = mark
-	for _, dir := range handles.SocketDirs() {
-		templates[path.Join(dir, "README")] = map[string]any{"when": []string{"create", "copy"}, "template": socketMark}
-	}
+	templates[path.Join(handles.Dir, "README")] = map[string]any{"when": []string{"create", "copy"}, "template": socketMark}
 	created := imageCreated()
 	meta, err := yaml.Marshal(map[string]any{
 		"architecture":  incus,

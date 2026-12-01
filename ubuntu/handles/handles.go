@@ -5,8 +5,12 @@ package handles
 
 import (
 	"path"
-	"slices"
 )
+
+// Dir is the one directory of a guest's sockets. A guest's proxy device makes its socket, never its
+// directory, so the image holds it. It sits outside /run and /tmp, which a guest mounts after its
+// devices start. Each socket there is named as the host's end is, where that is a socket.
+const Dir = "/var/lib/ws/handles"
 
 const (
 	// GuestsIntake is the host's collector's OTLP/gRPC receiver of its guests, on its loopback, which
@@ -40,11 +44,11 @@ type Handle struct {
 // Incus binds there.
 var (
 	// OTLP leads a guest's collector to the host's collector, by a socket that otelcol-contrib alone opens.
-	OTLP = Handle{Device: "otlp", Socket: "/var/lib/ws/otlp/signoz.sock", HostAddr: GuestsIntake, Owner: OtelcolID, Mode: "0600"}
+	OTLP = Handle{Device: "otlp", Socket: Dir + "/otlp.sock", HostAddr: GuestsIntake, Owner: OtelcolID, Mode: "0600"}
 	// SSHAgent leads a guest's ssh to the host's agent of its key, by a socket that root alone opens.
-	SSHAgent = Handle{Device: "ssh-agent", Socket: "/var/lib/ws/ssh-agent/agent.sock", HostFile: "ssh-agent.sock", Mode: "0600"}
+	SSHAgent = Handle{Device: "ssh-agent", Socket: Dir + "/ssh-agent.sock", HostFile: "ssh-agent.sock", Mode: "0600"}
 	// GitProxyGH leads a guest's gh to its git proxy on the host, by a socket that root alone opens.
-	GitProxyGH = Handle{Device: "git-proxy-gh", Socket: "/var/lib/ws/git-proxy/gh.sock", HostFile: "git-proxy-gh.sock", Mode: "0600"}
+	GitProxyGH = Handle{Device: "git-proxy-gh", Socket: Dir + "/git-proxy-gh.sock", HostFile: "git-proxy-gh.sock", Mode: "0600"}
 	// GitProxyGit leads a guest's git to its git proxy, on the guest's loopback, as git takes no
 	// socket. The git proxy routes a call by this Host and the path's first part.
 	GitProxyGit = Handle{Device: "git-proxy-git", Port: "127.0.0.1:14380", HostFile: "git-proxy-git.sock"}
@@ -52,21 +56,6 @@ var (
 
 // All returns the handles in the order of a guest's devices.
 func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit} }
-
-// SocketDirs returns the directories of the guests' sockets, once each. A guest's proxy device makes
-// its socket, never its directory.
-func SocketDirs() []string {
-	var dirs []string
-	for _, h := range All() {
-		if h.Socket == "" {
-			continue
-		}
-		if d := path.Dir(h.Socket); !slices.Contains(dirs, d) {
-			dirs = append(dirs, d)
-		}
-	}
-	return dirs
-}
 
 // Listen returns the device's listen key: the guest's end.
 func (h Handle) Listen() string {

@@ -108,8 +108,8 @@ after = "state/devtools-gh-telemetry"
 
 [state.devtools-gh-socket.run]
 user = "root"
-command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", "/var/lib/ws/git-proxy/gh.sock"]
-check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = "$1" ]', "sh", "/var/lib/ws/git-proxy/gh.sock"]
+command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", "/var/lib/ws/handles/git-proxy-gh.sock"]
+check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = "$1" ]', "sh", "/var/lib/ws/handles/git-proxy-gh.sock"]
 
 # gh's login by a placeholder, which the git proxy drops for the host's token. gh then counts as
 # logged in. The file writes over a token of old, whose diff stays out of a plan.

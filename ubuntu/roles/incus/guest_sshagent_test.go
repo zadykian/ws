@@ -13,7 +13,7 @@ import (
 )
 
 // sshAgentJSON is lab's ssh-agent device as Incus lists it, whose values are all text.
-const sshAgentJSON = `"ssh-agent":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/ssh-agent/agent.sock",` +
+const sshAgentJSON = `"ssh-agent":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/handles/ssh-agent.sock",` +
 	`"connect":"unix:/run/ws/guests/lab/ssh-agent.sock","uid":"0","gid":"0","mode":"0600","security.uid":"900001","security.gid":"900001"}`
 
 // Each guest reaches the agent of its own key, by its own directory on the host, as its own id.
@@ -42,7 +42,7 @@ func TestAGuestsAgentConnectsToItsOwnDirectoryAsItsID(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := map[string]string{
-			"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/ssh-agent/agent.sock",
+			"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/handles/ssh-agent.sock",
 			"connect": "unix:/run/ws/guests/" + c.guest.Name + "/ssh-agent.sock",
 			"uid":     "0", "gid": "0", "mode": "0600", "security.uid": c.id, "security.gid": c.id,
 		}
