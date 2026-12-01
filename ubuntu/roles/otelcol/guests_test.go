@@ -1,7 +1,9 @@
 package otelcol_test
 
 import (
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/ubuntu/values"
@@ -63,6 +65,27 @@ func TestTheGuestsDataKeepsItsName(t *testing.T) {
 		processors, _ := p["processors"].([]any)
 		if slices.Contains(receivers, any("otlp/guests")) && slices.Contains(processors, any("resource_detection")) {
 			t.Errorf("pipeline %s takes the guests' data and runs resource_detection", name)
+		}
+	}
+}
+
+// A guest picks every name its data carries, the host's too. So the guests' pipelines alone mark
+// each resource ws.source=guest over what the guest sent: one without the mark is the host's own.
+func TestTheGuestsDataIsMarkedAsTheirs(t *testing.T) {
+	for side, parsed := range sides(t) {
+		all, _ := parsed["processors"].(map[string]any)
+		mark, has := all["resource/guests"].(map[string]any)
+		guests := side == "the host"
+		want := []any{map[string]any{"key": "ws.source", "value": "guest", "action": "upsert"}}
+		if has != guests || has && !reflect.DeepEqual(mark["attributes"], want) {
+			t.Errorf("%s: resource/guests = %v, want it on a host alone, upserting ws.source=guest", side, mark)
+		}
+		for name, p := range pipelines(parsed) {
+			processors, _ := p["processors"].([]any)
+			at := slices.Index(processors, any("resource/guests"))
+			if ours := strings.HasSuffix(name, "/guests"); ours != (at >= 0) || ours && at != len(processors)-2 {
+				t.Errorf("%s: pipeline %s runs %v, want resource/guests before batch in the guests' alone", side, name, processors)
+			}
 		}
 	}
 }

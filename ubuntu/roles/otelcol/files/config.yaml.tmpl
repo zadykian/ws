@@ -35,6 +35,9 @@ receivers:
     # such as journald._SYSTEMD_UNIT, the unit: otherwise the whole entry is the body. _PID, _EXE
     # and _CMDLINE become the resource's process.* attributes, which resource/journald removes.
     convert_to_semantic_conventions: true
+    # journalctl gives a message with a non-printable byte, such as a colour's escape, as numbers.
+    # redaction/tokens finds no shape in them, so the receiver makes them text again.
+    convert_message_bytes: true
   host_metrics:
     collection_interval: 60s
     scrapers:
@@ -70,10 +73,12 @@ processors:
   # A token that a tool prints would rest in SigNoz in the clear. So the part of a value that has a
   # token's shape goes as ****, under any key or in a body. allow_all_keys keeps every key, which
   # the processor drops otherwise. A key's PEM block goes whole, or to the end of a value cut short.
+  # redact_all_types reads a list or a map as its JSON, which then stays a string where it masks.
   redaction/tokens:
     allow_all_keys: true
+    redact_all_types: true
     blocked_values:
-      - 'gh[pos]_[A-Za-z0-9]{36}'
+      - 'gh[oprsu]_[A-Za-z0-9]{36,}'
       - 'github_pat_[A-Za-z0-9_]{22,}'
       - 'sk-ant-[A-Za-z0-9_-]{20,}'
       - 'AGE-SECRET-KEY-1[0-9A-Z]{58}'
@@ -91,6 +96,15 @@ processors:
         action: delete
       - key: process.executable.name
         action: delete
+{{- if .ReceivesGuests }}
+  # A guest names its data as it likes, the host's names too. The mark overrides what it sent, so
+  # a resource without it came from the host itself.
+  resource/guests:
+    attributes:
+      - key: ws.source
+        value: guest
+        action: upsert
+{{- end }}
   # host.name, which SigNoz's Host dashboard filters on, from the kernel's hostname rather than DNS.
   resource_detection:
     detectors: [system]
@@ -108,6 +122,14 @@ processors:
   resource/claude:
     attributes:
       - key: host.name
+        action: delete
+      - pattern: ^vcs\.
+        action: delete
+  # claude names the repository in each point, its URL, owner, branch and commit, which the remote
+  # collector does not get either.
+  attributes/claude:
+    actions:
+      - pattern: ^vcs\.
         action: delete
 {{- end }}
 
@@ -158,15 +180,15 @@ service:
     # host's in its place.
     traces/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, redaction/tokens, batch]
+      processors: [memory_limiter, redaction/tokens, resource/guests, batch]
       exporters: [otlp_grpc/signoz]
     metrics/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, resource/guests, batch]
       exporters: [otlp_grpc/signoz]
     logs/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, redaction/tokens, batch]
+      processors: [memory_limiter, redaction/tokens, resource/guests, batch]
       exporters: [otlp_grpc/signoz]
 {{- end }}
 {{- if $endpoint }}
@@ -174,6 +196,6 @@ service:
     # host.name to a copy of the host's own, in the metrics pipeline above.
     metrics/claude:
       receivers: [otlp, otlp/guests]
-      processors: [memory_limiter, filter/claude, resource/claude, batch]
+      processors: [memory_limiter, filter/claude, resource/claude, attributes/claude, batch]
       exporters: [otlp_grpc/claude]
 {{- end }}

@@ -38,7 +38,7 @@ func initMac(title, body string, inputs ...string) *effecttest.Machine {
 		declared.WriteString(name + ` = { env = "` + name + `", allow_empty = true }` + "\n")
 		m.Results[fnoxSet+name+" --provider age"] = effecttest.Result{}
 	}
-	m.Files[roles+"/devtools/"+secrets.KeeperInputsFile] = []byte(declared.String())
+	m.Files[roles+"/devtools/"+secrets.InputsFile] = []byte(declared.String())
 	m.Files["/usr/local/bin/fnox"], m.Files[secrets.Plugin] = []byte("fnox"), []byte("plugin")
 	m.Results[listLine] = effecttest.Result{Out: []byte(twoSlots)}
 	m.Results[identityLine] = effecttest.Result{Out: []byte(stubText)}

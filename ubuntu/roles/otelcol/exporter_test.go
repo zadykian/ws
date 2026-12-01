@@ -112,9 +112,14 @@ func TestCollectorSendsEachPipelineToSigNozButClaudes(t *testing.T) {
 		t.Errorf("metrics/claude runs %v, want resource/claude after filter/claude and no resource_detection", processors)
 	}
 	defined, _ := parsed["processors"].(map[string]any)
+	vcs := map[string]any{"pattern": `^vcs\.`, "action": "delete"}
 	resource, _ := defined["resource/claude"].(map[string]any)
-	if want := []any{map[string]any{"key": "host.name", "action": "delete"}}; !reflect.DeepEqual(resource["attributes"], want) {
-		t.Errorf("resource/claude = %v, want the delete of host.name alone", resource)
+	if want := []any{map[string]any{"key": "host.name", "action": "delete"}, vcs}; !reflect.DeepEqual(resource["attributes"], want) {
+		t.Errorf("resource/claude = %v, want the deletes of host.name and of vcs.* alone", resource)
+	}
+	points, _ := defined["attributes/claude"].(map[string]any)
+	if at := slices.Index(processors, any("attributes/claude")); at < drop || !reflect.DeepEqual(points["actions"], []any{vcs}) {
+		t.Errorf("metrics/claude runs %v with attributes/claude = %v, want the delete of vcs.* after resource/claude", processors, points)
 	}
 }
 

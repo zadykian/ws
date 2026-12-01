@@ -63,6 +63,10 @@ remote_servers:
         port: 9000
 session_log:
   ttl: event_date + INTERVAL 1 DAY DELETE
+storage_configuration:
+  disks:
+    default:
+      keep_free_space_bytes: 268435456
 tcp_port: 9000
 text_log:
   flush_interval_milliseconds: 30000

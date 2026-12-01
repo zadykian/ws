@@ -90,7 +90,7 @@ func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(files["metadata.yaml"]), &meta); err != nil {
 		t.Fatal(err)
 	}
-	for _, dir := range []string{"/var/lib/ws/otlp", "/var/lib/ws/agent", "/var/lib/ws/forward"} {
+	for _, dir := range []string{"/var/lib/ws/otlp", "/var/lib/ws/ssh-agent", "/var/lib/ws/git-proxy"} {
 		entry, ok := meta.Templates[dir+"/README"]
 		if !ok || strings.Join(entry.When, ",") != "create,copy" {
 			t.Errorf("templates = %+v, want a file in %s, written as the instance is created", meta.Templates, dir)
@@ -100,7 +100,7 @@ func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
 			t.Errorf("the tarball lacks templates/%s", entry.Template)
 		}
 	}
-	for _, sock := range []string{values.OTLPSocket, values.AgentSocket, values.ForwardGHSocket} {
+	for _, sock := range []string{values.OTLPSocket, values.SSHAgentSocket, values.GitProxyGHSocket} {
 		if strings.HasPrefix(sock, "/run/") || strings.HasPrefix(sock, "/tmp/") || !strings.HasPrefix(sock, "/var/lib/ws/") {
 			t.Errorf("the socket %s is not under /var/lib/ws, or is in /run or /tmp, which a guest mounts after its devices start", sock)
 		}

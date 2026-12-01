@@ -37,11 +37,11 @@ alone ([Links under the home](../security/README.md#links-under-the-home)).
 A token typed or pasted on a command line would stay in `~/.bash_history`, and ble.sh would
 suggest it again. So `HISTIGNORE` keeps out each line that holds a token's shape, the same shapes
 as the collector masks ([otelcol](../otelcol/README.md#the-tokens-shapes)): `ghp_`, `gho_`,
-`ghs_`, `github_pat_`, `sk-ant-`, `AGE-SECRET-KEY-` and `PRIVATE KEY`. ble.sh 0.4.0 checks each
-line against the same list before it adds it. bash tests a command's first line alone, so a
-prompt hook drops the entries that a heredoc's body or a quoted string's later lines added. A
-test feeds an interactive bash such lines, those included, and finds none in its history file. A
-line that `~/.bash_history` held before stays there until removed by hand.
+`ghu_`, `ghs_`, `ghr_`, `github_pat_`, `sk-ant-`, `AGE-SECRET-KEY-` and `PRIVATE KEY`. ble.sh
+0.4.0 checks each line against the same list before it adds it. bash tests a command's first line
+alone, so a prompt hook drops the entries that a heredoc's body or a quoted string's later lines
+added. A test feeds an interactive bash such lines, those included, and finds none in its history
+file. A line that `~/.bash_history` held before stays there until removed by hand.
 
 ## No secrets
 

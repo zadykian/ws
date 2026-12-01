@@ -20,8 +20,11 @@ hold on every network, with no peer or network exempt. Root logs in by the keys 
 [the runbook](../../runbook.md) imports from the GitHub account into `/root/.ssh/authorized_keys`;
 ws writes none and copies none from another account's file ([A new
 machine](../../../README.md#a-new-machine)). The drop-in names `.ssh/authorized_keys` as the one
-file of keys, so sshd reads no `authorized_keys2`. It limits no user, so the installer's
-user keeps its keys. Over SSH, keep the session that ran ws open until a
+file of keys, so sshd reads no `authorized_keys2`. It turns `AuthorizedKeysCommand`,
+`AuthorizedPrincipalsCommand` and `TrustedUserCAKeys` off too, which a cloud image may set, so that
+the file is sshd's one source of keys. A value that sshd's command line gives by `-o`, or a later
+`Match` block, still wins over the drop-in, and the guard reads neither. It limits no user, so the
+installer's user keeps its keys. Over SSH, keep the session that ran ws open until a
 new one logs in. The guard `guard/security-keys` stops the run before passwords go off in two
 cases, and a host's in a third, below. One is that root has no key to log in with. A key behind a
 forced command is none, as cloud-init writes for root. The other is a file of keys that sshd passes
@@ -32,8 +35,9 @@ reloads after a change, once, in its unit.
 A host keeps its guests' secrets, so the Mac's key alone logs in as its root. The iPad and any
 other device log into a guest. `WS_SECURITY_MAC_KEY`, a host's value, is the Mac key's SHA-256
 fingerprint, as `ssh-keygen -l` prints it, and ws still copies no key. On a host the guard fails
-in a third case: the value is empty, or a key that lets a login in has another fingerprint. A key
-behind a forced command is none here too. The installer's first boot keeps the line of that
+in a third case: the value is empty, or a key that lets a login in has another fingerprint. A line
+that holds no key it can read fails it too, as sshd may take a type that the guard does not know. A
+key behind a forced command is none here too. The installer's first boot keeps the line of that
 fingerprint alone, and [the server's runbook](../../runbook.md) does so by hand. Where the Mac's
 key changes, its line and the value change together, by hand. A host keeps sshd, as the Mac's
 commands reach it by SSH. The guard reads root's file alone, so on a host set up by hand the

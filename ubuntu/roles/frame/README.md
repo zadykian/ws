@@ -31,7 +31,7 @@ A role keeps its directory, `ubuntu/roles/ROLE/`, and its page there:
   `[bootstrap.packages]`, files, directories, tools, and the services, with each file
   entry that names a service in `notify`. `mise.host.toml` holds what every host gets, in the same
   form. A role that both run holds both. A role's file names its side: `ws unit` of a side serves
-  the roles that hold its file. `mise.keeper.toml` holds a host's
+  the roles that hold its file. `mise.secrets.toml` holds a host's
   [secret inputs](#secret-inputs). A role holds no plain `mise.toml`, which every env would load.
 - **The side's link,** `ubuntu/guest/mise/conf.d` or `ubuntu/host/mise/conf.d`, to `../../roles`.
   mise loads each role's directory through it as a fragment, and a relative `source` resolves from
@@ -76,8 +76,8 @@ ws runs them by `KIND/NAME`, each moved behind the unit that its `after` names, 
 ## The machine's env
 
 The machine's miserc, `/etc/mise/miserc.toml`, names the side's one env as the set `ws`: `guest`
-on a guest, and `host` on a host. The host's secrets task runs by `-E ws,keeper`, which adds the
-env `keeper` to the set, and no other run loads it. A guest's run loads its one env alone.
+on a guest, and `host` on a host. The host's secrets task runs by `-E ws,secrets`, which adds the
+env `secrets` to the set, and no other run loads it. A guest's run loads its one env alone.
 `ws ubuntu guest setup` and `ws ubuntu host setup` each write the miserc. A guest runs in a
 container under a host, so the guest's setup refuses a machine outside one and names the host's.
 `ws update` refuses a miserc of another env, or of two, and the side's setup writes it again.
@@ -92,8 +92,8 @@ tree and `false` outside it.
 
 ## Secret inputs
 
-A host's secret is an input of mise's, which a role's `mise.keeper.toml` declares. The env
-`keeper` alone loads the file, so the host's [secrets task](../secrets/README.md#the-task) alone
+A host's secret is an input of mise's, which a role's `mise.secrets.toml` declares. The env
+`secrets` alone loads the file, so the host's [secrets task](../secrets/README.md#the-task) alone
 gives the inputs their values, from fnox. The file holds `[bootstrap.secrets]` alone: no file of
 mise's and no unit's line. A guest declares no input: its host keeps its secrets, and serves them
 by sockets. Each input takes one form, a comment above it:

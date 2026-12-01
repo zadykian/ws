@@ -8,10 +8,11 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/git"
 )
 
-// secretInputs names each of mise's secret inputs that a role's mise.keeper.toml declares, for the
+// secretInputs names each of mise's secret inputs that a role's mise.secrets.toml declares, for the
 // host. An input's name is its variable's too, which the host's secrets task's fnox sets in the
-// run's env. The server's machine drops each from every command but ws's own
-// (SecretInputs, kind.Env.Hidden), so that an installer the run fetches never sees a value.
+// run's env. The server's machine (SecretInputs, kind.Env.Hidden) drops each from the env of every
+// command but ws's own. An installer the run fetches then finds no value in its env to log or pass
+// on. As root, it may still read ws's own env in /proc, and mise's.
 // TestSecretInputsAreTheHiddenList holds the list to the files, and so the names that ws reads,
 // devtools', git's and ikeward's, to theirs.
 var secretInputs = []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", devtools.TokenVar, git.TokensVar,

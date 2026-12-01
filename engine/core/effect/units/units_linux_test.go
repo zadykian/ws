@@ -72,8 +72,8 @@ func (instances) units(context.Context, string) ([]dbus.UnitStatus, error) { ret
 func (instances) needsReload(context.Context, string) (bool, error) { return false, nil }
 
 func TestReadStateEnabledInstance(t *testing.T) {
-	m := instances{enabled: map[string]bool{"ws-agent@g.socket": true}}
-	for name, want := range map[string]bool{"ws-agent@g.socket": true, "ws-agent@h.socket": false} {
+	m := instances{enabled: map[string]bool{"ws-ssh-agent@g.socket": true}}
+	for name, want := range map[string]bool{"ws-ssh-agent@g.socket": true, "ws-ssh-agent@h.socket": false} {
 		got, err := readState(context.Background(), m, name)
 		if err != nil || got.Enabled != want {
 			t.Errorf("readState(%s) = %+v, %v; want Enabled %v", name, got, err, want)

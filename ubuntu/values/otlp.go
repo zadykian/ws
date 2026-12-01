@@ -16,21 +16,21 @@ const (
 	OtelcolID = 800
 )
 
-// The guest's ends of the host's agent and forwarder, beside OTLPSocket and outside /run, which a
+// The guest's ends of the host's agent and git proxy, beside OTLPSocket and outside /run, which a
 // guest mounts over what Incus binds there. The image holds their directories too.
 const (
-	// AgentSocket is where a guest's ssh reaches the host's agent of its keys.
-	AgentSocket = "/var/lib/ws/agent/agent.sock"
-	// ForwardGHSocket is where a guest's gh reaches the host's forwarder to GitHub.
-	ForwardGHSocket = "/var/lib/ws/forward/gh.sock"
-	// ForwardGitAddress is where a guest's git reaches the forwarder, on the guest's loopback, as git
-	// takes no socket. The forwarder routes a call by this Host and the path's first part.
-	ForwardGitAddress = "127.0.0.1:14380"
+	// SSHAgentSocket is where a guest's ssh reaches the host's agent of its keys.
+	SSHAgentSocket = "/var/lib/ws/ssh-agent/agent.sock"
+	// GitProxyGHSocket is where a guest's gh reaches the host's git proxy to GitHub.
+	GitProxyGHSocket = "/var/lib/ws/git-proxy/gh.sock"
+	// GitProxyGitAddress is where a guest's git reaches the git proxy, on the guest's loopback, as git
+	// takes no socket. The git proxy routes a call by this Host and the path's first part.
+	GitProxyGitAddress = "127.0.0.1:14380"
 )
 
-// AgentKeyDir is where a host keeps the keys that its agents serve: guests/GUEST/sign for each
+// SSHAgentKeyDir is where a host keeps the keys that its agents serve: guests/GUEST/sign for each
 // guest and host/deploy for its own. Each is in the TPM or sealed by the host's key.
-const AgentKeyDir = "/var/lib/ws/keys"
+const SSHAgentKeyDir = "/var/lib/ws/keys"
 
 // OTLPEndpoint is a guest's exporter endpoint of the collector's config: the socket that its
 // device makes to the host's collector.

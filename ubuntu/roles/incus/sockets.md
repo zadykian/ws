@@ -17,9 +17,9 @@ The run fails before it makes or edits any instance where a guest of ws's holds 
 ## A guest's directory
 
 Each guest of ws's has a directory on the host, `/run/ws/guests/NAME`, root's and `0710`, with its
-id as its group. It holds the sockets that one guest alone opens: the agent's `agent.sock` and the
-forwarder's `forward.sock` and `forward-git.sock`, root's and `0666`. A guest's devices connect as
-its id, so a guest passes its own directory alone. A socket unit cannot take the id as
+id as its group. It holds the sockets that one guest alone opens: the agent's `ssh-agent.sock` and the
+git proxy's `git-proxy-gh.sock` and `git-proxy-git.sock`, root's and `0666`. A guest's devices
+connect as its id, so a guest passes its own directory alone. A socket unit cannot take the id as
 `SocketUser=`, as systemd fails a socket whose id has no record.
 
 `state/incus-guests` writes `/etc/tmpfiles.d/ws-guests.conf` whole, before the instances, with a
@@ -30,14 +30,14 @@ so at boot `systemd-tmpfiles-setup.service` makes the directories again, before 
 A socket made first makes its directory `0700` and root's, and the `d` line sets the mode and the
 group. `ws ubuntu host guests remove NAME` takes the guest's line and its directory away.
 
-The [agent](../agent/README.md#the-sockets) role's `ws-agent@NAME.socket` listens at `agent.sock`.
-Its unit `state/agent-keys` starts it before `state/incus-guests`, after it makes `/run/ws/guests`
+The [sshagent](../sshagent/README.md#the-sockets) role's `ws-ssh-agent@NAME.socket` listens at `agent.sock`.
+Its unit `state/ssh-agent-keys` starts it before `state/incus-guests`, after it makes `/run/ws/guests`
 `0755`. So at a guest's first run the socket makes the guest's directory alone, and the `d` line then
 sets it. `guests remove` stops and disables the
 socket before it takes the directory.
 
-The [forward](../forward/README.md#the-sockets) role's `ws-forward@NAME.socket` listens at
-`forward.sock` and `forward-git.sock`. Its unit `state/forward-guests` starts it before
+The [gitproxy](../gitproxy/README.md#the-sockets) role's `ws-git-proxy@NAME.socket` listens at
+`git-proxy-gh.sock` and `git-proxy-git.sock`. Its unit `state/git-proxy-guests` starts it before
 `state/incus-guests`, as the agent's, so a guest's setup reaches GitHub through it. `guests remove`
 stops and disables it too.
 
@@ -80,42 +80,42 @@ say.
 
 ## The link to the agent
 
-Each guest's own device `agent` carries its `ssh-keygen` to the host's agent of the guest's key,
-[agent](../agent/README.md#the-sockets)'s `ws-agent@NAME.socket`. It stands on every guest, with a
+Each guest's own device `ssh-agent` carries its `ssh-keygen` to the host's agent of the guest's key,
+[sshagent](../sshagent/README.md#the-sockets)'s `ws-ssh-agent@NAME.socket`. It stands on every guest, with a
 TPM or without, as the host serves the same socket either way:
 
 | Key | Value |
 | --- | --- |
 | `type`, `bind` | `proxy`, `instance`: the device listens in the guest and connects from the host. |
-| `listen` | `unix:/var/lib/ws/agent/agent.sock`, a socket in the guest. |
-| `connect` | `unix:/run/ws/guests/NAME/agent.sock`, in [the guest's directory](#a-guests-directory). |
+| `listen` | `unix:/var/lib/ws/ssh-agent/agent.sock`, a socket in the guest. |
+| `connect` | `unix:/run/ws/guests/NAME/ssh-agent.sock`, in [the guest's directory](#a-guests-directory). |
 | `uid`, `gid`, `mode` | `0`, `0` and `0600`: the socket is root's alone. |
 | `security.uid`, `security.gid` | [The guest's id](#a-guests-id), which the guest's directory admits, and no other guest's. |
 
 The device is the instance's, as its `connect` names the guest. The guest holds no private key.
 [git](../git/README.md#signing) signs through the socket, and the `.pub` comes from the host: each
 setup pushes `/var/lib/ws/keys/guests/NAME/sign.pub` to the guest's `/root/.ssh/ws-sign.pub`. The
-host makes the key before a guest's launch, by `state/agent-keys`. So a `.pub` that the host lacks
+host makes the key before a guest's launch, by `state/ssh-agent-keys`. So a `.pub` that the host lacks
 fails the guest's setup, naming that unit.
 
-## The links to the forwarder
+## The links to the git proxy
 
-Each guest's own devices `forward-gh` and `forward-git` carry its gh and its git to the host's
-[forwarder](../forward/README.md#the-forwarder), `ws-forward@NAME.socket`, which adds the token. A
+Each guest's own devices `git-proxy-gh` and `git-proxy-git` carry its gh and its git to the host's
+[git proxy](../gitproxy/README.md#the-git-proxy), `ws-git-proxy@NAME.socket`, which adds the token. A
 device has one listen, so gh's socket and git's port take one each:
 
 | Key | Value |
 | --- | --- |
 | `type`, `bind` | `proxy`, `instance`: each device listens in the guest and connects from the host. |
-| `listen` | `forward-gh`: `unix:/var/lib/ws/forward/gh.sock`. `forward-git`: `tcp:127.0.0.1:14380`, as git takes no socket. |
-| `connect` | `forward-gh`: `unix:/run/ws/guests/NAME/forward.sock`. `forward-git`: `unix:/run/ws/guests/NAME/forward-git.sock`. Both in [the guest's directory](#a-guests-directory). |
-| `uid`, `gid`, `mode` | `forward-gh`'s: `0`, `0` and `0600`, root's alone. A port takes none. |
+| `listen` | `git-proxy-gh`: `unix:/var/lib/ws/git-proxy/gh.sock`. `git-proxy-git`: `tcp:127.0.0.1:14380`, as git takes no socket. |
+| `connect` | `git-proxy-gh`: `unix:/run/ws/guests/NAME/git-proxy-gh.sock`. `git-proxy-git`: `unix:/run/ws/guests/NAME/git-proxy-git.sock`. Both in [the guest's directory](#a-guests-directory). |
+| `uid`, `gid`, `mode` | `git-proxy-gh`'s: `0`, `0` and `0600`, root's alone. A port takes none. |
 | `security.uid`, `security.gid` | [The guest's id](#a-guests-id), for both. |
 
 gh names the socket as its `http_unix_socket` ([devtools](../devtools/README.md#gh)). The port
-stays open to any process of the guest. Its socket reaches git's routes alone, and the forwarder
+stays open to any process of the guest. Its socket reaches git's routes alone, and the git proxy
 answers any other Host there with 403, so that `api.github.com` takes no token by it. A process of
-the guest can still push by git's routes, as the forwarder adds the token there.
+the guest can still push by git's routes, as the git proxy adds the token there.
 
 ## The sockets in a guest
 
@@ -124,16 +124,16 @@ A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of
 | Socket | Its device |
 | --- | --- |
 | `/var/lib/ws/otlp/signoz.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
-| `/var/lib/ws/agent/agent.sock` | `agent`, [the link to the agent](#the-link-to-the-agent). |
-| `/var/lib/ws/forward/gh.sock` | `forward-gh`, [the links to the forwarder](#the-links-to-the-forwarder). |
+| `/var/lib/ws/ssh-agent/agent.sock` | `ssh-agent`, [the link to the agent](#the-link-to-the-agent). |
+| `/var/lib/ws/git-proxy/gh.sock` | `git-proxy-gh`, [the links to the git proxy](#the-links-to-the-git-proxy). |
 
 A device makes its socket and no directory. A guest whose directory is missing at its start fails
 the device, so Incus stops the guest. The directories are not in `/run` or `/tmp`, which a guest
 mounts after its devices start, over what Incus binds there. The image holds the three, as the
 template of a file `README` in each: Incus makes the directory of a template's path as it creates
-the instance. So the agent's and the forwarder's devices add none.
+the instance. So the agent's and the git proxy's devices add none.
 
-A guest made from an image before the three lacks `agent` and `forward`. Its `otlp` still works, as
-`/var/lib/ws/otlp` is there. The agent's and the forwarder's devices stop its start, so launch it
-anew from the new image: take it out of `WS_INCUS_GUESTS`, run `ws ubuntu host guests remove
-NAME`, and list it again.
+A guest made from an image before the three lacks `ssh-agent` and `git-proxy`. Its `otlp` still works,
+as `/var/lib/ws/otlp` is there. The agent's and the git proxy's devices stop its start, so launch it
+anew from the new image: take it out of `WS_INCUS_GUESTS`, run `ws ubuntu host guests remove NAME`,
+and list it again.

@@ -24,7 +24,7 @@ place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop 
 `WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. The file declares `ci`, with 4
 CPUs, 6 GiB of memory and 24 GiB of disk, and `ci`'s own values name its tunnel. The cases are
 [host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
-`ci`, through `incus exec`, and [keeper-checks.sh](../keeper-checks.sh) on the host.
+`ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host.
 
 CI builds ws from the tree, never from a release. The tree goes in `/opt/ws`, root's alone, and
 [`.tools/install-build`](../../.tools/install-build) installs the build as `/usr/local/bin/ws`, the
@@ -71,40 +71,64 @@ The runner's board is no fans' board, so no `ws-fans` service, config or driver 
 apport must be masked, and a crash must leave no core, on the host and in `ci`. zram must be the
 one swap. ufw must be on, with incoming denied, outgoing allowed, SSH in and Docker's rules for its
 resolver and the collector. apt must reboot the host after an upgrade that asks for it. sshd must
-take keys alone, and a second key of root's must fail the plan at the lockout guard, as
-`WS_SECURITY_MAC_KEY` names the first. A container must resolve a name through the bridge and send
-OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). The job checks the pool, the bridge,
-its ACLs, the profile, the image and the table of sources, whose `ws_guest_out` must end with the
-drop out `ikeward0` ([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner
-has no VPN profile, so `ikeward` does nothing.
+take keys alone, with no command and no CA of keys for root. A second key of root's must fail the
+plan at the lockout guard, as `WS_SECURITY_MAC_KEY` names the first. A container must resolve a
+name through the bridge and send OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). The
+job checks the pool, the bridge, its ACLs, the profile, the image and the table of sources, whose
+`ws_guest_out` must end with the drop out `ikeward0`
+([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner has no VPN profile, so
+`ikeward` does nothing.
+
+Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries what it reaches.
+`ci` opens `github.com` on 22 and 443, but not the host's own address on 22, which the host opens.
+A drop proves nothing where nothing listens, so each probe that must fail has one that opens
+beside it ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
 
 `ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB
 reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id,
 900001, as which its proxy to the host's collector runs, and an empty OTLP export from it reaches
 that collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name,
 which the host's collector keeps
-([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A span and a log go to
-`ci`'s collector's OTLP/HTTP port, and a journal line goes by `logger` there, each with a made-up
-GitHub token. Each reaches the host's ClickHouse with `****` in its place, and no body or
-attribute there holds the token ([redaction-checks.sh](../redaction-checks.sh),
-[The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)). `ci`'s
+([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A span and logs go to
+the OTLP/HTTP port of `ci`'s collector and of the host's, and journal lines go by `logger` and
+`systemd-cat` on both. Each holds a made-up GitHub token: a personal one, a user's, or a refresh
+token of 76 characters. Each reaches the host's ClickHouse with `****` in its place: in a body, a
+list attribute and a journal line beside a colour's escape. No body or attribute there holds a
+token ([redaction-checks.sh](../redaction-checks.sh),
+[The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)). The logs name the
+host as their source, and `ci`'s read `ws.source=guest` there. The host's journal runs
+[journal-checks.sh](../journal-checks.sh) for its collector too. `ci`'s
 `/etc/ws/values.yml` holds the bytes of the host's `/etc/ws/guests/ci/values.yml`. Its directory of
 sockets on the host is `0710`, with that id as its group. The guests unit sets a changed mode back,
 and a socket in it admits that id and refuses another. The image made `ci`'s three directories of
 sockets under `/var/lib/ws`, and `ws ubuntu host guests list` shows it running.
 
+The trim of SigNoz's telemetry ([signoz-trim-checks.sh](../signoz-trim-checks.sh)) inserts a log
+three days old. `ws ubuntu host signoz trim --mark-bytes 1` then drops every past day and keeps
+today's. It fails, as today's data alone passes one byte
+([The trim](../../ubuntu/roles/signoz/README.md#the-trim)).
+
+ClickHouse's volume ([signoz-volume-checks.sh](../signoz-volume-checks.sh)) is an ext4 on a loop
+device, which ClickHouse's container binds, and `data` is `101:101`. The image holds every block of
+its size, and ClickHouse's disk keeps 256 MiB free. The job's values give it 2 GiB. Raised to 3 GiB,
+the volume grows under a running ClickHouse, and a lower size is refused with the runbook named.
+With a filler that leaves 128 MiB, an insert fails with `NOT_ENOUGH_SPACE`, the root's free space
+stays, and a drop of a partition succeeds. The trim's timer is stopped for that case and started
+after it ([SigNoz's volume](../../ubuntu/runbook.md#signozs-volume)). The log prints `df -h /` once.
+
 The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key under
 `/var/lib/ws/keys` is a `.cred`, `0600`, sealed by the host's key. No file there holds a private key
 in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s
-`guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays
-([agent](../../ubuntu/roles/agent/README.md)). `ssh-tpm-agent` and `tpm2-tools` are installed.
-`ci`'s device `agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
-on `/var/lib/ws/agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
+`guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays. `ci`'s holds 64 MiB, no swap
+and 20 journal lines a burst ([sshagent](../../ubuntu/roles/sshagent/README.md)). `ssh-tpm-agent` and
+`tpm2-tools` are installed.
+`ci`'s device `ssh-agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
+on `/var/lib/ws/ssh-agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
 holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
-`ci`'s devices `forward-gh` and `forward-git` connect to its directory's `forward.sock` and
-`forward-git.sock` as its id.
-gh's listens at `/var/lib/ws/forward/gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
-([The links to the forwarder](../../ubuntu/roles/incus/sockets.md#the-links-to-the-forwarder)).
+`ci`'s devices `git-proxy-gh` and `git-proxy-git` connect to its directory's `git-proxy-gh.sock` and
+`git-proxy-git.sock` as its id.
+gh's listens at `/var/lib/ws/git-proxy/gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
+([The links to the git proxy](../../ubuntu/roles/incus/sockets.md#the-links-to-the-git-proxy)).
 
 ## The guest's cases
 
@@ -137,8 +161,8 @@ and hold one `Co-authored-by` trailer, which
 `env -i HOME=/root git commit -S` signs and verifies through the host's agent
 ([Signing](../../ubuntu/roles/git/README.md#signing)). `ws ubuntu ssh list` must exit 0 and show
 the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)).
-gh's `hosts.yml` holds the placeholder `ws-forward` alone, and its `http_unix_socket` names the
-forwarder's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and
+gh's `hosts.yml` holds the placeholder `ws-git-proxy` alone, and its `http_unix_socket` names the
+git proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and
 ssh URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia`
 checks its names alone.
 
@@ -152,65 +176,76 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
   A guest holds no filter, so they go on loopback
   ([Published ports](../../ubuntu/roles/docker/README.md#published-ports)).
 - Root reaches a container's address and a port published on loopback.
-- [keep-checks.sh](../keep-checks.sh) holds the cases for the places that keep text. An interactive
+- [kept-text-checks.sh](../kept-text-checks.sh) holds the cases for the places that keep text. An interactive
   bash, through root's `~/.bashrc`, keeps a line with a made-up GitHub token out of its history
   file, and the line after it in ([The history](../../ubuntu/roles/shell/README.md#the-history)).
   claude's settings hold `cleanupPeriodDays` at 14, `ws-claude-history.timer` is active, and its
-  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)). The
+  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)).
+  [journal-checks.sh](../journal-checks.sh) then runs there for the collector, as on the host. The
   last `ForwardToSyslog=` of `systemd-analyze cat-config systemd/journald.conf` is `no`, and a line
   that `logger` sends stays out of `/var/log/syslog`
-  ([The journal](../../ubuntu/roles/base/README.md#the-journal)). `systemctl show` lists the
-  collector's `LogFilterPatterns=`
+  ([The journal](../../ubuntu/roles/base/README.md#the-journal)). `systemctl show` lists each of
+  the five shapes in the unit's `LogFilterPatterns=`
   ([The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)).
 - A link at `~/.bashrc` is refused, by `ws unit write --dry-run` of the shell's line
   ([Shell](../../ubuntu/roles/shell/README.md)).
 
-## The keeper
+## The secrets key
 
-Then [the keeper](../../ubuntu/roles/secrets/README.md#the-keeper) on the host, by
-[keeper-checks.sh](../keeper-checks.sh). The runner has no TPM, so the host's key seals it. A bare
-repository on disk stands in for GitHub's, as `WS_SECRETS_REPO` in the host's
+Then [the secrets key](../../ubuntu/roles/secrets/README.md#the-secrets-key) on the host, by
+[secrets-key-checks.sh](../secrets-key-checks.sh). The runner has no TPM, so the host's key seals
+it. A bare repository on disk stands in for GitHub's, as `WS_SECRETS_REPO` in the host's
 `/opt/ws/mise.local.toml` names it, which the case removes at its end. The seed's recipient is the
-host's `keeper.pub`. Its profile holds `WS_GITHUB_TOKEN`, the job's `github.token`, `WS_GIT_TOKENS`,
-a token for a `.invalid` server, and `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`, of a `.invalid` host,
-each masked. `ws ubuntu host setup --in-place --secrets` runs under the keeper, and its last line is
-the keeper's recipient and its fingerprint. `systemd-creds decrypt` of each credential gives its
-value back, root's at 600, and the host holds no `/etc/ws/git-tokens.toml`. The host's `claude.env`,
-root's at 600, sets the endpoint, and its config's `metrics/claude` takes `otlp` and `otlp/guests`.
-`ci` holds no `claude.env` and its config no `otlp_grpc/claude`
+host's `secrets-key.pub`. Its profile holds `WS_GITHUB_TOKEN`, the job's `github.token`,
+`WS_GIT_TOKENS`, a token for a `.invalid` server, and `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`, of a
+`.invalid` host, each masked. `ws ubuntu host setup --in-place --secrets` runs under the secrets
+key, and its last line is the secrets key's recipient and its fingerprint. `systemd-creds decrypt`
+of each credential gives its value back, root's at 600, and the host holds no
+`/etc/ws/git-tokens.toml`. The host's `claude.env`, root's at 600, sets the endpoint, and its
+config's `metrics/claude` takes `otlp` and `otlp/guests`. `ci` holds no `claude.env` and its config
+no `otlp_grpc/claude`
 ([claude's metrics elsewhere](../../ubuntu/roles/otelcol/README.md#claudes-metrics-elsewhere)). The
-plan exits 0, and a second run keeps the keeper and the credentials byte for byte. The timer is on,
-and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-keep-fetch.service`
-started by systemd, whose `ExecStart=` a drop-in of `/run` sets to the tree's ws with `--in-place`.
-A credential with a byte changed fails the run, names the keys' reset, and keeps the case's bytes.
-The case then puts the first back, and a run runs.
+plan exits 0, and a second run keeps the secrets key and the credentials byte for byte. So does a
+run without `--secrets`, which runs the task as the clone stands, and its plan exits 0. The timer is
+on, and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does
+`ws-secrets-fetch.service` started by systemd, whose `ExecStart=` runs
+`ws ubuntu host setup --in-place --secrets` by the job's build, and journald drops its lines with a
+token's shape ([journal-checks.sh](../journal-checks.sh)). A credential with a byte changed fails
+the run, names the keys' reset, and keeps the case's bytes. The case then puts the first back, and a
+run runs.
 
-[forward-checks.sh](../forward-checks.sh) then tries `ci`'s
-[forwarder](../../ubuntu/roles/forward/README.md). Its socket is root's at 0666, `ci`'s id reaches
-it and another id does not. Its service denies loopback and the private ranges, allows
-`127.0.0.53`, and loads `ws-github-token` but not `ws-git-tokens`. `Host: 127.0.0.1` and a Host off
-the list get 403, and a `/KEY/` on git's loopback 404. `git-servers.toml` names the `.invalid`
-server, root's at 0644. By the job's token, `GET /installation/repositories` gets 200, with a
-guest's own `Authorization` too, and the tarball's 302 to `codeload.github.com` comes back as sent.
-In `ci`, curl over `/var/lib/ws/forward/gh.sock` gets 200 for ws's repository, and `gh api` reads
+[git-proxy-checks.sh](../git-proxy-checks.sh) then tries `ci`'s
+[git proxy](../../ubuntu/roles/gitproxy/README.md). Its socket is root's at 0666, `ci`'s id reaches
+it and another id does not. Its service denies loopback and the private ranges, with their NAT64
+forms and 6to4. It allows `127.0.0.53`, and loads `ws-github-token` but not `ws-git-tokens`.
+`Host: 127.0.0.1` and a Host off the list get 403, and a `/KEY/` on git's loopback 404.
+`git-servers.toml` names the `.invalid` server, root's at 0644. By the job's token,
+`GET /installation/repositories` gets 200, with a guest's own `Authorization` too, and the
+tarball's 302 to `codeload.github.com` comes back as sent.
+In `ci`, curl over `/var/lib/ws/git-proxy/gh.sock` gets 200 for ws's repository, and `gh api` reads
 it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
 `main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
 The journal holds a line a call, and no value. No output of the task's holds a value, the
-endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token. The
-timer's start by the release's ws needs a release: a real host shows it.
+endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token.
+`ci` holds none either. [scan.sh](../../ubuntu/checks/scan.sh) seeks each value, and the endpoint,
+in `ci`'s files changed since the case's start, its processes' environments and command lines, and
+its journal since then. A ws that copied a token into `ci`, by a file, a variable of a process or a
+log line, fails the case, which names the place. The scan plants a mark in a file, its grep's
+environment and a journal line, which shows that each reader sees a value. `ci`'s config holds
+none. The timer's start by the release's ws needs a release: a real host shows it.
 
 ## The secrets task
 
-[secrets-checks.sh](../secrets-checks.sh) follows on the keeper's seed, on the host
-([The task](../../ubuntu/roles/secrets/README.md#the-task)). The clone is root's 700. A plan
+[secrets-checks.sh](../secrets-checks.sh) follows on the seed of the secrets key's cases, on the
+host ([The task](../../ubuntu/roles/secrets/README.md#the-task)). The clone is root's 700. A plan
 through the task then fetches a new value of git's tokens. It exits 2 and keeps the credential, and
 mise's line of a failed task ends it, outside the warnings check. A run seals the new value, and
 its plan exits 0. A run with `MISE_LOCKED=0`, where mise's setting locked prints `false`, is
 refused and names `ws ubuntu host setup --secrets`. A file of the clone's own, a profile that the
-keeper can't open and a missing profile are refused too, and the credential keeps its bytes. The
-last two name `ws macos secrets add HOST`. A run follows them, and its plan exits 0. The keeper's
-leak checks then cover these values too. Only GitHub proves the fetch from github.com by a deploy
-key, against the key that ws pins.
+secrets key can't open and a missing profile are refused too, and the credential keeps its bytes.
+The last two name `ws macos secrets add HOST`. A run follows them, and its plan exits 0. The leak
+checks of the secrets key's cases then cover these values too. Only GitHub proves the fetch from
+github.com by a deploy key, against the key that ws pins.
 
 A guest runs no task ([guest-secrets-checks.sh](../guest-secrets-checks.sh), in `ci` from
 guest-checks.sh). `ws ubuntu guest setup --secrets` exits 2 as an unknown flag. The case plants
@@ -232,7 +267,11 @@ No step of the job is a try, as its cases share the script's state.
 
 ### The try cases
 
-None yet. A part that adds a try case lists it here, with the service that it waits on.
+A part that adds a try case lists it here, with the service that it waits on.
+
+- `ci` must not open Azure's metadata service, `169.254.169.254:80`, or its platform address,
+  `168.63.129.16:80`. Where the host cannot open one either, the probe proves nothing, and
+  its case warns ([egress-checks.sh](../egress-checks.sh)).
 
 The runner has Azure's routes, so only CI proves them. `.github/actionlint.yaml` names the label
 `ubuntu-26.04`, as actionlint 1.7.12 doesn't know it yet. It goes once a release lists the label.

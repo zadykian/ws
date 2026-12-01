@@ -80,8 +80,9 @@ func TestSecuritySshdFileLetsRootInByKeyAlone(t *testing.T) {
 	got := string(m.Files[sshdDropIn])
 	if !strings.Contains(got, "PasswordAuthentication no\nKbdInteractiveAuthentication no\n") ||
 		!strings.Contains(got, "\nAuthorizedKeysFile .ssh/authorized_keys\n") ||
+		!strings.Contains(got, "\nAuthorizedKeysCommand none\nAuthorizedPrincipalsCommand none\nTrustedUserCAKeys none\n") ||
 		!strings.HasSuffix(got, want) || m.Modes[sshdDropIn] != 0o644 {
-		t.Errorf("the drop-in at %o:\n%s\nwant it to end %q", m.Modes[sshdDropIn], got, want)
+		t.Errorf("the drop-in at %o:\n%s\nwant no password, one source of keys, and it to end %q", m.Modes[sshdDropIn], got, want)
 	}
 }
 

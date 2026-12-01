@@ -6,7 +6,7 @@
 
 # A line that holds a token's shape stays out of the history, so out of ble.sh's suggestions too.
 # The shapes are GitHub's tokens, Anthropic's keys, age's identities and a private key's first line.
-HISTIGNORE='*ghp_*:*gho_*:*ghs_*:*github_pat_*:*sk-ant-*:*AGE-SECRET-KEY-*:*PRIVATE KEY*'
+HISTIGNORE='*ghp_*:*gho_*:*ghu_*:*ghs_*:*ghr_*:*github_pat_*:*sk-ant-*:*AGE-SECRET-KEY-*:*PRIVATE KEY*'
 # HISTIGNORE tests a command's first line alone. Each prompt drops what a heredoc's body or a
 # quoted string's later lines added, by the same patterns. History expansion reads an entry by
 # ! and its number, which history -p takes from a variable alone.

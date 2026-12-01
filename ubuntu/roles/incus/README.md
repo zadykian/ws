@@ -39,7 +39,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC with the ACLs, and the disk. |
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
-| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. |
+| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. No guest reaches a floor by the uplink. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
 | `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
@@ -128,13 +128,13 @@ that a peer's replies leave from it.
 What comes in by a guest's port takes the guest's mark, 4096 + N, before any accept. The table
 `ws_guest_out`, in the `ip` family at the same priority, drops what leaves by `wgN` with another mark
 ([tunnel](../tunnel/README.md#the-forward)). So a guest cannot send into another guest's tunnel.
-Its last rule drops every forward out `ikeward0`, the host's VPN
-([ikeward](../ikeward/README.md)), but the guest of `WS_PRIVATE_NETWORK`'s
-([The VPN's guest](private.md)). That covers a guest's, a container's of Docker's bridges, and a
-peer's of `wg0` or of a guest's tunnel. It names no source, so it holds on a host with no VPN too.
-It sits at priority -300, as no route rule of ufw's would hold: ws's ufw puts no route first, and
-Docker accepts its bridges' forwards before ufw. The host's own packets take the output hook, which
-no rule of the table holds, so they still leave by `ikeward0`.
+Its last rule drops every forward out `ikeward0`, the host's VPN ([ikeward](../ikeward/README.md)),
+but the guest of `WS_PRIVATE_NETWORK`'s ([The VPN's guest](private.md)). That covers a guest's, a
+container's of Docker's bridges, and a peer's of `wg0` or of a guest's tunnel. It names no source,
+so it holds on a host with no VPN too. Ahead of it, any other packet from the bridge to a floor
+drops but by a tunnel. It sits at priority -300, as no route rule of ufw's would hold: ws's ufw puts
+no route first, and Docker accepts its bridges' forwards before ufw. The host's own packets take the
+output hook, which no rule of the table holds, so they still leave by `ikeward0`.
 
 The set `owned4` holds each guest's addresses with its port. The file lists them from
 `WS_INCUS_GUESTS` and the guests' own values, so each load fills the set. A boot gives a guest its
@@ -196,7 +196,7 @@ the image's metadata, whose templates write cloud-init's NoCloud seed in
 | `user-data`, `vendor-data` | The instance's `cloud-init.user-data` and `cloud-init.vendor-data`, or `#cloud-config` and `{}`. |
 | `network-config` | The instance's `cloud-init.network-config`, or DHCP on `eth0`. |
 
-The image holds three more files, `README` in `/var/lib/ws/otlp`, `agent` and `forward`, so that
+The image holds three more files, `README` in `/var/lib/ws/otlp`, `ssh-agent` and `git-proxy`, so that
 [the directories of a guest's sockets](sockets.md#the-sockets-in-a-guest) exist at its first start.
 
 cloud-init then makes the host keys, the name and the netplan on the first boot. The seed is
@@ -224,8 +224,8 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. The guest of `WS_PRIVATE_NETWORK` takes `ws-egress-vpn` in place of `ws-egress`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
 | `devices.otlp` | [The link to SigNoz](sockets.md#the-link-to-signoz), whose proxy runs as the guest's id. |
-| `devices.agent` | [The link to the agent](sockets.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
-| `devices.forward-gh`, `devices.forward-git` | [The links to the forwarder](sockets.md#the-links-to-the-forwarder), gh's socket and git's port, on every guest. |
+| `devices.ssh-agent` | [The link to the agent](sockets.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
+| `devices.git-proxy-gh`, `devices.git-proxy-git` | [The links to the git proxy](sockets.md#the-links-to-the-git-proxy), gh's socket and git's port, on every guest. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 
 The card is NVIDIA's, which several guests may hold at once, time-sliced and with no memory

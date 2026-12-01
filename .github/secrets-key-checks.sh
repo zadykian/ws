@@ -1,0 +1,183 @@
+#!/bin/bash
+# The host job's cases of the secrets key and the secrets task, as root on the host
+# (.github/workflows/host.md). A bare repository on disk stands in for GitHub's, and the secrets key's
+# recipient opens the host's profile. Its values are the job's token, masked, git's tokens for a
+# server that resolves nowhere, and claude's endpoint, of a host that resolves nowhere too. No
+# output of the task's holds a value.
+set -euo pipefail
+
+export HOME=/root
+check=$(cd "$(dirname "$0")" && pwd)/warnings-check.sh
+work=$(mktemp -d)
+seed=$work/seed
+local=/opt/ws/mise.local.toml
+pub=/var/lib/ws/secrets-key/secrets-key.pub
+creds=/etc/credstore.encrypted
+reset=ubuntu/runbook.md#the-keys-reset
+
+fail() {
+    echo "::error::$*"
+    exit 1
+}
+
+must() {
+    local name=$1
+    shift
+    "$@" || fail "$name"
+    echo "ok: $name"
+}
+
+[ -n "${WS_CI_TOKEN:-}" ] || fail "the step passes no WS_CI_TOKEN"
+token=$WS_CI_TOKEN
+# No child of the cases needs the token's name: mise, git and the units get no copy.
+unset WS_CI_TOKEN
+[ ! -e "$local" ] || fail "$local stands before the cases"
+# mise.local.toml points the task at the bare repository, which the trap removes with the work.
+unit=ws-secrets-fetch.service
+trap 'rm -rf -- "$work" "$local"' EXIT
+printf '[env]\nWS_SECRETS_REPO = "%s"\n' "$work/secrets.git" >"$local"
+mise trust "$local"
+
+host=$(hostname)
+recipient=$(cat "$pub")
+fnox=$(mise -C /opt/ws/ubuntu/host which fnox)
+mkdir "$work/fnox"
+fx() {
+    env -C "$seed" FNOX_CONFIG_DIR="$work/fnox" FNOX_DAEMON=off "$fnox" "$@" >/dev/null
+}
+gs() {
+    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$seed" -c user.name=ci \
+        -c user.email=ci@ws.invalid -c commit.gpgsign=false "$@"
+}
+git init -q --bare -b main "$work/secrets.git"
+git init -q -b main "$seed"
+gs remote add origin "$work/secrets.git"
+cat >"$seed/fnox.toml" <<TOML
+root = true
+if_missing = "error"
+
+[providers.age]
+type = "age"
+
+[providers.age.recipients]
+$host = "$recipient"
+TOML
+printf '[providers.host]\ntype = "age"\n\n[providers.host.recipients]\n%s = "%s"\n' \
+    "$host" "$recipient" >"$seed/fnox.$host.toml"
+# The host's values sit in its profile, as the Mac's add keeps them.
+other=$(openssl rand -hex 16)
+echo "::add-mask::$other"
+git_tokens=$(printf '["https://git.ws.invalid"]\ntoken = "%s"' "$other")
+# The values, which no output may hold, in a file of the work's: none goes in an argument. No copy
+# in ci is older than start.
+start=$(date +%s)
+printf '%s\n' "$token" "$other" >"$work/values"
+printf %s "$token" | fx -P "$host" set WS_GITHUB_TOKEN --provider host
+printf %s "$git_tokens" | fx -P "$host" set WS_GIT_TOKENS --provider host
+# otelcol's check takes the endpoint as a remote. claude.env holds it, so no leak case reads it.
+endpoint=https://ci-$(openssl rand -hex 8).invalid:4317
+echo "::add-mask::$endpoint"
+printf '%s\n' "$endpoint" >"$work/endpoint"
+printf %s "$endpoint" | fx -P "$host" set OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT --provider host
+inputs=$(mise -C /opt/ws/ubuntu/host -E ws,secrets bootstrap secrets status --json | jq -r '.[].env')
+# Each input is declared empty in fnox.toml, as the Mac's init declares each, so that the cases
+# prove that the profile's value wins under -P.
+for name in $inputs; do
+    grep -qE "^$name *=" "$seed/fnox.toml" || fx set "$name" --provider age </dev/null
+done
+gs add -A
+gs commit -q -m "ci: seed the host's secrets"
+gs push -q origin main
+
+plain=(/usr/local/bin/ws ubuntu host setup --in-place)
+setup=("${plain[@]}" --secrets)
+run() {
+    "$check" -- "$@" </dev/null 2>&1 | tee -a "$work/out"
+    return "${PIPESTATUS[0]}"
+}
+task() { run "${setup[@]}" "$@"; }
+# opens NAME VALUE: the credential NAME opens to VALUE, compared outside any argument.
+opens() {
+    cmp -s <(systemd-creds decrypt --name="$1" --newline=no "$creds/$1" -) <(printf %s "$2")
+}
+sums() { sha256sum /var/lib/ws/secrets-key/secrets-key.cred "$pub" "$creds"/ws-*; }
+fingerprint=SHA256:$(printf %s "$recipient" | openssl dgst -sha256 -binary | base64 -w0 | tr -d =)
+
+must "the first run under the secrets key runs" task
+must "setup ends by the secrets key's recipient and fingerprint" grep -qxF "secrets key: $recipient $fingerprint" "$work/out"
+must "the machine account's token opens" opens ws-github-token "$token"
+must "git's tokens open" opens ws-git-tokens "$git_tokens"
+must "the credentials are root's 600" test "$(stat -c '%U %a' "$creds"/ws-* | sort -u)" = 'root 600'
+must "the host holds no file of git's tokens" test ! -e /etc/ws/git-tokens.toml
+# claude's metrics, the host's and ci's, leave by the host's collector alone. The endpoint's line is
+# compared, never printed.
+otel=/etc/otelcol-contrib
+must "the host's claude.env sets the endpoint" cmp -s <(tail -n 1 "$otel/claude.env") \
+    <(printf 'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=%s\n' "$endpoint")
+must "the host's claude.env is root's 600" test "$(stat -c '%a %U %G' "$otel/claude.env")" = '600 root root'
+must "the host's metrics/claude takes both receivers" \
+    grep -qxF '      receivers: [otlp, otlp/guests]' <(grep -A 1 -xF '    metrics/claude:' "$otel/config.yaml")
+must "ci holds no claude.env" incus exec ci -- test ! -e "$otel/claude.env"
+must "ci's config has no exporter of claude's" incus exec ci -- bash -c "! grep -qF otlp_grpc/claude $otel/config.yaml"
+must "the run leaves nothing to do" task --plan
+before=$(sums)
+must "the second run runs" task
+must "the second run keeps the secrets key and the credentials" test "$before" = "$(sums)"
+# Once the clone stands, a run without --secrets runs the task too, and removes no credential.
+must "a run without --secrets runs" run "${plain[@]}"
+must "the run without --secrets keeps the secrets key and the credentials" test "$before" = "$(sums)"
+must "a plan without --secrets leaves nothing to do" run "${plain[@]}" --plan
+must "the timer is on" systemctl is-enabled --quiet ws-secrets-fetch.timer
+out=$(WS_SECRETS_IF_MOVED=1 "${setup[@]}" </dev/null 2>&1) || fail "the timer's run fails where nothing moved"
+printf '%s\n' "$out" >>"$work/out"
+must "the timer's run stops where nothing moved" grep -qF 'nothing moved' <<<"$out"
+# The unit itself starts, by the ws that the job installed, as the cases' own runs do.
+in_place() {
+    local line
+    line=$(systemctl show -P ExecStart "$unit") && grep -qF "argv[]=${setup[*]} ;" <<<"$line"
+}
+must "the timer's service runs setup in place" in_place
+must "the timer's service starts" timeout 300 systemctl start "$unit"
+journalctl -u "$unit" -o cat --no-pager >"$work/unit.log"
+cat "$work/unit.log" >>"$work/out"
+must "the service stops where nothing moved" grep -qF 'nothing moved' "$work/unit.log"
+must "the journal keeps the fetch's tokens out" "$(dirname "$0")/journal-checks.sh" "$unit"
+
+# A credential whose bytes changed fails the run, names the reset and stays as the case left it.
+cp -p "$creds/ws-github-token" "$work/sealed"
+byte=$(od -An -tu1 -j 64 -N 1 "$creds/ws-github-token" | tr -d ' ')
+# shellcheck disable=SC2059 # the format is the byte's octal escape, one greater.
+printf "\\$(printf %03o $(((byte + 1) % 256)))" | dd of="$creds/ws-github-token" bs=1 seek=64 conv=notrunc status=none
+changed=$(sha256sum "$creds/ws-github-token")
+if out=$("${setup[@]}" </dev/null 2>&1); then
+    fail "a credential that does not open: the run ran"
+fi
+printf '%s\n' "$out" >>"$work/out"
+must "a credential that does not open names the reset" grep -qF "$reset" <<<"$out"
+must "it stays as the case left it" test "$changed" = "$(sha256sum "$creds/ws-github-token")"
+cp -p "$work/sealed" "$creds/ws-github-token"
+must "a run after the first is back runs" task
+must "the token opens after it" opens ws-github-token "$token"
+# ci's git proxy, by the job's token that the secrets task sealed (git-proxy-checks.sh).
+bash "$(dirname "$0")/git-proxy-checks.sh" "$work/values"
+# The task's refusals and its plan, on this seed (secrets-checks.sh).
+bash "$(dirname "$0")/secrets-checks.sh" "$work"
+
+# ci holds no value in a file changed since start, a process's environment or command line, or its
+# journal. scan.sh's mark shows that each reader sees one (ubuntu/checks/README.md).
+in_ci() { cat "$work/values" "$work/endpoint" | incus exec ci -- bash /opt/ws/ubuntu/checks/scan.sh "$start"; }
+must "ci holds no value in its files, its processes or its journal" in_ci
+# The config is read whole first, so that a failed read fails the case.
+config_clean() {
+    local config
+    config=$(incus config show ci --expanded) && ! grep -qF -f "$work/values" -f "$work/endpoint" <<<"$config"
+}
+must "ci's config holds no value" config_clean
+# The values reach no file of the host: root's, the machine's own and ws's.
+leaks=$(grep -rIlF -f "$work/values" /etc /root /var/lib/ws /opt 2>/dev/null || true)
+[ -z "$leaks" ] || fail "a file of the host holds a value: $leaks"
+echo "ok: no file of the host holds a value"
+if grep -qF -f "$work/values" -f "$work/endpoint" "$work/out"; then
+    fail "an output of the task's holds a value"
+fi
+echo "ok: no output of the task's holds a value"

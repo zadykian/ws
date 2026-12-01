@@ -20,9 +20,9 @@ type HostKeys struct {
 	Out io.Writer
 	// KeyFile is fnox's age key file, whose stub the Nano's PIN and touch open.
 	KeyFile string
-	// Confirm asks the user to compare a keeper that the secrets do not hold yet. Its error stops
-	// Add, and nothing changes. nil asks nothing.
-	Confirm func(context.Context) error
+	// Confirm shows what Add takes where that is due: a secrets key that the label lacks, to compare, or
+	// what other labels lose. Its error stops Add, and nothing changes. nil asks nothing.
+	Confirm func(context.Context, Taking) error
 }
 
 // edited is a clone whose files an edit changed, and whose values fnox encrypted again.
@@ -34,18 +34,23 @@ type edited struct {
 	changed []string
 }
 
-// Add makes k's keeper hostname's recipient and its deploy key the read-only one titled hostname,
+// Add makes k's secrets key hostname's recipient and its deploy key the read-only one titled hostname,
 // and lands a change where one is due. It lists the deploy keys before the Nano's touch, and runs
-// Confirm before fnox. server is the Mac's name. byHand lists the secrets' stray keys.
-func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (byHand []string, err error) {
+// Confirm before fnox and before any deploy key changes. server is the Mac's name. byHand lists
+// the secrets' stray keys.
+func (h HostKeys) Add(ctx context.Context, server, hostname string, k Key) (byHand []string, err error) {
 	known, err := knownKeys(h.M, h.Getenv("HOME"))
 	if err != nil {
 		return nil, err
 	}
-	set := func(f Files) (Files, []string, error) {
+	set := func(f Files, keys []DeployKey) (Files, []string, error) {
 		out, changed, err := setHostKey(f, hostname, k.Recipient)
-		if err == nil && len(changed) > 0 && h.Confirm != nil {
-			err = h.Confirm(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		t, err := taking(f, out, hostname, k, keys)
+		if err == nil && t.due() && h.Confirm != nil {
+			err = h.Confirm(ctx, t)
 		}
 		return out, changed, err
 	}
@@ -77,10 +82,10 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (b
 				s.Key, values.List(s.Names), s.Why))
 		}
 		if len(e.changed) == 0 {
-			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the keeper of %s\n", hostname)
+			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the secrets key of %s\n", hostname)
 			return nil
 		}
-		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the keeper of " + hostname,
+		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the secrets key of " + hostname,
 			Body: "Added by ws macos secrets add " + server + ".", Files: e.changed})
 		return err
 	})
@@ -95,7 +100,7 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Keeper) (b
 // title, as a server whose hostname changed may hold it under another.
 func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 	var labels []string
-	drop := func(f Files) (out Files, changed []string, err error) {
+	drop := func(f Files, _ []DeployKey) (out Files, changed []string, err error) {
 		out, changed, labels, err = dropKey(f, key)
 		return out, changed, err
 	}
@@ -108,12 +113,12 @@ func (h HostKeys) Drop(ctx context.Context, server, key string) error {
 }
 
 // DropHost takes the label hostname out of the recipients in the secrets and lands the change. Then
-// it deletes the deploy key titled hostname. It goes by the label, not by the keeper that the host
-// holds now, so that a keeper that changed, or a rerun after the change landed, leaves none behind.
+// it deletes the deploy key titled hostname. It goes by the label, not by the host's secrets key now.
+// So a changed key, or a rerun after the change landed, leaves none behind.
 func (h HostKeys) DropHost(ctx context.Context, server, hostname string) error {
-	drop := func(f Files) (Files, []string, error) { return dropLabel(f, hostname) }
+	drop := func(f Files, _ []DeployKey) (Files, []string, error) { return dropLabel(f, hostname) }
 	return h.change(ctx, drop, func(e edited) error {
-		if err := h.land(ctx, e, server, "keeper", []string{hostname}); err != nil {
+		if err := h.land(ctx, e, server, "secrets key", []string{hostname}); err != nil {
 			return err
 		}
 		return h.deleteKeys(ctx, e, func(k DeployKey) bool { return k.Title == hostname })
@@ -144,9 +149,10 @@ func (h HostKeys) deleteKeys(ctx context.Context, e edited, match func(DeployKey
 	return nil
 }
 
-// change clones the repository, edits its fnox files by edit, writes them and encrypts their values
-// again, then runs finish while the clone stays.
-func (h HostKeys) change(ctx context.Context, edit func(Files) (Files, []string, error), finish func(edited) error) error {
+// change clones the repository, edits its fnox files by edit, which the deploy keys inform, writes
+// them and encrypts their values again, then runs finish while the clone stays.
+func (h HostKeys) change(ctx context.Context, edit func(Files, []DeployKey) (Files, []string, error),
+	finish func(edited) error) error {
 	clone, err := OpenTree(ctx, h.M, h.Getenv, h.KeyFile)
 	if err != nil {
 		return err
@@ -161,7 +167,7 @@ func (h HostKeys) change(ctx context.Context, edit func(Files) (Files, []string,
 	if err != nil {
 		return err
 	}
-	files, changed, err := edit(files)
+	files, changed, err := edit(files, keys)
 	if err != nil {
 		return err
 	}

@@ -42,14 +42,14 @@ guest() { (
     . "$dir/guest.sh"
     "$@"
 ); }
-keeper() { (
+host_secrets() { (
     # shellcheck disable=SC1091 # the path is the test's variable
-    . "$dir/keeper.sh"
+    . "$dir/host-secrets.sh"
     "$@"
 ); }
-forward() { (
+reach() { (
     # shellcheck disable=SC1091 # the path is the test's variable
-    . "$dir/forward.sh"
+    . "$dir/reach.sh"
     "$@"
 ); }
 
@@ -184,6 +184,7 @@ JOURNAL=$tmp/journal-none expect "a journal with no line of this run" fail host 
 
 expect "a guest with no ikeward" ok host no_ikeward g1
 HELD=0 expect "a guest that holds ikeward" fail host no_ikeward g1
+REACH=1 expect "a guest that runs no command" fail host no_ikeward g1
 
 # A guest's run is a failure where incus fails or the script exits non-zero, with no FAIL line.
 # fails_after runs a check on guest g1 and prints the count of failures.
@@ -199,62 +200,49 @@ expect "a run of check 9 that passes" fail guest_side fails_after check9
 PUSH=1 expect "a push that fails" ok guest_side fails_after check1
 RUN=1 expect "a run that exits 1 with no FAIL line" ok guest_side fails_after check1
 RUN=1 expect "the same on check 9" ok guest_side fails_after check9
+# no_guest runs a script's checks where ws lists no guest: it fails by that line alone, before any
+# check, as a loop over no guest passes.
 no_guest() {
+    local out
     # shellcheck disable=SC2034 # guests uses it
     ws=$tmp/bin/ws
-    main 1
+    out=$(main "$@") && return 1
+    [ "$out" = 'FAIL a guest is listed: the host lists none, or its list failed' ]
 }
-expect "a host that lists no guest" fail guest_side no_guest
+expect "a host that lists no guest" ok guest_side no_guest 1
+expect "the same on host.sh" ok host no_guest 5
+expect "the same on host-secrets.sh" ok host_secrets no_guest 15
+expect "the same on reach.sh" ok reach no_guest 16
+expect "a guest whose mise lists no fnox" ok guest_side no_fnox g1
+TOOLS='fnox 1.9.0' expect "a guest whose mise lists fnox" fail guest_side no_fnox g1
+MISE=1 expect "a guest whose mise fails" fail guest_side no_fnox g1
 
-# A credential's header names its key by the ID that systemd's source gives it, after Base64.
-sealed() { { printf '%b' "$(printf '%s' "$1" | sed 's/../\\x&/g')" && head -c 48 /dev/zero; } | base64 >"$tmp/$2"; }
-sealed 5a1c6a86df9d4096b1d5a65e0862f19a by-host
-sealed 1414258818a240cd900bce862db5c7b9 by-host-tpm2
-sealed 0c7cc07b117645919c4b0bea08bc20fe by-tpm2
-expect "a seal by the host's key" ok keeper sealed_by "$tmp/by-host" host
-expect "a seal by the host's key is no TPM's" fail keeper sealed_by "$tmp/by-host" host+tpm2
-expect "a seal by the host's key and the TPM's" ok keeper sealed_by "$tmp/by-host-tpm2" host+tpm2
-expect "a seal by the TPM's key alone" fail keeper sealed_by "$tmp/by-tpm2" host+tpm2
-expect "no credential" fail keeper sealed_by "$tmp/none" host
-
-# A key is of one form alone, beside its .pub.
-mkdir "$tmp/keys" && : >"$tmp/keys/sign.pub" && : >"$tmp/keys/sign.tpm"
-expect "a key in the TPM" ok keeper key_form "$tmp/keys" sign .tpm
-expect "a key in the TPM is not sealed" fail keeper key_form "$tmp/keys" sign .cred
-: >"$tmp/keys/sign.cred"
-expect "a key of both forms" fail keeper key_form "$tmp/keys" sign .tpm
-
-# A guest holds no secret of old, where incus finds none of its files.
-expect "a fetch that never ran" fail keeper fetched
-FETCH_RAN=7375761 expect "a fetch that ran and passed" ok keeper fetched
-FETCH_RAN=7375761 FETCH_RESULT=exit-code expect "a fetch that failed" fail keeper fetched
-expect "a guest with no secret of old" ok keeper holds_none g1
-HELD=0 expect "a guest that holds one" fail keeper holds_none g1
-expect "a guest whose gh holds no token" ok keeper no_token incus exec g1 --
-HELD=0 expect "a guest whose gh holds a token" fail keeper no_token incus exec g1 --
+# The cases of host-secrets.sh, held.sh and scan.sh.
+# shellcheck source=ubuntu/checks/host-secrets-cases.sh
+. "$here/host-secrets-cases.sh"
 
 # The VPN's guest is the one whose values hold WS_PRIVATE_NETWORK: true.
 mkdir -p "$tmp/guests/lab" "$tmp/guests/build"
 printf 'WS_PRIVATE_NETWORK: true\n' >"$tmp/guests/lab/values.yml"
 printf 'WS_PRIVATE_NETWORK: false\n' >"$tmp/guests/build/values.yml"
 vpn_guest() { [ "$(private_guest "$tmp/guests")" = lab ]; }
-expect "the VPN's guest is lab alone" ok forward vpn_guest
+expect "the VPN's guest is lab alone" ok reach vpn_guest
 printf 'WS_PRIVATE_NETWORK: True # the VPN\n' >"$tmp/guests/lab/values.yml"
-expect "the VPN's guest, as YAML reads a bool" ok forward vpn_guest
+expect "the VPN's guest, as YAML reads a bool" ok reach vpn_guest
 
-# The forwarder's journal: a line a call, and no token's shape.
+# The git proxy's journal: a line a call, and no token's shape.
 {
     echo 'guest=lab method="GET" host="api.github.com" path="/user" status=200'
     echo 'guest=lab method="GET" host="release-assets.githubusercontent.com" path="/a" status=200'
     echo 'guest=build method="GET" host="github.com" path="/zadykian/ws.git/info/refs" status=403'
-} >"$tmp/forward-log"
-expect "a call to the API" ok forward has_call "$tmp/forward-log" lab 'api\.github\.com'
-expect "a call to a release's asset" ok forward has_call "$tmp/forward-log" lab '[a-z.-]*githubusercontent\.com'
-expect "another guest's call" fail forward has_call "$tmp/forward-log" lab 'github\.com'
-expect "a call refused" fail forward has_call "$tmp/forward-log" build 'github\.com'
-expect "a journal with no token" ok forward tokenless "$tmp/forward-log"
-printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/forward-log"
-expect "a journal with a token's shape" fail forward tokenless "$tmp/forward-log"
+} >"$tmp/reach-log"
+expect "a call to the API" ok reach has_call "$tmp/reach-log" lab 'api\.github\.com'
+expect "a call to a release's asset" ok reach has_call "$tmp/reach-log" lab '[a-z.-]*githubusercontent\.com'
+expect "another guest's call" fail reach has_call "$tmp/reach-log" lab 'github\.com'
+expect "a call refused" fail reach has_call "$tmp/reach-log" build 'github\.com'
+expect "a journal with no token" ok reach tokenless "$tmp/reach-log"
+printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/reach-log"
+expect "a journal with a token's shape" fail reach tokenless "$tmp/reach-log"
 
 [ "$failed" -eq 0 ] || exit 1
 echo "checks-test: ok"

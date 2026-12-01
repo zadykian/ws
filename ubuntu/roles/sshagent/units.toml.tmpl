@@ -1,0 +1,68 @@
+# agent's units: an ssh agent a guest, and one of the host's own, of keys the host holds. The fact
+# tpm picks the form, so two units write each service and one of them is off. README.md says why.
+
+# Each guest's socket, an instance a guest. After the tunnel's units, so that incus's guests, which
+# wait on state/ssh-agent-keys, still come after them.
+[file.ssh-agent-socket]
+after = "state/tunnel-guest-ufw"
+path = "/etc/systemd/system/ws-ssh-agent@.socket"
+source = "files/ws-ssh-agent@.socket"
+when = { side = "host" }
+
+[file.ssh-agent-service-tpm]
+after = "file/ssh-agent-socket"
+path = "/etc/systemd/system/ws-ssh-agent@.service"
+source = "files/ws-ssh-agent@.service.tpm"
+when = { side = "host", tpm = "yes" }
+
+[file.ssh-agent-service-key]
+after = "file/ssh-agent-service-tpm"
+path = "/etc/systemd/system/ws-ssh-agent@.service"
+source = "files/ws-ssh-agent@.service.key"
+when = { side = "host", tpm = "!yes" }
+
+# The host's own agent, for its deploy key. A change of a file restarts the socket, which stops
+# the service with it.
+[service.ssh-agent-host-tpm]
+after = "file/ssh-agent-service-key"
+unit = "ws-ssh-agent-host.socket"
+enabled = true
+run = "running"
+when = { side = "host", tpm = "yes" }
+
+[[service.ssh-agent-host-tpm.file]]
+path = "/etc/systemd/system/ws-ssh-agent-host.socket"
+source = "files/ws-ssh-agent-host.socket"
+
+[[service.ssh-agent-host-tpm.file]]
+path = "/etc/systemd/system/ws-ssh-agent-host.service"
+source = "files/ws-ssh-agent-host.service.tpm"
+
+[service.ssh-agent-host-key]
+after = "service/ssh-agent-host-tpm"
+unit = "ws-ssh-agent-host.socket"
+enabled = true
+run = "running"
+when = { side = "host", tpm = "!yes" }
+
+[[service.ssh-agent-host-key.file]]
+path = "/etc/systemd/system/ws-ssh-agent-host.socket"
+source = "files/ws-ssh-agent-host.socket"
+
+[[service.ssh-agent-host-key.file]]
+path = "/etc/systemd/system/ws-ssh-agent-host.service"
+source = "files/ws-ssh-agent-host.service.key"
+
+# Says the runbook's step where the TPM's lockoutAuth is unset, and passes: root could clear the
+# TPM, and every key in it.
+[guard.tpm-lockout]
+after = "service/ssh-agent-host-key"
+command = ["{{ self }}", "ubuntu", "host", "tpm", "lockout"]
+when = { side = "host", tpm = "yes" }
+
+# The keys, made once, each guest's socket started, and a gone guest's stopped. A key of the other
+# form fails it, so that nothing after it seals over a fact that changed.
+[state.ssh-agent-keys]
+after = "guard/tpm-lockout"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ssh-agent", "keys"], check = ["{{ self }}", "ubuntu", "host", "ssh-agent", "keys", "--check"] }
+when = { side = "host" }

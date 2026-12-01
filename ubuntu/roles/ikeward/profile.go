@@ -22,7 +22,7 @@ type Profile struct {
 }
 
 // InRun reports whether the run's env, by lookup, sets either file's variable. A run of the
-// secrets task sets them, from ikeward's mise.keeper.toml. A run without them leaves the VPN alone.
+// secrets task sets them, from ikeward's mise.secrets.toml. A run without them leaves the VPN alone.
 func InRun(lookup func(string) (string, bool)) bool {
 	_, p12Set := lookup(ikewardinstall.P12Var)
 	_, sswanSet := lookup(ikewardinstall.SswanVar)

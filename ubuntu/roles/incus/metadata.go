@@ -53,7 +53,7 @@ var seeds = []struct{ file, key, fallback string }{
 const socketMark = "sockets.tpl"
 
 // socketDirs are the directories of the sockets that a guest's devices make.
-var socketDirs = []string{path.Dir(values.OTLPSocket), path.Dir(values.AgentSocket), path.Dir(values.ForwardGHSocket)}
+var socketDirs = []string{path.Dir(values.OTLPSocket), path.Dir(values.SSHAgentSocket), path.Dir(values.GitProxyGHSocket)}
 
 // incusArch names the architectures of an image as Incus does, by dpkg's name.
 var incusArch = map[string]string{"amd64": "x86_64", "arm64": "aarch64"}

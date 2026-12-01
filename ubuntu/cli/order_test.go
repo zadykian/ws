@@ -67,8 +67,16 @@ func TestSignozRunsAfterDocker(t *testing.T) {
 	before(t, "service/docker", "compose/signoz")
 }
 
-// signoz's units run in order: the password, the project, then the sync.
+// signoz's units run in order: the password, the volume and its mount, the project, then the
+// sync. ClickHouse's data sits on the mount, which the project starts after.
 func TestSignozUnitsRunInOrder(t *testing.T) {
-	before(t, "state/signoz-password", "compose/signoz")
+	before(t, "state/signoz-password", "state/signoz-volume")
+	before(t, "state/signoz-volume", "service/signoz-volume")
+	before(t, "service/signoz-volume", "compose/signoz")
 	before(t, "compose/signoz", "state/signoz-sync")
+}
+
+// The trim timer starts once SigNoz runs, as its first run asks ClickHouse.
+func TestSignozTrimTimerRunsAfterTheProject(t *testing.T) {
+	before(t, "compose/signoz", "service/signoz-trim")
 }
