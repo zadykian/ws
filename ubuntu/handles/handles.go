@@ -1,0 +1,75 @@
+// Package handles lists what a host gives each guest: a way to a service of the host's, which
+// holds the secret that the guest never does. The roles, the checks and the pages that name a
+// handle read this list (ubuntu/roles/incus/handles.md).
+package handles
+
+import (
+	"path"
+)
+
+// Dir is the one directory of a guest's sockets. A guest's proxy device makes its socket, never its
+// directory, so the image holds it. It sits outside /run and /tmp, which a guest mounts after its
+// devices start. Each socket there is named as the host's end is, where that is a socket.
+const Dir = "/var/lib/ws/handles"
+
+const (
+	// GuestsIntake is the host's collector's OTLP/gRPC receiver of its guests, on its loopback, which
+	// each guest's device connects to. Their data passes the collector on its way to SigNoz.
+	GuestsIntake = "127.0.0.1:4319"
+	// OtelcolID is the user ID and the group ID of otelcol-contrib in every guest. A guest's device
+	// names them by number for the socket's owner, so ws makes the account before the .deb does.
+	OtelcolID = 800
+)
+
+// Handle is one proxy device of a guest's instance. Its guest end is a socket, or a port on the
+// guest's loopback where the program takes no socket. Its host end is a file in the guest's own
+// directory on the host, or an address on the host's loopback.
+type Handle struct {
+	// Device is the device's name in the instance.
+	Device string
+	// Socket is the guest end's path, empty where the program takes a port.
+	Socket string
+	// Port is the guest end's address on the guest's loopback, where Socket is empty.
+	Port string
+	// HostFile is the host end's file name in the guest's directory, empty where HostAddr is set.
+	HostFile string
+	// HostAddr is the host end's address on the host's loopback, empty where HostFile is set.
+	HostAddr string
+	// Owner is the number of the socket's user and group in the guest, and Mode its mode.
+	Owner int
+	Mode  string
+}
+
+// The four handles of a guest. Each guest socket sits outside /run, which a guest mounts over what
+// Incus binds there.
+var (
+	// OTLP leads a guest's collector to the host's collector, by a socket that otelcol-contrib alone opens.
+	OTLP = Handle{Device: "otlp", Socket: Dir + "/otlp.sock", HostAddr: GuestsIntake, Owner: OtelcolID, Mode: "0600"}
+	// SSHAgent leads a guest's ssh to the host's agent of its key, by a socket that root alone opens.
+	SSHAgent = Handle{Device: "ssh-agent", Socket: Dir + "/ssh-agent.sock", HostFile: "ssh-agent.sock", Mode: "0600"}
+	// GitProxyGH leads a guest's gh to its git proxy on the host, by a socket that root alone opens.
+	GitProxyGH = Handle{Device: "git-proxy-gh", Socket: Dir + "/git-proxy-gh.sock", HostFile: "git-proxy-gh.sock", Mode: "0600"}
+	// GitProxyGit leads a guest's git to its git proxy, on the guest's loopback, as git takes no
+	// socket. The git proxy routes a call by this Host and the path's first part.
+	GitProxyGit = Handle{Device: "git-proxy-git", Port: "127.0.0.1:14380", HostFile: "git-proxy-git.sock"}
+)
+
+// All returns the handles in the order of a guest's devices.
+func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit} }
+
+// Listen returns the device's listen key: the guest's end.
+func (h Handle) Listen() string {
+	if h.Socket != "" {
+		return "unix:" + h.Socket
+	}
+	return "tcp:" + h.Port
+}
+
+// Connect returns the device's connect key: the host's end. guestDir is the guest's own directory
+// on the host.
+func (h Handle) Connect(guestDir string) string {
+	if h.HostAddr != "" {
+		return "tcp:" + h.HostAddr
+	}
+	return "unix:" + path.Join(guestDir, h.HostFile)
+}

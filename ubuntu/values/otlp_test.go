@@ -1,6 +1,10 @@
 package values
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/zadykian/ws/ubuntu/handles"
+)
 
 // One exporter endpoint on each side. The host's own SigNoz is on loopback. A guest reaches it by
 // the socket that its device makes.
@@ -14,7 +18,7 @@ func TestTheExportersEndpointFollowsTheSide(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, c := range map[string]struct{ got, want string }{
-		"a guest":  {guest.OTLPEndpoint(), "unix:///var/lib/ws/otlp/signoz.sock"},
+		"a guest":  {guest.OTLPEndpoint(), "unix:///var/lib/ws/handles/otlp.sock"},
 		"the host": {host.OTLPEndpoint(), "127.0.0.1:14317"},
 	} {
 		if c.got != c.want {
@@ -40,7 +44,7 @@ func TestOnlyTheHostReceivesTheGuests(t *testing.T) {
 	if guest.ReceivesGuests() || !host.ReceivesGuests() {
 		t.Errorf("guest %v, host %v: want the host alone", guest.ReceivesGuests(), host.ReceivesGuests())
 	}
-	if GuestsIntake != "127.0.0.1:4319" || GuestsIntake == SignozIntake {
-		t.Errorf("the guests' receiver is %s, SigNoz's intake %s", GuestsIntake, SignozIntake)
+	if handles.GuestsIntake != "127.0.0.1:4319" || handles.GuestsIntake == SignozIntake {
+		t.Errorf("the guests' receiver is %s, SigNoz's intake %s", handles.GuestsIntake, SignozIntake)
 	}
 }

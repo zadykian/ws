@@ -6,7 +6,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // miseFile is the part of a role's mise file that these tests read.
@@ -38,9 +38,9 @@ func readMise(t *testing.T, name string) miseFile {
 func TestTheGuestMakesTheCollectorsAccountAtTheDevicesIds(t *testing.T) {
 	f := readMise(t, "otelcol/mise.guest.toml")
 	user, group := f.Bootstrap.Users["otelcol-contrib"], f.Bootstrap.Groups["otelcol-contrib"]
-	if user.UID != values.OtelcolID || group.GID != values.OtelcolID {
+	if user.UID != handles.OtelcolID || group.GID != handles.OtelcolID {
 		t.Errorf("otelcol-contrib is made with uid %d and gid %d, want %d for both, as a guest's device names them",
-			user.UID, group.GID, values.OtelcolID)
+			user.UID, group.GID, handles.OtelcolID)
 	}
 }
 

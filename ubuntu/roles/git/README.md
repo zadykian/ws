@@ -53,11 +53,11 @@ the remote deleted, a landed pull request's say. A `false` in `~/.gitconfig` kee
 `/etc/ws/gitconfig` signs each commit with the guest's key, which its host holds, in its TPM or
 sealed ([sshagent](../sshagent/README.md#the-keys)). No file in the guest holds the private key. The
 `.pub` is the host's, which each setup pushes to `/root/.ssh/ws-sign.pub`, a constant
-([The link to the agent](../incus/sockets.md#the-link-to-the-agent)). `file/git-key-gone` removes
+([The link to the agent](../incus/handles.md#the-link-to-the-agent)). `file/git-key-gone` removes
 `/root/.ssh/ws-sign`, a guest's own key of old, which no unit makes now.
 
 `gpg.ssh.program` is `/etc/ws/agent-ssh-keygen`, which runs `ssh-keygen` with `SSH_AUTH_SOCK` at the
-guest's socket of the host's agent, `/var/lib/ws/ssh-agent/agent.sock`. So a shell, a unit and claude
+guest's socket of the host's agent, `/var/lib/ws/handles/ssh-agent.sock`. So a shell, a unit and claude
 sign alike, whatever agent their environment names. An agent forwarded from the Mac, which holds
 no key of the guest's, is passed by. Not `/etc/environment` or `IdentityAgent`: a unit starts
 from a cleared environment, and `ssh-keygen -Y sign` reads no ssh_config. `ws ubuntu ssh list`
@@ -192,7 +192,7 @@ in a temporary directory. The test of the hook's wiring skips on an older git.
 A guest's git holds no token and no credential program. It reaches GitHub by the host's
 [git proxy](../gitproxy/README.md#the-git-proxy), which adds the token, on the loopback port
 `127.0.0.1:14380` of the guest's device `git-proxy-git`
-([The links to the git proxy](../incus/sockets.md#the-links-to-the-git-proxy)).
+([The links to the git proxy](../incus/handles.md#the-links-to-the-git-proxy)).
 `/etc/ws/gitconfig` leads each form of GitHub's and gist's URLs there by `url.insteadOf`:
 
 ```ini

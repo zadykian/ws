@@ -48,7 +48,7 @@ func TestCollectorSendsToSigNozAtItsSidesEndpoint(t *testing.T) {
 		data any
 		want string
 	}{
-		"a guest":  {guest, "unix:///var/lib/ws/otlp/signoz.sock"},
+		"a guest":  {guest, "unix:///var/lib/ws/handles/otlp.sock"},
 		"the host": {host, "127.0.0.1:14317"},
 	} {
 		signoz := exporter(rendered(t, c.data, ""), "otlp_grpc/signoz")

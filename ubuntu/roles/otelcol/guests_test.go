@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -38,8 +39,8 @@ func TestTheHostReceivesTheGuestsOnTheirDevicesPort(t *testing.T) {
 		}
 		protocols, _ := guests["protocols"].(map[string]any)
 		grpc, _ := protocols["grpc"].(map[string]any)
-		if _, http := protocols["http"]; http || grpc["endpoint"] != values.GuestsIntake {
-			t.Errorf("%s: otlp/guests takes %v, want gRPC alone on %s", name, protocols, values.GuestsIntake)
+		if _, http := protocols["http"]; http || grpc["endpoint"] != handles.GuestsIntake {
+			t.Errorf("%s: otlp/guests takes %v, want gRPC alone on %s", name, protocols, handles.GuestsIntake)
 		}
 	}
 }

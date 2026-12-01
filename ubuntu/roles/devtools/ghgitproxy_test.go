@@ -11,7 +11,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // hostsFile is gh's login of root, which holds no token.
@@ -21,15 +21,15 @@ const hostsFile = "/root/.config/gh/hosts.yml"
 // reads back from gh.
 func TestGHSocketIsThatOfTheGitProxy(t *testing.T) {
 	r := readRuns(t)["devtools-gh-socket"]
-	want := []string{"env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", values.GitProxyGHSocket}
+	want := []string{"env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", handles.GitProxyGH.Socket}
 	if !slices.Equal(r.Command, want) || r.User != "root" {
 		t.Errorf("command %q as %q, want %q as root", r.Command, r.User, want)
 	}
-	if len(r.Check) != 5 || r.Check[4] != values.GitProxyGHSocket {
-		t.Fatalf("check %q, want a shell line given %s", r.Check, values.GitProxyGHSocket)
+	if len(r.Check) != 5 || r.Check[4] != handles.GitProxyGH.Socket {
+		t.Fatalf("check %q, want a shell line given %s", r.Check, handles.GitProxyGH.Socket)
 	}
 	bin := t.TempDir()
-	for answer, pass := range map[string]bool{values.GitProxyGHSocket: true, "": false, "/run/other.sock": false} {
+	for answer, pass := range map[string]bool{handles.GitProxyGH.Socket: true, "": false, "/run/other.sock": false} {
 		fake(t, bin, "gh", `[ "$GH_TELEMETRY" = 0 ] && [ "$*" = "config get http_unix_socket" ] && echo `+answer)
 		if _, ok := script(t, r.Check, bin, r.Check[4]); ok != pass {
 			t.Errorf("gh says %q: the check passes %v, want %v", answer, ok, pass)
