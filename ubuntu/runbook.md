@@ -171,6 +171,34 @@ longer open fail too. Then make every key anew:
 A guest gone for good keeps its key, for a guest launched anew under its name. To end it, remove
 `/var/lib/ws/keys/guests/GUEST` and its key on GitHub.
 
+## SigNoz's volume
+
+ClickHouse's data sits on a fixed volume, an ext4 image mounted from boot
+([The volume](roles/signoz/README.md#the-volume)). Each step is by hand, as root, on the host.
+
+- **To grow it**, raise `WS_SIGNOZ_STORAGE_CAP_GIB` or `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT` in
+  `/etc/ws/values.yml`, and run `ws ubuntu host setup`. ClickHouse runs through it.
+- **To shrink it**, as setup refuses a lower size, which may lose data:
+    1. Bring the data under the new size's mark: `ws ubuntu host signoz trim --mark-bytes N`, with
+       N under that mark. Then wait ten minutes: ClickHouse removes a dropped part's files eight
+       minutes after the drop.
+    2. Stop ClickHouse and the mount: `docker stop signoz-telemetrystore-clickhouse-0-0`, then
+       `systemctl stop var-lib-ws-signoz-clickhouse.mount`.
+    3. Shrink the filesystem, then the file, to the same size NEWM in MiB, and never the file
+       alone: `e2fsck -f /var/lib/ws/signoz/clickhouse.img`,
+       `resize2fs /var/lib/ws/signoz/clickhouse.img NEWMM`, then
+       `truncate -s NEWMM /var/lib/ws/signoz/clickhouse.img`.
+    4. Lower the value, and run `ws ubuntu host setup`, which starts the mount and the stack.
+       Take NEWM at or under the size that the lower value gives, in whole 128 MiB: setup grows
+       an image under that size to it, and refuses one over it.
+- **A full volume** stops the inserts, and the root goes on. `systemctl status
+  ws-signoz-trim.service` says why the trim did not free it, and `df -h
+  /var/lib/ws/signoz/clickhouse` shows it. Wait for midnight UTC, when today's day can go, or
+  grow the volume. To free it at once, drop a partition of today's by hand, with its table and
+  its `partition_id` from `system.parts`:
+  `docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "ALTER TABLE
+  signoz_logs.logs_v2 DROP PARTITION ID 'ID'"`.
+
 ## The checks on the real machine
 
 No doc settles some of what a host and its guests do, and CI has no runner of the host's kind.

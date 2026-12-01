@@ -101,8 +101,9 @@ root's at 0700.
   hand, `e2fsck -f` with the mount stopped. A failed mount fails no boot.
 - **A larger value** grows the image: `fallocate` to the new size, `losetup -c` and `resize2fs` on
   the mounted device, online. Where the image is unmounted, `e2fsck` runs first.
-- **A smaller value** is refused, with a pointer to the steps of a shrink by hand, as a shrink may
-  lose data. A host in a container cannot make a loop device, and is refused.
+- **A smaller value** is refused, as a shrink may lose data. The message points to
+  [the steps of a shrink by hand](../../runbook.md#signozs-volume).
+- **A host in a container** cannot make a loop device, and is refused.
 
 ClickHouse's data is a bind of `/var/lib/ws/signoz/clickhouse/data`, in the long form with
 `create_host_path: false`, a patch of the casting. Unmounted, that directory is missing, and the
