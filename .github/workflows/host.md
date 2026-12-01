@@ -108,6 +108,14 @@ three days old. `ws ubuntu host signoz trim --mark-bytes 1` then drops every pas
 today's. It fails, as today's data alone passes one byte
 ([The trim](../../ubuntu/roles/signoz/README.md#the-trim)).
 
+ClickHouse's volume ([signoz-volume-checks.sh](../signoz-volume-checks.sh)) is an ext4 on a loop
+device, which ClickHouse's container binds, and `data` is `101:101`. The image holds every block of
+its size, and ClickHouse's disk keeps 256 MiB free. The job's values give it 2 GiB. Raised to 3 GiB,
+the volume grows under a running ClickHouse, and a lower size is refused with the runbook named.
+With a filler that leaves 128 MiB, an insert fails with `NOT_ENOUGH_SPACE`, the root's free space
+stays, and a drop of a partition succeeds. The trim's timer is stopped for that case and started
+after it ([SigNoz's volume](../../ubuntu/runbook.md#signozs-volume)). The log prints `df -h /` once.
+
 The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key under
 `/var/lib/ws/keys` is a `.cred`, `0600`, sealed by the host's key. No file there holds a private key
 in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s
