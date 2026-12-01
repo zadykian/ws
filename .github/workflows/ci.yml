@@ -181,14 +181,27 @@ jobs:
       - name: ws update's cases
         run: .github/update-checks.sh
       # The installer's cloud-init, which the runner has not: Ubuntu 26.04's, in a container. Its
-      # ssh-keygen runs the first boot's line that keeps the Mac's key.
+      # ssh-keygen runs the first boot's line that keeps the Mac's key. The container takes the
+      # runner's mirrors where the runner has them, as archive.ubuntu.com was slow and failed a
+      # run. Its copy of the list names http for each https mirror, as the image has no CA
+      # bundle, and both of its stanzas take it. --error-on=any fails the step on a failed fetch,
+      # which apt-get update passes by.
       - name: The autoinstall file
         env:
           IMAGE: >-
             ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
         run: |
-          docker run --rm -v "$PWD:/ws:ro" -w /ws "$IMAGE" sh -ec '
-              apt-get update -qq
+          mirrors=()
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+              sed 's|^https://|http://|' /etc/apt/apt-mirrors.txt >"$RUNNER_TEMP/apt-mirrors.txt"
+              mirrors=(-v "$RUNNER_TEMP/apt-mirrors.txt:/etc/apt/apt-mirrors.txt:ro")
+          fi
+          docker run --rm "${mirrors[@]}" -v "$PWD:/ws:ro" -w /ws "$IMAGE" sh -ec '
+              if [ -f /etc/apt/apt-mirrors.txt ]; then
+                  sed -Ei "s#http://(archive|security)[^ ]*#mirror+file:/etc/apt/apt-mirrors.txt#" \
+                      /etc/apt/sources.list.d/ubuntu.sources
+              fi
+              apt-get update -qq --error-on=any
               apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
               .github/autoinstall-checks.sh'
 
