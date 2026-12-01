@@ -38,6 +38,11 @@ Docker's. They call `ws ubuntu host signoz`. otelcol's units hang below the sync
 
 - `state/signoz-password` runs `ws ubuntu host signoz password` where its `--check` fails: where
   `root.env` is missing, or has another owner or mode.
+- `state/signoz-volume` runs `ws ubuntu host signoz volume` where its `--check` fails: where the
+  image is missing, smaller than wanted, or not the size of its device and filesystem, or `data`
+  is not 101:101 at 0750 ([The volume](#the-volume)).
+- `service/signoz-volume` is the mount unit `var-lib-ws-signoz-clickhouse.mount`, enabled and
+  running. The project starts after it.
 - `compose/signoz`, of the kind `compose`, ups the project. It keeps the SHA-256 of the files in
   `/opt/signoz`, `root.env` included, in `/var/lib/ws/compose/signoz`. Where they differ from the
   last good up, as after a new password or a forge, it recreates every container. A container
@@ -67,6 +72,34 @@ does. ws does not rewrite the stored data.
 Ninety days bound how long a secret that a session printed rests in SigNoz, where the collector's
 mask missed it ([otelcol](../otelcol/README.md#the-tokens-shapes)). ws scrubs nothing that SigNoz
 stored: the retention ends it.
+
+## The volume
+
+ClickHouse's data lives on a volume of a fixed size, so that a full one stops ClickHouse's
+inserts and never fills the root. The volume is an ext4 image, `/var/lib/ws/signoz/clickhouse.img`,
+mounted from boot on `/var/lib/ws/signoz/clickhouse` by a loop device. Its directory is
+root's at 0700.
+
+- **The size** is the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB`, 512, and
+  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, 25, of the root's size, in whole block groups of 128 MiB.
+  ext4 leaves out a last group too small for its tables, and would then stay short of the file.
+  What the ext4 holds is about 2% smaller.
+- **The blocks** are taken from the root at once, by `fallocate`: a sparse image would take them as
+  ClickHouse writes, and the root would fill before ext4 did. `mkfs.ext4` runs with
+  `-E nodiscard`, as its discard punches the file hollow, and the mount has no `discard`. Setup
+  refuses to make or grow the image where it leaves the root under 10% free, and names the most
+  that fits.
+- **The filesystem** holds no share for root (`-m 0`), as ClickHouse runs as 101:101, and is
+  labelled `ws-clickhouse`. mkfs copies a seed that holds `data` at 0750 for 101:101, so that
+  the directory is there, with its owner, from the first mount.
+- **The mount** has the options `loop,noatime,nodev,nosuid,errors=remount-ro`. On an error ext4
+  stops the writes, and the root goes on. `fstab` does not list it, so `fstrim.timer` leaves it
+  alone, and nothing checks it at boot: ext4's journal replays at the mount. A full check is by
+  hand, `e2fsck -f` with the mount stopped. A failed mount fails no boot.
+- **A larger value** grows the image: `fallocate` to the new size, `losetup -c` and `resize2fs` on
+  the mounted device, online. Where the image is unmounted, `e2fsck` runs first.
+- **A smaller value** is refused, with a pointer to the steps of a shrink by hand, as a shrink may
+  lose data. A host in a container cannot make a loop device, and is refused.
 
 ## The storage cap
 
