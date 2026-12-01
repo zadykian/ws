@@ -132,7 +132,11 @@ services:
     - signoz-network
     restart: unless-stopped
     volumes:
-    - signoz-telemetrystore-0-0-data:/var/lib/clickhouse
+    - bind:
+        create_host_path: false
+      source: /var/lib/ws/signoz/clickhouse/data
+      target: /var/lib/clickhouse
+      type: bind
     - signoz-telemetrystore-user-scripts:/var/lib/clickhouse/user_scripts:ro
     - ./telemetrystore/clickhouse/config-0-0.yaml:/etc/clickhouse-server/config-0-0.yaml:ro
     - ./telemetrystore/clickhouse/functions.yaml:/etc/clickhouse-server/functions.yaml:ro
@@ -186,7 +190,5 @@ volumes:
     name: signoz-metastore-postgres-0-data
   signoz-telemetrykeeper-0-data:
     name: signoz-telemetrykeeper-0-data
-  signoz-telemetrystore-0-0-data:
-    name: signoz-telemetrystore-0-0-data
   signoz-telemetrystore-user-scripts:
     name: signoz-telemetrystore-user-scripts

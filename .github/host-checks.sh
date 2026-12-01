@@ -44,10 +44,11 @@ install -m 600 "$keys/key.pub" /root/.ssh/authorized_keys
 pool_file=/mnt/ws-pool.img
 truncate -s 32G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
-# zram's device is small, as a trial swaps little, and waagent's swap file goes for it.
+# zram's device is small, as a trial swaps little, and waagent's swap file goes for it. ClickHouse's
+# volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" >/etc/ws/values.yml
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' >/etc/ws/values.yml
 # One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
 # guest's roles, Docker's and devtools' among them, so it takes most of the runner.
 printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' >>/etc/ws/values.yml
@@ -231,8 +232,9 @@ guest_metric() {
     return 1
 }
 must "a metric of ci's reaches SigNoz under ci's name" guest_metric
-# The trim drops the past days of a probe's log and keeps today's (ubuntu/roles/signoz/README.md#the-storage-cap).
-must "the trim keeps SigNoz's telemetry under its cap" "$(dirname "$0")/signoz-trim-checks.sh"
+# The trim drops the past days of a probe's log and keeps today's (ubuntu/roles/signoz/README.md#the-trim).
+must "the trim keeps SigNoz's telemetry under the mark" "$(dirname "$0")/signoz-trim-checks.sh"
+must "ClickHouse's volume holds the data, grows, and caps a full disk" "$(dirname "$0")/signoz-volume-checks.sh"
 # ci and the host send tokens' shapes in a span, logs and journal lines. Each reaches the host's
 # SigNoz as **** (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
 must "a token from ci or the host reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
@@ -248,8 +250,7 @@ must "the guest holds no resolver of the VPN" bash -c \
 dir=/run/ws/guests/ci
 must "the guest's directory is root's and 0710, with its id as its group" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
 must "the directory above the guests' is root's and 0755" bash -c "[ \"\$(stat -c '%a %u %g' /run/ws/guests)\" = '755 0 0' ]"
-chmod 0700 "$dir"
-chgrp 0 "$dir"
+install -d -m 0700 -g 0 "$dir"
 /usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || cat "$log"
 must "the guests unit finds the directory changed" grep -qF "set the directory $dir by systemd-tmpfiles" "$log"
 must "the guests unit sets the directory back" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
