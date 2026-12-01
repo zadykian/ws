@@ -20,8 +20,9 @@ and CI.
   holds its pins, and its templates and files beside its spec. ws-fans, the fans' service, is
   `ws ubuntu host fans`, in `ubuntu/roles/fans/daemon`.
 - `ubuntu/`: Ubuntu's side, its roles in `ubuntu/roles/`. Beside them sit the packages that
-  serve them all, `cli` and `values`, the runbook, and `autoinstall.yaml`, the installer's
-  answers ([The install job](../.github/workflows/release.md#the-install-job)). `guest/` is the
+  serve them all, `cli`, `handles` and `values`, the runbook, and `autoinstall.yaml`, the
+  installer's answers
+  ([The install job](../.github/workflows/release.md#the-install-job)). `guest/` is the
   guest's run directory, `mise -C /opt/ws/ubuntu/guest`, with its `conf.d` link and its lock.
   `host/` is the host's, `mise -C /opt/ws/ubuntu/host`, with its `conf.d` link, its lock and
   `mise-tasks/secrets`, the task that runs the bootstrap under ws's secrets

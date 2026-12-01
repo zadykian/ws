@@ -11,7 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/gitcfg"
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 func TestGitUnits(t *testing.T) {
@@ -194,8 +194,8 @@ func TestGitKeygenGivesSshKeygenTheHostsAgent(t *testing.T) {
 	if !strings.HasPrefix(got, want) || m.Modes[p] != 0o755 || m.Owners[p] != [2]int{} {
 		t.Errorf("%s = %q, mode %o, owner %v; want ws's header on line 2, root's, 755", p, got, m.Modes[p], m.Owners[p])
 	}
-	if !strings.HasSuffix(got, "\nSSH_AUTH_SOCK="+values.SSHAgentSocket+"\nexport SSH_AUTH_SOCK\nexec ssh-keygen \"$@\"\n") {
-		t.Errorf("%s = %q, want ssh-keygen run with SSH_AUTH_SOCK at %s", p, got, values.SSHAgentSocket)
+	if !strings.HasSuffix(got, "\nSSH_AUTH_SOCK="+handles.SSHAgent.Socket+"\nexport SSH_AUTH_SOCK\nexec ssh-keygen \"$@\"\n") {
+		t.Errorf("%s = %q, want ssh-keygen run with SSH_AUTH_SOCK at %s", p, got, handles.SSHAgent.Socket)
 	}
 }
 

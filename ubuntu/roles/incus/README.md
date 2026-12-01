@@ -11,7 +11,7 @@ units ([The frame](../frame/README.md)):
 | [`units.toml.tmpl`](units.toml.tmpl) | The units, which run `ws ubuntu host incus OBJECT`. |
 | [`files/`](files) | The table of sources and its service's unit file. |
 | [`object/`](object) | The package that reads, compares and writes one of Incus's objects. |
-| [`sockets.md`](sockets.md) | How a guest reaches the host's services by a socket. |
+| [`handles.md`](handles.md) | A guest's handles: how it reaches the host's services by a socket. |
 
 mise takes Zabbly's key only where its primary fingerprint is the one that the source pins,
 `4EFC 5906 96CB 15B8 7C73 A3AD 82CC 8797 C838 DCFD`: a changed key fails the
@@ -106,7 +106,7 @@ names what Docker in a guest needs, which a guest cannot load. No VPN runs in a 
 ikeward's modules is there. `br_netfilter` is not
 one, so a Docker network in a guest with `enable_icc` off, or with the userland proxy off, fails: ws
 does not support it. Its NIC joins the bridge with `security.mac_filtering` and `security.port_isolation`,
-and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](sockets.md#the-link-to-signoz).
+and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](handles.md#the-link-to-signoz).
 `security.guestapi` is off, so a guest has no `/dev/incus`, whose answers hold its instance's
 config and devices. No code of ws's reads it. Incus takes it from a running guest as the profile
 changes, so no guest waits for a restart.
@@ -196,8 +196,8 @@ the image's metadata, whose templates write cloud-init's NoCloud seed in
 | `user-data`, `vendor-data` | The instance's `cloud-init.user-data` and `cloud-init.vendor-data`, or `#cloud-config` and `{}`. |
 | `network-config` | The instance's `cloud-init.network-config`, or DHCP on `eth0`. |
 
-The image holds three more files, `README` in `/var/lib/ws/otlp`, `ssh-agent` and `git-proxy`, so that
-[the directories of a guest's sockets](sockets.md#the-sockets-in-a-guest) exist at its first start.
+The image holds one more file, `README` in `/var/lib/ws/handles`, so that
+[the directory of a guest's handles](handles.md#the-directory-of-handles) exists at its first start.
 
 cloud-init then makes the host keys, the name and the netplan on the first boot. The seed is
 written as an instance is created or copied, so a changed key of it reaches a guest that is made
@@ -220,12 +220,12 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | Key | Value |
 | --- | --- |
 | `profiles` | `ws` alone. |
-| `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](sockets.md#a-guests-id). |
+| `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](handles.md#a-guests-id). |
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. The guest of `WS_PRIVATE_NETWORK` takes `ws-egress-vpn` in place of `ws-egress`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
-| `devices.otlp` | [The link to SigNoz](sockets.md#the-link-to-signoz), whose proxy runs as the guest's id. |
-| `devices.ssh-agent` | [The link to the agent](sockets.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
-| `devices.git-proxy-gh`, `devices.git-proxy-git` | [The links to the git proxy](sockets.md#the-links-to-the-git-proxy), gh's socket and git's port, on every guest. |
+| `devices.otlp` | [The link to SigNoz](handles.md#the-link-to-signoz), whose proxy runs as the guest's id. |
+| `devices.ssh-agent` | [The link to the agent](handles.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
+| `devices.git-proxy-gh`, `devices.git-proxy-git` | [The links to the git proxy](handles.md#the-links-to-the-git-proxy), gh's socket and git's port, on every guest. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 
 The card is NVIDIA's, which several guests may hold at once, time-sliced and with no memory
@@ -267,7 +267,7 @@ to create a guest whose quota the pool cannot reserve: the quotas together must 
 After its start, `state/incus-guests` sets each guest up. It pushes `/usr/local/bin/ws`, and the
 guest's own values to `/etc/ws/values.yml` where the host holds a file, root's and mode 600. Then
 it pushes the `.pub` of the guest's signing key, `/var/lib/ws/keys/guests/NAME/sign.pub`, to
-`/root/.ssh/ws-sign.pub`, root's and 644 ([The link to the agent](sockets.md#the-link-to-the-agent)).
+`/root/.ssh/ws-sign.pub`, root's and 644 ([The link to the agent](handles.md#the-link-to-the-agent)).
 Each goes where the SHA-256 of the guest's copy differs. It then waits for the boot and for cloud-init,
 and asks the guest's own `ws ubuntu guest setup --plan`. Its exit 2, or no ws in the guest, makes
 the setup due, and `incus exec` runs it. A second run finds nothing due. A guest that cloud-init
@@ -297,4 +297,4 @@ A guest's setup runs no secrets task: the host keeps its secrets and serves them
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
 | `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](sockets.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |

@@ -8,11 +8,12 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // gitProxyJSON is lab's two devices of the git proxy as Incus lists them, whose values are all text.
-const gitProxyJSON = `"git-proxy-gh":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/git-proxy/gh.sock",` +
+const gitProxyJSON = `"git-proxy-gh":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/handles/git-proxy-gh.sock",` +
 	`"connect":"unix:/run/ws/guests/lab/git-proxy-gh.sock","uid":"0","gid":"0","mode":"0600","security.uid":"900001","security.gid":"900001"},` +
 	`"git-proxy-git":{"type":"proxy","bind":"instance","listen":"tcp:127.0.0.1:14380",` +
 	`"connect":"unix:/run/ws/guests/lab/git-proxy-git.sock","security.uid":"900001","security.gid":"900001"}`
@@ -46,11 +47,11 @@ func TestAGuestsGitProxyDevicesConnectToItsOwnDirectoryAsItsID(t *testing.T) {
 		dir := "unix:/run/ws/guests/" + c.guest.Name + "/"
 		want := map[string]map[string]string{
 			"git-proxy-gh": {
-				"type": "proxy", "bind": "instance", "listen": "unix:" + values.GitProxyGHSocket, "connect": dir + "git-proxy-gh.sock",
+				"type": "proxy", "bind": "instance", "listen": "unix:" + handles.GitProxyGH.Socket, "connect": dir + "git-proxy-gh.sock",
 				"uid": "0", "gid": "0", "mode": "0600", "security.uid": c.id, "security.gid": c.id,
 			},
 			"git-proxy-git": {
-				"type": "proxy", "bind": "instance", "listen": "tcp:" + values.GitProxyGitAddress, "connect": dir + "git-proxy-git.sock",
+				"type": "proxy", "bind": "instance", "listen": "tcp:" + handles.GitProxyGit.Port, "connect": dir + "git-proxy-git.sock",
 				"security.uid": c.id, "security.gid": c.id,
 			},
 		}
