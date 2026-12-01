@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// A guest's devices are four, each with its own name and its own guest end.
+// A guest's devices are five, each with its own name and its own guest end.
 func TestEachHandleHasItsOwnDeviceAndGuestEnd(t *testing.T) {
 	devices, ends := map[string]bool{}, map[string]bool{}
 	for _, h := range All() {
@@ -17,8 +17,8 @@ func TestEachHandleHasItsOwnDeviceAndGuestEnd(t *testing.T) {
 			t.Errorf("%s has not one guest end and one host end: %+v", h.Device, h)
 		}
 	}
-	if len(devices) != 4 {
-		t.Errorf("%d handles, want 4", len(devices))
+	if len(devices) != 5 {
+		t.Errorf("%d handles, want 5", len(devices))
 	}
 }
 
