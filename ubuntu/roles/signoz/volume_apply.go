@@ -7,8 +7,10 @@ import (
 )
 
 // create makes the image: its blocks taken from the root by fallocate, never sparse, and an ext4
-// on it with no discard, which would punch the file hollow. A new file is renamed to the image, so
-// that a run cut short leaves none without a filesystem.
+// on it with no discard, which would punch the file hollow. mkfs zeroes the inode tables itself,
+// as ext4 would later through the loop device, which punches them out. Where the file has no zero
+// range, mkfs punches them too, so a second fallocate takes them back. A new file is renamed to
+// the image, so that a run cut short leaves none without a filesystem.
 type create struct {
 	vol   volume
 	bytes int64
@@ -30,7 +32,8 @@ func (c create) Apply(ctx context.Context) error {
 		{"chown", fmt.Sprintf("%d:%d", clickhouseID, clickhouseID), seed + "/data"},
 		{"install", "-m", "0600", "/dev/null", fresh},
 		{"fallocate", "-l", strconv.FormatInt(c.bytes, 10), fresh},
-		{"mkfs.ext4", "-q", "-m", "0", "-E", "nodiscard", "-L", "ws-clickhouse", "-d", seed, fresh},
+		{"mkfs.ext4", "-q", "-m", "0", "-E", "nodiscard,lazy_itable_init=0", "-L", "ws-clickhouse", "-d", seed, fresh},
+		{"fallocate", "-l", strconv.FormatInt(c.bytes, 10), fresh},
 		{"mv", "-T", "--", fresh, VolumeImage},
 		{"rm", "-rf", "--", seed},
 	}
@@ -44,7 +47,7 @@ func (c create) Apply(ctx context.Context) error {
 
 // grow takes the image to bytes. A mounted image grows online: the loop device reads the new
 // size, and resize2fs takes the filesystem to it. An unmounted one is checked first, as resize2fs
-// asks.
+// asks. A last fallocate takes back the blocks that the new groups' tables left.
 type grow struct {
 	vol   volume
 	bytes int64
@@ -60,12 +63,18 @@ func (g grow) Apply(ctx context.Context) error {
 		return fmt.Errorf("fallocate: %w", err)
 	}
 	if g.dev != "" {
-		return resize{g.vol, g.dev}.Apply(ctx)
-	}
-	for _, s := range [][]string{{"e2fsck", "-f", "-p", VolumeImage}, {"resize2fs", VolumeImage}} {
-		if _, err := g.vol.m.RunRoot(ctx, s[0], s[1:]...); err != nil {
-			return fmt.Errorf("%s: %w", s[0], err)
+		if err := (resize{g.vol, g.dev}).Apply(ctx); err != nil {
+			return err
 		}
+	} else {
+		for _, s := range [][]string{{"e2fsck", "-f", "-p", VolumeImage}, {"resize2fs", VolumeImage}} {
+			if _, err := g.vol.m.RunRoot(ctx, s[0], s[1:]...); err != nil {
+				return fmt.Errorf("%s: %w", s[0], err)
+			}
+		}
+	}
+	if _, err := g.vol.m.RunRoot(ctx, "fallocate", "-l", strconv.FormatInt(g.bytes, 10), VolumeImage); err != nil {
+		return fmt.Errorf("fallocate: %w", err)
 	}
 	return nil
 }

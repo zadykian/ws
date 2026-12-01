@@ -43,7 +43,17 @@ bound() {
 }
 must "ClickHouse's data is a bind of the volume's data directory" bound
 must "the data directory is ClickHouse's own" test "$(stat -c %u:%g "$mount/data")" = 101:101
-held() { [ "$(du -B1 "$image" | cut -f1)" -ge "$(stat -c %s "$image")" ]; }
+# ext4 may still zero a short tail of an extent by a zero-out, so a thousandth of the size is
+# allowed.
+held() {
+    local used size
+    used=$(du -B1 "$image" | cut -f1)
+    size=$(stat -c %s "$image")
+    [ "$used" -ge "$((size - size / 1000))" ] || {
+        echo "the image holds $used bytes of $size" >&2
+        return 1
+    }
+}
 must "the image holds every block of its size" held
 # The disk's free space is the ext4's less the floor of 256 MiB, within what ClickHouse writes
 # between the two readings.
@@ -63,6 +73,7 @@ cap 3
 must "the volume takes the larger size" "${volume[@]}"
 must "the ext4 grew to the larger size" grown
 must "ClickHouse runs through the growth" running
+must "the grown image holds every block of its size" held
 must "a check finds the volume as wanted" "${volume[@]}" --check
 cap 2
 must "a lower size is refused, with the runbook named" says runbook "${volume[@]}" --check
