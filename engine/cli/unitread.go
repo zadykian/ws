@@ -24,11 +24,15 @@ func unitRead(p Env, ss sides) *cobra.Command {
 			"unit's read. --whole takes the UNITs for every line of mise's plan, as the plugin passes them: " +
 			"where the specs hold a unit they lack that is not " + InSync + ", each UNIT fails and names it, " +
 			"and each fails where ws runs outside the side's run directory, which mise must run in. " +
-			"ws's own lines go to stderr.",
+			"ws's own lines go to stderr. Where " + NamesOnly + " is names, it plans nothing and prints each UNIT " +
+			"as unread: ws unit verify sets it for mise's read, which needs the names alone.",
 		Args: cobra.MinimumNArgs(1),
 	}
 	whole := c.Flags().Bool("whole", false, "fail each UNIT where they lack a unit of the specs with a change")
 	c.RunE = func(c *cobra.Command, names []string) error {
+		if p.Getenv(NamesOnly) == "names" {
+			return unreadEach(c, names)
+		}
 		s, err := ss.pick(p.Pwd)
 		if err != nil && *whole {
 			// mise runs in no side's run directory, which loads none of the specs' lines.
@@ -87,6 +91,18 @@ func unitRead(p Env, ss sides) *cobra.Command {
 		return err
 	}
 	return c
+}
+
+// unreadEach prints each unit as unread, with no spec loaded and no unit planned. This read is
+// what ws unit verify asks of mise, for the names alone. A plan that meets it shows a change on
+// each unit, so no plan exits 0 on it.
+func unreadEach(c *cobra.Command, names []string) error {
+	var sb strings.Builder
+	for _, name := range names {
+		sb.WriteString(name + "\tunread: " + NamesOnly + "=names\n")
+	}
+	_, err := fmt.Fprint(c.OutOrStdout(), sb.String())
+	return err
 }
 
 // failEach prints each unit as failing with why, which is a read that cannot load any unit.
