@@ -100,8 +100,8 @@ host as their source, and `ci`'s read `ws.source=guest` there. The host's journa
 [journal-checks.sh](../journal-checks.sh) for its collector too. `ci`'s
 `/etc/ws/values.yml` holds the bytes of the host's `/etc/ws/guests/ci/values.yml`. Its directory of
 sockets on the host is `0710`, with that id as its group. The guests unit sets a changed mode back,
-and a socket in it admits that id and refuses another. The image made `ci`'s three directories of
-sockets under `/var/lib/ws`, and `ws ubuntu host guests list` shows it running.
+and a socket in it admits that id and refuses another. The image made `ci`'s directory of
+handles, `/var/lib/ws/handles`, and `ws ubuntu host guests list` shows it running.
 
 The trim of SigNoz's telemetry ([signoz-trim-checks.sh](../signoz-trim-checks.sh)) inserts a log
 three days old. `ws ubuntu host signoz trim --mark-bytes 1` then drops every past day and keeps
@@ -123,12 +123,12 @@ in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`,
 and 20 journal lines a burst ([sshagent](../../ubuntu/roles/sshagent/README.md)). `ssh-tpm-agent` and
 `tpm2-tools` are installed.
 `ci`'s device `ssh-agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
-on `/var/lib/ws/ssh-agent/agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
-holds too ([The link to the agent](../../ubuntu/roles/incus/sockets.md#the-link-to-the-agent)).
+on `/var/lib/ws/handles/ssh-agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
+holds too ([The link to the agent](../../ubuntu/roles/incus/handles.md#the-link-to-the-agent)).
 `ci`'s devices `git-proxy-gh` and `git-proxy-git` connect to its directory's `git-proxy-gh.sock` and
 `git-proxy-git.sock` as its id.
-gh's listens at `/var/lib/ws/git-proxy/gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
-([The links to the git proxy](../../ubuntu/roles/incus/sockets.md#the-links-to-the-git-proxy)).
+gh's listens at `/var/lib/ws/handles/git-proxy-gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
+([The links to the git proxy](../../ubuntu/roles/incus/handles.md#the-links-to-the-git-proxy)).
 
 ## The guest's cases
 
@@ -222,8 +222,8 @@ forms and 6to4. It allows `127.0.0.53`, and loads `ws-github-token` but not `ws-
 `git-servers.toml` names the `.invalid` server, root's at 0644. By the job's token,
 `GET /installation/repositories` gets 200, with a guest's own `Authorization` too, and the
 tarball's 302 to `codeload.github.com` comes back as sent.
-In `ci`, curl over `/var/lib/ws/git-proxy/gh.sock` gets 200 for ws's repository, and `gh api` reads
-it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
+In `ci`, curl over `/var/lib/ws/handles/git-proxy-gh.sock` gets 200 for ws's repository,
+and `gh api` reads it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
 `main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
 The journal holds a line a call, and no value. No output of the task's holds a value, the
 endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token.

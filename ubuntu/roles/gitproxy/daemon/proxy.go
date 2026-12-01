@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // Config is what one guest's git proxy serves.
@@ -108,7 +108,7 @@ func (h handler) route(r *http.Request) (target, int, string) {
 	if slices.Contains(strings.Split(r.URL.Path, "/"), "..") {
 		return target{}, http.StatusBadRequest, "a path with .. goes nowhere"
 	}
-	if h.git != (host == values.GitProxyGitAddress) {
+	if h.git != (host == handles.GitProxyGit.Port) {
 		return target{}, http.StatusForbidden, "git's loopback and GitHub's hosts go by sockets of their own"
 	}
 	if h.git {

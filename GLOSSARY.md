@@ -22,6 +22,13 @@ a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`
 SigNoz and a tunnel from its host.
 _Avoid_: server, node
 
+**Handle**:
+What a host gives a guest to reach a service of the host's. That service holds the secret that
+the guest never does. The handle is a proxy device, whose guest end is a socket in
+`/var/lib/ws/handles` or a port on the guest's loopback
+([A guest's handles](ubuntu/roles/incus/handles.md)).
+_Avoid_: sidecar, gateway
+
 **Home file**:
 A file below the account's home, `/root`, that ws reads or writes by a path under the home. No
 link lies on the way to it.

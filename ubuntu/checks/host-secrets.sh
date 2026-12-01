@@ -237,7 +237,7 @@ check14() {
     check "14 the secrets' fetch ran and its last run passed" fetched
     for g in $(guests); do
         pub=$keys/guests/$g/sign.pub
-        check "14 the agent of $g lists its key alone" lists /var/lib/ws/ssh-agent/agent.sock "$pub" "$g"
+        check "14 the agent of $g lists its key alone" lists /var/lib/ws/handles/ssh-agent.sock "$pub" "$g"
         check "14 the guest $g holds its key's .pub" bash -c "incus exec $g -- cat /root/.ssh/ws-sign.pub | cmp -s - $pub"
     done
 }

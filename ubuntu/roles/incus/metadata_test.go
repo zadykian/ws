@@ -6,12 +6,13 @@ import (
 	"compress/gzip"
 	"errors"
 	"io"
+	"path"
 	"strings"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // unpack returns the files of a metadata tarball, by name.
@@ -53,8 +54,8 @@ func TestMetadataDescribesAContainerImageWithTheSeedsTemplates(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(files["metadata.yaml"]), &meta); err != nil {
 		t.Fatal(err)
 	}
-	if meta.Architecture != "x86_64" || len(meta.Templates) != 7 {
-		t.Fatalf("metadata = %+v, want x86_64, the four seed files and the three sockets' directories", meta)
+	if meta.Architecture != "x86_64" || len(meta.Templates) != 5 {
+		t.Fatalf("metadata = %+v, want x86_64, the four seed files and the one directory of the sockets", meta)
 	}
 	for _, name := range []string{"meta-data", "user-data", "vendor-data", "network-config"} {
 		entry, ok := meta.Templates["/var/lib/cloud/seed/nocloud-net/"+name]
@@ -90,20 +91,19 @@ func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(files["metadata.yaml"]), &meta); err != nil {
 		t.Fatal(err)
 	}
-	for _, dir := range []string{"/var/lib/ws/otlp", "/var/lib/ws/ssh-agent", "/var/lib/ws/git-proxy"} {
-		entry, ok := meta.Templates[dir+"/README"]
-		if !ok || strings.Join(entry.When, ",") != "create,copy" {
-			t.Errorf("templates = %+v, want a file in %s, written as the instance is created", meta.Templates, dir)
-			continue
-		}
-		if _, ok := files["templates/"+entry.Template]; !ok {
-			t.Errorf("the tarball lacks templates/%s", entry.Template)
+	entry, ok := meta.Templates[handles.Dir+"/README"]
+	if !ok || strings.Join(entry.When, ",") != "create,copy" {
+		t.Errorf("templates = %+v, want a file in %s, written as the instance is created", meta.Templates, handles.Dir)
+	} else if _, ok := files["templates/"+entry.Template]; !ok {
+		t.Errorf("the tarball lacks templates/%s", entry.Template)
+	}
+	for _, h := range handles.All() {
+		if h.Socket != "" && path.Dir(h.Socket) != handles.Dir {
+			t.Errorf("the socket %s is outside %s, which the image holds", h.Socket, handles.Dir)
 		}
 	}
-	for _, sock := range []string{values.OTLPSocket, values.SSHAgentSocket, values.GitProxyGHSocket} {
-		if strings.HasPrefix(sock, "/run/") || strings.HasPrefix(sock, "/tmp/") || !strings.HasPrefix(sock, "/var/lib/ws/") {
-			t.Errorf("the socket %s is not under /var/lib/ws, or is in /run or /tmp, which a guest mounts after its devices start", sock)
-		}
+	if handles.Dir != "/var/lib/ws/handles" {
+		t.Errorf("the directory is %s: a guest mounts /run and /tmp after its devices start", handles.Dir)
 	}
 }
 

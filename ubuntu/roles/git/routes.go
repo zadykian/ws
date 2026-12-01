@@ -18,6 +18,7 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/etcws"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -95,7 +96,7 @@ func (r Routes) Plan(ctx context.Context) ([]resource.Change, error) {
 	content, err := resource.Render(gitFiles, "files/tokens.gitconfig.tmpl", struct {
 		Address string
 		Routes  []route
-	}{values.GitProxyGitAddress, routes})
+	}{handles.GitProxyGit.Port, routes})
 	if err != nil {
 		return nil, err
 	}

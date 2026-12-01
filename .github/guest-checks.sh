@@ -191,7 +191,7 @@ must "ws ubuntu ssh list shows the signing key ws-sign, from the host" signing_k
 # (ubuntu/roles/devtools/README.md#gh). git-proxy-checks.sh reaches GitHub through it.
 gh_placeholder() { [ "$(grep -c 'oauth_token:' /root/.config/gh/hosts.yml)" = "$(grep -cx '[[:space:]]*oauth_token: ws-git-proxy' /root/.config/gh/hosts.yml)" ]; }
 must "gh's login holds the placeholder alone" gh_placeholder
-must "gh calls GitHub by the git proxy's socket" test "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = /var/lib/ws/git-proxy/gh.sock
+must "gh calls GitHub by the git proxy's socket" test "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = /var/lib/ws/handles/git-proxy-gh.sock
 # git leads GitHub's URLs, ssh's forms too, to the git proxy's port, and holds no credential program
 # (ubuntu/roles/git/README.md#git-credentials).
 for url in https://github.com/zadykian/ws git@github.com:zadykian/ws; do
