@@ -296,3 +296,4 @@ must "ci's device git-proxy-gh connects as its id, its socket root's at 0600" te
 must "ci's device git-proxy-git listens on git's port and connects as its id" test "$(forward_device git-proxy-git)" = \
     "tcp:127.0.0.1:14380,unix:$dir/git-proxy-git.sock,900001,900001,,,,"
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"
+must "the host's apt cache serves ci" "$(dirname "$0")/apt-cache-checks.sh"
