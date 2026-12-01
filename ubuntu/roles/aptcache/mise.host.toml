@@ -1,0 +1,37 @@
+# aptcache's lines for every host: apt-cacher-ng, which serves Ubuntu's archive on the host's
+# loopback, and the cron that expires its store daily. ws's config and the backends go in before the
+# package: its postinst then starts acng on them, never on the package's own, which listens on every
+# address. dpkg keeps the config, as 90ws-apt passes --force-confold (the frame).
+[bootstrap.packages]
+"apt:apt-cacher-ng" = "latest"
+"apt:cron" = "latest"
+
+[bootstrap.directories."/etc/apt-cacher-ng"]
+mode = "0755"
+phase = "pre-packages"
+
+[bootstrap.files."/etc/apt-cacher-ng/acng.conf"]
+source = "files/acng.conf"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+notify = ["apt-cacher-ng"]
+
+# The mirrors come from apt's sources, as the postinst reads deb lines alone and none stand in a
+# deb822 file. A changed source changes the file once, and restarts acng once. A run without
+# /usr/local/bin/ws fails here, as the frame's checks do.
+[bootstrap.files."/etc/apt-cacher-ng/backends_ubuntu"]
+template = true
+content = '''{{ exec(command="[ -x /usr/local/bin/ws ] || { echo '/usr/local/bin/ws is missing: install.sh writes it' >&2; exit 1; }; /usr/local/bin/ws ubuntu host apt-cache mirrors") }}
+'''
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+notify = ["apt-cacher-ng"]
+
+[bootstrap.services.apt-cacher-ng]
+state = "running"
+enabled = true
+on_change = "restart"
