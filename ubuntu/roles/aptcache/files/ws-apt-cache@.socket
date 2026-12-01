@@ -1,0 +1,13 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. The guest's
+# device connects as the guest's id, which has no user. So the socket is open to all, and its
+# directory, which incus's line sets to the guest's group alone, is the gate.
+[Unit]
+Description=The host's apt cache, for the guest %i's apt
+
+[Socket]
+ListenStream=/run/ws/guests/%i/apt-cache.sock
+SocketMode=0666
+DirectoryMode=0700
+
+[Install]
+WantedBy=sockets.target

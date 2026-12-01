@@ -12,6 +12,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/roles/aptcache"
 	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 	"github.com/zadykian/ws/ubuntu/roles/sshagent"
@@ -104,7 +105,7 @@ func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 		Use:   "remove NAME",
 		Short: "delete a guest with its disk and snapshots, after asking",
 		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk and " +
-			"the snapshots go with it. So do its agent's and its git proxy's sockets, stopped and disabled, and the guest's directory of " +
+			"the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
 			"sockets on the host, with its line of " +
 			"tmpfiles's config, and its tunnel on the host: the interface wgN of the slot " +
 			"that its values name, its key and its peers' keys, so that the next guest of the slot gets a key of " +
@@ -150,7 +151,7 @@ func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
 			// A failed directory goes last: the tunnel's key must not stay for the next guest of the slot.
-			// The agent and the git proxy listen in the directory, so they stop first. Its key stays, as GitHub knows it.
+			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its key stays, as GitHub knows it.
 			dirErr := sshagent.StopGuest(c.Context(), u, name)
 			if dirErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its agent's socket ws-ssh-agent@%s.socket\n", name)
@@ -158,6 +159,10 @@ func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 			}
 			if dirErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its git proxy's socket %s\n", gitproxy.Socket(name))
+				dirErr = aptcache.StopGuest(c.Context(), u, name)
+			}
+			if dirErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its apt cache's socket %s\n", aptcache.GuestSocket(name))
 				dirErr = incus.RemoveDir(c.Context(), p.Machine, name)
 			}
 			if dirErr == nil {
