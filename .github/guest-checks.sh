@@ -244,3 +244,17 @@ fi
 must "a link at ~/.bashrc is refused" grep -q 'is a link to /etc/hostname' <<<"$out"
 rm /root/.bashrc
 mv /root/.bashrc.orig /root/.bashrc
+
+# ci reaches the host's apt cache by its device, on its loopback. The cache serves Ubuntu's archive
+# alone, takes no CONNECT, and refuses the expiry page that its password shuts.
+cache=http://127.0.0.1:3142
+codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+status() { curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' -x "$cache" "$1"; }
+must "ci's probe names the cache for Ubuntu's archive" test \
+    "$(runuser -u _apt -- /usr/local/sbin/ws-apt-cache-detect http://archive.ubuntu.com/ubuntu/dists/)" = "$cache"
+must "the cache serves Ubuntu's archive to ci" test "$(status "http://archive.ubuntu.com/ubuntu/dists/$codename/InRelease")" = 200
+must "the cache refuses another host" test "$(status http://deb.debian.org/debian/dists/stable/InRelease)" = 403
+must "the cache refuses the host's bridge" test "$(status http://10.100.0.1/)" = 403
+refused "the cache refuses CONNECT" curl --silent --fail --max-time 10 --proxytunnel -x "$cache" https://archive.ubuntu.com/ubuntu/
+must "the cache refuses the expiry to ci" test \
+    "$(status 'http://127.0.0.1:3142/acng-report.html?doExpire=Start+Expiration&abortOnErrors=aOe')" = 401
