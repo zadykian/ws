@@ -3,8 +3,25 @@ package step
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
 	"strings"
+	"time"
 )
+
+// trialTime appends a step's plan time to the file WS_TRIAL_TIMINGS names: the trial of #1930 alone.
+func trialTime(step string, began time.Time) {
+	path := os.Getenv("WS_TRIAL_TIMINGS")
+	if path == "" {
+		return
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "%.3f %d %s %.4f\n", float64(time.Now().UnixMilli())/1000, os.Getpid(), step, time.Since(began).Seconds())
+}
 
 // Pending is a Change as data: a Change holds what it applies with, and a read keeps its text alone.
 type Pending struct {
@@ -48,7 +65,9 @@ func Read(ctx context.Context, steps []Step) ([]Report, error) {
 		if err := ctx.Err(); err != nil {
 			return reports, err
 		}
+		began := time.Now()
 		e := o.settle(ctx, s, o.event(i, s), pending)
+		trialTime(e.Step, began)
 		r := Report{Step: e.Step, After: e.After}
 		for _, c := range e.Changes {
 			r.Changes = append(r.Changes, PendingOf(c))

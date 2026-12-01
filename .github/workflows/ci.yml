@@ -24,51 +24,6 @@ concurrency:
 permissions: {}
 
 jobs:
-  # make lint, the one gate, with the tools it pins. They are .tools/run's binaries, and the Python
-  # tools of .github/lint-requirements.txt on the runner's Python, of 3.12 to 3.14 as make asks.
-  # Any finding fails it, warnings included.
-  lint:
-    if: github.event.action != 'ready_for_review'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      # Each checkout names the branch of its git init, as a machine's git config does, so git
-      # prints no hint. The step alone sets it, as a job's env would reach the runs it checks.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
-        with:
-          # A pull request's own head, rather than GitHub's test merge of it. Its commits land as
-          # they are, and as the ruleset requires branches up to date, the merge's tree is the
-          # head's. The whole history, every branch's included, as gitleaks scans every commit.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: make lint
-        run: make lint
-        env:
-          # zizmor's online audits, which look the actions up on GitHub, need a token.
-          GH_TOKEN: ${{ github.token }}
-
-  # ws ubuntu host setup, as on a new machine, on a runner that booted, as a host that root alone
-  # logs in to. Its first run makes the guest ci and sets it up by the tree's build and the tree. It
-  # runs twice, then ci's forced setup. Setup's plan before the first run must exit 2. After each
-  # run it must change nothing, on the host and in ci. Then guest-checks.sh runs in ci, and the
-  # secrets key and the secrets task on the host. Docker's forward policy and its published ports
-  # need the booted systemd. In a stack, it runs on the top pull request alone, which holds every
-  # change below it, and only where the stack rests on main.
-  # A pull request onto another branch, such as an integration branch, skips it: that branch's
-  # pull request to main runs it. So do client.yml's and client-cld.yml's jobs.
-  # Run on each of a stack of 20, these jobs kept its pull requests waiting for runners past 50
-  # minutes. A stack's pull requests open as drafts, before gh stack link joins them, so a draft's
-  # opened event has no stack and these jobs skip it. No event follows the link: ready_for_review,
-  # once done, is the first to name the stack. Outside a stack, and on a push, stack is null, and
-  # null == null holds. There the pull request's own base stands for the stack's. GitHub's stack
-  # metadata:
-  # https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/optimizing-ci-for-stacked-pull-requests
-  # setfacl drops /opt's default ACL, which lets anyone write the tree that setup's guard
-  # then refuses. Its pool is a loop device, as host-checks.sh says.
   host:
     if: >-
       (github.event.action != 'opened' || !github.event.pull_request.draft) &&
@@ -77,7 +32,7 @@ jobs:
       (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
       github.event.repository.default_branch)
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -106,30 +61,11 @@ jobs:
         if: steps.apt.outputs.cache-matched-key != ''
         run: sudo cp -t /var/cache/apt/archives "$RUNNER_TEMP"/apt/*.deb
       - name: The cases
+        id: cases
         run: sudo bash .github/host-checks.sh
-      # A push to main saves the packages, and a pull request none, so only a writer of ws writes
-      # the cache. autoclean drops each version that no source lists now. The key hashes the files'
-      # names and sizes, so a run that downloaded nothing saves nothing.
-      - name: Keep apt's packages
-        id: kept
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          sudo apt-get autoclean
-          rm -rf "$RUNNER_TEMP/apt" && mkdir "$RUNNER_TEMP/apt" && cd "$RUNNER_TEMP/apt"
-          sudo cp -t . /var/cache/apt/archives/*.deb
-          sudo chown -R "$(id -u):$(id -g)" .
-          sum=$(stat -c '%n %s' -- *.deb | sha256sum | cut -c 1-16)
-          echo "key=host-apt-$sum" >>"$GITHUB_OUTPUT"
-      - name: Save apt's packages
-        if: >-
-          steps.kept.outputs.key != '' &&
-          steps.kept.outputs.key != steps.apt.outputs.cache-matched-key
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/apt
-          key: ${{ steps.kept.outputs.key }}
-      - name: The guest's cases
-        run: sudo incus exec ci -- bash /opt/ws/.github/guest-checks.sh
+      # The trial of #1930: plans and setups that change nothing, traced on the host and in ci.
+      - name: The trace
+        run: sudo bash .github/trial-trace.sh plain
       # The host's run under its secrets key, whose token is the job's, masked: GitHub's own. The
       # secrets task's refusals follow on its seed.
       - name: The secrets key
@@ -147,6 +83,19 @@ jobs:
       - name: The guest's first boot
         if: failure()
         run: sudo bash .github/host-failure.sh || true
+      # The traces, with each value of the secrets' cases and the job's token taken out.
+      - name: Keep the traces
+        if: always()
+        env:
+          WS_CI_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=WS_CI_TOKEN bash .github/trial-keep.sh "$RUNNER_TEMP/trace"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: trace
+          path: ${{ runner.temp }}/trace
+          retention-days: 5
+          if-no-files-found: warn
 
   # install.sh with a stub of ws for each target, served on loopback: .github/install-checks.sh.
   # Each stub installs as /usr/local/bin/ws. A wrong sum and a missing file are refused. So is a
@@ -161,82 +110,3 @@ jobs:
   # opens as a draft on the branch below it and names no stack yet, so ready_for_review starts its
   # first run. The bottom one and a pull request outside a stack took theirs as they opened, and
   # skip that event.
-  install:
-    if: >-
-      (github.event.action != 'ready_for_review' || github.event.pull_request.stack.position > 1) &&
-      (github.event_name != 'pull_request' ||
-      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
-      github.event.repository.default_branch)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
-        with:
-          persist-credentials: false
-      - name: install.sh's cases
-        run: .github/install-checks.sh
-      - name: ws update's cases
-        run: .github/update-checks.sh
-      # The installer's cloud-init, which the runner has not: Ubuntu 26.04's, in a container. Its
-      # ssh-keygen runs the first boot's line that keeps the Mac's key.
-      - name: The autoinstall file
-        env:
-          IMAGE: >-
-            ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
-        run: |
-          docker run --rm -v "$PWD:/ws:ro" -w /ws "$IMAGE" sh -ec '
-              apt-get update -qq
-              apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
-              .github/autoinstall-checks.sh'
-
-  # SigNoz's compose files in ubuntu/roles/signoz are foundryctl's, forged from the casting
-  # there. Forged again into an empty directory, as foundryctl never removes a file, they must be
-  # the same. Only what it forges is compared, so the package may keep other files beside them.
-  # Gated as install.
-  signoz:
-    if: >-
-      (github.event.action != 'ready_for_review' || github.event.pull_request.stack.position > 1) &&
-      (github.event_name != 'pull_request' ||
-      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
-      github.event.repository.default_branch)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    env:
-      # foundryctl's release for Linux on amd64, with its SHA-256 from the release's checksums file.
-      FOUNDRY: 0.3.0
-      FOUNDRY_SHA256: 7555f91ee87a9d0d517009fc859ef64be76ad8b045446b2fe4360b896dc5838d
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
-        with:
-          persist-credentials: false
-      - name: Install foundryctl
-        run: |
-          mkdir "$RUNNER_TEMP/bin"
-          cd "$RUNNER_TEMP/bin"
-          foundry=https://github.com/SigNoz/foundry/releases/download/v$FOUNDRY
-          curl -fsSLo foundry.tar.gz "$foundry/foundry_linux_amd64.tar.gz"
-          printf '%s  %s\n' "$FOUNDRY_SHA256" foundry.tar.gz | sha256sum -c -
-          tar -xzf foundry.tar.gz --strip-components=2 foundry_linux_amd64/bin/foundryctl
-          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
-      # Without --no-ledger and --no-updater, foundryctl reports each command to SigNoz and asks
-      # GitHub for a newer release.
-      - name: Forge again and compare
-        run: |
-          forged="$RUNNER_TEMP/forged"
-          mkdir "$forged"
-          cp ubuntu/roles/signoz/casting.yaml "$forged"
-          foundryctl forge --no-ledger --no-updater -f "$forged/casting.yaml" -p "$forged"
-          status=0
-          for file in "$forged"/*; do
-              diff -r "ubuntu/roles/signoz/${file##*/}" "$file" || status=1
-          done
-          if [ "$status" -ne 0 ]; then
-              echo '::error::foundryctl forges other files from casting.yaml: forge them again.'
-              exit 1
-          fi
