@@ -41,10 +41,10 @@ func clickhouse() *effecttest.Machine {
 	return m
 }
 
-func TestTrimDropsThePastDayOverTheCap(t *testing.T) {
+func TestTrimDropsThePastDayOverTheMark(t *testing.T) {
 	m := clickhouse()
-	r := Trim{M: m, Mount: mount, CapBytes: 1 << 30}
-	// Two days of 1 GiB over a cap of 1 GiB leave one.
+	r := Trim{M: m, Mount: mount, MarkBytes: 1 << 30}
+	// Two days of 1 GiB over a mark of 1 GiB leave one.
 	p, err := r.Plan(t.Context())
 	if err != nil || len(p.Changes) != 1 || step.Headline(p.Changes[0]) != "drop 2026-10-01 from 1 tables, 1.0 GiB" {
 		t.Fatalf("Plan = %v, %v, want the day of October 1", p, err)
@@ -66,7 +66,7 @@ func TestTrimPlansNothingRightAfterItsDrop(t *testing.T) {
 		exec(queryPending): {Out: []byte("1073741824\n")},
 		exec(queryParts):   {Out: []byte(strings.SplitAfter(partsRow, "\n")[1])},
 	}}
-	r := Trim{M: m, Mount: mount, CapBytes: 1 << 30}
+	r := Trim{M: m, Mount: mount, MarkBytes: 1 << 30}
 	p, err := r.Plan(t.Context())
 	if err != nil || len(p.Changes) != 1 {
 		t.Fatalf("Plan = %v, %v, want the day dropped", p, err)
@@ -87,16 +87,28 @@ func TestTrimRefusesPendingBytesThatAreNoSize(t *testing.T) {
 	}
 }
 
-func TestTrimFailsWhereTodayAlonePassesTheCap(t *testing.T) {
+func TestTrimStartsAtTheMarkOfTheVolume(t *testing.T) {
+	// A volume of 10 GiB has its mark at 8 GiB.
+	for used, changes := range map[int64]int{8 << 30: 0, 9 << 30: 1} {
+		m := clickhouse()
+		volume(m, 10<<30, used)
+		p, err := (Trim{M: m, Mount: mount}).Plan(t.Context())
+		if err != nil || len(p.Changes) != changes {
+			t.Errorf("%d GiB used: Plan = %v, %v, want %d changes", used>>30, p.Changes, err, changes)
+		}
+	}
+}
+
+func TestTrimFailsWhereTodayAlonePassesTheMark(t *testing.T) {
 	m := clickhouse()
-	r := Trim{M: m, Mount: mount, CapBytes: 1}
+	r := Trim{M: m, Mount: mount, MarkBytes: 1}
 	p, err := r.Plan(t.Context())
 	if err != nil || len(p.Changes) != 2 {
 		t.Fatalf("Plan = %v, %v, want the drop and the failure", p, err)
 	}
 	err = r.Apply(t.Context(), p)
-	if err == nil || !strings.Contains(err.Error(), "passes the cap of 1 bytes with today's data alone") {
-		t.Errorf("Apply = %v, want it to fail over the cap", err)
+	if err == nil || !strings.Contains(err.Error(), "passes the mark of 1 bytes with today's data and the tables the trim never drops") {
+		t.Errorf("Apply = %v, want it to fail over the mark", err)
 	}
 	if m.Calls[len(m.Calls)-1] != "root "+exec(dropOct1) {
 		t.Error("the drop must come before the failure")
@@ -106,7 +118,7 @@ func TestTrimFailsWhereTodayAlonePassesTheCap(t *testing.T) {
 func TestTrimPlansNothingWhereClickHouseIsDown(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["docker "+queryRunning] = effecttest.Result{}
-	p, err := (Trim{M: m, Mount: mount, CapBytes: 1}).Plan(t.Context())
+	p, err := (Trim{M: m, Mount: mount, MarkBytes: 1}).Plan(t.Context())
 	if err != nil || len(p.Changes) != 0 || len(m.Calls) != 1 {
 		t.Errorf("Plan = %v, %v after %v, want nothing, asked of Docker alone", p, err, m.Calls)
 	}

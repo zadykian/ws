@@ -30,18 +30,18 @@ func trimProcess() func(args ...string) (int, string) {
 	}
 }
 
-func TestSignozTrimCheckPassesUnderTheValuesCap(t *testing.T) {
+func TestSignozTrimCheckPassesUnderTheMark(t *testing.T) {
 	run := trimProcess()
 	if status, stderr := run("--check"); status != 0 || stderr != "" {
-		t.Errorf("status = %d, stderr = %q; want nothing to do under the volume's size", status, stderr)
+		t.Errorf("status = %d, stderr = %q; want nothing to do under the volume's mark", status, stderr)
 	}
 }
 
-func TestSignozTrimCheckFailsWhereTheCapBytesAreUnder(t *testing.T) {
+func TestSignozTrimCheckFailsWhereTheMarkBytesAreUnder(t *testing.T) {
 	run := trimProcess()
-	status, stderr := run("--check", "--cap-bytes", "1")
+	status, stderr := run("--check", "--mark-bytes", "1")
 	want := "ws ubuntu host signoz trim: signoz trim: drop 2026-10-01 from 1 tables, 0.0 GiB\n" +
-		"ws ubuntu host signoz trim: signoz trim: the telemetry passes the cap of 1 bytes with today's data alone\n" +
+		"ws ubuntu host signoz trim: signoz trim: the telemetry passes the mark of 1 bytes with today's data and the tables the trim never drops\n" +
 		"ws ubuntu host signoz trim: changes are due\n"
 	if status != 1 || stderr != want {
 		t.Errorf("status = %d, stderr = %q, want %q", status, stderr, want)

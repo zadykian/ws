@@ -31,12 +31,12 @@ const (
 		"GROUP BY database, table, partition_id, partition FORMAT JSONEachRow"
 )
 
-// Trim is the step that keeps the telemetry in SigNoz's ClickHouse under a cap. The cap is the
-// size of the ext4 volume mounted at Mount, or CapBytes where that is set.
+// Trim is the step that keeps the telemetry in SigNoz's ClickHouse under a mark. The mark is set
+// by the size of the ext4 volume mounted at Mount, or is MarkBytes where that is above zero.
 type Trim struct {
-	M        effect.Machine
-	Mount    string
-	CapBytes int64
+	M         effect.Machine
+	Mount     string
+	MarkBytes int64
 }
 
 // Name returns the step's name.
@@ -88,9 +88,9 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 	if err != nil {
 		return step.Plan{}, err
 	}
-	limit := size
-	if t.CapBytes > 0 {
-		limit = t.CapBytes
+	limit := mark(size)
+	if t.MarkBytes > 0 {
+		limit = t.MarkBytes
 	}
 	today, err := t.query(ctx, queryToday)
 	if err != nil {
@@ -115,12 +115,12 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 		p.Changes = append(p.Changes, dropDay{t, day})
 	}
 	if d.Over {
-		p.Changes = append(p.Changes, overCap{limit})
+		p.Changes = append(p.Changes, overMark{limit})
 	}
 	return p, nil
 }
 
-// Apply drops the days, and fails where the data still passes the cap.
+// Apply drops the days, and fails where the data still passes the mark.
 func (Trim) Apply(ctx context.Context, p step.Plan) error {
 	for _, c := range p.Changes {
 		if err := c.(interface{ Apply(context.Context) error }).Apply(ctx); err != nil {
@@ -153,12 +153,12 @@ func (c dropDay) Apply(ctx context.Context) error {
 	return nil
 }
 
-// overCap is the data that still passes the cap once every past day is dropped.
-type overCap struct{ limit int64 }
+// overMark is the data that still passes the mark once every past day is dropped.
+type overMark struct{ limit int64 }
 
-func (c overCap) String() string {
-	return fmt.Sprintf("the telemetry passes the cap of %d bytes with today's data alone", c.limit)
+func (c overMark) String() string {
+	return fmt.Sprintf("the telemetry passes the mark of %d bytes with today's data and the tables the trim never drops", c.limit)
 }
 
-// Apply fails: no drop can bring the size under the cap.
-func (c overCap) Apply(context.Context) error { return errors.New(c.String()) }
+// Apply fails: no drop can bring the size under the mark.
+func (c overMark) Apply(context.Context) error { return errors.New(c.String()) }

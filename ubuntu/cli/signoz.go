@@ -37,15 +37,15 @@ func newSignozCmd(p enginecli.Env) *cobra.Command {
 			v, err := values.LoadHost(m, hostVars)
 			return signoz.Volume(v.Signoz, m), err
 		})
-	var capBytes int64
-	trim := signozSteps(p, "trim", "drop the oldest days of telemetry while it passes its cap",
-		"It reads how full ClickHouse's volume is and, while it passes the volume's size, drops "+
-			"the oldest day from every table that holds one, never today's. It fails where today's data "+
-			"alone passes the cap.",
+	var markBytes int64
+	trim := signozSteps(p, "trim", "drop the oldest days of telemetry while it passes the volume's mark",
+		"It reads how full ClickHouse's volume is and, while it passes the mark, which is 80% to 90% of "+
+			"the volume's size, drops the oldest day from every table that holds one, never today's. "+
+			"It fails where today's data and the tables it never drops alone pass the mark.",
 		func(m effect.Machine, _ effect.Out) ([]step.Step, error) {
-			return signoz.Trim(m, capBytes), nil
+			return signoz.Trim(m, markBytes), nil
 		})
-	trim.Flags().Int64Var(&capBytes, "cap-bytes", 0, "the cap in bytes, in place of the values' (for a trial)")
+	trim.Flags().Int64Var(&markBytes, "mark-bytes", 0, "the mark in bytes, in place of the volume's (for a trial)")
 	return enginecli.Group("signoz", "SigNoz's steps that the signoz role's units run", password, volume, sync, trim)
 }
 
