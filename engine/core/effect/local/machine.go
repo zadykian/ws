@@ -37,7 +37,8 @@ type OSMachine struct {
 	Stdin io.Reader
 	// UserReads reads root's files and their owner and mode as ws's own user, never through sudo,
 	// so that a read asks no password. A file the user may not read fails the read. The Mac's
-	// units set it, as they keep root's paths readable by all; writes still go through sudo.
+	// units set it, as they keep root's paths readable by all, and the server's where ws is root,
+	// which reads every file. Writes still go through sudo.
 	UserReads bool
 	// Hidden names the variables of ws's env that no command gets in its own env, as they may hold
 	// a secret's value. A command, or code it fetched, may log its env or pass it on. As root, it
