@@ -1,0 +1,2 @@
+// Written by github.com/zadykian/ws, whose next run replaces any change made here.
+Acquire::http::Proxy-Auto-Detect "/usr/local/sbin/ws-apt-cache-detect";

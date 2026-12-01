@@ -31,6 +31,22 @@ group = "root"
 mode = "0644"
 notify = ["apt-cacher-ng"]
 
+# The probe and the apt file that names it, the same two files as in mise.guest.toml. The host's
+# apt goes through acng from its next run; its first run finds no listener and fetches DIRECT.
+[bootstrap.files."/usr/local/sbin/ws-apt-cache-detect"]
+source = "files/ws-apt-cache-detect"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0755"
+
+[bootstrap.files."/etc/apt/apt.conf.d/30ws-apt-cache"]
+source = "files/30ws-apt-cache"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+
 [bootstrap.services.apt-cacher-ng]
 state = "running"
 enabled = true
