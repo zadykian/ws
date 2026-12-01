@@ -68,7 +68,7 @@ func TestAMissingImageIsMadeOfTheWantedSizeAndTakesItsBlocks(t *testing.T) {
 		"chown 101:101 " + signoz.VolumeImage + ".seed/data",
 		"install -m 0600 /dev/null " + signoz.VolumeImage + ".new",
 		"fallocate -l 4294967296 " + signoz.VolumeImage + ".new",
-		"mkfs.ext4 -q -m 0 -E nodiscard -L ws-clickhouse -d " + signoz.VolumeImage + ".seed " + signoz.VolumeImage + ".new",
+		"mkfs.ext4 -q -m 0 -E nodiscard,lazy_itable_init=0 -L ws-clickhouse -d " + signoz.VolumeImage + ".seed " + signoz.VolumeImage + ".new",
 	} {
 		m.Results[line] = effecttest.Result{}
 	}
@@ -82,6 +82,13 @@ func TestAMissingImageIsMadeOfTheWantedSizeAndTakesItsBlocks(t *testing.T) {
 	}
 	if err := signoz.Volume(volumeOf(4, 50), m)[0].Apply(t.Context(), p); err != nil {
 		t.Fatal(err)
+	}
+	// mkfs zeroes the tables where a file has no zero range: the blocks are taken again after it.
+	fresh := signoz.VolumeImage + ".new"
+	want := "root mkfs.ext4 -q -m 0 -E nodiscard,lazy_itable_init=0 -L ws-clickhouse -d " + signoz.VolumeImage +
+		".seed " + fresh + "|root fallocate -l 4294967296 " + fresh + "|root mv -T -- " + fresh + " " + signoz.VolumeImage
+	if got := strings.Join(rootCalls(m), "|"); !strings.Contains(got, want) {
+		t.Errorf("calls = %s, want them to hold %s", got, want)
 	}
 	if m.Calls[len(m.Calls)-1] != "root rm -rf -- "+signoz.VolumeImage+".seed" {
 		t.Errorf("the seed stays: last call %q", m.Calls[len(m.Calls)-1])
@@ -163,7 +170,7 @@ func TestAMountedImageGrowsOnline(t *testing.T) {
 	if err := s.Apply(t.Context(), p); err != nil {
 		t.Fatal(err)
 	}
-	want := "root fallocate -l 3221225472 " + signoz.VolumeImage + "|root losetup -c /dev/loop3|root resize2fs /dev/loop3"
+	want := "root fallocate -l 3221225472 " + signoz.VolumeImage + "|root losetup -c /dev/loop3|root resize2fs /dev/loop3|root fallocate -l 3221225472 " + signoz.VolumeImage
 	if got := strings.Join(rootCalls(m), "|"); !strings.HasSuffix(got, want) {
 		t.Errorf("calls = %s, want them to end with %s", got, want)
 	}
@@ -185,7 +192,7 @@ func TestAnUnmountedImageGrowsAfterAFsck(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "root fallocate -l 3221225472 " + signoz.VolumeImage + "|root e2fsck -f -p " + signoz.VolumeImage +
-		"|root resize2fs " + signoz.VolumeImage
+		"|root resize2fs " + signoz.VolumeImage + "|root fallocate -l 3221225472 " + signoz.VolumeImage
 	if got := strings.Join(rootCalls(m), "|"); !strings.HasSuffix(got, want) {
 		t.Errorf("calls = %s, want them to end with %s", got, want)
 	}
