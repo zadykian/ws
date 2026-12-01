@@ -54,3 +54,8 @@ must "today's partitions stay" today_stays
 
 must "a check with the volume's mark finds nothing due" "${trim[@]}" --check
 must "the timer runs" systemctl is-active --quiet ws-signoz-trim.timer
+# systemd shows a calendar in its normalized form, which is *:0/10's here.
+timer_every_ten_minutes() {
+    systemctl show -p TimersCalendar ws-signoz-trim.timer | grep -qF 'OnCalendar=*-*-* *:00/10:00'
+}
+must "the timer runs every ten minutes" timer_every_ten_minutes
