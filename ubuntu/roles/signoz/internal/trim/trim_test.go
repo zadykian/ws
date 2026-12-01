@@ -34,6 +34,7 @@ func clickhouse() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Results["docker "+queryRunning] = effecttest.Result{Out: []byte(container + "\n")}
 	volume(m, 100<<30, 2<<30)
+	m.Results[exec(queryPending)] = effecttest.Result{Out: []byte("0\n")}
 	m.Results[exec(queryToday)] = effecttest.Result{Out: []byte("2026-11-30\n")}
 	m.Results[exec(queryParts)] = effecttest.Result{Out: []byte(partsRow)}
 	m.Results[exec(dropOct1)] = effecttest.Result{}
@@ -53,6 +54,36 @@ func TestTrimDropsThePastDayOverTheCap(t *testing.T) {
 	}
 	if got := m.Calls[len(m.Calls)-1]; got != "root "+exec(dropOct1) {
 		t.Errorf("last call = %q, want the drop", got)
+	}
+}
+
+// The runner plans again right after an apply, and fails where that plan holds a change. The
+// dropped day's files stay on the volume until ClickHouse removes them, but its parts move to those
+// that await removal at once.
+func TestTrimPlansNothingRightAfterItsDrop(t *testing.T) {
+	m := clickhouse()
+	m.After = map[string]map[string]effecttest.Result{exec(dropOct1): {
+		exec(queryPending): {Out: []byte("1073741824\n")},
+		exec(queryParts):   {Out: []byte(strings.SplitAfter(partsRow, "\n")[1])},
+	}}
+	r := Trim{M: m, Mount: mount, CapBytes: 1 << 30}
+	p, err := r.Plan(t.Context())
+	if err != nil || len(p.Changes) != 1 {
+		t.Fatalf("Plan = %v, %v, want the day dropped", p, err)
+	}
+	if err := r.Apply(t.Context(), p); err != nil {
+		t.Fatalf("Apply = %v", err)
+	}
+	if p, err := r.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
+		t.Errorf("Plan after the drop = %v, %v, want no change", p.Changes, err)
+	}
+}
+
+func TestTrimRefusesPendingBytesThatAreNoSize(t *testing.T) {
+	m := clickhouse()
+	m.Results[exec(queryPending)] = effecttest.Result{Out: []byte("many\n")}
+	if _, err := (Trim{M: m, Mount: mount}).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "awaiting removal") {
+		t.Errorf("Plan = %v, want the pending bytes refused", err)
 	}
 }
 

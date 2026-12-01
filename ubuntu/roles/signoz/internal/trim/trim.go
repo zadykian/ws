@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -17,9 +18,11 @@ const container = "signoz-telemetrystore-clickhouse-0-0"
 
 // The queries, one line each. A partition's day is the date its key starts with, whether the key is
 // a Date alone or a tuple, and is null where the key holds none. The bytes are a string, as
-// ClickHouse quotes a 64-bit integer in JSON before 25.8 and writes it bare from then on.
+// ClickHouse quotes a 64-bit integer in JSON before 25.8 and writes it bare from then on. The size
+// of the parts awaiting removal is a plain text output, and a string for the same reason.
 const (
 	queryRunning = "container ls --filter name=^" + container + "$ --filter status=running --format {{.Names}}"
+	queryPending = "SELECT toString(sum(bytes_on_disk)) FROM system.parts WHERE NOT active"
 	queryToday   = "SELECT toString(today())"
 	queryParts   = "SELECT database, table, partition_id, " +
 		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, " +
@@ -51,6 +54,20 @@ func (t Trim) query(ctx context.Context, q string) ([]byte, error) {
 	return out, nil
 }
 
+// pending returns the bytes of the parts that a drop or a merge left inactive. ClickHouse removes
+// their files after its old_parts_lifetime, so the volume holds them still.
+func (t Trim) pending(ctx context.Context) (int64, error) {
+	out, err := t.query(ctx, queryPending)
+	if err != nil {
+		return 0, err
+	}
+	n, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("clickhouse: the bytes awaiting removal %q are no size", bytes.TrimSpace(out))
+	}
+	return n, nil
+}
+
 // Plan reads the sizes and takes the days to drop. It plans nothing where ClickHouse does not run,
 // as SigNoz may be down.
 func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
@@ -60,6 +77,12 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 	}
 	if len(bytes.TrimSpace(running)) == 0 {
 		return step.Plan{}, nil
+	}
+	// The parts awaiting removal come first, as a removal between the two reads then lowers used and
+	// leaves pending whole: the plan drops less, never more.
+	pending, err := t.pending(ctx)
+	if err != nil {
+		return step.Plan{}, err
 	}
 	size, used, err := t.volume(ctx)
 	if err != nil {
@@ -86,7 +109,7 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 		}
 		rows = append(rows, p)
 	}
-	d := planDrops(rows, strings.TrimSpace(string(today)), used, limit)
+	d := planDrops(rows, strings.TrimSpace(string(today)), used-pending, limit)
 	var p step.Plan
 	for _, day := range d.Days {
 		p.Changes = append(p.Changes, dropDay{t, day})
