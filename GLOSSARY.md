@@ -9,6 +9,11 @@ on it. These are the words its code and its docs use, for the server's side and 
 root as the server knows it: its name, its home, its uid and its primary gid.
 _Avoid_: owner, ids
 
+**Cache**:
+apt-cacher-ng on a host, on its loopback, which serves Ubuntu's archive from the host's mirrors
+([aptcache](ubuntu/roles/aptcache/README.md)).
+_Avoid_: mirror, proxy
+
 **Frame**:
 What each role of mise's config leans on: `mise.toml`, the server's
 `mise.guest.toml`, the plugin `plugins/ws`, the machine's miserc, and the role `frame`
