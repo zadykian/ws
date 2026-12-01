@@ -17,7 +17,7 @@ func trimProcess() func(args ...string) (int, string) {
 	m.Results[clickhouseExec+"SELECT total_space FROM system.disks WHERE name = 'default'"] = effecttest.Result{Out: []byte("107374182400\n")}
 	m.Results[clickhouseExec+"SELECT toString(today())"] = effecttest.Result{Out: []byte("2026-11-30\n")}
 	m.Results[clickhouseExec+"SELECT database, table, partition_id, "+
-		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, sum(bytes_on_disk) AS bytes "+
+		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, toString(sum(bytes_on_disk)) AS bytes "+
 		"FROM system.parts WHERE active AND startsWith(database, 'signoz_') "+
 		"GROUP BY database, table, partition_id, partition FORMAT JSONEachRow"] = effecttest.Result{Out: []byte(
 		`{"database":"signoz_logs","table":"logs_v2","partition_id":"20261001-30-0","day":"2026-10-01","bytes":"1000"}` + "\n" +

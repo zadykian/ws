@@ -26,13 +26,25 @@ query "INSERT INTO signoz_logs.logs_v2 (ts_bucket_start, timestamp, body)
 probe_held() { [ "$(parts '= today() - 3')" -gt 0 ]; }
 must "an active partition of the probe's day holds it" probe_held
 
+# says TEXT COMMAND... holds where COMMAND fails and prints TEXT, and shows what it printed
+# otherwise. A trim that cannot read ClickHouse fails too, so its exit status alone proves nothing.
+says() {
+    local text=$1 out
+    shift
+    if out=$("$@" 2>&1) || ! grep -qF -- "$text" <<<"$out"; then
+        echo "$out" >&2
+        return 1
+    fi
+}
+
 # A cap of one byte is under any day. --cap-bytes puts it in place of the values' caps.
-check_finds_days() { ! "${trim[@]}" --check --cap-bytes 1 2>/dev/null; }
-must "a check with a cap of one byte finds the days due" check_finds_days
+day=$(query "SELECT toString(today() - 3)")
+must "a check with a cap of one byte finds the probe's day due" \
+    says "drop $day" "${trim[@]}" --check --cap-bytes 1
 must "the check dropped nothing" probe_held
 
-trim_fails() { ! "${trim[@]}" --cap-bytes 1 2>/dev/null; }
-must "the trim fails where today's data alone passes the cap" trim_fails
+must "the trim fails where today's data alone passes the cap" \
+    says "passes the cap" "${trim[@]}" --cap-bytes 1
 # The check asks for the probe's day alone, as the collector may write a past day again at any
 # time. A week's series go under the day that the week starts on.
 probe_gone() { [ "$(parts '= today() - 3')" -eq 0 ]; }
