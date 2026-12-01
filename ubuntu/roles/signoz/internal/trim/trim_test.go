@@ -35,6 +35,7 @@ func clickhouse() *effecttest.Machine {
 	m.Results["docker "+queryRunning] = effecttest.Result{Out: []byte(container + "\n")}
 	volume(m, 100<<30, 2<<30)
 	m.Results[exec(queryPending)] = effecttest.Result{Out: []byte("0\n")}
+	m.Results[exec(queryMerging)] = effecttest.Result{Out: []byte("0\n")}
 	m.Results[exec(queryToday)] = effecttest.Result{Out: []byte("2026-11-30\n")}
 	m.Results[exec(queryParts)] = effecttest.Result{Out: []byte(partsRow)}
 	m.Results[exec(dropOct1)] = effecttest.Result{}
@@ -80,10 +81,24 @@ func TestTrimPlansNothingRightAfterItsDrop(t *testing.T) {
 }
 
 func TestTrimRefusesPendingBytesThatAreNoSize(t *testing.T) {
+	for q, want := range map[string]string{queryPending: "awaiting removal", queryMerging: "merges"} {
+		m := clickhouse()
+		m.Results[exec(q)] = effecttest.Result{Out: []byte("many\n")}
+		if _, err := (Trim{M: m, Mount: mount}).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("Plan = %v, want the bytes of the %s refused", err, want)
+		}
+	}
+}
+
+// A merge writes its new part beside the parts it merges, which stay until it ends. What it has
+// written fills the volume and is no telemetry more: 9 GiB used, 1.5 of them a merge's, are under
+// the mark of 8.
+func TestTrimLeavesOutWhatAMergeHasWritten(t *testing.T) {
 	m := clickhouse()
-	m.Results[exec(queryPending)] = effecttest.Result{Out: []byte("many\n")}
-	if _, err := (Trim{M: m, Mount: mount}).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "awaiting removal") {
-		t.Errorf("Plan = %v, want the pending bytes refused", err)
+	volume(m, 10<<30, 9<<30)
+	m.Results[exec(queryMerging)] = effecttest.Result{Out: []byte("1610612736\n")}
+	if p, err := (Trim{M: m, Mount: mount}).Plan(t.Context()); err != nil || len(p.Changes) != 0 {
+		t.Errorf("Plan = %v, %v, want no change while the merge runs", p.Changes, err)
 	}
 }
 

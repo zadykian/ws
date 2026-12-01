@@ -127,8 +127,11 @@ It reads the volume's ext4 by `stat -f`, once `findmnt` says `ext4` at the mount
 otherwise: no volume under ClickHouse is a fault. Used is the volume's blocks less its
 free blocks. ClickHouse removes the parts of a drop or a merge 8 minutes after, so the trim
 subtracts the bytes of the inactive parts, which `system.parts` lists, from used. A run, and the
-plan right after it, then count a dropped day as freed. It reads those bytes first and the volume
-second: a removal between the two makes it drop less, never more.
+plan right after it, then count a dropped day as freed. A merge writes its new part beside the
+parts it merges, which stay until it ends. So the trim also subtracts what the merges in flight
+have written: each one's progress of its parts' size, from `system.merges`. A large merge then
+starts no drop. It reads these bytes first and the volume second. A removal between the two makes
+it drop less, and a merge that ends between them counts once.
 
 The mark is the size S of the ext4 less a headroom h, as
 S - max(S/10, min(S/5, 8 GiB)), at 80% to 90% of S. The headroom is room for a merge, which

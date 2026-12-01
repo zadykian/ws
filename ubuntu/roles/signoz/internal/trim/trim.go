@@ -19,10 +19,12 @@ const container = "signoz-telemetrystore-clickhouse-0-0"
 // The queries, one line each. A partition's day is the date its key starts with, whether the key is
 // a Date alone or a tuple, and is null where the key holds none. The bytes are a string, as
 // ClickHouse quotes a 64-bit integer in JSON before 25.8 and writes it bare from then on. The size
-// of the parts awaiting removal is a plain text output, and a string for the same reason.
+// of the parts awaiting removal is a plain text output, and a string for the same reason. So is
+// what the merges and mutations in flight have written: each one's progress of its parts' size.
 const (
 	queryRunning = "container ls --filter name=^" + container + "$ --filter status=running --format {{.Names}}"
 	queryPending = "SELECT toString(sum(bytes_on_disk)) FROM system.parts WHERE NOT active"
+	queryMerging = "SELECT toString(toUInt64(sum(progress * total_size_bytes_compressed))) FROM system.merges"
 	queryToday   = "SELECT toString(today())"
 	queryParts   = "SELECT database, table, partition_id, " +
 		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, " +
@@ -54,18 +56,25 @@ func (t Trim) query(ctx context.Context, q string) ([]byte, error) {
 	return out, nil
 }
 
-// pending returns the bytes of the parts that a drop or a merge left inactive. ClickHouse removes
-// their files after its old_parts_lifetime, so the volume holds them still.
-func (t Trim) pending(ctx context.Context) (int64, error) {
-	out, err := t.query(ctx, queryPending)
-	if err != nil {
-		return 0, err
+// transient returns the bytes that fill the volume and are no telemetry. A drop or a merge leaves
+// parts inactive, and ClickHouse removes their files after its old_parts_lifetime. A merge in
+// flight writes its new part beside the parts it merges.
+func (t Trim) transient(ctx context.Context) (int64, error) {
+	var total int64
+	for _, q := range []struct{ query, what string }{
+		{queryPending, "awaiting removal"}, {queryMerging, "that the merges have written"},
+	} {
+		out, err := t.query(ctx, q.query)
+		if err != nil {
+			return 0, err
+		}
+		n, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+		if err != nil || n < 0 {
+			return 0, fmt.Errorf("clickhouse: the bytes %s %q are no size", q.what, bytes.TrimSpace(out))
+		}
+		total += n
 	}
-	n, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
-	if err != nil || n < 0 {
-		return 0, fmt.Errorf("clickhouse: the bytes awaiting removal %q are no size", bytes.TrimSpace(out))
-	}
-	return n, nil
+	return total, nil
 }
 
 // Plan reads the sizes and takes the days to drop. It plans nothing where ClickHouse does not run,
@@ -78,9 +87,9 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 	if len(bytes.TrimSpace(running)) == 0 {
 		return step.Plan{}, nil
 	}
-	// The parts awaiting removal come first, as a removal between the two reads then lowers used and
-	// leaves pending whole: the plan drops less, never more.
-	pending, err := t.pending(ctx)
+	// These bytes come first, as a removal between the two reads then lowers used and leaves them
+	// whole: the plan drops less. A merge that ends between them counts once, as its new part.
+	pending, err := t.transient(ctx)
 	if err != nil {
 		return step.Plan{}, err
 	}
