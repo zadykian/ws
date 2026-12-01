@@ -173,9 +173,32 @@ config_clean() {
     config=$(incus config show ci --expanded) && ! grep -qF -f "$work/values" -f "$work/endpoint" <<<"$config"
 }
 must "ci's config holds no value" config_clean
-# The values reach no file of the host: root's, the machine's own and ws's.
-leaks=$(grep -rIlF -f "$work/values" /etc /root /var/lib/ws /opt 2>/dev/null || true)
+# The values reach no file of the host: root's, the machine's own and ws's. Only files changed
+# since start are read, as no copy is older than its value, and -a reads a binary file too. A file
+# of 1 GiB or more is skipped, as -a reads ClickHouse's image as one line, and its name is
+# printed. A find or a grep that fails fails the case: grep's status 1 is no match, and any other
+# is an error. A file that is gone by the grep is no error, as a lock or a temp file may be
+# between the find and the grep.
+listed=$work/changed
+skipped=$work/skipped
+find /etc /root /var/lib/ws /opt -ignore_readdir_race -type f -newerct "@$start" \
+    \( -size -1024M -fprint0 "$listed" -o -fprint0 "$skipped" \) ||
+    fail "find failed in the scan of the host's files"
+if grep -qF -f "$work/values" <(cat "$listed" "$skipped" | tr '\0' '\n'); then
+    fail "the name of a file of the host holds a value"
+fi
+tr '\0' '\n' <"$skipped" | sed 's/^/skipped by the 1 GiB cap: /'
+status=0
+# shellcheck disable=SC2016 # the inner shell expands $0, $@ and $?
+leaks=$(xargs -0 -r -a "$listed" sh -c '
+    grep -aFl -f "$0" -- "$@" 2>/dev/null
+    [ $? -le 1 ] && exit 0
+    for f; do
+        [ -e "$f" ] || continue
+        grep -aFl -f "$0" -- "$f" || [ $? -eq 1 ] || exit 2
+    done' "$work/values") || status=$?
 [ -z "$leaks" ] || fail "a file of the host holds a value: $leaks"
+[ "$status" -eq 0 ] || fail "grep failed in the scan of the host's files"
 echo "ok: no file of the host holds a value"
 if grep -qF -f "$work/values" -f "$work/endpoint" "$work/out"; then
     fail "an output of the task's holds a value"
