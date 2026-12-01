@@ -88,9 +88,9 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 	if err != nil {
 		return step.Plan{}, err
 	}
-	limit := mark(size)
+	limit, to := mark(size), low(size)
 	if t.MarkBytes > 0 {
-		limit = t.MarkBytes
+		limit, to = t.MarkBytes, t.MarkBytes
 	}
 	today, err := t.query(ctx, queryToday)
 	if err != nil {
@@ -109,7 +109,7 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 		}
 		rows = append(rows, p)
 	}
-	d := planDrops(rows, strings.TrimSpace(string(today)), used-pending, limit)
+	d := planDrops(rows, strings.TrimSpace(string(today)), used-pending, limit, to)
 	var p step.Plan
 	for _, day := range d.Days {
 		p.Changes = append(p.Changes, dropDay{t, day})

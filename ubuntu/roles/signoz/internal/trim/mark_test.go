@@ -13,3 +13,10 @@ func TestMarkTakesAFifthUpTo40GiBThen8GiBThenATenth(t *testing.T) {
 		}
 	}
 }
+
+func TestLowIsAHundredthOfTheVolumeUnderTheMark(t *testing.T) {
+	const size = 100 << 30
+	if got, want := low(size), mark(size)-size/100; got != want || got >= mark(size) {
+		t.Errorf("low = %d, want %d, under the mark", got, want)
+	}
+}

@@ -141,12 +141,13 @@ to the next.
 | 44 GiB | 8 GiB | 36 GiB, 82% |
 | 251 GiB | 25.1 GiB | 226 GiB, 90% |
 
-It runs ClickHouse's client through `docker exec`, as ClickHouse publishes no port. While used
+It runs ClickHouse's client through `docker exec`, as ClickHouse publishes no port. Once used
 passes the mark, it drops the oldest day from every table of traces, logs and metrics that is
-partitioned by day, and never today. It takes a day from all three signals together, so that the
-views and the UI's joins stay aligned, and the volume holds the same days of each. SigNoz's
-metadata, analytics and meter, and every table with no day in its key, count toward used and
-stay.
+partitioned by day, and never today. It goes on until used is a hundredth of S under the mark.
+That margin keeps the inserts between a drop and the plan after it from a second drop. It takes
+a day from all three signals together, so that the views and the UI's joins stay aligned, and
+the volume holds the same days of each. SigNoz's metadata, analytics and meter, and every table
+with no day in its key, count toward used and stay.
 
 The command fails where today's data and these tables alone pass the mark, after its drops. The
 unit shows as failed until midnight UTC, when today's day can go. Inserts go on to 256 MiB under

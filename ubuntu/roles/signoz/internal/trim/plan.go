@@ -49,9 +49,9 @@ func (p part) droppable(today string) bool {
 		partitionID.MatchString(p.PartitionID) && p.PartitionID[:8] == strings.ReplaceAll(*p.Day, "-", "")
 }
 
-// planDrops takes whole days, oldest first, until what is left of used is at most at, where a
-// day takes its rows' bytes from it. today, as YYYY-MM-DD, and every later day stay.
-func planDrops(rows []part, today string, used, at int64) drops {
+// planDrops takes whole days, oldest first, where used passes at, until the rest of used is at
+// most to: a day takes its rows' bytes from it. today, as YYYY-MM-DD, and every later day stay.
+func planDrops(rows []part, today string, used, at, to int64) drops {
 	total := used
 	byDay := map[string]*dayDrop{}
 	for _, p := range rows {
@@ -76,7 +76,7 @@ func planDrops(rows []part, today string, used, at int64) drops {
 	}
 	slices.Sort(days)
 	for _, day := range days {
-		if total <= at {
+		if total <= to {
 			break
 		}
 		out.Days = append(out.Days, *byDay[day])

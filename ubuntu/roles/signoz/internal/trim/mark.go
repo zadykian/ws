@@ -7,3 +7,9 @@ package trim
 func mark(size int64) int64 {
 	return size - max(size/10, min(size/5, 8<<30))
 }
+
+// low returns the size that the trim drops to once the data passes the mark: a hundredth of the
+// volume under it. So the inserts between a drop and the plan after it start no second drop.
+func low(size int64) int64 {
+	return mark(size) - size/100
+}
