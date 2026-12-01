@@ -117,7 +117,7 @@ listened on the socket.
 
 The guest's collector runs as `otelcol-contrib`, and the socket is that account's alone, at 0600. The
 device names the account by number, which the `.deb`, with its own `useradd --system`, would not
-fix. `mise.guest.toml` makes the group and the user with the IDs of `values.OtelcolID`, before the
+fix. `mise.guest.toml` makes the group and the user with the IDs of `handles.OtelcolID`, before the
 package, whose preinst keeps an account that it finds.
 
 ## The guests' data

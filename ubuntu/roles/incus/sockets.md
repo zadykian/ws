@@ -1,6 +1,8 @@
 # A guest's sockets
 
 This page of the [incus](README.md) role says how a guest reaches the host's services by a socket.
+[`ubuntu/handles`](../../handles/handles.go) lists them: each one's device, its ends in the guest and
+on the host, and its socket's owner and mode.
 
 ## A guest's id
 
@@ -71,7 +73,7 @@ stands on it, though each guest's proxy connects as that guest's id.
 
 **The socket's owner.** The device's own defaults, 0, 0 and 0644, would admit root alone, as a
 connect needs write on the socket, and `otelcol-contrib` is not root. So the device sets them by
-number. They are the IDs of `values.OtelcolID`, the same in every guest,
+number. They are the IDs of `handles.OtelcolID`, the same in every guest,
 so they are fixed: the guest's role [otelcol](../otelcol/README.md) makes
 the account with them before the `.deb`.
 
