@@ -11,7 +11,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // unpack returns the files of a metadata tarball, by name.
@@ -100,7 +100,7 @@ func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
 			t.Errorf("the tarball lacks templates/%s", entry.Template)
 		}
 	}
-	for _, sock := range []string{values.OTLPSocket, values.SSHAgentSocket, values.GitProxyGHSocket} {
+	for _, sock := range []string{handles.OTLP.Socket, handles.SSHAgent.Socket, handles.GitProxyGH.Socket} {
 		if strings.HasPrefix(sock, "/run/") || strings.HasPrefix(sock, "/tmp/") || !strings.HasPrefix(sock, "/var/lib/ws/") {
 			t.Errorf("the socket %s is not under /var/lib/ws, or is in /run or /tmp, which a guest mounts after its devices start", sock)
 		}

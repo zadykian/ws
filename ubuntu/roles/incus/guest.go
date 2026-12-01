@@ -14,6 +14,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -37,21 +38,17 @@ func guestKind(alias string) object.Kind {
 // instance with no profile ws is no guest of ws's.
 func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
 	g := t.Guest
+	devices := map[string]any{"eth0": nicDevice(nicKeys(t)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu)}
+	for _, h := range handles.All() {
+		devices[h.Device] = handleDevice(h, g.Name, id)
+	}
 	return object.Object{
 		M: m, Kind: guestKind(alias), Name: g.Name,
 		Want: map[string]any{
 			"description": "ws's guest " + g.Name,
 			"profiles":    []any{ProfileName},
 			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
-			"devices": map[string]any{
-				"eth0":          nicDevice(nicKeys(t)),
-				"root":          rootDevice(g.Disk),
-				"gpu":           gpuDevice(gpu),
-				"otlp":          otlpDevice(id),
-				"ssh-agent":     sshAgentDevice(g.Name, id),
-				"git-proxy-gh":  gitProxyGHDevice(g.Name, id),
-				"git-proxy-git": gitProxyGitDevice(g.Name, id),
-			},
+			"devices":     devices,
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t), vendorKey: vendorData}},
 		Check: func(have map[string]any) error {
@@ -63,58 +60,21 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 	}
 }
 
-// otlpDevice links a guest's collector, by a socket that otelcol-contrib alone opens, to the host
-// collector's receiver of the guests on its loopback. Its proxy runs as the guest's id, never as
-// the host's root (sockets.md#the-link-to-signoz).
-func otlpDevice(id int) map[string]any {
-	owner, proxy := strconv.Itoa(values.OtelcolID), strconv.Itoa(id)
-	return map[string]any{
-		"type": "proxy", "bind": "instance",
-		"listen": "unix:" + values.OTLPSocket, "connect": "tcp:" + values.GuestsIntake,
-		"uid": owner, "gid": owner, "mode": "0600",
-		"security.uid": proxy, "security.gid": proxy,
-	}
-}
-
-// sshAgentDevice links a guest's ssh-keygen to the host's agent of its key, by the socket in the
-// guest's own directory on the host (sockets.md). Its socket in the guest is root's alone. Its
-// proxy runs as the guest's id, which that directory admits.
-func sshAgentDevice(name string, id int) map[string]any {
+// handleDevice builds a guest's device of one handle (sockets.md). Its proxy runs as the guest's id,
+// never as the host's root. A socket in the guest has its owner and its mode.
+func handleDevice(h handles.Handle, name string, id int) map[string]any {
 	proxy := strconv.Itoa(id)
-	return map[string]any{
+	dev := map[string]any{
 		"type": "proxy", "bind": "instance",
-		"listen": "unix:" + values.SSHAgentSocket, "connect": "unix:" + path.Join(GuestDir{Name: name}.Path(), "ssh-agent.sock"),
-		"uid": "0", "gid": "0", "mode": "0600",
+		"listen": h.Listen(), "connect": h.Connect(GuestDir{Name: name}.Path()),
 		"security.uid": proxy, "security.gid": proxy,
 	}
-}
-
-// gitProxyGHDevice links a guest's gh to its git proxy on the host (sockets.md). Its socket in the
-// guest is root's alone, as the agent's is.
-func gitProxyGHDevice(name string, id int) map[string]any {
-	proxy := strconv.Itoa(id)
-	return map[string]any{
-		"type": "proxy", "bind": "instance",
-		"listen": "unix:" + values.GitProxyGHSocket, "connect": "unix:" + gitProxySocket(name, "git-proxy-gh.sock"),
-		"uid": "0", "gid": "0", "mode": "0600",
-		"security.uid": proxy, "security.gid": proxy,
+	if h.Socket != "" {
+		owner := strconv.Itoa(h.Owner)
+		dev["uid"], dev["gid"], dev["mode"] = owner, owner, h.Mode
 	}
+	return dev
 }
-
-// gitProxyGitDevice links a guest's git to its git proxy by a port on the guest's loopback, as git
-// takes no socket. Any process of the guest opens the port, so it leads to a socket of its own,
-// which takes git's routes alone. A device has one listen, so gh's socket is another.
-func gitProxyGitDevice(name string, id int) map[string]any {
-	proxy := strconv.Itoa(id)
-	return map[string]any{
-		"type": "proxy", "bind": "instance",
-		"listen": "tcp:" + values.GitProxyGitAddress, "connect": "unix:" + gitProxySocket(name, "git-proxy-git.sock"),
-		"security.uid": proxy, "security.gid": proxy,
-	}
-}
-
-// gitProxySocket is the git proxy's socket file in the guest's own directory on the host.
-func gitProxySocket(name, file string) string { return path.Join(GuestDir{Name: name}.Path(), file) }
 
 // seedKey is the instance's key that holds its network-config, which the image's template reads.
 const seedKey = "cloud-init.network-config"

@@ -15,7 +15,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // The release of Ubuntu's cloud images that ws pins, by its version and its date. A newer release
@@ -52,9 +52,6 @@ var seeds = []struct{ file, key, fallback string }{
 // and /tmp, which a guest mounts after its devices start.
 const socketMark = "sockets.tpl"
 
-// socketDirs are the directories of the sockets that a guest's devices make.
-var socketDirs = []string{path.Dir(values.OTLPSocket), path.Dir(values.SSHAgentSocket), path.Dir(values.GitProxyGHSocket)}
-
 // incusArch names the architectures of an image as Incus does, by dpkg's name.
 var incusArch = map[string]string{"amd64": "x86_64", "arm64": "aarch64"}
 
@@ -86,7 +83,7 @@ func Metadata(arch string) (tarball []byte, id string, err error) {
 		return nil, "", err
 	}
 	files[path.Join("templates", socketMark)] = mark
-	for _, dir := range socketDirs {
+	for _, dir := range handles.SocketDirs() {
 		templates[path.Join(dir, "README")] = map[string]any{"when": []string{"create", "copy"}, "template": socketMark}
 	}
 	created := imageCreated()

@@ -8,6 +8,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -35,7 +36,7 @@ func TestAGuestsProxyToSigNozRunsAsItsID(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/otlp/signoz.sock", "connect": "tcp:" + values.GuestsIntake,
+		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/otlp/signoz.sock", "connect": "tcp:" + handles.GuestsIntake,
 		"uid": "800", "gid": "800", "mode": "0600", "security.uid": "900002", "security.gid": "900002",
 	}
 	if got := guest.Devices["otlp"]; !maps.Equal(got, want) {
@@ -62,7 +63,7 @@ func TestAProxyThatLostItsPrivilegeDropOrItsModeIsEdited(t *testing.T) {
 // A device that still connects to SigNoz's intake, past the host's collector, is edited to the
 // collector's receiver of the guests.
 func TestADeviceToSigNozsIntakeIsEditedToTheCollector(t *testing.T) {
-	past := strings.Replace(otlpJSON, values.GuestsIntake, values.SignozIntake, 1)
+	past := strings.Replace(otlpJSON, handles.GuestsIntake, values.SignozIntake, 1)
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldGuest, otlpJSON, past, 1))}
 	changes, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context())

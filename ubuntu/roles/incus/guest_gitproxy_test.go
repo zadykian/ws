@@ -8,6 +8,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -46,11 +47,11 @@ func TestAGuestsGitProxyDevicesConnectToItsOwnDirectoryAsItsID(t *testing.T) {
 		dir := "unix:/run/ws/guests/" + c.guest.Name + "/"
 		want := map[string]map[string]string{
 			"git-proxy-gh": {
-				"type": "proxy", "bind": "instance", "listen": "unix:" + values.GitProxyGHSocket, "connect": dir + "git-proxy-gh.sock",
+				"type": "proxy", "bind": "instance", "listen": "unix:" + handles.GitProxyGH.Socket, "connect": dir + "git-proxy-gh.sock",
 				"uid": "0", "gid": "0", "mode": "0600", "security.uid": c.id, "security.gid": c.id,
 			},
 			"git-proxy-git": {
-				"type": "proxy", "bind": "instance", "listen": "tcp:" + values.GitProxyGitAddress, "connect": dir + "git-proxy-git.sock",
+				"type": "proxy", "bind": "instance", "listen": "tcp:" + handles.GitProxyGit.Port, "connect": dir + "git-proxy-git.sock",
 				"security.uid": c.id, "security.gid": c.id,
 			},
 		}
