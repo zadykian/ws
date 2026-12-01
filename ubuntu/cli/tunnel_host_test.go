@@ -46,9 +46,6 @@ func TestAGuestHoldsNoHostTunnelUnit(t *testing.T) {
 			t.Errorf("the guest's lines hold %s", unit)
 		}
 	}
-	if !slices.Contains(lines, "state/tunnel-wg0") {
-		t.Error("the guest's lines lack its own wg0")
-	}
 }
 
 func TestTheHostsOwnTunnelRunsTheHostsCommands(t *testing.T) {

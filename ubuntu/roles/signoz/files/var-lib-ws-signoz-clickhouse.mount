@@ -1,0 +1,11 @@
+[Unit]
+Description=SigNoz's ClickHouse volume
+
+[Mount]
+What=/var/lib/ws/signoz/clickhouse.img
+Where=/var/lib/ws/signoz/clickhouse
+Type=ext4
+Options=loop,noatime,nodev,nosuid,noinit_itable,errors=remount-ro
+
+[Install]
+WantedBy=local-fs.target

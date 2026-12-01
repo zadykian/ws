@@ -4,9 +4,10 @@
 #
 #   host.sh [CHECK...]
 #
-# CHECK is a check's number on the page. 2 is ws-fans and the GPU. 6 is snapshots. 7 is forwarding with no
-# br_netfilter. 8 is the host's ports and ufw. 10 is a second run's plan. Without one, it runs
-# each. It prints a line a check, ok or FAIL, and exits 1 where any fails. It changes nothing.
+# CHECK is a check's number on the page. 2 is ws-fans and the GPU. 5 is ikeward's VPN. 6 is
+# snapshots. 7 is forwarding with no br_netfilter. 8 is the host's ports and ufw. 10 is a second
+# run's plan. Without one, it runs each. It prints a line a check, ok or FAIL, and exits 1 where
+# any fails. It changes nothing.
 # The checks that drive the guests are in guests.sh.
 set -uo pipefail
 
@@ -199,6 +200,29 @@ check8() {
     fi
 }
 
+# no_ikeward fails where the guest holds ikeward's binary or its link, or runs strongSwan: the VPN
+# is the host's alone. A guest that runs no command fails it, as each probe passes where incus fails.
+no_ikeward() {
+    local probe
+    incus exec "$1" -- true >/dev/null 2>&1 || {
+        echo "the guest $1 runs no command, so no probe of it holds"
+        return 1
+    }
+    for probe in "test -e /usr/local/sbin/ikeward" "ip link show ikeward0" "systemctl is-active --quiet strongswan"; do
+        # shellcheck disable=SC2086 # the probe's words are the command
+        if incus exec "$1" -- $probe >/dev/null 2>&1; then
+            echo "the guest $1 holds the VPN: $probe"
+            return 1
+        fi
+    done
+}
+
+check5() {
+    local g
+    check "5 the host's VPN is up" /usr/local/sbin/ikeward status
+    for g in $(guests); do check "5 the guest $g runs no VPN" no_ikeward "$g"; done
+}
+
 check10() {
     local g
     check "10 ws ubuntu host setup plans nothing" plans "$ws" ubuntu host setup --plan
@@ -208,11 +232,16 @@ check10() {
 }
 
 main() {
-    local arg all=(2 6 7 8 10)
+    local arg all=(2 5 6 7 8 10)
     [ $# -gt 0 ] || set -- "${all[@]}"
+    [ -n "$(guests)" ] || {
+        fail "a guest is listed" "the host lists none, or its list failed"
+        return 1
+    }
     for arg in "$@"; do
         case $arg in
         2) check2 ;;
+        5) check5 ;;
         6) check6 ;;
         7) check7 ;;
         8) check8 ;;

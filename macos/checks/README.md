@@ -77,7 +77,7 @@ rest of them: its install is theirs.
   bottle, and Homebrew's API lists `arm64_golden_gate` too. The bottles of `ykman`'s `python@3.15` and
   of `wallpaper` must pour.
 - A failure changes: the role named by status, or the formula's pin in its `mise.macos.toml`. If
-  `-E ws,apps` does not expand the set `ws` as the server's `-E ws,secrets` does, setup's two runs
+  `-E ws,apps` does not expand the set `ws` as a host's `-E ws,secrets` does, setup's two runs
   ([setup.go](../cli/setup.go)). If `/usr/local/go` fails as the user, devtools. Where the plan
   reads 0 after the log out and differs after the app or the switch, the running Dock or the input
   system wrote its own copy back. Then desktop or keyboard restarts it after a run that changes it.

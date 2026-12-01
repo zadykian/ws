@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/base64"
+	"maps"
 	"os/exec"
 	"slices"
 	"strings"
@@ -32,26 +33,27 @@ func exitCode(t *testing.T, code string) error {
 	return err
 }
 
-// ikewardProfile is the env of a run with the secrets, as the task's fnox sets the profile's inputs.
-var ikewardProfile = map[string]string{ikewardinstall.P12Var: base64.StdEncoding.EncodeToString([]byte("p12")),
-	ikewardinstall.SswanVar: "sswan", ikewardinstall.PasswordVar: ikewardPassword}
+// ikewardProfile is the env of the secrets task's run, as the task's fnox sets the profile's inputs.
+var ikewardProfile = map[string]string{"MISE_TASK_NAME": secretsTask,
+	ikewardinstall.P12Var: base64.StdEncoding.EncodeToString([]byte("p12")), ikewardinstall.SswanVar: "sswan", ikewardinstall.PasswordVar: ikewardPassword}
 
-// ikewardNoProfile is the env of a run with the secrets on a host whose profile is empty.
-var ikewardNoProfile = map[string]string{ikewardinstall.P12Var: "", ikewardinstall.SswanVar: "", ikewardinstall.PasswordVar: ""}
+// ikewardNoProfile is the env of the secrets task's run on a host whose profile is empty.
+var ikewardNoProfile = map[string]string{"MISE_TASK_NAME": secretsTask,
+	ikewardinstall.P12Var: "", ikewardinstall.SswanVar: "", ikewardinstall.PasswordVar: ""}
 
-// ikewardMachine is a machine with ikeward's values.
+// ikewardMachine is a host with ikeward's values.
 func ikewardMachine() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Dirs["/etc/ws"] = 0o755
-	m.Files[guestVars] = []byte(ikewardValues)
+	m.Files[hostVars] = []byte(ikewardValues)
 	return m
 }
 
-// runIkeward runs ws ubuntu guest ikeward with args on m, in a run whose env is env.
+// runIkeward runs ws ubuntu host ikeward with args on m, in a run whose env is env.
 func runIkeward(m *effecttest.Machine, env map[string]string, args ...string) (int, string, string) {
 	p := clitest.WithEnv(fakeProcess(), env)
 	p.Machine, p.Euid = m, 0
-	return runWs(p, "", append([]string{"ubuntu", "guest", "ikeward"}, args...)...)
+	return runWs(p, "", append([]string{"ubuntu", "host", "ikeward"}, args...)...)
 }
 
 func TestIkewardInstallCheckRunsTheDryRun(t *testing.T) {
@@ -98,7 +100,7 @@ func TestIkewardInstallNeedsTheProfile(t *testing.T) {
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, ikewardBin) }) {
 		t.Errorf("calls %q; want no run of ikeward", m.Calls)
 	}
-	m.Files[guestVars] = []byte("---\n")
+	m.Files[hostVars] = []byte("---\n")
 	if status, _, stderr := runIkeward(m, ikewardProfile, "install"); status != 1 || !strings.Contains(stderr, "WS_IKEWARD_PROFILE is empty") {
 		t.Errorf("no profile: status = %d, stderr %q", status, stderr)
 	}
@@ -122,7 +124,7 @@ func TestIkewardCheckNeedsTheProfile(t *testing.T) {
 	}
 }
 
-// A run without the secrets env leaves the VPN alone: install plans nothing and runs no ikeward.
+// A run without the secrets key env leaves the VPN alone: install plans nothing and runs no ikeward.
 func TestIkewardInstallWithoutTheSecretsKeepsTheVPN(t *testing.T) {
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, nil, "install", "--check")
@@ -172,5 +174,30 @@ func TestIkewardWaitCheckWantsTheSecrets(t *testing.T) {
 	}
 	if status, _, stderr := runIkeward(m, nil, "wait", "--check"); status != 0 || !strings.Contains(stderr, "waits for none") {
 		t.Errorf("without the secrets: status = %d, stderr %q; want no wait, said", status, stderr)
+	}
+}
+
+// ikeward reads the profile's inputs in the secrets task's run alone, as the git proxy reads its
+// own. A shell's stale values in another run leave the VPN unchanged, and the check and the wait pass.
+func TestIkewardOutsideTheTaskKeepsTheVPN(t *testing.T) {
+	for _, task := range []string{"", "bootstrap"} {
+		for _, inputs := range []map[string]string{ikewardProfile, ikewardNoProfile} {
+			env := maps.Clone(inputs)
+			env["MISE_TASK_NAME"] = task
+			m := ikewardMachine()
+			m.Results[ikewardBin+" status"] = effecttest.Result{Err: exitCode(t, "1")}
+			if status, _, stderr := runIkeward(m, env, "install", "--check"); status != 0 || !strings.Contains(stderr, "the VPN stays as it is") {
+				t.Errorf("task %q: install: status = %d, stderr %q; want the VPN kept", task, status, stderr)
+			}
+			if status, _, stderr := runIkeward(m, env, "check"); status != 0 || stderr != "" {
+				t.Errorf("task %q: check: status = %d, stderr %q; want a pass", task, status, stderr)
+			}
+			if status, _, stderr := runIkeward(m, env, "wait", "--check"); status != 0 || !strings.Contains(stderr, "waits for none") {
+				t.Errorf("task %q: wait: status = %d, stderr %q; want no wait", task, status, stderr)
+			}
+			if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, ikewardBin+" install") }) || len(m.Inputs) != 0 {
+				t.Errorf("task %q: calls %q, %d inputs; want no install of ikeward", task, m.Calls, len(m.Inputs))
+			}
+		}
 	}
 }

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -15,7 +14,6 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/units"
-	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -23,9 +21,9 @@ import (
 const osRelease = "/etc/os-release"
 
 // unitsDir is the root of the specs, a units.toml.tmpl in each role's directory, in the checkout
-// that ws ubuntu guest setup makes at /opt/ws. runDir is where mise runs for the guest, which holds
-// the link to the roles, its lock and its tasks. hostRunDir is the host's, which holds the link
-// alone: the host pins no tool and has no secret.
+// that ws ubuntu SIDE setup makes at /opt/ws. runDir is where mise runs for the guest, and
+// hostRunDir for the host: each holds the link to the roles, its lock and its tasks. The host pins
+// fnox, which opens its secrets by its secrets key.
 const (
 	unitsDir   = "/opt/ws/ubuntu/roles"
 	runDir     = "/opt/ws/ubuntu/guest"
@@ -46,30 +44,19 @@ func hostSide(vars string) enginecli.UnitSide {
 		Units: units.OSUnits{}, Root: true, Platform: ubuntu,
 		Values: func(_ context.Context, m effect.Machine) (any, error) {
 			return values.LoadHost(m, vars)
-		}}
-}
-
-// unitSide returns the server's side of ws unit, with its values read from vars.
-func unitSide(vars string) enginecli.UnitSide {
-	return enginecli.UnitSide{Name: "guest", RoleFile: "mise.guest.toml", Dir: unitsDir, RunDir: runDir,
-		Units: units.OSUnits{}, Root: true, Platform: ubuntu,
-		Values: func(_ context.Context, m effect.Machine) (any, error) {
-			return unitValues(m, vars)
 		},
 		Hidden: secretInputs, Task: secretsTask}
 }
 
-// unitValues reads the guest's values, with the mode that its miserc names. Mise's files follow the
-// miserc, which setup writes from the values, so the units follow it too. A values edit takes
-// effect at the next setup, and a bootstrap between runs the files and the units of one mode.
-func unitValues(m effect.Machine, vars string) (values.Values, error) {
-	v, err := values.Load(m, vars)
-	if err != nil {
-		return v, err
+// unitSide returns the guest's side of ws unit, with its values read from vars. It reads no secret
+// input, as its host keeps its secrets and runs the secrets task alone.
+func unitSide(vars string) enginecli.UnitSide {
+	return enginecli.UnitSide{Name: "guest", RoleFile: "mise.guest.toml", Dir: unitsDir, RunDir: runDir,
+		Units: units.OSUnits{}, Root: true, Platform: ubuntu,
+		Values: func(_ context.Context, m effect.Machine) (any, error) {
+			return values.Load(m, vars)
+		},
 	}
-	envs, err := setup.SideEnvs(m)
-	v.SelfContained = slices.Contains(envs, setup.SelfContained)
-	return v, err
 }
 
 // ubuntu refuses a machine whose /etc/os-release names a system other than Ubuntu 26.04, the one

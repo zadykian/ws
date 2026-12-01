@@ -12,7 +12,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // unpack returns the files of a metadata tarball, by name.
@@ -55,7 +55,7 @@ func TestMetadataDescribesAContainerImageWithTheSeedsTemplates(t *testing.T) {
 		t.Fatal(err)
 	}
 	if meta.Architecture != "x86_64" || len(meta.Templates) != 5 {
-		t.Fatalf("metadata = %+v, want x86_64, the four seed files and the socket's directory", meta)
+		t.Fatalf("metadata = %+v, want x86_64, the four seed files and the one directory of the sockets", meta)
 	}
 	for _, name := range []string{"meta-data", "user-data", "vendor-data", "network-config"} {
 		entry, ok := meta.Templates["/var/lib/cloud/seed/nocloud-net/"+name]
@@ -74,9 +74,9 @@ func TestMetadataDescribesAContainerImageWithTheSeedsTemplates(t *testing.T) {
 	}
 }
 
-// The proxy device makes the guest's socket and no directory, and a missing one fails the guest's
-// start. So the image holds the directory, by a file that a template of Incus's makes.
-func TestMetadataHoldsTheDirectoryOfTheOTLPSocket(t *testing.T) {
+// A proxy device makes a guest's socket and no directory, and a missing one fails the guest's
+// start. So the image holds each socket's directory, by a file that a template of Incus's makes.
+func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
 	tarball, _, err := Metadata("amd64")
 	if err != nil {
 		t.Fatal(err)
@@ -91,15 +91,19 @@ func TestMetadataHoldsTheDirectoryOfTheOTLPSocket(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(files["metadata.yaml"]), &meta); err != nil {
 		t.Fatal(err)
 	}
-	entry, ok := meta.Templates[path.Dir(values.OTLPSocket)+"/README"]
+	entry, ok := meta.Templates[handles.Dir+"/README"]
 	if !ok || strings.Join(entry.When, ",") != "create,copy" {
-		t.Fatalf("templates = %+v, want a file in %s, written as the instance is created", meta.Templates, path.Dir(values.OTLPSocket))
-	}
-	if _, ok := files["templates/"+entry.Template]; !ok {
+		t.Errorf("templates = %+v, want a file in %s, written as the instance is created", meta.Templates, handles.Dir)
+	} else if _, ok := files["templates/"+entry.Template]; !ok {
 		t.Errorf("the tarball lacks templates/%s", entry.Template)
 	}
-	if strings.HasPrefix(values.OTLPSocket, "/run/") || strings.HasPrefix(values.OTLPSocket, "/tmp/") {
-		t.Errorf("the socket %s is in /run or /tmp, which a guest mounts after its devices start", values.OTLPSocket)
+	for _, h := range handles.All() {
+		if h.Socket != "" && path.Dir(h.Socket) != handles.Dir {
+			t.Errorf("the socket %s is outside %s, which the image holds", h.Socket, handles.Dir)
+		}
+	}
+	if handles.Dir != "/var/lib/ws/handles" {
+		t.Errorf("the directory is %s: a guest mounts /run and /tmp after its devices start", handles.Dir)
 	}
 }
 

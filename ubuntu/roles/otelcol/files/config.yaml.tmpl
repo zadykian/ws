@@ -1,9 +1,13 @@
-{{- $endpoint := envvar "/etc/ws/env" "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT" -}}
+{{- $endpoint := "" -}}
+{{- if .ReceivesGuests -}}
+{{- $endpoint = envvar "/etc/otelcol-contrib/claude.env" "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT" -}}
+{{- end -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
 # It starts from SigNoz's config for a collector on a VM, with every port on loopback. It adds the
-# journal, and on a host node_exporter's temperatures, and leaves the per-process metrics out. Where
-# /etc/ws/env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT, claude's metrics go there too.
+# journal, and on a host node_exporter's temperatures and its guests' data, and leaves the
+# per-process metrics out. Where a host's claude.env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT,
+# claude's metrics, its own and its guests', go there too.
 
 extensions:
   health_check:
@@ -16,14 +20,24 @@ receivers:
         endpoint: 127.0.0.1:4317
       http:
         endpoint: 127.0.0.1:4318
-  # Through the host's journalctl, from the journal's end at each start. rsyslog's files under
-  # /var/log repeat the journal, so they are not read.
+{{- if .ReceivesGuests }}
+  # The guests' collectors, by gRPC alone, which each one's device carries from its socket.
+  otlp/guests:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4319
+{{- end }}
+  # Through the host's journalctl, from the journal's end at each start. base's drop-in turns
+  # journald's forward to rsyslog off, so its files under /var/log repeat none of it.
   journald:
     priority: info
     # MESSAGE becomes the body and PRIORITY the severity, and the other fields become attributes,
     # such as journald._SYSTEMD_UNIT, the unit: otherwise the whole entry is the body. _PID, _EXE
     # and _CMDLINE become the resource's process.* attributes, which resource/journald removes.
     convert_to_semantic_conventions: true
+    # journalctl gives a message with a non-printable byte, such as a colour's escape, as numbers.
+    # redaction/tokens finds no shape in them, so the receiver makes them text again.
+    convert_message_bytes: true
   host_metrics:
     collection_interval: 60s
     scrapers:
@@ -56,6 +70,20 @@ processors:
     check_interval: 1s
     limit_mib: 512
     spike_limit_mib: 128
+  # A token that a tool prints would rest in SigNoz in the clear. So the part of a value that has a
+  # token's shape goes as ****, under any key or in a body. allow_all_keys keeps every key, which
+  # the processor drops otherwise. A key's PEM block goes whole, or to the end of a value cut short.
+  # redact_all_types reads a list or a map as its JSON, which then stays a string where it masks.
+  redaction/tokens:
+    allow_all_keys: true
+    redact_all_types: true
+    blocked_values:
+      - 'gh[oprsu]_[A-Za-z0-9]{36,}'
+      - 'github_pat_[A-Za-z0-9_]{22,}'
+      - 'sk-ant-[A-Za-z0-9_-]{20,}'
+      - 'AGE-SECRET-KEY-1[0-9A-Z]{58}'
+      - '(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\z)'
+    summary: silent
   # A resource per process that writes to the journal would fill SigNoz's table of resources,
   # which expects few of them.
   resource/journald:
@@ -68,6 +96,15 @@ processors:
         action: delete
       - key: process.executable.name
         action: delete
+{{- if .ReceivesGuests }}
+  # A guest names its data as it likes, the host's names too. The mark overrides what it sent, so
+  # a resource without it came from the host itself.
+  resource/guests:
+    attributes:
+      - key: ws.source
+        value: guest
+        action: upsert
+{{- end }}
   # host.name, which SigNoz's Host dashboard filters on, from the kernel's hostname rather than DNS.
   resource_detection:
     detectors: [system]
@@ -81,11 +118,24 @@ processors:
   filter/claude:
     metric_conditions:
       - resource.attributes["service.name"] != "claude-code"
+  # A guest's collector names its machine in each metric, which the remote collector does not get.
+  resource/claude:
+    attributes:
+      - key: host.name
+        action: delete
+      - pattern: ^vcs\.
+        action: delete
+  # claude names the repository in each point, its URL, owner, branch and commit, which the remote
+  # collector does not get either.
+  attributes/claude:
+    actions:
+      - pattern: ^vcs\.
+        action: delete
 {{- end }}
 
 exporters:
-  # SigNoz's intake by gRPC, with no TLS: on loopback, where this machine runs SigNoz, else the
-  # socket that the guest's profile makes to the host's.
+  # SigNoz's intake by gRPC, with no TLS. A host's is on its loopback. A guest's is the socket that
+  # its device makes to the host's collector, which sends the data on.
   otlp_grpc/signoz:
     endpoint: {{ .OTLPEndpoint }}
     tls:
@@ -111,7 +161,7 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
     metrics:
       receivers: [otlp, host_metrics{{ if .Sensors }}, prometheus{{ end }}]
@@ -119,17 +169,33 @@ service:
       exporters: [otlp_grpc/signoz]
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
     logs/journald:
       receivers: [journald]
-      processors: [memory_limiter, resource/journald, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource/journald, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
+{{- if .ReceivesGuests }}
+    # The guests' data keeps the name that each guest gave it: resource_detection would put the
+    # host's in its place.
+    traces/guests:
+      receivers: [otlp/guests]
+      processors: [memory_limiter, redaction/tokens, resource/guests, batch]
+      exporters: [otlp_grpc/signoz]
+    metrics/guests:
+      receivers: [otlp/guests]
+      processors: [memory_limiter, resource/guests, batch]
+      exporters: [otlp_grpc/signoz]
+    logs/guests:
+      receivers: [otlp/guests]
+      processors: [memory_limiter, redaction/tokens, resource/guests, batch]
+      exporters: [otlp_grpc/signoz]
+{{- end }}
 {{- if $endpoint }}
-    # claude's metrics as claude sends them: resource_detection adds host.name to a copy of its own,
-    # in the metrics pipeline above.
+    # claude's metrics, the host's and its guests', as claude sends them: resource_detection adds
+    # host.name to a copy of the host's own, in the metrics pipeline above.
     metrics/claude:
-      receivers: [otlp]
-      processors: [memory_limiter, filter/claude, batch]
+      receivers: [otlp, otlp/guests]
+      processors: [memory_limiter, filter/claude, resource/claude, attributes/claude, batch]
       exporters: [otlp_grpc/claude]
 {{- end }}

@@ -205,7 +205,7 @@ otlp_export() {
 
 no_intake() { ! ss -Hltn | awk '{ print $4 }' | grep -q ':14317$'; }
 
-socket_owner() { [ "$(stat -c '%U %a' /var/lib/ws/otlp/signoz.sock)" = 'otelcol-contrib 600' ]; }
+socket_owner() { [ "$(stat -c '%U %a' /var/lib/ws/handles/otlp.sock)" = 'otelcol-contrib 600' ]; }
 
 check9() {
     local arg token=

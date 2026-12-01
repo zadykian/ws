@@ -45,6 +45,8 @@ var whenFacts = map[string]fact{
 	"board_vendor": {holds: boardVendor},
 	// A container shares its host's kernel, so a unit that sets the kernel's state wants "!yes".
 	"container": {holds: containerFact, form: regexp.MustCompile(`^yes$`)},
+	// A path that exists, of any type, such as a config that some images ship alone.
+	"exists": {holds: pathExists, form: regexp.MustCompile(`^/\S*$`)},
 	// sysfs writes a vendor as 0x and four hex digits in lower case.
 	"gpu_vendor": {holds: gpuVendor, form: regexp.MustCompile(`^0x[0-9a-f]{4}$`)},
 	// The kernel takes an interface's name of 1 to 15 bytes, with no '/', ':' or white space, and
@@ -54,6 +56,8 @@ var whenFacts = map[string]fact{
 	"set": {holds: anyWant, always: true},
 	// The side that ws unit serves, which Env.Side names. Load leaves a unit of another side out.
 	"side": {holds: sideFact, form: regexp.MustCompile(`^[a-z]+$`)},
+	// A TPM 2.0 behind the kernel's resource manager, which HasTPM reads.
+	"tpm": {holds: tpmFact, form: regexp.MustCompile(`^yes$`)},
 }
 
 // onSide reports whether a unit with this when is one of side: it names no side, or its side fact
@@ -180,9 +184,23 @@ func netInterface(_ context.Context, e Env, want string) (bool, error) {
 	return err == nil, err
 }
 
+// pathExists holds where the machine has the path want.
+func pathExists(_ context.Context, e Env, want string) (bool, error) {
+	_, err := e.M.Stat(want)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // containerFact holds where the machine is a container, by the marks that InContainer reads.
 func containerFact(_ context.Context, e Env, _ string) (bool, error) {
 	return InContainer(e.M), nil
+}
+
+// tpmFact holds where the machine has a TPM that HasTPM finds.
+func tpmFact(_ context.Context, e Env, _ string) (bool, error) {
+	return HasTPM(e.M), nil
 }
 
 // anyWant holds for any want: the fact set's, which only an empty want turns off.

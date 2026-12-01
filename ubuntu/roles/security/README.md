@@ -19,31 +19,46 @@ nftables, which the package `nftables` gives. sshd's own penalties slow one that
 hold on every network, with no peer or network exempt. Root logs in by the keys that
 [the runbook](../../runbook.md) imports from the GitHub account into `/root/.ssh/authorized_keys`;
 ws writes none and copies none from another account's file ([A new
-machine](../../../README.md#a-new-machine)). The drop-in limits no user, so the installer's
-user keeps its keys. Over SSH, keep the session that ran ws open until a
+machine](../../../README.md#a-new-machine)). The drop-in names `.ssh/authorized_keys` as the one
+file of keys, so sshd reads no `authorized_keys2`. It turns `AuthorizedKeysCommand`,
+`AuthorizedPrincipalsCommand` and `TrustedUserCAKeys` off too, which a cloud image may set, so that
+the file is sshd's one source of keys. A value that sshd's command line gives by `-o`, or a later
+`Match` block, still wins over the drop-in, and the guard reads neither. It limits no user, so the
+installer's user keeps its keys. Over SSH, keep the session that ran ws open until a
 new one logs in. The guard `guard/security-keys` stops the run before passwords go off in two
-cases. One is that root has no key to log in with. A key behind a forced command is none, as
-cloud-init writes for root. The other is a file of keys that sshd passes over. A container too, as
-it may run sshd. It stops it on every machine where `/root` is not root's home in
-`getent passwd`. sshd's drop-in lands only after `sshd -G` accepts it, and sshd reloads after a
-change, once, in its unit.
+cases, and a host's in a third, below. One is that root has no key to log in with. A key behind a
+forced command is none, as cloud-init writes for root. The other is a file of keys that sshd passes
+over. A container too, as it may run sshd. It stops it on every machine where `/root` is not
+root's home in `getent passwd`. sshd's drop-in lands only after `sshd -G` accepts it, and sshd
+reloads after a change, once, in its unit.
+
+A host keeps its guests' secrets, so the Mac's key alone logs in as its root. The iPad and any
+other device log into a guest. `WS_SECURITY_MAC_KEY`, a host's value, is the Mac key's SHA-256
+fingerprint, as `ssh-keygen -l` prints it, and ws still copies no key. On a host the guard fails
+in a third case: the value is empty, or a key that lets a login in has another fingerprint. A line
+that holds no key it can read fails it too, as sshd may take a type that the guard does not know. A
+key behind a forced command is none here too. The installer's first boot keeps the line of that
+fingerprint alone, and [the server's runbook](../../runbook.md) does so by hand. Where the Mac's
+key changes, its line and the value change together, by hand. A host keeps sshd, as the Mac's
+commands reach it by SSH. The guard reads root's file alone, so on a host set up by hand the
+installer's user, which holds sudo, drops each other key too.
 
 ## No filter
 
 ufw and a table of ws's own sit on the machine they guard, where the agent runs as root and gets
 past them. So a guest holds none, and no other role sets one up:
 
-- A system container is isolated by its host, which filters what it sends and what reaches it.
-- A cloud VM has its provider's firewall, where the runbook has you let in SSH, and the tunnel's UDP
-  port where the VM ends the tunnel ([the runbook](../../runbook.md#the-steps-by-hand)).
+- A guest is a system container, isolated by its host, which filters what it sends and what
+  reaches it. A cloud VM is a host, and filters as any host does, below.
 - Docker's published ports go on `127.0.0.1` ([docker](../docker/README.md#published-ports)): reach
   one through an SSH tunnel. A port published on another address, as in `-p 0.0.0.0:8080:80`, is open
   to every network the machine is on, wherever nothing filters it.
 - The Mac's firewall stays, the one guard where a server ends its own tunnel
   ([The Mac's firewall](../../../macos/roles/firewall/README.md)).
 
-`TestGuestHoldsNoFilter` fails where a role's spec or guest file names ufw, a firewall or the old
-table, but in a unit that the host alone runs.
+`TestGuestHoldsNoFilter` fails where a guest's file names ufw, a firewall or the old table. It
+fails where the spec of a role with a guest's file names one too, but in a unit that the host
+alone runs.
 
 ## The host's firewall
 
@@ -51,6 +66,16 @@ A host sets up ufw in `mise.host.toml`: incoming denied, outgoing allowed, and t
 TCP 22. mise merges rules by name. So `TestFirewallLetsSSHIn` holds that rule whole, and
 `TestFirewallSSHRuleIsSecuritysAlone` holds that no other file names it or port 22. A role that
 needs a port opens it by a unit of its own, as docker's `state/docker-dns` does.
+
+ufw stays on at every host, a cloud VM too, and no flag turns it off: a flag would not be kept
+between runs. Its incoming default shuts a guest's way into the host. Its rules do a cloud VM no
+harm. TCP 22 comes in from any address, so the Mac's login and a provider's console over SSH keep
+their way. Outgoing is allowed, so cloud-init, the provider's agent and its metadata answer as
+before. The tunnels' UDP ports come in from any address, and no rule names a LAN's range or the
+cable's interface ([tunnel](../tunnel/README.md#the-firewall)). ufw's `before.rules` pass DHCP's
+answers, ICMP and IPv6's neighbour discovery. SigNoz publishes on `127.0.0.1` alone, so Docker's
+way past ufw opens no port. The provider's firewall lets in the same ports
+([the runbook](../../runbook.md#the-steps-by-hand)).
 
 ## Links under the home
 

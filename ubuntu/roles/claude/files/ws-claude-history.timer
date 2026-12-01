@@ -1,0 +1,11 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Persistent runs
+# a day that the machine was off through at its next boot.
+[Unit]
+Description=Drop claude's old prompt history daily
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

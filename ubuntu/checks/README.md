@@ -1,30 +1,35 @@
 # The real machine's checks
 
 The build of the host and its guests rests on Incus 7.0's docs, and CI has no runner of the host's
-kind. So the maintainer runs these checks once, on the real machine, in one sitting, once every
-other sub-issue is on `feat/incus` and before it lands. A failure of check 1, 3 or 5 reopens the
-design. The builders' own open points, each with its check, are in [builders.md](builders.md). The
-scripts run nothing in CI, but [checks-test.sh](checks-test.sh) tries their functions in `lint`,
-against stand-ins for the tools.
+kind. Checks 1 to 11 came with the host and its guests, and 12 on with the secrets that the host
+keeps for them. The maintainer runs them on the real machine, and 13 on a cloud VM set up as a
+host, in one sitting once their build lands. A failure of check 1, 3 or 5 reopens the design. A
+failure of a later check reopens the issue of its part for a fix. The builders' own open points,
+each with its check, are in [builders.md](builders.md). The scripts run nothing in CI, but
+[checks-test.sh](checks-test.sh) tries their functions in `lint`, against stand-ins for the tools.
 
 ## The scripts
 
 Each prints a line a check, `ok` or `FAIL` with what it saw, and exits 1 where any fails. They
-change nothing but where a check says so. Run `host.sh` and `guests.sh` as root.
+change nothing but where a check says so. Run `host.sh` and `guests.sh` as root. A script of the
+host's fails before its checks where the host lists no guest, as a loop over none would pass. A
+probe of a guest fails where that guest runs no command.
 
 | Script | Runs | Checks |
 | --- | --- | --- |
-| [host.sh](host.sh) `[CHECK...]` | On the host. | 2 (the host's part), 6, 7, 8 (the host's part), 10. |
-| [guests.sh](guests.sh) `CHECK... [guest=NAME...] [MAC_LAN=ADDRESS]` | On the host. It pushes [guest.sh](guest.sh) into each guest, runs it and removes it. | 1, 2, 3, 5, 9, 11. |
+| [host.sh](host.sh) `[CHECK...]` | On the host. | 2 (the host's part), 5 (the host's part), 6, 7, 8 (the host's part), 10. |
+| [guests.sh](guests.sh) `CHECK... [guest=NAME...] [MAC_LAN=ADDRESS]` | On the host. It pushes [guest.sh](guest.sh) into each guest, runs it and removes it. | 1, 2, 3, 9, 11. |
 | [guest.sh](guest.sh) `CHECK...` | In a guest, by `guests.sh`. | The guest's part of 1, 2, 3 and 9. |
-| [mac.sh](mac.sh) | On the Mac, as its user. | 4, and 5's reach. |
+| [mac.sh](mac.sh) | On the Mac, as its user. | 4, and 5's refusal. |
 | [lan.sh](lan.sh) `HOST_ADDRESS [GUEST_ADDRESS...]` | On another machine on the LAN. | 8's LAN part. |
+| [host-secrets.sh](host-secrets.sh) `[CHECK...]` | On the host, the real one or a cloud VM. It sources [held.sh](held.sh) for 15. | 12 or 13, by the host's TPM, then 14 and 15. |
+| [scan.sh](scan.sh) `[SINCE] <VALUES` | In a guest, by `host-secrets.sh`, and in `ci` by CI's host job. | 15's seek of the values. |
+| [reach.sh](reach.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16 and 18. |
 
-Set the host and two guests up first, as the [runbook](../runbook.md) says. Run `ws ubuntu host
-setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME --secrets` for the
-one that needs the secrets. Two guests are the least: checks 2, 3 and 11 need a second. Give one
-`WS_NVIDIA_GPU: true` and ikeward's values, and each its tunnel slot and peers. Take the
-snapshots of each, as check 6 says.
+Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
+`ws ubuntu host setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME`.
+Two guests are the least: checks 2, 3 and 11 need a second. Give one `WS_NVIDIA_GPU: true`, each its
+tunnel slot and peers, and the host ikeward's values. Take the snapshots of each, as check 6 says.
 
 ## The checks
 
@@ -76,16 +81,13 @@ GPU.** Again after a driver update and a cold boot.
   In the guest, `fail2ban-client status sshd` lists `10.99.N.2`. Lift it with
   `fail2ban-client set sshd unbanip 10.99.N.2`.
 
-**5. ikeward in a guest: the VPN comes up, and the Mac reaches a VPN address through that guest's
-tunnel.** This reopens the design where it fails.
+**5. ikeward on the host: the VPN comes up, and nothing that the host forwards reaches it.** This
+reopens the design where it fails.
 
-- Where: the host, `guests.sh 5`, then the Mac, `mac.sh 5 ADDRESS`, ADDRESS being a host of the
-  VPN's network.
-- It checks: `ikeward status` passes in each guest that runs it, and the Mac's ping of ADDRESS is
-  answered, over the guest's tunnel (the `info` line names the Mac's utun).
-- By hand, for the peer that `WS_IKEWARD_FORWARD_FROM` leaves out: take the Mac's `10.99.N.2` out
-  of that list in the guest's values on the host, run `ws ubuntu host setup`, then `mac.sh 5
-  ADDRESS refuse` must pass. Put it back and run the setup again.
+- Where: the host, `host.sh 5`, then the Mac, `mac.sh 5 ADDRESS refuse`, ADDRESS being a host of
+  the VPN's network that the Mac sends into a guest's tunnel.
+- It checks: `ikeward status` passes on the host. No guest holds ikeward's binary or link, nor runs
+  strongSwan. The Mac's ping of ADDRESS gets no answer (the `info` line names the Mac's utun).
 - Passes: every line is `ok`.
 
 **6. A snapshot older than the latest restores a wrecked guest.**
@@ -138,14 +140,108 @@ shows it under the guest's `host.name`. Nothing in that guest listens on `14317`
 **10. `ws ubuntu host setup` and a guest's setup each plan nothing on a second run.**
 
 - Where: the host. Run `ws ubuntu host setup` twice, then `host.sh 10`.
-- It checks: the host's plan, and each guest's plan through `incus exec`, exit 0.
+- It checks: the host's plan, and each guest's plan through `incus exec`, exit 0. It holds for a
+  build that names no release too, whose guests take the host's tree and run it in place.
 - Passes: every line is `ok`.
 
-**11. A new guest takes a lease, resolves a name and fetches its secrets. Several run at once,
-each with its own host key and name.**
+**11. A new guest takes a lease, resolves a name and holds no secret. Several run at once, each
+with its own host key and name.**
 
 - Where: the host, `guests.sh 11`, after a guest is new: `ws ubuntu host setup`, then `ws ubuntu
-  host guests setup NAME --secrets`.
+  host guests setup NAME`.
 - It checks: each guest holds the address its list gives, is named as its list says and resolves
-  a name. It has the secrets' clone. No two guests share an SSH host key. It fails with one guest.
+  a name. It holds no clone of the secrets and no fnox. No two guests share an SSH host key. It
+  fails with one guest.
 - Passes: every line is `ok`, with two or more guests running.
+
+**12. The TPM seals the host's secrets and holds the guests' keys, with nobody at the keyboard.**
+
+- Where: the real host, `host-secrets.sh 12`, after the Mac's `ws macos secrets add HOST`. Again
+  after a reboot, and after an update of the board's firmware.
+- It checks: the fact `tpm` holds, and the TPM's lockoutAuth is set, as `ws ubuntu host tpm
+  lockout` prints nothing. The secrets key, `ws-github-token` and `ws-git-tokens` are each
+  sealed by `host+tpm2`, as their header's ID says, and each opens with no prompt. An input that is
+  empty has no credential, and its line says so. The host's deploy key and each guest's key are
+  `.tpm` keys, with no `.cred`. A connect to a guest's agent starts `ws-ssh-agent@GUEST.service`
+  by its socket. It runs as a user of its own in the group `tss`, and sees its own directory of keys
+  alone.
+- Passes: every line is `ok`, each time. By hand: `ws ubuntu host setup` prints no line of
+  `guard/tpm-lockout`. A new guest's setup makes its key by `ssh-tpm-keygen` under
+  `SSH_ASKPASS_REQUIRE=force`, and asks nobody. `host.sh 10` after a second run.
+
+**13. A cloud VM is a host with its TPM off.**
+
+- Where: the cloud VM, set up by the runbook's steps by hand, `host-secrets.sh 13`. Again after a reboot.
+- It checks: the fact `tpm` is off. The secrets key, both tokens, the host's deploy key and
+  each guest's key are sealed by `host`, and the first three open with no prompt. ufw is on, and
+  zram is the one swap. Where `/etc/waagent.conf` is there, its last `ResourceDisk.EnableSwap` is
+  `n` and no `/mnt/swapfile` is back. The host reaches the provider's metadata at
+  `169.254.169.254`, which its agent needs, and no guest does, as `ws-egress` drops
+  `169.254.0.0/16`. Each guest reaches the internet.
+- Passes: every line is `ok`, each time. `guests.sh 9` shows a guest's data in the host's SigNoz,
+  and `host.sh 10` a second run's plan.
+- By hand, the provider's firewall beside ufw: `mac.sh 4` reaches each guest through its tunnel.
+  Then on the host, `ufw allow 8080/tcp` and `python3 -m http.server 8080`. From outside,
+  `nc -z -w 5 ADDRESS 8080` fails, as the provider's rules close the port. Stop the server, and
+  `ufw delete allow 8080/tcp`.
+
+**14. The host's deploy key and each guest's key serve GitHub, and no agent lists another's key.**
+
+- Where: the host, `host-secrets.sh 14`, once the Mac's add has started `ws-secrets-fetch.service`,
+  by hand as below or by its timer. Then a guest and the Mac, by hand.
+- It checks: the host's deploy key is P-256, and its agent lists it alone. The host holds the
+  secrets' clone, and `ws-secrets-fetch.service` ran and last passed. Each guest's agent lists that
+  guest's key alone, inside the guest, and its `/root/.ssh/ws-sign.pub` is the host's copy.
+- By hand: on the Mac, `ws macos secrets add HOST` shows the host's `secrets key:` line and adds its
+  P-256 deploy key, and `systemctl start ws-secrets-fetch.service` on the host then passes. In a
+  guest, a commit by `git commit -S` pushed to a sandbox repository shows Verified:
+  `gh api repos/OWNER/REPO/commits/SHA --jq .commit.verification.verified` prints `true`.
+
+**15. No guest holds a secret.**
+
+- Where: the host, `host-secrets.sh 15`.
+- It checks: the host holds no `/etc/ws/git-tokens.toml`, `/etc/ws/gh-token` or `/etc/ws/env`.
+  No guest holds those, the secrets' clone, `claude.env`, `/root/.ssh/ws-sign` or a private key
+  under `/root/.ssh`. A guest's gh holds no token's shape in its `hosts.yml`, and its miserc
+  names the env `guest` alone. [scan.sh](scan.sh), pushed into each guest, seeks the values that
+  the host sealed, GitHub's token and each git server's. It reads all files under 1 GiB, the
+  processes' environments and command lines, and the journal. Its mark, planted in each first,
+  shows that each reader sees a value. It prints the places alone, and leaves a `ws-scan` line in
+  the guest's journal. In a guest that holds images, it reads for minutes.
+- Passes: every line is `ok`.
+
+**16. The VPN's guest reaches the VPN, and no other guest does.**
+
+- Where: the host, `host.sh 5`, then `reach.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT
+  is a TCP service of the VPN's networks, and NAME a name in one of its domains. Again after each
+  of `systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
+- It checks: one guest holds `WS_PRIVATE_NETWORK`, and the host's VPN is up. That guest's NIC
+  holds `ws-egress-vpn`, and each other's `ws-egress`. In that guest, resolved's drop-in and
+  eth0's are there, a name outside the VPN resolves, and NAME resolves. The host routes its packet
+  to ADDRESS out `ikeward0`, and it reaches ADDRESS:PORT. No other guest resolves NAME or reaches
+  ADDRESS:PORT.
+- Passes: every line is `ok`, each time. By hand: `mac.sh 4 NAME` still logs in to that guest.
+  From a peer that its `WS_IKEWARD_FORWARD_FROM` lists, with its tunnel up, `ssh` reaches a host
+  of the VPN through it.
+
+**17. A guest's claude metrics reach the remote collector, with no machine's name.**
+
+- Where: a guest, then the remote collector's backend, by hand.
+- In a guest, run a session of claude. Within a few minutes the backend of
+  `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` shows that session's `claude_code.` metrics, through the
+  host's receiver on `127.0.0.1:4319`.
+- Passes: the backend shows them, and none holds `host.name` among its resource's attributes.
+
+**18. gh and git in a guest reach GitHub by the host's git proxy, with the owner's token.**
+
+- Where: the host, `reach.sh 18`, with `GIT_REPO=URL`, a repository on a server of
+  `/etc/ws/git-proxy/git-servers.toml`. Then a guest, by hand.
+- It checks, from each guest: the gh that ws installs, whose version an `info` line gives,
+  passes `gh auth status` and `gh api user`. `gh release download` of ws's latest `ws.sha256`
+  follows its redirect to a release's asset host. `gh run view --log` reads Actions' blob hosts.
+  git lists ws's `main`, and in the VPN's guest GIT_REPO, by its server's route. The git proxy's
+  journal holds a line of each call, and no token's shape.
+- Passes: every line is `ok`. By hand, in a guest, in a sandbox repository of the owner's: push a
+  branch with `git push`, and clone a gist and push to it. Open two stacked pull requests and land
+  them as `/flow:land` does, by `gh stack link`, `gh pr ready`, `gh pr edit --base` and
+  `gh pr merge`. Each passes, and `journalctl -u ws-git-proxy@GUEST.service` holds its lines.

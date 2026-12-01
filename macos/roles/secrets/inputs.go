@@ -13,8 +13,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// InputsFile is the file of a server's role that declares its secret inputs, under mise's
-// [bootstrap.secrets].
+// InputsFile is the file of a host's role that declares its secret inputs, under mise's
+// [bootstrap.secrets], which the host's secrets task alone loads. A guest declares none.
 const InputsFile = "mise.secrets.toml"
 
 // inputName is a name that is at once an input's variable and its secret in fnox. fnox exec
@@ -38,22 +38,30 @@ func Inputs(m effect.Machine, roles string) ([]string, error) {
 		if !info.Mode.IsDir() {
 			continue
 		}
-		file := path.Join(dir, InputsFile)
-		data, err := m.ReadFile(file)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
+		envs, err := inputsOf(m, path.Join(dir, InputsFile))
 		if err != nil {
-			return nil, fmt.Errorf("cannot read %s: %w", file, err)
-		}
-		envs, err := parseInputs(data)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
+			return nil, err
 		}
 		all = append(all, envs...)
 	}
 	slices.Sort(all)
 	return slices.Compact(all), nil
+}
+
+// inputsOf reads the variables of file's inputs, and none of a missing file.
+func inputsOf(m effect.Machine, file string) ([]string, error) {
+	data, err := m.ReadFile(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot read %s: %w", file, err)
+	}
+	envs, err := parseInputs(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+	return envs, nil
 }
 
 // parseInputs reads the variables of one file's inputs, in mise's two forms: KEY = "ENV" and

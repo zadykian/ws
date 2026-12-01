@@ -70,7 +70,7 @@ var templateAction = regexp.MustCompile(`\{\{.*?\}\}`)
 // which a run's headline and mise's log show.
 func TestDevtoolsRunsAreRoots(t *testing.T) {
 	runs := readRuns(t)
-	want := []string{"devtools-gh-login", "devtools-gh-telemetry", "devtools-npm",
+	want := []string{"devtools-gh-socket", "devtools-gh-telemetry", "devtools-npm",
 		"devtools-roslyn", "devtools-rustup"}
 	var got []string
 	for name, r := range runs {

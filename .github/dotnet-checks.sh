@@ -1,5 +1,5 @@
 #!/bin/bash
-# The server job's check of devtools' .NET, run as root after setup. dotnet is ws's link, before
+# The host job's check of devtools' .NET, run as root in its guest ci after setup. dotnet is ws's link, before
 # the image's own on PATH, and lists the SDKs of devtools' tree alone. roslyn-language-server's own
 # program finds that .NET by /etc/dotnet/install_location, with no DOTNET_ROOT. With no flag, it
 # asks for --stdio.

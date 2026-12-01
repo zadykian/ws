@@ -2,7 +2,7 @@ name: ci
 
 # Every pull request, whatever its base, since pull requests are stacked, each on the one below it.
 # On main, each pull request's merge. release.yml calls it on a tag, where the event is the push
-# and stack is null, so that server runs in the call as it runs on a push.
+# and stack is null, so that host runs in the call as it runs on a push.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -51,12 +51,13 @@ jobs:
           # zizmor's online audits, which look the actions up on GitHub, need a token.
           GH_TOKEN: ${{ github.token }}
 
-  # ws ubuntu guest setup, as on a new machine, on a runner that booted, as a server that root alone
-  # logs in to. It runs twice: setup's plan before the first run must exit 2, and after each run
-  # it must change nothing. Docker's forward policy and its published ports need the booted
-  # systemd. In a stack, it
-  # runs on the top pull request alone, which holds every change below it, and only where the
-  # stack rests on main.
+  # ws ubuntu host setup, as on a new machine, on a runner that booted, as a host that root alone
+  # logs in to. Its first run makes the guest ci and sets it up by the tree's build and the tree. It
+  # runs twice, then ci's forced setup. Setup's plan before the first run must exit 2. After each
+  # run it must change nothing, on the host and in ci. Then guest-checks.sh runs in ci, and the
+  # secrets key and the secrets task on the host. Docker's forward policy and its published ports
+  # need the booted systemd. In a stack, it runs on the top pull request alone, which holds every
+  # change below it, and only where the stack rests on main.
   # A pull request onto another branch, such as an integration branch, skips it: that branch's
   # pull request to main runs it. So do client.yml's and client-cld.yml's jobs.
   # Run on each of a stack of 20, these jobs kept its pull requests waiting for runners past 50
@@ -67,8 +68,8 @@ jobs:
   # metadata:
   # https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/optimizing-ci-for-stacked-pull-requests
   # setfacl drops /opt's default ACL, which lets anyone write the tree that setup's guard
-  # then refuses.
-  server:
+  # then refuses. Its pool is a loop device, as host-checks.sh says.
+  host:
     if: >-
       (github.event.action != 'opened' || !github.event.pull_request.draft) &&
       github.event.pull_request.stack.position == github.event.pull_request.stack.size &&
@@ -76,7 +77,7 @@ jobs:
       (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
       github.event.repository.default_branch)
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -85,6 +86,7 @@ jobs:
         with:
           persist-credentials: false
       # CI runs the tree's build as /usr/local/bin/ws, never a release's: setup runs it in place.
+      # The build names no release, so ci takes the tree too.
       - name: Build ws
         run: |
           sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
@@ -92,18 +94,19 @@ jobs:
       # apt's packages from main's last save, as a source that is down failed the first setup:
       # Launchpad's 503s, in #1511. The run's ID matches no key, so the newest save of the prefix
       # comes back. The action can't write apt's directory, root's, so the files wait in temp.
+      # They are the host's: ci's apt keeps its own.
       - name: Restore apt's packages
         id: apt
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/apt
-          key: server-apt-run-${{ github.run_id }}
-          restore-keys: server-apt-
+          key: host-apt-run-${{ github.run_id }}
+          restore-keys: host-apt-
       - name: Give apt the packages
         if: steps.apt.outputs.cache-matched-key != ''
         run: sudo cp -t /var/cache/apt/archives "$RUNNER_TEMP"/apt/*.deb
       - name: The cases
-        run: sudo bash .github/server-checks.sh
+        run: sudo bash .github/host-checks.sh
       # A push to main saves the packages, and a pull request none, so only a writer of ws writes
       # the cache. autoclean drops each version that no source lists now. The key hashes the files'
       # names and sizes, so a run that downloaded nothing saves nothing.
@@ -116,7 +119,7 @@ jobs:
           sudo cp -t . /var/cache/apt/archives/*.deb
           sudo chown -R "$(id -u):$(id -g)" .
           sum=$(stat -c '%n %s' -- *.deb | sha256sum | cut -c 1-16)
-          echo "key=server-apt-$sum" >>"$GITHUB_OUTPUT"
+          echo "key=host-apt-$sum" >>"$GITHUB_OUTPUT"
       - name: Save apt's packages
         if: >-
           steps.kept.outputs.key != '' &&
@@ -125,45 +128,25 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt
           key: ${{ steps.kept.outputs.key }}
-      - name: The secrets task
-        run: sudo bash .github/secrets-checks.sh
-      # A failed start only points to the daemon's log.
+      - name: The guest's cases
+        run: sudo incus exec ci -- bash /opt/ws/.github/guest-checks.sh
+      # The host's run under its secrets key, whose token is the job's, masked: GitHub's own. The
+      # secrets task's refusals follow on its seed.
+      - name: The secrets key
+        env:
+          WS_CI_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=WS_CI_TOKEN bash .github/secrets-key-checks.sh
+      # A failed start only points to the daemon's log, on the host and in ci.
       - name: The daemon's log
         if: failure()
-        run: sudo journalctl -n 80 --no-pager -u docker.service
-
-  # The host's setup, as server is the guest's. It runs ws ubuntu host setup on the tree twice, on a
-  # booted runner. Then it runs the cases of host-checks.sh. As a try, continue-on-error keeps its
-  # failure from failing release.yml's call or a pull request's checks. That holds until a run
-  # shows that the job passes. Gated as server. Its pool is a loop device, and its one guest stops
-  # the second part of the run, as host-checks.sh says.
-  host:
-    if: >-
-      (github.event.action != 'opened' || !github.event.pull_request.draft) &&
-      github.event.pull_request.stack.position == github.event.pull_request.stack.size &&
-      (github.event_name != 'pull_request' ||
-      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
-      github.event.repository.default_branch)
-    continue-on-error: true
-    runs-on: ubuntu-26.04
-    timeout-minutes: 40
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
-        with:
-          persist-credentials: false
-      # As in server: CI runs the tree's build as /usr/local/bin/ws, never a release's.
-      - name: Build ws
         run: |
-          sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
-          .tools/install-build
-      - name: The cases
-        run: sudo bash .github/host-checks.sh
-      - name: The daemon's log
+          sudo journalctl -n 80 --no-pager -u docker.service
+          sudo incus exec ci -- journalctl -n 80 --no-pager -u docker.service || true
+      # A guest that never came up says why in cloud-init's log. What it reaches is the host's to
+      # show, by its NIC's ACLs and the rules of Incus and ufw. No line fails the step.
+      - name: The guest's first boot
         if: failure()
-        run: sudo journalctl -n 80 --no-pager -u docker.service
+        run: sudo bash .github/host-failure.sh || true
 
   # install.sh with a stub of ws for each target, served on loopback: .github/install-checks.sh.
   # Each stub installs as /usr/local/bin/ws. A wrong sum and a missing file are refused. So is a
@@ -197,7 +180,8 @@ jobs:
         run: .github/install-checks.sh
       - name: ws update's cases
         run: .github/update-checks.sh
-      # The installer's cloud-init, which the runner has not: Ubuntu 26.04's, in a container.
+      # The installer's cloud-init, which the runner has not: Ubuntu 26.04's, in a container. Its
+      # ssh-keygen runs the first boot's line that keeps the Mac's key.
       - name: The autoinstall file
         env:
           IMAGE: >-
@@ -205,7 +189,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/ws:ro" -w /ws "$IMAGE" sh -ec '
               apt-get update -qq
-              apt-get install -qq -y --no-install-recommends cloud-init >/dev/null
+              apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
               .github/autoinstall-checks.sh'
 
   # SigNoz's compose files in ubuntu/roles/signoz are foundryctl's, forged from the casting

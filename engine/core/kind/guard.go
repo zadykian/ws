@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -15,27 +16,41 @@ import (
 )
 
 // guardSpec is a unit of the kind guard: a check that plans nothing. It fails where a unit after it
-// would lock the machine out, or would act on what a role refuses. It takes LoginKey with Home, or
-// Command.
+// would lock the machine out, or would act on what a role refuses. It takes LoginKey with Home, and
+// Fingerprint with its Hint where one key alone may log in, or Command.
 type guardSpec struct {
 	base
 	// LoginKey is a user who must hold a key that sshd takes, in Home/.ssh/authorized_keys, before
 	// SSH by key alone.
 	LoginKey string `toml:"login_key"`
 	Home     string `toml:"home"`
+	// Fingerprint is the one key that may let a login in, by its SHA-256 as ssh-keygen -l prints
+	// it. Set and empty, it fails the plan, as a value left unset keeps no key. Hint ends its
+	// refusals.
+	Fingerprint *string `toml:"fingerprint"`
+	Hint        string  `toml:"hint"`
 	// Command is a role's own check, run as root on every machine, containers too: an argv whose
 	// program is an absolute path. Its exit 0 passes, and any other fails the plan.
 	Command []string `toml:"command"`
 }
 
 func (s guardSpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Resource, error), error) {
+	if s.Fingerprint == nil && s.Hint != "" {
+		return nil, errors.New("hint goes with fingerprint")
+	}
+	if s.Fingerprint != nil && s.LoginKey == "" {
+		return nil, errors.New("fingerprint goes with login_key")
+	}
+	if s.Fingerprint != nil && *s.Fingerprint != "" && !fingerprintForm.MatchString(*s.Fingerprint) {
+		return nil, fmt.Errorf("fingerprint %q is not SHA256: and 43 characters of base64, as ssh-keygen -l prints it", *s.Fingerprint)
+	}
 	var r resource.Resource
 	switch {
 	case len(s.Command) > 0 && s.LoginKey == "" && s.Home == "":
 		if !path.IsAbs(s.Command[0]) {
 			return nil, fmt.Errorf("command %q: its program is no absolute path", s.Command[0])
 		}
-		r = commandCheck{m: e.M, out: e.Out, argv: s.Command, said: new(bool)}
+		r = commandCheck{m: handTo(e.M, e.Self, e.Hidden, s.Command[0]), out: e.Out, argv: s.Command, said: new(bool)}
 	case s.LoginKey != "" && len(s.Command) == 0:
 		if err := checkUser("login_key", s.LoginKey); err != nil {
 			return nil, err
@@ -43,7 +58,7 @@ func (s guardSpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Reso
 		if !path.IsAbs(s.Home) || path.Clean(s.Home) != s.Home || s.Home == "/" {
 			return nil, fmt.Errorf("home %q is not a clean absolute path below /", s.Home)
 		}
-		r = keyCheck{m: e.M, sys: e.System, user: account.User{Name: s.LoginKey, Home: s.Home}}
+		r = keyCheck{m: e.M, sys: e.System, user: account.User{Name: s.LoginKey, Home: s.Home}, print: s.Fingerprint, hint: s.Hint}
 	default:
 		return nil, errors.New("a guard takes one of login_key with home and command")
 	}
@@ -61,19 +76,35 @@ func InContainer(m effect.Machine) bool {
 	return false
 }
 
-// keyCheck fails where SSH by key alone would let the user in by no key. With passwords off, sshd
-// takes only the keys in the user's authorized_keys.
+// TPMDevice is the kernel's resource manager of the TPM, which many processes share at once.
+const TPMDevice = "/dev/tpmrm0"
+
+// HasTPM reports whether the machine has a TPM 2.0 that its processes may share: the device of
+// the kernel's resource manager is there.
+func HasTPM(m effect.Machine) bool {
+	_, err := m.Stat(TPMDevice)
+	return err == nil
+}
+
+// fingerprintForm is a key's SHA-256 as ssh-keygen -l prints it: unpadded base64 of 32 bytes.
+var fingerprintForm = regexp.MustCompile(`^SHA256:[A-Za-z0-9+/]{43}$`)
+
+// keyCheck fails where SSH by key alone would let the user in by no key, or, with print, by a key
+// of another fingerprint. With passwords off, sshd takes only the keys in the user's authorized_keys.
 type keyCheck struct {
-	m    effect.Machine
-	sys  System
-	user account.User
+	m     effect.Machine
+	sys   System
+	user  account.User
+	print *string
+	hint  string
 }
 
 // Plan fails where the home is not the user's in the system's accounts, on every machine. sshd reads
 // the keys there, and the units of the user's files write there. It fails where authorized_keys, or
 // a directory above it, is a link: the user owns the home and root reads the file. It also fails
 // where the file is missing, holds no key that lets a login in, or is one sshd won't use, on every
-// machine. A key behind a forced command does not count.
+// machine. A key behind a forced command does not count. With print, it fails where print is empty,
+// a key that lets a login in has another fingerprint, or a line holds no key it can read.
 func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	home, err := k.sys.home(ctx, k.m, k.user.Name)
 	if err != nil {
@@ -88,80 +119,45 @@ func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	ok, forced := holdsKey(keys)
-	if !ok && forced > 0 {
+	lines := readKeys(keys)
+	ok := slices.ContainsFunc(lines, keyLine.login)
+	if !ok && slices.ContainsFunc(lines, func(l keyLine) bool { return l.forced }) {
 		return nil, fmt.Errorf("%s holds only keys behind a forced command, which refuses the login, so SSH by key "+
 			"alone would let no one in: delete those lines, then import the account's keys", file)
 	}
 	if !ok {
 		return nil, fmt.Errorf("%s holds no key, so SSH by key alone would let no one in: put the account's keys there first", file)
 	}
+	if err := k.alone(file, lines); err != nil {
+		return nil, err
+	}
 	return nil, k.usable(file)
 }
 
-// holdsKey reports whether the file holds a key that lets a login in, and how many keys it holds
-// that a forced command takes over.
-func holdsKey(keys []byte) (ok bool, forced int) {
-	for line := range strings.Lines(string(keys)) {
-		if line = strings.TrimSpace(line); line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		switch opts, valid := keyOptions(line); {
-		case !valid:
-		case slices.ContainsFunc(opts, isCommand):
-			forced++
-		default:
-			ok = true
-		}
+// alone fails where print is set and a line lets a login in by a key of another fingerprint, or
+// print is empty. It fails closed on a line that holds no key it can read, as sshd may take a key
+// type that the guard does not know.
+func (k keyCheck) alone(file string, lines []keyLine) error {
+	switch {
+	case k.print == nil:
+		return nil
+	case *k.print == "":
+		return joinHint(fmt.Errorf("the guard of %s names no fingerprint, so it knows no key to keep", file), k.hint)
 	}
-	return ok, forced
-}
-
-// isCommand reports whether the option is command="...": the name is not case sensitive.
-func isCommand(opt string) bool {
-	name, _, _ := strings.Cut(opt, "=")
-	return strings.EqualFold(name, "command")
-}
-
-// keyOptions reads a line of authorized_keys as sshd does. The options come before the key type and
-// are split by commas. A value may be quoted, with a quote escaped by a backslash inside it. A line
-// that starts with a key type has none. It reports false for a line that holds no key after its
-// options, or whose quote is not closed.
-func keyOptions(line string) (opts []string, valid bool) {
-	if isKeyType(line) {
-		return nil, hasBlob(line)
-	}
-	var cur strings.Builder
-	quoted := false
-	for i := 0; i < len(line); i++ {
-		c := line[i]
+	for _, l := range lines {
 		switch {
-		case quoted && c == '\\' && i+1 < len(line) && line[i+1] == '"':
-			cur.WriteString(`\"`)
-			i++
-		case c == '"':
-			quoted = !quoted
-			cur.WriteByte(c)
-		case !quoted && (c == ' ' || c == '\t'):
-			rest := strings.TrimSpace(line[i:])
-			return append(opts, cur.String()), isKeyType(rest) && hasBlob(rest)
-		case !quoted && c == ',':
-			opts, cur = append(opts, cur.String()), strings.Builder{}
-		default:
-			cur.WriteByte(c)
+		case l.key == "":
+			return joinHint(fmt.Errorf("line %d of %s holds no key that the guard can read, so it cannot tell "+
+				"whose key sshd may take there: delete that line, so that the key of %s alone lets a login in",
+				l.line, file, *k.print), k.hint)
+		case l.forced:
+		case fingerprintOf(l.key) != *k.print:
+			return joinHint(fmt.Errorf("line %d of %s lets a login in by a key of another fingerprint than %s: "+
+				"delete that line, so that the key of %s alone lets a login in", l.line, file, *k.print, *k.print), k.hint)
 		}
 	}
-	return nil, false
+	return nil
 }
-
-// isKeyType reports whether the text starts with a key type, such as ssh-ed25519, ecdsa-sha2-nistp256
-// or sk-ssh-ed25519@openssh.com.
-func isKeyType(text string) bool {
-	return strings.HasPrefix(text, "ssh-") || strings.HasPrefix(text, "ecdsa-") || strings.HasPrefix(text, "sk-")
-}
-
-// hasBlob reports whether a key type is followed by the key itself.
-func hasBlob(line string) bool { return len(strings.Fields(line)) >= 2 }
 
 // usable fails where sshd would pass the file over, which root's cp leaves behind. sshd reads it as
 // the user, and takes it only from that user or root, with no other able to write it. The home's

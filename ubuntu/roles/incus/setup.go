@@ -15,10 +15,10 @@ import (
 type Setup struct {
 	M    effect.Machine
 	Name string
-	// Secrets runs the setup with --secrets, which clones the secrets on its first run.
-	Secrets bool
 	// Force plans the run whatever the guest's plan says, as ws ubuntu host guests setup asks.
 	Force bool
+	// InPlace runs the guest's setup with --in-place, on the tree that Tree pushed.
+	InPlace bool
 	// Out shows what the guest's setup prints, which keeps no control character.
 	Out effect.Out
 }
@@ -35,15 +35,20 @@ func (s Setup) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err := waitReady(ctx, s.M, s.Name); err != nil {
 		return nil, err
 	}
-	args := []string{wsInGuest}
-	if s.Secrets {
-		args = append(args, "--secrets")
-	}
-	_, err = execIn(ctx, s.M, planTimeout, s.Name, planScript, args...)
+	_, err = execIn(ctx, s.M, planTimeout, s.Name, planScript, append([]string{wsInGuest}, s.flags()...)...)
 	if code, ok := exitCode(err); ok && (code == 2 || code == missing) {
 		return []resource.Change{run{s}}, nil
 	}
 	return nil, fromGuest(err)
+}
+
+// flags are the setup's flags, which its plan takes too.
+func (s Setup) flags() []string {
+	var flags []string
+	if s.InPlace {
+		flags = append(flags, "--in-place")
+	}
+	return flags
 }
 
 type run struct{ s Setup }
@@ -60,10 +65,7 @@ func (c run) Apply(ctx context.Context) error {
 	if !ok {
 		return errors.New("this machine cannot filter what a guest prints")
 	}
-	args := []string{"exec", c.s.Name, "--", wsInGuest, "ubuntu", "guest", "setup"}
-	if c.s.Secrets {
-		args = append(args, "--secrets")
-	}
+	args := append([]string{"exec", c.s.Name, "--", wsInGuest, "ubuntu", "guest", "setup"}, c.s.flags()...)
 	bounded, cancel := context.WithTimeout(ctx, setupTimeout)
 	defer cancel()
 	show := func(line string) bool {

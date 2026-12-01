@@ -1,0 +1,8 @@
+# ikeward's lines for a host, whose VPN one guest may reach. Without WS_IKEWARD_PROFILE each unit
+# is off.
+[bootstrap.packages]
+"ws:binary/ikeward" = "in-sync"
+"ws:file/ikeward-journal" = "in-sync"
+"ws:guard/ikeward" = "in-sync"
+"ws:state/ikeward-install" = "in-sync"
+"ws:state/ikeward-status" = "in-sync"

@@ -1,101 +1,94 @@
-// Package swap keeps a swap file, /swapfile, in place of the one that Ubuntu Server's installer
-// makes, /swap.img.
+// Package swap keeps the machine's one swap on zram, /dev/zram0, which systemd's zram-generator
+// makes. zram keeps swapped pages compressed in memory: none reaches a disk, and none outlives a
+// reboot. Every other area goes, the installer's /swap.img among them.
 package swap
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
+	"github.com/zadykian/ws/engine/core/resource/systemd"
 )
 
-// fstabLine swaps to the file at boot.
-const fstabLine = "/swapfile none swap sw 0 0"
+const (
+	// confPath stands over the package's /usr/lib/systemd/zram-generator.conf, which the generator
+	// then leaves unread.
+	confPath  = "/etc/systemd/zram-generator.conf"
+	setupUnit = "systemd-zram-setup@zram0.service"
+	swapUnit  = "dev-zram0.swap"
+	zramDev   = "/dev/zram0"
+	// fstabSwap matches a line of /etc/fstab that swaps to an area, by its path, UUID or label.
+	fstabSwap = `^[^#\s]\S*\s+\S+\s+swap(\s|$)`
+	// installerLine is the line of the installer's /swap.img, which fstabSwap matches too.
+	installerLine = "/swap.img none swap sw 0 0"
+)
 
-// File is /swapfile, of SizeMiB MiB, in /etc/fstab and swapped to, and none where the size is 0. A
-// nil size is the RAM rounded up to a whole GiB. It takes the place of /swap.img. Hint ends the
-// refusal of a size that the disk lacks room for: how to give another.
-type File struct {
+// installerFile is the installer's swap file. It goes, swapped to or not, as it holds old pages.
+const installerFile = "/swap.img"
+
+// Zram is /dev/zram0 of SizeMiB MiB as the machine's one swap, none at 0, and the RAM rounded up
+// to a whole GiB where SizeMiB is nil. Each other area is swapped off once zram is on, and its line
+// of /etc/fstab and its file go.
+type Zram struct {
 	M       effect.Machine
+	U       effect.Units
 	SizeMiB *int
-	Hint    string
 }
 
-// Plan plans the file, its line in /etc/fstab, the swap to it, and the installer's file's removal,
-// on the disk of the machine that ws runs on.
-func (f File) Plan(ctx context.Context) ([]resource.Change, error) {
-	return f.parts(osDisk{}).Plan(ctx)
+// Plan reads the swap, refuses a swapoff that memory lacks room for, and plans the parts.
+func (z Zram) Plan(ctx context.Context) ([]resource.Change, error) {
+	st, err := read(z.M, z.SizeMiB)
+	if err != nil {
+		return nil, err
+	}
+	if err := st.guard(); err != nil {
+		return nil, err
+	}
+	return resource.Joined(z.parts(st)).Plan(ctx)
 }
 
-// swap reads the machine's swap and plans /swapfile from planSwap's result. It holds the File's
-// fields, not the File, which would make it a part of itself.
-type swap struct {
-	M       effect.Machine
-	SizeMiB *int
-	Hint    string
-	Disk    disk
-	active  bool // plans the swapon and the swapoff of the installer's file, not the file's own
+// parts are the device, then the other areas' swapoff, their lines of /etc/fstab and their files.
+// A restart of the device's setup makes it again at its new size, and restarts its swap unit.
+func (z Zram) parts(st swapState) []resource.Resource {
+	conf := file.File{M: z.M, Path: confPath, Content: confText(st.WantMiB), Mode: 0o644}
+	reload := systemd.DaemonReload{U: z.U, Watch: []resource.Resource{conf}}
+	var parts []resource.Resource
+	if st.WantMiB == 0 {
+		// The device stops before the reload that drops its units, while systemd knows how.
+		parts = []resource.Resource{systemd.Unit{M: z.M, U: z.U, Name: setupUnit, Run: systemd.Stopped}, conf, reload}
+	} else {
+		parts = []resource.Resource{conf, reload,
+			systemd.Unit{M: z.M, U: z.U, Name: setupUnit, Run: systemd.Running, Watch: []resource.Resource{conf}},
+			systemd.Unit{M: z.M, U: z.U, Name: swapUnit, Run: systemd.Running}}
+	}
+	for _, a := range st.others() {
+		parts = append(parts, swapoff{m: z.M, path: a.Path})
+	}
+	parts = append(parts, file.Line{M: z.M, Path: "/etc/fstab", Text: installerLine, Match: fstabSwap, Absent: true})
+	for _, p := range st.files() {
+		parts = append(parts, file.Absent{M: z.M, Path: p})
+	}
+	return parts
 }
 
-// parts keeps the file on the disk d.
-func (f File) parts(d disk) resource.Joined {
-	s := swap{M: f.M, SizeMiB: f.SizeMiB, Hint: f.Hint, Disk: d}
-	on := s
-	on.active = true
-	none := f.SizeMiB != nil && *f.SizeMiB == 0
-	return resource.Joined{
-		s,
-		file.Line{M: f.M, Path: "/etc/fstab", Text: fstabLine, Match: `^/swapfile\s`, Absent: none, Mode: 0o644},
-		on,
-		file.Line{M: f.M, Path: "/etc/fstab", Text: installerImg + " none swap sw 0 0", Match: `^/swap\.img\s`, Absent: true},
-		file.Absent{M: f.M, Path: installerImg},
-	}
+// swapoff stops the swap to an area other than zram.
+type swapoff struct {
+	m    effect.Machine
+	path string
 }
 
-// state reads what the plan needs.
-func (s swap) state() (swapState, error) {
-	swaps, err := s.M.ReadFile("/proc/swaps")
-	if err != nil {
-		return swapState{}, err
-	}
-	areas, err := swapAreas(string(swaps))
-	if err != nil {
-		return swapState{}, err
-	}
-	info, err := s.M.ReadFile("/proc/meminfo")
-	if err != nil {
-		return swapState{}, err
-	}
-	avail, err := meminfo(string(info), "MemAvailable")
-	if err != nil {
-		return swapState{}, err
-	}
-	want, err := wantMiB(s.SizeMiB, string(info))
-	if err != nil {
-		return swapState{}, err
-	}
-	free, err := s.Disk.Statfs("/")
-	if err != nil {
-		return swapState{}, err
-	}
-	file, err := s.Disk.Stat(swapFile)
-	if err != nil {
-		return swapState{}, err
-	}
-	return swapState{WantMiB: want, Areas: areas, AvailKiB: avail, DiskMiB: free, File: file}, nil
+type swapoffChange struct{ s swapoff }
+
+func (c swapoffChange) String() string { return "stop swapping to " + c.s.path }
+
+func (c swapoffChange) Apply(ctx context.Context) error {
+	_, err := c.s.m.RunRoot(ctx, "swapoff", "--", c.s.path)
+	return err
 }
 
-// wantMiB returns the swap file's size: the setting, or the RAM rounded up to a whole GiB where it
-// is unset.
-func wantMiB(size *int, meminfoText string) (int64, error) {
-	if size == nil {
-		total, err := meminfo(meminfoText, "MemTotal")
-		return ramSwapMiB(total), err
-	}
-	if *size < 0 {
-		return 0, fmt.Errorf("the swap file's size is %d MiB: it takes a whole number of MiB, or 0 for none", *size)
-	}
-	return int64(*size), nil
+// Plan plans the swapoff: the area is on /proc/swaps as the plan reads it.
+func (s swapoff) Plan(context.Context) ([]resource.Change, error) {
+	return []resource.Change{swapoffChange{s}}, nil
 }

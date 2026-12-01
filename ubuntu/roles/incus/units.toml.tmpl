@@ -1,25 +1,26 @@
 # The incus role's units. mise adds Zabbly's repository, the packages and the ID range first. Each
 # unit makes one object in Incus by a command of ws's, whose --check fails where a change is due.
-# README.md says what each holds. The order is the ACLs, the pool, the bridge, the profile and the
-# image, then the table of sources, the set that it holds, and the guests. The bridge names the ACLs,
-# and the profile names the bridge and the pool. A guest launches from the image, and its address
-# goes in the set before it runs.
+# README.md says what each holds. The order is the ACLs, the pool, the bridge, the profile, ufw's
+# rules and the image, then the table of sources, the set that it holds, and the guests. The
+# profile names the ACLs, the bridge and the pool. A guest launches from the image, and its
+# address goes in the set before it runs.
 
-# The egress ACL: the private ranges dropped, the rest allowed.
+# The egress ACLs: the private ranges, a provider's addresses and the host's own dropped, the rest
+# allowed. ws-egress-vpn, of the guest of WS_PRIVATE_NETWORK, leaves the floors out of its drop.
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
-# The ingress ACL: each guest's tunnel peers allowed to reach it, and what its ikeward forwards for.
+# The ingress ACL: each guest's tunnel peers allowed to reach its own addresses.
 [state.incus-ingress]
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
 
-# The ZFS pool, on the partition that WS_INCUS_POOL_SOURCE names.
+# The ZFS pool, on the partition or the whole disk that WS_INCUS_POOL_SOURCE names.
 [state.incus-pool]
 after = "state/incus-ingress"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
-# The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS, with the ACLs on it.
+# The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS. Each guest's NIC holds the ACLs, not the bridge.
 [state.incus-bridge]
 after = "state/incus-pool"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "bridge"], check = ["{{ self }}", "ubuntu", "host", "incus", "bridge", "--check"] }
@@ -29,15 +30,10 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "brid
 after = "state/incus-bridge"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "profile"], check = ["{{ self }}", "ubuntu", "host", "incus", "profile", "--check"] }
 
-# The image that the guests launch from: Ubuntu's root tarball, by its pinned SHA-256, with ws's
-# metadata.
-[state.incus-image]
-after = "state/incus-profile"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "image"], check = ["{{ self }}", "ubuntu", "host", "incus", "image", "--check"] }
-
 # ufw lets the guests' DHCP in and routes what the guests send, which the egress ACL narrows. DNS
 # to the host stays shut: the bridge hands out other resolvers. UDP 67 comes in from any address,
-# as a guest asks before it holds one. A host's alone: a guest holds no filter.
+# as a guest asks before it holds one. A host's alone: a guest holds no filter. It stands in the
+# chain that leads to the guests, as a guest's first boot fails where its DHCP gets no answer.
 [state.incus-ufw]
 after = "state/incus-profile"
 when = { side = "host" }
@@ -48,6 +44,12 @@ rules = [
   { action = "allow", proto = "udp", to_port = "67", dir = "in", interface = "incusbr0" },
   { action = "allow", interface = "incusbr0", out = "any" },
 ]
+
+# The image that the guests launch from: Ubuntu's root tarball, by its pinned SHA-256, with ws's
+# metadata.
+[state.incus-image]
+after = "state/incus-ufw"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "image"], check = ["{{ self }}", "ubuntu", "host", "incus", "image", "--check"] }
 
 # The table of guest sources, in nftables' bridge family, and the table of the way out by a guest's
 # tunnel interface. The tables in force, with their hook chains, are compared with the tables that
@@ -88,8 +90,9 @@ source = "files/incus-sources.service"
 after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
 
-# The guests of WS_INCUS_GUESTS: each launched from the image, edited where its keys differ, and
-# started.
+# The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
+# from the image, edited where its keys differ, and started. After the agents' keys and sockets,
+# and the git proxies', which the guests' setups reach GitHub by. Those wait on the agents' keys.
 [state.incus-guests]
-after = "state/incus-owned"
+after = "state/git-proxy-servers"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }

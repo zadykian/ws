@@ -28,7 +28,7 @@ var unitName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 var kindsOn = map[string][]System{
 	"file": {Linux, MacOS}, "state": {Linux, MacOS}, "tree": {Linux, MacOS}, "launchd": {MacOS},
 	"deb": {Linux}, "binary": {Linux}, "packages": {Linux}, "dkms": {Linux}, "service": {Linux},
-	"guard": {Linux}, "compose": {Linux},
+	"guard": {Linux}, "compose": {Linux}, "credential": {Linux},
 }
 
 // Env is what a kind builds its units on: the machine, systemd's units, the lines, the side's
@@ -48,9 +48,9 @@ type Env struct {
 	// User is the account that ws runs as on the Mac, where a run state's command of that user
 	// needs no sudo. Empty on the server, which runs as root.
 	User string
-	// Hidden names the variables of the run's env that a run state drops from a command whose
-	// program is not Self. They may hold a secret's value, and a command such as an installer runs
-	// code that the run fetched. They are mise's inputs, which envvar reads from the run's env.
+	// Hidden names the variables of the run's env that M drops from every command, as they may
+	// hold a secret's value. A run state, a guard or a has whose program is Self gets them (handTo).
+	// They are mise's inputs, which envvar reads from the run's env.
 	Hidden []string
 	// LookupEnv reads the run's env, and tells a variable set but empty from one the run never set.
 	// Nil reads none.
@@ -115,6 +115,11 @@ func Load(e Env, specs fs.FS) ([]Unit, error) {
 	units := make([]Unit, 0, len(order))
 	for _, name := range order {
 		k := all[name]
+		// A credential's file takes the unit's own name.
+		if n, ok := k.(interface{ named(string) unitKind }); ok {
+			_, own, _ := strings.Cut(name, "/")
+			k = n.named(own)
+		}
 		dir, err := fs.Sub(specs, path.Dir(where[name]))
 		if err != nil {
 			return nil, err

@@ -2,21 +2,32 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 const guestsFile = "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
 
-// runGuests runs ws ubuntu host guests with stdin, and returns the standard output and the error.
+// labPub is the .pub of lab's key on the host, and labPubPush its push to lab, as root's and 0644.
+const (
+	labPub     = "/var/lib/ws/keys/guests/lab/sign.pub"
+	labPubPush = "incus file push --create-dirs --uid 0 --gid 0 --mode 0644 " + labPub + " lab/root/.ssh/ws-sign.pub"
+)
+
+// runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
+// output and the error.
 func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m})
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"}, &effecttest.Units{})
 	var out bytes.Buffer
 	c.SetArgs(args)
 	c.SetIn(strings.NewReader(stdin))
@@ -24,6 +35,25 @@ func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, err
 	c.SetErr(&bytes.Buffer{})
 	err := c.Execute()
 	return out.String(), err
+}
+
+// A build that names no release pushes the host's tree too, by the guests unit's rule. Here the
+// host's tree is no checkout, so the setup stops there.
+func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(guestsFile)
+	m.Files["/usr/local/bin/ws"] = []byte("binary")
+	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
+	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
+	m.Results[labPubPush] = effecttest.Result{}
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{})
+	c.SetArgs([]string{"setup", "lab"})
+	c.SetOut(&bytes.Buffer{})
+	c.SetErr(&bytes.Buffer{})
+	if err := c.Execute(); err == nil || !strings.Contains(err.Error(), "tree /opt/ws is no checkout") {
+		t.Errorf("err = %v, want the host's tree read", err)
+	}
 }
 
 func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
@@ -48,18 +78,22 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
 	}
+	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
+	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /root/.ssh/ws-sign.pub`] = effecttest.Result{
+		Out: fmt.Appendf(nil, "%x  /root/.ssh/ws-sign.pub\n", sha256.Sum256(m.Files[labPub])),
+	}
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
-	m.Results[`incus exec lab -- sh -c test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@" sh /usr/local/bin/ws --secrets`] = effecttest.Result{}
-	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup --secrets"] = effecttest.Result{}
-	if _, err := runGuests(m, "", "setup", "lab", "--secrets"); err != nil {
+	m.Results[`incus exec lab -- sh -c test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@" sh /usr/local/bin/ws`] = effecttest.Result{}
+	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup"] = effecttest.Result{}
+	if _, err := runGuests(m, "", "setup", "lab"); err != nil {
 		t.Fatal(err)
 	}
-	found := false
-	for _, c := range m.Calls {
-		found = found || c == "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup --secrets"
+	if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup") {
+		t.Errorf("calls %q lack the setup", m.Calls)
 	}
-	if !found {
-		t.Errorf("calls %q lack the setup with --secrets", m.Calls)
+	// A guest's secrets are its host's, so its setup takes no flag that runs the task.
+	if _, err := runGuests(m, "", "setup", "lab", "--secrets"); err == nil || !strings.Contains(err.Error(), "unknown flag: --secrets") {
+		t.Errorf("setup --secrets: %v, want an unknown flag", err)
 	}
 	if _, err := runGuests(m, "", "setup", "other"); err == nil || !strings.Contains(err.Error(), "names no guest other") {
 		t.Errorf("a guest that the list lacks is refused: %v", err)
@@ -82,9 +116,14 @@ func TestGuestsRemoveAsksThenDeletesAndNamesTheMacsCommand(t *testing.T) {
 			t.Fatalf("calls %q deleted before a yes", m.Calls)
 		}
 	}
+	m.Files[incus.DirsConf] = []byte("d /run/ws/guests/lab 0710 0 900001 -\nd /run/ws/guests/old 0710 0 900002 -\n")
+	m.Dirs["/run/ws/guests/old"] = 0o710
 	out, err := runGuests(m, "yes\n", "remove", "old")
 	if err != nil || !strings.Contains(out, "ws macos remove old") {
 		t.Errorf("remove = %q, %v, want the Mac's command named", out, err)
+	}
+	if _, ok := m.Dirs["/run/ws/guests/old"]; ok || string(m.Files[incus.DirsConf]) != "d /run/ws/guests/lab 0710 0 900001 -\n" {
+		t.Errorf("remove left old's directory or its line: %q", m.Files[incus.DirsConf])
 	}
 }
 
@@ -111,7 +150,17 @@ func removeMachine() *effecttest.Machine {
 // removeOld runs ws ubuntu host guests remove old with the answer, and returns its standard
 // output, its standard error and its error.
 func removeOld(m *effecttest.Machine, answer string) (string, string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m})
+	return removeOldWith(m, &effecttest.Units{}, answer)
+}
+
+// stuckUnits are systemd's units where none stops.
+type stuckUnits struct{ *effecttest.Units }
+
+func (stuckUnits) Stop(context.Context, string) error { return errors.New("busy") }
+
+// removeOldWith is removeOld with systemd's units u.
+func removeOldWith(m *effecttest.Machine, u effect.Units, answer string) (string, string, error) {
+	c := newGuestsCmd(enginecli.Env{Machine: m}, u)
 	var out, errs bytes.Buffer
 	c.SetArgs([]string{"remove", "old"})
 	c.SetIn(strings.NewReader(answer))
@@ -147,6 +196,37 @@ func TestGuestsRemoveDeletesTheGuestsTunnelAfterTheGuest(t *testing.T) {
 	guest, link := slices.Index(m.Calls, "run incus delete --force old"), slices.Index(m.Calls, "root ip link delete wg3")
 	if guest < 0 || link < guest {
 		t.Errorf("calls %q do not delete wg3 after the guest", m.Calls)
+	}
+}
+
+func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
+	m, u := removeMachine(), &effecttest.Units{}
+	out, _, err := removeOldWith(m, u, "yes\n")
+	if err != nil || !strings.Contains(out, "stopped and disabled its agent's socket ws-ssh-agent@old.socket") ||
+		!strings.Contains(out, "stopped and disabled its git proxy's socket ws-git-proxy@old.socket") {
+		t.Fatalf("remove = %q, %v", out, err)
+	}
+	if want := []string{"disable ws-ssh-agent@old.socket", "stop ws-ssh-agent@old.socket", "stop ws-ssh-agent@old.service",
+		"disable ws-git-proxy@old.socket", "stop ws-git-proxy@old.socket", "stop ws-git-proxy@old.service"}; !slices.Equal(u.Calls, want) {
+		t.Errorf("calls %q, want %q", u.Calls, want)
+	}
+	// A socket that does not stop keeps its directory, and the tunnel still goes.
+	m = removeMachine()
+	out, _, err = removeOldWith(m, stuckUnits{&effecttest.Units{}}, "yes\n")
+	if err == nil || slices.Contains(m.Calls, "root rm -rf -- /run/ws/guests/old") || !strings.Contains(out, "deleted its tunnel wg3") {
+		t.Errorf("remove = %q, %v, calls %q; want the directory kept, the tunnel gone and an error", out, err, m.Calls)
+	}
+}
+
+func TestGuestsRemoveDeletesTheTunnelWhereTheDirectoryStays(t *testing.T) {
+	m := removeMachine()
+	m.Results["rm -rf -- /run/ws/guests/old"] = effecttest.Result{Err: errors.New("busy")}
+	out, _, err := removeOld(m, "yes\n")
+	if err == nil || !strings.Contains(err.Error(), "not its directory") {
+		t.Fatalf("remove = %q, %v, want the directory's failure", out, err)
+	}
+	if _, ok := m.Files["/etc/systemd/network/60-wg3.key"]; ok || !strings.Contains(out, "deleted its tunnel wg3") {
+		t.Errorf("a directory that stays leaves the tunnel's key for the next guest of the slot: %q", out)
 	}
 }
 
@@ -186,8 +266,9 @@ func TestGuestsRemoveWithNoSlotWarnsAndDeletesNoTunnel(t *testing.T) {
 	if err != nil || !strings.Contains(out, "deleted the guest old") || !strings.Contains(warning, "values.yml is missing, so no tunnel is deleted") {
 		t.Fatalf("remove = %q, %q, %v", out, warning, err)
 	}
-	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") }) {
-		t.Errorf("calls %q change the host with no slot named", m.Calls)
+	// The guest's directory goes whatever its values hold, and nothing of a tunnel does.
+	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") && c != "root rm -rf -- /run/ws/guests/old" }) {
+		t.Errorf("calls %q change the host past the directory with no slot named", m.Calls)
 	}
 }
 

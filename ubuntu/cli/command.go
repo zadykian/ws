@@ -4,11 +4,13 @@
 package cli
 
 import (
+	"github.com/coreos/go-systemd/v22/activation"
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/units"
 	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 )
 
@@ -24,22 +26,21 @@ var rootUser = account.User{Name: "root", Home: "/root"}
 // Command returns ws ubuntu, the commands of Ubuntu's side. ws ubuntu guest is for a guest's units
 // and its maintainer, and ws ubuntu host for a host's. ws ubuntu ssh serves both.
 func Command(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("ubuntu", "the commands for an Ubuntu machine", guestCmd(p), hostCmd(p), newSSHCmd(p))
+	return enginecli.Group("ubuntu", "the commands for an Ubuntu machine", guestCmd(p), hostCmd(p), newSSHCmd(p, handles.SSHAgent.Socket))
 }
 
 // hostCmd returns ws ubuntu host, the commands of a host: the machine that runs the guests.
 func hostCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("host", "the commands for an Ubuntu host", newFansCmd(p),
-		newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p),
-		newTunnelCmd(p, units.OSUnits{}, hostTunnel, newTunnelGuestsCmd(p, units.OSUnits{})), newValuesCmd(p, hostValues), newSignozCmd(p, hostSignoz),
+	return enginecli.Group("host", "the commands for an Ubuntu host", newSSHAgentCmd(p, units.OSUnits{}, activation.Listeners), newFansCmd(p),
+		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners),
+		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTPMCmd(p), newSecretsKeyCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}),
+		newTunnelCmd(p, units.OSUnits{}, newTunnelGuestsCmd(p, units.OSUnits{})), newValuesCmd(p, hostValues), newSignozCmd(p),
 		newSetupCmd(p, liveSetup(), hostSetup))
 }
 
-// guestCmd returns ws ubuntu guest, the commands of a guest: a container or a cloud VM that runs
+// guestCmd returns ws ubuntu guest, the commands of a guest: a container under a host that runs
 // the roles.
 func guestCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("guest", "the commands for an Ubuntu guest", newTunnelCmd(p, units.OSUnits{}, guestTunnel),
-		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait),
-		newGitCmd(p), newDevtoolsCmd(p), newClaudeCmd(p, units.OSUnits{}), newValuesCmd(p, guestValues), newSignozCmd(p, guestSignoz),
+	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newClaudeCmd(p, units.OSUnits{}), newValuesCmd(p, guestValues),
 		newSetupCmd(p, liveSetup(), guestSetup))
 }

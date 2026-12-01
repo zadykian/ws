@@ -101,14 +101,31 @@ user = "root"
 command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "telemetry", "disabled"]
 check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get telemetry)" = disabled ]']
 
-# gh logs in by the token file, after the telemetry. ws reads the token
-# and gives it to gh on its input, as the account, so it never reaches a command's arguments. A plan
-# writes no file, so in the secrets task's run ws reads WS_GITHUB_TOKEN, and the plan shows the
-# login that the run makes. Without a token, gh's login stays unchanged. ws has no keyring, so gh
-# keeps the token in ~/.config/gh/hosts.yml, mode 0600.
-[state.devtools-gh-login]
+# gh reaches GitHub by the host's git proxy alone, at the socket of the guest's device git-proxy-gh.
+# The git proxy adds the host's token to each call, so no file of the guest holds one.
+[state.devtools-gh-socket]
 after = "state/devtools-gh-telemetry"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "devtools", "gh-login"], check = ["{{ self }}", "ubuntu", "guest", "devtools", "gh-login", "--check"] }
+
+[state.devtools-gh-socket.run]
+user = "root"
+command = ["env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", "/var/lib/ws/handles/git-proxy-gh.sock"]
+check = ["sh", "-c", '[ "$(GH_TELEMETRY=0 gh config get http_unix_socket)" = "$1" ]', "sh", "/var/lib/ws/handles/git-proxy-gh.sock"]
+
+# gh's login by a placeholder, which the git proxy drops for the host's token. gh then counts as
+# logged in. The file writes over a token of old, whose diff stays out of a plan.
+[file.devtools-gh-hosts]
+after = "state/devtools-gh-socket"
+path = "/root/.config/gh/hosts.yml"
+mode = 0o600
+secret = true
+source = "files/gh-hosts.yml"
+
+# The token's file that mise wrote, which gh's login read once a run. ours stops the run at a file
+# there by hand, so that its value is moved into the secrets first.
+[file.devtools-gh-token]
+path = "/etc/ws/gh-token"
+absent = true
+ours = true
 
 # roslyn-language-server, C#'s server, from nuget.org, where every version is a prerelease. The
 # version alone pins it, as nuget.org refuses a version's second upload. From 5.13.0-1.26514.10 the

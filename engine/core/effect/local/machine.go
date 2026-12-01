@@ -39,6 +39,12 @@ type OSMachine struct {
 	// so that a read asks no password. A file the user may not read fails the read. The Mac's
 	// units set it, as they keep root's paths readable by all; writes still go through sudo.
 	UserReads bool
+	// Hidden names the variables of ws's env that no command gets in its own env, as they may hold
+	// a secret's value. A command, or code it fetched, may log its env or pass it on. As root, it
+	// may still read ws's env in /proc. Hand gives them to a command of ws's own.
+	Hidden []string
+	// handed names the variables of Hidden that this machine's commands keep (Hand).
+	handed []string
 }
 
 // NoStdin is a Stdin that ends at once, as http.NoBody is a body.
@@ -137,13 +143,14 @@ func (m OSMachine) Pass(ctx context.Context, root bool, name string, args ...str
 	return finished(cmd, cmd.Run())
 }
 
-// Exec replaces ws with the command, found on PATH, with ws's environment and env's entries set.
-func (OSMachine) Exec(name string, args, env []string) error {
+// Exec replaces ws with the command, found on PATH, with ws's environment less the hidden names,
+// and env's entries set.
+func (m OSMachine) Exec(name string, args, env []string) error {
 	path, err := exec.LookPath(name)
 	if err != nil {
 		return err
 	}
-	return syscall.Exec(path, append([]string{name}, args...), withEnv(os.Environ(), env)) //nolint:gosec // the steps name the command
+	return syscall.Exec(path, append([]string{name}, args...), m.execEnv(env)) //nolint:gosec // the steps name the command
 }
 
 // withEnv returns base with each KEY=VALUE entry of set added, replacing the entry of its name.
@@ -184,9 +191,9 @@ var repoVars = []string{"GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_C
 	"GIT_GRAFT_FILE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE", "GIT_PREFIX",
 	"GIT_INTERNAL_SUPER_PREFIX", "GIT_SHALLOW_FILE", "GIT_COMMON_DIR"}
 
-// environ is ws's environment less repoVars.
-func environ() []string {
-	return slices.DeleteFunc(os.Environ(), func(e string) bool {
+// environ is ws's environment less repoVars and the names that the machine hides.
+func (m OSMachine) environ() []string {
+	return slices.DeleteFunc(m.unhidden(os.Environ()), func(e string) bool {
 		name, _, _ := strings.Cut(e, "=")
 		return slices.Contains(repoVars, name)
 	})
@@ -194,7 +201,7 @@ func environ() []string {
 
 func (m OSMachine) command(ctx context.Context, argv []string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) //nolint:gosec // the steps name the command
-	cmd.Env = environ()
+	cmd.Env = m.environ()
 	if m.Stdin != nil {
 		cmd.Env = withEnv(cmd.Env, offTerminal)
 		// A raw terminal sends the command's group no Ctrl-C, so ctx's end is all that reaches it. A
