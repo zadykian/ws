@@ -12,16 +12,18 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
+	"github.com/zadykian/ws/ubuntu/roles/sshagent"
 	"github.com/zadykian/ws/ubuntu/roles/tunnel"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // newGuestsCmd returns ws ubuntu host guests: what the maintainer does with a guest by hand, past
 // what the incus role's units make from the list.
-func newGuestsCmd(p enginecli.Env) *cobra.Command {
+func newGuestsCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("guests", "list, set up and remove the guests of WS_INCUS_GUESTS",
-		guestsList(p), guestsSetup(p), guestsRemove(p))
+		guestsList(p), guestsSetup(p), guestsRemove(p, u))
 }
 
 // declared returns the guest of the host's list called name.
@@ -75,14 +77,13 @@ func guestsList(p enginecli.Env) *cobra.Command {
 
 // guestsSetup returns ws ubuntu host guests setup.
 func guestsSetup(p enginecli.Env) *cobra.Command {
-	secrets := new(bool)
-	c := &cobra.Command{
+	return &cobra.Command{
 		Use:   "setup NAME",
 		Short: "push ws and the guest's values to a guest, and run its setup",
 		Long: "It pushes the host's ws and the guest's own values, /etc/ws/guests/NAME/values.yml where it exists, " +
 			"then runs ws ubuntu guest setup in the guest, whether its own plan finds a change or not. " +
-			"--secrets adds the task that clones the secrets on its first run: it needs the guest's key among " +
-			"the secrets' recipients, which the runbook says how to add. The guest must run.",
+			"Where the host's ws names no release, it pushes the host's tree in /opt/ws too, where the guest's " +
+			"differs, and the setup runs it with --in-place. The guest must run.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			g, err := declared(p, args[0])
@@ -92,20 +93,20 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 			term := effect.NewTerminal(c.ErrOrStderr())
 			defer term.Flush()
 			out := linesOf(term, c.CommandPath())
-			return settle(c.Context(), out, incus.SetUp(p.Machine, g, *secrets, true, out), false)
+			return settle(c.Context(), out, incus.SetUp(p.Machine, g, p.Version, true, out), false)
 		},
 	}
-	secrets = c.Flags().Bool("secrets", false, "run the task secrets in the guest, which clones the secrets on its first run")
-	return c
 }
 
 // guestsRemove returns ws ubuntu host guests remove.
-func guestsRemove(p enginecli.Env) *cobra.Command {
+func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "delete a guest with its disk and snapshots, after asking",
 		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk and " +
-			"the snapshots go with it, and so does the guest's tunnel on the host: the interface wgN of the slot " +
+			"the snapshots go with it. So do its agent's and its git proxy's sockets, stopped and disabled, and the guest's directory of " +
+			"sockets on the host, with its line of " +
+			"tmpfiles's config, and its tunnel on the host: the interface wgN of the slot " +
 			"that its values name, its key and its peers' keys, so that the next guest of the slot gets a key of " +
 			"its own and none of the old peers. It refuses a guest that WS_INCUS_GUESTS still names, as the next " +
 			"run of the guests unit would launch it again, so take it out of the list first. It leaves the guest's " +
@@ -148,6 +149,20 @@ func guestsRemove(p enginecli.Env) *cobra.Command {
 				return err
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
+			// A failed directory goes last: the tunnel's key must not stay for the next guest of the slot.
+			// The agent and the git proxy listen in the directory, so they stop first. Its key stays, as GitHub knows it.
+			dirErr := sshagent.StopGuest(c.Context(), u, name)
+			if dirErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its agent's socket ws-ssh-agent@%s.socket\n", name)
+				dirErr = gitproxy.StopGuest(c.Context(), u, name)
+			}
+			if dirErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its git proxy's socket %s\n", gitproxy.Socket(name))
+				dirErr = incus.RemoveDir(c.Context(), p.Machine, name)
+			}
+			if dirErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its directory %s and its line of %s\n", incus.GuestDir{Name: name}.Path(), incus.DirsConf)
+			}
 			if noTunnel != nil {
 				_, _ = fmt.Fprintf(c.ErrOrStderr(), "warning: %v, so no tunnel is deleted. Where %s held a slot N, delete "+
 					"/etc/systemd/network/60-wgN.*, /etc/wireguard/wgN and the interface wgN by hand, or the next guest of the slot takes its key and peers\n", noTunnel, name)
@@ -160,6 +175,9 @@ func guestsRemove(p enginecli.Env) *cobra.Command {
 			if holder >= 0 {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "The next ws ubuntu host setup gives %s a new key for %s, and %s's peers' keys go in %s again\n",
 					t.Link(), v.Incus.Guests[holder].Name, v.Incus.Guests[holder].Name, t.PeersDir())
+			}
+			if dirErr != nil {
+				return fmt.Errorf("the guest %s is deleted, but not its directory %s: %w", name, incus.GuestDir{Name: name}.Path(), dirErr)
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "On the Mac, run: ws macos remove %s\n", name)
 			return nil

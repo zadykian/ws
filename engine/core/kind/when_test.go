@@ -163,7 +163,7 @@ func TestWhenIsReadAtPlan(t *testing.T) {
 func TestWhenRefusesAnUnknownFact(t *testing.T) {
 	e, _, _, _ := testEnv()
 	for cond, want := range map[string]string{
-		`{ gpu = "x" }`:        `when: no fact "gpu"; the facts are board_vendor, container, gpu_vendor`,
+		`{ gpu = "x" }`:        `when: no fact "gpu"; the facts are board_vendor, container, exists, gpu_vendor`,
 		`{ board_vendor = 1 }`: "file.a.when (line 4",
 	} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(cond), "r/a": "x"}))
@@ -203,11 +203,12 @@ func TestWhenOnEveryKind(t *testing.T) {
 		"packages": "[packages.a]\ntemplate = \"a.tmpl\"\n" + off,
 		"dkms": "[dkms.a]\nmodule = \"m\"\nversion = \"1\"\nurl = \"https://x/m.tar.gz\"\nsha256 = \"" + sum + "\"\n" +
 			"load = \"m\"\n" + off,
-		"guard":   "[guard.a]\ncommand = [\"/bin/true\"]\n" + off,
-		"state":   "[state.a]\npurged = \"p\"\n" + off,
-		"service": "[service.a]\nunit = \"a.service\"\nenabled = true\nrun = \"running\"\n" + off,
-		"compose": "[compose.a]\ndir = \"/srv/a\"\nproject = \"a\"\n" + off,
-		"launchd": "[launchd.a]\nprefix = \"a.\"\nprogram = \"/a\"\n" + off,
+		"guard":      "[guard.a]\ncommand = [\"/bin/true\"]\n" + off,
+		"state":      "[state.a]\npurged = \"p\"\n" + off,
+		"service":    "[service.a]\nunit = \"a.service\"\nenabled = true\nrun = \"running\"\n" + off,
+		"compose":    "[compose.a]\ndir = \"/srv/a\"\nproject = \"a\"\n" + off,
+		"launchd":    "[launchd.a]\nprefix = \"a.\"\nprogram = \"/a\"\n" + off,
+		"credential": "[credential.a]\nenvvar = \"A_TOKEN\"\n" + off,
 	}
 	for f := range reflect.TypeFor[spec]().Fields() {
 		if _, ok := samples[f.Tag.Get("toml")]; !ok {
@@ -219,6 +220,7 @@ func TestWhenOnEveryKind(t *testing.T) {
 		if name == "launchd" {
 			e.System = MacOS
 		}
+		e.Hidden = []string{"A_TOKEN"}
 		units := loadOne(t, e, spec, map[string]string{"a": "x", "a.tmpl": "x"})
 		if got := headlines(t, units[0].Step); got != nil || len(out.Lines) != 1 {
 			t.Errorf("%s: plan = %q, said %q; want none and the off line", name, got, out.Lines)

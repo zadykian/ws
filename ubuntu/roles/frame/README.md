@@ -12,7 +12,7 @@ moved to mise is its config, with its spec where it has units, and holds no Go.
 | [`mise.toml`](../../../mise.toml) | Both sides': mise's settings, among them `locked`, and no pin of ws. |
 | [`ubuntu/guest/mise/mise.guest.lock`](../../guest/mise/mise.guest.lock) | The roles' tools: each download's url and SHA-256 for each platform ([devtools](../devtools/README.md#the-tools)). |
 | [`mise.guest.toml`](../../../mise.guest.toml) | The guest's: dpkg's options, `/etc/ws`, the check against a silent skip and [the check of the values](#the-check-of-the-values). |
-| [`mise.host.toml`](../../../mise.host.toml) | The host's, the same in its form. The host pins no tool, so `ubuntu/host/mise/` holds the link alone and no lock. |
+| [`mise.host.toml`](../../../mise.host.toml) | The host's, the same in its form. Its lock, [`ubuntu/host/mise/mise.host.lock`](../../host/mise/mise.host.lock), holds fnox's entry, which no guest installs. |
 | [`plugins/ws`](../../../plugins/ws) | The plugin: a hook runs one `ws unit read` or `ws unit write` ([ws unit](../../../engine/core/kind/README.md#ws-unit)), linked as [a system plugin](#the-plugin). |
 | `units.toml.tmpl`, `mise.guest.toml`, `mise.host.toml`, `files/` here | The role `frame`: the unit that writes [the values file](#the-values-file). |
 
@@ -31,10 +31,8 @@ A role keeps its directory, `ubuntu/roles/ROLE/`, and its page there:
   `[bootstrap.packages]`, files, directories, tools, and the services, with each file
   entry that names a service in `notify`. `mise.host.toml` holds what every host gets, in the same
   form. A role that both run holds both. A role's file names its side: `ws unit` of a side serves
-  the roles that hold its file. `mise.secrets.toml` holds its
-  [secret inputs](#secret-inputs). `mise.self-contained.toml` holds what a machine that runs SigNoz
-  and ends its own tunnel gets, in the same form: [the mode's env](#the-machines-env). A role holds
-  no plain `mise.toml`, which every env would load.
+  the roles that hold its file. `mise.secrets.toml` holds a host's
+  [secret inputs](#secret-inputs). A role holds no plain `mise.toml`, which every env would load.
 - **The side's link,** `ubuntu/guest/mise/conf.d` or `ubuntu/host/mise/conf.d`, to `../../roles`.
   mise loads each role's directory through it as a fragment, and a relative `source` resolves from
   the role's directory. A role lands with its directory alone, and edits no shared file.
@@ -50,8 +48,7 @@ Each unit of a spec is a line `"ws:KIND/NAME" = "in-sync"` under `[bootstrap.pac
 plans the units its files name alone. `ws unit list --toml` prints them.
 
 - A unit for every guest goes in the role's `mise.guest.toml`, and a unit for every host in its
-  `mise.host.toml`. A unit of both sides goes in both. The lines of a unit that a guest runs in the
-  mode alone stay in `mise.guest.toml`, under the unit's `when`.
+  `mise.host.toml`. A unit of both sides goes in both.
 - A unit of one side alone, in a spec that both load, names its side in its `when`, as
   `when = { side = "host" }` ([the facts](../../../engine/core/kind/README.md#the-specs)). The other side
   drops the unit as it loads, so that its mise file needs no line for it.
@@ -78,15 +75,12 @@ ws runs them by `KIND/NAME`, each moved behind the unit that its `after` names, 
 
 ## The machine's env
 
-The machine's miserc, `/etc/mise/miserc.toml`, names the envs that load as the set `ws`: `guest`
-on a guest, and `host` on a host. The env `self-contained` joins it on a host, always. It joins it
-on a guest whose values set `WS_SELF_CONTAINED`. That is the mode where the machine runs SigNoz and
-ends its own tunnel, as a guest under a host takes both from the host. A guest outside a container
-must have it on, and setup refuses one that has not. A run by `-E ws,secrets`, the secrets task's,
-adds the env `secrets` to the set, which no other run loads. `ws ubuntu guest setup` and
-`ws ubuntu host setup` each write the miserc. A guest takes the mode at its next setup, not at its
-next bootstrap. Its units and the collector's endpoint read the mode from the miserc's env, as mise's
-files do. So a bootstrap after an edit of the values runs one mode.
+The machine's miserc, `/etc/mise/miserc.toml`, names the side's one env as the set `ws`: `guest`
+on a guest, and `host` on a host. The host's secrets task runs by `-E ws,secrets`, which adds the
+env `secrets` to the set, and no other run loads it. A guest's run loads its one env alone.
+`ws ubuntu guest setup` and `ws ubuntu host setup` each write the miserc. A guest runs in a
+container under a host, so the guest's setup refuses a machine outside one and names the host's.
+`ws update` refuses a miserc of another env, or of two, and the side's setup writes it again.
 
 The same commands write `/etc/mise/config.toml`, which trusts the tree: its `trusted_config_paths`,
 under `[settings]`, names `/opt/ws`, so that a run by hand needs no `mise trust`. mise reads that
@@ -98,39 +92,40 @@ tree and `false` outside it.
 
 ## Secret inputs
 
-A role's secret is an input of mise's, which its `mise.secrets.toml` declares. The env `secrets`
-alone loads the file, so the [secrets task](../secrets/README.md#the-task) alone gives the inputs
-their values, from fnox. The file holds `[bootstrap.secrets]` and `[bootstrap.files."PATH"]`, and
-no unit's line. Each input takes one form, a comment above it:
+A host's secret is an input of mise's, which a role's `mise.secrets.toml` declares. The env
+`secrets` alone loads the file, so the host's [secrets task](../secrets/README.md#the-task) alone
+gives the inputs their values, from fnox. The file holds `[bootstrap.secrets]` alone: no file of
+mise's and no unit's line. A guest declares no input: its host keeps its secrets, and serves them
+by sockets. Each input takes one form, a comment above it:
 
 ```toml
-WS_GITHUB_TOKEN = { env = "WS_GITHUB_TOKEN", allow_empty = true }
+WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 ```
 
 - The name is the input's, its variable's and fnox's, and one role declares it. A run with the env
-  needs each input set, empty where a server has no value.
-- A file of an input's is a `template`, root's, mode `0600`, with `remove_empty`: an empty input
-  removes it.
-- The file's content opens with a guard that mise's `exec` runs, in a plan and a run alike. Where
-  the path holds a file whose first line is not ws's header, both stop and name it, and mise
-  replaces nothing. mise's files step runs before ws's units, so no unit could guard it.
-- A run without the env, as CI's `server` bootstrap, loads none of these files. It keeps the secret
-  files as they are, a file by hand included, and its plan lists none.
-- A unit reads a file that the same run wrote: mise's files step comes first. A plan writes none.
-  So a template's `envvar` takes an input from the run's env in the secrets task's run alone, and
-  the plan shows what the run changes
-  ([The specs](../../../engine/core/kind/README.md#the-specs)). So do the commands of ws that
-  read git's tokens and gh's ([Git credentials](../git/README.md#git-credentials),
-  [gh](../devtools/README.md#gh)). An input may write no file, as
-  ikeward's profile, which ws's own commands read from the run's env
-  ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)).
-- A run state drops each input from the env of a command whose program is not ws's
-  ([run](../../../engine/core/kind/state.md)), so that an installer never sees a value. The
-  commands that ws runs for cld, claude and git start from a cleared env, with `HOME` and `PATH`
-  alone.
+  needs each input set, empty where a host has no value.
+- A `credential` unit seals each input for the host's services
+  ([credential](../../../engine/core/kind/credential.md)). Its `envvar` takes the input from the
+  run's env in the secrets task's run alone, so that the plan shows what the run changes
+  ([The specs](../../../engine/core/kind/README.md#the-specs)). A run without the env keeps the
+  credential.
+- Two roles' inputs have none. ikeward's install reads its inputs from the env
+  ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)). otelcol's `claude.env` holds
+  its input, which a unit writes, so that a check refuses a bad value and a change restarts the
+  service. Its template's `envvar` reads the input in the task's run, and the file itself in any
+  other ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)).
+- A run without the env, as CI's `host` bootstrap, loads none of these files, and its plan lists
+  no change of theirs.
+- No command that ws starts gets an input in its env: the server's machine drops each from every
+  one, `systemd-creds`, apt and an installer among them. A kind hands them to a command of ws's
+  own alone, which reads them from its env
+  ([run](../../../engine/core/kind/state.md)). A command that needs a value takes it on its
+  standard input or from a file of root's. The commands that ws runs for cld, claude and git start
+  from a cleared env, with `HOME` and `PATH` alone. What mise itself runs, as its apt packages and
+  their maintainer scripts, starts under fnox's exec and keeps every input.
 
-[`secretfiles_test.go`](../../cli/secretfiles_test.go) holds each file to the form and its guard,
-and the inputs to the list that a run drops.
+[`secretfiles_test.go`](../../cli/secretfiles_test.go) holds each file to the form, and the inputs
+to the list that a run drops.
 
 ## The plugin
 
@@ -168,8 +163,8 @@ run reads from the machine, such as the swap's size, stays empty or `null`.
 
 The file is then the owner's: no run reads it as ws's, or changes it. Each call of ws reads the
 values as it starts, and the text reads as no file does, so the unit needs no `after`. CI's
-`server` job checks that no run changed the file
-([The server job](../../../.github/workflows/server.md)).
+`host` job checks that its guest's file holds the bytes that the host pushed
+([The host job](../../../.github/workflows/host.md)).
 
 ## The check against a silent skip
 
@@ -194,6 +189,6 @@ and the file to edit by hand: `values set` refuses while any value is bad, so th
 names it. A pass prints one fixed line, so the next plan finds the file unchanged.
 
 The template runs `/usr/local/bin/ws`, and fails a run without it, naming `install.sh`. CI's
-`server` job plans once with a bad value. It expects exit 1 that names the key, and puts the file
-back ([server-plan.sh](../../../.github/server-plan.sh)). mise's plan asks ws for its units'
+`host` job plans once with a bad value in its guest. It expects exit 1 that names the key, and puts
+the file back ([guest-plan.sh](../../../.github/guest-plan.sh)). mise's plan asks ws for its units'
 state before it renders a file, so `ws unit read` refuses the value there, by the same rule.

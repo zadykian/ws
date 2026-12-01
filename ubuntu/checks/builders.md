@@ -1,29 +1,35 @@
 # What the builders left to the real machine
 
 Each line is a claim that a sub-issue's builder could not prove, as its handoff wrote it, with
-where it runs, its command and what passes. The [checks](README.md) hold the issue's eleven. A
+where it runs, its command and what passes. The [checks](README.md) hold the issues' own. A
 line that a script covers names it. The rest are by hand, on the host unless the line says
 otherwise. Run `ws ubuntu host setup` twice first, with the guests of the checks. `incus` is run
-as root on the host. A cloud VM is a guest in the self-contained mode, out of any host.
+as root on the host. A cloud VM is a host too, set up by the runbook's steps by hand.
 
-## A cloud VM
+## A cloud host
 
-1. A first run of setup leaves `iptables -S FORWARD` at accept with no reboot, and wg0 reaches
-   `ikeward0`. Run `ws ubuntu guest setup`, then `iptables -S FORWARD | head -n 1`, which prints
-   `-P FORWARD ACCEPT`, and from a peer of wg0 `ping` an address of the VPN's network.
-2. With the provider's firewall open for SSH and the tunnel's UDP port alone, a peer reaches the
-   VPN, and `nft list ruleset` holds nothing of ws's but fail2ban's table.
-3. A full setup on a machine that is no container ran: `ws ubuntu guest setup` ends, and
-   `ws ubuntu guest setup --plan` exits 0. `mise bootstrap`'s `units.verified` is its own.
-4. CI's `server` job runs the forward-policy case and the ports on loopback on a booted runner.
-   Its first run on the landing pull request shows it. [The server job](../../.github/workflows/server.md)
+1. A cloud VM set up by [the steps by hand](../runbook.md#the-steps-by-hand) runs
+   `ws ubuntu host setup` twice, and `ws ubuntu host setup --plan` exits 0 after each. `fans`,
+   `cable` and nvidia's driver say in a line that they are off by their facts.
+2. The provider's firewall lets in TCP 22 and the tunnels' UDP ports alone, the host's and each
+   guest's. The Mac then reaches the host and each guest through its tunnel, and
+   `ufw status verbose` shows incoming denied.
+3. The drops: `incus network acl show ws-egress` holds the host's public address as a `/32`, and
+   `168.63.129.16/32`. In a guest, `curl -m 5 http://169.254.169.254/` fails, and so does
+   `ping -c 1 -W 2 ADDRESS`, ADDRESS the host's public one. The bridge has no IPv6
+   (`ipv6.address: none`), so `ip -6 address show scope global` in a guest prints nothing, and no
+   guest reaches the host's IPv6 address. The pool on the attached volume:
+   `incus storage show ws` holds its `/dev/disk/by-id/ID` as `volatile.initial_source`, and
+   `zpool list ws` lists it after a reboot.
 
 ## The host's first boot and its firewall
 
+4. CI's `host` job runs the forward-policy case and the ports on loopback in its guest `ci`, on a
+   booted runner. Its first run on the landing pull request shows it. [The host job](../../.github/workflows/host.md)
 5. CI's `host` job has never run. Its first run must show the setup twice with plan 0 after each.
    It must show fans off by their fact, ufw with SSH and Docker's rules, sshd taking keys alone,
    and a container resolving a name. It proves `otlp-checks.sh` on alpine and ufw's rule line for
-   4317. It proves plan 0 after the socket's units too. [The host job](../../.github/workflows/README.md#the-host-job)
+   4317. It proves plan 0 after the socket's units too. [The host job](../../.github/workflows/host.md)
 6. The first boot after the installer reaches `ws ubuntu host setup` with no `values.yml` error:
    `ws ubuntu host values check` exits 0, and `cloud-init status --long` ends `done`.
 7. With ufw and Docker on the host, a published port on another address is open on every
@@ -91,7 +97,7 @@ as root on the host. A cloud VM is a guest in the self-contained mode, out of an
     empty set prints no `elem`. Run it with guests, and again after `nft flush set bridge ws_sources
     owned4`, which `ws ubuntu host setup` mends.
 29. `incus exec` passes the exit status through: `incus exec NAME -- false; echo $?` prints 1. The
-    guest's setup works under the bridge ACL, with GitHub and apt reachable, and the guest takes
+    guest's setup works under its NIC's ACLs, with GitHub and apt reachable, and the guest takes
     the pushed ws: `incus exec NAME -- ws ubuntu guest setup --plan` exits 0.
 
 ## The table of sources
@@ -118,12 +124,12 @@ as root on the host. A cloud VM is a guest in the self-contained mode, out of an
 35. networkd accepts `IPv4Forwarding=yes` and a `[Route]` on an interface with no address, and
     creates `wgN` with the key file: `ip -br link show wg1` and `wg show wg1`.
 36. `ufw insert 1 deny in on wgN` goes before the host's SSH rule, and ufw's route rules by way-in
-    `wgN` pass what the bridge ACL allows: `host.sh 8` and `ufw status numbered`.
+    `wgN` pass what the NIC's ACLs allow: `host.sh 8` and `ufw status numbered`.
 37. rp_filter on `wgN` and `incusbr0` lets a peer's reply from the guest return. `mac.sh 4` logs
     in. If it hangs, `sysctl -w net.ipv4.conf.all.rp_filter=2` is the loose setting to try.
 38. A NIC `ipv4.routes` of `10.99.N.1/32` works with a static `ipv4.address`, and the guest holds
     that address: `incus exec NAME -- ip -4 -o addr show dev eth0`.
-39. The bridge's ingress ACL applies to the packets that the host forwards from `wgN` to the
+39. The NIC's ingress ACL applies to the packets that the host forwards from `wgN` to the
     guest. `ws-ingress` allows only as written. `mac.sh 4` passes. From the Mac, a port of the
     guest that the ACL leaves out, such as 8080 with a listener, does not connect.
 40. `ip rule add iif wgN lookup T priority T` and the route `default via GUEST dev incusbr0 onlink
@@ -139,9 +145,9 @@ as root on the host. A cloud VM is a guest in the self-contained mode, out of an
     does not.
 44. networkd keeps the rule and route of `ip` after `systemctl restart systemd-networkd`: restart
     it, then `host.sh 7`. `service/tunnel-networkd` restarts it once.
-45. On the Mac, `ssh -t HOST /usr/local/bin/ws ubuntu host guests setup NAME --secrets`
-    works, after `ssh HOST incus exec NAME -- cat /etc/ssh/ssh_host_ed25519_key.pub` and `ssh HOST
-    incus exec NAME -- hostname`, which `ws macos secrets add NAME` runs.
+45. On the Mac, `ws macos secrets add HOST` reads `ssh HOST cat /var/lib/ws/secrets-key/secrets-key.pub`
+    and `/var/lib/ws/keys/host/deploy.pub`, its `secrets key:` line is the last line of the host's
+    setup, and its `ssh -t HOST /usr/local/bin/ws ubuntu host setup --secrets` works.
 46. A guest's tunnel needs its key at `/etc/wireguard/wgN/mac.pub` on the host, and the host's
     `ws ubuntu host setup` before the guest's check prints its `WS_PUBLIC_KEY`.
 47. The router forwards UDP `WS_TUNNEL_PORT` of each guest, and the host's, to the host:
@@ -151,18 +157,20 @@ as root on the host. A cloud VM is a guest in the self-contained mode, out of an
 
 48. The real proxy device makes the socket owned by uid 800 at 0600 in an idmapped guest:
     `guests.sh 9` checks the owner and mode.
-49. forkproxy runs as 65534 on the host and still reaches `127.0.0.1:14317`:
-    `ps -o user= -p "$(pgrep -f 'forkproxy.*NAME' | head -n 1)"` prints `nobody`, and check 9 passes.
-50. Incus makes `/var/lib/ws/otlp` from the image's template file, so a guest's first start does
-    not fail the device: launch a new guest and `incus list` shows it `Running`.
+49. forkproxy runs as the guest's id on the host and still reaches `127.0.0.1:4319`:
+    `pgrep -u "$(incus config get NAME user.ws.uid)" -f forkproxy` finds it, and check 9 passes.
+    CI's `host` job settles it for its guest `ci`: "the guest's forkproxy runs as its id".
+50. Incus makes `/var/lib/ws/handles` from the image's template file, so a guest's first start
+    does not fail a device: launch a new guest and `incus list` shows it `Running`. CI's `host`
+    job checks the directory in its guest `ci`.
 51. A collector's `unix://` exporter works over the real device, and SigNoz receives a guest's
     data: check 9.
-52. A profile whose device lost `security.uid`, `security.gid` or `mode` is edited back by the next
-    run: `incus profile device unset ws otlp mode`, then `ws ubuntu host setup` restores it. A
-    missing directory fails a guest's start: remove `/var/lib/ws/otlp` from a stopped guest's
+52. A guest whose device lost `security.uid`, `security.gid` or `mode` is edited back by the next
+    run: `incus config device unset NAME otlp mode`, then `ws ubuntu host setup` restores it. A
+    missing directory fails a guest's start: remove `/var/lib/ws/handles` from a stopped guest's
     disk and start it, and `incus start` fails on the device.
 
-## The GPU and ikeward's modules
+## The GPU and the host's VPN
 
 53. `incus config edit` accepts a `gpu` device `{type: gpu, vendorid: "10de"}`, and a second guest
     holds it too: `incus config device show NAME | grep -A2 gpu`, `guests.sh 2`.
@@ -175,8 +183,84 @@ as root on the host. A cloud VM is a guest in the self-contained mode, out of an
 56. `/sys/module/nvidia/version` reads in a container as the host's, and `apt-get install`
     of that package at `=V-*` takes a glob. A pin at 1001 does not make a plain `apt-get
     upgrade` downgrade it wrongly: `apt-get -s upgrade` in the guest lists no nvidia package.
-57. Each of `xfrm_user`, `xfrm_algo`, `esp4`, `xfrm_interface` and `nft_masq` loads on the host's
-    kernel, and strongSwan's ESP tunnel works in a guest: `modprobe -n -v` of each, and check 5.
+57. strongSwan's ESP tunnel comes up on the host beside Incus's, ufw's and Docker's rules.
+    `ws_guest_out`'s drop keeps every forward off `ikeward0` but the VPN guest's: check 5.
 58. `systemctl show incus.service -p Wants,After` names `ws-nvidia-devices.service`, and the unit
     is active with no GPU module loaded. CI's `host` job runs it on a runner with no GPU, where
     the unit is off by `gpu_vendor`.
+
+## The secrets on the host
+
+These are the open points of the build that moved a guest's secrets to its host. A guest is one
+the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWORK`.
+
+59. apport and cores: `systemctl is-enabled apport.service` prints `masked`. After a reboot,
+    `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`, as no unit
+    writes them after `systemd-sysctl`.
+60. zram: change `WS_BASE_SWAP_SIZE_MB` and run the setup, and `zramctl` shows the new size with
+    `/dev/zram0` the one swap. At `0`, after a reboot, there is no `/dev/zram0`, as ws's file
+    with no `[zram0]` stands over the package's. On Azure, check 13 after a reboot.
+61. claude's history in a guest: `tail -n 1 /root/.claude/history.jsonl | jq .timestamp` prints
+    milliseconds since the epoch, 13 digits. `systemctl status ws-claude-history.service` shows
+    its last run passed on that file. claude's own sweep keeps 14 days of transcripts:
+    `find /root/.claude/projects -name '*.jsonl' -mtime +15` prints nothing.
+62. bash's history with ble.sh attached: in a guest's ssh session, run `echo` with a made-up
+    `ghp_` and 36 letters, then `history | grep -c ghp_` prints `0`.
+63. strongSwan's journal filter: after `systemctl restart strongswan`, `systemctl show -p
+    LogFilterPatterns strongswan.service` lists the five patterns. A VPN that ran before the
+    landing logs unfiltered until that restart.
+64. A guest's first run after the landing removes `/etc/ws/env`, `/etc/ws/gh-token` and
+    `claude.env`, check 15. gh's `hosts.yml` then holds the placeholder `ws-git-proxy` alone.
+65. A guest made before its image held `/var/lib/ws/handles` fails to start on its new devices:
+    launch it anew, as [handles.md](../roles/incus/handles.md) says. After the host's setup,
+    `incus list` shows every guest `Running`.
+66. The Mac's key: after the installer's first boot, `ssh-keygen -lf /root/.ssh/authorized_keys`
+    prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY`. No guest holds
+    `/dev/incus`: `incus exec NAME -- test ! -e /dev/incus`. `apt-config dump | grep
+    Automatic-Reboot` prints `"true"`.
+67. A guest that took the host's tree, from a build that names no release, has no checkout, so a
+    release's setup fails there until `/opt/ws` goes: `incus exec NAME -- rm -rf /opt/ws`, then
+    `ws ubuntu host guests setup NAME`.
+68. A guest that ran in the self-contained mode keeps `/opt/signoz` and `wg0`, as no unit removes
+    them: `incus exec NAME -- test ! -e /opt/signoz`, and `ip link show wg0` there fails. Remove
+    them by hand where not.
+69. A cloud host: `modinfo zfs` names the module. A provider that maps a public address onto a
+    private one escapes the drop: item 3's ping from a guest fails. Where the uplink's MTU is under
+    1500, as GCP's 1460, a guest's download of 100 MB and an `scp` through its tunnel both end.
+    On Azure, `nft list ruleset | grep 168.63.129.16` shows waagent's rule in an output chain
+    alone, so the ACL's drop of the address is what stops a guest.
+70. A cloud VM with a vTPM on holds the fact `tpm`. After a stop and a start of the VM, check 12
+    passes, its seals open. Where they do not, the provider keeps no vTPM state: turn it off.
+71. A Mac with tunnels to the guests of a cloud host alone: `ws macos setup --plan` exits 0, and
+    `mac.sh 4` logs in, so the Mac's firewall keeps its rules for those tunnels.
+72. The TPM's agent: remove a guest's `sign.pub` on a host with a TPM, and `ws ubuntu host setup`
+    puts it back by `ssh-tpm-keygen --print-pubkey`, equal to its agent's `ssh-add -L`. After the
+    runbook's lockout step, `tpm2_getcap properties-variable` prints `lockoutAuthSet: 1` under
+    `TPM2_PT_PERMANENT`.
+73. With a TPM, `ssh-add -D` at a guest's agent: ssh-tpm-agent 0.8.0 takes it, and lists no key
+    until its restart. In the guest, `ssh-add -D` and `ssh-add -L`, then on the host
+    `systemctl restart ws-ssh-agent@NAME.service`, and check 14 passes. Note in the issue what it did.
+74. A change of `ws-ssh-agent@.service` reaches a running guest's agent at its next start alone. After
+    a setup that changed it, `systemctl restart ws-ssh-agent@NAME.service` for each guest.
+75. Each guest's `/var/lib/ws/keys/guests/NAME/sign.pub` is a signing key of the machine account,
+    and its old `ws-sign` key is gone from it: the account's SSH signing keys on GitHub.
+76. The host's lock: in a clone, not `/opt/ws`, `MISE_ENV=host mise -C ubuntu/host lock --platform
+    linux-x64,linux-arm64`, then `git diff --exit-code ubuntu/host/mise/mise.host.lock` exits 0.
+77. `ws macos secrets add HOST` against a host before its first setup says to run
+    `ws ubuntu host setup` there first, and against a host that is down gives ssh's failure.
+    `ws macos remove HOST` with the host down prints its `By hand:` line and changes no secret. A
+    remove of a host that answers drops its secrets key and its deploy key on the secrets' repository.
+78. The VPN's guest: `ufw status` holds a route rule of each listed peer out `ikeward0`.
+    `ip route show table T | grep throw`, T being 1000 plus N, lists the floors before and after
+    `networkctl reload`. In the guest, `resolvectl domain` shows `~.` on eth0, and `networkctl
+    status eth0` names `10-netplan-eth0.network`. Check 16 passes with `ws-egress-vpn`'s prefixes.
+79. The git proxy: a run that seals a token anew restarts each `ws-git-proxy@NAME.service` once,
+    its `ActiveEnterTimestamp` after the credential's time, and a second run restarts none. The
+    VPN's guest's `ws-git-proxy@NAME.service.d/ws-git-tokens.conf` allows the real floors, and check
+    18's GIT_REPO passes.
+80. In a guest, `mise settings get github.gh_cli_tokens` prints `false`, and gh-stack's calls pass
+    by the git proxy, with no 401 in its journal: check 18 by hand.
+81. After the landing, replace `WS_GITHUB_TOKEN` and `WS_GIT_TOKENS` in the secrets' repository,
+    then revoke the tokens of old. Two gaps stay open until the git proxy's token is the machine
+    account's. A guest may push to the secrets' repository, which the secrets task's next run loads.
+    It may also create a `v*` tag, a release that `ws update` takes.

@@ -9,12 +9,12 @@ import (
 	"github.com/zadykian/ws/engine/core/step"
 )
 
-// A plan through the secrets task writes no /etc/ws/env, which mise writes in the run alone. The
-// units take the endpoint from the run's env, so the plan shows the change that the run makes. A
-// run without the task, whose env lacks the input, reads the file and keeps it.
+// The secrets task's run takes the endpoint from its input, and its plan shows the change that the
+// run makes, never the value. A run without the task reads claude.env itself, so it keeps the file
+// and plans nothing. An empty input removes the file.
 func TestAPlanTakesTheRunsEndpoint(t *testing.T) {
-	m, e := machine(t, "export "+variable+"='https://c.example:4317'\n")
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
+	m, e := hostMachine(t, "")
+	if _, err := step.Run(t.Context(), kind.Steps(collector(t, secretsRun(e, "https://c.example:4317"))), e.Out, false); err != nil {
 		t.Fatal(err)
 	}
 	e.Hidden = []string{variable}

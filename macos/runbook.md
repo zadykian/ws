@@ -73,7 +73,8 @@ to the latest release, or to `--version`'s, and runs that ws's setup, with sudo 
 
 GitHub is the only source of the server's keys: nothing copies a key to the server. Root takes the
 account's keys from GitHub, as [the server's runbook](../ubuntu/runbook.md) says, so run this step
-before it. A cloud VM takes the keys its provider holds, which must be the account's.
+before it. A cloud host takes the keys its provider holds, which must be the account's, and its
+guests take the account's from GitHub as any host's do.
 
 ## The secrets
 
@@ -88,19 +89,21 @@ before it. A cloud VM takes the keys its provider holds, which must be the accou
    server's run of that release fails at mise, which finds no value of the input.
 4. To set a value, such as `WS_GITHUB_TOKEN`, clone the repository by
    `gh repo clone zadykian/ws-secrets`, and switch to a new branch in the clone. Run
-   `fnox set NAME --provider age` for a value that every server shares, or
-   `fnox -P HOSTNAME set NAME --provider host` for one server's, once add has made its profile.
-   Give the value on standard input, never as an argument. Commit the changed file, signed, push
-   the branch and open a pull request by `gh pr create`. Once `values` and `gitleaks` pass, merge
-   it by `gh pr merge --merge --delete-branch`. Then, for each server NAME that reads the value,
-   run `ws macos secrets add NAME`, which runs the setup with the secrets there, through its host
-   for a guest ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add),
+   `fnox set NAME --provider age` for a value that every host shares, or
+   `fnox -P HOSTNAME set NAME --provider host` for one host's, HOSTNAME the host's, once add has
+   made its profile. A value that a guest reads goes in its host's profile. Give the value on
+   standard input, never as an argument. Commit the changed file, signed, push the branch and open
+   a pull request by `gh pr create`. Once `values` and `gitleaks` pass, merge it by
+   `gh pr merge --merge --delete-branch`. Then, for each host HOST whose profile or guests read the
+   value, run `ws macos secrets add HOST`, which runs the host's setup with the secrets there. Its
+   hourly fetch takes the value too
+   ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add),
    [The task](../ubuntu/roles/secrets/README.md#the-task)).
 
 ## ws's host key
 
-A guest has none to read: the host answers for it, and `ws macos secrets add NAME` records the
-guest's key. Read the host's, as below.
+A guest needs none on the Mac: its host keeps its secrets, and `ws macos secrets add` takes the
+host alone. Read the host's, as below.
 
 1. Read ws's key with `ssh-keyscan -t ed25519 ADDRESS`, ADDRESS being ws's LAN address, or the
    router's name and port off the LAN. A new ws has a lease from the router's pool.
@@ -113,7 +116,8 @@ guest's key. Read the host's, as below.
 
 Log in with `ssh -o HostName=ADDRESS NAME`, as the tunnel is not up yet. It must log in as root by
 the Mac's key, which root took from GitHub ([The server's runbook](../ubuntu/runbook.md)). A cloud
-image whose root refuses a login takes `disable_root: false` and `users: []` in its cloud-config.
+VM holds no user but root: its cloud-config takes `disable_root: false` and `users: []`, or
+`userdel -r` takes the provider's user ([The steps by hand](../ubuntu/runbook.md#the-steps-by-hand)).
 Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest has no
 login before its tunnel: log in to its host, which runs `incus exec NAME -- bash` for it.
 
@@ -126,14 +130,15 @@ login before its tunnel: log in to its host, which runs `incus exec NAME -- bash
    ([The tunnel](../ubuntu/roles/tunnel/README.md#the-tunnel)). A guest's go in its own values on
    its host, `/etc/ws/guests/NAME/values.yml`.
 2. Run `install.sh` by the three lines of [Install](../.github/workflows/release.md#install),
-   `set -o pipefail` among them, and then `ws ubuntu guest setup`. Check ws with `ws version`.
+   `set -o pipefail` among them, and then `ws ubuntu host setup`. Check ws with `ws version`.
 3. For a guest, run the host's setup first and the guest's through it
    ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)). Run
-   `ws macos secrets add NAME --address ADDRESS`, with `--port PORT` off the LAN, ADDRESS being
-   the host's for a guest. It adds ws's host key to the secrets and as the repository's deploy
-   key, with the Nano's PIN and a touch. It then runs the server's bootstrap with the secrets
-   over `ssh -t`. A first run takes 20 to 40 minutes, and a dropped ssh ends it: run the command
-   again. `ws macos secrets init` runs once before, as [The secrets](#the-secrets) says
+   `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
+   alone. Compare the secrets key's line it shows with the last line of the host's setup. It then adds
+   the host's secrets key to the secrets and its agent's key as the repository's deploy key, with the
+   Nano's PIN and a touch. It then runs the host's setup with the secrets over `ssh -t`. A first run
+   takes 20 to 40 minutes, and a dropped ssh ends it: run the command again. `ws macos secrets
+   init` runs once before, as [The secrets](#the-secrets) says
    ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add)).
 
 ## claude
@@ -179,7 +184,7 @@ To change the keys later, run `off`, then `install`, then `on`: install refuses 
 
 ## The cable
 
-Skip it on a cloud VM. A guest follows its host's: the host's file alone names the cable, and each
+Skip it on a cloud host. A guest follows its host's: the host's file alone names the cable, and each
 of its guests tries it at its own port.
 
 1. Dock the Mac. At ws, list the wired ports with their carrier: `ip -br link` and `ip -br addr`.

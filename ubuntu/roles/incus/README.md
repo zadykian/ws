@@ -11,6 +11,7 @@ units ([The frame](../frame/README.md)):
 | [`units.toml.tmpl`](units.toml.tmpl) | The units, which run `ws ubuntu host incus OBJECT`. |
 | [`files/`](files) | The table of sources and its service's unit file. |
 | [`object/`](object) | The package that reads, compares and writes one of Incus's objects. |
+| [`handles.md`](handles.md) | A guest's handles: how it reaches the host's services by a socket. |
 
 mise takes Zabbly's key only where its primary fingerprint is the one that the source pins,
 `4EFC 5906 96CB 15B8 7C73 A3AD 82CC 8797 C838 DCFD`: a changed key fails the
@@ -31,32 +32,37 @@ A command's `--check` fails where a change is due, and its plan shows the change
 
 | Unit | Object | Keys |
 | --- | --- | --- |
-| `state/incus-acl` | The ACL `ws-egress` | Egress: the private ranges dropped, the rest allowed. |
+| `state/incus-acl` | The ACLs `ws-egress` and `ws-egress-vpn` | Egress: the private ranges, a provider's addresses and the host's own dropped, the rest allowed. `ws-egress-vpn` leaves the floors out ([The VPN's guest](private.md)). |
 | `state/incus-ingress` | The ACL `ws-ingress` | Ingress: each guest's tunnel peers allowed in. |
-| `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
-| `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT, no IPv6 and the ACLs. |
-| `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, autostart, daily snapshots, an isolated NIC and the disk. |
-| `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
+| `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`, a partition or a whole disk. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
+| `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT and no IPv6. |
+| `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC with the ACLs, and the disk. |
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
-| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, and what may leave by a guest's tunnel. |
+| `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
+| `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. No guest reaches a floor by the uplink. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
-| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its instance, launched or edited, and started. |
+| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
-The first five run in that order: the bridge names the ACLs, and the profile names the bridge and
-the pool. The image follows, then the table of sources, the set that it holds, and the guests.
+The first five run in that order: the profile names the ACLs, the bridge and the pool. ufw's rules
+follow, as a guest's first boot needs DHCP. Then come the image, the table, its set and the guests.
 
-The pool's source is compared against `volatile.initial_source`, as ZFS's create sets `source` to
-the pool's name. A pool made on another partition fails the run, as Incus never moves one and a
-create wipes the partition. A host that holds its pool needs no value. Where the pool is missing and
-the value empty, the run fails and names the key:
+The pool takes its device whole: a partition, or a whole disk. The pool's source is compared
+against `volatile.initial_source`, as ZFS's create sets `source` to the pool's name. A pool made on
+another device fails the run, as Incus never moves one and a create wipes the device. A host that
+holds its pool needs no value. Where the pool is missing and the value empty, the run fails and
+names the key:
 
 ```yaml
 ---
 WS_INCUS_POOL_SOURCE: /dev/disk/by-partuuid/0a1b2c3d-01
 ```
 
-The runbook leaves the partition unformatted ([The install](../../runbook.md)). Only a booted host
-shows that Incus takes the YAML as written: CI's `host` job runs the units.
+The installer's host takes a partition, which the runbook leaves unformatted
+([The install](../../runbook.md)). A cloud VM takes an attached volume whole, by its
+`/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows it: a provider's volume keeps that name
+across a boot, where `/dev/sdb` may not. A loop file would not do, as nothing sets it up at boot,
+so the pool would not import. Only a booted host shows that Incus takes the YAML as written: CI's
+`host` job runs the units.
 
 ## The bridge
 
@@ -64,21 +70,29 @@ shows that Incus takes the YAML as written: CI's `host` job runs the units.
 `10.100.0.1/24` by default, in the private ranges below and off the tunnel's slots `10.99.0.0/20`
 and the cable's `10.77.0.0/30`. Its DHCP hands out `WS_INCUS_BRIDGE_DNS`, as `9.9.9.9` and
 `1.1.1.1`, so no guest asks the host's resolver. The ACL drops a resolver in the private ranges, so
-one is refused. Egress is dropped by default, and ingress is the ingress ACL's.
+one is refused. The bridge holds no ACL: each guest's NIC holds `ws-egress` and `ws-ingress`, with
+egress and ingress dropped by default. A drop in the network's chain would be final, so no second
+ACL sits beside a NIC's. A bridge that an earlier ws gave ACLs keeps them until `state/incus-guests`
+has edited each guest's NIC, which replaces the profile's, and then loses them.
 
 The egress ACL drops `10.0.0.0/8`, `100.64.0.0/10`, `169.254.0.0/16`, `172.16.0.0/12`, `192.168.0.0/16`,
-`224.0.0.0/4` and `255.255.255.255`, then allows the rest. The host's own addresses must sit among
-them, or a guest would reach the host's services. The values refuse a bridge address outside
-them, and the cable's /30 sits among them. Incus applies each drop before any allow. A network
-named `incusbr0` that is no managed bridge fails the run.
+`224.0.0.0/4` and `255.255.255.255`, then allows the rest. So no guest reaches the host's private
+addresses or a provider's metadata at `169.254.169.254`. The values refuse a bridge address
+outside them, and the cable's /30 sits among them. The drop takes two more. One is each global
+address of the host's outside the ranges, as a cloud VM's public one, which the plan reads by
+`ip -j -4 address show scope global`. An address that moves edits the ACL at the next run. The
+other is Azure's platform address, `168.63.129.16`. waagent's rule lets the host's root alone
+reach it, and a guest's forwarded packet never meets that rule. A resolver there is refused, as
+one in the ranges is. Incus applies each drop before any allow. A network named `incusbr0` that
+is no managed bridge fails the run.
 
 ## The ingress ACL
 
-`ws-ingress` holds the allows of what reaches the guests. The bridge's default for ingress is
+`ws-ingress` holds the allows of what reaches the guests. Each NIC's default for ingress is
 drop, so the ACL has allows alone. It holds one for each peer of each guest's tunnel, and none for
-a guest with no peers. A peer of `WS_IKEWARD_FORWARD_FROM` in that guest's values passes to any
-destination, as ikeward keeps no rule of its own. Any other peer passes to the guest's own
-addresses: its address on the bridge and the slot's `10.99.N.1`. The rules name each peer by its
+a guest with no peers. Each peer passes to the guest's own addresses: its address on the bridge and
+the slot's `10.99.N.1`. A peer of `WS_IKEWARD_FORWARD_FROM` takes the same, as the host sends it to
+the VPN before the guest sees it ([The VPN's guest](private.md)). The rules name each peer by its
 address, which its slot keeps apart from the other tunnels' peers. The unit reads the guests' own
 values. It fails where two tunnels share a slot or a port, or a guest sets no slot
 ([tunnel](../tunnel/README.md#the-guests-tunnels)). Only a booted host shows that Incus applies
@@ -88,71 +102,39 @@ the ACL to the packets that the host forwards: CI's `host` job runs it.
 
 Each guest takes the profile `ws`: `security.privileged` off, `security.nesting`, and
 `security.idmap.isolated`, which gives it a range of root's IDs of its own. `linux.kernel_modules`
-names what Docker in a guest needs, and what ikeward needs: the xfrm modules `xfrm_user`, `xfrm_algo`,
-`esp4` and `xfrm_interface` for strongSwan's ESP tunnel and its link, and `nft_masq` for its
-masquerade. A guest cannot load them. `br_netfilter` is not
+names what Docker in a guest needs, which a guest cannot load. No VPN runs in a guest, so none of
+ikeward's modules is there. `br_netfilter` is not
 one, so a Docker network in a guest with `enable_icc` off, or with the userland proxy off, fails: ws
 does not support it. Its NIC joins the bridge with `security.mac_filtering` and `security.port_isolation`,
-and its disk is on the pool. Its proxy device `otlp` is [the link to SigNoz](#the-link-to-signoz).
-
-## The link to SigNoz
-
-A guest under a host runs no SigNoz, and the host's gives it no address on the LAN to reach. The
-profile's device `otlp` carries the guest's collector to the host's SigNoz:
-
-| Key | Value |
-| --- | --- |
-| `type`, `bind` | `proxy`, `instance`: the device listens in the guest and connects from the host. |
-| `listen` | `unix:/var/lib/ws/otlp/signoz.sock`, a socket in the guest. |
-| `connect` | `tcp:127.0.0.1:14317`, SigNoz's intake on the host's loopback. |
-| `uid`, `gid`, `mode` | `800`, `800` and `0600`: the socket is `otelcol-contrib`'s alone. |
-| `security.uid`, `security.gid` | `65534` for both: the proxy never runs as the host's root. |
-
-The device needs no ACL rule and no ufw rule. The guest's connection ends in its own namespace.
-The host's side is a new connection on `lo`, which the bridge's ACL and ufw's input chain never
-filter. The ACL does not deny the host whole, though: Incus's own table accepts DNS, DHCP and some
-ICMP to the host ahead of it, and [ufw](#ufw) decides those.
-
-**Why a socket.** SigNoz on a guest's loopback port would let any process there send to `14317` and
-pass the guest's collector. No sender's default names a socket file, so none sends to it by mistake.
-Root can open the file, on purpose alone. The host keeps `127.0.0.1:14317` open to any local
-process, as it does `14318`: Docker publishes a port and no socket. Closing it would take a filter
-by user, which a guest does not hold.
-
-**The socket's owner.** The device's own defaults, 0, 0 and 0644, would admit root alone, as a
-connect needs write on the socket, and `otelcol-contrib` is not root. So the profile sets them by
-number. They are the IDs of `values.OtelcolID`, and the profile is shared,
-so they are fixed: the guest's role [otelcol](../otelcol/README.md) makes
-the account with them before the `.deb`.
-
-**The socket's directory.** The device makes none, and a guest whose directory is missing at its
-first start fails the device, so Incus stops the guest. The directory is not in `/run` or `/tmp`,
-which a guest mounts after its devices start. The image holds it, as the template of a file
-`README` in it: Incus makes the directory of a template's path as it creates the instance.
-
-A self-contained guest, which runs its own SigNoz, exports to its loopback and uses no socket. The
-host refuses a guest whose values turn that mode on, as its tunnel would need a LAN address.
+and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](handles.md#the-link-to-signoz).
+`security.guestapi` is off, so a guest has no `/dev/incus`, whose answers hold its instance's
+config and devices. No code of ws's reads it. Incus takes it from a running guest as the profile
+changes, so no guest waits for a restart.
 
 ## The table of sources
 
 Incus's MAC filter holds a guest's MAC, and `security.port_isolation` keeps it from the other
-guests' ports. Neither holds its IP address. Incus's IPv4 filter would, but it drops the replies of
-the VPN, which leave a guest under a source that is not its own. So `ws_sources`, a table in
-nftables' bridge family, filters at the bridge, with no `br_netfilter`. It acts on a guest's port.
+guests' ports. Neither holds its IP address. `ws_sources`, a table in nftables' bridge family,
+does: it filters at the bridge, with no `br_netfilter`. It acts on a guest's port.
 Its hooks see every bridge of the host, so they take the frames of Incus's bridge alone, and those
 of Docker's bridges pass untouched. It drops a frame of any ether type but ARP, IPv4 and IPv6 first:
 a VLAN tag would hide a source from the rules, and the host strips the tag. An ARP sender or a
 source address in the bridge's subnet or in the tunnel's slots, `10.99.0.0/20`, must be an address
-that the port owns. Another IPv4 source passes toward the guest's own slot, `10.99.N.0/24`, alone,
-as the VPN's reply to a peer, and so does a lease asked from `0.0.0.0`. The rest drops: Incus's NAT
+that the port owns. A lease asked from `0.0.0.0` passes. Any other IPv4 source drops: Incus's NAT
 rewrites the bridge's subnet alone, so such a source would reach the LAN unchanged. A guest's own
 addresses are its address on the bridge and its slot's `10.99.N.1`, which it holds on `eth0`, so
 that a peer's replies leave from it.
 
 What comes in by a guest's port takes the guest's mark, 4096 + N, before any accept. The table
 `ws_guest_out`, in the `ip` family at the same priority, drops what leaves by `wgN` with another mark
-([tunnel](../tunnel/README.md#the-forward)). So a guest cannot send into another guest's tunnel
-under a source that the first table passes, as a forged reply of the VPN.
+([tunnel](../tunnel/README.md#the-forward)). So a guest cannot send into another guest's tunnel.
+Its last rule drops every forward out `ikeward0`, the host's VPN ([ikeward](../ikeward/README.md)),
+but the guest of `WS_PRIVATE_NETWORK`'s ([The VPN's guest](private.md)). That covers a guest's, a
+container's of Docker's bridges, and a peer's of `wg0` or of a guest's tunnel. It names no source,
+so it holds on a host with no VPN too. Ahead of it, any other packet from the bridge to a floor
+drops but by a tunnel. It sits at priority -300, as no route rule of ufw's would hold: ws's ufw puts
+no route first, and Docker accepts its bridges' forwards before ufw. The host's own packets take the
+output hook, which no rule of the table holds, so they still leave by `ikeward0`.
 
 The set `owned4` holds each guest's addresses with its port. The file lists them from
 `WS_INCUS_GUESTS` and the guests' own values, so each load fills the set. A boot gives a guest its
@@ -192,8 +174,8 @@ not take. So a name reaches a command, a path or YAML once checked.
 A guest's own values sit on the host, in `/etc/ws/guests/NAME/values.yml`, root's and 600. The host
 reads each file once, as the guest's values, and the load resolves the guest's tunnel from them or
 holds the reason it has none. The guests' unit and the tunnels' list refuse one that does not parse,
-or one that sets `WS_SELF_CONTAINED`. The load refuses the self-contained mode alone, so that the
-fans, the cable and SigNoz run with a bad file. A missing file gives the guest its defaults.
+as one that holds a key of the host's, such as `WS_SIGNOZ_URL`. The load fails on none, so that
+the fans, the cable and SigNoz run with a bad file. A missing file gives the guest its defaults.
 
 ## The image
 
@@ -204,7 +186,7 @@ would break the pin. A new release is a new date and two new sums in [image.go](
 [metadata.go](metadata.go).
 
 The tarball holds no SSH host key, an empty `/etc/netplan`, the name `ubuntu` and an empty machine-id,
-and a container under Incus has `/dev/incus` alone, so cloud-init finds no datasource. So ws writes
+and a guest has no `/dev/incus` ([The profile](#the-profile)), so cloud-init finds no datasource. So ws writes
 the image's metadata, whose templates write cloud-init's NoCloud seed in
 `/var/lib/cloud/seed/nocloud-net` as an instance is created:
 
@@ -214,8 +196,8 @@ the image's metadata, whose templates write cloud-init's NoCloud seed in
 | `user-data`, `vendor-data` | The instance's `cloud-init.user-data` and `cloud-init.vendor-data`, or `#cloud-config` and `{}`. |
 | `network-config` | The instance's `cloud-init.network-config`, or DHCP on `eth0`. |
 
-The image holds one more file, `/var/lib/ws/otlp/README`, so that the directory of
-[the SigNoz link's socket](#the-link-to-signoz) exists at a guest's first start.
+The image holds one more file, `README` in `/var/lib/ws/handles`, so that
+[the directory of a guest's handles](handles.md#the-directory-of-handles) exists at its first start.
 
 cloud-init then makes the host keys, the name and the netplan on the first boot. The seed is
 written as an instance is created or copied, so a changed key of it reaches a guest that is made
@@ -238,9 +220,12 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | Key | Value |
 | --- | --- |
 | `profiles` | `ws` alone. |
-| `config` | `limits.cpu` and `limits.memory`, from the list. |
-| `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. |
+| `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](handles.md#a-guests-id). |
+| `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. The guest of `WS_PRIVATE_NETWORK` takes `ws-egress-vpn` in place of `ws-egress`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
+| `devices.otlp` | [The link to SigNoz](handles.md#the-link-to-signoz), whose proxy runs as the guest's id. |
+| `devices.ssh-agent` | [The link to the agent](handles.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
+| `devices.git-proxy-gh`, `devices.git-proxy-git` | [The links to the git proxy](handles.md#the-links-to-the-git-proxy), gh's socket and git's port, on every guest. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 
 The card is NVIDIA's, which several guests may hold at once, time-sliced and with no memory
@@ -253,10 +238,14 @@ address is the lease that the bridge's DHCP gives, and the port's name is the on
 host. A guest of ws's that the list lacks gets a warning, and no deletion: remove it with
 `ws ubuntu host guests remove NAME`.
 
-The create alone sets the seed, `cloud-init.network-config`: DHCP on `eth0` and the slot's address
-as a host route. A guest needs a slot from 1 to 15. Another address, or slot 0, the host's, fails
-the plan before any instance. So does a guest whose seed holds another slot than its values. Set the
-old slot again, or unlist it, remove it with its old slot, then list it with the new.
+The create alone sets the seed. `cloud-init.network-config` holds DHCP on `eth0` and the slot's
+address as a host route. `cloud-init.vendor-data` runs `ssh-import-id gh:zadykian` as root, then
+checks that root's `authorized_keys` holds a key, as the installer gives a host's root the account's
+keys. ws copies no key of the host's. A failed import fails cloud-init, so the guest is not set up,
+and cloud-init's log says why. A guest needs a slot from 1 to 15. Another address, or slot 0, the
+host's, fails the plan before any instance. So does a guest whose seed holds another slot than its
+values. Set the old slot again, or unlist it, remove it with its old slot, then list it with the
+new.
 
 ## Storage
 
@@ -276,25 +265,36 @@ to create a guest whose quota the pool cannot reserve: the quotas together must 
 ## A guest's setup
 
 After its start, `state/incus-guests` sets each guest up. It pushes `/usr/local/bin/ws`, and the
-guest's own values to `/etc/ws/values.yml` where the host holds a file, root's and mode 600. Each
-goes where the SHA-256 of the guest's copy differs. It then waits for the boot and for cloud-init,
+guest's own values to `/etc/ws/values.yml` where the host holds a file, root's and mode 600. Then
+it pushes the `.pub` of the guest's signing key, `/var/lib/ws/keys/guests/NAME/sign.pub`, to
+`/root/.ssh/ws-sign.pub`, root's and 644 ([The link to the agent](handles.md#the-link-to-the-agent)).
+Each goes where the SHA-256 of the guest's copy differs. It then waits for the boot and for cloud-init,
 and asks the guest's own `ws ubuntu guest setup --plan`. Its exit 2, or no ws in the guest, makes
 the setup due, and `incus exec` runs it. A second run finds nothing due. A guest that cloud-init
 failed in is not set up, and the run fails naming it.
 
-A guest's root controls what the host reads from it. So each exec stops after a limit: a minute for
-a checksum, 15 for the boot and the plan, and an hour for the setup. What the guest prints, and
-what its errors quote, loses its control characters, so that an escape sequence cannot write the
-operator's clipboard. The guest checks out the tag of the pushed ws, so it needs a release's ws: a
-build that names no tag fails in the guest's setup.
+A guest's root controls what the host reads from it. So each exec stops after a limit. A checksum,
+the tree's listing and its push take a minute, the boot and the plan 15 minutes, and the setup an
+hour. What the guest prints, and what its errors quote, loses its control characters, so that an
+escape sequence cannot write the operator's clipboard.
 
-The unit passes no `--secrets`, as a host holds no secret. The secrets come by hand
-([The guests of a host](../../runbook.md#the-guests-of-a-host)).
+A release's ws checks its own tag out in the guest. A build that names no release has no tag, so the
+host's tree goes too, and the guest's plan and setup run with `--in-place`. The tree is what `git -C
+/opt/ws ls-files -co --exclude-standard --exclude=mise.local.toml` lists, so `.git`, `.cache` and
+each `mise.local.toml` stay behind, and a host's tree that is no checkout fails the plan. The host
+compares each path's mode, SHA-256 or link with the guest's `/opt/ws`, which `python3` lists, and
+pushes the whole tree where one differs. One tarball, root's with the modes kept, goes through
+`incus exec` into a hidden directory beside `/opt/ws`, which then replaces it whole. The guest's own
+guard then checks it. A guest that took a tree holds no checkout, so a release's setup fails there
+until `/opt/ws` goes by hand.
+
+A guest's setup runs no secrets task: the host keeps its secrets and serves them by sockets
+([secrets](../secrets/README.md)).
 
 ## By hand
 
 | Command | What it does |
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
-| `ws ubuntu host guests setup NAME [--secrets]` | The push and the setup above, whatever the guest's plan says. `--secrets` runs the task `secrets`. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |
+| `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |

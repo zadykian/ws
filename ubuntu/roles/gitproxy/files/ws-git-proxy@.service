@@ -1,0 +1,23 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. ws's git proxy
+# adds the host's tokens to the guest's calls, which the drop-ins of state/git-proxy-credentials load.
+# It dials no loopback or private address, but resolved's stub, as its own dialer refuses them too.
+[Unit]
+Description=The git proxy of the guest %i's calls to GitHub
+# A restart of the socket stops it, as systemd refuses to listen while its service runs.
+Requires=ws-git-proxy@%i.socket
+After=ws-git-proxy@%i.socket network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ws ubuntu host git-proxy serve %i
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=localhost 0.0.0.0/8 ::/96 fc00::/7 fe80::/10 ff00::/8 2002::/16 10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4 255.255.255.255/32
+# The IPv4 ranges again, as NAT64 embeds them under its well-known prefix and its local-use one.
+IPAddressDeny=64:ff9b::/104 64:ff9b::7f00:0/104 64:ff9b::a00:0/104 64:ff9b::6440:0/106 64:ff9b::a9fe:0/112 64:ff9b::ac10:0/108 64:ff9b::c0a8:0/112 64:ff9b::e000:0/100 64:ff9b::ffff:ffff/128
+IPAddressDeny=64:ff9b:1::/104 64:ff9b:1::7f00:0/104 64:ff9b:1::a00:0/104 64:ff9b:1::6440:0/106 64:ff9b:1::a9fe:0/112 64:ff9b:1::ac10:0/108 64:ff9b:1::c0a8:0/112 64:ff9b:1::e000:0/100 64:ff9b:1::ffff:ffff/128
+IPAddressAllow=127.0.0.53

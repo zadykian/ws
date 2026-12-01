@@ -10,6 +10,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // Pushed keeps a file of the host in a guest, as root's. It pushes the file where the guest's copy
@@ -24,7 +25,22 @@ type Pushed struct {
 	Mode string
 	// Optional leaves the guest's copy alone where the host holds no file.
 	Optional bool
+	// MadeBy names the host's unit that makes From, which a missing file's error names.
+	MadeBy string
+	// After are lines that the guest's copy holds after From's, as the host's resolver in the
+	// values of the guest of WS_PRIVATE_NETWORK. A push with none copies From unchanged.
+	After string
 }
+
+// writeScript writes its input to $1 with the mode $2, as root's, through a file beside it, so that
+// the guest never reads half of it.
+const writeScript = `set -e
+umask 077
+mkdir -p -- "$(dirname "$1")"
+cat >"$1.ws-new"
+chown 0:0 "$1.ws-new"
+chmod "$2" "$1.ws-new"
+mv -f -- "$1.ws-new" "$1"`
 
 // Plan plans the push where the guest's copy differs.
 func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
@@ -32,9 +48,14 @@ func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
 	if errors.Is(err, fs.ErrNotExist) && p.Optional {
 		return nil, nil
 	}
+	if errors.Is(err, fs.ErrNotExist) && p.MadeBy != "" {
+		return nil, fmt.Errorf("the host lacks %s for the guest %s, which the host's unit %s makes: run ws ubuntu host setup",
+			p.From, p.Guest, p.MadeBy)
+	}
 	if err != nil {
 		return nil, err
 	}
+	want = values.Pushed(want, p.After)
 	up, err := running(ctx, p.M, p.Guest)
 	if err != nil || !up {
 		return []resource.Change{push{p}}, err
@@ -59,6 +80,16 @@ func (c push) String() string {
 }
 
 func (c push) Apply(ctx context.Context) error {
+	if len(c.p.After) > 0 {
+		data, err := c.p.M.ReadFile(c.p.From)
+		if err != nil {
+			return err
+		}
+		bounded, cancel := context.WithTimeout(ctx, probeTimeout)
+		defer cancel()
+		_, err = c.p.M.RunInput(bounded, values.Pushed(data, c.p.After), "incus", inGuest(c.p.Guest, writeScript, c.p.To, c.p.Mode)...)
+		return fromGuest(err)
+	}
 	_, err := c.p.M.Run(ctx, "incus", "file", "push", "--create-dirs", "--uid", "0", "--gid", "0", "--mode", c.p.Mode,
 		c.p.From, c.p.Guest+c.p.To)
 	return fromGuest(err)

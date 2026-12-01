@@ -13,26 +13,32 @@ it has any:
 
 - [`frame`](ubuntu/roles/frame): what each role of mise's config leans on, and
   `/usr/local/bin/ws`, the machine's one ws.
-- [`base`](ubuntu/roles/base): packages, the locale, the timezone, security updates and a swap file,
-  as mise's packages and units.
+- [`base`](ubuntu/roles/base): packages, the locale, the timezone, security updates, swap on zram and
+  a journal with no copy in rsyslog, as mise's packages and units. A host adds a reboot after
+  them and no core dumps.
 - [`security`](ubuntu/roles/security): SSH by key only and fail2ban, as mise's config and units. A
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.
-- [`secrets`](ubuntu/roles/secrets): fnox, which decrypts ws's secrets, as mise's config, and
-  the task `secrets`, which fetches them by the host key and runs the bootstrap under them.
+- [`secrets`](ubuntu/roles/secrets): on a host, fnox, which decrypts ws's secrets, as mise's config,
+  and the task `secrets`, which fetches them and runs the bootstrap under them. The secrets key
+  opens them, and seals credentials for the host's services. A guest's run removes its clone of old.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
-- [`tunnel`](ubuntu/roles/tunnel): `wg0`, the server's end of a WireGuard tunnel for the Mac, and on
-  a host each guest's, as units.
-- [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN, where a profile is given, and the WireGuard
-  peers' way into it, as units.
+- [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
+  each guest's, as units.
+- [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
+  units. The VPN's resolver on the one guest that reaches it.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
   NVIDIA GPU. A container takes the userspace alone, by its switch, and the host gives it the card.
 - [`fans`](ubuntu/roles/fans): fan curves for the host's board's headers, and the driver that sets them.
+- [`sshagent`](ubuntu/roles/sshagent): on a host, an ssh agent a guest, and one of its own deploy key. The
+  host keeps each key in its TPM, or sealed by its key.
+- [`gitproxy`](ubuntu/roles/gitproxy): on a host, a git proxy a guest, which adds the host's tokens to
+  the guest's calls to GitHub and git's servers.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
-  `~/.bashrc` and `~/.profile`, and `/etc/ws/env` from mise's secret inputs.
-- [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and a key that
-  signs commits. A hook adds a co-author trailer to each, and one checks each push. It sets git's
-  tokens for servers besides GitHub, and clones of repositories.
+  `~/.bashrc` and `~/.profile`, and a history that keeps no line with a token's shape.
+- [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and commits
+  signed by the host's agent. A hook adds a co-author trailer to each, and one checks each push.
+  It sets git's tokens for servers besides GitHub, and clones of repositories.
 - [`tmux`](ubuntu/roles/tmux): tmux from Ubuntu's archive.
 - [`lazygit`](ubuntu/roles/lazygit): lazygit from Ubuntu's archive, in JetBrains Dark, with the
   repository and its branch in the terminal's title.
@@ -40,12 +46,14 @@ it has any:
   gopls, Delve, roslyn-language-server, the SQL, Docker and npm language servers, and rustup.
 - [`docker`](ubuntu/roles/docker): Docker Engine, its `daemon.json` and a slice for its containers.
 - [`incus`](ubuntu/roles/incus): Incus from Zabbly's repository on the host, with its ID range, ZFS
-  pool, bridge, egress ACL and profile. A table of the guests' sources and ufw's rules, as units. The
+  pool, bridge, egress ACLs and profile. A table of the guests' sources and ufw's rules, as units. The
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
-  reboot, and plugin marketplaces from a list.
-- [`signoz`](ubuntu/roles/signoz): SigNoz in Docker, which keeps the machine's telemetry for 90 days.
-- [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz.
+  reboot, 14 days of its transcripts and prompt history, and plugin marketplaces from a list.
+- [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
+  guests' telemetry for 90 days.
+- [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz
+  and masks the tokens' shapes on the way.
 - [`fresh`](ubuntu/roles/fresh): the Fresh editor, from the .deb of a pinned release, with the plain keys,
   JetBrains Dark and the language servers.
 - [`zed`](ubuntu/roles/zed): the settings of Zed's server for Go, C#, SQL, Docker, Ansible and HTML, the
@@ -79,27 +87,31 @@ A release's `autoinstall.yaml` answers the installer of a new host, and the firs
 host's setup. Fill its host name, root's hash and the values. Copy it as `user-data` to a volume
 labelled `CIDATA`, beside an empty `meta-data`, and boot the installer with the volume:
 [The server's runbook](ubuntu/runbook.md#a-new-server-from-the-installer) has the steps. A host
-holds no secret. A cloud VM has no installer, and any other server takes the steps by hand.
+keeps its guests' secrets. A cloud VM is a host with no installer, and takes the steps by hand, as a
+host whose installer ran without the file does.
 
 Install Ubuntu Server 26.04 by hand from its installer. In it, turn OpenSSH on, import the GitHub
 account's keys, and leave password login off. ws sets the server up for root. Root's keys come from
 the GitHub account alone: the installer imports them into its own user's home, and ws copies no key
 from another account's file. So log in as the installer's user, by key, and run `sudo -H
-ssh-import-id gh:LOGIN` ([the runbook](ubuntu/runbook.md)). A cloud VM has no installer: its
-default user holds the provider's keys, which must be the account's. cloud-init has put the same
-keys in root's `authorized_keys` behind a forced command that refuses a login, and ssh-import-id
-skips a key that is there. So delete those lines first, then import the keys into root the same way.
-A VM with root alone logs in as root, where `WS_TARGET=cloud`. An image with Docker holds Docker's
-apt source, which apt refuses beside mise's: remove it first
-([docker](ubuntu/roles/docker/README.md)).
+ssh-import-id gh:LOGIN` ([the runbook](ubuntu/runbook.md#the-steps-by-hand)). A host then keeps
+the Mac's key alone, in root's file and the installer's user's, and `WS_SECURITY_MAC_KEY` holds its
+fingerprint ([SSH](ubuntu/roles/security/README.md#ssh)).
 
-Then, logged in as that user, write `/etc/ws/values.yml` where a value differs from its default,
-root's and mode 600 ([the values](#running-it-again)). Run `install.sh` through `sudo`, by the
-three lines of [Install](.github/workflows/release.md#install), which fail where curl does. It
-installs ws alone. Then run `ws ubuntu guest setup` as root, which installs mise and runs its bootstrap,
-which sets each role up. Once the secrets
-hold `WS_GITHUB_TOKEN`, the secrets task logs gh in ([By hand](#by-hand)). The Mac's
-`ws macos secrets add NAME` runs it first, as [the server's runbook](ubuntu/runbook.md) says.
+A cloud VM's default user holds the provider's keys, which must be the account's. cloud-init has
+put the same keys in root's `authorized_keys` behind a forced command that refuses a login, and
+ssh-import-id skips a key that is there. So delete those lines first, then import the keys into
+root the same way. The VM then holds no user but root: its cloud-config gives `disable_root: false`
+and `users: []`, or `userdel -r` takes the provider's user, whose sudo needs no password. Root logs
+in, where `WS_TARGET=cloud`. Its pool takes an attached volume whole, and its provider's firewall
+lets in SSH and the tunnels' UDP ports. An image with Docker holds Docker's apt source, which apt
+refuses beside mise's: remove it first ([docker](ubuntu/roles/docker/README.md)).
+
+Then write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY` and each value that
+differs from its default ([the values](#running-it-again)). Run `install.sh` as root, by the three
+lines of [Install](.github/workflows/release.md#install), which fail where curl does. It installs ws
+alone. Then run `ws ubuntu host setup` as root, which installs mise and runs its bootstrap, which
+sets each role up and launches the guests ([The guests of a host](ubuntu/runbook.md#the-guests-of-a-host)).
 
 Then do what stays by hand, below.
 
@@ -107,8 +119,9 @@ Then do what stays by hand, below.
 
 A host is the machine that runs the guests. `ws ubuntu host setup` sets it up as `ws ubuntu guest
 setup` sets up a guest, on its own run directory, `ubuntu/host`. It runs the roles that hold a
-`mise.host.toml`: `frame`, `base`, `security`, `docker`, `nvidia`, `signoz`, `otelcol`, `fans`,
-`cable`, `incus` and `tunnel`, which ends its own tunnel and each guest's.
+`mise.host.toml`: `frame`, `base`, `security`, `secrets`, `docker`, `nvidia`, `signoz`, `otelcol`,
+`fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy`, and `tunnel`, which ends its own tunnel
+and each guest's.
 Its values are `/etc/ws/values.yml` too, with its own type: `ws ubuntu host values check` and
 `set`. The installer's first boot runs `ws update`, then `ws ubuntu host setup`
 ([the runbook](ubuntu/runbook.md)).
@@ -121,8 +134,9 @@ release, then runs that ws's setup of the machine's side: `ws ubuntu guest setup
 `--version X.Y.Z` picks a release, and `X.Y.Z-rc.N` a pre-release
 ([Update](.github/workflows/release.md#update)).
 
-The units read their secrets from mise's secret inputs, which the task `secrets` fetches and
-decrypts on ws ([The repository](ubuntu/roles/secrets/README.md#the-repository)). The
+A host's units read their secrets from mise's secret inputs, which its task `secrets` fetches and
+decrypts ([The repository](ubuntu/roles/secrets/README.md#the-repository)). A guest's read none:
+its host serves them by sockets. The
 values of a machine go in `/etc/ws/values.yml`, which only root reads, and every run reads them.
 The first run writes it where none is, each key at its default, and no run changes it after
 ([The values file](ubuntu/roles/frame/README.md#the-values-file)). The server's user is
@@ -141,7 +155,7 @@ that [the server's runbook](ubuntu/runbook.md) gives:
 ws ubuntu guest setup --plan
 ```
 
-`ws ubuntu guest setup --secrets --plan` plans through the task `secrets`, which fetches the secrets
+`ws ubuntu host setup --secrets --plan` plans through the task `secrets`, which fetches the secrets
 first ([The task](ubuntu/roles/secrets/README.md#the-task)).
 
 A plan adds no apt source and writes no file. So a unit that waits on another with changes reads
@@ -158,9 +172,10 @@ diff included, but a secret's. A run by hand of `ws unit write UNIT` sets up tha
 ## By hand
 
 Secrets are never in this repository. The claude login, ws's signing key on GitHub and the Mac's key
-as `wg0`'s peer stay manual. ws's gh logs in as the machine account `@zadykiand`, by its classic
-personal access token, scopes `repo`, `workflow` and `read:org`, which the secrets task's run takes
-from the secret input `WS_GITHUB_TOKEN` ([gh](ubuntu/roles/devtools/README.md#gh)). The
+as `wg0`'s peer stay manual. ws's gh acts as the machine account `@zadykiand`, by its classic
+personal access token, scopes `repo`, `workflow` and `read:org`. The host keeps it as the secret
+input `WS_GITHUB_TOKEN`, and its git proxy adds it to a guest's calls
+([gh](ubuntu/roles/devtools/README.md#gh)). The
 signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay manual:
 
 - the machine account `@zadykiand`. Verify `su@zadykian.dev` on it, so that GitHub verifies its
@@ -172,10 +187,12 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
   commit that ws signs under the maintainer's email as verified
   ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
 - other peers' public keys on the server, as in [The tunnel](ubuntu/roles/tunnel/README.md#the-tunnel);
-- another device's SSH key on the server: `ssh-import-id gh:LOGIN`, run as root
-  ([SSH](ubuntu/roles/security/README.md#ssh));
-- ikeward's VPN profile, in the server's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
-  role's variables, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
+- another device's SSH key in a guest, as a host takes the Mac's alone: `ssh-import-id gh:LOGIN`,
+  run as root there ([SSH](ubuntu/roles/security/README.md#ssh));
+- a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and `WS_SECURITY_MAC_KEY`,
+  together;
+- ikeward's VPN profile, in the host's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
+  role's variables in the host's values, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
 - with Secure Boot on, DKMS's key, enrolled at the console: [Secure Boot](ubuntu/roles/fans/README.md#secure-boot);
 - Fresh's trust, once per repository: press T, then Enter
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
@@ -191,16 +208,16 @@ The router takes a few steps once, by hand: [The router](ubuntu/roles/cable/rout
 ## Checks
 
 CI runs `make lint`, which lints the code, the docs and the workflows, and scans the commits for
-secrets. It runs `ws ubuntu guest setup` twice on a booted runner, and setup's plan must exit 0 after
-each run. It tries `install.sh` on Linux and on macOS, forges SigNoz's compose files again, and sets
-up a Mac on GitHub's macOS runner by the bootstrap. A pushed tag `vX.Y.Z` publishes the
-release whose ws `install.sh` installs, and `vX.Y.Z-rc.N` a pre-release of a `feat/` branch:
-[Releases](.github/workflows/release.md). The rules workflow warns where a
-pull request breaks the rules of zadykian/toolkit's skills, and the issues workflow where an issue
-strays from its issue form. The hooks in `.githooks` check each commit before git makes it.
-[Checks](.github/workflows) and [The gates](.tools) have the details. What only a real host and its
-guests show is [checked by hand](ubuntu/checks/README.md), with scripts, as is what a clean macOS 27
-shows of [the Mac](macos/checks/README.md).
+secrets. It runs `ws ubuntu host setup` twice on a booted runner, which sets up its guest too, and
+setup's plan must exit 0 after each run, on the host and in the guest. It tries `install.sh` on
+Linux and on macOS, forges SigNoz's compose files again, and sets up a Mac on GitHub's macOS runner
+by the bootstrap. A pushed tag `vX.Y.Z` publishes the release whose ws `install.sh` installs, and
+`vX.Y.Z-rc.N` a pre-release of a `feat/` branch: [Releases](.github/workflows/release.md). The rules
+workflow warns where a pull request breaks the rules of zadykian/toolkit's skills, and the issues
+workflow where an issue strays from its issue form. The hooks in `.githooks` check each commit
+before git makes it. [Checks](.github/workflows) and [The gates](.tools) have the details. What only
+a real host and its guests show is [checked by hand](ubuntu/checks/README.md), with scripts, as is
+what a clean macOS 27 shows of [the Mac](macos/checks/README.md).
 
 ## Pull requests
 

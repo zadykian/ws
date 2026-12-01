@@ -34,13 +34,15 @@ first ([The server's file](values/README.md#the-servers-file)). Then:
 ws macos setup
 ```
 
-Setup takes the steps before mise ([Setup](#setup)). Then it runs mise's bootstrap, which sets up every role
-of the Mac, and once more with the env `apps`, which installs the apps. It runs on the tree in
-`/opt/ws`, from the side's run directory, `macos` ([The Mac's frame](roles/frame/README.md)). Its units read as the user,
-and ask sudo for a change alone. `ws macos` holds the Mac's commands, darwin alone, which the units
-and the tunnel's daemons run. The user runs `ws macos secrets init` too, which sets up the secrets
-repository ([init](roles/secrets/README.md#ws-macos-secrets-init)), and `ws macos secrets add NAME`, which adds a server to it ([add](roles/secrets/README.md#ws-macos-secrets-add)). `ws
-version` prints its version.
+Setup takes the steps before mise ([Setup](#setup)). Then it runs mise's bootstrap, which sets up
+every role of the Mac, and once more with the env `apps`, which installs the apps. It runs on the
+tree in `/opt/ws`, from the side's run directory, `macos`
+([The Mac's frame](roles/frame/README.md)). Its units read as the user, and ask sudo for a change
+alone. `ws macos` holds the Mac's commands, darwin alone, which the units and the tunnel's daemons
+run. The user runs `ws macos secrets init` too, which sets up the secrets repository
+([init](roles/secrets/README.md#ws-macos-secrets-init)), and `ws macos secrets add HOST`, which adds
+a host's secrets key to it ([add](roles/secrets/README.md#ws-macos-secrets-add)). `ws version`
+prints its version.
 
 ## Setup
 
@@ -171,7 +173,7 @@ make the Mac the server's peer, with that key as MAC_PUBLIC_KEY. They go over a 
 
 ```sh
 ssh -o HostName=ADDRESS -o Port=PORT NAME "printf '%s\n' 'MAC_PUBLIC_KEY' | tee /etc/wireguard/mac.pub >/dev/null"
-ssh -o HostName=ADDRESS -o Port=PORT NAME ws ubuntu guest setup
+ssh -o HostName=ADDRESS -o Port=PORT NAME ws ubuntu host setup
 ```
 
 A guest's tunnel ends on its host, which holds the interface's key and its peers. So the same two
@@ -286,7 +288,7 @@ With no network or address, each removes its file, `ws macos resolver` only a fi
 routes` signals the daemons itself, but launchd's unit keeps the sum of `routes.d` in its stamp. So
 the next bootstrap plans a reload and the stamp's write through sudo, which asks a password. The
 files outlive the daemon. While the daemon is stopped, the routes go with its utun, and the domain's
-lookups go out by the Mac's own network and fail. ws forwards what the tunnel sends to its VPN,
-where the `ikeward` role sets that up ([Forwarding](../ubuntu/roles/ikeward/README.md#forwarding)). Any other network behind ws needs its side set
+lookups go out by the Mac's own network and fail. A host forwards nothing that a tunnel sends into
+its VPN ([The guests](../ubuntu/roles/ikeward/README.md#the-guests)). Any other network behind ws needs its side set
 up on ws too. A network the Mac is on, inside one sent into the tunnel, keeps its part off the
 tunnel: macOS routes the narrower network to the Mac's own interface.

@@ -30,7 +30,7 @@ func TestGuestsRefuseAHeldGuestWhoseSlotChangedBeforeAnyInstance(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldAtSlot1())}
-	steps, err := Guests(t.Context(), m, twoGuests(t, "10.99.2.1/24"), &effecttest.Out{})
+	steps, err := Guests(t.Context(), m, twoGuests(t, "10.99.2.1/24"), release, &effecttest.Out{})
 	if err == nil {
 		t.Fatal("err = nil, want the refusal of lab's changed slot")
 	}
@@ -48,7 +48,7 @@ func TestGuestsPlanAHeldGuestAtItsOwnSlot(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldAtSlot1())}
-	if _, err := Guests(t.Context(), m, twoGuests(t, "10.99.1.1/24"), &effecttest.Out{}); err != nil {
+	if _, err := Guests(t.Context(), m, twoGuests(t, "10.99.1.1/24"), release, &effecttest.Out{}); err != nil {
 		t.Fatalf("err = %v, want none: lab keeps slot 1", err)
 	}
 }
@@ -58,11 +58,11 @@ func TestAHeldGuestWhoseRouteDiffersAtItsOwnSlotIsStillEdited(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(held)}
-	steps, err := Guests(t.Context(), m, twoGuests(t, "10.99.1.1/24"), &effecttest.Out{})
+	steps, err := Guests(t.Context(), m, twoGuests(t, "10.99.1.1/24"), release, &effecttest.Out{})
 	if err != nil {
 		t.Fatalf("err = %v, want none: the seed names the slot", err)
 	}
-	changes, err := steps[0].Plan(t.Context())
+	changes, err := steps[firstInstance].Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}

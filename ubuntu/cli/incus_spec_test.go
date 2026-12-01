@@ -50,11 +50,11 @@ func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
 	units := incusUnits(t, effecttest.NewMachine())
 	var order []string
 	for _, u := range units {
-		if strings.HasPrefix(u.Name, "state/incus-") && u.Name != "state/incus-ufw" {
+		if strings.HasPrefix(u.Name, "state/incus-") {
 			order = append(order, u.Name)
 		}
 	}
-	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-pool", "state/incus-bridge", "state/incus-profile", "state/incus-image", "state/incus-owned", "state/incus-guests"}
+	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-pool", "state/incus-bridge", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-owned", "state/incus-guests"}
 	if !slices.Equal(order, want) {
 		t.Errorf("units %q, want %q", order, want)
 	}
@@ -74,7 +74,7 @@ func TestEachIncusUnitRunsItsOwnCommand(t *testing.T) {
 
 // runIncus runs ws ubuntu host incus ARGS on m, with the host's default values.
 func runIncus(m *effecttest.Machine, args ...string) error {
-	c := newIncusCmd(enginecli.Env{Machine: m})
+	c := newIncusCmd(enginecli.Env{Machine: m, Version: "v1.2.3"})
 	c.SetArgs(args)
 	c.SetOut(io.Discard)
 	c.SetErr(io.Discard)
@@ -82,23 +82,29 @@ func runIncus(m *effecttest.Machine, args ...string) error {
 }
 
 func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
-	for _, tc := range []struct{ object, list, create string }{
-		{"acl", "network acl list", "network acl create ws-egress"},
-		{"ingress", "network acl list", "network acl create ws-ingress"},
-		{"bridge", "network list", "network create incusbr0 --type bridge"},
-		{"profile", "profile list", "profile create ws"},
+	for _, tc := range []struct {
+		object, list string
+		creates      []string
+	}{
+		{"acl", "network acl list", []string{"network acl create ws-egress", "network acl create ws-egress-vpn"}},
+		{"ingress", "network acl list", []string{"network acl create ws-ingress"}},
+		{"bridge", "network list", []string{"network create incusbr0 --type bridge"}},
+		{"profile", "profile list", []string{"profile create ws"}},
 	} {
 		m := effecttest.NewMachine()
 		m.Results["incus "+tc.list+" --format json"] = effecttest.Result{Out: []byte("[]")}
-		m.Results["incus "+tc.create] = effecttest.Result{}
+		for _, c := range tc.creates {
+			m.Results["incus "+c] = effecttest.Result{}
+		}
+		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}
 		if err := runIncus(m, tc.object, "--check"); !errors.Is(err, enginecli.ErrDue) {
 			t.Errorf("%s --check = %v, want a change due", tc.object, err)
 		}
 		if len(m.Inputs) != 0 {
 			t.Errorf("%s --check wrote %q", tc.object, m.Inputs)
 		}
-		if err := runIncus(m, tc.object); err != nil || len(m.Inputs) != 1 {
-			t.Errorf("%s = %v, with %d writes, want one create", tc.object, err, len(m.Inputs))
+		if err := runIncus(m, tc.object); err != nil || len(m.Inputs) != len(tc.creates) {
+			t.Errorf("%s = %v, with %d writes, want %d creates", tc.object, err, len(m.Inputs), len(tc.creates))
 		}
 	}
 }
@@ -120,7 +126,7 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 	}
 }
 
-func TestIncusPoolWithNoPartitionFailsNamingTheKey(t *testing.T) {
+func TestIncusPoolWithNoDeviceFailsNamingTheKey(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["incus storage list --format json"] = effecttest.Result{Out: []byte("[]")}
 	if err := runIncus(m, "pool"); err == nil || !strings.Contains(err.Error(), "WS_INCUS_POOL_SOURCE") {

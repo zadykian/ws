@@ -1,35 +1,64 @@
-{{- /* The mode is a guest's own value. The host's file has none, and a host always runs SigNoz. */ -}}
-{{- $own := true }}{{ if eq side "guest" }}{{ $own = .SelfContained }}{{ end -}}
-# signoz's units: the password, the Compose project and the sync, in that order, after mise's
-# files. A guest runs them in the self-contained mode alone. The project runs on the system's
-# daemon, which docker's units set up. This chain is a root that sorts after state/docker-routes, so
-# service/docker runs before it: TestSignozRunsAfterDocker holds that. otelcol's units below the
-# sync read /etc/ws/env, which mise's files step writes before any unit.
+# signoz's units, a host's alone: the password, ClickHouse's volume, the Compose project and the
+# sync, in that order, after mise's files. Each guest sends to SigNoz through the host's
+# collector. The project runs on the system's daemon, which docker's units set up. This chain is a
+# root that sorts after state/docker-routes, so service/docker runs before it:
+# TestSignozRunsAfterDocker holds that. otelcol's units hang below the sync.
 
 # root.env, drawn once and read by root alone. Its check repairs the owner and mode of one there.
-[state.signoz-password]
-when = { set = "{{ if $own }}yes{{ end }}" }
-
 [state.signoz-password.run]
 user = "root"
-command = ["/usr/local/bin/ws", "ubuntu", "{{ side }}", "signoz", "password"]
-check = ["/usr/local/bin/ws", "ubuntu", "{{ side }}", "signoz", "password", "--check"]
+command = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "password"]
+check = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "password", "--check"]
+
+# ClickHouse's volume: an ext4 image of a fixed size, which its mount unit mounts from boot. The
+# state makes or grows the image, and the service mounts it, before the project starts.
+[state.signoz-volume]
+after = "state/signoz-password"
+
+[state.signoz-volume.run]
+user = "root"
+command = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "volume"]
+check = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "volume", "--check"]
+
+[service.signoz-volume]
+unit = "var-lib-ws-signoz-clickhouse.mount"
+enabled = true
+run = "running"
+after = "state/signoz-volume"
+
+[[service.signoz-volume.file]]
+path = "/etc/systemd/system/var-lib-ws-signoz-clickhouse.mount"
+source = "files/var-lib-ws-signoz-clickhouse.mount"
 
 # The kind sums every file in the directory, root.env included, so a new password or a changed
 # compose file recreates the containers.
 [compose.signoz]
 dir = "/opt/signoz"
 project = "signoz"
-after = "state/signoz-password"
-when = { set = "{{ if $own }}yes{{ end }}" }
+after = "service/signoz-volume"
 
 # The wait for SigNoz's API, then its retention and dashboards, which go in before the collector
 # sends: a retention applies only to data that comes in after it.
 [state.signoz-sync]
 after = "compose/signoz"
-when = { set = "{{ if $own }}yes{{ end }}" }
 
 [state.signoz-sync.run]
 user = "root"
-command = ["/usr/local/bin/ws", "ubuntu", "{{ side }}", "signoz", "sync"]
-check = ["/usr/local/bin/ws", "ubuntu", "{{ side }}", "signoz", "sync", "--check"]
+command = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "sync"]
+check = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "sync", "--check"]
+
+# SigNoz's telemetry is kept under the volume's mark by a timer, which drops the oldest days. Setup
+# writes and starts the timer and never runs the trim, so a second run plans nothing.
+[service.signoz-trim]
+unit = "ws-signoz-trim.timer"
+enabled = true
+run = "running"
+after = "compose/signoz"
+
+[[service.signoz-trim.file]]
+path = "/etc/systemd/system/ws-signoz-trim.service"
+source = "files/ws-signoz-trim.service"
+
+[[service.signoz-trim.file]]
+path = "/etc/systemd/system/ws-signoz-trim.timer"
+source = "files/ws-signoz-trim.timer"

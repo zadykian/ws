@@ -399,6 +399,29 @@ spec:
     target: deployment/compose.yaml
   - operations:
     - op: test
+      path: /services/signoz-telemetrystore-clickhouse-0-0/volumes/0
+      value: signoz-telemetrystore-0-0-data:/var/lib/clickhouse
+    - op: replace
+      path: /services/signoz-telemetrystore-clickhouse-0-0/volumes/0
+      value:
+        bind:
+          create_host_path: false
+        source: /var/lib/ws/signoz/clickhouse/data
+        target: /var/lib/clickhouse
+        type: bind
+    - op: remove
+      path: /volumes/signoz-telemetrystore-0-0-data
+    target: deployment/compose.yaml
+  - operations:
+    - op: add
+      path: /storage_configuration
+      value:
+        disks:
+          default:
+            keep_free_space_bytes: 268435456
+    target: deployment/telemetrystore/clickhouse/config-0-0.yaml
+  - operations:
+    - op: test
       path: /services/signoz-telemetrystore-clickhouse-user-scripts/command/2
       value: |-
         version="v0.0.1"

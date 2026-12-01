@@ -18,17 +18,15 @@ steps, and each role's README says what it sets up.
   ([The order](../../ubuntu/roles/frame/README.md#the-order)).
 - A role holds its spec, `units.toml.tmpl`, where it has units, with its templates. It holds its
   mise files by env: `mise.guest.toml` for every guest and `mise.host.toml` for the host.
-  `mise.self-contained.toml` is under the env `self-contained`, which a host and a guest in the mode
-  load. `mise.secrets.toml` is under the env `secrets`, which the secrets task adds. The role
-  `secrets` has no spec. Each side's one link, `ubuntu/guest/mise/conf.d` and
+  `mise.secrets.toml` is under `secrets`, which the host's secrets task adds. A guest takes no
+  secret. Each side's one link, `ubuntu/guest/mise/conf.d` and
   `ubuntu/host/mise/conf.d`, loads them, and `ws unit` serves a side the specs of the roles that
   hold its file. A spec runs a command of its side's group as `ws ubuntu {{ side }} NAME`, or one of
   `ws ubuntu ssh`, which both sides share, and a unit of one side holds `when = { side = "host" }`.
   A role holds no plain `mise.toml`, which every env would load
   ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - Each unit of a spec is a line `"ws:KIND/NAME" = "in-sync"` of its role's `mise.guest.toml`
-  and `mise.host.toml`, whichever side runs it, never of `mise.secrets.toml` or
-  `mise.self-contained.toml`.
+  and `mise.host.toml`, whichever side runs it, never of `mise.secrets.toml`.
   `TestSpecsMatchMiseLines` fails on a line missing or extra ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - A path is one role's: where two roles' mise files declare it, mise keeps the later fragment's by
   name and drops the other with no error.
@@ -36,11 +34,15 @@ steps, and each role's README says what it sets up.
   parsed once from the machine's file with unknown keys refused. A role's units read it and add no
   key without a commit of their own
   ([values.go](../../ubuntu/values/values.go)).
-- A role's secret is an input of its `mise.secrets.toml`, in the one form the frame's page gives
-  ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)). Go reads a value
-  from a file that mise wrote, as git's tokens, or from the run's env, and no other. ikeward's
-  inputs write no file. One that mise writes counts in the env in the secrets task's run alone,
-  where a plan writes no file ([env.go](../../engine/cli/env.go)).
+- A host's secret is an input of a role's `mise.secrets.toml`, in the one form the frame's page
+  gives ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)). It writes no file
+  of mise's: a `credential` unit seals each, but two roles' inputs. ikeward's install reads its
+  own from the run's env, and otelcol's `claude.env`, which a unit writes, holds its endpoint. Go
+  reads a value from the run's env in the secrets task's run alone, or from that file, and no
+  other ([env.go](../../engine/cli/env.go)). A guest's units read no input.
+  Of the commands that ws starts, only one of ws's own sees an input in its env: the server's
+  machine drops each from the rest. What mise itself runs keeps them
+  ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)).
   A role's type holds that role's values alone, as `ikeward.Profile`. ws holds no store of the
   secrets and no struct that gathers them: they reach the server by fnox alone
   ([The repository](../../ubuntu/roles/secrets/README.md#the-repository)).
@@ -65,8 +67,8 @@ steps, and each role's README says what it sets up.
   ([kind](../../engine/core/kind/README.md)).
 - A unit that suits some machines alone, by their hardware or a value, says so by `when`. A new
   fact is an entry of `whenFacts` ([kind](../../engine/core/kind/README.md#the-specs)).
-- A second run plans nothing, which CI's `server` job checks
-  ([The server job](../../.github/workflows/server.md)). A unit that only reads plans no change.
+- A second run plans nothing, which CI's `host` job checks
+  ([The host job](../../.github/workflows/host.md)). A unit that only reads plans no change.
 - A plan, mise's or `ws unit write --dry-run`, applies nothing and shows how the machine differs
   ([Dry runs](../../README.md#dry-runs)). A step reads in its Plan, a GET included
   ([SigNoz's dashboards](../../ubuntu/roles/signoz/internal/dashboards/dashboards_plan.go)).
@@ -85,13 +87,13 @@ steps, and each role's README says what it sets up.
   Each run replaces a change made to it by hand ([shell](../../ubuntu/roles/shell/README.md), [git](../../ubuntu/roles/git/README.md)).
 - A tool that updates itself, such as claude or rustup, is installed only where missing
   ([claude's units](../../ubuntu/roles/claude/units.toml.tmpl)).
-- The task `secrets` fails closed: root alone, a clean clone fetched by the host key against
-  GitHub's pinned key, and `--if-missing error`, so no value is left out
-  ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
-- A unit that reads a file of a secret input follows it whole: a run removes what it lacks, such
-  as a git token's program. In the secrets task's run, it reads the input itself, so that a plan
-  shows the change. A run without the `secrets` env keeps the file, so it keeps what a run with it
-  made ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
+- The task `secrets` is the host's alone. It fails closed: root alone, a clean clone fetched by
+  the host's deploy key against GitHub's pinned key, and `--if-missing error`, so no value is left
+  out ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
+- A unit that reads a secret input follows it whole: a run removes what it lacks. In the secrets
+  task's run, it reads the input itself, so that a plan shows the change. A run without the
+  `secrets` env keeps what a run with it made
+  ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)).
 
 ## Downloads and keys
 
@@ -113,7 +115,7 @@ steps, and each role's README says what it sets up.
 
 - foundryctl's compose files, in `ubuntu/roles/signoz/deployment/`, are never edited by
   hand: change `casting.yaml` and forge again ([The compose files](../../ubuntu/roles/signoz/README.md#the-compose-files)).
-- Each forged file and directory has its entry in the role's `mise.self-contained.toml`, as mise copies
+- Each forged file and directory has its entry in the role's `mise.host.toml`, as mise copies
   no tree: `TestEachForgedFileIsMises` fails on one missing or left over
   ([units_test.go](../../ubuntu/roles/signoz/units_test.go)).
 - The dashboards' files are kept as SigNoz's API returns them, so that the step can compare the

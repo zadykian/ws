@@ -1,20 +1,32 @@
 package incus
 
 import (
+	"context"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// ACLName is the egress ACL that the bridge carries.
-const ACLName = "ws-egress"
+// ACLName is the egress ACL that each guest's NIC carries, and VPNACLName the one of the guest of
+// WS_PRIVATE_NETWORK.
+const (
+	ACLName    = "ws-egress"
+	VPNACLName = "ws-egress-vpn"
+)
 
 const (
-	aclDescription   = "ws: a guest reaches the internet, and none of the private ranges"
-	dropDescription  = "the private ranges, the host's addresses among them"
-	allowDescription = "the rest, which is the internet"
+	aclDescription    = "ws: a guest reaches the internet, and none of the private ranges"
+	vpnACLDescription = "ws: the guest of WS_PRIVATE_NETWORK reaches the internet and the VPN's floors, and no other private range"
+	dropDescription   = "the private ranges, a provider's addresses and the host's own"
+	allowDescription  = "the rest, which is the internet"
 )
 
 // aclKind is incus network acl, whose edit takes these keys of an ACL (howto/network_acls).
@@ -26,18 +38,118 @@ var aclKind = object.Kind{
 	Keys:   []string{"description", "ingress", "egress", "config"},
 }
 
-// EgressACL drops what a guest sends to values.PrivateRanges and allows the rest. Incus applies each
-// drop before any allow, so the order of the rules means nothing. The bridge's default for egress
-// is drop, so a guest reaches what an allow names alone. Ingress is ws-ingress's, not this one's.
-func EgressACL(m effect.Machine) object.Object {
+// EgressACL drops what a guest sends to values.PrivateRanges, values.PlatformAddresses and the
+// host's global addresses outside the ranges, and allows the rest. Its plan reads the host's
+// addresses, so a VM's public address that moves edits the drop. Incus applies each drop before
+// any allow, so the order of the rules means nothing. A NIC's default for egress is drop, so a
+// guest reaches what an allow names alone. Ingress is ws-ingress's, not this one's.
+func EgressACL(m effect.Machine) resource.Resource {
+	return egressACL{m: m, name: ACLName, description: aclDescription}
+}
+
+// VPNEgressACL is EgressACL with the floors left out of its drop, as the private ranges less the
+// floors. An allow of a floor would never match after a drop of its range.
+// The host's addresses in a floor stay dropped.
+func VPNEgressACL(m effect.Machine, floors []netip.Prefix) resource.Resource {
+	return egressACL{m: m, name: VPNACLName, description: vpnACLDescription, floors: floors}
+}
+
+type egressACL struct {
+	m                 effect.Machine
+	name, description string
+	floors            []netip.Prefix
+}
+
+// Plan reads the host's addresses, then plans the ACL that drops them.
+func (a egressACL) Plan(ctx context.Context) ([]resource.Change, error) {
+	var ranges []netip.Prefix
+	for _, r := range values.PrivateRanges {
+		ranges = append(ranges, without(netip.MustParsePrefix(r), a.floors)...)
+	}
+	own, err := ownAddresses(ctx, a.m, ranges)
+	if err != nil {
+		return nil, err
+	}
+	var dropped []string
+	for _, r := range ranges {
+		dropped = append(dropped, r.String())
+	}
+	dropped = append(append(dropped, values.PlatformAddresses...), own...)
 	return object.Object{
-		M: m, Kind: aclKind, Name: ACLName,
+		M: a.m, Kind: aclKind, Name: a.name,
 		Want: map[string]any{
-			"description": aclDescription,
+			"description": a.description,
 			"egress": []any{
-				map[string]any{"action": "drop", "state": "enabled", "destination": strings.Join(values.PrivateRanges, ","), "description": dropDescription},
+				map[string]any{"action": "drop", "state": "enabled", "destination": strings.Join(dropped, ","), "description": dropDescription},
 				map[string]any{"action": "allow", "state": "enabled", "description": allowDescription},
 			},
 		},
+	}.Plan(ctx)
+}
+
+// without returns the prefixes that cover r less every floor, fewest first. That is r whole where
+// no floor overlaps it, nothing where one holds it, and else its two halves, each in turn.
+func without(r netip.Prefix, floors []netip.Prefix) []netip.Prefix {
+	overlaps := false
+	for _, f := range floors {
+		if f.Bits() <= r.Bits() && f.Contains(r.Addr()) {
+			return nil
+		}
+		overlaps = overlaps || f.Overlaps(r)
 	}
+	if !overlaps {
+		return []netip.Prefix{r}
+	}
+	low := netip.PrefixFrom(r.Addr(), r.Bits()+1)
+	high := netip.PrefixFrom(lastOf(low).Next(), r.Bits()+1)
+	return append(without(low, floors), without(high, floors)...)
+}
+
+// lastOf is the last address of an IPv4 prefix.
+func lastOf(p netip.Prefix) netip.Addr {
+	a := p.Addr().As4()
+	n := binary.BigEndian.Uint32(a[:]) | (uint32(1)<<(32-p.Bits()) - 1)
+	binary.BigEndian.PutUint32(a[:], n)
+	return netip.AddrFrom4(a)
+}
+
+// ipLink is a link of `ip -j -4 address show`, with its addresses.
+type ipLink struct {
+	Addrs []struct {
+		Local string `json:"local"`
+	} `json:"addr_info"`
+}
+
+// ownAddresses are the host's global IPv4 addresses outside dropped, each as a /32, sorted and
+// once each. One inside a dropped range is dropped by its range already.
+func ownAddresses(ctx context.Context, m effect.Machine, dropped []netip.Prefix) ([]string, error) {
+	out, err := m.Run(ctx, "ip", "-j", "-4", "address", "show", "scope", "global")
+	if err != nil {
+		return nil, fmt.Errorf("ip -j -4 address show scope global: %w", err)
+	}
+	var links []ipLink
+	if err := json.Unmarshal(out, &links); err != nil {
+		return nil, fmt.Errorf("ip -j -4 address show scope global: its output is no JSON of the links: %w", err)
+	}
+	var addrs []netip.Addr
+	for _, l := range links {
+		for _, a := range l.Addrs {
+			if a.Local == "" {
+				continue // ip prints `{}` for an address that its scope filter drops
+			}
+			addr, err := netip.ParseAddr(a.Local)
+			if err != nil || !addr.Is4() {
+				return nil, fmt.Errorf("ip -j -4 address show scope global lists %q, which is no IPv4 address", a.Local)
+			}
+			if !slices.ContainsFunc(dropped, func(p netip.Prefix) bool { return p.Contains(addr) }) {
+				addrs = append(addrs, addr)
+			}
+		}
+	}
+	slices.SortFunc(addrs, netip.Addr.Compare)
+	var own []string
+	for _, a := range slices.Compact(addrs) {
+		own = append(own, netip.PrefixFrom(a, 32).String())
+	}
+	return own, nil
 }

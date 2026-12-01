@@ -1,21 +1,21 @@
 # Checks
 
-In a stack, CI runs `server`, `host`, `client` and `client-cld`, its longest jobs, on
+In a stack, CI runs `host`, `client` and `client-cld`, its longest jobs, on
 the top pull request alone, as it holds every change below it, and only where the stack rests on
 `main`. `install` and `signoz` run on each pull request of such a stack, and `lint` on every pull
 request. So a pull request onto another branch, such as an integration branch, takes `lint` alone
-of the seven: that branch's pull request to `main` runs the rest.
+of the six: that branch's pull request to `main` runs the rest.
 A stack opens as drafts, as a pull request opens before its link, and only a later event
-names the stack. So the longest four skip a draft's `opened` run and start on `ready_for_review`,
+names the stack. So the longest three skip a draft's `opened` run and start on `ready_for_review`,
 which `lint` skips. `install` and `signoz` start there too above a stack's bottom, and skip it
 where they ran as the pull request opened. A newer push to a pull request cancels the runs of
 the push before it.
-The checks of `server`, `client-cld` and a Mac's servers have pages: [server](server.md),
+The checks of `host`, `client-cld` and a Mac's servers have pages: [host](host.md),
 [client-cld](client-cld.md) and [client-servers](client-servers.md). So have [the gates](../../.tools/README.md).
 
 ## The warnings check
 
-[warnings-check.sh](../warnings-check.sh) fails where a bootstrap or a plan of `server`
+[warnings-check.sh](../warnings-check.sh) fails where a bootstrap or a plan of `host`
 prints a warning, the secrets task's runs and plans too. It reads a
 run's log, or runs the command and shows its output as it runs. A warning is a line that says
 warn, hint, notice, deprecated, error, cannot, unable, could not or ignoring, as a word alone, or
@@ -32,22 +32,8 @@ scripts themselves run on a clean macOS 27 alone, which no runner is.
 
 ## The host job
 
-`host` is `server` for the host: it runs `ws ubuntu host setup` on the tree twice, on a booted
-`ubuntu-26.04` runner, and then the cases of [host-checks.sh](../host-checks.sh). The plan must exit 2
-before the first run and 0 after each, and no run or plan may print a warning. The runner's board
-is no fans' board, so no `ws-fans` service, config or driver may be there. ufw must be on, with
-incoming denied, outgoing allowed, SSH in and Docker's rules for its resolver and the collector.
-sshd must take keys alone, and a container must resolve a name through the bridge and send OTLP
-to the collector ([otlp-checks.sh](../otlp-checks.sh)). Incus's pool is a sparse file on a loop
-device, which `WS_INCUS_POOL_SOURCE` names. After the two runs the job checks the pool, the
-bridge, its ACLs, the profile, the image and the table of sources. Then it declares one guest,
-`ci`, and runs setup a third time. The guest's own setup runs the build of the tree, which names
-no release. So the run must fail there. By then the guest runs, with its NIC's port, its address
-in the table of sources and its quota reserved in the pool. So the plan with a guest stays due on
-a runner: [the real machine's checks](../../ubuntu/checks/README.md) run it with a release. The job is a try, so its failure
-fails no pull request: `continue-on-error` keeps it from `release.yml`'s call as well. It sets the
-runner up as `server` does, in [server](server.md), and runs it as
-[bootstrap.sh](../bootstrap.sh) does with `WS_SIDE=host`.
+`host` sets up the runner as a host by `ws ubuntu host setup`, twice, with the guest `ci` under
+it, and checks both sides: [host](host.md).
 
 ## The install script
 

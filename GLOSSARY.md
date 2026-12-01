@@ -17,10 +17,17 @@ system plugin.
 _Avoid_: skeleton, scaffold
 
 **Guest**:
-A machine that `ws ubuntu guest setup` sets up: a cloud VM or a system container, whose roles hold
+A machine that `ws ubuntu guest setup` sets up: a system container under a host, whose roles hold
 a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`. It takes
-SigNoz and a tunnel from its host, unless its values turn the self-contained mode on.
+SigNoz and a tunnel from its host.
 _Avoid_: server, node
+
+**Handle**:
+What a host gives a guest to reach a service of the host's. That service holds the secret that
+the guest never does. The handle is a proxy device, whose guest end is a socket in
+`/var/lib/ws/handles` or a port on the guest's loopback
+([A guest's handles](ubuntu/roles/incus/handles.md)).
+_Avoid_: sidecar, gateway
 
 **Home file**:
 A file below the account's home, `/root`, that ws reads or writes by a path under the home. No
@@ -28,21 +35,28 @@ link lies on the way to it.
 _Avoid_: user file, plain file
 
 **Host**:
-The machine that runs the guests, which `ws ubuntu host setup` sets up. Its roles hold a
-`mise.host.toml`, it has the hardware's roles, `fans` and `cable`, and it filters by ufw. Its run
+The machine that runs the guests, bare metal or a cloud VM, which `ws ubuntu host setup` sets up.
+Its roles hold a `mise.host.toml`, and it filters by ufw. It has the hardware's roles, `fans` and
+`cable`, which stay off by their facts where it lacks the hardware, as a cloud VM does. Its run
 directory is `ubuntu/host`. A unit that one side alone runs holds `when = { side = "host" }`.
 _Avoid_: hypervisor, server
 
 **Input**:
-One of mise's secret inputs, which a role's `mise.secrets.toml` declares. Its name is its
-variable's and fnox's. mise writes a secret file from it, or ws reads it from the run's env
-([Secret inputs](ubuntu/roles/frame/README.md#secret-inputs)).
+One of mise's secret inputs, which a role's `mise.secrets.toml` declares for a host. Its name is its
+variable's and fnox's. A unit seals it or writes a secret file from it, or ws reads it from the
+run's env. A guest takes none ([Secret inputs](ubuntu/roles/frame/README.md#secret-inputs)).
 _Avoid_: entry
 
 **Kind**:
 A resource type that ws writes once in Go, for what mise's own parts lack, such as `file` or
 `deb`. It names no role's word ([kind](engine/core/kind/README.md)).
 _Avoid_: plugin, module
+
+**Secrets key**:
+A host's age identity, sealed by `systemd-creds` as `/var/lib/ws/secrets-key/secrets-key.cred`,
+which opens its guests' secrets. Its recipient, `secrets-key.pub`, is the one the Mac seals the
+host's profile to ([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
+_Avoid_: keeper, vault key, master key
 
 **Machine account**:
 The GitHub account `@zadykiand`, `su@zadykian.dev`, that ws's git and gh act as. Its classic token,
@@ -59,12 +73,12 @@ _Avoid_: download, release asset, artifact
 **Profile**:
 One server's values in the repository of ws's secrets, `fnox.HOSTNAME.toml`, by its hostname
 ([The files](ubuntu/roles/secrets/README.md#the-files)). ikeward's VPN profile differs: its
-files go in a server's profile as values.
+files go in a host's profile as values.
 _Avoid_: host file
 
 **Recipient**:
 A public key that fnox's age provider encrypts each value to. The provider's table of recipients
-names each: `nano` the Nano's, `backup` the backup key's, and a server's hostname its host key
+names each: `nano` the Nano's, `backup` the backup key's, and a host's hostname its secrets key
 ([The recipients](ubuntu/roles/secrets/README.md#the-recipients)).
 _Avoid_: reader
 
@@ -79,12 +93,6 @@ shares, and a profile per server, its own
 ([The repository](ubuntu/roles/secrets/README.md#the-repository)). A change lands on its
 `main` by a pull request ([How a change lands](macos/roles/secrets/README.md#how-a-change-lands)).
 _Avoid_: vault, store
-
-**Self-contained mode**:
-A guest's value, `WS_SELF_CONTAINED`, off by default: the guest runs SigNoz and ends its own
-tunnel, as a guest outside a container must. The env `self-contained` carries its lines, and a host
-loads that env always.
-_Avoid_: standalone, solo
 
 **Unit**:
 One resource of a kind, named `KIND/NAME`, as `file/sshd`, that a spec names. It plans and applies
@@ -133,6 +141,5 @@ values. The guest holds none of its own ([A guest](macos/values/README.md#a-gues
 **ws's directory**:
 `/etc/ws`, root's and 755 on both sides, holds git's `gitconfig` and `allowed_signers`. On the Mac
 it also holds `servers/`, which only sudo writes, and the script
-`ssh-keygen`. On ws it also holds `values.yml`, the fans' `fans.json`, and the files that
-mise writes from the secret inputs: gh's `gh-token`, git's `git-tokens.toml` and the shell's `env`.
+`ssh-keygen`. On ws it also holds `values.yml` and the fans' `fans.json`.
 _Avoid_: config directory

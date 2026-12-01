@@ -6,11 +6,11 @@ import (
 )
 
 func TestSpanFindsTheLinesOfAKey(t *testing.T) {
-	lines := strings.SplitAfter("---\n# a\nWS_BASE_TIMEZONE: x\n\nWS_SIGNOZ_DASHBOARDS:\n  - git\n- jq\n\n# b\nWS_BASE_LOCALE : y\n"+
+	lines := strings.SplitAfter("---\n# a\nWS_BASE_TIMEZONE: x\n\nWS_IKEWARD_FORWARD_FROM:\n  - git\n- jq\n\n# b\nWS_BASE_LOCALE : y\n"+
 		"WS_BASE_LOCALE_NAME: z\n", "\n")
 	lines = lines[:len(lines)-1]
 	for name, want := range map[string][2]int{
-		"WS_BASE_TIMEZONE": {2, 3}, "WS_SIGNOZ_DASHBOARDS": {4, 7}, "WS_BASE_LOCALE": {9, 10}, "WS_BASE_SWAPPINESS": {11, 11},
+		"WS_BASE_TIMEZONE": {2, 3}, "WS_IKEWARD_FORWARD_FROM": {4, 7}, "WS_BASE_LOCALE": {9, 10}, "WS_BASE_SWAPPINESS": {11, 11},
 	} {
 		if start, end := span(lines, name); start != want[0] || end != want[1] {
 			t.Errorf("%s: span = %d, %d, want %v", name, start, end, want)
@@ -19,18 +19,18 @@ func TestSpanFindsTheLinesOfAKey(t *testing.T) {
 }
 
 func TestSetEditsOneLineAndKeepsTheRest(t *testing.T) {
-	const file = "---\n# the machine\nWS_BASE_TIMEZONE: UTC\n\n# the link\nWS_SIGNOZ_DASHBOARDS:\n  - git\n  - jq\n\n# the files\n" +
+	const file = "---\n# the machine\nWS_BASE_TIMEZONE: UTC\n\n# the link\nWS_IKEWARD_FORWARD_FROM:\n  - 10.99.1.2\n  - 10.99.1.3\n\n# the files\n" +
 		"WS_ZED_NOFILE: 4096\n"
 	for _, tc := range []struct {
 		name, data, key, value, want string
 	}{
 		{"replaces", file, "WS_BASE_TIMEZONE", "Asia/Tbilisi",
 			strings.Replace(file, "UTC", "Asia/Tbilisi", 1)},
-		{"replaces a block list", file, "WS_SIGNOZ_DASHBOARDS", "git, tmux",
-			strings.Replace(file, "WS_SIGNOZ_DASHBOARDS:\n  - git\n  - jq\n", "WS_SIGNOZ_DASHBOARDS: [git, tmux]\n", 1)},
+		{"replaces a block list", file, "WS_IKEWARD_FORWARD_FROM", "10.99.1.2, 10.99.1.4",
+			strings.Replace(file, "WS_IKEWARD_FORWARD_FROM:\n  - 10.99.1.2\n  - 10.99.1.3\n", "WS_IKEWARD_FORWARD_FROM: [10.99.1.2, 10.99.1.4]\n", 1)},
 		{"adds at the end", file, "WS_BASE_SWAPPINESS", "20", file + "WS_BASE_SWAPPINESS: 20\n"},
 		{"takes a line out", file, "WS_BASE_TIMEZONE", "", strings.Replace(file, "WS_BASE_TIMEZONE: UTC\n", "", 1)},
-		{"takes a list out", file, "WS_SIGNOZ_DASHBOARDS", "", strings.Replace(file, "WS_SIGNOZ_DASHBOARDS:\n  - git\n  - jq\n", "", 1)},
+		{"takes a list out", file, "WS_IKEWARD_FORWARD_FROM", "", strings.Replace(file, "WS_IKEWARD_FORWARD_FROM:\n  - 10.99.1.2\n  - 10.99.1.3\n", "", 1)},
 		{"leaves a key that no line holds", file, "WS_BASE_SWAPPINESS", "", file},
 		{"starts an empty file", "", "WS_BASE_LOCALE", "C", "---\nWS_BASE_LOCALE: C\n"},
 		{"ends the last line", "WS_BASE_LOCALE: C", "WS_BASE_SWAPPINESS", "20", "WS_BASE_LOCALE: C\nWS_BASE_SWAPPINESS: 20\n"},
@@ -45,11 +45,11 @@ func TestSetEditsOneLineAndKeepsTheRest(t *testing.T) {
 }
 
 func TestSetTwiceChangesNothing(t *testing.T) {
-	once, err := Set([]byte("---\n"), "WS_IKEWARD_DOMAINS", "a.example,b.example")
+	once, err := Set([]byte("---\n"), "WS_IKEWARD_FORWARD_FROM", "10.99.1.2,10.99.1.3")
 	if err != nil {
 		t.Fatal(err)
 	}
-	twice, err := Set(once, "WS_IKEWARD_DOMAINS", "a.example, b.example")
+	twice, err := Set(once, "WS_IKEWARD_FORWARD_FROM", "10.99.1.2, 10.99.1.3")
 	if err != nil || string(twice) != string(once) {
 		t.Errorf("twice = %q, %v, want %q", twice, err, once)
 	}

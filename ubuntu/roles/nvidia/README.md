@@ -3,15 +3,15 @@
 The `nvidia` role gives a machine NVIDIA's headless driver from Ubuntu's archive, and gives a
 container the card's userspace. A host holds the kernel modules and `nvidia-smi`, which
 [ws-fans](../fans/README.md) reads for the GPU's temperature. A guest that is a container holds the
-userspace alone, where its switch is on. A cloud VM with a GPU holds both, as a host does. The role
+userspace alone, where its switch is on. A cloud VM is a host, so with a GPU it holds both. The role
 is units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and `mise.guest.toml`
 ([The frame](../frame/README.md)). It takes one value, a guest's `WS_NVIDIA_GPU`.
 
 | Unit | Where | What it does |
 | --- | --- | --- |
 | `packages/nvidia-archive` | Without the GPU | Checks that apt finds every name below, and installs none. |
-| `packages/nvidia` | With the GPU, in no container | Installs the driver and each kernel flavor's modules. |
-| `state/nvidia-reboot` | With the GPU, in no container | Says that a reboot is due while the kernel runs another driver. |
+| `packages/nvidia` | The host, with the GPU, in no container | Installs the driver and each kernel flavor's modules. |
+| `state/nvidia-reboot` | The host, with the GPU, in no container | Says that a reboot is due while the kernel runs another driver. |
 | `service/nvidia-devices` | The host, with the GPU | Waits for the device nodes before Incus starts a guest. |
 | `packages/nvidia-userspace` | A guest's container, with the switch | Installs the userspace at the version of the host's module. |
 | `file/nvidia-userspace-pin` | A guest's container, with the switch | Pins that version against an upgrade. |
@@ -24,10 +24,11 @@ GPU: the units' `when = { gpu_vendor = "0x10de" }`
 temperature from the RTX 5080's GB203, and NVIDIA drives it by its open modules alone.
 
 A container shows its host's PCI devices, so the fact says nothing of the container's own kernel.
-The driver's units add `container = "!yes"`, and a container takes its units by its switch instead
+The driver's units are a host's, `side = "host"`, as every guest is a container, and add
+`container = "!yes"`. A guest takes its units by its switch instead
 ([A guest's card](#a-guests-card)).
 
-A machine without a GPU, as a cloud VM without one, gets no driver. There the units say in a line
+A host without a GPU, as most cloud VMs, gets no driver. There the units say in a line
 that they are off, and read `in-sync`. The archive's check runs there alone, by
 `when = { gpu_vendor = "!0x10de" }`: `apt-get install -s` of every name below, each
 flavor's modules included, so that CI's run fails where one leaves the archive. It reads apt's lists

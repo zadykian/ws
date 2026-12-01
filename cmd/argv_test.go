@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,11 +24,36 @@ var wordArgv = regexp.MustCompile(`\bws ((?:macos|ubuntu)(?: [a-z][a-z-]*)*)`)
 // quoted is one string of an argv.
 var quoted = regexp.MustCompile(`"([^"]*)"`)
 
-// commandFiles are the files outside the specs that a machine runs ws from.
-var commandFiles = []string{
-	"../ubuntu/roles/fans/files/ws-fans.service",
-	"../ubuntu/roles/git/files/tokens.gitconfig.tmpl",
-	"../ubuntu/guest/mise-tasks/secrets",
+// machineTrees are the trees that a machine runs ws from, beside mise's files and install.sh at the
+// root, which names the command that sets a machine up.
+var machineTrees = []string{"../ubuntu", "../macos", "../plugins"}
+
+// commandFiles returns each file of machineTrees and the root's, but the specs, the Go code, the
+// pages and the tests' data. A walk, not a list, so that a new unit's file is read.
+func commandFiles(t *testing.T) []string {
+	files, err := filepath.Glob("../mise*.toml")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("mise's files = %q, err = %v; want the root's", files, err)
+	}
+	files = append(files, "../install.sh")
+	for _, tree := range machineTrees {
+		err := filepath.WalkDir(tree, func(path string, d fs.DirEntry, err error) error {
+			switch {
+			case err != nil:
+				return err
+			case d.IsDir() && d.Name() == "testdata":
+				return filepath.SkipDir
+			case !d.Type().IsRegular(), d.Name() == "units.toml.tmpl", slices.Contains([]string{".go", ".md"}, filepath.Ext(path)):
+				return nil
+			}
+			files = append(files, path)
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return files
 }
 
 // TestSpecsRunCommandsThatExist finds each ws command that a role's spec or a file runs in the
@@ -41,7 +67,7 @@ func TestSpecsRunCommandsThatExist(t *testing.T) {
 		t.Fatalf("specs = %q, err = %v; want the roles' specs", specs, err)
 	}
 	seen := map[string]int{}
-	for _, file := range slices.Concat(specs, commandFiles) {
+	for _, file := range slices.Concat(specs, commandFiles(t)) {
 		text, err := os.ReadFile(file) //nolint:gosec // the spec files of this tree
 		if err != nil {
 			t.Fatal(err)

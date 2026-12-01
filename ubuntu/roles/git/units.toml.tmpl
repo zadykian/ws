@@ -1,15 +1,22 @@
-# git's units. ~/.gitconfig includes ws's settings, in /etc/ws/gitconfig, at its top. The key that
-# signs commits has a file that trusts it. The tokens and the clones stay commands of ws. README.md
-# says why each stands.
+# git's units. ~/.gitconfig includes ws's settings, in /etc/ws/gitconfig, at its top. The host's
+# agent holds the key that signs commits, which a file trusts. The routes of git's other servers
+# and the clones stay commands of ws. README.md says why each stands.
 
 # ws's settings, root's and 644, which the account's file includes.
 [file.git-config]
 path = "/etc/ws/gitconfig"
 template = "files/ws.gitconfig.tmpl"
 
-# Refuses a bad clone or tokens file, and notes what in the account's files shadows ws's settings.
-# It runs before the include goes in, and before the tokens and the clones. It runs after the
-# signing key and its file, so that a refused token or clone stops no signing.
+# git's gpg.ssh.program: ssh-keygen with the host's agent at the guest's socket, as no file in the
+# guest holds the key. A shell, a unit and claude then sign alike, whatever their environment.
+[file.git-keygen]
+path = "/etc/ws/agent-ssh-keygen"
+mode = 0o755
+source = "files/agent-ssh-keygen"
+
+# Refuses a bad clone or servers file, and notes what in the account's files shadows ws's settings.
+# It runs before the include goes in, and before the routes and the clones. It runs after the
+# signers' file, so that a refused server or clone stops no signing.
 [guard.git-check]
 after = "file/git-signers"
 command = ["{{ self }}", "ubuntu", "guest", "git", "check"]
@@ -23,25 +30,32 @@ owner = "root"
 line = "[include]\n\tpath = /etc/ws/gitconfig"
 has = ["{{ self }}", "ubuntu", "guest", "git", "included"]
 
-# The key that signs commits, made by ws's own ssh command, with no passphrase: tools and claude
-# commit unattended, and the key only signs. Both files are named, so that a lost .pub comes back.
-[state.git-key]
-run = { user = "root", creates = ["/root/.ssh/ws-sign", "/root/.ssh/ws-sign.pub"], command = ["{{ self }}", "ubuntu", "ssh", "keygen", "ws-sign"] }
+# A guest's own signing key of old. The host's agent holds the key now, and the host pushes its
+# .pub to /root/.ssh/ws-sign.pub before each setup.
+[file.git-key-gone]
+path = "/root/.ssh/ws-sign"
+absent = true
+
+# git's tokens that a guest's secrets task wrote, which the host's git proxy holds now. ours stops
+# the run at a file there by hand, so that its value is moved into the secrets first.
+[file.git-tokens-gone]
+path = "/etc/ws/git-tokens.toml"
+absent = true
+ours = true
 
 # The file that trusts the key for the email of each commit, in git verify-commit, root's and 644.
 [file.git-signers]
-after = "state/git-key"
+after = "file/git-key-gone"
 path = "/etc/ws/allowed_signers"
 template = "files/allowed_signers.tmpl"
 
-# The credential program of each URL of /etc/ws/git-tokens.toml, which follow the file whole, after
-# the guard that refuses a bad file. The secrets task's plan writes no file, so there they follow
-# the input in the run's env.
+# The route to the git proxy of each URL of /etc/ws/git-proxy/git-servers.toml, which the host pushes.
+# They follow the file whole, after the guard that refuses a bad file.
 [state.git-tokens]
 after = "guard/git-check"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "git", "tokens"], check = ["{{ self }}", "ubuntu", "guest", "git", "tokens", "--check"] }
 
-# The clones of WS_GIT_CLONES, each made once by the account, after the tokens they may need.
+# The clones of WS_GIT_CLONES, each made once by the account, after the routes they may need.
 [state.git-clones]
 after = "state/git-tokens"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "git", "clones"], check = ["{{ self }}", "ubuntu", "guest", "git", "clones", "--check"] }

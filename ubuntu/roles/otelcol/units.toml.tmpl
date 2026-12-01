@@ -3,17 +3,20 @@
 # change of any of them, or of two together, restarts it once.
 
 # The package starts the collector with its own config, on every address: it stays off until the
-# service below sets it up. It waits on signoz's sync, so that SigNoz keeps what the collector
-# sends for its retention: a retention applies only to data that comes in after it. The files read
-# the endpoint from /etc/ws/env, which mise's files step writes before any unit, in the same run.
-# The secrets task's plan writes no file, so there they take the run's input of it, by envvar.
+# service below sets it up. On a host it waits on signoz's sync, so that SigNoz keeps what the
+# collector sends for its retention. A retention applies only to data that comes in after it. A
+# guest loads no spec of signoz's. The host's files take the endpoint from its secret input, by
+# envvar, as its collector alone sends claude's metrics on. A run without the task reads claude.env
+# itself, so it keeps what the last run with the task wrote. A guest's file is empty.
 [deb.otelcol]
 package = "otelcol-contrib"
 version = "0.162.0"
 url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v{version}/otelcol-contrib_{version}_linux_{arch}.deb"
 sha256 = { amd64 = "0b2b37eeb83db8e19a5f9dfc60894d058c739384a226ac085e674561befaad44", arm64 = "b6163e6639989ac608ae2ba58b891128f2f31bba1b0af31a937ac5d0de7b0c23" }
 stop = "otelcol-contrib.service"
+{{- if eq side "host" }}
 after = "state/signoz-sync"
+{{- end }}
 
 [service.otelcol]
 unit = "otelcol-contrib.service"
@@ -29,10 +32,15 @@ source = "files/journal.conf"
 path = "/etc/systemd/system/otelcol-contrib.service.d/claude.conf"
 source = "files/claude.conf"
 
-# The remote collector's endpoint, from /etc/ws/env. The file is there where the variable is set.
+[[service.otelcol.file]]
+path = "/etc/systemd/system/otelcol-contrib.service.d/tokens.conf"
+source = "files/tokens.conf"
+
+# The remote collector's endpoint, from the host's input. The file is there where the input is set.
 # The check refuses a value that is no http(s)://HOST:PORT with a port from 1 to 65535. It refuses
-# one that leads back to the collector's own receiver too, as claude's metrics would go round
-# without end. The first pattern is the form, the second the loop on the machine's own addresses.
+# one that leads back to either receiver too, the machine's or the guests', as claude's metrics
+# would go round without end. The first pattern is the form, the second the loop on the machine's
+# own addresses.
 # The other two are the bridge address, which the socket below leads to the receiver from.
 [[service.otelcol.file]]
 path = "/etc/otelcol-contrib/claude.env"
@@ -46,7 +54,7 @@ check = [
     'grep -qxE "$1" "$5" && ! grep -qixE "$2" "$5" && ! grep -qixF -e "$3" -e "$4" "$5"',
     "sh",
     'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=https?://([A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\]):([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])',
-    'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=https?://(127\.0\.0\.1|0\.0\.0\.0|\[[0:]*\]|\[[0:]*:ffff:(127\.0\.0\.1|0\.0\.0\.0)\]|([^/]*\.)?localhost\.?):4317',
+    'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=https?://(127\.0\.0\.1|0\.0\.0\.0|\[[0:]*(:1)?\]|\[[0:]*:ffff:(127\.0\.0\.1|0\.0\.0\.0|0*7f00:0*1|0+:0+)\]|([^/]*\.)?localhost\.?):(4317|4319)',
     'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=http://{{ .Docker.BridgeIP }}:4317',
     'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=https://{{ .Docker.BridgeIP }}:4317',
     "{}",

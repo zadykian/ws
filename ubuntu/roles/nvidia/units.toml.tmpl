@@ -14,15 +14,16 @@ template = "archive.tmpl"
 simulate = true
 when = { gpu_vendor = "!0x10de" }
 
-# A container shows its host's PCI devices, so its own kernel decides here, not the card.
+# A container shows its host's PCI devices, so its own kernel decides here, not the card: a host
+# alone installs the driver, as every guest is a container.
 [packages.nvidia]
 template = "packages.tmpl"
-when = { container = "!yes", gpu_vendor = "0x10de" }
+when = { side = "host", container = "!yes", gpu_vendor = "0x10de" }
 
 # A new driver loads at the next boot: until then, this says a reboot is due.
 [state.nvidia-reboot]
 after = "packages/nvidia"
-when = { container = "!yes", gpu_vendor = "0x10de" }
+when = { side = "host", container = "!yes", gpu_vendor = "0x10de" }
 
 [state.nvidia-reboot.reboot]
 module = "nvidia"

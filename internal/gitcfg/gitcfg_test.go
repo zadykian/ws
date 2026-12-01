@@ -12,11 +12,14 @@ func TestSettingsIsTheSharedText(t *testing.T) {
 		Gh: "/opt/gh", Program: "/h/sign"})
 	want := "[user]\n\tname = \"zadykian\"\n\temail = me@zadykian.dev\n" +
 		"# Each commit and tag signed with the machine's SSH key, which the allowed signers file trusts for the\n" +
-		"# email above. The public key's path, so that an agent holding the key signs too; otherwise\n" +
-		"# ssh-keygen reads the private key beside it.\n" +
+		"# email above. The public key's path, as an agent holds the key, and ssh-keygen finds it there by\n" +
+		"# its public half.\n" +
 		"\tsigningkey = \"/h/k.pub\"\n" +
 		"[gpg]\n\tformat = ssh\n" +
-		"[gpg \"ssh\"]\n\tallowedSignersFile = \"/etc/ws/allowed_signers\"\n\tprogram = \"/h/sign\"\n" +
+		"[gpg \"ssh\"]\n\tallowedSignersFile = \"/etc/ws/allowed_signers\"\n" +
+		"# ssh-keygen with the agent that holds the key, which the program names, so that a shell, a\n" +
+		"# unit and an IDE sign alike, whatever agent their environment names.\n" +
+		"\tprogram = \"/h/sign\"\n" +
 		"[commit]\n\tgpgsign = true\n[tag]\n\tgpgsign = true\n" +
 		"# A fetch drops the remote-tracking branches that the remote deleted, a landed pull request's\n" +
 		"# say, so that Zed's and lazygit's branch lists hold none.\n" +
@@ -53,5 +56,8 @@ func TestSettingsQuotesTheKeyAndNamesNoProgramWithoutOne(t *testing.T) {
 	}
 	if strings.Contains(got, "program") {
 		t.Errorf("Settings names a program with none given:\n%s", got)
+	}
+	if strings.Contains(got, "credential") {
+		t.Errorf("Settings gives git a credential program with no gh:\n%s", got)
 	}
 }

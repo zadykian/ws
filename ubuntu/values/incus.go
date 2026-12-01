@@ -12,8 +12,9 @@ import (
 
 // Incus is roles/incus's keys, which a host reads alone.
 type Incus struct {
-	// PoolSource is the partition that the ZFS pool takes whole, as /dev/disk/by-partuuid/ID. Empty,
-	// ws makes no pool, and says so where it would.
+	// PoolSource is the device that the ZFS pool takes whole: a partition, as
+	// /dev/disk/by-partuuid/ID, or a whole disk, as /dev/disk/by-id/ID. Empty, ws makes no pool, and
+	// says so where it would.
 	PoolSource string `yaml:"WS_INCUS_POOL_SOURCE"`
 	// BridgeAddress is the bridge's address with its prefix length. Its subnet is the guests'.
 	BridgeAddress string `yaml:"WS_INCUS_BRIDGE_ADDRESS"`
@@ -24,12 +25,17 @@ type Incus struct {
 }
 
 // PrivateRanges are the IPv4 destinations that a guest never reaches: the private and shared
-// ranges, link-local, multicast and the limited broadcast. The egress ACL drops them. So the host's
-// own addresses must sit among them, or a guest would reach the host's services.
+// ranges, link-local, multicast and the limited broadcast. The egress ACL drops them, and the host's
+// global addresses outside them, as a cloud VM's public one, so that no guest reaches its services.
 var PrivateRanges = []string{
 	"10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4",
 	"255.255.255.255/32",
 }
+
+// PlatformAddresses are a provider's own addresses outside PrivateRanges, which the egress ACL drops
+// too: Azure's, which serves its agent and DNS. waagent lets root's packets alone reach it, but a
+// guest's forwarded packet never meets that rule.
+var PlatformAddresses = []string{"168.63.129.16/32"}
 
 // inPrivateRanges reports whether the whole of subnet lies in one of PrivateRanges.
 func inPrivateRanges(subnet netip.Prefix) bool {
@@ -38,6 +44,9 @@ func inPrivateRanges(subnet netip.Prefix) bool {
 		return p.Bits() <= subnet.Bits() && p.Contains(subnet.Addr())
 	})
 }
+
+// IsPrivate reports whether addr lies in one of PrivateRanges.
+func IsPrivate(addr netip.Addr) bool { return inPrivateRanges(netip.PrefixFrom(addr, 32)) }
 
 // tunnelSlots is the range of the tunnel's slots, which no guest's subnet may overlap: the table of
 // sources drops a guest's claim on it.
@@ -67,12 +76,12 @@ func defaultIncus() Incus {
 	return Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
 }
 
-// check refuses the values that the role's objects could not hold. An unset partition passes: the
+// check refuses the values that the role's objects could not hold. An unset device passes: the
 // pool's plan names it where it must make one.
 func (i Incus) check() error {
 	if i.PoolSource != "" && (!strings.HasPrefix(i.PoolSource, "/dev/") ||
 		strings.ContainsFunc(i.PoolSource, func(r rune) bool { return r <= ' ' || r == 0x7f })) {
-		return fmt.Errorf("WS_INCUS_POOL_SOURCE %q is not a device's path, as /dev/disk/by-partuuid/ID", i.PoolSource)
+		return fmt.Errorf("WS_INCUS_POOL_SOURCE %q is not a device's path, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID", i.PoolSource)
 	}
 	if problems := AddressProblems(i.BridgeAddress); len(problems) > 0 {
 		return errors.New("WS_INCUS_BRIDGE_ADDRESS: " + strings.Join(problems, " "))
@@ -104,8 +113,11 @@ func (i Incus) check() error {
 			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s twice", s)
 		}
 		seen[ip] = true
-		if inPrivateRanges(netip.PrefixFrom(ip, 32)) {
+		if IsPrivate(ip) {
 			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s, a private address: the egress ACL drops it, so no guest could resolve", s)
+		}
+		if slices.Contains(PlatformAddresses, netip.PrefixFrom(ip, 32).String()) {
+			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s, a provider's address: the egress ACL drops it, so no guest could resolve", s)
 		}
 	}
 	return guestsCheck(i.Guests, parsed)

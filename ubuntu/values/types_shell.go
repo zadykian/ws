@@ -14,9 +14,13 @@ type GitClone struct {
 
 // Signoz is the signoz role's keys.
 type Signoz struct {
-	URL           string   `yaml:"WS_SIGNOZ_URL"`
-	RetentionDays int      `yaml:"WS_SIGNOZ_RETENTION_DAYS"`
-	Dashboards    []string `yaml:"WS_SIGNOZ_DASHBOARDS"`
+	URL           string `yaml:"WS_SIGNOZ_URL"`
+	RetentionDays int    `yaml:"WS_SIGNOZ_RETENTION_DAYS"`
+	// StorageCapGiB and StorageCapDiskPercent bound the telemetry's size at the smaller of the two:
+	// GiB, and a share of the disk's total.
+	StorageCapGiB         int      `yaml:"WS_SIGNOZ_STORAGE_CAP_GIB"`
+	StorageCapDiskPercent int      `yaml:"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT"`
+	Dashboards            []string `yaml:"WS_SIGNOZ_DASHBOARDS"`
 }
 
 // Tunnel is the tunnel role's keys.

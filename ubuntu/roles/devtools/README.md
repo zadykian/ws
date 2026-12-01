@@ -3,7 +3,7 @@
 The `devtools` role installs Node, the .NET SDKs, gh, glow, the libraries headless Chromium needs,
 Go, gopls, Delve, roslyn-language-server, the SQL and Docker servers and rustup. The sources, the
 packages and the tools are mise's, in [mise.guest.toml](mise.guest.toml). The tools' links, the
-.NET SDKs, gh's telemetry and login, roslyn-language-server, the npm servers and rustup are units
+.NET SDKs, gh's settings and login, roslyn-language-server, the npm servers and rustup are units
 of [units.toml.tmpl](units.toml.tmpl). Those of the account run as root. [paths.go](paths.go) names
 the servers' paths for Zed's and Fresh's tests.
 
@@ -142,35 +142,48 @@ has left behind. [files/52unattended-upgrades-github-cli](files/52unattended-upg
 goes to `/etc/apt/apt.conf.d/` and allows the repository's origin, so unattended-upgrades
 installs each release of gh within a day.
 
-gh acts as the machine account, `@zadykiand`. Its token is the account's classic one, with the
-scopes `repo`, `workflow` and `read:org`, and no expiry. gh's login refuses a classic token with no
-`read:org`. A fine-grained token cannot reach a repository of another personal account where the
-account is a collaborator, as `@zadykiand` is on ws's. gh logs in to github.com by the
-[secret input](../frame/README.md#secret-inputs) `WS_GITHUB_TOKEN` of
-[mise.secrets.toml](mise.secrets.toml):
+gh holds no token. It reaches GitHub by the host's
+[git proxy](../gitproxy/README.md#the-git-proxy) alone, which adds the host's token to each call:
 
-- mise writes the token to `/etc/ws/gh-token`, root's and mode 0600, with ws's header on its
-  first line and the token on its last. mise's plan shows no value. A run without the secrets task
-  keeps the file unchanged, and an empty `WS_GITHUB_TOKEN` removes it. A file there by hand stops
-  the run under the secrets task.
-- `state/devtools-gh-login` runs `ws ubuntu guest devtools gh-login`, as root, which runs gh as
-  the user. It compares `gh auth token -h github.com` with the file's last line. Where they
-  differ, it runs `gh auth login -h github.com -p https --insecure-storage --with-token`, the token
-  on stdin. So no command line, plan or log holds it, and gh's env holds no secret input. ws has
-  no keyring, so gh writes `~/.config/gh/hosts.yml`, mode 0600. gh's refusal fails the run.
-  Without the file, the unit leaves gh's login alone.
-- mise's plan writes no file. So in the secrets task's run, the login takes the token from
-  `WS_GITHUB_TOKEN`, and the plan shows the login that the run makes.
+- `state/devtools-gh-socket` runs `gh config set http_unix_socket /var/lib/ws/handles/git-proxy-gh.sock`
+  as root, where `gh config get` says otherwise. The socket is the guest's device `git-proxy-gh`
+  ([The links to the git proxy](../incus/handles.md#the-links-to-the-git-proxy)).
+- `file/devtools-gh-hosts` writes root's `~/.config/gh/hosts.yml` whole, `0600`, as gh's login
+  of `zadykiand` by the placeholder `ws-git-proxy`. gh then counts as logged in, as `gh auth status`
+  shows. The file writes over a token of old. gh sends the placeholder, and the git proxy drops it.
+- `file/devtools-gh-token` removes the `/etc/ws/gh-token` that mise wrote before, under ws's
+  header. A file there by hand stops the run, which keeps it.
+
+The token is the machine account's classic one, the host's secret input `WS_GITHUB_TOKEN`, with
+the scopes `repo`, `workflow` and `read:org`, and no expiry. A fine-grained token cannot reach a
+repository of another personal account where the account is a collaborator, as `@zadykiand` is on
+ws's. The host seals it as `credential/ws-github-token`
+([The credentials](../secrets/README.md#the-credentials)). While a guest runs, it reaches each
+repository of the owner's, bound by its scopes and GitHub's rulesets alone. That holds its code,
+pull requests, tags and settings. It has no `gist` scope, so a guest makes no gist by it.
+
+mise reads gh's `hosts.yml` for a token by default. `mise.guest.toml` sets
+`github.gh_cli_tokens = false` under `[settings]`, so that mise sends no placeholder. It then calls
+GitHub with no token. A run of locked versions downloads by the lock's URLs. `mise lock`,
+`mise up` and an install that checks GitHub's attestations use the 60 calls an hour of the
+public address that the host and its guests share. Past them, a call fails until the hour turns.
+
+gh-stack's check for its update sends `hosts.yml`'s token to `api.github.com` by a client of its
+own, which takes no socket. GitHub refuses the placeholder with 401. Its other calls take gh's socket.
 
 gh 2.91.0 and later send telemetry unless told not to. `state/devtools-gh-telemetry`, before the
-login, reads `gh config get telemetry` as the user, and runs `gh config set telemetry disabled`
-where it says otherwise. Both run with `GH_TELEMETRY=0`, so that they send none themselves.
+socket, reads `gh config get telemetry` as the user, and runs `gh config set telemetry disabled`
+where it says otherwise. Both run with `GH_TELEMETRY=0`, so that they send none themselves, and so
+does the socket's unit.
 
 ## The signing key
 
 The role does not register the key that signs the machine's commits
 ([Signing](../git/README.md#signing)). Its token would need the scope `write:ssh_signing_key` to
-add one. Add the `.pub` by hand in `@zadykiand`'s settings on GitHub, as a signing key, and not in
-the maintainer's. Until the key is there, GitHub shows the machine's commits as unverified, and the
-ruleset on `main` refuses them. Where the key stands in `@zadykian`'s settings as a signing key, take
-it off there. GitHub would show a commit that ws signs under the maintainer's email as verified.
+add one. Each guest's key is the host's, and its `.pub` is the host's
+`/var/lib/ws/keys/guests/NAME/sign.pub`. Add it by hand in `@zadykiand`'s settings on GitHub, as a
+signing key, and not in the maintainer's
+([A guest's signing key](../../runbook.md#a-guests-signing-key)). Until the key is there, GitHub
+shows the machine's commits as unverified, and the ruleset on `main` refuses them. Where the key
+stands in `@zadykian`'s settings as a signing key, take it off there. GitHub would show a commit
+that ws signs under the maintainer's email as verified.

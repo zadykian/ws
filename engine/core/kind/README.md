@@ -17,29 +17,27 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
 
 - **TOML, decoded strictly.** A table is a kind, and a key under it a unit of that kind. A field
   that no kind has, or a value of the wrong type, fails the load, naming its key and line.
-- **The names.** A unit's name within its kind takes letters, digits, `.`, `_` and `-`. A name in
-  two specs fails the load.
+- **The names.** A unit's name in its kind takes letters, digits, `.`, `_`, `-`: one in two fails.
 - **The order.** Units run by name, each moved behind the unit that its `after` names, ahead of the
   next by name. An `after` that no spec holds, or a loop, fails the load.
 - **Two renders.** Both are Go templates over the side's values, and a key the values lack is an
-  error. The spec's text fills as it loads, with `add`, `mul`, `div`,
-  `has_prefix TEXT PREFIX`, `json VALUE`, which quotes a value as Go's JSON encoder does, and
-  `fail MSG`, which stops the render with MSG. It takes `self` too, the path of the ws that runs the
-  units, so that a command of ws runs that ws, wherever its file is. It takes `side`, the name of
-  the side that `ws unit` serves, as in `ws ubuntu {{ side }} signoz`. A unit's template
-  fills as it plans, as an earlier unit may make the file that it reads. It takes
-  `envvar FILE NAME` and the facts `mem_mib`, `cpus`, `fs_bytes PATH...`,
-  `installed_version NAME`, `kernel_release` and `root_file PATH` too.
+  error. The spec's text fills as it loads, with `add`, `mul`, `div`, `has_prefix TEXT PREFIX`,
+  `json VALUE`, which quotes a value as Go's JSON encoder does, and `fail MSG`, which stops the
+  render with MSG. It takes `self` too, the path of the ws that runs the units, so that a command of
+  ws runs that ws, wherever its file is. It takes `side`, the name of the side that `ws unit`
+  serves, as in `ws ubuntu {{ side }} signoz`. A unit's template fills as it plans, as an earlier
+  unit may make the file that it reads. It takes `envvar FILE NAME` and the facts `mem_mib`, `cpus`,
+  `fs_bytes PATH...`, `installed_version NAME`, `kernel_release` and `root_file PATH` too.
   `installed_version` gives dpkg's version of an installed package, else "", and `kernel_release`
   the running kernel's, as `uname -r` prints it. `root_file` gives a file's text, read as root and
   trimmed, else "". A spec names no secret's file with it, as a file's diff would show the secret.
   `envvar` gives NAME's value in the env file FILE, which it reads and never runs. A NAME that the
-  side hides is an input of mise's, which a run writes to FILE before any unit and a plan writes
-  nowhere. In the run of the side's task, which mise names by `MISE_TASK_NAME`, `envvar` takes it
-  from the run's env where that sets it, empty or not. So a plan shows what the run changes, and a
-  shell's stale value counts nowhere else. Both renders take `trim_suffix S SUFFIX`, S without
-  SUFFIX. A unit's template takes the fact `ssh_pub USER PATH` too: the SSH public key at PATH,
-  below USER's home, as `TYPE BASE64`, a link on the way refused, and "" for no file.
+  side hides is an input of mise's. mise writes it to FILE, or FILE's own unit does, in a run and
+  never in a plan. In the run of the side's task, which mise names by `MISE_TASK_NAME`, `envvar`
+  takes it from the run's env where that sets it, empty or not. So a plan shows what the run
+  changes, and a shell's stale value counts nowhere else. Both renders take `trim_suffix S SUFFIX`,
+  S without SUFFIX. A unit's template takes the fact `ssh_pub USER PATH` too: the SSH public key at
+  PATH, below USER's home, as `TYPE BASE64`, a link on the way refused, and "" for no file.
 - **when.** Any unit takes `when = { FACT = "WANT" }`, and runs where every FACT of the machine
   gives its WANT, and `"!WANT"` where it does not. Elsewhere it plans nothing, and says so in a
   line. An empty WANT, negated or not, holds on no machine, so a value left empty turns the unit
@@ -52,20 +50,22 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
   | --- | --- |
   | `board_vendor` | The board's maker, from `/sys/class/dmi/id/board_vendor` |
   | `container` | `yes` where Docker, Podman or systemd marks the machine a container, which shares its host's kernel |
+  | `exists` | A path of any type, which the machine has: an absolute path with no white space |
   | `gpu_vendor` | The PCI vendor of a device of class `0x03`, from `/sys/bus/pci/devices`: `0x` and four hex digits in lower case, such as `0x1234` |
   | `interface` | A network interface of that name, of any state, from `/sys/class/net`: a name the kernel takes, with no `/` |
   | `set` | Any WANT, so that a value of the side's turns the unit on where set and off where empty; `"!WANT"` fails the load |
   | `side` | The side that `ws unit` serves, a lower-case word. A unit of another side is no unit of this one: the load leaves it out, so that mise's file for the side needs no line for it |
+  | `tpm` | `yes` where the kernel's resource manager of a TPM 2.0, `/dev/tpmrm0`, is there, as `HasTPM` reads it |
 
-- **Load and plan.** Each kind checks its fields as the spec loads, so a bad field fails before any
-  unit runs. The resources are made as each unit plans.
+- **Load and plan.** A kind checks its fields as the spec loads, before any unit runs, and makes
+  its resources as each unit plans.
 
 ## The kinds
 
-The kinds follow, and then [`ws unit`](#ws-unit), which plans and applies the units for mise.
-macOS takes `file`, `state` with `run` alone, `tree` and `launchd`, and Linux every kind but
-`launchd`: the others read apt, systemd, sysfs or `/proc`, and on macOS would read in sync having
-done nothing. Any other kind fails the load, as `kindsOn` in `kind.go` says.
+The kinds follow, then [`ws unit`](#ws-unit), which applies them for mise. macOS takes `file`,
+`state` with `run` alone, `tree` and `launchd`, Linux all but `launchd`: the others read apt,
+systemd, sysfs or `/proc`, and on macOS would read in sync having done nothing. Any other kind
+fails the load, as `kindsOn` in `kind.go` says.
 
 ### file
 
@@ -98,9 +98,8 @@ arch_names = { amd64 = "x86_64" }        # the asset's spelling of an architectu
 path = "/usr/local/sbin/name"            # root's, at mode = 0o755 where unset
 ```
 
-A release's program, with no package around it. The download is checked against its SHA-256 before
-it makes the file, so a wrong sum leaves none, and a file of another content is made again.
-ikeward's binary is one.
+A release's program, with no package around it, as ikeward's. The download is checked against its
+SHA-256 before it makes the file, so a wrong sum leaves none, and another content is made again.
 
 ### tree
 
@@ -137,9 +136,8 @@ simulate = false            # check that apt finds each name, and install none
 - mise's own apt takes a fixed list. This kind's list follows the machine, as its template fills
   when the unit plans, with the facts above: `{{ with installed_version "x" }}y={{ . }}{{ end }}`.
 - apt-get updates its lists, then installs what dpkg lacks. Recommends follow apt's default.
-- A word that is no package's name, such as an option or a path, fails the plan. So does a word
-  that ends in a dash, which apt-get reads as a removal. A template that gives no name plans
-  nothing.
+- A word that is no package's name, such as an option or a path, fails the plan. So does a word that
+  ends in a dash, which apt-get reads as a removal. A template that gives no name plans nothing.
 - `simulate` runs `apt-get install -s` of the names as the unit plans, and fails with apt's error
   where one is missing. It changes nothing, so it tries a role's names on a machine that installs
   none of them. It reads apt's lists as an earlier `apt-get update` left them.
@@ -167,8 +165,7 @@ hint = "…"                  # follows the line of a refused load; goes with lo
   its source. A version that `dkms status` gives in no plain word's form is left alone, with a
   warning. Before `/usr/sbin/dkms` exists, as in a dry run before its package, DKMS holds nothing.
 - DKMS's packages and the kernel's headers are the role's own, a `packages` unit named by `after`.
-- `load` is loaded by `modprobe` once built, after each module of `unload` that the kernel holds is
-  unloaded.
+- `load` is loaded by `modprobe` once built, after each module of `unload` the kernel holds goes.
 - With Secure Boot on, the kernel refuses the module until DKMS's key is enrolled, by hand at the
   console. The run says so, with `hint`, and goes on. The mark `/run/ws-refused-LOAD` keeps the
   runs until the next reboot from trying again. Any other failure of the load fails the unit.
@@ -209,18 +206,19 @@ rules, a command that runs once. Its keys and rules are on [its own page](state.
 [guard.NAME]                # plans nothing; fails where a later unit would lock the machine out
 login_key = "USER"          # with home: USER holds a key that sshd takes
 home = "/home/USER"
+fingerprint = "SHA256:..."  # optional, with hint, which ends its refusals: that key alone logs in
 command = ["/abs/cmd"]      # or: the command, as root, exits 0
 ```
 
 - `login_key` reads `home/.ssh/authorized_keys` through the home's link guard. It fails where the
   file holds no key that lets a login in, or sshd would pass it over for its owner or mode. A key
-  behind a `command=` option does not count, as cloud-init's lines for root.
-- `login_key` fails on every machine where `home` is not the one `getent passwd` gives USER: the
-  file kind writes USER's files below that one.
-- A unit that would close a login waits on the guard by its `after`.
-- `command` is a role's own check, a command of ws where Go holds it. It runs as root on every
-  machine, containers too. Its exit 0 passes, and says each line of its output once a run. Any
-  other fails the plan with the command's error, its standard error and its output.
+  behind a `command=` option does not count, as cloud-init's lines for root. It fails on every
+  machine where `home` is not the one `getent passwd` gives USER: the file kind writes below it.
+- `fingerprint`, as `ssh-keygen -l` prints it, fails a login's key of another, itself empty, or a
+  line it cannot read. A unit that would close a login waits on the guard by its `after`.
+- `command` is a role's own check, a command of ws where Go holds it, run as root on every machine,
+  containers too. One of `self` gets the variables the side hides ([state](state.md)). Exit 0 passes
+  and says each line of its output once a run. Any other fails the plan with its error and output.
 
 ### compose
 
@@ -241,15 +239,18 @@ project = "name"            # lowercase letters, digits, '_' and '-'
 
 ### launchd
 
-A family of LaunchDaemons on macOS, which launchd runs as root from boot. It loads each daemon, and
-restarts it or sends it SIGHUP where a file it reads changes. Its keys and rules are on
-[its own page](launchd.md).
+A family of LaunchDaemons on macOS, which launchd runs as root from boot, each restarted or sent
+SIGHUP where a file it reads changes. Its keys and rules are on [its own page](launchd.md).
+
+### credential
+
+An input of the run, sealed by `systemd-creds` where a service's `LoadCredentialEncrypted=` finds
+it, by the TPM where the fact `tpm` holds. Its keys and rules are on [its own page](credential.md).
 
 ## ws unit
 
-`ws unit` plans and applies the units for mise's plugin `ws`, a package manager plugin. Each unit is
-a package, `"ws:KIND/NAME" = "in-sync"` under `[bootstrap.packages]`. It sits at ws's root, and on
-the server it runs as root.
+`ws unit`, at ws's root, plans and applies the units for mise's package manager plugin `ws`. Each
+unit is a package, `"ws:KIND/NAME" = "in-sync"` under `[bootstrap.packages]`.
 
 mise calls it through [`plugins/ws`](../../../plugins/ws), which holds no check of its own. Each
 hook runs one `ws unit read --whole` or `ws unit write`, with every unit the hook gets, and finds

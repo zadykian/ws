@@ -1,11 +1,15 @@
 package kind
 
 import (
+	"bytes"
+	"crypto/ed25519"
 	"errors"
 	"io/fs"
 	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/crypto/ssh"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/step"
@@ -88,6 +92,11 @@ func TestGuardLoginKeyCounts(t *testing.T) {
 		"a quote not closed": {keys: `from="a ssh-ed25519 AAAA` + "\n", want: "holds no key"},
 		"a certificate":      {keys: "ssh-ed25519-cert-v01@openssh.com AAAA\n"},
 		"a hardware key":     {keys: "sk-ssh-ed25519@openssh.com AAAA\n"},
+		"a signature's name": {keys: "rsa-sha2-512 AAAA\n"},
+		"webauthn":           {keys: "webauthn-sk-ecdsa-sha2-nistp256@openssh.com AAAA\n"},
+		"options, rsa-sha2":  {keys: `from="10.0.0.0/8" rsa-sha2-256 AAAA` + "\n"},
+		"a short name":       {keys: "ED25519 AAAA\n", want: "holds no key"},
+		"an unknown type":    {keys: "ssh-new@example.com AAAA\n", want: "holds no key"},
 	} {
 		e, m, _, _ := testEnv()
 		withAccount(m)
@@ -173,5 +182,99 @@ func TestGuardCommandRunsInAContainer(t *testing.T) {
 	m.Results["/usr/bin/check x"] = effecttest.Result{Err: errors.New("exit status 1")}
 	if err := guardPlan(t, e, commandGuard); err == nil {
 		t.Error("plan = nil, want the command's refusal in a container too")
+	}
+}
+
+// testKey returns a made-up ed25519 key of seed as authorized_keys takes it, and its fingerprint
+// as ssh-keygen -l prints it.
+func testKey(t *testing.T, seed byte) (line, fingerprint string) {
+	pub, err := ssh.NewPublicKey(ed25519.NewKeyFromSeed(bytes.Repeat([]byte{seed}, ed25519.SeedSize)).Public())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub))), ssh.FingerprintSHA256(pub)
+}
+
+// A guard with a fingerprint keeps one key: any other that lets a login in fails it, and one behind
+// a forced command lets none in.
+func TestGuardLetsTheKeyOfItsFingerprintAlone(t *testing.T) {
+	mac, macPrint := testKey(t, 1)
+	other, _ := testKey(t, 2)
+	spec := loginGuard + "fingerprint = \"" + macPrint + "\"\nhint = \"Set THE_KEY\"\n"
+	for name, c := range map[string]struct{ keys, want string }{
+		"the key alone":            {keys: "# the Mac\n" + mac + " u@mac\n"},
+		"the key twice":            {keys: mac + "\nfrom=\"10.0.0.0/8\" " + mac + "\n"},
+		"another behind a command": {keys: mac + "\ncommand=\"x\" " + other + "\n"},
+		"a second key":             {keys: mac + "\n" + other + " u@ipad\n", want: "line 2 of " + keysOfU + " lets a login in by a key of another fingerprint"},
+		"another alone":            {keys: other + "\n", want: "Set THE_KEY"},
+		"a key of no base64":       {keys: mac + "\nssh-ed25519 A\n", want: "another fingerprint"},
+	} {
+		e, m, _, _ := testEnv()
+		withAccount(m)
+		withKeys(m, c.keys, 0o600)
+		err := guardPlan(t, e, spec)
+		if c.want == "" && err != nil || c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
+			t.Errorf("%s: plan = %v, want %q", name, err, c.want)
+		}
+	}
+}
+
+// sshd reads a key after each of OpenSSH's type names, the signature algorithms' too, so another
+// key under any of them fails a guard with a fingerprint. A line the guard cannot read fails it,
+// as sshd may take a type the guard does not know. The guard hashes the base64 whatever key it
+// holds, so one ed25519 key stands for every type.
+func TestGuardWithAFingerprintFailsClosed(t *testing.T) {
+	const another, unread = "lets a login in by a key of another fingerprint", "holds no key that the guard can read"
+	mac, macPrint := testKey(t, 1)
+	other, _ := testKey(t, 2)
+	blob := strings.Fields(other)[1]
+	spec := loginGuard + "fingerprint = \"" + macPrint + "\"\nhint = \"Set THE_KEY\"\n"
+	for line, want := range map[string]string{
+		"rsa-sha2-256 " + blob:                                another,
+		"rsa-sha2-512 " + blob:                                another,
+		"rsa-sha2-256-cert-v01@openssh.com " + blob:           another,
+		"rsa-sha2-512-cert-v01@openssh.com " + blob:           another,
+		"webauthn-sk-ecdsa-sha2-nistp256@openssh.com " + blob: another,
+		`from="10.0.0.0/8" rsa-sha2-512 ` + blob:              another,
+		"no-pty\trsa-sha2-512\t" + blob + " u@ipad":           another,
+		"ssh-new@example.com " + blob:                         unread,
+		"no-pty ssh-new@example.com " + blob:                  unread,
+		`from="a rsa-sha2-512 ` + blob:                        unread,
+		"no-pty":                                              unread,
+	} {
+		e, m, _, _ := testEnv()
+		withAccount(m)
+		withKeys(m, mac+"\n"+line+"\n", 0o600)
+		err := guardPlan(t, e, spec)
+		if err == nil || !strings.Contains(err.Error(), "line 2 of "+keysOfU+" "+want) ||
+			!strings.Contains(err.Error(), "Set THE_KEY") {
+			t.Errorf("%q: plan = %v, want line 2: %q", line, err, want)
+		}
+	}
+}
+
+// An empty fingerprint is a value left unset, and keeps no key: the guard fails with its hint.
+func TestGuardRefusesAnEmptyFingerprint(t *testing.T) {
+	mac, _ := testKey(t, 1)
+	e, m, _, _ := testEnv()
+	withAccount(m)
+	withKeys(m, mac+"\n", 0o600)
+	err := guardPlan(t, e, loginGuard+"fingerprint = \"\"\nhint = \"Set THE_KEY\"\n")
+	if err == nil || !strings.Contains(err.Error(), "no fingerprint") || !strings.Contains(err.Error(), "Set THE_KEY") {
+		t.Errorf("plan = %v, want the empty fingerprint refused with its hint", err)
+	}
+}
+
+func TestGuardFingerprintTakesItsForm(t *testing.T) {
+	e, _, _, _ := testEnv()
+	for spec, want := range map[string]string{
+		loginGuard + "fingerprint = \"MD5:ab\"\n": `fingerprint "MD5:ab" is not SHA256:`,
+		loginGuard + "hint = \"x\"\n":             "hint goes with fingerprint",
+		commandGuard + "fingerprint = \"\"\n":     "fingerprint goes with login_key",
+	} {
+		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": spec}))
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("load of\n%s= %v, want %q", spec, err, want)
+		}
 	}
 }

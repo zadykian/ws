@@ -47,15 +47,16 @@ that of the release's own `install.sh`. The `build` job writes it into `dist` be
 and fails unless the file names the tag and the sum and keeps no such blank. The words check and
 the release take it as they take each file of `dist`. Its first boot runs that release:
 `ws update --version TAG`, which installs it and runs no setup where the machine has none yet, and
-then `ws ubuntu host setup`, as the installer makes a host.
+then `ws ubuntu host setup`, as the installer makes a host. A line before them keeps root's key of
+the fingerprint `WS_SECURITY_MAC_KEY` alone ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
 Three blanks stay the maintainer's. A new server takes these steps, which
 [the server's runbook](../../ubuntu/runbook.md#a-new-server-from-the-installer) and
 [the README](../../README.md#a-new-machine) name:
 
 1. Fill `HOSTNAME`, the machine's name, `HASH`, root's password hash for the console, from
-   `mkpasswd -m sha-512`, and `VALUES`, the text of `/etc/ws/values.yml` as a `|` block, or `""`
-   where no value differs.
+   `mkpasswd -m sha-512`, and `VALUES`, the text of `/etc/ws/values.yml` as a `|` block. It holds
+   `WS_SECURITY_MAC_KEY`, the Mac key's fingerprint, which a host needs.
 1. Copy the file as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
 1. Boot the installer with the volume attached and `autoinstall` on the kernel's line.
 1. Read the first boot's run in `/var/log/cloud-init-output.log`, or by
@@ -134,7 +135,7 @@ refuses deletes nothing.
 
 A step of the job runs [autoinstall-checks.sh](../autoinstall-checks.sh) on the file
 [autoinstall.yaml](../../ubuntu/autoinstall.yaml), in an Ubuntu 26.04 container with
-cloud-init, the installer's version. [autoinstall.sh](../autoinstall.sh) fills a tag and a SHA-256
+cloud-init, the installer's version, and ssh-keygen. [autoinstall.sh](../autoinstall.sh) fills a tag and a SHA-256
 into the file's blanks. It puts `#cloud-config` first, as the tree's file cannot hold that line.
 The cases:
 
@@ -142,7 +143,10 @@ The cases:
   release's;
 - a tag that is no release's and a SHA-256 that is none are refused;
 - `cloud-init schema` passes the whole file and its `user-data`;
-- each command of `late-commands` parses as shell.
+- each command of `late-commands` parses as shell;
+- the `runcmd` line that keeps the Mac's key comes before the host's setup. Of two made-up keys
+  and a comment, it keeps the line of the value's fingerprint alone, and with a value that no line
+  has it changes nothing.
 
 The `client` job's case [16-install.sh](../client/16-install.sh) runs `install.sh` on macOS. It serves the
 tree's own build of ws as the release, with its `ws.sha256`, and checks that the file is
@@ -210,6 +214,10 @@ the next patch version, or the next `rc.N`.
 Three settings are not files, so set them by hand once:
 
 - the secret `FORBIDDEN_WORDS`, the lines of `~/.config/ws/forbidden-words`;
-- a ruleset on the tags `v*` that blocks their update and deletion;
+- a ruleset on the tags `v*` that blocks their update and deletion. It lets any writer create
+  one, and a guest's root writes through the host's token
+  ([gitproxy](../../ubuntu/roles/gitproxy/README.md)). So a guest can tag a release that
+  `ws update` takes. A ruleset on who creates a `v*` tag closes it once that token is the machine
+  account's, which is no admin;
 - immutable releases, so that a published release's files and tag never change. The `publish` job
   reads the setting after it creates a release, and fails where the setting is off.

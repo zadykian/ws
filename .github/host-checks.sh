@@ -1,11 +1,12 @@
 #!/bin/bash
-# The host job's cases, as root on a runner that booted (.github/workflows/README.md#the-host-job).
-# They check the host's setup on a booted machine. It runs twice, and the second changes nothing.
-# Fans stay off where the board is not theirs. ufw holds SSH and Docker's rules for its resolver
-# and the collector, sshd takes keys alone, and a container resolves a name and sends OTLP. Incus
-# holds its objects, on a pool on a loop device, and one declared guest runs. Run as
-# `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and the tree in /opt/ws, as
-# server-checks.sh has them.
+# The host job's cases on the host, as root on a runner that booted (.github/workflows/host.md).
+# They check the host's setup and its guest ci's on a booted machine. It runs twice, and the second
+# changes nothing. Fans stay off where the board is not theirs. ufw holds SSH and Docker's rules
+# for its resolver and the collector, sshd takes keys alone, and a container resolves a name and
+# sends OTLP. Incus holds its objects, on a pool on a loop device, and ci runs, set up by the
+# tree's build. Run as `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and the
+# tree in /opt/ws. A must case fails the job, and a try case, which waits on a service outside the
+# runner, warns alone (case-checks.sh). guest-checks.sh then runs in ci.
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -14,21 +15,14 @@ image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3
 unset XDG_CONFIG_HOME
 sed -i '/^XDG_/d' /etc/environment
 echo '#clear APT::Architecture-Variants;' >>/etc/apt/apt.conf
-export HOME=/root DEBIAN_FRONTEND=noninteractive WS_SIDE=host
+export HOME=/root DEBIAN_FRONTEND=noninteractive
 
-fail() {
-    echo "::error::$*"
-    exit 1
-}
+# shellcheck source=.github/case-checks.sh
+. "$(dirname "$0")/case-checks.sh"
 
-must() {
-    local name=$1
-    shift
-    "$@" || fail "$name"
-    echo "ok: $name"
-}
-
-# The image's Docker and its sources are not ws's, as in server-checks.sh: ws installs its own.
+# The image's Docker and its sources are not ws's: ws installs its own. The purge leaves docker0.
+# apt refuses one repository signed by two keys, and mise adds each with its own key. So the
+# image's sources of Docker and of the git-core PPA go.
 rm -rf /usr/libexec/docker/cli-plugins
 apt-get purge -y docker-ce docker-ce-cli containerd.io
 rm -rf /etc/docker /var/lib/docker /var/lib/containerd
@@ -37,7 +31,8 @@ for f in /etc/apt/sources.list.d/*; do
 done
 apt-get update
 
-# Root logs in by key, as the installer's host does, so the lockout guard passes.
+# Root logs in by key, as the installer's host does, so the lockout guard passes. The key stands
+# for the Mac's, which alone logs in to a host.
 keys=$(mktemp -d)
 ssh-keygen -q -t ed25519 -N '' -f "$keys/key"
 install -d -m 700 /root/.ssh
@@ -47,15 +42,57 @@ install -m 600 "$keys/key.pub" /root/.ssh/authorized_keys
 # pool on the device itself, which ws's values name as a host's installer leaves a partition. Its
 # size passes the guest's quota, which the pool reserves whole.
 pool_file=/mnt/ws-pool.img
-truncate -s 16G "$pool_file"
+truncate -s 32G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
-# The swap file is small, as the runner's disk has no room for one the size of its RAM.
+# zram's device is small, as a trial swaps little, and waagent's swap file goes for it. ClickHouse's
+# volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" >/etc/ws/values.yml
+mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' >/etc/ws/values.yml
+# One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
+# guest's roles, Docker's and devtools' among them, so it takes most of the runner.
+printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' >>/etc/ws/values.yml
 chmod 600 /etc/ws/values.yml
-# apt's daily timers keep the stamps of the image's build, which would start an upgrade under the
-# bootstrap, as server-checks.sh explains. A new machine has none.
+install -d -m 700 /etc/ws/guests/ci
+printf '%s\n' --- 'WS_TUNNEL_ADDRESS: 10.99.1.1/24' 'WS_TUNNEL_PORT: 51821' >/etc/ws/guests/ci/values.yml
+chmod 600 /etc/ws/guests/ci/values.yml
+
+# apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
+# start, systemd takes a stamp from before the boot as a run missed at the boot, and adds the
+# timer's RandomizedDelaySec, which each daemon-reload draws again. The bootstrap starts the timers,
+# then reloads systemd for each unit it enables. So a draw soon falls in the past, and
+# unattended-upgrade holds dpkg's lock under the bootstrap. A new machine's timers have no stamp
+# before their first start, so the stamps go.
+apt_units=(apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service)
+# apt_state shows what starts an upgrade: the uptime, the stamps, and apt's timers and services.
+apt_state() {
+    echo "uptime: $(cut -d' ' -f1 /proc/uptime) s"
+    ls -l --time-style=+%FT%T /var/lib/systemd/timers/stamp-apt-daily* /var/lib/apt/periodic || true
+    systemctl show -p Id,LastTriggerUSec,NextElapseUSecRealtime \
+        -p InactiveExitTimestamp,InactiveEnterTimestamp "${apt_units[@]}"
+}
+apt_state
 rm -fv /var/lib/systemd/timers/stamp-apt-daily{,-upgrade}.timer
+
+# apt_quiet holds where no apt command of the log $1 waited for dpkg's lock, and neither of apt's
+# daily services ran. The image keeps them off, so a run is the bootstrap's. systemd's lines since
+# $2, in seconds since the epoch, show its reloads and a service's start among them.
+apt_quiet() {
+    local status=0 unit
+    apt_state
+    journalctl --no-pager -o short-iso-precise --since "@$2" _PID=1 |
+        grep -E 'Reloading finished|apt-daily' || true
+    if grep -m 5 -e 'Waiting for cache lock' -e 'Could not get lock' "$1"; then
+        status=1
+    fi
+    for unit in apt-daily.service apt-daily-upgrade.service; do
+        if [ "$(systemctl show -P InactiveExitTimestampMonotonic "$unit")" != 0 ]; then
+            echo "$unit ran"
+            status=1
+        fi
+    done
+    return "$status"
+}
 
 # The tree must be root's alone, as setup's guard needs, and /opt and /usr/share too, for mise's.
 chown -R 0:0 /opt/ws
@@ -69,19 +106,63 @@ exits() {
     "$@" || status=$?
     [ "$status" = "$want" ]
 }
+# The host's plan holds each guest's, so a plan of 0 holds ci's too. The forced setup of ci then
+# runs its bootstrap a second time, and must change nothing either.
 must "the plan before the first run has changes to make" exits 2 setup --plan
-must "the first setup runs" setup
+log=$(mktemp)
+since=$(date +%s)
+if ! "$check" -- "$(dirname "$0")/bootstrap.sh" --in-place </dev/null > >(tee "$log") 2>&1; then
+    apt_quiet "$log" "$since" || true
+    fail "the first setup runs"
+fi
+echo "ok: the first setup runs"
+must "no upgrade ran, and no apt command waited for dpkg's lock" apt_quiet "$log" "$since"
 must "the first setup leaves nothing to do" setup --plan
 must "the second setup runs" setup
 must "the second setup leaves nothing to do" setup --plan
+must "the guest's forced setup runs" "$check" -- /usr/local/bin/ws ubuntu host guests setup ci </dev/null
+must "the guest's forced setup leaves nothing to do" setup --plan
 
 # The runner's board is no fans' board, so the fans' units are off by their fact: no service, no
 # config and no driver.
 must "no ws-fans service" test ! -e /etc/systemd/system/ws-fans.service
 must "no fans config" test ! -e /etc/ws/fans.json
 must "no fans driver" bash -c "! (dkms status 2>/dev/null | grep -q nct6687)"
+# Nor has it a TPM, so the TPM's lockout guard is off, and the first run said so.
+must "the runner has no TPM, so the lockout guard is off" bash -c \
+    "test ! -e /dev/tpmrm0 && grep -qF 'guard/tpm-lockout: off on this machine' '$log'"
 
-must "sshd takes keys alone" bash -c "sshd -T | grep -qx 'passwordauthentication no'"
+must "apt reboots the host after an upgrade that asks for it" \
+    bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
+
+# A crash leaves no core, though root raises its own limit: the pipe to false keeps none, and apport,
+# masked, writes none to /var/crash. The same holds in a guest, whose core settings are the host's.
+no_core() {
+    local dir crashes
+    dir=$(mktemp -d)
+    crashes=$(ls -A /var/crash 2>/dev/null || true)
+    (cd "$dir" && bash -c "ulimit -c unlimited 2>/dev/null; kill -SEGV \$\$") || true
+    [ -z "$(ls -A "$dir")" ] && [ "$(ls -A /var/crash 2>/dev/null || true)" = "$crashes" ]
+}
+must "apport is masked" test "$(systemctl is-enabled apport.service || true)" = masked
+must "a crash on the host leaves no core" no_core
+must "zram is the one swap" test "$(swapon --show=NAME --noheadings)" = /dev/zram0
+
+# For root, sshd takes keys alone, and no command or CA of keys lets another in.
+keys_alone() {
+    sshd -T -C user=root,host=h,addr=127.0.0.1 |
+        grep -cxE 'passwordauthentication no|(authorizedkeyscommand|authorizedprincipalscommand|trustedusercakeys) none' |
+        grep -qx 4
+}
+must "sshd takes keys alone" keys_alone
+# A second key of root's, as another device's, fails the lockout guard: the Mac's key alone logs in.
+ssh-keygen -q -t ed25519 -N '' -f "$keys/other"
+cp /root/.ssh/authorized_keys "$keys/authorized_keys"
+cat "$keys/other.pub" >>/root/.ssh/authorized_keys
+second=$(mktemp)
+must "a second key of root's fails the plan at the lockout guard" bash -c \
+    "! /usr/local/bin/ws ubuntu host setup --in-place --plan </dev/null >'$second' 2>&1 && grep -qF 'another fingerprint than $mac_key' '$second'"
+install -m 600 "$keys/authorized_keys" /root/.ssh/authorized_keys
 must "ufw is on, denying what comes in and allowing what goes out" \
     bash -c "ufw status verbose | grep -E 'Status: active|Default: deny \(incoming\), allow \(outgoing\)' | wc -l | grep -qx 2"
 must "ufw lets SSH in" bash -c "ufw status | grep -qE '^22/tcp +ALLOW'"
@@ -100,8 +181,8 @@ must "Incus's pool is ZFS, on the loop device" \
     bash -c "incus storage show ws | grep -q 'driver: zfs' && incus storage show ws | grep -qF 'volatile.initial_source: $loop'"
 must "the bridge is managed, at its default address" \
     bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.100.0.1/24"
-must "the bridge takes both ACLs" bash -c "incus network show incusbr0 | grep -q ws-egress && incus network show incusbr0 | grep -q ws-ingress"
-must "the profile ws holds the guests' proxy to SigNoz" bash -c "incus profile show ws | grep -q 'otlp:'"
+must "the bridge holds no ACL, as each NIC holds its own" bash -c "! incus network show incusbr0 | grep -q security.acls"
+must "the profile ws holds no proxy, as each guest holds its own" bash -c "! incus profile show ws | grep -q 'otlp:'"
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
 must "the table of sources and its set are loaded" \
     bash -c "nft list table bridge ws_sources | grep -q owned4 && nft list table ip ws_guest_out >/dev/null"
@@ -109,24 +190,109 @@ must "ufw lets the guests' DHCP in on the bridge" \
     bash -c "ufw show added | grep -qE 'allow in on incusbr0 .*port 67'"
 must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
 
-# One declared guest. Its setup runs the pushed ws, which this job builds from the tree. That ws
-# names no release, so the guest refuses it, and the run fails there, after the guest exists. So
-# the plan stays due. Check 10 of ubuntu/checks/README.md shows a second run with a release.
-install -d -m 700 /etc/ws/guests/ci
-printf '%s\n' --- 'WS_TUNNEL_ADDRESS: 10.99.1.1/24' 'WS_TUNNEL_PORT: 51821' >/etc/ws/guests/ci/values.yml
-chmod 600 /etc/ws/guests/ci/values.yml
-printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 8GiB}' >>/etc/ws/values.yml
-log=$(mktemp)
-status=0
-/usr/local/bin/ws ubuntu host setup --in-place </dev/null >"$log" 2>&1 || status=$?
-tail -n 5 "$log"
-must "a run with a guest stops at the guest's own setup, which refuses this build" \
-    bash -c "[ $status -ne 0 ] && grep -q 'names no release tag' '$log'"
+# The guest ci, which the runs made and set up by the build and the tree that they pushed.
 must "the guest is launched and runs" bash -c "incus list ci --format csv -c s | grep -qx RUNNING"
+must "a crash in the guest leaves no core" incus exec ci -- bash -c "$(declare -f no_core); no_core"
 must "the guest's root volume holds its quota as refquota and refreservation" \
-    bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/ci | sort -u)\" = 8589934592 ]"
+    bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/ci | sort -u)\" = 25769803776 ]"
 must "the guest takes the profile ws and its NIC's port" \
     bash -c "incus config show ci | grep -q -- '- ws' && [ \"\$(incus config device get ci eth0 host_name)\" = ws-ci ]"
+# The profile takes /dev/incus away, and cloud-init still finds its seed. ci started after the first
+# run's edit of the profile.
+must "the guest has no /dev/incus" incus exec ci -- test ! -e /dev/incus
+must "the guest's cloud-init finishes from its seed" \
+    bash -c "timeout 300 incus exec ci -- cloud-init status --wait | grep -qx 'status: done'"
 must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10"
-must "the ingress ACL lets the guest's tunnel peer in" bash -c "incus network acl show ws-ingress | grep -qF 10.99.1.2"
+# ci's ACLs, and what it may reach: the internet, but not the host or Azure's services.
+must "ci reaches the internet alone" "$(dirname "$0")/egress-checks.sh"
+# The guest's proxy to the host's collector runs as the guest's id, the first. It carries an empty
+# OTLP export from the guest's socket to the collector's receiver of the guests.
+must "the guest holds the first id, and its proxy runs as it" bash -c "[ \"\$(incus config get ci user.ws.uid)\" = 900001 ] &&
+    [ \"\$(incus config device get ci otlp security.uid)\" = 900001 ] && [ \"\$(incus config device get ci otlp security.gid)\" = 900001 ]"
+must "the guest's forkproxy runs as its id" bash -c "pgrep -u 900001 -f forkproxy >/dev/null"
+otlp_from_guest() {
+    incus exec ci -- sh -ec '
+        printf "\0\0\0\0\0" | curl --silent --show-error --max-time 10 --http2-prior-knowledge \
+            --unix-socket /var/lib/ws/handles/otlp.sock --header "content-type: application/grpc" \
+            --header "te: trailers" --data-binary @- --dump-header - --output /dev/null \
+            http://localhost/opentelemetry.proto.collector.logs.v1.LogsService/Export |
+            grep -qiE "^grpc-status: 0[[:space:]]*$"'
+}
+must "the guest's OTLP export reaches the host's collector through its socket" otlp_from_guest
+# ci's collector sends its metrics each minute through the host's, which keeps ci's name on them.
+guest_metric() {
+    local n
+    for _ in $(seq 24); do
+        n=$(docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "SELECT count()
+            FROM signoz_metrics.distributed_time_series_v4 WHERE resource_attrs['host.name'] = 'ci'" 2>&1) || true
+        [ "$n" -gt 0 ] 2>/dev/null && return 0
+        sleep 5
+    done
+    echo "::error::SigNoz holds no metric of ci's: '$n'"
+    return 1
+}
+must "a metric of ci's reaches SigNoz under ci's name" guest_metric
+# The trim drops the past days of a probe's log and keeps today's (ubuntu/roles/signoz/README.md#the-trim).
+must "the trim keeps SigNoz's telemetry under the mark" "$(dirname "$0")/signoz-trim-checks.sh"
+must "ClickHouse's volume holds the data, grows, and caps a full disk" "$(dirname "$0")/signoz-volume-checks.sh"
+# ci and the host send tokens' shapes in a span, logs and journal lines. Each reaches the host's
+# SigNoz as **** (ubuntu/roles/otelcol/README.md#the-tokens-shapes).
+must "a token from ci or the host reaches SigNoz masked" "$(dirname "$0")/redaction-checks.sh" ci
+must "the host's journal keeps the collector's tokens out" "$(dirname "$0")/journal-checks.sh" otelcol-contrib.service
+must "the guest holds its own values, as the host pushed them" \
+    bash -c "incus exec ci -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/ci/values.yml"
+# ci takes no WS_PRIVATE_NETWORK, so its copy holds no resolver of the VPN, and it writes neither
+# the resolver's file nor eth0's route for every other name.
+must "the guest holds no resolver of the VPN" bash -c \
+    "! incus exec ci -- sh -c 'test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || test -e /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf'"
+# The guest's directory of sockets: its id passes it, and another id does not. The guests unit's
+# run sets a changed mode and group back, and says so. Its log names the directory's change.
+dir=/run/ws/guests/ci
+must "the guest's directory is root's and 0710, with its id as its group" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
+must "the directory above the guests' is root's and 0755" bash -c "[ \"\$(stat -c '%a %u %g' /run/ws/guests)\" = '755 0 0' ]"
+install -d -m 0700 -g 0 "$dir"
+/usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || cat "$log"
+must "the guests unit finds the directory changed" grep -qF "set the directory $dir by systemd-tmpfiles" "$log"
+must "the guests unit sets the directory back" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
+systemd-run --unit=ws-check-sock --socket-property="ListenStream=$dir/check.sock" --socket-property=SocketMode=0666 /bin/true
+connects() {
+    setpriv --reuid="$1" --regid="$1" --clear-groups \
+        python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])' "$dir/check.sock"
+}
+must "the guest's id connects to a socket in its directory" connects 900001
+must "another id cannot pass the guest's directory" exits 1 connects 900002
+systemctl stop ws-check-sock.socket ws-check-sock.service
+# With no TPM, each key is sealed by the host's key and ws's agent serves it. Each agent lists the
+# key of its .pub, and the guest's refuses to drop it.
+keydir=/var/lib/ws/keys
+must "the agent's packages are installed" dpkg -s ssh-tpm-agent tpm2-tools
+lists() { SSH_AUTH_SOCK=$1 ssh-add -L | cmp - "$2"; }
+must "the host's agent lists its deploy key" lists /run/ws/ssh-agent-host.sock "$keydir/host/deploy.pub"
+must "ci's agent lists its signing key" lists "$dir/ssh-agent.sock" "$keydir/guests/ci/sign.pub"
+must "no key is in a TPM's form" bash -c "[ -z \"\$(find $keydir -name '*.tpm')\" ]"
+must "each sealed key is 0600" bash -c "[ -z \"\$(find $keydir -name '*.cred' ! -perm 0600)\" ] && [ -n \"\$(find $keydir -name '*.cred')\" ]"
+must "no file of the keys holds a private key in the clear" bash -c "! grep -rqF 'PRIVATE KEY' $keydir"
+must "ci's agent refuses to drop its key" exits 1 env SSH_AUTH_SOCK="$dir/ssh-agent.sock" ssh-add -D
+must "ci's agent keeps its key after the refusal" lists "$dir/ssh-agent.sock" "$keydir/guests/ci/sign.pub"
+must "ci's agent holds 64 MiB, no swap and 20 lines a burst" test "$(systemctl show -p MemoryMax,MemorySwapMax,LogRateLimitBurst \
+    ws-ssh-agent@ci.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
+# ci reaches its agent by its device ssh-agent, as its id, and holds the .pub that the host pushed
+# (ubuntu/roles/incus/handles.md#the-link-to-the-agent).
+ssh_agent_device() { incus config device get ci ssh-agent "$1"; }
+must "ci's device ssh-agent connects to its own directory as its id" bash -c "$(declare -f ssh_agent_device)
+    [ \"\$(ssh_agent_device connect)\" = unix:$dir/ssh-agent.sock ] &&
+    [ \"\$(ssh_agent_device security.uid)\" = 900001 ] && [ \"\$(ssh_agent_device security.gid)\" = 900001 ]"
+must "ci's device ssh-agent makes its socket in the guest root's alone, at 0600" bash -c "$(declare -f ssh_agent_device)
+    [ \"\$(ssh_agent_device uid)\" = 0 ] && [ \"\$(ssh_agent_device gid)\" = 0 ] && [ \"\$(ssh_agent_device mode)\" = 0600 ]"
+must "ci's agent lists its key in the guest" bash -c \
+    "incus exec ci -- env SSH_AUTH_SOCK=/var/lib/ws/handles/ssh-agent.sock ssh-add -L | cmp - $keydir/guests/ci/sign.pub"
+must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/ci/sign.pub"
+must "the image made the guest's directory of handles" incus exec ci -- test -d /var/lib/ws/handles
+# ci reaches its git proxy by gh's socket and git's port, devices that connect as its id
+# (ubuntu/roles/incus/handles.md#the-links-to-the-git-proxy). Only gh's socket takes an owner.
+forward_device() { for k in listen connect security.uid security.gid uid gid mode; do printf '%s,' "$(incus config device get ci "$1" $k)"; done; }
+must "ci's device git-proxy-gh connects as its id, its socket root's at 0600" test "$(forward_device git-proxy-gh)" = \
+    "unix:/var/lib/ws/handles/git-proxy-gh.sock,unix:$dir/git-proxy-gh.sock,900001,900001,0,0,0600,"
+must "ci's device git-proxy-git listens on git's port and connects as its id" test "$(forward_device git-proxy-git)" = \
+    "tcp:127.0.0.1:14380,unix:$dir/git-proxy-git.sock,900001,900001,,,,"
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"

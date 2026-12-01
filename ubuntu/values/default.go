@@ -19,6 +19,11 @@ func Default() Values {
 				"OTEL_LOG_USER_PROMPTS":               "1",
 				"OTEL_LOG_ASSISTANT_RESPONSES":        "1",
 				"OTEL_LOG_TOOL_CONTENT":               "1",
+				"OTEL_LOG_RAW_API_BODIES":             "1",
+				"OTEL_LOG_MANAGED_SETTINGS":           "1",
+				"OTEL_METRICS_INCLUDE_VERSION":        "true",
+				"OTEL_METRICS_INCLUDE_ENTRYPOINT":     "true",
+				"OTEL_METRICS_INCLUDE_REPOSITORY":     "true",
 			},
 		},
 		Docker: Docker{
@@ -27,11 +32,7 @@ func Default() Values {
 			AddressPool: "172.16.0.0/12", AddressPoolSize: 20,
 			PublishIP: "127.0.0.1", BuildCacheKeepDays: 90,
 		},
-		Ikeward: Ikeward{},
-		Signoz: Signoz{
-			URL: "http://127.0.0.1:3301", RetentionDays: 90,
-			Dashboards: []string{"host", "claude"},
-		},
+		Ikeward: IkewardGuest{},
 		Tunnel: Tunnel{
 			Address: "10.99.0.1/24", Port: 51820,
 		},

@@ -13,19 +13,21 @@ and CI.
 
 - `ubuntu/roles/NAME`: a role per directory, with its page, `README.md`, and a line in the
   root README. It holds its mise files by env, `mise.guest.toml` for the guest,
-  `mise.host.toml` for the host and `mise.self-contained.toml` for both where they run SigNoz, and
-  its spec of units where it has any. The
+  `mise.host.toml` for the host and `mise.secrets.toml` for the host's secrets task, and its spec
+  of units where it has any. The
   units run in the order of their `after`
   ([The order](../ubuntu/roles/frame/README.md#the-order)). Each role
   holds its pins, and its templates and files beside its spec. ws-fans, the fans' service, is
   `ws ubuntu host fans`, in `ubuntu/roles/fans/daemon`.
 - `ubuntu/`: Ubuntu's side, its roles in `ubuntu/roles/`. Beside them sit the packages that
-  serve them all, `cli` and `values`, the runbook, and `autoinstall.yaml`, the installer's
-  answers ([The install job](../.github/workflows/release.md#the-install-job)). `guest/` is the
-  guest's run directory, `mise -C /opt/ws/ubuntu/guest`, with its `conf.d` link, its lock and
+  serve them all, `cli`, `handles` and `values`, the runbook, and `autoinstall.yaml`, the
+  installer's answers
+  ([The install job](../.github/workflows/release.md#the-install-job)). `guest/` is the
+  guest's run directory, `mise -C /opt/ws/ubuntu/guest`, with its `conf.d` link and its lock.
+  `host/` is the host's, `mise -C /opt/ws/ubuntu/host`, with its `conf.d` link, its lock and
   `mise-tasks/secrets`, the task that runs the bootstrap under ws's secrets
-  ([The task](../ubuntu/roles/secrets/README.md#the-task)). `host/` is the host's, `mise -C
-  /opt/ws/ubuntu/host`, with its `conf.d` link. A role's mise file names its side. `values` types
+  ([The task](../ubuntu/roles/secrets/README.md#the-task)). A guest runs no such task. A role's mise
+  file names its side. `values` types
   each side's values: `/etc/ws/values.yml`, on the machine alone, such as the cable's port on a host
   ([The cable](../ubuntu/roles/cable/README.md#the-cable)).
 - `go.mod` and `go.sum`: the Go module `github.com/zadykian/ws`, at the root.
@@ -41,10 +43,11 @@ and CI.
   the guest's part and `mise.host.toml` the host's, and `plugins/ws` the plugin that hands ws's
   units to `ws unit`. A role holds
   its spec, `units.toml.tmpl`, where it has units, and its mise files by env beside its page. Each
-  side's `mise/`, `ubuntu/guest/mise/` and `macos/mise/`, holds one link, `conf.d`, to its
-  directory of roles, and its lock
-  ([The frame](../ubuntu/roles/frame/README.md)). The roles' tools lock in
-  `ubuntu/guest/mise/mise.guest.lock`. `mise.macos.toml` is the Mac's part, and
+  side's `mise/`, `ubuntu/guest/mise/`, `ubuntu/host/mise/` and `macos/mise/`, holds one link,
+  `conf.d`, to its directory of roles, and its lock
+  ([The frame](../ubuntu/roles/frame/README.md)). A guest's tools lock in
+  `ubuntu/guest/mise/mise.guest.lock`, and the host's fnox in `ubuntu/host/mise/mise.host.lock`.
+  `mise.macos.toml` is the Mac's part, and
   `macos/roles/frame` and `macos/facts` its frame and its units' values
   ([The Mac's frame](../macos/roles/frame/README.md)). `macos/mise/mise.macos.lock`
   locks the Mac's tools, gh among them, by their SHA-256.
@@ -70,8 +73,7 @@ and CI.
 - `.githooks/`: the hooks that check each commit for the words of the local list and for secrets.
 - `.claude/`: this file, the rules of `rules/`, Claude Code's `settings.json` and the lint
   plugin's `lint-gates` ([Where else to look](#where-else-to-look)).
-- `.github/workflows/`: `ci.yml`, with the jobs `lint`, `server`, `host`, `install` and
-  `signoz`;
+- `.github/workflows/`: `ci.yml`, with the jobs `lint`, `host`, `install` and `signoz`;
   `client.yml`, with `client`, whose cases are `.github/client/NN-*.sh`; `client-cld.yml`, with
   `client-cld`; `rules.yml`,
   the checks of zadykian/toolkit on a pull request; and `issues.yml`, its check of an issue. The
@@ -96,12 +98,12 @@ The gates are `shell`, `yamllint`, `tombi`, `stylua`, `sizecheck`, `vale`, `lych
 unzip, on Linux or on macOS on arm64.
 It installs yamllint into `.cache`, and `.tools/run` downloads the rest there.
 
-The tests are CI's jobs ([Checks](../.github/workflows/README.md)). `server` builds ws and runs
-`ws ubuntu guest setup` twice as root on a booted runner, with setup's plan. It checks the config that
-Fresh reads too, Docker's forward policy and published ports, and the secrets task
-([The server job](../.github/workflows/server.md)). `host`, a try that fails no pull request, runs
-`ws ubuntu host setup` twice the same way, with fans off by their fact
-([The host job](../.github/workflows/README.md#the-host-job)).
+The tests are CI's jobs ([Checks](../.github/workflows/README.md)). `host` builds ws and runs
+`ws ubuntu host setup` twice as root on a booted runner, with setup's plan and fans off by their
+fact. Its first run sets the guest `ci` up by the build and the tree. In `ci` it checks the config
+that Fresh reads too, Docker's forward policy and published ports, and that a guest keeps no secret.
+On the host it checks the secrets key and the secrets task. It fails a pull request, but for its try
+cases, which warn alone ([The host job](../.github/workflows/host.md)).
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`
 sets up a Mac on GitHub's macOS runner by `ws macos setup`, whose last run must call no sudo and whose
@@ -137,11 +139,11 @@ LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//'
 
 Each rule links where the repository gives its reason: a doc, a comment or a CI job.
 
-- `mise bootstrap` sets up the machine that runs it. CI's `server` job runs it on a booted runner
-  ([The server job](../.github/workflows/server.md)).
-- A second run changes nothing: CI's `server` job runs `ws ubuntu guest setup` twice. It fails where
-  `ws ubuntu guest setup --plan` does not exit 0, after the first run and after the second
-  ([server-checks.sh](../.github/server-checks.sh)). CI's `client` job asks the same of
+- `mise bootstrap` sets up the machine that runs it. CI's `host` job runs it on a booted runner,
+  and in its guest `ci` ([The host job](../.github/workflows/host.md)).
+- A second run changes nothing: CI's `host` job runs `ws ubuntu host setup` twice, then `ci`'s
+  setup by force. It fails where `ws ubuntu host setup --plan`, which holds `ci`'s, does not exit
+  0 after each ([host-checks.sh](../.github/host-checks.sh)). CI's `client` job asks the same of
   `ws macos setup --plan` after its first run, and no sudo of its second
   ([28-bootstrap.sh](../.github/client/28-bootstrap.sh)).
 - `release.yml` checks a release's files and notes for the local list's words before it publishes
@@ -161,8 +163,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   SHA-256 that `.github/autoinstall.sh` fills in
   ([autoinstall.yaml](../ubuntu/autoinstall.yaml)). So is mise's binary. `ws ubuntu guest setup`
   and `ws macos setup` hold its SHA-256 for each target ([mise.go](../internal/setup/mise.go)).
-  So is the server's fnox:
-  GitHub's digest of its release asset for each platform is in `ubuntu/guest/mise/mise.guest.lock`
+  So is the host's fnox:
+  GitHub's digest of its release asset for each platform is in `ubuntu/host/mise/mise.host.lock`
   ([secrets](../ubuntu/roles/secrets/README.md#fnox)). So is
   yamllint ([lint-requirements.in](../.github/lint-requirements.in)), and so are the Mac's gh, fnox,
   age-plugin-yubikey, seward and ikeward, by `macos/mise/mise.macos.lock`

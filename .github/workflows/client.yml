@@ -37,7 +37,7 @@ jobs:
   # ikeward's commands against a stand-in of its binary (95-ikeward-switch). Last, one
   # more bootstrap must call no sudo, and its plan and mise dot status --missing exit 0
   # (96-converged). A stand-in that makes no utun fails the job, as the daemon's device makes one.
-  # Gated as ci.yml's server job.
+  # Gated as ci.yml's host job.
   client:
     if: >-
       (github.event.action != 'opened' || !github.event.pull_request.draft) &&

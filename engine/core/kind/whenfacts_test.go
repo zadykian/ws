@@ -8,7 +8,24 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// The facts beside the board's and the GPU's: interface, set and container.
+// The facts beside the board's and the GPU's: interface, exists, set, container and tpm.
+
+func TestExistsHoldsWhereThePathIs(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files["/etc/a.conf"] = nil
+	if got, _ := planGated(t, m, `{ exists = "/etc/a.conf" }`); got == nil {
+		t.Error("/etc/a.conf exists: plan = none, want the file")
+	}
+	got, said := planGated(t, m, `{ exists = "/etc/b.conf" }`)
+	if got != nil || !slices.Contains(said, `say: file/a: off on this machine, as its exists is not "/etc/b.conf"`) {
+		t.Errorf("no /etc/b.conf: plan = %q, said %q; want none, and why", got, said)
+	}
+	e, _, _, _ := testEnv()
+	_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ exists = "etc/a.conf" }`), "r/a": "x"}))
+	if err == nil || !strings.Contains(err.Error(), `when: exists "etc/a.conf" is not of the form`) {
+		t.Errorf("load with a relative path = %v, want it refused", err)
+	}
+}
 
 func TestInterfaceHoldsWhereTheLinkExists(t *testing.T) {
 	m := effecttest.NewMachine()
@@ -85,6 +102,38 @@ func TestWhenContainerRefusesAnotherWant(t *testing.T) {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ container = "` + want + `" }`), "r/a": "x"}))
 		if err == nil || !strings.Contains(err.Error(), `when: container "`+want+`" is not of the form ^yes$`) {
 			t.Errorf("load with container %q = %v, want it refused", want, err)
+		}
+	}
+}
+
+func TestWhenTPMHoldsWhereTheResourceManagerIs(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files["/dev/tpmrm0"] = nil
+	if got, _ := planGated(t, m, `{ tpm = "yes" }`); got == nil {
+		t.Error("/dev/tpmrm0: plan = none, want the file")
+	}
+	got, said := planGated(t, m, `{ tpm = "!yes" }`)
+	if got != nil || !slices.Contains(said, `say: file/a: off on this machine, as its tpm is "yes"`) {
+		t.Errorf("/dev/tpmrm0 with !yes: plan = %q, said %q; want none, and why", got, said)
+	}
+	// /dev/tpm0 alone is the raw device, which one process holds at a time: the agents share none.
+	m = effecttest.NewMachine()
+	m.Files["/dev/tpm0"] = nil
+	if got, _ := planGated(t, m, `{ tpm = "!yes" }`); got == nil {
+		t.Error("no /dev/tpmrm0 with !yes: plan = none, want the file")
+	}
+	got, said = planGated(t, m, `{ tpm = "yes" }`)
+	if got != nil || !slices.Contains(said, `say: file/a: off on this machine, as its tpm is not "yes"`) {
+		t.Errorf("no /dev/tpmrm0: plan = %q, said %q; want none, and why", got, said)
+	}
+}
+
+func TestWhenTPMRefusesAnotherWant(t *testing.T) {
+	e, _, _, _ := testEnv()
+	for _, want := range []string{"no", "tpm2", "!no"} {
+		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ tpm = "` + want + `" }`), "r/a": "x"}))
+		if err == nil || !strings.Contains(err.Error(), `when: tpm "`+want+`" is not of the form ^yes$`) {
+			t.Errorf("load with tpm %q = %v, want it refused", want, err)
 		}
 	}
 }

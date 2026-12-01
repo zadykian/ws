@@ -8,10 +8,12 @@ A person does these steps at ws, in this order. The Mac's side sets them in its 
 A release publishes `autoinstall.yaml`, the installer's answers for Ubuntu Server 26.04. With it
 the installer sets root's keys from the GitHub account, and the console password. The first boot
 runs the host's setup of that release, `ws ubuntu host setup`, so the steps by hand below are not
-done. A host holds no secret, so none comes after it.
+done. The secrets come after it, by `ws macos secrets add HOST` on the Mac.
 
 1. Fill the file's host name, root's hash, from `mkpasswd -m sha-512`, and the values, as a `|`
-   block of `/etc/ws/values.yml`'s text, or `""` where no value differs.
+   block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's
+   fingerprint, as `ssh-keygen -lf` of its `.pub` prints it on the Mac
+   ([SSH](roles/security/README.md#ssh)).
 2. Copy it as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
 3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone.
    Leave the pool's partition unformatted, with no filesystem, and note its
@@ -19,35 +21,49 @@ done. A host holds no secret, so none comes after it.
 4. Read the first boot's run in `/var/log/cloud-init-output.log`, or by
    `cloud-init status --wait --long`. The values on the volume cannot name the partition, which
    exists after the storage step, so the run fails at the pool. Put the partition in
-   `/etc/ws/values.yml` as `WS_INCUS_POOL_SOURCE`, and run `ws ubuntu host setup` again.
+   `/etc/ws/values.yml` as `WS_INCUS_POOL_SOURCE`, and run `ws ubuntu host setup` again. Before
+   the setup, the first boot keeps root's line of the Mac key's fingerprint alone. Where no line
+   has it, the setup's guard fails and names the keys.
 
 [The autoinstall file](../.github/workflows/release.md#the-autoinstall-file) says what the
 release fills in.
 
 ## The steps by hand
 
-A cloud VM has no installer, so it takes these steps. So does any server whose installer ran
-without the file, which is a host: bare metal.
+A cloud VM has no installer, so it takes these steps. So does a server whose installer ran
+without the file. Either is a host, bare metal or a cloud VM, and runs its guests
+([The guests of a host](#the-guests-of-a-host)).
 
-1. Log in as the installer's user, by key. Run `sudo -H ssh-import-id gh:LOGIN`, which imports the
-   GitHub account's keys into `/root/.ssh/authorized_keys`, which root logs in by afterward
-   ([SSH](roles/security/README.md#ssh)). ws copies no key from
-   the installer's `authorized_keys`.
-2. Let in SSH, TCP port 22, and the tunnel's UDP port, `WS_TUNNEL_PORT`, 51820 by default, where
-   the machine ends the tunnel. Do so in the provider's firewall, or the network's where the
-   machine has no provider. A guest holds no filter of its
-   own ([No filter](roles/security/README.md#no-filter)), and every tunnel peer reaches the VPN
-   there.
-3. Where a value differs from its default, write `/etc/ws/values.yml`, root's and mode 600, with
-   each such value. Where none is, the bootstrap writes it ([the values](../README.md#running-it-again)).
-   A cloud VM has no host to take SigNoz and a tunnel from, so set `WS_SELF_CONTAINED: true` there,
-   which makes it run both ([signoz](roles/signoz/README.md#the-self-contained-mode)). Setup
-   refuses a guest outside a container with the mode off.
-4. Run `install.sh` as root, by the three lines of
+1. Log in by key, as root or as the installer's or the provider's user. On a cloud VM,
+   cloud-init has put the provider's keys in root's `/root/.ssh/authorized_keys` behind a forced
+   command that refuses a login. ssh-import-id skips a key that is there, so delete those lines
+   first. Then run
+   `ssh-import-id gh:LOGIN` as root, by `sudo -H` from the user, which imports the GitHub
+   account's keys into root's file ([SSH](roles/security/README.md#ssh)). ws copies no key from
+   another file. Keep the Mac's line alone, delete each other, and set `WS_SECURITY_MAC_KEY` to
+   the Mac key's fingerprint in step 4.
+2. A cloud VM holds no user but root. Its provider's user takes sudo with no password, so that
+   user's key is root's too, and the guard never reads it. Give the cloud-config
+   `disable_root: false` and `users: []` where the provider takes one. Otherwise, once root logs
+   in, run `userdel -r USER`, USER the provider's user. A host on bare metal keeps the installer's
+   user, and keeps the Mac's line alone in its `~/.ssh/authorized_keys` too, as it holds sudo.
+3. Let in TCP 22, and UDP at the host's `WS_TUNNEL_PORT`, 51820 by default, and at each guest's
+   ([The guests of a host](#the-guests-of-a-host)). Do so in the provider's firewall, or the
+   network's where the machine has no provider. ufw stays on at the host and lets in the same
+   ports ([The host's firewall](roles/security/README.md#the-hosts-firewall)). Oracle's Ubuntu
+   image is the exception: its rules of its own in `/etc/iptables` reject ahead of ufw's chains.
+   Remove those rules before the setup, or take another image.
+4. Write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY` and each value
+   that differs from its default ([the values](../README.md#running-it-again)). A cloud VM's pool
+   takes an attached volume whole: set `WS_INCUS_POOL_SOURCE` to its `/dev/disk/by-id/ID`
+   ([incus](roles/incus/README.md#the-objects)).
+5. Run `install.sh` as root, by the three lines of
    [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It
    installs ws alone, as `/usr/local/bin/ws`, which root's `PATH` holds, and prints the next command.
-5. Run `ws ubuntu guest setup` as root on a guest, a cloud VM, and `ws ubuntu host setup` on a
-   host. A host holds no secret, so the secrets below are a guest's alone.
+6. Run `ws ubuntu host setup` as root. A host keeps its guests' secrets, by
+   [its secrets key](roles/secrets/README.md#the-secrets-key). Where the machine lacks their
+   hardware, as a cloud VM, the roles `fans` and `cable` and nvidia's driver stay off by their
+   facts.
 
 ## The guests of a host
 
@@ -59,12 +75,13 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
    ends the guest's tunnel ([tunnel](roles/tunnel/README.md#the-guests-tunnels)). Let in each
    port, as the host's own, in the network's firewall.
 2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
-   and sets it up, without the secrets.
-3. Where the guest needs the secrets, make its host key a recipient as for any server
-   ([the secrets](../macos/runbook.md#the-secrets)), then run
-   `ws ubuntu host guests setup NAME --secrets` on the host. `ws ubuntu host guests list` shows
-   each guest's state.
-4. To take a guest away, take it out of the list, then run
+   and sets it up. A new guest's root takes the GitHub account's keys at its
+   first boot, as the installer's host does.
+3. Put each new guest's signing key on GitHub, as
+   [A guest's signing key](#a-guests-signing-key) says.
+4. A guest takes no secret of its own: the host keeps them, and serves its guests by sockets
+   ([gitproxy](roles/gitproxy/README.md)). `ws ubuntu host guests list` shows each guest's state.
+5. To take a guest away, take it out of the list, then run
    `ws ubuntu host guests remove NAME`, which asks first. Run `ws macos remove NAME` on the Mac
    where it knows the guest as a server.
 
@@ -81,12 +98,106 @@ name exits 2.
   missing. Where the key is there and its `.pub` is not, it writes the `.pub` again by
   `ssh-keygen -y`. Where both are there, or the `.pub` alone is, it changes nothing and exits 1.
 - `ws ubuntu ssh list` prints a line for each `.pub` whose name passes the rule: `NAME`, `TYPE`,
-  `FINGERPRINT` as `ssh-keygen -l` prints it and `STORE`, which is `file`, tab-separated, with no
-  header. A `.pub` with no OpenSSH key beside it gets `-`, `-` and `error`, its reason goes to
-  standard error, and `list` exits 1.
+  `FINGERPRINT` as `ssh-keygen -l` prints it and `STORE`, tab-separated, with no header. `STORE` is
+  `file`, or `host` for a `.pub` alone whose key the host's agent at `/var/lib/ws/handles/ssh-agent.sock`
+  lists, as a guest's `ws-sign` is. A `.pub` with no OpenSSH key beside it or in that agent gets
+  `-`, `-` and `error`, its reason goes to standard error, and `list` exits 1.
 - `ws ubuntu ssh remove NAME` deletes the key and its `.pub`, whichever exist, once you type the name
   again. `--yes` skips the question, which a run with no terminal must pass. It deletes nothing
   and exits 1 where `NAME` is no OpenSSH private key.
+
+## The host's keys
+
+A host keeps each guest's key and its own deploy key under `/var/lib/ws/keys`, in its TPM where it
+has one ([sshagent](roles/sshagent/README.md#the-keys)).
+
+### A guest's signing key
+
+A guest signs its commits by the host's agent, which holds its key
+([Signing](roles/git/README.md#signing)). Until GitHub knows the key, the guest's commits show
+unverified, and the ruleset on `main` refuses them.
+
+- After a guest's first run, add `/var/lib/ws/keys/guests/NAME/sign.pub` of the host to
+  `@zadykiand`'s settings on GitHub, as a signing key. Delete the guest's old file key there.
+- To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and `sign.pub`,
+  in that directory. The next `ws ubuntu host setup` makes a new key, restarts its agent and pushes
+  the `.pub`, which goes to GitHub as above.
+- After [the keys' reset](#the-keys-reset), each guest's key is new, and goes to GitHub the same way.
+
+### A guest's key for GitHub
+
+A guest holds no ssh key for GitHub. Its git leads ssh's forms of GitHub's URLs to the host's
+git proxy ([Git credentials](roles/git/README.md#git-credentials)). Such a key serves only a form
+that no line leads away, as `ssh://git@github.com:22/` or an ssh alias. Root in a guest could copy
+one, and it pushes by the account's rights, not the token's. Where a guest holds one made by hand,
+`ws ubuntu ssh list` shows it. Run `ws ubuntu ssh remove NAME` there, then delete its `.pub` from
+`@zadykiand`'s settings on GitHub, as an authentication key or a deploy key. `ws-sign` is the
+host's, not such a key.
+
+### The guests' tokens of old
+
+A guest set up before its host's git proxy took the tokens from the secrets held them: gh's login
+held `WS_GITHUB_TOKEN`, and `/etc/ws/git-tokens.toml` `WS_GIT_TOKENS`. No guest is a recipient of
+the secrets now, so replace both on the Mac: a new classic token for `@zadykiand`, and a new token
+for each server of `WS_GIT_TOKENS`. Run the host's setup with the
+secrets, then revoke the old tokens on GitHub and on each server.
+
+### The TPM's lockout
+
+Until lockoutAuth is set, any root on the host may clear the TPM, and its keys with it. Set it
+once, on a host with a TPM. Make a random value on the Mac and keep it there, as in its password
+manager. Then pass it on stdin, never as an argument, which `ps` would show:
+
+```sh
+ssh HOST 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
+```
+
+The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value too.
+
+### The keys' reset
+
+After a TPM is turned on, off or cleared, or the host has a new board, `state/ssh-agent-keys` fails
+on a key of the other form, or a key no longer opens. The secrets key and a credential that no
+longer open fail too. Then make every key anew:
+
+1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
+   `/etc/credstore.encrypted/ws-*`. With the clone gone, setup makes the keys before the task runs.
+2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
+3. Run `ws macos secrets add HOST` on the Mac, for the host's new deploy key and secrets key. It seals
+   the host's profile to the new recipient and clones the secrets again, and the next
+   `ws ubuntu host setup --secrets` seals the credentials again.
+4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
+
+A guest gone for good keeps its key, for a guest launched anew under its name. To end it, remove
+`/var/lib/ws/keys/guests/GUEST` and its key on GitHub.
+
+## SigNoz's volume
+
+ClickHouse's data sits on a fixed volume, an ext4 image mounted from boot
+([The volume](roles/signoz/README.md#the-volume)). Each step is by hand, as root, on the host.
+
+- **To grow it**, raise `WS_SIGNOZ_STORAGE_CAP_GIB` or `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT` in
+  `/etc/ws/values.yml`, and run `ws ubuntu host setup`. ClickHouse runs through it.
+- **To shrink it**, as setup refuses a lower size, which may lose data:
+    1. Bring the data under the new size's mark: `ws ubuntu host signoz trim --mark-bytes N`, with
+       N under that mark. Then wait ten minutes: ClickHouse removes a dropped part's files eight
+       minutes after the drop.
+    2. Stop ClickHouse and the mount: `docker stop signoz-telemetrystore-clickhouse-0-0`, then
+       `systemctl stop var-lib-ws-signoz-clickhouse.mount`.
+    3. Shrink the filesystem, then the file, to the same size NEWM in MiB, and never the file
+       alone: `e2fsck -f /var/lib/ws/signoz/clickhouse.img`,
+       `resize2fs /var/lib/ws/signoz/clickhouse.img NEWMM`, then
+       `truncate -s NEWMM /var/lib/ws/signoz/clickhouse.img`.
+    4. Lower the value, and run `ws ubuntu host setup`, which starts the mount and the stack.
+       Take NEWM at or under the size that the lower value gives, in whole 128 MiB: setup grows
+       an image under that size to it, and refuses one over it.
+- **A full volume** stops the inserts, and the root goes on. `systemctl status
+  ws-signoz-trim.service` says why the trim did not free it, and `df -h
+  /var/lib/ws/signoz/clickhouse` shows it. Wait for midnight UTC, when today's day can go, or
+  grow the volume. To free it at once, drop a partition of today's by hand, with its table and
+  its `partition_id` from `system.parts`:
+  `docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "ALTER TABLE
+  signoz_logs.logs_v2 DROP PARTITION ID 'ID'"`.
 
 ## The checks on the real machine
 
@@ -110,19 +221,20 @@ in `/opt/ws/ubuntu/guest` with umask 022, from `/`. A second run changes nothing
 - A ws of another version than `/usr/local/bin/ws`, which the units run, is refused before any
   write, `--in-place` included, and so is a missing file there. `ws update --version X.Y.Z`
   installs that release there.
-- `--plan` plans these steps, and mise's bootstrap, or the task `secrets` where setup would run it,
-  where none of them is due, and changes nothing. It exits 0 where nothing would change, and 2
-  where something would.
-- `--secrets` runs the task `secrets` in place of the bootstrap, as below.
+- `--plan` plans these steps, and mise's bootstrap where none of them is due, and changes nothing.
+  It exits 0 where nothing would change, and 2 where something would. A host's plan goes through
+  the task `secrets` where its setup would run it.
+- A guest takes no `--secrets`: its host keeps its secrets. A host's `--secrets` runs the task
+  `secrets` in place of the bootstrap, as below.
 - `ws update`, as root, brings ws to the latest release, or to `--version`'s, and runs that ws's
   setup, once a setup has written the miserc. A new release, or a trial's end, takes it, not `install.sh`
   ([Update](../.github/workflows/release.md#update)).
 
 The secrets come once the Mac has run `ws macos secrets init`, one run for all servers, and
-then `ws macos secrets add NAME`, which makes ws's host key a recipient of the secrets
+then `ws macos secrets add HOST`, which makes the host's secrets key a recipient of the secrets
 repository ([The secrets](../macos/runbook.md#the-secrets)). add then runs
-`ws ubuntu guest setup --secrets` at ws, whose task `secrets` clones the secrets on its first run and
-writes what they give, such as `/etc/ws/env` and gh's login
+`ws ubuntu host setup --secrets` at the host, whose task `secrets` clones the secrets on its first
+run and seals what they give its guests
 ([The repository](roles/secrets/README.md#the-repository)). A later run under the secrets takes
 the form below.
 
@@ -136,18 +248,14 @@ ws ubuntu guest setup --plan
 The tree's `locked = true` installs a tool only as the lock holds it, by its URL and checksum, as
 CI's runs do. The plan changes nothing, and exits 0 where a run would change nothing.
 
-A run under ws's secrets, or its plan, goes through `ws ubuntu guest setup`, whose task `secrets`
-fetches them by the host key and passes its arguments to the bootstrap
-([The task](roles/secrets/README.md#the-task)):
+A host takes them alike: `ws macos secrets add HOST` makes its secrets key the recipient and runs
+`ws ubuntu host setup --secrets` there, whose last line is the secrets key's recipient and its
+fingerprint. Its timer fetches hourly after ([The task](roles/secrets/README.md#the-task)).
 
-```sh
-ws ubuntu guest setup --secrets
-ws ubuntu guest setup --secrets --plan
-```
+Without `--secrets`, a host's setup runs the task where `/var/lib/ws/secrets` stands, and the
+bootstrap where it does not. `--plan` plans through the task there, so the clone fast-forwards
+first, and the plan reads the secrets that origin holds. A run of the bootstrap without the task
+loads no `secrets` env, and leaves what that env's inputs made unchanged.
 
-Without `--secrets`, setup runs the task where `/var/lib/ws/secrets` stands, and the bootstrap
-where it does not. `--plan` plans through the task there, so the clone fast-forwards first, and
-the plan reads the secrets that origin holds.
-
-A run of the bootstrap without the task loads no `secrets` env, and keeps the files that env's
-inputs write as they are.
+A guest's run removes its clone of the secrets and `/etc/ws/git-tokens.toml`, which its own task
+once wrote ([secrets](roles/secrets/README.md), [git](roles/git/README.md#git-credentials)).

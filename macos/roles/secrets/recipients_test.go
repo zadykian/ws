@@ -8,12 +8,15 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// otherHost is a second server's host key.
-const otherHost = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostB"
+// otherHost is a second server's host key, and otherRecipient a second host's secrets key.
+const (
+	otherHost      = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostB"
+	otherRecipient = "age1seckeywscqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+)
 
 func TestRecipientsReadsTheLabels(t *testing.T) {
 	r, err := secrets.Recipients([]byte(fnoxWrote), secrets.SharedProvider)
-	want := map[string]string{secrets.NanoLabel: recipientB, secrets.BackupLabel: backupKey, "ws-a": hostKey}
+	want := map[string]string{secrets.NanoLabel: recipientB, secrets.BackupLabel: backupKey, "ws-a": hostRecipient}
 	if err != nil || !maps.Equal(r, want) {
 		t.Errorf("Recipients gives %v, %v, want %v", r, err, want)
 	}
@@ -23,12 +26,12 @@ func TestRecipientsReadsTheLabels(t *testing.T) {
 }
 
 func TestWithRecipientsRewritesTheTableAlone(t *testing.T) {
-	r := map[string]string{"ws-b": otherHost, secrets.BackupLabel: backupKey, "ws-a": hostKey, secrets.NanoLabel: recipientB}
+	r := map[string]string{"ws-b": otherHost, secrets.BackupLabel: backupKey, "ws-a": hostRecipient, secrets.NanoLabel: recipientB}
 	text, err := secrets.WithRecipients([]byte(fnoxWrote), secrets.SharedProvider, r)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := strings.Replace(fnoxWrote, `ws-a = "`+hostKey+`"`+"\n", `ws-a = "`+hostKey+`"`+"\n"+`ws-b = "`+otherHost+`"`+"\n", 1)
+	want := strings.Replace(fnoxWrote, `ws-a = "`+hostRecipient+`"`+"\n", `ws-a = "`+hostRecipient+`"`+"\n"+`ws-b = "`+otherHost+`"`+"\n", 1)
 	if string(text) != want {
 		t.Errorf("WithRecipients gives\n%s\nwant\n%s", text, want)
 	}

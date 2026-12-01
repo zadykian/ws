@@ -2,7 +2,11 @@ package cli
 
 import (
 	"bytes"
+	"context"
+	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -24,15 +28,11 @@ const (
 	loads   = `awk -F  *= * $1 == "vm.swappiness" { print $2 } ` + swappinessFile
 )
 
-// baseUnits loads the specs for the default values on m and u, and returns their units in the
-// order they run, with what they say on out.
-func baseUnits(t *testing.T, m *effecttest.Machine, u *effecttest.Units) ([]kind.Unit, *effecttest.Out) {
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+// baseUnits loads the specs of side for its default values on m and u, and returns their units in
+// the order they run, with what they say on out.
+func baseUnits(t *testing.T, side string, m *effecttest.Machine, u *effecttest.Units) ([]kind.Unit, *effecttest.Out) {
 	out := &effecttest.Out{}
-	return loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: v, Side: "guest", Self: selfPath}), out
+	return loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: sideValues(t)[side], Side: side, Self: selfPath}), out
 }
 
 func TestBaseUpgradesFileIsTodays(t *testing.T) {
@@ -41,7 +41,7 @@ func TestBaseUpgradesFileIsTodays(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
-	units, _ := baseUnits(t, m, u)
+	units, _ := baseUnits(t, "guest", m, u)
 	applyUnit(t, units, "file/base-upgrades")
 	const path = "/etc/apt/apt.conf.d/20auto-upgrades"
 	if got := m.Files[path]; !bytes.Equal(got, want) || m.Modes[path] != 0o644 || m.Owners[path] != [2]int{} {
@@ -62,7 +62,7 @@ func TestBaseSwapOffInAContainer(t *testing.T) {
 	for _, mark := range []string{"/.dockerenv", "/run/.containerenv", "/run/systemd/container"} {
 		m := effecttest.NewMachine()
 		m.Files[mark] = nil
-		units, out := baseUnits(t, m, &effecttest.Units{})
+		units, out := baseUnits(t, "host", m, &effecttest.Units{})
 		for _, name := range []string{"state/base-swap", "service/base-sysctl"} {
 			if got := applyUnit(t, units, name); got != nil {
 				t.Errorf("%s, %s: plan %q, want none", mark, name, got)
@@ -79,8 +79,8 @@ func TestBaseSwapOffInAContainer(t *testing.T) {
 	}
 }
 
-// The swap's plan reads the disk of the machine that runs it, never the fake's. So the test reads
-// the spec as the values fill it, and state.swap's own test shows that size_mib makes the size.
+// The test reads the spec as the values fill it, and the swap's own tests show that size_mib makes
+// the device's size.
 func TestBaseSwapTakesTheValuesSize(t *testing.T) {
 	text, err := os.ReadFile("../roles/base/units.toml.tmpl")
 	if err != nil {
@@ -116,7 +116,7 @@ func TestBaseSysctlRestartsOnDrift(t *testing.T) {
 		}}
 		m.Results[inForce] = effecttest.Result{Out: []byte(tc.now)}
 		m.Results[loads] = effecttest.Result{Out: []byte("10\n")}
-		units, _ := baseUnits(t, m, u)
+		units, _ := baseUnits(t, "host", m, u)
 		applyUnit(t, units, "file/base-swappiness")
 		applyUnit(t, units, "service/base-sysctl")
 		restarts := 0
@@ -134,10 +134,79 @@ func TestBaseSysctlRestartsOnDrift(t *testing.T) {
 func TestBaseSwappinessFileInAContainer(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/.dockerenv"] = nil
-	units, _ := baseUnits(t, m, &effecttest.Units{})
+	units, _ := baseUnits(t, "guest", m, &effecttest.Units{})
 	applyUnit(t, units, "file/base-swappiness")
 	got := string(m.Files[swappinessFile])
 	if !strings.HasPrefix(got, "# Written by github.com/zadykian/ws") || !strings.HasSuffix(got, "\nvm.swappiness = 10\n") {
 		t.Errorf("the file:\n%s\nwant the header and vm.swappiness = 10", got)
+	}
+}
+
+// realTools runs sed and awk, the commands of waagent's unit, on a file of the test's own, as the
+// fake machine cannot say what they do. The rest of the machine stays fake.
+type realTools struct {
+	*effecttest.Machine
+	conf string
+}
+
+func (r realTools) Run(ctx context.Context, _ string, args ...string) ([]byte, error) {
+	i := slices.IndexFunc(args, func(a string) bool { return a == "sed" || a == "awk" })
+	if i < 0 {
+		return nil, fmt.Errorf("no sed or awk in %q", args)
+	}
+	argv := slices.Clone(args[i:])
+	for j, a := range argv {
+		if a == waagentConf {
+			argv[j] = r.conf
+		}
+	}
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) //nolint:gosec // sed or awk, with the unit's own arguments
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
+	return cmd.Output()
+}
+
+func (r realTools) Pass(ctx context.Context, _ bool, name string, args ...string) error {
+	_, err := r.Run(ctx, name, args...)
+	return err
+}
+
+const waagentConf = "/etc/waagent.conf"
+
+// waagent's swap is set off where its config exists, on a host: an image without it plans nothing.
+// The edit runs the real sed and awk on a key in each place. The fake machine would give each the
+// same result.
+func TestBaseWaagentSwapOff(t *testing.T) {
+	m := effecttest.NewMachine()
+	units := coresUnits(t, m, &effecttest.Units{})
+	if got := applyUnit(t, units, "state/base-waagent-swap"); got != nil {
+		t.Errorf("plan with no %s = %q, want none", waagentConf, got)
+	}
+	for name, in := range map[string]string{
+		"in the middle":      "A=1\nResourceDisk.EnableSwap=y\nB=2\n",
+		"on the last line":   "A=1\nResourceDisk.EnableSwap=y\n",
+		"with no final line": "A=1\nResourceDisk.EnableSwap=y",
+		"the only line":      "ResourceDisk.EnableSwap=y\n",
+		"set twice":          "ResourceDisk.EnableSwap=y\nA=1\n ResourceDisk.EnableSwap = y\n",
+		"absent":             "A=1\n",
+		"already off":        "A=1\nResourceDisk.EnableSwap=n\n",
+	} {
+		conf := filepath.Join(t.TempDir(), "waagent.conf")
+		if err := os.WriteFile(conf, []byte(in), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		m := effecttest.NewMachine()
+		m.Files[waagentConf] = []byte(in)
+		units := coresUnits(t, realTools{m, conf}, &effecttest.Units{})
+		applyUnit(t, units, "state/base-waagent-swap")
+		got, err := os.ReadFile(conf) //nolint:gosec // a temporary path of the test
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := strings.Count(string(got), "EnableSwap"); n != 1 || !strings.HasSuffix(string(got), "\nResourceDisk.EnableSwap=n\n") && string(got) != "ResourceDisk.EnableSwap=n\n" {
+			t.Errorf("%s: %q becomes %q, want one key at n, last", name, in, got)
+		}
+		if again := applyUnit(t, units, "state/base-waagent-swap"); again != nil {
+			t.Errorf("%s: a second plan = %q, want none", name, again)
+		}
 	}
 }

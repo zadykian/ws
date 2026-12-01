@@ -1,18 +1,15 @@
 package values
 
-import "testing"
+import (
+	"testing"
 
-// One exporter endpoint on each side. The host's own SigNoz and a self-contained guest's are on
-// loopback. A guest under a host reaches the host's by the profile's socket.
-func TestTheExportersEndpointFollowsTheSideAndTheMode(t *testing.T) {
+	"github.com/zadykian/ws/ubuntu/handles"
+)
+
+// One exporter endpoint on each side. The host's own SigNoz is on loopback. A guest reaches it by
+// the socket that its device makes.
+func TestTheExportersEndpointFollowsTheSide(t *testing.T) {
 	guest, err := Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, want := guest.OTLPEndpoint(), "unix:///var/lib/ws/otlp/signoz.sock"; got != want {
-		t.Errorf("a guest under a host exports to %s, want %s", got, want)
-	}
-	self, err := Parse([]byte("WS_SELF_CONTAINED: true\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,9 +17,12 @@ func TestTheExportersEndpointFollowsTheSideAndTheMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, got := range map[string]string{"a self-contained guest": self.OTLPEndpoint(), "the host": host.OTLPEndpoint()} {
-		if got != "127.0.0.1:14317" {
-			t.Errorf("%s exports to %s, want 127.0.0.1:14317", name, got)
+	for name, c := range map[string]struct{ got, want string }{
+		"a guest":  {guest.OTLPEndpoint(), "unix:///var/lib/ws/handles/otlp.sock"},
+		"the host": {host.OTLPEndpoint(), "127.0.0.1:14317"},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s exports to %s, want %s", name, c.got, c.want)
 		}
 	}
 }
@@ -33,5 +33,18 @@ func TestOnlyTheHostScrapesTheSensors(t *testing.T) {
 	host, _ := ParseHost(nil)
 	if guest.Sensors() || !host.Sensors() {
 		t.Errorf("guest %v, host %v: want the host alone", guest.Sensors(), host.Sensors())
+	}
+}
+
+// The host's collector takes the guests' data on a port of its own, which their devices connect
+// to: SigNoz's intake is another.
+func TestOnlyTheHostReceivesTheGuests(t *testing.T) {
+	guest, _ := Parse(nil)
+	host, _ := ParseHost(nil)
+	if guest.ReceivesGuests() || !host.ReceivesGuests() {
+		t.Errorf("guest %v, host %v: want the host alone", guest.ReceivesGuests(), host.ReceivesGuests())
+	}
+	if handles.GuestsIntake != "127.0.0.1:4319" || handles.GuestsIntake == SignozIntake {
+		t.Errorf("the guests' receiver is %s, SigNoz's intake %s", handles.GuestsIntake, SignozIntake)
 	}
 }

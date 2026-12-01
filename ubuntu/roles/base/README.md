@@ -2,14 +2,16 @@
 
 The `base` role sets up the ground every machine stands on. It installs the packages every machine
 gets, and sets the locale `en_US.UTF-8` and the time zone UTC. It turns on unattended upgrades,
-and keeps a swap file, `/swapfile`, the size of the RAM rounded up to a whole GiB. The role holds
+and keeps the one swap on zram, `/dev/zram0`, the size of the RAM rounded up to a whole GiB. On a
+host it turns core dumps off ([Cores](#cores)), and journald forwards nothing to rsyslog
+([The journal](#the-journal)). The role holds
 mise config and a spec of ws's units ([The frame](../frame/README.md)):
 
 | File | What it holds |
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | The git-core PPA, the packages, and the units of every guest. |
-| [`mise.host.toml`](mise.host.toml) | The same lines, for a host. |
-| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades and apt's timers, the swap file and the swappiness. |
+| [`mise.host.toml`](mise.host.toml) | The same lines, for a host, and the units that turn cores off and waagent's swap. |
+| [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, journald, the swap, the swappiness and the cores. |
 | [`files/`](files) | The files that the units write, and the allowance of the PPA's origin. |
 
 The values are `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MB` and `WS_BASE_SWAPPINESS`
@@ -32,8 +34,9 @@ The PPA's index for apt's amd64v3 variant holds no `git`. A machine that set
 [files/52unattended-upgrades-git-core](files/52unattended-upgrades-git-core) goes to
 `/etc/apt/apt.conf.d/` and allows the PPA's origin, so unattended-upgrades installs each release of
 its git within a day.
-[The `server` job](../../../.github/workflows/server.md) proves the move to the PPA's git. It starts
-from Ubuntu's, as the runner's image has the PPA's. It fails where the setup leaves a git below 2.54.
+[The `host` job](../../../.github/workflows/host.md) proves the move to the PPA's git in its guest
+`ci`. It starts from Ubuntu's, which the guest's image holds. It fails where the setup leaves a
+git below 2.54.
 
 Setting a global `core.hooksPath` would not serve: a repository that sets its own, as ws does with
 `.githooks`, skips it. Hooks in git's config run beside the repository's own.
@@ -57,21 +60,45 @@ upgrade of unattended-upgrades that ships other settings asks which file to keep
 role's where no one answers. Where the package's is taken, the next run writes the role's back.
 apt's daily timers and unattended-upgrades' check at shutdown are enabled and kept running.
 
-## The swap file
+A host reboots at 04:00 after an upgrade that asks for a reboot, as a kernel's fix does. Its unit
+`file/base-reboot` writes [files/51unattended-upgrades-reboot](files/51unattended-upgrades-reboot),
+which sorts after the stock file and sets `Automatic-Reboot` and its time. No value sets either. A
+guest shares its host's kernel and has no unit: its claude sessions come back by
+[their restore](../claude/README.md#sessions-after-a-reboot). Its line is in `mise.host.toml` alone.
 
-`WS_BASE_SWAP_SIZE_MB` sets another size in MiB, and 0 none. The file replaces the installer's
-`/swap.img`. A run stops before it changes the swap where the disk lacks room for the file and
-2 GiB more. It stops too where swapping an area off would bring back more than half the memory
-available. The values refuse a negative size.
+## The journal
 
-A file of another size is made again, not resized. `fallocate` allocates it under another name, or
-zeros do where the file system lacks `fallocate`, and on no other error. Then `mkswap` makes it a
-swap area, and a rename gives it its name. So a run cut short leaves no file that `swapon` would
-refuse.
+Ubuntu's `/usr/lib/systemd/journald.conf.d/syslog.conf` sets `ForwardToSyslog=yes`, so rsyslog's
+files under `/var/log` keep a second copy of each line, a token that a tool printed included. They
+keep it past the journal's rotation, and outside its access. `/etc/systemd/journald.conf.d/syslog.conf`
+sets `no`. It takes the same name, as a file of `/etc` replaces one of `/usr/lib` by its name.
+Another name would sort before Ubuntu's, which would win. Where the file changes, the run restarts
+`systemd-journald.service`, which reads its config as it starts. The kernel's messages still reach
+`kern.log`, as rsyslog reads them apart. Lines that rsyslog wrote before stay until logrotate ends
+them.
 
-A container shares its host's kernel, and so its swap and `vm.swappiness`: there the swap file's
-unit and the restart of `systemd-sysctl` are off, and say so. The swappiness's file is written
-everywhere.
+## The swap
+
+A swapped page holds a process's memory, secrets included, so no page reaches a disk. The one swap
+is zram, which keeps its pages compressed in memory, and none past a reboot. It needs no key, as an
+encrypted swap file would. `WS_BASE_SWAP_SIZE_MB` sets another size in MiB, and 0 none. zram takes
+memory only as pages fill it, so its size may match the RAM's. The values refuse a negative size.
+
+Ubuntu's `systemd-zram-generator` makes the device. Its file, `/etc/systemd/zram-generator.conf`,
+stands over the package's, which would make one of half the RAM, and at 0 it names no device. A
+size that changes restarts `systemd-zram-setup@zram0.service`, which makes the device again.
+
+Once zram is on, a run swaps off each other area of `/proc/swaps`. It drops each swap line of
+`/etc/fstab`, and removes the areas' files and the installer's `/swap.img`.
+It stops before it changes the swap where swapping the areas off, zram's included, would bring
+back more than half the memory available in all. On a host, Azure's waagent makes `/mnt/swapfile`
+again at each boot where `/etc/waagent.conf` sets `ResourceDisk.EnableSwap=y`, as GitHub's runner
+image does. Where the file exists, a run sets the key to `n`.
+
+A container shares its host's kernel, and so its swap and `vm.swappiness`. Every guest is one, so
+the swap's unit and the restart of `systemd-sysctl` are a host's alone: `side = "host"` drops them
+from a guest, whose mise file names neither. A host in a container skips both, and says so. The
+swappiness's file is written everywhere.
 
 ## The swappiness
 
@@ -80,3 +107,19 @@ cache in preference to swapping memory out. `WS_BASE_SWAPPINESS` sets another, f
 `/etc/sysctl.d/99-swappiness.conf`, and the values refuse one outside that range. Where the
 kernel's value differs from the file's, the run restarts `systemd-sysctl.service`. It applies every
 file of `/etc/sysctl.d` as boot does, so a key changed by hand there takes effect too.
+
+## Cores
+
+A core dump writes a process's memory to disk in the clear, secrets included. So a host keeps
+none, and a guest neither: `core_pattern` and `suid_dumpable` are no namespace's, and the program
+of a pipe runs in the host's. The units sit in `mise.host.toml` alone.
+
+- `/etc/sysctl.d/99-cores.conf` sets `fs.suid_dumpable = 0` and `kernel.core_pattern =
+  |/bin/false`, a pipe that keeps no core. Its name sorts after Ubuntu's `10-coredump-debian.conf`.
+  Where `/proc/sys` holds other values, the run restarts `systemd-sysctl.service`.
+- `/etc/systemd/system.conf.d/99-cores.conf` sets `DefaultLimitCORE=0:0` for every unit, which
+  the run puts in force by `systemctl daemon-reexec`. Root raises its own hard limit, and a pipe
+  ignores the limit, so no `limits.d` file would serve. Debian's soft limit of 0 stays.
+- apport writes its pipe and `2` back at each boot, so the run masks `apport.service`, and stops
+  it, before the restart that writes ws's values. A purge would not serve: `ubuntu-server` depends
+  on apport, and its removal pulls `systemd-coredump`. A mask of a missing unit reads `masked` too.

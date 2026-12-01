@@ -10,7 +10,7 @@ use_versions_host = false
 # MISE_LOCKED.
 locked = true
 
-# The repository of ws's secrets, which both sides read. The guest's task secrets fetches it by
-# the host key (ubuntu/roles/secrets/README.md).
+# The repository of ws's secrets, which a host reads: its task secrets fetches it by the host's
+# deploy key (ubuntu/roles/secrets/README.md). A guest reads none.
 [env]
 WS_SECRETS_REPO = "git@github.com:zadykian/ws-secrets.git"

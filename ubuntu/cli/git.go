@@ -20,10 +20,10 @@ import (
 func newGitCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("git", "the git role's checks and procedures, which its units run",
 		newGitCheckCmd(p), newGitIncludedCmd(p), newGitCommitMsgCmd(p), newGitPrePushCmd(p), newGitTokensCmd(p),
-		newGitClonesCmd(p), newGitCredentialCmd(p))
+		newGitClonesCmd(p))
 }
 
-// gitInputs reads what git's commands act on: the values and root's account. The tokens' file
+// gitInputs reads what git's commands act on: the values and root's account. The servers file
 // is the role's own to read.
 func gitInputs(ctx context.Context, m effect.Machine) (values.Values, account.Account, error) {
 	v, err := values.Load(m, guestVars)
@@ -38,12 +38,11 @@ func gitInputs(ctx context.Context, m effect.Machine) (values.Values, account.Ac
 func newGitCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
-		Short: "refuse git's clones and tokens that the role would act on, and note what shadows ws's settings",
-		Long: "It reads the values of " + guestVars + " and " + git.TokensFile + ", where there is one, or " + git.TokensVar +
-			" in the secrets task's run, which writes the file. It fails where an " +
-			"entry of WS_GIT_CLONES holds a user name or a token in its URL, or where the tokens' file is refused " +
+		Short: "refuse git's clones and servers that the role would act on, and note what shadows ws's settings",
+		Long: "It reads the values of " + guestVars + " and " + values.GitServersFile + ", where there is one. It fails where an " +
+			"entry of WS_GIT_CLONES holds a user name or a token in its URL, or where the servers file is refused " +
 			"(ubuntu/roles/git/README.md#git-credentials). No message quotes a token or a repository.\n\nIt prints a warning on stdout for each setting of ~/.gitconfig that shadows " +
-			"/etc/ws/gitconfig's, by its name, never its value. The git role's guard runs it, before the tokens " +
+			"/etc/ws/gitconfig's, by its name, never its value. The git role's guard runs it, before the routes " +
 			"and the clones.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -51,7 +50,7 @@ func newGitCheckCmd(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			notes, err := git.Check(c.Context(), p.Machine, a, v, p.TaskEnv(secretsTask))
+			notes, err := git.Check(c.Context(), p.Machine, a, v)
 			for _, n := range notes {
 				_, _ = fmt.Fprintln(c.OutOrStdout(), "warning: "+n)
 			}
@@ -84,27 +83,6 @@ func newGitIncludedCmd(p enginecli.Env) *cobra.Command {
 				return engine.ExitStatus{Code: 1}
 			}
 			return nil
-		},
-	}
-}
-
-// newGitCredentialCmd returns ws ubuntu guest git credential.
-func newGitCredentialCmd(p enginecli.Env) *cobra.Command {
-	return &cobra.Command{
-		Use:   "credential KEY [ACTION]",
-		Short: "answer git's request for the token of a server besides GitHub, from " + git.TokensFile,
-		Long: "git runs it as the account, as the credential program that /etc/ws/tokens.gitconfig gives " +
-			"each URL, with the URL's key and git's action, and git's request on its standard input. For get, it prints the username and the " +
-			"token of the URL whose key is KEY. For store and erase, or a key that the file lacks, it prints nothing, " +
-			"so that git asks its next program. It reads no values file " +
-			"(ubuntu/roles/git/README.md#git-credentials).",
-		Args: cobra.RangeArgs(1, 2),
-		RunE: func(c *cobra.Command, args []string) error {
-			action := ""
-			if len(args) == 2 {
-				action = args[1]
-			}
-			return git.Answer(p.Machine, args[0], action, c.InOrStdin(), c.OutOrStdout())
 		},
 	}
 }
@@ -156,13 +134,13 @@ func newGitPrePushCmd(p enginecli.Env) *cobra.Command {
 
 // newGitTokensCmd returns ws ubuntu guest git tokens.
 func newGitTokensCmd(p enginecli.Env) *cobra.Command {
-	return gitProcedure(p, "tokens", "write the credential programs of the URLs of "+git.TokensFile,
-		"Each URL of "+git.TokensFile+" gets ws's credential program in /etc/ws/tokens.gitconfig, root's with the "+
-			"account's group, which names no token (ubuntu/roles/git/README.md#git-credentials). Without the "+
-			"file, tokens.gitconfig goes. In the secrets task's run, it reads "+git.TokensVar+", which that run writes "+
-			"to the file, and a plan nowhere. The git role's run state runs it, after the role's check.",
+	return gitProcedure(p, "tokens", "lead git's other servers of "+values.GitServersFile+" to the host's git proxy",
+		"Each server of "+values.GitServersFile+", which the host pushes to the guest of WS_PRIVATE_NETWORK, gets "+
+			"a url.insteadOf to the git proxy's route of its key in /etc/ws/tokens.gitconfig, which names no token "+
+			"(ubuntu/roles/git/README.md#git-credentials). Without the file, tokens.gitconfig goes. The git role's "+
+			"run state runs it, after the role's check.",
 		func(_ values.Values, a account.Account) resource.Resource {
-			return git.Tokens{M: p.Machine, A: a, Lookup: p.TaskEnv(secretsTask)}
+			return git.Routes{M: p.Machine, A: a}
 		})
 }
 
@@ -170,7 +148,7 @@ func newGitTokensCmd(p enginecli.Env) *cobra.Command {
 func newGitClonesCmd(p enginecli.Env) *cobra.Command {
 	return gitProcedure(p, "clones", "clone each repository of WS_GIT_CLONES whose dest is missing, as root",
 		"A clone is made once and never pulled (ubuntu/roles/git/README.md#clones). The git role's run "+
-			"state runs it, after the tokens.",
+			"state runs it, after the routes.",
 		func(v values.Values, a account.Account) resource.Resource {
 			return git.Clones{M: p.Machine, A: a, Clones: v.Git.Clones}
 		})
