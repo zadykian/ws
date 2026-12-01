@@ -9,7 +9,7 @@ claude's usage.
 
 The role is a host's: its lines are in `mise.host.toml` alone, and its keys, `WS_SIGNOZ_*`, in
 the host's values. A guest has no SigNoz: its collector sends to the host's by a socket
-([the link](../incus/sockets.md#the-link-to-signoz)).
+([the link](../incus/handles.md#the-link-to-signoz)).
 
 ## The stack
 

@@ -1,6 +1,6 @@
 // Package handles lists what a host gives each guest: a way to a service of the host's, which
 // holds the secret that the guest never does. The roles, the checks and the pages that name a
-// handle read this list (ubuntu/roles/incus/sockets.md).
+// handle read this list (ubuntu/roles/incus/handles.md).
 package handles
 
 import (

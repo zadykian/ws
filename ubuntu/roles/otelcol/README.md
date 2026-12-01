@@ -110,8 +110,8 @@ change brings. ikeward's daemon has the same filter
 
 The values of each side give one endpoint for the exporter to SigNoz, with `tls.insecure` in both
 forms ([values.OTLPEndpoint](../../values/otlp.go)). The host's is its own SigNoz, `127.0.0.1:14317`.
-A guest's is the Unix socket `/var/lib/ws/otlp/signoz.sock`, which the guest's device makes
-([incus](../incus/sockets.md#the-link-to-signoz)). The collector's gRPC exporter takes the
+A guest's is the Unix socket `/var/lib/ws/handles/otlp.sock`, which the guest's device makes
+([incus](../incus/handles.md#the-link-to-signoz)). The collector's gRPC exporter takes the
 `unix:///` form: a run of the 0.162.0 collector sent metrics through it to a second collector that
 listened on the socket.
 
@@ -124,7 +124,7 @@ package, whose preinst keeps an account that it finds.
 
 A host's collector takes its guests' OTLP by gRPC on `127.0.0.1:4319`, the receiver `otlp/guests`.
 Each guest's device `otlp` connects there from the guest's socket
-([incus](../incus/sockets.md#the-link-to-signoz)), so the guests' data passes the host's
+([incus](../incus/handles.md#the-link-to-signoz)), so the guests' data passes the host's
 collector on its way to SigNoz. Its pipelines for traces and logs mask the tokens' shapes as the
 others do, and the metrics' holds no text to mask. They run no `resource_detection`, which would
 put the host's name in place of the guest's. The port is TCP on the host's loopback, so no id gates

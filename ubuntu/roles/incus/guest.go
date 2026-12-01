@@ -60,7 +60,7 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 	}
 }
 
-// handleDevice builds a guest's device of one handle (sockets.md). Its proxy runs as the guest's id,
+// handleDevice builds a guest's device of one handle (handles.md). Its proxy runs as the guest's id,
 // never as the host's root. A socket in the guest has its owner and its mode.
 func handleDevice(h handles.Handle, name string, id int) map[string]any {
 	proxy := strconv.Itoa(id)

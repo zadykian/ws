@@ -1,6 +1,8 @@
-# A guest's sockets
+# A guest's handles
 
 This page of the [incus](README.md) role says how a guest reaches the host's services by a socket.
+A handle is what a host gives a guest for that: a way to a service of the host's, which holds the
+secret that the guest never does.
 [`ubuntu/handles`](../../handles/handles.go) lists them: each one's device, its ends in the guest and
 on the host, and its socket's owner and mode.
 
@@ -51,7 +53,7 @@ guest's own device `otlp` carries its collector to the host's, which sends to Si
 | Key | Value |
 | --- | --- |
 | `type`, `bind` | `proxy`, `instance`: the device listens in the guest and connects from the host. |
-| `listen` | `unix:/var/lib/ws/otlp/signoz.sock`, a socket in the guest. |
+| `listen` | `unix:/var/lib/ws/handles/otlp.sock`, a socket in the guest. |
 | `connect` | `tcp:127.0.0.1:4319`, the host collector's receiver of the guests, on its loopback. |
 | `uid`, `gid`, `mode` | `800`, `800` and `0600`: the socket is `otelcol-contrib`'s alone. |
 | `security.uid`, `security.gid` | [The guest's id](#a-guests-id) for both: the proxy never runs as the host's root. |
@@ -77,8 +79,8 @@ number. They are the IDs of `handles.OtelcolID`, the same in every guest,
 so they are fixed: the guest's role [otelcol](../otelcol/README.md) makes
 the account with them before the `.deb`.
 
-**The socket's directory.** The image holds it, as [the sockets in a guest](#the-sockets-in-a-guest)
-say.
+**The socket's directory.** The image holds it, as [the directory of handles](#the-directory-of-handles)
+says.
 
 ## The link to the agent
 
@@ -89,7 +91,7 @@ TPM or without, as the host serves the same socket either way:
 | Key | Value |
 | --- | --- |
 | `type`, `bind` | `proxy`, `instance`: the device listens in the guest and connects from the host. |
-| `listen` | `unix:/var/lib/ws/ssh-agent/agent.sock`, a socket in the guest. |
+| `listen` | `unix:/var/lib/ws/handles/ssh-agent.sock`, a socket in the guest. |
 | `connect` | `unix:/run/ws/guests/NAME/ssh-agent.sock`, in [the guest's directory](#a-guests-directory). |
 | `uid`, `gid`, `mode` | `0`, `0` and `0600`: the socket is root's alone. |
 | `security.uid`, `security.gid` | [The guest's id](#a-guests-id), which the guest's directory admits, and no other guest's. |
@@ -109,7 +111,7 @@ device has one listen, so gh's socket and git's port take one each:
 | Key | Value |
 | --- | --- |
 | `type`, `bind` | `proxy`, `instance`: each device listens in the guest and connects from the host. |
-| `listen` | `git-proxy-gh`: `unix:/var/lib/ws/git-proxy/gh.sock`. `git-proxy-git`: `tcp:127.0.0.1:14380`, as git takes no socket. |
+| `listen` | `git-proxy-gh`: `unix:/var/lib/ws/handles/git-proxy-gh.sock`. `git-proxy-git`: `tcp:127.0.0.1:14380`, as git takes no socket. |
 | `connect` | `git-proxy-gh`: `unix:/run/ws/guests/NAME/git-proxy-gh.sock`. `git-proxy-git`: `unix:/run/ws/guests/NAME/git-proxy-git.sock`. Both in [the guest's directory](#a-guests-directory). |
 | `uid`, `gid`, `mode` | `git-proxy-gh`'s: `0`, `0` and `0600`, root's alone. A port takes none. |
 | `security.uid`, `security.gid` | [The guest's id](#a-guests-id), for both. |
@@ -119,23 +121,28 @@ stays open to any process of the guest. Its socket reaches git's routes alone, a
 answers any other Host there with 403, so that `api.github.com` takes no token by it. A process of
 the guest can still push by git's routes, as the git proxy adds the token there.
 
-## The sockets in a guest
+## The directory of handles
 
-A guest's end of each device is a socket under `/var/lib/ws/`, in a directory of its own:
+A guest's end of each device is a socket in one directory, `/var/lib/ws/handles`, named as the
+host's end is:
 
 | Socket | Its device |
 | --- | --- |
-| `/var/lib/ws/otlp/signoz.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
-| `/var/lib/ws/ssh-agent/agent.sock` | `ssh-agent`, [the link to the agent](#the-link-to-the-agent). |
-| `/var/lib/ws/git-proxy/gh.sock` | `git-proxy-gh`, [the links to the git proxy](#the-links-to-the-git-proxy). |
+| `/var/lib/ws/handles/otlp.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
+| `/var/lib/ws/handles/ssh-agent.sock` | `ssh-agent`, [the link to the agent](#the-link-to-the-agent). |
+| `/var/lib/ws/handles/git-proxy-gh.sock` | `git-proxy-gh`, [the links to the git proxy](#the-links-to-the-git-proxy). |
+
+[`ubuntu/handles`](../../handles/handles.go) holds the list, which the devices and the image read.
+The checks in shell spell each path out, so a move edits them too. git's port, `127.0.0.1:14380`,
+is no socket. `/root/.ssh/ws-sign.pub` is no socket either: it stays at the path that the Mac
+holds too.
 
 A device makes its socket and no directory. A guest whose directory is missing at its start fails
-the device, so Incus stops the guest. The directories are not in `/run` or `/tmp`, which a guest
-mounts after its devices start, over what Incus binds there. The image holds the three, as the
-template of a file `README` in each: Incus makes the directory of a template's path as it creates
-the instance. So the agent's and the git proxy's devices add none.
+the device, so Incus stops the guest. The directory is not in `/run` or `/tmp`, which a guest
+mounts after its devices start, over what Incus binds there. The image holds it, as the template
+of a file `README`: Incus makes the directory of a template's path as it creates the instance. So
+no device adds it.
 
-A guest made from an image before the three lacks `ssh-agent` and `git-proxy`. Its `otlp` still works,
-as `/var/lib/ws/otlp` is there. The agent's and the git proxy's devices stop its start, so launch it
-anew from the new image: take it out of `WS_INCUS_GUESTS`, run `ws ubuntu host guests remove NAME`,
-and list it again.
+A guest made from an image before the one directory lacks `/var/lib/ws/handles`, so its devices
+stop its start. Launch it anew from the new image: take it out of `WS_INCUS_GUESTS`, run
+`ws ubuntu host guests remove NAME`, and list it again.

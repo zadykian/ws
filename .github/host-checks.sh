@@ -277,7 +277,7 @@ must "ci's agent keeps its key after the refusal" lists "$dir/ssh-agent.sock" "$
 must "ci's agent holds 64 MiB, no swap and 20 lines a burst" test "$(systemctl show -p MemoryMax,MemorySwapMax,LogRateLimitBurst \
     ws-ssh-agent@ci.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
 # ci reaches its agent by its device ssh-agent, as its id, and holds the .pub that the host pushed
-# (ubuntu/roles/incus/sockets.md#the-link-to-the-agent).
+# (ubuntu/roles/incus/handles.md#the-link-to-the-agent).
 ssh_agent_device() { incus config device get ci ssh-agent "$1"; }
 must "ci's device ssh-agent connects to its own directory as its id" bash -c "$(declare -f ssh_agent_device)
     [ \"\$(ssh_agent_device connect)\" = unix:$dir/ssh-agent.sock ] &&
@@ -289,7 +289,7 @@ must "ci's agent lists its key in the guest" bash -c \
 must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/ci/sign.pub"
 must "the image made the guest's directory of handles" incus exec ci -- test -d /var/lib/ws/handles
 # ci reaches its git proxy by gh's socket and git's port, devices that connect as its id
-# (ubuntu/roles/incus/sockets.md#the-links-to-the-git-proxy). Only gh's socket takes an owner.
+# (ubuntu/roles/incus/handles.md#the-links-to-the-git-proxy). Only gh's socket takes an owner.
 forward_device() { for k in listen connect security.uid security.gid uid gid mode; do printf '%s,' "$(incus config device get ci "$1" $k)"; done; }
 must "ci's device git-proxy-gh connects as its id, its socket root's at 0600" test "$(forward_device git-proxy-gh)" = \
     "unix:/var/lib/ws/handles/git-proxy-gh.sock,unix:$dir/git-proxy-gh.sock,900001,900001,0,0,0600,"

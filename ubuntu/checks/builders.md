@@ -160,14 +160,14 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
 49. forkproxy runs as the guest's id on the host and still reaches `127.0.0.1:4319`:
     `pgrep -u "$(incus config get NAME user.ws.uid)" -f forkproxy` finds it, and check 9 passes.
     CI's `host` job settles it for its guest `ci`: "the guest's forkproxy runs as its id".
-50. Incus makes `/var/lib/ws/otlp`, `ssh-agent` and `git-proxy` from the image's template files,
-    so a guest's first start does not fail a device: launch a new guest and `incus list` shows
-    it `Running`. CI's `host` job checks the three in its guest `ci`.
+50. Incus makes `/var/lib/ws/handles` from the image's template file, so a guest's first start
+    does not fail a device: launch a new guest and `incus list` shows it `Running`. CI's `host`
+    job checks the directory in its guest `ci`.
 51. A collector's `unix://` exporter works over the real device, and SigNoz receives a guest's
     data: check 9.
 52. A guest whose device lost `security.uid`, `security.gid` or `mode` is edited back by the next
     run: `incus config device unset NAME otlp mode`, then `ws ubuntu host setup` restores it. A
-    missing directory fails a guest's start: remove `/var/lib/ws/otlp` from a stopped guest's
+    missing directory fails a guest's start: remove `/var/lib/ws/handles` from a stopped guest's
     disk and start it, and `incus start` fails on the device.
 
 ## The GPU and the host's VPN
@@ -211,9 +211,9 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     landing logs unfiltered until that restart.
 64. A guest's first run after the landing removes `/etc/ws/env`, `/etc/ws/gh-token` and
     `claude.env`, check 15. gh's `hosts.yml` then holds the placeholder `ws-git-proxy` alone.
-65. A guest made before its image held `/var/lib/ws/ssh-agent` and `git-proxy` fails to start on
-    its new devices: launch it anew, as [sockets.md](../roles/incus/sockets.md) says. After the host's
-    setup, `incus list` shows every guest `Running`.
+65. A guest made before its image held `/var/lib/ws/handles` fails to start on its new devices:
+    launch it anew, as [handles.md](../roles/incus/handles.md) says. After the host's setup,
+    `incus list` shows every guest `Running`.
 66. The Mac's key: after the installer's first boot, `ssh-keygen -lf /root/.ssh/authorized_keys`
     prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY`. No guest holds
     `/dev/incus`: `incus exec NAME -- test ! -e /dev/incus`. `apt-config dump | grep

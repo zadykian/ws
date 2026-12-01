@@ -17,16 +17,16 @@ lines sit in `mise.host.toml` ([The frame](../frame/README.md)). Its Go is in th
 The units wait on the secrets role's `credential/ws-git-tokens`, which seals the credentials, and
 incus's `state/incus-guests` waits on them: a guest's setup clones through its git proxy. The
 socket makes the guest's directory of sockets first, and incus's tmpfiles line then sets it, as the
-agent's socket does ([A guest's directory](../incus/sockets.md#a-guests-directory)).
+agent's socket does ([A guest's directory](../incus/handles.md#a-guests-directory)).
 
 ## The sockets
 
 `ws-git-proxy@GUEST.socket` listens at `/run/ws/guests/GUEST/git-proxy-gh.sock` for gh and at
 `git-proxy-git.sock` for git, root's and `0666`, in the guest's directory of sockets
-([A guest's directory](../incus/sockets.md#a-guests-directory)). That directory admits the guest's
+([A guest's directory](../incus/handles.md#a-guests-directory)). That directory admits the guest's
 id alone. The socket starts its service at the first connection. A guest reaches them by two
 devices of incus's, gh's socket and git's port on its loopback
-([The links to the git proxy](../incus/sockets.md#the-links-to-the-git-proxy)). Any process of the
+([The links to the git proxy](../incus/handles.md#the-links-to-the-git-proxy)). Any process of the
 guest opens the port, so it has a socket of its own, which takes git's routes alone.
 
 `ws ubuntu host git-proxy guests`, the unit `state/git-proxy-guests`, enables and starts each
