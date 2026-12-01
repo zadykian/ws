@@ -231,7 +231,11 @@ In `ci`, curl over `/var/lib/ws/handles/git-proxy-gh.sock` gets 200 for ws's rep
 and `gh api` reads it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
 `main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
 The journal holds a line a call, and no value. No output of the task's holds a value, the
-endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token.
+endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token. The scan
+reads the files whose ctime is since the case's start, binary ones too, as no copy is older than its
+value. The image's own tools under `/opt` are older, so it skips them. It skips a file of 1 GiB
+or more too, as `grep -a` reads ClickHouse's image as one line, and prints its name. A find or a
+grep that fails fails the case, but for a file that is gone between them.
 `ci` holds none either. [scan.sh](../../ubuntu/checks/scan.sh) seeks each value, and the endpoint,
 in `ci`'s files changed since the case's start, its processes' environments and command lines, and
 its journal since then. A ws that copied a token into `ci`, by a file, a variable of a process or a
