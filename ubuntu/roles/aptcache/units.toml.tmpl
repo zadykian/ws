@@ -1,0 +1,7 @@
+# aptcache's units, a host's alone: acng's admin password. A guest runs no acng.
+
+# The admin's password, drawn once, and read by root and acng's group. The unit runs after mise's
+# packages, which make the group, and restarts acng where it changes the file.
+[state.aptcache-auth]
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "apt-cache", "auth"], check = ["{{ self }}", "ubuntu", "host", "apt-cache", "auth", "--check"] }
+when = { side = "host" }
