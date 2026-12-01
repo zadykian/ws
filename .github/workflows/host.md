@@ -52,21 +52,26 @@ first boot too, by [host-failure.sh](../host-failure.sh): cloud-init's state and
 reaches, its NIC's ACLs, and Incus's and ufw's rules. Last comes what `ci`'s own plan holds due.
 
 apt's packages come from GitHub's cache, as a source that is down fails the first setup.
-Launchpad's 503s did so four times on 2026-11-23 (#1511). The cache holds the host's packages:
-`ci`'s apt fetches its own.
+Launchpad's 503s did so four times on 2026-11-23 (#1511). The cache holds the host's packages, and
+the store of the host's apt cache, which holds `ci`'s: `ci`'s apt fetches through it.
 
 - Each run gives apt the newest save before the cases, a release's call too. A push to `main`
   saves the packages after the cases, and a pull request saves none. So only a writer of ws
   writes the cache.
 - The save runs where the cases failed, as a failure in `ci`'s apt comes after the host's own
   downloads. It saves nothing where the cases never ran or apt holds no package, and nothing where
-  the packages are the restored ones. One `host-apt-` entry holds them.
+  the packages are the restored ones. One `host-apt-` entry holds them, in two parts: `archives/`,
+  the host's `/var/cache/apt/archives`, and `store/`, `/var/cache/apt-cacher-ng`. The key hashes
+  the `.deb` files' paths and sizes, so a change of acng's indexes alone saves none. The expiry
+  runs first and drops what no index names.
+- A restore makes acng's user first, as a store restored as root stays root's after the install.
+  An old flat entry gives nothing once, and the next push to `main` saves the new form.
 - A restore that matches no key prints a `::notice::` that names the prefix, so a rename that
   empties the cache shows in the run's summary.
 - A cached package is trusted by its name and size alone. apt 2.6.1 gave dpkg one with a byte
-  changed, and 26.04's apt is untried.
-- apt's lists stay out, as apt trusts a list on disk. A 503 on a source's index still fails the
-  job.
+  changed, and 26.04's apt is untried. So are the store's files. A damaged one fails `ci`'s apt
+  with a hash mismatch on each run, as the key keeps its paths and sizes, until the entry goes.
+- apt's lists stay out, as apt trusts a list on disk. A 503 on a source's index fails the job.
 - A run of the versions that the cache holds downloads none. So the job doesn't prove that the
   setup's downloads work.
 
@@ -134,6 +139,12 @@ holds too ([The link to the agent](../../ubuntu/roles/incus/handles.md#the-link-
 `git-proxy-git.sock` as its id.
 gh's listens at `/var/lib/ws/handles/git-proxy-gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
 ([The links to the git proxy](../../ubuntu/roles/incus/handles.md#the-links-to-the-git-proxy)).
+[apt-cache-checks.sh](../apt-cache-checks.sh) checks the host's apt cache
+([aptcache](../../ubuntu/roles/aptcache/README.md)). acng listens on `127.0.0.1:3142` alone. The
+host's probe, run as `_apt`, names the cache for its first backend and prints `DIRECT` for
+`deb.debian.org`. The expiry page gets 401. `ci`'s device `apt-cache` and its socket
+`ws-apt-cache@ci.socket` hold, the socket root's at 0666. acng's log holds a request from
+`127.0.0.1` for lazygit's `.deb`, a guest's package alone. So `ci`'s packages came through it.
 
 ## The guest's cases
 
@@ -194,6 +205,9 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
   ([The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)).
 - A link at `~/.bashrc` is refused, by `ws unit write --dry-run` of the shell's line
   ([Shell](../../ubuntu/roles/shell/README.md)).
+- `ci`'s probe names the cache for Ubuntu's archive. Through it `InRelease` gets 200 as the
+  control, `deb.debian.org` and the host's bridge get 403, a CONNECT is refused, and the expiry
+  page gets 401 ([What it serves](../../ubuntu/roles/aptcache/README.md#what-it-serves)).
 
 ## The secrets key
 
