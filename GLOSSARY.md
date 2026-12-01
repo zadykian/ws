@@ -14,6 +14,10 @@ apt-cacher-ng on a host, on its loopback, which serves Ubuntu's archive from the
 ([aptcache](ubuntu/roles/aptcache/README.md)).
 _Avoid_: mirror, proxy
 
+**Probe**:
+apt's `Proxy-Auto-Detect` script, which names the cache for Ubuntu's archive where it answers, else
+`DIRECT` ([aptcache](ubuntu/roles/aptcache/README.md#the-probe)).
+
 **Frame**:
 What each role of mise's config leans on: `mise.toml`, the server's
 `mise.guest.toml`, the plugin `plugins/ws`, the machine's miserc, and the role `frame`

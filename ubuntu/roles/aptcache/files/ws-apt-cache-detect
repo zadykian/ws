@@ -1,0 +1,24 @@
+#!/bin/bash
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. apt runs this as
+# _apt for each http URI. It names the host's cache where the URI is Ubuntu's archive or a backend
+# of the host's, and the cache answers. Else it names DIRECT, so that apt never waits on a missing
+# cache.
+uri=$1
+backends=/etc/apt-cacher-ng/backends_ubuntu
+ours() {
+    case $uri in
+    http://archive.ubuntu.com/ubuntu/* | http://security.ubuntu.com/ubuntu/* | http://ports.ubuntu.com/ubuntu-ports/*) return 0 ;;
+    esac
+    [ -r "$backends" ] || return 1
+    local b
+    while read -r b _; do
+        [ -n "$b" ] && [[ $uri == "${b%/}/"* ]] && return 0
+    done <"$backends"
+    return 1
+}
+if ours && exec 3<>/dev/tcp/127.0.0.1/3142 && printf 'GET / HTTP/1.0\r\n\r\n' >&3 &&
+    read -r -t 2 line <&3 && [[ $line == HTTP/1.* ]]; then
+    echo http://127.0.0.1:3142
+else
+    echo DIRECT
+fi 2>/dev/null
