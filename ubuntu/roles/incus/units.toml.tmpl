@@ -92,7 +92,8 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owne
 
 # The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
 # from the image, edited where its keys differ, and started. After the agents' keys and sockets,
-# and the git proxies', which the guests' setups reach GitHub by. Those wait on the agents' keys.
+# the git proxies', which the guests' setups reach GitHub by, and the apt cache's, which
+# their apt reaches the archive by. Those wait on the agents' keys.
 [state.incus-guests]
-after = "state/git-proxy-servers"
+after = "state/aptcache-guests"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }

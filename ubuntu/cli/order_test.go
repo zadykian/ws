@@ -81,12 +81,23 @@ func TestSignozTrimTimerRunsAfterTheProject(t *testing.T) {
 	before(t, "compose/signoz", "service/signoz-trim")
 }
 
-// The admin's password for acng is a host's unit alone: a guest runs no acng. The unit has no
-// after, as mise's packages make the group and the service before any unit.
+// The admin's password for acng is a host's unit alone: a guest runs no acng. mise's packages make
+// the group and the service before any unit, so the unit's after names the git proxy's last unit.
 func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
 	for side, v := range sideValues(t) {
 		if has := slices.Contains(specLines(t, side, v), "state/aptcache-auth"); has != (side == "host") {
 			t.Errorf("the %s has state/aptcache-auth = %v", side, has)
 		}
 	}
+}
+
+// A guest's socket for the cache starts after the agents' keys. Their unit makes /run/ws/guests 0755,
+// and a socket that came first would make it 0700 and shut each guest's proxy out. The guests'
+// sockets are ahead of incus's guests, whose apt calls them.
+func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
+	before(t, "state/ssh-agent-keys", "state/aptcache-auth", "file/aptcache-socket", "state/aptcache-guests")
+	before(t, "state/aptcache-auth", "file/aptcache-socket")
+	before(t, "file/aptcache-socket", "file/aptcache-service")
+	before(t, "file/aptcache-service", "state/aptcache-guests")
+	before(t, "state/aptcache-guests", "state/incus-guests")
 }
