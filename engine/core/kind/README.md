@@ -261,7 +261,7 @@ ws at `/usr/local/bin/ws`, which is there before any run. The write hook runs `w
 | `ws unit list [--toml]` | Prints each unit in the order units run, or as a line of `[bootstrap.packages]`. |
 | `ws unit read [--whole] UNIT...` | Plans the units and those they wait on, and prints `NAME`, a tab, and a state. |
 | `ws unit write UNIT... [--dry-run]` | Plans, applies and plans again, in the units' order. |
-| `ws unit verify` | Fails where mise's plan lacks a unit of the specs. |
+| `ws unit verify` | Fails where mise's plan lacks a unit of the specs. Its mise runs with `WS_UNIT_READ=names`, so `read` prints each unit `unread`, unplanned. |
 
 - **The states.** `read` prints a line per unit named, in the order given, on stdout. The state is
   `in-sync`; the first change's headline, with `(+N more)` after it for the rest; `after UNIT`,
