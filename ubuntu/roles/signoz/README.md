@@ -101,6 +101,18 @@ root's at 0700.
 - **A smaller value** is refused, with a pointer to the steps of a shrink by hand, as a shrink may
   lose data. A host in a container cannot make a loop device, and is refused.
 
+ClickHouse's data is a bind of `/var/lib/ws/signoz/clickhouse/data`, in the long form with
+`create_host_path: false`, a patch of the casting. Unmounted, that directory is missing, and the
+container fails to start rather than write to the root. The `user_scripts` volume stays nested
+under the bind.
+
+A full volume stops the inserts. A patch on ClickHouse's config sets `keep_free_space_bytes` of its
+disk to 256 MiB, so that inserts and merges fail that far before ext4 is full. A drop of a
+partition and the server's own files still find blocks. The ingester's exporters queue nothing, so
+an insert's error goes back to the host's collector, which retries, then drops the batch. The
+telemetry that comes in meanwhile is lost, and none reaches the root. The root, Docker and the
+guests go on.
+
 ## The storage cap
 
 Neither ClickHouse nor SigNoz keeps a table under a size: a TTL takes a time, and the retention
