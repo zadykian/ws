@@ -1,8 +1,8 @@
 #!/bin/bash
-# The host job's check that ws's trim keeps SigNoz's telemetry under its cap, oldest days first. It
-# runs on the host as root after setup. It inserts a log three days old, asks the trim for a cap of
+# The host job's check that ws's trim keeps SigNoz's telemetry under its mark, oldest days first. It
+# runs on the host as root after setup. It inserts a log three days old, asks the trim for a mark of
 # one byte, and reads from ClickHouse that the past days go and today's stay.
-# ubuntu/roles/signoz/README.md#the-storage-cap
+# ubuntu/roles/signoz/README.md#the-trim
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
@@ -37,14 +37,14 @@ says() {
     fi
 }
 
-# A cap of one byte is under any day. --cap-bytes puts it in place of the values' caps.
+# A mark of one byte is under any day. --mark-bytes puts it in place of the volume's.
 day=$(query "SELECT toString(today() - 3)")
-must "a check with a cap of one byte finds the probe's day due" \
-    says "drop $day" "${trim[@]}" --check --cap-bytes 1
+must "a check with a mark of one byte finds the probe's day due" \
+    says "drop $day" "${trim[@]}" --check --mark-bytes 1
 must "the check dropped nothing" probe_held
 
-must "the trim fails where today's data alone passes the cap" \
-    says "passes the cap" "${trim[@]}" --cap-bytes 1
+must "the trim fails where today's data alone passes the mark" \
+    says "passes the mark" "${trim[@]}" --mark-bytes 1
 # The check asks for the probe's day alone, as the collector may write a past day again at any
 # time. A week's series go under the day that the week starts on.
 probe_gone() { [ "$(parts '= today() - 3')" -eq 0 ]; }
@@ -52,5 +52,10 @@ must "the probe's day is gone" probe_gone
 today_stays() { [ "$(parts '= today()')" -gt 0 ]; }
 must "today's partitions stay" today_stays
 
-must "a check with the values' cap finds nothing due" "${trim[@]}" --check
+must "a check with the volume's mark finds nothing due" "${trim[@]}" --check
 must "the timer runs" systemctl is-active --quiet ws-signoz-trim.timer
+# systemd shows a calendar in its normalized form, which is *:0/10's here.
+timer_every_ten_minutes() {
+    systemctl show -p TimersCalendar ws-signoz-trim.timer | grep -qF 'OnCalendar=*-*-* *:00/10:00'
+}
+must "the timer runs every ten minutes" timer_every_ten_minutes

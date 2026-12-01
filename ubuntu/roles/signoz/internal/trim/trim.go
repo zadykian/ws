@@ -18,10 +18,13 @@ const container = "signoz-telemetrystore-clickhouse-0-0"
 
 // The queries, one line each. A partition's day is the date its key starts with, whether the key is
 // a Date alone or a tuple, and is null where the key holds none. The bytes are a string, as
-// ClickHouse quotes a 64-bit integer in JSON before 25.8 and writes it bare from then on.
+// ClickHouse quotes a 64-bit integer in JSON before 25.8 and writes it bare from then on. The size
+// of the parts awaiting removal is a plain text output, and a string for the same reason. So is
+// what the merges and mutations in flight have written: each one's progress of its parts' size.
 const (
 	queryRunning = "container ls --filter name=^" + container + "$ --filter status=running --format {{.Names}}"
-	queryDisk    = "SELECT total_space FROM system.disks WHERE name = 'default'"
+	queryPending = "SELECT toString(sum(bytes_on_disk)) FROM system.parts WHERE NOT active"
+	queryMerging = "SELECT toString(toUInt64(sum(progress * total_size_bytes_compressed))) FROM system.merges"
 	queryToday   = "SELECT toString(today())"
 	queryParts   = "SELECT database, table, partition_id, " +
 		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, " +
@@ -30,13 +33,12 @@ const (
 		"GROUP BY database, table, partition_id, partition FORMAT JSONEachRow"
 )
 
-// Trim is the step that keeps the telemetry in SigNoz's ClickHouse under a cap. The cap is the
-// smaller of CapGiB and CapDiskPercent of the disk's total, or CapBytes where that is set.
+// Trim is the step that keeps the telemetry in SigNoz's ClickHouse under a mark. The mark is set
+// by the size of the ext4 volume mounted at Mount, or is MarkBytes where that is above zero.
 type Trim struct {
-	M              effect.Machine
-	CapGiB         int
-	CapDiskPercent int
-	CapBytes       int64
+	M         effect.Machine
+	Mount     string
+	MarkBytes int64
 }
 
 // Name returns the step's name.
@@ -54,20 +56,25 @@ func (t Trim) query(ctx context.Context, q string) ([]byte, error) {
 	return out, nil
 }
 
-// limit returns the cap in bytes.
-func (t Trim) limit(ctx context.Context) (int64, error) {
-	if t.CapBytes > 0 {
-		return t.CapBytes, nil
+// transient returns the bytes that fill the volume and are no telemetry. A drop or a merge leaves
+// parts inactive, and ClickHouse removes their files after its old_parts_lifetime. A merge in
+// flight writes its new part beside the parts it merges.
+func (t Trim) transient(ctx context.Context) (int64, error) {
+	var total int64
+	for _, q := range []struct{ query, what string }{
+		{queryPending, "awaiting removal"}, {queryMerging, "that the merges have written"},
+	} {
+		out, err := t.query(ctx, q.query)
+		if err != nil {
+			return 0, err
+		}
+		n, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+		if err != nil || n < 0 {
+			return 0, fmt.Errorf("clickhouse: the bytes %s %q are no size", q.what, bytes.TrimSpace(out))
+		}
+		total += n
 	}
-	out, err := t.query(ctx, queryDisk)
-	if err != nil {
-		return 0, err
-	}
-	total, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
-	if err != nil || total <= 0 {
-		return 0, fmt.Errorf("clickhouse: the disk's total %q is no size", bytes.TrimSpace(out))
-	}
-	return min(int64(t.CapGiB)<<30, total/100*int64(t.CapDiskPercent)), nil
+	return total, nil
 }
 
 // Plan reads the sizes and takes the days to drop. It plans nothing where ClickHouse does not run,
@@ -80,9 +87,19 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 	if len(bytes.TrimSpace(running)) == 0 {
 		return step.Plan{}, nil
 	}
-	limit, err := t.limit(ctx)
+	// These bytes come first, as a removal between the two reads then lowers used and leaves them
+	// whole: the plan drops less. A merge that ends between them counts once, as its new part.
+	pending, err := t.transient(ctx)
 	if err != nil {
 		return step.Plan{}, err
+	}
+	size, used, err := t.volume(ctx)
+	if err != nil {
+		return step.Plan{}, err
+	}
+	limit, to := mark(size), low(size)
+	if t.MarkBytes > 0 {
+		limit, to = t.MarkBytes, t.MarkBytes
 	}
 	today, err := t.query(ctx, queryToday)
 	if err != nil {
@@ -101,18 +118,18 @@ func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
 		}
 		rows = append(rows, p)
 	}
-	d := planDrops(rows, strings.TrimSpace(string(today)), limit)
+	d := planDrops(rows, strings.TrimSpace(string(today)), used-pending, limit, to)
 	var p step.Plan
 	for _, day := range d.Days {
 		p.Changes = append(p.Changes, dropDay{t, day})
 	}
 	if d.Over {
-		p.Changes = append(p.Changes, overCap{limit})
+		p.Changes = append(p.Changes, overMark{limit})
 	}
 	return p, nil
 }
 
-// Apply drops the days, and fails where the data still passes the cap.
+// Apply drops the days, and fails where the data still passes the mark.
 func (Trim) Apply(ctx context.Context, p step.Plan) error {
 	for _, c := range p.Changes {
 		if err := c.(interface{ Apply(context.Context) error }).Apply(ctx); err != nil {
@@ -145,12 +162,12 @@ func (c dropDay) Apply(ctx context.Context) error {
 	return nil
 }
 
-// overCap is the data that still passes the cap once every past day is dropped.
-type overCap struct{ limit int64 }
+// overMark is the data that still passes the mark once every past day is dropped.
+type overMark struct{ limit int64 }
 
-func (c overCap) String() string {
-	return fmt.Sprintf("the telemetry passes the cap of %d bytes with today's data alone", c.limit)
+func (c overMark) String() string {
+	return fmt.Sprintf("the telemetry passes the mark of %d bytes with today's data and the tables the trim never drops", c.limit)
 }
 
-// Apply fails: no drop can bring the size under the cap.
-func (c overCap) Apply(context.Context) error { return errors.New(c.String()) }
+// Apply fails: no drop can bring the size under the mark.
+func (c overMark) Apply(context.Context) error { return errors.New(c.String()) }

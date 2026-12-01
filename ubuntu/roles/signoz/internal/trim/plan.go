@@ -1,4 +1,4 @@
-// Package trim keeps the size of SigNoz's telemetry under a cap, by dropping the oldest days from
+// Package trim keeps the size of SigNoz's telemetry under a mark, by dropping the oldest days from
 // ClickHouse.
 package trim
 
@@ -19,7 +19,7 @@ type part struct {
 }
 
 // dropped are the databases that hold telemetry by day. The others, SigNoz's metadata, analytics
-// and monthly meter, count toward the cap and are never dropped.
+// and monthly meter, count toward the mark and are never dropped.
 var dropped = []string{"signoz_traces", "signoz_logs", "signoz_metrics"}
 
 var (
@@ -34,7 +34,7 @@ type dayDrop struct {
 	Bytes int64
 }
 
-// drops is what the trim takes. Over says that the data still passes the cap with every past day
+// drops is what the trim takes. Over says that the data still passes the mark with every past day
 // taken.
 type drops struct {
 	Days []dayDrop
@@ -49,13 +49,12 @@ func (p part) droppable(today string) bool {
 		partitionID.MatchString(p.PartitionID) && p.PartitionID[:8] == strings.ReplaceAll(*p.Day, "-", "")
 }
 
-// planDrops takes whole days, oldest first, until what is left of the rows' total is at most
-// limit. today, as YYYY-MM-DD, and every later day stay. Every row counts toward the total.
-func planDrops(rows []part, today string, limit int64) drops {
-	var total int64
+// planDrops takes whole days, oldest first, where used passes at, until the rest of used is at
+// most to: a day takes its rows' bytes from it. today, as YYYY-MM-DD, and every later day stay.
+func planDrops(rows []part, today string, used, at, to int64) drops {
+	total := used
 	byDay := map[string]*dayDrop{}
 	for _, p := range rows {
-		total += p.Bytes
 		if !p.droppable(today) {
 			continue
 		}
@@ -68,7 +67,7 @@ func planDrops(rows []part, today string, limit int64) drops {
 		d.Bytes += p.Bytes
 	}
 	var out drops
-	if total <= limit {
+	if total <= at {
 		return out
 	}
 	days := make([]string, 0, len(byDay))
@@ -77,12 +76,12 @@ func planDrops(rows []part, today string, limit int64) drops {
 	}
 	slices.Sort(days)
 	for _, day := range days {
-		if total <= limit {
+		if total <= to {
 			break
 		}
 		out.Days = append(out.Days, *byDay[day])
 		total -= byDay[day].Bytes
 	}
-	out.Over = total > limit
+	out.Over = total > at
 	return out
 }
