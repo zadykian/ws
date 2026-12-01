@@ -102,19 +102,35 @@ jobs:
           path: ${{ runner.temp }}/apt
           key: host-apt-run-${{ github.run_id }}
           restore-keys: host-apt-
+      # A miss means no save matches the prefix: a rename that empties the cache shows in the
+      # run's summary, as the step below skips without a word.
+      - name: Show a miss of apt's packages
+        if: steps.apt.outputs.cache-matched-key == ''
+        run: echo "::notice::No cache entry matches host-apt-, so apt downloads the host's packages"
       - name: Give apt the packages
         if: steps.apt.outputs.cache-matched-key != ''
         run: sudo cp -t /var/cache/apt/archives "$RUNNER_TEMP"/apt/*.deb
       - name: The cases
+        id: cases
         run: sudo bash .github/host-checks.sh
       # A push to main saves the packages, and a pull request none, so only a writer of ws writes
-      # the cache. autoclean drops each version that no source lists now. The key hashes the files'
+      # the cache. The save runs where the cases failed, as a failure in ci's apt came after the
+      # host's own downloads. It saves nothing where the cases never ran, or where no package is
+      # there. autoclean drops each version that no source lists now. The key hashes the files'
       # names and sizes, so a run that downloaded nothing saves nothing.
       - name: Keep apt's packages
         id: kept
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: >-
+          always() && steps.cases.outcome != 'skipped' &&
+          github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           sudo apt-get autoclean
+          shopt -s nullglob
+          debs=(/var/cache/apt/archives/*.deb)
+          if [ "${#debs[@]}" -eq 0 ]; then
+              echo "::notice::apt holds no package, so no save"
+              exit 0
+          fi
           rm -rf "$RUNNER_TEMP/apt" && mkdir "$RUNNER_TEMP/apt" && cd "$RUNNER_TEMP/apt"
           sudo cp -t . /var/cache/apt/archives/*.deb
           sudo chown -R "$(id -u):$(id -g)" .
@@ -122,7 +138,7 @@ jobs:
           echo "key=host-apt-$sum" >>"$GITHUB_OUTPUT"
       - name: Save apt's packages
         if: >-
-          steps.kept.outputs.key != '' &&
+          always() && steps.kept.outputs.key != '' &&
           steps.kept.outputs.key != steps.apt.outputs.cache-matched-key
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

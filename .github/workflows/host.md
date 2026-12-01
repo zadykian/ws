@@ -58,6 +58,11 @@ Launchpad's 503s did so four times on 2026-11-23 (#1511). The cache holds the ho
 - Each run gives apt the newest save before the cases, a release's call too. A push to `main`
   saves the packages after the cases, and a pull request saves none. So only a writer of ws
   writes the cache.
+- The save runs where the cases failed, as a failure in `ci`'s apt comes after the host's own
+  downloads. It saves nothing where the cases never ran or apt holds no package, and nothing where
+  the packages are the restored ones. One `host-apt-` entry holds them.
+- A restore that matches no key prints a `::notice::` that names the prefix, so a rename that
+  empties the cache shows in the run's summary.
 - A cached package is trusted by its name and size alone. apt 2.6.1 gave dpkg one with a byte
   changed, and 26.04's apt is untried.
 - apt's lists stay out, as apt trusts a list on disk. A 503 on a source's index still fails the
