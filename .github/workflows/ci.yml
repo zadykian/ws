@@ -268,28 +268,5 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
-      - name: Install foundryctl
-        run: |
-          mkdir "$RUNNER_TEMP/bin"
-          cd "$RUNNER_TEMP/bin"
-          foundry=https://github.com/SigNoz/foundry/releases/download/v$FOUNDRY
-          curl -fsSLo foundry.tar.gz "$foundry/foundry_linux_amd64.tar.gz"
-          printf '%s  %s\n' "$FOUNDRY_SHA256" foundry.tar.gz | sha256sum -c -
-          tar -xzf foundry.tar.gz --strip-components=2 foundry_linux_amd64/bin/foundryctl
-          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
-      # Without --no-ledger and --no-updater, foundryctl reports each command to SigNoz and asks
-      # GitHub for a newer release.
       - name: Forge again and compare
-        run: |
-          forged="$RUNNER_TEMP/forged"
-          mkdir "$forged"
-          cp ubuntu/roles/signoz/casting.yaml "$forged"
-          foundryctl forge --no-ledger --no-updater -f "$forged/casting.yaml" -p "$forged"
-          status=0
-          for file in "$forged"/*; do
-              diff -r "ubuntu/roles/signoz/${file##*/}" "$file" || status=1
-          done
-          if [ "$status" -ne 0 ]; then
-              echo '::error::foundryctl forges other files from casting.yaml: forge them again.'
-              exit 1
-          fi
+        run: bash .github/signoz-forge.sh
