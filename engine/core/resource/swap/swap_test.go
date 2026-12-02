@@ -122,6 +122,21 @@ func TestZramOfAnotherSizeIsMadeAgain(t *testing.T) {
 	}
 }
 
+// A restart that failed leaves the unit failed, the device at its size and no swap on it.
+func TestZramThatAFailedRestartLeftIsMadeAgain(t *testing.T) {
+	m, u := zramMachine(""), &effecttest.Units{}
+	settle(m, u, 64)
+	u.States = map[string]effect.UnitState{setupUnit: {Failed: true}}
+	m.Results[resetCall] = effecttest.Result{}
+	apply(t, m, u, new(64))
+	if want := []string{"start " + setupUnit, "start " + swapUnit}; !slices.Equal(u.Calls, want) {
+		t.Errorf("units' calls = %q, want %q: no stop of a unit that does not run", u.Calls, want)
+	}
+	if got := resets(m); got != 1 {
+		t.Errorf("%d resets, want 1", got)
+	}
+}
+
 // The device stops before the reload, which drops its units.
 func TestZramAtSizeZeroGoes(t *testing.T) {
 	m, u := zramMachine(zramSwap), &effecttest.Units{}
