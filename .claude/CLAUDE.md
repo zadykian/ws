@@ -73,12 +73,12 @@ and CI.
 - `.githooks/`: the hooks that check each commit for the words of the local list and for secrets.
 - `.claude/`: this file, the rules of `rules/`, Claude Code's `settings.json` and the lint
   plugin's `lint-gates` ([Where else to look](#where-else-to-look)).
-- `.github/workflows/`: `ci.yml`, with the jobs `lint`, `host`, `install` and `signoz`;
-  `client.yml`, with `client`, whose cases are `.github/client/NN-*.sh`; `rules.yml`,
+- `.github/workflows/`: `ci.yml`, with the jobs `lint`, `host`, `client`, `install` and
+  `signoz`, where `client`'s cases are `.github/client/NN-*.sh`; `rules.yml`,
   the checks of zadykian/toolkit on a pull request; and `issues.yml`, its check of an issue. The
   toolkit's checks warn alone. `words.yml`, with `words`, checks a pull request and an issue for the
   list's words ([The `words` job](../.github/workflows/README.md#the-words-job)).
-  `release.yml`, on a tag `v*`, has `check`, `ci`, `client`, `build` and `publish`.
+  `release.yml`, on a tag `v*`, has `check`, `ci`, `build` and `publish`.
 - `.github/pull_request_template.md` and `.github/ISSUE_TEMPLATE/`: the toolkit's templates, which
   its `tools/pin` writes, never edited here ([The rules](../.github/workflows/README.md#the-rules)).
 

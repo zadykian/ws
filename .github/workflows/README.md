@@ -46,7 +46,7 @@ the tree's build ([16-install.sh](../client/16-install.sh)).
 
 ## The release
 
-`release.yml` runs `ci.yml` and `client.yml` on a tag before it publishes
+`release.yml` runs `ci.yml` on a tag before it publishes
 ([Cutting a release](release.md#cutting-a-release)).
 
 ## SigNoz's compose files
