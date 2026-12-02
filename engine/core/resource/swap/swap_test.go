@@ -1,6 +1,7 @@
 package swap
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -30,6 +31,7 @@ func zramMachine(swaps string) *effecttest.Machine {
 func settle(m *effecttest.Machine, u *effecttest.Units, size int64) {
 	m.Files[confPath] = confText(size)
 	m.Root[confPath] = effect.Attrs{Mode: 0o644}
+	m.Files[sizePath] = fmt.Appendf(nil, "%d\n", size<<20)
 	u.States = map[string]effect.UnitState{setupUnit: {Active: true}, swapUnit: {Active: true}}
 }
 
@@ -121,6 +123,21 @@ func TestZramRefusesASwapoffThatMemoryLacks(t *testing.T) {
 	}
 	if len(u.Calls) != 0 || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") }) {
 		t.Errorf("calls %q, %q: want nothing changed", u.Calls, m.Calls)
+	}
+}
+
+func TestZramReadsTheDevicesSize(t *testing.T) {
+	m := zramMachine("")
+	if st, err := read(m, new(64)); err != nil || st.DiskBytes != 0 {
+		t.Errorf("with no device: %d bytes, %v, want 0", st.DiskBytes, err)
+	}
+	m.Files[sizePath] = []byte("67108864\n")
+	if st, err := read(m, new(64)); err != nil || st.DiskBytes != 64<<20 {
+		t.Errorf("a device of 64 MiB: %d bytes, %v", st.DiskBytes, err)
+	}
+	m.Files[sizePath] = []byte("none\n")
+	if _, err := read(m, new(64)); err == nil || !strings.Contains(err.Error(), sizePath) {
+		t.Errorf("a size that is no number: %v, want the file named", err)
 	}
 }
 

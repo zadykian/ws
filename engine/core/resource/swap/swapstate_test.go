@@ -36,6 +36,25 @@ func TestGuard(t *testing.T) {
 	}
 }
 
+func TestStale(t *testing.T) {
+	on := []area{{zramDev, false, 0}}
+	for _, tt := range []struct {
+		name string
+		s    swapState
+		want bool
+	}{
+		{"no device", swapState{WantMiB: 64}, false},
+		{"the wanted size, swapped to", swapState{WantMiB: 64, DiskBytes: 64 << 20, Areas: on}, false},
+		{"another size", swapState{WantMiB: 64, DiskBytes: 4096 << 20, Areas: on}, true},
+		{"a size and no swap, as a failed restart leaves it", swapState{WantMiB: 64, DiskBytes: 64 << 20}, true},
+		{"another device's swap alone", swapState{WantMiB: 64, DiskBytes: 64 << 20, Areas: []area{{"/dev/zram1", false, 0}}}, true},
+	} {
+		if got := tt.s.stale(); got != tt.want {
+			t.Errorf("%s: stale = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
 func TestFilesThatGo(t *testing.T) {
 	s := swapState{Areas: []area{{"/mnt/swapfile", true, 0}, {"/dev/sda2", false, 0}, {zramDev, false, 0}, {"/swap.img", true, 0}}}
 	if got, want := s.files(), []string{"/swap.img", "/mnt/swapfile"}; !slices.Equal(got, want) {

@@ -19,6 +19,8 @@ const (
 	setupUnit = "systemd-zram-setup@zram0.service"
 	swapUnit  = "dev-zram0.swap"
 	zramDev   = "/dev/zram0"
+	// sizePath holds the device's size in bytes, and 0 until the setup unit sets one.
+	sizePath = "/sys/block/zram0/disksize"
 	// fstabSwap matches a line of /etc/fstab that swaps to an area, by its path, UUID or label.
 	fstabSwap = `^[^#\s]\S*\s+\S+\s+swap(\s|$)`
 	// installerLine is the line of the installer's /swap.img, which fstabSwap matches too.
