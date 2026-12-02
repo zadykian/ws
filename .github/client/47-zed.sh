@@ -1,7 +1,8 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) wrote Zed's global_settings.json, macos/roles/zed/files's whole,
-# and the seed settings.json where none was. The next leaves that one byte for byte, with no change
-# in its plan. devtools' /etc/paths.d/ws puts the cask's zed on a login shell's PATH.
+# mise bootstrap (28-bootstrap.sh) installed Zed as mise's cask. It wrote Zed's
+# global_settings.json, macos/roles/zed/files's whole, and the seed settings.json where none was.
+# The next leaves that one byte for byte, with no change in its plan. devtools' /etc/paths.d/ws
+# puts the cask's zed on a login shell's PATH, where it names the app that it opens.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
@@ -9,6 +10,16 @@ set -eo pipefail
 
 dir=~/.config/zed
 fail=0
+[ -d /Applications/Zed.app ] ||
+    {
+        echo '::error::mise bootstrap installed no /Applications/Zed.app'
+        fail=1
+    }
+client_cask zed ||
+    {
+        echo "::error::mise's packages status names no cask zed that mise manages"
+        fail=1
+    }
 head -n 1 "$dir/global_settings.json" | grep -qxF '// Written by github.com/zadykian/ws, whose next run replaces any change made here.' ||
     {
         echo '::error::global_settings.json has no ws header'
@@ -42,6 +53,13 @@ grep -qxF /opt/homebrew/bin /etc/paths.d/ws ||
 zsh -lc 'command -v zed' | grep -qxF /opt/homebrew/bin/zed ||
     {
         echo "::error::a login shell's zed is not the cask's"
+        fail=1
+    }
+# A login shell with none of the job's PATH, as a new terminal's.
+env -i HOME="$HOME" zsh -lc 'zed --version' | tee "$RUNNER_TEMP/zed-version" || true
+grep -Eqx 'Zed [0-9.]+ – /Applications/Zed\.app' "$RUNNER_TEMP/zed-version" ||
+    {
+        echo '::error::zed --version in a login shell is not Zed N – /Applications/Zed.app'
         fail=1
     }
 printf '{ "theme": "mine" }\n' >"$dir/settings.json"

@@ -61,9 +61,10 @@ Cases 46 to 88 read what the first `mise bootstrap` wrote. Case 46 checks
 mise's casks, which `mise bootstrap packages status` names as mise's. `/etc/ws/ghostty`
 must be `ws.ghostty` whole, and Ghostty's config must end with the line that reads it, once.
 Ghostty's `+validate-config` must take the config, and `+list-fonts` find its font. Case 47
-checks [Zed's files](../../macos/roles/zed/README.md): `global_settings.json` must be
-`macos/roles/zed/files/`'s whole, a `settings.json` there must stay byte for byte through
-another bootstrap, and a login shell must find the cask's `zed`. Case 48 checks `keymap.json`:
+checks [Zed](../../macos/roles/zed/README.md): Zed must be mise's cask, `global_settings.json`
+`macos/roles/zed/files/`'s whole, and a `settings.json` there must stay byte for byte through
+another bootstrap. A login shell must find the cask's `zed`, whose `--version` names
+`/Applications/Zed.app`. Case 48 checks `keymap.json`:
 `macos/roles/zed/files/`'s whole, a foreign one left with the warning of its unit's read, and
 ws's back once it goes. Case 49 checks setup's status, which covers what mise's plan leaves out.
 With one of desktop's preferences written another value, `ws macos setup --plan` must exit 2 and
