@@ -21,6 +21,8 @@ const (
 	zramDev   = "/dev/zram0"
 	// sizePath holds the device's size in bytes, and 0 until the setup unit sets one.
 	sizePath = "/sys/block/zram0/disksize"
+	// generator is the package's tool. Its reset keeps the device, which zramctl's removes.
+	generator = "/usr/lib/systemd/system-generators/zram-generator"
 	// fstabSwap matches a line of /etc/fstab that swaps to an area, by its path, UUID or label.
 	fstabSwap = `^[^#\s]\S*\s+\S+\s+swap(\s|$)`
 	// installerLine is the line of the installer's /swap.img, which fstabSwap matches too.
@@ -52,7 +54,7 @@ func (z Zram) Plan(ctx context.Context) ([]resource.Change, error) {
 }
 
 // parts are the device, then the other areas' swapoff, their lines of /etc/fstab and their files.
-// A restart of the device's setup makes it again at its new size, and restarts its swap unit.
+// A device of another size than its config's is made again (device).
 func (z Zram) parts(st swapState) []resource.Resource {
 	conf := file.File{M: z.M, Path: confPath, Content: confText(st.WantMiB), Mode: 0o644}
 	reload := systemd.DaemonReload{U: z.U, Watch: []resource.Resource{conf}}
@@ -61,9 +63,7 @@ func (z Zram) parts(st swapState) []resource.Resource {
 		// The device stops before the reload that drops its units, while systemd knows how.
 		parts = []resource.Resource{systemd.Unit{M: z.M, U: z.U, Name: setupUnit, Run: systemd.Stopped}, conf, reload}
 	} else {
-		parts = []resource.Resource{conf, reload,
-			systemd.Unit{M: z.M, U: z.U, Name: setupUnit, Run: systemd.Running, Watch: []resource.Resource{conf}},
-			systemd.Unit{M: z.M, U: z.U, Name: swapUnit, Run: systemd.Running}}
+		parts = []resource.Resource{conf, reload, device{z: z, st: st}}
 	}
 	for _, a := range st.others() {
 		parts = append(parts, swapoff{m: z.M, path: a.Path})

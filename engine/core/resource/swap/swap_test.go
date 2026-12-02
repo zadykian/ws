@@ -15,6 +15,8 @@ const (
 	meminfoText = "MemTotal:       16314752 kB\nMemAvailable:    8000000 kB\n"
 	swapsHeader = "Filename Type Size Used Priority\n"
 	rootFS      = "/dev/sda1 / ext4 defaults 0 1\n"
+	zramSwap    = "/dev/zram0 partition 16777212 0 100\n"
+	resetCall   = generator + " --reset-device zram0"
 )
 
 // zramMachine is a machine whose /proc/swaps lists swaps, with the RAM of meminfoText.
@@ -83,19 +85,37 @@ func TestZramOnANewMachine(t *testing.T) {
 }
 
 func TestZramSettled(t *testing.T) {
-	m, u := zramMachine("/dev/zram0 partition 16777212 0 100\n"), &effecttest.Units{}
+	m, u := zramMachine(zramSwap), &effecttest.Units{}
 	settle(m, u, 16384)
 	if got := apply(t, m, u, nil); got != nil {
 		t.Errorf("plan = %q, want none", got)
 	}
 }
 
+// resets are root's resets of the device among m's calls.
+func resets(m *effecttest.Machine) int {
+	var n int
+	for _, c := range m.Calls {
+		if c == "root "+resetCall {
+			n++
+		}
+	}
+	return n
+}
+
+// No restart: the unit stops, ws resets the device, and the unit and the swap start.
 func TestZramOfAnotherSizeIsMadeAgain(t *testing.T) {
-	m, u := zramMachine("/dev/zram0 partition 16777212 0 100\n"), &effecttest.Units{}
+	m, u := zramMachine(zramSwap), &effecttest.Units{}
 	settle(m, u, 16384)
-	apply(t, m, u, new(64))
-	if want := []string{"daemon-reload", "restart " + setupUnit}; !slices.Equal(u.Calls, want) {
+	m.Results[resetCall] = effecttest.Result{}
+	if got, want := apply(t, m, u, new(64)), "make /dev/zram0 again"; !slices.Contains(got, want) {
+		t.Errorf("plan = %q, want %q in it", got, want)
+	}
+	if want := []string{"daemon-reload", "stop " + setupUnit, "start " + setupUnit, "start " + swapUnit}; !slices.Equal(u.Calls, want) {
 		t.Errorf("units' calls = %q, want %q", u.Calls, want)
+	}
+	if got := resets(m); got != 1 {
+		t.Errorf("%d resets, want 1", got)
 	}
 	if got := string(m.Files[confPath]); !strings.HasSuffix(got, "zram-size = 64\n") {
 		t.Errorf("the generator's config:\n%s", got)
@@ -104,7 +124,7 @@ func TestZramOfAnotherSizeIsMadeAgain(t *testing.T) {
 
 // The device stops before the reload, which drops its units.
 func TestZramAtSizeZeroGoes(t *testing.T) {
-	m, u := zramMachine("/dev/zram0 partition 16777212 0 100\n"), &effecttest.Units{}
+	m, u := zramMachine(zramSwap), &effecttest.Units{}
 	settle(m, u, 16384)
 	apply(t, m, u, new(0))
 	if want := []string{"stop " + setupUnit, "daemon-reload"}; !slices.Equal(u.Calls, want) {

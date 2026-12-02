@@ -21,7 +21,7 @@ func TestGuard(t *testing.T) {
 		{"zram of the right size stays", "", swapState{WantMiB: 8192, Conf: conf8,
 			Areas: []area{{zramDev, false, 1 << 30}}, AvailKiB: 1}},
 		{"zram of another size is made again", "swapping off /dev/zram0 brings back 4 MiB in all",
-			swapState{WantMiB: 4096, Conf: conf8, Areas: []area{{zramDev, false, 4096}}, AvailKiB: 4096}},
+			swapState{WantMiB: 4096, DiskBytes: 8192 << 20, Areas: []area{{zramDev, false, 4096}}, AvailKiB: 4096}},
 		{"zram at size 0 goes", "swapping off /dev/zram0 brings back 4 MiB in all",
 			swapState{Conf: confText(0), Areas: []area{{zramDev, false, 4096}}, AvailKiB: 4096}},
 		{"areas that fit alone do not together", "swapping off /dev/sdb2 brings back 6 MiB in all, and memory has 8 MiB available",

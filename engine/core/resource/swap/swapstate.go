@@ -1,7 +1,6 @@
 package swap
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -121,9 +120,10 @@ func (s swapState) stale() bool {
 }
 
 // guard refuses the swapoffs of one run that bring back more than half the memory available in
-// all, as the OOM killer ends processes where it does not fit. /dev/zram0 goes off too where its size changes or it goes.
+// all, as the OOM killer ends processes where it does not fit. /dev/zram0 goes off too where it
+// is made again or it goes.
 func (s swapState) guard() error {
-	again := s.WantMiB == 0 || !bytes.Equal(s.Conf, confText(s.WantMiB))
+	again := s.WantMiB == 0 || s.stale()
 	var back int64
 	for _, a := range s.Areas {
 		if a.zram() && (a.Path != zramDev || !again) {
