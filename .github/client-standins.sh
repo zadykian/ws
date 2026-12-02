@@ -1,6 +1,6 @@
 #!/bin/sh
-# The stand-ins of the client job (.github/workflows/client.yml), made before its first mise bootstrap
-# (28-bootstrap.sh). They spare each run the downloads, which client-cld.yml makes for real, so that
+# The stand-ins of the client job (.github/workflows/ci.yml), made before its first mise bootstrap
+# (28-bootstrap.sh). They spare each run the downloads, which the last cases make for real, so that
 # the job's many runs that must change nothing touch no network:
 #
 #   sh .github/client-standins.sh

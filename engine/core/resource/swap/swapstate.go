@@ -1,11 +1,11 @@
 package swap
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -17,7 +17,9 @@ type swapState struct {
 	WantMiB  int64  // the device's size, and 0 for none
 	Areas    []area // from /proc/swaps
 	AvailKiB int64  // MemAvailable, from /proc/meminfo
-	Conf     []byte // the generator's config as it stands, and nil where there is none
+	// DiskBytes is the size that the kernel holds for /dev/zram0, and 0 for a device that is not
+	// set up, or for none.
+	DiskBytes int64
 }
 
 // read reads the swap's state from the machine.
@@ -42,11 +44,27 @@ func read(m effect.Machine, size *int) (swapState, error) {
 	if err != nil {
 		return swapState{}, err
 	}
-	conf, err := m.ReadRootFile(confPath)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	disk, err := diskBytes(m)
+	if err != nil {
 		return swapState{}, err
 	}
-	return swapState{WantMiB: want, Areas: areas, AvailKiB: avail, Conf: conf}, nil
+	return swapState{WantMiB: want, Areas: areas, AvailKiB: avail, DiskBytes: disk}, nil
+}
+
+// diskBytes reads the device's size from sysfs, whose file is missing where there is no device.
+func diskBytes(m effect.Machine) (int64, error) {
+	text, err := m.ReadFile(sizePath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	n, err := strconv.ParseInt(strings.TrimSpace(string(text)), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", sizePath, err)
+	}
+	return n, nil
 }
 
 // wantMiB returns the device's size: the setting, or the RAM rounded up to a whole GiB where none
@@ -88,10 +106,19 @@ func (s swapState) files() []string {
 	return paths
 }
 
+// stale reports whether the device is to be made again: it has a size, and another than the wanted
+// one, or no swap on it. The kernel sets a size on a reset device alone, so the setup unit's
+// start fails on a stale one.
+func (s swapState) stale() bool {
+	on := slices.ContainsFunc(s.Areas, func(a area) bool { return a.Path == zramDev })
+	return s.DiskBytes != 0 && (s.DiskBytes != s.WantMiB<<20 || !on)
+}
+
 // guard refuses the swapoffs of one run that bring back more than half the memory available in
-// all, as the OOM killer ends processes where it does not fit. /dev/zram0 goes off too where its size changes or it goes.
+// all, as the OOM killer ends processes where it does not fit. /dev/zram0 goes off too where it
+// is made again or it goes.
 func (s swapState) guard() error {
-	again := s.WantMiB == 0 || !bytes.Equal(s.Conf, confText(s.WantMiB))
+	again := s.WantMiB == 0 || s.stale()
 	var back int64
 	for _, a := range s.Areas {
 		if a.zram() && (a.Path != zramDev || !again) {
