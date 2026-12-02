@@ -5,6 +5,7 @@ package swap
 
 import (
 	"context"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
@@ -39,6 +40,8 @@ type Zram struct {
 	M       effect.Machine
 	U       effect.Units
 	SizeMiB *int
+	// Sleep waits between the resets of a device that is still open. Nil means time.Sleep.
+	Sleep func(time.Duration)
 }
 
 // Plan reads the swap, refuses a swapoff that memory lacks room for, and plans the parts.

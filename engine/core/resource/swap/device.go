@@ -2,9 +2,17 @@ package swap
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/systemd"
+)
+
+// resetTries and resetPause bound the wait for the kernel to take a reset: 5 s in all.
+const (
+	resetTries = 50
+	resetPause = 100 * time.Millisecond
 )
 
 // device is zram0 set up at its config's size and swapped to. A stale one is made again, and any
@@ -44,11 +52,36 @@ func (c remake) Apply(ctx context.Context) error {
 			return err
 		}
 	}
-	if _, err := c.z.M.RunRoot(ctx, generator, "--reset-device", "zram0"); err != nil {
+	if err := c.reset(ctx); err != nil {
 		return err
 	}
 	if err := c.z.U.Start(ctx, setupUnit); err != nil {
 		return err
 	}
 	return c.z.U.Start(ctx, swapUnit)
+}
+
+// reset resets the device, which drops its size, resetTries times at most and resetPause apart.
+func (c remake) reset(ctx context.Context) error {
+	var err error
+	for i := range resetTries {
+		if i > 0 {
+			c.z.wait(resetPause)
+		}
+		if _, err = c.z.M.RunRoot(ctx, generator, "--reset-device", "zram0"); err == nil {
+			return nil
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+	}
+	return fmt.Errorf("%s is still held open after %d resets: %w", zramDev, resetTries, err)
+}
+
+func (z Zram) wait(d time.Duration) {
+	if z.Sleep != nil {
+		z.Sleep(d)
+		return
+	}
+	time.Sleep(d)
 }

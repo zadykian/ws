@@ -1,10 +1,12 @@
 package swap
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -134,6 +136,51 @@ func TestZramThatAFailedRestartLeftIsMadeAgain(t *testing.T) {
 	}
 	if got := resets(m); got != 1 {
 		t.Errorf("%d resets, want 1", got)
+	}
+}
+
+// remade applies the remake of a device of 16384 MiB to 64 MiB, and returns its waits and error.
+func remade(t *testing.T, m *effecttest.Machine, u *effecttest.Units) ([]time.Duration, error) {
+	settle(m, u, 16384)
+	var waits []time.Duration
+	z := Zram{M: m, U: u, SizeMiB: new(64), Sleep: func(d time.Duration) { waits = append(waits, d) }}
+	g := resource.Group{Title: "Swap", Parts: []resource.Resource{z}}
+	p, err := g.Plan(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = g.Apply(t.Context(), p)
+	return waits, err
+}
+
+func TestZramResetWaitsForADeviceStillOpen(t *testing.T) {
+	m, u := zramMachine(zramSwap), &effecttest.Units{}
+	m.Results[resetCall] = effecttest.Result{Err: errors.New("Device or resource busy")}
+	m.After = map[string]map[string]effecttest.Result{resetCall: {resetCall: {}}}
+	waits, err := remade(t, m, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := resets(m); got != 2 || !slices.Equal(waits, []time.Duration{resetPause}) {
+		t.Errorf("%d resets with the waits %v, want 2 and one wait of %v", got, waits, resetPause)
+	}
+	if !u.States[swapUnit].Active {
+		t.Error("the swap is off, want it on after the second reset")
+	}
+}
+
+func TestZramResetGivesUpOnADeviceHeldOpen(t *testing.T) {
+	m, u := zramMachine(zramSwap), &effecttest.Units{}
+	m.Results[resetCall] = effecttest.Result{Err: errors.New("Device or resource busy")}
+	waits, err := remade(t, m, u)
+	if err == nil || !strings.Contains(err.Error(), "/dev/zram0 is still held open after 50 resets: Device or resource busy") {
+		t.Errorf("apply = %v, want the device named as held open", err)
+	}
+	if got := resets(m); got != resetTries || len(waits) != resetTries-1 {
+		t.Errorf("%d resets and %d waits, want %d and %d", got, len(waits), resetTries, resetTries-1)
+	}
+	if slices.Contains(u.Calls, "start "+setupUnit) {
+		t.Errorf("units' calls = %q, want no start on a device that kept its size", u.Calls)
 	}
 }
 
