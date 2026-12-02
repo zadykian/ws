@@ -1,7 +1,7 @@
 name: release
 
 # A pushed tag vX.Y.Z on a commit of main publishes ws's release. A tag vX.Y.Z-rc.N on a commit of
-# a feat/ branch publishes a pre-release. ci.yml and client.yml run on the tag first, then three
+# a feat/ branch publishes a pre-release. ci.yml runs on the tag first, then three
 # binaries, ws.sha256, install.sh and autoinstall.yaml are published, all checked for the local
 # list's words.
 # release.md, beside it, says how a release is cut.
@@ -48,17 +48,11 @@ jobs:
               exit 1
           fi
 
-  # The workflows of a pull request, on the tag's commit. Their host and client jobs run, as the
+  # The workflow of a pull request, on the tag's commit. Its host and client jobs run, as the
   # tag's push event has no stack.
   ci:
     needs: check
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint rejects $/
-    permissions:
-      contents: read
-
-  client:
-    needs: check
-    uses: ./.github/workflows/client.yml # zizmor: ignore[self-repository] actionlint rejects $/
     permissions:
       contents: read
 
@@ -122,7 +116,7 @@ jobs:
   # FORBIDDEN_WORDS, which must not be empty. A pre-release is never the latest, so
   # releases/latest and install.sh keep the last full release.
   publish:
-    needs: [check, ci, client, build]
+    needs: [check, ci, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
