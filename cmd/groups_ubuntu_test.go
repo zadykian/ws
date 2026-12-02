@@ -3,6 +3,7 @@
 package cmd
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -36,5 +37,11 @@ func TestTheServersMachineHidesTheSecretInputs(t *testing.T) {
 	m := serverMachine()
 	if want := ubuntucli.SecretInputs(); len(want) == 0 || !slices.Equal(m.Hidden, want) || m.Sudo == nil || len(m.Sudo) != 0 {
 		t.Errorf("the machine hides %q with sudo %q; want %q, with root's commands bare", m.Hidden, m.Sudo, want)
+	}
+}
+
+func TestTheServersMachineReadsInProcessAsRootAlone(t *testing.T) {
+	if got, want := serverMachine().UserReads, os.Geteuid() == 0; got != want {
+		t.Errorf("UserReads = %v at euid %d, want %v", got, os.Geteuid(), want)
 	}
 }
