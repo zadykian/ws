@@ -2,13 +2,13 @@
 # The client job's checks of ws macos tunnel loaded, of its routes and of ws macos
 # resolver. They replaced the functions of a script that another repository sourced. The job
 # runs it from the repository's root, with ws's path in TUNNEL, once mise bootstrap has
-# loaded the daemon (.github/workflows/client.yml). A network that ws macos tunnel
+# loaded the daemon (.github/workflows/ci.yml). A network that ws macos tunnel
 # routes adds must reach the daemon's utun; a domain that ws macos resolver adds, scutil
 # --dns.
 
 set -eu
 if [ -z "${TUNNEL-}" ]; then
-    echo "::error::TUNNEL, ws's path, is unset: client.yml's job sets it"
+    echo "::error::TUNNEL, ws's path, is unset: the client job sets it"
     exit 1
 fi
 log=/var/log/ws-tunnel.ws.log

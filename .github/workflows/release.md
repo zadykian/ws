@@ -194,8 +194,7 @@ Nothing else is by hand. `release.yml` runs on the tag, in these jobs:
 
 1. `check`: `origin/main` holds the commit of a tag `vX.Y.Z`, and a branch `origin/feat/*` that of
    a tag `vX.Y.Z-rc.N`. Any other tag fails.
-1. `ci` and `client`: [ci.yml](ci.yml) and
-   [client.yml](client.yml), called on the tag. Their jobs run,
+1. `ci`: [ci.yml](ci.yml), called on the tag. Its jobs run, `host` and `client` among them,
    as on a push to `main`.
 1. `build`: `ws-darwin-arm64`, `ws-linux-amd64` and `ws-linux-arm64` with the Go that
    [.tools/run](../../.tools/run) pins, without cgo, with `-trimpath` and Go's stamp of the tag, and

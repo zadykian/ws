@@ -2,7 +2,7 @@
 # The client job's checks of the server's WS_TUNNEL_NETWORKS and WS_RESOLVERS, which mise bootstrap
 # writes through ws macos networks. The job runs it from the repository's root after
 # client-ws-checks.sh (80-conf-keys.sh). The tunnel's daemon is loaded, and
-# WS_PUBLIC_KEY is in the server's file (.github/workflows/client.yml). It takes ws's path from the
+# WS_PUBLIC_KEY is in the server's file (.github/workflows/ci.yml). It takes ws's path from the
 # job's TUNNEL, and stops without it. ws macos networks --check must name both files and
 # write none. The keys' network must go into the daemon's utun, and their domain show in scutil
 # --dns. A second bootstrap's plan must exit 0. Emptied or removed, the keys must take both back,
@@ -14,7 +14,7 @@
 
 set -eu
 if [ -z "${TUNNEL-}" ]; then
-    echo "::error::TUNNEL, ws's path, is unset: client.yml's job sets it"
+    echo "::error::TUNNEL, ws's path, is unset: the client job sets it"
     exit 1
 fi
 tunnel_dir=/etc/ws/tunnel
