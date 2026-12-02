@@ -85,8 +85,15 @@ encrypted swap file would. `WS_BASE_SWAP_SIZE_MB` sets another size in MiB, and 
 memory only as pages fill it, so its size may match the RAM's. The values refuse a negative size.
 
 Ubuntu's `systemd-zram-generator` makes the device. Its file, `/etc/systemd/zram-generator.conf`,
-stands over the package's, which would make one of half the RAM, and at 0 it names no device. A
-size that changes restarts `systemd-zram-setup@zram0.service`, which makes the device again.
+stands over the package's, which would make one of half the RAM, and at 0 it names no device.
+
+A device of another size is made again, and so is one with a size and no swap on it. A run stops
+`systemd-zram-setup@zram0.service`, resets the device by the generator's `--reset-device`, and
+starts the unit and `dev-zram0.swap`. It restarts no unit. The unit's own stop resets the device
+as the swap goes off, and the kernel refuses that while a process still holds the device open.
+The unit then fails and the device keeps its size, so that no start passes. A run tries the reset
+50 times, 0.1 s apart. `zramctl --reset` would remove the device, which the unit's start waits
+for.
 
 Once zram is on, a run swaps off each other area of `/proc/swaps`. It drops each swap line of
 `/etc/fstab`, and removes the areas' files and the installer's `/swap.img`.
