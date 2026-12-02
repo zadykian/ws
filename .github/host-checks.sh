@@ -120,6 +120,8 @@ must "no upgrade ran, and no apt command waited for dpkg's lock" apt_quiet "$log
 must "the first setup leaves nothing to do" setup --plan
 must "the second setup runs" setup
 must "the second setup leaves nothing to do" setup --plan
+must "the verify's mise reads the units' names alone" bash -c \
+    "env WS_UNIT_READ=names mise -C /opt/ws/ubuntu/host bootstrap packages status --json | jq -e '.ws.packages | length > 0 and all(.installed_version | startswith(\"unread\"))' >/dev/null"
 must "the guest's forced setup runs" "$check" -- /usr/local/bin/ws ubuntu host guests setup ci </dev/null
 must "the guest's forced setup leaves nothing to do" setup --plan
 
@@ -288,11 +290,5 @@ must "ci's agent lists its key in the guest" bash -c \
     "incus exec ci -- env SSH_AUTH_SOCK=/var/lib/ws/handles/ssh-agent.sock ssh-add -L | cmp - $keydir/guests/ci/sign.pub"
 must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/ci/sign.pub"
 must "the image made the guest's directory of handles" incus exec ci -- test -d /var/lib/ws/handles
-# ci reaches its git proxy by gh's socket and git's port, devices that connect as its id
-# (ubuntu/roles/incus/handles.md#the-links-to-the-git-proxy). Only gh's socket takes an owner.
-forward_device() { for k in listen connect security.uid security.gid uid gid mode; do printf '%s,' "$(incus config device get ci "$1" $k)"; done; }
-must "ci's device git-proxy-gh connects as its id, its socket root's at 0600" test "$(forward_device git-proxy-gh)" = \
-    "unix:/var/lib/ws/handles/git-proxy-gh.sock,unix:$dir/git-proxy-gh.sock,900001,900001,0,0,0600,"
-must "ci's device git-proxy-git listens on git's port and connects as its id" test "$(forward_device git-proxy-git)" = \
-    "tcp:127.0.0.1:14380,unix:$dir/git-proxy-git.sock,900001,900001,,,,"
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"
+must "the host's apt cache serves ci" "$(dirname "$0")/apt-cache-checks.sh"

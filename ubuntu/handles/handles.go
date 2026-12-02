@@ -40,7 +40,7 @@ type Handle struct {
 	Mode  string
 }
 
-// The four handles of a guest. Each guest socket sits outside /run, which a guest mounts over what
+// The handles of a guest. Each guest socket sits outside /run, which a guest mounts over what
 // Incus binds there.
 var (
 	// OTLP leads a guest's collector to the host's collector, by a socket that otelcol-contrib alone opens.
@@ -52,10 +52,13 @@ var (
 	// GitProxyGit leads a guest's git to its git proxy, on the guest's loopback, as git takes no
 	// socket. The git proxy routes a call by this Host and the path's first part.
 	GitProxyGit = Handle{Device: "git-proxy-git", Port: "127.0.0.1:14380", HostFile: "git-proxy-git.sock"}
+	// AptCache leads a guest's apt to the host's apt-cacher-ng, on the guest's loopback, as apt's
+	// proxy is a URL. A guest's probe finds it there (aptcache's README).
+	AptCache = Handle{Device: "apt-cache", Port: "127.0.0.1:3142", HostFile: "apt-cache.sock"}
 )
 
 // All returns the handles in the order of a guest's devices.
-func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit} }
+func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit, AptCache} }
 
 // Listen returns the device's listen key: the guest's end.
 func (h Handle) Listen() string {

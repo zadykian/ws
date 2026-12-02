@@ -102,8 +102,8 @@ The tests are CI's jobs ([Checks](../.github/workflows/README.md)). `host` build
 `ws ubuntu host setup` twice as root on a booted runner, with setup's plan and fans off by their
 fact. Its first run sets the guest `ci` up by the build and the tree. In `ci` it checks the config
 that Fresh reads too, Docker's forward policy and published ports, and that a guest keeps no secret.
-On the host it checks the secrets key and the secrets task. It fails a pull request, but for its try
-cases, which warn alone ([The host job](../.github/workflows/host.md)).
+`ci`'s packages come through the host's apt cache. On the host it checks the secrets key and the
+secrets task. It fails a pull request, but for its try cases, which warn alone ([The host job](../.github/workflows/host.md)).
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`
 sets up a Mac on GitHub's macOS runner by `ws macos setup`, whose last run must call no sudo and whose

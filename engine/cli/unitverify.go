@@ -16,6 +16,10 @@ import (
 // [bootstrap.packages].
 const manager = "ws"
 
+// NamesOnly is the variable that makes ws unit read print each unit as unread, with no plan. ws unit
+// verify sets it for mise's read, which needs the names alone.
+const NamesOnly = "WS_UNIT_READ"
+
 // miseStatus is what mise bootstrap packages status --json prints: each package manager by name,
 // whether mise loaded it, and the packages that the config asks of it.
 type miseStatus map[string]struct {
@@ -33,7 +37,8 @@ func unitVerify(p Env, ss sides) *cobra.Command {
 		Long: "It reads mise's packages, by mise bootstrap packages status --json, and fails where the ws " +
 			"plugin is not loaded or a unit of the specs is not among its packages: mise drops a refused " +
 			"plugin's units with no error. It fails too where ws runs outside the side's run directory, " +
-			"which mise must run in. It changes nothing. Where each unit is there, it prints a line " +
+			"which mise must run in. It reads the names alone: it sets " + NamesOnly + "=names for mise's read, " +
+			"which ws unit read answers with no plan. It changes nothing. Where each unit is there, it prints a line " +
 			"that does not change.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -49,8 +54,11 @@ func unitVerify(p Env, ss sides) *cobra.Command {
 			if why := r.outsideRun(p.Pwd); why != "" {
 				return errors.New(why)
 			}
-			text, err := p.Machine.Run(c.Context(), "mise", "bootstrap", "packages", "status", "--json")
-			if errors.Is(err, exec.ErrNotFound) {
+			// The variable reaches the plugin's hook through mise, so that the hook reads names alone:
+			// the check needs no unit's state.
+			text, err := p.Machine.Run(c.Context(), "env", NamesOnly+"=names",
+				"mise", "bootstrap", "packages", "status", "--json")
+			if notFound(err) {
 				return errors.New("mise is not on PATH")
 			}
 			if err != nil {
@@ -68,6 +76,13 @@ func unitVerify(p Env, ss sides) *cobra.Command {
 			return err
 		},
 	}
+}
+
+// notFound reports whether err is mise missing: exec's own, or the 127 that env exits with where it
+// finds no command.
+func notFound(err error) bool {
+	var ee *exec.ExitError
+	return errors.Is(err, exec.ErrNotFound) || errors.As(err, &ee) && ee.ExitCode() == 127
 }
 
 // unplanned returns the units, as mise names them, that mise's status lacks. A ws manager that mise

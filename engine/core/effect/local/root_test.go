@@ -146,3 +146,41 @@ func TestReadsGoThroughSudo(t *testing.T) {
 		t.Error("ReadRootFile through a failing sudo: err = nil")
 	}
 }
+
+func TestUserReadsMatchTheShellsRootReads(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "f")
+	if err := os.WriteFile(file, []byte("data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(file, 0o640); err != nil { //nolint:gosec // a mode that group reads is the case
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "d"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(dir, "gone"), filepath.Join(dir, "dangling")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(file, filepath.Join(dir, "link")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(dir, "loop"), filepath.Join(dir, "loop")); err != nil {
+		t.Fatal(err)
+	}
+	shell := local.OSMachine{Sudo: []string{}}
+	inProcess := local.OSMachine{UserReads: true}
+	for _, name := range []string{"f", "d", "missing", "nodir/f", "dangling", "link", "f/under", "loop"} {
+		path := filepath.Join(dir, name)
+		wantAttrs, wantErr := shell.RootAttrs(path)
+		gotAttrs, gotErr := inProcess.RootAttrs(path)
+		if gotAttrs != wantAttrs || errors.Is(gotErr, fs.ErrNotExist) != errors.Is(wantErr, fs.ErrNotExist) || (gotErr == nil) != (wantErr == nil) {
+			t.Errorf("%s: RootAttrs = %+v, %v; the shell's = %+v, %v", name, gotAttrs, gotErr, wantAttrs, wantErr)
+		}
+		wantData, wantErr := shell.ReadRootFile(path)
+		gotData, gotErr := inProcess.ReadRootFile(path)
+		if string(gotData) != string(wantData) || errors.Is(gotErr, fs.ErrNotExist) != errors.Is(wantErr, fs.ErrNotExist) || (gotErr == nil) != (wantErr == nil) {
+			t.Errorf("%s: ReadRootFile = %q, %v; the shell's = %q, %v", name, gotData, gotErr, wantData, wantErr)
+		}
+	}
+}

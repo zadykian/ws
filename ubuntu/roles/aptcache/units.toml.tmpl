@@ -1,0 +1,31 @@
+# aptcache's units, a host's alone: acng's admin password, and the guests' way to it. A guest runs
+# no acng.
+
+# The admin's password, drawn once, and read by root and acng's group. The unit runs after mise's
+# packages, which make the group, and restarts acng where it changes the file. It follows the git
+# proxy's units, the last that come before the agents' and incus's, so that the guests' units
+# below keep one chain.
+[state.aptcache-auth]
+after = "state/git-proxy-servers"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "apt-cache", "auth"], check = ["{{ self }}", "ubuntu", "host", "apt-cache", "auth", "--check"] }
+when = { side = "host" }
+
+# The cache's socket and its proxy, an instance a guest, before incus's guests. The socket makes the
+# guest's directory, as the agent's does, and incus's line sets it.
+[file.aptcache-socket]
+after = "state/aptcache-auth"
+path = "/etc/systemd/system/ws-apt-cache@.socket"
+source = "files/ws-apt-cache@.socket"
+when = { side = "host" }
+
+[file.aptcache-service]
+after = "file/aptcache-socket"
+path = "/etc/systemd/system/ws-apt-cache@.service"
+source = "files/ws-apt-cache@.service"
+when = { side = "host" }
+
+# Each guest's socket started, and a gone guest's stopped.
+[state.aptcache-guests]
+after = "file/aptcache-service"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "apt-cache", "guests"], check = ["{{ self }}", "ubuntu", "host", "apt-cache", "guests", "--check"] }
+when = { side = "host" }

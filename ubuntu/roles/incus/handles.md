@@ -22,7 +22,8 @@ The run fails before it makes or edits any instance where a guest of ws's holds 
 
 Each guest of ws's has a directory on the host, `/run/ws/guests/NAME`, root's and `0710`, with its
 id as its group. It holds the sockets that one guest alone opens: the agent's `ssh-agent.sock` and the
-git proxy's `git-proxy-gh.sock` and `git-proxy-git.sock`, root's and `0666`. A guest's devices
+git proxy's `git-proxy-gh.sock` and `git-proxy-git.sock`, and the apt cache's `apt-cache.sock`, root's
+and `0666`. A guest's devices
 connect as its id, so a guest passes its own directory alone. A socket unit cannot take the id as
 `SocketUser=`, as systemd fails a socket whose id has no record.
 
@@ -44,6 +45,10 @@ The [gitproxy](../gitproxy/README.md#the-sockets) role's `ws-git-proxy@NAME.sock
 `git-proxy-gh.sock` and `git-proxy-git.sock`. Its unit `state/git-proxy-guests` starts it before
 `state/incus-guests`, as the agent's, so a guest's setup reaches GitHub through it. `guests remove`
 stops and disables it too.
+
+The [aptcache](../aptcache/README.md#the-guests) role's `ws-apt-cache@NAME.socket` listens at
+`apt-cache.sock`. Its unit `state/aptcache-guests` starts it before `state/incus-guests`, after
+`state/ssh-agent-keys`, and `guests remove` stops and disables it too.
 
 ## The link to SigNoz
 
@@ -121,6 +126,26 @@ stays open to any process of the guest. Its socket reaches git's routes alone, a
 answers any other Host there with 403, so that `api.github.com` takes no token by it. A process of
 the guest can still push by git's routes, as the git proxy adds the token there.
 
+## The link to the cache
+
+Each guest's device `apt-cache` carries its apt to the host's apt cache,
+`ws-apt-cache@NAME.socket`, which hands the connection to acng on the host's loopback:
+
+| Key | Value |
+| --- | --- |
+| `type`, `bind` | `proxy`, `instance`. |
+| `listen` | `tcp:127.0.0.1:3142`, on the guest's loopback, as apt's proxy is a URL. |
+| `connect` | `unix:/run/ws/guests/NAME/apt-cache.sock`, in [the guest's directory](#a-guests-directory). |
+| `uid`, `gid`, `mode` | None: a port takes none. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id). |
+
+The guest's probe, which [aptcache](../aptcache/README.md#the-probe) writes, finds the port and
+names it as apt's proxy for Ubuntu's archive. Where no device is there, it prints `DIRECT`. Incus
+adds the device to a guest that runs, at the next run of `state/incus-guests`, and the image does
+not change. The port stays open to any process of the guest, and acng serves Ubuntu's archive
+alone ([What it serves](../aptcache/README.md#what-it-serves)). A mirror on the LAN in the host's
+sources serves those paths to a guest whose ACLs drop its address, the one narrow pass.
+
 ## The directory of handles
 
 A guest's end of each device is a socket in one directory, `/var/lib/ws/handles`, named as the
@@ -134,8 +159,8 @@ host's end is:
 
 [`ubuntu/handles`](../../handles/handles.go) holds the list, which the devices and the image read.
 The checks in shell spell each path out, so a move edits them too. git's port, `127.0.0.1:14380`,
-is no socket. `/root/.ssh/ws-sign.pub` is no socket either: it stays at the path that the Mac
-holds too.
+and the cache's, `127.0.0.1:3142`, are no sockets. `/root/.ssh/ws-sign.pub` is no socket either:
+it stays at the path that the Mac holds too.
 
 A device makes its socket and no directory. A guest whose directory is missing at its start fails
 the device, so Incus stops the guest. The directory is not in `/run` or `/tmp`, which a guest
