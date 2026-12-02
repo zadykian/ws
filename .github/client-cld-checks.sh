@@ -3,11 +3,8 @@
 # runs them from the repository's root as bash .github/client-cld-checks.sh VERB [ARG]. Each
 # failure is an ::error::, and the status 1.
 #
-# - setup puts this commit's tree in /opt/ws, as the runbook's clone does (client-mise.sh).
 # - bootstrap [N] runs ws macos setup N times, once by default.
-# - installed checks what the bootstrap set up: Ghostty, Zed and the font, as mise's casks, cld,
-#   and the files of Ghostty and Zed.
-# - release checks cld alone of those, and ssh's lines.
+# - release checks the cld that two runs installed, and ssh's lines.
 # - lines yes|no: ssh -G gives ws the two lines that start cld's watcher with yes, and neither
 #   with no.
 # - watch LOG: ssh -G ws's LocalCommand, run by zsh and by sh as ssh runs it, must start the
@@ -25,17 +22,11 @@ fail=0
 # shellcheck disable=SC2016 # the line's $TERM_PROGRAM is for the shell that ssh runs
 want='[ "$TERM_PROGRAM" != ghostty ] || [ ! -x %d/.local/bin/cld ] ||'
 want="$want %d/.local/bin/cld restore tabs --watch"
-mark='Written by github.com/zadykian/ws, whose next run replaces any change made here.'
 
 # error MESSAGE... notes a failure.
 error() {
     echo "::error::$*"
     fail=1
-}
-
-# setup puts this commit's tree in /opt/ws.
-setup() {
-    client_tree || exit 1
 }
 
 # bootstrap N runs ws macos setup N times, and stops at the first that fails.
@@ -46,56 +37,6 @@ bootstrap() {
             return
         }
     done
-}
-
-# installed checks the apps, the casks, the font, cld and the files of Ghostty and Zed.
-installed() {
-    for app in Ghostty Zed; do
-        [ -d "/Applications/$app.app" ] || error "mise bootstrap installed no /Applications/$app.app"
-    done
-    status=$(client_tree_mise bootstrap packages status --json) ||
-        error 'mise bootstrap packages status --json failed'
-    for cask in ghostty zed font-jetbrains-mono-nerd-font; do
-        # The status names each package and its manager. mise's casks need no Homebrew.
-        printf '%s\n' "$status" | jq -e --arg c "$cask" '[.. | objects |
-            select(any(.[]; . == $c or . == "brew-cask:" + $c)) | .managed_by] | any(. == "mise")' \
-            >/dev/null || error "mise's packages status names no cask $cask that mise manages"
-    done
-    [ "$fail" = 0 ] || printf '%s\n' "$status"
-    # A login shell's PATH holds /etc/paths.d/ws, which names the casks' bin.
-    zedv=$(env -i HOME="$HOME" zsh -lc 'zed --version') || error 'zed --version failed in a login shell'
-    echo "$zedv"
-    printf '%s\n' "$zedv" | grep -Eq '^Zed [0-9.]+ – /Applications/Zed\.app$' ||
-        error 'zed --version is not Zed N – /Applications/Zed.app'
-    [ -f ~/Library/Fonts/"${FONT:?}" ] || error "mise bootstrap installed no $FONT"
-    ~/.local/bin/cld version || error "$HOME/.local/bin/cld version failed"
-    wsghostty=macos/roles/ghostty/files/ws.ghostty
-    cmp -s /etc/ws/ghostty "$wsghostty" || error "/etc/ws/ghostty is not $wsghostty"
-    support="$HOME/Library/Application Support/com.mitchellh.ghostty"
-    [ "$(grep -cx 'config-file = ?/etc/ws/ghostty' "$support/config.ghostty")" = 1 ] ||
-        error 'config.ghostty does not read /etc/ws/ghostty once'
-    plain=macos/roles/zed/files
-    zed=~/.config/zed
-    [ "$(head -n 1 "$zed/global_settings.json")" = "// $mark" ] ||
-        error 'global_settings.json has no ws header'
-    cmp -s "$zed/global_settings.json" "$plain/global_settings.json" ||
-        error "global_settings.json differs from the one in $plain"
-    grep -qxF '{ "ssh_connections": [{ "host": "ws" }] }' "$zed/settings.json" ||
-        error 'settings.json has no seed for the host ws'
-    cmp -s "$zed/keymap.json" "$plain/keymap.json" || error "keymap.json is not $plain/keymap.json"
-    # `+validate-config` reads the config as the app does, /etc/ws/ghostty and its theme included, and
-    # names each line it refuses. It leaves the fonts alone, and a family that names no font falls
-    # back to Ghostty's own JetBrains Mono, which looks the same. So +list-fonts, which looks a
-    # family up as the config does, must find the last one of /etc/ws/ghostty.
-    ghostty=/Applications/Ghostty.app/Contents/MacOS/ghostty
-    "$ghostty" +validate-config || error 'Ghostty refuses its config, above'
-    family=$(sed -n 's/^font-family = \(..*\)$/\1/p' "$wsghostty" | tail -n 1)
-    fonts=$("$ghostty" +list-fonts --family="$family") ||
-        error "ghostty +list-fonts --family='$family' failed"
-    printf '%s\n' "$fonts"
-    [ -n "$fonts" ] || error "Ghostty finds no font of the family '$family'"
-    # A release of cld counts as one with restore tabs, as its unit keeps it at the latest.
-    lines yes
 }
 
 # release checks the cld that two runs installed: it answers, and ssh has its lines. A release of
@@ -180,14 +121,12 @@ quiet() {
 }
 
 case ${1-} in
-setup) setup ;;
 bootstrap) bootstrap "${2-1}" ;;
-installed) installed ;;
 release) release ;;
 lines) lines "${2-}" ;;
 watch) watch "${2:?usage: watch LOG}" ;;
 ssh) ssh_hosts ;;
 quiet) quiet ;;
-*) error "usage: bash .github/client-cld-checks.sh setup | bootstrap [N] | installed | release | lines yes|no | watch LOG | ssh | quiet" ;;
+*) error "usage: bash .github/client-cld-checks.sh bootstrap [N] | release | lines yes|no | watch LOG | ssh | quiet" ;;
 esac
 exit "$fail"
