@@ -59,11 +59,14 @@ swap = { size_mib = 1024, hint = "…" }                                 # /dev/
   after.
 - `swap` keeps `/dev/zram0` of `size_mib` MiB, or the RAM rounded up to a whole GiB where unset,
   as the one swap. It writes `/etc/systemd/zram-generator.conf`, which stands over the package's,
-  reloads systemd, and starts `systemd-zram-setup@zram0.service` and `dev-zram0.swap`. A change of
-  size restarts the setup, which makes the device again. At 0 the setup stops, and the file names no
-  device. Then every other area of `/proc/swaps` is swapped off, each swap line of `/etc/fstab`
-  goes, and so do the areas' files and the installer's `/swap.img`. The plan reads `/proc/swaps`,
-  `/proc/meminfo` and the file. It fails where swapping the areas off, zram's included, would
-  bring back more than half the memory available in all. A size below 0 fails the load, with
-  `hint` after. The kernel's swap is the host's in a container, and the generator does nothing
-  there, so a spec turns the unit off by `when = { container = "!yes" }`.
+  reloads systemd, and starts `systemd-zram-setup@zram0.service` and `dev-zram0.swap`. A device
+  of another size, or with a size and no swap, is made again: the setup stops, the generator's
+  `--reset-device` resets the device, and both start
+  ([The swap](../../../ubuntu/roles/base/README.md#the-swap)). At 0 the setup stops, and the file
+  names no device. Then every other area of `/proc/swaps` is swapped off, each swap line of
+  `/etc/fstab` goes, and so do the areas' files and the installer's `/swap.img`. The plan reads
+  `/proc/swaps`, `/proc/meminfo` and the device's size in `/sys`. It fails where swapping the
+  areas off, zram's included, would bring back more than half the memory available in all. A
+  size below 0 fails the load, with `hint` after. The kernel's swap is the host's in a container,
+  and the generator does nothing there, so a spec turns the unit off by
+  `when = { container = "!yes" }`.

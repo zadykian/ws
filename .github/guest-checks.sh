@@ -214,11 +214,13 @@ must "a container's OTLP reaches the collector on the bridge address" "$(dirname
 # A port published with no address goes on loopback, as a guest holds no filter
 # (ubuntu/roles/docker/README.md#published-ports). It answers on the host, not on the
 # address of another network. The control publishes on every address, which the lab reaches.
-docker run -d --rm --name ws-web -p 0.0.0.0:8083:80 "$image" sh -c "$web" >/dev/null
+# The control has a name of its own: Docker removes a stopped --rm container a moment after its
+# stop returns, and refuses the name until then.
+docker run -d --rm --name ws-web-all -p 0.0.0.0:8083:80 "$image" sh -c "$web" >/dev/null
 must "a port published on every address answers on loopback" up http://127.0.0.1:8083/
 must "a port published on every address answers on another network" \
     ip netns exec lab curl --silent --fail --max-time 5 --output /dev/null http://10.250.0.1:8083/
-docker stop -t 0 ws-web >/dev/null
+docker stop -t 0 ws-web-all >/dev/null
 docker run -d --rm --name ws-web -p 8082:80 "$image" sh -c "$web" >/dev/null
 must "a port published with no address answers on loopback" up http://127.0.0.1:8082/
 refused "a port published with no address answers on another network" \
