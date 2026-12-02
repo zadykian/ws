@@ -173,9 +173,10 @@ there, and take it back. A yield wider than a network keeps its reject until the
 removes it. `on` must refuse while ws has a handshake, and pass by `--force`. It must
 yield before ikeward's `on`, and run `off`'s steps where that fails. `status` must warn while on,
 and `uninstall` run `off`'s steps before ikeward's own. mise's binary goes back after
-([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Last, one more bootstrap
+([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Then one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
-([96-converged.sh](../client/96-converged.sh)). Where wireguard-go makes no utun, the job fails, as the
+([96-converged.sh](../client/96-converged.sh)). Last, cases 97 to 99 run cld from its release, in
+place of the stand-in ([client-cld](client-cld.md)). Where wireguard-go makes no utun, the job fails, as the
 daemon's device makes a utun too.
 
 ## The rules

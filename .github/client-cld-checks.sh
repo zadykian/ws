@@ -6,6 +6,7 @@
 # - bootstrap [N] runs ws macos setup N times, once by default.
 # - installed checks what the bootstrap set up: Ghostty, Zed and the font, as mise's casks, cld,
 #   and the files of Ghostty and Zed.
+# - release checks cld alone of those, for the client job's case (.github/client/97-cld.sh).
 # - lines yes|no: ssh -G gives ws the two lines that start cld's watcher with yes, and neither
 #   with no.
 # - watch LOG: ssh -G ws's LocalCommand, run by zsh and by sh as ssh runs it, must start the
@@ -96,6 +97,13 @@ installed() {
     lines yes
 }
 
+# release checks the cld that two runs installed: it answers, and ssh has its lines. A release of
+# cld counts as one with restore tabs, as its unit keeps it at the latest.
+release() {
+    ~/.local/bin/cld version || error "$HOME/.local/bin/cld version failed"
+    lines yes
+}
+
 # lines yes|no checks ssh -G's PermitLocalCommand and LocalCommand for ws. An ssh that printed %d
 # expanded would pass too.
 lines() {
@@ -174,10 +182,11 @@ case ${1-} in
 setup) setup ;;
 bootstrap) bootstrap "${2-1}" ;;
 installed) installed ;;
+release) release ;;
 lines) lines "${2-}" ;;
 watch) watch "${2:?usage: watch LOG}" ;;
 ssh) ssh_hosts ;;
 quiet) quiet ;;
-*) error "usage: bash .github/client-cld-checks.sh setup | bootstrap [N] | installed | lines yes|no | watch LOG | ssh | quiet" ;;
+*) error "usage: bash .github/client-cld-checks.sh setup | bootstrap [N] | installed | release | lines yes|no | watch LOG | ssh | quiet" ;;
 esac
 exit "$fail"
