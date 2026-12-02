@@ -60,6 +60,14 @@ client_tree_mise() {
     (cd / && PATH="$client_trace:$PATH" mise -C /opt/ws/macos "$@" </dev/null)
 }
 
+# client_cask CASK fails unless mise's packages status names CASK as a package that mise manages.
+# mise's casks need no Homebrew.
+client_cask() {
+    client_tree_mise bootstrap packages status --json | jq -e --arg c "$1" '[.. | objects |
+        select(any(.[]; . == $c or . == "brew-cask:" + $c)) | .managed_by] | any(. == "mise")' \
+        >/dev/null
+}
+
 # client_mark empties the list of sudo's calls.
 client_mark() {
     mkdir -p "$client_trace"

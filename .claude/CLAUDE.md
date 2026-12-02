@@ -74,8 +74,7 @@ and CI.
 - `.claude/`: this file, the rules of `rules/`, Claude Code's `settings.json` and the lint
   plugin's `lint-gates` ([Where else to look](#where-else-to-look)).
 - `.github/workflows/`: `ci.yml`, with the jobs `lint`, `host`, `install` and `signoz`;
-  `client.yml`, with `client`, whose cases are `.github/client/NN-*.sh`; `client-cld.yml`, with
-  `client-cld`; `rules.yml`,
+  `client.yml`, with `client`, whose cases are `.github/client/NN-*.sh`; `rules.yml`,
   the checks of zadykian/toolkit on a pull request; and `issues.yml`, its check of an issue. The
   toolkit's checks warn alone. `words.yml`, with `words`, checks a pull request and an issue for the
   list's words ([The `words` job](../.github/workflows/README.md#the-words-job)).
@@ -107,8 +106,8 @@ secrets task. It fails a pull request, but for its try cases, which warn alone (
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`
 sets up a Mac on GitHub's macOS runner by `ws macos setup`, whose last run must call no sudo and whose
-`--plan` must exit 0. `client-cld` sets up
-Ghostty, Zed and cld by setup on another ([Ghostty and cld on the Mac](../.github/workflows/client-cld.md)). A run of `mise
+`--plan` must exit 0. Its last cases run cld from its release
+([Ghostty and cld on the Mac](../.github/workflows/client-cld.md)). A run of `mise
 bootstrap` sets up the machine that runs it, as below.
 
 The hooks check a commit for the local list's words. This checks any other text, such as a pull
