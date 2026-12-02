@@ -1,0 +1,16 @@
+# aptcache's lines for a guest: the probe that sends apt's Ubuntu archive through the host's cache,
+# and the apt file that names it. The probe prints DIRECT until the guest's device exists, so a
+# guest that lacks the link fetches as before. The same two files stand in the host's spec.
+[bootstrap.files."/usr/local/sbin/ws-apt-cache-detect"]
+source = "files/ws-apt-cache-detect"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0755"
+
+[bootstrap.files."/etc/apt/apt.conf.d/30ws-apt-cache"]
+source = "files/30ws-apt-cache"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
