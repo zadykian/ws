@@ -137,6 +137,8 @@ A step of the job runs [autoinstall-checks.sh](../autoinstall-checks.sh) on the 
 [autoinstall.yaml](../../ubuntu/autoinstall.yaml), in an Ubuntu 26.04 container with
 cloud-init, the installer's version, and ssh-keygen. [autoinstall.sh](../autoinstall.sh) fills a tag and a SHA-256
 into the file's blanks. It puts `#cloud-config` first, as the tree's file cannot hold that line.
+The container takes the runner's mirrors, `/etc/apt/apt-mirrors.txt`, where the runner has them, and
+`apt-get update --error-on=any` fails the step on a failed fetch.
 The cases:
 
 - the filled file keeps the maintainer's blanks, `HOSTNAME`, `HASH` and `VALUES`, and none of the

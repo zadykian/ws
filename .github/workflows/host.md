@@ -58,6 +58,11 @@ Launchpad's 503s did so four times on 2026-11-23 (#1511). The cache holds the ho
 - Each run gives apt the newest save before the cases, a release's call too. A push to `main`
   saves the packages after the cases, and a pull request saves none. So only a writer of ws
   writes the cache.
+- The save runs where the cases failed, as a failure in `ci`'s apt comes after the host's own
+  downloads. It saves nothing where the cases never ran or apt holds no package, and nothing where
+  the packages are the restored ones. One `host-apt-` entry holds them.
+- A restore that matches no key prints a `::notice::` that names the prefix, so a rename that
+  empties the cache shows in the run's summary.
 - A cached package is trusted by its name and size alone. apt 2.6.1 gave dpkg one with a byte
   changed, and 26.04's apt is untried.
 - apt's lists stay out, as apt trusts a list on disk. A 503 on a source's index still fails the
@@ -226,7 +231,11 @@ In `ci`, curl over `/var/lib/ws/handles/git-proxy-gh.sock` gets 200 for ws's rep
 and `gh api` reads it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
 `main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
 The journal holds a line a call, and no value. No output of the task's holds a value, the
-endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token.
+endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token. The scan
+reads the files whose ctime is since the case's start, binary ones too, as no copy is older than its
+value. The image's own tools under `/opt` are older, so it skips them. It skips a file of 1 GiB
+or more too, as `grep -a` reads ClickHouse's image as one line, and prints its name. A find or a
+grep that fails fails the case, but for a file that is gone between them.
 `ci` holds none either. [scan.sh](../../ubuntu/checks/scan.sh) seeks each value, and the endpoint,
 in `ci`'s files changed since the case's start, its processes' environments and command lines, and
 its journal since then. A ws that copied a token into `ci`, by a file, a variable of a process or a

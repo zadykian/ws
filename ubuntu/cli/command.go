@@ -32,7 +32,7 @@ func Command(p enginecli.Env) *cobra.Command {
 // hostCmd returns ws ubuntu host, the commands of a host: the machine that runs the guests.
 func hostCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("host", "the commands for an Ubuntu host", newSSHAgentCmd(p, units.OSUnits{}, activation.Listeners), newFansCmd(p),
-		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners),
+		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners), newAptCacheCmd(p),
 		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTPMCmd(p), newSecretsKeyCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}),
 		newTunnelCmd(p, units.OSUnits{}, newTunnelGuestsCmd(p, units.OSUnits{})), newValuesCmd(p, hostValues), newSignozCmd(p),
 		newSetupCmd(p, liveSetup(), hostSetup))
