@@ -7,25 +7,25 @@ import (
 )
 
 func TestGuard(t *testing.T) {
-	conf8 := confText(8192)
+	const at8 = 8192 << 20
 	for _, tt := range []struct {
 		name, want string
 		s          swapState
 	}{
-		{"memory with exactly the room", "", swapState{WantMiB: 8192, Conf: conf8,
+		{"memory with exactly the room", "", swapState{WantMiB: 8192,
 			Areas: []area{{"/swap.img", true, 512}}, AvailKiB: 1024}},
 		{"the installer's file holds too much", "swapping off /swap.img brings back 1 MiB in all, and memory has 1 MiB available",
-			swapState{WantMiB: 8192, Conf: conf8, Areas: []area{{"/swap.img", true, 1024}}, AvailKiB: 1024}},
+			swapState{WantMiB: 8192, Areas: []area{{"/swap.img", true, 1024}}, AvailKiB: 1024}},
 		{"a partition holds too much", "swapping off /dev/sda2 brings back 4 MiB in all",
-			swapState{WantMiB: 8192, Conf: conf8, Areas: []area{{"/dev/sda2", false, 4096}}, AvailKiB: 4096}},
-		{"zram of the right size stays", "", swapState{WantMiB: 8192, Conf: conf8,
+			swapState{WantMiB: 8192, Areas: []area{{"/dev/sda2", false, 4096}}, AvailKiB: 4096}},
+		{"zram of the right size stays", "", swapState{WantMiB: 8192, DiskBytes: at8,
 			Areas: []area{{zramDev, false, 1 << 30}}, AvailKiB: 1}},
 		{"zram of another size is made again", "swapping off /dev/zram0 brings back 4 MiB in all",
-			swapState{WantMiB: 4096, DiskBytes: 8192 << 20, Areas: []area{{zramDev, false, 4096}}, AvailKiB: 4096}},
+			swapState{WantMiB: 4096, DiskBytes: at8, Areas: []area{{zramDev, false, 4096}}, AvailKiB: 4096}},
 		{"zram at size 0 goes", "swapping off /dev/zram0 brings back 4 MiB in all",
-			swapState{Conf: confText(0), Areas: []area{{zramDev, false, 4096}}, AvailKiB: 4096}},
+			swapState{DiskBytes: at8, Areas: []area{{zramDev, false, 4096}}, AvailKiB: 4096}},
 		{"areas that fit alone do not together", "swapping off /dev/sdb2 brings back 6 MiB in all, and memory has 8 MiB available",
-			swapState{WantMiB: 8192, Conf: conf8, AvailKiB: 8192,
+			swapState{WantMiB: 8192, AvailKiB: 8192,
 				Areas: []area{{"/swap.img", true, 3072}, {"/dev/sdb2", false, 3072}, {"/dev/sdc2", false, 1}}}},
 		{"another zram device stays", "", swapState{WantMiB: 8192, Areas: []area{{"/dev/zram1", false, 1 << 30}}, AvailKiB: 1}},
 	} {

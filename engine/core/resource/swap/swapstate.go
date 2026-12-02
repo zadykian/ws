@@ -17,7 +17,6 @@ type swapState struct {
 	WantMiB  int64  // the device's size, and 0 for none
 	Areas    []area // from /proc/swaps
 	AvailKiB int64  // MemAvailable, from /proc/meminfo
-	Conf     []byte // the generator's config as it stands, and nil where there is none
 	// DiskBytes is the size that the kernel holds for /dev/zram0, and 0 for a device that is not
 	// set up, or for none.
 	DiskBytes int64
@@ -45,15 +44,11 @@ func read(m effect.Machine, size *int) (swapState, error) {
 	if err != nil {
 		return swapState{}, err
 	}
-	conf, err := m.ReadRootFile(confPath)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return swapState{}, err
-	}
 	disk, err := diskBytes(m)
 	if err != nil {
 		return swapState{}, err
 	}
-	return swapState{WantMiB: want, Areas: areas, AvailKiB: avail, Conf: conf, DiskBytes: disk}, nil
+	return swapState{WantMiB: want, Areas: areas, AvailKiB: avail, DiskBytes: disk}, nil
 }
 
 // diskBytes reads the device's size from sysfs, whose file is missing where there is no device.
