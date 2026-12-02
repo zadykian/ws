@@ -93,9 +93,8 @@ jobs:
           .tools/install-build
       # apt's packages from main's last save, as a source that is down failed the first setup:
       # Launchpad's 503s, in #1511. The run's ID matches no key, so the newest save of the prefix
-      # comes back. The action can't write apt's directory, root's, so the files wait in temp.
-      # The entry holds two parts: the host's own packages, and the store of its apt cache, which
-      # holds ci's. The store's user is made first, as a store restored as root stays root's.
+      # comes back. The action can't write apt's directory, root's, so the files wait in temp,
+      # and host-apt.sh hands them over.
       - name: Restore apt's packages
         id: apt
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -110,56 +109,20 @@ jobs:
         run: echo "::notice::No cache entry matches host-apt-, so apt downloads the host's packages"
       - name: Give apt the packages
         if: steps.apt.outputs.cache-matched-key != ''
-        run: |
-          shopt -s nullglob
-          debs=("$RUNNER_TEMP"/apt/archives/*.deb)
-          if ((${#debs[@]})); then sudo cp -t /var/cache/apt/archives "${debs[@]}"; fi
-          if [ -d "$RUNNER_TEMP/apt/store" ]; then
-              # The postinst's own flags, so that the package takes this user as its own.
-              sudo adduser --quiet --system --group --no-create-home \
-                  --home /var/cache/apt-cacher-ng apt-cacher-ng
-              sudo cp -a "$RUNNER_TEMP/apt/store" /var/cache/apt-cacher-ng
-              sudo chown -R apt-cacher-ng:apt-cacher-ng /var/cache/apt-cacher-ng
-              sudo find /var/cache/apt-cacher-ng -type d -exec chmod 2755 {} +
-          fi
+        run: bash .github/host-apt.sh give
       - name: The cases
         id: cases
         run: sudo bash .github/host-checks.sh
       # A push to main saves the packages, and a pull request none, so only a writer of ws writes
       # the cache. The save runs where the cases failed, as a failure in ci's apt came after the
       # host's own downloads. It saves nothing where the cases never ran, or where no package is
-      # there. autoclean drops each version that no source lists now, and the cache's expiry drops
-      # what no index names. The key hashes the packages' paths and sizes, so a run that downloaded
-      # nothing saves nothing, and a change of the cache's indexes alone saves none. A failed or
-      # hung expiry, as where acng is down, costs the save no more than a warning.
+      # there, as host-apt.sh's key says.
       - name: Keep apt's packages
         id: kept
         if: >-
           always() && steps.cases.outcome != 'skipped' &&
           github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          sudo apt-get autoclean
-          if [ -f /etc/cron.daily/apt-cacher-ng ]; then
-              sudo timeout 300 sh /etc/cron.daily/apt-cacher-ng ||
-                  echo "::warning::acng's expiry failed; the store is kept whole"
-          fi
-          rm -rf "$RUNNER_TEMP/apt"
-          mkdir -p "$RUNNER_TEMP/apt/archives"
-          shopt -s nullglob
-          debs=(/var/cache/apt/archives/*.deb)
-          if ((${#debs[@]})); then cp -t "$RUNNER_TEMP/apt/archives" "${debs[@]}"; fi
-          if [ -d /var/cache/apt-cacher-ng ]; then
-              sudo cp -a /var/cache/apt-cacher-ng "$RUNNER_TEMP/apt/store"
-          fi
-          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/apt"
-          cd "$RUNNER_TEMP/apt"
-          if [ -z "$(find archives store -name '*.deb' -print -quit 2>/dev/null)" ]; then
-              echo "::notice::apt kept no package, so no save"
-              exit 0
-          fi
-          sum=$(find archives store -name '*.deb' -printf '%p %s\n' 2>/dev/null | sort |
-              sha256sum | cut -c 1-16)
-          echo "key=host-apt-$sum" >>"$GITHUB_OUTPUT"
+        run: bash .github/host-apt.sh keep
       - name: Save apt's packages
         if: >-
           always() && steps.kept.outputs.key != '' &&
