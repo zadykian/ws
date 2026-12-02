@@ -59,7 +59,7 @@ jobs:
   # need the booted systemd. In a stack, it runs on the top pull request alone, which holds every
   # change below it, and only where the stack rests on main.
   # A pull request onto another branch, such as an integration branch, skips it: that branch's
-  # pull request to main runs it. So do client.yml's and client-cld.yml's jobs.
+  # pull request to main runs it. So does client.yml's job.
   # Run on each of a stack of 20, these jobs kept its pull requests waiting for runners past 50
   # minutes. A stack's pull requests open as drafts, before gh stack link joins them, so a draft's
   # opened event has no stack and these jobs skip it. No event follows the link: ready_for_review,

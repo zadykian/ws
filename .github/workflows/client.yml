@@ -34,9 +34,10 @@ jobs:
   # (localhost). The daemon's status must show each in turn.
   # Last, ws macos tunnel routes --server ws and ws macos resolver, then the keys'.
   # Then a second server's cases, 90-clash, 92-second and 94-remove (client-servers.md), and
-  # ikeward's commands against a stand-in of its binary (95-ikeward-switch). Last, one
+  # ikeward's commands against a stand-in of its binary (95-ikeward-switch). Then one
   # more bootstrap must call no sudo, and its plan and mise dot status --missing exit 0
-  # (96-converged). A stand-in that makes no utun fails the job, as the daemon's device makes one.
+  # (96-converged). Last, cld's cases, 97 to 99, run cld from its release in place of the stand-in
+  # (client-cld.md). A stand-in that makes no utun fails the job, as the daemon's device makes one.
   # Gated as ci.yml's host job.
   client:
     if: >-
@@ -60,6 +61,8 @@ jobs:
       HOMEBREW_NO_ENV_HINTS: "1"
       LABEL: com.github.zadykian.ws-tunnel.ws
       TUNNEL: /usr/local/bin/ws
+      # The file of the regular style of the font that /etc/ws/ghostty names.
+      FONT: JetBrainsMonoNerdFontMono-Regular.ttf
     steps:
       # git's init names its branch, as ci.yml's lint says.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,3 +83,8 @@ jobs:
           sudo cat /var/log/ws-tunnel.ws.log || true
           sudo "$TUNNEL" macos tunnel status --server lab || true
           sudo cat /var/log/ws-tunnel.lab.log || true
+      - name: The files that cld's cases read
+        if: always()
+        run: |
+          cat /etc/ws/ssh_config || true
+          cat "$HOME/Library/Application Support/com.mitchellh.ghostty/"* || true

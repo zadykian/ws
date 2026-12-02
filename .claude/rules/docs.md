@@ -59,7 +59,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
 - [The tools' README](../../.tools/README.md) says what each gate of `make lint` runs.
   [CI's README](../../.github/workflows/README.md) says what CI's other jobs check, and what the
   hooks of `.githooks` and Claude's hooks do.
-  [client-cld.md](../../.github/workflows/client-cld.md) says what the job `client-cld` checks.
+  [client-cld.md](../../.github/workflows/client-cld.md) says what the `client` job's cld cases check.
   [host.md](../../.github/workflows/host.md) says what `host` checks.
 - [The zed role's README](../../ubuntu/roles/zed/README.md) is the page of the `zed` role:
   what runs on ws, Zed's downloads, trust and the limits.

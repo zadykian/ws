@@ -1,16 +1,16 @@
 # Checks
 
-In a stack, CI runs `host`, `client` and `client-cld`, its longest jobs, on
+In a stack, CI runs `host` and `client`, its longest jobs, on
 the top pull request alone, as it holds every change below it, and only where the stack rests on
 `main`. `install` and `signoz` run on each pull request of such a stack, and `lint` on every pull
 request. So a pull request onto another branch, such as an integration branch, takes `lint` alone
-of the six: that branch's pull request to `main` runs the rest.
+of the five: that branch's pull request to `main` runs the rest.
 A stack opens as drafts, as a pull request opens before its link, and only a later event
-names the stack. So the longest three skip a draft's `opened` run and start on `ready_for_review`,
+names the stack. So the longest two skip a draft's `opened` run and start on `ready_for_review`,
 which `lint` skips. `install` and `signoz` start there too above a stack's bottom, and skip it
 where they ran as the pull request opened. A newer push to a pull request cancels the runs of
 the push before it.
-The checks of `host`, `client-cld` and a Mac's servers have pages: [host](host.md),
+The checks of `host`, of `client`'s cld cases and of a Mac's servers have pages: [host](host.md),
 [client-cld](client-cld.md) and [client-servers](client-servers.md). So have [the gates](../../.tools/README.md).
 
 ## The warnings check
@@ -57,11 +57,14 @@ and fails where they differ from the repository's, in `ubuntu/roles/signoz`.
 ## The Mac
 
 Cases 46 to 88 read what the first `mise bootstrap` wrote. Case 46 checks
-[Ghostty's files](../../macos/roles/ghostty/README.md#ghosttys-settings): `/etc/ws/ghostty`
-must be `ws.ghostty` whole, and Ghostty's config must end with the line that reads it. Case 47
-checks [Zed's files](../../macos/roles/zed/README.md): `global_settings.json` must be
-`macos/roles/zed/files/`'s whole, a `settings.json` there must stay byte for byte through
-another bootstrap, and a login shell must find the cask's `zed`. Case 48 checks `keymap.json`:
+[Ghostty](../../macos/roles/ghostty/README.md#ghosttys-settings): Ghostty and its font must be
+mise's casks, which `mise bootstrap packages status` names as mise's. `/etc/ws/ghostty`
+must be `ws.ghostty` whole, and Ghostty's config must end with the line that reads it, once.
+Ghostty's `+validate-config` must take the config, and `+list-fonts` find its font. Case 47
+checks [Zed](../../macos/roles/zed/README.md): Zed must be mise's cask, `global_settings.json`
+`macos/roles/zed/files/`'s whole, and a `settings.json` there must stay byte for byte through
+another bootstrap. A login shell must find the cask's `zed`, whose `--version` names
+`/Applications/Zed.app`. Case 48 checks `keymap.json`:
 `macos/roles/zed/files/`'s whole, a foreign one left with the warning of its unit's read, and
 ws's back once it goes. Case 49 checks setup's status, which covers what mise's plan leaves out.
 With one of desktop's preferences written another value, `ws macos setup --plan` must exit 2 and
@@ -170,9 +173,10 @@ there, and take it back. A yield wider than a network keeps its reject until the
 removes it. `on` must refuse while ws has a handshake, and pass by `--force`. It must
 yield before ikeward's `on`, and run `off`'s steps where that fails. `status` must warn while on,
 and `uninstall` run `off`'s steps before ikeward's own. mise's binary goes back after
-([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Last, one more bootstrap
+([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Then one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
-([96-converged.sh](../client/96-converged.sh)). Where wireguard-go makes no utun, the job fails, as the
+([96-converged.sh](../client/96-converged.sh)). Last, cases 97 to 99 run cld from its release, in
+place of the stand-in ([client-cld](client-cld.md)). Where wireguard-go makes no utun, the job fails, as the
 daemon's device makes a utun too.
 
 ## The rules
