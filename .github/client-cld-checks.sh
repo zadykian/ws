@@ -1,16 +1,17 @@
 #!/bin/bash
-# The client-cld job's checks (.github/workflows/client-cld.yml), run from the repository's root as
-# bash .github/client-cld-checks.sh VERB [ARG]. Each failure is an ::error::, and the status 1.
+# The checks of the client job's cld cases (.github/client/97-cld.sh to 99-cld-clone.sh). A case
+# runs them from the repository's root as bash .github/client-cld-checks.sh VERB [ARG]. Each
+# failure is an ::error::, and the status 1.
 #
 # - setup puts this commit's tree in /opt/ws, as the runbook's clone does (client-mise.sh).
 # - bootstrap [N] runs ws macos setup N times, once by default.
 # - installed checks what the bootstrap set up: Ghostty, Zed and the font, as mise's casks, cld,
 #   and the files of Ghostty and Zed.
-# - release checks cld alone of those, for the client job's case (.github/client/97-cld.sh).
+# - release checks cld alone of those, and ssh's lines.
 # - lines yes|no: ssh -G gives ws the two lines that start cld's watcher with yes, and neither
 #   with no.
 # - watch LOG: ssh -G ws's LocalCommand, run by zsh and by sh as ssh runs it, must start the
-#   watcher in a Ghostty pane alone. The job's stub cld writes a line to LOG at each start.
+#   watcher in a Ghostty pane alone. The case's stub cld writes a line to LOG at each start.
 #   Elsewhere, and without cld, the line must start none and exit 0.
 # - ssh writes ssh's file of hosts alone, by ws unit write, which installs no cask.
 # - quiet: a setup must call sudo not once, and its plan exit 0.

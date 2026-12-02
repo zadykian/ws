@@ -1,16 +1,16 @@
 # Checks
 
-In a stack, CI runs `host`, `client` and `client-cld`, its longest jobs, on
+In a stack, CI runs `host` and `client`, its longest jobs, on
 the top pull request alone, as it holds every change below it, and only where the stack rests on
 `main`. `install` and `signoz` run on each pull request of such a stack, and `lint` on every pull
 request. So a pull request onto another branch, such as an integration branch, takes `lint` alone
-of the six: that branch's pull request to `main` runs the rest.
+of the five: that branch's pull request to `main` runs the rest.
 A stack opens as drafts, as a pull request opens before its link, and only a later event
-names the stack. So the longest three skip a draft's `opened` run and start on `ready_for_review`,
+names the stack. So the longest two skip a draft's `opened` run and start on `ready_for_review`,
 which `lint` skips. `install` and `signoz` start there too above a stack's bottom, and skip it
 where they ran as the pull request opened. A newer push to a pull request cancels the runs of
 the push before it.
-The checks of `host`, `client-cld` and a Mac's servers have pages: [host](host.md),
+The checks of `host`, of `client`'s cld cases and of a Mac's servers have pages: [host](host.md),
 [client-cld](client-cld.md) and [client-servers](client-servers.md). So have [the gates](../../.tools/README.md).
 
 ## The warnings check
