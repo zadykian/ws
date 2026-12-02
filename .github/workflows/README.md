@@ -57,8 +57,10 @@ and fails where they differ from the repository's, in `ubuntu/roles/signoz`.
 ## The Mac
 
 Cases 46 to 88 read what the first `mise bootstrap` wrote. Case 46 checks
-[Ghostty's files](../../macos/roles/ghostty/README.md#ghosttys-settings): `/etc/ws/ghostty`
-must be `ws.ghostty` whole, and Ghostty's config must end with the line that reads it. Case 47
+[Ghostty](../../macos/roles/ghostty/README.md#ghosttys-settings): Ghostty and its font must be
+mise's casks, which `mise bootstrap packages status` names as mise's. `/etc/ws/ghostty`
+must be `ws.ghostty` whole, and Ghostty's config must end with the line that reads it, once.
+Ghostty's `+validate-config` must take the config, and `+list-fonts` find its font. Case 47
 checks [Zed's files](../../macos/roles/zed/README.md): `global_settings.json` must be
 `macos/roles/zed/files/`'s whole, a `settings.json` there must stay byte for byte through
 another bootstrap, and a login shell must find the cask's `zed`. Case 48 checks `keymap.json`:
