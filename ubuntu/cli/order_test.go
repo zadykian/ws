@@ -108,6 +108,13 @@ func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }
 
+// The fork service's sockets are in the guests' directories, which incus's guests unit makes, and
+// the unit that syncs the listeners runs after the service.
+func TestForkRunsAfterIncusGuests(t *testing.T) {
+	before(t, "state/incus-guests", "service/fork")
+	before(t, "service/fork", "state/fork-sync")
+}
+
 // The hosts file names the guests before they launch. cloud-init's template takes it first, so a
 // boot's own write of the file never undoes ws's.
 func TestHostsFileRunsAfterTheTableAndBeforeTheGuests(t *testing.T) {

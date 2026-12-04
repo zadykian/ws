@@ -33,7 +33,7 @@ func hostSpecs(t *testing.T, m *effecttest.Machine) map[string]step.Step {
 }
 
 // hostRoles are the roles that hold a mise.host.toml: the host runs these.
-var hostRoles = []string{"aptcache", "base", "cable", "docker", "fans", "frame", "gitproxy", "ikeward", "incus", "nvidia", "otelcol", "secrets", "security", "signoz", "sshagent", "tailscale"}
+var hostRoles = []string{"aptcache", "base", "cable", "docker", "fans", "fork", "frame", "gitproxy", "ikeward", "incus", "nvidia", "otelcol", "secrets", "security", "signoz", "sshagent", "tailscale"}
 
 func TestTheHostRunsItsRoles(t *testing.T) {
 	files, err := filepath.Glob(rolesDir + "/*/mise.host.toml")

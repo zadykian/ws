@@ -1,0 +1,19 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. It serves each
+# guest's forks on the sockets of the guests' directories, and the host's own at /run/ws. It runs
+# /usr/local/bin/ws, which a run restarts it on where that changes. Its log goes to the journal.
+[Unit]
+Description=The forks of the guests, made and kept for their agents
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/fork/README.md
+After=incus.service
+Wants=incus.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/ws ubuntu host forks serve
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
