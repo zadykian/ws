@@ -107,20 +107,3 @@ watcher too, or finds it running.
 A restore opens an ssh connection for each pane it reopens. Where those logins fail, fail2ban bans
 the tunnel's address, `10.99.N.2`, which shuts `ssh ws` out for an hour. [ssh's
 hosts](../../README.md#sshs-hosts) says how to lift the ban.
-
-## The zsh hook
-
-A dropped ssh leaves Ghostty in the modes that Fresh, tmux and cld's sessions turned on, as their
-resets never reach the Mac. Each mouse move then types `^[[<35;42;17M` at the prompt, and some Ctrl
-keys arrive as escape codes. `mise bootstrap` writes
-[`macos/roles/zsh/files/zshrc`](../zsh/files/zshrc) as `/etc/ws/zshrc`, by
-[zsh's units](../zsh/units.toml.tmpl). The file holds [zsh's settings](../zsh/README.md#the-settings)
-above the hook. mise adds `source /etc/ws/zshrc` at the end of `~/.zshrc`, keeps no copy of the old
-file, and stops where `~/.zshrc` is a link ([The line in ~/.zshrc](../zsh/README.md#the-line-in-zshrc)).
-
-Before each prompt, the hook turns off the reports of the mouse, focus and the colour scheme, and
-modifyOtherKeys. It resets kitty's keyboard flags, the cursor keys, the keypad, and the cursor's
-style and visibility. It leaves the alternate screen only after `ssh`, or `cld` with `--host`,
-which becomes ssh, exits 255, as a drop makes it. ESC 7 comes just before that reset, which then
-leaves the main screen's cursor in place. The rest goes before the reset too, as kitty's flags are
-each screen's own. Without the hook, Ghostty's menu item Reset Terminal turns the modes off.

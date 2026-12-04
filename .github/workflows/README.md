@@ -104,8 +104,8 @@ files must be root's at 644 and equal the role's, and the two arrays of input so
 with their types. Case 86 checks
 [.NET's SDKs](../../macos/roles/dotnet/README.md):
 `dotnet` in `/usr/local/share/dotnet` must be root's and list 10.0.404 and 11.0.100 alone, and
-`/etc/paths.d/dotnet` must name that directory. Case 87 checks [the zsh hook](../../macos/roles/ghostty/README.md#the-zsh-hook): `zsh -i` must
-reset at each prompt, and the alternate screen after a 255 from `ssh` or from `cld --host` alone.
+`/etc/paths.d/dotnet` must name that directory. Case 87 checks [the zsh hook](../../macos/roles/zsh/README.md#the-hook): `zsh -i` must
+reset at each prompt, and the alternate screen after a 255 from `ssh` alone.
 It checks [oh-my-zsh and its plugins](../../macos/roles/zsh/README.md) too: each clone at its pinned
 commit, and a shell that loads the plugins and puts `~/.local/bin` first. Case 88 checks
 [the power settings](../../macos/roles/power/README.md): `pmset -g custom` must show `displaysleep 0`

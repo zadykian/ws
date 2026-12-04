@@ -47,7 +47,7 @@ env -i HOME="$HOME" zsh -ic '
 # three prompts, the stand-ins' line, COMMAND and exit. The alternate screen's reset, after ESC 7
 # and the resets, comes SCREENS times, and the resets once more after each.
 prompt() {
-    out=$(printf 'ssh() { return 255; }; cld() { return 255; }\n%s\nexit 0\n' "$1" | zsh -i 2>/dev/null)
+    out=$(printf 'ssh() { return 255; }; relay() { return 255; }\n%s\nexit 0\n' "$1" | zsh -i 2>/dev/null)
     esc=$(printf '\033')
     modes=$(grep -o "$esc\\[?2031l" <<<"$out" | wc -l || :)
     screens=$(grep -o "$esc\\[?25h${esc}7$esc\\[?1049l$esc" <<<"$out" | wc -l || :)
@@ -59,8 +59,7 @@ prompt() {
         }
 }
 prompt 'ssh ws' 1
-prompt 'cld join --host ws -n s1' 1
-prompt 'cld list' 0
+prompt 'relay --host ws' 0
 prompt '(exit 255)' 0
 prompt true 0
 exit "$fail"
