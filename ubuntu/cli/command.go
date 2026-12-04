@@ -11,6 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/units"
 	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/roles/fork/daemon"
 	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 )
 
@@ -35,12 +36,12 @@ func hostCmd(p enginecli.Env) *cobra.Command {
 		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners), newAptCacheCmd(p, units.OSUnits{}),
 		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTPMCmd(p), newSecretsKeyCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}),
 		newTunnelCmd(p, units.OSUnits{}, newTunnelGuestsCmd(p, units.OSUnits{})), newValuesCmd(p, hostValues), newSignozCmd(p),
-		newSetupCmd(p, liveSetup(), hostSetup))
+		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newSetupCmd(p, liveSetup(), hostSetup))
 }
 
 // guestCmd returns ws ubuntu guest, the commands of a guest: a container under a host that runs
 // the roles.
 func guestCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newClaudeCmd(p, units.OSUnits{}), newValuesCmd(p, guestValues),
+	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newClaudeCmd(p, units.OSUnits{}), newValuesCmd(p, guestValues), newForkCmd(handles.Fork.Socket),
 		newSetupCmd(p, liveSetup(), guestSetup))
 }
