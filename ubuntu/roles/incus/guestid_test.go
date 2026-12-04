@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -13,7 +14,7 @@ import (
 func heldWith(name, id string) Instance {
 	inst := Instance{Name: name, Profiles: []string{ProfileName}, Config: map[string]string{}}
 	if id != "" {
-		inst.Config[idKey] = id
+		inst.Config[handles.IDKey] = id
 	}
 	return inst
 }
@@ -27,7 +28,7 @@ func named(names ...string) []values.Guest {
 }
 
 func TestANewGuestTakesTheLowestIDThatNoInstanceHolds(t *testing.T) {
-	held := []Instance{heldWith("a", "900002"), {Name: "foreign", Profiles: []string{"default"}, Config: map[string]string{idKey: "900003"}}}
+	held := []Instance{heldWith("a", "900002"), {Name: "foreign", Profiles: []string{"default"}, Config: map[string]string{handles.IDKey: "900003"}}}
 	ids, err := guestIDs(held, named("a", "b", "c", "d"))
 	if want := []int{900002, 900001, 900004, 900005}; err != nil || !slices.Equal(ids, want) {
 		t.Errorf("ids = %v, err = %v, want %v", ids, err, want)
@@ -76,7 +77,7 @@ func TestAGuestsIDOutOfRangeOrSharedIsRefused(t *testing.T) {
 }
 
 func TestAnotherProfilesInstanceWithABadIDIsNoGuestsConcern(t *testing.T) {
-	held := []Instance{{Name: "foreign", Profiles: []string{"default"}, Config: map[string]string{idKey: "x"}}}
+	held := []Instance{{Name: "foreign", Profiles: []string{"default"}, Config: map[string]string{handles.IDKey: "x"}}}
 	if ids, err := guestIDs(held, named("a")); err != nil || !slices.Equal(ids, []int{900001}) {
 		t.Errorf("ids = %v, err = %v, want [900001]", ids, err)
 	}
