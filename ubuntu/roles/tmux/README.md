@@ -1,9 +1,0 @@
-# tmux
-
-The `tmux` role sets up tmux from `mise bootstrap`. Its `mise.guest.toml` installs tmux from
-Ubuntu's archive, with no config, and names the unit `tmux-snap` of its `units.toml.tmpl`, which
-removes tmux's snap. The package comes first, so that the machine never lacks a tmux. The unit
-runs `snap remove tmux` where snapd is installed and lists the snap.
-
-Fresh asks for them by [a wrapper](../fresh/README.md#the-wrapper). [lazygit's wrapper](../lazygit/README.md#the-title)
-sets a pane's title.

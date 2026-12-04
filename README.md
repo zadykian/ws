@@ -2,7 +2,7 @@
 
 Sets up my development server from code. mise's bootstrap runs on the machine itself, with ws's
 units. It sets up packages, SSH by key, and a cable and a WireGuard tunnel to the Mac.
-It sets up Docker, the shell, git, tmux, Rex, lazygit, the Fresh editor and Zed's server. It sets
+It sets up Docker, the shell, git, Rex, lazygit, the Fresh editor and Zed's server. It sets
 up claude, and SigNoz with a collector for the machine's telemetry. A host, the machine that runs
 the guests, has its own setup and its own roles: `ws ubuntu host setup` ([A host](#a-host)).
 Running it again is safe, and its plan shows how a machine differs from the repository.
@@ -40,7 +40,6 @@ it has any:
 - [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and commits
   signed by the host's agent. A hook adds a co-author trailer to each, and one checks each push.
   It sets git's tokens for servers besides GitHub, and clones of repositories.
-- [`tmux`](ubuntu/roles/tmux): tmux from Ubuntu's archive.
 - [`rex`](ubuntu/roles/rex): Rex on a guest, from Superlogical's repository, which a pin holds it to,
   and root's server, which its socket starts at the first connection after boot. The server then
   stays, and keeps its sessions across a reboot. Rex's skill sets claude up.
