@@ -11,11 +11,13 @@ import (
 // exitUsage is the exit code of a request that does not read, as sysexits.h gives it.
 const exitUsage = 64
 
-// Call is what an operation runs with: its caller and the tree as the dispatcher read it. The caller comes from the listener, never from the request.
+// Call is what an operation runs with: its caller, the tree as the dispatcher read it, and the
+// service. The caller comes from the listener, never from the request.
 type Call struct {
 	Ctx    context.Context
 	Caller Caller
 	Tree   *Tree
+	Svc    *Service
 	// Note sends a line of progress to the client's standard error.
 	Note func(line string)
 }
