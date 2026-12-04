@@ -219,7 +219,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
 | `devices.otlp` | [The link to SigNoz](handles.md#the-link-to-signoz), whose proxy runs as the guest's id. |
 | `devices.ssh-agent` | [The link to the agent](handles.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
-| `devices.git-proxy-gh`, `devices.git-proxy-git`, `devices.apt-cache` | [The links to the git proxy](handles.md#the-links-to-the-git-proxy), gh's socket and git's port, and [the link to the cache](handles.md#the-link-to-the-cache), apt's port, on every guest. |
+| `devices.git-proxy-gh`, `devices.git-proxy-git`, `devices.apt-cache`, `devices.fork` | On every guest. [The links to the git proxy](handles.md#the-links-to-the-git-proxy) are gh's socket and git's port. [The link to the cache](handles.md#the-link-to-the-cache) is apt's port, and [the link to the fork service](handles.md#the-link-to-the-fork-service) its socket. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 
 The card is NVIDIA's, which several guests may hold at once, time-sliced and with no memory
