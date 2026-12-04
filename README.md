@@ -198,6 +198,8 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
 - ikeward's VPN profile, in the host's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
   role's variables in the host's values, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
 - with Secure Boot on, DKMS's key, enrolled at the console: [Secure Boot](ubuntu/roles/fans/README.md#secure-boot);
+- Rex's hosts, its font and its notifications, in the Mac's app
+  ([Rex](macos/runbook.md#rex));
 - Fresh's trust, once per repository: press T, then Enter
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
 - the ruleset on every branch of ws, cld and ikeward, after the machine account's stack lands. It

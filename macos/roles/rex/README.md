@@ -2,8 +2,9 @@
 
 `mise bootstrap` installs [Rex](https://www.superlogical.com/rex)'s app, the Mac's terminal, which
 shows a guest's sessions, and the font that Zed's settings name, by
-[`mise.macos.toml`](mise.macos.toml). The role has no unit of ws's: the app keeps its hosts and its
-settings to itself, so ws writes no file of the app's.
+[`mise.macos.toml`](mise.macos.toml). The role has no unit of ws's, as the app keeps its hosts and
+its settings to itself. ws writes no file of the app's: [the runbook](../../runbook.md#rex) sets
+them by hand.
 
 ## The casks
 
@@ -16,7 +17,7 @@ Homebrew's API gives at run time, and the app then updates itself.
 
 The same file installs JetBrainsMono Nerd Font Mono, from the cask
 `font-jetbrains-mono-nerd-font`, into `~/Library/Fonts`. [Zed](../zed/README.md)'s settings name
-it, and Rex's settings take it by hand.
+it, and the runbook picks it in Rex's settings.
 
 ## The hosts
 
