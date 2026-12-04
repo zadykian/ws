@@ -5,9 +5,9 @@ runs on the machine itself, each role as mise's config and ws's units. A host, w
 has `ws ubuntu host setup` and its own roles. Its roles set up packages,
 SSH by key, the links to the Mac, an IKEv2 VPN where a profile is given, and the
 fans. Then the shell, git,
-tmux, lazygit, Fresh, Docker, claude, SigNoz with its collector, apt-cacher-ng, and Zed's server. `macos/`
-sets up the Mac whole: its apps, tools and settings. The rest is the docs, the lint gates' tools
-and CI.
+tmux, Rex, lazygit, Fresh, Docker, claude, SigNoz with its collector, apt-cacher-ng, and Zed's
+server. `macos/` sets up the Mac whole: its apps, tools and settings. The rest is the docs, the lint
+gates' tools and CI.
 
 ## Layout
 
@@ -192,7 +192,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   ([units.toml.tmpl](../ubuntu/roles/devtools/units.toml.tmpl)). The npm servers are checked against the sha512
   `integrity` of their lockfile ([devtools](../ubuntu/roles/devtools/README.md#the-npm-servers)). Docker's
   apt key is checked against its fingerprint, which mise's source pins
-  ([mise.guest.toml](../ubuntu/roles/docker/mise.guest.toml)). So is Zabbly's key for Incus,
+  ([mise.guest.toml](../ubuntu/roles/docker/mise.guest.toml)). So is Superlogical's key for Rex
+  ([mise.guest.toml](../ubuntu/roles/rex/mise.guest.toml)). So is Zabbly's key for Incus,
   by the fingerprint that [mise.host.toml](../ubuntu/roles/incus/mise.host.toml) pins. So is the guests' image,
   Ubuntu's root tarball, by the SHA-256 that its release lists for each architecture
   ([image.go](../ubuntu/roles/incus/image.go)). So is the git-core PPA's key,

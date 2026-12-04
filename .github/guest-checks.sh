@@ -139,6 +139,15 @@ fresh_config() {
 }
 must "Fresh loads the config that ws wrote" fresh_config
 
+# The installed rex is Superlogical's, by ws's pin: Ubuntu's archive holds another rex of a higher
+# version (ubuntu/roles/rex/README.md#the-pin). apt-cache policy marks the installed version by ***.
+rex_origin() {
+    apt-cache policy rex | awk '/^ \*\*\* / { mine = 1; next } /^     [^ ]/ { mine = 0 }
+        mine && $2 == "https://pkgs.superlogical.com/rex/apt" { found = 1 } END { exit !found }'
+}
+must "the installed rex comes from Superlogical's repository" rex_origin
+must "rex runs" rex version
+
 # An empty commit, made in a new repository, has git sign by the host's agent and verify, and
 # carries the one trailer that ws's hook adds. It reads the pushed .pub, ~/.gitconfig's include
 # of /etc/ws/gitconfig, and /etc/ws/allowed_signers as git reads them. The file's text alone cannot
