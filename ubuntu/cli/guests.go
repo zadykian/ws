@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -22,9 +23,10 @@ import (
 
 // newGuestsCmd returns ws ubuntu host guests: what the maintainer does with a guest by hand, past
 // what the incus role's units make from the list.
-func newGuestsCmd(p enginecli.Env, u effect.Units) *cobra.Command {
+// reload asks the fork service to read the guests' directories again, as remove ends a guest's.
+func newGuestsCmd(p enginecli.Env, u effect.Units, reload func(context.Context) error) *cobra.Command {
 	return enginecli.Group("guests", "list, set up and remove the guests of WS_INCUS_GUESTS",
-		guestsList(p), guestsSetup(p), guestsRemove(p, u))
+		guestsList(p), guestsSetup(p), guestsRemove(p, u, reload))
 }
 
 // declared returns the guest of the host's list called name.
@@ -100,7 +102,7 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 }
 
 // guestsRemove returns ws ubuntu host guests remove.
-func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
+func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) error) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "delete a guest with its disk and snapshots, after asking",
@@ -167,6 +169,10 @@ func guestsRemove(p enginecli.Env, u effect.Units) *cobra.Command {
 			}
 			if dirErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its directory %s and its line of %s\n", incus.GuestDir{Name: name}.Path(), incus.DirsConf)
+				// A service that is down holds no listener of the guest, so its refusal is a warning.
+				if err := reload(c.Context()); err != nil {
+					_, _ = fmt.Fprintf(c.ErrOrStderr(), "warning: the fork service did not drop the guest's listener: %v\n", err)
+				}
 			}
 			if noTunnel != nil {
 				_, _ = fmt.Fprintf(c.ErrOrStderr(), "warning: %v, so no tunnel is deleted. Where %s held a slot N, delete "+
