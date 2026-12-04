@@ -122,13 +122,9 @@ must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
     "$(dirname "$0")/dotnet-checks.sh"
 
 # What the runs wrote, which needs no container. The plans that must fail, from /opt/ws and with a
-# unit's line dropped. The values file, which the host pushed and compares with its own. Zed's
-# wrapper and tmux.conf against tmux, which takes about a minute and catches a tmux release that
-# changes how list-sessions or rename-session behave.
+# unit's line dropped. The values file, which the host pushed and compares with its own.
 must "the plans that must fail do" "$(dirname "$0")/guest-plan.sh"
 must "the values file is root's at 600" test "$(stat -c '%u:%g %a' /etc/ws/values.yml)" = '0:0 600'
-must "the Zed terminal wrapper holds against tmux" \
-    sh "$(dirname "$0")/zed-terminal-checks.sh" /usr/local/lib/ws/zed
 
 # Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
 fresh_config() {

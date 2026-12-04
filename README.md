@@ -60,8 +60,8 @@ it has any:
   and masks the tokens' shapes on the way.
 - [`fresh`](ubuntu/roles/fresh): the Fresh editor, from the .deb of a pinned release, with the plain keys,
   JetBrains Dark and the language servers.
-- [`zed`](ubuntu/roles/zed): the settings of Zed's server for Go, C#, SQL, Docker, Ansible and HTML, the
-  terminals' tmux wrapper, and the open-file limit that it needs.
+- [`zed`](ubuntu/roles/zed): the settings of Zed's server for Go, C#, SQL, Docker, Ansible and HTML,
+  and the open-file limit that it needs.
   [A project's settings](ubuntu/roles/zed/projects.md) cover SQL Server and Ansible.
 
 `macos/` sets up the Mac whole, its apps, tools and settings: [The Mac](macos).

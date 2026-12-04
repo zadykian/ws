@@ -1,9 +1,8 @@
 # zed
 
 The `zed` role sets up Zed's server on ws from `mise bootstrap`. Zed itself runs on the Mac, which
-opens ws over ssh. The role's `mise.guest.toml` writes the terminal's wrapper and its tmux.conf,
-root's, in `/usr/local/lib/ws/zed`. Its `units.toml.tmpl` holds the units: `file/zed-settings`, the
-settings that Zed's server reads, and `file/zed-nofile`, the open-file limit that the server needs.
+opens ws over ssh. Its `units.toml.tmpl` holds the units: `file/zed-settings`, the settings that
+Zed's server reads, and `file/zed-nofile`, the open-file limit that the server needs.
 The Mac's side is [Zed on the Mac](../../../macos/roles/zed/README.md).
 
 `~/.config/zed/settings.json` is root's. A run replaces a change made to it by hand
@@ -29,8 +28,8 @@ The settings layers, lowest first:
 
 ws's file names the language servers by path. Its source is the plain file
 `ubuntu/roles/zed/files/settings.json`, whose paths lie under `/root`.
-A path makes Zed skip every download and add no arguments. The file sets `terminal.shell.program`
-to ws's terminal wrapper. A program set in the Mac's
+A path makes Zed skip every download and add no arguments. The file sets no `terminal` key, so a
+terminal is Zed's own ([Terminals](#terminals)). A program set in the Mac's
 `settings.json` would run on ws too (zed#65548), and fail there if ws lacks it.
 
 ## Zed's downloads, outside the SHA-256 rule
@@ -143,23 +142,14 @@ its reconnect proxies never exit (zed#62995). Zed raises the limit in its GUI al
   restarts, which closing the project or quitting Zed does.
 - `ssh ws 'ulimit -Sn'` prints `WS_ZED_NOFILE` in a new login.
 
-## Terminals in tmux
+## Terminals
 
-Zed's terminals on ws run `/usr/local/lib/ws/zed/terminal`, which opens a tmux session of the
-project's directory on a socket of its own, `tmux -L zed`, so that a reconnect leaves the shell
-running. A new tab takes a session of that directory that no tab holds, else starts one. Closing a
-tab leaves its session for the next tab, and `exit` ends it. `tmux -L zed ls` lists the sessions.
+A Zed terminal on ws is Zed's own, with its environment, the project's own included, its
+scrollback and its search. Its shell ends with the connection
+([When the connection drops](#when-the-connection-drops)). Work that must outlive a reconnect runs
+in a pane of Rex's app, whose server on the guest keeps its sessions ([rex](../rex/README.md)).
 
-- A new session takes its tab's environment, the project's own included.
-- A tab that takes over a session keeps that session's shell, and so its environment.
-- The scrollback, and any search of it, are tmux's: the wheel enters tmux's copy mode, not Zed's own
-  scrollback.
-- tmux has no prefix, so Fresh gets Ctrl+B, and no status line. `/usr/local/lib/ws/zed/tmux.conf`
-  has the rest.
-- tmux passes on a title that a program sets, for the toolbar of [the Mac's settings](../../../macos/roles/zed/README.md).
-  Where none is set, the title is empty, not tmux's default, the host's name.
-- Without tmux on the `PATH` the tab runs a login shell.
-- A task ignores the wrapper.
+- A title that a program sets shows in the toolbar of [the Mac's settings](../../../macos/roles/zed/README.md).
 - Keep `terminal.detect_venv` `off`, as [the Mac's settings](../../../macos/roles/zed/README.md) do.
 
 ## When the connection drops
@@ -173,7 +163,7 @@ What survives depends on the kind of reconnect:
 
 - An automatic reconnect gives the old daemon a new proxy. Language servers, buffers and unsaved
   edits stay, and the tabs resync. Tasks, debug sessions and agent threads are lost, and so are
-  the terminal tabs, but their tmux sessions stay (zed#20589, zed#65338).
+  the terminal tabs, with their shells (zed#20589, zed#65338).
 - A manual Reconnect, a quit or an update of Zed starts a new daemon, which kills the old one.
   Unsaved edits stay on the Mac. Tabs are often lost (zed#51697), the project panel collapses
   (zed#56049), and a multi-root project may return with one folder (zed#41708).
@@ -196,8 +186,7 @@ What survives depends on the kind of reconnect:
 
 ws keeps a connection with nothing unacknowledged for 2 h 11 min (`tcp_keepalive_time` 7200 s and
 9 probes 75 s apart). With unacknowledged data it gives up 15.5 to 16.5 min after its first send
-that the Mac never acknowledged. Output in a terminal counts as traffic, such as a tmux status
-clock.
+that the Mac never acknowledged. Output in a terminal counts as traffic.
 
 - A sleep of up to 2 h 11 min while ws is silent loses nothing, a terminal with no output included.
 - With traffic, a sleep under 15.5 min usually loses nothing. If proxy traffic armed the heartbeat,
@@ -215,7 +204,6 @@ clock.
 | All servers gone after a manual Reconnect (zed#60328) | `workspace: reload`, or close and reopen the project |
 | Tabs lost | Reopen the files |
 | An agent's read or grep never ends (zed#65338) | Stop the turn and send it again |
-| New tabs start new sessions while old tmux clients stay attached | `tmux -L zed detach-client -s =NAME`, then a new tab |
 | The Disconnected overlay | Reconnect, at the cost of a new daemon |
 | `ssh ws` fails at once for an hour | fail2ban banned the tunnel address: [lift the ban](../../../macos/README.md#sshs-hosts) |
 
