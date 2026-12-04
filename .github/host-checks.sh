@@ -48,14 +48,13 @@ loop=$(losetup --find --show "$pool_file")
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' >/etc/ws/values.yml
 # One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
 # guest's roles, Docker's and devtools' among them, so it takes most of the runner.
-printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' >>/etc/ws/values.yml
-chmod 600 /etc/ws/values.yml
 install -d -m 700 /etc/ws/guests/ci
-printf '%s\n' --- >/etc/ws/guests/ci/values.yml
-chmod 600 /etc/ws/guests/ci/values.yml
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
+    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' \
+    'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' | install -m 600 /dev/stdin /etc/ws/values.yml
+install -m 600 /dev/stdin /etc/ws/guests/ci/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
 # start, systemd takes a stamp from before the boot as a run missed at the boot, and adds the
@@ -297,4 +296,4 @@ must "ci's agent lists its key in the guest" bash -c \
 must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/ci/sign.pub"
 must "the image made the guest's directory of handles" incus exec ci -- test -d /var/lib/ws/handles
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"
-must "the host's apt cache serves ci" "$(dirname "$0")/apt-cache-checks.sh"
+"$(dirname "$0")/ci-services-checks.sh"
