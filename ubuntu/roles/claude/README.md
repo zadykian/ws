@@ -50,7 +50,8 @@ file lacks. It keeps every value already there and every other key, such as `env
 program's hook. It writes the file only where it adds something. `--check` names the keys it would
 add, never a value, as the file may hold tokens, and writes nothing.
 
-It sets no attribution there, so claude's own stays on ([Attribution](#attribution)).
+It sets no attribution there, so claude's own stays on ([Attribution](#attribution)). Nor does
+it set the channel claude notifies on: Rex tells of a session that waits by its program's status.
 
 Bypass mode, which skips every permission prompt, stays off as root: claude refuses it there, and
 ws sets nothing that lifts the refusal.

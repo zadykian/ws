@@ -18,8 +18,6 @@ type Claude struct {
 	// Permissions is the permission set that the role adds to claude's user settings: read-only,
 	// developer or none.
 	Permissions string `yaml:"WS_CLAUDE_PERMISSIONS"`
-	// Notifications is the channel claude notifies on. Empty sets none.
-	Notifications string `yaml:"WS_CLAUDE_NOTIFICATIONS"`
 	// TelemetryEnv is the environment that sends claude's telemetry to the collector.
 	TelemetryEnv map[string]string `yaml:"WS_CLAUDE_TELEMETRY_ENV"`
 	// Marketplaces are the plugin marketplaces the role adds for the user.

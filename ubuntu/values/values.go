@@ -31,14 +31,17 @@ type Values struct {
 // Parse returns the values that data gives over Default. It refuses a key that no role knows, a key
 // twice, a second YAML document, and a build cache value that dockerd cannot read. It refuses a
 // swap size or a swappiness that the kernel cannot take, and a tunnel that its role cannot set up.
-// It refuses a resolver or a domain of the VPN's that resolved cannot take. Empty data gives
-// Default.
+// It refuses a resolver or a domain of the VPN's that resolved cannot take, and a permission set
+// that the claude role lacks. Empty data gives Default.
 func Parse(data []byte) (Values, error) {
 	v, err := decode(data)
 	if err != nil {
 		return Values{}, err
 	}
 	if err := v.Base.check(); err != nil {
+		return Values{}, err
+	}
+	if err := v.Claude.check(); err != nil {
 		return Values{}, err
 	}
 	if err := v.Docker.check(); err != nil {
