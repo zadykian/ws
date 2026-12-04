@@ -2,92 +2,105 @@ package settings
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 const (
-	cldBin   = "/root/.local/bin/cld"
-	userArgs = "setup config user --permissions=read-only"
+	settingsPath = "/root/.claude/settings.json"
+	writeCall    = `env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh ` + settingsPath
 )
 
-func newSettings(report string) (*effecttest.Machine, UserSettings) {
+var roleFiles = fstest.MapFS{
+	"files/settings/permissions/read-only.json": {Data: []byte(`{"permissions":{"allow":["Read"]}}`)},
+	"files/settings/permissions/none.json":      {Data: []byte(`{}`)},
+	"files/settings/choices.json":               {Data: []byte(`{"model":"opus","theme":"dark"}`)},
+}
+
+func newSettings(set string) (*effecttest.Machine, UserSettings) {
 	m := effecttest.NewMachine()
-	m.Files[cldBin] = nil
-	m.Results["env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin mktemp -d"] = effecttest.Result{Out: []byte("/tmp/x\n")}
-	m.Results["env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin rm -rf -- /tmp/x"] = effecttest.Result{}
-	m.Results["env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env CLAUDE_CONFIG_DIR=/tmp/x "+cldBin+" "+userArgs] = effecttest.Result{Out: []byte(report)}
-	return m, UserSettings{M: m, User: rootUser, Permissions: "read-only"}
+	m.Results[writeCall] = effecttest.Result{}
+	return m, UserSettings{M: m, User: rootUser, Files: roleFiles, Permissions: set}
 }
 
-func TestUserSettingsPlan(t *testing.T) {
-	cases := []struct {
-		name, report, want string
-	}{
-		{"left", "Left /tmp/x/settings.json as it is\n", ""},
-		{"silent", "", ""},
-		{"update", "Updated /tmp/x/settings.json: added model\n",
-			"cld setup config user changes claude's user settings:\nUpdated /root/.claude/settings.json: added model"},
-	}
-	for _, c := range cases {
-		m, s := newSettings(c.report)
-		got, err := s.Plan(context.Background())
-		switch {
-		case err != nil:
-			t.Errorf("%s: %v", c.name, err)
-		case c.want == "" && len(got) != 0, c.want != "" && (len(got) != 1 || got[0].String() != c.want):
-			t.Errorf("%s: %v, want %q", c.name, got, c.want)
-		}
-		if strings.Contains(strings.Join(m.Calls, "\n"), "CLAUDE_CONFIG_DIR=/root") {
-			t.Errorf("%s: the plan ran cld on the real file", c.name)
-		}
-	}
-}
-
-func TestUserSettingsPlanCopiesTheFile(t *testing.T) {
-	m, s := newSettings("Left it\n")
-	m.Files["/root/.claude/settings.json"] = []byte("{}")
-	m.Results["env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin cp -- /root/.claude/settings.json /tmp/x/settings.json"] = effecttest.Result{}
-	if _, err := s.Plan(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestUserSettingsRefusesADanglingLink(t *testing.T) {
-	m, s := newSettings("Left it\n")
-	m.Links["/root/.claude/settings.json"] = "/nowhere"
-	if _, err := s.Plan(context.Background()); err == nil {
-		t.Error("a link to no file is planned")
-	}
-}
-
-func TestUserSettingsCleansUpAfterAFailedCopy(t *testing.T) {
-	m, s := newSettings("")
-	m.Files["/root/.claude/settings.json"] = []byte("{}")
-	m.Results["env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin cp -- /root/.claude/settings.json /tmp/x/settings.json"] = effecttest.Result{Err: errors.New("denied")}
-	if _, err := s.Plan(context.Background()); err == nil {
-		t.Fatal("a failed copy is planned")
-	}
-	if last := m.Calls[len(m.Calls)-1]; last != "run env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin rm -rf -- /tmp/x" {
-		t.Errorf("last call %q", last)
-	}
-}
-
-func TestUserSettingsApplyAddsNotifications(t *testing.T) {
-	m, s := newSettings("Created x\n")
-	s.Notifications = "terminal_bell"
-	run := "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env CLAUDE_CONFIG_DIR=/root/.claude " + cldBin + " " + userArgs + " --notifications=terminal_bell"
-	m.Results["env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env CLAUDE_CONFIG_DIR=/tmp/x "+cldBin+" "+userArgs+" --notifications=terminal_bell"] =
-		effecttest.Result{Out: []byte("Created x\n")}
-	m.Results[run] = effecttest.Result{}
+// The plan writes nothing, the run writes the file as root, and a second plan finds nothing due.
+func TestUserSettingsCreatesTheFile(t *testing.T) {
+	m, s := newSettings("read-only")
 	got, err := s.Plan(context.Background())
-	if err != nil || len(got) != 1 {
-		t.Fatalf("%v, %v", got, err)
+	if err != nil || len(got) != 1 || got[0].String() != "create "+settingsPath+" with: permissions, model, theme" {
+		t.Fatalf("plan: %v %v", got, err)
+	}
+	if len(m.Inputs) != 0 || strings.Contains(strings.Join(m.Calls, "\n"), "run ") {
+		t.Fatalf("the plan ran %q", m.Calls)
 	}
 	if err := got[0].Apply(context.Background()); err != nil {
 		t.Fatal(err)
+	}
+	if len(m.Inputs) != 1 {
+		t.Fatalf("written %d times", len(m.Inputs))
+	}
+	m.Files[settingsPath] = []byte(m.Inputs[0])
+	if got, err := s.Plan(context.Background()); err != nil || len(got) != 0 {
+		t.Fatalf("second plan: %v %v", got, err)
+	}
+}
+
+// A value of the user's stays, and so do the keys of others, such as a hook. The report names keys
+// alone.
+func TestUserSettingsKeepsWhatIsThere(t *testing.T) {
+	m, s := newSettings("read-only")
+	m.Files[settingsPath] = []byte(`{"theme":"light","hooks":{"SessionStart":[{"hooks":[]}]},"permissions":{"allow":["Bash(ls:*)"]}}`)
+	got, err := s.Plan(context.Background())
+	if err != nil || len(got) != 1 {
+		t.Fatalf("plan: %v %v", got, err)
+	}
+	if text := got[0].String(); text != "add to "+settingsPath+" what it lacks: permissions.allow, model" {
+		t.Errorf("report %q", text)
+	}
+	if err := got[0].Apply(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	written := m.Inputs[0]
+	for _, kept := range []string{`"theme": "light"`, `"SessionStart"`, `"Bash(ls:*)"`, `"Read"`, `"model": "opus"`} {
+		if !strings.Contains(written, kept) {
+			t.Errorf("%s left out of\n%s", kept, written)
+		}
+	}
+}
+
+func TestUserSettingsNoneAddsTheChoicesAlone(t *testing.T) {
+	_, s := newSettings("none")
+	got, err := s.Plan(context.Background())
+	if err != nil || len(got) != 1 || strings.Contains(got[0].String(), "permissions") {
+		t.Fatalf("plan: %v %v", got, err)
+	}
+}
+
+func TestUserSettingsRefusesASetTheRoleLacks(t *testing.T) {
+	for _, set := range []string{"wide", "../choices", ""} {
+		_, s := newSettings(set)
+		if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "no permission set") {
+			t.Errorf("%q: %v", set, err)
+		}
+	}
+}
+
+// A write through a link to no file would make the file it names, so the plan refuses it.
+func TestUserSettingsRefusesADanglingLink(t *testing.T) {
+	m, s := newSettings("read-only")
+	m.Links[settingsPath] = "/nowhere"
+	if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "a file that does not exist") {
+		t.Errorf("a link to no file: %v", err)
+	}
+}
+
+func TestUserSettingsRefusesAFileOfAnotherShape(t *testing.T) {
+	m, s := newSettings("read-only")
+	m.Files[settingsPath] = []byte(`{"permissions":{"allow":"Read"}}`)
+	if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), settingsPath+" permissions.allow") {
+		t.Fatalf("%v", err)
 	}
 }

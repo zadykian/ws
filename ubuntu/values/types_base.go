@@ -15,8 +15,8 @@ type Base struct {
 
 // Claude is roles/claude's keys.
 type Claude struct {
-	// Permissions is the permission set that cld adds to claude's user settings: read-only, cld
-	// or none.
+	// Permissions is the permission set that the role adds to claude's user settings: read-only,
+	// developer or none.
 	Permissions string `yaml:"WS_CLAUDE_PERMISSIONS"`
 	// Notifications is the channel claude notifies on. Empty sets none.
 	Notifications string `yaml:"WS_CLAUDE_NOTIFICATIONS"`

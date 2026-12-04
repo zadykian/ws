@@ -25,10 +25,10 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 		claudeProcedure(p, u, "completion", "write cld's completion in bash where it differs from what cld prints",
 			"cld completion bash prints the script, and cld setup completion bash writes it where the one in "+
 				"place differs ("+claudeReadme+"#installs-and-updates).", claude.CompletionParts),
-		claudeProcedure(p, u, "settings", "have cld add to claude's user settings what they lack",
-			"cld setup config user adds the permission set of WS_CLAUDE_PERMISSIONS, cld's choices and the channel "+
-				"of WS_CLAUDE_NOTIFICATIONS, and keeps each value already there. --check runs cld on a copy of the "+
-				"file ("+claudeReadme+"#user-settings).", claude.SettingsParts),
+		claudeProcedure(p, u, "settings", "add to claude's user settings what they lack of the role's",
+			"It adds the rules of the permission set that WS_CLAUDE_PERMISSIONS names, and the role's choices, "+
+				"and keeps each value already there. --check names the keys it would add, and writes nothing "+
+				"("+claudeReadme+"#user-settings).", claude.SettingsParts),
 		claudeProcedure(p, u, "telemetry", "set claude's telemetry keys in the env of its user settings",
 			"It sets the keys of WS_CLAUDE_TELEMETRY_ENV and removes those that would send elsewhere, and names "+
 				"each key, never its value ("+claudeReadme+"#telemetry). It sets cleanupPeriodDays too, so that "+
