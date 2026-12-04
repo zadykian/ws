@@ -31,8 +31,8 @@ the Zed key it comes from, so a change of theme goes to it as well
 
 Fresh spells its keys as follows ([Fresh](../../ubuntu/roles/fresh/README.md#the-keys)):
 
-- A stroke with Shift and a sign gets two forms: tmux sends the sign without Shift, and a direct
-  terminal sends the key with Shift.
+- A stroke with Shift and a sign gets two forms, as one terminal sends the sign without Shift, and
+  another the key with Shift.
 - alt+shift+space arrives as alt+space, so the map binds both.
 - The shell keys are `noop` in `terminal`, so that the shell in Fresh's terminal gets them. Fresh's
   own ways out of the terminal are not among them: ctrl+space, ctrl+], F9 and alt+o.

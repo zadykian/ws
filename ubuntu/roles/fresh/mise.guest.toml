@@ -4,8 +4,8 @@
 "ws:file/fresh-config" = "in-sync"
 "ws:file/fresh-theme" = "in-sync"
 
-# The wrapper carries Fresh's keys through tmux. It comes before the .deb's /usr/bin/fresh on every
-# PATH of Ubuntu's. It runs nothing before a call, so it may land before the .deb.
+# The wrapper has Fresh load the user's config alone. It comes before the .deb's /usr/bin/fresh on
+# every PATH of Ubuntu's. It runs nothing before a call, so it may land before the .deb.
 [bootstrap.files."/usr/local/bin/fresh"]
 source = "files/fresh"
 owner = "root"
