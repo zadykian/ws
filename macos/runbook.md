@@ -212,6 +212,14 @@ of its guests tries it at its own port.
    `ws macos setup`.
 4. Ping `10.77.0.1`. The Mac's end is `10.77.0.2` ([The cable](README.md#the-cable)).
 
+## A Mac that an older ws set up
+
+Setup removes nothing that a role of an older ws installed and no role of this one sets up:
+[#2005](https://github.com/zadykian/ws/issues/2005) names each. Remove each by hand, as the user:
+
+1. The session tool that an older ws installed into `~/.local/bin`: delete its binary there.
+   ssh's hosts no longer start it as they connect, and no role installs or updates it.
+
 ## What stays by hand
 
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at ws's
@@ -233,6 +241,8 @@ of its guests tries it at its own port.
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font and its notifications, by [its steps](#rex).
+- What an older ws installed and this one does not, by
+  [its steps](#a-mac-that-an-older-ws-set-up).
 - The upgrades. Setup installs each cask and formula at its latest and never upgrades it:
   `mise -C /opt/ws/macos -E ws,apps bootstrap packages upgrade` does, as the user. A cask that
   updates itself is left to itself.
