@@ -46,7 +46,7 @@ person did by hand, in this order:
 3. It checks this ws's release tag out in `/opt/ws`, root's, which no one else may write, and links
    the tree's plugin into `/usr/local/share/mise/plugins`.
 4. It runs mise's bootstrap in `/opt/ws/macos` with `--yes`, so that it asks nothing before it
-   writes the preferences. The bootstrap installs gh and sets up ssh, git, cld and the Mac's other
+   writes the preferences. The bootstrap installs gh and sets up ssh, git and the Mac's other
    roles ([The Mac's frame](roles/frame/README.md)). It makes the Mac's WireGuard key, whose public
    half is `/etc/ws/tunnel.pub`.
 5. It runs the bootstrap again with `-E ws,apps`, which installs the apps and sets the login items.

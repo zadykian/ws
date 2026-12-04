@@ -110,8 +110,8 @@ The facts have `ssh -G`, for each server, read the new text alone. Then they rea
 `~/.ssh/config` next, without its own Include of the old file, and the system's file last. Where ssh
 refuses either, or reads a server at another address or user than its block sets, the bootstrap
 stops. The system's file goes through an Include there, so its relative Includes resolve under
-`~/.ssh`. Where cld has `restore tabs`, each host starts cld's watcher ([The
-watcher](../ghostty/README.md#the-watcher)).
+`~/.ssh`. A host's block ends at `ServerAliveInterval`: ssh runs no command of the Mac's as it
+connects.
 
 Through the forward, ws takes logins from the internet: by key alone, as everywhere, with fail2ban
 banning the address of the network the Mac is on after 5 failed ones. Over the tunnel, ws sees

@@ -10,7 +10,7 @@ shell-integration-features = title,ssh-env,ssh-terminfo
 # in a pane, one on ws included, reads the Mac's clipboard or has text typed at the prompt.
 clipboard-write = allow
 window-step-resize = true
-# Ghostty brings back its windows after every quit, which cld restore tabs builds on.
+# Ghostty brings back its windows after every quit.
 window-save-state = always
 window-vsync = true
 # New windows open 200 columns by 60 rows. Those that window-save-state brings back keep their size.

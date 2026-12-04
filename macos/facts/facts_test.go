@@ -116,15 +116,6 @@ func TestSSHFactsRefuseWhatSSHRefuses(t *testing.T) {
 	}
 }
 
-func TestSSHFactsPredictCldsTabs(t *testing.T) {
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
-	m.Dirs["/Applications/Ghostty.app"] = 0o755
-	f, err := Read(t.Context(), m, env, "/p")
-	if err != nil || !strings.Contains(f.SSH.Config, "restore tabs") {
-		t.Errorf("read = %q, %v; want cld's watcher, as cld's unit installs cld", f.SSH.Config, err)
-	}
-}
-
 func TestGitFactsSignWithSewardsKey(t *testing.T) {
 	f, err := Read(t.Context(), mac(nil), env, "/p")
 	if err != nil {
