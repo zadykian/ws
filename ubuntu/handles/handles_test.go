@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// A guest's devices are five, each with its own name and its own guest end.
+// A guest's devices are six, each with its own name and its own guest end.
 func TestEachHandleHasItsOwnDeviceAndGuestEnd(t *testing.T) {
 	devices, ends := map[string]bool{}, map[string]bool{}
 	for _, h := range All() {
@@ -17,8 +17,8 @@ func TestEachHandleHasItsOwnDeviceAndGuestEnd(t *testing.T) {
 			t.Errorf("%s has not one guest end and one host end: %+v", h.Device, h)
 		}
 	}
-	if len(devices) != 5 {
-		t.Errorf("%d handles, want 5", len(devices))
+	if len(devices) != 6 {
+		t.Errorf("%d handles, want 6", len(devices))
 	}
 }
 
@@ -47,12 +47,22 @@ func TestEverySocketHoldsItsOwnerAndMode(t *testing.T) {
 	}
 }
 
+// The fork service's handle is root's and private, and last in the guest's devices.
+func TestForkHandleIsRootsAndPrivate(t *testing.T) {
+	if Fork.Socket != Dir+"/fork.sock" || Fork.HostFile != "fork.sock" || Fork.Mode != "0600" || Fork.Owner != 0 {
+		t.Errorf("Fork = %+v", Fork)
+	}
+	if all := All(); all[len(all)-1] != Fork {
+		t.Errorf("the last handle is %s, want fork", all[len(all)-1].Device)
+	}
+}
+
 // A device runs its proxy as the guest's id, and a socket in the guest has its owner and mode.
 func TestProxyOfEachHandleIsTheGuests(t *testing.T) {
-	got := SSHAgent.Proxy("/run/ws/guests/lab", 900001)
+	got := Fork.Proxy("/run/ws/guests/lab", 900001)
 	want := map[string]any{
-		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/handles/ssh-agent.sock",
-		"connect": "unix:/run/ws/guests/lab/ssh-agent.sock", "security.uid": "900001", "security.gid": "900001",
+		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/handles/fork.sock",
+		"connect": "unix:/run/ws/guests/lab/fork.sock", "security.uid": "900001", "security.gid": "900001",
 		"uid": "0", "gid": "0", "mode": "0600",
 	}
 	if len(got) != len(want) {
