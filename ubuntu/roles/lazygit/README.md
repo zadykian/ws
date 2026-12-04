@@ -32,8 +32,8 @@ before the package's `/usr/bin/lazygit` on every `PATH` of Ubuntu's.
 Where the title shows:
 
 - Ghostty's tab, through `ssh ws` with no tmux on ws.
-- Zed's terminal toolbar, as [Zed's tmux](../zed/README.md#terminals-in-tmux) passes it on. Zed's tab takes
-  no title.
+- Zed's terminal toolbar, as [the Mac's settings](../../../macos/roles/zed/README.md) show it. Zed's tab
+  takes no title.
 - Not past a tmux that leaves `set-titles` off, its default. A status line that names
   `#{pane_title}`, as tmux's default does, shows it.
 
