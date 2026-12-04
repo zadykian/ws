@@ -5,6 +5,7 @@ package handles
 
 import (
 	"path"
+	"strconv"
 )
 
 // Dir is the one directory of a guest's sockets. A guest's proxy device makes its socket, never its
@@ -13,6 +14,10 @@ import (
 const Dir = "/var/lib/ws/handles"
 
 const (
+	// GuestsDir holds a directory a guest on the host, for the sockets that one guest alone opens.
+	GuestsDir = "/run/ws/guests"
+	// IDKey is the instance's key that holds the guest's id on the host, as its uid and its gid.
+	IDKey = "user.ws.uid"
 	// GuestsIntake is the host's collector's OTLP/gRPC receiver of its guests, on its loopback, which
 	// each guest's device connects to. Their data passes the collector on its way to SigNoz.
 	GuestsIntake = "127.0.0.1:4319"
@@ -75,4 +80,21 @@ func (h Handle) Connect(guestDir string) string {
 		return "tcp:" + h.HostAddr
 	}
 	return "unix:" + path.Join(guestDir, h.HostFile)
+}
+
+// Proxy builds the instance's proxy device of the handle (handles.md). guestDir is the guest's own
+// directory on the host, and id the guest's id. Its proxy runs as that id, never as the host's
+// root. A socket in the guest has its owner and its mode.
+func (h Handle) Proxy(guestDir string, id int) map[string]any {
+	proxy := strconv.Itoa(id)
+	dev := map[string]any{
+		"type": "proxy", "bind": "instance",
+		"listen": h.Listen(), "connect": h.Connect(guestDir),
+		"security.uid": proxy, "security.gid": proxy,
+	}
+	if h.Socket != "" {
+		owner := strconv.Itoa(h.Owner)
+		dev["uid"], dev["gid"], dev["mode"] = owner, owner, h.Mode
+	}
+	return dev
 }
