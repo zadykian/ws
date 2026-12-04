@@ -35,14 +35,12 @@ func TestOtelcolRunsAfterSignoz(t *testing.T) {
 	before(t, "deb/otelcol", "service/otelcol")
 }
 
-// cld's unit keeps a login shell's PATH, so claude-restore runs after each unit that changes it.
-// Those are the shell's profile line and rustup, whose env file the profile sources. A marketplace's
-// host may need git's tokens. A unit names one unit in its after, so the others hold by their names.
-func TestClaudeRunsAfterWhatSetsALoginShellsPath(t *testing.T) {
-	for _, first := range []string{"file/shell-profile-line", "state/devtools-rustup", "state/git-tokens"} {
-		beforeOn(t, "guest", first, "state/claude-install", "state/claude-marketplaces", "state/claude-restore")
+// claude's units follow rustup by their after, and git's tokens, which a marketplace's host may
+// need, by their names: a unit names one unit in its after.
+func TestClaudeRunsAfterGitsTokens(t *testing.T) {
+	for _, first := range []string{"state/devtools-rustup", "state/git-tokens"} {
+		beforeOn(t, "guest", first, "state/claude-install", "state/claude-marketplaces")
 	}
-	beforeOn(t, "guest", "state/rex-linger", "state/claude-restore")
 }
 
 // Rex's setup adds its hook to claude's settings. So it runs after each of claude's units that

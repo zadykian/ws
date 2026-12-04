@@ -19,12 +19,6 @@ const claudeReadme = "ubuntu/roles/claude/README.md"
 // newClaudeCmd returns ws ubuntu guest claude: the procedures that the claude role's units run.
 func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("claude", "the claude role's procedures, which its units run",
-		claudeProcedure(p, u, "update", "update cld where a newer release is out",
-			"It reads cld's version and the release that cld's latest release leads to, over HTTP, and runs cld "+
-				"update where that one is newer ("+claudeReadme+"#installs-and-updates).", claude.UpdateParts),
-		claudeProcedure(p, u, "completion", "write cld's completion in bash where it differs from what cld prints",
-			"cld completion bash prints the script, and cld setup completion bash writes it where the one in "+
-				"place differs ("+claudeReadme+"#installs-and-updates).", claude.CompletionParts),
 		claudeProcedure(p, u, "settings", "add to claude's user settings what they lack of the role's",
 			"It adds the rules of the permission set that WS_CLAUDE_PERMISSIONS names, and the role's choices, "+
 				"and keeps each value already there. --check names the keys it would add, and writes nothing "+
@@ -38,9 +32,7 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 				" days, and writes the file only where it drops one. Its daily timer runs it as root ("+claudeReadme+
 				"#what-claude-keeps).", claude.HistoryParts),
 		claudeProcedure(p, u, "marketplaces", "add the plugin marketplaces of WS_CLAUDE_MARKETPLACES that claude lacks",
-			"An empty list asks claude nothing ("+claudeReadme+"#plugin-marketplaces).", claude.MarketplacesParts),
-		claudeProcedure(p, u, "restore", "start root's systemd, and have it restore cld's sessions at boot",
-			"cld setup restore writes the user unit ("+claudeReadme+"#sessions-after-a-reboot).", claude.RestoreParts))
+			"An empty list asks claude nothing ("+claudeReadme+"#plugin-marketplaces).", claude.MarketplacesParts))
 }
 
 // claudeProcedure returns a command of claude's that the role's run state runs, as root and after
