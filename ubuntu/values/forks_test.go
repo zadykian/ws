@@ -1,0 +1,65 @@
+package values
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestForksDefaults(t *testing.T) {
+	h, err := ParseHost(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Forks{Running: 32, Total: 256, Depth: 3, Idle: "60m", Keep: "14d"}
+	if h.Forks != want {
+		t.Errorf("Forks = %+v, want %+v", h.Forks, want)
+	}
+	if h.Forks.Idle.Duration() != time.Hour || h.Forks.Keep.Duration() != 14*24*time.Hour {
+		t.Errorf("idle %v, keep %v", h.Forks.Idle.Duration(), h.Forks.Keep.Duration())
+	}
+}
+
+// A file names the bounds it changes, and the others keep their defaults.
+func TestForksFromTheFile(t *testing.T) {
+	h, err := ParseHost([]byte("WS_FORKS:\n  running: 4\n  total: 6\n  idle: 1m\n  keep: 12h\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Forks{Running: 4, Total: 6, Depth: 3, Idle: "1m", Keep: "12h"}
+	if h.Forks != want {
+		t.Errorf("Forks = %+v, want %+v", h.Forks, want)
+	}
+}
+
+func TestForksRefuseBounds(t *testing.T) {
+	for in, want := range map[string]string{
+		"{running: 300}":                   "running takes 0 up to total",
+		"{running: -1}":                    "running takes 0 up to total",
+		"{depth: 0}":                       "depth is 0",
+		"{depth: 9}":                       "depth is 9",
+		"{idle: 60}":                       `idle is "60"`,
+		"{idle: 0m}":                       `idle is "0m"`,
+		"{keep: 14 days}":                  `keep is "14 days"`,
+		"{keep: 1w}":                       `keep is "1w"`,
+		"{idle: ''}":                       `idle is ""`,
+		"{total: 2, depth: 3, running: 3}": "running takes 0 up to total",
+	} {
+		if _, err := ParseHost([]byte("WS_FORKS: " + in + "\n")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("WS_FORKS %s = %v, want it to say %q", in, err, want)
+		}
+	}
+}
+
+// Running 0 is the way off: the service refuses each new fork and answers the rest.
+func TestForksRunningZeroPasses(t *testing.T) {
+	if _, err := ParseHost([]byte("WS_FORKS: {running: 0}\n")); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestHostRefusesAnUnknownForksKey(t *testing.T) {
+	if _, err := ParseHost([]byte("WS_FORKS: {limit: 4}\n")); err == nil || !strings.Contains(err.Error(), "limit") {
+		t.Errorf("ParseHost = %v, want the key refused", err)
+	}
+}
