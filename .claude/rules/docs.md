@@ -18,10 +18,10 @@ What each document holds. How to write them is in the `writing` skill and [writi
 - A page lives beside the code it describes, as that directory's `README.md`. A second page stands
   beside it, named for its subject, where the cap keeps two apart or no package fits:
   `zed/projects.md`, `cable/router.md`, `incus/handles.md`, `incus/private.md`, `runbook.md` of each
-  side, `macos/checks/ikeward.md`, `file.md`, `state.md`, `launchd.md` and `credential.md` of
-  `engine/core/kind`, and `.github/workflows/host.md`, `client-cld.md`, `client-servers.md` and
-  `release.md`. CI's page is `.github/workflows/README.md`, never `.github/README.md`, which GitHub
-  would show in place of the root's.
+  side, `macos/checks/ikeward.md`, `macos/checks/rex.md`, `file.md`, `state.md`, `launchd.md`
+  and `credential.md` of `engine/core/kind`, and `.github/workflows/host.md`, `client-cld.md`,
+  `client-servers.md` and `release.md`. CI's page is `.github/workflows/README.md`, never
+  `.github/README.md`, which GitHub would show in place of the root's.
 - A role's page is the `README.md` in its directory, `ubuntu/roles/NAME/`: what it sets up
   and the values that change it. It gives the role's caveats too, such as what a run replaces or
   what a dry run shows.
@@ -51,8 +51,9 @@ What each document holds. How to write them is in the `writing` skill and [writi
 - [The real machine's checks](../../ubuntu/checks/README.md) list what a person runs on a host, its
   guests, the Mac and the LAN, with the scripts beside the page. [builders.md](../../ubuntu/checks/builders.md)
   holds the open points that the builds left. [The Mac's checks](../../macos/checks/README.md) are
-  the eighteen trials of a clean macOS 27, with the scripts beside the page. The six of ikeward's
-  switch are on [ikeward.md](../../macos/checks/ikeward.md).
+  the twenty-one trials of a clean macOS 27, with the scripts beside the page. The six of ikeward's
+  switch are on [ikeward.md](../../macos/checks/ikeward.md), and the three of Rex's app on
+  [rex.md](../../macos/checks/rex.md).
 - [The kind package's README](../../engine/core/kind/README.md) says what a unit and a kind are:
   the spec, each kind's fields, and where the specs sit.
 - [release.md](../../.github/workflows/release.md), beside `release.yml`, says how to install ws,

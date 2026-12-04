@@ -30,3 +30,6 @@ app takes none. A host is added in the app:
 - **Not Rex's Tailscale listener:** ssh is the one way in.
 - **Terminal.app is the fallback:** `ssh NAME` there needs no Rex, and reaches the same server.
 - **The iPad's app** is outside ws.
+
+[The trials of Rex](../../checks/rex.md) are what a real Mac settles: the app's way to a guest, a
+session after the Mac sleeps, and a blocked claude's notification.
