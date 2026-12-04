@@ -180,7 +180,7 @@ the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md
 gh's `hosts.yml` holds the placeholder `ws-git-proxy` alone, and its `http_unix_socket` names the
 git proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and
 ssh URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia`
-checks its names alone.
+checks its names alone. `rex` must be Superlogical's, by the rex role's pin, and run.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
 the internet. A guest holds no filter, so the cases hold no table. Then:
