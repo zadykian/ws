@@ -3,9 +3,8 @@
 Sets up my development server from code. mise's bootstrap runs on the machine itself, with ws's
 units. It sets up packages, SSH by key, and a cable and a WireGuard tunnel to the Mac.
 It sets up Docker, the shell, git, tmux, Rex, lazygit, the Fresh editor and Zed's server. It sets
-up claude and [cld](https://github.com/zadykian/cld), and SigNoz with a collector for the
-machine's telemetry. A host, the machine that runs the guests, has its own setup and its own
-roles: `ws ubuntu host setup` ([A host](#a-host)).
+up claude, and SigNoz with a collector for the machine's telemetry. A host, the machine that runs
+the guests, has its own setup and its own roles: `ws ubuntu host setup` ([A host](#a-host)).
 Running it again is safe, and its plan shows how a machine differs from the repository.
 
 Each role has a page of its own. A role is its mise files by env, and its spec of ws's units where
@@ -53,8 +52,8 @@ it has any:
 - [`incus`](ubuntu/roles/incus): Incus from Zabbly's repository on the host, with its ID range, ZFS
   pool, bridge, egress ACLs and profile. A table of the guests' sources and ufw's rules, as units. The
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
-- [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
-  reboot, 14 days of its transcripts and prompt history, and plugin marketplaces from a list.
+- [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, 14 days of its
+  transcripts and prompt history, and plugin marketplaces from a list.
 - [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
   guests' telemetry for 90 days.
 - [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz

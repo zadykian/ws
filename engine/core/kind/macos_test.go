@@ -16,24 +16,24 @@ import (
 func macRun(t *testing.T, user string) (*effecttest.Machine, []Unit, *effecttest.Out) {
 	e, m, _, out := testEnv()
 	e.System, e.User = MacOS, "v"
-	m.Results["env "+systemPath+" cld --check"] = effecttest.Result{Err: errors.New("exit status 1")}
-	return m, loadState(t, e, "run = { user = \""+user+"\", command = [\"cld\", \"--install\"], check = [\"cld\", \"--check\"] }\n"), out
+	m.Results["env "+systemPath+" tool --check"] = effecttest.Result{Err: errors.New("exit status 1")}
+	return m, loadState(t, e, "run = { user = \""+user+"\", command = [\"tool\", \"--install\"], check = [\"tool\", \"--check\"] }\n"), out
 }
 
 func TestStateRunOnMacOSChecksAsTheUser(t *testing.T) {
 	for _, user := range []string{"v", "root", "u"} {
 		m, units, out := macRun(t, user)
-		if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"run cld --install as " + user}) || out.Lines != nil {
+		if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"run tool --install as " + user}) || out.Lines != nil {
 			t.Errorf("%s: plan = %q, lines %q; want the run, with no systemd", user, got, out.Lines)
 		}
-		if want := []string{"run env " + systemPath + " cld --check"}; !slices.Equal(m.Calls, want) {
+		if want := []string{"run env " + systemPath + " tool --check"}; !slices.Equal(m.Calls, want) {
 			t.Errorf("%s: the plan's calls = %q, want the check as ws's user alone, %q", user, m.Calls, want)
 		}
 	}
 }
 
 func TestStateRunOnMacOSCommand(t *testing.T) {
-	const line = "env " + systemPath + " cld --install"
+	const line = "env " + systemPath + " tool --install"
 	for user, want := range map[string]string{
 		"v":    "run " + line,
 		"root": "root " + line,
@@ -52,11 +52,11 @@ func TestStateRunOnMacOSPutsItsPathFirst(t *testing.T) {
 	e, m, _, _ := testEnv()
 	e.System, e.User = MacOS, "v"
 	const env = "env PATH=/Users/v/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
-	m.Results[env+"cld --check"] = effecttest.Result{Err: errors.New("exit status 1")}
-	m.Results[env+"cld --install"] = effecttest.Result{}
+	m.Results[env+"tool --check"] = effecttest.Result{Err: errors.New("exit status 1")}
+	m.Results[env+"tool --install"] = effecttest.Result{}
 	units := loadState(t, e, "run = { user = \"v\", path = [\"/Users/v/.local/bin\"], "+
-		"command = [\"cld\", \"--install\"], check = [\"cld\", \"--check\"] }\n")
-	if err := applyOnce(t, units[0].Step); err != nil || !slices.Contains(m.Calls, "run "+env+"cld --install") {
+		"command = [\"tool\", \"--install\"], check = [\"tool\", \"--check\"] }\n")
+	if err := applyOnce(t, units[0].Step); err != nil || !slices.Contains(m.Calls, "run "+env+"tool --install") {
 		t.Errorf("apply = %v, calls %q; want the check and the command with the path first", err, m.Calls)
 	}
 }

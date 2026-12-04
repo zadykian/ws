@@ -134,9 +134,9 @@ func TestTheWrapperFollowsAnotherRepository(t *testing.T) {
 	linux(t)
 	root := t.TempDir()
 	dir := repository(t, filepath.Join(root, "ws"))
-	other := repository(t, filepath.Join(root, "cld"))
+	other := repository(t, filepath.Join(root, "ikeward"))
 	out, _ := run(t, wrapped{dir: dir, terminal: true, lazygit: "cd " + other + "\nsleep 0.5"})
-	if want := push + osc("ws: main") + osc("cld: main") + "lazygit a b c\n" + pop; out != want {
+	if want := push + osc("ws: main") + osc("ikeward: main") + "lazygit a b c\n" + pop; out != want {
 		t.Errorf("out %q, want %q", out, want)
 	}
 }

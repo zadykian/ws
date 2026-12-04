@@ -44,8 +44,7 @@ exists, ssh sends `TERM=xterm-256color`. ws leaves each as the package made it.
 
 `state/rex-linger` turns lingering on for root, so that root's systemd starts at boot rather than
 at the first login, and the unit starts it now. Without it, root's systemd would end Rex's server
-and its sessions at the last logout. claude's restore waits on it too
-([Sessions after a reboot](../claude/README.md#sessions-after-a-reboot)).
+and its sessions at the last logout.
 
 ## The server
 
