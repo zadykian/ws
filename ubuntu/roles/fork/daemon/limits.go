@@ -1,0 +1,26 @@
+// Package daemon is the fork service of the host: ws ubuntu host forks serve. It answers each
+// guest on the socket that the guest's own directory holds, and names the caller by that socket,
+// never by the request.
+package daemon
+
+import (
+	"time"
+
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+)
+
+// Limits are the service's bounds, which ws ubuntu host forks reload reads again. The daemon never
+// imports the values: the command turns WS_FORKS into these.
+type Limits struct {
+	// Running and Total are the most forks that run at once and that exist, Depth the most levels of
+	// forks below a listed guest. A Running of 0 refuses each new fork.
+	Running, Total, Depth int
+	// Idle is how long a fork with no command may run, and Keep how long a stopped one stays.
+	Idle, Keep time.Duration
+}
+
+// Wire returns the limits as reload shows them.
+func (l Limits) Wire() wire.Limits {
+	return wire.Limits{Running: l.Running, Total: l.Total, Depth: l.Depth,
+		IdleSeconds: int(l.Idle / time.Second), KeepSeconds: int(l.Keep / time.Second)}
+}
