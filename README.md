@@ -36,6 +36,8 @@ it has any:
   archive from the host's mirrors.
 - [`gitproxy`](ubuntu/roles/gitproxy): on a host, a git proxy a guest, which adds the host's tokens to
   the guest's calls to GitHub and git's servers.
+- [`fork`](ubuntu/roles/fork): on a host, the service that serves a guest's forks and keeps their
+  limits, `WS_FORKS`, with a handle for each guest.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
   `~/.bashrc` and `~/.profile`, and a history that keeps no line with a token's shape.
 - [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and commits
@@ -128,7 +130,8 @@ Then do what stays by hand, below.
 A host is the machine that runs the guests. `ws ubuntu host setup` sets it up as `ws ubuntu guest
 setup` sets up a guest, on its own run directory, `ubuntu/host`. It runs the roles that hold a
 `mise.host.toml`: `frame`, `base`, `security`, `secrets`, `docker`, `nvidia`, `signoz`, `otelcol`,
-`aptcache`, `fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy` and `tailscale`.
+`aptcache`, `fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy`, `fork` and
+`tailscale`.
 Its values are `/etc/ws/values.yml` too, with its own type: `ws ubuntu host values check` and
 `set`. The installer's first boot runs `ws update`, then `ws ubuntu host setup`
 ([the runbook](ubuntu/runbook.md)).
