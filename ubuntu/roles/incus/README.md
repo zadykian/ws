@@ -290,4 +290,4 @@ A guest's setup runs no secrets task: the host keeps its secrets and serves them
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
 | `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory). It refuses a guest that the list names. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory). It then asks the fork service to drop the guest's listener. It refuses a guest that the list names. |
