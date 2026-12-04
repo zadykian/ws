@@ -6,9 +6,9 @@ title. The unit `lazygit-config` of its `units.toml.tmpl` writes a config in Jet
 
 ## The install
 
-`mise.guest.toml` installs the package `lazygit`, 0.57.0 in the universe of Ubuntu 26.04, as the
-[tmux role](../tmux/README.md) installs tmux. apt checks it, and updates it with the archive. It installs
-`git-delta`, delta 0.18.2, from the universe too, for lazygit's diffs.
+`mise.guest.toml` installs the package `lazygit`, 0.57.0 in the universe of Ubuntu 26.04. apt
+checks it, and updates it with the archive. It installs `git-delta`, delta 0.18.2, from the
+universe too, for lazygit's diffs.
 
 The role needs no other role and no secret.
 

@@ -1,5 +1,0 @@
-# Removes tmux's snap, where snapd is installed and lists it.
-[state.tmux-snap.run]
-user = "root"
-command = ["snap", "remove", "tmux"]
-check = ["sh", "-c", "[ ! -x /usr/bin/snap ] || ! snap list tmux >/dev/null 2>&1"]
