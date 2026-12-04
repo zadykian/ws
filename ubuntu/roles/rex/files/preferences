@@ -1,0 +1,8 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+Package: rex
+Pin: origin pkgs.superlogical.com
+Pin-Priority: 1001
+
+Package: rex
+Pin: release *
+Pin-Priority: -1

@@ -1,0 +1,10 @@
+# rex's part for every guest: the pin that holds rex to Superlogical's repository.
+
+# Ubuntu's archive holds another rex, of a higher version. The pin goes in before mise's packages,
+# so that a run installs Superlogical's rex or fails.
+[bootstrap.files."/etc/apt/preferences.d/rex"]
+source = "files/preferences"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
