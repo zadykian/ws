@@ -40,14 +40,10 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "te
 after = "state/claude-telemetry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces"], check = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces", "--check"] }
 
-# The account's systemd starts at boot, not at the first login, so that it restores cld's sessions.
-[state.claude-linger]
-after = "state/claude-marketplaces"
-linger = "root"
-
-# The account's systemd runs, and restores cld's sessions as it starts.
+# The account's systemd runs, and restores cld's sessions as it starts. The restore waits on the rex
+# role's lingering, which it needs, and comes after the units above by rustup's name.
 [state.claude-restore]
-after = "state/claude-linger"
+after = "state/rex-linger"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "restore"], check = ["{{ self }}", "ubuntu", "guest", "claude", "restore", "--check"] }
 
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older
