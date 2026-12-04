@@ -1,4 +1,5 @@
-# rex's part for every guest: Superlogical's repository, the pin that holds rex to it, and Rex.
+# rex's part for every guest: Superlogical's repository, the pin that holds rex to it, Rex, and
+# the role's units.
 
 # Superlogical's repository, as Rex's installer writes it. mise takes the key only where its primary
 # fingerprint is this one, so that a changed key fails the run rather than being trusted unseen.
@@ -20,3 +21,5 @@ mode = "0644"
 
 [bootstrap.packages]
 "apt:rex" = "latest"
+"ws:state/rex-linger" = "in-sync"
+"ws:state/rex-server" = "in-sync"
