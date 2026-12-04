@@ -1,32 +1,28 @@
 # claude
 
-The `claude` role sets claude and cld up from `mise bootstrap`. Its `mise.guest.toml` installs
-curl, which fetches the installers, and names the nine units of its `units.toml.tmpl`. They run one
-after another, in this order, after rustup, and the restore after the rex role's lingering too
-([Sessions after a reboot](#sessions-after-a-reboot)):
+The `claude` role sets claude up from `mise bootstrap`. Its `mise.guest.toml` installs curl, which
+fetches claude's installer, and names the five units of its `units.toml.tmpl`. They run one after
+another, in this order, after rustup:
 
-- `state/claude-install` and `state/claude-cld-install`: claude, from its native installer, and
-  cld, from its latest release's `install.sh`, both in `~/.local/bin`, as root
-  ([Installs and updates](#installs-and-updates)).
-- `state/claude-update`, `-completion`, `-settings`, `-telemetry` and `-marketplaces`: the commands
-  `ws ubuntu guest claude update`, `completion`, `settings`, `telemetry` and `marketplaces`, as
-  root, each with `--check` as its check, which fails where the command would change something.
-  `telemetry` sets how long claude keeps a session too ([What claude keeps](#what-claude-keeps)).
-- `state/claude-restore`: `ws ubuntu guest claude restore`, after the rex role's lingering for
-  root ([Sessions after a reboot](#sessions-after-a-reboot)).
+- `state/claude-install`: claude, from its native installer, in `~/.local/bin`, as root
+  ([The install](#the-install)).
+- `state/claude-settings`, `-telemetry` and `-marketplaces`: the commands
+  `ws ubuntu guest claude settings`, `telemetry` and `marketplaces`, as root, each with `--check`
+  as its check, which fails where the command would change something. `telemetry` sets how long
+  claude keeps a session too ([What claude keeps](#what-claude-keeps)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
-## Installs and updates
+claude runs in a pane of the rex role's server. After a reboot that pane comes back as a shell,
+and `claude --continue`, typed there by hand, takes the session up again: ws restores no program
+([A reboot](../rex/README.md#a-reboot)).
+
+## The install
 
 claude updates itself in the background, so its unit installs it only where `~/.local/bin/claude`
-is missing. So does cld's, and `ws ubuntu guest claude update` updates cld with `cld update` where
-a newer release is out, which it reads over HTTP. Each installer runs as root, with `HOME`
-set. It fetches the whole script before it runs it, so a failed fetch runs none of it. Neither is
-pinned. claude's installer refuses root where `SUDO_USER` is set, as under `sudo -i`, so its unit
-tells it that root is meant. cld's would take the caller's `CLD_INSTALL_DIR` over `~/.local/bin`,
-so its unit sets it. `ws ubuntu guest claude completion` writes cld's completion in bash where it
-differs from what `cld completion bash` prints.
+is missing. The installer runs as root, with `HOME` set. It fetches the whole script before it runs
+it, so a failed fetch runs none of it. No pin holds it. It refuses root where `SUDO_USER` is set,
+as under `sudo -i`, so the unit tells it that root is meant.
 
 ## User settings
 
@@ -63,20 +59,6 @@ trailer that names its model, and a `Claude-Session` trailer with the session's 
 session is a cloud or Remote Control one. It adds a line to each pull request's body, and the link
 there too. On ws, git's hook then adds the maintainer's trailer below claude's, so a commit names
 both ([The co-author trailer](../git/README.md#the-co-author-trailer)).
-
-## Sessions after a reboot
-
-Then `cld setup restore`, which has the user's systemd bring cld's sessions back after a reboot.
-The rex role's `state/rex-linger` turns lingering on, so that the user's systemd starts at boot
-rather than at the first login, and `restore` starts it now. The unit keeps the `PATH` of the
-user's login shell, where `cld restore sessions` finds tmux. The next run updates it, after a
-change to that `PATH` or to the command cld runs there.
-
-A first run changes that `PATH` too, by the shell's profile line and by rustup, whose env file the
-profile sources. So the role's units wait on rustup, and the profile line comes before by its
-name. The restore waits on the rex role's lingering, whose name puts it after rustup's units. A
-restore ahead of either would leave the unit due after the run
-([order_test.go](../../cli/order_test.go)).
 
 ## Telemetry
 
@@ -137,7 +119,7 @@ A prompt typed or pasted into a session may hold a token, and claude keeps it on
 session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
 recall. `ws ubuntu guest claude telemetry` sets `cleanupPeriodDays` at 14 too, a top-level key
 of `~/.claude/settings.json`, and its `--check` names it. claude's sweep then deletes a transcript
-past 14 days of age. cld's restore resumes the sessions of that time.
+past 14 days of age, and `claude --continue` resumes a session of that time.
 
 claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
 until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
@@ -149,7 +131,7 @@ prompt. claude appends to the file, so a prompt typed between the read and the r
 recall, and stays in its transcript.
 
 `CLAUDE_CODE_SKIP_PROMPT_HISTORY` would keep both out, but it stops the transcripts too, which
-cld's restore resumes.
+`claude --continue` resumes.
 
 ## Plugin marketplaces
 

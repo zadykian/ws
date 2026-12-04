@@ -63,8 +63,8 @@ apt's daily timers and unattended-upgrades' check at shutdown are enabled and ke
 A host reboots at 04:00 after an upgrade that asks for a reboot, as a kernel's fix does. Its unit
 `file/base-reboot` writes [files/51unattended-upgrades-reboot](files/51unattended-upgrades-reboot),
 which sorts after the stock file and sets `Automatic-Reboot` and its time. No value sets either. A
-guest shares its host's kernel and has no unit: its claude sessions come back by
-[their restore](../claude/README.md#sessions-after-a-reboot). Its line is in `mise.host.toml` alone.
+guest shares its host's kernel and has no unit: Rex brings its sessions back after the host's
+reboot ([A reboot](../rex/README.md#a-reboot)). Its line is in `mise.host.toml` alone.
 
 ## The journal
 
