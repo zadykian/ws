@@ -55,9 +55,10 @@ jobs:
   # logs in to. Its first run makes the guest ci and sets it up by the tree's build and the tree. It
   # runs twice, then ci's forced setup. Setup's plan before the first run must exit 2. After each
   # run it must change nothing, on the host and in ci. Then guest-checks.sh runs in ci, and the
-  # secrets key and the secrets task on the host. Docker's forward policy and its published ports
-  # need the booted systemd. In a stack, it runs on the top pull request alone, which holds every
-  # change below it, and only where the stack rests on main.
+  # secrets key and the secrets task on the host. Last, ci restarts under a session of Rex's.
+  # Docker's forward policy and its published ports need the booted systemd. In a stack, it runs on
+  # the top pull request alone, which holds every change below it, and only where the stack rests
+  # on main.
   # A pull request onto another branch, such as an integration branch, skips it: that branch's
   # pull request to main runs it. The client job is gated the same.
   # Run on each of a stack of 20, these jobs kept its pull requests waiting for runners past 50
@@ -139,6 +140,9 @@ jobs:
         env:
           WS_CI_TOKEN: ${{ github.token }}
         run: sudo --preserve-env=WS_CI_TOKEN bash .github/secrets-key-checks.sh
+      # Last, as the cases above count on a ci that never restarted.
+      - name: Rex across ci's restart
+        run: sudo bash .github/rex-restart-checks.sh
       # A failed start only points to the daemon's log, on the host and in ci.
       - name: The daemon's log
         if: failure()
