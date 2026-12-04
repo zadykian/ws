@@ -1,8 +1,8 @@
 # Ghostty and cld on the Mac
 
-`mise bootstrap` sets up Ghostty, the Mac's terminal: Ghostty and the font its settings name, as
-mise's casks, and the settings, `ws.ghostty`, and [cld](https://github.com/zadykian/cld), for `cld
-restore tabs` ([cld on the Mac](../cld/README.md)). After Ghostty
+`mise bootstrap` sets up Ghostty, the Mac's terminal: Ghostty, as mise's cask, and the settings,
+`ws.ghostty`, and [cld](https://github.com/zadykian/cld), for `cld restore tabs`
+([cld on the Mac](../cld/README.md)). After Ghostty
 quits or a window closes, a restore joins each pane's cld session again, and reopens what Ghostty
 did not bring back ([Ghostty's tabs on a
 Mac](https://github.com/zadykian/cld/blob/main/docs/guide/ghostty-tabs.md)). Where cld can't be
@@ -16,9 +16,9 @@ backend, which needs no Homebrew. Where `/opt/homebrew` is missing, mise makes i
 cask takes the latest version alone, outside the SHA-256 rule of the downloads. Ghostty then
 updates itself, as `ws.ghostty` says: it downloads each stable release and offers to install it.
 
-The same file installs the font that `ws.ghostty` names, and [Zed](../zed/README.md) too,
-JetBrainsMono Nerd Font Mono, from the cask `font-jetbrains-mono-nerd-font`. `ghostty
-+list-fonts` lists monospace families alone, so it leaves out the cask's other variants.
+The font that `ws.ghostty` names, JetBrainsMono Nerd Font Mono, comes from
+[Rex's role](../rex/README.md#the-casks). `ghostty +list-fonts` lists monospace families alone, so
+it leaves out the cask's other variants.
 `font-family` takes a family, as `+list-fonts` heads it. A face's name, such as `JetBrainsMono NFM
 Regular`, finds no font, and Ghostty falls back to its own JetBrains Mono, which looks the same.
 
