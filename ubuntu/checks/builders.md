@@ -255,3 +255,11 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     network, such as a phone's, shows the host's link as `direct` in `ws macos servers`, once
     `ssh NAME true` has sent to it. With NAT-PMP, `tailscale netcheck` on the host names
     `NAT-PMP` in its `PortMapping` line.
+
+## The forks and the registry mirrors
+
+74. The fork service: after `ws ubuntu host setup`, `systemctl is-active ws-forks.service` prints
+    `active` and `ws ubuntu host forks list` prints nothing. In a running guest, `ws ubuntu guest
+    fork list` exits 0 with no line. A guest made before the handle `fork` gets its device at the
+    host's next setup: `incus config device show NAME` lists `fork`. CI's `host` job settles it
+    for `ci` alone, which is made with the device ([host-forks.md](../../.github/workflows/host-forks.md)).
