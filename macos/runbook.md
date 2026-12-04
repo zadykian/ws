@@ -220,6 +220,11 @@ Setup removes nothing that a role of an older ws installed and no role of this o
 
 1. The session tool that an older ws installed into `~/.local/bin`: delete its binary there.
    ssh's hosts no longer start it as they connect, and no role installs or updates it.
+2. The terminal app that an older ws installed as a cask before Rex: open its config from its
+   menu. Delete the line at its end that reads a file in `/etc/ws`, then that file, root's, by
+   `sudo rm`. No unit writes either now.
+3. That app: quit it, and move it from `/Applications` to the Trash. No role installs it now, and
+   mise's packages no longer name it.
 
 ## What stays by hand
 
