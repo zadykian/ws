@@ -1,0 +1,42 @@
+package cli
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+)
+
+// rexSetup is rex skill setup for claude, as root runs it from a cleared env.
+const rexSetup = "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
+	"rex skill setup --agent claude --session-naming"
+
+// rexDryRun answers rex's dry run with the change of the skill and of the hook.
+func rexDryRun(m *effecttest.Machine, skill, hook string) {
+	m.Results[rexSetup+" --dry-run --json"] = effecttest.Result{Out: []byte(`{"steps":[` +
+		`{"kind":"skill","path":"/root/.claude/skills/rex","change":"` + skill + `"},` +
+		`{"kind":"hook","path":"/root/.claude/settings.json","change":"` + hook + `"}]}`)}
+}
+
+// --check names what the dry run would change and runs no setup; the command runs it.
+func TestRexSkillCheckNamesTheChangeAndTheCommandRunsIt(t *testing.T) {
+	p, m := valuesProcess("---\n")
+	rexDryRun(m, "unchanged", "updated")
+	status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "rex", "skill", "--check")
+	if status != 1 || stdout != "" || !strings.Contains(stderr, "to do: run rex skill setup for claude: hook updated") {
+		t.Errorf("--check: status = %d, stdout %q, stderr %q", status, stdout, stderr)
+	}
+	for _, c := range m.Calls {
+		if strings.HasSuffix(c, rexSetup) {
+			t.Errorf("--check ran %q", c)
+		}
+	}
+	m.Results[rexSetup] = effecttest.Result{}
+	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "rex", "skill"); status != 0 || !strings.Contains(stderr, "hook updated") {
+		t.Errorf("skill: status = %d, stderr %q", status, stderr)
+	}
+	rexDryRun(m, "unchanged", "unchanged")
+	if status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "rex", "skill", "--check"); status != 0 || stdout != "" || stderr != "" {
+		t.Errorf("--check when done: status = %d, stdout %q, stderr %q", status, stdout, stderr)
+	}
+}
