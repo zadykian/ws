@@ -5,12 +5,13 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// idKey is the instance's key that holds the guest's id on the host, as its uid and its gid. The
-// instance keeps it, so that a guest's removal moves no other guest's id.
-const idKey = "user.ws.uid"
+// idKey is handles.IDKey: the instance keeps the guest's id, so that a guest's removal moves no
+// other guest's id.
+const idKey = handles.IDKey
 
 // A guest's id is idBase + n, n from 1. It stays below root's subordinate range, which starts at
 // 1000000 (mise.host.toml), so that no id a guest maps meets it.
