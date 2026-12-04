@@ -5,7 +5,6 @@
 "ws:state/claude-cld-install" = "in-sync"
 "ws:state/claude-completion" = "in-sync"
 "ws:state/claude-install" = "in-sync"
-"ws:state/claude-linger" = "in-sync"
 "ws:state/claude-marketplaces" = "in-sync"
 "ws:state/claude-restore" = "in-sync"
 "ws:state/claude-settings" = "in-sync"

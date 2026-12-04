@@ -42,7 +42,7 @@ func TestClaudeRunsAfterWhatSetsALoginShellsPath(t *testing.T) {
 	for _, first := range []string{"file/shell-profile-line", "state/devtools-rustup", "state/git-tokens"} {
 		beforeOn(t, "guest", first, "state/claude-install", "state/claude-marketplaces", "state/claude-restore")
 	}
-	beforeOn(t, "guest", "state/claude-linger", "state/claude-restore")
+	beforeOn(t, "guest", "state/rex-linger", "state/claude-restore")
 }
 
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The

@@ -21,13 +21,14 @@ const (
 	systemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 )
 
-// specs is claude's spec and devtools', whose rustup claude's units follow, as kind.Load finds
-// them.
+// specs is claude's spec, devtools', whose rustup claude's units follow, and rex's, whose
+// lingering the restore waits on, as kind.Load finds them.
 func specs(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{}
 	for _, name := range []string{"claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
 		"claude/files/ws-claude-history.timer", "devtools/units.toml.tmpl", "devtools/files/gh-hosts.yml",
-		"devtools/files/install_location", "devtools/files/npm/package.json", "devtools/files/npm/package-lock.json"} {
+		"devtools/files/install_location", "devtools/files/npm/package.json", "devtools/files/npm/package-lock.json",
+		"rex/units.toml.tmpl"} {
 		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
 		if err != nil {
 			t.Fatal(err)
@@ -99,8 +100,7 @@ func TestClaudeUnitsChainInTheStepsOrder(t *testing.T) {
 	_, e := machine(t)
 	want := []string{"state/claude-install", "state/claude-cld-install", "state/claude-update",
 		"state/claude-completion", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-marketplaces",
-		"state/claude-linger", "state/claude-restore", "service/claude-history"}
+		"state/claude-marketplaces", "state/claude-restore", "service/claude-history"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
@@ -203,11 +203,8 @@ func TestClaudeCommandsRunAsRoot(t *testing.T) {
 	}
 }
 
-func TestClaudeLingerIsRootsAndRestoreRunsAsRoot(t *testing.T) {
+func TestClaudeRestoreRunsAsRoot(t *testing.T) {
 	m, e := machine(t)
-	if got := changes(t, unit(t, e, "state/claude-linger")); !slices.Equal(got, []string{"enable lingering for root", "start user@0.service"}) {
-		t.Errorf("linger plan = %q", got)
-	}
 	line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " +
 		systemPath + " " + self + " ubuntu guest claude restore"
 	m.Results[line+" --check"] = effecttest.Result{Err: os.ErrInvalid}

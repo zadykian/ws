@@ -1,0 +1,7 @@
+# rex's units for every guest: root's lingering, then root's own Rex server, which its socket
+# starts. README.md says what a reboot keeps.
+
+# Root's systemd starts at boot, not at the first login, and runs now. Rex's socket is a unit of
+# root's systemd, and without lingering it would end the server and its sessions at the last logout.
+[state.rex-linger]
+linger = "root"
