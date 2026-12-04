@@ -2,10 +2,14 @@ package rex_test
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
 )
+
+// rexPrint is the primary fingerprint of Superlogical's package signing key.
+const rexPrint = "E28636AC71905C6DDE40C1EDFAA6B80F641307A7"
 
 // pinPath is the file of apt's preferences that holds rex to Superlogical's origin.
 const pinPath = "/etc/apt/preferences.d/rex"
@@ -25,6 +29,15 @@ Pin-Priority: -1
 // guest is the part of the role's mise file that the tests read.
 type guest struct {
 	Bootstrap struct {
+		Apt struct {
+			Sources map[string]struct {
+				URIs        string `toml:"uris"`
+				Suites      string `toml:"suites"`
+				Components  string `toml:"components"`
+				Key         string `toml:"key"`
+				Fingerprint string `toml:"fingerprint"`
+			} `toml:"sources"`
+		} `toml:"apt"`
 		Files map[string]struct {
 			Phase  string `toml:"phase"`
 			Source string `toml:"source"`
@@ -32,6 +45,7 @@ type guest struct {
 			Group  string `toml:"group"`
 			Mode   string `toml:"mode"`
 		} `toml:"files"`
+		Packages map[string]string `toml:"packages"`
 	} `toml:"bootstrap"`
 }
 
@@ -46,6 +60,28 @@ func readGuest(t *testing.T) guest {
 		t.Fatal(err)
 	}
 	return g
+}
+
+// rex comes from Superlogical's repository, whose key mise takes only where its primary
+// fingerprint is Superlogical's.
+func TestRexComesFromSuperlogicalsSourceByItsPinnedKey(t *testing.T) {
+	g := readGuest(t)
+	src, ok := g.Bootstrap.Apt.Sources["rex"]
+	if !ok {
+		t.Fatal("no source rex")
+	}
+	if src.URIs != "https://pkgs.superlogical.com/rex/apt" || src.Suites != "stable" || src.Components != "main" {
+		t.Errorf("source %s %s %s, want https://pkgs.superlogical.com/rex/apt stable main", src.URIs, src.Suites, src.Components)
+	}
+	if !strings.HasPrefix(src.Key, "https://pkgs.superlogical.com/rex/keys/") {
+		t.Errorf("key %q, not Superlogical's", src.Key)
+	}
+	if got := strings.ReplaceAll(src.Fingerprint, " ", ""); got != rexPrint {
+		t.Errorf("fingerprint %q, want %s", src.Fingerprint, rexPrint)
+	}
+	if g.Bootstrap.Packages["apt:rex"] != "latest" {
+		t.Errorf("apt:rex is %q, want latest", g.Bootstrap.Packages["apt:rex"])
+	}
 }
 
 // Ubuntu's archive holds another rex of a higher version. The pin is in place before mise's
