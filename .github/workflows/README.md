@@ -130,6 +130,8 @@ a second run must call no sudo, and `/usr/local/bin/ws` must be root:wheel at 75
 unit no line names must fail the plan, and so must a plan from `/opt/ws` with every unit in sync.
 After the first run the firewall must be on and block all incoming ([the Mac's firewall](../../macos/roles/firewall/README.md)).
 The cases after it, whose stand-ins listen on loopback, pass unchanged under it.
+Case 29 must find Rex's app in `/Applications` and the font's file in `~/Library/Fonts`, each from
+a cask that mise manages ([rex](../../macos/roles/rex/README.md)).
 The job's server file is made in case 20. Without ws's WireGuard key, the
 bootstrap must make the Mac's key, with `/etc/ws/tunnel.pub` its public half, and load no daemon,
 and `ssh -G ws` gives the tunnel's end.

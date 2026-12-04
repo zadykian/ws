@@ -75,7 +75,8 @@ display on while on power and stops the App Store's updates. Its [`apps`](macos/
 the Mac's apps, as mise's casks, pins some in the Dock, opens seven at login and sets Stats's
 settings. Its [`keyboard`](macos/roles/keyboard) makes the built-in keyboard's Caps Lock a Control key, sets the symbolic
 hotkeys and installs the maintainer's keyboard layout. Its [`ikeward`](macos/roles/ikeward) installs
-strongSwan and ikeward, the VPN's second way to its networks, which the user starts by hand.
+strongSwan and ikeward, the VPN's second way to its networks, which the user starts by hand. Its
+[`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font.
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md). It runs
 `install.sh` through `sudo`, which installs ws's binary, checked against its SHA-256, and writes the
@@ -197,6 +198,8 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
 - ikeward's VPN profile, in the host's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
   role's variables in the host's values, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
 - with Secure Boot on, DKMS's key, enrolled at the console: [Secure Boot](ubuntu/roles/fans/README.md#secure-boot);
+- Rex's hosts, its font and its notifications, in the Mac's app
+  ([Rex](macos/runbook.md#rex));
 - Fresh's trust, once per repository: press T, then Enter
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
 - the ruleset on every branch of ws, cld and ikeward, after the machine account's stack lands. It

@@ -7,7 +7,7 @@ changes and makes none.
 ## The install
 
 mise installs Zed from the cask `zed` by its `brew-cask` backend, which needs no Homebrew. The
-font that the settings name comes from [Ghostty's role](../ghostty/README.md). A cask takes the
+font that the settings name comes from [Rex's role](../rex/README.md#the-casks). A cask takes the
 latest version alone, outside the SHA-256 rule of the downloads, and Zed then updates itself.
 
 The cask links `zed` into `/opt/homebrew/bin`, which [devtools](../devtools/README.md#the-path)

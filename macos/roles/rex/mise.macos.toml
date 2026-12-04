@@ -1,0 +1,5 @@
+# Rex's app and the font that Zed's settings name, as mise's casks, which need no Homebrew. A cask
+# takes the latest alone, and Rex then updates itself. The app's hosts and settings stay its own.
+[bootstrap.packages]
+"brew-cask:rex-app" = "latest"
+"brew-cask:font-jetbrains-mono-nerd-font" = "latest"
