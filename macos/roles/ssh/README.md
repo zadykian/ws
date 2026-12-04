@@ -124,7 +124,7 @@ over the cable, the LAN or the tunnel ([The firewall](../firewall/README.md)).
 
 The first login asks whether to trust ws's host key: compare its fingerprint with the one
 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints on ws's console. On the cable and the LAN,
-macOS asks once whether Ghostty, Zed or another app may find devices on the local
+macOS asks once whether Rex, Zed or another app may find devices on the local
 network: allow it. Only a direct way needs it. ssh run from Terminal needs no such grant, and
 neither does `ws` through the tunnel. The tunnel's utun is no local network, and macOS lets daemons
 that run as root reach one anyway (Apple's TN3179).

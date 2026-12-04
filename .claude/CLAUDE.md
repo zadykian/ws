@@ -57,7 +57,7 @@ gates' tools and CI.
   ([Releases](../.github/workflows/release.md)).
 - `macos/`: the Mac's side ([The Mac](../macos/README.md)), its roles in `macos/roles/`.
   Above them sit the packages that serve them all, `cli`, `values`, `facts` and `internal`, and
-  the runbook. A role's `files/` holds what its units write, as Ghostty's settings and Zed's
+  the runbook. A role's `files/` holds what its units write, as zsh's settings and Zed's
   keymap. `checks/` holds the trials that only a real Mac settles
   ([The Mac's checks](../macos/checks/README.md)).
 - `internal/`: what both sides share, as `setup` and `gitcfg`. It names neither side.
@@ -170,8 +170,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   [seward](../macos/roles/ssh/README.md#seward),
   [ikeward](../macos/roles/ikeward/README.md#ikeward)). The lock's SHA-256 of
   age-plugin-yubikey is GitHub's digest, as its publisher lists none. The
-  Mac's casks, Ghostty, Zed, Rex and their font, take their latest by mise's `brew-cask`, outside the
-  rule ([ghostty](../macos/roles/ghostty/README.md#ghostty), [rex](../macos/roles/rex/README.md#the-casks)). So do the apps' fifteen. mise checks no
+  Mac's casks, Zed, Rex and their font, take their latest by mise's `brew-cask`, outside the
+  rule ([zed](../macos/roles/zed/README.md#the-install), [rex](../macos/roles/rex/README.md#the-casks)). So do the apps' fifteen. mise checks no
   signature on them and strips their quarantine, and eleven take the SHA-256 of Homebrew's API at
   run time, four none. Logi's installer runs as root,
   unchecked ([apps](../macos/roles/apps/README.md#the-casks)). The Mac's formulae, devtools',

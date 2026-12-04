@@ -31,8 +31,8 @@ What each document holds. How to write them is in the `writing` skill and [writi
   and the ws CLI. [Its git](../../macos/roles/git/README.md) is its git and gh.
   [Its ssh](../../macos/roles/ssh/README.md) is its hosts and seward's keys.
   [Its values](../../macos/values/README.md) is
-  the Mac's values files, [the tunnel's](../../macos/roles/tunnel/README.md) the daemons' rules, and [ghostty](../../macos/roles/ghostty/README.md) its Ghostty,
-  [zed](../../macos/roles/zed/README.md) its Zed,
+  the Mac's values files, [the tunnel's](../../macos/roles/tunnel/README.md) the daemons' rules,
+  [zed](../../macos/roles/zed/README.md) its Zed, and
   [firewall](../../macos/roles/firewall/README.md) its firewall.
   [Its rex](../../macos/roles/rex/README.md) is its Rex and the font.
   [Its ikeward](../../macos/roles/ikeward/README.md) is its strongSwan and ikeward.

@@ -10,7 +10,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/sshcfg"
-	"github.com/zadykian/ws/macos/roles/ghostty"
 	"github.com/zadykian/ws/macos/roles/git"
 	"github.com/zadykian/ws/macos/roles/ssh"
 	"github.com/zadykian/ws/macos/values"
@@ -24,8 +23,6 @@ type Mac struct {
 	VM bool
 	// Servers holds each server of servers/, by name.
 	Servers []Server
-	// Ghostty is what Ghostty's units need of the Mac.
-	Ghostty Ghostty
 	// SSH and Git are the texts of their files in /etc/ws, which their units write.
 	SSH SSH
 	Git Git
@@ -64,18 +61,13 @@ type Ikeward struct {
 	From string
 }
 
-// Ghostty is the config that the line reading /etc/ws/ghostty goes in, which the Mac's files pick.
-type Ghostty struct {
-	Config string
-}
-
 // Server is one server's values.
 type Server struct {
 	Name string
 	values.Conf
 }
 
-// Read reads the facts from the environment, Ghostty's configs and the values' files. It reads
+// Read reads the facts from the environment and the values' files. It reads
 // each server's file in servers/ of WS_VALUES or /etc/ws. A refusal of one, or a config that ssh
 // refuses, fails the read, and mise stops before a change. A Mac with no server yet reads none.
 func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd string) (Mac, error) {
@@ -84,7 +76,6 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 		return Mac{}, fmt.Errorf("USER %q and HOME %q name no user: run it from the user's own shell", f.User, f.Home)
 	}
 	f.VM = onVM(ctx, m)
-	f.Ghostty.Config = ghostty.ConfigPath(m, f.Home)
 	fleet := values.ReadFleet(m, values.Dir(getenv, pwd))
 	var err error
 	if f.Servers, err = serversOf(fleet); err != nil {

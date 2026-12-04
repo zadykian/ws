@@ -176,6 +176,7 @@ The app keeps its hosts and settings to itself, so no run writes them
    Mac's ssh, so it takes ws's Host block and seward's key, as `ssh NAME` does. Add no host by
    `rex hosts`, a list the app does not read, and leave Rex's Tailscale off.
 2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
+   In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
 3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
    notifications where macOS asks, or in System Settings › Notifications › Rex.
 4. Open a tab on a guest: it must show a shell there.
@@ -240,7 +241,7 @@ Setup removes nothing that a role of an older ws installed and no role of this o
   alone, and ikeward is `/usr/local/sbin/ikeward`, on no PATH ([ikeward](roles/ikeward/README.md)).
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
-- Rex's hosts, its font and its notifications, by [its steps](#rex).
+- Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
 - What an older ws installed and this one does not, by
   [its steps](#a-mac-that-an-older-ws-set-up).
 - The upgrades. Setup installs each cask and formula at its latest and never upgrades it:

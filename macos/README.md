@@ -14,12 +14,11 @@ a direct way: `ssh -o HostName=ADDRESS -o Port=PORT ws`, as sshd takes a login o
 as nothing forwards TCP to it: the Mac reaches its host first, which runs the guest's commands.
 
 The Mac's side is mise's config and ws's units, as the server's is, which `go test` checks on each
-pull request. It runs as the user, with sudo where it needs root. `mise bootstrap` sets up Ghostty
-([Ghostty on the Mac](roles/ghostty/README.md)). mise clones oh-my-zsh and its plugins, and the
-zsh settings load them, with a hook that resets the terminal after a dropped ssh
+pull request. It runs as the user, with sudo where it needs root. mise clones oh-my-zsh and its
+plugins, and the zsh settings load them, with a hook that resets the terminal after a dropped ssh
 ([zsh](roles/zsh/README.md)). It keeps the display on while on power and stops the App Store's
 updates ([power](roles/power/README.md)). It turns the firewall on and has it block all incoming, as the server reaches the
-Mac past no router ([the firewall](roles/firewall/README.md)). mise installs Ghostty, Zed, Rex and a font as casks
+Mac past no router ([the firewall](roles/firewall/README.md)). mise installs Zed, Rex and a font as casks
 ([rex](roles/rex/README.md)), and gh, fnox,
 age-plugin-yubikey and seward by its lock, with no Homebrew ([the runbook](runbook.md)). ws's units install
 .NET's SDKs ([dotnet](roles/dotnet/README.md)). mise installs Go by its lock, and gnupg, ripgrep and other tools as formulae
