@@ -22,3 +22,4 @@ mode = "0644"
 [bootstrap.packages]
 "apt:rex" = "latest"
 "ws:state/rex-linger" = "in-sync"
+"ws:state/rex-server" = "in-sync"

@@ -2,7 +2,9 @@
 
 The `rex` role installs Rex, by Superlogical, on a guest, from Superlogical's apt repository. Its
 lines sit in [`mise.guest.toml`](mise.guest.toml) alone, as a host runs no Rex
-([The frame](../frame/README.md)). The package starts no server as it installs.
+([The frame](../frame/README.md)). The package starts no server as it installs. By the role's
+units, root's `rex.socket` listens from boot, and its first connection starts root's own server,
+which then stays ([The server](#the-server)).
 
 ## The source
 
@@ -43,3 +45,23 @@ exists, ssh sends `TERM=xterm-256color`. ws leaves each as the package made it.
 at the first login, and the unit starts it now. Without it, root's systemd would end Rex's server
 and its sessions at the last logout. claude's restore waits on it too
 ([Sessions after a reboot](../claude/README.md#sessions-after-a-reboot)).
+
+## The server
+
+`state/rex-server` runs `rex server install` as root, after lingering. It enables root's personal
+server, the package's user unit `rex.socket`, which listens on `/run/user/0/rex/server.sock` from
+boot. The first connection starts `rex.service`, which keeps running when no session is left. The
+unit's check is that root's systemd says `rex.socket` is enabled. A guest runs neither the shared
+server, whose programs run as the account `rex`, nor the login server, which serves several
+people: a guest is root's alone.
+
+The Mac's app reaches the server by `ssh://NAME`, as root, where the package's `rex` is on the
+remote `PATH`, in `/usr/bin`. An upgrade of the package restarts no personal server: root's runs
+the old binary until it restarts, as at the next boot.
+
+## A reboot
+
+The server keeps a snapshot of root's sessions in `~/.local/state/rex`. After a reboot, the first
+connection starts the server, which brings back each session, tab and pane, with its label and
+its directory. Each pane comes back as a shell, whatever ran in it: type `claude --continue` there
+to take claude's session up again. ws restores no program in a pane.
