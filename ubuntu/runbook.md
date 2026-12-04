@@ -12,9 +12,8 @@ done. The installer installs avahi, so the host answers at `HOSTNAME.local` from
 The secrets come after it, by `ws macos secrets add HOST` on the Mac.
 
 1. Fill the file's host name, root's hash, from `mkpasswd -m sha-512`, and the values, as a `|`
-   block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's
-   fingerprint, as `ssh-keygen -lf` of its `.pub` prints it on the Mac
-   ([SSH](roles/security/README.md#ssh)).
+   block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's fingerprint,
+   as `ssh-keygen -lf` of its `.pub` prints it on the Mac ([SSH](roles/security/README.md#ssh)).
 2. Copy it as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
 3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone.
    Leave the pool's partition unformatted, with no filesystem, and note its
@@ -35,14 +34,13 @@ A cloud VM has no installer, so it takes these steps. So does a server whose ins
 without the file. Either is a host, bare metal or a cloud VM, and runs its guests
 ([The guests of a host](#the-guests-of-a-host)).
 
-1. Log in by key, as root or as the installer's or the provider's user. On a cloud VM,
-   cloud-init has put the provider's keys in root's `/root/.ssh/authorized_keys` behind a forced
-   command that refuses a login. ssh-import-id skips a key that is there, so delete those lines
-   first. Then run
-   `ssh-import-id gh:LOGIN` as root, by `sudo -H` from the user, which imports the GitHub
-   account's keys into root's file ([SSH](roles/security/README.md#ssh)). ws copies no key from
-   another file. Keep the Mac's line alone, delete each other, and set `WS_SECURITY_MAC_KEY` to
-   the Mac key's fingerprint in step 4.
+1. Log in by key, as root or as the installer's or the provider's user. On a cloud VM, cloud-init
+   has put the provider's keys in root's `/root/.ssh/authorized_keys` behind a forced command that
+   refuses a login. ssh-import-id skips a key that is there, so delete those lines first. Then run
+   `ssh-import-id gh:LOGIN` as root, by `sudo -H` from the user, which imports the GitHub account's
+   keys into root's file ([SSH](roles/security/README.md#ssh)). ws copies no key from another file.
+   Keep the Mac's line alone, delete each other, and set `WS_SECURITY_MAC_KEY` to the Mac key's
+   fingerprint in step 4.
 2. A cloud VM holds no user but root. Its provider's user takes sudo with no password, so that
    user's key is root's too, and the guard never reads it. Give the cloud-config
    `disable_root: false` and `users: []` where the provider takes one. Otherwise, once root logs
@@ -58,33 +56,33 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
    takes an attached volume whole: set `WS_INCUS_POOL_SOURCE` to its `/dev/disk/by-id/ID`
    ([incus](roles/incus/README.md#the-objects)).
 5. Run `install.sh` as root, by the three lines of
-   [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It
-   installs ws alone, as `/usr/local/bin/ws`, which root's `PATH` holds, and prints the next command.
-6. Run `ws ubuntu host setup` as root. A host keeps its guests' secrets, by
-   [its secrets key](roles/secrets/README.md#the-secrets-key). Where the machine lacks their
-   hardware, as a cloud VM, the roles `fans` and `cable` and nvidia's driver stay off by their
-   facts.
+   [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It installs ws
+   alone, as `/usr/local/bin/ws`, which root's `PATH` holds, and prints the next command.
+6. Run `ws ubuntu host setup` as root. A host keeps its guests' secrets, by [its secrets
+   key](roles/secrets/README.md#the-secrets-key). Where the machine lacks their hardware, as a cloud
+   VM, the roles `fans` and `cable` and nvidia's driver stay off by their facts.
 
 ## The guests of a host
 
 A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the-guests)).
 
 1. Set the host's slot, `WS_SLOT`, such as 2, in the host's `/etc/ws/values.yml`. It differs from
-   the slot of every other host of the tailnet. List each guest in `WS_INCUS_GUESTS` there. Where
-   a guest needs values of its own, write them to `/etc/ws/guests/NAME/values.yml`, root's and
-   mode 600.
-2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
-   and sets it up. A new guest's root takes the GitHub account's keys at its
-   first boot, as the installer's host does. The host's `/etc/hosts` names it `NAME.HOSTNAME`, at its
-   address in the host's slot ([tailnet](roles/incus/tailnet.md#the-guests-names)). After the first
-   reboot, check that the file still holds the name.
+   the slot of every other host of the tailnet. List each guest in `WS_INCUS_GUESTS` there. Where a
+   guest needs values of its own, write them to `/etc/ws/guests/NAME/values.yml`, root's and mode
+   600.
+2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image and
+   sets it up. A new guest's root takes the GitHub account's keys at its first boot, as the
+   installer's host does. The host's `/etc/hosts` names it `NAME.HOSTNAME`, at its address in the
+   host's slot ([tailnet](roles/incus/tailnet.md#the-guests-names)). After the first reboot, check
+   that the file still holds the name.
 3. Put each new guest's signing key on GitHub, as
    [A guest's signing key](#a-guests-signing-key) says.
 4. A guest takes no secret of its own: the host keeps them, and serves its guests by sockets
    ([gitproxy](roles/gitproxy/README.md)). `ws ubuntu host guests list` shows each guest's state.
-5. To take a guest away, take it out of the list, then run
-   `ws ubuntu host guests remove NAME`, which asks first. Run `ws macos remove NAME` on the Mac
-   where it knows the guest as a server.
+5. To take a guest away, take it out of the list, then run `ws ubuntu host guests remove NAME`,
+   which asks first. Run `ws macos remove NAME` on the Mac where it knows the guest as a server.
+6. The host's fork service answers a guest's forks, which `WS_FORKS` bounds
+   ([fork](roles/fork/README.md)). `ws ubuntu host forks list` shows them.
 
 ## The tailnet
 

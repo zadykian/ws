@@ -161,7 +161,8 @@ answers every guest and names its caller by the socket:
 
 The service makes the host's socket itself, in each guest's directory, as no socket unit can add a
 listener to a service that runs. So the caller is the guest whose directory holds the socket that
-took the connection, never a name in the request.
+took the connection, never a name in the request. [The fork role](../fork/README.md) says what the
+service answers.
 
 ## The directory of handles
 
