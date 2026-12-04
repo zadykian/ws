@@ -1,0 +1,137 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zadykian/ws/engine"
+	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/fork/daemon"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+)
+
+// forkServer answers each call at a socket in a short directory with the frame that reply gives, and
+// returns the socket's path.
+func forkServer(t *testing.T, typ wire.Type, reply any) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "fk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	path := filepath.Join(dir, "s.sock")
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			_, _ = wire.ReadFrame(conn, wire.MaxRequest)
+			payload, _ := json.Marshal(reply)
+			_ = wire.WriteFrame(conn, typ, payload)
+			_ = conn.Close()
+		}
+	}()
+	return path
+}
+
+// reply wraps data as a service's reply.
+func reply(t *testing.T, data any) wire.Reply {
+	t.Helper()
+	raw, err := json.Marshal(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return wire.Reply{Data: raw}
+}
+
+func runForks(t *testing.T, socket string, args ...string) (string, error) {
+	t.Helper()
+	c := newForksCmd(enginecli.Env{Machine: effecttest.NewMachine()}, socket, nil)
+	var out bytes.Buffer
+	c.SetArgs(args)
+	c.SetOut(&out)
+	c.SetErr(&bytes.Buffer{})
+	err := c.Execute()
+	return out.String(), err
+}
+
+// The service's limits are WS_FORKS in the host's file, and its defaults where the file is missing.
+func TestForksServeUsesTheValues(t *testing.T) {
+	m := effecttest.NewMachine()
+	load := forksLimits(enginecli.Env{Machine: m})
+	got, err := load(t.Context())
+	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour}
+	if err != nil || got != want {
+		t.Fatalf("defaults = %+v, %v, want %+v", got, err, want)
+	}
+	m.Files[hostVars] = []byte("WS_FORKS: {running: 2, total: 5, depth: 2, idle: 30m, keep: 2d}\n")
+	got, err = load(t.Context())
+	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour}
+	if err != nil || got != want {
+		t.Errorf("the file = %+v, %v, want %+v", got, err, want)
+	}
+	m.Files[hostVars] = []byte("WS_FORKS: {running: 9, total: 5}\n")
+	if _, err := load(t.Context()); err == nil || !strings.Contains(err.Error(), hostVars) {
+		t.Errorf("a refused file gave %v, want an error that names %s", err, hostVars)
+	}
+}
+
+func TestForksListPrintsTheService(t *testing.T) {
+	sock := forkServer(t, wire.TypeReply, reply(t, wire.ListReply{Forks: []wire.Entry{{Name: "a-1", Parent: "a", State: "running"}}}))
+	out, err := runForks(t, sock, "list")
+	if err != nil || out != "a-1  a  -  running  -\n" {
+		t.Errorf("list = %q, %v", out, err)
+	}
+}
+
+// A fail leaves with the exit code that the service set.
+func TestForksListExitsWithTheFailsExit(t *testing.T) {
+	sock := forkServer(t, wire.TypeFail, wire.Fail{Code: "refused", Message: "no", Exit: 77})
+	_, err := runForks(t, sock, "list")
+	var st engine.ExitStatus
+	if !errors.As(err, &st) || st.Code != 77 {
+		t.Errorf("err = %v, want exit 77", err)
+	}
+}
+
+func TestForksReloadCheckExitsWhereAGuestHasNoListener(t *testing.T) {
+	sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Missing: []string{"lab"}}))
+	_, err := runForks(t, sock, "reload", "--check")
+	var st engine.ExitStatus
+	if !errors.As(err, &st) || st.Code != 1 || !strings.Contains(err.Error(), "lab") {
+		t.Errorf("err = %v, want exit 1 that names lab", err)
+	}
+	sock = forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Listeners: []string{"lab"}}))
+	if out, err := runForks(t, sock, "reload"); err != nil || !strings.Contains(out, "listens") {
+		t.Errorf("reload = %q, %v", out, err)
+	}
+}
+
+// The unit's check fails where the service holds other bounds than the file's, as a changed
+// WS_FORKS reaches the service by the unit's run.
+func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
+	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour}.Wire()
+	other := same
+	other.Running = 4
+	for limits, want := range map[wire.Limits]bool{same: false, other: true} {
+		sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Limits: limits, Listeners: []string{"lab"}}))
+		_, err := runForks(t, sock, "reload", "--check")
+		if (err != nil) != want {
+			t.Errorf("limits %+v: err = %v, want a failure: %v", limits, err, want)
+		}
+	}
+}
