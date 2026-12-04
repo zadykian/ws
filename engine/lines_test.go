@@ -38,7 +38,7 @@ func TestLinesObserveAPlanAndWhatAStepIsBehind(t *testing.T) {
 	out.Observe(step.Event{Kind: step.Skipped, Step: "zed"})
 	out.Observe(step.Event{Kind: step.Planned, Step: "ssh", Check: true, Changes: plan, LeftOut: true})
 	out.Observe(step.Event{Kind: step.Skipped, Step: "git", After: "ssh", LeftOut: true})
-	out.Observe(step.Event{Kind: step.Skipped, Step: "cld", Err: errors.New("no file"), LeftOut: true})
+	out.Observe(step.Event{Kind: step.Skipped, Step: "rex", Err: errors.New("no file"), LeftOut: true})
 	want := []string{
 		"say: ws macos resolver: would run x",
 		"say: ws macos resolver: git: after ssh", "say: ws macos resolver: warning: left out: no file",
