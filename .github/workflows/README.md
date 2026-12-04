@@ -10,8 +10,8 @@ names the stack. So the longest two skip a draft's `opened` run and start on `re
 which `lint` skips. `install` and `signoz` start there too above a stack's bottom, and skip it
 where they ran as the pull request opened. A newer push to a pull request cancels the runs of
 the push before it.
-The checks of `host`, of `client`'s cld cases and of a Mac's servers have pages: [host](host.md),
-[client-cld](client-cld.md) and [client-servers](client-servers.md). So have [the gates](../../.tools/README.md).
+The checks of `host` and of a Mac's servers have pages: [host](host.md) and
+[client-servers](client-servers.md). So have [the gates](../../.tools/README.md).
 
 ## The warnings check
 
@@ -56,11 +56,7 @@ and fails where they differ from the repository's, in `ubuntu/roles/signoz`.
 
 ## The Mac
 
-Cases 46 to 88 read what the first `mise bootstrap` wrote. Case 46 checks
-[Ghostty](../../macos/roles/ghostty/README.md#ghosttys-settings): Ghostty and its font must be
-mise's casks, which `mise bootstrap packages status` names as mise's. `/etc/ws/ghostty`
-must be `ws.ghostty` whole, and Ghostty's config must end with the line that reads it, once.
-Ghostty's `+validate-config` must take the config, and `+list-fonts` find its font. Case 47
+Cases 47 to 88 read what the first `mise bootstrap` wrote. Case 47
 checks [Zed](../../macos/roles/zed/README.md): Zed must be mise's cask, `global_settings.json`
 `macos/roles/zed/files/`'s whole, and a `settings.json` there must stay byte for byte through
 another bootstrap. A login shell must find the cask's `zed`, whose `--version` names
@@ -112,14 +108,13 @@ commit, and a shell that loads the plugins and puts `~/.local/bin` first. Case 8
 under `AC Power`, and the App Store's `AutoUpdate` must read 0.
 
 CI also sets up a Mac, by [its cases](../client), in the order of [The
-Mac](../../macos/README.md). A stand-in cld, which cld's unit leaves alone, spares the
-job's runs its download. Then `ws macos setup --in-place` with
+Mac](../../macos/README.md). `ws macos setup --in-place` with
 [the Mac's frame](../../macos/roles/frame/README.md) runs as the runbook runs it, on the
 tree in `/opt/ws`, with ws's build in `/usr/local/bin` ([client-mise.sh](../client-mise.sh)). Its plan
 before the first run must exit 2. Setup installs mise and links the tree's plugin as the runbook
 does. The case makes `/opt` and `/usr/local/share` root's and 755 first, as on
 a Mac, where the runner's image may differ. It sets up
-ssh, git and cld too, but not [the apps](../../macos/roles/apps/README.md): the case drops that
+ssh and git too, but not [the apps](../../macos/roles/apps/README.md): the case drops that
 role from the tree, as no run of CI needs its 15 casks. It drops
 [the wallpaper](../../macos/roles/desktop/README.md#the-wallpaper) of desktop too, as a runner has no
 screen for `wallpaper get` to read. Before the first run, case 25 takes from the image what setup
@@ -177,8 +172,7 @@ yield before ikeward's `on`, and run `off`'s steps where that fails. `status` mu
 and `uninstall` run `off`'s steps before ikeward's own. mise's binary goes back after
 ([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Then one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
-([96-converged.sh](../client/96-converged.sh)). Last, cases 97 to 99 run cld from its release, in
-place of the stand-in ([client-cld](client-cld.md)). Where wireguard-go makes no utun, the job fails, as the
+([96-converged.sh](../client/96-converged.sh)). Where wireguard-go makes no utun, the job fails, as the
 daemon's device makes a utun too.
 
 ## The rules

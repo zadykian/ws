@@ -43,10 +43,9 @@ func macMiseFiles(t *testing.T) []string {
 	return files
 }
 
-// macFacts are the facts of a Mac with the servers given and Ghostty's default config.
+// macFacts are the facts of a Mac with the servers given.
 func macFacts(servers ...facts.Server) facts.Mac {
-	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers, Ghostty: facts.Ghostty{
-		Config: "/Users/v/Library/Application Support/com.mitchellh.ghostty/config.ghostty"}}
+	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers}
 }
 
 // twoServerFacts are the facts of a Mac with two servers, so that a spec's loop over them shows.

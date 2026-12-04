@@ -48,9 +48,6 @@ func TestReadListsEachServer(t *testing.T) {
 	if lab.Name != "lab" || lab.Slot != "1" || lab.Remote != "198.51.100.7" || ws.Name != "ws" {
 		t.Errorf("servers = %+v, want lab at slot 1, then ws", f.Servers)
 	}
-	if want := "/Users/v/Library/Application Support/com.mitchellh.ghostty/config.ghostty"; f.Ghostty.Config != want {
-		t.Errorf("Ghostty's config = %q, want %q, as none is there", f.Ghostty.Config, want)
-	}
 }
 
 func TestReadRefusesAClash(t *testing.T) {
@@ -113,15 +110,6 @@ func TestSSHFactsRefuseWhatSSHRefuses(t *testing.T) {
 	m.Results["ssh -T -G -F /tmp/x/new ws"] = effecttest.Result{Err: errors.New("exit status 255: bad line")}
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "ssh refuses the config") {
 		t.Errorf("read = %v, want ssh's refusal", err)
-	}
-}
-
-func TestSSHFactsPredictCldsTabs(t *testing.T) {
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
-	m.Dirs["/Applications/Ghostty.app"] = 0o755
-	f, err := Read(t.Context(), m, env, "/p")
-	if err != nil || !strings.Contains(f.SSH.Config, "restore tabs") {
-		t.Errorf("read = %q, %v; want cld's watcher, as cld's unit installs cld", f.SSH.Config, err)
 	}
 }
 

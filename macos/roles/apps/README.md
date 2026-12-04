@@ -40,10 +40,10 @@ is left to itself.
 ## The Dock
 
 `[bootstrap.settings.macos.dock] apps` pins Safari, Telegram Desktop, Discord, Claude, Zed,
-Ghostty, Mail, Calendar and Yandex Telemost, in that order. mise needs each to exist before it
-writes a changed layout. Zed and Ghostty come from [their roles](../zed/README.md) in the first
-run, the rest from these casks or from the system. A cask's app takes its target's name:
-`Telegram Desktop.app` and `Yandex Telemost.app`.
+Rex, Mail, Calendar and Yandex Telemost, in that order. mise needs each to exist before it
+writes a changed layout. Zed and Rex come from their roles, [zed](../zed/README.md) and
+[rex](../rex/README.md), in the first run, the rest from these casks or from the system. A
+cask's app takes its target's name: `Telegram Desktop.app` and `Yandex Telemost.app`.
 [`TestEachDockAppIsInstalledBeforeTheDockIsWritten`](apps_test.go) fails on a pinned app that no
 cask installs.
 
