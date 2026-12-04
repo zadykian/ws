@@ -23,6 +23,9 @@ const (
 	enabled = asRoot + "systemctl --user -M root@ is-enabled rex.socket"
 )
 
+// claudesLast stands for claude's unit that the skill waits on, as claude's spec waits on others.
+const claudesLast = "[state.claude-marketplaces]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
+
 // units loads the role's spec on a machine with root's account.
 func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
 	text, err := os.ReadFile("units.toml.tmpl")
@@ -36,7 +39,8 @@ func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: "/usr/local/bin/ws"}
-	us, err := kind.Load(e, fstest.MapFS{"rex/units.toml.tmpl": &fstest.MapFile{Data: text}})
+	us, err := kind.Load(e, fstest.MapFS{"rex/units.toml.tmpl": &fstest.MapFile{Data: text},
+		"claude/units.toml.tmpl": &fstest.MapFile{Data: []byte(claudesLast)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,10 +70,12 @@ func changes(t *testing.T, us []kind.Unit, name string) []string {
 	return got
 }
 
-// rex server install reaches root's systemd, which lingering starts, so lingering comes first.
+// rex server install reaches root's systemd, which lingering starts, so lingering comes first. The
+// skill follows claude's last write of its settings.
 func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
 	_, us := units(t)
-	if got, want := kind.Names(us), []string{"state/rex-linger", "state/rex-server"}; !slices.Equal(got, want) {
+	want := []string{"state/claude-marketplaces", "state/rex-skill", "state/rex-linger", "state/rex-server"}
+	if got := kind.Names(us); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
 	if got := changes(t, us, "state/rex-linger"); !slices.Equal(got, []string{"enable lingering for root", "start user@0.service"}) {
@@ -106,5 +112,29 @@ func TestRootsServerInstallsUnlessItsSocketIsEnabled(t *testing.T) {
 				t.Errorf("calls %q, want the install %v", m.Calls, tc.runs)
 			}
 		})
+	}
+}
+
+// The skill's unit runs ws's command where its check, the same command with --check, fails.
+func TestTheSkillRunsWhereItsCheckFails(t *testing.T) {
+	const skill = asRoot + "/usr/local/bin/ws ubuntu guest rex skill"
+	for _, tc := range []struct {
+		name  string
+		check effecttest.Result
+		runs  bool
+	}{
+		{"done", effecttest.Result{}, false},
+		{"due", effecttest.Result{Err: os.ErrInvalid}, true},
+	} {
+		m, us := units(t)
+		m.Results[skill+" --check"] = tc.check
+		m.Results[skill] = effecttest.Result{}
+		u, p := plan(t, us, "state/rex-skill")
+		if err := u.Step.Apply(t.Context(), p); err != nil {
+			t.Fatal(err)
+		}
+		if slices.Contains(m.Calls, "run "+skill) != tc.runs {
+			t.Errorf("%s: calls %q, want the skill %v", tc.name, m.Calls, tc.runs)
+		}
 	}
 }

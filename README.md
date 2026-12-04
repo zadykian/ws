@@ -44,7 +44,7 @@ it has any:
 - [`tmux`](ubuntu/roles/tmux): tmux from Ubuntu's archive.
 - [`rex`](ubuntu/roles/rex): Rex on a guest, from Superlogical's repository, which a pin holds it to,
   and root's server, which its socket starts at the first connection after boot. The server then
-  stays, and keeps its sessions across a reboot.
+  stays, and keeps its sessions across a reboot. Rex's skill sets claude up.
 - [`lazygit`](ubuntu/roles/lazygit): lazygit from Ubuntu's archive, in JetBrains Dark, with the
   repository and its branch in the terminal's title.
 - [`devtools`](ubuntu/roles/devtools): Node, the .NET SDKs, gh, glow, Chromium's libraries, Go,

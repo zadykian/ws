@@ -45,6 +45,14 @@ func TestClaudeRunsAfterWhatSetsALoginShellsPath(t *testing.T) {
 	beforeOn(t, "guest", "state/rex-linger", "state/claude-restore")
 }
 
+// Rex's setup adds its hook to claude's settings. So it runs after each of claude's units that
+// writes the file, and a second run's plan finds the hook in place.
+func TestRexSkillRunsAfterClaudesSettings(t *testing.T) {
+	for _, first := range []string{"state/claude-settings", "state/claude-telemetry", "state/claude-marketplaces"} {
+		beforeOn(t, "guest", first, "state/rex-skill")
+	}
+}
+
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The
 // host's collector starts after SigNoz's sync, so its chain holds it. A guest loads no unit of
 // SigNoz's, and its chain holds the .deb alone.
