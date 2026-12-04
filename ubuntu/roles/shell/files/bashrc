@@ -36,8 +36,7 @@ if [[ ${BLE_VERSION-} ]]; then
 fi
 
 # bash-completion, which ble.sh's Tab menu and the completions in
-# ~/.local/share/bash-completion/completions, cld's among them, need. A login shell has it from
-# /etc/profile already.
+# ~/.local/share/bash-completion/completions need. A login shell has it from /etc/profile already.
 if [ -z "${BASH_COMPLETION_VERSINFO-}" ] && ! shopt -oq posix &&
     [ -f /usr/share/bash-completion/bash_completion ]; then
     . /usr/share/bash-completion/bash_completion
