@@ -60,10 +60,12 @@ var (
 	// AptCache leads a guest's apt to the host's apt-cacher-ng, on the guest's loopback, as apt's
 	// proxy is a URL. A guest's probe finds it there (aptcache's README).
 	AptCache = Handle{Device: "apt-cache", Port: "127.0.0.1:3142", HostFile: "apt-cache.sock"}
+	// Fork leads a guest's fork command to the host's fork service, by a socket that root alone opens.
+	Fork = Handle{Device: "fork", Socket: Dir + "/fork.sock", HostFile: "fork.sock", Mode: "0600"}
 )
 
 // All returns the handles in the order of a guest's devices.
-func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit, AptCache} }
+func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit, AptCache, Fork} }
 
 // Listen returns the device's listen key: the guest's end.
 func (h Handle) Listen() string {

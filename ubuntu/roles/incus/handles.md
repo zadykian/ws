@@ -22,8 +22,8 @@ The run fails before it makes or edits any instance where a guest of ws's holds 
 
 Each guest of ws's has a directory on the host, `/run/ws/guests/NAME`, root's and `0710`, with its
 id as its group. It holds the sockets that one guest alone opens: the agent's `ssh-agent.sock` and the
-git proxy's `git-proxy-gh.sock` and `git-proxy-git.sock`, and the apt cache's `apt-cache.sock`, root's
-and `0666`. A guest's devices
+git proxy's `git-proxy-gh.sock` and `git-proxy-git.sock`, the apt cache's `apt-cache.sock` and the
+fork service's `fork.sock`, root's and `0666`. A guest's devices
 connect as its id, so a guest passes its own directory alone. A socket unit cannot take the id as
 `SocketUser=`, as systemd fails a socket whose id has no record.
 
@@ -146,6 +146,23 @@ not change. The port stays open to any process of the guest, and acng serves Ubu
 alone ([What it serves](../aptcache/README.md#what-it-serves)). A mirror on the LAN in the host's
 sources serves those paths to a guest whose ACLs drop its address, the one narrow pass.
 
+## The link to the fork service
+
+Each guest's device `fork` carries its `fork` command to the host's one service of forks, which
+answers every guest and names its caller by the socket:
+
+| Key | Value |
+| --- | --- |
+| `type`, `bind` | `proxy`, `instance`. |
+| `listen` | `unix:/var/lib/ws/handles/fork.sock`, a socket in the guest. |
+| `connect` | `unix:/run/ws/guests/NAME/fork.sock`, in [the guest's directory](#a-guests-directory). |
+| `uid`, `gid`, `mode` | `0`, `0` and `0600`: the socket is root's alone. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id), which the guest's directory admits, and no other guest's. |
+
+The service makes the host's socket itself, in each guest's directory, as no socket unit can add a
+listener to a service that runs. So the caller is the guest whose directory holds the socket that
+took the connection, never a name in the request.
+
 ## The directory of handles
 
 A guest's end of each device is a socket in one directory, `/var/lib/ws/handles`, named as the
@@ -156,6 +173,7 @@ host's end is:
 | `/var/lib/ws/handles/otlp.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
 | `/var/lib/ws/handles/ssh-agent.sock` | `ssh-agent`, [the link to the agent](#the-link-to-the-agent). |
 | `/var/lib/ws/handles/git-proxy-gh.sock` | `git-proxy-gh`, [the links to the git proxy](#the-links-to-the-git-proxy). |
+| `/var/lib/ws/handles/fork.sock` | `fork`, [the link to the fork service](#the-link-to-the-fork-service). |
 
 [`ubuntu/handles`](../../handles/handles.go) holds the list, which the devices and the image read.
 The checks in shell spell each path out, so a move edits them too. git's port, `127.0.0.1:14380`,
