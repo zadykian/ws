@@ -11,8 +11,8 @@ import (
 
 // Host is every key of a host's file. A role that runs on the guest and the host reads the same
 // section by the same name, so a section is the guest's. Fans, Cable, Ikeward, Signoz, Incus,
-// Forks and Registry are the host's own: the roles that read them run on the host alone. Security
-// holds a host's own keys of a role that runs on both.
+// Forks, Registry and Semaphores are the host's own: the roles that read them run on the host
+// alone. Security holds a host's own keys of a role that runs on both.
 type Host struct {
 	Base    Base    `yaml:",inline"`
 	Docker  Docker  `yaml:",inline"`
@@ -27,13 +27,15 @@ type Host struct {
 	Forks Forks `yaml:"WS_FORKS"`
 	// Registry is the pull-through mirrors of the registries (roles/registry), a table of its own.
 	Registry Registry `yaml:"WS_REGISTRY"`
+	// Semaphores is the counts of the fork service's semaphores (roles/fork), a table of its own.
+	Semaphores Semaphores `yaml:"WS_SEMAPHORES"`
 }
 
 // DefaultHost returns each key's default value, the guest's for a section it shares.
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Forks: defaultForks(), Registry: defaultRegistry(),
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
 	}
 }
 
@@ -50,7 +52,7 @@ func ParseHost(data []byte) (Host, error) {
 	if err != nil {
 		return Host{}, err
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Forks.check, h.Registry.check} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Forks.check, h.Registry.check, h.Semaphores.check} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
