@@ -1,6 +1,6 @@
 // Package claude is the claude role's procedures, which no kind holds: cld's update, completion,
-// user settings and telemetry, claude's plugin marketplaces, and cld's restore at boot. Commands of
-// ws run them for the role's units. See ubuntu/roles/claude/README.md.
+// user settings and telemetry, claude's plugin marketplaces, and cld's restore at boot. It links
+// claude's files into the tree's volume too. Commands of ws run them for the role's units. See ubuntu/roles/claude/README.md.
 package claude
 
 import (
@@ -46,6 +46,11 @@ const KeepDays = 14
 // mode: it holds claude's credentials.
 func TelemetryParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{settings.Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv, CleanupPeriodDays: KeepDays}}
+}
+
+// SharedParts links claude's transcripts, memory and login into the volume of the guest's tree.
+func SharedParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+	return []resource.Resource{Shared{M: m, Account: a}}
 }
 
 // MarketplacesParts adds the plugin marketplaces of WS_CLAUDE_MARKETPLACES. An empty list asks

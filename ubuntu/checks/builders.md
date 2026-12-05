@@ -203,7 +203,8 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
 61. claude's history in a guest: `tail -n 1 /root/.claude/history.jsonl | jq .timestamp` prints
     milliseconds since the epoch, 13 digits. `systemctl status ws-claude-history.service` shows
     its last run passed on that file. claude's own sweep keeps 14 days of transcripts:
-    `find /root/.claude/projects -name '*.jsonl' -mtime +15` prints nothing.
+    `find /root/.claude/projects/ -name '*.jsonl' -mtime +15` prints nothing, with the slash, as
+    `find` follows no link given as its start.
 62. bash's history with ble.sh attached: in a guest's ssh session, run `echo` with a made-up
     `ghp_` and 36 letters, then `history | grep -c ghp_` prints `0`.
 63. strongSwan's journal filter: after `systemctl restart strongswan`, `systemctl show -p

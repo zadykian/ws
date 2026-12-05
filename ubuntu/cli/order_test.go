@@ -45,6 +45,12 @@ func TestClaudeRunsAfterWhatSetsALoginShellsPath(t *testing.T) {
 	beforeOn(t, "guest", "state/claude-linger", "state/claude-restore")
 }
 
+// The links into the tree's volume stand in ~/.claude, which the telemetry's write makes.
+func TestClaudeShareRunsAfterTelemetry(t *testing.T) {
+	beforeOn(t, "guest", "state/claude-telemetry", "state/claude-share")
+	beforeOn(t, "guest", "state/claude-share", "state/claude-marketplaces")
+}
+
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The
 // host's collector starts after SigNoz's sync, so its chain holds it. A guest loads no unit of
 // SigNoz's, and its chain holds the .deb alone.
