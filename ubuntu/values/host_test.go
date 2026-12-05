@@ -13,7 +13,6 @@ func TestParseHostEmptyGivesDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := DefaultHost()
-	want.Tunnel.derive()
 	if !hostAlike(t, got, want) {
 		t.Errorf("ParseHost(nil) = %+v, want %+v", got, want)
 	}

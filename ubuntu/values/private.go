@@ -73,7 +73,7 @@ func (i Incus) PrivateGuest() (Guest, bool) {
 }
 
 // privateCheck refuses what the guests' own files ask of the VPN and the host cannot give. A guest
-// whose file did not read holds its reason, which GuestTunnels gives.
+// whose file did not read holds its reason, which Own gives.
 func (h Host) privateCheck() error {
 	var private []string
 	for _, g := range h.Incus.Guests {
@@ -106,7 +106,8 @@ func (g Guest) privateCheck() error {
 }
 
 // privateHostCheck refuses a host that cannot give the guest name the VPN's networks. It needs a
-// profile and a floor, no floor over the guests' own nets, and a resolver that a floor holds.
+// profile and a floor, no floor over the guests' own nets or the tailnet's, and a resolver that a
+// floor holds. A floor over the tailnet would drop a guest's replies to a tailnet device.
 func (h Host) privateHostCheck(name string) error {
 	floors := h.Ikeward.FloorPrefixes()
 	switch {
@@ -120,8 +121,9 @@ func (h Host) privateHostCheck(name string) error {
 		net  netip.Prefix
 	}{
 		{"the bridge's subnet", netip.MustParsePrefix(h.Incus.BridgeSubnet())},
-		{"the tunnel's slots", netip.MustParsePrefix(tunnelSlots)},
+		{"the hosts' slots", netip.MustParsePrefix(slotRange)},
 		{"the cable's subnet", cablenet.Net},
+		{"the tailnet's range", netip.MustParsePrefix("100.64.0.0/10")},
 	}
 	for _, f := range floors {
 		for _, o := range own {

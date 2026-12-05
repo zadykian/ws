@@ -40,8 +40,13 @@ guests() {
 
 address_of() { list | awk -F'\t' -v n="$1" '$1 == n { print $2 }'; }
 
-# slot_of prints the N of a guest's tunnel address, 10.99.N.1/24, from its own values.
-slot_of() { awk -F'[ ./]+' '$1 == "WS_TUNNEL_ADDRESS:" { print $4 }' "/etc/ws/guests/$1/values.yml"; }
+# routed_of prints the address in the host's slot of the guest at address $1, as 10.99.H.G. H is
+# the host's WS_SLOT. G is the last byte of the guest's address.
+routed_of() {
+    local slot
+    slot=$(awk '$1 == "WS_SLOT:" { print $2 }' /etc/ws/values.yml)
+    echo "10.99.$slot.${1##*.}"
+}
 
 # run_in pushes guest.sh to the guest, runs it there with the arguments and removes it. The exit
 # status is the script's.
@@ -93,24 +98,21 @@ check2() {
 }
 
 check3() {
-    local g o n router lan bridge tunnel cable resolver args
+    local g o router lan bridge cable resolver args
     router=$(ip -4 route show default | awk '{ print $3; exit }')
     lan=$(ip -4 -o addr show dev "$(ip -4 route show default | awk '{ print $5; exit }')" | awk '{ split($4, a, "/"); print a[1]; exit }')
     bridge=$(incus network get incusbr0 ipv4.address | cut -d/ -f1)
-    tunnel=$(ip -4 -o addr show dev wg0 2>/dev/null | awk '{ split($4, a, "/"); print a[1]; exit }')
     cable=$(ip -4 -o addr | awk '$4 ~ /^10\.77\.0\./ { split($4, a, "/"); print a[1]; exit }')
     resolver=$(resolvectl dns 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | sort -u | head -n 1)
     [ -n "$mac_lan" ] || fail "3 the Mac's LAN address is given" "pass MAC_LAN=ADDRESS"
     for g in $(guests); do
-        n=$(slot_of "$g")
-        args=(router="$router" host-lan="$lan" host-bridge="$bridge" mac-cable="$mac_cable" mac-tunnel="10.99.${n:-0}.2")
-        [ -z "$tunnel" ] || args+=(host-tunnel="$tunnel" mac-tunnel0=10.99.0.2)
+        args=(router="$router" host-lan="$lan" host-bridge="$bridge" mac-cable="$mac_cable")
         [ -z "$cable" ] || args+=(host-cable="$cable")
         [ -z "$resolver" ] || args+=(host-resolver="$resolver")
         [ -z "$mac_lan" ] || args+=(mac-lan="$mac_lan")
         for o in $(guests); do
             [ "$o" != "$g" ] || continue
-            args+=("guest-$o=$(address_of "$o")" "slot-of-$o=10.99.$(slot_of "$o").1")
+            args+=("guest-$o=$(address_of "$o")" "slot-of-$o=$(routed_of "$(address_of "$o")")")
             args+=(other-addr="$(address_of "$o")" other-mac="$(incus config get "$o" volatile.eth0.hwaddr)")
         done
         drive "$g" 3 "${args[@]}"

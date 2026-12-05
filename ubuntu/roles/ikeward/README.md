@@ -115,8 +115,8 @@ the filter is the daemon's alone.
 
 ## The guests
 
-The host's table `ws_guest_out` drops every forward out `ikeward0`, a guest's, a container's and a
-tunnel's peer's alike. The VPN's guest passes, as below. The host's own packets pass too
+The host's table `ws_guest_out` drops every forward out `ikeward0`, a guest's and a container's
+alike. The VPN's guest passes, as below. The host's own packets pass too
 ([The table of sources](../incus/README.md#the-table-of-sources)). The role turns no forwarding on.
 
 One guest of a host may reach the VPN's networks, by a switch in its own file on the host, out of
@@ -129,8 +129,9 @@ WS_PRIVATE_NETWORK: true # this guest reaches the floors through the host
 The ranges it reaches are the host's `WS_IKEWARD_FLOORS`. The host's load refuses:
 
 - the switch without `WS_IKEWARD_PROFILE`, and a second guest with it, naming both;
-- no floor, a floor that overlaps the bridge's subnet, the tunnel's slots `10.99.0.0/20` or the
-  cable's `10.77.0.0/30`, and a `WS_IKEWARD_DNS` outside every floor;
+- no floor, a floor that overlaps the bridge's subnet, the hosts' slots `10.99.0.0/20`, the
+  cable's `10.77.0.0/30` or the tailnet's `100.64.0.0/10`, and a `WS_IKEWARD_DNS` outside every
+  floor;
 - `WS_PRIVATE_DNS` or `WS_PRIVATE_DOMAINS` in a guest's own file: the host writes them into the
   copy that it pushes to that guest alone.
 
@@ -141,8 +142,7 @@ each domain. That `DNS=` is global, and resolved sends a name that no domain rou
 server too. So `file/ikeward-link` first adds `Domains=~.` to eth0's netplan network, in
 `/etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf`, and reloads networkd. eth0 then takes
 each other name, and no other name goes to the VPN's resolver. Both files go from any other guest.
-What the incus role gives that guest is [The VPN's guest](../incus/private.md). No peer of a
-tunnel reaches the VPN through the host.
+What the incus role gives that guest is [The VPN's guest](../incus/private.md).
 
 ## The plan
 

@@ -11,18 +11,16 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// sourcesGuests are a host's values with two guests, lab in slot 1 and build in none.
+// sourcesGuests are a host's values with two guests, both in the host's slot 9.
 const sourcesGuests = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
 	"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n" +
 	"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n"
 
-// sourcesTable fills the table of sources for the host's values in yml, lab's own file giving it
-// slot 1.
+// sourcesTable fills the table of sources for the host's values in yml.
 func sourcesTable(t *testing.T, yml string) string {
 	t.Helper()
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(yml)
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\n")
 	h, err := values.LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +76,7 @@ func TestSourcesTableFiltersIncusBridgeAlone(t *testing.T) {
 }
 
 // The host's VPN is ikeward0, and no forward leaves by it: not a guest's, a container's, nor a
-// peer's of wg0. The drop ends the chain, with no guest and with two, so a pass may sit before it.
+// peer's. The drop ends the chain, with no guest and with two, so a pass may sit before it.
 func TestGuestOutDropsEveryForwardOutTheVPN(t *testing.T) {
 	for name, yml := range map[string]string{"no guest": "", "two guests": sourcesGuests} {
 		rules := chainRules(sourcesTable(t, yml), "table ip ws_guest_out {\n    chain forward {\n")
@@ -100,5 +98,12 @@ func TestGuestOutDropsWhatDockerForwardsIntoTheBridge(t *testing.T) {
 		if len(rules) < 2 || rules[1] != dockerDrop {
 			t.Errorf("%s: ws_guest_out's forward chain is\n%s\nwant %q first", name, strings.Join(rules, "\n"), dockerDrop)
 		}
+	}
+}
+
+// A frame takes no mark: no tunnel of a guest asks for one, and the table of sources only filters.
+func TestSourcesTableSetsNoMark(t *testing.T) {
+	if table := sourcesTable(t, sourcesGuests); strings.Contains(table, "mark") {
+		t.Errorf("the table names a mark:\n%s", table)
 	}
 }

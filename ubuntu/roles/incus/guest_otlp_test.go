@@ -22,7 +22,7 @@ func TestAGuestsProxyToSigNozRunsAsItsID(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(t, lab), 900002, false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(lab), 900002, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -50,7 +50,7 @@ func TestAProxyThatLostItsPrivilegeDropOrItsModeIsEdited(t *testing.T) {
 	lost := `"otlp":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/handles/otlp.sock","connect":"tcp:127.0.0.1:4319","uid":"800","gid":"800","mode":"0644"}`
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldGuest, otlpJSON, lost, 1))}
-	changes, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -66,7 +66,7 @@ func TestADeviceToSigNozsIntakeIsEditedToTheCollector(t *testing.T) {
 	past := strings.Replace(otlpJSON, handles.GuestsIntake, values.SignozIntake, 1)
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldGuest, otlpJSON, past, 1))}
-	changes, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
