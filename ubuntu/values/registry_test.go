@@ -19,6 +19,16 @@ func TestRegistryDefaults(t *testing.T) {
 	}
 }
 
+func TestRegistryCacheDefault(t *testing.T) {
+	h, err := ParseHost(nil)
+	if err != nil || h.Registry.Cache != "100GiB" || h.Registry.CacheBytes() != 100<<30 {
+		t.Errorf("Registry = %+v, %v; want a cache of 100GiB", h.Registry, err)
+	}
+	if h, err = ParseHost([]byte("WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}\n")); err != nil || h.Registry.CacheBytes() != 1<<30 || h.Registry.MirrorBytes() != 4<<30 {
+		t.Errorf("Registry = %+v, %v; want a cache of 1GiB and mirrors of 4GiB", h.Registry, err)
+	}
+}
+
 // A file names the keys it changes, and a key it leaves keeps its default.
 func TestRegistryKeepsDefaultsOfAPartialMapping(t *testing.T) {
 	h, err := ParseHost([]byte("WS_REGISTRY: {mirror: 4GiB}\n"))
@@ -59,7 +69,10 @@ func TestRegistryRefusesAMirror(t *testing.T) {
 		"{mirrors: [10.0.0.5]}":                    `"10.0.0.5"`,
 		"{mirrors: [127.0.0.1]}":                   `"127.0.0.1"`,
 		"{mirrors: [0x7f.1]}":                      `"0x7f.1"`,
-		"{mirrors: [ghcr.io], cache: 1GiB}":        "cache",
+		"{cache: 100}":                             `cache is "100"`,
+		"{cache: 0GiB}":                            `"0GiB"`,
+		"{cache: 8589934592GiB}":                   "63 bits",
+		"{mirrors: [ghcr.io], size: 1GiB}":         "size",
 		"{mirrors: [ghcr.io], mirror: '1.5GiB'}":   `"1.5GiB"`,
 		"{mirrors: [a..io]}":                       `"a..io"`,
 		"{mirrors: [' ghcr.io']}":                  `" ghcr.io"`,
