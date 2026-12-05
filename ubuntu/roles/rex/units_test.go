@@ -24,7 +24,7 @@ const (
 )
 
 // claudesLast stands for claude's unit that the skill waits on, as claude's spec waits on others.
-const claudesLast = "[state.claude-marketplaces]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
+const claudesLast = "[state.claude-plugins]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
 
 // units loads the role's spec on a machine with root's account.
 func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
@@ -74,7 +74,7 @@ func changes(t *testing.T, us []kind.Unit, name string) []string {
 // skill follows claude's last write of its settings.
 func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
 	_, us := units(t)
-	want := []string{"state/claude-marketplaces", "state/rex-skill", "state/rex-linger", "state/rex-server"}
+	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server"}
 	if got := kind.Names(us); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}

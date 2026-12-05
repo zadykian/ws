@@ -46,7 +46,7 @@ func TestClaudeRunsAfterGitsTokens(t *testing.T) {
 // Rex's setup adds its hook to claude's settings. So it runs after each of claude's units that
 // writes the file, and a second run's plan finds the hook in place.
 func TestRexSkillRunsAfterClaudesSettings(t *testing.T) {
-	for _, first := range []string{"state/claude-settings", "state/claude-telemetry", "state/claude-marketplaces"} {
+	for _, first := range []string{"state/claude-settings", "state/claude-telemetry", "state/claude-marketplaces", "state/claude-plugins"} {
 		beforeOn(t, "guest", first, "state/rex-skill")
 	}
 }

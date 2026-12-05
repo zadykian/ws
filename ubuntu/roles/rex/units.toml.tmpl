@@ -16,5 +16,5 @@ run = { user = "root", command = ["env", "XDG_RUNTIME_DIR=/run/user/0", "rex", "
 # Rex's skill and its hook for a session's start, after claude's last unit that writes its
 # settings. Each of claude's units keeps the keys that are not its own. Rex's dry run is the check.
 [state.rex-skill]
-after = "state/claude-marketplaces"
+after = "state/claude-plugins"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "rex", "skill"], check = ["{{ self }}", "ubuntu", "guest", "rex", "skill", "--check"] }

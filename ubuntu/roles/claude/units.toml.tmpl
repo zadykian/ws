@@ -24,13 +24,19 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "te
 after = "state/claude-telemetry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces"], check = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces", "--check"] }
 
+# The toolkit's marketplace and plugins, for root and every project of root's: the last of claude's
+# units that writes its settings.
+[state.claude-plugins]
+after = "state/claude-marketplaces"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "plugins"], check = ["{{ self }}", "ubuntu", "guest", "claude", "plugins", "--check"] }
+
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older
 # than the transcripts, by its command of ws's. A change of either file restarts the timer once.
 [service.claude-history]
 unit = "ws-claude-history.timer"
 enabled = true
 run = "running"
-after = "state/claude-marketplaces"
+after = "state/claude-plugins"
 
 [[service.claude-history.file]]
 path = "/etc/systemd/system/ws-claude-history.service"

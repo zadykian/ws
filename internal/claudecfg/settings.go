@@ -1,5 +1,6 @@
 // Package claudecfg holds claude's user settings that ws writes on both sides: the permission sets
-// and the choices, as files, and the edits of ~/.claude/settings.json.
+// and the choices, as files, and the edits of ~/.claude/settings.json. It installs the toolkit's
+// plugins too.
 package claudecfg
 
 import (
@@ -21,8 +22,8 @@ var Files embed.FS
 
 // UserSettings adds to claude's user settings what they lack of a permission set and of the
 // choices, such as the model and the theme. Every value already there stays, as the user's, and so
-// does every other key, as another program's hook. cleanupPeriodDays alone
-// takes ws's KeepDays.
+// does every other key, as another program's hook. cleanupPeriodDays alone takes ws's KeepDays,
+// and claude's two caps on agents in env take Cores.
 type UserSettings struct {
 	File File
 	// Files hold files/settings/permissions/NAME.json, a set each, and files/settings/choices.json,
@@ -30,6 +31,8 @@ type UserSettings struct {
 	Files fs.FS
 	// Permissions names the set, a file of Files.
 	Permissions string
+	// Cores is the count that both caps take: the machine's Cores, or a test's.
+	Cores int
 }
 
 // parts are the set's keys, then the choices'.
@@ -47,10 +50,13 @@ func (s UserSettings) parts() ([]jsontext.Value, error) {
 	return []jsontext.Value{set, choices}, nil
 }
 
-// Plan adds the parts in memory, holds cleanupPeriodDays at KeepDays, and plans a write where
-// either changes anything. Its report names the keys, never a value of the file's: it may hold
-// tokens.
+// Plan adds the parts in memory, holds cleanupPeriodDays at KeepDays and the caps at Cores, and
+// plans a write where either changes anything. Its report names the keys, never a value of the
+// file's: it may hold tokens.
 func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
+	if s.Cores < 1 {
+		return nil, fmt.Errorf("claude's caps on agents take no count of %d cores", s.Cores)
+	}
 	parts, err := s.parts()
 	if err != nil {
 		return nil, err
@@ -75,7 +81,7 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 		}
 		changed = append(changed, c...)
 	}
-	data, set, err := holdKeys(data, held)
+	data, set, err := hold(data, s.Cores)
 	if err != nil {
 		return nil, fmt.Errorf("%s %w", f.Path(), err)
 	}
