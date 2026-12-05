@@ -201,3 +201,16 @@ func TestRemoveChecksAForkStoppedOutside(t *testing.T) {
 		t.Errorf("RemoveForks = %v, want a refusal, as the list shows no answer still", err)
 	}
 }
+
+// A check removes none, and names the subtree and the forks in it that hold work.
+func TestRemoveCheckNamesTheWorkAndRemovesNone(t *testing.T) {
+	svc, m := removeHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true),
+		checked(forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""), false))
+	reply, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1", Tree: true, Check: true})
+	if err != nil || strings.Join(reply.Forks, " ") != "a-1 a-1-1" || len(reply.Guarded) != 1 || reply.Guarded[0].Name != "a-1-1" {
+		t.Errorf("RemoveForks = %+v, %v, want a-1 and a-1-1, a-1-1 with work", reply, err)
+	}
+	if d := deletes(m.Calls); len(d) > 0 {
+		t.Errorf("deleted %q, want none", d)
+	}
+}
