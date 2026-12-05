@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -59,6 +60,41 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	developer, _ := readPart(t, "permissions/developer.json")
 	if !slices.Contains(developer.Permissions.Allow, "Edit") || !slices.Contains(developer.Permissions.Deny, "Bash(git push * main)") {
 		t.Errorf("developer: %+v", developer)
+	}
+}
+
+// covers says whether the rule by admits each command that rule admits. It does where they are
+// the same, or where by is a Bash rule whose prefix starts rule's: Bash(git:*) covers
+// Bash(git status:*).
+func covers(by, rule string) bool {
+	prefix, ok := strings.CutSuffix(by, ":*)")
+	return by == rule || ok && strings.HasPrefix(prefix, "Bash(") && strings.HasPrefix(rule, prefix+" ")
+}
+
+// developer admits what readonly does, so a guest lacks no rule of the Mac's.
+func TestDeveloperCoversReadonly(t *testing.T) {
+	readOnly, _ := readPart(t, "permissions/readonly.json")
+	developer, _ := readPart(t, "permissions/developer.json")
+	for _, rule := range readOnly.Permissions.Allow {
+		if !slices.ContainsFunc(developer.Permissions.Allow, func(by string) bool { return covers(by, rule) }) {
+			t.Errorf("no rule of developer covers readonly's %s", rule)
+		}
+	}
+}
+
+// A rule that another of its set covers adds nothing.
+func TestNoRuleOfASetCoversAnother(t *testing.T) {
+	for _, name := range []string{"readonly", "developer"} {
+		set, _ := readPart(t, "permissions/"+name+".json")
+		for _, rules := range [][]string{set.Permissions.Allow, set.Permissions.Deny} {
+			for i, rule := range rules {
+				for j, by := range rules {
+					if i != j && covers(by, rule) {
+						t.Errorf("%s: %s covers %s", name, by, rule)
+					}
+				}
+			}
+		}
 	}
 }
 
