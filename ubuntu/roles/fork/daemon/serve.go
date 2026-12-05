@@ -68,6 +68,7 @@ type Service struct {
 	reader   *Reader
 	creating creates
 	execs    execs
+	events   follow
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex
@@ -139,11 +140,15 @@ func (s *Service) Run(ctx context.Context) error {
 		return err
 	}
 	s.reconcile(tree, true)
+	if !s.events.off {
+		s.wg.Go(func() { s.follow(ctx) })
+	}
 	if s.Ready != nil {
 		s.Ready()
 	}
-	// A host run that brings a new ws restarts the service, so its start reconciles the forks.
-	if reconciles {
+	// A host run that brings a new ws restarts the service, so its start reconciles the forks. The
+	// follower does so as its stream begins, and the start does where a test keeps the follower off.
+	if reconciles && s.events.off {
 		s.wg.Go(func() { s.reconcileParts(ctx) })
 	}
 	s.wg.Go(func() { s.watchIdle(ctx) })
