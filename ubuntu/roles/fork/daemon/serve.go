@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 	"sync"
 	"time"
 
@@ -112,6 +113,7 @@ func (s *Service) Limits() Limits {
 // connection. It reads the limits and the instances first, and listens on the host's own socket and
 // on each guest's.
 func (s *Service) Run(ctx context.Context) error {
+	reconciles := slices.ContainsFunc(s.Parts, func(p Part) bool { return p.Reconcile != nil })
 	limits, err := s.Load(ctx)
 	if err != nil {
 		return err
@@ -139,6 +141,10 @@ func (s *Service) Run(ctx context.Context) error {
 	s.reconcile(tree, true)
 	if s.Ready != nil {
 		s.Ready()
+	}
+	// A host run that brings a new ws restarts the service, so its start reconciles the forks.
+	if reconciles {
+		s.wg.Go(func() { s.reconcileParts(ctx) })
 	}
 	s.wg.Go(func() { s.watchIdle(ctx) })
 	<-ctx.Done()
@@ -180,6 +186,9 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 	}
 	missing := s.reconcile(tree, !check)
 	s.life.Unlock()
+	if !check {
+		s.reconcileParts(ctx)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return wire.ReloadReply{Limits: s.limits.Wire(), Listeners: s.attachedNames(), Missing: missing}, nil

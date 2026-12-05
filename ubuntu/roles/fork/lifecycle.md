@@ -1,7 +1,7 @@
 # A fork's life
 
 What the [fork service](README.md) does with a fork between its create and its removal: its start,
-its stop and its idle.
+its stop, its idle and its ws.
 
 ## Start and stop
 
@@ -36,3 +36,15 @@ fork a full idle again. The daily timer's
 A fork holds no `boot.autostart`, so Incus brings it back to its last state: one that ran starts
 again with the host, and one stopped stays so. A session that worked in a stopped one starts it by
 name, `ws ubuntu guest fork start NAME`, or by its next `fork exec`.
+
+## ws in a fork
+
+A fork copies its guest's `ws` at its create, and a host run that brings a new one restarts
+`ws-forks.service` at once, as the fans' run restarts theirs. The restart ends each open stream of
+`fork exec` and `fork run`, and drops every lease of the semaphores. The forks stay as they were.
+
+The service then pushes the host's `/usr/local/bin/ws` into each fork that runs, where its SHA-256
+differs, and into a stopped one as it starts. A reload, `ws ubuntu host forks reload`, pushes again.
+The push goes beside the file and moves over it, so a command finds one `ws` whole. It carries the
+binary alone, no values file and no setup. A push that fails leaves the fork its old `ws`, and the
+journal says why.
