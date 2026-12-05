@@ -133,7 +133,7 @@ with work refuses the whole subtree, and none goes. A stopped fork that is unche
 within `WS_FORKS` running, then stopped, so that its stop checks it. While a removal runs, the
 forks' creates and an exec's start of one wait, and the start fails once the fork is gone. The
 forks count against `WS_FORKS` total, and keep their labels, until the guard lets them go.
-`fork run --rm` asks no guard.
+`fork run --rm` asks no guard, and holds the fork as `remove` does.
 
 ## The protocol
 

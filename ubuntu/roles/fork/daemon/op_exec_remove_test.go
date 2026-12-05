@@ -103,3 +103,38 @@ func TestExecRemovalHoldsTheForksCreates(t *testing.T) {
 		t.Error("the removal did not begin once the lock was free")
 	}
 }
+
+// The removal holds the fork's start lock and marks it, as fork remove does. So another exec's
+// start of the fork waits for its end, and a create neither copies it nor counts it meanwhile.
+func TestExecRemovalHoldsTheForksStarts(t *testing.T) {
+	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) { return 0, nil })
+	began, release := make(chan string, 1), make(chan struct{})
+	h.svc.Parts = []Part{{Name: "probe", Removing: func(_ context.Context, f Fork) error {
+		began <- f.Name
+		<-release
+		return nil
+	}}}
+	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
+	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Remove: true})
+	<-began
+	if removing, _ := h.svc.creating.held(); !removing["a-1-1"] {
+		t.Error("the removal of a-1-1 did not mark it")
+	}
+	var readyErr error
+	readied := make(chan struct{})
+	go func() {
+		defer close(readied)
+		readyErr = h.svc.ready(&Call{Ctx: t.Context(), Note: func(string) {}}, "a-1-1", "")
+	}()
+	select {
+	case <-readied:
+		t.Errorf("an exec's start of a-1-1 ended during its removal: %v", readyErr)
+	case <-time.After(300 * time.Millisecond):
+	}
+	close(release)
+	select {
+	case <-readied:
+	case <-time.After(5 * time.Second):
+		t.Error("the exec's start did not end once the removal had")
+	}
+}

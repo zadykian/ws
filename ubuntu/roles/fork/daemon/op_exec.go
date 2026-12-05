@@ -3,6 +3,7 @@ package daemon
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -114,31 +115,19 @@ func execArgv(args wire.ExecRequest, unit string) []string {
 }
 
 // removeAfter removes the fork once its command ended, past the client's end, as fork run --rm asks.
-// A removal that fails leaves the command's exit code, and says why on the client's standard error.
+// It holds the fork as fork remove does, so that no create, exec or stop of it runs beside it. A
+// removal that fails leaves the command's exit code, and says why on the client's standard error.
 func (s *Service) removeAfter(c *Call, name string) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Ctx), removeBound)
 	defer cancel()
-	// The fork's creates wait, so that none makes a fork of it between the count of its forks and
-	// its end.
-	lock := s.creating.parentLock(name)
-	lock.Lock()
-	defer lock.Unlock()
-	s.reader.Invalidate()
-	err := func() error {
-		tree, err := s.reader.Tree(ctx)
-		if err != nil {
-			return err
+	err := s.holdSubtree(ctx, name, func(tree *Tree, names []string) error {
+		if kids := tree.Children(name); len(kids) > 0 {
+			return fmt.Errorf("it holds forks of its own: %s", strings.Join(kids, ", "))
 		}
-		n, ok := tree.Node(name)
-		if !ok {
-			return nil
-		}
-		if len(tree.Children(name)) > 0 {
-			return fmt.Errorf("it holds forks of its own: %s", strings.Join(tree.Children(name), ", "))
-		}
-		return s.Remove(ctx, nodeFork(n), n.Status == "Running")
-	}()
-	if err != nil {
+		_, err := s.removeAll(ctx, names)
+		return err
+	})
+	if err != nil && !errors.Is(err, errNotFound) {
 		s.Log(fmt.Sprintf("fork: remove %s after its command: %v", name, err))
 		c.Note(fmt.Sprintf("fork: %s was not removed: %v", name, err))
 	}
