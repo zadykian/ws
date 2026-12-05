@@ -2,8 +2,9 @@
 
 GitHub's runner is macOS 26.7.2. It drops the `apps` role and the wallpaper's unit, has no display,
 and never logs out. So what no doc settles is tried on the Mac itself, reset to a clean macOS 27, in
-one sitting, once every sub-issue of #1533 is on `main`. These are the seventeen trials: the ten of
-issue 1578, the eleventh of #1712, and the six of [ikeward's switch](ikeward.md), issue 1753.
+one sitting, once every sub-issue of #1533 is on `main`. These are the eighteen trials: the ten of
+issue 1578, the eleventh of #1712, and the six of [ikeward's switch](ikeward.md), issue 1753. The
+eighteenth, issue 2003, is [the one in Rex's pane](#the-trial-in-rexs-pane).
 Only a Mac with a server's profile runs the six. None has run: the build had no Mac, and trial 11
 waits for the releases of ws and seward. A failure changes the role that its trial names, never
 the trial. A trial that fails becomes an issue of its own.
@@ -235,3 +236,28 @@ rest of them: its install is theirs.
   and see that the agent answers after a reboot and a login.
 - A failure goes to seward as an issue, or changes [ssh](../roles/ssh/README.md)'s units, as the
   keys' units are there.
+
+## The trial in Rex's pane
+
+Fresh and lazygit write to Rex's pane with nothing of ws's between, where an older ws's guest ran
+them under a multiplexer (issue 2003). This trial is by hand, after the others, and no script reads
+it. It needs a guest, NAME below, that Rex's app reaches, and a clone on it with two branches.
+
+**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane.**
+
+- Where: the Mac, in a tab of Rex's app on NAME, in the clone. Run `fresh FILE`, type a word, then
+  press ctrl+z and ctrl+shift+z. Press a Cmd key that no menu of the app lists, as cmd+j. Quit
+  Fresh and run `lazygit`. Check out the other branch in lazygit, copy a commit's hash from its
+  commits panel, and quit it. Run `pbpaste` in Terminal.app.
+- It checks: ctrl+shift+z redoes what ctrl+z undid, so Fresh gets the key with its Shift. The Cmd
+  key leaves Fresh's buffer and status bar as they were, so no Cmd key reaches Fresh. The
+  pane's title reads `REPOSITORY: BRANCH` while lazygit runs, follows the checkout within a second,
+  and is the shell's again after lazygit quits. `pbpaste` prints the hash.
+- Passes: each of the four holds with no setting changed by hand.
+- Record: the app's version, `rex version` on NAME, and for a key that fails, what `od -c` in the
+  pane prints for it.
+- A failure changes: [Fresh's page](../../ubuntu/roles/fresh/README.md#the-keys) and its map, where
+  Rex passes no kitty's keys or passes a Cmd key.
+  [lazygit](../../ubuntu/roles/lazygit/README.md#the-title)'s wrapper, where the pane shows no
+  OSC 2, or its config, where the app drops OSC 52. The runbook, where the app holds either behind
+  a setting.

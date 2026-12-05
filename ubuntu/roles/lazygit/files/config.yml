@@ -22,7 +22,8 @@ gui:
     markedBaseCommitBgColor: ["#f2c55c"]  # warning
     unstagedChangesColor: ["#f27481"]  # terminal.ansi.red
     defaultFgColor: ["#dfe1e5"]  # text
-  # Icons from Nerd Fonts v3, which JetBrainsMono Nerd Font Mono, Ghostty's and Zed's, carries.
+  # Icons from Nerd Fonts v3, which JetBrainsMono Nerd Font Mono, the font of Rex's app and Zed,
+  # carries.
   nerdFontsVersion: "3"
   # Square corners, as JetBrains draws its panels.
   border: single
@@ -57,15 +58,12 @@ os:
   editAtLineAndWait: fresh {{filename}}:{{line}}
   openDirInEditor: fresh {{dir}}
   editInTerminal: true
-  # A copy goes to the terminal's clipboard by OSC 52, which reaches the Mac's over ssh. tmux drops
-  # a pane's OSC 52 unless set-clipboard is on, so in tmux load-buffer -w sends it on.
+  # A copy goes to the terminal's clipboard by OSC 52, which reaches the Mac's over ssh.
   copyToClipboardCmd: >-
-    if [ -n "$TMUX" ]; then printf %s {{text}} | tmux load-buffer -w -;
-    else printf '\033]52;c;%s\a' "$(printf %s {{text}} | base64 -w0)" >/dev/tty; fi
+    printf '\033]52;c;%s\a' "$(printf %s {{text}} | base64 -w0)" >/dev/tty
   # ws has no browser, so a link that lazygit would open, such as a new pull request's, is copied.
   openLink: >-
-    if [ -n "$TMUX" ]; then printf %s {{link}} | tmux load-buffer -w -;
-    else printf '\033]52;c;%s\a' "$(printf %s {{link}} | base64 -w0)" >/dev/tty; fi
+    printf '\033]52;c;%s\a' "$(printf %s {{link}} | base64 -w0)" >/dev/tty
 # apt updates lazygit, so lazygit never looks for a release of its own.
 update:
   method: never

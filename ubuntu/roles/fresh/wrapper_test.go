@@ -6,36 +6,24 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
 
-// setup says how run builds the wrapper's surroundings. env is the one variable the wrapper sees
-// beside HOME and PATH. terminal drops the wrapper's test for a terminal (a test's stdin and stdout
-// are pipes). fakeTmux puts a tmux stub in PATH, and ext is the extended-keys option it reports.
-// Without noConfig, HOME holds ~/.config/fresh/config.json.
-type setup struct {
-	env                          string
-	fakeTmux, terminal, noConfig bool
-	ext                          string
-}
-
-// run runs the wrapper with a stub for Fresh, which notes its arguments, and a stub for tmux that
-// logs a set alone. The home is "~" in the output.
-func run(t *testing.T, s setup) (out, tmux string, code int) {
+// run runs the wrapper with a stub for Fresh, which prints its PID and its arguments and exits 7.
+// With config, HOME holds ~/.config/fresh/config.json. The home is "~" in the output, and same
+// says that the stub's PID was the wrapper's.
+func run(t *testing.T, config bool) (out string, same bool, code int) {
 	dir := t.TempDir()
-	log := filepath.Join(dir, "log")
 	stub := filepath.Join(dir, "editor")
 	write := func(path, body string) {
 		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body), 0o755); err != nil { //nolint:gosec // a test's stub runs
 			t.Fatal(err)
 		}
 	}
-	write(stub, "echo \"editor $*\"\nexit 7\n")
-	if s.fakeTmux {
-		write(filepath.Join(dir, "tmux"), "case \"$1\" in\nshow) echo "+s.ext+" ;;\n*) echo \"$*\" >>"+log+" ;;\nesac\n")
-	}
-	if !s.noConfig {
+	write(stub, "echo \"$$ editor $*\"\nexit 7\n")
+	if config {
 		fresh := filepath.Join(dir, ".config", "fresh")
 		if err := os.MkdirAll(fresh, 0o750); err != nil {
 			t.Fatal(err)
@@ -44,14 +32,10 @@ func run(t *testing.T, s setup) (out, tmux string, code int) {
 			t.Fatal(err)
 		}
 	}
-	script := strings.ReplaceAll(string(wrapper), "/usr/bin/fresh", stub)
-	if s.terminal {
-		script = strings.ReplaceAll(script, ` || [ ! -t 0 ] || [ ! -t 1 ]`, "")
-	}
 	path := filepath.Join(dir, "wrapper")
-	write(path, script)
+	write(path, strings.ReplaceAll(string(wrapper), "/usr/bin/fresh", stub))
 	cmd := exec.CommandContext(t.Context(), "/bin/sh", path, "a", "b c") //nolint:gosec // the test's own script
-	cmd.Env = []string{"PATH=" + dir, "HOME=" + dir, s.env}
+	cmd.Env = []string{"PATH=" + dir, "HOME=" + dir}
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
 	err := cmd.Run()
@@ -59,62 +43,29 @@ func run(t *testing.T, s setup) (out, tmux string, code int) {
 	if !errors.As(err, &ee) {
 		t.Fatalf("run: %v", err)
 	}
-	logged, _ := os.ReadFile(log) //nolint:gosec // the test's own file; no tmux leaves none
-	return strings.ReplaceAll(stdout.String(), dir, "~"), string(logged), ee.ExitCode()
+	text := strings.ReplaceAll(stdout.String(), dir, "~")
+	printed, rest, _ := strings.Cut(text, " ")
+	pid, err := strconv.Atoi(printed)
+	if err != nil {
+		t.Fatalf("out %q: no PID first", text)
+	}
+	return rest, pid == cmd.Process.Pid, ee.ExitCode()
 }
 
-const conf = "--config ~/.config/fresh/config.json "
-
-func TestTheWrapperAsksInTmuxAndResets(t *testing.T) {
-	out, tmux, code := run(t, setup{env: "TMUX=/tmp/s,1,0", fakeTmux: true, terminal: true, ext: "off"})
-	if want := "\033[>4;2meditor " + conf + "a b c\n\033[>4m"; out != want {
+// The wrapper becomes Fresh, with the user's config ahead of the arguments: Fresh's PID is the
+// wrapper's, and nothing else is written.
+func TestTheWrapperBecomesFreshWithTheUsersConfig(t *testing.T) {
+	out, same, code := run(t, true)
+	if want := "editor --config ~/.config/fresh/config.json a b c\n"; out != want {
 		t.Errorf("out %q, want %q", out, want)
 	}
-	if tmux != "set -s extended-keys on\n" {
-		t.Errorf("tmux got %q", tmux)
-	}
-	if code != 7 {
-		t.Errorf("exit %d, want Fresh's", code)
-	}
-}
-
-func TestTheWrapperLeavesExtendedKeysAtAlways(t *testing.T) {
-	for _, ext := range []string{"always", "on"} {
-		out, tmux, _ := run(t, setup{env: "TMUX=/tmp/s,1,0", fakeTmux: true, terminal: true, ext: ext})
-		if tmux != "" {
-			t.Errorf("at %s tmux got %q", ext, tmux)
-		}
-		if want := "\033[>4;2meditor " + conf + "a b c\n\033[>4m"; out != want {
-			t.Errorf("at %s out %q, want %q", ext, out, want)
-		}
-	}
-}
-
-func TestTheWrapperPassesThroughOutsideTmux(t *testing.T) {
-	out, tmux, code := run(t, setup{env: "TERM=xterm", fakeTmux: true, terminal: true, ext: "off"})
-	if out != "editor "+conf+"a b c\n" || tmux != "" || code != 7 {
-		t.Errorf("out %q, tmux %q, exit %d", out, tmux, code)
-	}
-}
-
-func TestTheWrapperPassesAPipeThrough(t *testing.T) {
-	out, tmux, code := run(t, setup{env: "TMUX=/tmp/s,1,0", fakeTmux: true, ext: "off"})
-	if out != "editor "+conf+"a b c\n" || tmux != "" || code != 7 {
-		t.Errorf("out %q, tmux %q, exit %d", out, tmux, code)
+	if !same || code != 7 {
+		t.Errorf("same PID %v, exit %d; want the wrapper's PID and Fresh's exit", same, code)
 	}
 }
 
 func TestTheWrapperPassesNoConfigWhereThereIsNone(t *testing.T) {
-	for _, terminal := range []bool{false, true} {
-		out, _, _ := run(t, setup{env: "TMUX=/tmp/s,1,0", fakeTmux: true, terminal: terminal, noConfig: true, ext: "always"})
-		if strings.Contains(out, "--config") {
-			t.Errorf("terminal %v: out %q", terminal, out)
-		}
-	}
-}
-
-func TestTheWrapperRunsWithNoTmuxBinary(t *testing.T) {
-	if _, _, code := run(t, setup{env: "TMUX=/tmp/s,1,0", terminal: true}); code != 7 {
-		t.Errorf("exit %d, want Fresh's", code)
+	if out, _, _ := run(t, false); out != "editor a b c\n" {
+		t.Errorf("out %q", out)
 	}
 }

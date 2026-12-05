@@ -1,6 +1,7 @@
 package lazygit_test
 
 import (
+	"encoding/base64"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,27 +20,23 @@ func command(t *testing.T, key, placeholder, text string) string {
 	return strings.ReplaceAll(v, placeholder, `"`+quoted+`"`)
 }
 
-// In tmux, a copy goes to tmux's buffer, whose -w sends it on to the client's terminal.
-func TestACopyGoesThroughTmuxInTmux(t *testing.T) {
-	bin := t.TempDir()
-	log := filepath.Join(bin, "log")
-	stub := "#!/bin/sh\necho \"$*\" >>" + log + "\ncat >>" + log + "\n"
-	if err := os.WriteFile(filepath.Join(bin, "tmux"), []byte(stub), 0o755); err != nil { //nolint:gosec // a test's stub runs
-		t.Fatal(err)
-	}
+// A copy goes to the terminal as OSC 52, whatever the text holds, and writes nothing else. A file
+// stands for the terminal.
+func TestACopyIsOSC52ToTheTerminal(t *testing.T) {
+	tty := filepath.Join(t.TempDir(), "tty")
 	text := "a \"b\" $c `d` \\e\nf"
-	script := command(t, "os.copyToClipboardCmd", "{{text}}", text)
+	script := strings.ReplaceAll(command(t, "os.copyToClipboardCmd", "{{text}}", text), "/dev/tty", tty)
 	cmd := exec.CommandContext(t.Context(), "/bin/sh", "-c", script) //nolint:gosec // the config's own command
-	cmd.Env = []string{"PATH=" + bin + ":/usr/bin:/bin", "TMUX=/tmp/s,1,0"}
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("%v: %s", err, out)
+	cmd.Env = []string{"PATH=/usr/bin:/bin"}
+	if out, err := cmd.CombinedOutput(); err != nil || len(out) != 0 {
+		t.Fatalf("%v: %q", err, out)
 	}
-	logged, err := os.ReadFile(log) //nolint:gosec // the test's own log
+	written, err := os.ReadFile(tty) //nolint:gosec // the test's own file
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "load-buffer -w -\n" + text; string(logged) != want {
-		t.Errorf("tmux got %q, want %q", logged, want)
+	if want := "\033]52;c;" + base64.StdEncoding.EncodeToString([]byte(text)) + "\a"; string(written) != want {
+		t.Errorf("terminal got %q, want %q", written, want)
 	}
 }
 
