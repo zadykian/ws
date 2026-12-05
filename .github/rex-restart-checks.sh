@@ -23,7 +23,12 @@ listening() {
     done
     return 1
 }
+# exit_empty_off holds where the socket's server in ci runs on when it holds no session. grep reads
+# the whole status, as pipefail would fail on a status cut short.
+exit_empty_off() { in_ci rex server status | grep -x 'exit-empty: false' >/dev/null; }
 
+# enabled is rex-server's check, which the plan to 0 ran before. It stays as the restart's
+# precondition.
 must "root's rex.socket is enabled in ci" enabled
 must "rex ls answers in ci" in_ci rex ls
 must "rex makes a session in ci" in_ci rex new "$label" --cwd /root
@@ -31,5 +36,4 @@ must "rex lists the session" listed
 must "ci restarts" timeout 300 incus restart ci
 must "root's rex.socket listens after ci restarts" listening
 must "rex lists the session after ci restarts" listed
-must "the socket's server answers, which runs on when empty" \
-    bash -c "$(declare -f in_ci); in_ci rex server status | grep -qx 'exit-empty: false'"
+must "the socket's server answers, which runs on when empty" exit_empty_off

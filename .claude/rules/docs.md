@@ -48,12 +48,13 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [The server's secrets](../../ubuntu/roles/secrets/README.md#the-repository) is the fnox
   repository: its files, its recipients and the inputs of ws's roles. [The router](../../ubuntu/roles/cable/router.md)
   is the router's steps, taken once by hand. [The Mac's runbook](../../macos/runbook.md)
-  and [the server's](../../ubuntu/runbook.md) are each side's steps by hand.
+  and [the server's](../../ubuntu/runbook.md) are each side's steps by hand, and a role's page
+  gives their reasons.
 - [The real machine's checks](../../ubuntu/checks/README.md) list what a person runs on a host, its
   guests, the Mac and the LAN, with the scripts beside the page. [builders.md](../../ubuntu/checks/builders.md)
   holds the open points that the builds left. [The Mac's checks](../../macos/checks/README.md) are
-  the twenty-one trials of a clean macOS 27, with the scripts beside the page. The six of ikeward's
-  switch are on [ikeward.md](../../macos/checks/ikeward.md), and the three of Rex's app on
+  the trials of a clean macOS 27, with the scripts beside the page. Those of ikeward's switch are
+  on [ikeward.md](../../macos/checks/ikeward.md), and those of Rex's app and its pane on
   [rex.md](../../macos/checks/rex.md).
 - [The kind package's README](../../engine/core/kind/README.md) says what a unit and a kind are:
   the spec, each kind's fields, and where the specs sit.
