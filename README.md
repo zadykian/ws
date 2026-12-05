@@ -24,6 +24,7 @@ it has any:
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.
+- [`tailscale`](ubuntu/roles/tailscale): the tailnet's policy, as a file.
 - [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
   units. The VPN's resolver on the one guest that reaches it.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
