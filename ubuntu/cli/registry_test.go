@@ -5,6 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
+
+	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
@@ -67,6 +70,28 @@ func TestRegistryInstancesCheckNamesTheDefaultMirrors(t *testing.T) {
 	}
 }
 
+// A dataset under the mark is left alone, so a run by hand does what the timer does: no unit stops
+// and nothing is removed. A dataset that zfs lacks fails the run and names itself.
+func TestRegistryWipeUnderTheMarkChangesNothing(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/mirrors"] = effecttest.Result{Out: []byte("10\n100\n")}
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/cache"] = effecttest.Result{Out: []byte("80\n100\n")}
+	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe"); status != 0 || stderr != "" {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+	for _, c := range m.Calls {
+		if strings.Contains(c, "find ") || strings.Contains(c, "rm ") {
+			t.Errorf("a run under the mark made %q", c)
+		}
+	}
+	delete(m.Results, "zfs get -Hp -o value referenced,refquota ws/registry/cache")
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe")
+	if status != 1 || !strings.Contains(stderr, "the dataset ws/registry/cache") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+}
+
 // A registry that runs a binary the tree has replaced restarts through the target, whose instances
 // are part of it. One that runs the tree's binary plans nothing.
 func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
@@ -100,5 +125,27 @@ func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
 	m.Results[inForce] = effecttest.Result{Out: []byte(binary + " (deleted)\n")}
 	if got, err := planned(t, steps, "service/registry"); err != nil || !slices.Contains(got, "restart ws-registry.target") {
 		t.Errorf("plan on a new binary = %q, %v; want a restart of the target", got, err)
+	}
+}
+
+// The wipe takes its mirrors' units from the file that setup last wrote, not from WS_REGISTRY.
+// A mirror that the list dropped since still runs, so it stops. One that the list gained has no
+// config yet, so it never starts.
+func TestRegistryWipeTakesItsUnitsFromTheMirrorsFile(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Files[values.MirrorsFile] = []byte("[[mirror]]\nupstream = 'ghcr.io'\naddress = 'http://127.0.0.1:14401'\n")
+	m.Files["/etc/ws/values.yml"] = []byte("WS_REGISTRY:\n  mirrors: [quay.io]\n")
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/mirrors"] = effecttest.Result{Out: []byte("90\n100\n")}
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/cache"] = effecttest.Result{Out: []byte("10\n100\n")}
+	m.Results["find /var/lib/registry/mirrors -mindepth 1 -delete"] = effecttest.Result{}
+	// The registry's commands alone, on fake units: ws's root gives them the host's systemd.
+	u := &effecttest.Units{}
+	if status, _, stderr := clitest.Run(p, []*cobra.Command{newRegistryCmd(p, u)}, "", "registry", "wipe"); status != 0 {
+		t.Fatalf("status = %d, stderr = %q", status, stderr)
+	}
+	quay := func(call string) bool { return strings.Contains(call, "quay.io") }
+	if !slices.Contains(u.Calls, "stop ws-registry@ghcr.io.service") || slices.ContainsFunc(u.Calls, quay) {
+		t.Errorf("calls = %q, want the file's unit and not the list's", u.Calls)
 	}
 }

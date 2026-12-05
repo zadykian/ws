@@ -3,7 +3,6 @@ package registry
 import (
 	_ "embed"
 	"errors"
-	"fmt"
 	"io/fs"
 	"path"
 	"slices"
@@ -76,15 +75,9 @@ func Instances(m effect.Machine, u effect.Units, reg values.Registry) ([]resourc
 // there holds keeps its port, so that no guest, whose Docker reads the file's last push, finds
 // another registry at it.
 func Ports(m effect.Machine, reg values.Registry) (values.Mirrors, error) {
-	var prev values.Mirrors
-	data, err := m.ReadFile(values.MirrorsFile)
+	prev, err := values.ReadMirrors(m)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return prev, err
-	}
-	if err == nil {
-		if err := toml.Unmarshal(data, &prev); err != nil {
-			return prev, fmt.Errorf("%s: %w", values.MirrorsFile, err)
-		}
 	}
 	return reg.File(prev), nil
 }

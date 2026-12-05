@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 
 	"github.com/spf13/cobra"
 
@@ -15,7 +17,7 @@ import (
 
 // newRegistryCmd returns ws ubuntu host registry: the registry role's commands.
 func newRegistryCmd(p enginecli.Env, u effect.Units) *cobra.Command {
-	return enginecli.Group("registry", "the registry role's commands: the mirrors of the image registries and the build cache's registry", registryDatasets(p), registryInstances(p, u))
+	return enginecli.Group("registry", "the registry role's commands: the mirrors of the image registries and the build cache's registry", registryDatasets(p), registryInstances(p, u), registryWipe(p, u))
 }
 
 // registryDatasets returns ws ubuntu host registry datasets, which state/registry-datasets runs.
@@ -50,4 +52,26 @@ func registryInstances(p enginecli.Env, u effect.Units) *cobra.Command {
 			}
 			return registry.Instances(p.Machine, u, v.Registry)
 		})
+}
+
+// registryWipe returns ws ubuntu host registry wipe, which ws-registry-wipe.service runs.
+func registryWipe(p enginecli.Env, u effect.Units) *cobra.Command {
+	return &cobra.Command{
+		Use:   "wipe",
+		Short: "empty the mirrors' dataset and the build cache's once each passes 80% of its quota",
+		Long: "It reads the bytes that each of " + incus.PoolName + "/" + registry.Mirrors + " and " + incus.PoolName + "/" + registry.Cache +
+			" refers to against its refquota. A dataset past 80% has its registries' units stopped, what is below its mount " +
+			"removed, the mount kept, and the units started again. A dataset at or under the mark is left alone, so a run by " +
+			"hand does what the timer does. The registry keeps no time of use, so a wiped dataset starts cold.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			file, err := values.ReadMirrors(p.Machine)
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			term := effect.NewTerminal(c.ErrOrStderr())
+			defer term.Flush()
+			return registry.Wipe{M: p.Machine, U: u}.Run(c.Context(), linesOf(term, c.CommandPath()), registry.Targets(incus.PoolName, file))
+		},
+	}
 }
