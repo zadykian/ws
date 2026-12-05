@@ -1,0 +1,230 @@
+package daemon
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+)
+
+// counting is a part that records each Started and Stopped hook that runs, and each Reconcile.
+type counting struct {
+	mu         sync.Mutex
+	ran        []string
+	reconciled int
+}
+
+func (c *counting) part() Part {
+	hook := func(phase string) func(context.Context, Fork) error {
+		return func(_ context.Context, f Fork) error {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			c.ran = append(c.ran, phase+" "+f.Name)
+			return nil
+		}
+	}
+	return Part{Name: "counting", Started: hook("started"), Stopped: hook("stopped"), Reconcile: func(context.Context, *Tree) error {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.reconciled++
+		return nil
+	}}
+}
+
+func (c *counting) seen() ([]string, int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.ran), c.reconciled
+}
+
+// eventLine is a line of `incus monitor --format=json` of the action on the instance.
+func eventLine(action, name string) string {
+	return fmt.Sprintf(`{"type":"lifecycle","timestamp":"2026-12-05T10:00:00Z","metadata":{"action":%q,"source":"/1.0/instances/%s","requestor":{}},"project":"default"}`, action, name)
+}
+
+// familyAt is the family's list, with a-1 at the status.
+func familyAt(t *testing.T, status string) effecttest.Result {
+	return effecttest.Result{Out: incusList(t,
+		held{name: "a", id: 900001}, held{name: "b", id: 900002},
+		held{name: "a-1", id: 900003, parent: "a", label: "first", status: status},
+		held{name: "a-2", id: 900004, parent: "a", status: "Stopped"},
+		held{name: "a-1-1", id: 900005, parent: "a-1"}, held{name: "b-1", id: 900006, parent: "b"})}
+}
+
+// eventHost is a service over the family's instances whose one part counts its hooks.
+func eventHost(t *testing.T) (*Service, *effecttest.Machine, *counting) {
+	m := effecttest.NewMachine()
+	m.Results[listCommand] = effecttest.Result{Out: family(t)}
+	svc := service(t, m, &fakeListen{})
+	c := &counting{}
+	svc.Parts = []Part{c.part()}
+	return svc, m, c
+}
+
+// A start or a stop that Incus makes alone runs the fork's Started or Stopped hooks, once.
+func TestEventStartRunsStarted(t *testing.T) {
+	svc, m, c := eventHost(t)
+	for _, ev := range []struct{ action, name, status string }{
+		{"instance-started", "a-1", "Running"}, {"instance-started", "a-1", "Running"},
+		{"instance-shutdown", "a-1", "Stopped"}, {"instance-stopped", "a-1", "Stopped"},
+		{"instance-started", "a-1-1", "Running"},
+	} {
+		m.Results[listCommand] = familyAt(t, ev.status)
+		svc.event(t.Context(), eventLine(ev.action, ev.name))
+	}
+	want := []string{"started a-1", "stopped a-1", "started a-1-1"}
+	if got, _ := c.seen(); !slices.Equal(got, want) {
+		t.Errorf("hooks = %q, want %q", got, want)
+	}
+}
+
+// A listed guest's start runs no fork's hook, nor does an instance of another project, an action
+// on no instance, or a line that is no event.
+func TestEventOfAListedGuestRunsNoForkPart(t *testing.T) {
+	svc, _, c := eventHost(t)
+	for _, line := range []string{
+		eventLine("instance-started", "a"),
+		strings.Replace(eventLine("instance-started", "a-1"), `"project":"default"`, `"project":"other"`, 1),
+		strings.Replace(eventLine("instance-started", "a-1"), "/1.0/instances/a-1", "/1.0/instances/a-1?project=other", 1),
+		eventLine("instance-started", "../a-1"),
+		eventLine("instance-created", "a-1"),
+		`{"type":"logging","metadata":{"message":"instance-started"}}`,
+		"", "not json",
+	} {
+		svc.event(t.Context(), line)
+	}
+	if got, _ := c.seen(); len(got) != 0 {
+		t.Errorf("hooks = %q, want none", got)
+	}
+}
+
+// The event of the service's own start or stop runs no hook a second time, and a stop that Incus
+// then makes alone runs Stopped.
+func TestEventOfAnOwnStartRunsNoSecondStarted(t *testing.T) {
+	svc, m, c := eventHost(t)
+	m.Results["incus start a-1"] = effecttest.Result{}
+	m.Results["incus exec a-1 -- sh -c "+readyScript] = effecttest.Result{}
+	m.Results["incus stop a-1"] = effecttest.Result{}
+	f := Fork{Name: "a-1", ID: 900003, Parent: "a"}
+	if err := svc.Start(t.Context(), f); err != nil {
+		t.Fatal(err)
+	}
+	svc.event(t.Context(), eventLine("instance-started", "a-1"))
+	m.Results[listCommand] = familyAt(t, "Stopped")
+	svc.event(t.Context(), eventLine("instance-stopped", "a-1"))
+	if err := svc.Start(t.Context(), f); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Stop(t.Context(), f); err != nil {
+		t.Fatal(err)
+	}
+	svc.event(t.Context(), eventLine("instance-stopped", "a-1"))
+	want := []string{"started a-1", "stopped a-1", "started a-1", "stopped a-1"}
+	if got, _ := c.seen(); !slices.Equal(got, want) {
+		t.Errorf("hooks = %q, want %q", got, want)
+	}
+}
+
+// An event that Incus's list no longer bears out runs no hook. So a stop's event, read after the
+// next start, runs none, nor a start's, read after the next stop.
+func TestAStaleEventRunsNoHook(t *testing.T) {
+	svc, m, c := eventHost(t)
+	m.Results["incus start a-1"] = effecttest.Result{}
+	m.Results["incus exec a-1 -- sh -c "+readyScript] = effecttest.Result{}
+	m.Results["incus stop a-1"] = effecttest.Result{}
+	f := Fork{Name: "a-1", ID: 900003, Parent: "a"}
+	if err := svc.Start(t.Context(), f); err != nil {
+		t.Fatal(err)
+	}
+	svc.event(t.Context(), eventLine("instance-stopped", "a-1"))
+	m.Results[listCommand] = familyAt(t, "Stopped")
+	if err := svc.Stop(t.Context(), f); err != nil {
+		t.Fatal(err)
+	}
+	svc.event(t.Context(), eventLine("instance-started", "a-1"))
+	if got, _ := c.seen(); !slices.Equal(got, []string{"started a-1", "stopped a-1"}) {
+		t.Errorf("hooks = %q, want the service's own alone", got)
+	}
+}
+
+// An event of a fork that the service is starting runs no hook beside the start's.
+func TestAnEventDuringTheServicesStartRunsNoHook(t *testing.T) {
+	svc, m, c := eventHost(t)
+	m.Results[listCommand] = familyAt(t, "Stopped")
+	m.Results["incus start a-1"] = effecttest.Result{}
+	m.Results["incus exec a-1 -- sh -c "+readyScript] = effecttest.Result{}
+	svc.Parts[0].Starting = func(ctx context.Context, _ Fork) error {
+		svc.event(ctx, eventLine("instance-stopped", "a-1"))
+		return nil
+	}
+	if err := svc.Start(t.Context(), Fork{Name: "a-1", ID: 900003, Parent: "a"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := c.seen(); !slices.Equal(got, []string{"started a-1"}) {
+		t.Errorf("hooks = %q, want the start's Started alone", got)
+	}
+}
+
+// A failed start leaves the fork's state unknown, so Incus's event of it runs Started.
+func TestEventAfterAFailedStartRunsStarted(t *testing.T) {
+	svc, m, c := eventHost(t)
+	m.Results["incus start a-1"] = effecttest.Result{}
+	m.Results["incus exec a-1 -- sh -c "+readyScript] = effecttest.Result{Err: fmt.Errorf("exit status 1")}
+	if err := svc.Start(t.Context(), Fork{Name: "a-1", ID: 900003, Parent: "a"}); err == nil {
+		t.Fatal("the start passed with no boot")
+	}
+	svc.event(t.Context(), eventLine("instance-started", "a-1"))
+	if got, _ := c.seen(); !slices.Equal(got, []string{"started a-1"}) {
+		t.Errorf("hooks = %q, want Started once, from the event", got)
+	}
+}
+
+// The stream starts again after it ends, and the parts reconcile each time, as an event may have
+// passed while the stream was down. Its events run their hooks.
+func TestEventStreamRestartsAndReconciles(t *testing.T) {
+	svc, m, c := eventHost(t)
+	svc.events.first, svc.events.most, svc.events.settle = time.Millisecond, 4*time.Millisecond, time.Millisecond
+	m.Results["incus monitor --type=lifecycle --format=json"] = effecttest.Result{Out: []byte(eventLine("instance-started", "a-1") + "\n\n")}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		svc.follow(ctx)
+	}()
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		if _, n := c.seen(); n >= 3 {
+			break
+		}
+	}
+	cancel()
+	<-done
+	svc.wg.Wait()
+	ran, reconciled := c.seen()
+	if reconciled < 3 || !slices.Equal(ran, []string{"started a-1"}) {
+		t.Errorf("reconciled %d times, hooks %q; want 3 or more, and Started once", reconciled, ran)
+	}
+	if streams := len(slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.Contains(c, "incus monitor") })); streams < 3 {
+		t.Errorf("the stream ran %d times, want 3 or more", streams)
+	}
+}
+
+// The service follows Incus's events once it runs: the parts reconcile as the stream starts.
+func TestRunFollowsIncusEvents(t *testing.T) {
+	h := newHost(t, family(t), "a")
+	c := &counting{}
+	h.svc.Parts = []Part{c.part()}
+	h.svc.events.off = false
+	h.svc.events.first, h.svc.events.most, h.svc.events.settle = time.Millisecond, 4*time.Millisecond, time.Millisecond
+	h.run(t)
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		if _, n := c.seen(); n > 0 {
+			return
+		}
+	}
+	t.Error("the parts did not reconcile in 5 s, so the service follows no event")
+}

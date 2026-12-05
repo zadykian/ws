@@ -33,6 +33,16 @@ no name leaks. A fork whose parent is gone is an orphan, which the host's root a
 
 Each operation names the scope it reaches, and one check, `Handle`, runs before its code.
 
+### Starts that Incus makes
+
+Incus starts a fork that ran before the host's reboot, and a fork may stop by itself. The service
+reads `incus monitor --type=lifecycle --format=json` while it runs. A fork's `instance-started`
+runs the parts' hooks of a start that is over. Its `instance-stopped` or `instance-shutdown` runs
+those of a stop. Neither runs them where the service brought the fork so itself, or while it
+starts or stops the fork, or where Incus's list no longer shows the fork so. A listed guest's
+event runs none. The stream starts again after a pause that doubles from 1 second to a minute.
+Each time, the parts reconcile what they keep of the forks with Incus's list, as at a reload.
+
 ## Create
 
 `create` clones its caller as it runs, by `incus copy --instance-only` on the profile `ws-fork`,
