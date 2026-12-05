@@ -15,7 +15,7 @@ import (
 
 // newRegistryCmd returns ws ubuntu host registry: the registry role's commands.
 func newRegistryCmd(p enginecli.Env, u effect.Units) *cobra.Command {
-	return enginecli.Group("registry", "the registry role's commands: the mirrors of the image registries", registryDatasets(p), registryInstances(p, u))
+	return enginecli.Group("registry", "the registry role's commands: the mirrors of the image registries and the build cache's registry", registryDatasets(p), registryInstances(p, u))
 }
 
 // registryDatasets returns ws ubuntu host registry datasets, which state/registry-datasets runs.
@@ -36,8 +36,9 @@ func registryDatasets(p enginecli.Env) *cobra.Command {
 
 // registryInstances returns ws ubuntu host registry instances, which state/registry-instances runs.
 func registryInstances(p enginecli.Env, u effect.Units) *cobra.Command {
-	return procedure("instances", "run a mirror for each registry of WS_REGISTRY, and name them for the guests",
-		"It writes "+registry.ConfigFile("UPSTREAM")+" for each registry of WS_REGISTRY and enables and starts "+
+	return procedure("instances", "run the build cache's registry and a mirror for each registry of WS_REGISTRY, and name the mirrors for the guests",
+		"It writes "+registry.ConfigFile(registry.CacheName)+" and enables and starts "+registry.Service(registry.CacheName)+
+			", the writable registry for the build cache. It writes "+registry.ConfigFile("UPSTREAM")+" for each registry of WS_REGISTRY and enables and starts "+
 			registry.Service("UPSTREAM")+", which restarts where the config changes. A registry that the list lacks has its "+
 			"unit stopped and disabled, then its config and its data removed. It writes "+values.MirrorsFile+" last: each "+
 			"mirror, its upstream's server and its address on a guest's loopback. A first run gives the Nth registry the "+
