@@ -64,3 +64,25 @@ func TestRegistryInstancesCheckNamesTheDefaultMirrors(t *testing.T) {
 		t.Errorf("status = %d, files = %v", status, p.Machine.(*effecttest.Machine).Files)
 	}
 }
+
+// A dataset under the mark is left alone, so a run by hand does what the timer does: no unit stops
+// and nothing is removed. A dataset that zfs lacks fails the run and names itself.
+func TestRegistryWipeUnderTheMarkChangesNothing(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/mirrors"] = effecttest.Result{Out: []byte("10\n100\n")}
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/cache"] = effecttest.Result{Out: []byte("80\n100\n")}
+	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe"); status != 0 || stderr != "" {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+	for _, c := range m.Calls {
+		if strings.Contains(c, "find ") || strings.Contains(c, "rm ") {
+			t.Errorf("a run under the mark made %q", c)
+		}
+	}
+	delete(m.Results, "zfs get -Hp -o value referenced,refquota ws/registry/cache")
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe")
+	if status != 1 || !strings.Contains(stderr, "the dataset ws/registry/cache") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+}
