@@ -271,3 +271,8 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     (14501 to 14503). A push to the mirror fails with a 4xx of its own, and a pull passes where the
     mirror is down. CI's `host` job settles it for `ci`, on the images that the script names, which
     no run has pulled yet ([host-registry.md](../../.github/workflows/host-registry.md)).
+76. A fork in the host's tables: a fork of the guest of `WS_PRIVATE_NETWORK` is in
+    `nft list set ip ws_guest_out vpn4` while it runs, and reaches a floor through `ikeward0`. A
+    fork that ran comes back at a host's reboot, and the start that Incus made runs its hooks. `owned4`
+    and the service's file hold it, and its ping passes
+    ([The host's tables](../roles/fork/README.md#the-hosts-tables)).
