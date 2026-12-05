@@ -44,6 +44,17 @@ A fork's `--name`, unique among its parent's own forks. It stands where the fork
 a create that names a label held returns that fork.
 _Avoid_: alias, tag
 
+**Semaphore**:
+A name and a count of the host's `WS_SEMAPHORES`, which the fork service holds for every guest and
+fork of the host. A command waits for one of its slots, first come first served
+([Semaphores](ubuntu/roles/fork/README.md#semaphores)).
+_Avoid_: lock, weight
+
+**Lease**:
+A slot of a semaphore, held while the connection that took it stays open. A client's exit, crash
+or kill frees it, as does a restart of the service.
+_Avoid_: lock, token
+
 **Guest**:
 A machine that `ws ubuntu guest setup` sets up: a system container under a host, whose roles hold
 a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`. It takes
