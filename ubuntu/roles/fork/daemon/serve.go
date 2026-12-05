@@ -184,6 +184,10 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 	}
 	missing := s.reconcile(tree, !check)
 	s.life.Unlock()
+	var drift []string
+	if check {
+		drift = s.drift(tree)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// The pushes outlive the reply, as a fork whose commands hang would hold each reload, and so a
@@ -191,7 +195,7 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 	if base := s.base; !check && !s.stopped {
 		s.wg.Go(func() { s.reconcileParts(base) })
 	}
-	return wire.ReloadReply{Limits: s.limits.Wire(), Listeners: s.attachedNames(), Missing: missing}, nil
+	return wire.ReloadReply{Limits: s.limits.Wire(), Listeners: s.attachedNames(), Missing: missing, Drift: drift}, nil
 }
 
 // accept takes the connections of one listener, as caller, until the listener closes. A listener

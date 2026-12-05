@@ -6,6 +6,7 @@ import "testing"
 // stamps itself before Incus starts the fork.
 func TestStopPhaseChecksAndStamps(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
+	svc.Parts = []Part{guardPart(svc)}
 	startResults(t, m, "10.100.0.50")
 	if err := svc.Stop(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -27,6 +28,7 @@ func TestStopPhaseChecksAndStamps(t *testing.T) {
 // A removal's stop keeps no answer, as the fork goes.
 func TestRemovalKeepsNoAnswer(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
+	svc.Parts = []Part{guardPart(svc)}
 	copyResults(t, m)
 	startResults(t, m, "10.100.0.50")
 	if err := svc.Remove(t.Context(), forkOf, true); err != nil {
