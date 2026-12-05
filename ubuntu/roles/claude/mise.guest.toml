@@ -5,6 +5,7 @@
 "ws:state/claude-install" = "in-sync"
 "ws:state/claude-plugins" = "in-sync"
 "ws:state/claude-settings" = "in-sync"
+"ws:state/claude-share" = "in-sync"
 "ws:state/claude-telemetry" = "in-sync"
 
 # claude's settings, root's, by mise's merge: cleanupPeriodDays and the caps on agents held at
