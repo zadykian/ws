@@ -106,8 +106,8 @@ exits() {
     "$@" || status=$?
     [ "$status" = "$want" ]
 }
-# The host's plan holds each guest's, so a plan of 0 holds ci's too. The forced setup of ci then
-# runs its bootstrap a second time, and must change nothing either.
+# The host's plan holds each guest's, so a plan of 0 holds ci's too. The forced setup of ci runs
+# its bootstrap a second time, on claude's settings edited by hand, and must leave a plan of 0.
 must "the plan before the first run has changes to make" exits 2 setup --plan
 log=$(mktemp)
 since=$(date +%s)
@@ -122,6 +122,12 @@ must "the second setup runs" setup
 must "the second setup leaves nothing to do" setup --plan
 must "the verify's mise reads the units' names alone" bash -c \
     "env WS_UNIT_READ=names mise -C /opt/ws/ubuntu/host bootstrap packages status --json | jq -e '.ws.packages | length > 0 and all(.installed_version | startswith(\"unread\"))' >/dev/null"
+# A guest's plan sees mise's merge by mise's status alone. Days of 7 and a dropped choice in ci's
+# claude settings make it due, and the forced setup restores both (internal/claudecfg/README.md).
+# shellcheck disable=SC2016 # ci's sh expands the script's variables, not this one
+must "ci's claude settings take a hand's edit" incus exec ci -- sh -ec 'f=/root/.claude/settings.json
+    edited=$(jq ".cleanupPeriodDays = 7 | del(.theme)" "$f") && printf "%s\n" "$edited" >"$f"'
+must "the plan sees ci's changed claude settings" exits 2 setup --plan
 must "the guest's forced setup runs" "$check" -- /usr/local/bin/ws ubuntu host guests setup ci </dev/null
 must "the guest's forced setup leaves nothing to do" setup --plan
 

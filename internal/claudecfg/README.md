@@ -21,19 +21,11 @@ Each set is a file in `files/settings/permissions`, with the keys it adds:
 
 ## The choices
 
-The choices, in `files/settings/choices.json`, go in on both sides, whatever the set. mise adds
-each one that the file lacks, and leaves a value already there as the user's:
-
-- `model` `opus`, at the `effortLevel` `xhigh`.
-- `theme` `dark` and `editorMode` `normal`.
-- `autoCompactEnabled` on, and `autoCompactWindow` 300000 tokens.
-- `autoUpdatesChannel` `latest`.
-- `bashOutputMaxChars` 12000, how many characters of a command's output claude receives inline.
-- `outputStyle` `Concise`.
-- `awaySummaryEnabled` off, and `skipWorkflowUsageWarning` on.
-- `agentPushNotifEnabled` on.
-- `worktree.baseRef` `fresh`.
-- `permissions.defaultMode` `auto`.
+The choices, in [`files/settings/choices.json`](files/settings/choices.json), go in on both sides,
+whatever the set. mise adds each one that the file lacks, and leaves a value already there as the
+user's. `bashOutputMaxChars` is how many characters of a command's output claude receives inline,
+and `autoCompactWindow` counts tokens. The choices hold no rule of a set: their `permissions` holds
+`defaultMode` alone.
 
 In `auto` mode claude's own check passes or refuses an action that no rule names, with no prompt. So
 a set's `allow` rules name what runs with no check, not the limit of what claude does. A `deny` rule
@@ -96,11 +88,13 @@ notifies on: Rex tells of a session that waits by its program's status.
 and its five plugins: `design`, `docs`, `flow`, `lean` and `lint`. Each side's claude takes them
 for the user, so every project of that user has them on. Where claude lists no marketplace of that
 name, the side's command runs `claude plugin marketplace add`, which clones it at its default
-branch. It then runs `claude plugin install --scope user` for each plugin that
+branch. It lists the marketplaces again, and a name or a source other than the file's fails the
+run. It then runs `claude plugin install --scope user` for each plugin that
 `claude plugin list` lacks as enabled at user scope. The install enables the plugin, a disabled one
 too, and asks nothing. None of it needs a claude login.
 
 A project may pin the marketplace at a ref, as ws's own `.claude/settings.json` does. claude then
 lists it at that ref, which the command takes as the same source, so a second run changes nothing.
-A marketplace of that name from another repository fails the run. `--check` names each change and
+A marketplace of that name from another repository fails the run. A guest's other marketplaces
+take the same rule ([Plugin marketplaces](../../ubuntu/roles/claude/README.md#plugin-marketplaces)). `--check` names each change and
 runs no add or install.

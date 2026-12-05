@@ -1,14 +1,14 @@
 # claude
 
 The `claude` role sets claude up from `mise bootstrap`. Its `mise.guest.toml` installs curl, which
-fetches claude's installer, and names the six units of its `units.toml.tmpl`. They run one after
+fetches claude's installer, and names the five units of its `units.toml.tmpl`. They run one after
 another, in this order, after rustup:
 
 - `state/claude-install`: claude, from its native installer, in `~/.local/bin`, as root
   ([The install](#the-install)).
-- `state/claude-settings`, `-telemetry`, `-marketplaces` and `-plugins`: the commands
-  `ws ubuntu guest claude settings`, `telemetry`, `marketplaces` and `plugins`, as root, each with
-  `--check` as its check, which fails where the command would change something.
+- `state/claude-settings`, `-telemetry` and `-plugins`: the commands
+  `ws ubuntu guest claude settings`, `telemetry` and `plugins`, as root, each with `--check` as its
+  check, which fails where the command would change something.
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
@@ -143,21 +143,22 @@ reach alone, the one whose file holds `WS_PRIVATE_NETWORK`
 git proxy adds it ([Git's other servers](../gitproxy/README.md#gits-other-servers)). From any
 other guest, the add fails its unit. claude's units run after git's routes.
 
-`ws ubuntu guest claude marketplaces` adds each name that `claude plugin marketplace list`
-lacks, so the next run finds it and changes nothing. `add` clones a git source and declares the
-marketplace in `~/.claude/settings.json`; it needs no claude login. A name claude lists from
-another source fails the run: give that source, or remove the marketplace first, with
-`claude plugin marketplace remove`.
-claude drops a trailing slash, and adds `.git` to a GitHub URL, so those still match. A source it
-lists otherwise after `add`, such as a relative path made absolute, fails that run. So does a
+`ws ubuntu guest claude plugins` adds each name that `claude plugin marketplace list` lacks, after
+[the toolkit](#the-toolkit), so the next run finds it and changes nothing. `add` clones a git
+source and declares the marketplace in `~/.claude/settings.json`; it needs no claude login. A name
+claude lists from another source fails the run: give that source, or remove the marketplace first,
+with `claude plugin marketplace remove`. The two compare without their ref, as a project may pin
+one. claude drops a trailing slash, and adds `.git` to a GitHub URL, so those still match. A source
+it lists otherwise after `add`, such as a relative path made absolute, fails that run. So does a
 marketplace that names itself otherwise, which `add` keeps under its own name. `--check` names the
-marketplaces a run would add, and clones none, so it sees neither. An empty list asks claude
-nothing. The role removes no marketplace, and installs no plugin of this list.
+marketplaces a run would add, and clones none, so it sees neither. The role removes no
+marketplace, and installs no plugin of this list.
 
 ## The toolkit
 
 `ws ubuntu guest claude plugins` adds the toolkit's marketplace for root and installs its five
 plugins at user scope, so every project of root's has them on. Its list, and how it reads claude's,
-are [the toolkit](../../../internal/claudecfg/README.md#the-toolkit), which the Mac takes too. It
-runs after the marketplaces of `WS_CLAUDE_MARKETPLACES`, and is the last of claude's units that
+are [the toolkit](../../../internal/claudecfg/README.md#the-toolkit), which the Mac takes too. The
+marketplaces of `WS_CLAUDE_MARKETPLACES` come after the installs, from the same list of claude's,
+so one that fails its add leaves the toolkit in place. Its unit is the last of claude's that
 writes its settings: Rex's skill waits on it ([The skill](../rex/README.md#the-skill)).

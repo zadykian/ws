@@ -97,6 +97,27 @@ func TestToolkitWithoutClaudePlansAll(t *testing.T) {
 	}
 }
 
+// A user's list that names the toolkit's own marketplace, at a ref too, adds it once.
+func TestToolkitAddsItsOwnMarketplaceOnce(t *testing.T) {
+	tk := toolkitOn(effecttest.NewMachine())
+	tk.Marketplaces = Marketplaces{{Name: "zadykian", Source: "zadykian/toolkit#v7", Key: "K"}, {Name: "o", Source: "o/o"}}
+	got := slices.DeleteFunc(headlines(t, tk), func(h string) bool { return !strings.Contains(h, "marketplace") })
+	want := []string{"add the plugin marketplace zadykian from zadykian/toolkit", "add the plugin marketplace o from o/o"}
+	if !slices.Equal(got, want) {
+		t.Errorf("adds %q, want %q", got, want)
+	}
+}
+
+// A side whose claude comes later plans nothing without it, and runs nothing.
+func TestToolkitThatNeedsClaudeWaitsForIt(t *testing.T) {
+	m := effecttest.NewMachine()
+	tk := toolkitOn(m)
+	tk.NeedsClaude = true
+	if got := headlines(t, tk); len(got) != 0 || len(runs(m)) > 0 {
+		t.Errorf("plan %q, calls %q; want none", got, runs(m))
+	}
+}
+
 // A marketplace of the toolkit's name from another repository fails the plan, as an install would
 // take another's plugins.
 func TestToolkitRefusesAnotherSource(t *testing.T) {
@@ -110,7 +131,8 @@ func TestToolkitRefusesAnotherSource(t *testing.T) {
 	}
 }
 
-// The run adds the marketplace, then installs each plugin at user scope, which enables it.
+// The run adds the marketplace and lists the marketplaces again, then installs each plugin at user
+// scope, which enables it.
 func TestToolkitApplyAddsThenInstalls(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[toolkitBin] = nil
@@ -119,7 +141,8 @@ func TestToolkitApplyAddsThenInstalls(t *testing.T) {
 	m.Results[addMarket] = effecttest.Result{Out: []byte(`{"outcome":"ok","marketplace":"zadykian"}` + "\n")}
 	m.Results[cliPrefix+"install --json --scope user docs@zadykian"] = effecttest.Result{Out: []byte(`{"outcome":"ok"}`)}
 	resourcetest.ApplyAll(t, toolkitOn(m))
-	want := []string{"run " + listMarket, "run " + listPlugin, "run " + addMarket, "run " + cliPrefix + "install --json --scope user docs@zadykian"}
+	want := []string{"run " + listMarket, "run " + listPlugin, "run " + addMarket, "run " + listMarket,
+		"run " + cliPrefix + "install --json --scope user docs@zadykian"}
 	if got := runs(m); !slices.Equal(got, want) {
 		t.Errorf("calls %q, want %q", got, want)
 	}

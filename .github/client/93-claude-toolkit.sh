@@ -36,6 +36,7 @@ bash .github/claude-toolkit-checks.sh "$bin" || {
     echo "::error::claude lacks the toolkit's marketplace, or one of its plugins on at user scope"
     fail=1
 }
+# The plan below runs the unit's check too, but lets it print: this asks for no output.
 quiet 'after a setup' || fail=1
 client_bootstrap plan --detailed-exitcode || {
     echo "::error::the plan after the toolkit's setup exited $?, not 0"
