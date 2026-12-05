@@ -4,6 +4,7 @@
 package daemon
 
 import (
+	"net/netip"
 	"time"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -17,6 +18,10 @@ type Limits struct {
 	Running, Total, Depth int
 	// Idle is how long a fork with no command may run, and Keep how long a stopped one stays.
 	Idle, Keep time.Duration
+	// Bridge is the bridge's address with its prefix, whose subnet the forks take addresses of, and
+	// Reserved the listed guests' addresses, which no fork takes.
+	Bridge   netip.Prefix
+	Reserved []netip.Addr
 }
 
 // Wire returns the limits as reload shows them.
