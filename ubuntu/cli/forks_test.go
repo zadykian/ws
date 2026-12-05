@@ -172,3 +172,17 @@ func TestForksPruneCallsTheRootSocket(t *testing.T) {
 		t.Errorf("forks prune = %q, %v", out, err)
 	}
 }
+
+// The daily timer's service runs forks prune, a command of the tree, after the fork service.
+func TestPruneTimerRunsForksPrune(t *testing.T) {
+	text, err := os.ReadFile("../roles/fork/files/ws-forks-prune.service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(text), "\nExecStart=/usr/local/bin/ws ubuntu host forks prune\n") || !strings.Contains(string(text), "\nAfter=ws-forks.service\n") {
+		t.Errorf("ws-forks-prune.service = %q, want forks prune after the service", text)
+	}
+	if c, _, err := newForksCmd(enginecli.Env{}, "", nil).Find([]string{"prune"}); err != nil || c.Name() != "prune" {
+		t.Errorf("forks prune = %v, %v, want the command", c, err)
+	}
+}
