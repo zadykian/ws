@@ -84,7 +84,7 @@ GPU.** Again after a driver update and a cold boot.
 **5. ikeward on the host: the VPN comes up, and nothing that the host forwards reaches it.** This
 reopens the design where it fails.
 
-- Where: the host, `host.sh 5`, then the Mac, `mac.sh 5 ADDRESS refuse`, ADDRESS being a host of
+- Where: the host, `host.sh 5`, then the Mac, `mac.sh 5 ADDRESS`, ADDRESS being a host of
   the VPN's network that the Mac sends into a guest's tunnel.
 - It checks: `ikeward status` passes on the host. No guest holds ikeward's binary or link, nor runs
   strongSwan. The Mac's ping of ADDRESS gets no answer (the `info` line names the Mac's utun).
@@ -223,8 +223,6 @@ with its own host key and name.**
   to ADDRESS out `ikeward0`, and it reaches ADDRESS:PORT. No other guest resolves NAME or reaches
   ADDRESS:PORT.
 - Passes: every line is `ok`, each time. By hand: `mac.sh 4 NAME` still logs in to that guest.
-  From a peer that its `WS_IKEWARD_FORWARD_FROM` lists, with its tunnel up, `ssh` reaches a host
-  of the VPN through it.
 
 **17. A guest's claude metrics reach the remote collector, with no machine's name.**
 

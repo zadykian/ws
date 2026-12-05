@@ -250,10 +250,9 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     `ws ubuntu host setup` there first, and against a host that is down gives ssh's failure.
     `ws macos remove HOST` with the host down prints its `By hand:` line and changes no secret. A
     remove of a host that answers drops its secrets key and its deploy key on the secrets' repository.
-78. The VPN's guest: `ufw status` holds a route rule of each listed peer out `ikeward0`.
-    `ip route show table T | grep throw`, T being 1000 plus N, lists the floors before and after
-    `networkctl reload`. In the guest, `resolvectl domain` shows `~.` on eth0, and `networkctl
-    status eth0` names `10-netplan-eth0.network`. Check 16 passes with `ws-egress-vpn`'s prefixes.
+78. The VPN's guest: `ufw status` holds no route rule out `ikeward0`. In the guest, `resolvectl
+    domain` shows `~.` on eth0, and `networkctl status eth0` names `10-netplan-eth0.network`. Check
+    16 passes with `ws-egress-vpn`'s prefixes.
 79. The git proxy: a run that seals a token anew restarts each `ws-git-proxy@NAME.service` once,
     its `ActiveEnterTimestamp` after the credential's time, and a second run restarts none. The
     VPN's guest's `ws-git-proxy@NAME.service.d/ws-git-tokens.conf` allows the real floors, and check
