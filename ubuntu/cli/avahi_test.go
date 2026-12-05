@@ -137,3 +137,33 @@ func TestAvahiDeniesTheGuestsBridge(t *testing.T) {
 		t.Errorf("deny-interfaces = %q, want %q", got, incus.BridgeName)
 	}
 }
+
+// ufw's stock before.rules and before6.rules pass UDP 5353 to mDNS's groups, so ws adds no rule and
+// edits neither file. No file of a role names them, or a rule on that port.
+func TestNoRoleTouchesUfwsMDNSRules(t *testing.T) {
+	words := []string{"before.rules", "before6.rules", "5353"}
+	err := filepath.WalkDir(rolesDir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		name := d.Name()
+		source := strings.HasSuffix(name, ".toml") || strings.HasSuffix(name, ".tmpl") ||
+			(strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go"))
+		if !source {
+			return nil
+		}
+		text, err := os.ReadFile(path) //nolint:gosec // a file of the tree, found by the walk
+		if err != nil {
+			return err
+		}
+		for _, w := range words {
+			if strings.Contains(string(text), w) {
+				t.Errorf("%s names %q: ws leaves ufw's mDNS rules as they are", path, w)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
