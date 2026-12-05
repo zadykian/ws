@@ -87,6 +87,19 @@ makes a fork of its own (#1941). A trap removes the forks.
 A start of an ancestor before the service mounts, as at a host's reboot, waits for a reboot. [The
 builders' checks](../../ubuntu/checks/builders.md) list it.
 
+## 60-volume.sh
+
+`ci` runs `fork --name v1`, whose command writes a file under `/root/.claude/projects`. A trap
+removes the snapshot, the fork and the file.
+
+- `ci`'s device `claude` is the volume `ci-claude` at `/var/lib/ws/claude`. The volume is
+  `security.shifted`, and a snapshot of `ci`, which the case deletes, leaves it no snapshot, by
+  Incus and by ZFS. In `ci`, `~/.claude/projects` and `~/.claude/.credentials.json` are links into
+  it.
+- The fork's device `claude` names `ci-claude`, and `ci` reads the file as root's, uid 0.
+- The service's removal of the fork, which must succeed and leave no instance, leaves the volume
+  and the file.
+
 ## 70-remove.sh
 
 `ci` holds `/root/g`, a repository with a commit and a dirty file, and makes forks for it by
