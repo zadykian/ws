@@ -142,7 +142,7 @@ Case 29 must find Rex's app in `/Applications` and the font's file in `~/Library
 a cask that mise manages ([rex](../../macos/roles/rex/README.md)).
 The job's server file is made in case 20. Without ws's WireGuard key, the
 bootstrap must make the Mac's key, with `/etc/ws/tunnel.pub` its public half, and load no daemon,
-and `ssh -G ws` gives the tunnel's end.
+and `ssh -G ws` gives the fallback, `ws.local`.
 With a stand-in's key it must load and run the daemon, which runs `/usr/local/bin/ws`. A second
 run must call no sudo, and its plan exit 0. The stand-in for ws is a second wireguard-go on the
 runner, with the Mac's key as its peer. It answers on loopback both as the LAN and as

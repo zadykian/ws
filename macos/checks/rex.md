@@ -7,14 +7,14 @@ is by hand, in the app and on a guest.
 ## The trials of the app
 
 They need the [runbook's steps for Rex](../runbook.md#rex) done, and a guest, NAME below, whose
-Rex server runs as root, and to which `ssh NAME` logs in through the tunnel. A trial that fails
+Rex server runs as root, and to which `ssh NAME` logs in through its host. A trial that fails
 ends in [the role's page](../roles/rex/README.md), the runbook or [ssh's](../roles/ssh/README.md).
 
 **18. The app reaches a guest by ws's Host block and seward's key.**
 
-- Where: the Mac. Run `ssh -G NAME` and read its `hostname`, `identityagent` and `identityfile`
+- Where: the Mac. Run `ssh -G NAME` and read its `proxyjump`, `identityagent` and `identityfile`
   lines. In Rex, open a tab on `ssh://NAME`, and run `hostname` and `rex ls` there.
-- It checks: the lines name the tunnel's end, `~/.ssh/seward.sock` and `~/.ssh/ws-auth.pub`, as
+- It checks: the lines name the guest's host, `~/.ssh/seward.sock` and `~/.ssh/ws-auth.pub`, as
   ws's Host block says. The tab is a shell on the guest, as root, and `rex ls` lists its session.
 - Passes: the tab opens with no password asked, `hostname` prints the guest's, and its session is
   listed.
