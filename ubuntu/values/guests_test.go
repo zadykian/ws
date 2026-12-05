@@ -11,7 +11,7 @@ import (
 const twoGuests = `WS_SLOT: 9
 WS_INCUS_GUESTS:
   - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: build-2, address: 10.100.0.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
+  - {name: build-b, address: 10.100.0.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
 `
 
 func TestNoGuestIsDeclaredByDefault(t *testing.T) {
@@ -26,7 +26,7 @@ func TestParseHostTakesTheGuests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Guest{Name: "build-2", Address: "10.100.0.11", CPU: 2, Memory: "4096MiB", Disk: "1TiB", Docker: "100GiB"}
+	want := Guest{Name: "build-b", Address: "10.100.0.11", CPU: 2, Memory: "4096MiB", Disk: "1TiB", Docker: "100GiB"}
 	if len(h.Incus.Guests) != 2 || h.Incus.Guests[1] != want {
 		t.Errorf("guests = %+v, want two, the second %+v", h.Incus.Guests, want)
 	}
@@ -62,9 +62,31 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 	}
 }
 
+// A guest named PARENT-N would take the name of a fork, its volume's and its directory.
+func TestGuestNamedLikeAForkIsRefused(t *testing.T) {
+	for name, refused := range map[string]bool{"a-2": true, "ci-10": true, "a-b": false, "a2": false} {
+		data := "WS_INCUS_GUESTS:\n  - {name: " + name + ", address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 1GiB}\n"
+		_, err := ParseHost([]byte(data))
+		if got := err != nil && strings.Contains(err.Error(), "a fork's name"); got != refused {
+			t.Errorf("the guest %s: ParseHost = %v, want refused %v", name, err, refused)
+		}
+	}
+}
+
+// A guest named f and digits would take a fork's port name on the host, ws-fN.
+func TestGuestNamedLikeAForkPortIsRefused(t *testing.T) {
+	for name, refused := range map[string]bool{"f1": true, "f900": true, "f1x": false, "fx": false, "f": false} {
+		data := "WS_INCUS_GUESTS:\n  - {name: " + name + ", address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 1GiB}\n"
+		_, err := ParseHost([]byte(data))
+		if got := err != nil && strings.Contains(err.Error(), "fork's port"); got != refused {
+			t.Errorf("the guest %s: ParseHost = %v, want refused %v", name, err, refused)
+		}
+	}
+}
+
 func TestParseHostRefusesTwoGuestsThatShareANameOrAnAddress(t *testing.T) {
 	for name, data := range map[string]string{
-		"a name":     strings.Replace(twoGuests, "build-2", "lab", 1),
+		"a name":     strings.Replace(twoGuests, "build-b", "lab", 1),
 		"an address": strings.Replace(twoGuests, "10.100.0.11", "10.100.0.10", 1),
 	} {
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "twice") {

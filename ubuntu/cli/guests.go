@@ -12,6 +12,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/aptcache"
 	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
@@ -140,9 +141,9 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
 			// A volume that stays is the last error, as the directory goes on.
-			volErr := incus.RemoveVolume(c.Context(), p.Machine, incus.DockerVolumeName(name))
+			volErr := incus.RemoveVolume(c.Context(), p.Machine, handles.DockerVolume(name))
 			if volErr == nil {
-				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its Docker volume %s\n", incus.DockerVolumeName(name))
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its Docker volume %s\n", handles.DockerVolume(name))
 			}
 			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its key stays, as GitHub knows it.
 			dirErr := sshagent.StopGuest(c.Context(), u, name)
@@ -170,7 +171,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 			}
 			if volErr != nil {
 				volErr = fmt.Errorf("the guest %s is deleted, but not its Docker volume: delete it with incus storage volume delete %s %s: %w",
-					name, incus.PoolName, incus.DockerVolumeName(name), volErr)
+					name, incus.PoolName, handles.DockerVolume(name), volErr)
 			}
 			if err := errors.Join(dirErr, volErr); err != nil {
 				return err

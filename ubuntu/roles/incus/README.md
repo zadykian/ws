@@ -158,7 +158,7 @@ WS_INCUS_GUESTS:
 
 | Field | What it holds |
 | --- | --- |
-| `name` | The guest's name and hostname, 1 to 12 lowercase letters, digits and dashes, starting with a letter. The host's name for its NIC is `ws-NAME`, which an interface's 15 bytes bound. |
+| `name` | The guest's name and hostname, 1 to 12 lowercase letters, digits and dashes, starting with a letter. The host's name for its NIC is `ws-NAME`, which an interface's 15 bytes bound. `f` and digits is a fork's NIC, `ws-fN`, and a name that ends in `-N` a fork's, so no guest takes either. |
 | `address` | The guest's address in the bridge's subnet: a host's address, not the bridge's own. |
 | `cpu`, `memory`, `disk`, `docker` | The core count, the memory limit, the root disk's quota and the size of the Docker volume, as `8GiB`. |
 
