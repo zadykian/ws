@@ -19,10 +19,16 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "se
 after = "state/claude-settings"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "telemetry"], check = ["{{ self }}", "ubuntu", "guest", "claude", "telemetry", "--check"] }
 
+# The guest's tree shares claude's transcripts, memory and login. The telemetry's write makes
+# ~/.claude, which the links stand in.
+[state.claude-share]
+after = "state/claude-telemetry"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "share"], check = ["{{ self }}", "ubuntu", "guest", "claude", "share", "--check"] }
+
 # The toolkit's marketplace and plugins, for root and every project of root's, then the marketplaces
 # of WS_CLAUDE_MARKETPLACES: the last of claude's units that writes its settings.
 [state.claude-plugins]
-after = "state/claude-telemetry"
+after = "state/claude-share"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "plugins"], check = ["{{ self }}", "ubuntu", "guest", "claude", "plugins", "--check"] }
 
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older
