@@ -98,7 +98,8 @@ read-write, and a bind remount makes the mount point read-only, `nosuid` and `no
 `/var/lib/ws/forks` is root's and `0700`. A removal takes the mount down before Incus deletes the
 dataset, then the directory. The unit holds no mount namespace of its own, so its mounts are the
 host's, which Incus binds. They are read from `/proc/self/mountinfo`, so a restart of the service
-keeps them.
+keeps them. After a boot, the parts' reconcile mounts each again, and takes down the mount and
+directory of a fork that is gone.
 
 ## The guard
 
