@@ -72,6 +72,12 @@ A resource type that ws writes once in Go, for what mise's own parts lack, such 
 `deb`. It names no role's word ([kind](engine/core/kind/README.md)).
 _Avoid_: plugin, module
 
+**Mirror**:
+A pull-through proxy of an image registry on a host, one for each registry of `WS_REGISTRY`, which
+a guest's Docker reads by a handle ([registry](ubuntu/roles/registry/README.md)). It holds no
+credential.
+_Avoid_: cache, proxy
+
 **Secrets key**:
 A host's age identity, sealed by `systemd-creds` as `/var/lib/ws/secrets-key/secrets-key.cred`,
 which opens its guests' secrets. Its recipient, `secrets-key.pub`, is the one the Mac seals the

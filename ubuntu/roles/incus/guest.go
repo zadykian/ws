@@ -33,15 +33,23 @@ func guestKind(alias string) object.Kind {
 
 // Guest is the instance of the guest g. It holds the profile ws, its limits, its id on the host,
 // its NIC with its address in the host's slot as a route, and its disk. It mounts its Docker
-// volume. Its links reach SigNoz, the agent of its key, its git proxy to GitHub and the host's apt
-// cache. Where gpu is on, it holds the host's NVIDIA card too. Each device is whole, as a device of
-// an instance replaces the profile's. The seed, its network-config and its vendor-data, is a key of
-// the create alone. An instance with no profile ws is no guest of ws's.
-func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string) object.Object {
+// volume. Its links reach SigNoz, the agent of its key, its git proxy to GitHub, the host's apt
+// cache and the fork service. Each of extra, the host's registry mirrors, adds one, and a mirror
+// device that extra lacks is removed. Where gpu is on, it holds the host's NVIDIA card too. Each
+// device is whole, as a device of an instance replaces the profile's. The seed, its network-config
+// and its vendor-data, is a key of the create alone. An instance with no profile ws is no guest of
+// ws's.
+func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
 	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu),
 		DockerDevice: dockerDevice(DockerVolumeName(g.Name))}
-	for _, h := range handles.All() {
+	for _, h := range append(handles.All(), extra...) {
 		devices[h.Device] = h.Proxy(GuestDir{Name: g.Name}.Path(), id)
+	}
+	// A mirror that the list lacks takes its device off a guest that holds one, as a nil does.
+	for _, h := range handles.Mirrors(handles.MaxMirrors) {
+		if _, ok := devices[h.Device]; !ok {
+			devices[h.Device] = nil
+		}
 	}
 	return object.Object{
 		M: m, Kind: guestKind(alias), Name: g.Name,
@@ -108,8 +116,9 @@ func seedNetwork(g values.Guest) string {
 // start, and its setup by the host's ws, of version. The guests are the host's load's. It fails
 // where a guest's own values do not read, before it reads Incus. It fails too where a held guest's
 // seed names another address than its slot gives, before any instance is made or edited. A guest of
-// ws's that the list lacks gets a warning on out, and no deletion.
-func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out) ([]resource.Resource, error) {
+// ws's that the list lacks gets a warning on out, and no deletion. Each guest takes the extra
+// handles as devices.
+func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out, extra ...handles.Handle) ([]resource.Resource, error) {
 	gpus := make([]bool, len(guests))
 	for i, g := range guests {
 		own, err := g.Own()
@@ -143,7 +152,8 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	}
 	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
 	for i, g := range guests {
-		steps = append(steps, DockerVolume(m, g), Guest(m, g, ids[i], gpus[i], alias), Running{M: m, Name: g.Name})
+		steps = append(steps, DockerVolume(m, g), Guest(m, g, ids[i], gpus[i], alias, extra...),
+			Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, version, false, out)...)
 	}
 	return append(steps, BridgeACLsOff(m)), nil
