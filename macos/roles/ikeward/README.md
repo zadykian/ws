@@ -75,16 +75,15 @@ command, and a real Mac's trial does.
 
 ## The switch
 
-A person runs `ws macos ikeward on` and `off` as the user, and each calls sudo for its steps. `on`
-takes the server whose file holds the keys, or the one `--server` names:
+A person runs `ws macos ikeward on` and `off` as the user, and each calls sudo for its steps. Neither
+reads a value:
 
-1. It runs `sudo /usr/local/sbin/ikeward status`. On 0 the VPN is on: it changes nothing, and
-   skips the guard. On 5 it goes on. Any other status reads as failing, with that status, as the
+1. It runs `sudo /usr/local/sbin/ikeward status`. On 0 the VPN is on: it changes nothing. On 5 it
+   goes on. Any other status reads as failing, with that status, as the
    VPN may be on with a check that fails. It names `off`, then `on`, or `install` where
    `/etc/ikeward` is missing, as ikeward then holds no profile.
-2. [The guard](#the-guard) reads that server's tunnel daemon. `--force` passes it.
-3. It runs `sudo /usr/local/sbin/ikeward on`.
-4. Where ikeward's `on` fails, it runs `sudo /usr/local/sbin/ikeward off`, after a Ctrl-C too, and
+2. It runs `sudo /usr/local/sbin/ikeward on`.
+3. Where ikeward's `on` fails, it runs `sudo /usr/local/sbin/ikeward off`, after a Ctrl-C too, and
    fails with the error. A failed `on` names `install` too, for a change of the floors since then.
 
 `off` reads no values. It runs `sudo /usr/local/sbin/ikeward off`, which removes the floors, and may
@@ -96,39 +95,21 @@ CI's Mac runs `on`, `off`, `status` and `uninstall` against a stand-in of ikewar
 calls ([The Mac](../../../.github/workflows/README.md#the-mac)). A real Mac's trial runs them
 against ikeward.
 
-### The guard
-
-The server that holds the keys holds the profile's certificate too. While it may answer, the Mac's
-VPN and its own take turns on one address. So the guard reads its tunnel daemon's state:
-
-- No daemon of the server loaded passes, and so does a tier of `none`.
-- A state missing or a tier empty refuses: the daemon's first round is under way, until which the
-  file is missing or its tier empty. Wait, or pass `--force`.
-- Any other tier refuses, and says that the server holds the same certificate.
-
-A tier outlives a server that went down by about 45 s: the daemon misses its pings, then tries
-each path again before its tier is `none`. So `on` refuses that long after the server goes down.
+The VPN of the server that holds the keys shares one address with the Mac's: the profile's
+certificate. While the Mac's VPN is on, the server and its guest may lose the floors, and the Mac's
+pings go silent. `on` checks nothing of the tunnel, so a person turns the Mac's VPN off where the
+server's own is needed.
 
 ## The status
 
-`ws macos ikeward status` reads, as the user, and changes nothing. It prints two readings:
+`ws macos ikeward status` reads, as the user, and changes nothing. It prints ikeward's own, by
+`sudo /usr/local/sbin/ikeward status`: its files and its socket are root's. It exits 0 where
+ikeward's status gives on, and 5 where off. Any other status reads as failing, with that status,
+and exits 1: the VPN may be on with a check that fails. It names `off`, then `on`, or `install`
+where `/etc/ikeward` is missing.
 
-- ikeward's own, by `sudo /usr/local/sbin/ikeward status`: its files and its socket are root's.
-- [The guard's](#the-guard) reading for the server that holds the keys, or the one `--server` names.
-  A `--server` that is unknown or holds no keys is refused, as `on` refuses it. Where no server is
-  known without it, status says that the guard is not read, and goes on.
-
-It exits 0 where ikeward's status gives on, and 5 where off. Any other status reads as failing,
-with that status, and exits 1: the VPN may be on with a check that fails. It names `off`, then
-`on`, or `install` where `/etc/ikeward` is missing.
-It exits 1 too, with a `warning:` line, while ikeward is on or failing and the server answers by a
-path, as the guard would refuse `on`. The server came back and the two take turns on one address,
-so the Mac's VPN goes silent, and ikeward's own status may say so by 1. The warning names `off`. A
-daemon in its first round shows no warning, as it has no tier yet.
-
-`on` reads the guard once, and nothing of ws runs while the VPN is on. So a person runs `status`
-to look, after the server comes back or where the VPN seems silent. Not macOS's switch in the menu
-bar, which knows nothing of strongSwan. Not a watcher.
+Nothing of ws runs while the VPN is on. So a person runs `status` to look, where the VPN seems
+silent. Not macOS's switch in the menu bar, which knows nothing of strongSwan. Not a watcher.
 
 ## The uninstall
 

@@ -173,9 +173,8 @@ its mode and a copy. An include below them, a second one or a link must stop the
 ([client-git-checks.sh](../client-git-checks.sh)). After a second server's cases, case 95 runs
 [ikeward's commands](../../macos/roles/ikeward/README.md#the-switch) against a stand-in of
 `/usr/local/sbin/ikeward`, which logs its calls and exits as told. CI has no VPN, profile or Nano, so
-no install runs. `on` must refuse while ws has a handshake, and pass by `--force`. It must run
-`off` where ikeward's `on` fails. `status` must warn while on, and `uninstall` run `off` before
-ikeward's own. mise's binary goes back after
+no install runs. `on` must run ikeward's `on`, and `off` where that fails. `status` must report the
+VPN, and `uninstall` run `off` before ikeward's own. mise's binary goes back after
 ([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Then one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
 ([96-converged.sh](../client/96-converged.sh)). Last, cases 97 to 99 run cld from its release, in
