@@ -40,9 +40,10 @@ install -m 600 "$keys/key.pub" /root/.ssh/authorized_keys
 
 # Incus's pool is a sparse file on a loop device, as the runner has no spare partition. ZFS makes the
 # pool on the device itself, which ws's values name as a host's installer leaves a partition. Its
-# size passes the guest's quotas, disk and Docker's volume, which the pool reserves whole.
+# size passes the guest's quotas, disk and Docker's volume, which the pool reserves whole. It leaves
+# room outside them for the snapshot of ci that its Docker case takes.
 pool_file=/mnt/ws-pool.img
-truncate -s 40G "$pool_file"
+truncate -s 48G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
 # zram's device is small, as a trial swaps little, and waagent's swap file goes for it. ClickHouse's
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
@@ -296,4 +297,4 @@ must "ci's agent lists its key in the guest" bash -c \
 must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/ci/sign.pub"
 must "the image made the guest's directory of handles" incus exec ci -- test -d /var/lib/ws/handles
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"
-"$(dirname "$0")/ci-services-checks.sh"
+"$(dirname "$0")/ci-services-checks.sh" "$image"
