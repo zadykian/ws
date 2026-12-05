@@ -10,7 +10,7 @@
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
-# The ingress ACL: each guest's tunnel peers allowed to reach its own addresses.
+# The ingress ACL: the tailnet and the host allowed to reach each guest's addresses.
 [state.incus-ingress]
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
@@ -53,10 +53,9 @@ rules = [
 after = "state/incus-ufw"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "image"], check = ["{{ self }}", "ubuntu", "host", "incus", "image", "--check"] }
 
-# The table of guest sources, in nftables' bridge family, and the table of the way out by a guest's
-# tunnel interface. The tables in force, with their hook chains, are compared with the tables that
-# the file loads in a network namespace of its own. So a table
-# flushed by hand, or a hook that is lost, reloads. The set's elements are no part of that, as the
+# The table of guest sources, in nftables' bridge family, and the table of the guests' way out. The
+# tables in force, with their hook chains, are compared with the tables that the file loads in a
+# network namespace of its own. So a table flushed by hand, or a hook that is lost, reloads. The set's elements are no part of that, as the
 # next unit mends them. The file holds them, so a load fills them, and a guest's change reloads.
 # -s leaves out the counters' values, and -t the set's elements. A host's alone, as it filters.
 [service.incus-sources]

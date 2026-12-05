@@ -64,7 +64,7 @@ const (
 // nicDevice is the profile's NIC, with the keys of extra laid over it. A guest's own NIC takes
 // the profile's keys and adds its port's name and its address. A device of an instance replaces
 // the profile's of the same name as a whole. The NIC holds the ACLs, and drops egress and ingress
-// but for what they allow: a guest reaches the internet, and a tunnel's peer reaches its guest.
+// but for what they allow: a guest reaches the internet, and the tailnet and the host reach it.
 func nicDevice(extra map[string]any) map[string]any {
 	nic := map[string]any{
 		"type": "nic", "network": BridgeName, "name": "eth0",

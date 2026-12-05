@@ -14,7 +14,7 @@ func TestANewGuestsRootTakesTheAccountsKeysAtItsFirstBoot(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(t, lab), 900001, false, guestAlias).Plan(t.Context())
+	changes, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}

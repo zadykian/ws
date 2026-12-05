@@ -60,23 +60,18 @@ func incusACL(p enginecli.Env) *cobra.Command {
 		})
 }
 
-// incusIngress returns ws ubuntu host incus ingress: the ACL of what reaches the guests. It reads each
-// guest's own values for its tunnel, so it fails where two tunnels clash.
+// incusIngress returns ws ubuntu host incus ingress: the ACL of what reaches the guests.
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
 		"It reads the ACL from incus, and creates it where it is missing, or edits its ingress rules where they "+
-			"differ. It allows each peer of each guest's tunnel to reach the guest's own addresses, the tailnet's "+
-			"range to its address in WS_SLOT's subnet, and the host to its TCP 22. Each NIC drops the rest.",
+			"differ. It allows the tailnet's range to reach each guest's address and its address in WS_SLOT's "+
+			"subnet, and the host to reach its TCP 22. Each NIC drops the rest.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			t, err := h.GuestTunnels()
-			if err != nil {
-				return nil, err
-			}
-			return []resource.Resource{incus.IngressACL(p.Machine, h.Incus, t)}, nil
+			return []resource.Resource{incus.IngressACL(p.Machine, h.Incus)}, nil
 		})
 }
 
