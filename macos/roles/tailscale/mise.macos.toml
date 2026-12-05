@@ -2,3 +2,4 @@
 # runs as root. The formula's tailscaled would run a file of the user's as root.
 [bootstrap.packages]
 "brew-cask:tailscale-app" = "latest"
+"ws:state/tailscale" = "in-sync"

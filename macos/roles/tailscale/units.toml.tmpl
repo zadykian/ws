@@ -1,0 +1,10 @@
+# Tailscale's node, set by the app's command line: it accepts the hosts' routes and leaves DNS to
+# the Mac. The login is by hand and must stand, so the unit fails while logged out. CI cannot
+# approve the extension and holds no login, so `.VM` turns the unit off there.
+[state.tailscale]
+when = { set = "{{ if not .VM }}yes{{ end }}" }
+
+[state.tailscale.run]
+user = "{{ .User }}"
+command = ["{{ self }}", "macos", "tailscale", "set"]
+check = ["{{ self }}", "macos", "tailscale", "set", "--check"]
