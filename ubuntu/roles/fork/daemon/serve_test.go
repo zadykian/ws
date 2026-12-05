@@ -34,7 +34,7 @@ func TestCallerIsTheListenerNotTheRequest(t *testing.T) {
 	}
 	// A guest's word that names a name by an operation of a subtree runs as the listener's caller.
 	h2 := newHost(t, family(t), "a", "b")
-	h2.svc.ops = append(h2.svc.ops, Handle("whoami", OnSubtree, func(a struct{ Name string }) []string { return []string{a.Name} },
+	h2.svc.ops = append(h2.svc.ops, Handle("whoami", OnSubtree, func(a *struct{ Name string }) []*string { return []*string{&a.Name} },
 		func(c *Call, a struct{ Name string }) (any, error) { return c.Caller.Name + ">" + a.Name, nil }))
 	h2.run(t)
 	reply := func(sock, args string) string {

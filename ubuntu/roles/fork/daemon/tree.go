@@ -83,6 +83,29 @@ func (t *Tree) Subtree(name string) []string {
 	return out
 }
 
+// Resolve returns the name that word stands for, to the caller. Where word names no fork below it,
+// that is the nearest fork below it whose label is word, then by name. Labels are unique among one
+// parent's forks alone, and root has no subtree, so for root word stands for itself. An unlabelled
+// fork's label is empty, so an empty word stands for itself too.
+func (t *Tree) Resolve(c Caller, word string) string {
+	if c.Root || word == "" {
+		return word
+	}
+	below := t.Subtree(c.Name)
+	if slices.Contains(below, word) {
+		return word
+	}
+	for _, name := range below {
+		if t.nodes[name].State.Label == word {
+			return name
+		}
+	}
+	return word
+}
+
+// Children returns the forks made from name, by name.
+func (t *Tree) Children(name string) []string { return slices.Clone(t.children[name]) }
+
 // Forks returns every fork's name, orphans too, by depth and by name.
 func (t *Tree) Forks() []string {
 	var forks []string

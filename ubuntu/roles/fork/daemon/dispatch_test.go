@@ -57,7 +57,7 @@ func TestHandleChecksBeforeItRuns(t *testing.T) {
 		Name string `json:"name"`
 	}
 	ran := false
-	op := Handle("probe", OnSubtree, func(a args) []string { return []string{a.Name} }, func(c *Call, a args) (any, error) {
+	op := Handle("probe", OnSubtree, func(a *args) []*string { return []*string{&a.Name} }, func(c *Call, a args) (any, error) {
 		ran = true
 		return c.Caller.Name + ">" + a.Name, nil
 	})
@@ -74,6 +74,41 @@ func TestHandleChecksBeforeItRuns(t *testing.T) {
 	}
 	if got, err := op.run(call, json.RawMessage(`{"name":"a-1"}`)); err != nil || got != "a>a-1" || !ran {
 		t.Errorf("a subtree's fork: %v, %v", got, err)
+	}
+}
+
+// A label stands where a fork's name does: the operation gets the fork's name, and a label of
+// another guest's fork reaches nothing.
+func TestLabelStandsForAName(t *testing.T) {
+	type args struct {
+		Name string `json:"name"`
+	}
+	op := Handle("probe", OnSubtree, func(a *args) []*string { return []*string{&a.Name} }, func(_ *Call, a args) (any, error) {
+		return a.Name, nil
+	})
+	tree := treeOf(t, family(t))
+	for _, tc := range []struct {
+		caller Caller
+		word   string
+		want   string
+	}{
+		{Caller{Name: "a"}, "first", "a-1"},
+		{Caller{Name: "a"}, "a-1", "a-1"},
+		{Caller{Root: true}, "a-1", "a-1"},
+	} {
+		got, err := op.run(&Call{Caller: tc.caller, Tree: tree}, json.RawMessage(`{"name":"`+tc.word+`"}`))
+		if err != nil || got != tc.want {
+			t.Errorf("%+v names %s: %v, %v, want %s", tc.caller, tc.word, got, err, tc.want)
+		}
+	}
+	for _, caller := range []Caller{{Name: "b"}, {Name: "a-1"}, {Root: true}} {
+		if _, err := op.run(&Call{Caller: caller, Tree: tree}, json.RawMessage(`{"name":"first"}`)); !errors.Is(err, errNotFound) {
+			t.Errorf("%+v names first: %v, want the fail of a name that is not there", caller, err)
+		}
+	}
+	// An unlabelled fork's label is empty, and an empty word names none.
+	if got, err := op.run(&Call{Caller: Caller{Name: "a"}, Tree: tree}, json.RawMessage(`{"name":""}`)); !errors.Is(err, errNotFound) {
+		t.Errorf("a names the empty word: %v, %v, want the fail of a name that is not there", got, err)
 	}
 }
 

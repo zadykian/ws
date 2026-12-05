@@ -32,10 +32,11 @@ type Operation struct {
 	serve  func(*Call, json.RawMessage) (any, error)
 }
 
-// Handle makes an operation of name, whose arguments decode as T. names says which instances the
-// arguments name, and the dispatcher checks them by the scope before run. An operation on a subtree
-// that names none is a fault of the code, caught as the operations are listed.
-func Handle[T any](name string, s Scope, names func(T) []string, run func(*Call, T) (any, error)) Operation {
+// Handle makes an operation of name, whose arguments decode as T. names points at the fields that
+// name instances. The dispatcher turns a label there into its fork's name, then checks them by the
+// scope before run. An operation on a subtree that names none is a fault of the code, caught as the
+// operations are listed.
+func Handle[T any](name string, s Scope, names func(*T) []*string, run func(*Call, T) (any, error)) Operation {
 	if s == OnSubtree && names == nil {
 		panic("fork: the operation " + name + " acts on a subtree and names none")
 	}
@@ -46,7 +47,10 @@ func Handle[T any](name string, s Scope, names func(T) []string, run func(*Call,
 		}
 		var named []string
 		if names != nil {
-			named = names(args)
+			for _, field := range names(&args) {
+				*field = c.Tree.Resolve(c.Caller, *field)
+				named = append(named, *field)
+			}
 		}
 		if err := c.Tree.Authorize(c.Caller, s, named); err != nil {
 			return nil, err
