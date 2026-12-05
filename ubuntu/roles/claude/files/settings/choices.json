@@ -4,5 +4,21 @@
   "theme": "dark",
   "editorMode": "normal",
   "autoCompactEnabled": true,
-  "autoUpdatesChannel": "latest"
+  "autoUpdatesChannel": "latest",
+  "bashOutputMaxChars": 12000,
+  "outputStyle": "Concise",
+  "autoCompactWindow": 300000,
+  "awaySummaryEnabled": false,
+  "skipWorkflowUsageWarning": true,
+  "agentPushNotifEnabled": true,
+  "worktree": {
+    "baseRef": "fresh"
+  },
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "env": {
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "8",
+    "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "8"
+  }
 }

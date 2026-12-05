@@ -15,8 +15,8 @@ type member struct {
 
 // addMissing returns the settings with what they lack of want, a JSON object: each key, each key
 // of a nested object, and each entry of an array. A value the settings hold stays, as the user's,
-// and so does every other key in its place. It returns the keys it changed, a nested one as
-// permissions.allow. The result is written as mergeEnv writes it.
+// and so does every other key in its place. It returns the keys it changed by their paths, as
+// permissions.allow, each key of an object it adds whole too. It writes as mergeEnv does.
 func addMissing(data []byte, want jsontext.Value) ([]byte, []string, error) {
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 {
@@ -83,9 +83,34 @@ func addObject(dec *jsontext.Decoder, enc *jsontext.Encoder, want jsontext.Value
 		if err := enc.WriteValue(m.value); err != nil {
 			return nil, err
 		}
-		changed = append(changed, keyName(path, m.key))
+		names, err := keyNames(keyName(path, m.key), m.value)
+		if err != nil {
+			return nil, err
+		}
+		changed = append(changed, names...)
 	}
 	return changed, copyToken(dec, enc)
+}
+
+// keyNames names a value added whole: an object by each of its keys, nested ones as env.NAME, and
+// an empty object or any other value by its own name.
+func keyNames(name string, v jsontext.Value) ([]string, error) {
+	if v.Kind() != '{' {
+		return []string{name}, nil
+	}
+	ms, err := members(v)
+	if err != nil || len(ms) == 0 {
+		return []string{name}, err
+	}
+	var out []string
+	for _, m := range ms {
+		names, err := keyNames(keyName(name, m.key), m.value)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, names...)
+	}
+	return out, nil
 }
 
 // addValue copies the value that dec is at, with what it lacks of want where both are objects or

@@ -51,7 +51,7 @@ it has any:
 - [`incus`](ubuntu/roles/incus): Incus from Zabbly's repository on the host, with its ID range, ZFS
   pool, bridge, egress ACLs and profile. A table of the guests' sources and ufw's rules, as units. The
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
-- [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, 14 days of its
+- [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, 90 days of its
   transcripts and prompt history, and plugin marketplaces from a list.
 - [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
   guests' telemetry for 90 days.
