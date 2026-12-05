@@ -36,8 +36,10 @@ type Guest struct {
 	// CPU is the number of cores the guest may use.
 	CPU int `yaml:"cpu"`
 	// Memory is the guest's memory limit, as 8GiB, and Disk its root disk's quota, as 200GiB.
+	// Docker is the size of the volume that holds the guest's Docker data, as 100GiB.
 	Memory string `yaml:"memory"`
 	Disk   string `yaml:"disk"`
+	Docker string `yaml:"docker"`
 
 	// own is the guest's own values, and tunnel its tunnel or noTunnel the reason it has none, as
 	// LoadHost works them out. All are unset on a guest that no load has resolved.
@@ -178,7 +180,7 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if g.CPU < 1 {
 		problems = append(problems, fmt.Sprintf("cpu is %d, not a number of cores from 1.", g.CPU))
 	}
-	for _, f := range []struct{ field, size string }{{"memory", g.Memory}, {"disk", g.Disk}} {
+	for _, f := range []struct{ field, size string }{{"memory", g.Memory}, {"disk", g.Disk}, {"docker", g.Docker}} {
 		if !guestSize.MatchString(f.size) {
 			problems = append(problems, fmt.Sprintf("%s is %q, not a whole number of MiB, GiB or TiB, as 8GiB.", f.field, f.size))
 		}

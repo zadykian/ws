@@ -19,7 +19,7 @@ func heldAtSlot1() string {
 }
 
 func twoGuests(t *testing.T, labSlot string) []values.Guest {
-	other := values.Guest{Name: "other", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB"}
+	other := values.Guest{Name: "other", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB", Docker: "100GiB"}
 	return []values.Guest{
 		resolvedWith(t, lab, "WS_TUNNEL_ADDRESS: "+labSlot+"\n"),
 		resolvedWith(t, other, "WS_TUNNEL_ADDRESS: 10.99.3.1/24\n"),

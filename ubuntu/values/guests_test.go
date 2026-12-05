@@ -9,8 +9,8 @@ import (
 )
 
 const twoGuests = `WS_INCUS_GUESTS:
-  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}
-  - {name: build-2, address: 10.100.0.11, cpu: 2, memory: 4096MiB, disk: 1TiB}
+  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: build-2, address: 10.100.0.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
 `
 
 func TestNoGuestIsDeclaredByDefault(t *testing.T) {
@@ -25,14 +25,14 @@ func TestParseHostTakesTheGuests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Guest{Name: "build-2", Address: "10.100.0.11", CPU: 2, Memory: "4096MiB", Disk: "1TiB"}
+	want := Guest{Name: "build-2", Address: "10.100.0.11", CPU: 2, Memory: "4096MiB", Disk: "1TiB", Docker: "100GiB"}
 	if len(h.Incus.Guests) != 2 || h.Incus.Guests[1] != want {
 		t.Errorf("guests = %+v, want two, the second %+v", h.Incus.Guests, want)
 	}
 }
 
 func TestParseHostRefusesABadGuest(t *testing.T) {
-	good := "name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB"
+	good := "name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 90GiB"
 	for name, tc := range map[string]struct{ guest, want string }{
 		"empty name":           {strings.Replace(good, "name: lab", "name: ''", 1), "name"},
 		"a capital":            {strings.Replace(good, "lab", "Lab", 1), "name"},
@@ -49,6 +49,9 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		"a memory in bytes":    {strings.Replace(good, "8GiB", "8000", 1), "memory"},
 		"a disk in percent":    {strings.Replace(good, "200GiB", "50%", 1), "disk"},
 		"a zero disk":          {strings.Replace(good, "200GiB", "0GiB", 1), "disk"},
+		"no docker":            {strings.Replace(good, ", docker: 90GiB", "", 1), "docker"},
+		"a docker in percent":  {strings.Replace(good, "90GiB", "50%", 1), "docker"},
+		"a zero docker":        {strings.Replace(good, "90GiB", "0GiB", 1), "docker"},
 	} {
 		data := "WS_INCUS_GUESTS:\n  - {" + tc.guest + "}\n"
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "WS_INCUS_GUESTS") || !strings.Contains(err.Error(), tc.want) {

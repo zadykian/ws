@@ -26,7 +26,7 @@ func slotted(t *testing.T, g values.Guest) values.GuestTunnel {
 	return tunnel
 }
 
-var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8GiB", Disk: "200GiB"}
+var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8GiB", Disk: "200GiB", Docker: "100GiB"}
 
 // heldGuest is what incus lists for a guest ws made. It holds the declared keys and Incus's own,
 // such as volatile.* and image.*. A first object has another profile than ws's.
@@ -224,7 +224,7 @@ func TestGuestsRefuseAnAddressOfAnotherPrefixLengthBeforeAnyInstance(t *testing.
 
 func TestGuestsRefuseAGuestOfSlotZeroAmongSeveral(t *testing.T) {
 	m := effecttest.NewMachine()
-	other := values.Guest{Name: "other", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB"}
+	other := values.Guest{Name: "other", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB", Docker: "100GiB"}
 	guests := []values.Guest{resolvedWith(t, lab, "WS_TUNNEL_ADDRESS: 10.99.1.1/24\n"), resolvedWith(t, other, "")}
 	_, err := Guests(t.Context(), m, guests, release, &effecttest.Out{})
 	if err == nil || !strings.Contains(err.Error(), "other: WS_TUNNEL_ADDRESS is 10.99.0.1/24, slot 0") {
