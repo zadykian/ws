@@ -20,11 +20,11 @@ boot. Each of the bootstrap's reloads draws the run's random delay again, and on
 past: an upgrade then holds dpkg's lock under the bootstrap.
 
 The runner's `/etc/ws/values.yml` sets a zram device of 64 MiB, which base makes and swaps to in
-place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop device, which
+place of waagent's swap file. Incus's pool is a sparse file of 48 GiB on a loop device, which
 `WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. The file declares `ci`, with 4
-CPUs, 6 GiB of memory and 24 GiB of disk, and `ci`'s own values name its tunnel. The cases are
-[host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
-`ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host.
+CPUs, 6 GiB of memory, 24 GiB of disk and 8 GiB of Docker's volume, and `ci`'s own values name its
+tunnel. The cases are [host-checks.sh](../host-checks.sh) on the host, then
+[guest-checks.sh](../guest-checks.sh) in `ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host.
 
 CI builds ws from the tree, never from a release. The tree goes in `/opt/ws`, root's alone, and
 [`.tools/install-build`](../../.tools/install-build) installs the build as `/usr/local/bin/ws`, the
