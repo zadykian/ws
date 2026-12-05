@@ -53,7 +53,8 @@ A label held by one of the caller's own forks returns that fork. A label stands 
 in every operation: a word that names no fork below the caller is the label of the nearest one
 below it. `WS_FORKS` bounds a create by its depth and the forks that run, those in flight counted.
 At its total, a create removes the oldest fork that is clean ([The guard](#the-guard)), runs no
-command and holds no fork. With none, it fails and names the caller's own stopped forks.
+command and holds no fork. A create from that fork fails while it goes. With none, it fails and
+names the caller's own stopped forks.
 
 ### A fork's devices
 

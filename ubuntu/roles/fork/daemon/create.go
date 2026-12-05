@@ -14,13 +14,15 @@ import (
 const exitTempFail = 75
 
 // creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
-// parent's lock, the ids taken, their count, the forks removed to make room, and the starts of
-// execs, which count against WS_FORKS running too.
+// parent's lock, the ids taken, their count and their parents, and the forks being removed. It counts the creates
+// and removals that ended, and the execs' starts, which count against WS_FORKS running too.
 type creates struct {
 	mu       sync.Mutex
 	parents  map[string]*sync.Mutex
 	ids      map[int]bool
 	pending  int
+	done     int
+	sources  map[string]int
 	removing map[string]bool
 	starting int
 }
@@ -53,15 +55,16 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	if !ok {
 		return wire.CreateReply{}, errNotFound
 	}
-	if child := labelled(tree, caller, label); child != "" {
+	removing, _ := s.creating.held()
+	if child := labelled(tree, caller, label, removing); child != "" {
 		return wire.CreateReply{Fork: entryOf(tree, child)}, nil
 	}
-	sl, err := s.take(ctx, tree, caller)
+	tree, sl, err := s.take(ctx, caller)
 	if err != nil {
 		return wire.CreateReply{}, err
 	}
 	defer s.give(sl)
-	if err := s.makeRoom(ctx, tree, sl.victim); err != nil {
+	if err := s.makeRoom(ctx, sl.victim); err != nil {
 		return wire.CreateReply{}, err
 	}
 	name, err := s.nextName(ctx, tree, parent)
@@ -115,10 +118,10 @@ func freeID(tree *Tree, taken map[int]bool) int {
 }
 
 // labelled returns the parent's own fork that holds label, or "": a label is unique among one
-// parent's forks alone.
-func labelled(tree *Tree, parent, label string) string {
+// parent's forks alone. A fork being removed holds its label no more.
+func labelled(tree *Tree, parent, label string, removing map[string]bool) string {
 	for _, child := range tree.Children(parent) {
-		if n, _ := tree.Node(child); label != "" && n.State.Label == label {
+		if n, _ := tree.Node(child); label != "" && n.State.Label == label && !removing[child] {
 			return child
 		}
 	}
