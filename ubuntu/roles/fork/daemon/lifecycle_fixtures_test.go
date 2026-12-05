@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/netip"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -73,14 +74,15 @@ func guestA() Instance {
 		Devices: devs, Expanded: devs}
 }
 
-// lifecycleHost is a service over the copying machine.
+// lifecycleHost is a service over the copying machine, with the bridge 10.100.0.1/24 and a's
+// address reserved.
 func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
 	t.Helper()
 	m := &copying{Machine: effecttest.NewMachine()}
 	f := &fakeListen{}
 	svc := service(t, m.Machine, f)
 	svc.M = m
-	svc.limits = Limits{Running: 4, Total: 8, Depth: 3}
+	svc.limits = Limits{Running: 4, Total: 8, Depth: 3, Bridge: netip.MustParsePrefix("10.100.0.1/24"), Reserved: []netip.Addr{netip.MustParseAddr("10.100.0.10")}}
 	return svc, m, f
 }
 
