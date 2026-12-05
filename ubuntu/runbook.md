@@ -89,22 +89,38 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 ## The tailnet
 
 A host joins the tailnet by an OAuth client's secret ([tailscale](roles/tailscale/README.md)).
-These steps are the maintainer's, once for the tailnet, and the last for each host.
+These steps are the maintainer's, once for the tailnet, and the last two for each host.
 
-1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls,
-   before a host first advertises its slot. The policy approves a route only when a host first
-   advertises it, so a route that waited needs the console's click
-   ([The routes](roles/tailscale/README.md#the-routes)).
-   Check in the editor, by its tests or Preview rules, that no host reaches anything, and
-   whether the empty `acls` ends the allow-all default. Keep a `tests` section out of the file:
-   its test refuses one.
-2. Make an OAuth client that may create auth keys, with the tag `tag:ws-host`. Its secret shows
-   once.
+1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
+   host first advertises its slot. The policy approves a route only when a host first advertises it,
+   so a route that waited needs the console's click
+   ([The routes](roles/tailscale/README.md#the-routes)). Check in the editor, by its tests or
+   Preview rules, that no host reaches anything, and whether the empty `acls` ends the allow-all
+   default. Keep a `tests` section out of the file: its test refuses one.
+2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
 3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares
    `WS_TAILSCALE_AUTHKEY`, empty.
 4. In a clone of the secrets repository, run `fnox -P HOSTNAME set WS_TAILSCALE_AUTHKEY --provider
    host` with the secret on standard input, and land it by a pull request.
 5. Run `ws ubuntu host setup --secrets` at the host. The unit `state/tailscale-up` joins the node.
+6. Behind a home router with a public IPv4 address, send UDP 41641 to the host, so that a device
+   behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
+   RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:
+
+   ```routeros
+   /ip dhcp-server lease make-static [find host-name=HOST]
+   /ip firewall nat add chain=dstnat in-interface-list=WAN protocol=udp dst-port=41641 \
+       action=dst-nat to-addresses=ADDRESS to-ports=41641
+   ```
+
+   Or turn NAT-PMP on, with no lease pinned: tailscaled asks for the port itself. So can any
+   device of the LAN, with no authentication. `ether1` and `bridge` are the default's names:
+
+   ```routeros
+   /ip nat-pmp set enabled=yes
+   /ip nat-pmp interfaces add interface=ether1 type=external
+   /ip nat-pmp interfaces add interface=bridge type=internal
+   ```
 
 ## The SSH keys
 
