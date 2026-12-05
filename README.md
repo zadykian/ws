@@ -37,7 +37,7 @@ it has any:
 - [`gitproxy`](ubuntu/roles/gitproxy): on a host, a git proxy a guest, which adds the host's tokens to
   the guest's calls to GitHub and git's servers.
 - [`fork`](ubuntu/roles/fork): on a host, the service that serves a guest's forks and keeps their
-  limits, `WS_FORKS`, with a handle for each guest.
+  limits, `WS_FORKS`, and the host-wide semaphores, `WS_SEMAPHORES`, with a handle for each guest.
 - [`registry`](ubuntu/roles/registry): on a host, a pull-through mirror of each image registry of
   `WS_REGISTRY`, which every guest's Docker reads, and a writable registry for their build cache.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
