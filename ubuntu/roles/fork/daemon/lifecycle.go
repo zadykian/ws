@@ -268,6 +268,10 @@ func (s *Service) listen(f Fork) error {
 	if err := s.ensureDir(f.Name, Node{State: State{ID: f.ID, Parent: f.Parent}}); err != nil {
 		return err
 	}
+	top := f.Parent
+	if a, ok := s.attached[f.Parent]; ok {
+		top = a.top
+	}
 	s.detach(f.Name)
-	return s.attach(f.Name)
+	return s.attach(f.Name, top)
 }
