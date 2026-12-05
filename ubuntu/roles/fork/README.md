@@ -73,6 +73,11 @@ A fork's devices are its parent's, by their shape. Its `fork` device leads to it
 as its own id, and a `tcp:` proxy runs as its id. Every other socket leads to its root ancestor's,
 as that guest's id: only that id passes that guest's directory, which holds the sockets of secrets.
 
+The part `claude` gives the fork its root guest's claude volume as its device `claude`, at any
+depth. Transcripts, memory and the login are then the tree's
+([claude](../claude/README.md#shared-with-the-forks)). A create fails where that guest holds no
+such device, and a fork's removal leaves the volume.
+
 ### A fork's address
 
 The copy names the fork's port `ws-fN`, N its id less 900000, and drops its parent's address and
