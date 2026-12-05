@@ -1,7 +1,6 @@
 package claude
 
 import (
-	"context"
 	"encoding/json"
 	"strconv"
 	"testing"
@@ -27,16 +26,7 @@ func settingsMachine() *effecttest.Machine {
 // write plans and applies the parts, and keeps what they wrote as the file.
 func write(t *testing.T, m *effecttest.Machine, parts []resource.Resource) {
 	for _, p := range parts {
-		changes, err := p.Plan(context.Background())
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, c := range changes {
-			if err := c.Apply(context.Background()); err != nil {
-				t.Fatal(err)
-			}
-			m.Files[userSettings] = []byte(m.Inputs[len(m.Inputs)-1])
-		}
+		claudecfgtest.Apply(t, m, userSettings, p)
 	}
 }
 

@@ -21,6 +21,9 @@ const settingsFile = "/Users/v/.claude/settings.json"
 func plan(t *testing.T, m *effecttest.Machine, apply bool) []string {
 	claudecfgtest.ExpectWrite(m, "", settingsFile)
 	s := claude.Settings(m, "/Users/v")
+	if apply {
+		return claudecfgtest.Apply(t, m, settingsFile, s)
+	}
 	changes, err := s.Plan(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -28,12 +31,6 @@ func plan(t *testing.T, m *effecttest.Machine, apply bool) []string {
 	var reports []string
 	for _, c := range changes {
 		reports = append(reports, c.String())
-		if apply {
-			if err := c.Apply(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-			m.Files[settingsFile] = []byte(m.Inputs[len(m.Inputs)-1])
-		}
 	}
 	return reports
 }
