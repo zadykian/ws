@@ -58,7 +58,7 @@ func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 		if private != "" {
 			guests[private] += "WS_PRIVATE_NETWORK: true\n"
 		}
-		want = append(append([]string{"type filter hook forward priority -300; policy accept;"}, want...),
+		want = append(append([]string{"type filter hook forward priority -300; policy accept;", dockerDrop}, want...),
 			`oifname "ikeward0" drop`)
 		got := guestOut(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", guests)
 		if !slices.Equal(got, want) {

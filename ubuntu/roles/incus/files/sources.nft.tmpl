@@ -67,9 +67,12 @@ table bridge ws_sources {
 # ws-egress-vpn after this file reloads. It spares a guest's own tunnel, as a floor may cover the
 # slots where no guest is private. No other forward leaves by ikeward0, a guest's, a container's or
 # a peer's. The last drop names no source, so it holds with no VPN too, and ends the chain.
+# The first drops what Docker's bridges forward into incusbr0 as a new connection: Docker
+# masquerades it as the bridge's address, which ws-ingress lets reach TCP 22.
 table ip ws_guest_out {
     chain forward {
         type filter hook forward priority -300; policy accept;
+        iifname { "docker0", "br-*" } oifname "incusbr0" ct state != { established, related } drop
 {{- range .Incus.Guests }}{{ if .Link }}
 {{- if .Private }}
         iifname "ikeward0" oifname "{{ .Link }}" ct state established,related accept
