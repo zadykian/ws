@@ -120,7 +120,7 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
   one, `systemd-creds`, apt and an installer among them. A kind hands them to a command of ws's
   own alone, which reads them from its env
   ([run](../../../engine/core/kind/state.md)). A command that needs a value takes it on its
-  standard input or from a file of root's. The commands that ws runs for cld, claude and git start
+  standard input or from a file of root's. The commands that ws runs for claude and git start
   from a cleared env, with `HOME` and `PATH` alone. What mise itself runs, as its apt packages and
   their maintainer scripts, starts under fnox's exec and keeps every input.
 

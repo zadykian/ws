@@ -34,8 +34,8 @@ Where the title shows:
 - Ghostty's tab, through `ssh ws` with no tmux on ws.
 - Zed's terminal toolbar, as [Zed's tmux](../zed/README.md#terminals-in-tmux) passes it on. Zed's tab takes
   no title.
-- Not past cld's tmux, which leaves `set-titles` off. A status line that names `#{pane_title}`, as
-  tmux's default does, shows it.
+- Not past a tmux that leaves `set-titles` off, its default. A status line that names
+  `#{pane_title}`, as tmux's default does, shows it.
 
 Outside tmux, the watcher writes to the terminal while lazygit draws. Where a frame of lazygit's
 takes more than one write, the title may land inside it and leave stray characters until those
