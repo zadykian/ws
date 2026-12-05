@@ -3,6 +3,8 @@ package registry
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -160,5 +162,24 @@ func TestWipeStartsTheUnitAfterAFailedRemoval(t *testing.T) {
 	}
 	if !slices.Equal(log, []string{"stop ws-registry@cache.service", findCache, "start ws-registry@cache.service"}) {
 		t.Errorf("calls %q", log)
+	}
+}
+
+// The timer runs the wipe each 15 minutes from the boot, and its service runs the command that wipes
+// only past the mark.
+func TestWipeTimerRunsTheCommandEvery15Minutes(t *testing.T) {
+	for file, wants := range map[string][]string{
+		"ws-registry-wipe.timer":   {"\nOnBootSec=15min\n", "\nOnUnitActiveSec=15min\n", "\nWantedBy=timers.target\n"},
+		"ws-registry-wipe.service": {"\nType=oneshot\n", "\nExecStart=/usr/local/bin/ws ubuntu host registry wipe\n"},
+	} {
+		data, err := fs.ReadFile(os.DirFS("files"), file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range wants {
+			if !strings.Contains(string(data), want) {
+				t.Errorf("%s lacks %q", file, want)
+			}
+		}
 	}
 }

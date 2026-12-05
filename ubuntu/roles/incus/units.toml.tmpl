@@ -94,7 +94,7 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owne
 # from the image, edited where its keys differ, and started. It runs after the agents' keys and
 # sockets. It runs after the git proxies', which the guests' setups reach GitHub by, and the apt
 # cache's, which their apt reaches the archive by. It runs after the registry's mirrors, whose file
-# each guest gets. Those wait on the agents' keys.
+# each guest gets, and the timer that wipes them. Those wait on the agents' keys.
 [state.incus-guests]
-after = "state/registry-instances"
+after = "service/registry-wipe"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }
