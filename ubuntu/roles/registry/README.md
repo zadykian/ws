@@ -11,8 +11,9 @@ The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.h
 | Unit | What it does |
 | --- | --- |
 | `tree/registry` | Unpacks the pinned release of distribution's registry into `/usr/local/lib/ws/registry`. |
-| `state/registry-datasets` | Makes the datasets `ws/registry` and `ws/registry/mirrors`, and sets the second's size. |
+| `state/registry-datasets` | Makes the datasets `ws/registry`, `ws/registry/mirrors` and `ws/registry/cache`, and sets the last two's sizes. |
 | `service/registry-mount` | Mounts `ws/registry/mirrors` at `/var/lib/registry/mirrors`. |
+| `service/registry-cache-mount` | Mounts `ws/registry/cache` at `/var/lib/registry/cache`. |
 | `service/registry` | Writes `ws-registry.target` and `ws-registry@.service`, and restarts the target, so every instance, where a file changed or a running instance's binary is not the tree's. |
 | `state/registry-instances` | Writes each mirror's config and keeps its unit running, then writes the file that names the mirrors. |
 
@@ -29,8 +30,10 @@ beside them. `ws/registry` holds no files. `ws/registry/mirrors` is a legacy mou
 own unit, [var-lib-registry-mirrors.mount](files/var-lib-registry-mirrors.mount), mounts it after
 Incus starts, which imports the pool. Its `refquota` and its `refreservation` are
 `WS_REGISTRY`'s `mirror`, 100GiB by default: the mirrors never take a guest's space, and a guest's
-snapshots never take theirs, as for a guest's disk. A run sets a changed size at once, and
-a size that the pool cannot reserve fails there.
+snapshots never take theirs, as for a guest's disk. `ws/registry/cache` is the build cache's, and
+its own unit, [var-lib-registry-cache.mount](files/var-lib-registry-cache.mount), mounts it the
+same way, at `/var/lib/registry/cache`: its size is `WS_REGISTRY`'s `cache`, 100GiB by default. A
+run sets a changed size at once, and a size that the pool cannot reserve fails there.
 
 ## The mirrors
 
