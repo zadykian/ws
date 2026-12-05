@@ -34,6 +34,10 @@ type Instance struct {
 	Config   map[string]string            `json:"config"`
 	Devices  map[string]map[string]string `json:"devices"`
 	Expanded map[string]map[string]string `json:"expanded_devices"`
+	// State holds the PID on the host of a running instance's init.
+	State struct {
+		PID int `json:"pid"`
+	} `json:"state"`
 }
 
 // incus runs incus with args, bounded by limit.

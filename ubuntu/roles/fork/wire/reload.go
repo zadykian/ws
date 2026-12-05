@@ -38,9 +38,11 @@ func (l Limits) Equal(o Limits) bool {
 }
 
 // ReloadReply is reload's reply: the limits now held, the names that have a listener, and the
-// instances that hold an id and a directory but lack one.
+// instances that hold an id and a directory but lack one. At a check, Drift is what the parts
+// keep out of line.
 type ReloadReply struct {
 	Limits    Limits   `json:"limits"`
 	Listeners []string `json:"listeners"`
 	Missing   []string `json:"missing,omitempty"`
+	Drift     []string `json:"drift,omitempty"`
 }

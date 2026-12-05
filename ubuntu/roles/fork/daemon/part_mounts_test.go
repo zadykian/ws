@@ -37,13 +37,20 @@ func mountLineOf(name, options string) string {
 	return "1234 25 0:123 / " + mountDir(name) + " " + options + " shared:500 - zfs ws/containers/" + name + " rw,xattr,posixacl\n"
 }
 
-// mountsHost is a service whose one part is the mounts', where Incus holds a and its fork a-2,
-// stopped and born.
+// bornA2 is a's fork a-2, stopped and born.
+func bornA2() Instance {
+	return Instance{Name: "a-2", Status: "Stopped", Config: map[string]string{KeyID: "900007", KeyParent: "a", KeyBorn: "2026-12-05T10:00:00Z"}}
+}
+
+// mountsHost is a service whose one part is the mounts', where Incus holds a, which runs with no
+// device, and its fork a-2.
 func mountsHost(t *testing.T) (*effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
-	fork := Instance{Name: "a-2", Status: "Stopped", Config: map[string]string{KeyID: "900007", KeyParent: "a", KeyBorn: "2026-12-05T10:00:00Z"}}
-	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), fork)}
+	a := guestA()
+	a.State.PID = aPID
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, bornA2())}
 	mountResults(m.Machine, "a-2", 900007, "a")
+	aShows(m.Machine)
 	part := mountsPart(svc)
 	svc.Parts = []Part{part}
 	return m.Machine, part
@@ -60,13 +67,18 @@ func runs(calls []string) []string {
 	return out
 }
 
+// The mount lasts while a takes the device, and no longer: Incus's next mount of the fork's
+// volume would take it down.
 func TestCreatedMountsTheDatasetRwThenTheBindRo(t *testing.T) {
 	m, part := mountsHost(t)
 	if err := part.Created(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := runs(m.Calls), []string{mountA2, bindA2}; !slices.Equal(got, want) {
+	if got, want := runs(m.Calls), []string{mountA2, bindA2, umountA2}; !slices.Equal(got, want) {
 		t.Errorf("runs = %q, want %q", got, want)
+	}
+	if add := called(m.Calls, addDevice("a", "a-2", 900007)); add < called(m.Calls, bindA2) || add > called(m.Calls, umountA2) {
+		t.Errorf("calls = %q, want a's device added between the bind and the umount", m.Calls)
 	}
 	for dir, mode := range map[string]uint32{forksDir: 0o700, "/var/lib/ws/forks/a-2": 0o755, "/var/lib/ws/forks/a-2/rootfs": 0o755} {
 		if got, ok := m.Dirs[dir]; !ok || uint32(got) != mode {
@@ -75,15 +87,16 @@ func TestCreatedMountsTheDatasetRwThenTheBindRo(t *testing.T) {
 	}
 }
 
-// A mount that mountinfo shows read-only is the service's, kept over a restart: no command runs.
+// A mount that mountinfo shows read-only stayed from a run that ended under it: it mounts no
+// second time, and goes as any other.
 func TestMountIsReadFromMountinfo(t *testing.T) {
 	m, part := mountsHost(t)
 	m.Files[mountinfo] = []byte(mountLineOf("a-5", "rw") + mountLineOf("a-2", "ro,relatime"))
 	if err := part.Created(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	if got := runs(m.Calls); len(got) != 0 {
-		t.Errorf("runs = %q, want none", got)
+	if got, want := runs(m.Calls), []string{umountA2}; !slices.Equal(got, want) {
+		t.Errorf("runs = %q, want %q", got, want)
 	}
 }
 
@@ -94,12 +107,12 @@ func TestARwMountTakesTheBindAlone(t *testing.T) {
 	if err := part.Created(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := runs(m.Calls), []string{bindA2}; !slices.Equal(got, want) {
+	if got, want := runs(m.Calls), []string{bindA2, umountA2}; !slices.Equal(got, want) {
 		t.Errorf("runs = %q, want %q", got, want)
 	}
 }
 
-// A bind that fails leaves no read-write mount behind.
+// A bind that fails leaves no read-write mount behind, and a takes no device of it.
 func TestAFailedBindUnmounts(t *testing.T) {
 	m, part := mountsHost(t)
 	m.Results["mount -o remount,bind,ro,nosuid,nodev /var/lib/ws/forks/a-2"] = effecttest.Result{Err: errors.New("exit status 32")}
@@ -108,6 +121,22 @@ func TestAFailedBindUnmounts(t *testing.T) {
 	}
 	if got, want := runs(m.Calls), []string{mountA2, bindA2, umountA2}; !slices.Equal(got, want) {
 		t.Errorf("runs = %q, want %q", got, want)
+	}
+	if got := devicesOf(m.Calls); len(got) != 0 {
+		t.Errorf("devices = %q, want none", got)
+	}
+}
+
+// Incus took the mount down as a took the device: the umount fails on a mount that is gone.
+func TestAMountThatIncusTookDownIsNoError(t *testing.T) {
+	m, part := mountsHost(t)
+	m.Results["umount /var/lib/ws/forks/a-2"] = effecttest.Result{Err: errors.New("exit status 32")}
+	if err := part.Created(t.Context(), forkOf); err != nil {
+		t.Errorf("Created = %v, want no error", err)
+	}
+	m.Files[mountinfo] = []byte(mountLineOf("a-2", "ro"))
+	if err := part.Created(t.Context(), forkOf); err == nil {
+		t.Error("Created passed, want the failure of the umount of a mount that stays")
 	}
 }
 
@@ -134,21 +163,28 @@ func TestRemovingAGoneMountIsNoError(t *testing.T) {
 	}
 }
 
-// After a boot mountinfo holds no mount of the service's: reconcile mounts each born fork again.
-func TestReconcileRemountsAfterABoot(t *testing.T) {
+// a lacks its device of a-2: reconcile adds it over the mount, and makes the directory again.
+func TestReconcileAddsAMissingDeviceOverTheMount(t *testing.T) {
 	m, part := mountsHost(t)
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := runs(m.Calls), []string{mountA2, bindA2}; !slices.Equal(got, want) {
+	if got, want := runs(m.Calls), []string{mountA2, bindA2, umountA2}; !slices.Equal(got, want) {
 		t.Errorf("runs = %q, want %q", got, want)
+	}
+	if _, ok := m.Dirs["/var/lib/ws/forks/a-2/rootfs"]; !ok {
+		t.Errorf("directories = %v, want a-2's rootfs, the device's source", m.Dirs)
 	}
 }
 
-func TestReconcileKeepsAHeldMount(t *testing.T) {
+// a holds its device of a-2 and shows a-2's root: reconcile mounts nothing.
+func TestReconcileMountsNothingWhereTheAncestorShowsTheRoot(t *testing.T) {
 	m, part := mountsHost(t)
-	m.Files[mountinfo] = []byte(mountLineOf("a-2", "ro"))
-	m.Dirs[forksDir], m.Dirs["/var/lib/ws/forks/a-2"] = 0o700, 0o755
+	a := guestA()
+	a.State.PID = aPID
+	a.Devices["fork-7"] = shown("a-2")
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, bornA2())}
+	aShows(m, "a-2")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +210,7 @@ func TestReconcileRemovesTheDirectoryOfAGoneFork(t *testing.T) {
 }
 
 // A reconcile between a removal's Removing and Incus's delete mounts nothing again, so the delete
-// meets no busy dataset. Once the removal ends, a fork that Incus kept mounts again.
+// meets no busy dataset. Once the removal ends, a fork that Incus kept shows in a again.
 func TestReconcileMountsNoForkWhoseRemovalIsInFlight(t *testing.T) {
 	m, part := mountsHost(t)
 	if err := part.Removing(t.Context(), forkOf); err != nil {
@@ -192,7 +228,7 @@ func TestReconcileMountsNoForkWhoseRemovalIsInFlight(t *testing.T) {
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := runs(m.Calls), []string{mountA2, bindA2}; !slices.Equal(got, want) {
+	if got, want := runs(m.Calls), []string{mountA2, bindA2, umountA2}; !slices.Equal(got, want) {
 		t.Errorf("runs = %q, want %q once the removal ended", got, want)
 	}
 }
