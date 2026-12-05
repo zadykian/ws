@@ -7,14 +7,18 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 )
 
 var rootUser = account.User{Name: "root", Home: "/root"}
 
+// rootPrefix starts each command that ws runs through root's account.
+const rootPrefix = "env -i -C /root HOME=/root " + account.SystemPath
+
 func TestTelemetryPlan(t *testing.T) {
 	m := effecttest.NewMachine()
 	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
-	m.Results[`env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh `+tel.file().Path()] = effecttest.Result{}
+	claudecfgtest.ExpectWrite(m, rootPrefix, tel.file().Path())
 	changes, err := tel.Plan(context.Background())
 	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "create") {
 		t.Fatalf("new file: %v %v", changes, err)

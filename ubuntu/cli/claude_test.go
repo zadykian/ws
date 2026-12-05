@@ -10,7 +10,9 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/internal/claudecfg"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 )
 
 // claudeProcess is a process as root on the values given. Its units are a fake, as the claude
@@ -51,8 +53,7 @@ func TestClaudeCheckExitsZeroWhenDone(t *testing.T) {
 func TestClaudeSettingsHoldTheCapsAtTheCores(t *testing.T) {
 	const file = "/root/.claude/settings.json"
 	m, ws := claudeProcess("---\n")
-	m.Results[`env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin `+
-		`sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh `+file] = effecttest.Result{}
+	claudecfgtest.ExpectWrite(m, "env -i -C /root HOME=/root "+account.SystemPath, file)
 	if status, _, stderr := ws("settings"); status != 0 || len(m.Inputs) != 1 {
 		t.Fatalf("settings: status = %d, stderr %q, inputs %d", status, stderr, len(m.Inputs))
 	}

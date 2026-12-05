@@ -11,7 +11,6 @@ import (
 
 const (
 	settingsPath = "/home/u/.claude/settings.json"
-	writeCall    = `sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh ` + settingsPath
 	// capsAt4Report names both caps at the 4 cores of newSettings, as a report does.
 	capsAt4Report = "env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=4, env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS=4"
 	// capsAt4 is env with both caps at 4, as a file holds it.
@@ -25,7 +24,7 @@ var setFiles = fstest.MapFS{
 
 func newSettings(set string) (*effecttest.Machine, UserSettings) {
 	m := effecttest.NewMachine()
-	m.Results[writeCall] = effecttest.Result{}
+	m.Results[strings.Join(WriteCommand(settingsPath), " ")] = effecttest.Result{}
 	return m, UserSettings{File: File{M: m, Home: "/home/u", Pass: m.PassInput}, Files: setFiles, Permissions: set, Cores: 4}
 }
 
