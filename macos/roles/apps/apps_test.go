@@ -19,7 +19,7 @@ var appOf = map[string]string{
 	"Discord.app":          "discord",
 	"Claude.app":           "claude",
 	"Zed.app":              "zed",
-	"Ghostty.app":          "ghostty",
+	"Rex.app":              "rex-app",
 	"Yandex Telemost.app":  "yandextelemost",
 	"Rectangle Pro.app":    "rectangle-pro",
 	"Stats.app":            "stats",

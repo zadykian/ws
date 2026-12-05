@@ -1,7 +1,0 @@
-# Ghostty, as mise's cask, which needs no Homebrew. A cask takes the latest alone, and Ghostty then
-# updates itself, as /etc/ws/ghostty says. The font that its settings name comes with Rex's role.
-# ws's units write the settings and the line that reads them.
-[bootstrap.packages]
-"brew-cask:ghostty" = "latest"
-"ws:file/ghostty-conf" = "in-sync"
-"ws:file/ghostty-line" = "in-sync"

@@ -57,7 +57,7 @@ gates' tools and CI.
   ([Releases](../.github/workflows/release.md)).
 - `macos/`: the Mac's side ([The Mac](../macos/README.md)), its roles in `macos/roles/`.
   Above them sit the packages that serve them all, `cli`, `values`, `facts` and `internal`, and
-  the runbook. A role's `files/` holds what its units write, as Ghostty's settings and Zed's
+  the runbook. A role's `files/` holds what its units write, as zsh's settings and Zed's
   keymap. `checks/` holds the trials that only a real Mac settles
   ([The Mac's checks](../macos/checks/README.md)).
 - `internal/`: what both sides share, as `setup` and `gitcfg`. It names neither side.
@@ -106,8 +106,7 @@ secrets task. It fails a pull request, but for its try cases, which warn alone (
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`
 sets up a Mac on GitHub's macOS runner by `ws macos setup`, whose last run must call no sudo and whose
-`--plan` must exit 0. Its last cases run cld from its release
-([Ghostty and cld on the Mac](../.github/workflows/client-cld.md)). A run of `mise
+`--plan` must exit 0. A run of `mise
 bootstrap` sets up the machine that runs it, as below.
 
 The hooks check a commit for the local list's words. This checks any other text, such as a pull
@@ -171,8 +170,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   [seward](../macos/roles/ssh/README.md#seward),
   [ikeward](../macos/roles/ikeward/README.md#ikeward)). The lock's SHA-256 of
   age-plugin-yubikey is GitHub's digest, as its publisher lists none. The
-  Mac's casks, Ghostty, Zed, Rex and their font, take their latest by mise's `brew-cask`, outside the
-  rule ([ghostty](../macos/roles/ghostty/README.md#ghostty), [rex](../macos/roles/rex/README.md#the-casks)). So do the apps' fifteen. mise checks no
+  Mac's casks, Zed, Rex and their font, take their latest by mise's `brew-cask`, outside the
+  rule ([zed](../macos/roles/zed/README.md#the-install), [rex](../macos/roles/rex/README.md#the-casks)). So do the apps' fifteen. mise checks no
   signature on them and strips their quarantine, and eleven take the SHA-256 of Homebrew's API at
   run time, four none. Logi's installer runs as root,
   unchecked ([apps](../macos/roles/apps/README.md#the-casks)). The Mac's formulae, devtools',

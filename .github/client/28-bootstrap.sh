@@ -1,8 +1,8 @@
 #!/bin/bash
 # ws macos setup with the Mac's frame, as the runbook runs it, on the tree in /opt/ws as it stands.
 # Its plan before the first run must exit 2. The first run installs mise and links the plugin, and
-# runs the build in /usr/local/bin. It sets up ssh, git and cld from the job's
-# values.yml, with the stand-ins of cld and the stand-in ws's tools (client-standins.sh). It makes the
+# runs the build in /usr/local/bin. It sets up ssh and git from the job's
+# values.yml, with the stand-in ws's tools (client-standins.sh). It makes the
 # Mac's WireGuard key too (30-key.sh). Then the plan must exit 0, and a second run must call sudo not once, as a run
 # that changes nothing asks no password.
 # A spec whose unit no line names, and that has a change, must fail the plan, which ws unit read

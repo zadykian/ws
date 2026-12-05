@@ -183,7 +183,7 @@ input `WS_GITHUB_TOKEN`, and its git proxy adds it to a guest's calls
 signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay manual:
 
 - the machine account `@zadykiand`. Verify `su@zadykian.dev` on it, so that GitHub verifies its
-  commits, and turn on its 2FA. Accept its invites to ws, cld and ikeward. Give it no access to the
+  commits, and turn on its 2FA. Accept its invites to ws and ikeward. Give it no access to the
   secrets repository, which the server reads by its deploy key alone. A `repo` token reaches every
   repository the account can, so its invites are its only limit. Root's login keys stay
   `@zadykian`'s: `ssh-import-id` imports those, not the machine account's;
@@ -202,7 +202,7 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
   ([Rex](macos/runbook.md#rex));
 - Fresh's trust, once per repository: press T, then Enter
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
-- the ruleset on every branch of ws, cld and ikeward, after the machine account's stack lands. It
+- the ruleset on every branch of ws and ikeward, after the machine account's stack lands. It
   requires signed commits, so that GitHub refuses an unsigned push from ws
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
 - the local list of words: set the secret `FORBIDDEN_WORDS` on GitHub, and place

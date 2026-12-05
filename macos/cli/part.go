@@ -2,8 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
-	"path"
 
 	"github.com/spf13/cobra"
 
@@ -12,28 +10,12 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/macos/facts"
 	"github.com/zadykian/ws/macos/roles/cable"
-	"github.com/zadykian/ws/macos/roles/cld"
 	"github.com/zadykian/ws/macos/roles/networks"
 	"github.com/zadykian/ws/macos/values"
 )
 
 // The Mac's parts that are no file: each a command of ws that a run state's unit runs, as the
 // user, with --check as its check. Each reads as the user, and a write of root's goes through sudo.
-
-// newCldCmd returns ws macos cld, which cld's unit runs.
-func newCldCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Procedure("cld", "install cld into ~/.local/bin, and keep it at its latest release",
-		"It installs cld with the install.sh of its latest release where it is missing, and runs cld "+
-			"update where a newer release is out. A cld built from a clone is left as it is. A failed "+
-			"install or update, or a latest release that it cannot read, is a warning.",
-		func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
-			home, err := homeOf(p)
-			if err != nil {
-				return nil, err
-			}
-			return []resource.Resource{&cld.Cld{Home: home, M: p.Machine, Out: out}}, nil
-		})
-}
 
 // newCableCmd returns ws macos cable, which the cable's unit runs.
 func newCableCmd(p enginecli.Env) *cobra.Command {
@@ -71,13 +53,4 @@ func newNetworksCmd(p enginecli.Env) *cobra.Command {
 // serversOf reads each server's values, checked as the units' facts are.
 func serversOf(p enginecli.Env) ([]facts.Server, error) {
 	return facts.Servers(p.Machine, values.Dir(p.Getenv, p.Pwd))
-}
-
-// homeOf returns the user's home from HOME.
-func homeOf(p enginecli.Env) (string, error) {
-	home := p.Getenv("HOME")
-	if !path.IsAbs(home) {
-		return "", fmt.Errorf("HOME %q names no home: run it from the user's own shell", home)
-	}
-	return home, nil
 }

@@ -216,8 +216,8 @@ with a guest, and trial 21, in Rex's pane, last.
 - It checks: `plugins` is git, zsh-autosuggestions and zsh-syntax-highlighting, both plugins' own
   functions exist, and oh-my-zsh's update is `disabled`. The shell prints neither compfix's warning
   of insecure directories nor the update's prompt, as oh-my-zsh's pinned commit words them.
-- Passes: every line is `ok`. By hand, in Ghostty, drop an ssh and see that the tab resets the
-  terminal's modes. The hook runs first of `precmd`.
+- Passes: every line is `ok`. By hand, in Terminal.app, drop an ssh and see that the tab resets
+  the terminal's modes. The hook runs first of `precmd`.
 - A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins.
 
 **11. seward's keys log in, sign and list, in a terminal of the login session.**
