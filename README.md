@@ -77,7 +77,7 @@ settings. Its [`keyboard`](macos/roles/keyboard) makes the built-in keyboard's C
 hotkeys and installs the maintainer's keyboard layout. Its [`ikeward`](macos/roles/ikeward) installs
 strongSwan and ikeward, the VPN's second way to its networks, which the user starts by hand. Its
 [`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font. Its
-[`claude`](macos/roles/claude) adds claude's read-only set and the guest's choices to its settings,
+[`claude`](macos/roles/claude) adds claude's `readonly` set and the guest's choices to its settings,
 and installs the toolkit's plugins.
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md). It runs

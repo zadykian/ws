@@ -11,7 +11,7 @@ on the Mac `ws macos claude settings` ([claude on the Mac](../../macos/roles/cla
 
 Each set is a file in `files/settings/permissions`, with the keys it adds:
 
-- `read-only`: `Read`, and Bash rules for commands that only read, such as `ls`, `grep` and
+- `readonly`: `Read`, and Bash rules for commands that only read, such as `ls`, `grep` and
   `git status`. A Bash rule admits every option, so none of its commands takes one that runs a
   command or writes a file.
 - `developer`: `Edit`, `Write`, the web, git, go, make, Docker's build and run, gh's reads,

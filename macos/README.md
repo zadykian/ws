@@ -19,7 +19,7 @@ plugins, and the zsh settings load them, with a hook that resets the terminal af
 ([zsh](roles/zsh/README.md)). It keeps the display on while on power and stops the App Store's
 updates ([power](roles/power/README.md)). It turns the firewall on and has it block all incoming, as the server reaches the
 Mac past no router ([the firewall](roles/firewall/README.md)). mise installs Zed, Rex and a font as casks
-([rex](roles/rex/README.md)). ws adds claude's read-only set and the guest's choices to its
+([rex](roles/rex/README.md)). ws adds claude's `readonly` set and the guest's choices to its
 settings, and the toolkit's plugins ([claude](roles/claude/README.md)). mise installs gh, fnox,
 age-plugin-yubikey and seward by its lock, with no Homebrew ([the runbook](runbook.md)). ws's units install
 .NET's SDKs ([dotnet](roles/dotnet/README.md)). mise installs Go by its lock, and gnupg, ripgrep and other tools as formulae
