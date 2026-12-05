@@ -16,7 +16,8 @@ when = { side = "host" }
 path = "/etc/systemd/system/ws-forks.service"
 source = "files/ws-forks.service"
 
-# The service holds WS_FORKS and a listener for each guest of the list, which it reads again here.
+# The service holds WS_FORKS, WS_SEMAPHORES and a listener for each guest of the list, which it
+# reads again here.
 [state.fork-sync]
 after = "service/fork"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forks", "reload"], check = ["{{ self }}", "ubuntu", "host", "forks", "reload", "--check"] }
