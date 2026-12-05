@@ -32,7 +32,7 @@ func TestReloadCheckNamesTheDevicesOutOfLine(t *testing.T) {
 // A reconcile between a-2's Removing and Incus's delete gives a no device of a-2 again.
 func TestReconcileAddsNoDeviceOfAForkWhoseRemovalIsInFlight(t *testing.T) {
 	m, part := devicesHost(t, tree3()[:3])
-	m.Files[mountinfo] = []byte(mountLineOf("a-1", "ro") + mountLineOf("a-2", "ro"))
+	showsIn(m, aPID, "a-1", "a-2")
 	if err := part.Removing(t.Context(), Fork{Name: "a-2", ID: 900007, Parent: "a"}); err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestReconcileAddsNoDeviceOfAForkWhoseRemovalIsInFlight(t *testing.T) {
 func TestAStrayOutsideWsStays(t *testing.T) {
 	lab := Instance{Name: "lab", Status: "Running", Devices: map[string]map[string]string{"fork-1": {"type": "disk", "path": "/srv"}}}
 	m, part := devicesHost(t, append(tree3()[:3], lab))
-	m.Files[mountinfo] = []byte(mountLineOf("a-1", "ro") + mountLineOf("a-2", "ro"))
+	showsIn(m, aPID, "a-1", "a-2")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestReconcileKeepsTheDirectoryWhereADeviceStays(t *testing.T) {
 	all[0].Devices["fork-11"] = shown("a-9")
 	m, part := devicesHost(t, all)
 	m.Results[strings.TrimPrefix(removeDevice("a", 900011), "run ")] = effecttest.Result{Err: errors.New("exit status 1")}
-	m.Files[mountinfo] = []byte(mountLineOf("a-1", "ro") + mountLineOf("a-2", "ro"))
+	showsIn(m, aPID, "a-1", "a-2")
 	m.Dirs[forksDir], m.Dirs["/var/lib/ws/forks/a-9"] = 0o700, 0o755
 	if err := part.Reconcile(t.Context(), nil); err == nil {
 		t.Error("Reconcile passed, want the device's failure")

@@ -60,8 +60,9 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 
 - The fork's port is `ws-fN`. `owned4` and `/run/ws/forks/sets/forks.nft` hold its address and
   port, the file at `0600` and root's. `vpn4` does not hold it, as `ci` takes no VPN.
-- The fork pings the bridge from its address. A second address on its `eth0` gets no answer.
-- `systemctl reload incus-sources` keeps its element, and its ping passes after it.
+- The fork reaches the bridge's resolver on TCP 53 from its address, as the ACL drops a ping of the
+  host. A connection from a second address on its `eth0` gets no answer.
+- `systemctl reload incus-sources` keeps its element, and the fork reaches the resolver after it.
 - Its NIC takes another ACL as it runs, and the service's reload gives it `ci`'s again.
 - The plan of setup exits 0 while it runs. `incus stop` takes its element out of `owned4` and the
   file, by the event that the service reads, whose hooks unset the fork's address. The plan exits
@@ -76,16 +77,18 @@ with a VPN, and a start that Incus makes alone for a host's reboot.
 `ci` runs `fork --name m1`, whose command commits on a branch `m1` in a new repository, and `m1`
 makes a fork of its own (#1941). A trap removes the forks.
 
-- The host holds `m1`'s root at `/var/lib/ws/forks/NAME`, read-only. In `ci`, `/forks/NAME/root` is
-  root's, and a write under `/forks/NAME` fails.
+- The host keeps `m1`'s directory, `/var/lib/ws/forks/NAME`, and no mount there. In `ci`,
+  `/forks/NAME/root` is root's, and a write under `/forks/NAME` fails.
 - `ci` fetches the branch from `/forks/NAME/root/m1` while `m1` runs, after `fork stop` (#1943), and
-  after `systemctl restart ws-forks`, which keeps the mount.
+  after `systemctl restart ws-forks`.
+- `m1`, started again by `fork --name m1`, sees its fork's root again, and the host keeps no mount
+  of it.
 - `ci` and `m1` both see `m1`'s fork. That fork sees no fork's root, and nor does a second fork of
   `ci`.
 - `fork remove --tree --force` (#1944) takes both forks, `ci`'s devices of them, their mounts and
   directories, and the plan of setup exits 0 after it.
 
-A start of an ancestor before the service mounts, as at a host's reboot, waits for a reboot. [The
+A start of a guest while the service is down, as at a host's reboot, waits for a reboot. [The
 builders' checks](../../ubuntu/checks/builders.md) list it.
 
 ## 60-volume.sh

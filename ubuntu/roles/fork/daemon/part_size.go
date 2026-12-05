@@ -38,9 +38,9 @@ func (r *rootSizes) take(name string) string {
 	return size
 }
 
-// sizePart gives a fork the parent's limits and GPU, which the copy keeps, the parent's root quota,
-// unreserved, and an empty Docker volume of the parent's size, unreserved too. Its removal deletes
-// the volume.
+// sizePart gives a fork the parent's limits and GPU, which the copy keeps, and the parent's root
+// quota. It gives it an empty Docker volume of the parent's size too, and reserves neither. Its
+// removal deletes the volume.
 func sizePart(s *Service) Part {
 	roots := &rootSizes{size: map[string]string{}}
 	return Part{
