@@ -77,6 +77,18 @@ The copy names the fork's port `ws-fN`, N its id less 900000, and drops its pare
 route. Each start gives a fork that holds none the lowest free address of the bridge: not the
 bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it.
 
+### The host's tables
+
+A fork's NIC takes its root guest's `security.acls` at each start, as that guest may have become the
+VPN's since the copy. Then the service adds the fork's address and port to `owned4`, and its
+address to `vpn4` where its root's NIC holds `ws-egress-vpn`
+([The table of sources](../incus/README.md#the-table-of-sources)). It does so before Incus starts
+the fork, so no packet of its boot drops, and again once the fork runs, as a start that Incus made
+needs. A stop destroys them. Each time, it writes `/run/ws/forks/sets/forks.nft` whole, at `0600`,
+which the table's file includes, so that a reload keeps the running forks. It writes the file
+before it changes the sets. The parts' reconcile writes it from Incus's list, gives each running
+fork its root's ACLs again, and destroys the members of a fork whose stop it missed.
+
 ## The guard
 
 A fork's work leaves it by its own push alone, so the guard asks what a fork holds that its birth
