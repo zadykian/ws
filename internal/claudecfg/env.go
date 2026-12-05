@@ -12,11 +12,11 @@ import (
 var errNotSettings = errors.New("is not a JSON object whose env is an object")
 
 // MergeEnv returns the settings with the env keys of set added or replaced and those of removed
-// gone, and each top-level key of top at its JSON value. Every other key keeps its place, and a new
-// one goes at the end, in the order of its name. The result is written as claude writes the file:
+// gone. Every other key keeps its place, and a new one goes at the end, in the order of its name.
+// The result is written as claude writes the file:
 // two spaces, a member a line, non-ASCII unescaped, a newline at the end. Empty data holds no
 // settings yet.
-func MergeEnv(data []byte, set map[string]string, removed []string, top map[string]jsontext.Value) ([]byte, EnvEdit, error) {
+func MergeEnv(data []byte, set map[string]string, removed []string) ([]byte, EnvEdit, error) {
 	var edit EnvEdit
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 {
@@ -32,7 +32,6 @@ func MergeEnv(data []byte, set map[string]string, removed []string, top map[stri
 		return nil, edit, err
 	}
 	sawEnv := false
-	seen := map[string]bool{}
 	for dec.PeekKind() != '}' {
 		name, err := dec.ReadToken()
 		if err != nil {
@@ -41,15 +40,7 @@ func MergeEnv(data []byte, set map[string]string, removed []string, top map[stri
 		if err := enc.WriteToken(name); err != nil {
 			return nil, edit, err
 		}
-		key := name.String()
-		if want, ok := top[key]; ok {
-			seen[key] = true
-			if err := replaceValue(dec, enc, key, want, &edit); err != nil {
-				return nil, edit, err
-			}
-			continue
-		}
-		if key != "env" {
+		if name.String() != "env" {
 			if err := copyValue(dec, enc); err != nil {
 				return nil, edit, err
 			}
@@ -72,9 +63,6 @@ func MergeEnv(data []byte, set map[string]string, removed []string, top map[stri
 		if err := writeObject(enc, nil, set, &edit); err != nil {
 			return nil, edit, err
 		}
-	}
-	if err := writeMissingTop(enc, seen, top, &edit); err != nil {
-		return nil, edit, err
 	}
 	if err := copyToken(dec, enc); err != nil {
 		return nil, edit, err

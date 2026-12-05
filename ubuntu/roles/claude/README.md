@@ -8,7 +8,7 @@ another, in this order, after rustup:
   ([The install](#the-install)).
 - `state/claude-settings`, `-telemetry` and `-marketplaces`: the commands
   `ws ubuntu guest claude settings`, `telemetry` and `marketplaces`, as root, each with `--check`
-  as its check, which fails where the command would change something. `telemetry` sets how long
+  as its check, which fails where the command would change something. `settings` sets how long
   claude keeps a session too ([What claude keeps](#what-claude-keeps)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
@@ -52,11 +52,10 @@ claude sends its metrics, logs and traces to the host's collector on `127.0.0.1:
 `env` of `~/.claude/settings.json` and removes each signal's own endpoint and protocol. It removes
 `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE`, so that claude sends its counters as deltas,
 its default, which the Claude dashboard counts ([signoz](../signoz/README.md#the-dashboards)). It leaves every
-other key untouched but `cleanupPeriodDays`, and writes the file only where `env` or that key
-changes. The role edits the file as an ordered walk of its JSON, so that every other key keeps
-its place. It writes the file as claude does: two spaces, a member a line, a new key at the end.
-`--check` lists the keys it would set or remove, not the file's diff, as the file may hold
-tokens.
+other key untouched, and writes the file only where `env` changes. The role edits the file as an
+ordered walk of its JSON, so that every other key keeps its place. It writes the file as claude
+does: two spaces, a member a line, a new key at the end. `--check` lists the keys it would set or
+remove, not the file's diff, as the file may hold tokens.
 
 The role turns on each key that adds what claude leaves out by default, so that SigNoz on the
 host holds a session whole. Six add content to the logs and traces:
@@ -102,10 +101,11 @@ the role removes still applies where the shell exports it.
 
 A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
 session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
-recall. `ws ubuntu guest claude telemetry` sets `cleanupPeriodDays` at 90 too, a top-level key
-of `~/.claude/settings.json`, and its `--check` names it. claude's sweep then deletes a transcript
-past 90 days of age, and `claude --continue` resumes a session of that time. So a token typed or
-pasted into a prompt stays on disk up to 90 days, in its transcript and in the recall.
+recall. `ws ubuntu guest claude settings` holds `cleanupPeriodDays` at 90, a top-level key of
+`~/.claude/settings.json` ([The days](../../../internal/claudecfg/README.md#the-days)). claude's
+sweep then deletes a transcript past 90 days of age, and `claude --continue` resumes a session of
+that time. So a token typed or pasted into a prompt stays on disk up to 90 days, in its transcript
+and in the recall.
 
 claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
 until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the

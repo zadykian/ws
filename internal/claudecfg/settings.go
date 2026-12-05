@@ -21,7 +21,8 @@ var Files embed.FS
 
 // UserSettings adds to claude's user settings what they lack of a permission set and of the
 // choices, such as the model and the theme. Every value already there stays, as the user's, and so
-// does every other key, as another program's hook.
+// does every other key, as another program's hook. cleanupPeriodDays alone
+// takes ws's KeepDays.
 type UserSettings struct {
 	File File
 	// Files hold files/settings/permissions/NAME.json, a set each, and files/settings/choices.json,
@@ -46,8 +47,9 @@ func (s UserSettings) parts() ([]jsontext.Value, error) {
 	return []jsontext.Value{set, choices}, nil
 }
 
-// Plan adds the parts in memory, and plans a write where they add anything. Its report names the
-// keys, never a value of the file's: it may hold tokens.
+// Plan adds the parts in memory, holds cleanupPeriodDays at KeepDays, and plans a write where
+// either changes anything. Its report names the keys, never a value of the file's: it may hold
+// tokens.
 func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 	parts, err := s.parts()
 	if err != nil {
@@ -73,12 +75,25 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 		}
 		changed = append(changed, c...)
 	}
-	if len(changed) == 0 {
+	data, set, err := holdKeys(data, held)
+	if err != nil {
+		return nil, fmt.Errorf("%s %w", f.Path(), err)
+	}
+	if len(changed) == 0 && len(set) == 0 {
 		return nil, nil
 	}
-	report := "add to " + f.Path() + " what it lacks: "
-	if created {
-		report = "create " + f.Path() + " with: "
+	return []resource.Change{WriteFile{f, data, report(f.Path(), created, changed, set)}}, nil
+}
+
+// report names the keys added, and the held keys set with ws's own values.
+func report(path string, created bool, added, set []string) string {
+	switch {
+	case created:
+		return "create " + path + " with: " + strings.Join(append(added, set...), ", ")
+	case len(added) == 0:
+		return "set in " + path + ": " + strings.Join(set, ", ")
+	case len(set) == 0:
+		return "add to " + path + " what it lacks: " + strings.Join(added, ", ")
 	}
-	return []resource.Change{WriteFile{f, data, report + strings.Join(changed, ", ")}}, nil
+	return "add to " + path + " what it lacks: " + strings.Join(added, ", ") + "; set " + strings.Join(set, ", ")
 }
