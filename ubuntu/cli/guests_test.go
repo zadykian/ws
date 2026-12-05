@@ -105,6 +105,7 @@ func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{}
 	if _, err := runGuests(m, "no\n", "remove", "old"); err == nil || !strings.Contains(err.Error(), "not confirmed") {
 		t.Errorf("a no deletes nothing: %v", err)
 	}
@@ -133,6 +134,8 @@ func removeMachine() *effecttest.Machine {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\n")}
+	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
 	return m
 }
 

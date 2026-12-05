@@ -103,9 +103,9 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) error) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
-		Short: "delete a guest with its disk and snapshots, after asking",
-		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk and " +
-			"the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
+		Short: "delete a guest with its disk, its Docker volume and its snapshots, after asking",
+		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk, " +
+			"its Docker volume and the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
 			"sockets on the host, with its line of " +
 			"tmpfiles's config. It refuses a guest that WS_INCUS_GUESTS still names, as the next " +
 			"run of the guests unit would launch it again, so take it out of the list first. It leaves the guest's " +
@@ -127,7 +127,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 			if !incus.IsGuest(held, name) {
 				return fmt.Errorf("no guest of ws's named %s in Incus", name)
 			}
-			_, _ = fmt.Fprintf(c.ErrOrStderr(), "Delete the guest %s, with its disk and its snapshots? (yes/no) [no]: ", name)
+			_, _ = fmt.Fprintf(c.ErrOrStderr(), "Delete the guest %s, with its disk, its Docker volume and its snapshots? (yes/no) [no]: ", name)
 			answer, err := bufio.NewReader(c.InOrStdin()).ReadString('\n')
 			if err != nil && answer == "" {
 				return errors.New("no answer, so nothing changed")
@@ -139,6 +139,11 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 				return err
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
+			// A volume that stays is the last error, as the directory goes on.
+			volErr := incus.RemoveVolume(c.Context(), p.Machine, incus.DockerVolumeName(name))
+			if volErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its Docker volume %s\n", incus.DockerVolumeName(name))
+			}
 			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its key stays, as GitHub knows it.
 			dirErr := sshagent.StopGuest(c.Context(), u, name)
 			if dirErr == nil {
@@ -161,7 +166,14 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 				}
 			}
 			if dirErr != nil {
-				return fmt.Errorf("the guest %s is deleted, but not its directory %s: %w", name, incus.GuestDir{Name: name}.Path(), dirErr)
+				dirErr = fmt.Errorf("the guest %s is deleted, but not its directory %s: %w", name, incus.GuestDir{Name: name}.Path(), dirErr)
+			}
+			if volErr != nil {
+				volErr = fmt.Errorf("the guest %s is deleted, but not its Docker volume: delete it with incus storage volume delete %s %s: %w",
+					name, incus.PoolName, incus.DockerVolumeName(name), volErr)
+			}
+			if err := errors.Join(dirErr, volErr); err != nil {
+				return err
 			}
 			return nil
 		},
