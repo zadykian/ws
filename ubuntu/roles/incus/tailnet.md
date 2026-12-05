@@ -41,3 +41,17 @@ the host. Each NIC drops the rest. The table of sources drops what Docker's brid
 The egress ACL drops `100.64.0.0/10`, so a guest starts no connection to a device. The ACL tracks a
 connection, so the guest's replies pass. CI's `host` job shows it for the host's ssh to a guest, and
 only a real tailnet shows it for a device's.
+
+## The guests' names
+
+`/etc/hosts` on the host names each guest `GUEST.HOST` at its address in the host's slot, HOST being
+`/etc/hostname`. So `ssh GUEST.HOST` finds the guest, and a jump through the host reaches it. The
+unit `file/incus-hosts` writes the file whole, with the stock lines of localhost and IPv6, and keeps
+the old file beside it. It fails where `/etc/hostname` is empty. A run that adds or removes a guest
+changes the names.
+
+cloud-init writes `/etc/hosts` again at each boot, from its template, where user data or vendor data
+asks it to. A setting in `/etc/cloud/cloud.cfg.d` loses to both, so none turns that write off. So
+the unit `file/incus-cloud-hosts` writes the same file to `/etc/cloud/templates/hosts.debian.tmpl`,
+where the machine has that directory, and keeps the old one beside it. Whichever asks, the boot
+writes the same names. Both units run where `WS_SLOT` is set, and before the guests launch.

@@ -1,0 +1,19 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+#
+# The host's own names, and a name GUEST.HOST for each guest, at its address in the host's slot.
+# So an ssh jump through the host, as `ssh GUEST.HOST`, finds the guest.
+{{- $host := root_file "/etc/hostname" }}
+{{- if not $host }}{{ fail "/etc/hostname is empty: the guests' names need the host's" }}{{ end }}
+127.0.0.1 localhost
+127.0.1.1 {{ $host }}
+{{- range $guest := .Incus.Guests }}{{ with $guest.RoutedAddress }}
+{{ . }} {{ $guest.Name }}.{{ $host }}
+{{- end }}{{ end }}
+
+# The following lines are desirable for IPv6 capable hosts
+::1 localhost ip6-localhost ip6-loopback
+fe00::0 ip6-localnet
+ff00::0 ip6-mcastprefix
+ff02::1 ip6-allnodes
+ff02::2 ip6-allrouters
+ff02::3 ip6-allhosts
