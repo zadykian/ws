@@ -95,5 +95,6 @@ too, and asks nothing. None of it needs a claude login.
 
 A project may pin the marketplace at a ref, as ws's own `.claude/settings.json` does. claude then
 lists it at that ref, which the command takes as the same source, so a second run changes nothing.
-A marketplace of that name from another repository fails the run. `--check` names each change and
+A marketplace of that name from another repository fails the run. A guest's other marketplaces
+take the same rule ([Plugin marketplaces](../../ubuntu/roles/claude/README.md#plugin-marketplaces)). `--check` names each change and
 runs no add or install.

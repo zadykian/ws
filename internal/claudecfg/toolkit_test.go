@@ -108,6 +108,16 @@ func TestToolkitAddsItsOwnMarketplaceOnce(t *testing.T) {
 	}
 }
 
+// A side whose claude comes later plans nothing without it, and runs nothing.
+func TestToolkitThatNeedsClaudeWaitsForIt(t *testing.T) {
+	m := effecttest.NewMachine()
+	tk := toolkitOn(m)
+	tk.NeedsClaude = true
+	if got := headlines(t, tk); len(got) != 0 || len(runs(m)) > 0 {
+		t.Errorf("plan %q, calls %q; want none", got, runs(m))
+	}
+}
+
 // A marketplace of the toolkit's name from another repository fails the plan, as an install would
 // take another's plugins.
 func TestToolkitRefusesAnotherSource(t *testing.T) {

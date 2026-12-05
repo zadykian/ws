@@ -70,17 +70,6 @@ func (c CLI) Marketplaces(ctx context.Context) ([]Listed, error) {
 	return all, nil
 }
 
-// CheckSource fails where claude lists the marketplace name from another source than source.
-func CheckSource(all []Listed, name, source string) error {
-	for _, l := range all {
-		if l.Name == name && Bare(l.Source()) != Bare(source) {
-			return fmt.Errorf("claude lists the marketplace %s from %s, not %s. Give that source, or remove the marketplace first, with claude plugin marketplace remove %s",
-				name, l.Source(), source, name)
-		}
-	}
-	return nil
-}
-
 // AddMarketplace adds the marketplace from source, and returns the name it bears. --json ends the
 // output with a line of JSON, which names the marketplace as it names itself. claude keeps it all
 // the same, under its own name.
