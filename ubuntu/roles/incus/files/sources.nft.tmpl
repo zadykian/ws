@@ -3,7 +3,7 @@
 # A guest sends from its own address alone, in the bridge's subnet. Incus's MAC filter holds its
 # MAC, and this table holds its addresses. It filters at the bridge, from a guest's port, before any
 # ACL. An ARP sender or a source address in the bridge's subnet or the tunnel's slots must be one
-# that the port owns. The slot's address of a guest is its own. A lease asked from 0.0.0.0 passes
+# that the port owns. A guest's slot addresses, its tunnel's and its host's, are its own. A lease asked from 0.0.0.0 passes
 # too. Any other IPv4 source drops: Incus's NAT rewrites the bridge's subnet alone, so it would
 # leave the host unchanged.
 #
@@ -23,7 +23,7 @@ destroy table bridge ws_sources
 destroy table ip ws_guest_out
 
 table bridge ws_sources {
-    # An address of a guest, its slot's too, with the port that carries it.
+    # An address of a guest, its slot addresses too, with the port that carries it.
     set owned4 {
         type ipv4_addr . ifname
 {{- if .Incus.Guests }}

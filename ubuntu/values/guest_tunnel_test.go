@@ -7,7 +7,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-const labAndBuild = `WS_INCUS_GUESTS:
+const labAndBuild = `WS_SLOT: 9
+WS_INCUS_GUESTS:
   - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}
   - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}
 `
@@ -91,8 +92,7 @@ func TestAGuestsSlotInsideTheHostsOwnSubnetIsRefused(t *testing.T) {
 	for address, want := range map[string][]string{
 		"10.99.3.1/24": {"lab holds slot 3, 10.99.3.0/24, inside the host's own tunnel's 10.99.3.0/24."},
 		"10.99.3.5/24": {"lab holds slot 3, 10.99.3.0/24, inside the host's own tunnel's 10.99.3.0/24."},
-		"10.99.0.1/20": {"lab holds slot 3, 10.99.3.0/24, inside the host's own tunnel's 10.99.0.0/20.",
-			"build holds slot 12, 10.99.12.0/24, inside the host's own tunnel's 10.99.0.0/20."},
+		"10.99.0.1/22": {"lab holds slot 3, 10.99.3.0/24, inside the host's own tunnel's 10.99.0.0/22."},
 	} {
 		h := loadedHost(t, labAndBuild+"WS_TUNNEL_ADDRESS: "+address+"\nWS_TUNNEL_PORT: 51830\nWS_TUNNEL_PEERS: []\n", map[string]string{
 			"lab":   "WS_TUNNEL_ADDRESS: 10.99.3.1/24\nWS_TUNNEL_PORT: 51821\n",
@@ -165,5 +165,22 @@ func TestAGuestResolvesInMemoryAndAnUnloadedOneHasNoTunnel(t *testing.T) {
 	}
 	if _, err := (Guest{Name: "lab"}).Resolved(); err == nil || !strings.Contains(err.Error(), "not loaded") {
 		t.Errorf("an unloaded guest: err = %v", err)
+	}
+}
+
+func TestAGuestsTunnelSlotEqualToTheHostsSlotIsRefused(t *testing.T) {
+	h := loadedHost(t, labAndBuild+"WS_TUNNEL_PEERS: []\n", map[string]string{
+		"lab":   "WS_TUNNEL_ADDRESS: 10.99.9.1/24\nWS_TUNNEL_PORT: 51821\n",
+		"build": "WS_TUNNEL_ADDRESS: 10.99.12.1/24\nWS_TUNNEL_PORT: 51822\n",
+	})
+	_, err := h.Incus.Guests[0].Resolved()
+	if err == nil || !strings.Contains(err.Error(), "slot 9") || !strings.Contains(err.Error(), "WS_SLOT") {
+		t.Errorf("Resolved = %v, want it to name slot 9 and WS_SLOT", err)
+	}
+	if _, err := h.GuestTunnels(); err == nil {
+		t.Error("GuestTunnels took a tunnel in the host's slot")
+	}
+	if _, err := h.Incus.Guests[1].Resolved(); err != nil {
+		t.Errorf("the other guest's tunnel = %v, want it resolved", err)
 	}
 }
