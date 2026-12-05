@@ -94,8 +94,8 @@ with no peers. Each peer passes to the guest's own addresses: its address on the
 tunnel's `10.99.N.1`. The rules name each peer by its address, which its slot keeps apart from the
 other tunnels'. A guest in the host's slot has
 [two allows more](tailnet.md#what-reaches-it). The unit reads the guests' own values, and fails where
-two tunnels share a slot or a port, or a guest sets no slot
-([tunnel](../tunnel/README.md#the-guests-tunnels)). CI's `host` job shows that Incus applies it.
+two tunnels share a slot or a port, or a guest sets no slot. CI's `host` job shows that Incus
+applies it.
 
 ## The profile
 
@@ -126,7 +126,7 @@ slot ([tailnet](tailnet.md#a-guests-address-in-it)). It holds them on `eth0`, so
 
 What comes in by a guest's port takes the guest's mark, 4096 + N, before any accept. The table
 `ws_guest_out`, in the `ip` family at the same priority, drops what leaves by `wgN` with another
-mark ([tunnel](../tunnel/README.md#the-forward)), so no guest sends into another's tunnel. Its last
+mark, so no guest sends into another's tunnel. Its last
 rule drops every forward out `ikeward0`, the host's VPN ([ikeward](../ikeward/README.md)), but the
 guest of `WS_PRIVATE_NETWORK`'s ([The VPN's guest](private.md)). That covers a guest's, a Docker
 container's, and a peer's of `wg0` or of a guest's tunnel. It names no source, so it holds with no
@@ -296,4 +296,4 @@ A guest's setup runs no secrets task: the host keeps its secrets and serves them
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
 | `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It refuses a guest that the list names, and prints `ws macos remove NAME`. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory). It refuses a guest that the list names. |
