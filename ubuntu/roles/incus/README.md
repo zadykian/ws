@@ -232,7 +232,7 @@ A device of an instance replaces the profile's device of its name, so each is wh
 address is the lease that the bridge's DHCP gives, and the port's name is the one that the set
 `owned4` holds with it. A guest that is stopped is started, and `boot.autostart` starts it with the
 host. A guest of ws's that the list lacks gets a warning, and no deletion: remove it with
-`ws ubuntu host guests remove NAME`.
+`ws ubuntu host guests remove NAME`. A fork, which names its parent, is the fork service's and none.
 
 The create alone sets the seed. `cloud-init.network-config` holds DHCP on `eth0` and the address in
 the host's slot as a host route. `cloud-init.vendor-data` runs `ssh-import-id gh:zadykian` as root,
@@ -280,6 +280,6 @@ A guest's setup runs no secrets task: the host keeps its secrets and serves them
 
 | Command | What it does |
 | --- | --- |
-| `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
+| `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks, forks aside. |
 | `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
 | `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk, its Docker volume and snapshots, [its directory](handles.md#a-guests-directory). It then asks the fork service to drop the guest's listener. It refuses a guest that the list names. |

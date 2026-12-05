@@ -141,3 +141,16 @@ func TestGuestsRemoveRefusesWhereTheServiceIsDown(t *testing.T) {
 		t.Errorf("err %v, calls %q, want a refusal and no delete", err, m.Calls)
 	}
 }
+
+// A fork names its parent, so the list shows it neither as a guest nor as a stray.
+func TestGuestsListShowsNoFork(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(guestsFile)
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]},` +
+		`{"name":"lab-1","status":"Running","profiles":["ws"],"config":{"user.ws.parent":"lab"}},` +
+		`{"name":"lab-2","status":"Stopped","profiles":["ws-fork"],"config":{"user.ws.parent":"lab"}}]`)}
+	out, err := runGuests(m, "", "list")
+	if want := "lab\t10.100.0.10\tRunning\n"; err != nil || out != want {
+		t.Errorf("list = %q, %v, want %q", out, err, want)
+	}
+}
