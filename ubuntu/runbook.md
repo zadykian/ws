@@ -47,7 +47,8 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
    `disable_root: false` and `users: []` where the provider takes one. Otherwise, once root logs
    in, run `userdel -r USER`, USER the provider's user. A host on bare metal keeps the installer's
    user, and keeps the Mac's line alone in its `~/.ssh/authorized_keys` too, as it holds sudo.
-3. Let in TCP 22, and UDP at the host's `WS_TUNNEL_PORT`, 51820 by default, and at each guest's
+3. Let in TCP 22, UDP 41641 for Tailscale's direct paths, and UDP at the host's `WS_TUNNEL_PORT`,
+   51820 by default, and at each guest's
    ([The guests of a host](#the-guests-of-a-host)). Do so in the provider's firewall, or the
    network's where the machine has no provider. ufw stays on at the host and lets in the same
    ports ([The host's firewall](roles/security/README.md#the-hosts-firewall)). Oracle's Ubuntu
@@ -84,6 +85,23 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 5. To take a guest away, take it out of the list, then run
    `ws ubuntu host guests remove NAME`, which asks first. Run `ws macos remove NAME` on the Mac
    where it knows the guest as a server.
+
+## The tailnet
+
+A host joins the tailnet by an OAuth client's secret ([tailscale](roles/tailscale/README.md)).
+These steps are the maintainer's, once for the tailnet, and the last for each host.
+
+1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls.
+   Check in the editor, by its tests or Preview rules, that no host reaches anything, and
+   whether the empty `acls` ends the allow-all default. Keep a `tests` section out of the file:
+   its test refuses one.
+2. Make an OAuth client that may create auth keys, with the tag `tag:ws-host`. Its secret shows
+   once.
+3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares
+   `WS_TAILSCALE_AUTHKEY`, empty.
+4. In a clone of the secrets repository, run `fnox -P HOSTNAME set WS_TAILSCALE_AUTHKEY --provider
+   host` with the secret on standard input, and land it by a pull request.
+5. Run `ws ubuntu host setup --secrets` at the host. The unit `state/tailscale-up` joins the node.
 
 ## The SSH keys
 
