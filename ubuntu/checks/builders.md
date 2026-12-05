@@ -248,3 +248,10 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     reaches it. A clash makes the name `NAME-2.local`, and a hostname with a dot is by hand.
     `ss -lunp` on the host names avahi's UDP 5353, and `avahi-daemon` stays running after a
     second setup.
+
+## The router's port
+
+73. The runbook's two ways for a home router ran on no router. With either, the Mac on another
+    network, such as a phone's, shows the host's link as `direct` in `ws macos servers`, once
+    `ssh NAME true` has sent to it. With NAT-PMP, `tailscale netcheck` on the host names
+    `NAT-PMP` in its `PortMapping` line.
