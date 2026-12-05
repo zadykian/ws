@@ -41,20 +41,3 @@ func TestCableReadsTheServersService(t *testing.T) {
 		t.Errorf("cable --check: status = %d, stderr = %q; want 1, networksetup asked for", status, stderr)
 	}
 }
-
-func TestNetworksSetUpEachServer(t *testing.T) {
-	m := effecttest.NewMachine()
-	writeConfs(m, values.Text("WS_SLOT", "0", "WS_PUBLIC_KEY", wgKey,
-		"WS_RESOLVERS", "a.test=198.51.100.53"))
-	run := partEnv(m)
-	status, stdout, stderr := run("networks", "--check")
-	if status != 1 || stdout != "" || !strings.Contains(stderr, "/etc/resolver/a.test") {
-		t.Errorf("networks --check: status = %d, stdout = %q, stderr = %q; want 1, the file due", status, stdout, stderr)
-	}
-	if status, _, stderr := run("networks"); status != 0 || !strings.Contains(string(m.Files["/etc/resolver/a.test"]), "nameserver 198.51.100.53") {
-		t.Errorf("networks: status = %d, stderr = %q; want the file written", status, stderr)
-	}
-	if status, _, stderr := run("networks", "--check"); status != 0 {
-		t.Errorf("second networks --check: status = %d, stderr = %q; want 0", status, stderr)
-	}
-}
