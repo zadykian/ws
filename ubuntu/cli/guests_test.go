@@ -143,8 +143,9 @@ func removeMachine() *effecttest.Machine {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
-	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\n")}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\nold-claude\n")}
 	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
+	m.Results["incus storage volume delete ws old-claude"] = effecttest.Result{}
 	return m
 }
 
