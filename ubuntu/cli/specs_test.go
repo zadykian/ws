@@ -92,14 +92,13 @@ func TestSpecsMatchMiseLines(t *testing.T) {
 	}
 }
 
-// hostOwn are the units of SigNoz and of the machine's own tunnel. A guest under a host takes both
-// from the host, so no guest loads them.
+// hostOwn are the units of SigNoz. A guest under a host takes SigNoz from the host, so no guest
+// loads them.
 var hostOwn = []string{
 	"state/signoz-password", "compose/signoz", "state/signoz-sync", "service/signoz-trim",
-	"guard/tunnel", "state/tunnel-key", "service/tunnel", "state/tunnel-wg0",
 }
 
-func TestOnlyAHostRunsSigNozAndATunnelOfItsOwn(t *testing.T) {
+func TestOnlyAHostRunsSigNoz(t *testing.T) {
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, unit := range hostOwn {
