@@ -12,12 +12,17 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// Host is one server's block.
+// Host is one host's block, and the pattern of its guests.
 type Host struct {
-	// Name is the server's name: its Host, and the alias of its key in known_hosts.
+	// Name is the host's name: its Host, and the alias of its key in known_hosts.
 	Name string
-	// Addr is the tunnel's end, the server's address on it.
-	Addr netip.Addr
+	// Tailnet is the host's address on the tailnet. Where the app lists no node of it, the address
+	// is invalid, and ssh goes to Fallback alone.
+	Tailnet netip.Addr
+	// Fallback is where ssh goes where the tailnet does not answer, at Port: NAME.local for a
+	// machine on the LAN, a cloud VM's WS_REMOTE.
+	Fallback string
+	Port     int
 }
 
 // User is the login of every server: root alone.
@@ -37,9 +42,9 @@ type Inputs struct {
 	IdentityAgent string
 }
 
-// Config returns /etc/ws/ssh_config: a Host for each server, at the tunnel's end. The tunnel is the one
-// address a server has, whichever way the Mac is connected. Port 22 is the server's own, whatever
-// a Host * of the user's sets.
+// Config returns /etc/ws/ssh_config. A host has a Match that sets its tailnet address where port
+// 22 answers within a second. Then comes its Host at the fallback, then a Host for its guests,
+// which ssh reaches through it. ssh keeps the first value of a setting, so the Match comes first.
 func Config(in Inputs) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, `%s
@@ -55,18 +60,20 @@ IgnoreUnknown %s
 		if i > 0 {
 			b.WriteString("\n")
 		}
-		fmt.Fprintf(&b, `# %[1]s through the tunnel. One known_hosts entry, %[1]s's. 30 s between checks, 3 of them unanswered
-# before ssh gives up.
-Host %[1]s
-    HostName %[2]s
-    Port 22
-    User %[3]s
-    HostKeyAlias %[1]s
-%[4]s    ServerAliveInterval 30
-`, h.Name, h.Addr, User, identityLines(in))
+		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its fallback. One known_hosts entry,\n"+
+			"# %[1]s's. 30 s between checks, 3 of them unanswered before ssh gives up.\n", h.Name)
+		if h.Tailnet.IsValid() {
+			fmt.Fprintf(&b, "Match originalhost %s exec \"nc -z -G 1 %s 22\"\n    HostName %s\n    Port 22\n",
+				h.Name, h.Tailnet, h.Tailnet)
+		}
+		fmt.Fprintf(&b, "Host %[1]s\n    HostName %[2]s\n    Port %[3]d\n    User %[4]s\n    HostKeyAlias %[1]s\n%[5]s    ServerAliveInterval 30\n",
+			h.Name, h.Fallback, h.Port, User, identityLines(in))
 		if in.CldTabs {
 			b.WriteString(cldLines)
 		}
+		fmt.Fprintf(&b, "\n# A guest of %[1]s, through it: %[1]s resolves the guest's name.\n"+
+			"Host *.%[1]s\n    ProxyJump %[1]s\n    Port 22\n    User %[2]s\n%[3]s    ServerAliveInterval 30\n",
+			h.Name, User, identityLines(in))
 	}
 	return b.String()
 }
@@ -78,7 +85,7 @@ func identityLines(in Inputs) string {
 		in.IdentityPub, in.IdentityAgent)
 }
 
-// cldLines end the last block with the lines that start cld's tab restorer. ssh runs LocalCommand
+// cldLines end the host's block with the lines that start cld's tab restorer. ssh runs LocalCommand
 // through the user's shell once it has connected, with %d as the Mac's home (ssh_config(5)). The
 // line starts it in a Ghostty pane alone, so that macOS charges its Apple Events to Ghostty.
 // Elsewhere, or without cld, it does nothing and exits 0.

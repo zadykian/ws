@@ -2,6 +2,8 @@ package facts
 
 import (
 	"errors"
+	"fmt"
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -27,6 +29,7 @@ func mac(servers map[string]string) *effecttest.Machine {
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(text)
 		for _, file := range []string{"new", "whole"} {
 			m.Results["ssh -T -G -F /tmp/x/"+file+" "+name] = effecttest.Result{}
+			m.Results["ssh -T -G -F /tmp/x/"+file+" probe."+name] = effecttest.Result{Out: []byte("user root\nproxyjump " + name + "\n")}
 		}
 	}
 	return m
@@ -81,14 +84,28 @@ func TestReadWithoutServers(t *testing.T) {
 	}
 }
 
+// statusLine is the app's command line for the status, as the test machine keys it.
+const statusLine = "env TAILSCALE_BE_CLI=1 /Applications/Tailscale.app/Contents/MacOS/Tailscale status --json"
+
+// tailnetOf gives the app's status with one tagged node of each name, at an address from 100.64.0.7 on.
+func tailnetOf(m *effecttest.Machine, names ...string) {
+	var peers []string
+	for i, n := range names {
+		peers = append(peers, fmt.Sprintf(`"k%d":{"HostName":%q,"Tags":["tag:ws-host"],"Online":true,`+
+			`"TailscaleIPs":["100.64.0.%d"],"CurAddr":"198.51.100.7:41641"}`, i, n, 7+i))
+	}
+	m.Results[statusLine] = effecttest.Result{Out: []byte(`{"BackendState":"Running","Peer":{` + strings.Join(peers, ",") + "}}")}
+}
+
 func TestSSHFactsMatchSshcfg(t *testing.T) {
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	tailnetOf(m, "ws")
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := sshcfg.Config(sshcfg.Inputs{
-		Hosts:       []sshcfg.Host{{Name: "ws", Addr: f.Servers[0].TunnelSlot().Server()}},
+		Hosts:       []sshcfg.Host{{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22}},
 		Patterns:    "UseKeychain",
 		IdentityPub: "~/.ssh/ws-auth.pub", IdentityAgent: "~/.ssh/seward.sock",
 	})
@@ -97,6 +114,38 @@ func TestSSHFactsMatchSshcfg(t *testing.T) {
 	}
 	if got := string(m.Files["/tmp/x/new"]); got != want {
 		t.Errorf("ssh checked %q, want the text", got)
+	}
+}
+
+func TestSSHFactsGiveEachHostItsOwnNode(t *testing.T) {
+	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0"), "lab": values.Text("WS_SLOT", "1")})
+	tailnetOf(m, "lab", "ws")
+	f, err := Read(t.Context(), m, env, "/p")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Match originalhost ws exec \"nc -z -G 1 100.64.0.8 22\"", "Match originalhost lab exec \"nc -z -G 1 100.64.0.7 22\""} {
+		if !strings.Contains(f.SSH.Config, want) {
+			t.Errorf("ssh_config lacks %q:\n%s", want, f.SSH.Config)
+		}
+	}
+}
+
+// With no node, as in CI or before the Mac's login, each host has its fallback alone.
+func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
+	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m.Results[statusLine] = effecttest.Result{Err: errors.New("exit status 1")}
+	f, err := Read(t.Context(), m, env, "/p")
+	if err != nil || strings.Contains(f.SSH.Config, "Match") || !strings.Contains(f.SSH.Config, "HostName ws.local\n") {
+		t.Errorf("read = %q, %v; want ws.local and no Match", f.SSH.Config, err)
+	}
+}
+
+func TestSSHFactsReachACloudVMAtItsRemoteAndPort(t *testing.T) {
+	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_PORT", "2222")})
+	f, err := Read(t.Context(), m, env, "/p")
+	if want := "Host box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
+		t.Errorf("read = %q, %v; want %q", f.SSH.Config, err, want)
 	}
 }
 
