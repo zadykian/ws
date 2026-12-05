@@ -12,8 +12,12 @@ import (
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// mountAt is the time of the device tests' mounts.
-var mountAt = time.Date(2026, 12, 5, 9, 5, 0, 0, time.UTC)
+// The times of the device tests: a's start, the mount's, and a later start.
+var (
+	bootAt  = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+	mountAt = bootAt.Add(5 * time.Minute)
+	laterAt = mountAt.Add(10 * time.Minute)
+)
 
 // addDevice is the call that gives anc the device of the fork name, whose id is id.
 func addDevice(anc, name string, id int) string {
@@ -40,10 +44,11 @@ func devicesOf(calls []string) []string {
 // shown is a device of the fork name in an ancestor, as Incus lists it.
 func shown(name string) map[string]string { return maps.Clone(deviceKeys(name)) }
 
-// tree3 is a, its forks a-1 and a-2, and a-2's fork a-2-1, each born and
+// tree3 is a, started at bootAt, its forks a-1 and a-2, and a-2's fork a-2-1, each born and
 // stopped. a-2 holds a-1's device and the handle fork, as the copy took them.
 func tree3() []Instance {
 	a := guestA()
+	a.LastUsed = bootAt
 	a.Devices = map[string]map[string]string{"fork-3": shown("a-1")}
 	fork := func(name, parent string, id int) Instance {
 		return Instance{Name: name, Status: "Stopped", Devices: map[string]map[string]string{},
