@@ -80,24 +80,34 @@ func (h *host) sock(name string) string { return filepath.Join(h.dir, name, "for
 // call sends one request to the socket and returns the frames that come back, up to the last.
 func call(t *testing.T, sock string, payload []byte) []wire.Frame {
 	t.Helper()
-	conn, err := net.DialTimeout("unix", sock, 5*time.Second)
+	got, err := tryCall(sock, payload)
 	if err != nil {
 		t.Fatal(err)
+	}
+	return got
+}
+
+// tryCall is call for a connection that the service may close at once, as one past a cap: it
+// returns the error of the dial or the write.
+func tryCall(sock string, payload []byte) ([]wire.Frame, error) {
+	conn, err := net.DialTimeout("unix", sock, 5*time.Second)
+	if err != nil {
+		return nil, err
 	}
 	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	var got []wire.Frame
 	for {
 		f, err := wire.ReadFrame(conn, wire.MaxReply)
 		if err != nil {
-			return got
+			return got, nil
 		}
 		got = append(got, f)
 		if f.Type == wire.TypeReply || f.Type == wire.TypeFail {
-			return got
+			return got, nil
 		}
 	}
 }
@@ -109,7 +119,12 @@ func listed(t *testing.T, sock string) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	frames := call(t, sock, payload)
+	return listNames(t, call(t, sock, payload))
+}
+
+// listNames returns the names that a list's one reply shows, in order.
+func listNames(t *testing.T, frames []wire.Frame) []string {
+	t.Helper()
 	if len(frames) != 1 || frames[0].Type != wire.TypeReply {
 		t.Fatalf("list = %v, want one reply", frames)
 	}
