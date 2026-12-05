@@ -40,7 +40,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the bridge's routes. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. No guest reaches a floor by the uplink. |
-| `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
+| `state/incus-owned` | The sets `owned4` and `vpn4` | Each guest's and running fork's addresses, with the port of its NIC, and the VPN's guest's and its forks'. |
 | `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, its Docker volume, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
 The first five run in that order: the profile names the ACLs, the bridge and the pool. ufw's rules
@@ -145,9 +145,13 @@ down. A change to the file or to the table in force, hooks included, reloads it,
 checks first. The set's elements are no part of that comparison, so `state/incus-owned` mends one
 that a hand edit changed.
 
-The file ends with an include of the fork service's own, `/run/ws/forks/sets/forks.nft`, which
-holds each running fork's members of the sets. So a reload refills the sets with them in the same
-transaction, and a boot, which finds no file, loads the table all the same.
+A fork's port is `ws-fN`, N its id less 900000, and the fork service adds its address and port to
+`owned4` as it starts, and destroys them at its stop. The file ends with an include of the
+service's own, `/run/ws/forks/sets/forks.nft`, which holds each running fork's members. So a reload
+refills the sets with them in the same transaction, and a boot, which finds no file, loads the
+table all the same. `state/incus-owned` reads the sets, then the instances, and counts each running
+fork's members as wanted. A fork not yet running loses them until its start ends. It takes an
+element out by `destroy`, which a fork's own stop may have done.
 
 ## ufw
 
