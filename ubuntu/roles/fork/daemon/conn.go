@@ -93,9 +93,12 @@ func (s *Service) dispatch(ctx context.Context, cancel context.CancelFunc, p *pe
 			cancel()
 		}()
 	}
-	tree, err := s.reader.Tree(ctx)
-	if err != nil {
-		return nil, err
+	var tree *Tree
+	if op.needsTree {
+		var err error
+		if tree, err = s.reader.Tree(ctx); err != nil {
+			return nil, err
+		}
 	}
 	s.Log(fmt.Sprintf("fork: %s %s", caller.label(), op.Name))
 	call := &Call{Ctx: ctx, Caller: caller, Tree: tree, Svc: s, In: p.conn, Send: p.stream, Note: func(line string) {
