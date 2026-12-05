@@ -12,7 +12,7 @@ Type=notify
 ExecStart=/usr/local/bin/ws ubuntu host forks serve
 Restart=on-failure
 RestartSec=5
-PrivateTmp=true
+# No namespace of mounts, PrivateTmp's included: the forks' mounts must reach the host and Incus.
 NoNewPrivileges=true
 
 [Install]
