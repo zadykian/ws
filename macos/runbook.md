@@ -24,7 +24,7 @@ file](values/README.md#the-servers-file)). The files' check refuses a clash.
 2. Pick the ports: 51820 for the tunnel and 22022 for the router's forward to ws's 22. Where
    `WS_REMOTE` repeats on another server, add the slot to each.
 3. Set the rest that differs from its default: `WS_TARGET`, `WS_LAN`, `WS_LAN_ADDRESS`,
-   `WS_REMOTE`, `WS_REMOTE_PORT`, `WS_TUNNEL_NETWORKS` and `WS_RESOLVERS`. The
+   `WS_REMOTE` and `WS_REMOTE_PORT`. The
    [router's page](../ubuntu/roles/cable/router.md) gives the LAN's defaults.
 
 A guest of a host has no file on the Mac: the Mac reaches it through its host.
@@ -203,10 +203,8 @@ sudo for `/usr/local/sbin/ikeward`, root's and on no `PATH` ([ikeward](roles/ike
 1. Write `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` in that server's file, as
    root, from its profile ([The VPN's keys](values/README.md#the-vpns-keys)).
 2. Run `ws macos ikeward install`. The Nano asks its PIN and a touch for each of its three reads.
-3. Where the server answers by no path, run `ws macos ikeward on`. Its guard refuses while the
-   server's tunnel daemon has a tier, so about 45 s after the server goes down too.
-4. Ping an address of the floors, as `WS_IKEWARD_DNS`. `ws macos ikeward status` must exit 0,
-   with no `warning:` line.
+3. Run `ws macos ikeward on`.
+4. Ping an address of the floors, as `WS_IKEWARD_DNS`. `ws macos ikeward status` must exit 0.
 5. Run `ws macos ikeward off`. `ws macos ikeward status` must exit 5, as
    `sudo /usr/local/sbin/ikeward status` does.
 

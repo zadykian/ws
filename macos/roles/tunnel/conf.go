@@ -18,7 +18,7 @@ import (
 )
 
 // Conf is what each server's daemon reads, which ws macos tunnel conf sets up. Each server
-// with WS_PUBLIC_KEY gets its directory under /etc/ws/tunnel, routes.d and tunnel.conf. All are
+// with WS_PUBLIC_KEY gets its directory under /etc/ws/tunnel and its tunnel.conf. Both are
 // root's and readable by all. So a run that changes nothing asks for no password, and a root
 // daemon reads no file the user can write. A server whose directory in servers/ is gone has
 // its daemon taken away. launchd's unit of the tunnel loads and signals the daemons of the rest.
@@ -43,7 +43,6 @@ func (c Conf) Resources() []resource.Resource {
 		}
 		d := For(s.Name)
 		rs = append(rs, etcws.Inside(c.M, d.Conf, []byte(tunnelConf(s.Conf)))...)
-		rs = append(rs, file.PublicDir{M: c.M, Path: d.Routes, Mode: etcws.DirMode})
 	}
 	return append(rs, prune{c})
 }

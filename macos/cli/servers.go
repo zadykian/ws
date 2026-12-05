@@ -57,8 +57,3 @@ func linkOf(s tailscale.Status, name string) tailscale.Link {
 	n, _ := s.Host(name)
 	return n.Link
 }
-
-// pickServer returns the name of the server that --server names, or of the only one.
-func pickServer(p enginecli.Env, server *string) (string, error) {
-	return values.Pick(p.Machine, values.Dir(p.Getenv, p.Pwd), *server)
-}

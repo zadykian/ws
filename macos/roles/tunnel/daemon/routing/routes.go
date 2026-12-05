@@ -26,8 +26,8 @@ type Ran struct {
 // delete at its own prefix: one network goes in clear for a step. Where a reject fails with no
 // route at its prefix, it keeps the routes under it, as they would go in clear.
 //
-// An unreject deletes nothing, as a reject wider than a network may be another daemon's too: the
-// Yielder removes it once each daemon took the yield back. The daemon keeps one that holds a
+// An unreject deletes nothing, as a reject wider than a network may be another daemon's too. The
+// daemon keeps one that holds a
 // network it could not route, where no route of the network's own stands, as it would go in clear.
 func RunRoutes(ctx context.Context, m effect.Machine, plan tunnel.RoutePlan, tun string, rejects []netip.Prefix) Ran {
 	r := runner{ctx: ctx, m: m, tun: tun, ran: Ran{Rejects: slices.Clone(rejects)}}
