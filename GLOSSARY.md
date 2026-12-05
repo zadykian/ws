@@ -103,6 +103,11 @@ shares, and a profile per server, its own
 `main` by a pull request ([How a change lands](macos/roles/secrets/README.md#how-a-change-lands)).
 _Avoid_: vault, store
 
+**Tailnet**:
+The network of nodes under one Tailscale policy. A host is a node of it, tagged `tag:ws-host`
+([The policy](ubuntu/roles/tailscale/README.md#the-policy)).
+_Avoid_: VPN
+
 **Unit**:
 One resource of a kind, named `KIND/NAME`, as `file/sshd`, that a spec names. It plans and applies
 as a step does, which `ws unit` runs for mise ([ws unit](engine/core/kind/README.md#ws-unit)).
