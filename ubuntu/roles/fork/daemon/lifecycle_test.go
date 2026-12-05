@@ -3,6 +3,7 @@ package daemon
 import (
 	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,12 +24,13 @@ func copyArgs(t *testing.T) []string {
 	return m.copies[0]
 }
 
-// The copy clones the running parent with no snapshot, on the fork's profile, with the fork's own
-// keys, and drops the parent's seed and its vendor-data.
-func TestCopyFlagsGiveTheForksKeysAndDropTheSeed(t *testing.T) {
+// The copy clones the running parent with no snapshot, on the fork's profile, with its own keys.
+// It drops the parent's address, its slot's route, its seed and its vendor-data.
+func TestCopyFlagsDropTheParentsAddressRouteAndSeed(t *testing.T) {
 	args := strings.Join(copyArgs(t), "\x00")
 	for _, want := range []string{
 		"copy\x00a\x00a-2\x00--instance-only\x00-p\x00ws-fork",
+		"-d\x00eth0,ipv4.address=\x00", "-d\x00eth0,ipv4.routes=\x00", "-d\x00eth0,host_name=ws-f7\x00",
 		"-c\x00cloud-init.network-config=version: 2\nethernets:\n  eth0:\n    dhcp4: true\n\x00",
 		"-c\x00cloud-init.vendor-data=#cloud-config\x00",
 		"-c\x00user.ws.uid=900007\x00", "-c\x00user.ws.parent=a\x00", "-c\x00user.ws.label=fix\x00",
@@ -79,6 +81,44 @@ func TestForkDevicesLeadToTheRootAncestor(t *testing.T) {
 				t.Errorf("%s of %s = %q, want %q", dev, tc.fork.Name, got, want)
 			}
 		}
+	}
+}
+
+// The copy takes the parent's limits, GPU and root quota as they are: no flag names them.
+func TestCopyKeepsLimitsAndGPU(t *testing.T) {
+	for _, a := range copyArgs(t) {
+		if strings.HasPrefix(a, "limits.") || strings.HasPrefix(a, "gpu,") || strings.HasPrefix(a, "root,") {
+			t.Errorf("incus copy changes %s, which the fork takes from its parent", a)
+		}
+	}
+}
+
+// The Docker volume is made before the copy, unreserved and of the parent's size, and the copy's
+// device names it.
+func TestCreateMakesAnUnreservedDockerVolumeFirst(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	copyResults(t, m)
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	made := called(m.Calls, "run incus storage volume create ws a-2-docker size=8GiB zfs.reserve_space=false")
+	if made < 0 || made > called(m.Calls, "run incus copy") {
+		t.Errorf("calls = %q, want the volume made before the copy", m.Calls)
+	}
+	if !slices.Contains(m.copies[0], "docker,source=a-2-docker") {
+		t.Errorf("incus copy = %q, want the device on the fork's volume", m.copies[0])
+	}
+}
+
+// The fork's root keeps the parent's quota and reserves none, which the copy set.
+func TestCreateUnreservesTheRoot(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	copyResults(t, m)
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	if set := called(m.Calls, "run incus storage volume set ws container/a-2 zfs.reserve_space=false"); set < called(m.Calls, "run incus copy") {
+		t.Errorf("calls = %q, want the root unreserved after the copy", m.Calls)
 	}
 }
 
