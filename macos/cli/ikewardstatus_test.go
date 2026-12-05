@@ -13,13 +13,12 @@ func TestIkewardStatusExitsWithIkewardsStatusAndPrintsTheReport(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		vpn  error
-		tier string
 		want int
 	}{
-		{"on", nil, "none", 0},
-		{"failing", exitError(3), "none", 1},
+		{"on", nil, 0},
+		{"failing", exitError(3), 1},
 	} {
-		p, m := switchFixture(c.tier)
+		p, m := switchFixture()
 		m.Results[ikewardStatus] = effecttest.Result{Err: c.vpn}
 		status, stdout, stderr := runWs(p, "macos", "ikeward", "status")
 		if status != c.want || !strings.Contains(stdout, "ikeward: ") || stderr != "" {
@@ -31,23 +30,8 @@ func TestIkewardStatusExitsWithIkewardsStatusAndPrintsTheReport(t *testing.T) {
 	}
 }
 
-func TestIkewardStatusRefusesAServerThatNamedHoldsNoKeys(t *testing.T) {
-	for name, server := range map[string]string{"an unknown server": "nope", "a server with no keys": "lab"} {
-		p, m := switchFixture("none")
-		if server == "lab" {
-			m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "1"))
-		}
-		m.Results[ikewardStatus] = effecttest.Result{}
-		status, stdout, stderr := runWs(p, "macos", "ikeward", "status", "--server", server)
-		if status != 1 || stderr == "" || stdout != "" || slices.Contains(m.Calls, "root "+ikewardStatus) {
-			t.Errorf("%s: status = %d, stdout = %q, stderr = %q, calls = %q, want a refusal before sudo",
-				name, status, stdout, stderr, m.Calls)
-		}
-	}
-}
-
 func TestIkewardStatusExitsFiveWhereOff(t *testing.T) {
-	p, m := switchFixture("none")
+	p, m := switchFixture()
 	m.Results[ikewardStatus] = effecttest.Result{Err: exitError(5)}
 	status, stdout, stderr := runWs(p, "macos", "ikeward", "status")
 	if status != 5 || !strings.Contains(stdout, "ikeward: off") || stderr != "" {
@@ -55,21 +39,14 @@ func TestIkewardStatusExitsFiveWhereOff(t *testing.T) {
 	}
 }
 
-func TestIkewardStatusWarnsWhileOnWhereTheKeysServerAnswers(t *testing.T) {
-	p, m := switchFixture("lan")
-	m.Results[ikewardStatus] = effecttest.Result{}
-	status, stdout, _ := runWs(p, "macos", "ikeward", "status")
-	if status != 1 || !strings.Contains(stdout, "warning: lab answers by its lan path") {
-		t.Errorf("status = %d, stdout = %q, want 1 and the warning", status, stdout)
-	}
-}
-
-func TestIkewardStatusReadsWhereNoServerHoldsTheKeys(t *testing.T) {
-	p, m := switchFixture("none")
+// status reads ikeward's own and nothing of ws's: no values, so a server that holds no keys is no
+// matter.
+func TestIkewardStatusReadsNoValues(t *testing.T) {
+	p, m := switchFixture()
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "1"))
 	m.Results[ikewardStatus] = effecttest.Result{}
 	status, stdout, _ := runWs(p, "macos", "ikeward", "status")
-	if status != 0 || !strings.Contains(stdout, "guard: not read: ") || !strings.Contains(stdout, ikewardKeys) {
-		t.Errorf("status = %d, stdout = %q, want 0 and the guard not read", status, stdout)
+	if status != 0 || stdout != "ikeward: on\n" {
+		t.Errorf("status = %d, stdout = %q, want 0 and ikeward's line alone", status, stdout)
 	}
 }

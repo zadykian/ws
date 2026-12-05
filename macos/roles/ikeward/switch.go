@@ -21,22 +21,12 @@ type Switch struct {
 	Out io.Writer
 }
 
-// On turns an off VPN on. Unless force, the guard reads the daemon of name, the server
-// that holds the keys. Then ikeward's on runs. A failed on goes back by Off, on a context that no
-// Ctrl-C ends.
-func (s Switch) On(ctx context.Context, name string, force bool) error {
+// On turns an off VPN on by ikeward's on. A failed on goes back by Off, on a context that no Ctrl-C
+// ends.
+func (s Switch) On(ctx context.Context) error {
 	on, err := s.status(ctx)
 	if err != nil || on {
 		return err
-	}
-	if !force {
-		r, err := Guard(ctx, s.M, name)
-		if err != nil {
-			return err
-		}
-		if !r.Passes {
-			return errors.New(r.Why)
-		}
 	}
 	if err := ctx.Err(); err != nil {
 		return err
