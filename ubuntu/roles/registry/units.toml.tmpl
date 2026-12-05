@@ -67,8 +67,8 @@ source = "files/ws-registry.target"
 path = "/etc/systemd/system/ws-registry@.service"
 source = "files/ws-registry@.service"
 
-# Each mirror's config and unit, then the file that names the mirrors for the guests. A gone
-# mirror's unit stops, and its config and data go.
+# The build cache's config, drop-in and unit, each mirror's, then the file that names the mirrors
+# for the guests. A gone mirror's unit stops, and its config and data go.
 [state.registry-instances]
 after = "service/registry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "registry", "instances"], check = ["{{ self }}", "ubuntu", "host", "registry", "instances", "--check"] }
