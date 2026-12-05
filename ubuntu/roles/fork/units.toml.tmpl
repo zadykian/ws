@@ -1,5 +1,5 @@
-# fork's units on the host: the service that makes and keeps the guests' forks. README.md says why.
-# The guest runs none, only its device fork.
+# fork's units: on the host the service that makes and keeps the guests' forks, and on a guest the
+# command fork. README.md says why.
 
 # ws-forks, after the guests, whose directories hold its sockets. It runs /usr/local/bin/ws, so a
 # new ws reads as drift: the running process's binary is then the deleted one.
@@ -21,3 +21,10 @@ source = "files/ws-forks.service"
 after = "service/fork"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forks", "reload"], check = ["{{ self }}", "ubuntu", "host", "forks", "reload", "--check"] }
 when = { side = "host" }
+
+# fork on a guest's PATH, so that an agent's skill and a person type one word for a fork's command.
+[file.fork-command]
+path = "/usr/local/bin/fork"
+mode = 0o755
+source = "files/fork"
+when = { side = "guest" }
