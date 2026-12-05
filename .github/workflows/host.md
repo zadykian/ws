@@ -43,7 +43,8 @@ runs the bootstrap on the tree in place ([bootstrap.sh](../bootstrap.sh)). The t
 
 Setup's `--plan` must exit 2 before the first run and 0 after it. The host's plan holds `ci`'s, so
 0 holds for both. Setup runs twice, then `ws ubuntu host guests setup ci` runs `ci`'s setup again
-by force, and the plan must exit 0 after each. Neither run nor plan may print a warning, whatever
+by force, and the plan must exit 0 after each. Before the forced run, 7 `cleanupPeriodDays` and no
+`theme` in `ci`'s claude settings make it exit 2. Neither run nor plan may print a warning, whatever
 its exit code ([The warnings check](README.md#the-warnings-check)). No apt command of the first run
 may wait for dpkg's lock, and neither of apt's daily services may run. The log shows the timers and
 their stamps before it and after it, and systemd's reloads, so that a failure shows what started
