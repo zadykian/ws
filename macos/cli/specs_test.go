@@ -51,8 +51,8 @@ func macFacts(servers ...facts.Server) facts.Mac {
 
 // twoServerFacts are the facts of a Mac with two servers, so that a spec's loop over them shows.
 func twoServerFacts() facts.Mac {
-	return macFacts(facts.Server{Name: "lab", Conf: values.Conf{Slot: "1", PublicKey: "lab-key"}},
-		facts.Server{Name: "ws", Conf: values.Conf{Slot: "0", PublicKey: "ws-key"}})
+	return macFacts(facts.Server{Name: "lab", Conf: values.Conf{Slot: "1"}},
+		facts.Server{Name: "ws", Conf: values.Conf{Slot: "0"}})
 }
 
 // macSpecNames returns the names of the units that the Mac's specs give for f.

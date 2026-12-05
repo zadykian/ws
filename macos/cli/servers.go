@@ -43,7 +43,7 @@ func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
 				if s.Err != nil {
 					refused = append(refused, s.Err)
 				} else {
-					target, slot = s.Conf.Target, fmt.Sprint(s.Conf.TunnelSlot())
+					target, slot = s.Conf.Target, fmt.Sprint(s.Conf.HostSlot())
 				}
 				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", s.Name, target, slot, linkOf(tailnet, s.Name)) //nolint:errcheck // as above
 			}
