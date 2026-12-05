@@ -6,13 +6,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// routesText is a file of a server's routes.d: the networks of a set, a network a line. The
-// server's daemon adds them to the peer's AllowedIPs and routes them into its utun.
-func routesText(server, set string, networks []string) string {
-	return "# " + file.Mark + ": ws macos tunnel routes --server " + server + " " + set + ".\n" +
-		strings.Join(networks, "\n") + "\n"
-}
-
 // resolverHeader is the first line of the files in /etc/resolver that ws writes, by which a run
 // knows them for its own.
 const resolverHeader = "# " + file.Mark + ": ws macos networks, from WS_RESOLVERS."

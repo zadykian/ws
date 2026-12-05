@@ -44,22 +44,13 @@ func TestMacRemovesAResolverNoServerNames(t *testing.T) {
 	}
 }
 
-func TestMacWritesEachKeyedServer(t *testing.T) {
+func TestMacWritesEachKeyedServersResolver(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Root["/etc/ws/tunnel/ws/routes.d"] = effect.Attrs{Mode: 0o755}
 	got := macPlan(t, m,
-		facts.Server{Name: "lab", Conf: values.Conf{TunnelNetworks: "10.2.0.0/24"}},
-		facts.Server{Name: "ws", Conf: values.Conf{PublicKey: "K", TunnelNetworks: "10.1.0.0/24", Resolvers: "a.test=10.0.0.1"}})
-	if len(got) != 3 || !strings.Contains(got[0], "+10.1.0.0/24") ||
-		got[1] != "create directory /etc/resolver, owner 0:0, mode 755" || !strings.Contains(got[2], "+nameserver 10.0.0.1") {
-		t.Errorf("Plan = %q; want ws's routes and resolver, and nothing of lab's", got)
-	}
-}
-
-func TestMacDuesAMissingRoutesD(t *testing.T) {
-	got := macPlan(t, effecttest.NewMachine(), facts.Server{Name: "ws", Conf: values.Conf{PublicKey: "K", TunnelNetworks: "10.1.0.0/24"}})
-	if want := "would put 10.1.0.0/24 in /etc/ws/tunnel/ws/routes.d/values once routes.d is made"; len(got) != 1 || got[0] != want {
-		t.Errorf("Plan = %q; want %q, as the tunnel's unit makes routes.d first", got, want)
+		facts.Server{Name: "lab", Conf: values.Conf{Resolvers: "b.test=10.0.0.2"}},
+		facts.Server{Name: "ws", Conf: values.Conf{PublicKey: "K", Resolvers: "a.test=10.0.0.1"}})
+	if len(got) != 2 || got[0] != "create directory /etc/resolver, owner 0:0, mode 755" || !strings.Contains(got[1], "+nameserver 10.0.0.1") {
+		t.Errorf("Plan = %q; want ws's resolver, and nothing of lab's", got)
 	}
 }
 

@@ -45,13 +45,13 @@ func TestLoadKeepsADefaultWhereAFileHasNoLine(t *testing.T) {
 	}
 }
 
-func TestLoadRefusesANetworkThatAnotherServerRoutes(t *testing.T) {
+func TestLoadRefusesASlotThatAnotherServerHolds(t *testing.T) {
 	m := machineWith("ws", "lab")
 	server := ServerPath(dirPath, "ws")
-	m.Files[server] = []byte(Text("WS_TUNNEL_NETWORKS", "10.1.0.0/24"))
-	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_TUNNEL_NETWORKS", "10.1.0.0/16"))
+	m.Files[server] = []byte(Text("WS_SLOT", "1"))
+	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
 	_, err := loadNamed(m, "ws")
-	if want := server + ": WS_TUNNEL_NETWORKS's 10.1.0.0/24 overlaps server lab's"; err == nil || !strings.HasPrefix(err.Error(), want) {
+	if want := server + ": WS_SLOT=1 is server lab's slot too"; err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("err = %v, want %q first", err, want)
 	}
 }

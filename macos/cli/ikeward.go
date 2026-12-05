@@ -21,9 +21,9 @@ import (
 // ikewardKeys names the server's keys that hold ikeward's networks, as a refusal names them.
 const ikewardKeys = "WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS"
 
-// newIkewardCmd returns ws macos ikeward, the commands of the VPN's second way to its networks.
+// newIkewardCmd returns ws macos ikeward, the commands of the Mac's way to the VPN's networks.
 func newIkewardCmd(p enginecli.Env, server *string) *cobra.Command {
-	return enginecli.Group("ikeward", "the commands of ikeward, the VPN's second way to its networks",
+	return enginecli.Group("ikeward", "the commands of ikeward, the Mac's way to the VPN's networks",
 		newIkewardInstallCmd(p, server), newIkewardOnCmd(p), newIkewardOffCmd(p),
 		newIkewardStatusCmd(p), newIkewardUninstallCmd(p))
 }
