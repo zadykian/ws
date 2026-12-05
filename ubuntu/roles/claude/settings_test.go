@@ -9,6 +9,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/internal/claudecfg"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -34,4 +35,10 @@ func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
 	if !slices.Equal(changes, []string{want}) {
 		t.Errorf("changes %q, want %q", changes, want)
 	}
+}
+
+// mise merges the held keys and the choices into root's settings, from the shared files, which the
+// sources reach through the guest's conf.d link.
+func TestMiseMergesTheHeldKeysAndTheChoices(t *testing.T) {
+	claudecfgtest.MergeEntries(t, "mise.guest.toml", "../../guest/mise/conf.d/claude")
 }

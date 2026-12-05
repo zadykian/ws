@@ -75,3 +75,9 @@ func TestSettingsKeepTheUsersValue(t *testing.T) {
 		t.Errorf("file = %s, want the user's theme", m.Files[settingsFile])
 	}
 }
+
+// mise merges the held keys and the choices into the user's settings, from the shared files, which
+// the sources reach through the Mac's conf.d link.
+func TestMiseMergesTheHeldKeysAndTheChoices(t *testing.T) {
+	claudecfgtest.MergeEntries(t, "mise.macos.toml", "../../mise/conf.d/claude")
+}

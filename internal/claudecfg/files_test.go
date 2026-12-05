@@ -3,6 +3,8 @@ package claudecfg
 import (
 	"encoding/json"
 	"io/fs"
+	"maps"
+	"os"
 	"reflect"
 	"slices"
 	"testing"
@@ -68,5 +70,26 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 		"permissions": map[string]any{"defaultMode": "auto"},
 	}; !reflect.DeepEqual(choices, want) {
 		t.Errorf("choices %v, want %v", choices, want)
+	}
+}
+
+// The held keys' source holds cleanupPeriodDays at KeepDays, which the history's cut takes too, and
+// both caps at mise's count of the cores.
+func TestTheHeldKeysTakeKeepDays(t *testing.T) {
+	data, err := os.ReadFile("files/settings/held.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var held struct {
+		Days int               `json:"cleanupPeriodDays"`
+		Env  map[string]string `json:"env"`
+	}
+	if err := json.Unmarshal(data, &held); err != nil {
+		t.Fatal(err)
+	}
+	cores := "{{ num_cpus() }}"
+	caps := map[string]string{"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": cores, "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": cores}
+	if held.Days != KeepDays || !maps.Equal(held.Env, caps) {
+		t.Errorf("held = %+v, want days %d and env %v", held, KeepDays, caps)
 	}
 }
