@@ -20,7 +20,8 @@ What each document holds. How to write them is in the `writing` skill and [writi
   `zed/projects.md`, `cable/router.md`, `incus/handles.md`, `incus/private.md`,
   `incus/storage.md`, `runbook.md` of each
   side, `macos/checks/ikeward.md`, `file.md`, `state.md`, `launchd.md` and `credential.md` of
-  `engine/core/kind`, and `.github/workflows/host.md`, `host-forks.md`, `host-docker.md`, `client-cld.md`,
+  `engine/core/kind`, and `.github/workflows/host.md`, `host-forks.md`, `host-docker.md`,
+  `host-registry.md`, `client-cld.md`,
   `client-servers.md` and `release.md`. CI's page is `.github/workflows/README.md`, never
   `.github/README.md`, which GitHub would show in place of the root's.
 - A role's page is the `README.md` in its directory, `ubuntu/roles/NAME/`: what it sets up

@@ -8,7 +8,7 @@ units ([The frame](../frame/README.md)):
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | Docker's apt source, the packages, and the units of every guest. |
 | [`mise.host.toml`](mise.host.toml) | The same for a host, less iptables and the forward policy, with the DNS rule. |
-| [`units.toml.tmpl`](units.toml.tmpl) | The units: the route check, the resolver, the slice, a guest's containerd, Docker's service, the forward policy, and the check of `docker0`. |
+| [`units.toml.tmpl`](units.toml.tmpl) | The units: the route check, the resolver, the slice, a guest's containerd, Docker's service, the forward policy, the mirrors, and the check of `docker0`. |
 | [`files/`](files) | The templates and files that the units write. |
 
 mise takes Docker's apt key only where its primary fingerprint is the one that the source pins,
@@ -113,9 +113,19 @@ or `50GiB`, but not `50Gi`. Cache that an image shares frees no space until the 
 `dockerd --validate` skips the cache's section, so ws's check of the values refuses a size of
 another format, and an age past 99999 days.
 
-## The image store
+## The image store and the mirrors
 
 `daemon.json` turns on the containerd image store (`features.containerd-snapshotter`) on both sides.
 Docker reads a registry's settings from `/etc/docker/certs.d/REGISTRY/hosts.toml` for that store
 alone. Images that the older overlay2 store holds stay on disk but hide until a pull brings them
 back.
+
+A guest pulls through the [mirrors](../registry/README.md) of its host.
+`state/docker-mirrors`, after the forward policy, runs `ws ubuntu guest docker mirrors`. It writes a
+`hosts.toml` for each mirror of `/etc/ws/registry/mirrors.toml`, which the host pushes. The mirror's
+address on the guest's loopback is the first host. The registry's own server is the last, so a
+mirror that fails costs a pull its fallback and no more. The mirror takes `pull` and `resolve`,
+never a push. Docker reads the file on each pull, so no restart follows. A `hosts.toml` for
+`docker.io` replaces `registry-mirrors`, so that key stays unset. ws removes the file of a mirror
+that the list lacks where it wrote the file, and leaves any other. A private image never enters a
+mirror, as Docker asks its registry for it. The host's own Docker pulls direct.
