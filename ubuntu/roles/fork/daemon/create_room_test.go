@@ -1,0 +1,128 @@
+package daemon
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+)
+
+// guestB is the listed guest b, with its id 900009.
+func guestB() Instance {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	return b
+}
+
+// removable gives the machine the removal of each fork.
+func removable(m *copying, names ...string) {
+	for _, n := range names {
+		m.Results["incus delete --force "+n] = effecttest.Result{}
+		m.Results["rm -rf -- /run/ws/guests/"+n] = effecttest.Result{}
+	}
+}
+
+// At the total the checks of a pick run under no lock, so that a slow check holds up no create.
+func TestTotalChecksRunOutsideTheLock(t *testing.T) {
+	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
+	removable(m, "a-1")
+	svc.Clean = func(context.Context, Node) (bool, error) {
+		if !svc.creating.mu.TryLock() {
+			t.Error("Clean ran under the creates' lock")
+			return false, nil
+		}
+		svc.creating.mu.Unlock()
+		return true, nil
+	}
+	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Two creates at the total remove two forks, and never one twice. The second runs while the first
+// checks its pick, so the first finds its count stale, and picks again from a fresh tree.
+func TestTwoCreatesAtOnceTakeTwoForks(t *testing.T) {
+	a1, b1 := forkNode("a-1", "a", "Stopped", 900002, 1, ""), forkNode("b-1", "b", "Stopped", 900003, 2, "")
+	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), guestB(), a1, b1)
+	removable(m, "a-1", "b-1")
+	m.after = instanceList(t, guestA(), guestB(), b1, forkNode("b-2", "b", "Stopped", 900004, 5, ""))
+	var second error
+	calls := 0
+	svc.Clean = func(context.Context, Node) (bool, error) {
+		if calls++; calls == 1 {
+			_, second = svc.Create(t.Context(), "b", "", "")
+		}
+		return true, nil
+	}
+	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil || second != nil {
+		t.Fatalf("Create = %v, the second %v", err, second)
+	}
+	all := strings.Join(m.Calls, "\n")
+	if strings.Count(all, "incus delete --force a-1") != 1 || strings.Count(all, "incus delete --force b-1") != 1 || len(m.copies) != 2 {
+		t.Errorf("calls = %q, want a-1 and b-1 removed once each, and two copies", m.Calls)
+	}
+	if c := &svc.creating; c.pending != 0 || len(c.removing) != 0 || len(c.sources) != 0 || len(c.ids) != 0 {
+		t.Errorf("creates hold %+v after both ended", c)
+	}
+}
+
+// A fork that a removal holds frees its label, and a create picks neither it nor a fork that
+// another create copies.
+func TestCreateSkipsTheForksInFlight(t *testing.T) {
+	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), guestB(),
+		forkNode("a-1", "a", "Stopped", 900002, 1, "fix"), forkNode("b-1", "b", "Stopped", 900003, 2, ""))
+	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+	svc.creating.removing = map[string]bool{"a-1": true}
+	svc.creating.sources = map[string]int{"b-1": 1}
+	_, err := svc.Create(t.Context(), "a", "fix", "")
+	if f := failIn(err); f.Code != "total" || len(m.copies) != 0 {
+		t.Errorf("Create = %v, copies %q, want the total refused, as no fork is free", err, m.copies)
+	}
+}
+
+// With the service's own Clean, a create at the total removes the oldest fork that its stop found
+// clean. It keeps an older one that the guard has not checked.
+func TestCreateAtTotalRemovesTheOldestClean(t *testing.T) {
+	old, clean := forkNode("a-1", "a", "Stopped", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 2, "")
+	clean.Config[KeyStarted], clean.Config[KeyStopped] = "2026-12-03T10:00:00Z", "2026-12-03T11:00:00Z"
+	clean.Config[KeyGuard] = `{"at":"2026-12-03T10:59:00Z","clean":true}`
+	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), old, clean)
+	svc.Clean = svc.clean
+	removable(m, "a-2")
+	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if called(m.Calls, "run incus delete --force a-1") >= 0 || called(m.Calls, "run incus delete --force a-2") < 0 {
+		t.Errorf("calls = %q, want a-2 removed and a-1 kept", m.Calls)
+	}
+}
+
+// A pick that runs a command costs no check of its work, which runs git in it.
+func TestTotalAsksBusyBeforeClean(t *testing.T) {
+	svc, _ := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
+	svc.Busy = func(context.Context, Node) (bool, error) { return true, nil }
+	svc.Clean = func(context.Context, Node) (bool, error) {
+		t.Error("Clean ran on a busy fork")
+		return true, nil
+	}
+	if _, err := svc.Create(t.Context(), "a", "", ""); failIn(err).Code != "total" {
+		t.Errorf("Create = %v, want the total refused", err)
+	}
+}
+
+// An exec that enters the pick between its checks and its mark keeps it: the create checks it again
+// under its start lock, and removes none.
+func TestCreateChecksItsPickAgain(t *testing.T) {
+	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
+	removable(m, "a-1")
+	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+	asked := 0
+	svc.Busy = func(context.Context, Node) (bool, error) {
+		asked++
+		return asked > 1, nil
+	}
+	if _, err := svc.Create(t.Context(), "a", "", ""); failIn(err).Code != "total" || called(m.Calls, "run incus delete") >= 0 {
+		t.Errorf("Create = %v, calls %q, want a refusal and a-1 kept", err, m.Calls)
+	}
+}

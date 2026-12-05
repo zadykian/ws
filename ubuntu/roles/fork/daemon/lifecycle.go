@@ -234,6 +234,8 @@ func (s *Service) drop(ctx context.Context, parts []Part, f Fork) error {
 		s.reader.Invalidate()
 		if _, err := incus(ctx, s.M, deleteLimit, "delete", "--force", f.Name); err != nil {
 			errs = append(errs, err)
+		} else {
+			s.creating.gone(f.Name)
 		}
 	}
 	s.mu.Lock()
