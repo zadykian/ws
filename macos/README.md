@@ -40,7 +40,7 @@ Setup takes the steps before mise ([Setup](#setup)). Then it runs mise's bootstr
 every role of the Mac, and once more with the env `apps`, which installs the apps. It runs on the
 tree in `/opt/ws`, from the side's run directory, `macos`
 ([The Mac's frame](roles/frame/README.md)). Its units read as the user, and ask sudo for a change
-alone. `ws macos` holds the Mac's commands, darwin alone, which the units and the tunnel's daemons
+alone. `ws macos` holds the Mac's commands, darwin alone, which the units
 run. The user runs `ws macos secrets init` too, which sets up the secrets repository
 ([init](roles/secrets/README.md#ws-macos-secrets-init)), and `ws macos secrets add HOST`, which adds
 a host's secrets key to it ([add](roles/secrets/README.md#ws-macos-secrets-add)). `ws version`
@@ -90,19 +90,16 @@ where there is one ([The server's name](values/README.md#the-servers-name)). `re
 `secrets add` and `secrets init` refuse it: remove and add take the server's name as their
 argument, and the secrets repository serves every server.
 
-`WS_PUBLIC_KEY` is ws's WireGuard public key, which the `tunnel` role prints: [The Mac's
-tunnel](#the-macs-tunnel), below. `WS_LAN` is the home LAN, and `WS_LAN_ADDRESS` ws's address inside
-it, the router's static lease for it. The script stops on one outside, and on the LAN's network or
-broadcast address. `WS_REMOTE` is the router's name on the internet, and `WS_REMOTE_PORT` the port
-it forwards to ws's 22. The tunnel takes UDP 51820 every way, which the router forwards too;
-`WS_TUNNEL_PORT` sets another, which wg0 listens on. A way without its values is left out. The
-router's side is in [The router](../ubuntu/roles/cable/router.md). `WS_PUBLIC_KEY` goes in last,
-once ws has the Mac's key, in the order of [The Mac's tunnel](#the-macs-tunnel). `WS_CABLE_SERVICE`
-names the network service of the display's adapter, and `WS_CABLE_PORT` ws's port of the cable: [The
-cable](#the-cable). ssh offers ws seward's `~/.ssh/ws-auth.pub`, and git signs with its
-`~/.ssh/ws-sign.pub`: [ssh's hosts](#sshs-hosts), [git on the
-Mac](roles/git/README.md). The bootstrap makes
-`/etc/ws` through sudo, at mode 755, for the tunnel's key, git's files and ssh's hosts.
+`WS_PUBLIC_KEY` is ws's WireGuard public key. `WS_LAN` is the home LAN, and `WS_LAN_ADDRESS` ws's
+address inside it, the router's static lease for it. The script stops on one outside, and on the
+LAN's network or broadcast address. `WS_REMOTE` is the router's name on the internet, and
+`WS_REMOTE_PORT` the port it forwards to ws's 22. The tunnel takes UDP 51820 every way, which the
+router forwards too; `WS_TUNNEL_PORT` sets another, which wg0 listens on. A way without its values
+is left out. The router's side is in [The router](../ubuntu/roles/cable/router.md).
+`WS_CABLE_SERVICE` names the network service of the display's adapter, and `WS_CABLE_PORT` ws's port
+of the cable: [The cable](#the-cable). ssh offers ws seward's `~/.ssh/ws-auth.pub`, and git signs
+with its `~/.ssh/ws-sign.pub`: [ssh's hosts](#sshs-hosts), [git on the Mac](roles/git/README.md).
+The bootstrap makes `/etc/ws` through sudo, at mode 755, for git's files and ssh's hosts.
 
 ssh logs in to every server as root, so no key names a user. A key with an empty value, as
 `WS_REMOTE: ""`, takes its default, as a missing line does: 51820 for `WS_TUNNEL_PORT`.
@@ -130,15 +127,15 @@ SERVICE 10.77.0.2 255.255.255.252`: with no router argument, the service gets no
 fails, naming that command. The command stops on a service the list lacks, or one with a router
 outside `10.77.0.0/30`, as an uplink has. A disabled service, which the list prints with a `*` first
 and the key names without it, plans no change. So no bootstrap shows it: `ws macos cable
---check` warns of it while it stays off. Without the key, it does nothing, and the server's tunnel
-does not try the cable: the cable reaches the one server that names it.
+--check` warns of it while it stays off. Without the key, it does nothing: the cable reaches the
+one server that names it.
 `-setmanual` replaces the service's settings, whatever they were, and emptying the key leaves them.
 To give the service DHCP again: `sudo networksetup -setdhcp SERVICE`.
 
 An address, mask or router that `getinfo` omits, as it may undocked, counts as set. Where
 `-setmanual` leaves other settings, the command names them and stops. Then set it by hand: in System
 Settings › Network, the service › Details › TCP/IP, Configure IPv4 Manually: IP address `10.77.0.2`,
-mask `255.255.255.252`, no router. Or empty the key: the tunnel and ssh then skip the cable.
+mask `255.255.255.252`, no router. Or empty the key, which leaves the service alone.
 
 Set the key once ws's end is up ([cable](../ubuntu/roles/cable/README.md)). Then, docked, check once that the uplink
 keeps the default route:
@@ -152,85 +149,8 @@ service. Where it names the adapter's, move the service below the uplink's: Set 
 the menu of System Settings › Network, or `networksetup -ordernetworkservices`, given every service
 in order.
 
-## The Mac's tunnel
-
-The keys come first, in this order. A run of the `tunnel` role makes ws's key and prints its
-public key. `mise bootstrap` makes the Mac's key, which only root reads, through `ws macos
-tunnel key`, and puts its public key in `/etc/ws/tunnel.pub`, readable by all. These two commands
-make the Mac the server's peer, with that key as MAC_PUBLIC_KEY. They go over a direct way, as
-`ssh NAME`, the server's host, needs this done first. ADDRESS and PORT are that way:
-
-```sh
-ssh -o HostName=ADDRESS -o Port=PORT NAME "printf '%s\n' 'MAC_PUBLIC_KEY' | tee /etc/wireguard/mac.pub >/dev/null"
-ssh -o HostName=ADDRESS -o Port=PORT NAME ws ubuntu host setup
-```
-
-With ws's key as `WS_PUBLIC_KEY`, the bootstrap installs the tunnel's daemon. A new
-Mac or a rebuilt server changes one file on each side, and nothing in the repository. Do it by hand,
-as above.
-
-A daemon per server, `ws macos tunnel run --server NAME`, runs as root from launchd, from
-boot and before any login, by `/Library/LaunchDaemons/com.github.zadykian.ws-tunnel.NAME.plist`,
-which launchd's unit of the tunnel writes. It runs `/usr/local/bin/ws`, the one ws of the Mac,
-which is root's. A root daemon that ran a file of the user's would let anything that
-runs as the user become root. The daemon holds WireGuard's device itself, so it needs no `wg` or
-`wireguard-go`. launchd's unit restarts each where `/etc/ws/tunnel.pub` changed, and sends each a
-SIGHUP where a server's `tunnel.conf` changed.
-
-The settings are in `/etc/ws/tunnel`, root's and readable by all but the Mac's key, which only root
-reads. `ws macos tunnel conf` writes a directory `NAME` per server with `WS_PUBLIC_KEY`, with
-its `tunnel.conf`, from the server's file ([the daemons](roles/tunnel/README.md)), so the daemon
-reads no file the user can write. In System Settings › General › Login Items &
-Extensions, its "Allow in the Background" must stay on.
-
-A server with no directory in `servers/` has its daemon removed at the next bootstrap, by
-`ws macos tunnel conf`: booted out where loaded, then `/etc/ws/tunnel/NAME`, its state file
-and log. launchd's unit removes its plist. Nothing goes where `servers/` lists no server.
-
-The tunnel's ends are `10.99.N.2` on the Mac, on a utun of wireguard-go's, and `10.99.N.1` on ws, N
-being `WS_SLOT`. A moved slot restarts the daemon. Name the pair in ws's values ([The
-tunnel](../ubuntu/roles/tunnel/README.md#the-tunnel)). The daemon points the Mac's end at the
-first of these that answers, each on UDP 51820:
-
-- the cable, `10.77.0.1`, where one of the Mac's addresses lies in `10.77.0.0/30`;
-- the LAN, `WS_LAN_ADDRESS`, where one lies in `WS_LAN`;
-- `WS_REMOTE`, at its first IPv4 address, as the router forwards IPv4 alone.
-
-A handshake proves a switch. The daemon removes ws's peer and adds it again with the new endpoint,
-so that wireguard-go handshakes at once. It keeps the way where the handshake completes within 5 s,
-or tries the next. ws follows the Mac to its new address from that handshake, and TCP inside the
-tunnel sends again what the pause lost.
-
-The daemon tries the ways again 2 s after macOS posts a network change, where the Mac's addresses
-changed. Besides, 10 s after each check ends, it checks them again, in case it missed one, and
-pings `10.99.N.1`. Three pings missed in a row have it try the ways again, as after the home's
-address changed. While none answers, it tries them all again 10 s after each round, which takes up
-to 5 s a way. A way that comes back while the Mac's addresses stay as they were is taken at the
-next change or failure.
-
-```sh
-sudo /usr/local/bin/ws macos tunnel status [--server NAME]
-```
-
-prints the way in use, its endpoint, the latest handshake and the bytes moved, of the one daemon
-installed. `/var/log/ws-tunnel.NAME.log` has a line for each switch and failure.
-
-A connection to `ws` outlives a switch. Zed has [its page](roles/zed/README.md).
-
-The tunnel's end on the Mac runs in userspace, and wireguard-go on macOS moves one packet a read and
-a write. So the tunnel may fall short of the cable's 2.5 Gbit/s. To measure it, use a guest,
-which holds no filter ([No filter](../ubuntu/roles/security/README.md#no-filter)). Install iperf3
-there from apt, and run the server on the tunnel's address alone, so that no other network reaches
-it:
-
-```sh
-iperf3 -s -B 10.99.N.1
-```
-
-then, on the Mac, run `iperf3 -c 10.99.N.1`, and with `-R` too. The cable ends at the host, whose
-ufw lets in no TCP but SSH ([The host's firewall](../ubuntu/roles/security/README.md#the-hosts-firewall)).
-For the same two runs against `10.77.0.1`, install iperf3 there, let its port in on the cable for
-the runs alone, and delete the rule after:
+To measure the cable, install iperf3 at ws. Let its port in on the cable for the runs alone, and
+delete the rule after ([The host's firewall](../ubuntu/roles/security/README.md#the-hosts-firewall)):
 
 ```sh
 ufw allow in on CABLE_INTERFACE to 10.77.0.1 port 5201 proto tcp
@@ -238,12 +158,5 @@ iperf3 -s -B 10.77.0.1
 ufw delete allow in on CABLE_INTERFACE to 10.77.0.1 port 5201 proto tcp
 ```
 
-Bulk copies run at that speed: for faster ones, give rsync a direct way, such as
-`rsync -e 'ssh -o HostName=ADDRESS -o Port=PORT' -a DIR ws:`. Besides, check `ws macos tunnel status`
-docked, on the home Wi-Fi and on a phone's hotspot, and `ethtool CABLE_INTERFACE` on the host, for
-2500Mb/s.
-
-## A script of another repository
-
-A private repository's own script for the Mac can ask `ws macos tunnel loaded` whether the daemon
-has loaded. It can stop with "run mise -C /opt/ws/macos bootstrap first" where it has not.
+Run `iperf3 -c 10.77.0.1` on the Mac, and with `-R` too. `ethtool CABLE_INTERFACE` on the host
+must show 2500Mb/s.
