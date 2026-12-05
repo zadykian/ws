@@ -4,7 +4,7 @@ The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork
 clone of a guest, in which one agent session works. This part of the service lists forks, holds
 their bounds, makes them and runs commands in them. The operations that remove a fork come with
 the parts of [the plan](https://github.com/zadykian/ws/issues/1935). The role is the units of
-[its spec](units.toml.tmpl), whose lines sit in `mise.host.toml`
+[its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and `mise.guest.toml`
 ([The frame](../frame/README.md)). Its Go is in `wire`, `daemon` and `client`, and its commands are
 `ws ubuntu host forks` and `ws ubuntu guest fork`.
 
@@ -12,6 +12,7 @@ the parts of [the plan](https://github.com/zadykian/ws/issues/1935). The role is
 | --- | --- |
 | `service/fork` | Writes `ws-forks.service`, enables and starts it, after `state/incus-guests`. |
 | `state/fork-sync` | Reads `WS_FORKS` again, and listens for each guest that has a directory. |
+| `file/fork-command` | Writes a guest's `/usr/local/bin/fork`, which runs `ws ubuntu guest fork run`. |
 
 ## The service
 
@@ -83,6 +84,25 @@ create, whose undo removes what it made. With `remove`, the service removes the 
 command ends, whether the client stays or not. A fork whose start was refused or failed stays, and
 so does one that holds forks, which a note names. Each stays where the service stops.
 
+### Running in a fork
+
+`fork`, on a guest's `PATH`, is `fork run`, as an agent's shell loads no alias. A session's pane
+runs `fork --name N -- claude`, and ws names no tool and no branch. `fork run` passes the directory
+that ws runs in where `--dir` is empty, and root's login shell, `bash -l`, runs where CMD is
+missing. `--rm` removes the fork once CMD ends, with no question. A fork that `--name` takes goes
+too. ws prints `fork: made NAME` on stderr where it makes one. `fork exec` starts in root's home.
+The exit code is CMD's, and 128 and the signal's number where a signal ends ws.
+
+### Reaching a fork by ssh
+
+The clean stream carries a port, and an exec has no time limit. So ssh, `ssh -L` and Zed reach a
+fork's sshd by a ProxyCommand through its guest, which runs `nc` in the fork:
+
+```sshconfig
+Host main-3
+    ProxyCommand ssh main ws ubuntu guest fork exec main-3 -- nc 127.0.0.1 22
+```
+
 ## The protocol
 
 A call is one connection: a request frame, any notes, then one reply or one fail. A frame is a
@@ -115,6 +135,8 @@ lacks, or a value past its bound, fails the load.
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
 | `ws ubuntu host forks reload` | Reads `WS_FORKS`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
+| `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
+| `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
 
 A line of `list` is the name, the parent, the label, the state and the first directory. A dash
 stands for what is empty and a `?` for a control character, as a guest chose the label and the
