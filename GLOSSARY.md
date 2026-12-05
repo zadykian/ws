@@ -78,6 +78,12 @@ a guest's Docker reads by a handle ([registry](ubuntu/roles/registry/README.md))
 credential.
 _Avoid_: cache, proxy
 
+**Build cache registry**:
+The one writable registry of a host, on its loopback at port 14400. A guest's build pushes its
+images and BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirror
+([registry](ubuntu/roles/registry/README.md#the-build-cache)).
+_Avoid_: mirror
+
 **Secrets key**:
 A host's age identity, sealed by `systemd-creds` as `/var/lib/ws/secrets-key/secrets-key.cred`,
 which opens its guests' secrets. Its recipient, `secrets-key.pub`, is the one the Mac seals the
