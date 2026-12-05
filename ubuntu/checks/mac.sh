@@ -2,15 +2,14 @@
 # The real machine's checks that run from the Mac, as its user: ubuntu/checks/README.md. Run as
 #
 #   mac.sh 4 NAME...
-#   mac.sh 5 ADDRESS [reach|refuse]
+#   mac.sh 5 ADDRESS
 #
 # Check 4 takes each guest NAME, which ssh knows as a host. It shows the tunnel's way in use, tries
 # a login by key, and reads the address that sshd in the guest saw. Run it at each place the Mac
 # connects from: docked at the cable, on the home LAN, and on a phone's hotspot, which reaches the
 # router's forward. Check 5 pings ADDRESS, an address of the VPN's network, sent into a guest's
-# tunnel. With reach, the ping must reach it. With refuse, it must not: the host forwards no peer's
-# packet into its VPN. It prints a line a check, ok or FAIL, and exits 1 where any fails. It changes
-# nothing.
+# tunnel. The ping must not reach it: the host forwards no peer's packet into its VPN. It prints a
+# line a check, ok or FAIL, and exits 1 where any fails. It changes nothing.
 set -u
 
 fails=0
@@ -66,21 +65,9 @@ check4() {
 
 check5() {
     addr=$1
-    mode=${2:-reach}
     if ping -c 3 -t 6 "$addr" >/dev/null 2>&1; then reached=yes; else reached=no; fi
     printf 'info %s\n' "$(route -n get "$addr" 2>/dev/null | sed -n 's/ *interface: //p')"
-    case $mode in
-    reach)
-        if [ "$reached" = yes ]; then pass "5 the Mac reaches $addr"; else fail "5 the Mac reaches $addr" "no reply"; fi
-        ;;
-    refuse)
-        if [ "$reached" = no ]; then pass "5 the Mac does not reach $addr"; else fail "5 the Mac does not reach $addr" "it answered"; fi
-        ;;
-    *)
-        echo "mac.sh 5: $mode is neither reach nor refuse" >&2
-        exit 2
-        ;;
-    esac
+    if [ "$reached" = no ]; then pass "5 the Mac does not reach $addr"; else fail "5 the Mac does not reach $addr" "it answered"; fi
 }
 
 case ${1:-} in
@@ -90,14 +77,14 @@ case ${1:-} in
     ;;
 5)
     shift
-    [ $# -ge 1 ] || {
+    [ $# -eq 1 ] || {
         echo "mac.sh 5 needs an address" >&2
         exit 2
     }
-    check5 "$@"
+    check5 "$1"
     ;;
 *)
-    echo "usage: mac.sh 4 NAME... | mac.sh 5 ADDRESS [reach|refuse]" >&2
+    echo "usage: mac.sh 4 NAME... | mac.sh 5 ADDRESS" >&2
     exit 2
     ;;
 esac

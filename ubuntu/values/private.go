@@ -96,23 +96,11 @@ func (h Host) privateCheck() error {
 	return fmt.Errorf("WS_PRIVATE_NETWORK is on in %s: one guest of a host reaches the VPN", strings.Join(private, " and "))
 }
 
-// privateCheck refuses the keys that the guest's own file holds and the host writes, and peers that
-// the guest cannot forward.
+// privateCheck refuses the keys that the guest's own file holds and the host writes.
 func (g Guest) privateCheck() error {
 	own := g.own.Ikeward
 	if own.PrivateDNS != "" || len(own.PrivateDomains) > 0 {
 		return fmt.Errorf("%s holds WS_PRIVATE_DNS or WS_PRIVATE_DOMAINS, which the host writes into the guest's copy alone: take them out", g.File())
-	}
-	for _, a := range own.ForwardFrom {
-		if ip, err := netip.ParseAddr(a); err != nil || !ip.Is4() {
-			return fmt.Errorf("%s: WS_IKEWARD_FORWARD_FROM holds %q, which is not an IPv4 address", g.File(), a)
-		}
-		if !slices.ContainsFunc(g.own.Tunnel.Peers, func(p TunnelPeer) bool { return p.Address == a }) {
-			return fmt.Errorf("%s: WS_IKEWARD_FORWARD_FROM holds %s, which is no peer's address in WS_TUNNEL_PEERS", g.File(), a)
-		}
-	}
-	if len(own.ForwardFrom) > 0 && !own.Private {
-		return fmt.Errorf("%s lists WS_IKEWARD_FORWARD_FROM without WS_PRIVATE_NETWORK: only the guest that reaches the VPN sends its peers there", g.File())
 	}
 	return nil
 }

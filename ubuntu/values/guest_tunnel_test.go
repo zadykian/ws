@@ -56,7 +56,7 @@ func TestEachGuestHoldsATunnelAtItsSlotAndPort(t *testing.T) {
 		t.Fatalf("tunnels = %+v, err = %v", got, err)
 	}
 	lab, build := got[0], got[1]
-	if lab.Link() != "wg1" || lab.Port != 51821 || lab.SlotAddress().String() != "10.99.1.1" || lab.ForwardFrom[0] != "10.99.1.2" {
+	if lab.Link() != "wg1" || lab.Port != 51821 || lab.SlotAddress().String() != "10.99.1.1" {
 		t.Errorf("lab = %+v", lab)
 	}
 	if build.Link() != "wg2" || build.KeyFile() != "/etc/systemd/network/60-wg2.key" || build.PeersDir() != "/etc/wireguard/wg2" || build.Table() != 1002 || len(build.Peers) != 2 {
@@ -75,6 +75,7 @@ func TestATunnelClashIsRefused(t *testing.T) {
 		"a slot beyond a mac":  {"WS_TUNNEL_ADDRESS: 192.168.7.1/24\nWS_TUNNEL_PEERS: []\nWS_TUNNEL_PORT: 51821\n", "WS_TUNNEL_ADDRESS: 10.99.2.1/24\nWS_TUNNEL_PORT: 51822\n", "not a slot's 10.99.N.1/24"},
 		"an address off a .1":  {"WS_TUNNEL_ADDRESS: 10.99.1.5/24\nWS_TUNNEL_PEERS: []\nWS_TUNNEL_PORT: 51821\n", "WS_TUNNEL_ADDRESS: 10.99.2.1/24\nWS_TUNNEL_PORT: 51822\n", "not a slot's 10.99.N.1/24"},
 		"a bad file of a peer": {"WS_TUNNEL_PORT: x\n", "", "values.yml"},
+		"the dropped forward":  {"WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_IKEWARD_FORWARD_FROM: [10.99.1.2]\n", "", "field WS_IKEWARD_FORWARD_FROM"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := loadedHost(t, labAndBuild, map[string]string{"lab": tc.lab, "build": tc.build})

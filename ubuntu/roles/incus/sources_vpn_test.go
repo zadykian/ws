@@ -33,18 +33,16 @@ func guestOut(t *testing.T, host string, guests map[string]string) []string {
 	return chainRules(string(table), "table ip ws_guest_out {\n    chain forward {\n")
 }
 
-// The guest of WS_PRIVATE_NETWORK and its tunnel pass out ikeward0 ahead of the drop, and the VPN's
-// replies reach its peers. A packet from the bridge to a floor by another link drops, whichever
-// guest is private, and with none. A NIC keeps ws-egress-vpn until state/incus-guests, long after
-// the table reloads. A guest's own tunnel stays open, as a floor may cover the slots.
+// The guest of WS_PRIVATE_NETWORK passes out ikeward0 ahead of the drop, and no tunnel does. A
+// packet from the bridge to a floor by another link drops, whichever guest is private, and with
+// none. A NIC keeps ws-egress-vpn until state/incus-guests, long after the table reloads. A guest's
+// own tunnel stays open, as a floor may cover the slots.
 func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 	const floorDrop = `iifname "incusbr0" oifname != "wg1" ip daddr { 10.20.0.0/16, 198.51.100.0/24 } drop`
 	for private, want := range map[string][]string{
 		"lab": {
-			`iifname "ikeward0" oifname "wg1" ct state established,related accept`,
 			`oifname "wg1" meta mark != 4097 drop`,
 			`oifname "ikeward0" iifname "incusbr0" ip saddr 10.100.0.10 accept`,
-			`oifname "ikeward0" iifname "wg1" accept`,
 			floorDrop,
 		},
 		"build": {
@@ -63,6 +61,11 @@ func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 		got := guestOut(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", guests)
 		if !slices.Equal(got, want) {
 			t.Errorf("with %q private, the chain is:\n%s\nwant:\n%s", private, strings.Join(got, "\n"), strings.Join(want, "\n"))
+		}
+		for _, rule := range got {
+			if strings.Contains(rule, "wg") && strings.Contains(rule, "ikeward0") {
+				t.Errorf("with %q private, a tunnel's rule names the VPN: %q", private, rule)
+			}
 		}
 	}
 }
