@@ -49,9 +49,9 @@ func written(t *testing.T, m *effecttest.Machine) map[string]any {
 	return got
 }
 
-// Each set takes the choices' default mode, none too, as the choices go in with every set.
+// Each set takes the choices' default mode, as the choices go in with every set.
 func TestEachSetTakesTheDefaultMode(t *testing.T) {
-	for _, set := range []string{"read-only", "developer", "none"} {
+	for _, set := range []string{"read-only", "developer"} {
 		m := settingsMachine()
 		write(t, m, []resource.Resource{settings.UserSettings{M: m, User: rootAccount.User, Files: settingsFiles, Permissions: set}})
 		permissions, _ := written(t, m)["permissions"].(map[string]any)

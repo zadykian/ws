@@ -37,9 +37,8 @@ adds:
 - `developer`: `Edit`, `Write`, the web, git, go, make, Docker's build and run, gh's reads,
   `gh pr create` and more. It denies the usual forms of a push to `main`. A rule matches the
   command as written, so these stop the usual forms, not every one.
-- `none`: no rule.
 
-The choices, in `files/settings/choices.json`, go in with each set, `none` too:
+The choices, in `files/settings/choices.json`, go in with each set:
 
 - `model` `opus`, at the `effortLevel` `xhigh`.
 - `theme` `dark` and `editorMode` `normal`.

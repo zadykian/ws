@@ -44,7 +44,7 @@ func TestTheSetsAreFiles(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"developer.json", "none.json", "read-only.json"}; !slices.Equal(names, want) {
+	if want := []string{"developer.json", "read-only.json"}; !slices.Equal(names, want) {
 		t.Errorf("sets %q, want %q", names, want)
 	}
 	if !slices.Contains(names, PermissionSet+".json") {
@@ -52,7 +52,7 @@ func TestTheSetsAreFiles(t *testing.T) {
 	}
 }
 
-// read-only writes nothing, developer refuses the usual pushes to main, and none adds no key.
+// read-only writes nothing, and developer refuses the usual pushes to main.
 func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	readOnly, _ := readPart(t, "permissions/read-only.json")
 	for _, rule := range []string{"Edit", "Write", "Bash(git:*)"} {
@@ -66,9 +66,6 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	developer, _ := readPart(t, "permissions/developer.json")
 	if !slices.Contains(developer.Permissions.Allow, "Edit") || !slices.Contains(developer.Permissions.Deny, "Bash(git push * main)") {
 		t.Errorf("developer: %+v", developer)
-	}
-	if _, keys := readPart(t, "permissions/none.json"); len(keys) != 0 {
-		t.Errorf("none adds %v", keys)
 	}
 	_, choices := readPart(t, "choices.json")
 	if want := map[string]any{"model": "opus", "effortLevel": "xhigh", "theme": "dark", "editorMode": "normal",
