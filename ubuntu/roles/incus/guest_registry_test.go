@@ -10,6 +10,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // Each registry mirror is a device of the guest. Its port on the guest's loopback leads to the same
@@ -73,5 +74,29 @@ func TestAGuestLosesTheDeviceOfAMirrorThatTheListDropped(t *testing.T) {
 	}
 	if strings.Contains(m.Inputs[0], "registry-mirror-3") || !strings.Contains(m.Inputs[0], "registry-mirror-2:") || !strings.Contains(m.Inputs[0], "host_name: ws-lab") {
 		t.Errorf("the edit's YAML keeps the third device, or loses the second or the NIC:\n%s", m.Inputs[0])
+	}
+}
+
+// Every guest is pushed the file that names the mirrors, before its setup reads it. The host's
+// unit makes it, so a missing file fails and names that unit.
+func TestSetUpPushesTheMirrorsFile(t *testing.T) {
+	m := effecttest.NewMachine()
+	want := Pushed{M: m, Guest: "lab", From: values.MirrorsFile, To: values.MirrorsFile, Mode: "0644", MadeBy: "state/registry-instances"}
+	pushed, setup := -1, -1
+	for i, s := range SetUp(m, values.Guest{Name: "lab"}, release, false, &effecttest.Out{}) {
+		switch s := s.(type) {
+		case Pushed:
+			if s.From == want.From {
+				pushed = i
+				if s != want {
+					t.Errorf("push = %+v, want %+v", s, want)
+				}
+			}
+		case Setup:
+			setup = i
+		}
+	}
+	if pushed < 0 || pushed > setup {
+		t.Errorf("the file's push is at %d, the setup at %d", pushed, setup)
 	}
 }

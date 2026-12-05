@@ -205,13 +205,14 @@ const guestValuesPath = "/etc/ws/values.yml"
 const (
 	signPub          = "/root/.ssh/ws-sign.pub"
 	sshAgentKeysUnit = "state/ssh-agent-keys"
+	registryUnit     = "state/registry-instances"
 )
 
 // SetUp returns the resources that set a running guest up. It pushes ws's binary, the guest's own
 // values and the .pub of its signing key, then runs the guest's setup. The values file is the
 // guest's own on the host, and is pushed where the host holds one, the VPN's resolver after it
 // for the guest of WS_PRIVATE_NETWORK. That guest gets the host's file of git's servers too, where
-// the host holds one. The .pub is the host's, which never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
+// the host holds one. Every guest gets the file that names the registry mirrors. The .pub is the host's, which never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
 // out. So the host's tree goes too, and the guest runs it in place. The setup is due where the
 // guest's own plan is, or always with force. What the setup prints goes to out.
 func SetUp(m effect.Machine, g values.Guest, version string, force bool, out effect.Out) []resource.Resource {
@@ -221,6 +222,7 @@ func SetUp(m effect.Machine, g values.Guest, version string, force bool, out eff
 		Pushed{M: m, Guest: g.Name, From: path.Join(values.SSHAgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
 			MadeBy: sshAgentKeysUnit},
 	}
+	steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.MirrorsFile, To: values.MirrorsFile, Mode: "0644", MadeBy: registryUnit})
 	if g.Private() {
 		steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.GitServersFile, To: values.GitServersFile, Mode: "0644",
 			Optional: true})
