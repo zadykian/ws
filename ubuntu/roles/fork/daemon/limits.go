@@ -11,7 +11,7 @@ import (
 )
 
 // Limits are the service's bounds, which ws ubuntu host forks reload reads again. The daemon never
-// imports the values: the command turns WS_FORKS into these.
+// imports the values: the command turns WS_FORKS and WS_SEMAPHORES into these.
 type Limits struct {
 	// Running and Total are the most forks that run at once and that exist, Depth the most levels of
 	// forks below a listed guest. A Running of 0 refuses each new fork.
@@ -22,13 +22,16 @@ type Limits struct {
 	// Reserved the listed guests' addresses, which no fork takes.
 	Bridge   netip.Prefix
 	Reserved []netip.Addr
+	// Semaphores is each semaphore's count, which holds for the leases taken after a read.
+	Semaphores map[string]int
 }
 
 // Wire returns the limits as reload shows them, the addresses too, so that its check sees a change
 // of the bridge or of a guest's address.
 func (l Limits) Wire() wire.Limits {
 	w := wire.Limits{Running: l.Running, Total: l.Total, Depth: l.Depth,
-		IdleSeconds: int(l.Idle / time.Second), KeepSeconds: int(l.Keep / time.Second), Bridge: l.Bridge.String()}
+		IdleSeconds: int(l.Idle / time.Second), KeepSeconds: int(l.Keep / time.Second), Bridge: l.Bridge.String(),
+		Semaphores: l.Semaphores}
 	for _, a := range l.Reserved {
 		w.Reserved = append(w.Reserved, a.String())
 	}
