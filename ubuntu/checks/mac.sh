@@ -3,11 +3,10 @@
 #
 #   mac.sh 4 NAME...
 #
-# Check 4 takes each guest NAME, which ssh knows as a host. It shows the tunnel's way in use, tries
-# a login by key, and reads the address that sshd in the guest saw. Run it at each place the Mac
-# connects from: docked at the cable, on the home LAN, and on a phone's hotspot, which reaches the
-# router's forward. It prints a line a check, ok or FAIL, and exits 1 where any fails. It changes
-# nothing.
+# Check 4 takes each guest NAME, which ssh knows as a host. It tries a login by key, and reads the
+# address that sshd in the guest saw. Run it at each place the Mac connects from: docked at the
+# cable, on the home LAN, and on a phone's hotspot, which reaches the router's forward. It prints a
+# line a check, ok or FAIL, and exits 1 where any fails. It changes nothing.
 set -u
 
 fails=0
@@ -24,8 +23,6 @@ check() {
     shift
     if out=$("$@" 2>&1); then pass "$name"; else fail "$name" "$(printf '%s' "$out" | tail -n 1)"; fi
 }
-
-way() { sudo /usr/local/bin/ws macos tunnel status --server "$1"; }
 
 login() { ssh -o BatchMode=yes -o ConnectTimeout=15 "$1" true; }
 
@@ -53,8 +50,6 @@ check4() {
         exit 2
     }
     for g in "$@"; do
-        check "4 the tunnel to $g has a way in use" way "$g"
-        printf 'info %s\n' "$(way "$g" 2>/dev/null | head -n 3 | tr '\n' ';')"
         check "4 ssh logs in to $g by key" login "$g"
         check "4 sshd of $g saw the Mac's tunnel address" seen_from "$g"
         check "4 fail2ban of $g runs its sshd jail" jail_up "$g"
