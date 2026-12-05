@@ -134,16 +134,7 @@ exit 0 after the first run,
 a second run must call no sudo, and `/usr/local/bin/ws` must be root:wheel at 755. A spec whose
 unit no line names must fail the plan, and so must a plan from `/opt/ws` with every unit in sync.
 After the first run the firewall must be on and block all incoming ([the Mac's firewall](../../macos/roles/firewall/README.md)).
-The cases after it, whose stand-ins listen on loopback, pass unchanged under it.
-The job's server file is made in case 20. Without ws's WireGuard key, the
-bootstrap must make the Mac's key, with `/etc/ws/tunnel.pub` its public half, and load no daemon,
-and `ssh -G ws` gives the fallback, `ws.local`.
-With a stand-in's key it must load and run the daemon, which runs `/usr/local/bin/ws`. A second
-run must call no sudo, and its plan exit 0. The stand-in for ws is a second wireguard-go on the
-runner, with the Mac's key as its peer. It answers on loopback both as the LAN and as
-`WS_REMOTE`, and `ws macos tunnel status` must show a handshake on each in turn. The daemon
-must take the SIGHUPs for a new `tunnel.conf` in place, with the same pid, and `ws macos tunnel
-loaded` must pass ([client-ws-checks.sh](../client-ws-checks.sh)).
+The job's server file is made in case 20.
 With `WS_CABLE_SERVICE` empty, `ws macos cable` must print nothing. Set, it must run one
 `networksetup -setmanual`, a stand-in's, through sudo, and then none. It must warn of a disabled
 service. It must stop on one networksetup lacks, or one with a router outside the cable's `/30`.
@@ -171,8 +162,7 @@ VPN, and `uninstall` run `off` before ikeward's own. mise's binary goes back aft
 ([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Then one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
 ([96-converged.sh](../client/96-converged.sh)). Last, cases 97 to 99 run cld from its release, in
-place of the stand-in ([client-cld](client-cld.md)). Where wireguard-go makes no utun, the job fails, as the
-daemon's device makes a utun too.
+place of the stand-in ([client-cld](client-cld.md)).
 
 ## The rules
 
