@@ -18,8 +18,9 @@ to create a guest whose quota the pool cannot reserve: the quotas together must 
 ## The Docker volume
 
 Each guest's Docker data sits on a custom volume of its own, `NAME-docker`, of the size of its
-`docker` value. The instance mounts it at `/var/lib/docker` as its device `docker`. So a clone of
-the guest takes the root and leaves Docker's data.
+`docker` value. The instance mounts it at `/var/lib/docker` as its device `docker`, and the guest's
+containerd keeps its root there too ([docker](../docker/README.md#where-the-data-lives)). So a clone
+of the guest takes the root and leaves Docker's data.
 
 The pool reserves the volume's size, as it does a guest's disk, so the quotas together must fit in
 the pool. The volume has no snapshot schedule, and the device is no `dependent` one: a snapshot of
