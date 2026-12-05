@@ -8,7 +8,7 @@ units ([The frame](../frame/README.md)):
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | Docker's apt source, the packages, and the units of every guest. |
 | [`mise.host.toml`](mise.host.toml) | The same for a host, less iptables and the forward policy, with the DNS rule. |
-| [`units.toml.tmpl`](units.toml.tmpl) | The units: the route check, the resolver, the slice, Docker's service, the forward policy, and the check of `docker0`. |
+| [`units.toml.tmpl`](units.toml.tmpl) | The units: the route check, the resolver, the slice, a guest's containerd, Docker's service, the forward policy, and the check of `docker0`. |
 | [`files/`](files) | The templates and files that the units write. |
 
 mise takes Docker's apt key only where its primary fingerprint is the one that the source pins,
@@ -91,11 +91,21 @@ A container sends OTLP to the machine's collector on the bridge address, port 43
 [otelcol](../otelcol/README.md#dockers-containers) holds the socket, the host's rule and the
 variables a container sets.
 
+## Where the data lives
+
+A guest keeps Docker's data on a volume of its own, mounted at `/var/lib/docker`, whose size is the
+guest's `docker` value ([the Docker volume](../incus/storage.md#the-docker-volume)). Docker's
+containerd image store keeps images and snapshots in containerd's root, not in `data-root`. So a
+guest's containerd runs with `--root /var/lib/docker/containerd`, by `service/containerd`'s drop-in,
+`/etc/systemd/system/containerd.service.d/ws.conf`, and Docker starts after it. A host's Docker data
+stays where Docker puts it.
+
 ## Build cache
 
 BuildKit drops build cache that no build has used for 90 days (`WS_DOCKER_BUILD_CACHE_KEEP_DAYS`). It
 collects when Docker starts and after each build, so idle cache goes at the next build or restart.
-As Docker's own policy does, it also drops the least used cache, down to 10% of the disk. It does
+As Docker's own policy does, it also drops the least used cache, down to 10% of the disk, which
+is the volume on a guest. It does
 so while the disk has less than 20% free or the cache takes more than 80% of it.
 `WS_DOCKER_BUILD_CACHE_RESERVED_SPACE`, `WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE` and
 `WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE` set other sizes, in the format of `daemon.json`: `50G`, `50GB`
