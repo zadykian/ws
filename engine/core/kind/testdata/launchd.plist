@@ -4,12 +4,12 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>com.github.zadykian.ws-tunnel.lab</string>
+	<string>com.example.ws-demo.lab</string>
 	<key>ProgramArguments</key>
 	<array>
 		<string>/usr/local/bin/ws</string>
 		<string>macos</string>
-		<string>tunnel</string>
+		<string>demo</string>
 		<string>run</string>
 		<string>--server</string>
 		<string>lab</string>
@@ -21,8 +21,8 @@
 	<key>ThrottleInterval</key>
 	<integer>10</integer>
 	<key>StandardOutPath</key>
-	<string>/var/log/ws-tunnel.lab.log</string>
+	<string>/var/log/ws-demo.lab.log</string>
 	<key>StandardErrorPath</key>
-	<string>/var/log/ws-tunnel.lab.log</string>
+	<string>/var/log/ws-demo.lab.log</string>
 </dict>
 </plist>

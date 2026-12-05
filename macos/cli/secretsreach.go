@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// reach is how ws macos secrets add gets to a host before the tunnel is up.
+// reach is how ws macos secrets add gets to a host whose ssh config the Mac lacks yet.
 type reach struct {
 	// name is the server that add acts on.
 	name string
