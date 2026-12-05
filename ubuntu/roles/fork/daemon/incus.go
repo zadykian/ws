@@ -83,16 +83,17 @@ func inFork(ctx context.Context, m effect.Machine, limit time.Duration, stdout i
 	return exit, errs.buf, nil
 }
 
-// capped keeps the first max bytes written to it, and drops the rest.
+// capped keeps the first max bytes written to it, and drops the rest, which over records.
 type capped struct {
-	buf []byte
-	max int
+	buf  []byte
+	max  int
+	over bool
 }
 
 func (c *capped) Write(p []byte) (int, error) {
-	if room := c.max - len(c.buf); room > 0 {
-		c.buf = append(c.buf, p[:min(len(p), room)]...)
-	}
+	room := max(c.max-len(c.buf), 0)
+	c.buf = append(c.buf, p[:min(len(p), room)]...)
+	c.over = c.over || len(p) > room
 	return len(p), nil
 }
 
