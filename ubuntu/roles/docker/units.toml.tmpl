@@ -78,3 +78,11 @@ after = "service/docker"
 after = "service/docker"
 when = { side = "guest" }
 run = { user = "root", command = ["iptables", "-w", "-P", "FORWARD", "ACCEPT"], check = ["sh", "-c", "iptables -w -S FORWARD | grep -qx -- '-P FORWARD ACCEPT'"] }
+
+# A guest pulls through the host's registry mirrors: each upstream's hosts.toml names the mirror's
+# port on its loopback first, then the upstream's own server. Docker's containerd image store reads
+# the files on each pull, so no restart follows. A guest's alone: the host's Docker pulls direct.
+[state.docker-mirrors]
+after = "state/docker-forward-policy"
+when = { side = "guest" }
+run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "docker", "mirrors"], check = ["{{ self }}", "ubuntu", "guest", "docker", "mirrors", "--check"] }
