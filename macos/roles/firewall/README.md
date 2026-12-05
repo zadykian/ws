@@ -11,7 +11,7 @@ by the unit `state/firewall` of the role `firewall`:
 
 A guest holds no filter of its own
 ([No filter](../../../ubuntu/roles/security/README.md#no-filter)), and a host's ufw lets every
-outgoing packet out. So root on a server can open a connection to the Mac through its tunnel.
+outgoing packet out. So root on a server can open a connection to the Mac through the tailnet.
 The Mac's own firewall keeps it from.
 
 ## The unit
@@ -27,10 +27,9 @@ The Mac's own firewall keeps it from.
 
 ## What keeps working
 
-The Mac speaks first on the tunnel and the cable, so block-all does not stop them: a reply to an
+The Mac speaks first on the tailnet and the cable, so block-all does not stop them: a reply to an
 outgoing packet passes. Block-all passes Bonjour, as it passes DHCP and IPsec, so the Mac still
-resolves a host's `NAME.local`. The firewall spares loopback too, which CI's cases lean on after
-[`28-bootstrap.sh`](../../../.github/client/28-bootstrap.sh) turns it on.
+resolves a host's `NAME.local`.
 
 ## Turning it off
 

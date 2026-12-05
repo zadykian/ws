@@ -192,10 +192,10 @@ sets the Mac up with it:
 Run `ws macos secrets add HOST` as yourself, with the Nano plugged in, once init has run and ws's
 `install.sh` and `ws ubuntu host setup` have ended at the host
 ([the runbook](../../runbook.md#ws-on-ws)). HOST is a server of the Mac's, a cloud VM too: a guest
-has no file on the Mac, and its host keeps its secrets. Before the tunnel is up, `--address` and
-`--port` reach it as ssh's `HostName` and `Port`. add refuses a server whose own file ws refuses. It
-asks its questions at a terminal alone, and where it has a question and no terminal, it
-refuses with no change. The command:
+has no file on the Mac, and its host keeps its secrets. Where the Mac's ssh config names no way to
+it yet, `--address` and `--port` reach it as ssh's `HostName` and `Port`. add refuses a server
+whose own file ws refuses. It asks its questions at a terminal alone, and where it has a question
+and no terminal, it refuses with no change. The command:
 
 1. Takes HOST's ed25519 key from `~/.ssh/known_hosts`, which ssh's link to it rests on. Where it
    holds none, it scans the host, prints the key's fingerprint, and asks whether the host's console
