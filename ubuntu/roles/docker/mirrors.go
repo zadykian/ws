@@ -8,8 +8,6 @@ import (
 	"path"
 	"slices"
 
-	"github.com/pelletier/go-toml/v2"
-
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
@@ -33,16 +31,12 @@ func Hosts(m values.Mirror) []byte {
 // mirror that the file lacks, where ws wrote it. A file that ws did not write stays. It fails where
 // the file is missing, as the host pushes it to every guest.
 func Mirrors(m effect.Machine) ([]resource.Resource, error) {
-	text, err := m.ReadFile(values.MirrorsFile)
+	mirrors, err := values.ReadMirrors(m)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("the guest lacks %s, which the host's setup pushes: run ws ubuntu host setup", values.MirrorsFile)
 	}
 	if err != nil {
 		return nil, err
-	}
-	var mirrors values.Mirrors
-	if err := toml.Unmarshal(text, &mirrors); err != nil {
-		return nil, fmt.Errorf("%s: %w", values.MirrorsFile, err)
 	}
 	rs := []resource.Resource{file.Dir{M: m, Path: CertsDir, Mode: 0o755, CreateOnly: true}}
 	var listed []string
