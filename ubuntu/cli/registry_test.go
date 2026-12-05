@@ -31,6 +31,8 @@ func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/registry-datasets", "service/registry-mount")
 	before(t, "service/registry-mount", "service/registry")
 	before(t, "service/registry", "state/registry-instances")
+	before(t, "state/registry-instances", "state/incus-guests")
+	before(t, "state/aptcache-guests", "state/incus-guests")
 }
 
 // --check names the datasets that are due, and makes none.
