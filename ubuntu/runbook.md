@@ -8,7 +8,8 @@ A person does these steps at ws, in this order. The Mac's side sets them in its 
 A release publishes `autoinstall.yaml`, the installer's answers for Ubuntu Server 26.04. With it
 the installer sets root's keys from the GitHub account, and the console password. The first boot
 runs the host's setup of that release, `ws ubuntu host setup`, so the steps by hand below are not
-done. The secrets come after it, by `ws macos secrets add HOST` on the Mac.
+done. The installer installs avahi, so the host answers at `HOSTNAME.local` from the first boot.
+The secrets come after it, by `ws macos secrets add HOST` on the Mac.
 
 1. Fill the file's host name, root's hash, from `mkpasswd -m sha-512`, and the values, as a `|`
    block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's

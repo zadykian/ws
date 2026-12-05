@@ -28,7 +28,8 @@ The Mac's own firewall keeps it from.
 ## What keeps working
 
 The Mac speaks first on the tunnel and the cable, so block-all does not stop them: a reply to an
-outgoing packet passes. The firewall spares loopback too, which CI's cases lean on after
+outgoing packet passes. Block-all passes Bonjour, as it passes DHCP and IPsec, so the Mac still
+resolves a host's `NAME.local`. The firewall spares loopback too, which CI's cases lean on after
 [`28-bootstrap.sh`](../../../.github/client/28-bootstrap.sh) turns it on.
 
 ## Turning it off
