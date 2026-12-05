@@ -81,8 +81,8 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
    ([gitproxy](roles/gitproxy/README.md)). `ws ubuntu host guests list` shows each guest's state.
 5. To take a guest away, take it out of the list, then run `ws ubuntu host guests remove NAME`,
    which asks first. Run `ws macos remove NAME` on the Mac where it knows the guest as a server.
-6. The host's fork service answers a guest's forks, which `WS_FORKS` bounds
-   ([fork](roles/fork/README.md)). `ws ubuntu host forks list` shows them.
+6. The host's fork service answers a guest's forks, which `WS_FORKS` bounds, and its semaphores,
+   which `WS_SEMAPHORES` sizes ([fork](roles/fork/README.md)). `ws ubuntu host forks list` shows them.
 7. The host runs a mirror of each registry of `WS_REGISTRY`, which a guest's Docker pulls through,
    and a registry for the guests' build cache ([registry](roles/registry/README.md)).
 
