@@ -1,5 +1,5 @@
 # Zed, as mise's cask, which needs no Homebrew. A cask takes the latest alone, and Zed then
-# updates itself. The font that the settings name comes with Ghostty's role. ws's units write
+# updates itself. The font that the settings name comes with Rex's role. ws's units write
 # the settings, the keymap and the seed of settings.json.
 [bootstrap.packages]
 "brew-cask:zed" = "latest"
