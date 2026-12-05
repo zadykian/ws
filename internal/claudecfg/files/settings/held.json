@@ -1,0 +1,7 @@
+{
+  "cleanupPeriodDays": 90,
+  "env": {
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "{{ num_cpus() }}",
+    "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "{{ num_cpus() }}"
+  }
+}

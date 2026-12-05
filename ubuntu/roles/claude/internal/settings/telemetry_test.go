@@ -35,7 +35,7 @@ func TestTelemetryPlan(t *testing.T) {
 	}
 }
 
-// The settings unit holds cleanupPeriodDays, so telemetry leaves it as it stands.
+// mise's merge holds cleanupPeriodDays, so telemetry leaves it as it stands.
 func TestTelemetryLeavesTheCleanupPeriod(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[rootUser.Home+"/.claude/settings.json"] = []byte(`{"env":{"A":"1"},"cleanupPeriodDays":30}`)
