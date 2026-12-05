@@ -39,6 +39,6 @@ content = '''{{ exec(command="[ -x /usr/local/bin/ws ] || { echo '/usr/local/bin
 [bootstrap.directories."/etc/ws"]
 mode = "0755"
 
-# Shared by zed, security and tunnel: mise makes no missing parent.
+# Shared by zed and incus: mise makes no missing parent.
 [bootstrap.directories."/usr/local/lib/ws"]
 mode = "0755"
