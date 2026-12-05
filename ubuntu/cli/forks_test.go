@@ -122,6 +122,17 @@ func TestForksReloadCheckExitsWhereAGuestHasNoListener(t *testing.T) {
 	}
 }
 
+// The unit's check fails where a fork's device is out of line, as a host run's edit of a guest
+// leaves. The run then reloads, and the service mends it.
+func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
+	sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Drift: []string{"lab lacks fork-7"}}))
+	_, err := runForks(t, sock, "reload", "--check")
+	var st engine.ExitStatus
+	if !errors.As(err, &st) || st.Code != 1 || !strings.Contains(err.Error(), "lab lacks fork-7") {
+		t.Errorf("err = %v, want exit 1 that names the device", err)
+	}
+}
+
 // The unit's check fails where the service holds other bounds or addresses than the file's. A
 // changed WS_FORKS, WS_SEMAPHORES, bridge or guest's address reaches the service by the unit's run.
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {

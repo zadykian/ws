@@ -196,6 +196,7 @@ func (s *Service) event(ctx context.Context, line string) {
 	switch ev.Metadata.Action {
 	case "instance-started":
 		s.followed(ctx, name, true)
+		s.instanceStarted(ctx, name)
 	case "instance-stopped", "instance-shutdown":
 		s.followed(ctx, name, false)
 	case "instance-deleted":
