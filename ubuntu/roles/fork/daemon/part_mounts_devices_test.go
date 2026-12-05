@@ -6,18 +6,23 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// The times of the device tests: a's start, the mount's, and a later start.
-var (
-	bootAt  = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
-	mountAt = bootAt.Add(5 * time.Minute)
-	laterAt = mountAt.Add(10 * time.Minute)
-)
+// aPID is the PID of a's init on the host.
+const aPID = 4242
+
+// aShows gives a's init the mounts of a running instance that shows the root of each named fork,
+// and of no other.
+func aShows(m *effecttest.Machine, names ...string) {
+	var lines strings.Builder
+	for _, name := range names {
+		fmt.Fprintf(&lines, "812 700 0:123 /rootfs /forks/%s ro,relatime shared:9 - zfs ws/containers/%s rw,xattr,posixacl\n", name, name)
+	}
+	m.Files[fmt.Sprintf("/proc/%d/mountinfo", aPID)] = []byte(lines.String())
+}
 
 // addDevice is the call that gives anc the device of the fork name, whose id is id.
 func addDevice(anc, name string, id int) string {
@@ -44,11 +49,11 @@ func devicesOf(calls []string) []string {
 // shown is a device of the fork name in an ancestor, as Incus lists it.
 func shown(name string) map[string]string { return maps.Clone(deviceKeys(name)) }
 
-// tree3 is a, started at bootAt, its forks a-1 and a-2, and a-2's fork a-2-1, each born and
-// stopped. a-2 holds a-1's device and the handle fork, as the copy took them.
+// tree3 is a, which runs, its forks a-1 and a-2, and a-2's fork a-2-1, each born and stopped.
+// a-2 holds a-1's device and the handle fork, as the copy took them.
 func tree3() []Instance {
 	a := guestA()
-	a.LastUsed = bootAt
+	a.State.PID = aPID
 	a.Devices = map[string]map[string]string{"fork-3": shown("a-1")}
 	fork := func(name, parent string, id int) Instance {
 		return Instance{Name: name, Status: "Stopped", Devices: map[string]map[string]string{},
@@ -59,11 +64,11 @@ func tree3() []Instance {
 	return []Instance{a, a1, a2, a21}
 }
 
-// devicesHost is a service whose one part is the mounts', over the instances, at mountAt.
+// devicesHost is a service whose one part is the mounts', over the instances. a shows no root.
 func devicesHost(t *testing.T, all []Instance) (*effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
-	svc.Now = func() time.Time { return mountAt }
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
+	aShows(m.Machine)
 	mountResults(m.Machine, "a-1", 900003, "a", "a-2")
 	mountResults(m.Machine, "a-2", 900007, "a", "a-2-1")
 	mountResults(m.Machine, "a-2-1", 900009, "a-2", "a")
