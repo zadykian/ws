@@ -178,7 +178,7 @@ func TestRunRoutesKeepsAWiderRejectOverANetworkThatItCannotRoute(t *testing.T) {
 	if !slices.Contains(ran.Logs, want) {
 		t.Errorf("logs = %q, want %q", ran.Logs, want)
 	}
-	// An add that routes corp releases the reject, which stands for the Yielder to remove.
+	// An add that routes corp releases the reject, which stands.
 	m = newMac(routetest.Reject(wide))
 	ran = RunRoutes(context.Background(), m, plan, "utun4", []netip.Prefix{wide})
 	if len(ran.Failed) != 0 || len(ran.Rejects) != 0 || m.routes.At(corp) != "utun4" || m.routes.At(wide) != "reject" {
@@ -207,8 +207,8 @@ func TestRunRoutesPutsTheRejectBackWhereATakeBackFails(t *testing.T) {
 }
 
 func TestRunRoutesUnrejectsWithNoDelete(t *testing.T) {
-	// The reject at corp may be another daemon's too, for a network of its own under it: the
-	// Yielder removes it once each daemon took the yield back.
+	// The reject at corp may be another daemon's too, for a network of its own under it, so it
+	// stands.
 	m := newMac(routetest.Reject(corp))
 	plan := tunnel.RoutePlan{Add: []netip.Prefix{lab}}.WithRejects(nil, nil, []netip.Prefix{corp})
 	ran := RunRoutes(context.Background(), m, plan, "utun4", []netip.Prefix{corp})

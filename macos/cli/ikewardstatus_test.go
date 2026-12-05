@@ -31,15 +31,6 @@ func TestIkewardStatusExitsWithIkewardsStatusAndPrintsTheReport(t *testing.T) {
 	}
 }
 
-func TestIkewardStatusExitsOneWhereIkewardIsOffAndADaemonYields(t *testing.T) {
-	p, m := switchFixture("none")
-	m.Results[ikewardStatus] = effecttest.Result{Err: exitError(5)}
-	status, stdout, stderr := runWs(p, "macos", "ikeward", "status")
-	if status != 1 || !strings.Contains(stdout, "warning: ikeward is off, and the tunnel daemon of lab yields") || stderr != "" {
-		t.Errorf("status = %d, stdout = %q, stderr = %q, want 1 and the warning, though ikeward gives 5", status, stdout, stderr)
-	}
-}
-
 func TestIkewardStatusRefusesAServerThatNamedHoldsNoKeys(t *testing.T) {
 	for name, server := range map[string]string{"an unknown server": "nope", "a server with no keys": "lab"} {
 		p, m := switchFixture("none")
@@ -55,10 +46,9 @@ func TestIkewardStatusRefusesAServerThatNamedHoldsNoKeys(t *testing.T) {
 	}
 }
 
-func TestIkewardStatusExitsFiveWhereOffAndNothingYields(t *testing.T) {
+func TestIkewardStatusExitsFiveWhereOff(t *testing.T) {
 	p, m := switchFixture("none")
 	m.Results[ikewardStatus] = effecttest.Result{Err: exitError(5)}
-	m.Files["/var/run/ws-tunnel.lab.state"] = []byte("tier=none\nyielded=\n")
 	status, stdout, stderr := runWs(p, "macos", "ikeward", "status")
 	if status != 5 || !strings.Contains(stdout, "ikeward: off") || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q, want 5 and no word on stderr", status, stdout, stderr)

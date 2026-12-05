@@ -8,7 +8,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/roles/ikeward"
-	"github.com/zadykian/ws/macos/roles/tunnel"
 )
 
 // uninstallLine is ikeward's uninstall, as the fake keys it.
@@ -24,14 +23,10 @@ func installed() *effecttest.Machine {
 
 func TestUninstallTurnsTheVPNOffThenRunsIkewardsUninstall(t *testing.T) {
 	m := installed()
-	m.Files[tunnel.YieldFile] = []byte("10.20.0.0/16\n")
 	if err := switcher(m, nil).Uninstall(context.Background(), "ws macos ikeward uninstall"); err != nil {
 		t.Fatal(err)
 	}
-	inOrder(t, m.Calls, "root "+keepLine, "root rm -f "+tunnel.YieldFile, "root "+offLine, "root "+uninstallLine)
-	if _, ok := m.Files[tunnel.YieldFile]; ok {
-		t.Error("uninstall kept the yield")
-	}
+	inOrder(t, m.Calls, "root "+offLine, "root "+uninstallLine)
 }
 
 func TestUninstallWithNoProfileCallsNoSudo(t *testing.T) {
@@ -53,7 +48,7 @@ func TestUninstallWithNoProfileCallsNoSudo(t *testing.T) {
 
 // A failed step stops uninstall, and its error names the command that runs it all again.
 func TestUninstallStopsAtAFailedStepAndNamesItsCommand(t *testing.T) {
-	for _, line := range []string{keepLine, uninstallLine} {
+	for _, line := range []string{offLine, uninstallLine} {
 		m := installed()
 		m.Results[line] = effecttest.Result{Err: exit(1)}
 		err := switcher(m, nil).Uninstall(context.Background(), "ws macos remove lab")
@@ -61,7 +56,7 @@ func TestUninstallStopsAtAFailedStepAndNamesItsCommand(t *testing.T) {
 			strings.Contains(err.Error(), "ikeward off again") {
 			t.Errorf("%s fails: err = %v, want one that names remove again alone", line, err)
 		}
-		if line == keepLine {
+		if line == offLine {
 			taken(t, m.Calls, uninstallLine)
 		}
 	}
@@ -76,5 +71,5 @@ func TestUninstallRunsWhereTheRecordsAloneStand(t *testing.T) {
 	if err := switcher(m, nil).Uninstall(context.Background(), "ws macos ikeward uninstall"); err != nil {
 		t.Fatal(err)
 	}
-	inOrder(t, m.Calls, "root "+keepLine, "root "+offLine, "root "+uninstallLine)
+	inOrder(t, m.Calls, "root "+offLine, "root "+uninstallLine)
 }
