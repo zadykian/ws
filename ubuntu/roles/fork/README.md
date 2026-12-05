@@ -138,7 +138,7 @@ within `WS_FORKS` running, then stopped, so that its stop checks it. While a rem
 forks' creates and an exec's start of one wait, and the start fails once the fork is gone. The
 forks count against `WS_FORKS` total until the guard lets them go. A create with the label of one
 then fails until the removal ends.
-`fork run --rm` asks no guard.
+`fork run --rm` asks no guard, and holds the fork as `remove` does.
 
 ## The protocol
 
