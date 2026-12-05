@@ -64,8 +64,41 @@ var (
 	Fork = Handle{Device: "fork", Socket: Dir + "/fork.sock", HostFile: "fork.sock", Mode: "0600"}
 )
 
-// All returns the handles in the order of a guest's devices.
+// All returns the handles in the order of a guest's devices. A guest's registry mirrors, which the
+// host's values count, come after them (Mirrors).
 func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit, AptCache, Fork} }
+
+// The ports of the host's registry mirrors on its loopback, and on each guest's. The Nth mirror
+// takes MirrorBase+N. Its debug server takes MirrorDebugBase+N, on the host alone. A guest's Docker
+// takes each as plain HTTP (roles/registry).
+const (
+	MirrorBase      = 14400
+	MirrorDebugBase = 14500
+	// MaxMirrors is how many mirrors the ports hold.
+	MaxMirrors = 99
+)
+
+// MirrorAddr is the address of the Nth mirror, counted from 1, on the host's loopback and on a guest's.
+func MirrorAddr(n int) string { return "127.0.0.1:" + strconv.Itoa(MirrorBase+n) }
+
+// MirrorDebugAddr is the address of the Nth mirror's debug server, on the host's loopback.
+func MirrorDebugAddr(n int) string { return "127.0.0.1:" + strconv.Itoa(MirrorDebugBase+n) }
+
+// Mirror returns the handle of the Nth registry mirror, the device registry-mirror-N. Its port on
+// the guest's loopback leads to the same port on the host's.
+func Mirror(n int) Handle {
+	addr := MirrorAddr(n)
+	return Handle{Device: "registry-mirror-" + strconv.Itoa(n), Port: addr, HostAddr: addr}
+}
+
+// Mirrors returns the handles of the first n registry mirrors.
+func Mirrors(n int) []Handle {
+	var hs []Handle
+	for i := 1; i <= n; i++ {
+		hs = append(hs, Mirror(i))
+	}
+	return hs
+}
 
 // Listen returns the device's listen key: the guest's end.
 func (h Handle) Listen() string {
