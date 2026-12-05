@@ -19,6 +19,8 @@ type Instance struct {
 	Status   string            `json:"status"`
 	Profiles []string          `json:"profiles"`
 	Config   map[string]string `json:"config"`
+	// ExpandedDevices are its devices with its profiles', as a fork's NIC and its address.
+	ExpandedDevices map[string]map[string]string `json:"expanded_devices"`
 }
 
 // Instances lists every instance that Incus holds.

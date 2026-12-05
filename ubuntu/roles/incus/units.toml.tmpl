@@ -85,8 +85,9 @@ check = ["/usr/sbin/nft", "-c", "-f", "{}"]
 path = "/etc/systemd/system/incus-sources.service"
 source = "files/incus-sources.service"
 
-# Each guest's address and port in the table's set, which the table's file fills as it loads. This
-# mends an element that a hand edit changed. After the table's unit, so that the set is there.
+# Each guest's and running fork's address and port in the tables' sets, which the table's file and
+# the fork service fill. This mends an element that a hand edit changed. After the table's unit,
+# so that the sets are there.
 [state.incus-owned]
 after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
