@@ -184,6 +184,15 @@ list has its device taken away at the next run of `state/incus-guests`. The host
 `/etc/ws/registry/mirrors.toml` to each guest, with each mirror's address, and a guest's Docker
 reads it as [docker](../docker/README.md) says.
 
+## The link to the build cache
+
+Each guest's device `registry-cache` carries its Docker and its BuildKit to the host's
+[writable registry](../registry/README.md#the-build-cache), which holds the images that a build
+pushes and BuildKit's cache. Its keys are a mirror's, with `127.0.0.1:14400` for `listen` and for
+`connect`, as no mirror holds the number 0. Any process of the guest pushes and pulls there, and
+so does any other guest: the page of the registry says what that means for a tag. A fork's device is
+its parent's, so a fork's build warms its parent's next.
+
 ## The directory of handles
 
 A guest's end of each device is a socket in one directory, `/var/lib/ws/handles`, named as the

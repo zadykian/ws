@@ -70,13 +70,22 @@ func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit, A
 
 // The ports of the host's registry mirrors on its loopback, and on each guest's. The Nth mirror
 // takes MirrorBase+N. Its debug server takes MirrorDebugBase+N, on the host alone. A guest's Docker
-// takes each as plain HTTP (roles/registry).
+// takes each as plain HTTP (roles/registry). The build cache's registry takes the number 0.
 const (
 	MirrorBase      = 14400
 	MirrorDebugBase = 14500
 	// MaxMirrors is how many mirrors the ports hold.
 	MaxMirrors = 99
+	// CacheAddr is the build cache's address on the host's loopback and on each guest's, and
+	// CacheDebugAddr its debug server's, on the host alone.
+	CacheAddr      = "127.0.0.1:14400"
+	CacheDebugAddr = "127.0.0.1:14500"
 )
+
+// RegistryCache leads a guest's Docker and BuildKit to the host's writable registry, which holds a
+// build's images and cache. Its port is on the guest's loopback. It sits beside the fixed handles,
+// as a mirror does, so that All stays the fixed six.
+var RegistryCache = Handle{Device: "registry-cache", Port: CacheAddr, HostAddr: CacheAddr}
 
 // MirrorAddr is the address of the Nth mirror, counted from 1, on the host's loopback and on a guest's.
 func MirrorAddr(n int) string { return "127.0.0.1:" + strconv.Itoa(MirrorBase+n) }
