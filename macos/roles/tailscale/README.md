@@ -27,7 +27,8 @@ message. So the first setup of a new Mac ends there, with the units after it by 
 the second follows the login. Where the node runs, it sets `--accept-routes` and
 `--accept-dns=false`. `--check` reads `status --json` and `debug prefs`. It fails where the login is
 missing, routes are off or DNS is on. No ws command turns `--accept-routes` off. `tscli` in
-`macos/internal` wraps the command line.
+`macos/internal` wraps the command line, and ends a run after 5 seconds: an app that was never
+opened, or whose extension is not allowed, gives no answer and never exits.
 
 CI cannot approve the extension and holds no login. The unit is off on its runner by the fact
 `.VM`, and the runner gets the app alone
