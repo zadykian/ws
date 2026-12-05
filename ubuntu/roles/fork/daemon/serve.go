@@ -63,6 +63,7 @@ type Service struct {
 	Now         func() time.Time
 
 	ops      []Operation
+	sems     *Semaphores
 	reader   *Reader
 	creating creates
 	execs    execs
@@ -88,6 +89,7 @@ type Service struct {
 func New(m effect.Machine, listen ListenFunc, load func(context.Context) (Limits, error)) *Service {
 	s := &Service{
 		M: m, Listen: listen, Load: load, Log: func(string) {}, Dir: handles.GuestsDir, RootSocket: RootSocket, ops: operations(),
+		sems:       newSemaphores(time.Now),
 		FirstFrame: firstFrameWait, WriteWait: writeWait, Present: present, PerListener: perListener, PerService: perService,
 	}
 	s.Parts = parts(s)
@@ -124,6 +126,7 @@ func (s *Service) Run(ctx context.Context) error {
 	s.limits = limits
 	s.root = &attachment{ln: ln, slots: make(chan struct{}, s.PerListener)}
 	s.mu.Unlock()
+	s.sems.SetCounts(limits.Semaphores)
 	s.wg.Go(func() { s.accept(s.root, Caller{Root: true}) })
 	tree, err := s.mend(ctx)
 	if err != nil {
@@ -161,6 +164,7 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 		}
 		s.mu.Lock()
 		s.limits = limits
+		s.sems.SetCounts(limits.Semaphores)
 		s.mu.Unlock()
 	}
 	s.life.Lock()
