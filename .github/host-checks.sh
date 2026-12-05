@@ -187,6 +187,7 @@ must "Incus's pool is ZFS, on the loop device" \
     bash -c "incus storage show ws | grep -q 'driver: zfs' && incus storage show ws | grep -qF 'volatile.initial_source: $loop'"
 must "the bridge is managed, at its default address" \
     bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.100.0.1/24"
+"$(dirname "$0")/avahi-checks.sh"
 must "the bridge holds no ACL, as each NIC holds its own" bash -c "! incus network show incusbr0 | grep -q security.acls"
 must "the profile ws holds no proxy, as each guest holds its own" bash -c "! incus profile show ws | grep -q 'otlp:'"
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
