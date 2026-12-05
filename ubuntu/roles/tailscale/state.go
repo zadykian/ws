@@ -27,8 +27,11 @@ type prefs struct {
 	CorpDNS       *bool
 	RouteAll      *bool
 	NetfilterMode *int
-	AdvertiseTags []string
-	AutoUpdate    struct{ Apply json.RawMessage }
+	NoSNAT        *bool
+	// AdvertiseRoutes are the prefixes that the node offers the tailnet, null where it offers none.
+	AdvertiseRoutes []string
+	AdvertiseTags   []string
+	AutoUpdate      struct{ Apply json.RawMessage }
 }
 
 // node is what the node holds now.
@@ -71,9 +74,10 @@ func (n node) joined() bool {
 		slices.Equal(n.prefs.AdvertiseTags, []string{Tag})
 }
 
-// differences lists each setting of the node that is not the role's, said as a reason. A node that
+// differences lists each setting of the node that is not the role's, said as a reason. The route is
+// the prefix that the node should advertise, empty where it should advertise none. A node that
 // is not installed or not joined has no setting to compare, and says why alone.
-func (n node) differences() []string {
+func (n node) differences(route string) []string {
 	switch {
 	case !n.installed:
 		return []string{"tailscale is not installed"}
@@ -92,8 +96,22 @@ func (n node) differences() []string {
 	if *n.prefs.RouteAll {
 		diff = append(diff, "the tailnet's routes are on")
 	}
+	if n.prefs.NoSNAT == nil || !*n.prefs.NoSNAT {
+		diff = append(diff, "the node masquerades the subnet routes it serves")
+	}
+	if !slices.Equal(n.prefs.AdvertiseRoutes, wantRoutes(route)) {
+		diff = append(diff, "the advertised routes are others")
+	}
 	if string(n.prefs.AutoUpdate.Apply) != "false" {
 		diff = append(diff, "auto-update is not off")
 	}
 	return diff
+}
+
+// wantRoutes gives the prefixes of a route, and none for an empty route.
+func wantRoutes(route string) []string {
+	if route == "" {
+		return nil
+	}
+	return []string{route}
 }

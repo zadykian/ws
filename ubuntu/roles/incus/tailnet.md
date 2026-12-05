@@ -1,7 +1,7 @@
 # The tailnet and the guests
 
 This page of the [incus](README.md) role says how a device of the tailnet reaches a host's guests.
-The [tailscale](../tailscale/README.md) role joins the host and advertises the route. This role gives
+The [tailscale](../tailscale/README.md#the-routes) role joins the host and advertises the route. This role gives
 each guest an address in it.
 
 ## The host's slot

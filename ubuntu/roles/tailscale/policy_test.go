@@ -9,6 +9,9 @@ import (
 	"testing"
 )
 
+// slotRange holds every slot, so each host's own /24 of it.
+const slotRange = "10.99.0.0/20"
+
 // trailingComma matches a comma that only a closing bracket follows.
 var trailingComma = regexp.MustCompile(`,(\s*[}\]])`)
 
@@ -56,9 +59,13 @@ type grant struct {
 }
 
 type policy struct {
-	TagOwners map[string][]string `json:"tagOwners"`
-	ACLs      []json.RawMessage   `json:"acls"`
-	Grants    []grant             `json:"grants"`
+	TagOwners     map[string][]string `json:"tagOwners"`
+	ACLs          []json.RawMessage   `json:"acls"`
+	Grants        []grant             `json:"grants"`
+	AutoApprovers struct {
+		Routes map[string][]string `json:"routes"`
+		Other  json.RawMessage     `json:"exitNode"`
+	} `json:"autoApprovers"`
 	NodeAttrs []struct {
 		Target []string `json:"target"`
 		Attr   []string `json:"attr"`
@@ -101,9 +108,11 @@ func TestPolicyAdminOwnsTheTag(t *testing.T) {
 	}
 }
 
+// The one grant reaches the hosts, and the hosts' slots, which are the tunnels' range 10.99.0.0/20:
+// a host advertises its own /24 of it.
 func TestPolicyOneGrantMembersToHosts(t *testing.T) {
 	p, _ := loadPolicy(t)
-	want := grant{Src: []string{"autogroup:member"}, Dst: []string{"tag:ws-host"}, IP: []string{"*"}}
+	want := grant{Src: []string{"autogroup:member"}, Dst: []string{"tag:ws-host", slotRange}, IP: []string{"*"}}
 	if len(p.Grants) != 1 || !slices.Equal(p.Grants[0].Src, want.Src) ||
 		!slices.Equal(p.Grants[0].Dst, want.Dst) || !slices.Equal(p.Grants[0].IP, want.IP) {
 		t.Errorf("grants = %+v, want the one grant %+v", p.Grants, want)
@@ -141,5 +150,17 @@ func TestPolicyNamesNoAccount(t *testing.T) {
 	_, raw := loadPolicy(t)
 	if strings.Contains(raw, "@") {
 		t.Error("policy.hujson holds an account: the file is public")
+	}
+}
+
+// A host advertises its slot, and the policy approves it with no click, for that range alone. No
+// host may advertise an exit node or another range.
+func TestPolicyApprovesTheSlotRangeForHostsAlone(t *testing.T) {
+	p, _ := loadPolicy(t)
+	if len(p.AutoApprovers.Routes) != 1 || !slices.Equal(p.AutoApprovers.Routes[slotRange], []string{"tag:ws-host"}) {
+		t.Errorf("autoApprovers.routes = %v, want %s approved for tag:ws-host alone", p.AutoApprovers.Routes, slotRange)
+	}
+	if p.AutoApprovers.Other != nil {
+		t.Error("the policy approves an exit node")
 	}
 }

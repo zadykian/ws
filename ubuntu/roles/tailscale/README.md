@@ -51,6 +51,10 @@ node's settings are others. The settings are the role's:
 - `--netfilter-mode=off`: tailscaled adds no rule of its own to the host's netfilter.
 - `--accept-dns=false`: the host keeps its resolver.
 - `--accept-routes=false`: the host takes no route from a peer.
+- `--snat-subnet-routes=false`: the node masquerades no route that it serves, so a guest sees the
+  tailnet address of the device that reached it ([The routes](#the-routes)).
+- `--advertise-routes=10.99.H.0/24`, where `WS_SLOT` is H: the node offers the host's slot. Without
+  `WS_SLOT` the flag is empty, which takes a route away.
 - `--auto-update=false`, by `set` alone: a new tailnet starts with auto-update on, and mise
   moves the package to the repository's latest.
 
@@ -60,6 +64,23 @@ directory of 0700, which it removes after, whether `up` fails or not. The file h
 not. No argument, line or error holds the key. `--reset` keeps the call whole, as `up` refuses
 a call that omits a setting that the node holds.
 
+## The routes
+
+A host with `WS_SLOT` advertises its slot's `10.99.H.0/24` to the tailnet, and a device of the
+tailnet reaches a guest at its address in it ([the guests' addresses](../incus/tailnet.md)). The
+role keeps the route and the rest of the node's side:
+
+- The node masquerades nothing. `--netfilter-mode=off` leaves tailscaled no rule to masquerade
+  with, so the flag only says it. Replies go back by the route that table 52
+  holds for each peer's `100.x/32`, and the host's `ufw` lets the route in and out
+  ([incus](../incus/README.md)).
+- The policy approves the route by itself, for the range of every slot. A host that advertised
+  before the policy held the approval waits for the console's click, or advertises again.
+- The host forwards IPv4, which Incus's bridge turns on. tailscaled sets no sysctl.
+- tailscaled clamps no MSS, in any mode, and ws clamps none. A trial in a namespace put `tailscale0`
+  at 1280 and the bridge at 1500. A guest's 200000 bytes reached a device at 1280, and one at 1500,
+  by the kernel's path MTU discovery. Only Incus's ACL for the ICMP error is untried.
+
 ## The policy
 
 [policy.hujson](policy.hujson) is the tailnet's policy. ws never sends it: the maintainer pastes
@@ -67,7 +88,10 @@ it into the console's access controls ([The tailnet](../../runbook.md#the-tailne
 
 - `autogroup:admin` owns `tag:ws-host`, so an admin may make the OAuth client that joins a host
   under the tag.
-- One grant lets `autogroup:member` reach each port of a host. SSH stays sshd's, by key.
+- One grant lets `autogroup:member` reach each port of a host, and each address of the slots'
+  range, `10.99.0.0/20`. SSH stays sshd's, by key.
+- `autoApprovers` approves that range for `tag:ws-host`, so a host's slot needs no click. No exit
+  node is approved.
 - A host reaches nothing. No rule has a tag as its source. `acls` is an empty list, so that the
   allow-all default of a policy with no `acls` does not apply.
 - `cache-network-maps` is on for the tag, where the tailnet's plan grants it. A host then keeps
