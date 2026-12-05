@@ -63,6 +63,9 @@ type Part struct {
 	Created, Started, Stopped    func(context.Context, Fork) error
 	Starting, Stopping, Removing func(context.Context, Fork) error
 	Removed                      func(context.Context, Fork) error
+	// Reconcile brings what the part keeps of the forks in line with the tree. It runs at the start,
+	// at a reload, and as Incus's events stream again, so that no missed start or stop stays.
+	Reconcile func(context.Context, *Tree) error
 }
 
 // hook is one hook of a part, which a phase runs.
