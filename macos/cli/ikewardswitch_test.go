@@ -39,7 +39,7 @@ func switchFixture() (enginecli.Env, *effecttest.Machine) {
 	return p, m
 }
 
-// on reads no values and no daemon.
+// on reads no values.
 func TestIkewardOnRunsIkewardOnWithNoValues(t *testing.T) {
 	_, m := switchFixture()
 	p := fakeProcess()
