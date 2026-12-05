@@ -8,7 +8,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/internal/claudecfg"
-	"github.com/zadykian/ws/ubuntu/roles/claude/internal/settings"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -24,7 +23,7 @@ const PermissionSet = "developer"
 // merge holds the days and the caps, and adds the choices, before ws's units run.
 func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		claudecfg.UserSettings{File: settings.UserFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet},
+		claudecfg.UserSettings{File: UserFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet},
 	}
 }
 
@@ -32,7 +31,7 @@ func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effec
 // ~/.claude where claude's installer has not. An existing one keeps its mode: it holds claude's
 // credentials.
 func TelemetryParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	return []resource.Resource{settings.Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv}}
+	return []resource.Resource{Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv}}
 }
 
 // PluginsParts installs and enables the toolkit's plugins for root, from its marketplace.

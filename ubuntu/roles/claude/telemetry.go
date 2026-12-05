@@ -1,5 +1,4 @@
-// Package settings sets claude's telemetry in its user settings.
-package settings
+package claude
 
 import (
 	"context"
