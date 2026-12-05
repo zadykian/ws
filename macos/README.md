@@ -28,6 +28,7 @@ age-plugin-yubikey and seward by its lock, with no Homebrew ([the runbook](runbo
 Dock, Finder, windows and sounds as preferences, and the wallpaper to Stone ([desktop](roles/desktop/README.md)). It makes
 the built-in keyboard's Caps Lock a Control key, sets the symbolic hotkeys and installs the keyboard
 layout ([keyboard](roles/keyboard/README.md)). It installs strongSwan and ikeward, and starts neither ([ikeward](roles/ikeward/README.md)).
+`ws macos tailscale set` checks Tailscale's login and sets its routes and DNS ([tailscale](roles/tailscale/README.md#the-node)).
 The second run installs the Mac's apps as casks, pins some in the Dock, opens seven at login and
 sets Stats's settings ([apps](roles/apps/README.md)). The runbook runs `install.sh`, which puts `ws` in `/usr/local/bin`
 from a release, checked against its `ws.sha256` ([Releases](../.github/workflows/release.md)). Write each server's values below
