@@ -147,7 +147,7 @@ slot; the values' check refuses a clash. Slot N's tunnel is `10.99.N.0/24`, insi
 `10.99.0.0/20`, with the server at `.1` and the Mac at `.2`. A host keeps slot 0 for its own tunnel,
 and each guest takes a slot from 1, which the host's tunnel for that guest ends. A host with guests
 has a slot of its own too, H, `WS_SLOT` in `/etc/ws/values.yml` on the host, never 0, and
-outside every tunnel's slot. The Mac's file of the server holds the tunnel's slot, a host's 0. The
+outside every tunnel's slot. The Mac's file of the server holds the host's slot, H. The
 host advertises its `10.99.H.0/24` to the tailnet. A guest holds `10.99.H.G` in it, G the last byte
 of its bridge address.
 
