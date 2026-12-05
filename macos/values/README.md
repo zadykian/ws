@@ -131,7 +131,7 @@ cable's service keeps `10.77.0.2`. The server itself is not changed.
 
 ## A machine on the LAN
 
-`WS_TARGET=lan`, the default, is a machine at home, behind [The router](../../ubuntu/roles/cable/router.md), with a cable to
+`WS_TARGET=lan`, the default, is a machine at home, on the router's LAN, with a cable to
 the Mac's display, if any:
 
 - ssh reaches the machine at `NAME.local` ([ssh's hosts](../roles/ssh/README.md#sshs-hosts)). It

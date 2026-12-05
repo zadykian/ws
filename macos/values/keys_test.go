@@ -14,9 +14,9 @@ func find(t *testing.T, name string) key {
 }
 
 func TestHostSlot(t *testing.T) {
-	for slot, want := range map[string]string{"": "10.99.0.1", "0": "10.99.0.1", "1": "10.99.1.1", "15": "10.99.15.1"} {
-		if got := (Conf{Slot: slot}).HostSlot().Server().String(); got != want {
-			t.Errorf("slot %q: server %s, want %s", slot, got, want)
+	for slot, want := range map[string]string{"": "10.99.0.0/24", "0": "10.99.0.0/24", "1": "10.99.1.0/24", "15": "10.99.15.0/24"} {
+		if got := (Conf{Slot: slot}).HostSlot().Net().String(); got != want {
+			t.Errorf("slot %q: subnet %s, want %s", slot, got, want)
 		}
 	}
 }
@@ -59,7 +59,7 @@ func TestKeys(t *testing.T) {
 	}
 }
 
-func TestTheDaemonsKeysAreUnknown(t *testing.T) {
+func TestTheDroppedKeysAreUnknown(t *testing.T) {
 	for _, name := range []string{"WS_PUBLIC_KEY", "WS_LAN", "WS_LAN_ADDRESS", "WS_TUNNEL_PORT"} {
 		_, errs := Parse(Text(name, "x") + "\n")
 		if want := "unknown key " + name; len(errs) != 1 || errs[0].Line != 1 || errs[0].Msg != want {

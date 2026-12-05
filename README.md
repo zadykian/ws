@@ -111,7 +111,7 @@ ssh-import-id skips a key that is there. So delete those lines first, then impor
 root the same way. The VM then holds no user but root: its cloud-config gives `disable_root: false`
 and `users: []`, or `userdel -r` takes the provider's user, whose sudo needs no password. Root logs
 in, where `WS_TARGET=cloud`. Its pool takes an attached volume whole, and its provider's firewall
-lets in SSH and the tunnels' UDP ports. An image with Docker holds Docker's apt source, which apt
+lets in SSH and UDP 41641 for Tailscale. An image with Docker holds Docker's apt source, which apt
 refuses beside mise's: remove it first ([docker](ubuntu/roles/docker/README.md)).
 
 Then write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY` and each value that
@@ -210,8 +210,6 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
 - the local list of words: set the secret `FORBIDDEN_WORDS` on GitHub, and place
   `~/.config/ws/forbidden-words`, mode 600, on each machine that commits
   ([The hooks](.github/workflows/README.md#the-hooks)).
-
-The router takes a few steps once, by hand: [The router](ubuntu/roles/cable/router.md).
 
 ## Checks
 
