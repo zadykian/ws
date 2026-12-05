@@ -19,7 +19,7 @@ func slotted(g values.Guest) values.Guest {
 	return g.WithHostSlot(1)
 }
 
-var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8GiB", Disk: "200GiB"}
+var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8GiB", Disk: "200GiB", Docker: "100GiB"}
 
 // heldGuest is what incus lists for a guest ws made. It holds the declared keys and Incus's own,
 // such as volatile.* and image.*. A first object has another profile than ws's.
