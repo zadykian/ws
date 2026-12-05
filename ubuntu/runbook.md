@@ -83,6 +83,8 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
    which asks first. Run `ws macos remove NAME` on the Mac where it knows the guest as a server.
 6. The host's fork service answers a guest's forks, which `WS_FORKS` bounds
    ([fork](roles/fork/README.md)). `ws ubuntu host forks list` shows them.
+7. The host runs a mirror of each registry of `WS_REGISTRY`, which a guest's Docker pulls through
+   ([registry](roles/registry/README.md)).
 
 ## The tailnet
 
