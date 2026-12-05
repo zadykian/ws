@@ -8,8 +8,7 @@ another, in this order, after rustup:
   ([The install](#the-install)).
 - `state/claude-settings`, `-telemetry`, `-marketplaces` and `-plugins`: the commands
   `ws ubuntu guest claude settings`, `telemetry`, `marketplaces` and `plugins`, as root, each with
-  `--check` as its check, which fails where the command would change something. `settings` sets
-  how long claude keeps a session too ([What claude keeps](#what-claude-keeps)).
+  `--check` as its check, which fails where the command would change something.
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
@@ -26,15 +25,18 @@ as under `sudo -i`, so the unit tells it that root is meant.
 
 ## User settings
 
-Next, `ws ubuntu guest claude settings` adds to `~/.claude/settings.json` what it lacks of the
-permission set `developer`, and of the choices. A guest is a developer's machine, so no value
-changes its set. The sets, the choices and how the command merges them are
-[claude's settings](../../../internal/claudecfg/README.md). It keeps every value already there and
-every other key, such as the telemetry's in `env` and Rex's hook. It holds claude's two caps on
-agents at the cores that the guest's `limits.cpu` leaves it, what `nproc` prints there
-([The caps on agents](../../../internal/claudecfg/README.md#the-caps-on-agents)). `--check` names
-each key it would add by its path, as `worktree.baseRef`, and a held key with ws's value alone,
-and writes nothing. claude's own attribution stays on ([Attribution](#attribution)).
+Its `mise.guest.toml` merges the held keys and the choices into root's `~/.claude/settings.json`
+before any unit runs ([The merge](../../../internal/claudecfg/README.md#the-merge)). That holds how
+long claude keeps a session ([What claude keeps](#what-claude-keeps)). It holds claude's two caps
+on agents at the cores that the guest's `limits.cpu` leaves it, what `nproc` prints there
+([The caps on agents](../../../internal/claudecfg/README.md#the-caps-on-agents)). Next,
+`ws ubuntu guest claude settings` adds to the file each rule it lacks of the permission set
+`developer`. A guest is a developer's machine, so no value changes its set. The sets and the
+choices are [claude's settings](../../../internal/claudecfg/README.md). Both keep every other
+key, such as the telemetry's in `env` and Rex's hook, and every value already there but the held
+keys', which the merge sets. `--check`
+names each key it would add by its path, as `permissions.allow`, and writes nothing. claude's own
+attribution stays on ([Attribution](#attribution)).
 
 Bypass mode, which skips every permission prompt, stays off as root: claude refuses it there, and
 ws sets nothing that lifts the refusal.
@@ -103,20 +105,19 @@ the role removes still applies where the shell exports it.
 
 A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
 session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
-recall. `ws ubuntu guest claude settings` holds `cleanupPeriodDays` at 90, a top-level key of
-`~/.claude/settings.json` ([The days](../../../internal/claudecfg/README.md#the-days)). claude's
-sweep then deletes a transcript past 90 days of age, and `claude --continue` resumes a session of
-that time. So a token typed or pasted into a prompt stays on disk up to 90 days, in its transcript
-and in the recall.
+recall. mise's merge holds `cleanupPeriodDays`, a top-level key of `~/.claude/settings.json`, at
+[the days](../../../internal/claudecfg/README.md#the-days). claude's sweep then deletes a
+transcript past them, and `claude --continue` resumes a session of that time. So a token typed or
+pasted into a prompt stays on disk up to those days, in its transcript and in the recall.
 
 claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
 until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
 next boot after a day the machine was off. The command drops each line whose `timestamp` is older
-than 90 days, milliseconds since the epoch or an RFC 3339 string. It keeps a line whose time it
-cannot read, and the last one where claude is still writing it. It writes the file only where it
-drops a line, as root's at 0600, through the home's guard and by a rename. Its output shows no
-prompt. claude appends to the file, so a prompt typed between the read and the rename leaves the
-recall, and stays in its transcript.
+than the same days, `KeepDays`, milliseconds since the epoch or an RFC 3339 string. It keeps a
+line whose time it cannot read, and the last one where claude is still writing it. It writes the
+file only where it drops a line, as root's at 0600, through the home's guard and by a rename. Its
+output shows no prompt. claude appends to the file, so a prompt typed between the read and the
+rename leaves the recall, and stays in its transcript.
 
 `CLAUDE_CODE_SKIP_PROMPT_HISTORY` would keep both out, but it stops the transcripts too, which
 `claude --continue` resumes.
