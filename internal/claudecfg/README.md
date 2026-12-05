@@ -63,9 +63,12 @@ every other key, such as the telemetry's in `env` and another program's hook. It
 an ordered walk of its JSON, so that every other key keeps its place. It writes it as claude does:
 two spaces, a member a line, a new key at the end. It writes the file only where it adds something
 or where a held key differs, the days or a cap. It writes through a link, as into a clone of
-dotfiles, and refuses a link to no file. `--check` names each key it would add by its path, and
-each held key that differs with ws's value, as `env.NAME=VALUE`. It names no other value, as the
-file may hold tokens, and writes nothing.
+dotfiles, and refuses a link to no file. It follows the link to the file, writes a temp file
+beside that file, with its mode, and moves it over the file where it took the data's size. So the
+link stays, and a write cut short, or an input that ends early as where ws is killed, leaves the
+old file whole. A new file takes 0644. `--check` names each key it would add by
+its path, and each held key that differs with ws's value, as `env.NAME=VALUE`. It names no other
+value, as the file may hold tokens, and writes nothing.
 
 The choices set no attribution, so claude's own stays on. Nor do they set the channel claude
 notifies on: Rex tells of a session that waits by its program's status.

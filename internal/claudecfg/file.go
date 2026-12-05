@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"strconv"
 
 	"github.com/zadykian/ws/engine/core/effect"
 )
@@ -42,12 +43,30 @@ func (c WriteFile) String() string { return c.Report }
 // Apply writes through a link, as into a clone of dotfiles. A new file gets claude's mode, and an
 // existing one keeps its own. A missing ~/.claude is made at 0755.
 func (c WriteFile) Apply(ctx context.Context) error {
-	cmd := WriteCommand(c.F.Path())
+	cmd := WriteCommand(c.F.Path(), len(c.Data))
 	return c.F.Pass(ctx, c.Data, cmd[0], cmd[1:]...)
 }
 
-// writeScript writes its stdin to the file $1 names.
-const writeScript = `umask 022 && mkdir -p "${1%/*}" && cat >"$1"`
+// writeScript writes its stdin to a temp file beside the file that $1 names, then moves it over
+// where it took all $2 bytes. So a write cut short, or an input that ends early, leaves the old
+// file whole. It takes no flag of GNU's alone: the Mac runs it.
+const writeScript = `umask 022
+f=$1 n=0
+while [ -L "$f" ]; do
+  n=$((n + 1))
+  [ "$n" -le 40 ] || { echo "$1: too many links" >&2; exit 1; }
+  l=$(readlink "$f") || exit 1
+  case $l in /*) f=$l ;; *) f=${f%/*}/$l ;; esac
+done
+mkdir -p "${f%/*}" && t=$(mktemp "$f.XXXXXX") || exit 1
+trap 'rm -f "$t"' EXIT
+trap 'exit 1' HUP INT TERM
+if [ -e "$f" ]; then cp -p "$f" "$t"; else chmod 644 "$t"; fi && cat >"$t" || exit 1
+[ $(wc -c <"$t") -eq "$2" ] || { echo "$1: the input ended before its $2 bytes" >&2; exit 1; }
+mv -f "$t" "$f"`
 
-// WriteCommand is the command that WriteFile runs, with the data on its stdin, to write path.
-func WriteCommand(path string) []string { return []string{"sh", "-c", writeScript, "sh", path} }
+// WriteCommand is the command that WriteFile runs, with the data of size bytes on its stdin, to
+// write path.
+func WriteCommand(path string, size int) []string {
+	return []string{"sh", "-c", writeScript, "sh", path, strconv.Itoa(size)}
+}

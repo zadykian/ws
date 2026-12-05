@@ -11,14 +11,16 @@ import (
 	"github.com/zadykian/ws/internal/claudecfg"
 )
 
-// ExpectWrite lets m take the write of the settings file at path. prefix starts the command where
-// ws runs it through the owner's account, as on a guest, and is empty where ws runs as the owner.
+// ExpectWrite lets m take the write of the settings file at path, of any size. prefix starts the
+// command where ws runs it through the owner's account, as on a guest, and is empty where ws runs
+// as the owner.
 func ExpectWrite(m *effecttest.Machine, prefix, path string) {
-	line := strings.Join(claudecfg.WriteCommand(path), " ")
+	cmd := claudecfg.WriteCommand(path, 0)
+	start := strings.Join(cmd[:len(cmd)-1], " ") + " "
 	if prefix != "" {
-		line = prefix + " " + line
+		start = prefix + " " + start
 	}
-	m.Results[line] = effecttest.Result{}
+	m.Starts[start] = effecttest.Result{}
 }
 
 // Apply plans r and applies each change, as resourcetest.ApplyAll does. It keeps what each write

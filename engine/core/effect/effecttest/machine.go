@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 
@@ -39,13 +40,16 @@ type Machine struct {
 	// After holds what a call leaves: once the command line runs, its entries replace those of
 	// Results, as a command changes what the next one reads.
 	After map[string]map[string]Result
+	// Starts answers a line that Results lacks by the longest start it holds, as for a command
+	// whose last arguments a test does not know.
+	Starts map[string]Result
 }
 
 // NewMachine returns an empty Machine.
 func NewMachine() *Machine {
 	return &Machine{Files: map[string][]byte{}, Root: map[string]effect.Attrs{}, Results: map[string]Result{},
-		Dirs: map[string]fs.FileMode{}, Links: map[string]string{}, Modes: map[string]fs.FileMode{},
-		Owners: map[string][2]int{}, Pages: map[string][]byte{}}
+		Starts: map[string]Result{}, Dirs: map[string]fs.FileMode{}, Links: map[string]string{},
+		Modes: map[string]fs.FileMode{}, Owners: map[string][2]int{}, Pages: map[string][]byte{}}
 }
 
 // ReadFile returns the file, or fs.ErrNotExist.
@@ -134,4 +138,15 @@ func (m *Machine) rootAttrs(path string) (effect.Attrs, error) {
 		a.UID, a.GID = o[0], o[1]
 	}
 	return a, nil
+}
+
+// started returns the result of the longest start in Starts that line begins with.
+func (m *Machine) started(line string) (r Result, ok bool) {
+	longest := -1
+	for start, res := range m.Starts {
+		if strings.HasPrefix(line, start) && len(start) > longest {
+			r, ok, longest = res, true, len(start)
+		}
+	}
+	return r, ok
 }

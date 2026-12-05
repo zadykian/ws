@@ -24,7 +24,8 @@ var setFiles = fstest.MapFS{
 
 func newSettings(set string) (*effecttest.Machine, UserSettings) {
 	m := effecttest.NewMachine()
-	m.Results[strings.Join(WriteCommand(settingsPath), " ")] = effecttest.Result{}
+	cmd := WriteCommand(settingsPath, 0)
+	m.Starts[strings.Join(cmd[:len(cmd)-1], " ")+" "] = effecttest.Result{}
 	return m, UserSettings{File: File{M: m, Home: "/home/u", Pass: m.PassInput}, Files: setFiles, Permissions: set, Cores: 4}
 }
 
