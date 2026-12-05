@@ -10,7 +10,7 @@
 # What comes in by a guest's port takes the guest's mark. The way out by a guest's tunnel interface
 # asks for that mark, in a table of its own. So no guest sends into another guest's tunnel. That
 # table's last rule drops every forward out ikeward0, the host's VPN, whatever link it came by, but
-# the guest of WS_PRIVATE_NETWORK's and its tunnel's.
+# the guest of WS_PRIVATE_NETWORK's.
 #
 # A frame of another ether type drops first. A VLAN tag would hide a source from the rules below,
 # and the host strips the tag and takes the frame.
@@ -59,14 +59,14 @@ table bridge ws_sources {
     }
 }
 
-# The way out by a guest's tunnel interface: only what came in by that guest's port. The VPN's
-# replies to the peers of the guest of WS_PRIVATE_NETWORK pass too. That guest, from its port alone,
-# and its tunnel pass out ikeward0, and ufw still decides, as an accept ends this chain alone. Any
-# other packet from the bridge to a floor drops, so a LAN inside a floor stays shut. That drop names
-# no guest: a NIC keeps its ACL until state/incus-guests, so the guest that was private keeps
-# ws-egress-vpn after this file reloads. It spares a guest's own tunnel, as a floor may cover the
-# slots where no guest is private. No other forward leaves by ikeward0, a guest's, a container's or
-# a peer's. The last drop names no source, so it holds with no VPN too, and ends the chain.
+# The way out by a guest's tunnel interface: only what came in by that guest's port. The guest of
+# WS_PRIVATE_NETWORK, from its port alone, passes out ikeward0, and ufw still decides, as an accept
+# ends this chain alone. Any other packet from the bridge to a floor drops, so a LAN inside a floor
+# stays shut. That drop names no guest: a NIC keeps its ACL until state/incus-guests, so the guest
+# that was private keeps ws-egress-vpn after this file reloads. It spares a guest's own tunnel, as a
+# floor may cover the slots where no guest is private. No other forward leaves by ikeward0, a
+# guest's, a container's or a peer's: no peer of a tunnel reaches the VPN through the host. The last
+# drop names no source, so it holds with no VPN too, and ends the chain.
 # The first drops what Docker's bridges forward into incusbr0 as a new connection: Docker
 # masquerades it as the bridge's address, which ws-ingress lets reach TCP 22.
 table ip ws_guest_out {
@@ -74,16 +74,10 @@ table ip ws_guest_out {
         type filter hook forward priority -300; policy accept;
         iifname { "docker0", "br-*" } oifname "incusbr0" ct state != { established, related } drop
 {{- range .Incus.Guests }}{{ if .Link }}
-{{- if .Private }}
-        iifname "ikeward0" oifname "{{ .Link }}" ct state established,related accept
-{{- end }}
         oifname "{{ .Link }}" meta mark != {{ .Mark }} drop
 {{- end }}{{ end }}
 {{- range .Incus.Guests }}{{ if .Private }}
         oifname "ikeward0" iifname "incusbr0" ip saddr {{ .Address }} accept
-{{- if .Link }}
-        oifname "ikeward0" iifname "{{ .Link }}" accept
-{{- end }}
 {{- end }}{{ end }}
 {{- with .Ikeward.FloorPrefixes }}
         iifname "incusbr0"{{ range $.Incus.Guests }}{{ with .Link }} oifname != "{{ . }}"{{ end }}{{ end }} ip daddr { {{ range $i, $f := . }}{{ if $i }}, {{ end }}{{ $f }}{{ end }} } drop
