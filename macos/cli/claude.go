@@ -20,9 +20,9 @@ func newClaudeCmd(p enginecli.Env) *cobra.Command {
 		"add to claude's user settings what they lack of the set "+claude.PermissionSet+" and of the choices",
 		"It adds to ~/.claude/settings.json the rules of the permission set "+claude.PermissionSet+" and the choices that "+
 			"a guest's claude takes, from the same files, and keeps each value already there. It holds cleanupPeriodDays at "+
-			strconv.Itoa(claudecfg.KeepDays)+". It runs as the user, and needs no claude. --check names each key it "+
-			"would add by its path, and cleanupPeriodDays with ws's value, never a value of the file's "+
-			"(macos/roles/claude/README.md).",
+			strconv.Itoa(claudecfg.KeepDays)+", and claude's two caps on agents in env at the Mac's logical cores. It runs as "+
+			"the user, and needs no claude. --check names each key it would add by its path, and each held key that "+
+			"differs with ws's value, never a value of the file's (macos/roles/claude/README.md).",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			home, err := claudeHome(p)
 			if err != nil {

@@ -66,7 +66,6 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 		"skipWorkflowUsageWarning": true, "agentPushNotifEnabled": true,
 		"worktree":    map[string]any{"baseRef": "fresh"},
 		"permissions": map[string]any{"defaultMode": "auto"},
-		"env":         map[string]any{"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "8", "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "8"},
 	}; !reflect.DeepEqual(choices, want) {
 		t.Errorf("choices %v, want %v", choices, want)
 	}

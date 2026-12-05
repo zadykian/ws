@@ -20,10 +20,12 @@ type Procedure func(v values.Values, a account.Account, m effect.Machine, u effe
 const PermissionSet = "developer"
 
 // SettingsParts adds to claude's user settings what they lack of PermissionSet and of the
-// choices, and holds cleanupPeriodDays at claudecfg.KeepDays.
+// choices, and holds cleanupPeriodDays at claudecfg.KeepDays. It holds claude's two caps on agents
+// at the cores that the guest's limits.cpu leaves it.
 func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		claudecfg.UserSettings{File: settings.UserFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet},
+		claudecfg.UserSettings{File: settings.UserFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet,
+			Cores: claudecfg.Cores()},
 	}
 }
 

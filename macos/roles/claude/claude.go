@@ -10,9 +10,10 @@ import (
 // PermissionSet is the Mac's set. claude on the Mac reads, and a guest's writes and builds.
 const PermissionSet = "read-only"
 
-// Settings adds to the settings under home what they lack of PermissionSet and of the choices. ws
-// macos runs as the user, so the user writes the file.
+// Settings adds to the settings under home what they lack of PermissionSet and of the choices, and
+// holds claude's two caps on agents at the Mac's logical cores. ws macos runs as the user, so the
+// user writes the file.
 func Settings(m effect.Machine, home string) claudecfg.UserSettings {
 	return claudecfg.UserSettings{File: claudecfg.File{M: m, Home: home, Pass: m.PassInput}, Files: claudecfg.Files,
-		Permissions: PermissionSet}
+		Permissions: PermissionSet, Cores: claudecfg.Cores()}
 }

@@ -1,6 +1,6 @@
 # claude's user settings, the user's: the read-only set and the choices that a guest's role adds,
-# from the same files, and cleanupPeriodDays. ws macos claude settings adds what the file lacks, as
-# the user, and keeps each value there. It needs no claude: the file waits for it.
+# from the same files, cleanupPeriodDays and the caps on agents. ws macos claude settings adds what
+# the file lacks, as the user, and keeps each value there. It needs no claude: the file waits for it.
 [state.claude-settings.run]
 user = "{{ .User }}"
 command = ["{{ self }}", "macos", "claude", "settings"]
