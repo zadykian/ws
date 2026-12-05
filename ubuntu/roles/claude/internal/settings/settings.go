@@ -16,7 +16,7 @@ import (
 
 // UserSettings adds to claude's user settings what they lack of a permission set and of the role's
 // choices, such as the model and the theme. Every value already there stays, as the user's, and so
-// does every other key, as env, which Telemetry writes, and another program's hook.
+// does every other key, as another program's hook.
 type UserSettings struct {
 	M    effect.Machine
 	User account.User

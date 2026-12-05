@@ -38,13 +38,30 @@ the role's, in `files/settings/permissions`, with the keys it adds:
   command as written, so these stop the usual forms, not every one.
 - `none`: no rule.
 
-The choices, in `files/settings/choices.json`, are the model, Opus, at the effort `xhigh`; the
-`dark` theme; the `normal` editor mode; auto-compact on; and the `latest` update channel.
+The choices, in `files/settings/choices.json`, go in with each set, `none` too:
+
+- `model` `opus`, at the `effortLevel` `xhigh`.
+- `theme` `dark` and `editorMode` `normal`.
+- `autoCompactEnabled` on, and `autoCompactWindow` 300000 tokens.
+- `autoUpdatesChannel` `latest`.
+- `bashOutputMaxChars` 12000, how many characters of a command's output claude receives inline.
+- `outputStyle` `Concise`.
+- `awaySummaryEnabled` off, and `skipWorkflowUsageWarning` on.
+- `agentPushNotifEnabled` on.
+- `worktree.baseRef` `fresh`.
+- `permissions.defaultMode` `auto`.
+- `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` and `env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`,
+  each `8`.
+
+In `auto` mode claude's own check passes or refuses an action that no rule names, with no prompt. So
+a set's `allow` rules name what runs with no check, not the limit of what claude does. A `deny` rule
+still refuses.
 
 The command adds each rule that `permissions.allow` or `permissions.deny` lacks, and each key the
-file lacks. It keeps every value already there and every other key, such as `env` and another
-program's hook. It writes the file only where it adds something. `--check` names each key it would
-add by its path, as `env.NAME`, never a value, as the file may hold tokens, and writes nothing.
+file lacks, in `env`, `permissions` and `worktree` too. It keeps every value already there and
+every other key, such as the telemetry's in `env` and another program's hook. It writes the file
+only where it adds something. `--check` names each key it would add by its path, as `env.NAME`,
+never a value, as the file may hold tokens, and writes nothing.
 
 It sets no attribution there, so claude's own stays on ([Attribution](#attribution)). Nor does
 it set the channel claude notifies on: Rex tells of a session that waits by its program's status.
