@@ -3,6 +3,7 @@ package claudecfg
 import (
 	"encoding/json/jsontext"
 	"errors"
+	"strings"
 )
 
 // MergeEnv returns the settings with the env keys of set added or replaced and those of removed
@@ -38,10 +39,12 @@ func MergeEnv(data []byte, set map[string]string, removed []string) ([]byte, Env
 			}
 		}
 		if !sawEnv {
+			// A file with no env takes it whole, as the merge of an empty one.
 			if err := enc.WriteToken(jsontext.String("env")); err != nil {
 				return err
 			}
-			if err := writeObject(enc, nil, set, &edit); err != nil {
+			var err error
+			if edit, err = mergeObject(jsontext.NewDecoder(strings.NewReader("{}")), enc, set, nil); err != nil {
 				return err
 			}
 		}
