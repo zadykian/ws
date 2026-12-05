@@ -43,8 +43,8 @@ The choices, in `files/settings/choices.json`, are the model, Opus, at the effor
 
 The command adds each rule that `permissions.allow` or `permissions.deny` lacks, and each key the
 file lacks. It keeps every value already there and every other key, such as `env` and another
-program's hook. It writes the file only where it adds something. `--check` names the keys it would
-add, never a value, as the file may hold tokens, and writes nothing.
+program's hook. It writes the file only where it adds something. `--check` names each key it would
+add by its path, as `env.NAME`, never a value, as the file may hold tokens, and writes nothing.
 
 It sets no attribution there, so claude's own stays on ([Attribution](#attribution)). Nor does
 it set the channel claude notifies on: Rex tells of a session that waits by its program's status.

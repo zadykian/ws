@@ -93,7 +93,7 @@ func TestSettingsPartsAddTheDefaultSet(t *testing.T) {
 			changes = append(changes, c.String())
 		}
 	}
-	want := "create /root/.claude/settings.json with: permissions, model, effortLevel, theme, editorMode, autoCompactEnabled, autoUpdatesChannel"
+	want := "create /root/.claude/settings.json with: permissions.allow, model, effortLevel, theme, editorMode, autoCompactEnabled, autoUpdatesChannel"
 	if !slices.Equal(changes, []string{want}) {
 		t.Errorf("changes %q, want %q", changes, want)
 	}

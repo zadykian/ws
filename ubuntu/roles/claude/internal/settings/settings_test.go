@@ -30,7 +30,7 @@ func newSettings(set string) (*effecttest.Machine, UserSettings) {
 func TestUserSettingsCreatesTheFile(t *testing.T) {
 	m, s := newSettings("read-only")
 	got, err := s.Plan(context.Background())
-	if err != nil || len(got) != 1 || got[0].String() != "create "+settingsPath+" with: permissions, model, theme" {
+	if err != nil || len(got) != 1 || got[0].String() != "create "+settingsPath+" with: permissions.allow, model, theme" {
 		t.Fatalf("plan: %v %v", got, err)
 	}
 	if len(m.Inputs) != 0 || strings.Contains(strings.Join(m.Calls, "\n"), "run ") {
