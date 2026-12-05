@@ -112,13 +112,15 @@ host alone. Read the host's, as below.
 
 ## Login
 
-Log in with `ssh -o HostName=NAME.local NAME`, as the tunnel is not up yet. The host announces
+Log in with `ssh NAME`, which reaches `NAME.local` until the tailnet answers: the host announces
 its name by mDNS ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It must log in as root by
 the Mac's key, which root took from GitHub ([The server's runbook](../ubuntu/runbook.md)). A cloud
 VM holds no user but root: its cloud-config takes `disable_root: false` and `users: []`, or
 `userdel -r` takes the provider's user ([The steps by hand](../ubuntu/runbook.md#the-steps-by-hand)).
-Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest has no
-login before its tunnel: log in to its host, which runs `incus exec NAME -- bash` for it.
+Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest takes
+`ssh GUEST.NAME` through its host, and its first login asks to trust its key. Where a new machine
+reuses the name, drop the old key with `ssh-keygen -R GUEST.NAME`, as `ws macos remove NAME` drops
+NAME's own alone and leaves its guests' lines.
 
 ## ws on ws
 
