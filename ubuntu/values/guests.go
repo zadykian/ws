@@ -11,16 +11,15 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // GuestsDir holds a guest's own values on the host, in a folder of its name.
 const GuestsDir = "/etc/ws/guests"
 
-// portPrefix starts the host's name for a guest's NIC. The name is 15 bytes at most, so a guest's
-// name takes 12.
-const portPrefix = "ws-"
-
 var (
+	// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
+	// fork's port or of a fork's name, PARENT-N, which handles matches.
 	guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
 )
 
@@ -107,7 +106,7 @@ func (g Guest) Own() (Values, error) {
 func (g Guest) File() string { return path.Join(GuestsDir, g.Name, "values.yml") }
 
 // Port is the name of the guest's NIC on the host, which the table of sources names.
-func (g Guest) Port() string { return portPrefix + g.Name }
+func (g Guest) Port() string { return handles.PortPrefix + g.Name }
 
 // Read returns the guest's own values, as its file holds them on the host, and the file's bytes.
 // A missing file gives no bytes and the defaults. A file that does not parse fails, naming it.
@@ -155,6 +154,12 @@ func (g Guest) check(bridge netip.Prefix) error {
 	var problems []string
 	if !guestName.MatchString(g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q is not 1 to 12 lowercase letters, digits and dashes, starting with a letter and not ending in a dash.", g.Name))
+	}
+	if handles.IsForkPort(handles.PortPrefix + g.Name) {
+		problems = append(problems, fmt.Sprintf("name %q is f and digits, the form of a fork's port name on the host.", g.Name))
+	}
+	if handles.IsForkName(g.Name) {
+		problems = append(problems, fmt.Sprintf("name %q ends in a dash and digits, the form of a fork's name, PARENT-N.", g.Name))
 	}
 	if p := g.addressProblem(bridge); p != "" {
 		problems = append(problems, p)
