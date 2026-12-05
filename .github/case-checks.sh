@@ -2,9 +2,10 @@
 # The host job's two kinds of case, which host-checks.sh and guest-checks.sh source and never run
 # (.github/workflows/host.md). A must fails the job, and a try warns alone.
 
+# The trial alone: a failed must is an error line and the script goes on, so one run shows each.
 fail() {
     echo "::error::$*"
-    exit 1
+    echo "$*" >>/tmp/ws-trial-failed
 }
 
 # must NAME COMMAND... stops the script where COMMAND fails.

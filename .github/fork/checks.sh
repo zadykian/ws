@@ -6,6 +6,6 @@ set -euo pipefail
 
 for case in "$(dirname "$0")"/[0-9][0-9]-*.sh; do
     echo "::group::${case##*/}"
-    bash "$case"
+    bash "$case" || echo "::error::${case##*/} ended with $?"
     echo "::endgroup::"
 done
