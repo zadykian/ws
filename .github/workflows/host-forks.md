@@ -77,16 +77,18 @@ with a VPN, and a start that Incus makes alone for a host's reboot.
 `ci` runs `fork --name m1`, whose command commits on a branch `m1` in a new repository, and `m1`
 makes a fork of its own (#1941). A trap removes the forks.
 
-- The host holds `m1`'s root at `/var/lib/ws/forks/NAME`, read-only. In `ci`, `/forks/NAME/root` is
-  root's, and a write under `/forks/NAME` fails.
+- The host keeps `m1`'s directory, `/var/lib/ws/forks/NAME`, and no mount there. In `ci`,
+  `/forks/NAME/root` is root's, and a write under `/forks/NAME` fails.
 - `ci` fetches the branch from `/forks/NAME/root/m1` while `m1` runs, after `fork stop` (#1943), and
-  after `systemctl restart ws-forks`, which keeps the mount.
+  after `systemctl restart ws-forks`.
+- `m1`, started again by `fork --name m1`, sees its fork's root again, and the host keeps no mount
+  of it.
 - `ci` and `m1` both see `m1`'s fork. That fork sees no fork's root, and nor does a second fork of
   `ci`.
 - `fork remove --tree --force` (#1944) takes both forks, `ci`'s devices of them, their mounts and
   directories, and the plan of setup exits 0 after it.
 
-A start of an ancestor before the service mounts, as at a host's reboot, waits for a reboot. [The
+A start of a guest while the service is down, as at a host's reboot, waits for a reboot. [The
 builders' checks](../../ubuntu/checks/builders.md) list it.
 
 ## 60-volume.sh
