@@ -1,12 +1,12 @@
 #!/bin/bash
 # The host job's cases on the host, as root on a runner that booted (.github/workflows/host.md).
 # They check the host's setup and its guest ci's on a booted machine. It runs twice, and the second
-# changes nothing. Fans stay off where the board is not theirs. ufw holds SSH and Docker's rules
-# for its resolver and the collector, sshd takes keys alone, and a container resolves a name and
-# sends OTLP. Incus holds its objects, on a pool on a loop device, and ci runs, set up by the
-# tree's build. Run as `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and the
-# tree in /opt/ws. A must case fails the job, and a try case, which waits on a service outside the
-# runner, warns alone (case-checks.sh). guest-checks.sh then runs in ci.
+# changes nothing. Fans stay off where the board is not theirs. ufw holds SSH, Tailscale's port and
+# Docker's rules for its resolver and the collector, sshd takes keys alone, and a container resolves
+# a name and sends OTLP. Incus holds its objects, on a pool on a loop device, and ci runs, set up by
+# the tree's build. Run as `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and
+# the tree in /opt/ws. A must case fails the job, and a try case, which waits on a service outside
+# the runner, warns alone (case-checks.sh). guest-checks.sh then runs in ci.
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -168,6 +168,10 @@ install -m 600 "$keys/authorized_keys" /root/.ssh/authorized_keys
 must "ufw is on, denying what comes in and allowing what goes out" \
     bash -c "ufw status verbose | grep -E 'Status: active|Default: deny \(incoming\), allow \(outgoing\)' | wc -l | grep -qx 2"
 must "ufw lets SSH in" bash -c "ufw status | grep -qE '^22/tcp +ALLOW'"
+must "ufw lets Tailscale's UDP port in" bash -c "ufw status | grep -qE '^41641/udp +ALLOW'"
+# The runner holds no tailnet's secret, so tailscaled runs logged out.
+must "tailscaled runs and no node is joined" bash -c \
+    "systemctl is-active --quiet tailscaled && tailscale status --json | grep -qE '\"BackendState\": \"NeedsLogin\"'"
 # ufw's added rules leave out a source of any, so a rule reads `allow in on docker0 to ADDRESS`.
 must "ufw lets Docker's networks ask the resolver" \
     bash -c "ufw show added | grep -qF 'ufw allow in on docker0 to 172.17.0.1 port 53'"
