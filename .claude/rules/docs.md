@@ -56,6 +56,8 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [rex.md](../../macos/checks/rex.md).
 - [The kind package's README](../../engine/core/kind/README.md) says what a unit and a kind are:
   the spec, each kind's fields, and where the specs sit.
+- [claudecfg's README](../../internal/claudecfg/README.md) is claude's settings that each side's
+  claude role adds: the permission sets, the choices and their merge.
 - [release.md](../../.github/workflows/release.md), beside `release.yml`, says how to install ws,
   and how a release is cut.
 - [The tools' README](../../.tools/README.md) says what each gate of `make lint` runs.
