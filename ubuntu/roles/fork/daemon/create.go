@@ -206,23 +206,25 @@ func (s *Service) oldestIdle(ctx context.Context, tree *Tree, caller string) str
 		if above[name] || s.creating.removing[name] || len(tree.Children(name)) > 0 || n.State.Born.IsZero() {
 			continue
 		}
-		if s.holds(ctx, s.Clean, n) && !s.holds(ctx, s.Busy, n) {
+		if s.holds(ctx, s.Clean, n, false) && !s.holds(ctx, s.Busy, n, true) {
 			return name
 		}
 	}
 	return ""
 }
 
-// holds asks check of the fork, and reads an unset check, or one that fails, as false.
-func (s *Service) holds(ctx context.Context, check func(context.Context, Node) (bool, error), n Node) bool {
+// holds asks check of the fork, and reads an unset check as false and one that fails as failed, so
+// that a fork whose state is unknown is kept.
+func (s *Service) holds(ctx context.Context, check func(context.Context, Node) (bool, error), n Node, failed bool) bool {
 	if check == nil {
 		return false
 	}
 	ok, err := check(ctx, n)
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: a check of %s failed: %v", n.Name, err))
+		return failed
 	}
-	return ok && err == nil
+	return ok
 }
 
 // nextName returns PARENT-N, N past each one the parent gave, and writes N to the parent before the
