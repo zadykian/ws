@@ -106,7 +106,7 @@ It checks [oh-my-zsh and its plugins](../../macos/roles/zsh/README.md) too: each
 commit, and a shell that loads the plugins and puts `~/.local/bin` first. Case 88 checks
 [the power settings](../../macos/roles/power/README.md): `pmset -g custom` must show `displaysleep 0`
 under `AC Power`, and the App Store's `AutoUpdate` must read 0. Case 91 checks
-[claude's settings](../../macos/roles/claude/README.md): the file must hold the read-only set,
+[claude's settings](../../macos/roles/claude/README.md): the file must hold the `readonly` set,
 none of developer's rules, each choice, `cleanupPeriodDays` 90 and both caps on agents at
 `sysctl -n hw.ncpu`. After a run on the user's edits, their theme must stay, the dropped keys come
 back, the days and the caps go back and `--check` print nothing. Case 93 checks

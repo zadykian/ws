@@ -1,8 +1,10 @@
-# The trials of Rex's app
+# The trials of Rex
 
-These are the three trials of Rex's app, issue 2004, trials 18 to 20 of
-[the Mac's](README.md). That page says how a trial runs. No script reads them: each is by hand,
-in the app and on a guest.
+These are the trials of Rex, 18 to 21 of [the Mac's](README.md): those of its app, issue 2004,
+then the one in its pane, issue 2003. That page says how a trial runs. No script reads them: each
+is by hand, in the app and on a guest.
+
+## The trials of the app
 
 They need the [runbook's steps for Rex](../runbook.md#rex) done, and a guest, NAME below, whose
 Rex server runs as root, and to which `ssh NAME` logs in through the tunnel. A trial that fails
@@ -41,3 +43,28 @@ ends in [the role's page](../roles/rex/README.md), the runbook or [ssh's](../rol
 - Record: whether the tab's mark showed without a notification, and System Settings › Notifications
   › Rex.
 - A failure changes: the runbook's notification step, or claude's role on the guest.
+
+## The trial in Rex's pane
+
+Fresh and lazygit write to Rex's pane with nothing of ws's between, where an older ws's guest ran
+them under a multiplexer. This trial runs after the others. It needs a guest, NAME below, that
+Rex's app reaches, and a clone on it with two branches.
+
+**21. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane.**
+
+- Where: the Mac, in a tab of Rex's app on NAME, in the clone. Run `fresh FILE`, type a word, then
+  press ctrl+z and ctrl+shift+z. Press a Cmd key that no menu of the app lists, as cmd+j. Quit
+  Fresh and run `lazygit`. Check out the other branch in lazygit, copy a commit's hash from its
+  commits panel, and quit it. Run `pbpaste` in Terminal.app.
+- It checks: ctrl+shift+z redoes what ctrl+z undid, so Fresh gets the key with its Shift. The Cmd
+  key leaves Fresh's buffer and status bar as they were, so no Cmd key reaches Fresh. The
+  pane's title reads `REPOSITORY: BRANCH` while lazygit runs, follows the checkout within a second,
+  and is the shell's again after lazygit quits. `pbpaste` prints the hash.
+- Passes: each of the four holds with no setting changed by hand.
+- Record: the app's version, `rex version` on NAME, and for a key that fails, what `od -c` in the
+  pane prints for it.
+- A failure changes: [Fresh's page](../../ubuntu/roles/fresh/README.md#the-keys) and its map, where
+  Rex passes no kitty's keys or passes a Cmd key.
+  [lazygit](../../ubuntu/roles/lazygit/README.md#the-title)'s wrapper, where the pane shows no
+  OSC 2, or its config, where the app drops OSC 52. The runbook, where the app holds either behind
+  a setting.

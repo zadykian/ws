@@ -55,8 +55,9 @@ unit's check is that root's systemd says `rex.socket` is enabled. A guest runs n
 server, whose programs run as the account `rex`, nor the login server, which serves several
 people: a guest is root's alone.
 
-The Mac's app reaches the server by `ssh://NAME`, as root, where the package's `rex` is on the
-remote `PATH`, in `/usr/bin`. An upgrade of the package restarts no personal server: root's runs
+A guest gives the Mac's app root's login by ssh, and the package's `rex` on its `PATH`, in
+`/usr/bin`. [The hosts](../../../macos/roles/rex/README.md#the-hosts) says how the app reaches it.
+An upgrade of the package restarts no personal server: root's runs
 the old binary until it restarts, as at the next boot.
 
 ## A reboot

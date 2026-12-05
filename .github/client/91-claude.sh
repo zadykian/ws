@@ -1,6 +1,6 @@
 #!/bin/bash
 # mise bootstrap (28-bootstrap.sh) ran macos/roles/claude's unit as the user, with no claude on the
-# runner. ~/.claude/settings.json must hold the read-only set's rules, none of developer's, each
+# runner. ~/.claude/settings.json must hold the readonly set's rules, none of developer's, each
 # choice, a nested one too, and cleanupPeriodDays 90. Both caps on agents must be hw.ncpu, the
 # count that ws reads. A run after the user's edits must keep their values, add back what they
 # dropped, hold the days and the caps and leave --check quiet. The file goes back after.
@@ -14,14 +14,14 @@ status=0
 caps='["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS","CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"]'
 cores=$(sysctl -n hw.ncpu)
 cp -p "$file" "$saved"
-jq -e --slurpfile set "$files/permissions/read-only.json" --slurpfile choices "$files/choices.json" \
+jq -e --slurpfile set "$files/permissions/readonly.json" --slurpfile choices "$files/choices.json" \
     --argjson caps "$caps" --arg n "$cores" \
     '($set[0].permissions.allow - (.permissions.allow // [])) == [] and
         (.permissions.allow | index("Edit")) == null and .permissions.deny == null and
         .cleanupPeriodDays == 90 and ([.env[$caps[]]] | all(. == $n)) and
         (. as $f | $choices[0] as $c | [$c | paths(type != "object")] |
             all(. as $p | ($f | getpath($p)) == ($c | getpath($p))))' "$file" >/dev/null || {
-    echo "::error::$file lacks a rule of read-only or a choice, holds developer's, or other days or caps"
+    echo "::error::$file lacks a rule of readonly or a choice, holds developer's, or other days or caps"
     status=1
 }
 jq --argjson caps "$caps" --arg other "$((cores + 1))" \

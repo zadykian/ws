@@ -1,6 +1,6 @@
 # claude on the Mac
 
-`mise bootstrap` adds to the user's `~/.claude/settings.json` the permission set `read-only` and
+`mise bootstrap` adds to the user's `~/.claude/settings.json` the permission set `readonly` and
 the choices that a guest's claude takes, from the same files
 ([claude's settings](../../../internal/claudecfg/README.md)). The set is the role's constant, as
 `developer` is a guest's: claude on the Mac reads, and a guest's writes and builds. It installs and

@@ -127,7 +127,7 @@ that Fresh lacks. Tests hold the file to its rules.
 - Every Ctrl key is Fresh's default, and no binding is a Cmd key's: Termius keeps Cmd for itself.
 - Fresh asks the terminal for kitty's keys, so that a Shift+Ctrl key arrives with its Shift.
   Without them, ctrl+shift+z would arrive as ctrl+z and undo. [The trial in Rex's
-  pane](../../../macos/checks/README.md#the-trial-in-rexs-pane) checks that they reach it.
+  pane](../../../macos/checks/rex.md#the-trial-in-rexs-pane) checks that they reach it.
 
 ### Contexts
 
@@ -183,7 +183,7 @@ What stays unproven until the maintainer's trial on the Mac:
 
 - Rex's app, with Option as Alt, and Rex's server on the guest between it and Fresh: the keys were
   modelled on another terminal, on a US layout. [The trial in Rex's
-  pane](../../../macos/checks/README.md#the-trial-in-rexs-pane) is the maintainer's.
+  pane](../../../macos/checks/rex.md#the-trial-in-rexs-pane) is the maintainer's.
 - That Rex's app keeps Cmd for its own keys, so that no Cmd key reaches Fresh: the trial presses
   one.
 - macOS and the ssh leg between the app and the guest.

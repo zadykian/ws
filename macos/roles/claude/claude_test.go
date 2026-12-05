@@ -41,7 +41,7 @@ func plan(t *testing.T, m *effecttest.Machine, apply bool) []string {
 	return reports
 }
 
-// The Mac's claude takes the read-only set, never the developer one, the choices, the days and both
+// The Mac's claude takes the readonly set, never the developer one, the choices, the days and both
 // caps at its cores, and a second run changes nothing.
 func TestSettingsWriteTheReadOnlySet(t *testing.T) {
 	m := effecttest.NewMachine()
@@ -58,7 +58,7 @@ func TestSettingsWriteTheReadOnlySet(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !slices.Contains(s.Permissions.Allow, "Read") || slices.Contains(s.Permissions.Allow, "Edit") || len(s.Permissions.Deny) != 0 {
-		t.Errorf("permissions = %+v, want read-only's", s.Permissions)
+		t.Errorf("permissions = %+v, want readonly's", s.Permissions)
 	}
 	if s.Model != "opus" || s.Days != 90 {
 		t.Errorf("model %q, days %d; want opus, 90", s.Model, s.Days)

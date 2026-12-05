@@ -1,7 +1,7 @@
 # The trials of ikeward's switch
 
-These are the six trials of ikeward's switch, issue 1753, the last of [the Mac's](README.md). That
-page says how a trial runs and what [ikeward.sh](ikeward.sh) prints.
+These are the six trials of ikeward's switch, issue 1753, 12 to 17 of [the Mac's](README.md).
+That page says how a trial runs and what [ikeward.sh](ikeward.sh) prints.
 
 Trials 12 to 17 need the release of ikeward that setup's pin names. They need a server whose
 secrets hold [the VPN's keys](../values/README.md#the-vpns-keys), the Nano, an up tunnel and the

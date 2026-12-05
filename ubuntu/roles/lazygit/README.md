@@ -23,7 +23,7 @@ before the package's `/usr/bin/lazygit` on every `PATH` of Ubuntu's.
 - Each second, the wrapper reads lazygit's directory and its HEAD. So the title follows a checkout,
   and a move to another repository through lazygit's recent repositories.
 - It writes the title as OSC 2, which the pane of Rex's app shows
-  ([the trial](../../../macos/checks/README.md#the-trial-in-rexs-pane)).
+  ([the trial](../../../macos/checks/rex.md#the-trial-in-rexs-pane)).
 - The terminal's stack keeps the shell's title, and gets it back within a second of lazygit's end.
   Where a terminal lacks the stack, the shell's next prompt sets its own title in an `xterm`
   terminal, as Ubuntu's `~/.bashrc` does.
@@ -57,7 +57,7 @@ new one, as `config.yml.PID.TIME~`.
   lazygit's terminal, at the line where lazygit names one. lazygit comes back when Fresh ends, with
   no Enter to press, unless the command failed.
 - A copy goes to the Mac's clipboard by OSC 52, which the config writes to the terminal, and
-  [the trial](../../../macos/checks/README.md#the-trial-in-rexs-pane) checks through Rex's pane.
+  [the trial](../../../macos/checks/rex.md#the-trial-in-rexs-pane) checks through Rex's pane.
 - A link that lazygit would open in a browser, such as a new pull request's, is copied the same
   way, as ws has no browser. lazygit shows no note of it.
 - `update.method` is `never`, as apt updates lazygit.

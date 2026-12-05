@@ -39,21 +39,21 @@ func TestTheSetsAreFiles(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"developer.json", "read-only.json"}; !slices.Equal(names, want) {
+	if want := []string{"developer.json", "readonly.json"}; !slices.Equal(names, want) {
 		t.Errorf("sets %q, want %q", names, want)
 	}
 }
 
-// read-only writes nothing, and developer refuses the usual pushes to main.
+// readonly writes nothing, and developer refuses the usual pushes to main.
 func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
-	readOnly, _ := readPart(t, "permissions/read-only.json")
+	readOnly, _ := readPart(t, "permissions/readonly.json")
 	for _, rule := range []string{"Edit", "Write", "Bash(git:*)"} {
 		if slices.Contains(readOnly.Permissions.Allow, rule) {
-			t.Errorf("read-only allows %s", rule)
+			t.Errorf("readonly allows %s", rule)
 		}
 	}
 	if !slices.Contains(readOnly.Permissions.Allow, "Read") || len(readOnly.Permissions.Deny) != 0 {
-		t.Errorf("read-only: %+v", readOnly)
+		t.Errorf("readonly: %+v", readOnly)
 	}
 	developer, _ := readPart(t, "permissions/developer.json")
 	if !slices.Contains(developer.Permissions.Allow, "Edit") || !slices.Contains(developer.Permissions.Deny, "Bash(git push * main)") {
