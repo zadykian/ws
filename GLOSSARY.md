@@ -35,6 +35,15 @@ _Avoid_: branch, snapshot, sandbox
 A fork's parent, and its parent's, up to the listed guest. The service finds a caller's subtree
 by walking down from the caller, and a caller's ancestors by walking up, at most 16 levels.
 
+**Root ancestor**:
+The listed guest above a fork. A fork's sockets of secrets lead to its root ancestor's, as that
+guest's id alone passes that guest's directory ([fork](ubuntu/roles/fork/README.md#a-forks-devices)).
+
+**Label**:
+A fork's `--name`, unique among its parent's own forks. It stands where the fork's name does, and
+a create that names a label held returns that fork.
+_Avoid_: alias, tag
+
 **Guest**:
 A machine that `ws ubuntu guest setup` sets up: a system container under a host, whose roles hold
 a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`. It takes
