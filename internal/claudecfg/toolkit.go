@@ -34,6 +34,9 @@ type Toolkit struct {
 	// Marketplaces are the user's others, which come after the plugins' installs: one that fails
 	// leaves the toolkit in place.
 	Marketplaces Marketplaces
+	// NeedsClaude plans nothing where claude is missing, for a side whose claude comes after this
+	// run and which runs the units again then. Else the plan names every change.
+	NeedsClaude bool
 }
 
 // installed is a plugin as claude lists it, its id being NAME@MARKETPLACE.
@@ -56,7 +59,7 @@ func (c CLI) plugins(ctx context.Context) ([]installed, error) {
 }
 
 // Plan reads what claude lists. Without claude, as in a dry run on a new machine, it lists nothing,
-// so the plan names every change.
+// so the plan names every change, but where it needs claude.
 func (t Toolkit) Plan(ctx context.Context) ([]resource.Change, error) {
 	var list toolkitList
 	if err := json.Unmarshal(toolkitFile, &list); err != nil {
@@ -74,6 +77,8 @@ func (t Toolkit) Plan(ctx context.Context) ([]resource.Change, error) {
 		}
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
+	} else if t.NeedsClaude {
+		return nil, nil
 	}
 	own := Marketplace{Name: mk.Name, Source: mk.Source}
 	changes, err := Marketplaces{own}.adds(t.CLI, markets)
