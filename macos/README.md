@@ -4,11 +4,10 @@ The Mac reaches the server, ws, over the cable from the 2.5GbE port of the displ
 reaches it over the LAN, or elsewhere through the router's port forwards. `mise bootstrap` sets
 up its end of the cable ([The cable](#the-cable)), git ([git on the Mac](roles/git/README.md)), one host
 for ssh, `ws` ([ssh on the Mac](roles/ssh/README.md)), and Zed ([Zed on the Mac](roles/zed/README.md)). It goes
-through a WireGuard tunnel that ends on ws, at its slot's `10.99.N.1` whichever way the Mac
-connects. The sessions of `ssh ws` and
+to ws's address on the tailnet, where that answers, and else to `ws.local` on the LAN, or the
+cloud VM's `WS_REMOTE`. The sessions of `ssh ws` and
 Zed stay open as the Mac moves between the cable, the LAN and elsewhere, with a pause of a few seconds
-([Zed](../ubuntu/roles/zed/README.md#when-the-connection-drops)). What it gives up: `ssh ws` fails where UDP is blocked and
-while the tunnel is down, and bulk copies run at wireguard-go's speed. To reach ws by hand, give ssh
+([Zed](../ubuntu/roles/zed/README.md#when-the-connection-drops)). To reach ws by hand, give ssh
 a direct way: `ssh -o HostName=ADDRESS -o Port=PORT ws`, as sshd takes a login on every interface.
 `WS_REMOTE_PORT` and the router's forward stay for that and for setup.
 
@@ -126,11 +125,11 @@ The `WS_IKEWARD_*` keys are in [The VPN's keys](values/README.md#the-vpns-keys).
 ## ssh's hosts
 
 `mise -C /opt/ws/macos bootstrap` writes `/etc/ws/ssh_config`, root's and 644, with a host
-for each server through its tunnel, and puts its Include first in `~/.ssh/config` ([ssh on the
-Mac](roles/ssh/README.md)). ssh offers ws seward's `~/.ssh/ws-auth.pub` alone, through seward's
-agent. Failed logins over the tunnel ban the Mac's `10.99.N.2` for an hour:
-`ssh -o HostName=ADDRESS -o Port=PORT ws` comes from another address, and from there
-`fail2ban-client set sshd unbanip 10.99.N.2` lifts the ban.
+for each server at its tailnet address or its fallback, and a pattern for its guests. It puts the
+Include first in `~/.ssh/config` ([ssh on the Mac](roles/ssh/README.md)). ssh offers ws seward's
+`~/.ssh/ws-auth.pub` alone, through seward's agent. Failed logins ban the Mac's address for an
+hour: `ssh -o HostName=ADDRESS -o Port=PORT ws` comes from another address, and from there
+`fail2ban-client set sshd unbanip ADDRESS` lifts the ban.
 
 ## The cable
 
