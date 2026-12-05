@@ -1,7 +1,7 @@
 # The Mac
 
 The Mac reaches the server, ws, over the cable from the 2.5GbE port of the display it docks at. It
-reaches it over the LAN, or elsewhere through the router's port forwards. `mise bootstrap` sets
+reaches it over the LAN, or a cloud VM through the router's port forward. `mise bootstrap` sets
 up its end of the cable ([The cable](#the-cable)), git ([git on the Mac](roles/git/README.md)), one host
 for ssh, `ws` ([ssh on the Mac](roles/ssh/README.md)), and Zed ([Zed on the Mac](roles/zed/README.md)). It goes
 to ws's address on the tailnet, where that answers, and else to `ws.local` on the LAN, or the
@@ -9,7 +9,7 @@ cloud VM's `WS_REMOTE`. The sessions of `ssh ws` and
 Zed stay open as the Mac moves between the cable, the LAN and elsewhere, with a pause of a few seconds
 ([Zed](../ubuntu/roles/zed/README.md#when-the-connection-drops)). To reach ws by hand, give ssh
 a direct way: `ssh -o HostName=ADDRESS -o Port=PORT ws`, as sshd takes a login on every interface.
-`WS_REMOTE_PORT` and the router's forward stay for that and for setup.
+A cloud VM's `WS_REMOTE_PORT` and the router's forward stay for that and for setup.
 
 The Mac's side is mise's config and ws's units, as the server's is, which `go test` checks on each
 pull request. It runs as the user, with sudo where it needs root. mise clones oh-my-zsh and its
@@ -90,19 +90,15 @@ where there is one ([The server's name](values/README.md#the-servers-name)). `re
 `secrets add` and `secrets init` refuse it: remove and add take the server's name as their
 argument, and the secrets repository serves every server.
 
-`WS_PUBLIC_KEY` is ws's WireGuard public key. `WS_LAN` is the home LAN, and `WS_LAN_ADDRESS` ws's
-address inside it, the router's static lease for it. The script stops on one outside, and on the
-LAN's network or broadcast address. `WS_REMOTE` is the router's name on the internet, and
-`WS_REMOTE_PORT` the port it forwards to ws's 22. The tunnel takes UDP 51820 every way, which the
-router forwards too; `WS_TUNNEL_PORT` sets another, which wg0 listens on. A way without its values
-is left out. The router's side is in [The router](../ubuntu/roles/cable/router.md).
+`WS_SLOT` is the host's slot. `WS_REMOTE` and `WS_REMOTE_PORT` are a cloud VM's name and SSH port,
+which a LAN host leaves out. The router's side is in [The router](../ubuntu/roles/cable/router.md).
 `WS_CABLE_SERVICE` names the network service of the display's adapter, and `WS_CABLE_PORT` ws's port
 of the cable: [The cable](#the-cable). ssh offers ws seward's `~/.ssh/ws-auth.pub`, and git signs
 with its `~/.ssh/ws-sign.pub`: [ssh's hosts](#sshs-hosts), [git on the Mac](roles/git/README.md).
 The bootstrap makes `/etc/ws` through sudo, at mode 755, for git's files and ssh's hosts.
 
 ssh logs in to every server as root, so no key names a user. A key with an empty value, as
-`WS_REMOTE: ""`, takes its default, as a missing line does: 51820 for `WS_TUNNEL_PORT`.
+`WS_REMOTE: ""`, counts as a missing line.
 
 Root's files go through sudo, by the kinds' code that writes the server's. Sudo never changes a file
 in the home, nor one a link names. A file there that the user may not change stops the run: sudo
