@@ -143,15 +143,18 @@ func TestConnectionCaps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The reply that shows the slot is the one read: a second call could meet the first one's slot.
+	// Until then the service closes the connection, which may fail the write.
+	var frames []wire.Frame
 	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		if frames := call(t, h.sock("a"), payload); len(frames) == 1 && frames[0].Type == wire.TypeReply {
+		if frames, err = tryCall(h.sock("a"), payload); err == nil && len(frames) == 1 && frames[0].Type == wire.TypeReply {
 			break
 		}
 		if time.Now().After(deadline) {
 			t.Fatal("the slot of a closed connection did not come back in 5 s")
 		}
 	}
-	if got := listed(t, h.sock("a")); len(got) != 3 {
+	if got := listNames(t, frames); len(got) != 3 {
 		t.Errorf("list after a slot freed = %v", got)
 	}
 }
