@@ -52,8 +52,8 @@ the service removes each fork with none, whose create a stop or a crash left hal
 A label held by one of the caller's own forks returns that fork. A label stands where a name does,
 in every operation: a word that names no fork below the caller is the label of the nearest one
 below it. `WS_FORKS` bounds a create by its depth and the forks that run, those in flight counted.
-At its total, a create removes the oldest fork that is clean, runs no command and holds no fork.
-With none, it fails and names the caller's own stopped forks.
+At its total, a create removes the oldest fork that is clean ([The guard](#the-guard)), runs no
+command and holds no fork. With none, it fails and names the caller's own stopped forks.
 
 ### A fork's devices
 
@@ -66,6 +66,26 @@ as that guest's id: only that id passes that guest's directory, which holds the 
 The copy names the fork's port `ws-fN`, N its id less 900000, and drops its parent's address and
 route. Each start gives a fork that holds none the lowest free address of the bridge: not the
 bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it.
+
+## The guard
+
+A fork's work leaves it by its own push alone, so the guard asks what a fork holds that its birth
+did not, before the fork goes. It reads, by git run in the fork, each repository that a directory
+of `user.ws.dirs` sits in. A commit guards the fork where no remote-tracking ref holds it and no
+reflog held it at the fork's birth, `user.ws.born`: on a branch, a tag, a stash or `HEAD`. So does
+a path that `git status` names, an untracked one too, whose ctime is past the birth's second. The
+birth holds whole seconds and the copy follows it, so a change in that second is the parent's. A
+path that is gone reads by its nearest directory's. So a parent's dirty tree and its unpushed
+commits, which the fork was born with, guard no fork.
+
+A running fork is checked when asked. Each stop of the service's keeps the answer in
+`user.ws.guard`, and stamps `user.ws.stopped`; each start stamps `user.ws.started`. A stopped
+fork's answer holds where it postdates the last start and the service stopped the fork since. A
+fork that ran or stopped outside the service, or whose check failed, is unchecked, which is not
+clean.
+
+The guard sees no repository that no command started in, no file outside git, and no file
+ignored by git. A ctime set back, as a clock moved back would, hides a path.
 
 ## Exec
 
