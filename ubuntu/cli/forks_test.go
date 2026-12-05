@@ -163,3 +163,12 @@ func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 		}
 	}
 }
+
+// forks prune calls root's socket, and prints the forks removed and those kept.
+func TestForksPruneCallsTheRootSocket(t *testing.T) {
+	sock := forkServer(t, wire.TypeReply, reply(t, wire.PruneReply{Removed: []string{"a-1"}, Kept: []wire.Work{{Name: "a-2", Unchecked: true, Fault: "no answer"}}}))
+	out, err := runForks(t, sock, "prune")
+	if err != nil || out != "fork: removed a-1\nfork: kept a-2 past keep, as it is unchecked: no answer\n" {
+		t.Errorf("forks prune = %q, %v", out, err)
+	}
+}
