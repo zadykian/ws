@@ -101,7 +101,7 @@ func TestHostSetupPlansTheHostsBootstrap(t *testing.T) {
 	if status, stdout, stderr := runHostSetup(p, rel, "--plan"); status != 0 || stdout != "" {
 		t.Fatalf("status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
 	}
-	if !ran(m, hostPlanLine) {
+	if !ran(m, hostPlanLine) || indexOf(m, "run "+hostBootstrapLine+" status") >= 0 {
 		t.Errorf("calls = %q", m.Calls)
 	}
 }
