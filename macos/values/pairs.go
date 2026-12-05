@@ -1,22 +1,12 @@
 package values
 
-import (
-	"net/netip"
-	"strings"
-
-	"github.com/zadykian/ws/engine/core/check"
-)
+import "strings"
 
 // pairs checks the keys that go together, as Parse read them, and returns the first refusal. Each
 // key passed its own check, so that a network and an address parse.
 func pairs(c Conf) []Error {
 	refuse := func(msg string) []Error { return []Error{{0, msg}} }
 	switch {
-	case (c.LAN == "") != (c.LANAddress == ""):
-		return refuse("WS_LAN and WS_LAN_ADDRESS go together")
-	case c.LAN != "" && !check.LANHost(netip.MustParsePrefix(c.LAN), netip.MustParseAddr(c.LANAddress)):
-		form, _ := lookup("WS_LAN_ADDRESS")
-		return refuse("WS_LAN_ADDRESS=" + c.LANAddress + " is not " + form.form + ", " + c.LAN)
 	case c.RemotePort != "" && c.Remote == "":
 		return refuse("WS_REMOTE_PORT needs WS_REMOTE")
 	// A cloud VM is reached at its name or address alone.
@@ -30,12 +20,15 @@ func pairs(c Conf) []Error {
 	return ikewardPairs(c)
 }
 
-// foreign lists the keys of another target's way, which would lead ssh and the tunnel to a host
-// that this target lacks.
+// foreign lists the keys of another target's way, which would lead ssh to a host that this target
+// lacks.
 func foreign(c Conf) []string {
 	var away []string
-	if c.Target == "cloud" && c.LAN != "" {
-		away = append(away, "WS_LAN")
+	if c.Target != "cloud" && c.Remote != "" {
+		away = append(away, "WS_REMOTE")
+	}
+	if c.Target != "cloud" && c.RemotePort != "" {
+		away = append(away, "WS_REMOTE_PORT")
 	}
 	if c.Target != "lan" && c.CableService != "" {
 		away = append(away, "WS_CABLE_SERVICE")

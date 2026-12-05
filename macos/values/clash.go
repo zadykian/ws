@@ -22,33 +22,24 @@ func clashes(c Conf, others []Sibling) []Error {
 	return errs
 }
 
-// slotClashes returns a refusal where c holds o's slot: each server's tunnel is the subnet of its
+// slotClashes returns a refusal where c holds o's slot: each host's guests are the subnet of its
 // own.
 func slotClashes(c Conf, o Sibling) []Error {
-	if c.TunnelSlot() != o.Conf.TunnelSlot() {
+	if c.HostSlot() != o.Conf.HostSlot() {
 		return nil
 	}
 	return []Error{{Msg: fmt.Sprintf("WS_SLOT=%d is server %s's slot too: each server takes its own",
-		c.TunnelSlot(), o.Name)}}
+		c.HostSlot(), o.Name)}}
 }
 
-// portClashes returns a refusal for each of c's router ports that o takes too, behind the same
-// WS_REMOTE, whatever its case: a name on the internet has none.
+// portClashes returns a refusal where c's router port is o's too, behind the same WS_REMOTE,
+// whatever its case: a name on the internet has none.
 func portClashes(c Conf, o Sibling) []Error {
-	if c.Remote == "" || !strings.EqualFold(c.Remote, o.Conf.Remote) {
+	if c.Remote == "" || c.RemotePort == "" || !strings.EqualFold(c.Remote, o.Conf.Remote) ||
+		c.RemotePort != o.Conf.RemotePort {
 		return nil
 	}
-	var errs []Error
-	for _, p := range []struct{ key, own, theirs string }{
-		{"WS_TUNNEL_PORT", c.TunnelPort(), o.Conf.TunnelPort()},
-		{"WS_REMOTE_PORT", c.ForwardPort(), o.Conf.ForwardPort()},
-	} {
-		if p.own != p.theirs {
-			continue
-		}
-		errs = append(errs, Error{Msg: fmt.Sprintf(
-			"%s=%s is server %s's too, behind WS_REMOTE %s: the router forwards a port to one server",
-			p.key, p.own, o.Name, c.Remote)})
-	}
-	return errs
+	return []Error{{Msg: fmt.Sprintf(
+		"WS_REMOTE_PORT=%s is server %s's too, behind WS_REMOTE %s: the router forwards a port to one server",
+		c.RemotePort, o.Name, c.Remote)}}
 }
