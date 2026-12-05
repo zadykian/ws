@@ -3,8 +3,10 @@
 `mise bootstrap` merges into the user's `~/.claude/settings.json` the held keys and the choices
 that a guest's claude takes, from the same files, and adds the permission set `readonly`
 ([claude's settings](../../../internal/claudecfg/README.md)). The set is the role's constant, as
-`developer` is a guest's: claude on the Mac reads, and a guest's writes and builds. It installs and
-enables the toolkit's plugins for the user, as a guest does for root ([state/claude-plugins](#stateclaude-plugins)).
+`developer` is a guest's. The Mac's set lets claude's reads run with no check, and a guest's its
+writes and builds too. In `auto` mode, which the choices set, claude's own check decides the rest
+([The choices](../../../internal/claudecfg/README.md#the-choices)). It installs and enables the
+toolkit's plugins for the user, as a guest does for root ([state/claude-plugins](#stateclaude-plugins)).
 
 ## state/claude-settings
 
