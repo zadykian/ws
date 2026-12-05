@@ -5,6 +5,7 @@ package handles
 
 import (
 	"path"
+	"regexp"
 	"strconv"
 )
 
@@ -25,6 +26,44 @@ const (
 	// names them by number for the socket's owner, so ws makes the account before the .deb does.
 	OtelcolID = 800
 )
+
+// The names that the incus role and the fork service share, as neither imports the other.
+const (
+	// IDBase and IDTop bound the ids of guests and forks, IDBase + n with n from 1. Root's
+	// subordinate range starts at IDTop, so no id that a guest maps meets one.
+	IDBase = 900000
+	IDTop  = 1000000
+	// PortPrefix starts the host's name of a guest's or a fork's NIC, 15 bytes at most.
+	PortPrefix = "ws-"
+	// ForkProfile is the profile that each fork takes: a guest's, less its autostart and snapshots.
+	ForkProfile = "ws-fork"
+	// Pool is the storage pool of every instance's disk and volume.
+	Pool = "ws"
+	// DockerDevice is the instance's device that mounts its volume of Docker's data.
+	DockerDevice = "docker"
+)
+
+// ForkPort is the host's name of the NIC of the fork whose id is id: ws-fN, N its id less IDBase.
+// A guest's name never takes the form fN, so no fork's port meets a guest's.
+func ForkPort(id int) string { return PortPrefix + "f" + strconv.Itoa(id-IDBase) }
+
+// forkPort and forkSuffix match the forms that ForkPort and ForkName build.
+var (
+	forkPort   = regexp.MustCompile(`^` + PortPrefix + `f[0-9]+$`)
+	forkSuffix = regexp.MustCompile(`-[0-9]+$`)
+)
+
+// IsForkPort reports whether port has the form that ForkPort builds.
+func IsForkPort(port string) bool { return forkPort.MatchString(port) }
+
+// ForkName is the name of the fork that the instance parent gives as its n-th: PARENT-N.
+func ForkName(parent string, n int) string { return parent + "-" + strconv.Itoa(n) }
+
+// IsForkName reports whether name ends as a fork's name does: a dash and digits.
+func IsForkName(name string) bool { return forkSuffix.MatchString(name) }
+
+// DockerVolume is the name of the volume that holds the Docker data of the instance name.
+func DockerVolume(name string) string { return name + "-docker" }
 
 // Handle is one proxy device of a guest's instance. Its guest end is a socket, or a port on the
 // guest's loopback where the program takes no socket. Its host end is a file in the guest's own

@@ -9,11 +9,11 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// A guest's id is idBase + n, n from 1. It stays below root's subordinate range, which starts at
-// 1000000 (mise.host.toml), so that no id a guest maps meets it.
+// A guest's id is idBase + n, n from 1, as a fork's is. It stays below root's subordinate range
+// (mise.host.toml), so that no id a guest maps meets it.
 const (
-	idBase = 900000
-	idTop  = 1000000
+	idBase = handles.IDBase
+	idTop  = handles.IDTop
 )
 
 // guestIDs returns the id of each guest of the list, in its order. A guest keeps the id that its

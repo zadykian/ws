@@ -41,7 +41,7 @@ func guestKind(alias string) object.Kind {
 // is no guest of ws's.
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
 	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu),
-		DockerDevice: dockerDevice(DockerVolumeName(g.Name))}
+		DockerDevice: dockerDevice(handles.DockerVolume(g.Name))}
 	for _, h := range append(handles.All(), extra...) {
 		devices[h.Device] = h.Proxy(GuestDir{Name: g.Name}.Path(), id)
 	}
