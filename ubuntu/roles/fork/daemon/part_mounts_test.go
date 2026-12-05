@@ -16,14 +16,18 @@ const (
 )
 
 // mountResults gives the machine an empty mountinfo, the pool's zpool ws, and the answers of the
-// mount and the removal of name's.
-func mountResults(m *effecttest.Machine, name string) {
+// mount and the removal of name's. Each ancestor's device of it adds and goes too.
+func mountResults(m *effecttest.Machine, name string, id int, ancestors ...string) {
 	m.Files[mountinfo] = []byte{}
 	m.Results["incus storage get ws zfs.pool_name"] = effecttest.Result{Out: []byte("ws\n")}
 	dir := mountDir(name)
 	for _, line := range []string{"mount -t zfs ws/containers/" + name + " " + dir, "mount -o remount,bind,ro,nosuid,nodev " + dir,
 		"umount " + dir, "rmdir -- " + dir + "/rootfs", "rmdir -- " + dir} {
 		m.Results[line] = effecttest.Result{}
+	}
+	for _, anc := range ancestors {
+		m.Results[strings.TrimPrefix(addDevice(anc, name, id), "run ")] = effecttest.Result{}
+		m.Results[strings.TrimPrefix(removeDevice(anc, id), "run ")] = effecttest.Result{}
 	}
 }
 
@@ -39,17 +43,17 @@ func mountsHost(t *testing.T) (*effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
 	fork := Instance{Name: "a-2", Status: "Stopped", Config: map[string]string{KeyID: "900007", KeyParent: "a", KeyBorn: "2026-12-05T10:00:00Z"}}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), fork)}
-	mountResults(m.Machine, "a-2")
+	mountResults(m.Machine, "a-2", 900007, "a")
 	part := mountsPart(svc)
 	svc.Parts = []Part{part}
 	return m.Machine, part
 }
 
-// runs returns the calls that ran a command, in order.
+// runs returns the calls that ran a command on the host's mounts, in order.
 func runs(calls []string) []string {
 	var out []string
 	for _, c := range calls {
-		if strings.HasPrefix(c, "run ") && c != "run "+listCommand && c != "run incus storage get ws zfs.pool_name" {
+		if strings.HasPrefix(c, "run ") && !strings.HasPrefix(c, "run incus ") {
 			out = append(out, c)
 		}
 	}
