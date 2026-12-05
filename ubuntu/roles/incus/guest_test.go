@@ -201,7 +201,7 @@ func resolvedWith(t *testing.T, g values.Guest, text string) values.Guest {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return g.Resolve(own)
+	return g.WithOwn(own)
 }
 
 func TestGuestsMakeTheInstanceOfAGuestInTheHostsSlotWithItsRoutedAddress(t *testing.T) {

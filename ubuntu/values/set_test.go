@@ -60,7 +60,7 @@ func TestSetRefuses(t *testing.T) {
 		name, data, key, value, want string
 	}{
 		{"an unknown key", "", "no_such_key", "1", "no line holds no_such_key"},
-		{"a table", "", "WS_TUNNEL_PEERS", "1", "no line holds WS_TUNNEL_PEERS"},
+		{"a table", "", "WS_CLAUDE_TELEMETRY_ENV", "1", "no line holds WS_CLAUDE_TELEMETRY_ENV"},
 		{"a wrong kind", "", "WS_BASE_SWAPPINESS", "ten", "a whole number"},
 		{"a broken file", "WS_BASE_LOCALE: [\n", "WS_BASE_TIMEZONE", "UTC", "yaml"},
 		{"a key of a quoted name", "\"WS_BASE_LOCALE\": C\n", "WS_BASE_LOCALE", "D", "edit it by hand"},

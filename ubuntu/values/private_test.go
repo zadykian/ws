@@ -11,9 +11,9 @@ const vpnHost = labAndBuild + "WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWA
 	"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
 
 // privateLab is lab's own file with the switch.
-const privateLab = "WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_TUNNEL_PORT: 51821\nWS_PRIVATE_NETWORK: true\n"
+const privateLab = "WS_NVIDIA_GPU: true\nWS_PRIVATE_NETWORK: true\n"
 
-const plainBuild = "WS_TUNNEL_ADDRESS: 10.99.2.1/24\nWS_TUNNEL_PORT: 51822\n"
+const plainBuild = "WS_BASE_TIMEZONE: UTC\n"
 
 // loadErr loads the host's file with the guests' own files, and returns the load's error.
 func loadErr(hostFile string, files map[string]string) error {
@@ -55,7 +55,7 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 		"a resolver outside":       {floors("[10.30.0.0/16]"), privateLab, plainBuild, "WS_IKEWARD_DNS 10.20.0.53 lies in no range"},
 		"the resolver in the own file": {vpnHost, privateLab + "WS_PRIVATE_DNS: 10.20.0.53\n", plainBuild,
 			"/etc/ws/guests/lab/values.yml holds WS_PRIVATE_DNS"},
-		"the domains in the own file": {vpnHost, plainBuild, "WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_PRIVATE_DOMAINS: [example.internal]\n",
+		"the domains in the own file": {vpnHost, plainBuild, "WS_PRIVATE_DOMAINS: [example.internal]\n",
 			"/etc/ws/guests/build/values.yml holds WS_PRIVATE_DNS or WS_PRIVATE_DOMAINS"},
 	} {
 		err := loadErr(tc.host, map[string]string{"lab": tc.lab, "build": tc.build})
@@ -120,13 +120,13 @@ func TestTheVPNsGuestsCopyTakesTheHostsResolver(t *testing.T) {
 func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
 	for name, own := range map[string]string{
 		"a block mapping":  privateLab,
-		"a flow mapping":   "{WS_TUNNEL_ADDRESS: 10.99.1.1/24, WS_TUNNEL_PORT: 51821, WS_PRIVATE_NETWORK: true}\n",
+		"a flow mapping":   "{WS_NVIDIA_GPU: true, WS_PRIVATE_NETWORK: true}\n",
 		"a document's end": "---\n# lab\n" + privateLab + "...\n",
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
 		v, err := Parse(Pushed([]byte(own), lab.PushedKeys()))
 		if err != nil || v.Ikeward.PrivateDNS != "10.20.0.53" || strings.Join(v.Ikeward.PrivateDomains, ",") != "example.internal" ||
-			!v.Ikeward.Private || v.Tunnel.Port != 51821 {
+			!v.Ikeward.Private || !v.Nvidia.GPU {
 			t.Errorf("%s: the copy parses to %+v, %v", name, v.Ikeward, err)
 		}
 	}
@@ -140,7 +140,7 @@ func TestAValuesFileIsOneDocument(t *testing.T) {
 		"a second document":        privateLab + "---\nWS_BASE_TIMEZONE: UTC\n",
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
-		if _, err := lab.Resolved(); err == nil || !strings.Contains(err.Error(), "/etc/ws/guests/lab/values.yml: ") ||
+		if _, err := lab.Own(); err == nil || !strings.Contains(err.Error(), "/etc/ws/guests/lab/values.yml: ") ||
 			!strings.Contains(err.Error(), "second YAML document") {
 			t.Errorf("%s: the host's load = %v, want the file refused by its name", name, err)
 		}
