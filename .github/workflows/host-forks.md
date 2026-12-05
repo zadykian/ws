@@ -7,7 +7,7 @@ the first that fails stops the rest, and prints the service's journal since it b
 [lib.sh](../fork/lib.sh) bounds each call by 60 seconds, and
 one that starts a fork by 15 minutes, as its boot waits for cloud-init. The
 runner's values hold `WS_FORKS` with `running: 4`, `total: 16` and `depth: 2`, so that a default
-cannot pass for a value that was read.
+cannot pass for a value that was read, and `WS_SEMAPHORES` with `ci1`, a slot of 1.
 
 ## 10-list.sh
 
@@ -53,3 +53,20 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
   stays active.
 - `nc` in the fork reads `SSH-` from its sshd, the path of a ProxyCommand.
 - `fork --rm -- true` leaves no fork.
+
+## 90-sem.sh
+
+`ci` holds `ci1` by `sem run`, and a fork of it, `fork --name s1`, asks for it too. A trap kills
+what the case started and removes the fork.
+
+- `ci` lists `ci1` with a count of 1 and no holder. `sem run nosuch` exits 70, and its command does
+  not run.
+- A holder in `ci` runs its command within 30 seconds. Within 30 seconds more, `ci`'s list names
+  `ci` holding and the fork waiting, by its `sem run` from the host by `incus exec`, and the fork's
+  command has not run.
+- The holder's `ws` is killed: within 30 seconds the fork's command runs, and its `sem run` exits
+  0. `ci1` then has no holder.
+
+Unproved until the job runs: that a client killed in `ci` closes the host's end of Incus's proxy
+at once, so that its slot frees within 30 seconds. No case proves on a real guest that a restart
+of the service drops every lease and `sem run` warns, nor that standard input reaches CMD by a pipe.
