@@ -1,7 +1,7 @@
 # Tailscale on the Mac
 
 `mise bootstrap` installs Tailscale's standalone app on the Mac, which joins the tailnet of the
-hosts. [`mise.macos.toml`](mise.macos.toml) holds the install.
+hosts. [`mise.macos.toml`](mise.macos.toml) holds the install and the line of its unit.
 
 ## The app
 
@@ -16,3 +16,23 @@ root runs no file of the user's. Two other ways fail:
 
 - The formula's `tailscaled` is a file that the user can replace, and it would run as root.
 - The App Store's app is one that mise cannot install.
+
+## The node
+
+The login is by hand, once: [the runbook](../../runbook.md#tailscale) gives the steps, key expiry
+off for the Mac and the iPad among them. ws sets nothing on the iPad.
+
+The unit `state/tailscale` runs `ws macos tailscale set` as the user, through the app's command
+line, which needs no root. It fails while the node is not `Running`, with the runbook's step in its
+message. So the first setup of a new Mac ends there, with the units after it by name waiting, and
+the second follows the login. Where the node runs, it sets `--accept-routes` and
+`--accept-dns=false`. `--check` reads `status --json` and `debug prefs`. It fails where the login is
+missing, routes are off or DNS is on. No ws command turns `--accept-routes` off. `tscli` in
+`macos/internal` wraps the command line.
+
+CI cannot approve the extension and holds no login. The unit is off on its runner by the fact
+`.VM`, and the runner gets the app alone
+([the client job](../../../.github/workflows/README.md#the-mac)).
+
+The firewall's [block-all](../firewall/README.md) stays: no node of the tailnet opens a connection to
+the Mac, and replies to its own packets pass.

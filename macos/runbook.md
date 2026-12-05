@@ -48,7 +48,8 @@ person did by hand, in this order:
 4. It runs mise's bootstrap in `/opt/ws/macos` with `--yes`, so that it asks nothing before it
    writes the preferences. The bootstrap installs gh and sets up ssh, git, cld and the Mac's other
    roles ([The Mac's frame](roles/frame/README.md)). It makes the Mac's WireGuard key, whose public
-   half is `/etc/ws/tunnel.pub`.
+   half is `/etc/ws/tunnel.pub`, once the Tailscale login lets the run pass its unit
+   ([Tailscale](#tailscale)).
 5. It runs the bootstrap again with `-E ws,apps`, which installs the apps and sets the login items.
    A failure there leaves ws's units set up, and fails setup, as mise ends a run at its first
    failed step ([The apps' env](roles/frame/README.md#the-apps-env)).
@@ -141,6 +142,22 @@ login before its tunnel: log in to its host, which runs `incus exec NAME -- bash
    init` runs once before, as [The secrets](#the-secrets) says
    ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add)).
 
+## Tailscale
+
+The first `ws macos setup` installs Tailscale's app and fails at its unit `state/tailscale`, as the
+login is by hand. mise ends a run at its first failed step. So the units after it by name wait for
+the second run, as the ws binary's, the tunnel's, the wallpaper's and .NET's do. The apps' env waits
+too.
+
+1. Open Tailscale from Applications. Allow its network extension and the VPN configuration where
+   macOS asks, in System Settings, and log in to the tailnet in the menu bar.
+2. In the tailnet's console, turn key expiry off for the Mac and the iPad: each would ask for a
+   login again every 180 days.
+3. Run `ws macos setup` again. `ws macos tailscale set --check` must exit 0
+   ([Tailscale](roles/tailscale/README.md#the-node)).
+4. On the iPad, install Tailscale from the App Store and log in to the same tailnet. ws sets
+   nothing there.
+
 ## claude
 
 Run `ssh -t NAME claude auth login`, and open the address it shows in the Mac's browser.
@@ -210,6 +227,8 @@ of its guests tries it at its own port.
 - GPG's and the YubiKey's keys ([devtools](roles/devtools/README.md)).
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
+- Tailscale's login, key expiry off for the Mac and the iPad, and the iPad's app, by [its
+  step](#tailscale).
 - ikeward's profile and its start, by [its step](#ikeward). Setup installs strongSwan and ikeward
   alone, and ikeward is `/usr/local/sbin/ikeward`, on no PATH ([ikeward](roles/ikeward/README.md)).
 - `colima start`, as the machine's size and its start at login are the user's
