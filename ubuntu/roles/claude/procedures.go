@@ -1,5 +1,5 @@
 // Package claude is the claude role's procedures, which no kind holds: claude's user settings,
-// telemetry, plugin marketplaces and the toolkit's plugins. Commands of ws run them for the role's
+// telemetry, and its plugins with their marketplaces. Commands of ws run them for the role's
 // units. See ubuntu/roles/claude/README.md.
 package claude
 
@@ -25,6 +25,13 @@ func userFile(m effect.Machine, u account.User) claudecfg.File {
 	}}
 }
 
+// userCLI runs claude as the user, from its native install, in the home and from a cleared env.
+func userCLI(m effect.Machine, user account.User) claudecfg.CLI {
+	return claudecfg.CLI{Bin: user.Home + "/.local/bin/claude", Output: func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		return user.Output(ctx, m, name, args...)
+	}}
+}
+
 // PermissionSet is the set that a guest's claude takes, whatever its values: a guest is a
 // developer's machine.
 const PermissionSet = "developer"
@@ -44,16 +51,12 @@ func TelemetryParts(v values.Values, a account.Account, m effect.Machine, _ effe
 	return []resource.Resource{Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv}}
 }
 
-// PluginsParts installs and enables the toolkit's plugins for root, from its marketplace.
-func PluginsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	return []resource.Resource{claudecfg.Toolkit{M: m, CLI: userCLI(m, a.User)}}
-}
-
-// MarketplacesParts adds the plugin marketplaces of WS_CLAUDE_MARKETPLACES. An empty list asks
-// claude nothing, as its unit exists on every machine.
-func MarketplacesParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	if len(v.Claude.Marketplaces) == 0 {
-		return nil
+// PluginsParts installs and enables the toolkit's plugins for root, from its marketplace, and adds
+// the marketplaces of WS_CLAUDE_MARKETPLACES after them.
+func PluginsParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+	var others claudecfg.Marketplaces
+	for _, mk := range v.Claude.Marketplaces {
+		others = append(others, claudecfg.Marketplace{Name: mk.Name, Source: mk.Source, Key: "WS_CLAUDE_MARKETPLACES"})
 	}
-	return []resource.Resource{Marketplaces{M: m, User: a.User, List: v.Claude.Marketplaces}}
+	return []resource.Resource{claudecfg.Toolkit{M: m, CLI: userCLI(m, a.User), Marketplaces: others}}
 }

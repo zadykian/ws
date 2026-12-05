@@ -19,15 +19,10 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "se
 after = "state/claude-settings"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "telemetry"], check = ["{{ self }}", "ubuntu", "guest", "claude", "telemetry", "--check"] }
 
-# Every machine has the unit: an empty WS_CLAUDE_MARKETPLACES asks claude nothing.
-[state.claude-marketplaces]
-after = "state/claude-telemetry"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces"], check = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces", "--check"] }
-
-# The toolkit's marketplace and plugins, for root and every project of root's: the last of claude's
-# units that writes its settings.
+# The toolkit's marketplace and plugins, for root and every project of root's, then the marketplaces
+# of WS_CLAUDE_MARKETPLACES: the last of claude's units that writes its settings.
 [state.claude-plugins]
-after = "state/claude-marketplaces"
+after = "state/claude-telemetry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "plugins"], check = ["{{ self }}", "ubuntu", "guest", "claude", "plugins", "--check"] }
 
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older
