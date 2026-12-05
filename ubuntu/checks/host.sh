@@ -136,7 +136,7 @@ check7() {
 }
 
 # allowed prints each allow rule of ufw's that no role of ws's opens. The roles open SSH, a tunnel's
-# port, DHCP on the bridge, and Docker's networks to the resolver and OTLP.
+# and Tailscale's port, DHCP on the bridge, and Docker's networks to the resolver and OTLP.
 allowed() {
     ufw show added | grep -E '^ufw (allow|route allow)' |
         grep -vE 'ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|[0-9]+/udp)' |
@@ -167,7 +167,7 @@ deny_first() {
 }
 
 # public_listeners prints each socket that listens on every address or on the uplink's, but SSH, the
-# DHCP client and the tunnels' UDP ports. The kernel's WireGuard sockets list with no process, so
+# DHCP client, the tunnels' UDP ports and tailscaled's, 41641. The kernel's WireGuard sockets list with no process, so
 # their ports are those wg reports. A socket on a bridge's address, such as Incus's dnsmasq or the
 # collector's socket, is the bridge's alone.
 public_listeners() {
@@ -181,7 +181,7 @@ public_listeners() {
     ss -Hlntu | awk -v up="$uplink" -v tunnels="$tunnels" '
         BEGIN { n = split(tunnels, t, " "); for (i = 1; i <= n; i++) tunnel[t[i]] = 1 }
         { n = split($5, a, ":"); h = substr($5, 1, length($5) - length(a[n]) - 1)
-          if ($1 == "udp" && a[n] in tunnel) next
+          if ($1 == "udp" && (a[n] in tunnel || a[n] == 41641)) next
           if (h == "*" || h == "0.0.0.0" || h == "[::]" || h == up) print $1, $5 }' |
         grep -vE ' [^ ]*:(22|68)$' || true
 }
@@ -195,8 +195,8 @@ check8() {
         check "8 ufw denies a peer of $g's tunnel, ahead of SSH" deny_first "$n"
     done
     out=$(public_listeners)
-    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH and the tunnels"; else
-        fail "8 nothing listens beyond SSH and the tunnels" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
+    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, the tunnels and Tailscale"; else
+        fail "8 nothing listens beyond SSH, the tunnels and Tailscale" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
     fi
 }
 

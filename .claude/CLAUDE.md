@@ -3,7 +3,7 @@
 ws sets up the maintainer's development server from code: `mise bootstrap`, which `ws ubuntu guest setup`
 runs on the machine itself, each role as mise's config and ws's units. A host, which runs the guests,
 has `ws ubuntu host setup` and its own roles. Its roles set up packages,
-SSH by key, the links to the Mac, an IKEv2 VPN where a profile is given, and the
+SSH by key, the links to the Mac, an IKEv2 VPN where a profile is given, the tailnet, and the
 fans. Then the shell, git,
 tmux, lazygit, Fresh, Docker, claude, SigNoz with its collector, apt-cacher-ng, and Zed's server. `macos/`
 sets up the Mac whole: its apps, tools and settings. The rest is the docs, the lint gates' tools
@@ -193,7 +193,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   `integrity` of their lockfile ([devtools](../ubuntu/roles/devtools/README.md#the-npm-servers)). Docker's
   apt key is checked against its fingerprint, which mise's source pins
   ([mise.guest.toml](../ubuntu/roles/docker/mise.guest.toml)). So is Zabbly's key for Incus,
-  by the fingerprint that [mise.host.toml](../ubuntu/roles/incus/mise.host.toml) pins. So is the guests' image,
+  by the fingerprint that [mise.host.toml](../ubuntu/roles/incus/mise.host.toml) pins. So is Tailscale's
+  apt key, by the fingerprint that [mise.host.toml](../ubuntu/roles/tailscale/mise.host.toml) pins. So is the guests' image,
   Ubuntu's root tarball, by the SHA-256 that its release lists for each architecture
   ([image.go](../ubuntu/roles/incus/image.go)). So is the git-core PPA's key,
   against Launchpad's fingerprint of it ([mise.guest.toml](../ubuntu/roles/base/mise.guest.toml),
