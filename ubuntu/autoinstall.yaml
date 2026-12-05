@@ -14,6 +14,10 @@ autoinstall:
   updates: all
   drivers:
     install: false
+  # avahi answers at HOSTNAME.local from the first boot, before ws's setup runs. The setup keeps
+  # its package and file (ubuntu/roles/base/README.md).
+  packages:
+    - avahi-daemon
   # No identity and no network. The installer's default is DHCP on each wired port, which fits
   # the cable's port: its check refuses a glob that fits other ports (ubuntu/roles/cable/README.md).
   ssh:
