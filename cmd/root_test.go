@@ -34,13 +34,12 @@ func TestEveryCommandSetsArgs(t *testing.T) {
 }
 
 // TestNoApplyOrState checks that mise's bootstrap and its plan stand alone: no command of either
-// side reports the machine, or applies its units outside mise. Only ws update replaces ws, and
-// claude's update, a unit's command, updates cld.
+// side reports the machine, or applies its units outside mise. Only ws update replaces ws.
 func TestNoApplyOrState(t *testing.T) {
 	p := fakeProcess()
 	cli.Walk(cli.Root(p, macosCmd(p), ubuntuCmd(p), unitCmd(p), updateCmd(p)), func(c *cobra.Command) {
 		gone := c.Name() == "apply" || c.Name() == "state" || c.Name() == "update"
-		if gone && c.CommandPath() != "ws ubuntu guest claude update" && c.CommandPath() != "ws update" {
+		if gone && c.CommandPath() != "ws update" {
 			t.Errorf("%s is a command", c.CommandPath())
 		}
 	})

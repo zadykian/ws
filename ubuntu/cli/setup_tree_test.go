@@ -13,6 +13,10 @@ import (
 const (
 	bootstrapLine = "/usr/local/bin/mise -C /opt/ws/ubuntu/guest bootstrap"
 	planLine      = bootstrapLine + " plan --detailed-exitcode"
+	// statusLine is the status that follows a plan with nothing to do, and statusTableLine the
+	// table shown after a difference.
+	statusLine      = bootstrapLine + " status --missing --json"
+	statusTableLine = bootstrapLine + " status --missing"
 )
 
 // miseExit is an error that carries a command's exit code, as an exec.ExitError does.
@@ -204,6 +208,7 @@ func TestSetupPlanAsksMisesPlanWhereTheStepsHaveNothingToDo(t *testing.T) {
 			p, m := setupProcess(rel)
 			standing(m, rel)
 			m.Results[planLine] = tc.result
+			m.Results[statusLine] = effecttest.Result{Out: []byte("{}")}
 			status, _ := runSetup(p, rel, "--plan")
 			if status != tc.status {
 				t.Errorf("status = %d, want %d", status, tc.status)

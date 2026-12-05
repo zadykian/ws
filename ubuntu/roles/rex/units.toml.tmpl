@@ -1,0 +1,20 @@
+# rex's units for every guest: root's lingering, then root's own Rex server, which its socket
+# starts, and Rex's skill for claude. README.md says what a reboot keeps.
+
+# Root's systemd starts at boot, not at the first login, and runs now. Rex's socket is a unit of
+# root's systemd, and without lingering it would end the server and its sessions at the last logout.
+[state.rex-linger]
+linger = "root"
+
+# rex server install enables root's rex.socket, which starts the server at its first connection.
+# It reaches root's systemd by XDG_RUNTIME_DIR alone, which a run drops, so the unit sets it. The
+# check needs no env, and holds where it prints enabled: is-enabled exits 0 on linked too.
+[state.rex-server]
+after = "state/rex-linger"
+run = { user = "root", command = ["env", "XDG_RUNTIME_DIR=/run/user/0", "rex", "server", "install"], check = ["systemctl", "--user", "-M", "root@", "is-enabled", "rex.socket"], prints = "enabled" }
+
+# Rex's skill and its hook for a session's start, after claude's last unit that writes its
+# settings. Each of claude's units keeps the keys that are not its own. Rex's dry run is the check.
+[state.rex-skill]
+after = "state/claude-plugins"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "rex", "skill"], check = ["{{ self }}", "ubuntu", "guest", "rex", "skill", "--check"] }

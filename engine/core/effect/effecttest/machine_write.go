@@ -114,6 +114,9 @@ func (m *Machine) run(kind, name string, args []string) ([]byte, error) {
 	m.Calls = append(m.Calls, kind+" "+line)
 	r, ok := m.Results[line]
 	if !ok {
+		r, ok = m.started(line)
+	}
+	if !ok {
 		r, ok = m.dpkgQuery(name, args)
 	}
 	maps.Copy(m.Results, m.After[line])

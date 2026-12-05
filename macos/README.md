@@ -14,11 +14,14 @@ a direct way: `ssh -o HostName=ADDRESS -o Port=PORT ws`, as sshd takes a login o
 as nothing forwards TCP to it: the Mac reaches its host first, which runs the guest's commands.
 
 The Mac's side is mise's config and ws's units, as the server's is, which `go test` checks on each
-pull request. It runs as the user, with sudo where it needs root. `mise bootstrap` sets up Ghostty,
-cld and a zsh hook ([Ghostty and cld on the Mac](roles/ghostty/README.md)). mise clones oh-my-zsh and its plugins, and the
-zsh settings load them ([zsh](roles/zsh/README.md)). It keeps the display on while on power and stops the App Store's
+pull request. It runs as the user, with sudo where it needs root. mise clones oh-my-zsh and its
+plugins, and the zsh settings load them, with a hook that resets the terminal after a dropped ssh
+([zsh](roles/zsh/README.md)). It keeps the display on while on power and stops the App Store's
 updates ([power](roles/power/README.md)). It turns the firewall on and has it block all incoming, as the server reaches the
-Mac past no router ([the firewall](roles/firewall/README.md)). mise installs Ghostty, Zed and a font as casks, and gh, fnox,
+Mac past no router ([the firewall](roles/firewall/README.md)). mise installs Zed, Rex and a font as casks
+([rex](roles/rex/README.md)). mise merges the days, the caps and the guest's choices into claude's
+settings, and ws adds the `readonly` set and the toolkit's plugins
+([claude](roles/claude/README.md)). mise installs gh, fnox,
 age-plugin-yubikey and seward by its lock, with no Homebrew ([the runbook](runbook.md)). ws's units install
 .NET's SDKs ([dotnet](roles/dotnet/README.md)). mise installs Go by its lock, and gnupg, ripgrep and other tools as formulae
 ([devtools](roles/devtools/README.md)). It installs Docker's command line and colima the same way ([docker](roles/docker/README.md)). It sets the
@@ -71,7 +74,7 @@ steps are those of the server's setup, which `internal/setup` holds, with the Ma
 
 `ws macos setup --plan` shows what setup and the units would change. It plans mise's bootstrap in
 both envs, then runs `mise -E ws,apps bootstrap status --missing --json`, which covers the
-preferences, the Dock and the login items that the plan leaves out. Its exit 1 is a difference,
+preferences, the Dock, the login items and the dotfiles that the plan leaves out. Its exit 1 is a difference,
 which has a report in JSON, or an error, which has none, so setup tells them apart and exits 2 for
 the difference. `ws macos servers` shows each server's tunnel. A cable's service that is disabled,
 which no run turns on, draws a warning from `ws macos cable` and its `--check` alone: a bootstrap

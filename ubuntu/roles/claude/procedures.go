@@ -1,17 +1,15 @@
-// Package claude is the claude role's procedures, which no kind holds: cld's update, completion,
-// user settings and telemetry, claude's plugin marketplaces, and cld's restore at boot. Commands of
-// ws run them for the role's units. See ubuntu/roles/claude/README.md.
+// Package claude is the claude role's procedures, which no kind holds: claude's user settings,
+// telemetry, and its plugins with their marketplaces. Commands of ws run them for the role's
+// units. See ubuntu/roles/claude/README.md.
 package claude
 
 import (
-	"fmt"
+	"context"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
-	"github.com/zadykian/ws/engine/core/resource/systemd"
-	"github.com/zadykian/ws/ubuntu/roles/claude/internal/cld"
-	"github.com/zadykian/ws/ubuntu/roles/claude/internal/settings"
+	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -19,50 +17,46 @@ import (
 // ws settles for a unit, from the values and root's account.
 type Procedure func(v values.Values, a account.Account, m effect.Machine, u effect.Units, out effect.Out) []resource.Resource
 
-// UpdateParts updates cld where a newer release is out.
-func UpdateParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	return []resource.Resource{cld.Update{M: m, User: a.User}}
+// userFile is the user's settings file, written through the user's account, which runs a command
+// as root alone.
+func userFile(m effect.Machine, u account.User) claudecfg.File {
+	return claudecfg.File{M: m, Home: u.Home, Pass: func(ctx context.Context, stdin []byte, name string, args ...string) error {
+		return u.PassInput(ctx, m, stdin, name, args...)
+	}}
 }
 
-// CompletionParts writes cld's completion in bash where it differs from what cld prints.
-func CompletionParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	return []resource.Resource{cld.Completion{M: m, User: a.User}}
+// userCLI runs claude as the user, from its native install, in the home and from a cleared env.
+func userCLI(m effect.Machine, user account.User) claudecfg.CLI {
+	return claudecfg.CLI{Bin: user.Home + "/.local/bin/claude", Output: func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		return user.Output(ctx, m, name, args...)
+	}}
 }
 
-// SettingsParts has cld add to claude's user settings what they lack. A cld older than setup
-// config user has it once the update is done.
-func SettingsParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+// PermissionSet is the set that a guest's claude takes, whatever its values: a guest is a
+// developer's machine.
+const PermissionSet = "developer"
+
+// SettingsParts adds to claude's user settings what they lack of PermissionSet's rules. mise's
+// merge holds the days and the caps, and adds the choices, before ws's units run.
+func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		settings.UserSettings{M: m, User: a.User, Permissions: v.Claude.Permissions, Notifications: v.Claude.Notifications},
+		claudecfg.UserSettings{File: userFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet},
 	}
 }
 
-// KeepDays is how long claude keeps a session's transcript, as its cleanupPeriodDays. A prompt
-// typed or pasted there may hold a token.
-const KeepDays = 14
-
-// TelemetryParts sets claude's telemetry keys in its user settings, and cleanupPeriodDays. The
-// user's own write makes ~/.claude where claude's installer has not. An existing one keeps its
-// mode: it holds claude's credentials.
+// TelemetryParts sets claude's telemetry keys in its user settings. The user's own write makes
+// ~/.claude where claude's installer has not. An existing one keeps its mode: it holds claude's
+// credentials.
 func TelemetryParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	return []resource.Resource{settings.Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv, CleanupPeriodDays: KeepDays}}
+	return []resource.Resource{Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv}}
 }
 
-// MarketplacesParts adds the plugin marketplaces of WS_CLAUDE_MARKETPLACES. An empty list asks
-// claude nothing, as its unit exists on every machine.
-func MarketplacesParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	if len(v.Claude.Marketplaces) == 0 {
-		return nil
+// PluginsParts installs and enables the toolkit's plugins for root, from its marketplace, and adds
+// the marketplaces of WS_CLAUDE_MARKETPLACES after them.
+func PluginsParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+	var others claudecfg.Marketplaces
+	for _, mk := range v.Claude.Marketplaces {
+		others = append(others, claudecfg.Marketplace{Name: mk.Name, Source: mk.Source, Key: "WS_CLAUDE_MARKETPLACES"})
 	}
-	return []resource.Resource{Marketplaces{M: m, User: a.User, List: v.Claude.Marketplaces}}
-}
-
-// RestoreParts starts the user's systemd, then has it restore cld's sessions as it starts. The
-// unit's name holds the account's uid, which a spec cannot know, so it stays here. Lingering is
-// the role's own unit, before.
-func RestoreParts(_ values.Values, a account.Account, m effect.Machine, u effect.Units, _ effect.Out) []resource.Resource {
-	return []resource.Resource{
-		systemd.Unit{M: m, U: u, Name: fmt.Sprintf("user@%d.service", a.UID), Run: systemd.Running},
-		cld.Restore{M: m, Account: a},
-	}
+	return []resource.Resource{claudecfg.Toolkit{M: m, CLI: userCLI(m, a.User), Marketplaces: others}}
 }

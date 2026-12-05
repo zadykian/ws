@@ -11,6 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -28,9 +29,9 @@ type History struct {
 	Now func() time.Time
 }
 
-// HistoryParts drops root's history entries older than KeepDays.
+// HistoryParts drops root's history entries older than claudecfg.KeepDays, as claude its transcripts.
 func HistoryParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	return []resource.Resource{History{M: m, Account: a, Days: KeepDays}}
+	return []resource.Resource{History{M: m, Account: a, Days: claudecfg.KeepDays}}
 }
 
 // Plan reads the file through the home's guard, and plans its write as a secret, by a rename, with

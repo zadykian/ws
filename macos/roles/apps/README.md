@@ -26,9 +26,10 @@ is left to itself.
   gives at run time, an unsigned document. Four list none: `google-chrome`, `logi-options+`,
   `spotify` and `yandextelemost`. All fifteen are outside the rule of the pinned downloads
   ([CLAUDE.md](../../../.claude/CLAUDE.md)).
-- `claude-code` is a cask, not a role: it has a SHA-256 and links `claude` into
+- `claude-code` is a cask: it installs claude, with a SHA-256, and links `claude` into
   `/opt/homebrew/bin`, which devtools' `/etc/paths.d/ws` puts on the `PATH`. The server's
-  installer has none.
+  installer has none. The claude role writes claude's settings, and its unit then installs the
+  toolkit's plugins, in the same run ([claude](../claude/README.md#stateclaude-plugins)).
 - Logi Options+ stays a cask. Its installer is a download with no SHA-256 and no quarantine,
   which mise runs through sudo on a first run, and it asks for a reboot. A run with no terminal
   needs a sudo that asks no password.
@@ -40,10 +41,10 @@ is left to itself.
 ## The Dock
 
 `[bootstrap.settings.macos.dock] apps` pins Safari, Telegram Desktop, Discord, Claude, Zed,
-Ghostty, Mail, Calendar and Yandex Telemost, in that order. mise needs each to exist before it
-writes a changed layout. Zed and Ghostty come from [their roles](../zed/README.md) in the first
-run, the rest from these casks or from the system. A cask's app takes its target's name:
-`Telegram Desktop.app` and `Yandex Telemost.app`.
+Rex, Mail, Calendar and Yandex Telemost, in that order. mise needs each to exist before it
+writes a changed layout. Zed and Rex come from their roles, [zed](../zed/README.md) and
+[rex](../rex/README.md), in the first run, the rest from these casks or from the system. A
+cask's app takes its target's name: `Telegram Desktop.app` and `Yandex Telemost.app`.
 [`TestEachDockAppIsInstalledBeforeTheDockIsWritten`](apps_test.go) fails on a pinned app that no
 cask installs.
 

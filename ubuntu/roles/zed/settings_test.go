@@ -9,9 +9,6 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// terminalPath is the wrapper, which the settings name as the terminal's program.
-const terminalPath = "/usr/local/lib/ws/zed/terminal"
-
 // body returns the settings below their comment line, which must be JSON.
 func body(t *testing.T) string {
 	data, err := os.ReadFile("files/settings.json")
@@ -32,16 +29,16 @@ func TestSettingsAreJSONUnderTheirCommentLine(t *testing.T) {
 	body(t)
 }
 
-// The settings run the wrapper that mise writes, at the mode that lets Zed run it.
-func TestSettingsRunTheWrapperThatMiseWrites(t *testing.T) {
+// A terminal is Zed's own: the settings name no program for it, and mise writes no file for it.
+func TestATerminalIsZedsOwn(t *testing.T) {
 	var top struct {
-		Terminal struct{ Shell struct{ Program string } }
+		Terminal *json.RawMessage
 	}
 	if err := json.Unmarshal([]byte(body(t)), &top); err != nil {
 		t.Fatal(err)
 	}
-	if top.Terminal.Shell.Program != terminalPath {
-		t.Errorf("program %q, want %q", top.Terminal.Shell.Program, terminalPath)
+	if top.Terminal != nil {
+		t.Errorf("terminal = %s, want no key", *top.Terminal)
 	}
 	text, err := os.ReadFile("mise.guest.toml")
 	if err != nil {
@@ -49,14 +46,15 @@ func TestSettingsRunTheWrapperThatMiseWrites(t *testing.T) {
 	}
 	var config struct {
 		Bootstrap struct {
-			Files map[string]struct{ Source, Mode string }
+			Files       map[string]any
+			Directories map[string]any
 		}
 	}
 	if err := toml.Unmarshal(text, &config); err != nil {
 		t.Fatal(err)
 	}
-	if f := config.Bootstrap.Files[terminalPath]; f.Source != "files/terminal" || f.Mode != "0755" {
-		t.Errorf("mise's entry for %s = %+v", terminalPath, f)
+	if len(config.Bootstrap.Files)+len(config.Bootstrap.Directories) != 0 {
+		t.Errorf("mise writes %v and %v, want nothing", config.Bootstrap.Files, config.Bootstrap.Directories)
 	}
 }
 

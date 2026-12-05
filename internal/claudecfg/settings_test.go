@@ -1,0 +1,94 @@
+package claudecfg
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+)
+
+const settingsPath = "/home/u/.claude/settings.json"
+
+var setFiles = fstest.MapFS{
+	"files/settings/permissions/readonly.json": {Data: []byte(`{"permissions":{"allow":["Read"],"deny":["Edit"]}}`)},
+}
+
+func newSettings(set string) (*effecttest.Machine, UserSettings) {
+	m := effecttest.NewMachine()
+	cmd := WriteCommand(settingsPath, 0)
+	m.Starts[strings.Join(cmd[:len(cmd)-1], " ")+" "] = effecttest.Result{}
+	return m, UserSettings{File: File{M: m, Home: "/home/u", Pass: m.PassInput}, Files: setFiles, Permissions: set}
+}
+
+// The plan writes nothing, the run writes the file as its owner, and a second plan finds nothing due.
+func TestUserSettingsCreatesTheFile(t *testing.T) {
+	m, s := newSettings("readonly")
+	got, err := s.Plan(context.Background())
+	if err != nil || len(got) != 1 || got[0].String() != "create "+settingsPath+" with: permissions.allow, permissions.deny" {
+		t.Fatalf("plan: %v %v", got, err)
+	}
+	if len(m.Inputs) != 0 || strings.Contains(strings.Join(m.Calls, "\n"), "run ") {
+		t.Fatalf("the plan ran %q", m.Calls)
+	}
+	if err := got[0].Apply(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Inputs) != 1 {
+		t.Fatalf("written %d times", len(m.Inputs))
+	}
+	m.Files[settingsPath] = []byte(m.Inputs[0])
+	if got, err := s.Plan(context.Background()); err != nil || len(got) != 0 {
+		t.Fatalf("second plan: %v %v", got, err)
+	}
+}
+
+// A rule of the user's stays, and so do the keys of others, such as a hook. The report names keys
+// alone.
+func TestUserSettingsKeepsWhatIsThere(t *testing.T) {
+	m, s := newSettings("readonly")
+	m.Files[settingsPath] = []byte(`{"theme":"light","hooks":{"SessionStart":[{"hooks":[]}]},"permissions":{"allow":["Bash(ls:*)"]}}`)
+	got, err := s.Plan(context.Background())
+	if err != nil || len(got) != 1 {
+		t.Fatalf("plan: %v %v", got, err)
+	}
+	if text := got[0].String(); text != "add to "+settingsPath+" what it lacks: permissions.allow, permissions.deny" {
+		t.Errorf("report %q", text)
+	}
+	if err := got[0].Apply(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	written := m.Inputs[0]
+	for _, kept := range []string{`"theme": "light"`, `"SessionStart"`, `"Bash(ls:*)"`, `"Read"`, `"Edit"`} {
+		if !strings.Contains(written, kept) {
+			t.Errorf("%s left out of\n%s", kept, written)
+		}
+	}
+}
+
+func TestUserSettingsRefusesASetItLacks(t *testing.T) {
+	for _, set := range []string{"wide", "../choices", ""} {
+		_, s := newSettings(set)
+		if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "no permission set") {
+			t.Errorf("%q: %v", set, err)
+		}
+	}
+}
+
+// A write through a link to no file would make the file it names, so the plan refuses it.
+func TestUserSettingsRefusesADanglingLink(t *testing.T) {
+	m, s := newSettings("readonly")
+	m.Links[settingsPath] = "/nowhere"
+	if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "a file that does not exist") {
+		t.Errorf("a link to no file: %v", err)
+	}
+}
+
+func TestUserSettingsRefusesAFileOfAnotherShape(t *testing.T) {
+	m, s := newSettings("readonly")
+	m.Files[settingsPath] = []byte(`{"permissions":{"allow":"Read"}}`)
+	if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), settingsPath+" permissions.allow") {
+		t.Fatalf("%v", err)
+	}
+}

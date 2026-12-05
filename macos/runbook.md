@@ -46,7 +46,7 @@ person did by hand, in this order:
 3. It checks this ws's release tag out in `/opt/ws`, root's, which no one else may write, and links
    the tree's plugin into `/usr/local/share/mise/plugins`.
 4. It runs mise's bootstrap in `/opt/ws/macos` with `--yes`, so that it asks nothing before it
-   writes the preferences. The bootstrap installs gh and sets up ssh, git, cld and the Mac's other
+   writes the preferences. The bootstrap installs gh and sets up ssh, git and the Mac's other
    roles ([The Mac's frame](roles/frame/README.md)). It makes the Mac's WireGuard key, whose public
    half is `/etc/ws/tunnel.pub`.
 5. It runs the bootstrap again with `-E ws,apps`, which installs the apps and sets the login items.
@@ -165,6 +165,21 @@ would show a commit that ws signs under the maintainer's email as verified.
 4. Ping the server's tunnel address, `10.99.N.1` for slot N, and run `ssh NAME`. A handshake must
    come within 30 s.
 
+## Rex
+
+The app keeps its hosts and settings to itself, so no run writes them
+([rex](roles/rex/README.md)). After [The tunnel](#the-tunnel), with `ssh NAME` working:
+
+1. Open `/Applications/Rex.app`. For each guest, choose **Add Remote Host…** and enter
+   `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's, add none by
+   `rex hosts`, and leave Rex's Tailscale off: [The hosts](roles/rex/README.md#the-hosts) says
+   why.
+2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
+   In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
+3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
+   notifications where macOS asks, or in System Settings › Notifications › Rex.
+4. Open a tab on a guest: it must show a shell there.
+
 ## ikeward
 
 Skip it where no server's secrets hold ikeward's profile. Run each command as the user: it asks
@@ -194,6 +209,19 @@ of its guests tries it at its own port.
    `ws macos setup`.
 4. Ping `10.77.0.1`. The Mac's end is `10.77.0.2` ([The cable](README.md#the-cable)).
 
+## A Mac that an older ws set up
+
+Setup removes nothing that a role of an older ws installed and no role of this one sets up:
+[#2005](https://github.com/zadykian/ws/issues/2005) names each. Remove each by hand, as the user:
+
+1. The session tool that an older ws installed into `~/.local/bin`: delete its binary there.
+   ssh's hosts no longer start it as they connect, and no role installs or updates it.
+2. The terminal app that an older ws installed as a cask before Rex: open its config from its
+   menu. Delete the line at its end that reads a file in `/etc/ws`, then that file, root's, by
+   `sudo rm`. No unit writes either now.
+3. That app: quit it, and move it from `/Applications` to the Trash. No role installs it now, and
+   mise's packages no longer name it.
+
 ## What stays by hand
 
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at ws's
@@ -214,6 +242,9 @@ of its guests tries it at its own port.
   alone, and ikeward is `/usr/local/sbin/ikeward`, on no PATH ([ikeward](roles/ikeward/README.md)).
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
+- Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
+- What an older ws installed and this one does not, by
+  [its steps](#a-mac-that-an-older-ws-set-up).
 - The upgrades. Setup installs each cask and formula at its latest and never upgrades it:
   `mise -C /opt/ws/macos -E ws,apps bootstrap packages upgrade` does, as the user. A cask that
   updates itself is left to itself.

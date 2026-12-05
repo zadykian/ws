@@ -6,9 +6,9 @@ title. The unit `lazygit-config` of its `units.toml.tmpl` writes a config in Jet
 
 ## The install
 
-`mise.guest.toml` installs the package `lazygit`, 0.57.0 in the universe of Ubuntu 26.04, as the
-[tmux role](../tmux/README.md) installs tmux. apt checks it, and updates it with the archive. It installs
-`git-delta`, delta 0.18.2, from the universe too, for lazygit's diffs.
+`mise.guest.toml` installs the package `lazygit`, 0.57.0 in the universe of Ubuntu 26.04. apt
+checks it, and updates it with the archive. It installs `git-delta`, delta 0.18.2, from the
+universe too, for lazygit's diffs.
 
 The role needs no other role and no secret.
 
@@ -22,8 +22,8 @@ before the package's `/usr/bin/lazygit` on every `PATH` of Ubuntu's.
   and a detached HEAD its short hash.
 - Each second, the wrapper reads lazygit's directory and its HEAD. So the title follows a checkout,
   and a move to another repository through lazygit's recent repositories.
-- Outside tmux, it writes the title as OSC 2, which Ghostty's tab shows.
-- In tmux, it sets the pane's title, and no write reaches the terminal that lazygit draws on.
+- It writes the title as OSC 2, which the pane of Rex's app shows
+  ([the trial](../../../macos/checks/rex.md#the-trial-in-rexs-pane)).
 - The terminal's stack keeps the shell's title, and gets it back within a second of lazygit's end.
   Where a terminal lacks the stack, the shell's next prompt sets its own title in an `xterm`
   terminal, as Ubuntu's `~/.bashrc` does.
@@ -31,13 +31,11 @@ before the package's `/usr/bin/lazygit` on every `PATH` of Ubuntu's.
 
 Where the title shows:
 
-- Ghostty's tab, through `ssh ws` with no tmux on ws.
-- Zed's terminal toolbar, as [Zed's tmux](../zed/README.md#terminals-in-tmux) passes it on. Zed's tab takes
-  no title.
-- Not past cld's tmux, which leaves `set-titles` off. A status line that names `#{pane_title}`, as
-  tmux's default does, shows it.
+- A pane of Rex's app on a guest.
+- Zed's terminal toolbar, as [the Mac's settings](../../../macos/roles/zed/README.md) show it. Zed's tab
+  takes no title.
 
-Outside tmux, the watcher writes to the terminal while lazygit draws. Where a frame of lazygit's
+The watcher writes to the terminal while lazygit draws. Where a frame of lazygit's
 takes more than one write, the title may land inside it and leave stray characters until those
 cells change.
 
@@ -58,9 +56,8 @@ new one, as `config.yml.PID.TIME~`.
 - `e` and lazygit's other edits open Fresh, through [its wrapper](../fresh/README.md#the-wrapper), in
   lazygit's terminal, at the line where lazygit names one. lazygit comes back when Fresh ends, with
   no Enter to press, unless the command failed.
-- A copy goes to the Mac's clipboard by OSC 52, which Ghostty's `clipboard-write` allows. In tmux,
-  `tmux load-buffer -w` sends it on, whatever tmux's `set-clipboard`, as tmux drops a pane's OSC 52
-  where that is not `on`. Zed's tmux has it on.
+- A copy goes to the Mac's clipboard by OSC 52, which the config writes to the terminal, and
+  [the trial](../../../macos/checks/rex.md#the-trial-in-rexs-pane) checks through Rex's pane.
 - A link that lazygit would open in a browser, such as a new pull request's, is copied the same
   way, as ws has no browser. lazygit shows no note of it.
 - `update.method` is `never`, as apt updates lazygit.
@@ -82,10 +79,10 @@ key it comes from is beside it in `config.yml`. A change of theme goes to all th
 
 - lazygit's 12 theme keys each take one colour, as `#rrggbb`.
 - No alpha: the search border takes Zed's match colour opaque.
-- Icons come from Nerd Fonts v3, which JetBrainsMono Nerd Font Mono carries in Ghostty and Zed.
+- Icons come from Nerd Fonts v3, which JetBrainsMono Nerd Font Mono carries in Rex's app and Zed.
   Termius's own fonts carry them too, by its release notes. A font without them shows a box.
 - Borders have square corners, as JetBrains draws its panels, where lazygit rounds them.
-- The background is the terminal's, as lazygit has no key for it. In Ghostty, that is Starlight's.
+- The background is the terminal's, as lazygit has no key for it.
 - delta draws diffs on the backgrounds of Zed's diff hunks, and words on Zed's word colours. Its
   syntax colours are its default theme's.
 - The graph and staged files take the terminal's palette, as git colours them.

@@ -55,9 +55,10 @@ jobs:
   # logs in to. Its first run makes the guest ci and sets it up by the tree's build and the tree. It
   # runs twice, then ci's forced setup. Setup's plan before the first run must exit 2. After each
   # run it must change nothing, on the host and in ci. Then guest-checks.sh runs in ci, and the
-  # secrets key and the secrets task on the host. Docker's forward policy and its published ports
-  # need the booted systemd. In a stack, it runs on the top pull request alone, which holds every
-  # change below it, and only where the stack rests on main.
+  # secrets key and the secrets task on the host. Last, ci restarts under a session of Rex's.
+  # Docker's forward policy and its published ports need the booted systemd. In a stack, it runs on
+  # the top pull request alone, which holds every change below it, and only where the stack rests
+  # on main.
   # A pull request onto another branch, such as an integration branch, skips it: that branch's
   # pull request to main runs it. The client job is gated the same.
   # Run on each of a stack of 20, these jobs kept its pull requests waiting for runners past 50
@@ -139,6 +140,9 @@ jobs:
         env:
           WS_CI_TOKEN: ${{ github.token }}
         run: sudo --preserve-env=WS_CI_TOKEN bash .github/secrets-key-checks.sh
+      # Last, as the cases above count on a ci that never restarted.
+      - name: Rex across ci's restart
+        run: sudo bash .github/rex-restart-checks.sh
       # A failed start only points to the daemon's log, on the host and in ci.
       - name: The daemon's log
         if: failure()
@@ -154,9 +158,9 @@ jobs:
   # The Mac's side on macOS, gated as host. ws macos setup with the Mac's frame runs as the
   # runbook runs it, by the cases of .github/client in macos/README.md's order. They take the
   # first bootstrap, what it wrote, the keys and the tunnel against a stand-in ws. Then come a
-  # second server, ikeward, one more bootstrap that must change nothing, and cld from its
-  # release. README.md's The Mac says what each case checks. A stand-in that makes no utun fails
-  # the job, as the daemon's device makes one.
+  # second server, ikeward, and one more bootstrap that must change nothing. README.md's The Mac
+  # says what each case checks. A stand-in that makes no utun fails the job, as the daemon's device
+  # makes one.
   client:
     if: >-
       (github.event.action != 'opened' || !github.event.pull_request.draft) &&
@@ -179,7 +183,7 @@ jobs:
       HOMEBREW_NO_ENV_HINTS: "1"
       LABEL: com.github.zadykian.ws-tunnel.ws
       TUNNEL: /usr/local/bin/ws
-      # The file of the regular style of the font that /etc/ws/ghostty names.
+      # The file of the regular style of the font that Zed's settings name.
       FONT: JetBrainsMonoNerdFontMono-Regular.ttf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -200,11 +204,6 @@ jobs:
           sudo cat /var/log/ws-tunnel.ws.log || true
           sudo "$TUNNEL" macos tunnel status --server lab || true
           sudo cat /var/log/ws-tunnel.lab.log || true
-      - name: The files that cld's cases read
-        if: always()
-        run: |
-          cat /etc/ws/ssh_config || true
-          cat "$HOME/Library/Application Support/com.mitchellh.ghostty/"* || true
 
   # install.sh with a stub of ws for each target, served on loopback: .github/install-checks.sh.
   # Each stub installs as /usr/local/bin/ws. A wrong sum and a missing file are refused. So is a

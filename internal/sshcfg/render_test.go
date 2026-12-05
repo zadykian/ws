@@ -27,17 +27,8 @@ func TestConfigHoldsOneHostAtTheTunnelsEnd(t *testing.T) {
 			t.Errorf("Config lacks %q:\n%s", want, got)
 		}
 	}
-	if n := strings.Count(got, "\nHost "); n != 1 || strings.Contains(got, "Match") || strings.Contains(got, "PermitLocalCommand") {
-		t.Errorf("Config holds %d hosts, a Match or cld's lines; want one host alone:\n%s", n, got)
-	}
-}
-
-func TestConfigCldTabs(t *testing.T) {
-	in := inputs()
-	in.CldTabs = true
-	got := sshcfg.Config(in)
-	if !strings.Contains(got, "    PermitLocalCommand yes\n    LocalCommand [ \"$TERM_PROGRAM\" != ghostty ]") {
-		t.Errorf("Config lacks cld's lines:\n%s", got)
+	if n := strings.Count(got, "\nHost "); n != 1 || strings.Contains(got, "Match") || strings.Contains(got, "LocalCommand") {
+		t.Errorf("Config holds %d hosts, a Match or a LocalCommand; want one host alone:\n%s", n, got)
 	}
 }
 
@@ -53,7 +44,6 @@ func TestConfigOneHostRendersItsWholeBlock(t *testing.T) {
 
 func TestConfigTwoHostsInNameOrder(t *testing.T) {
 	in := inputs()
-	in.CldTabs = true
 	in.Hosts = []sshcfg.Host{
 		{Name: "ws", Addr: netip.MustParseAddr("10.99.0.1")},
 		{Name: "lab", Addr: netip.MustParseAddr("10.99.1.1")},
@@ -71,7 +61,8 @@ func TestConfigTwoHostsInNameOrder(t *testing.T) {
 			t.Errorf("Config lacks %q:\n%s", want, got)
 		}
 	}
-	if n := strings.Count(got, "PermitLocalCommand yes"); n != 2 {
-		t.Errorf("Config holds cld's lines %d times, want once a host:\n%s", n, got)
+	// Each block ends at ServerAliveInterval: a blank line or the end of the text follows it.
+	if n := strings.Count(got+"\n", "    ServerAliveInterval 30\n\n"); n != 2 || strings.Contains(got, "LocalCommand") {
+		t.Errorf("Config ends %d blocks at ServerAliveInterval, want both, with no LocalCommand:\n%s", n, got)
 	}
 }

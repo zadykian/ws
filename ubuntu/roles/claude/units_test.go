@@ -95,12 +95,10 @@ func apply(t *testing.T, u kind.Unit) {
 	}
 }
 
-func TestClaudeUnitsChainInTheStepsOrder(t *testing.T) {
+func TestClaudeUnitsChainFromTheInstallAfterRustup(t *testing.T) {
 	_, e := machine(t)
-	want := []string{"state/claude-install", "state/claude-cld-install", "state/claude-update",
-		"state/claude-completion", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-marketplaces",
-		"state/claude-linger", "state/claude-restore", "service/claude-history"}
+	want := []string{"state/claude-install", "state/claude-settings", "state/claude-telemetry",
+		"state/claude-plugins", "service/claude-history"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
@@ -126,8 +124,6 @@ func TestClaudeInstallersRunAsRootOnce(t *testing.T) {
 	for _, c := range []struct{ unit, url, env, shell, creates string }{
 		{"state/claude-install", "https://claude.ai/install.sh", "CLAUDE_INSTALL_ALLOW_SUDO=1", "bash",
 			"/root/.local/bin/claude"},
-		{"state/claude-cld-install", "https://github.com/zadykian/cld/releases/latest/download/install.sh",
-			"CLD_INSTALL_DIR=/root/.local/bin", "sh", "/root/.local/bin/cld"},
 	} {
 		m, e := machine(t)
 		line := installer(c.url, c.env, c.shell)
@@ -185,7 +181,7 @@ func TestClaudeInstallerRunsNothingWhereCurlFails(t *testing.T) {
 
 func TestClaudeCommandsRunAsRoot(t *testing.T) {
 	m, e := machine(t)
-	names := []string{"update", "completion", "settings", "telemetry", "marketplaces"}
+	names := []string{"settings", "telemetry", "plugins"}
 	for _, name := range names {
 		line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + systemPath + " " + self + " ubuntu guest claude " + name
 		m.Results[line+" --check"] = effecttest.Result{Err: os.ErrInvalid}
@@ -200,21 +196,6 @@ func TestClaudeCommandsRunAsRoot(t *testing.T) {
 	}
 	if !slices.Equal(ran, names) {
 		t.Errorf("ran %q, want %q as root; calls %q", ran, names, m.Calls)
-	}
-}
-
-func TestClaudeLingerIsRootsAndRestoreRunsAsRoot(t *testing.T) {
-	m, e := machine(t)
-	if got := changes(t, unit(t, e, "state/claude-linger")); !slices.Equal(got, []string{"enable lingering for root", "start user@0.service"}) {
-		t.Errorf("linger plan = %q", got)
-	}
-	line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " +
-		systemPath + " " + self + " ubuntu guest claude restore"
-	m.Results[line+" --check"] = effecttest.Result{Err: os.ErrInvalid}
-	m.Results[line] = effecttest.Result{}
-	apply(t, unit(t, e, "state/claude-restore"))
-	if !slices.Contains(m.Calls, "run "+line) {
-		t.Errorf("calls %q, want restore run as root", m.Calls)
 	}
 }
 
