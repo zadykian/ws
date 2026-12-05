@@ -31,6 +31,19 @@ func run(ctx context.Context, m effect.Machine, args ...string) ([]byte, error) 
 type State struct {
 	// Backend is the node's state: Running, Stopped, NeedsLogin, NoState and others.
 	Backend string `json:"BackendState"`
+	// Peer holds the other nodes of the tailnet by node key.
+	Peer map[string]Peer `json:"Peer"`
+}
+
+// Peer is a node of the tailnet as status --json lists it, with the fields that ws reads.
+type Peer struct {
+	HostName     string   `json:"HostName"`
+	TailscaleIPs []string `json:"TailscaleIPs"`
+	Tags         []string `json:"Tags"`
+	Online       bool     `json:"Online"`
+	// CurAddr is the address of the direct path in use, empty where the packets go by a relay or
+	// the peer has had none yet.
+	CurAddr string `json:"CurAddr"`
 }
 
 // Status returns the node's state. It fails where the app is not running or its extension is not
