@@ -36,3 +36,14 @@ CI cannot approve the extension and holds no login. The unit is off on its runne
 
 The firewall's [block-all](../firewall/README.md) stays: no node of the tailnet opens a connection to
 the Mac, and replies to its own packets pass.
+
+## The hosts' nodes
+
+`Read` runs `status --json` as the user, and `Host(NAME)` gives the node of the ws host NAME for
+ssh ([ssh's hosts](../ssh/README.md)) and `ws macos servers`. A node counts where its hostname is
+NAME in any case and its tags hold `tag:ws-host`, so that a member's own device called `ws` is none.
+Of two such nodes it takes the online one, else the lower address, so that ssh's file keeps its text
+while a host sleeps. The address is the node's first IPv4 one. The link is `offline`, `direct` where
+the app sends by a direct path now, and else `relayed`: a peer with no packet yet reads so, as its
+first ones go by the relay. Any failure to read, as no app, no login or no JSON, gives no node, and
+stops no setup: ssh's fallback stands alone, as in CI.
