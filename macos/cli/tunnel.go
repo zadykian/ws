@@ -37,8 +37,7 @@ const statusWait = 5 * time.Second
 // newTunnelCmd returns ws macos tunnel.
 func newTunnelCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("tunnel", "the Mac's tunnel to ws",
-		newTunnelRunCmd(p, server), newTunnelStatusCmd(p, server), newTunnelKeyCmd(p), newTunnelConfCmd(p), newTunnelLoadedCmd(p, server),
-		newTunnelRoutesCmd(p, server))
+		newTunnelRunCmd(p, server), newTunnelStatusCmd(p, server), newTunnelKeyCmd(p), newTunnelConfCmd(p), newTunnelLoadedCmd(p, server))
 }
 
 // newTunnelRunCmd returns ws macos tunnel run.
@@ -142,7 +141,7 @@ func tunnelKey(ctx context.Context, p enginecli.Env) (string, error) {
 // newTunnelConfCmd returns ws macos tunnel conf, which the unit of the daemons' files runs.
 func newTunnelConfCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Procedure("conf", "write each server's tunnel.conf, and take a gone server's daemon away",
-		"Each server with WS_PUBLIC_KEY gets its directory under /etc/ws/tunnel, routes.d and tunnel.conf, "+
+		"Each server with WS_PUBLIC_KEY gets its directory under /etc/ws/tunnel and its tunnel.conf, "+
 			"written through sudo and readable by all. A daemon whose server has no directory in "+
 			"servers/ is booted out, its files go, and the daemons left read their files again.",
 		func(_ context.Context, out effect.Out) ([]resource.Resource, error) {

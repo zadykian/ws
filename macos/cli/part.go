@@ -37,8 +37,8 @@ func newCableCmd(p enginecli.Env) *cobra.Command {
 
 // newNetworksCmd returns ws macos networks, which the networks' unit runs.
 func newNetworksCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Procedure("networks", "route each server's WS_TUNNEL_NETWORKS and send its WS_RESOLVERS' domains to it",
-		"Each server with WS_PUBLIC_KEY gets its routes.d/values, and a file in /etc/resolver for each "+
+	return enginecli.Procedure("networks", "send the domains of each server's WS_RESOLVERS to it",
+		"Each server with WS_PUBLIC_KEY gets a file in /etc/resolver for each "+
 			"domain of its WS_RESOLVERS, written through sudo. A file of ws's in /etc/resolver that no "+
 			"server names goes. A file of a domain that ws did not write fails it.",
 		func(_ context.Context, out effect.Out) ([]resource.Resource, error) {

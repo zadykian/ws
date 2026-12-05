@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -46,22 +45,14 @@ func TestCableReadsTheServersService(t *testing.T) {
 func TestNetworksSetUpEachServer(t *testing.T) {
 	m := effecttest.NewMachine()
 	writeConfs(m, values.Text("WS_SLOT", "0", "WS_PUBLIC_KEY", wgKey,
-		"WS_TUNNEL_NETWORKS", "198.51.100.0/24", "WS_RESOLVERS", "a.test=198.51.100.53"))
-	m.Root["/etc/ws/tunnel/ws/routes.d"] = effect.Attrs{Mode: 0o755}
+		"WS_RESOLVERS", "a.test=198.51.100.53"))
 	run := partEnv(m)
 	status, stdout, stderr := run("networks", "--check")
-	if status != 1 || stdout != "" || !strings.Contains(stderr, "/etc/resolver/a.test") ||
-		!strings.Contains(stderr, "/etc/ws/tunnel/ws/routes.d/values") {
-		t.Errorf("networks --check: status = %d, stdout = %q, stderr = %q; want 1, both files due", status, stdout, stderr)
+	if status != 1 || stdout != "" || !strings.Contains(stderr, "/etc/resolver/a.test") {
+		t.Errorf("networks --check: status = %d, stdout = %q, stderr = %q; want 1, the file due", status, stdout, stderr)
 	}
-	if status, _, stderr := run("networks"); status != 0 || !strings.Contains(string(m.Files["/etc/resolver/a.test"]), "nameserver 198.51.100.53") ||
-		!strings.Contains(string(m.Files["/etc/ws/tunnel/ws/routes.d/values"]), "198.51.100.0/24") {
-		t.Errorf("networks: status = %d, stderr = %q; want both files written", status, stderr)
-	}
-	for _, c := range m.Calls {
-		if strings.Contains(c, "launchctl") {
-			t.Errorf("networks ran %q, want no signal: launchd's unit watches routes.d", c)
-		}
+	if status, _, stderr := run("networks"); status != 0 || !strings.Contains(string(m.Files["/etc/resolver/a.test"]), "nameserver 198.51.100.53") {
+		t.Errorf("networks: status = %d, stderr = %q; want the file written", status, stderr)
 	}
 	if status, _, stderr := run("networks", "--check"); status != 0 {
 		t.Errorf("second networks --check: status = %d, stderr = %q; want 0", status, stderr)
