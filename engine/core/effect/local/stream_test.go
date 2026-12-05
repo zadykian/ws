@@ -1,0 +1,102 @@
+package local_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/effect/local"
+)
+
+var _ effect.Streams = local.OSMachine{}
+
+// stream runs the script under sh with stdin, and returns its exit code and what reached each stream.
+func stream(ctx context.Context, spec effect.StreamSpec, script string) (int, string, string, error) {
+	var out, errs bytes.Buffer
+	spec.Stdout, spec.Stderr = &out, &errs
+	exit, err := local.OSMachine{}.Stream(ctx, spec, "sh", "-c", script)
+	return exit, out.String(), errs.String(), err
+}
+
+func TestStreamKeepsStdoutAndStderrApart(t *testing.T) {
+	exit, out, errs, err := stream(t.Context(), effect.StreamSpec{}, "echo o; echo e >&2; echo o2")
+	if err != nil || exit != 0 || out != "o\no2\n" || errs != "e\n" {
+		t.Errorf("exit %d, out %q, err %q, %v", exit, out, errs, err)
+	}
+}
+
+// Every byte value passes through as it came, both ways.
+func TestStreamPassesEveryByte(t *testing.T) {
+	var all []byte
+	for i := range 4 {
+		for b := range 256 {
+			all = append(all, byte(b+i))
+		}
+	}
+	_, out, _, err := stream(t.Context(), effect.StreamSpec{Stdin: bytes.NewReader(all)}, "cat")
+	if err != nil || out != string(all) {
+		t.Errorf("cat gave %d bytes, %v, want the %d sent", len(out), err, len(all))
+	}
+}
+
+func TestStreamReturnsTheExitCode(t *testing.T) {
+	for script, want := range map[string]int{"exit 7": 7, "true": 0, "kill -TERM $$": 143} {
+		if exit, _, _, err := stream(t.Context(), effect.StreamSpec{}, script); err != nil || exit != want {
+			t.Errorf("%s = %d, %v, want %d", script, exit, err, want)
+		}
+	}
+}
+
+// ws's TERM names its own terminal, so the command takes Env's alone.
+func TestStreamSetsTERMFromEnvAlone(t *testing.T) {
+	t.Setenv("TERM", "ws-own")
+	_, out, _, _ := stream(t.Context(), effect.StreamSpec{}, "printenv TERM || echo unset")
+	if out != "unset\n" {
+		t.Errorf("TERM = %q, want none of ws's", out)
+	}
+	_, out, _, _ = stream(t.Context(), effect.StreamSpec{Env: []string{"TERM=xterm"}}, "printenv TERM")
+	if out != "xterm\n" {
+		t.Errorf("TERM = %q, want Env's", out)
+	}
+}
+
+// A command that never reads its input still ends, and its end waits on no read of Stdin.
+func TestStreamEndsWhileStdinIsOpen(t *testing.T) {
+	stdin, open := io.Pipe()
+	defer func() { _ = open.Close() }()
+	done := make(chan error, 1)
+	go func() {
+		_, _, _, err := stream(t.Context(), effect.StreamSpec{Stdin: stdin}, "exit 0")
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Error(err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("the stream waited on its open input")
+	}
+}
+
+func TestStreamStopsOnCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	time.AfterFunc(100*time.Millisecond, cancel)
+	start := time.Now()
+	exit, _, _, err := stream(ctx, effect.StreamSpec{}, "sleep 30")
+	if !errors.Is(err, context.Canceled) || exit != 143 || time.Since(start) > 5*time.Second {
+		t.Errorf("exit %d, %v after %v, want SIGTERM's code and the context's end", exit, err, time.Since(start))
+	}
+}
+
+func TestStreamThatDoesNotStartFails(t *testing.T) {
+	exit, err := local.OSMachine{}.Stream(t.Context(), effect.StreamSpec{}, "/no/such/command")
+	if err == nil || !strings.Contains(err.Error(), "/no/such/command") || exit != -1 {
+		t.Errorf("exit %d, %v, want the command's failure", exit, err)
+	}
+}
