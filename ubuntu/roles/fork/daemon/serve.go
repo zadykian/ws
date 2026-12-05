@@ -57,9 +57,12 @@ type Service struct {
 	PerService  int
 	// Parts are the lifecycle's shares of a fork.
 	Parts []Part
+	// Now gives a fork's birth.
+	Now func() time.Time
 
-	ops    []Operation
-	reader *Reader
+	ops      []Operation
+	reader   *Reader
+	creating creates
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex
@@ -85,6 +88,7 @@ func New(m effect.Machine, listen ListenFunc, load func(context.Context) (Limits
 		FirstFrame: firstFrameWait, WriteWait: writeWait, Present: present, PerListener: perListener, PerService: perService,
 	}
 	s.Parts = parts(s)
+	s.Now = time.Now
 	return s
 }
 
@@ -117,7 +121,7 @@ func (s *Service) Run(ctx context.Context) error {
 	s.root = &attachment{ln: ln, slots: make(chan struct{}, s.PerListener)}
 	s.mu.Unlock()
 	s.wg.Go(func() { s.accept(s.root, Caller{Root: true}) })
-	tree, err := s.reader.Tree(ctx)
+	tree, err := s.mend(ctx)
 	if err != nil {
 		s.stop()
 		return err

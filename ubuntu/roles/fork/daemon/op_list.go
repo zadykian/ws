@@ -1,7 +1,6 @@
 package daemon
 
 import (
-	"strings"
 	"time"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -21,12 +20,7 @@ func listOp() Operation {
 		}
 		reply := wire.ListReply{Forks: []wire.Entry{}}
 		for _, name := range names {
-			n, _ := c.Tree.Node(name)
-			e := wire.Entry{Name: name, Parent: n.State.Parent, Label: n.State.Label, State: strings.ToLower(n.Status), Depth: c.Tree.Depth(name)}
-			if len(n.State.Dirs) > 0 {
-				e.Dir = n.State.Dirs[0]
-			}
-			reply.Forks = append(reply.Forks, e)
+			reply.Forks = append(reply.Forks, entryOf(c.Tree, name))
 		}
 		return reply, nil
 	})
