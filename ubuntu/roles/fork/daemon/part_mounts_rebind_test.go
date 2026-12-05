@@ -13,7 +13,7 @@ func TestAStartThatShowsNoRootTakesTheDeviceAgain(t *testing.T) {
 	all[0].Devices["fork-7"] = shown("a-2")
 	all[2].Devices = map[string]map[string]string{}
 	m, part := devicesHost(t, all)
-	showsIn(m, aPID, "a-1")
+	aShows(m, "a-1")
 	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestAStartThatShowsTheRootsKeepsTheDevices(t *testing.T) {
 	all := tree3()[:3]
 	all[0].Devices["fork-7"] = shown("a-2")
 	m, part := devicesHost(t, all)
-	showsIn(m, aPID, "a-1", "a-2")
+	aShows(m, "a-1", "a-2")
 	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestReconcileRebindsAfterABoot(t *testing.T) {
 	if got := devicesOf(m.Calls); !slices.Equal(got, want) {
 		t.Errorf("devices = %q, want %q: a-2 is stopped, so it takes none again", got, want)
 	}
-	showsIn(m, aPID, "a-1", "a-2", "a-2-1")
+	aShows(m, "a-1", "a-2", "a-2-1")
 	m.Calls = nil
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
@@ -85,7 +85,7 @@ func TestReconcileAddsAMissingDeviceAndDropsAGoneOne(t *testing.T) {
 	all := tree3()[:3]
 	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-11": shown("a-9")}
 	m, part := devicesHost(t, all)
-	showsIn(m, aPID, "a-1")
+	aShows(m, "a-1")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}

@@ -50,7 +50,7 @@ func mountsHost(t *testing.T) (*effecttest.Machine, Part) {
 	a.State.PID = aPID
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, bornA2())}
 	mountResults(m.Machine, "a-2", 900007, "a")
-	showsIn(m.Machine, aPID)
+	aShows(m.Machine)
 	part := mountsPart(svc)
 	svc.Parts = []Part{part}
 	return m.Machine, part
@@ -184,7 +184,7 @@ func TestReconcileMountsNothingWhereTheAncestorShowsTheRoot(t *testing.T) {
 	a.State.PID = aPID
 	a.Devices["fork-7"] = shown("a-2")
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, bornA2())}
-	showsIn(m, aPID, "a-2")
+	aShows(m, "a-2")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}

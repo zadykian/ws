@@ -14,14 +14,14 @@ import (
 // aPID is the PID of a's init on the host.
 const aPID = 4242
 
-// showsIn gives the instance whose init is pid the mounts of a running one that shows the root of
-// each named fork, and of no other.
-func showsIn(m *effecttest.Machine, pid int, names ...string) {
+// aShows gives a's init the mounts of a running instance that shows the root of each named fork,
+// and of no other.
+func aShows(m *effecttest.Machine, names ...string) {
 	var lines strings.Builder
 	for _, name := range names {
 		fmt.Fprintf(&lines, "812 700 0:123 /rootfs /forks/%s ro,relatime shared:9 - zfs ws/containers/%s rw,xattr,posixacl\n", name, name)
 	}
-	m.Files[fmt.Sprintf("/proc/%d/mountinfo", pid)] = []byte(lines.String())
+	m.Files[fmt.Sprintf("/proc/%d/mountinfo", aPID)] = []byte(lines.String())
 }
 
 // addDevice is the call that gives anc the device of the fork name, whose id is id.
@@ -68,7 +68,7 @@ func tree3() []Instance {
 func devicesHost(t *testing.T, all []Instance) (*effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
-	showsIn(m.Machine, aPID)
+	aShows(m.Machine)
 	mountResults(m.Machine, "a-1", 900003, "a", "a-2")
 	mountResults(m.Machine, "a-2", 900007, "a", "a-2-1")
 	mountResults(m.Machine, "a-2-1", 900009, "a-2", "a")
