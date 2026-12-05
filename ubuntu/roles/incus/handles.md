@@ -164,6 +164,26 @@ listener to a service that runs. So the caller is the guest whose directory hold
 took the connection, never a name in the request. [The fork role](../fork/README.md) says what the
 service answers.
 
+## The links to the mirrors
+
+Each guest's devices `registry-mirror-N` carry its Docker to the host's
+[mirrors](../registry/README.md#the-mirrors) of the image registries, a device for each registry of
+`WS_REGISTRY`, N being the mirror's number:
+
+| Key | Value |
+| --- | --- |
+| `type`, `bind` | `proxy`, `instance`. |
+| `listen` | `tcp:127.0.0.1:14400+N`, on the guest's loopback, as Docker takes a mirror as a URL. |
+| `connect` | `tcp:127.0.0.1:14400+N`, the mirror's listener on the host's loopback. |
+| `uid`, `gid`, `mode` | None: a port takes none. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id). |
+
+A mirror holds no credential and serves what its registry serves anonymously, so the port is open to
+any process of the guest. The devices come after the fixed handles, and a registry removed from the
+list has its device taken away at the next run of `state/incus-guests`. The host pushes
+`/etc/ws/registry/mirrors.toml` to each guest, with each mirror's address, and a guest's Docker
+reads it as [docker](../docker/README.md) says.
+
 ## The directory of handles
 
 A guest's end of each device is a socket in one directory, `/var/lib/ws/handles`, named as the

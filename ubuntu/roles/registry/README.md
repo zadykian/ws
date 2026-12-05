@@ -3,8 +3,8 @@
 The `registry` role runs distribution's registry on a host, as a pull-through mirror of each
 registry of `WS_REGISTRY`. A fork starts with an empty Docker, so each would pull every image from
 the internet again: a guest's Docker reads the host's mirrors instead. This part installs the
-binary, makes the dataset that holds the mirrors, and runs a mirror for each registry. The handles
-that lead a guest to them come with the parts of [the plan](https://github.com/zadykian/ws/issues/1937).
+binary, makes the dataset that holds the mirrors, and runs a mirror for each registry. The last
+section tells how a guest reaches them.
 The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml`
 ([The frame](../frame/README.md)). Its commands are `ws ubuntu host registry`.
 
@@ -52,5 +52,5 @@ root, so it reads what root owns. A new pin of the binary reaches a running mirr
 restart, which a changed config makes too.
 
 `/etc/ws/registry/mirrors.toml` names each mirror for the guests: its upstream, the upstream's
-server and its address, as `http://127.0.0.1:14401`. It holds no credential, and a guest's Docker
-reads it as a later part tells.
+server and its address, as `http://127.0.0.1:14401`. It holds no credential. Each guest holds a
+device for each mirror ([The links to the mirrors](../incus/handles.md#the-links-to-the-mirrors)).
