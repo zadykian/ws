@@ -33,7 +33,11 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 				" days, and writes the file only where it drops one. Its daily timer runs it as root ("+claudeReadme+
 				"#what-claude-keeps).", claude.HistoryParts),
 		claudeProcedure(p, u, "marketplaces", "add the plugin marketplaces of WS_CLAUDE_MARKETPLACES that claude lacks",
-			"An empty list asks claude nothing ("+claudeReadme+"#plugin-marketplaces).", claude.MarketplacesParts))
+			"An empty list asks claude nothing ("+claudeReadme+"#plugin-marketplaces).", claude.MarketplacesParts),
+		claudeProcedure(p, u, "plugins", "install and enable the toolkit's plugins that claude lacks",
+			"It adds the toolkit's marketplace where claude lists none of its name, and installs at user scope each "+
+				"plugin that claude does not list as enabled there. --check names each change and installs nothing ("+
+				claudeReadme+"#the-toolkit).", claude.PluginsParts))
 }
 
 // claudeProcedure returns a command of claude's that the role's run state runs, as root and after

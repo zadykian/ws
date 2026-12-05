@@ -24,12 +24,14 @@ type Marketplaces struct {
 	List []values.Marketplace
 }
 
-// cli runs claude as the user, from its native install.
-func (p Marketplaces) cli() claudecfg.CLI {
-	return claudecfg.CLI{Bin: p.User.Home + "/.local/bin/claude", Output: func(ctx context.Context, name string, args ...string) ([]byte, error) {
-		return p.User.Output(ctx, p.M, name, args...)
+// userCLI runs claude as the user, from its native install, in the home and from a cleared env.
+func userCLI(m effect.Machine, user account.User) claudecfg.CLI {
+	return claudecfg.CLI{Bin: user.Home + "/.local/bin/claude", Output: func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		return user.Output(ctx, m, name, args...)
 	}}
 }
+
+func (p Marketplaces) cli() claudecfg.CLI { return userCLI(p.M, p.User) }
 
 type addMarketplace struct {
 	p  Marketplaces
