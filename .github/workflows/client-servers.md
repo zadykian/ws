@@ -7,9 +7,8 @@ The Mac's jobs work on one server named `ws`, at slot 0, as the Mac's side says
 `conf_write` writes through sudo. `conf_server` names the server, `ws` by
 default, and a case that works on a second one sets it, then sets it back to `ws`.
 
-A server's file that `conf_write` makes gets `WS_SLOT: 0` first, and `WS_TUNNEL_PORT: 51820` after it,
-unless the lines hold them. So a case that compares a file with the
-lines it wrote lists no slot and no port.
+A server's file that `conf_write` makes gets `WS_SLOT: 0` first, unless the lines hold one. So a
+case that compares a file with the lines it wrote lists no slot.
 
 Four cases of the `client` job work on a second server:
 
@@ -17,9 +16,10 @@ Four cases of the `client` job work on a second server:
   values print` must stop, naming both servers. `--server box`, which has no file, and `--server
   Lab`, a bad name, must stop it too. `--server ws` must go on as with one server. The case's trap
   removes lab's directory.
-- `client/90-clash.sh` makes the files `lab` and `box`, which clash with ws's. The bootstrap's plan
-  must refuse each with its reason, and name `ws macos remove lab` beside it. It gives lab `WS_HOST`
-  too, which the plan must refuse as an unknown key.
+- `client/90-clash.sh` makes the files `lab` and `box`, which clash with ws's or each other's. The
+  bootstrap's plan must refuse each with its reason, and name `ws macos remove lab` beside it. Lab
+  gets the keys of no server too, `WS_HOST` and `WS_TUNNEL_PORT`, which the plan must refuse as
+  unknown, and a LAN host's `WS_REMOTE`.
 - `client/92-second.sh` gives lab its file, at slot 1. `mise -C /opt/ws/macos bootstrap` must then
   give lab a host of its own in ssh's file, and leave ws's. `ws macos servers` must list both, each
   `offline` as the runner holds no tailnet. The plan after lab's first bootstrap and the plan after

@@ -16,12 +16,7 @@ sudo mkdir -p /etc/ws/servers/ws
 
 ```yaml
 WS_SLOT: 0
-WS_PUBLIC_KEY: WS_KEY
-WS_LAN: 10.88.0.0/23
-WS_LAN_ADDRESS: 10.88.1.10
 WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
-WS_REMOTE: ws.example.com
-WS_REMOTE_PORT: 22022
 WS_IKEWARD_DNS: 10.30.0.53
 WS_IKEWARD_DOMAINS: corp.example lab.corp.example
 WS_IKEWARD_FLOORS: 10.30.0.0/16 192.0.2.0/24
@@ -55,11 +50,9 @@ letter, then up to 11 lower-case letters, digits and `-`, other than `direct`, `
 `servers/NAME/values.yml`. A name that no file holds sets up a new server, beside the others. With
 several and no flag, it refuses and lists them. `WS_SLOT`, from 0 to 15, is the server's
 slot. A file with no `WS_SLOT` holds slot 0. Give each server the smallest slot that no other
-holds, as the check refuses a clash. `WS_TUNNEL_PORT` is 51820, or 51820 plus the slot behind a
-router that another server shares, or the next port up that none of those takes. The default of
-`WS_REMOTE_PORT` follows 22022 likewise. A LAN stays clear of the slots'
-`10.99.0.0/20`. A directory of a bad name that holds A server's `values.yml` is refused too. Where
-another server's file names a `WS_CABLE_SERVICE`, leave a server's own empty.
+holds, as the check refuses a clash. A directory of a bad name that holds a server's `values.yml`
+is refused too. Where another server's file names a `WS_CABLE_SERVICE`, leave a server's own
+empty.
 
 ## The VPN's keys
 
@@ -78,8 +71,8 @@ takes on the Mac, from the profile of the server whose file holds them. No comma
   server's own traffic. A /32 has no halves in macOS's one table, so a grant's route would replace
   it: give its /31. The read refuses no floor for a server's own addresses. While the VPN is on,
   a floor takes each address inside it that no narrower route leads to. So a floor over a
-  server's `WS_LAN_ADDRESS` that the Mac reaches through its router, or over a `WS_REMOTE` given
-  as an address, cuts that path to the server until `off`.
+  server that the Mac reaches by an address, or over a `WS_REMOTE` given as an address, cuts that
+  path to the server until `off`.
 
 The three come together, each on one line: a YAML list is refused, and a value of blanks alone
 counts as none. The keys are a server's, never the Mac's.
@@ -92,9 +85,9 @@ takes what another's takes. Each refuses until one changes, in its own file's wo
 - `WS_IKEWARD_DNS`: a VPN of its own, as ikeward serves the profile of one server.
 - `WS_CABLE_SERVICE`: a cable the other names. Leave it empty in all but one server's file: the
   cable reaches that server alone ([the cable](../README.md#the-cable)).
-- `WS_SLOT`: the other's slot, as each server's tunnel is the subnet of its slot.
-- `WS_TUNNEL_PORT` and `WS_REMOTE_PORT`: the other's, behind the same `WS_REMOTE`, in any case, as
-  the router forwards a port to one server.
+- `WS_SLOT`: the other's slot, as each host's guests are the subnet of its slot.
+- `WS_REMOTE_PORT`: the other's, behind the same `WS_REMOTE`, in any case, as the router forwards a
+  port to one server.
 
 A file of another server that is refused fails the frame's check of the values first, then each
 unit that reads the servers' files, in a plan too. The error names the server and
@@ -141,11 +134,8 @@ cable's service keeps `10.77.0.2`. The server itself is not changed.
 `WS_TARGET=lan`, the default, is a machine at home, behind [The router](../../ubuntu/roles/cable/router.md), with a cable to
 the Mac's display, if any:
 
-- `WS_LAN` is the home LAN with the server's segment, `10.88.0.0/23` by default, and
-  `WS_LAN_ADDRESS` ws's static lease on the segment, `10.88.1.10`. ssh reads neither: it reaches
-  the machine at `NAME.local` ([ssh's hosts](../roles/ssh/README.md#sshs-hosts)).
-- `WS_REMOTE` is the router's name on the internet, if any, and `WS_REMOTE_PORT` its forward to
-  ws's 22, `22022` by default.
+- ssh reaches the machine at `NAME.local` ([ssh's hosts](../roles/ssh/README.md#sshs-hosts)). It
+  has no `WS_REMOTE` or `WS_REMOTE_PORT`: they are refused.
 - `WS_CABLE_SERVICE` and `WS_CABLE_PORT` set up the cable ([The cable](../README.md#the-cable)).
 
 ## A cloud VM
@@ -153,23 +143,19 @@ the Mac's display, if any:
 `WS_TARGET=cloud` is a VM at a provider, reached through the internet alone, and a host with its
 guests, as a machine on the LAN is ([The steps by hand](../../ubuntu/runbook.md#the-steps-by-hand)):
 
-- It has no `WS_LAN`.
 - The VM's root takes the Mac's key, and the VM holds no user but root: `disable_root: false` and
   `users: []` in its cloud-config, or `userdel -r` of the provider's user.
-- `WS_REMOTE` is the VM's name or address, and `WS_REMOTE_PORT` its SSH port, `22` by default. The
-  target needs both, and ssh's fallback is that name and port.
-- The VM needs a public IPv4 address, as the tunnel takes IPv4 alone.
-- The provider's firewall must let in TCP `WS_REMOTE_PORT`, and UDP at the host's tunnel port. That
-  is 51820, or the port that `WS_TUNNEL_PORT` sets, which moves wg0's listen port on ws too.
+- `WS_REMOTE` is the VM's name or address, and `WS_REMOTE_PORT` its SSH port. The target needs
+  both, and ssh's fallback is that name and port.
+- The provider's firewall must let in TCP `WS_REMOTE_PORT`.
 - It has no cable: `WS_CABLE_SERVICE` and `WS_CABLE_PORT` are refused.
 
 ## A move to another target
 
 To move the server's file to another target, set `WS_TARGET`, and remove every key of ws's ways:
-`WS_LAN`, `WS_LAN_ADDRESS`, `WS_REMOTE`, `WS_REMOTE_PORT`, `WS_CABLE_SERVICE` and `WS_CABLE_PORT`.
-An old way would lead to the old machine still. From the LAN to a cloud VM, the router's `WS_REMOTE`
-would. The bootstrap refuses a key of another target's ways: `WS_LAN` on a cloud VM, and
-`WS_CABLE_SERVICE` or `WS_CABLE_PORT` off the LAN. Then name the new target's
-ways. A new machine offers another host key, so run `ssh-keygen -R NAME` first, NAME the server's
-name. Then run the bootstrap on ws, as [its runbook](../../ubuntu/runbook.md) says, and
-`ws macos setup` again.
+`WS_REMOTE`, `WS_REMOTE_PORT`, `WS_CABLE_SERVICE` and `WS_CABLE_PORT`. An old way would lead to
+the old machine still. The bootstrap refuses a key of another target's ways: `WS_REMOTE` and
+`WS_REMOTE_PORT` off a cloud VM, and `WS_CABLE_SERVICE` or `WS_CABLE_PORT` on one. Then name the
+new target's ways. A new machine offers another host key, so run `ssh-keygen -R NAME` first, NAME
+the server's name. Then run the bootstrap on ws, as [its runbook](../../ubuntu/runbook.md) says,
+and `ws macos setup` again.

@@ -1,6 +1,6 @@
 #!/bin/bash
-# A second server, lab, at slot 1. lab shares ws's WS_REMOTE, so its ports differ from ws's. mise
-# bootstrap must give ssh a host of its own for lab, and ws's stays. ws macos servers must list both.
+# A second server, lab, at slot 1. mise bootstrap must give ssh a host of its own for lab, and ws's
+# stays. ws macos servers must list both.
 # A second bootstrap must call sudo not once, and setup's plan with both servers must exit 0.
 
 set -eo pipefail
@@ -12,8 +12,7 @@ set -eo pipefail
 conf=/etc/ws
 
 conf_server=lab
-printf '%s\n' 'WS_SLOT: 1' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22023' 'WS_TUNNEL_PORT: 51821' |
-    conf_write "$conf"
+printf '%s\n' 'WS_SLOT: 1' | conf_write "$conf"
 conf_server=ws
 
 client_bootstrap || {
