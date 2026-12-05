@@ -70,6 +70,8 @@ type Service struct {
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex
+	// idle holds when each fork that runs last ran a command, which the idle sweep reads.
+	idle idleClock
 
 	mu       sync.Mutex
 	limits   Limits
@@ -138,6 +140,7 @@ func (s *Service) Run(ctx context.Context) error {
 	if s.Ready != nil {
 		s.Ready()
 	}
+	s.wg.Go(func() { s.watchIdle(ctx) })
 	<-ctx.Done()
 	s.stop()
 	return nil
