@@ -87,6 +87,10 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 6. The host's fork service answers a guest's forks ([fork](roles/fork/README.md)).
    `ws ubuntu host forks list` shows every fork of every guest, and `ws ubuntu guest fork list` a
    guest's own. `WS_FORKS` bounds them, and `ws ubuntu host forks reload` reads it again.
+7. The host runs a mirror of each registry of `WS_REGISTRY`, which a guest's Docker pulls through
+   ([registry](roles/registry/README.md)). `mirror` sizes their dataset in the pool, which reserves
+   it as a guest's disk is. A mirror keeps its port while it stays in the list, and a new one takes
+   the lowest free one.
 
 ## The SSH keys
 
