@@ -10,9 +10,9 @@ import (
 )
 
 // Host is every key of a host's file. A role that runs on the guest and the host reads the same
-// section by the same name, so a section is the guest's. Fans, Cable, Ikeward, Signoz, Incus and
-// Forks are the host's own: the roles that read them run on the host alone. Security holds a host's
-// own keys of a role that runs on both. Tunnel is the host's own tunnel, wg0.
+// section by the same name, so a section is the guest's. Fans, Cable, Ikeward, Signoz, Incus,
+// Forks and Registry are the host's own: the roles that read them run on the host alone. Security
+// holds a host's own keys of a role that runs on both. Tunnel is the host's own tunnel, wg0.
 type Host struct {
 	Base    Base    `yaml:",inline"`
 	Docker  Docker  `yaml:",inline"`
@@ -26,13 +26,15 @@ type Host struct {
 	Tunnel   Tunnel   `yaml:",inline"`
 	// Forks is the fork service's bounds (roles/fork), a table of its own.
 	Forks Forks `yaml:"WS_FORKS"`
+	// Registry is the pull-through mirrors of the registries (roles/registry), a table of its own.
+	Registry Registry `yaml:"WS_REGISTRY"`
 }
 
 // DefaultHost returns each key's default value, the guest's for a section it shares.
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Tunnel: d.Tunnel, Forks: defaultForks(),
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Tunnel: d.Tunnel, Forks: defaultForks(), Registry: defaultRegistry(),
 	}
 }
 
@@ -49,7 +51,7 @@ func ParseHost(data []byte) (Host, error) {
 	if err != nil {
 		return Host{}, err
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Tunnel.check, h.Forks.check} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Tunnel.check, h.Forks.check, h.Registry.check} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
