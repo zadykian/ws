@@ -122,3 +122,22 @@ func TestMirrorsLeaveAllAlone(t *testing.T) {
 		t.Errorf("the mirrors' ports reach the debug range")
 	}
 }
+
+// The build cache's handle is one device at a port that no fixed handle or mirror takes. Its ports
+// are the mirrors' number 0.
+func TestCachePortClearOfMirrors(t *testing.T) {
+	h := RegistryCache
+	if h.Device != "registry-cache" || h.Port != "127.0.0.1:14400" || h.HostAddr != h.Port || h.Socket != "" || h.HostFile != "" {
+		t.Errorf("RegistryCache = %+v, want one port on both ends", h)
+	}
+	taken := map[string]bool{}
+	for _, o := range append(All(), Mirrors(MaxMirrors)...) {
+		taken[o.Listen()] = true
+	}
+	if taken[h.Listen()] || CacheDebugAddr != MirrorDebugAddr(0) || CacheAddr != MirrorAddr(0) {
+		t.Errorf("the cache at %s meets another handle, or its ports are not the mirrors' number 0", h.Listen())
+	}
+	if got := h.Proxy("/run/ws/guests/lab", 900001); got["listen"] != "tcp:127.0.0.1:14400" || got["connect"] != "tcp:127.0.0.1:14400" || got["security.uid"] != "900001" {
+		t.Errorf("proxy = %v", got)
+	}
+}
