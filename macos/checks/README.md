@@ -2,10 +2,11 @@
 
 GitHub's runner is macOS 26.7.2. It drops the `apps` role and the wallpaper's unit, has no display,
 and never logs out. So what no doc settles is tried on the Mac itself, reset to a clean macOS 27, in
-one sitting, once every sub-issue of #1533 is on `main`. These are the eighteen trials: the ten of
-issue 1578, the eleventh of #1712, and the six of [ikeward's switch](ikeward.md), issue 1753. The
-eighteenth, issue 2003, is [the one in Rex's pane](#the-trial-in-rexs-pane).
-Only a Mac with a server's profile runs the six. None has run: the build had no Mac, and trial 11
+one sitting, once every sub-issue of #1533 is on `main`. These are the twenty-one trials: the ten
+of issue 1578, the eleventh of #1712, and the six of [ikeward's switch](ikeward.md), issue 1753.
+Trials 18 to 20 are of [Rex's app](rex.md), issue 2004, and the last, issue 2003, is
+[the one in Rex's pane](#the-trial-in-rexs-pane). Only a Mac with a server's profile runs the six.
+None has run: the build had no Mac, and trial 11
 waits for the releases of ws and seward. A failure changes the role that its trial names, never
 the trial. A trial that fails becomes an issue of its own.
 The scripts run nothing in CI, but [checks-test.sh](checks-test.sh) tries their functions in `lint`,
@@ -55,7 +56,8 @@ enclave's keys, a login and GitHub's reading of a commit are proved on the Mac a
 
 Run them in this order. Trials 1 and 2 first, as a first run puts every later trial's state in place.
 Trials 12 to 17, of [ikeward's switch](ikeward.md), come after the eleven, and trial 16 before the
-rest of them: its install is theirs.
+rest of them: its install is theirs. Trials 18 to 20, of [Rex's app](rex.md), come after them,
+with a guest, and trial 21, in Rex's pane, last.
 
 **1. The first run installs everything, and the Mac then converges.**
 
@@ -243,7 +245,7 @@ Fresh and lazygit write to Rex's pane with nothing of ws's between, where an old
 them under a multiplexer (issue 2003). This trial is by hand, after the others, and no script reads
 it. It needs a guest, NAME below, that Rex's app reaches, and a clone on it with two branches.
 
-**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane.**
+**21. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane.**
 
 - Where: the Mac, in a tab of Rex's app on NAME, in the clone. Run `fresh FILE`, type a word, then
   press ctrl+z and ctrl+shift+z. Press a Cmd key that no menu of the app lists, as cmd+j. Quit

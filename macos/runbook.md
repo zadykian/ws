@@ -165,6 +165,24 @@ would show a commit that ws signs under the maintainer's email as verified.
 4. Ping the server's tunnel address, `10.99.N.1` for slot N, and run `ssh NAME`. A handshake must
    come within 30 s.
 
+## Rex
+
+The app keeps its hosts and settings to itself, so no run writes them
+([rex](roles/rex/README.md)). After [The tunnel](#the-tunnel), with `ssh NAME` working:
+
+1. Open `/Applications/Rex.app`. For each guest, choose **Add Remote Host…** and enter
+   `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's: Rex runs on the
+   guests alone, so a host has no Rex server, and Rex must install none there. The app runs the
+   Mac's ssh, so it takes ws's Host block and seward's key, as `ssh NAME` does. Add no host by
+   `rex hosts`, a list the app does not read, and leave Rex's Tailscale off.
+2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
+3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
+   notifications where macOS asks, or in System Settings › Notifications › Rex.
+4. Open a tab on a guest: it must show a shell there.
+
+Where Rex fails, Terminal.app is the fallback: `ssh NAME` there needs no Rex, and gives a shell on
+the same server, outside Rex's sessions.
+
 ## ikeward
 
 Skip it where no server's secrets hold ikeward's profile. Run each command as the user: it asks
@@ -214,6 +232,7 @@ of its guests tries it at its own port.
   alone, and ikeward is `/usr/local/sbin/ikeward`, on no PATH ([ikeward](roles/ikeward/README.md)).
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
+- Rex's hosts, its font and its notifications, by [its steps](#rex).
 - The upgrades. Setup installs each cask and formula at its latest and never upgrades it:
   `mise -C /opt/ws/macos -E ws,apps bootstrap packages upgrade` does, as the user. A cask that
   updates itself is left to itself.
