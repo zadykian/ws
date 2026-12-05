@@ -39,7 +39,7 @@ it has any:
 - [`fork`](ubuntu/roles/fork): on a host, the service that serves a guest's forks and keeps their
   limits, `WS_FORKS`, with a handle for each guest.
 - [`registry`](ubuntu/roles/registry): on a host, a pull-through mirror of each image registry of
-  `WS_REGISTRY`, which every guest's Docker reads.
+  `WS_REGISTRY`, which every guest's Docker reads, and a writable registry for their build cache.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
   `~/.bashrc` and `~/.profile`, and a history that keeps no line with a token's shape.
 - [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and commits
