@@ -10,6 +10,7 @@ and its commands are `ws ubuntu host forks`, `ws ubuntu guest fork` and `ws ubun
 | Unit | What it does |
 | --- | --- |
 | `service/fork` | Writes `ws-forks.service`, enables and starts it, after `state/incus-guests`. |
+| `service/fork-prune` | Writes `ws-forks-prune.timer` and its service, which run `ws ubuntu host forks prune` daily. |
 | `state/fork-sync` | Reads `WS_FORKS` and `WS_SEMAPHORES` again, and listens for each guest that has a directory. |
 | `file/fork-command` | Writes a guest's `/usr/local/bin/fork`, which runs `ws ubuntu guest fork run`. |
 
@@ -135,6 +136,11 @@ forks' creates and an exec's start of one wait, and the start fails once the for
 forks count against `WS_FORKS` total, and keep their labels, until the guard lets them go.
 `fork run --rm` asks no guard.
 
+A daily timer runs `prune`, root's alone. It removes each fork that the service stopped longer than
+`WS_FORKS` keep ago, whose stop found it clean and that holds no fork. A fork that the service
+never stopped counts from its birth. It starts no fork: one with work, or stopped outside the
+service, stays, and a line of its output names it.
+
 ## The protocol
 
 A call is one connection: a request frame, any notes, then one reply or one fail. A frame is a
@@ -196,6 +202,7 @@ restarts under CMD, ws warns once on standard error and lets CMD finish outside 
 | --- | --- |
 | `ws ubuntu host forks serve` | The service, until SIGTERM. |
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
+| `ws ubuntu host forks prune` | Removes the forks stopped past `WS_FORKS` keep that hold no work. |
 | `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
