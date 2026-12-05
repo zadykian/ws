@@ -146,7 +146,11 @@ func (s *Service) removeAfter(c *Call, name string) {
 	}
 }
 
-// nodeFork is the fork that a node of the tree holds.
+// nodeFork is the fork that a node of the tree holds, as the hooks take it.
 func nodeFork(n Node) Fork {
-	return Fork{Name: n.Name, ID: n.State.ID, Parent: n.State.Parent, Label: n.State.Label, Born: n.State.Born}
+	f := Fork{Name: n.Name, ID: n.State.ID, Parent: n.State.Parent, Label: n.State.Label, Born: n.State.Born}
+	if len(n.State.Dirs) > 0 {
+		f.Dir = n.State.Dirs[0]
+	}
+	return f
 }
