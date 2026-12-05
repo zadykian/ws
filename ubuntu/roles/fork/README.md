@@ -89,6 +89,17 @@ which the table's file includes, so that a reload keeps the running forks. It wr
 before it changes the sets. The parts' reconcile writes it from Incus's list, gives each running
 fork its root's ACLs again, and destroys the members of a fork whose stop it missed.
 
+### A fork's disk on the host
+
+The service mounts each fork's root dataset, `ws/containers/NAME`, at `/var/lib/ws/forks/NAME`.
+The mount stays from the fork's create to its removal, running or stopped. ZFS refuses a second
+mount of a dataset whose read-only flag differs from Incus's own. So the dataset mounts
+read-write, and a bind remount makes the mount point read-only, `nosuid` and `nodev`.
+`/var/lib/ws/forks` is root's and `0700`. A removal takes the mount down before Incus deletes the
+dataset, then the directory. The unit holds no mount namespace of its own, so its mounts are the
+host's, which Incus binds. They are read from `/proc/self/mountinfo`, so a restart of the service
+keeps them.
+
 ## The guard
 
 A fork's work leaves it by its own push alone, so the guard asks what a fork holds that its birth
