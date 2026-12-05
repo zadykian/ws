@@ -84,10 +84,10 @@ func TestForkDevicesLeadToTheRootAncestor(t *testing.T) {
 	}
 }
 
-// The copy takes the parent's limits, GPU and root quota as they are: no flag names them.
+// The copy takes the parent's limits and GPU as they are: no flag names them.
 func TestCopyKeepsLimitsAndGPU(t *testing.T) {
 	for _, a := range copyArgs(t) {
-		if strings.HasPrefix(a, "limits.") || strings.HasPrefix(a, "gpu,") || strings.HasPrefix(a, "root,") {
+		if strings.HasPrefix(a, "limits.") || strings.HasPrefix(a, "gpu,") {
 			t.Errorf("incus copy changes %s, which the fork takes from its parent", a)
 		}
 	}
@@ -110,15 +110,40 @@ func TestCreateMakesAnUnreservedDockerVolumeFirst(t *testing.T) {
 	}
 }
 
-// The fork's root keeps the parent's quota and reserves none, which the copy set.
-func TestCreateUnreservesTheRoot(t *testing.T) {
+// Incus reserves a copy's root by its device's size, so the copy takes none. The root is
+// unreserved after it, and takes the parent's quota last.
+func TestCreateUnreservesTheRootBeforeItsQuota(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	if set := called(m.Calls, "run incus storage volume set ws container/a-2 zfs.reserve_space=false"); set < called(m.Calls, "run incus copy") {
-		t.Errorf("calls = %q, want the root unreserved after the copy", m.Calls)
+	if !slices.Contains(m.copies[0], "root,size=") {
+		t.Errorf("incus copy = %q, want a root with no size", m.copies[0])
+	}
+	copied := called(m.Calls, "run incus copy")
+	unreserved := called(m.Calls, "run incus storage volume set ws container/a-2 zfs.reserve_space=false")
+	sized := called(m.Calls, "run incus config device set a-2 root size=24GiB")
+	if copied >= unreserved || unreserved >= sized {
+		t.Errorf("calls = %q, want the copy, the root unreserved, then its quota", m.Calls)
+	}
+}
+
+// A parent whose root holds no size gives its fork none: the copy names no root, and no quota follows.
+func TestCreateLeavesARootWithNoSizeAlone(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	copyResults(t, m)
+	parent := nodeOf(guestA())
+	parent.Devices = maps.Clone(parent.Devices)
+	parent.Devices["root"] = map[string]string{"type": "disk", "path": "/", "pool": "ws"}
+	if err := svc.Copy(t.Context(), parent, forkOf); err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(m.copies[0], func(a string) bool { return strings.HasPrefix(a, "root,") }) {
+		t.Errorf("incus copy = %q, want no root", m.copies[0])
+	}
+	if called(m.Calls, "run incus config device set a-2 root") >= 0 {
+		t.Errorf("calls = %q, want no quota set", m.Calls)
 	}
 }
 
