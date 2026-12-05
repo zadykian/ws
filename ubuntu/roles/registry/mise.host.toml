@@ -1,0 +1,3 @@
+# registry's lines for every host: the registry's binary.
+[bootstrap.packages]
+"ws:tree/registry" = "in-sync"
