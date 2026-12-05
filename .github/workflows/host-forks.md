@@ -54,6 +54,24 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 - `nc` in the fork reads `SSH-` from its sshd, the path of a ProxyCommand.
 - `fork --rm -- true` leaves no fork.
 
+## 40-tables.sh
+
+`ci` runs `fork --name t1 -- true`, and a trap removes the fork.
+
+- The fork's port is `ws-fN`. `owned4` and `/run/ws/forks/sets/forks.nft` hold its address and
+  port, the file at `0600` and root's. `vpn4` does not hold it, as `ci` takes no VPN.
+- The fork reaches the bridge's resolver on TCP 53 from its address, as the ACL drops a ping of the
+  host. A connection from a second address on its `eth0` gets no answer.
+- `systemctl reload incus-sources` keeps its element, and the fork reaches the resolver after it.
+- Its NIC takes another ACL as it runs, and the service's reload gives it `ci`'s again.
+- The plan of setup exits 0 while it runs. `incus stop` takes its element out of `owned4` and the
+  file, by the event that the service reads, whose hooks unset the fork's address. The plan exits
+  0 after the stop and after its removal.
+
+A stop by the service, `fork stop` of #1943, is the Go tests'. The VPN's set waits for a runner
+with a VPN, and a start that Incus makes alone for a host's reboot.
+[The builders' checks](../../ubuntu/checks/builders.md) list both.
+
 ## 70-remove.sh
 
 `ci` holds `/root/g`, a repository with a commit and a dirty file, and makes forks for it by
