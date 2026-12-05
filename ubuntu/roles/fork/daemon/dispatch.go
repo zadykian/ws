@@ -12,8 +12,9 @@ import (
 // exitUsage is the exit code of a request that does not read, as sysexits.h gives it.
 const exitUsage = 64
 
-// Call is what an operation runs with: its caller, the tree as the dispatcher read it, and the
-// service. The caller comes from the listener, never from the request.
+// Call is what an operation runs with: its caller, the tree as the dispatcher read it, nil for an
+// operation that needs none, and the service. The caller comes from the listener, never from the
+// request.
 type Call struct {
 	Ctx    context.Context
 	Caller Caller
@@ -37,7 +38,10 @@ type Operation struct {
 	// Streams says that the operation reads its connection past the request. The dispatcher reads
 	// any other's, so that the client's end ends the call.
 	Streams bool
-	serve   func(*Call, json.RawMessage) (any, error)
+	// needsTree says that the dispatcher reads the tree before the call. Handle sets it. An
+	// operation that reads no tree, or reads its own, clears it, so that its calls wait on no list.
+	needsTree bool
+	serve     func(*Call, json.RawMessage) (any, error)
 }
 
 // Handle makes an operation of name, whose arguments decode as T. names points at the fields that
@@ -48,7 +52,7 @@ func Handle[T any](name string, s Scope, names func(*T) []*string, run func(*Cal
 	if s == OnSubtree && names == nil {
 		panic("fork: the operation " + name + " acts on a subtree and names none")
 	}
-	return Operation{Name: name, Scope: s, serve: func(c *Call, raw json.RawMessage) (any, error) {
+	return Operation{Name: name, Scope: s, needsTree: true, serve: func(c *Call, raw json.RawMessage) (any, error) {
 		var args T
 		if err := wire.Decode(raw, &args); err != nil {
 			return nil, fail("bad-request", exitUsage, "the arguments of %s do not read: %v", name, err)
