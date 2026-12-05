@@ -28,10 +28,10 @@ func deviceKeys(name string) map[string]string {
 		"path": devicePath(name), "readonly": "true", "shift": "true"}
 }
 
-// forkDevices returns the instance's own devices of forks' roots, by name.
-func forkDevices(i Instance) []string {
+// forkDevices returns an instance's own devices of forks' roots, by name.
+func forkDevices(devices map[string]map[string]string) []string {
 	var out []string
-	for _, dev := range slices.Sorted(maps.Keys(i.Devices)) {
+	for _, dev := range slices.Sorted(maps.Keys(devices)) {
 		if strings.HasPrefix(dev, devicePrefix) {
 			out = append(out, dev)
 		}
@@ -62,7 +62,7 @@ func (m *mounts) attach(ctx context.Context, anc Instance, name string, id int) 
 	return m.add(ctx, anc, name, id)
 }
 
-// add adds the fork's device to anc.
+// add adds the fork's device to anc. A running one binds the device's source as it takes it.
 func (m *mounts) add(ctx context.Context, anc Instance, name string, id int) error {
 	args := []string{"config", "device", "add", anc.Name, deviceName(id), "disk"}
 	keys := deviceKeys(name)
