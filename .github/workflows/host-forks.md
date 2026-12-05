@@ -60,8 +60,9 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 
 - The fork's port is `ws-fN`. `owned4` and `/run/ws/forks/sets/forks.nft` hold its address and
   port, the file at `0600` and root's. `vpn4` does not hold it, as `ci` takes no VPN.
-- The fork pings the bridge from its address. A second address on its `eth0` gets no answer.
-- `systemctl reload incus-sources` keeps its element, and its ping passes after it.
+- The fork reaches the bridge's resolver on TCP 53 from its address, as the ACL drops a ping of the
+  host. A connection from a second address on its `eth0` gets no answer.
+- `systemctl reload incus-sources` keeps its element, and the fork reaches the resolver after it.
 - Its NIC takes another ACL as it runs, and the service's reload gives it `ci`'s again.
 - The plan of setup exits 0 while it runs. `incus stop` takes its element out of `owned4` and the
   file, by the event that the service reads, whose hooks unset the fork's address. The plan exits
