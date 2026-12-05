@@ -100,6 +100,8 @@ udp   UNCONN 0      0       0.0.0.0%incusbr0:67           0.0.0.0:*
 udp   UNCONN 0      0    192.168.1.10%enp5s0:68           0.0.0.0:*
 udp   UNCONN 0      0                0.0.0.0:51820        0.0.0.0:*
 udp   UNCONN 0      0                0.0.0.0:51832        0.0.0.0:*
+udp   UNCONN 0      0                0.0.0.0:41641        0.0.0.0:*
+udp   UNCONN 0      0                   [::]:41641           [::]:*
 udp   UNCONN 0      0                   [::]:51820           [::]:*
 udp   UNCONN 0      0                   [::]:51832           [::]:*
 tcp   LISTEN 0      4096          127.0.0.54:53           0.0.0.0:*
@@ -110,16 +112,19 @@ tcp   LISTEN 0      4096                [::]:22              [::]:*
 SS
 { cat "$tmp/ss-host" && echo "udp   UNCONN 0      0                0.0.0.0:5353         0.0.0.0:*"; } >"$tmp/ss-mdns"
 { cat "$tmp/ss-host" && echo "tcp   LISTEN 0      4096             0.0.0.0:51820        0.0.0.0:*"; } >"$tmp/ss-tcp"
-# listens prints what listens on every address beyond SSH, DHCP and the tunnels, and fails on any.
+{ cat "$tmp/ss-host" && echo "tcp   LISTEN 0      4096             0.0.0.0:41641        0.0.0.0:*"; } >"$tmp/ss-ts-tcp"
+# listens prints what listens on every address beyond SSH, DHCP, Tailscale and the tunnels, and fails
+# on any.
 listens() {
     local out
     out=$(public_listeners)
     printf '%s\n' "$out"
     [ -z "$out" ]
 }
-SS_LISTING=$tmp/ss-host expect "the tunnels' UDP ports listen on every address" ok host listens
+SS_LISTING=$tmp/ss-host expect "the tunnels' and Tailscale's UDP ports listen on every address" ok host listens
 SS_LISTING=$tmp/ss-mdns expect "a UDP port that is no tunnel's" fail host listens
 SS_LISTING=$tmp/ss-tcp expect "TCP on a tunnel's port" fail host listens
+SS_LISTING=$tmp/ss-ts-tcp expect "TCP on Tailscale's port" fail host listens
 SS_LISTING=$tmp/ss-host WG_DENIED=1 expect "wg that names no port" fail host listens
 
 # Another guest's address drops, or passes and draws the reply.

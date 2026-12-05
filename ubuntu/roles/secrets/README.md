@@ -183,8 +183,9 @@ asks before a secrets key takes a label that holds another
 Each input of a role's `mise.secrets.toml` is a secret of that name
 ([Secret inputs](../frame/README.md#secret-inputs)). init declares each one in `fnox.toml`, empty,
 so that mise finds each input set where a host has no value. An empty input seals nothing, and
-removes what a unit made of it. The table lists the roles' but ikeward's, which
-[its page](../ikeward/README.md#the-profiles-inputs) lists.
+removes what a unit made of it. The table lists the roles' but ikeward's and tailscale's, which
+[ikeward's page](../ikeward/README.md#the-profiles-inputs) and
+[tailscale's](../tailscale/README.md#the-input) list.
 
 | Input | Role | What mise or ws does with it |
 | --- | --- | --- |

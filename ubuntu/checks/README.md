@@ -113,8 +113,8 @@ and check 9 holds. Nothing loads `br_netfilter`.**
   rule's priority too.
 - Passes: every line is `ok` each time.
 
-**8. From the LAN no guest answers, and the host answers SSH and the tunnels' ports alone, and
-nothing to a guest's peer.**
+**8. From the LAN no guest answers, and the host answers SSH, the tunnels' ports and Tailscale's
+alone, and nothing to a guest's peer.**
 
 - Where: another machine on the LAN, `lan.sh HOST_ADDRESS GUEST_ADDRESS...`. Then the host,
   `host.sh 8`.
@@ -122,7 +122,8 @@ nothing to a guest's peer.**
   SSH, even with a route to it through the host. A guest fails where the script can neither add
   that route by sudo nor find it in place. On the host, ufw denies incoming and holds no
   allow that ws's roles do not open. It denies each tunnel's `wgN` ahead of SSH. Nothing listens
-  on every address but SSH, the DHCP client and the tunnels' UDP ports, which `wg show` names.
+  on every address but SSH, the DHCP client, Tailscale's UDP port 41641 and the tunnels' UDP ports,
+  which `wg show` names.
   Those answer a peer with a valid key alone, which `mac.sh 4` shows by the handshake.
 - Passes: every line is `ok`. On a peer: from the Mac, with its tunnel up to a guest, SSH to the
   host's LAN address through that tunnel's route times out.
