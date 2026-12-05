@@ -1,4 +1,4 @@
-package settings
+package claudecfg
 
 import (
 	"encoding/json"
@@ -23,8 +23,8 @@ func copyValue(dec *jsontext.Decoder, enc *jsontext.Encoder) error {
 }
 
 // mergeObject copies the env object, replacing and dropping members.
-func mergeObject(dec *jsontext.Decoder, enc *jsontext.Encoder, set map[string]string, removed []string) (envEdit, error) {
-	var edit envEdit
+func mergeObject(dec *jsontext.Decoder, enc *jsontext.Encoder, set map[string]string, removed []string) (EnvEdit, error) {
+	var edit EnvEdit
 	if err := copyToken(dec, enc); err != nil {
 		return edit, err
 	}

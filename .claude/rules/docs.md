@@ -42,6 +42,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [its docker](../../macos/roles/docker/README.md) its Docker, and
   [its desktop](../../macos/roles/desktop/README.md) its Dock, Finder, sounds and wallpaper.
   [Its keyboard](../../macos/roles/keyboard/README.md) is its Caps Lock, its hotkeys and its layout.
+  [Its claude](../../macos/roles/claude/README.md) is claude's settings there.
   [Its apps](../../macos/roles/apps/README.md) are its apps, the Dock's apps, its login items and Stats's settings. [Its secrets](../../macos/roles/secrets/README.md)
   is the secrets' tools, fnox and age-plugin-yubikey, `ws macos secrets`, and remove's part.
   [The server's secrets](../../ubuntu/roles/secrets/README.md#the-repository) is the fnox
@@ -56,6 +57,8 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [rex.md](../../macos/checks/rex.md).
 - [The kind package's README](../../engine/core/kind/README.md) says what a unit and a kind are:
   the spec, each kind's fields, and where the specs sit.
+- [claudecfg's README](../../internal/claudecfg/README.md) is claude's settings that each side's
+  claude role adds: the permission sets, the choices and their merge.
 - [release.md](../../.github/workflows/release.md), beside `release.yml`, says how to install ws,
   and how a release is cut.
 - [The tools' README](../../.tools/README.md) says what each gate of `make lint` runs.
