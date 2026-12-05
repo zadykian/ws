@@ -13,6 +13,7 @@ fingerprint = "2596 A99E AAB3 3821 893C 0A79 458C A832 957F 5868"
 [bootstrap.packages]
 "apt:tailscale" = "latest"
 "ws:state/tailscale-ufw" = "in-sync"
+"ws:state/tailscale-up" = "in-sync"
 
 # The package starts tailscaled logged out. The service says so, so that a stopped daemon starts.
 [bootstrap.services.tailscaled]
