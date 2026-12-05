@@ -23,7 +23,7 @@ const PermissionSet = "developer"
 // choices.
 func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		claudecfg.UserSettings{M: m, User: a.User, Files: claudecfg.Files, Permissions: PermissionSet},
+		claudecfg.UserSettings{File: settings.UserFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet},
 	}
 }
 

@@ -8,7 +8,7 @@ import (
 
 // EnvEdit is what MergeEnv found to change in env.
 type EnvEdit struct {
-	// Set lists the keys whose value is new or differs, as KEY=VALUE: the values are the role's own.
+	// Set lists the keys whose value is new or differs, as KEY=VALUE: the values are ws's own.
 	Set []string
 	// Removed lists the keys removed, by name alone.
 	Removed []string
