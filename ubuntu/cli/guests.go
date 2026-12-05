@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bufio"
-	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -21,10 +20,10 @@ import (
 
 // newGuestsCmd returns ws ubuntu host guests: what the maintainer does with a guest by hand, past
 // what the incus role's units make from the list.
-// reload asks the fork service to read the guests' directories again, as remove ends a guest's.
-func newGuestsCmd(p enginecli.Env, u effect.Units, reload func(context.Context) error) *cobra.Command {
+// forks is the host's fork service, which removes a guest's forks before it, and drops its listener.
+func newGuestsCmd(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Command {
 	return enginecli.Group("guests", "list, set up and remove the guests of WS_INCUS_GUESTS",
-		guestsList(p), guestsSetup(p), guestsRemove(p, u, reload))
+		guestsList(p), guestsSetup(p), guestsRemove(p, u, forks))
 }
 
 // declared returns the guest of the host's list called name.
@@ -100,7 +99,7 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 }
 
 // guestsRemove returns ws ubuntu host guests remove.
-func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) error) *cobra.Command {
+func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "delete a guest with its disk, its Docker volume and its snapshots, after asking",
@@ -108,7 +107,9 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 			"its Docker volume and the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
 			"sockets on the host, with its line of " +
 			"tmpfiles's config. It refuses a guest that WS_INCUS_GUESTS still names, as the next " +
-			"run of the guests unit would launch it again, so take it out of the list first. It leaves the guest's " +
+			"run of the guests unit would launch it again, so take it out of the list first. The guest's forks go " +
+			"first, by the fork service, and the question names them and those that hold work. A fork that the guest makes " +
+			"after the question goes too, after the guest where it came as its forks went. It leaves the guest's " +
 			"values in /etc/ws/guests.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -127,7 +128,11 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 			if !incus.IsGuest(held, name) {
 				return fmt.Errorf("no guest of ws's named %s in Incus", name)
 			}
-			_, _ = fmt.Fprintf(c.ErrOrStderr(), "Delete the guest %s, with its disk, its Docker volume and its snapshots? (yes/no) [no]: ", name)
+			sub, err := subtreeOf(c.Context(), forks, held, name)
+			if err != nil {
+				return err
+			}
+			_, _ = fmt.Fprintf(c.ErrOrStderr(), "Delete the guest %s, with its disk, its Docker volume and its snapshots%s? (yes/no) [no]: ", name, sub.question())
 			answer, err := bufio.NewReader(c.InOrStdin()).ReadString('\n')
 			if err != nil && answer == "" {
 				return errors.New("no answer, so nothing changed")
@@ -135,10 +140,19 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 			if strings.TrimSpace(answer) != "yes" {
 				return fmt.Errorf("not confirmed, so %s stays", name)
 			}
+			say := func(line string) { _, _ = fmt.Fprintln(c.OutOrStdout(), line) }
+			if err := sub.remove(c.Context(), forks, name, say); err != nil {
+				return fmt.Errorf("%w, so the guest stays", err)
+			}
 			if err := incus.Remove(c.Context(), p.Machine, name); err != nil {
 				return err
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
+			// A fork that the guest made as its forks went would outlive it, and a guest of its name would take it.
+			forkErr := sub.remove(c.Context(), forks, name, say)
+			if forkErr != nil {
+				forkErr = fmt.Errorf("the guest %s is deleted, but not each fork it made as its forks went: %w", name, forkErr)
+			}
 			// A volume that stays is the last error, as the directory goes on.
 			volErr := incus.RemoveVolume(c.Context(), p.Machine, incus.DockerVolumeName(name))
 			if volErr == nil {
@@ -161,7 +175,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 			if dirErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its directory %s and its line of %s\n", incus.GuestDir{Name: name}.Path(), incus.DirsConf)
 				// A service that is down holds no listener of the guest, so its refusal is a warning.
-				if err := reload(c.Context()); err != nil {
+				if err := forks.Reload(c.Context()); err != nil {
 					_, _ = fmt.Fprintf(c.ErrOrStderr(), "warning: the fork service did not drop the guest's listener: %v\n", err)
 				}
 			}
@@ -172,7 +186,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 				volErr = fmt.Errorf("the guest %s is deleted, but not its Docker volume: delete it with incus storage volume delete %s %s: %w",
 					name, incus.PoolName, incus.DockerVolumeName(name), volErr)
 			}
-			if err := errors.Join(dirErr, volErr); err != nil {
+			if err := errors.Join(forkErr, dirErr, volErr); err != nil {
 				return err
 			}
 			return nil
