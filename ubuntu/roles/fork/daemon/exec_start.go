@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"fmt"
 	"sync"
 )
@@ -24,8 +25,20 @@ func (s *Service) ready(c *Call, name, dir string) error {
 	lock := s.execs.forkLock(name)
 	lock.Lock()
 	defer lock.Unlock()
+	if err := s.startHeld(c.Ctx, c.Note, name); err != nil {
+		return err
+	}
+	if err := s.recordDir(c.Ctx, name, dir); err != nil {
+		return fmt.Errorf("record the directory of %s: %w", name, err)
+	}
+	return nil
+}
+
+// startHeld starts the fork where stopped, within WS_FORKS running. The caller holds the
+// fork's lock.
+func (s *Service) startHeld(ctx context.Context, note func(string), name string) error {
 	s.reader.Invalidate()
-	tree, err := s.reader.Tree(c.Ctx)
+	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return err
 	}
@@ -36,19 +49,17 @@ func (s *Service) ready(c *Call, name, dir string) error {
 	if removing, _ := s.creating.held(); removing[name] {
 		return fail("busy", exitTempFail, "%s is being removed", name)
 	}
-	if n.Status != "Running" {
-		if err := s.takeStart(tree); err != nil {
-			return err
-		}
-		c.Note(fmt.Sprintf("fork: starting %s", name))
-		err := s.Start(c.Ctx, nodeFork(n))
-		s.giveStart()
-		if err != nil {
-			return fmt.Errorf("start %s: %w", name, err)
-		}
+	if n.Status == "Running" {
+		return nil
 	}
-	if err := s.recordDir(c.Ctx, name, dir); err != nil {
-		return fmt.Errorf("record the directory of %s: %w", name, err)
+	if err := s.takeStart(tree); err != nil {
+		return err
+	}
+	note(fmt.Sprintf("fork: starting %s", name))
+	err = s.Start(ctx, nodeFork(n))
+	s.giveStart()
+	if err != nil {
+		return fmt.Errorf("start %s: %w", name, err)
 	}
 	return nil
 }
