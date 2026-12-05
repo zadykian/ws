@@ -28,8 +28,8 @@ probe of a guest fails where that guest runs no command.
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
 `ws ubuntu host setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME`.
-Two guests are the least: checks 2, 3 and 11 need a second. Give one `WS_NVIDIA_GPU: true`, each its
-tunnel slot and peers, and the host ikeward's values. Take the snapshots of each, as check 6 says.
+Two guests are the least: checks 2, 3 and 11 need a second. Give one `WS_NVIDIA_GPU: true`, and set
+the host ikeward's values. Take the snapshots of each, as check 6 says.
 
 ## The checks
 
@@ -68,17 +68,19 @@ GPU.** Again after a driver update and a cold boot.
   it. The script puts the address and the MAC back.
 - Passes: every line is `ok`.
 
-**4. From the Mac, SSH reaches each guest through its tunnel, by each way.**
+**4. From the Mac, SSH reaches each guest over the tailnet.**
 
-- Where: the Mac, `mac.sh 4 NAME...`, once at each place: docked at the cable, on the home LAN,
-  and on a phone's hotspot, which reaches the router's forward.
-- It checks a login by key. It checks that sshd in the guest saw the Mac's `10.99.N.2`, not the
-  host's address, and that the guest's fail2ban runs its `sshd` jail.
+- Where: the Mac, `mac.sh 4 GUEST.NAME=ADDRESS...`, once at each place: docked at the cable, on
+  the home LAN, and on a phone's hotspot. ADDRESS is the guest's `10.99.H.G`, which the host's
+  `/etc/hosts` gives `GUEST.HOST`.
+- It checks a login by key through the host. It checks that sshd in the guest saw a tailnet
+  address, one of `100.64.0.0/10`, in a login straight to ADDRESS, as a jump shows the host's. And
+  it checks that the guest's fail2ban runs its `sshd` jail.
 - Passes: every line is `ok` at each place.
 - By hand, for the ban: from the Mac, fail five logins as a user that is not there
   (`ssh -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 nobody@NAME`, five times).
-  In the guest, `fail2ban-client status sshd` lists `10.99.N.2`. Lift it with
-  `fail2ban-client set sshd unbanip 10.99.N.2`.
+  In the guest, `fail2ban-client status sshd` lists the Mac's tailnet address. Lift it with
+  `fail2ban-client set sshd unbanip ADDRESS`.
 
 **5. ikeward on the host: the VPN comes up, and no guest holds it.** This reopens the design where
 it fails.
@@ -173,7 +175,7 @@ with its own host key and name.**
   `169.254.0.0/16`. Each guest reaches the internet.
 - Passes: every line is `ok`, each time. `guests.sh 9` shows a guest's data in the host's SigNoz,
   and `host.sh 10` a second run's plan.
-- By hand, the provider's firewall beside ufw: `mac.sh 4` reaches each guest through its tunnel.
+- By hand, the provider's firewall beside ufw: `mac.sh 4` reaches each guest over the tailnet.
   Then on the host, `ufw allow 8080/tcp` and `python3 -m http.server 8080`. From outside,
   `nc -z -w 5 ADDRESS 8080` fails, as the provider's rules close the port. Stop the server, and
   `ufw delete allow 8080/tcp`.
@@ -213,7 +215,8 @@ with its own host key and name.**
   eth0's are there, a name outside the VPN resolves, and NAME resolves. The host routes its packet
   to ADDRESS out `ikeward0`, and it reaches ADDRESS:PORT. No other guest resolves NAME or reaches
   ADDRESS:PORT.
-- Passes: every line is `ok`, each time. By hand: `mac.sh 4 NAME` still logs in to that guest.
+- Passes: every line is `ok`, each time. By hand: `mac.sh 4 GUEST.NAME=ADDRESS` still logs in to that
+  guest.
 
 **17. A guest's claude metrics reach the remote collector, with no machine's name.**
 

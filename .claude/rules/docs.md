@@ -17,7 +17,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
   mean by each.
 - A page lives beside the code it describes, as that directory's `README.md`. A second page stands
   beside it, named for its subject, where the cap keeps two apart or no package fits:
-  `zed/projects.md`, `cable/router.md`, `incus/handles.md`, `incus/private.md`, `incus/tailnet.md`,
+  `zed/projects.md`, `incus/handles.md`, `incus/private.md`, `incus/tailnet.md`,
   `runbook.md` of each side, `macos/checks/ikeward.md`, `file.md`, `state.md`, `launchd.md` and
   `credential.md` of `engine/core/kind`, and `.github/workflows/host.md`, `client-cld.md`,
   `client-servers.md` and `release.md`. CI's page is `.github/workflows/README.md`, never
@@ -45,8 +45,8 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [Its apps](../../macos/roles/apps/README.md) are its apps, the Dock's apps, its login items and Stats's settings. [Its secrets](../../macos/roles/secrets/README.md)
   is the secrets' tools, fnox and age-plugin-yubikey, `ws macos secrets`, and remove's part.
   [The server's secrets](../../ubuntu/roles/secrets/README.md#the-repository) is the fnox
-  repository: its files, its recipients and the inputs of ws's roles. [The router](../../ubuntu/roles/cable/router.md)
-  is the router's steps, taken once by hand. [The Mac's runbook](../../macos/runbook.md)
+  repository: its files, its recipients and the inputs of ws's roles.
+  [The Mac's runbook](../../macos/runbook.md)
   and [the server's](../../ubuntu/runbook.md) are each side's steps by hand.
 - [The real machine's checks](../../ubuntu/checks/README.md) list what a person runs on a host, its
   guests, the Mac and the LAN, with the scripts beside the page. [builders.md](../../ubuntu/checks/builders.md)
