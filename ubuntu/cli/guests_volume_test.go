@@ -11,7 +11,7 @@ import (
 
 func TestGuestsRemoveDeletesTheDockerVolumeAfterTheGuest(t *testing.T) {
 	m := removeMachine()
-	if _, prompt, _ := removeOld(m, "no\n"); !strings.Contains(prompt, "its disk, its Docker volume, its snapshots and its tunnel") {
+	if _, prompt, _ := removeOld(m, "no\n"); !strings.Contains(prompt, "its disk, its Docker volume, its claude volume, its snapshots and its tunnel") {
 		t.Errorf("prompt %q names no Docker volume", prompt)
 	}
 	out, _, err := removeOld(m, "yes\n")

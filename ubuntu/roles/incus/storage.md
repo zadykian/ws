@@ -1,6 +1,7 @@
 # A guest's storage
 
-This page of the [incus](README.md) role says how the pool holds a guest's disk and its Docker data.
+This page of the [incus](README.md) role says how the pool holds a guest's disk, its Docker data and
+its claude files.
 
 The pool counts each volume's quota by `refquota` and reserves it by `refreservation`, and a restore
 of an older snapshot drops the newer ones, as ZFS restores the latest alone:
@@ -29,3 +30,15 @@ data, as a database's, is Docker's data too, so the snapshots leave it out.
 
 A change of `docker` resizes the volume by an edit, and `ws ubuntu host guests remove NAME` deletes
 it with the guest.
+
+## The claude volume
+
+Each guest of the list has a second custom volume, `NAME-claude`, for claude's transcripts, memory
+and login. The guest and each fork of its tree mount it at `/var/lib/ws/claude` as their device
+`claude`, and no other guest sees it.
+
+The volume is `security.shifted`, as the guest and its forks each map ids of their own, and Incus
+attaches a volume to instances of different maps only so. Its files stay root's on disk. It has
+no size, so the pool bounds it, and no snapshot schedule. The device has no `dependent` key, so a
+snapshot, a copy or a delete of an instance leaves the volume out. `ws ubuntu host guests remove
+NAME` deletes it after the guest, and Incus refuses that while a fork still names it.
