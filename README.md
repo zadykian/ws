@@ -56,7 +56,7 @@ it has any:
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
   reboot, 14 days of its transcripts and prompt history, and plugin marketplaces from a list. A
-  guest's forks share its transcripts and login.
+  guest's forks share its transcripts and login, and a skill teaches an agent to fork.
 - [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
   guests' telemetry for 90 days.
 - [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz

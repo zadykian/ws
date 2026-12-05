@@ -26,7 +26,7 @@ const (
 func specs(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{}
 	for _, name := range []string{"claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
-		"claude/files/ws-claude-history.timer", "devtools/units.toml.tmpl", "devtools/files/gh-hosts.yml",
+		"claude/files/ws-claude-history.timer", "claude/files/skill-fork.md", "devtools/units.toml.tmpl", "devtools/files/gh-hosts.yml",
 		"devtools/files/install_location", "devtools/files/npm/package.json", "devtools/files/npm/package-lock.json"} {
 		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
 		if err != nil {
@@ -99,7 +99,7 @@ func TestClaudeUnitsChainInTheStepsOrder(t *testing.T) {
 	_, e := machine(t)
 	want := []string{"state/claude-install", "state/claude-cld-install", "state/claude-update",
 		"state/claude-completion", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-share", "state/claude-marketplaces",
+		"state/claude-share", "file/claude-skill-fork", "state/claude-marketplaces",
 		"state/claude-linger", "state/claude-restore", "service/claude-history"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)

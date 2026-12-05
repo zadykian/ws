@@ -1,7 +1,7 @@
 # claude
 
 The `claude` role sets claude and cld up from `mise bootstrap`. Its `mise.guest.toml` installs
-curl, which fetches the installers, and names the eleven units of its `units.toml.tmpl`. They run one
+curl, which fetches the installers, and names the twelve units of its `units.toml.tmpl`. They run one
 after another, in this order, after rustup ([Sessions after a reboot](#sessions-after-a-reboot)):
 
 - `state/claude-install` and `state/claude-cld-install`: claude, from its native installer, and
@@ -12,7 +12,8 @@ after another, in this order, after rustup ([Sessions after a reboot](#sessions-
   `marketplaces`, as root, each with `--check` as its check, which fails where the command would
   change something. `telemetry` sets how long claude keeps a session too
   ([What claude keeps](#what-claude-keeps)), and `share` links the transcripts and the login into
-  the tree's volume ([Shared with the forks](#shared-with-the-forks)).
+  the tree's volume ([Shared with the forks](#shared-with-the-forks)). `-marketplaces` runs after
+  `file/claude-skill-fork`, the skill that teaches an agent to fork ([The fork skill](#the-fork-skill)).
 - `state/claude-linger` and `state/claude-restore`: lingering for root, then
   `ws ubuntu guest claude restore` ([Sessions after a reboot](#sessions-after-a-reboot)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
@@ -159,6 +160,32 @@ Settings and plugins stay each copy's own, so one session's change reaches no ot
 `CLAUDE_CONFIG_DIR`, which would move them too, and no `CLAUDE_CODE_OAUTH_TOKEN`, a secret in the
 env that a guest takes none of. A fork inherits both links by its clone. The unit
 fails where the volume is not mounted: the host's run of the guests adds it.
+
+## The fork skill
+
+`file/claude-skill-fork` writes `~/.claude/skills/fork/SKILL.md` from the role's `skill-fork.md`.
+claude offers a personal skill to the model by its description, and a fork inherits the file by
+its clone. The skill says when to fork and how:
+
+- A command that may break the machine runs by `fork --rm -- CMD`. The fork goes as CMD ends, and
+  its output and exit code come back.
+- A builder that needs its own ports or Docker takes a brief from a file, by
+  `fork --name N -- bash -lc 'claude -p --permission-mode auto' < BRIEF`. The child pushes its branch
+  and prints a report, and its transcript joins the tree's store. The call runs in the background,
+  as a call that waits is bounded and a client that closes ends the command. A fork's disk is read
+  by `git fetch` alone, as any other git command there runs the repository's config as root. The
+  login shell puts `claude` on the `PATH`, which an exec's own lacks. The skill names `fork`'s other
+  commands and `ws ubuntu guest sem run` for a heavy suite
+  ([fork](../fork/README.md#running-in-a-fork)).
+- Work that edits files alone is no case for a fork, as the session's own fork walls it.
+- It names `depth`, and the exit codes that `fork` gives at a cap.
+
+The agent decides: no hook starts a fork, as claude has none on a workflow's start and a subagent
+runs in its parent's process. A workflow runs whole in its session's fork. `--permission-mode auto`
+is the one mode that runs unattended, as `claude -p` denies what would ask, and claude refuses
+bypass mode as root. The skill is the role's file, no plugin of a marketplace, as it speaks of ws's
+command, which a guest alone holds. The file starts with its frontmatter, which claude reads from
+line 1 alone, so ws's mark is a line of the YAML.
 
 ## Plugin marketplaces
 

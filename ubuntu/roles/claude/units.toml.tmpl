@@ -41,9 +41,17 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "te
 after = "state/claude-telemetry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "share"], check = ["{{ self }}", "ubuntu", "guest", "claude", "share", "--check"] }
 
+# claude offers the skill by its description, and a fork inherits it by its clone. Its first line is
+# the frontmatter's, which claude reads from line 1 alone, so the mark is a line of the YAML.
+[file.claude-skill-fork]
+after = "state/claude-share"
+path = "/root/.claude/skills/fork/SKILL.md"
+owner = "root"
+source = "files/skill-fork.md"
+
 # Every machine has the unit: an empty WS_CLAUDE_MARKETPLACES asks claude nothing.
 [state.claude-marketplaces]
-after = "state/claude-share"
+after = "file/claude-skill-fork"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces"], check = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces", "--check"] }
 
 # The account's systemd starts at boot, not at the first login, so that it restores cld's sessions.
