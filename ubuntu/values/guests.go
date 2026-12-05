@@ -45,6 +45,8 @@ type Guest struct {
 	own      *Values
 	tunnel   *GuestTunnel
 	noTunnel error
+	// loadErr is why the guest's file did not read, as Load sets it.
+	loadErr error
 	// hostSlot is the host's slot, which holds the guest's routed address, as LoadHost sets it.
 	hostSlot *slot.Slot
 	// pushed are the keys that the host adds to the guest's copy of its own file (PushedKeys).
@@ -113,7 +115,7 @@ func (g Guest) Mark() int {
 func (g Guest) Load(m effect.Machine) Guest {
 	_, own, err := g.Read(m)
 	if err != nil {
-		g.own, g.tunnel, g.noTunnel = nil, nil, err
+		g.own, g.tunnel, g.noTunnel, g.loadErr = nil, nil, err, err
 		return g
 	}
 	return g.Resolve(own)
@@ -121,7 +123,7 @@ func (g Guest) Load(m effect.Machine) Guest {
 
 // Resolve returns the guest with the tunnel that its own values give, or the reason they give none.
 func (g Guest) Resolve(own Values) Guest {
-	g.own = &own
+	g.own, g.loadErr = &own, nil
 	t, err := g.tunnelOf(own)
 	if err != nil {
 		g.tunnel, g.noTunnel = nil, err
@@ -131,13 +133,16 @@ func (g Guest) Resolve(own Values) Guest {
 	return g
 }
 
-// Own returns the guest's own values as the load read them: the defaults where its file is missing,
-// and none where it did not read.
-func (g Guest) Own() Values {
-	if g.own == nil {
-		return Values{}
+// Own returns the guest's own values as the load read them: the defaults where its file is missing.
+// It fails with the reason where the file did not read, and where no load has read it.
+func (g Guest) Own() (Values, error) {
+	switch {
+	case g.own != nil:
+		return *g.own, nil
+	case g.loadErr != nil:
+		return Values{}, g.loadErr
 	}
-	return *g.own
+	return Values{}, fmt.Errorf("%s: its own values are not loaded", g.Name)
 }
 
 // Resolved returns the guest's tunnel, or the reason it has none: its own values did not read or name

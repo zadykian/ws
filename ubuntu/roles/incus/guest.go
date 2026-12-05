@@ -31,15 +31,14 @@ func guestKind(alias string) object.Kind {
 	}
 }
 
-// Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
-// id on the host, its NIC with its slot's address as a route, and its disk. Its links reach SigNoz,
+// Guest is the instance of the guest g. It holds the profile ws, its limits, its id on the host,
+// its NIC with its address in the host's slot as a route, and its disk. Its links reach SigNoz,
 // the agent of its key, its git proxy to GitHub and the host's apt cache. Where gpu is on, it holds
 // the host's NVIDIA card too. Each device is whole, as a device of an instance replaces the
 // profile's. The seed, its network-config and its vendor-data, is a key of the create alone. An
 // instance with no profile ws is no guest of ws's.
-func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string) object.Object {
-	g := t.Guest
-	devices := map[string]any{"eth0": nicDevice(nicKeys(t)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu)}
+func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string) object.Object {
+	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu)}
 	for _, h := range handles.All() {
 		devices[h.Device] = handleDevice(h, g.Name, id)
 	}
@@ -51,7 +50,7 @@ func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias strin
 			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
 			"devices":     devices,
 		},
-		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(t), vendorKey: vendorData}},
+		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(g), vendorKey: vendorData}},
 		Check: func(have map[string]any) error {
 			if profiles, _ := have["profiles"].([]any); !slices.Contains(profiles, any(ProfileName)) {
 				return fmt.Errorf("it takes no profile %s: it is no guest of ws's, and ws never turns an instance into one", ProfileName)
@@ -101,37 +100,36 @@ func gpuDevice(on bool) any {
 	return map[string]any{"type": "gpu", "vendorid": nvidiaVendor}
 }
 
-// slotAddresses are the guest's addresses that the tailnet and the tunnel route to it. They are its
-// tunnel's slot address, then its address in the host's slot where the host has a slot.
-func slotAddresses(t values.GuestTunnel) []string {
-	addrs := []string{t.SlotAddress().String()}
-	if routed := t.Guest.RoutedAddress(); routed != "" {
-		addrs = append(addrs, routed)
+// slotAddresses are the guest's addresses that the tailnet routes to it: its address in the host's
+// slot, where the host has a slot.
+func slotAddresses(g values.Guest) []string {
+	if routed := g.RoutedAddress(); routed != "" {
+		return []string{routed}
 	}
-	return addrs
+	return nil
 }
 
-// nicKeys are the NIC's own keys: its port's name and its address, and each slot address as a
-// route. Incus then sends those addresses to this NIC, which is where the host's tunnel and the
-// tailnet's route for the guest deliver. The guest of WS_PRIVATE_NETWORK takes the egress ACL that
-// leaves the VPN's floors out of its drop.
-func nicKeys(t values.GuestTunnel) map[string]any {
-	routes := make([]string, 0, 2)
-	for _, a := range slotAddresses(t) {
+// nicKeys are the NIC's own keys: its port's name and its address, and its address in the host's
+// slot as a route. Incus then sends that address to this NIC, which is where the tailnet's route
+// for the guest delivers. The guest of WS_PRIVATE_NETWORK takes the egress ACL that leaves the
+// VPN's floors out of its drop.
+func nicKeys(g values.Guest) map[string]any {
+	routes := make([]string, 0, 1)
+	for _, a := range slotAddresses(g) {
 		routes = append(routes, a+"/32")
 	}
-	keys := map[string]any{"host_name": t.Guest.Port(), "ipv4.address": t.Guest.Address, "ipv4.routes": strings.Join(routes, ",")}
-	if t.Guest.Private() {
+	keys := map[string]any{"host_name": g.Port(), "ipv4.address": g.Address, "ipv4.routes": strings.Join(routes, ",")}
+	if g.Private() {
 		keys["security.acls"] = VPNACLName + "," + IngressACLName
 	}
 	return keys
 }
 
 // seedNetwork is the guest's network-config. It holds DHCP on eth0, which gives the NIC's address,
-// and the slot addresses. The tunnel ends on the host, and so does the tailnet's route, and the host
-// routes those addresses to the guest. So the guest holds each as a host route.
-func seedNetwork(t values.GuestTunnel) string {
-	addrs := slotAddresses(t)
+// and the slot address. The tailnet's route ends on the host, which routes that address to the
+// guest. So the guest holds it as a host route.
+func seedNetwork(g values.Guest) string {
+	addrs := slotAddresses(g)
 	for i, a := range addrs {
 		addrs[i] = a + "/32"
 	}
@@ -139,17 +137,18 @@ func seedNetwork(t values.GuestTunnel) string {
 }
 
 // Guests returns the resources that settle each guest of the list, in order: its instance, its
-// start, and its setup by the host's ws, of version. The guests are the host's load's, each with
-// its tunnel. It fails where a guest has none, before it reads Incus: every guest needs a slot. It
-// fails too where a held guest's seed names another slot, before any instance is made or edited.
-// A guest of ws's that the list lacks gets a warning on out, and no deletion.
+// start, and its setup by the host's ws, of version. The guests are the host's load's. It fails
+// where a guest's own values do not read, before it reads Incus. It fails too where a held guest's
+// seed names another address than its slot gives, before any instance is made or edited. A guest of
+// ws's that the list lacks gets a warning on out, and no deletion.
 func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out) ([]resource.Resource, error) {
-	tunnels := make([]values.GuestTunnel, len(guests))
+	gpus := make([]bool, len(guests))
 	for i, g := range guests {
-		var err error
-		if tunnels[i], err = g.Resolved(); err != nil {
+		own, err := g.Own()
+		if err != nil {
 			return nil, err
 		}
+		gpus[i] = own.Nvidia.GPU
 	}
 	alias, err := Image{M: m}.Alias(ctx)
 	if err != nil {
@@ -159,7 +158,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	if err != nil {
 		return nil, err
 	}
-	if err := refuseChangedSlots(held, guests, tunnels); err != nil {
+	if err := refuseChangedSlots(held, guests); err != nil {
 		return nil, err
 	}
 	ids, err := guestIDs(held, guests)
@@ -176,28 +175,28 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	}
 	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
 	for i, g := range guests {
-		steps = append(steps, Guest(m, tunnels[i], ids[i], g.Own().Nvidia.GPU, alias), Running{M: m, Name: g.Name})
+		steps = append(steps, Guest(m, g, ids[i], gpus[i], alias), Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, version, false, out)...)
 	}
 	return append(steps, BridgeACLsOff(m)), nil
 }
 
-// refuseChangedSlots fails where a guest of ws's that Incus holds has a seed that names other slot
-// addresses than its values do. The seed is the create's alone, so an edit of the routes would
-// send the traffic to an address that the guest does not hold.
-func refuseChangedSlots(held []Instance, guests []values.Guest, tunnels []values.GuestTunnel) error {
-	for i, g := range guests {
+// refuseChangedSlots fails where a guest of ws's that Incus holds has a seed that names another
+// slot address than its host's slot gives. The seed is the create's alone, so an edit of the
+// route would send the traffic to an address that the guest does not hold.
+func refuseChangedSlots(held []Instance, guests []values.Guest) error {
+	for _, g := range guests {
 		for _, inst := range held {
 			if inst.Name != g.Name || !slices.Contains(inst.Profiles, ProfileName) {
 				continue
 			}
 			have, ok := seedAddresses(inst.Config[seedKey])
-			if want := slotAddresses(tunnels[i]); ok && !slices.Equal(have, want) {
-				return fmt.Errorf("the guest %s holds %s from its seed and its values name %s: "+
-					"name its old WS_TUNNEL_ADDRESS in %s or the host's old WS_SLOT in %s again, or take it out of "+
-					"WS_INCUS_GUESTS, run ws ubuntu host guests remove %s with the old slot still in %s, "+
+			if want := slotAddresses(g); ok && !slices.Equal(have, want) {
+				return fmt.Errorf("the guest %s holds %s from its seed and its host's slot gives %s: "+
+					"set the host's old WS_SLOT again, or take the guest out of WS_INCUS_GUESTS, "+
+					"run ws ubuntu host guests remove %s with the old slot still set, "+
 					"then set the new slot and list it again",
-					g.Name, strings.Join(have, ", "), strings.Join(want, ", "), g.File(), guestValuesPath, g.Name, g.File())
+					g.Name, strings.Join(have, ", "), strings.Join(want, ", "), g.Name)
 			}
 		}
 	}

@@ -129,8 +129,9 @@ WS_PRIVATE_NETWORK: true # this guest reaches the floors through the host
 The ranges it reaches are the host's `WS_IKEWARD_FLOORS`. The host's load refuses:
 
 - the switch without `WS_IKEWARD_PROFILE`, and a second guest with it, naming both;
-- no floor, a floor that overlaps the bridge's subnet, the tunnel's slots `10.99.0.0/20` or the
-  cable's `10.77.0.0/30`, and a `WS_IKEWARD_DNS` outside every floor;
+- no floor, a floor that overlaps the bridge's subnet, the tunnel's slots `10.99.0.0/20`, the
+  cable's `10.77.0.0/30` or the tailnet's `100.64.0.0/10`, and a `WS_IKEWARD_DNS` outside every
+  floor;
 - `WS_PRIVATE_DNS` or `WS_PRIVATE_DOMAINS` in a guest's own file: the host writes them into the
   copy that it pushes to that guest alone.
 

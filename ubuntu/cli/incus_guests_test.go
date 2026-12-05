@@ -34,7 +34,6 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 		`"config":{"security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop"}}]`)}
 	m.Results["incus network edit incusbr0"] = effecttest.Result{}
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n")
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\n")
 	alias, err := incus.Image{M: m}.Alias(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -106,15 +105,12 @@ func TestSourcesTableLoadsWithTheGuestsAddressesInItsSet(t *testing.T) {
 	}
 }
 
-// slotUnits loads the host's specs as a run of ws does, from a host file that names two guests. Each
-// guest's own values file gives its slot.
+// slotUnits loads the host's specs as a run of ws does, from a host file that names two guests.
 func slotUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	t.Helper()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
 		"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n" +
 		"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\n")
-	m.Files["/etc/ws/guests/build/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.2.1/24\nWS_TUNNEL_PORT: 51822\n")
 	h, err := values.LoadHost(m, hostVars)
 	if err != nil {
 		t.Fatal(err)
@@ -122,46 +118,39 @@ func slotUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: h, Side: "host", Self: selfPath})
 }
 
-// A guest holds its tunnel's slot address and its host's slot address on eth0, and replies leave from
-// them. The table drops a source of the slots' range that the port does not own.
+// A guest holds its address in the host's slot on eth0, and replies leave from it. The table drops a
+// source of the slots' range that the port does not own.
 func TestSourcesTableOwnsAGuestsSlotAddress(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")
-	want := `10.100.0.10 . "ws-lab", 10.99.1.1 . "ws-lab", 10.99.9.10 . "ws-lab", 10.100.0.11 . "ws-build", 10.99.2.1 . "ws-build", 10.99.9.11 . "ws-build"`
+	want := `10.100.0.10 . "ws-lab", 10.99.9.10 . "ws-lab", 10.100.0.11 . "ws-build", 10.99.9.11 . "ws-build"`
 	if table := string(m.Files[sourcesFile]); !strings.Contains(table, "elements = { "+want+" }") {
 		t.Errorf("the set lacks %q:\n%s", want, table)
 	}
 }
 
-// What comes in by a guest's port takes its mark before any accept, and only that mark leaves by
-// the guest's tunnel interface. So a forged source cannot take another guest's tunnel.
-func TestSourcesTableMarksAGuestsPortAndAsksTheMarkOnTheWayOut(t *testing.T) {
+// The table filters at the bridge and sets no mark: no guest's tunnel asks for one. It still holds
+// ws_guest_out, whose last drop is out ikeward0.
+func TestSourcesTableHoldsNoMarkAndNoGuestLink(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
-	for _, rule := range []string{
-		`iifname "ws-lab" meta mark set 4097`,
-		`iifname "ws-build" meta mark set 4098`,
-		`oifname "wg1" meta mark != 4097 drop`,
-		`oifname "wg2" meta mark != 4098 drop`,
-		"table ip ws_guest_out {",
-	} {
-		if !strings.Contains(table, rule) {
-			t.Errorf("the table lacks %q:\n%s", rule, table)
-		}
+	if !strings.Contains(table, "table ip ws_guest_out {") {
+		t.Errorf("the table lacks ws_guest_out:\n%s", table)
 	}
-	if set, accept := strings.Index(table, `meta mark set 4097`), strings.Index(table, "@owned4 accept"); set < 0 || accept < set {
-		t.Errorf("a guest's mark is set after the first accept:\n%s", table)
+	for _, word := range []string{"mark", "wg1", "wg2"} {
+		if strings.Contains(table, word) {
+			t.Errorf("the table names %q:\n%s", word, table)
+		}
 	}
 }
 
-func TestIncusOwnedFillsTheSetWithAGuestsSlotAddress(t *testing.T) {
+func TestIncusOwnedFillsTheSetWithAGuestsAddressInTheHostsSlot(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n")
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\n")
 	m.Results["nft -j list set bridge ws_sources owned4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"owned4"}}]}`)}
 	m.Results["nft -f -"] = effecttest.Result{}
-	if err := runIncus(m, "owned"); err != nil || len(m.Inputs) != 1 || !strings.Contains(m.Inputs[0], `10.99.1.1 . "ws-lab"`) {
-		t.Errorf("owned = %v, inputs %q, want the slot's address in the set", err, m.Inputs)
+	if err := runIncus(m, "owned"); err != nil || len(m.Inputs) != 1 || !strings.Contains(m.Inputs[0], `10.99.9.10 . "ws-lab"`) {
+		t.Errorf("owned = %v, inputs %q, want the address in the host's slot in the set", err, m.Inputs)
 	}
 }
