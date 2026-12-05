@@ -1,44 +1,32 @@
 package claude
 
 import (
-	"context"
 	"encoding/json"
 	"strconv"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/internal/claudecfg"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 	"github.com/zadykian/ws/ubuntu/roles/claude/internal/settings"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const (
-	userSettings = "/root/.claude/settings.json"
-	writeCall    = `env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin ` +
-		`sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh ` + userSettings
-)
+const userSettings = "/root/.claude/settings.json"
 
 // settingsMachine is a guest whose user settings the units write through the fake's input.
 func settingsMachine() *effecttest.Machine {
 	m := effecttest.NewMachine()
-	m.Results[writeCall] = effecttest.Result{}
+	claudecfgtest.ExpectWrite(m, "env -i -C /root HOME=/root "+account.SystemPath, userSettings)
 	return m
 }
 
 // write plans and applies the parts, and keeps what they wrote as the file.
 func write(t *testing.T, m *effecttest.Machine, parts []resource.Resource) {
 	for _, p := range parts {
-		changes, err := p.Plan(context.Background())
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, c := range changes {
-			if err := c.Apply(context.Background()); err != nil {
-				t.Fatal(err)
-			}
-			m.Files[userSettings] = []byte(m.Inputs[len(m.Inputs)-1])
-		}
+		claudecfgtest.Apply(t, m, userSettings, p)
 	}
 }
 

@@ -64,7 +64,7 @@ func (t Telemetry) report(edit claudecfg.EnvEdit, created bool) string {
 
 // Plan edits the settings in memory, and plans a write where env differs.
 func (t Telemetry) Plan(_ context.Context) ([]resource.Change, error) {
-	data, created, err := t.file().Read()
+	data, missing, err := t.file().Read()
 	if err != nil {
 		return nil, err
 	}
@@ -72,8 +72,8 @@ func (t Telemetry) Plan(_ context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s %w", t.file().Path(), err)
 	}
-	if edit.None() && !created {
+	if edit.None() && !missing {
 		return nil, nil
 	}
-	return []resource.Change{claudecfg.WriteFile{F: t.file(), Data: out, Report: t.report(edit, created)}}, nil
+	return []resource.Change{claudecfg.WriteFile{F: t.file(), Data: out, Report: t.report(edit, missing)}}, nil
 }

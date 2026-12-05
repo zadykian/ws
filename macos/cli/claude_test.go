@@ -7,6 +7,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/claudecfg"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 )
 
 // claude settings holds both caps on agents at the Mac's cores: its check names one that differs,
@@ -14,7 +15,7 @@ import (
 func TestClaudeSettingsHoldTheCapsAtTheCores(t *testing.T) {
 	const file = "/h/.claude/settings.json"
 	m := effecttest.NewMachine()
-	m.Results[`sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh `+file] = effecttest.Result{}
+	claudecfgtest.ExpectWrite(m, "", file)
 	run := partEnv(m)
 	if status, _, stderr := run("claude", "settings"); status != 0 || len(m.Inputs) != 1 {
 		t.Fatalf("settings: status = %d, stderr %q", status, stderr)
@@ -38,8 +39,7 @@ func TestClaudeSettingsHoldTheCapsAtTheCores(t *testing.T) {
 // claude settings writes the file under HOME as the user, and --check then passes.
 func TestClaudeSettingsWritesTheUsersFile(t *testing.T) {
 	m := effecttest.NewMachine()
-	write := `sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh /h/.claude/settings.json`
-	m.Results[write] = effecttest.Result{}
+	claudecfgtest.ExpectWrite(m, "", "/h/.claude/settings.json")
 	run := partEnv(m)
 	if status, _, stderr := run("claude", "settings", "--check"); status != 1 ||
 		!strings.Contains(stderr, "create /h/.claude/settings.json with: permissions.allow") {

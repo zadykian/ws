@@ -9,21 +9,21 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/claudecfg"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 	"github.com/zadykian/ws/macos/roles/claude"
 )
 
-// settingsFile is the user's settings file on a Mac whose home is /Users/v, and write the user's
-// command that writes it.
-const (
-	settingsFile = "/Users/v/.claude/settings.json"
-	write        = `sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh ` + settingsFile
-)
+// settingsFile is the user's settings file on a Mac whose home is /Users/v.
+const settingsFile = "/Users/v/.claude/settings.json"
 
 // plan returns the reports of the settings' plan, and applies it where apply is set, with the
 // written file put back where the fake leaves it in Inputs.
 func plan(t *testing.T, m *effecttest.Machine, apply bool) []string {
-	m.Results[write] = effecttest.Result{}
+	claudecfgtest.ExpectWrite(m, "", settingsFile)
 	s := claude.Settings(m, "/Users/v")
+	if apply {
+		return claudecfgtest.Apply(t, m, settingsFile, s)
+	}
 	changes, err := s.Plan(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -31,12 +31,6 @@ func plan(t *testing.T, m *effecttest.Machine, apply bool) []string {
 	var reports []string
 	for _, c := range changes {
 		reports = append(reports, c.String())
-		if apply {
-			if err := c.Apply(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-			m.Files[settingsFile] = []byte(m.Inputs[len(m.Inputs)-1])
-		}
 	}
 	return reports
 }

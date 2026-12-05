@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -135,5 +136,22 @@ func TestMachineRunRootInputRecordsRootsLineAndTheInput(t *testing.T) {
 	}
 	if !slices.Equal(m.Calls, []string{"root ikeward install"}) || !slices.Equal(m.Inputs, []string{"pw"}) {
 		t.Errorf("Calls = %q, Inputs = %q; want root's line and the input", m.Calls, m.Inputs)
+	}
+}
+
+// A line that Results lacks takes the result of the longest start it begins with, and Results wins.
+func TestMachineAnswersByALinesStart(t *testing.T) {
+	short, long := errors.New("short"), errors.New("long")
+	m := effecttest.NewMachine()
+	m.Starts["sh -c x "], m.Starts["sh -c x a "] = effecttest.Result{Err: short}, effecttest.Result{Err: long}
+	m.Results["sh -c x a 1"] = effecttest.Result{}
+	for args, want := range map[string]error{"b 2": short, "a 2": long, "a 1": nil} {
+		a := append([]string{"-c", "x"}, strings.Fields(args)...)
+		if _, err := m.Run(context.Background(), "sh", a...); !errors.Is(err, want) {
+			t.Errorf("sh -c x %s: err = %v, want %v", args, err, want)
+		}
+	}
+	if _, err := m.Run(context.Background(), "sh", "-c", "y"); err == nil {
+		t.Error("a line of no start passed")
 	}
 }
