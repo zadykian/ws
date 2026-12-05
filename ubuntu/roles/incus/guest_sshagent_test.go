@@ -19,7 +19,7 @@ const sshAgentJSON = `"ssh-agent":{"type":"proxy","bind":"instance","listen":"un
 // Each guest reaches the agent of its own key, by its own directory on the host, as its own id.
 // Its socket in the guest is root's alone.
 func TestAGuestsAgentConnectsToItsOwnDirectoryAsItsID(t *testing.T) {
-	dev := values.Guest{Name: "dev", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB"}
+	dev := values.Guest{Name: "dev", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB", Docker: "100GiB"}
 	for _, c := range []struct {
 		guest values.Guest
 		id    string

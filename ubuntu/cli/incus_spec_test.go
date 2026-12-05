@@ -271,7 +271,7 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 
 func TestIncusIngressAllowsEachGuestsPeers(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB}\n")
+	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_TUNNEL_PORT: 51821\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
@@ -285,7 +285,7 @@ func TestIncusIngressAllowsEachGuestsPeers(t *testing.T) {
 
 func TestIncusIngressRefusesAGuestOfTheHostsOwnSlot(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB}\n")
+	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
 	if err := runIncus(m, "ingress"); err == nil || !strings.Contains(err.Error(), "slot 0") {
 		t.Errorf("ingress = %v, want a refusal that names slot 0", err)

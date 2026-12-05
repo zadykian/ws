@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-const guestsFile = "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
+const guestsFile = "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 
 // labPub is the .pub of lab's key on the host, and labPubPush its push to lab, as root's and 0644.
 const (
@@ -58,7 +58,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 
 func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
+	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(
 		`[{"name":"lab","status":"Running","profiles":["ws"]},{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	out, err := runGuests(m, "", "list")
@@ -105,6 +105,7 @@ func TestGuestsRemoveAsksThenDeletesAndNamesTheMacsCommand(t *testing.T) {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{}
 	if _, err := runGuests(m, "no\n", "remove", "old"); err == nil || !strings.Contains(err.Error(), "not confirmed") {
 		t.Errorf("a no deletes nothing: %v", err)
 	}
@@ -137,6 +138,8 @@ func removeMachine() *effecttest.Machine {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\n")}
+	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
 	m.Results["ip link delete wg3"] = effecttest.Result{}
 	m.Files["/etc/ws/guests/old/values.yml"] = []byte(slotThree)
 	for _, f := range []string{"60-wg3.netdev", "60-wg3.network", "60-wg3.key", "60-wg0.netdev", "60-wg0.key"} {
@@ -241,7 +244,7 @@ func TestGuestsRemoveNamesTheListedGuestThatHoldsTheSlotNow(t *testing.T) {
 // strict list refuses them, so remove still runs.
 func TestGuestsRemoveRunsWhereTheListedGuestsClashOrHoldABadFile(t *testing.T) {
 	m := removeMachine()
-	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
+	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte(slotThree)
 	m.Files["/etc/ws/guests/build/values.yml"] = []byte(slotThree)
 	if out, _, err := removeOld(m, "yes\n"); err != nil || !strings.Contains(out, "deleted its tunnel wg3") {

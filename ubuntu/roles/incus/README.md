@@ -41,7 +41,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, what may leave by a guest's tunnel, and no forward out `ikeward0` but the VPN's guest's. No guest reaches a floor by the uplink. |
 | `state/incus-owned` | The set `owned4` | Each guest's addresses, with the port of its NIC. |
-| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
+| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, its Docker volume, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
 The first five run in that order: the profile names the ACLs, the bridge and the pool. ufw's rules
 follow, as a guest's first boot needs DHCP. Then come the image, the table, its set and the guests.
@@ -159,14 +159,14 @@ to edit by hand:
 ```yaml
 ---
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}
+  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
 ```
 
 | Field | What it holds |
 | --- | --- |
 | `name` | The guest's name and hostname, 1 to 12 lowercase letters, digits and dashes, starting with a letter. The host's name for its NIC is `ws-NAME`, which an interface's 15 bytes bound. |
 | `address` | The guest's address in the bridge's subnet: a host's address, not the bridge's own. |
-| `cpu`, `memory`, `disk` | The core count, the memory limit and the root disk's quota, as `8GiB`. |
+| `cpu`, `memory`, `disk`, `docker` | The core count, the memory limit, the root disk's quota and the size of the Docker volume, as `8GiB`. |
 
 The values refuse a name or an address that two guests share. They refuse a field that Incus could
 not take. So a name reaches a command, a path or YAML once checked.
@@ -223,6 +223,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](handles.md#a-guests-id). |
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the slot's `10.99.N.1/32`. The guest of `WS_PRIVATE_NETWORK` takes `ws-egress-vpn` in place of `ws-egress`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
+| `devices.docker` | [The Docker volume](storage.md#the-docker-volume) of the pool, at `/var/lib/docker`, with no `dependent` key. |
 | `devices.otlp` | [The link to SigNoz](handles.md#the-link-to-signoz), whose proxy runs as the guest's id. |
 | `devices.ssh-agent` | [The link to the agent](handles.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
 | `devices.git-proxy-gh`, `devices.git-proxy-git`, `devices.apt-cache`, `devices.fork` | On every guest. [The links to the git proxy](handles.md#the-links-to-the-git-proxy) are gh's socket and git's port. [The link to the cache](handles.md#the-link-to-the-cache) is apt's port, and [the link to the fork service](handles.md#the-link-to-the-fork-service) its socket. |
@@ -249,18 +250,8 @@ new.
 
 ## Storage
 
-The pool counts each volume's quota by `refquota` and reserves it by `refreservation`, and a restore
-of an older snapshot drops the newer ones, as ZFS restores the latest alone:
-`volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. So a
-guest's snapshots stay out of its disk quota. The profile takes a daily snapshot of each guest,
-which expires after two weeks, as a schedule with no expiry keeps every snapshot. Docker's data
-stays on the guest's root dataset.
-
-A guest's live data stays within its quota, and the pool keeps that much for it alone, so no other
-guest's snapshots take it. Its snapshots sit outside the quota, in the space that no guest
-reserves, which the guests' snapshots share. ZFS takes a snapshot only where that space holds as
-much as the guest's data, so a full pool fails the next snapshot, never a guest's write. Incus fails
-to create a guest whose quota the pool cannot reserve: the quotas together must fit in the pool.
+The pool reserves each volume's quota, and a guest's Docker data has a volume of its own. The
+snapshots, the quotas and that volume are in [the storage page](storage.md).
 
 ## A guest's setup
 
@@ -297,4 +288,4 @@ A guest's setup runs no secrets task: the host keeps its secrets and serves them
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
 | `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It then asks the fork service to drop the guest's listener. It refuses a guest that the list names, and prints `ws macos remove NAME`. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk, its Docker volume and snapshots, [its directory](handles.md#a-guests-directory), and its tunnel `wgN` on the host with its key and peers ([tunnel](../tunnel/README.md#the-firewall-of-a-host)). It then asks the fork service to drop the guest's listener. It refuses a guest that the list names, and prints `ws macos remove NAME`. |
