@@ -56,6 +56,10 @@ and fails where they differ from the repository's, in `ubuntu/roles/signoz`.
 
 ## The Mac
 
+Case 44 checks [Tailscale's app](../../macos/roles/tailscale/README.md#the-app): it must be
+mise's cask, with its command-line file executable. The runner has no approved extension, so no
+case runs it.
+
 Cases 46 to 88 read what the first `mise bootstrap` wrote. Case 46 checks
 [Ghostty](../../macos/roles/ghostty/README.md#ghosttys-settings): Ghostty and its font must be
 mise's casks, which `mise bootstrap packages status` names as mise's. `/etc/ws/ghostty`
