@@ -61,12 +61,12 @@ ufw allow 41641/udp comment 'tailscale: its port'
 ufw route allow in on tailscale0 out on incusbr0
 ufw route allow in on incusbr0 out on incusbr0
 UFW
-{ cat "$tmp/ufw-added" && echo "ufw route allow in on wg1 out on incusbr0"; } >"$tmp/ufw-wg"
+{ cat "$tmp/ufw-added" && echo "ufw route allow in on tailscale1 out on incusbr0"; } >"$tmp/ufw-ts"
 { cat "$tmp/ufw-added" && echo "ufw route allow in on tailscale0 out on ikeward0"; } >"$tmp/ufw-out"
 { cat "$tmp/ufw-added" && echo "ufw allow 51820/udp"; } >"$tmp/ufw-udp"
 export IP_STATE=$tmp/ip
 UFW_STATUS=$tmp/ufw-added expect "the rules that the roles open" ok host stray_rules
-UFW_STATUS=$tmp/ufw-wg expect "a route in on wg1" fail host stray_rules
+UFW_STATUS=$tmp/ufw-ts expect "a route in on tailscale1" fail host stray_rules
 UFW_STATUS=$tmp/ufw-out expect "a route from tailscale0 out ikeward0" fail host stray_rules
 UFW_STATUS=$tmp/ufw-udp expect "a UDP port beside Tailscale's" fail host stray_rules
 
