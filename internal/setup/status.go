@@ -1,19 +1,20 @@
-package cli
+package setup
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/internal/setup"
 )
 
-// bootstrapDiffers asks mise's status for what its plan leaves out: the preferences, the Dock's
-// apps and the login items. --missing exits 1 for a difference and for an error alike, so --json
+// StatusDiffers asks mise's bootstrap status, in the config that args name, for what its plan leaves
+// out, as a [dotfiles] merge. --missing exits 1 for a difference and for an error alike, so --json
 // tells them apart: a difference prints its report first, and an error prints none.
-func bootstrapDiffers(ctx context.Context, m effect.Machine, out effect.Out) (bool, error) {
-	stdout, err := m.Run(ctx, setup.MisePath, "-C", macosRoles, "-E", appsEnvs, "bootstrap", "status", "--missing", "--json")
+func StatusDiffers(ctx context.Context, m effect.Machine, out effect.Out, args ...string) (bool, error) {
+	status := append(slices.Clip(args), "bootstrap", "status", "--missing")
+	stdout, err := m.Run(ctx, MisePath, append(slices.Clip(status), "--json")...)
 	if err == nil {
 		return false, nil
 	}
@@ -24,6 +25,6 @@ func bootstrapDiffers(ctx context.Context, m effect.Machine, out effect.Out) (bo
 	}
 	out.Say("mise's status differs from the config, which its plan does not cover:")
 	// The table names what differs. Its exit is the difference again.
-	_ = runMise(ctx, m, "-E", appsEnvs, "bootstrap", "status", "--missing")
+	_ = m.PassInput(ctx, nil, MisePath, status...)
 	return true, nil
 }

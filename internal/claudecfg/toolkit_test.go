@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource/resourcetest"
 )
 
 const (
@@ -117,15 +118,7 @@ func TestToolkitApplyAddsThenInstalls(t *testing.T) {
 	m.Results[listPlugin] = effecttest.Result{Out: []byte(enabled("docs"))}
 	m.Results[addMarket] = effecttest.Result{Out: []byte(`{"outcome":"ok","marketplace":"zadykian"}` + "\n")}
 	m.Results[cliPrefix+"install --json --scope user docs@zadykian"] = effecttest.Result{Out: []byte(`{"outcome":"ok"}`)}
-	changes, err := toolkitOn(m).Plan(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range changes {
-		if err := c.Apply(t.Context()); err != nil {
-			t.Fatal(err)
-		}
-	}
+	resourcetest.ApplyAll(t, toolkitOn(m))
 	want := []string{"run " + listMarket, "run " + listPlugin, "run " + addMarket, "run " + cliPrefix + "install --json --scope user docs@zadykian"}
 	if got := runs(m); !slices.Equal(got, want) {
 		t.Errorf("calls %q, want %q", got, want)

@@ -7,14 +7,18 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 )
 
 var rootUser = account.User{Name: "root", Home: "/root"}
 
+// rootPrefix starts each command that ws runs through root's account.
+const rootPrefix = "env -i -C /root HOME=/root " + account.SystemPath
+
 func TestTelemetryPlan(t *testing.T) {
 	m := effecttest.NewMachine()
 	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
-	m.Results[`env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh `+tel.file().Path()] = effecttest.Result{}
+	claudecfgtest.ExpectWrite(m, rootPrefix, tel.file().Path())
 	changes, err := tel.Plan(context.Background())
 	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "create") {
 		t.Fatalf("new file: %v %v", changes, err)
@@ -31,7 +35,7 @@ func TestTelemetryPlan(t *testing.T) {
 	}
 }
 
-// The settings unit holds cleanupPeriodDays, so telemetry leaves it as it stands.
+// mise's merge holds cleanupPeriodDays, so telemetry leaves it as it stands.
 func TestTelemetryLeavesTheCleanupPeriod(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[rootUser.Home+"/.claude/settings.json"] = []byte(`{"env":{"A":"1"},"cleanupPeriodDays":30}`)
@@ -47,5 +51,15 @@ func TestTelemetryRefusesOtherShape(t *testing.T) {
 	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
 	if _, err := tel.Plan(context.Background()); err == nil {
 		t.Fatal("no error")
+	}
+}
+
+// A write through a link to no file would make the file it names, so the plan refuses it.
+func TestTelemetryRefusesADanglingLink(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Links[rootUser.Home+"/.claude/settings.json"] = "/nowhere"
+	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
+	if changes, err := tel.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "a file that does not exist") || len(changes) != 0 {
+		t.Errorf("a link to no file: %v %v", changes, err)
 	}
 }
