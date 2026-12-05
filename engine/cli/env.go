@@ -23,6 +23,8 @@ type Env struct {
 	Euid      int
 	// Terminal tells whether standard input is a terminal, where a command may ask a question.
 	Terminal bool
+	// Console is standard input's terminal, which a command run elsewhere takes raw.
+	Console Console
 	// Pid names the copy that ws update checks beside the file it replaces.
 	Pid  int
 	GOOS string
@@ -48,6 +50,7 @@ func NewEnv() Env {
 		LookupEnv: os.LookupEnv,
 		Euid:      os.Geteuid(),
 		Terminal:  isTerminal(int(os.Stdin.Fd())),
+		Console:   stdinConsole{fd: int(os.Stdin.Fd())},
 		Pid:       os.Getpid(),
 		GOOS:      runtime.GOOS,
 		GOARCH:    runtime.GOARCH,
