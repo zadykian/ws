@@ -88,7 +88,8 @@ notifies on: Rex tells of a session that waits by its program's status.
 and its five plugins: `design`, `docs`, `flow`, `lean` and `lint`. Each side's claude takes them
 for the user, so every project of that user has them on. Where claude lists no marketplace of that
 name, the side's command runs `claude plugin marketplace add`, which clones it at its default
-branch. It then runs `claude plugin install --scope user` for each plugin that
+branch. It lists the marketplaces again, and a name or a source other than the file's fails the
+run. It then runs `claude plugin install --scope user` for each plugin that
 `claude plugin list` lacks as enabled at user scope. The install enables the plugin, a disabled one
 too, and asks nothing. None of it needs a claude login.
 
