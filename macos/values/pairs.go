@@ -10,9 +10,6 @@ import (
 // pairs checks the keys that go together, as Parse read them, and returns the first refusal. Each
 // key passed its own check, so that a network and an address parse.
 func pairs(c Conf) []Error {
-	if c.Host != "" {
-		return guestPairs(c)
-	}
 	refuse := func(msg string) []Error { return []Error{{0, msg}} }
 	switch {
 	case (c.LAN == "") != (c.LANAddress == ""):
@@ -29,28 +26,6 @@ func pairs(c Conf) []Error {
 	if away := foreign(c); len(away) > 0 {
 		return refuse("WS_TARGET=" + c.Target + " has another target's key: " +
 			strings.Join(away, " ") + " (macos/values/README.md)")
-	}
-	return ikewardPairs(c)
-}
-
-// guestPairs checks a guest's file, whose WS_HOST gives the way: the host's endpoint, its router's
-// name and its cable. The guest has none of its own, and no port that a router forwards to its 22.
-func guestPairs(c Conf) []Error {
-	var own []string
-	for _, k := range []struct{ name, value string }{
-		{"WS_LAN", c.LAN}, {"WS_LAN_ADDRESS", c.LANAddress}, {"WS_REMOTE", c.Remote},
-		{"WS_REMOTE_PORT", c.RemotePort}, {"WS_CABLE_SERVICE", c.CableService}, {"WS_CABLE_PORT", c.CablePort},
-	} {
-		if k.value != "" {
-			own = append(own, k.name)
-		}
-	}
-	if c.Target != "lan" {
-		own = append(own, "WS_TARGET")
-	}
-	if len(own) > 0 {
-		return []Error{{0, "WS_HOST=" + c.Host + " names the host's way: a guest holds none of " +
-			strings.Join(own, " ") + " (macos/values/README.md)"}}
 	}
 	return ikewardPairs(c)
 }

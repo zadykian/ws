@@ -154,8 +154,6 @@ A host opens the values of its guests and its own by its secrets key, an age ide
 seals. Its recipient, `/var/lib/ws/secrets-key/secrets-key.pub`, `age1` and 58 characters, is a recipient
 twice, under the label of the host's hostname: in `fnox.toml`'s table and in its profile file's,
 `fnox.HOSTNAME.toml` ([The recipients](../../../ubuntu/roles/secrets/README.md#the-recipients)).
-A guest's SSH host key of old, from when a guest took its own, stays in the tables under its own
-label. Its drop takes it and the guest's profile file.
 
 The Go package here edits a table by its lines, `nano` first, then `backup`, then the servers by
 name, and keeps every other byte of the file. A table with a line of another form, a comment
@@ -193,11 +191,10 @@ sets the Mac up with it:
 
 Run `ws macos secrets add HOST` as yourself, with the Nano plugged in, once init has run and ws's
 `install.sh` and `ws ubuntu host setup` have ended at the host
-([the runbook](../../runbook.md#ws-on-ws)). HOST is a server of the Mac's whose file names no
-`WS_HOST`, a cloud VM too, whether a guest names it yet or not. Before the tunnel is up,
-`--address` and `--port` reach it as ssh's `HostName` and `Port`. add refuses a guest, whose host
-keeps its secrets, and names that host to add instead. It refuses a server whose own file ws
-refuses. It asks its questions at a terminal alone, and where it has a question and no terminal, it
+([the runbook](../../runbook.md#ws-on-ws)). HOST is a server of the Mac's, a cloud VM too: a guest
+has no file on the Mac, and its host keeps its secrets. Before the tunnel is up, `--address` and
+`--port` reach it as ssh's `HostName` and `Port`. add refuses a server whose own file ws refuses. It
+asks its questions at a terminal alone, and where it has a question and no terminal, it
 refuses with no change. The command:
 
 1. Takes HOST's ed25519 key from `~/.ssh/known_hosts`, which ssh's link to it rests on. Where it
@@ -247,9 +244,7 @@ out of the secrets first. A removed server then opens no value that changes afte
 ([After remove](#after-remove)). A host's key is the label of its
 hostname. remove reads it by `ssh NAME hostname`, with no prompt and ten seconds to connect, so
 that a host that `known_hosts` does not hold is none to ask. It drops the label whatever secrets key
-it holds, as a secrets key that the host rebuilt since add matches no key. A guest's key is its ed25519
-line in `~/.ssh/known_hosts`, a recipient still where add once took the guest. A guest counts so
-whatever clash its file has, as it names its host.
+it holds, as a secrets key that the host rebuilt since add matches no key.
 
 Where remove reads none, it cannot tell which key is NAME's. The host may be down, or add may
 never have run. Or `ssh-keygen -R` emptied the line while the key stays a recipient. The secrets
@@ -257,19 +252,16 @@ then stay as they are, and remove prints a line to drop the hostname's recipient
 by hand. Else, in a temporary clone, remove:
 
 1. Lists the repository's deploy keys by gh, so that gh's login fails before a touch.
-2. Takes the label, or the guest's key, from every table of recipients, as above. A guest's own
-   profile file goes whole, as no guest holds a secret now. It encrypts again the values of each
+2. Takes the label from every table of recipients, as above. It encrypts again the values of each
    changed file that holds one, with the Nano's PIN and a touch.
 3. Lands the changed files by a pull request, and opens none where the table held none.
-4. Deletes each deploy key titled with the hostname, or, for a guest, each that holds the key,
-   whatever its title. A rerun after step 3 landed still deletes it.
+4. Deletes each deploy key titled with the hostname. A rerun after step 3 landed still deletes it.
 
 A failure in any step stops remove with the server whole, so it runs again. The steps need the
 network, gh's login and the Nano. Where they cannot work, `--skip-secrets` leaves the secrets as
 they are. So does a Mac where init never ran, which has no fnox key file to encrypt with. remove
-then goes on. It prints a line that names what to drop by hand from a Mac that can. For a guest
-it names the key, whose last copy on the Mac goes as remove drops NAME from `~/.ssh/known_hosts`.
-A key that remove leaves in the secrets so, add lists at its next run.
+then goes on. It prints a line that names what to drop by hand from a Mac that can. A key that
+remove leaves in the secrets so, add lists at its next run.
 
 After the secrets, and before the host, remove takes ikeward's profile off where NAME's file holds
 its keys, as [`ws macos ikeward uninstall`](../ikeward/README.md#the-uninstall) does. Where ikeward
