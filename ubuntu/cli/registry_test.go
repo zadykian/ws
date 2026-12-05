@@ -6,12 +6,13 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The registry's units are the host's alone: a guest reads the mirrors through its handles.
 func TestRegistryIsTheHostsAlone(t *testing.T) {
 	for side, v := range sideValues(t) {
-		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount"} {
+		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "file/registry-service", "state/registry-instances"} {
 			if has := slices.Contains(specLines(t, side, v), name); has != (side == "host") {
 				t.Errorf("the %s has %s = %v", side, name, has)
 			}
@@ -26,6 +27,8 @@ func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "tree/registry", "state/registry-datasets")
 	before(t, "state/incus-pool", "state/registry-datasets")
 	before(t, "state/registry-datasets", "service/registry-mount")
+	before(t, "service/registry-mount", "file/registry-service")
+	before(t, "file/registry-service", "state/registry-instances")
 }
 
 // --check names the datasets that are due, and makes none.
@@ -42,5 +45,20 @@ func TestRegistryDatasetsCheckFailsWhereADatasetIsDue(t *testing.T) {
 		if strings.Contains(c, "zfs create") {
 			t.Errorf("--check ran %s", c)
 		}
+	}
+}
+
+// The default values name three mirrors, each of which the check finds due, and the file for the
+// guests with them. Nothing is written.
+func TestRegistryInstancesCheckNamesTheDefaultMirrors(t *testing.T) {
+	p := rootProcess()
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "instances", "--check")
+	for _, want := range []string{"start ws-registry@docker.io.service", "start ws-registry@ghcr.io.service", "start ws-registry@mcr.microsoft.com.service", values.MirrorsFile} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr lacks %q: %q", want, stderr)
+		}
+	}
+	if status != 1 || len(p.Machine.(*effecttest.Machine).Files) != 0 {
+		t.Errorf("status = %d, files = %v", status, p.Machine.(*effecttest.Machine).Files)
 	}
 }
