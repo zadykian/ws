@@ -173,6 +173,20 @@ func TestForksPruneCallsTheRootSocket(t *testing.T) {
 	}
 }
 
+// The daily timer's service runs forks prune, a command of the tree, after the fork service.
+func TestPruneTimerRunsForksPrune(t *testing.T) {
+	text, err := os.ReadFile("../roles/fork/files/ws-forks-prune.service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(text), "\nExecStart=/usr/local/bin/ws ubuntu host forks prune\n") || !strings.Contains(string(text), "\nAfter=ws-forks.service\n") {
+		t.Errorf("ws-forks-prune.service = %q, want forks prune after the service", text)
+	}
+	if c, _, err := newForksCmd(enginecli.Env{}, "", nil).Find([]string{"prune"}); err != nil || c.Name() != "prune" {
+		t.Errorf("forks prune = %v, %v, want the command", c, err)
+	}
+}
+
 // The service tells systemd READY=1 at the socket that NOTIFY_SOCKET names, and nothing where it
 // names none.
 func TestNotifyReadySendsReadyToTheSocket(t *testing.T) {
