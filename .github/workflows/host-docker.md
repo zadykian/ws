@@ -3,8 +3,9 @@
 [docker-volume-checks.sh](../docker-volume-checks.sh) runs the host job's case of `ci`'s Docker
 volume ([the volume](../../ubuntu/roles/incus/storage.md#the-docker-volume)), as root on the host,
 after [host-checks.sh](../host-checks.sh) finds `ci` running. The runner's pool is 48 GiB, and `ci`
-holds `docker: 8GiB` beside its disk of 24 GiB, which the pool reserves whole. The 16 GiB outside
-the reservations take `ci`'s snapshot.
+holds `docker: 8GiB` beside its disk of 24 GiB, which the pool reserves whole. What the pool
+holds outside its reservations, `ci`'s and the registries' ([host-registry](host-registry.md)),
+takes `ci`'s snapshot.
 
 - `ci`'s device `docker` has the source `ci-docker` and the path `/var/lib/docker`.
 - The volume's dataset, `ws/custom/default_ci-docker`, holds `refquota` and `refreservation` of
