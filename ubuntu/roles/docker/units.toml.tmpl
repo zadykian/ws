@@ -35,13 +35,26 @@ path = "/etc/systemd/system/docker.slice"
 template = "files/docker.slice.tmpl"
 after = "{{ if eq side "host" }}state/docker-dns{{ else }}file/docker-resolved{{ end }}"
 
+# A guest's containerd keeps its root on the volume of Docker's data, as the page says. A drop-in, as
+# containerd.io's own config file is a conffile of its package. A host's Docker data is its own.
+[service.containerd]
+unit = "containerd.service"
+enabled = true
+run = "running"
+after = "file/docker-slice"
+when = { side = "guest" }
+
+[[service.containerd.file]]
+path = "/etc/systemd/system/containerd.service.d/ws.conf"
+source = "files/containerd.conf"
+
 # One restart for both files, which live-restore carries the running containers past. dockerd
 # checks daemon.json before it replaces the live one.
 [service.docker]
 unit = "docker.service"
 enabled = true
 run = "running"
-after = "file/docker-slice"
+after = "{{ if eq side "host" }}file/docker-slice{{ else }}service/containerd{{ end }}"
 
 [[service.docker.file]]
 path = "/etc/systemd/system/docker.service.d/override.conf"
