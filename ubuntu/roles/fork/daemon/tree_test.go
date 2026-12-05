@@ -44,6 +44,25 @@ func TestSubtreeEndsOnACycle(t *testing.T) {
 	}
 }
 
+// The ancestors run from the parent to the listed guest, and a cycle or a gap ends them.
+func TestAncestorsEndOnACycle(t *testing.T) {
+	tree := treeOf(t, family(t))
+	if got := tree.Ancestors("a-1-1"); !slices.Equal(got, []string{"a-1", "a"}) {
+		t.Errorf("Ancestors(a-1-1) = %v, want a-1, a", got)
+	}
+	if got := tree.Ancestors("a"); len(got) != 0 {
+		t.Errorf("Ancestors(a) = %v, want none", got)
+	}
+	cycle := treeOf(t, incusList(t,
+		held{name: "x", id: 900001, parent: "y"}, held{name: "y", id: 900002, parent: "x"}, held{name: "z", id: 900003, parent: "z"},
+		held{name: "o", id: 900004, parent: "gone"}))
+	for name, want := range map[string][]string{"x": {"y"}, "z": nil, "o": nil} {
+		if got := cycle.Ancestors(name); !slices.Equal(got, want) {
+			t.Errorf("Ancestors(%s) = %v, want %v", name, got, want)
+		}
+	}
+}
+
 // A fork whose parent is gone is below no guest, so it shows to the host's root alone.
 func TestOrphanShowsToRootAlone(t *testing.T) {
 	tree := treeOf(t, incusList(t, held{name: "a", id: 900001}, held{name: "lost-1", id: 900002, parent: "lost"}))

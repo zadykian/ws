@@ -103,6 +103,23 @@ host's, which Incus binds. They are read from `/proc/self/mountinfo`, so a resta
 keeps them. After a boot, the parts' reconcile mounts each again, and takes down the mount and
 directory of a fork that is gone.
 
+### A fork's disk in its ancestors
+
+Each ancestor of a fork, and no other instance, holds a disk device `fork-N`, N the fork's id less
+900000. Its source is the mount's `rootfs`, and its keys `path=/forks/NAME`, `readonly=true` and
+`shift=true`. So `main` reads `/forks/main-3` and `/forks/main-3-1`, and its root owns their
+files, as the fork's root does. A write there fails. The create adds the device to each ancestor,
+running or stopped. Its copy takes the parent's devices, so it drops those of the parent's forks
+first: a fork sees nothing of its parent's or a sibling's.
+
+The view is live: a reader may meet a file half-written. Git's fetch from such a path is safe, as
+git writes an object whole before it names it. Git also restricts the options and hooks that its
+server side, upload-pack, runs. Any other git command in a fork's repository there, as `git status`
+or `git diff`, runs that repository's config, as `core.fsmonitor`, as the ancestor's root, which
+owns the files. So an ancestor fetches a fork's branch, and diffs it in a repository of its own.
+It shows the root alone, not the fork's Docker volume, and a stopped fork as a running one. A
+removal takes the devices first, then the mount, as a bind in an ancestor keeps the dataset busy.
+
 ## The guard
 
 A fork's work leaves it by its own push alone, so the guard asks what a fork holds that its birth
