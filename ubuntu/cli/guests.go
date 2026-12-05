@@ -12,6 +12,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/aptcache"
 	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
@@ -104,9 +105,9 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
-		Short: "delete a guest with its disk, its Docker volume and its snapshots, after asking",
+		Short: "delete a guest with its disk, its Docker and claude volumes and its snapshots, after asking",
 		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk, " +
-			"its Docker volume and the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
+			"its Docker volume, its claude volume, with claude's transcripts, memory and login, and the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
 			"sockets on the host, with its line of " +
 			"tmpfiles's config, and its tunnel on the host: the interface wgN of the slot " +
 			"that its values name, its key and its peers' keys, so that the next guest of the slot gets a key of " +
@@ -138,12 +139,12 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			}
 			t, noTunnel := removedTunnel(p.Machine, name)
 			holder := slices.IndexFunc(v.Incus.Guests, func(g values.Guest) bool { return noTunnel == nil && g.Link() == t.Link() })
-			what := "its disk, its Docker volume and its snapshots"
+			what := "its disk, its Docker volume, its claude volume and its snapshots"
 			switch {
 			case holder >= 0:
-				what = fmt.Sprintf("its disk, its Docker volume, its snapshots and its tunnel %s on the host, which %s holds now", t.Link(), v.Incus.Guests[holder].Name)
+				what = fmt.Sprintf("its disk, its Docker volume, its claude volume, its snapshots and its tunnel %s on the host, which %s holds now", t.Link(), v.Incus.Guests[holder].Name)
 			case noTunnel == nil:
-				what = "its disk, its Docker volume, its snapshots and its tunnel " + t.Link() + " on the host"
+				what = "its disk, its Docker volume, its claude volume, its snapshots and its tunnel " + t.Link() + " on the host"
 			}
 			_, _ = fmt.Fprintf(c.ErrOrStderr(), "Delete the guest %s, with %s%s? (yes/no) [no]: ", name, what, sub.question())
 			answer, err := bufio.NewReader(c.InOrStdin()).ReadString('\n')
@@ -170,6 +171,10 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			volErr := incus.RemoveVolume(c.Context(), p.Machine, incus.DockerVolumeName(name))
 			if volErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its Docker volume %s\n", incus.DockerVolumeName(name))
+			}
+			claudeErr := incus.RemoveVolume(c.Context(), p.Machine, handles.ClaudeVolume(name))
+			if claudeErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its claude volume %s\n", handles.ClaudeVolume(name))
 			}
 			// A failed directory goes last: the tunnel's key must not stay for the next guest of the slot.
 			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its key stays, as GitHub knows it.
@@ -213,7 +218,12 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 				volErr = fmt.Errorf("the guest %s is deleted, but not its Docker volume: delete it with incus storage volume delete %s %s: %w",
 					name, incus.PoolName, incus.DockerVolumeName(name), volErr)
 			}
-			if err := errors.Join(forkErr, dirErr, volErr); err != nil {
+			if claudeErr != nil {
+				claudeErr = fmt.Errorf("the guest %s is deleted, but not its claude volume, which forks of it may still name: "+
+					"delete it with incus storage volume delete %s %s once they are gone: %w",
+					name, incus.PoolName, handles.ClaudeVolume(name), claudeErr)
+			}
+			if err := errors.Join(forkErr, dirErr, volErr, claudeErr); err != nil {
 				return err
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "On the Mac, run: ws macos remove %s\n", name)
