@@ -16,7 +16,8 @@ func TestFailedCreateLeavesNoInstanceVolumeOrDirectory(t *testing.T) {
 		copyErr  error
 		instance bool
 	}{
-		"the copy": {copyErr: errors.New("no room")},
+		"the copy":       {copyErr: errors.New("no room")},
+		"the machine-id": {fail: "incus file push --uid 0 --gid 0 --mode 0444 - a-2/etc/machine-id", instance: true},
 	} {
 		svc, m, f := lifecycleHost(t)
 		copyResults(t, m)
