@@ -2,17 +2,17 @@
 
 The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork is a copy-on-write
 clone of a guest, in which one agent session works. This part of the service lists forks, holds
-their bounds, makes them and runs commands in them. The operations that remove a fork come with
-the parts of [the plan](https://github.com/zadykian/ws/issues/1935). The role is the units of
-[its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and `mise.guest.toml`
-([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`, which runs
-`ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its commands are
-`ws ubuntu host forks` and `ws ubuntu guest fork`.
+their bounds, makes them, runs commands in them and keeps the host's semaphores. The operations
+that remove a fork come with the parts of [the plan](https://github.com/zadykian/ws/issues/1935).
+The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and
+`mise.guest.toml` ([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`,
+which runs `ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its
+commands are `ws ubuntu host forks` and `ws ubuntu guest fork`.
 
 | Unit | What it does |
 | --- | --- |
 | `service/fork` | Writes `ws-forks.service`, enables and starts it, after `state/incus-guests`. |
-| `state/fork-sync` | Reads `WS_FORKS` again, and listens for each guest that has a directory. |
+| `state/fork-sync` | Reads `WS_FORKS` and `WS_SEMAPHORES` again, and listens for each guest that has a directory. |
 
 ## The service
 
@@ -127,13 +127,28 @@ levels below a listed guest, 1 to 8. `idle` and `keep` are whole minutes, hours 
 `running` of 0 refuses each new fork, which is the way to turn them off. A key that the table
 lacks, or a value past its bound, fails the load.
 
+## Semaphores
+
+With forks, many sessions may start their heaviest tasks at once. The host's values name counting
+semaphores, which the service holds for every guest and fork of the host, as `WS_SEMAPHORES`:
+
+```yaml
+WS_SEMAPHORES: {itest: 2, build: 4}
+```
+
+A name is a lower-case letter, then letters, digits and dashes, 32 at most, and a count takes 1 to
+1024. The map is empty by default. The service gives a slot of a name to the first caller in line.
+A caller that holds a name of count 1 and asks for it again waits on itself. `reload` reads the
+counts again, for the slots taken after it. A lowered count keeps its holders, and grants no slot
+until they fall below it. A name that goes keeps its holders until they end, and its waiters fail.
+
 ## The commands
 
 | Command | What it does |
 | --- | --- |
 | `ws ubuntu host forks serve` | The service, until SIGTERM. |
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
-| `ws ubuntu host forks reload` | Reads `WS_FORKS`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
+| `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
