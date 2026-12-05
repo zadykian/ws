@@ -36,8 +36,9 @@ steps, and each role's README says what it sets up.
   ([values.go](../../ubuntu/values/values.go)).
 - A host's secret is an input of a role's `mise.secrets.toml`, in the one form the frame's page
   gives ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)). It writes no file
-  of mise's: a `credential` unit seals each, but two roles' inputs. ikeward's install reads its
-  own from the run's env, and otelcol's `claude.env`, which a unit writes, holds its endpoint. Go
+  of mise's: a `credential` unit seals each, but three roles' inputs. ikeward's install and
+  tailscale's up read their own from the run's env, and otelcol's `claude.env`, which a unit
+  writes, holds its endpoint. Go
   reads a value from the run's env in the secrets task's run alone, or from that file, and no
   other ([env.go](../../engine/cli/env.go)). A guest's units read no input.
   Of the commands that ws starts, only one of ws's own sees an input in its env: the server's
