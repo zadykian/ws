@@ -4,20 +4,59 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// noReload is the fork service's reload where a test asks none.
-func noReload(context.Context) error { return nil }
+// fakeForks is the fork service as guests remove sees it: its forks, their checks' replies by name,
+// and the calls it took. made holds the forks that the guest makes before each list, by its count.
+type fakeForks struct {
+	entries   []wire.Entry
+	listErr   error
+	reloadErr error
+	checks    map[string]wire.RemoveReply
+	made      map[int][]wire.Entry
+	lists     int
+	reloads   int
+	removed   []string
+}
 
-// removeOldReloading is removeOldWith with the fork service's reload.
-func removeOldReloading(m *effecttest.Machine, u effect.Units, reload func(context.Context) error, answer string) (string, string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m}, u, reload)
+func (f *fakeForks) Reload(context.Context) error {
+	f.reloads++
+	return f.reloadErr
+}
+
+func (f *fakeForks) List(context.Context) ([]wire.Entry, error) {
+	f.lists++
+	f.entries = append(f.entries, f.made[f.lists]...)
+	return slices.Clone(f.entries), f.listErr
+}
+
+func (f *fakeForks) Remove(_ context.Context, req wire.RemoveRequest) (wire.RemoveReply, error) {
+	reply, ok := f.checks[req.Name]
+	if !ok {
+		reply.Forks = []string{req.Name}
+	}
+	if !req.Check {
+		if !req.Force || !req.Tree {
+			return wire.RemoveReply{}, errors.New("a guest's removal takes its forks by force and whole")
+		}
+		f.removed = append(f.removed, reply.Forks...)
+		f.entries = slices.DeleteFunc(f.entries, func(e wire.Entry) bool { return slices.Contains(reply.Forks, e.Name) })
+		reply.Guarded = nil
+	}
+	return reply, nil
+}
+
+// removeOldForks runs guests remove old over the fork service, with the answer.
+func removeOldForks(m *effecttest.Machine, u effect.Units, forks guestForks, answer string) (string, string, error) {
+	c := newGuestsCmd(enginecli.Env{Machine: m}, u, forks)
 	var out, errs bytes.Buffer
 	c.SetArgs([]string{"remove", "old"})
 	c.SetIn(strings.NewReader(answer))
@@ -30,15 +69,75 @@ func removeOldReloading(m *effecttest.Machine, u effect.Units, reload func(conte
 // A guest's end takes its listener of the fork service with it: remove asks the service to read the
 // directories again once the guest's is gone. A service that is down only warns.
 func TestGuestsRemoveReloadsTheForkService(t *testing.T) {
-	m := removeMachine()
-	asked := 0
-	_, _, err := removeOldReloading(m, &effecttest.Units{}, func(context.Context) error { asked++; return nil }, "yes\n")
-	if err != nil || asked != 1 {
-		t.Errorf("err = %v, asked %d times, want once", err, asked)
+	forks := &fakeForks{}
+	if _, _, err := removeOldForks(removeMachine(), &effecttest.Units{}, forks, "yes\n"); err != nil || forks.reloads != 1 {
+		t.Errorf("err = %v, asked %d times, want once", err, forks.reloads)
 	}
-	m = removeMachine()
-	out, errs, err := removeOldReloading(m, &effecttest.Units{}, func(context.Context) error { return errors.New("down") }, "yes\n")
+	out, errs, err := removeOldForks(removeMachine(), &effecttest.Units{}, &fakeForks{reloadErr: errors.New("down")}, "yes\n")
 	if err != nil || !strings.Contains(errs, "warning: the fork service did not drop") || !strings.Contains(out, "ws macos remove old") {
 		t.Errorf("a down service: out %q, errs %q, err %v", out, errs, err)
+	}
+}
+
+// oldsForks is a service that holds old's forks old-1, with old-1-1 below it, and old-2, where
+// old-1-1 holds work in /src.
+func oldsForks() *fakeForks {
+	return &fakeForks{
+		entries: []wire.Entry{{Name: "old-1", Parent: "old"}, {Name: "old-1-1", Parent: "old-1"}, {Name: "old-2", Parent: "old"}, {Name: "b-1", Parent: "b"}},
+		checks: map[string]wire.RemoveReply{
+			"old-1": {Forks: []string{"old-1", "old-1-1"}, Guarded: []wire.Work{{Name: "old-1-1", Repos: []wire.Repo{{Path: "/src", Commits: 1}}}}},
+			"old-2": {Forks: []string{"old-2"}},
+		},
+	}
+}
+
+// A guest with forks asks once, naming them and the work they hold. Its yes removes them, each
+// subtree whole, before the guest.
+func TestGuestsRemoveAsksOnceForItsForks(t *testing.T) {
+	m, forks := removeMachine(), oldsForks()
+	out, errs, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n")
+	if err != nil || strings.Count(errs, "? (yes/no)") != 1 ||
+		!strings.Contains(errs, "and its forks old-1, old-1-1, old-2, whose work goes too: old-1-1 in /src?") {
+		t.Fatalf("errs %q, err %v, want one question naming the forks and old-1-1's work", errs, err)
+	}
+	if strings.Join(forks.removed, " ") != "old-1 old-1-1 old-2" || !strings.Contains(out, "removed the fork old-1-1\n") {
+		t.Errorf("removed %q, out %q, want old's forks", forks.removed, out)
+	}
+	if i := strings.Index(out, "removed the fork old-2"); i < 0 || i > strings.Index(out, "deleted the guest old") {
+		t.Errorf("out %q, want the forks removed before the guest", out)
+	}
+}
+
+// A fork that the guest makes during the question, or as its forks go, goes too, so that none
+// outlives the guest.
+func TestGuestsRemoveTakesTheForksMadeMeanwhile(t *testing.T) {
+	m, forks := removeMachine(), oldsForks()
+	forks.made = map[int][]wire.Entry{2: {{Name: "old-3", Parent: "old"}}, 3: {{Name: "old-4", Parent: "old"}}}
+	out, _, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n")
+	if err != nil || strings.Join(forks.removed, " ") != "old-1 old-1-1 old-2 old-3 old-4" {
+		t.Fatalf("err %v, removed %q, want old-3 and old-4 too", err, forks.removed)
+	}
+	if i := strings.Index(out, "removed the fork old-4"); i < strings.Index(out, "deleted the guest old") {
+		t.Errorf("out %q, want old-4 swept once the guest is gone", out)
+	}
+}
+
+// A no keeps the guest and its forks.
+func TestGuestsRemoveNoKeepsTheForks(t *testing.T) {
+	m, forks := removeMachine(), oldsForks()
+	if _, _, err := removeOldForks(m, &effecttest.Units{}, forks, "no\n"); err == nil || len(forks.removed) > 0 {
+		t.Errorf("err %v, removed %q, want a refusal and none removed", err, forks.removed)
+	}
+}
+
+// Where the service does not answer and Incus holds a fork of the guest, the guest stays, so that
+// no fork outlives it.
+func TestGuestsRemoveRefusesWhereTheServiceIsDown(t *testing.T) {
+	m := removeMachine()
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},` +
+		`{"name":"old-1","status":"Stopped","profiles":["ws-fork"],"config":{"user.ws.parent":"old"}}]`)}
+	_, _, err := removeOldForks(m, &effecttest.Units{}, &fakeForks{listErr: errors.New("down")}, "yes\n")
+	if err == nil || !strings.Contains(err.Error(), "removes the forks of old first, does not answer") || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "run incus delete") }) {
+		t.Errorf("err %v, calls %q, want a refusal and no delete", err, m.Calls)
 	}
 }

@@ -30,7 +30,7 @@ const (
 // runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
 // output and the error.
 func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"}, &effecttest.Units{}, noReload)
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"}, &effecttest.Units{}, &fakeForks{})
 	var out bytes.Buffer
 	c.SetArgs(args)
 	c.SetIn(strings.NewReader(stdin))
@@ -52,7 +52,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
 	m.Results[labPubPush] = effecttest.Result{}
 	m.Results[mirrorsPush] = effecttest.Result{}
-	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, noReload)
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, &fakeForks{})
 	c.SetArgs([]string{"setup", "lab"})
 	c.SetOut(&bytes.Buffer{})
 	c.SetErr(&bytes.Buffer{})
@@ -172,7 +172,7 @@ func (stuckUnits) Stop(context.Context, string) error { return errors.New("busy"
 
 // removeOldWith is removeOld with systemd's units u.
 func removeOldWith(m *effecttest.Machine, u effect.Units, answer string) (string, string, error) {
-	return removeOldReloading(m, u, noReload, answer)
+	return removeOldForks(m, u, &fakeForks{}, answer)
 }
 
 func TestGuestsRemoveDeletesTheGuestsTunnelAfterTheGuest(t *testing.T) {
