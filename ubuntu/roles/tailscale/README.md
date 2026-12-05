@@ -25,6 +25,37 @@ address, so that a device reaches the host directly where a NAT allows it. A dev
 that blocks it reaches the host through Tailscale's relays. TCP 22 stays open to any address, as
 the [host's firewall](../security/README.md#the-hosts-firewall) says.
 
+## The input
+
+The OAuth client's secret is the host's input `WS_TAILSCALE_AUTHKEY`, which `mise.secrets.toml`
+declares ([Secret inputs](../frame/README.md#secret-inputs)). It sits in the host's fnox profile,
+and empty where the host has no client. The secrets task's run alone sets it. No file of mise's
+holds it, and ws's own command reads it from the run's env.
+
+The secret is the client's, `tskey-client-...`. It never expires, and the node that it joins
+holds no key that expires, as a node under a tag has none. An auth key would last 90 days at most.
+The client has the scope `auth_keys` and the tag `tag:ws-host`, which the policy's `tagOwners`
+names.
+
+## The command
+
+`ws ubuntu host tailscale up` reads the node by `tailscale status --json` and `tailscale debug
+prefs`. It does nothing, and says so, where the run holds no key. It runs `tailscale up` where the
+node is logged out or holds no tag, and `tailscale set` where a joined node's settings are others.
+The settings are the role's:
+
+- `--netfilter-mode=off`: tailscaled adds no rule of its own to the host's netfilter.
+- `--accept-dns=false`: the host keeps its resolver.
+- `--accept-routes=false`: the host takes no route from a peer.
+- `--auto-update=false`, by `set` alone: a new tailnet starts with auto-update on, and mise
+  moves the package to the repository's latest.
+
+`up` takes the key by `--auth-key=file:`, from `/run/ws-tailscale/authkey`, mode 0600 in a
+directory of 0700, which it removes after, whether `up` fails or not. The file holds the key with
+`?ephemeral=false&preauthorized=true`: an OAuth client's key makes an ephemeral node unless it says
+not. No argument, line or error holds the key. `--reset` keeps the call whole, as `up` refuses
+a call that omits a setting that the node holds.
+
 ## The policy
 
 [policy.hujson](policy.hujson) is the tailnet's policy. ws never sends it: the maintainer pastes
