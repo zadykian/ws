@@ -27,44 +27,12 @@ as under `sudo -i`, so the unit tells it that root is meant.
 ## User settings
 
 Next, `ws ubuntu guest claude settings` adds to `~/.claude/settings.json` what it lacks of the
-permission set `developer`, and of the role's choices. A guest is a developer's machine, so no value
-changes its set. Each set is a file of the role's, in `files/settings/permissions`, with the keys it
-adds:
-
-- `read-only`, which no guest takes: `Read`, and Bash rules for commands that only read, such as
-  `ls`, `grep` and `git status`. A Bash rule admits every option, so none of its commands takes one
-  that runs a command or writes a file.
-- `developer`: `Edit`, `Write`, the web, git, go, make, Docker's build and run, gh's reads,
-  `gh pr create` and more. It denies the usual forms of a push to `main`. A rule matches the
-  command as written, so these stop the usual forms, not every one.
-
-The choices, in `files/settings/choices.json`, go in with each set:
-
-- `model` `opus`, at the `effortLevel` `xhigh`.
-- `theme` `dark` and `editorMode` `normal`.
-- `autoCompactEnabled` on, and `autoCompactWindow` 300000 tokens.
-- `autoUpdatesChannel` `latest`.
-- `bashOutputMaxChars` 12000, how many characters of a command's output claude receives inline.
-- `outputStyle` `Concise`.
-- `awaySummaryEnabled` off, and `skipWorkflowUsageWarning` on.
-- `agentPushNotifEnabled` on.
-- `worktree.baseRef` `fresh`.
-- `permissions.defaultMode` `auto`.
-- `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` and `env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`,
-  each `8`.
-
-In `auto` mode claude's own check passes or refuses an action that no rule names, with no prompt. So
-a set's `allow` rules name what runs with no check, not the limit of what claude does. A `deny` rule
-still refuses.
-
-The command adds each rule that `permissions.allow` or `permissions.deny` lacks, and each key the
-file lacks, in `env`, `permissions` and `worktree` too. It keeps every value already there and
-every other key, such as the telemetry's in `env` and another program's hook. It writes the file
-only where it adds something. `--check` names each key it would add by its path, as `env.NAME`,
-never a value, as the file may hold tokens, and writes nothing.
-
-It sets no attribution there, so claude's own stays on ([Attribution](#attribution)). Nor does
-it set the channel claude notifies on: Rex tells of a session that waits by its program's status.
+permission set `developer`, and of the choices. A guest is a developer's machine, so no value
+changes its set. The sets, the choices and how the command merges them are
+[claude's settings](../../../internal/claudecfg/README.md). It keeps every value already there and
+every other key, such as the telemetry's in `env` and Rex's hook. `--check` names each key it
+would add by its path, as `env.NAME`, never a value, and writes nothing. claude's own attribution
+stays on ([Attribution](#attribution)).
 
 Bypass mode, which skips every permission prompt, stays off as root: claude refuses it there, and
 ws sets nothing that lifts the refusal.

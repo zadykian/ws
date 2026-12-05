@@ -1,4 +1,4 @@
-package settings
+package claudecfg
 
 import (
 	"context"
@@ -10,11 +10,11 @@ import (
 )
 
 const (
-	settingsPath = "/root/.claude/settings.json"
-	writeCall    = `env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh ` + settingsPath
+	settingsPath = "/home/u/.claude/settings.json"
+	writeCall    = `sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh ` + settingsPath
 )
 
-var roleFiles = fstest.MapFS{
+var setFiles = fstest.MapFS{
 	"files/settings/permissions/read-only.json": {Data: []byte(`{"permissions":{"allow":["Read"]}}`)},
 	"files/settings/choices.json":               {Data: []byte(`{"model":"opus","theme":"dark"}`)},
 }
@@ -22,10 +22,10 @@ var roleFiles = fstest.MapFS{
 func newSettings(set string) (*effecttest.Machine, UserSettings) {
 	m := effecttest.NewMachine()
 	m.Results[writeCall] = effecttest.Result{}
-	return m, UserSettings{M: m, User: rootUser, Files: roleFiles, Permissions: set}
+	return m, UserSettings{File: File{M: m, Home: "/home/u", Pass: m.PassInput}, Files: setFiles, Permissions: set}
 }
 
-// The plan writes nothing, the run writes the file as root, and a second plan finds nothing due.
+// The plan writes nothing, the run writes the file as its owner, and a second plan finds nothing due.
 func TestUserSettingsCreatesTheFile(t *testing.T) {
 	m, s := newSettings("read-only")
 	got, err := s.Plan(context.Background())
@@ -70,7 +70,7 @@ func TestUserSettingsKeepsWhatIsThere(t *testing.T) {
 	}
 }
 
-func TestUserSettingsRefusesASetTheRoleLacks(t *testing.T) {
+func TestUserSettingsRefusesASetItLacks(t *testing.T) {
 	for _, set := range []string{"wide", "../choices", ""} {
 		_, s := newSettings(set)
 		if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "no permission set") {
