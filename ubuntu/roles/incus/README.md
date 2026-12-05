@@ -139,6 +139,10 @@ down. A change to the file or to the table in force, hooks included, reloads it,
 checks first. The set's elements are no part of that comparison, so `state/incus-owned` mends one
 that a hand edit changed.
 
+The file ends with an include of the fork service's own, `/run/ws/forks/sets/forks.nft`, which
+holds each running fork's members of the sets. So a reload refills the sets with them in the same
+transaction, and a boot, which finds no file, loads the table all the same.
+
 ## ufw
 
 A host's ufw lets UDP 67 in on `incusbr0` from any address, as a guest asks for a lease before it

@@ -44,6 +44,9 @@ const (
 	// ParentKey is a fork's key that names its parent, the instance of its copy. A listed guest has
 	// none.
 	ParentKey = "user.ws.parent"
+	// ForkSets is the fork service's file of the running forks' elements in the host's sets. The
+	// table of sources includes it, so that a reload of the table keeps them.
+	ForkSets = "/run/ws/forks/sets/forks.nft"
 )
 
 // ForkPort is the host's name of the NIC of the fork whose id is id: ws-fN, N its id less IDBase.

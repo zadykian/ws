@@ -90,6 +90,18 @@ func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
 	}
 }
 
+// The table passes out the VPN by the set vpn4, and ends with the include of the forks' elements.
+func TestIncusSourcesRendersVPN4(t *testing.T) {
+	m, _ := sourcesMachine("chain\n")
+	applyUnit(t, slotUnits(t, m), "service/incus-sources")
+	table := string(m.Files[sourcesFile])
+	for _, line := range []string{"set vpn4 {", `oifname "ikeward0" iifname "incusbr0" ip saddr @vpn4 accept`, `include "/run/ws/forks/sets/*.nft"`} {
+		if !strings.Contains(table, line) {
+			t.Errorf("the table lacks %q:\n%s", line, table)
+		}
+	}
+}
+
 // A host that reboots loads the table with no run of ws after it, while Incus starts the guests
 // that boot.autostart names. The set holds their addresses from the load, and none with no guest.
 func TestSourcesTableLoadsWithNoElementForNoGuest(t *testing.T) {
