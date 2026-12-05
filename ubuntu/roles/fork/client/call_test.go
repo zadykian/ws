@@ -158,3 +158,21 @@ func TestACallEndsWhereItsContextDoes(t *testing.T) {
 		t.Errorf("err = %v, want context.Canceled", err)
 	}
 }
+
+// Create sends the label and the directory, and reads the fork that the service names.
+func TestCreateSendsLabelAndDir(t *testing.T) {
+	var got wire.CreateRequest
+	sock := serve(t, func(conn net.Conn, req wire.Request) {
+		if req.Op != wire.OpCreate || wire.Decode(req.Args, &got) != nil {
+			t.Errorf("request %+v", req)
+		}
+		reply(t, conn, wire.CreateReply{Fork: wire.Entry{Name: "a-1", Parent: "a", Label: "fix"}, New: true})
+	})
+	r, err := Create(t.Context(), sock, "fix", "/src")
+	if err != nil || r.Fork.Name != "a-1" || !r.New {
+		t.Errorf("Create = %+v, %v", r, err)
+	}
+	if got != (wire.CreateRequest{Label: "fix", Dir: "/src"}) {
+		t.Errorf("the service got %+v", got)
+	}
+}
