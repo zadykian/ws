@@ -40,3 +40,10 @@ bounded, a build by 300 seconds.
   registry then lists the tag `latest` of `ci/cache`. No run has shown that BuildKit exports to
   a registry behind an Incus proxy, so the case is unproved until the job
   runs.
+- `ws-registry-wipe.timer` is enabled, and a run of `ws-registry-wipe.service` under the mark keeps
+  the cache's repository.
+- 850 MiB of noise in the cache's mount passes 80% of its 1 GiB, and 3300 MiB in the mirrors' mount
+  passes 80% of their 4 GiB. A run of the service empties each mount and keeps it a ZFS mount. The
+  registry answers again within 60 seconds, and the cache's repository is gone, a 404. ZFS takes up
+  to 30 seconds to count the bytes, and the case waits that long. The mirrors go last, as no
+  later case reads them.
