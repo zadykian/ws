@@ -40,9 +40,9 @@ install -m 600 "$keys/key.pub" /root/.ssh/authorized_keys
 
 # Incus's pool is a sparse file on a loop device, as the runner has no spare partition. ZFS makes the
 # pool on the device itself, which ws's values name as a host's installer leaves a partition. Its
-# size passes the guest's quota, which the pool reserves whole.
+# size passes the guest's quotas, disk and Docker's volume, which the pool reserves whole.
 pool_file=/mnt/ws-pool.img
-truncate -s 32G "$pool_file"
+truncate -s 40G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
 # zram's device is small, as a trial swaps little, and waagent's swap file goes for it. ClickHouse's
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
@@ -53,7 +53,7 @@ mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 install -d -m 700 /etc/ws/guests/ci
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
     'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' \
-    'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' | install -m 600 /dev/stdin /etc/ws/values.yml
+    'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB, docker: 8GiB}' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/ci/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
