@@ -167,7 +167,8 @@ service answers.
 
 A guest holds a disk device `fork-N` of each fork below it, which the service adds and removes
 ([A fork's disk in its ancestors](../fork/README.md#a-forks-disk-in-its-ancestors)). A host's run
-compares the devices that it declares alone, so it keeps them.
+compares the devices that it declares alone, so it keeps them. It writes the whole map from its
+read, and the fork role's reload mends a device that the service changed since that read.
 
 ## The links to the mirrors
 
