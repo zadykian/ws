@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -52,15 +53,47 @@ const readyScript = `systemctl is-system-running --wait >/dev/null 2>&1; cloud-i
 
 // waitReady returns once the instance's boot and cloud-init are over.
 func waitReady(ctx context.Context, m effect.Machine, name string) error {
-	_, err := incus(ctx, m, readyLimit, "exec", name, "--", "sh", "-c", readyScript)
-	var exit interface{ ExitCode() int }
-	if errors.As(err, &exit) && exit.ExitCode() == 2 {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("the fork %s is not ready, as its boot or cloud-init failed: %w", name, err)
+	exit, errs, err := inFork(ctx, m, readyLimit, nil, name, "sh", "-c", readyScript)
+	switch {
+	case err != nil:
+		return fmt.Errorf("the fork %s is not ready: %w", name, err)
+	case exit != 0 && exit != 2:
+		return fmt.Errorf("the fork %s is not ready, as its boot or cloud-init failed: exit %d: %q", name, exit, bytes.TrimSpace(errs))
 	}
 	return nil
+}
+
+// outputCap bounds what the service keeps of a command in a fork, whose programs are the guest's.
+const outputCap = 64 << 10
+
+// inFork runs argv in the fork by incus exec, bounded by limit, and returns its exit code and the
+// first outputCap bytes of its standard error. Its standard output goes to stdout, nil for none.
+func inFork(ctx context.Context, m effect.Machine, limit time.Duration, stdout io.Writer, name string, argv ...string) (int, []byte, error) {
+	streams, ok := m.(effect.Streams)
+	if !ok {
+		return -1, nil, errors.New("the service's machine streams no command")
+	}
+	bounded, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	errs := &capped{max: outputCap}
+	exit, err := streams.Stream(bounded, effect.StreamSpec{Stdout: stdout, Stderr: errs}, "incus", append([]string{"exec", name, "--"}, argv...)...)
+	if err != nil {
+		return exit, errs.buf, fmt.Errorf("incus exec %s: %w", name, err)
+	}
+	return exit, errs.buf, nil
+}
+
+// capped keeps the first max bytes written to it, and drops the rest.
+type capped struct {
+	buf []byte
+	max int
+}
+
+func (c *capped) Write(p []byte) (int, error) {
+	if room := c.max - len(c.buf); room > 0 {
+		c.buf = append(c.buf, p[:min(len(p), room)]...)
+	}
+	return len(p), nil
 }
 
 // customVolumes returns the names of the pool's custom volumes.
