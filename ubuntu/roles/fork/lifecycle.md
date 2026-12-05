@@ -1,7 +1,7 @@
 # A fork's life
 
 What the [fork service](README.md) does with a fork between its create and its removal: its start,
-its stop and its ws.
+its stop, its idle and its ws.
 
 ## Start and stop
 
@@ -18,6 +18,23 @@ has no terminal to answer, and names `--force`, which ends the commands with the
 
 `ws ubuntu host forks stop --all` stops every fork that runs, the deepest first, as before a
 host's maintenance.
+
+## Idle forks
+
+The service sweeps the forks that run, four times a `WS_FORKS` idle and from 5 seconds to a minute
+apart. A fork's idle starts again as it starts, as an exec on it ends, and at each sweep that finds
+a command of it running, a detached one included. A fork past its idle is stopped, and its stop
+keeps the guard's answer. A clean one that holds no fork is removed instead. A failed count of its
+commands counts as one, so the fork stays up. A fork that fails leaves the sweep to go on, and the
+journal says why. A restart of the service waits for a stop or a removal under way, and gives each
+fork a full idle again. The daily timer's
+[prune](README.md#remove) then removes a stopped fork past `WS_FORKS` keep.
+
+## A reboot
+
+A fork holds no `boot.autostart`, so Incus brings it back to its last state: one that ran starts
+again with the host, and one stopped stays so. A session that worked in a stopped one starts it by
+name, `ws ubuntu guest fork start NAME`, or by its next `fork exec`.
 
 ## ws in a fork
 

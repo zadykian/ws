@@ -66,7 +66,25 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 
 Unproved until the job runs: that a clone keeps each file's ctime and the parent's reflog, and that
 no first boot touches a repository. So are `stat --printf` in the guests' image, and git's exit 128
-through `incus exec`. The prune's removal waits for the idle stop's case, as no command stops a fork.
+through `incus exec`. The prune's removal is [80-idle.sh](#80-idlesh)'s.
+
+## 80-idle.sh
+
+`ci` holds `/root/guard`, a repository with a tracked file. The case sets `WS_FORKS` idle and keep
+to a minute, makes three forks for it by `fork --name`, and waits on each change for 3 minutes at
+most. A trap removes the forks and puts the values back.
+
+- `i1`, clean, goes within 3 minutes. `i2`, whose command changed the tracked file, stops, and
+  `fork remove` refuses it with exit 3. `i3`, which left a detached process, runs 2.5 minutes on.
+- Another file in place of `i3`'s `ws`, then a reload, gives it the host's again, and so does
+  `fork start` for the stopped `i2`. `fork stop` stops `i2`.
+- Off a terminal `fork stop` refuses `i3` with exit 4 and names `--force`, which stops it.
+- A minute past `i3`'s stop, `prune` removes it and keeps `i2`.
+- With the values back, a new clean fork i4 runs beside stopped i2. The plan exits 0 and names no
+  fork a stray, and `guests list` names neither.
+
+Unproved until the job runs: `incus file push` into a stopped fork, and the list of `systemctl` in
+the guests' image. So are a move over a `ws` that runs, and that the waits fit the job's 60 minutes.
 
 ## 90-sem.sh
 

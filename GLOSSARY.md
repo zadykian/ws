@@ -50,6 +50,12 @@ commits that no remote holds, and paths changed since its birth. A fork whose gu
 clean ([The guard](ubuntu/roles/fork/README.md#the-guard)).
 _Avoid_: lock, dirty
 
+**Idle**:
+A running fork where no command of `fork exec` or `fork run` has run for `WS_FORKS` idle, a
+detached one included. The service then stops it, or removes it where clean and holding no
+fork ([Idle forks](ubuntu/roles/fork/lifecycle.md#idle-forks)).
+_Avoid_: inactive, unused
+
 **Semaphore**:
 A name and a count of the host's `WS_SEMAPHORES`, which the fork service holds for every guest and
 fork of the host. A command waits for one of its slots, first come first served
