@@ -3,7 +3,8 @@
 `internal/claudecfg` holds claude's user settings that ws adds to `~/.claude/settings.json`: the
 permission sets and the choices, a JSON file each in `files/settings`, and the edits of the file. A
 side's role names its set, and its command adds the set and the choices: on a guest
-`ws ubuntu guest claude settings` ([claude](../../ubuntu/roles/claude/README.md#user-settings)).
+`ws ubuntu guest claude settings` ([claude](../../ubuntu/roles/claude/README.md#user-settings)), and
+on the Mac `ws macos claude settings` ([claude on the Mac](../../macos/roles/claude/README.md)).
 
 ## The permission sets
 
@@ -41,9 +42,9 @@ still refuses.
 
 The command holds `cleanupPeriodDays`, a top-level key, at `KeepDays`, 90, whatever the file had,
 and its `--check` names it. claude's sweep then deletes a session's transcript past 90 days of age.
-A prompt typed or pasted there may hold a token, so a side that cuts the prompts' recall cuts it at
-`KeepDays` too: on a guest
-([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)).
+A prompt typed or pasted there may hold a token. So a side that cuts the prompts' recall cuts it at
+`KeepDays` too. A guest does
+([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)), and the Mac cuts none.
 
 ## The merge
 

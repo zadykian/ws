@@ -105,7 +105,10 @@ reset at each prompt, and the alternate screen after a 255 from `ssh` alone.
 It checks [oh-my-zsh and its plugins](../../macos/roles/zsh/README.md) too: each clone at its pinned
 commit, and a shell that loads the plugins and puts `~/.local/bin` first. Case 88 checks
 [the power settings](../../macos/roles/power/README.md): `pmset -g custom` must show `displaysleep 0`
-under `AC Power`, and the App Store's `AutoUpdate` must read 0.
+under `AC Power`, and the App Store's `AutoUpdate` must read 0. Case 91 checks
+[claude's settings](../../macos/roles/claude/README.md): the file must hold the read-only set,
+none of developer's rules, each choice and `cleanupPeriodDays` 90. After a run on the user's edits,
+their theme must stay, the dropped keys come back and `--check` print nothing.
 
 CI also sets up a Mac, by [its cases](../client), in the order of [The
 Mac](../../macos/README.md). `ws macos setup --in-place` with
