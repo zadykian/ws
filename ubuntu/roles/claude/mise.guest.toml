@@ -4,5 +4,6 @@
 "ws:service/claude-history" = "in-sync"
 "ws:state/claude-install" = "in-sync"
 "ws:state/claude-marketplaces" = "in-sync"
+"ws:state/claude-plugins" = "in-sync"
 "ws:state/claude-settings" = "in-sync"
 "ws:state/claude-telemetry" = "in-sync"

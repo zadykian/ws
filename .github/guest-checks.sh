@@ -167,6 +167,12 @@ must "Rex's hook prints nothing outside a pane" rex_hook_quiet
 must "claude's settings hold the developer set and the choices, and keep a value of the user's" \
     "$(dirname "$0")/claude-settings-checks.sh"
 
+# claude lists the toolkit's marketplace and its plugins on for root, and the check of a second run
+# finds nothing due (internal/claudecfg/README.md#the-toolkit).
+must "claude lists the toolkit and its plugins on at user scope" \
+    "$(dirname "$0")/claude-toolkit-checks.sh" /root/.local/bin/claude
+must "the toolkit's check finds nothing due" /usr/local/bin/ws ubuntu guest claude plugins --check
+
 # An empty commit, made in a new repository, has git sign by the host's agent and verify, and
 # carries the one trailer that ws's hook adds. It reads the pushed .pub, ~/.gitconfig's include
 # of /etc/ws/gitconfig, and /etc/ws/allowed_signers as git reads them. The file's text alone cannot

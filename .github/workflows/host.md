@@ -72,8 +72,7 @@ the store of the host's apt cache, which holds `ci`'s: `ci`'s apt fetches throug
   changed, and 26.04's apt is untried. So are the store's files. A damaged one fails `ci`'s apt
   with a hash mismatch on each run, as the key keeps its paths and sizes, until the entry goes.
 - apt's lists stay out, as apt trusts a list on disk. A 503 on a source's index fails the job.
-- A run of the versions that the cache holds downloads none. So the job doesn't prove that the
-  setup's downloads work.
+- A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
 
 ## The host's cases
 
@@ -180,7 +179,8 @@ proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHu
 URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia` checks its
 names alone. `rex` must be Superlogical's, by ws's pin, and run, its skill and hook current, the
 hook quiet outside a pane. claude's settings hold the developer set and every choice, a nested one
-too, and a run keeps a user's value, in `env` too, and adds a key back.
+too, and a run keeps a user's value, in `env` too, and adds a key back. claude lists the toolkit and
+its plugins on, and their check passes.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
 the internet. A guest holds no filter, so the cases hold no table. Then:

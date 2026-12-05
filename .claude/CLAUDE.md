@@ -199,7 +199,9 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   against Launchpad's fingerprint of it ([mise.guest.toml](../ubuntu/roles/base/mise.guest.toml),
   [base](../ubuntu/roles/base/README.md#git)). Zed's other
   downloads on ws are outside the rule
-  ([zed](../ubuntu/roles/zed/README.md#zeds-downloads-outside-the-sha-256-rule)).
+  ([zed](../ubuntu/roles/zed/README.md#zeds-downloads-outside-the-sha-256-rule)). So is the
+  toolkit's marketplace, which claude clones at its default branch, on both sides
+  ([The toolkit](../internal/claudecfg/README.md#the-toolkit)).
 - The secrets' fetch trusts github.com by the one ed25519 key that ws pins
   ([github_known_hosts](../ubuntu/roles/secrets/github_known_hosts)). A test checks it
   against the fingerprint that GitHub publishes

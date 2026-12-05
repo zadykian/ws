@@ -1,15 +1,15 @@
 # claude
 
 The `claude` role sets claude up from `mise bootstrap`. Its `mise.guest.toml` installs curl, which
-fetches claude's installer, and names the five units of its `units.toml.tmpl`. They run one after
+fetches claude's installer, and names the six units of its `units.toml.tmpl`. They run one after
 another, in this order, after rustup:
 
 - `state/claude-install`: claude, from its native installer, in `~/.local/bin`, as root
   ([The install](#the-install)).
-- `state/claude-settings`, `-telemetry` and `-marketplaces`: the commands
-  `ws ubuntu guest claude settings`, `telemetry` and `marketplaces`, as root, each with `--check`
-  as its check, which fails where the command would change something. `settings` sets how long
-  claude keeps a session too ([What claude keeps](#what-claude-keeps)).
+- `state/claude-settings`, `-telemetry`, `-marketplaces` and `-plugins`: the commands
+  `ws ubuntu guest claude settings`, `telemetry`, `marketplaces` and `plugins`, as root, each with
+  `--check` as its check, which fails where the command would change something. `settings` sets
+  how long claude keeps a session too ([What claude keeps](#what-claude-keeps)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
@@ -149,4 +149,12 @@ claude drops a trailing slash, and adds `.git` to a GitHub URL, so those still m
 lists otherwise after `add`, such as a relative path made absolute, fails that run. So does a
 marketplace that names itself otherwise, which `add` keeps under its own name. `--check` names the
 marketplaces a run would add, and clones none, so it sees neither. An empty list asks claude
-nothing. The role removes no marketplace, and installs no plugin.
+nothing. The role removes no marketplace, and installs no plugin of this list.
+
+## The toolkit
+
+`ws ubuntu guest claude plugins` adds the toolkit's marketplace for root and installs its five
+plugins at user scope, so every project of root's has them on. Its list, and how it reads claude's,
+are [the toolkit](../../../internal/claudecfg/README.md#the-toolkit), which the Mac takes too. It
+runs after the marketplaces of `WS_CLAUDE_MARKETPLACES`, and is the last of claude's units that
+writes its settings: Rex's skill waits on it ([The skill](../rex/README.md#the-skill)).

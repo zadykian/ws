@@ -1,5 +1,5 @@
 // Package claude is the claude role's procedures, which no kind holds: claude's user settings,
-// telemetry and plugin marketplaces. Commands of ws run them for the role's units. See ubuntu/roles/claude/README.md.
+// telemetry, plugin marketplaces and the toolkit's plugins. Commands of ws run them for the role's units. See ubuntu/roles/claude/README.md.
 package claude
 
 import (
@@ -32,6 +32,11 @@ func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effec
 // credentials.
 func TelemetryParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{settings.Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv}}
+}
+
+// PluginsParts installs and enables the toolkit's plugins for root, from its marketplace.
+func PluginsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+	return []resource.Resource{claudecfg.Toolkit{M: m, CLI: userCLI(m, a.User)}}
 }
 
 // MarketplacesParts adds the plugin marketplaces of WS_CLAUDE_MARKETPLACES. An empty list asks
