@@ -22,7 +22,6 @@ WS_LAN_ADDRESS: 10.88.1.10
 WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
 WS_REMOTE: ws.example.com
 WS_REMOTE_PORT: 22022
-WS_TUNNEL_NETWORKS: 10.20.0.0/16 198.51.100.0/24
 WS_RESOLVERS: example.internal=10.20.0.53,10.20.0.54
 WS_IKEWARD_DNS: 10.30.0.53
 WS_IKEWARD_DOMAINS: corp.example lab.corp.example
@@ -59,7 +58,7 @@ several and no flag, it refuses and lists them. `WS_SLOT`, from 0 to 15, is the 
 slot. A file with no `WS_SLOT` holds slot 0. Give each server the smallest slot that no other
 holds, as the check refuses a clash. `WS_TUNNEL_PORT` is 51820, or 51820 plus the slot behind a
 router that another server shares, or the next port up that none of those takes. The default of
-`WS_REMOTE_PORT` follows 22022 likewise. A LAN and `WS_TUNNEL_NETWORKS` stay clear of the slots'
+`WS_REMOTE_PORT` follows 22022 likewise. A LAN stays clear of the slots'
 `10.99.0.0/20`. A directory of a bad name that holds A server's `values.yml` is refused too. Where
 another server's file names a `WS_CABLE_SERVICE`, leave a server's own empty.
 
@@ -93,8 +92,6 @@ section says. The keys are a server's, never the Mac's.
 `mise -C /opt/ws/macos bootstrap` reads every server's file, and refuses a server whose file
 takes what another's takes. Each of the two refuses until one changes, in its own file's words:
 
-- `WS_TUNNEL_NETWORKS`: a network that overlaps one of the other's, as a network goes through one
-  server's tunnel.
 - `WS_RESOLVERS`: a domain the other names, as `/etc/resolver` holds one file a domain.
 - `WS_IKEWARD_DNS`: a VPN of its own, as ikeward serves the profile of one server. A domain of
   `WS_IKEWARD_DOMAINS` that the other's `WS_RESOLVERS` names, or the reverse, must name the VPN's

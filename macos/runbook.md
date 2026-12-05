@@ -24,7 +24,7 @@ file](values/README.md#the-servers-file)). The files' check refuses a clash.
 2. Pick the ports: 51820 for the tunnel and 22022 for the router's forward to ws's 22. Where
    `WS_REMOTE` repeats on another server, add the slot to each.
 3. Set the rest that differs from its default: `WS_TARGET`, `WS_LAN`, `WS_LAN_ADDRESS`,
-   `WS_REMOTE`, `WS_REMOTE_PORT`, `WS_TUNNEL_NETWORKS` and `WS_RESOLVERS`. The
+   `WS_REMOTE`, `WS_REMOTE_PORT` and `WS_RESOLVERS`. The
    [router's page](../ubuntu/roles/cable/router.md) gives the LAN's defaults.
 
 A guest of a host has no file on the Mac: the Mac reaches it through its host.

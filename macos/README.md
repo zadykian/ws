@@ -107,21 +107,18 @@ Mac](roles/git/README.md). The bootstrap makes
 ssh logs in to every server as root, so no key names a user. A key with an empty value, as
 `WS_REMOTE: ""`, takes its default, as a missing line does: 51820 for `WS_TUNNEL_PORT`.
 
-`WS_TUNNEL_NETWORKS` sends more IPv4 networks through the tunnel, split by blanks. `WS_RESOLVERS`
-sends a domain's names to nameservers behind it, in `DOMAIN=ADDRESS` pairs split by blanks. Each
-domain comes once and in lower case, with up to 3 addresses split by commas. For each server with
-`WS_PUBLIC_KEY`, the networks' unit runs `ws macos networks`, which hands both to the code
-of `ws macos tunnel routes` and `ws macos resolver`, whose caveats hold ([their
-section](#routes-and-resolvers-of-another-repository)). The networks go in the server's
-`/etc/ws/tunnel/NAME/routes.d/values`, a name no other script may take, and launchd's unit has the
-daemons read them. Each resolver starts with ws's `Written by` line, which names `ws macos
-networks`, so a domain whose file is another script's, or written by hand, stops the run. To move
-a domain from such a script, have it remove its file first, with `ws macos resolver DOMAIN`
-and no address. A key emptied or removed takes back what earlier runs wrote, and only that, but a
-domain another server names stays. Its `--check` names each change, or that the server's
-`routes.d` is missing. Root's files go through sudo, by the kinds' code that writes the server's.
-Sudo never changes a file in the home, nor one a link names. A file there that the user
-may not change stops the run: sudo would leave root's files where the user's go.
+`WS_RESOLVERS` sends a domain's names to nameservers behind the tunnel, in `DOMAIN=ADDRESS` pairs
+split by blanks. Each domain comes once and in lower case, with up to 3 addresses split by commas.
+For each server with `WS_PUBLIC_KEY`, the networks' unit runs `ws macos networks`, which hands
+them to the code of `ws macos resolver`, whose caveats hold ([its
+section](#resolvers-of-another-repository)). Each resolver starts with ws's `Written by` line,
+which names `ws macos networks`, so a domain whose file is another script's, or written by hand,
+stops the run. To move a domain from such a script, have it remove its file first, with
+`ws macos resolver DOMAIN` and no address. A key emptied or removed takes back what earlier runs
+wrote, and only that, but a domain another server names stays. Its `--check` names each change.
+Root's files go through sudo, by the kinds' code that writes the server's. Sudo never changes a
+file in the home, nor one a link names. A file there that the user may not change stops the run:
+sudo would leave root's files where the user's go.
 The `WS_IKEWARD_*` keys are in [The VPN's keys](values/README.md#the-vpns-keys).
 
 ## ssh's hosts
@@ -187,12 +184,12 @@ which launchd's unit of the tunnel writes. It runs `/usr/local/bin/ws`, the one 
 which is root's. A root daemon that ran a file of the user's would let anything that
 runs as the user become root. The daemon holds WireGuard's device itself, so it needs no `wg` or
 `wireguard-go`. launchd's unit restarts each where `/etc/ws/tunnel.pub` changed, and sends each a
-SIGHUP where a server's `tunnel.conf` or `routes.d` changed.
+SIGHUP where a server's `tunnel.conf` changed.
 
 The settings are in `/etc/ws/tunnel`, root's and readable by all but the Mac's key, which only root
 reads. `ws macos tunnel conf` writes a directory `NAME` per server with `WS_PUBLIC_KEY`, with
-its `tunnel.conf`, from the server's file, and its `routes.d` ([the daemons](roles/tunnel/README.md)), so
-the daemon reads no file the user can write. In System Settings › General › Login Items &
+its `tunnel.conf`, from the server's file ([the daemons](roles/tunnel/README.md)), so the daemon
+reads no file the user can write. In System Settings › General › Login Items &
 Extensions, its "Allow in the Background" must stay on.
 
 A server with no directory in `servers/` has its daemon removed at the next bootstrap, by
@@ -255,30 +252,18 @@ Bulk copies run at that speed: for faster ones, give rsync a direct way, such as
 docked, on the home Wi-Fi and on a phone's hotspot, and `ethtool CABLE_INTERFACE` on the host, for
 2500Mb/s.
 
-## Routes and resolvers of another repository
+## Resolvers of another repository
 
-A private repository's own script for the Mac can send more networks through the tunnel, and a
-domain's names to nameservers behind it. It calls `ws`, which changes only what you give it.
-`--check` makes each print its diffs and change nothing:
+A private repository's own script for the Mac can send a domain's names to nameservers behind the
+tunnel. It calls `ws`, which changes only what you give it. `--check` makes each print its diffs
+and change nothing:
 
-- `ws macos tunnel routes [--check] --server SERVER NAME CIDR...`, which writes the IPv4
-  networks to `/etc/ws/tunnel/SERVER/routes.d/NAME` and has the daemons read them again. SERVER's
-  daemon adds them to the peer's AllowedIPs and routes them into its utun, without closing a
-  connection. It leaves out for the time being one that holds the endpoint in use, or one that
-  holds a way's endpoint while none answers. `NAME` is of `a-z`, `0-9` and `-`, `values`
-  aside. A network that overlaps the tunnels' `10.99.0.0/20` or the cable's `10.77.0.0/30`, as
-  `0.0.0.0/0` does, is refused. As in `ws macos tunnel routes --server ws example
-  198.51.100.0/24`. - `ws macos resolver [--check] DOMAIN ADDRESS...`, which writes
-  `/etc/resolver/DOMAIN`, with up to 3 nameservers, so that macOS asks them for the domain's names
-  (resolver(5)), and takes the file at once. - `ws macos tunnel loaded`, which says whether
-  the daemon is loaded, so that the script can stop with "run mise -C /opt/ws/macos bootstrap
-  first".
+- `ws macos resolver [--check] DOMAIN ADDRESS...`, which writes `/etc/resolver/DOMAIN`, with up to
+  3 nameservers, so that macOS asks them for the domain's names (resolver(5)), and takes the file
+  at once.
+- `ws macos tunnel loaded`, which says whether the daemon is loaded, so that the script can stop
+  with "run mise -C /opt/ws/macos bootstrap first".
 
-With no network or address, each removes its file, `ws macos resolver` only a file it wrote. `tunnel
-routes` signals the daemons itself, but launchd's unit keeps the sum of `routes.d` in its stamp. So
-the next bootstrap plans a reload and the stamp's write through sudo, which asks a password. The
-files outlive the daemon. While the daemon is stopped, the routes go with its utun, and the domain's
-lookups go out by the Mac's own network and fail. A host forwards nothing that a tunnel sends into
-its VPN ([The guests](../ubuntu/roles/ikeward/README.md#the-guests)). Any other network behind ws needs its side set
-up on ws too. A network the Mac is on, inside one sent into the tunnel, keeps its part off the
-tunnel: macOS routes the narrower network to the Mac's own interface.
+With no address, `ws macos resolver` removes its file, and only a file it wrote. The file outlives
+the daemon. While the daemon is stopped, the domain's lookups go out by the Mac's own network and
+fail.

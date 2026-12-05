@@ -77,7 +77,7 @@ display on while on power and stops the App Store's updates. Its [`apps`](macos/
 the Mac's apps, as mise's casks, pins some in the Dock, opens seven at login and sets Stats's
 settings. Its [`keyboard`](macos/roles/keyboard) makes the built-in keyboard's Caps Lock a Control key, sets the symbolic
 hotkeys and installs the maintainer's keyboard layout. Its [`ikeward`](macos/roles/ikeward) installs
-strongSwan and ikeward, the VPN's second way to its networks, which the user starts by hand. Its
+strongSwan and ikeward, the Mac's way to the VPN's networks, which the user starts by hand. Its
 [`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font. Its
 [`claude`](macos/roles/claude) merges the guest's held keys and choices into claude's settings, adds
 its `readonly` set, and installs the toolkit's plugins. Its [`tailscale`](macos/roles/tailscale)
