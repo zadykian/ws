@@ -88,6 +88,7 @@ func TestGuestsGiveAHeldGuestWithNoIDOneByAnEdit(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldAtSlot1(), `"user.ws.uid":"900001",`, "", 1))}
+	m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
 	steps, err := Guests(t.Context(), m, guestsInSlot(t, 1), release, &effecttest.Out{})
 	if err != nil {
 		t.Fatal(err)
