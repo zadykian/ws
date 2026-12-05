@@ -2,8 +2,8 @@
 # Without ws's key, mise bootstrap (28-bootstrap.sh) made the Mac's key and installed no daemon.
 # /etc/ws/tunnel.pub, readable by all, must hold the Mac's public key, which the stand-in ws below
 # takes as its peer. ws macos tunnel key must print it again and keep the key. The key
-# must be root's alone. ssh -G must give ws the tunnel's end, from mise bootstrap's
-# /etc/ws/ssh_config.
+# must be root's alone. ssh -G must give ws its fallback, ws.local, from mise bootstrap's
+# /etc/ws/ssh_config, as the runner has no node of ws on a tailnet.
 
 set -eo pipefail
 
@@ -41,9 +41,9 @@ if launchctl print "system/$LABEL" >/dev/null 2>&1 || [ -e "/Library/LaunchDaemo
     echo "::error::mise bootstrap installed the daemon without ws's key"
     fail=1
 fi
-[ "$(ssh -T -G ws | awk '$1 == "hostname" { print $2 }')" = 10.99.0.1 ] ||
+[ "$(ssh -T -G ws | awk '$1 == "hostname" { print $2 }')" = ws.local ] ||
     {
-        echo "::error::without ws's key, ssh -G ws does not give the tunnel's end"
+        echo "::error::without ws's key, ssh -G ws does not give its fallback"
         fail=1
     }
 exit "$fail"
