@@ -3,6 +3,7 @@ package daemon
 import (
 	"net/netip"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -59,7 +60,8 @@ func TestStopFreesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"run incus stop a-2", "run incus config device unset a-2 eth0 ipv4.address"}
-	if !slices.Equal(m.Calls, want) {
+	calls := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return strings.Contains(c, "user.ws.") || c == "run "+listCommand })
+	if !slices.Equal(calls, want) {
 		t.Errorf("calls = %q, want %q", m.Calls, want)
 	}
 }

@@ -200,11 +200,17 @@ func (s *Service) Stop(ctx context.Context, f Fork) error {
 		return err
 	}
 	s.reader.Invalidate()
+	// The stamp is the service's alone: a stop outside leaves the kept answer older than the start.
+	if err := s.stamp(ctx, f.Name, KeyStopped); err != nil {
+		s.Log(fmt.Sprintf("fork: the stop of %s is not stamped: %v", f.Name, err))
+	}
 	return runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Stopped }, false, f)
 }
 
-// Remove removes the fork: it stops it where it runs, then drops it with each part's share.
+// Remove removes the fork: it stops it where it runs, then drops it with each part's share. Its
+// stop keeps no guard's answer, as the fork goes.
 func (s *Service) Remove(ctx context.Context, f Fork, running bool) error {
+	ctx = inRemoval(ctx)
 	if running {
 		if err := s.Stop(ctx, f); err != nil {
 			return err

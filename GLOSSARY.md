@@ -44,6 +44,12 @@ A fork's `--name`, unique among its parent's own forks. It stands where the fork
 a create that names a label held returns that fork.
 _Avoid_: alias, tag
 
+**Guard**:
+What a fork holds that its birth did not, in the repositories that its commands started in:
+commits that no remote holds, and paths changed since its birth. A fork whose guard finds none is
+clean ([The guard](ubuntu/roles/fork/README.md#the-guard)).
+_Avoid_: lock, dirty
+
 **Semaphore**:
 A name and a count of the host's `WS_SEMAPHORES`, which the fork service holds for every guest and
 fork of the host. A command waits for one of its slots, first come first served
