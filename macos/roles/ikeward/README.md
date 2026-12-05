@@ -1,9 +1,9 @@
 # ikeward on the Mac
 
-ikeward is a second way to the networks of ikeward's VPN, from a server's profile: the Mac's tunnel
-reaches them through that server alone. This role installs what ikeward needs, strongSwan and
-ikeward's own binary. It sets nothing up and starts nothing. `ws macos ikeward install` and `on`
-do that, by hand, `status` looks at it, and `uninstall` takes it off.
+ikeward is the Mac's way to the networks of ikeward's VPN, from a server's profile. This role
+installs what ikeward needs, strongSwan and ikeward's own binary. It sets nothing up and starts
+nothing. `ws macos ikeward install` and `on` do that, by hand, `status` looks at it, and
+`uninstall` takes it off.
 
 ## strongSwan
 
