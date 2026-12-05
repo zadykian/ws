@@ -1,15 +1,14 @@
 # claude
 
 The `claude` role sets claude up from `mise bootstrap`. Its `mise.guest.toml` installs curl, which
-fetches claude's installer, and names the six units of its `units.toml.tmpl`. They run one after
+fetches claude's installer, and names the five units of its `units.toml.tmpl`. They run one after
 another, in this order, after rustup:
 
 - `state/claude-install`: claude, from its native installer, in `~/.local/bin`, as root
   ([The install](#the-install)).
-- `state/claude-settings`, `-telemetry`, `-marketplaces` and `-plugins`: the commands
-  `ws ubuntu guest claude settings`, `telemetry`, `marketplaces` and `plugins`, as root, each with
-  `--check` as its check, which fails where the command would change something. `settings` sets
-  how long claude keeps a session too ([What claude keeps](#what-claude-keeps)).
+- `state/claude-settings`, `-telemetry` and `-plugins`: the commands
+  `ws ubuntu guest claude settings`, `telemetry` and `plugins`, as root, each with `--check` as its
+  check, which fails where the command would change something.
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
@@ -26,15 +25,18 @@ as under `sudo -i`, so the unit tells it that root is meant.
 
 ## User settings
 
-Next, `ws ubuntu guest claude settings` adds to `~/.claude/settings.json` what it lacks of the
-permission set `developer`, and of the choices. A guest is a developer's machine, so no value
-changes its set. The sets, the choices and how the command merges them are
-[claude's settings](../../../internal/claudecfg/README.md). It keeps every value already there and
-every other key, such as the telemetry's in `env` and Rex's hook. It holds claude's two caps on
-agents at the cores that the guest's `limits.cpu` leaves it, what `nproc` prints there
-([The caps on agents](../../../internal/claudecfg/README.md#the-caps-on-agents)). `--check` names
-each key it would add by its path, as `worktree.baseRef`, and a held key with ws's value alone,
-and writes nothing. claude's own attribution stays on ([Attribution](#attribution)).
+Its `mise.guest.toml` merges the held keys and the choices into root's `~/.claude/settings.json`
+before any unit runs ([The merge](../../../internal/claudecfg/README.md#the-merge)). That holds how
+long claude keeps a session ([What claude keeps](#what-claude-keeps)). It holds claude's two caps
+on agents at the cores that the guest's `limits.cpu` leaves it, what `nproc` prints there
+([The caps on agents](../../../internal/claudecfg/README.md#the-caps-on-agents)). Next,
+`ws ubuntu guest claude settings` adds to the file each rule it lacks of the permission set
+`developer`. A guest is a developer's machine, so no value changes its set. The sets and the
+choices are [claude's settings](../../../internal/claudecfg/README.md). Both keep every other
+key, such as the telemetry's in `env` and Rex's hook, and every value already there but the held
+keys', which the merge sets. `--check`
+names each key it would add by its path, as `permissions.allow`, and writes nothing. claude's own
+attribution stays on ([Attribution](#attribution)).
 
 Bypass mode, which skips every permission prompt, stays off as root: claude refuses it there, and
 ws sets nothing that lifts the refusal.
@@ -103,20 +105,19 @@ the role removes still applies where the shell exports it.
 
 A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
 session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
-recall. `ws ubuntu guest claude settings` holds `cleanupPeriodDays` at 90, a top-level key of
-`~/.claude/settings.json` ([The days](../../../internal/claudecfg/README.md#the-days)). claude's
-sweep then deletes a transcript past 90 days of age, and `claude --continue` resumes a session of
-that time. So a token typed or pasted into a prompt stays on disk up to 90 days, in its transcript
-and in the recall.
+recall. mise's merge holds `cleanupPeriodDays`, a top-level key of `~/.claude/settings.json`, at
+[the days](../../../internal/claudecfg/README.md#the-days). claude's sweep then deletes a
+transcript past them, and `claude --continue` resumes a session of that time. So a token typed or
+pasted into a prompt stays on disk up to those days, in its transcript and in the recall.
 
 claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
 until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
 next boot after a day the machine was off. The command drops each line whose `timestamp` is older
-than 90 days, milliseconds since the epoch or an RFC 3339 string. It keeps a line whose time it
-cannot read, and the last one where claude is still writing it. It writes the file only where it
-drops a line, as root's at 0600, through the home's guard and by a rename. Its output shows no
-prompt. claude appends to the file, so a prompt typed between the read and the rename leaves the
-recall, and stays in its transcript.
+than the same days, `KeepDays`, milliseconds since the epoch or an RFC 3339 string. It keeps a
+line whose time it cannot read, and the last one where claude is still writing it. It writes the
+file only where it drops a line, as root's at 0600, through the home's guard and by a rename. Its
+output shows no prompt. claude appends to the file, so a prompt typed between the read and the
+rename leaves the recall, and stays in its transcript.
 
 `CLAUDE_CODE_SKIP_PROMPT_HISTORY` would keep both out, but it stops the transcripts too, which
 `claude --continue` resumes.
@@ -142,21 +143,22 @@ reach alone, the one whose file holds `WS_PRIVATE_NETWORK`
 git proxy adds it ([Git's other servers](../gitproxy/README.md#gits-other-servers)). From any
 other guest, the add fails its unit. claude's units run after git's routes.
 
-`ws ubuntu guest claude marketplaces` adds each name that `claude plugin marketplace list`
-lacks, so the next run finds it and changes nothing. `add` clones a git source and declares the
-marketplace in `~/.claude/settings.json`; it needs no claude login. A name claude lists from
-another source fails the run: give that source, or remove the marketplace first, with
-`claude plugin marketplace remove`.
-claude drops a trailing slash, and adds `.git` to a GitHub URL, so those still match. A source it
-lists otherwise after `add`, such as a relative path made absolute, fails that run. So does a
+`ws ubuntu guest claude plugins` adds each name that `claude plugin marketplace list` lacks, after
+[the toolkit](#the-toolkit), so the next run finds it and changes nothing. `add` clones a git
+source and declares the marketplace in `~/.claude/settings.json`; it needs no claude login. A name
+claude lists from another source fails the run: give that source, or remove the marketplace first,
+with `claude plugin marketplace remove`. The two compare without their ref, as a project may pin
+one. claude drops a trailing slash, and adds `.git` to a GitHub URL, so those still match. A source
+it lists otherwise after `add`, such as a relative path made absolute, fails that run. So does a
 marketplace that names itself otherwise, which `add` keeps under its own name. `--check` names the
-marketplaces a run would add, and clones none, so it sees neither. An empty list asks claude
-nothing. The role removes no marketplace, and installs no plugin of this list.
+marketplaces a run would add, and clones none, so it sees neither. The role removes no
+marketplace, and installs no plugin of this list.
 
 ## The toolkit
 
 `ws ubuntu guest claude plugins` adds the toolkit's marketplace for root and installs its five
 plugins at user scope, so every project of root's has them on. Its list, and how it reads claude's,
-are [the toolkit](../../../internal/claudecfg/README.md#the-toolkit), which the Mac takes too. It
-runs after the marketplaces of `WS_CLAUDE_MARKETPLACES`, and is the last of claude's units that
+are [the toolkit](../../../internal/claudecfg/README.md#the-toolkit), which the Mac takes too. The
+marketplaces of `WS_CLAUDE_MARKETPLACES` come after the installs, from the same list of claude's,
+so one that fails its add leaves the toolkit in place. Its unit is the last of claude's that
 writes its settings: Rex's skill waits on it ([The skill](../rex/README.md#the-skill)).

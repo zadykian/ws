@@ -171,18 +171,14 @@ The app keeps its hosts and settings to itself, so no run writes them
 ([rex](roles/rex/README.md)). After [The tunnel](#the-tunnel), with `ssh NAME` working:
 
 1. Open `/Applications/Rex.app`. For each guest, choose **Add Remote Host…** and enter
-   `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's: Rex runs on the
-   guests alone, so a host has no Rex server, and Rex must install none there. The app runs the
-   Mac's ssh, so it takes ws's Host block and seward's key, as `ssh NAME` does. Add no host by
-   `rex hosts`, a list the app does not read, and leave Rex's Tailscale off.
+   `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's, add none by
+   `rex hosts`, and leave Rex's Tailscale off: [The hosts](roles/rex/README.md#the-hosts) says
+   why.
 2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
    In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
 3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
    notifications where macOS asks, or in System Settings › Notifications › Rex.
 4. Open a tab on a guest: it must show a shell there.
-
-Where Rex fails, Terminal.app is the fallback: `ssh NAME` there needs no Rex, and gives a shell on
-the same server, outside Rex's sessions.
 
 ## ikeward
 

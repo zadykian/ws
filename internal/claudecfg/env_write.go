@@ -36,14 +36,3 @@ func writeMissing(enc *jsontext.Encoder, seen map[string]bool, set map[string]st
 	}
 	return nil
 }
-
-// writeObject writes a whole env object that the settings lacked.
-func writeObject(enc *jsontext.Encoder, seen map[string]bool, set map[string]string, edit *EnvEdit) error {
-	if err := enc.WriteToken(jsontext.BeginObject); err != nil {
-		return err
-	}
-	if err := writeMissing(enc, seen, set, edit); err != nil {
-		return err
-	}
-	return enc.WriteToken(jsontext.EndObject)
-}

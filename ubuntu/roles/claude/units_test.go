@@ -98,7 +98,7 @@ func apply(t *testing.T, u kind.Unit) {
 func TestClaudeUnitsChainFromTheInstallAfterRustup(t *testing.T) {
 	_, e := machine(t)
 	want := []string{"state/claude-install", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-marketplaces", "state/claude-plugins", "service/claude-history"}
+		"state/claude-plugins", "service/claude-history"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
@@ -181,7 +181,7 @@ func TestClaudeInstallerRunsNothingWhereCurlFails(t *testing.T) {
 
 func TestClaudeCommandsRunAsRoot(t *testing.T) {
 	m, e := machine(t)
-	names := []string{"settings", "telemetry", "marketplaces"}
+	names := []string{"settings", "telemetry", "plugins"}
 	for _, name := range names {
 		line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + systemPath + " " + self + " ubuntu guest claude " + name
 		m.Results[line+" --check"] = effecttest.Result{Err: os.ErrInvalid}

@@ -39,14 +39,14 @@ func TestOtelcolRunsAfterSignoz(t *testing.T) {
 // need, by their names: a unit names one unit in its after.
 func TestClaudeRunsAfterGitsTokens(t *testing.T) {
 	for _, first := range []string{"state/devtools-rustup", "state/git-tokens"} {
-		beforeOn(t, "guest", first, "state/claude-install", "state/claude-marketplaces")
+		beforeOn(t, "guest", first, "state/claude-install", "state/claude-plugins")
 	}
 }
 
 // Rex's setup adds its hook to claude's settings. So it runs after each of claude's units that
 // writes the file, and a second run's plan finds the hook in place.
 func TestRexSkillRunsAfterClaudesSettings(t *testing.T) {
-	for _, first := range []string{"state/claude-settings", "state/claude-telemetry", "state/claude-marketplaces", "state/claude-plugins"} {
+	for _, first := range []string{"state/claude-settings", "state/claude-telemetry", "state/claude-plugins"} {
 		beforeOn(t, "guest", first, "state/rex-skill")
 	}
 }

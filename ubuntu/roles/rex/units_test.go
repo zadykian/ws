@@ -8,8 +8,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 const systemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -26,48 +25,19 @@ const (
 // claudesLast stands for claude's unit that the skill waits on, as claude's spec waits on others.
 const claudesLast = "[state.claude-plugins]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
 
-// units loads the role's spec on a machine with root's account.
+// units loads the role's spec, with claude's stood in, on a machine with root's account.
 func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
-	text, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := effecttest.NewMachine()
-	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: "/usr/local/bin/ws"}
-	us, err := kind.Load(e, fstest.MapFS{"rex/units.toml.tmpl": &fstest.MapFile{Data: text},
-		"claude/units.toml.tmpl": &fstest.MapFile{Data: []byte(claudesLast)}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m, us
+	specs := rolestest.Specs(t, "rex/units.toml.tmpl")
+	specs["claude/units.toml.tmpl"] = &fstest.MapFile{Data: []byte(claudesLast)}
+	return rolestest.Units(t, specs)
 }
 
-// plan plans the unit of the name.
-func plan(t *testing.T, us []kind.Unit, name string) (kind.Unit, step.Plan) {
-	i := slices.IndexFunc(us, func(u kind.Unit) bool { return u.Name == name })
-	if i < 0 {
-		t.Fatalf("no unit %s in %q", name, kind.Names(us))
+// apply plans the unit of the name and applies its changes.
+func apply(t *testing.T, us []kind.Unit, name string) {
+	u := rolestest.Unit(t, us, name)
+	if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err != nil {
+		t.Fatal(err)
 	}
-	p, err := us[i].Step.Plan(t.Context())
-	if err != nil {
-		t.Fatalf("plan %s: %v", name, err)
-	}
-	return us[i], p
-}
-
-// changes returns the headlines of the plan of the unit of the name.
-func changes(t *testing.T, us []kind.Unit, name string) []string {
-	_, p := plan(t, us, name)
-	var got []string
-	for _, c := range p.Changes {
-		got = append(got, step.Headline(c))
-	}
-	return got
 }
 
 // rex server install reaches root's systemd, which lingering starts, so lingering comes first. The
@@ -78,7 +48,7 @@ func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
 	if got := kind.Names(us); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
-	if got := changes(t, us, "state/rex-linger"); !slices.Equal(got, []string{"enable lingering for root", "start user@0.service"}) {
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "state/rex-linger")); !slices.Equal(got, []string{"enable lingering for root", "start user@0.service"}) {
 		t.Errorf("linger plan = %q", got)
 	}
 }
@@ -100,14 +70,11 @@ func TestRootsServerInstallsUnlessItsSocketIsEnabled(t *testing.T) {
 			m, us := units(t)
 			m.Results[enabled] = tc.check
 			m.Results[install] = effecttest.Result{}
-			got := changes(t, us, "state/rex-server")
+			got := rolestest.Changes(t, rolestest.Unit(t, us, "state/rex-server"))
 			if want := []string{"run env XDG_RUNTIME_DIR=/run/user/0 rex server install as root"}; tc.runs != slices.Equal(got, want) {
 				t.Errorf("plan = %q, want the install %v", got, tc.runs)
 			}
-			u, p := plan(t, us, "state/rex-server")
-			if err := u.Step.Apply(t.Context(), p); err != nil {
-				t.Fatal(err)
-			}
+			apply(t, us, "state/rex-server")
 			if slices.Contains(m.Calls, "run "+install) != tc.runs {
 				t.Errorf("calls %q, want the install %v", m.Calls, tc.runs)
 			}
@@ -129,10 +96,7 @@ func TestTheSkillRunsWhereItsCheckFails(t *testing.T) {
 		m, us := units(t)
 		m.Results[skill+" --check"] = tc.check
 		m.Results[skill] = effecttest.Result{}
-		u, p := plan(t, us, "state/rex-skill")
-		if err := u.Step.Apply(t.Context(), p); err != nil {
-			t.Fatal(err)
-		}
+		apply(t, us, "state/rex-skill")
 		if slices.Contains(m.Calls, "run "+skill) != tc.runs {
 			t.Errorf("%s: calls %q, want the skill %v", tc.name, m.Calls, tc.runs)
 		}

@@ -1,14 +1,12 @@
 package claudecfg
 
 import (
-	"cmp"
 	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
@@ -33,6 +31,12 @@ type toolkitList struct {
 type Toolkit struct {
 	M   effect.Machine
 	CLI CLI
+	// Marketplaces are the user's others, which come after the plugins' installs: one that fails
+	// leaves the toolkit in place.
+	Marketplaces Marketplaces
+	// NeedsClaude plans nothing where claude is missing, for a side whose claude comes after this
+	// run and which runs the units again then. Else the plan names every change.
+	NeedsClaude bool
 }
 
 // installed is a plugin as claude lists it, its id being NAME@MARKETPLACE.
@@ -54,15 +58,8 @@ func (c CLI) plugins(ctx context.Context) ([]installed, error) {
 	return all, nil
 }
 
-// noRef is a source without its ref. A project may pin the marketplace at a ref, as ws's own
-// settings do, and claude then lists it at that ref: the toolkit's source is the same.
-func noRef(source string) string {
-	base, _, _ := strings.Cut(Bare(source), "#")
-	return base
-}
-
 // Plan reads what claude lists. Without claude, as in a dry run on a new machine, it lists nothing,
-// so the plan names every change.
+// so the plan names every change, but where it needs claude.
 func (t Toolkit) Plan(ctx context.Context) ([]resource.Change, error) {
 	var list toolkitList
 	if err := json.Unmarshal(toolkitFile, &list); err != nil {
@@ -80,21 +77,13 @@ func (t Toolkit) Plan(ctx context.Context) ([]resource.Change, error) {
 		}
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
+	} else if t.NeedsClaude {
+		return nil, nil
 	}
-	var changes []resource.Change
-	known := false
-	for _, l := range markets {
-		if l.Name != mk.Name {
-			continue
-		}
-		if noRef(l.Source()) != noRef(mk.Source) {
-			return nil, fmt.Errorf("claude lists the marketplace %s from %s, not %s. Remove it first, with claude plugin marketplace remove %s",
-				mk.Name, l.Source(), mk.Source, mk.Name)
-		}
-		known = true
-	}
-	if !known {
-		changes = append(changes, addToolkit{t.CLI, mk.Name, mk.Source})
+	own := Marketplace{Name: mk.Name, Source: mk.Source}
+	changes, err := Marketplaces{own}.adds(t.CLI, markets)
+	if err != nil {
+		return nil, err
 	}
 	for _, name := range list.Plugins {
 		id := name + "@" + mk.Name
@@ -106,29 +95,11 @@ func (t Toolkit) Plan(ctx context.Context) ([]resource.Change, error) {
 			changes = append(changes, installPlugin{t.CLI, id})
 		}
 	}
-	return changes, nil
-}
-
-type addToolkit struct {
-	cli          CLI
-	name, source string
-}
-
-func (c addToolkit) String() string {
-	return "add the plugin marketplace " + c.name + " from " + c.source
-}
-
-// Apply adds the marketplace at its default branch, and fails where it names itself otherwise, as
-// the plugins' ids would then name no marketplace.
-func (c addToolkit) Apply(ctx context.Context) error {
-	name, err := c.cli.AddMarketplace(ctx, c.source)
+	others, err := t.Marketplaces.without(own).adds(t.CLI, markets)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if name != c.name {
-		return fmt.Errorf("the marketplace from %s names itself %s, not %s", c.source, cmp.Or(name, "nothing"), c.name)
-	}
-	return nil
+	return append(changes, others...), nil
 }
 
 type installPlugin struct {

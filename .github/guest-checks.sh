@@ -146,7 +146,7 @@ must "rex runs" rex version
 
 # Rex's skill and hook are claude's after the setup (ubuntu/roles/rex/README.md#the-skill). The
 # hook's command, run bare as its wrapper's || true would hide a failure, exits 0 and prints
-# nothing with no REX_BLOCK, outside a pane, as in a fork.
+# nothing with no REX_BLOCK, outside a pane, as in a fork. The host's plan ran the skill's check.
 rex_skill_current() {
     rex skill status --json | jq -e '[.harnesses[] | select(.id == "claude") | .items[].state] == ["current", "current"]'
 }
@@ -157,22 +157,17 @@ rex_hook_quiet() {
     [ -z "$out" ]
 }
 must "rex skill status names claude's skill and hook current" rex_skill_current
-must "the skill's check finds nothing due" /usr/local/bin/ws ubuntu guest rex skill --check
 must "Rex's hook prints nothing outside a pane" rex_hook_quiet
 
-# claude's settings hold the developer set's rules and the role's choices, as its files give them,
-# and both caps on agents at the guest's nproc. A run after two choices are dropped, one changed
-# and a cap changed puts back the dropped, keeps the choice and holds the cap. env's other keys
-# stay, and its check then passes (ubuntu/roles/claude/README.md#user-settings). The file is put
-# back after.
-must "claude's settings hold the developer set, the choices and the caps, and keep the user's" \
-    "$(dirname "$0")/claude-settings-checks.sh"
+# claude's settings are as the bootstrap left them. They hold the developer set's rules, the
+# choices, the days and both caps at nproc (ubuntu/roles/claude/README.md#user-settings).
+must "claude's settings hold the developer set, the choices, the days and the caps" \
+    "$(dirname "$0")/claude-settings-checks.sh" developer "$(nproc)"
 
-# claude lists the toolkit's marketplace and its plugins on for root, and the check of a second run
-# finds nothing due (internal/claudecfg/README.md#the-toolkit).
+# claude lists the toolkit's marketplace and its plugins on for root
+# (internal/claudecfg/README.md#the-toolkit). The host's plan to 0 ran the unit's check before.
 must "claude lists the toolkit and its plugins on at user scope" \
     "$(dirname "$0")/claude-toolkit-checks.sh" /root/.local/bin/claude
-must "the toolkit's check finds nothing due" /usr/local/bin/ws ubuntu guest claude plugins --check
 
 # An empty commit, made in a new repository, has git sign by the host's agent and verify, and
 # carries the one trailer that ws's hook adds. It reads the pushed .pub, ~/.gitconfig's include

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 
@@ -10,7 +9,8 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/internal/claudecfg"
+	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 )
 
 // claudeProcess is a process as root on the values given. Its units are a fake, as the claude
@@ -24,9 +24,28 @@ func claudeProcess(values string) (*effecttest.Machine, func(args ...string) (in
 	}
 }
 
+// claudeAsRoot starts each command of claude's that ws runs as root.
+const claudeAsRoot = "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env -u CLAUDE_CONFIG_DIR /root/.local/bin/claude plugin "
+
+// toolkitOn has root's claude list the toolkit's marketplace and the plugins given on, with the
+// marketplaces given after the toolkit's.
+func toolkitOn(m *effecttest.Machine, markets string, plugins ...string) {
+	m.Files["/root/.local/bin/claude"] = nil
+	m.Results[claudeAsRoot+"marketplace list --json"] = effecttest.Result{Out: []byte(`[{"name":"zadykian","repo":"zadykian/toolkit"}` + markets + "]")}
+	var on []string
+	for _, p := range plugins {
+		on = append(on, `{"id":"`+p+`@zadykian","scope":"user","enabled":true}`)
+	}
+	m.Results[claudeAsRoot+"list --json"] = effecttest.Result{Out: []byte("[" + strings.Join(on, ",") + "]")}
+}
+
+var toolkitPlugins = []string{"design", "docs", "flow", "lean", "lint"}
+
+// plugins' check names a marketplace of the values that claude lacks, and adds none.
 func TestClaudeCheckExitsOneWhereAChangeIsDue(t *testing.T) {
 	m, ws := claudeProcess("---\nWS_CLAUDE_MARKETPLACES:\n  - name: acme\n    source: acme/plugins\n")
-	status, stdout, stderr := ws("marketplaces", "--check")
+	toolkitOn(m, "", toolkitPlugins...)
+	status, stdout, stderr := ws("plugins", "--check")
 	if status != 1 || stdout != "" || !strings.Contains(stderr, "add the plugin marketplace acme from acme/plugins") {
 		t.Errorf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
@@ -39,50 +58,25 @@ func TestClaudeCheckExitsOneWhereAChangeIsDue(t *testing.T) {
 
 func TestClaudeCheckExitsZeroWhenDone(t *testing.T) {
 	m, ws := claudeProcess("---\nWS_CLAUDE_MARKETPLACES:\n  - name: acme\n    source: acme/plugins\n")
-	m.Files["/root/.local/bin/claude"] = nil
-	m.Results["env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env -u CLAUDE_CONFIG_DIR /root/.local/bin/claude plugin marketplace list --json"] = effecttest.Result{Out: []byte(`[{"name":"acme","repo":"acme/plugins"}]`)}
-	if status, stdout, stderr := ws("marketplaces", "--check"); status != 0 || stdout != "" || stderr != "" {
+	toolkitOn(m, `,{"name":"acme","repo":"acme/plugins"}`, toolkitPlugins...)
+	if status, stdout, stderr := ws("plugins", "--check"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
 }
 
-// settings holds both of claude's caps on agents at the guest's cores: its check names one that
-// differs, with ws's value, and is quiet after a run.
-func TestClaudeSettingsHoldTheCapsAtTheCores(t *testing.T) {
-	const file = "/root/.claude/settings.json"
+// settings writes root's file through root's account. claudecfg's tests hold what it writes.
+func TestClaudeSettingsWritesRootsFile(t *testing.T) {
 	m, ws := claudeProcess("---\n")
-	m.Results[`env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin `+
-		`sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh `+file] = effecttest.Result{}
+	claudecfgtest.ExpectWrite(m, "env -i -C /root HOME=/root "+account.SystemPath, "/root/.claude/settings.json")
 	if status, _, stderr := ws("settings"); status != 0 || len(m.Inputs) != 1 {
-		t.Fatalf("settings: status = %d, stderr %q, inputs %d", status, stderr, len(m.Inputs))
-	}
-	cores := strconv.Itoa(claudecfg.Cores())
-	key := `"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": `
-	m.Files[file] = []byte(strings.Replace(m.Inputs[0], key+`"`+cores+`"`, key+`"`+cores+`0"`, 1))
-	if status, _, stderr := ws("settings", "--check"); status != 1 ||
-		!strings.Contains(stderr, "set in "+file+": env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS="+cores) {
-		t.Fatalf("--check: status = %d, stderr %q; want 1, the cap named", status, stderr)
-	}
-	if status, _, stderr := ws("settings"); status != 0 || len(m.Inputs) != 2 {
-		t.Fatalf("second settings: status = %d, stderr %q", status, stderr)
-	}
-	m.Files[file] = []byte(m.Inputs[1])
-	if status, stdout, stderr := ws("settings", "--check"); status != 0 || stdout != "" || stderr != "" {
-		t.Errorf("--check after a run: status = %d, stdout %q, stderr %q", status, stdout, stderr)
+		t.Errorf("settings: status = %d, stderr %q, inputs %d", status, stderr, len(m.Inputs))
 	}
 }
 
 // plugins' check lists the toolkit's plugins as root, names the one claude lacks, and installs none.
 func TestClaudePluginsCheckNamesAPluginMissing(t *testing.T) {
-	const claudeAsRoot = "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env -u CLAUDE_CONFIG_DIR /root/.local/bin/claude plugin "
 	m, ws := claudeProcess("---\n")
-	m.Files["/root/.local/bin/claude"] = nil
-	m.Results[claudeAsRoot+"marketplace list --json"] = effecttest.Result{Out: []byte(`[{"name":"zadykian","repo":"zadykian/toolkit"}]`)}
-	var on []string
-	for _, p := range []string{"design", "docs", "flow", "lean"} {
-		on = append(on, `{"id":"`+p+`@zadykian","scope":"user","enabled":true}`)
-	}
-	m.Results[claudeAsRoot+"list --json"] = effecttest.Result{Out: []byte("[" + strings.Join(on, ",") + "]")}
+	toolkitOn(m, "", toolkitPlugins[:4]...)
 	status, _, stderr := ws("plugins", "--check")
 	if status != 1 || !strings.Contains(stderr, "install and enable the plugin lint@zadykian") || strings.Contains(stderr, "marketplace zadykian") {
 		t.Errorf("status = %d, stderr %q", status, stderr)
@@ -94,22 +88,9 @@ func TestClaudePluginsCheckNamesAPluginMissing(t *testing.T) {
 	}
 }
 
-func TestClaudeMarketplacesOfAnEmptyListAskClaudeNothing(t *testing.T) {
-	m, ws := claudeProcess("---\n")
-	m.Files["/root/.local/bin/claude"] = nil
-	if status, _, stderr := ws("marketplaces"); status != 0 || stderr != "" {
-		t.Errorf("status = %d, stderr %q", status, stderr)
-	}
-	for _, c := range m.Calls {
-		if strings.Contains(c, "marketplace") {
-			t.Errorf("an empty list ran %q", c)
-		}
-	}
-}
-
 func TestClaudeCommandsReadTheValues(t *testing.T) {
 	p, _ := valuesProcess("---\nWS_NO_SUCH_KEY: 1\n")
-	for _, name := range []string{"settings", "telemetry", "marketplaces", "plugins"} {
+	for _, name := range []string{"settings", "telemetry", "plugins"} {
 		if status, _, stderr := runWs(p, "", "ubuntu", "guest", "claude", name, "--check"); status != 1 ||
 			!strings.Contains(stderr, "WS_NO_SUCH_KEY") {
 			t.Errorf("%s: status = %d, stderr %q", name, status, stderr)

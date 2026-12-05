@@ -19,6 +19,7 @@ gates' tools and CI.
   ([The order](../ubuntu/roles/frame/README.md#the-order)). Each role
   holds its pins, and its templates and files beside its spec. ws-fans, the fans' service, is
   `ws ubuntu host fans`, in `ubuntu/roles/fans/daemon`.
+  `rolestest` there is no role: it holds what the roles' unit tests share.
 - `ubuntu/`: Ubuntu's side, its roles in `ubuntu/roles/`. Beside them sit the packages that
   serve them all, `cli`, `handles` and `values`, the runbook, and `autoinstall.yaml`, the
   installer's answers

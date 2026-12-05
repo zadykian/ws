@@ -80,7 +80,7 @@ steps, and each role's README says what it sets up.
 - A change's text holds no secret: a `Secret` file shows no diff and no sum
   ([file.go](../../engine/core/resource/file/file.go)).
 - Where a dry run skips a step, a step beside it shows what the run would change
-  ([claude's marketplaces](../../ubuntu/roles/claude/marketplaces.go)).
+  ([the toolkit's plan](../../internal/claudecfg/toolkit.go)).
 - A file ws writes whole, on the server or the Mac, has one line at its top, where its format
   takes comments: `file.Header(sign)`. The roles' templates and files spell it out. Its words,
   `Written by github.com/zadykian/ws`, are `file.Mark`, and `file.Ours` tests a first line for them.
