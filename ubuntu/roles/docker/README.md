@@ -112,3 +112,10 @@ so while the disk has less than 20% free or the cache takes more than 80% of it.
 or `50GiB`, but not `50Gi`. Cache that an image shares frees no space until the image is removed.
 `dockerd --validate` skips the cache's section, so ws's check of the values refuses a size of
 another format, and an age past 99999 days.
+
+## The image store
+
+`daemon.json` turns on the containerd image store (`features.containerd-snapshotter`) on both sides.
+Docker reads a registry's settings from `/etc/docker/certs.d/REGISTRY/hosts.toml` for that store
+alone. Images that the older overlay2 store holds stay on disk but hide until a pull brings them
+back.
