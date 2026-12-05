@@ -1,11 +1,12 @@
 #!/bin/sh
 # The real machine's checks that run from the Mac, as its user: ubuntu/checks/README.md. Run as
 #
-#   mac.sh 4 NAME...
+#   mac.sh 4 GUEST.NAME=ADDRESS...
 #
-# Check 4 takes each guest NAME, which ssh knows as a host. It tries a login by key, and reads the
-# address that sshd in the guest saw. Run it at each place the Mac connects from: docked at the
-# cable, on the home LAN, and on a phone's hotspot, which reaches the router's forward. It prints a
+# Check 4 takes each guest as ssh knows it, with its address in the host's slot, 10.99.H.G. It tries
+# a login by key through the host, and reads the address that sshd saw in a login straight to
+# ADDRESS: a jump shows the host's. Run it at each place the Mac connects from: docked at the
+# cable, on the home LAN, and on a phone's hotspot. It prints a
 # line a check, ok or FAIL, and exits 1 where any fails. It changes nothing.
 set -u
 
@@ -26,32 +27,36 @@ check() {
 
 login() { ssh -o BatchMode=yes -o ConnectTimeout=15 "$1" true; }
 
-# seen_from succeeds where the guest's last login came from 10.99.N.2, the Mac's end of its tunnel.
-# N is the slot of the guest's own 10.99.N.1. A login from the host's address fails it.
+# seen_from logs in to the guest $1 straight at address $2, over the subnet route. It succeeds
+# where sshd saw the tailnet, 100.64.0.0/10. A login from the host's address fails it.
 seen_from() {
-    slot=$(ssh -o BatchMode=yes "$1" "ip -4 -o addr show dev eth0" | sed -n 's|.* 10\.99\.\([0-9]*\)\.1/32 .*|\1|p' | head -n 1)
-    [ -n "$slot" ] || {
-        echo "$1 holds no 10.99.N.1/32 on eth0"
-        return 1
-    }
-    from=$(ssh -o BatchMode=yes "$1" "journalctl -u ssh -n 200 --no-pager | grep 'Accepted publickey' | tail -n 1" |
+    from=$(ssh -o BatchMode=yes -o ProxyJump=none -o HostName="$2" "$1" "journalctl -u ssh -n 200 --no-pager | grep 'Accepted publickey' | tail -n 1" |
         sed -n 's/.* from \([0-9.]*\) port .*/\1/p')
-    [ "$from" = "10.99.$slot.2" ] || {
-        echo "sshd saw $from, not 10.99.$slot.2"
+    case $from in
+    100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].*) ;;
+    *)
+        echo "sshd saw '$from', not a tailnet address"
         return 1
-    }
+        ;;
+    esac
 }
 
 jail_up() { ssh -o BatchMode=yes "$1" "fail2ban-client status sshd" | grep -q 'Currently banned'; }
 
 check4() {
     [ $# -gt 0 ] || {
-        echo "mac.sh 4 needs a guest's name" >&2
+        echo "mac.sh 4 needs GUEST.NAME=ADDRESS" >&2
         exit 2
     }
-    for g in "$@"; do
+    for arg in "$@"; do
+        g=${arg%%=*}
+        addr=${arg#*=}
+        [ "$g" != "$arg" ] && [ -n "$addr" ] || {
+            echo "mac.sh 4 needs GUEST.NAME=ADDRESS, not '$arg'" >&2
+            exit 2
+        }
         check "4 ssh logs in to $g by key" login "$g"
-        check "4 sshd of $g saw the Mac's tunnel address" seen_from "$g"
+        check "4 sshd of $g saw a tailnet address" seen_from "$g" "$addr"
         check "4 fail2ban of $g runs its sshd jail" jail_up "$g"
     done
 }
@@ -62,7 +67,7 @@ case ${1:-} in
     check4 "$@"
     ;;
 *)
-    echo "usage: mac.sh 4 NAME..." >&2
+    echo "usage: mac.sh 4 GUEST.NAME=ADDRESS..." >&2
     exit 2
     ;;
 esac
