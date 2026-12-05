@@ -1,0 +1,86 @@
+package cli
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/zadykian/ws/engine"
+	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/ubuntu/roles/fork/client"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+)
+
+// forkStart returns ws ubuntu guest fork start.
+func forkStart(socket string) *cobra.Command {
+	return &cobra.Command{
+		Use:   "start NAME...",
+		Short: "start forks below this guest, by their names or their labels, and wait for their boot",
+		Long: "Starts each fork that is stopped, within WS_FORKS running, and returns once its boot and " +
+			"cloud-init are over. A fork that runs is left alone.",
+		Args: cobra.MinimumNArgs(1),
+		RunE: func(c *cobra.Command, args []string) error { return startForks(c, socket, args) },
+	}
+}
+
+// forkStop returns ws ubuntu guest fork stop.
+func forkStop(p enginecli.Env, socket string) *cobra.Command {
+	var force bool
+	c := &cobra.Command{
+		Use:   "stop NAME... [--force]",
+		Short: "stop forks below this guest, by their names or their labels",
+		Long: "Stops each fork that runs. A fork where a command of fork exec or fork run still runs, a " +
+			"detached one too, is not stopped: on a terminal ws asks first, and off one it goes on to the next fork, then fails with exit 4. " +
+			"--force stops it all the same, which ends its commands.",
+		Args: cobra.MinimumNArgs(1),
+		RunE: func(c *cobra.Command, args []string) error { return stopForks(c, p, socket, args, force) },
+	}
+	c.Flags().BoolVar(&force, "force", false, "stop the forks whatever commands run there")
+	return c
+}
+
+// startForks starts each fork in turn, and prints it.
+func startForks(c *cobra.Command, socket string, names []string) error {
+	for _, name := range names {
+		entry, err := client.Start(c.Context(), socket, name, c.ErrOrStderr())
+		if err != nil {
+			return forkExit(err)
+		}
+		_, _ = fmt.Fprintf(c.OutOrStdout(), "fork: %s runs\n", entry.Name)
+	}
+	return nil
+}
+
+// stopForks stops each fork in turn, and prints it. Where a command still runs in one, it asks on a
+// terminal before it stops the fork all the same. Off one it goes on past the fork, as an agent has
+// no terminal, and fails once at the end with exit 4, naming each fork that runs on.
+func stopForks(c *cobra.Command, p enginecli.Env, socket string, names []string, force bool) error {
+	in := bufio.NewReader(c.InOrStdin())
+	var refused []error
+	for _, name := range names {
+		entry, err := client.Stop(c.Context(), socket, wire.StopRequest{Name: name, Force: force})
+		var e *client.Error
+		if errors.As(err, &e) && e.Fail.Exit == wire.ExitRunning {
+			if p.Console == nil || !p.Console.IsTerminal() {
+				refused = append(refused, err)
+				continue
+			}
+			_, _ = fmt.Fprintf(c.ErrOrStderr(), "%s. Stop it all the same? (yes/no) [no]: ", e.Fail.Message)
+			if answer, _ := in.ReadString('\n'); strings.TrimSpace(answer) != "yes" {
+				return engine.ExitStatus{Code: wire.ExitRunning, Err: fmt.Errorf("not confirmed, so %s runs on", name)}
+			}
+			entry, err = client.Stop(c.Context(), socket, wire.StopRequest{Name: name, Force: true})
+		}
+		if err != nil {
+			return forkExit(err)
+		}
+		_, _ = fmt.Fprintf(c.OutOrStdout(), "fork: %s is stopped\n", entry.Name)
+	}
+	if len(refused) > 0 {
+		return engine.ExitStatus{Code: wire.ExitRunning, Err: fmt.Errorf("%w: --force stops them all the same", errors.Join(refused...))}
+	}
+	return nil
+}
