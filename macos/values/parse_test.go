@@ -27,6 +27,8 @@ func TestParse(t *testing.T) {
 			[]Error{{1, "WS_SLOT=16 is not " + find(t, "WS_SLOT").form}}},
 		{"unknown key", Text("WS_NOPE", "1"), Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "unknown key WS_NOPE"}}},
+		{"a guest's host", Text("WS_HOST", "ws"), Conf{Target: "lan", Slot: "0"},
+			[]Error{{1, "unknown key WS_HOST"}}},
 		{"the removed key", Text("WS_HOOK", "me/tools@v1.0.0"), Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "unknown key WS_HOOK"}}},
 		{"the removed user", Text("WS_USER", "root"), Conf{Target: "lan", Slot: "0"},
