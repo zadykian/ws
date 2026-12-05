@@ -7,7 +7,7 @@ that remove a fork come with the parts of [the plan](https://github.com/zadykian
 The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and
 `mise.guest.toml` ([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`,
 which runs `ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its
-commands are `ws ubuntu host forks` and `ws ubuntu guest fork`.
+commands are `ws ubuntu host forks`, `ws ubuntu guest fork` and `ws ubuntu guest sem`.
 
 | Unit | What it does |
 | --- | --- |
@@ -154,6 +154,14 @@ and its waiters fail as for a name unknown. A restart of the service drops every
 `sem.list` shows each name's holders and waiters, by name, host-wide. Semaphores are opt-in: ws
 takes none of its own, and enforces none. They hold no weight, as each caller would guess its own.
 
+`ws ubuntu guest sem run NAME -- CMD` takes the slot, then runs CMD in the guest with ws's
+streams, standard input through a pipe, and exits with CMD's code. HUP, INT or TERM to ws sends
+CMD's own process SIGTERM, not its children, then SIGKILL where it still runs 3 seconds later. The
+slot goes once CMD has ended. A kill or a crash of ws frees the slot at once, and CMD runs on
+outside the count. A guest has a host, so a missing handle or a service that does not answer fails,
+and CMD does not run. Where the service restarts under CMD, ws warns once on standard error and lets
+CMD finish outside the count.
+
 ## The commands
 
 | Command | What it does |
@@ -164,6 +172,8 @@ takes none of its own, and enforces none. They hold no weight, as each caller wo
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
+| `ws ubuntu guest sem run NAME -- CMD...` | Waits for a slot of NAME, runs CMD in the guest while it holds it, and exits with CMD's code. |
+| `ws ubuntu guest sem list` | Each semaphore's count, and its holders and waiters of every guest and fork. |
 
 A line of `list` is the name, the parent, the label, the state and the first directory. A dash
 stands for what is empty and a `?` for a control character, as a guest chose the label and the
