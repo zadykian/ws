@@ -3,7 +3,8 @@
 [fork/checks.sh](../fork/checks.sh) runs the host job's cases of the fork service
 ([fork](../../ubuntu/roles/fork/README.md)), `NN-*.sh` beside it, as root on the host after
 [host-checks.sh](../host-checks.sh)'s last case. Each takes the host as the one before left it, so
-the first that fails stops the rest. [lib.sh](../fork/lib.sh) bounds each call by 60 seconds. The
+the first that fails stops the rest. [lib.sh](../fork/lib.sh) bounds each call by 60 seconds, and
+one that starts a fork by 15 minutes, as its boot waits for cloud-init. The
 runner's values hold `WS_FORKS` with `running: 4`, `total: 16` and `depth: 2`, so that a default
 cannot pass for a value that was read.
 
@@ -24,3 +25,30 @@ cannot pass for a value that was read.
 
 The device `fork` is in `ci`'s first launch, so these cases do not prove that Incus adds it to a
 running guest at a host's setup. [The builders' checks](../../ubuntu/checks/builders.md) list that.
+
+## 20-create.sh
+
+`ci` runs `fork --name c1 -- true`, and a trap removes the fork by `fork --rm`, or by Incus.
+
+- The fork is `ci-N`, its parent `ci`, its label `c1`, its id above `ci`'s. The label again makes
+  none.
+- Its device `fork` connects to its own directory as its id, and its `ssh-agent` to `ci`'s as
+  `ci`'s id. Its directory is `0710`, root's, with its id as the group.
+- ZFS gives its root `ci`'s refquota, 24 GiB, and its Docker volume 8 GiB, each with no
+  refreservation. Its profile is `ws-fork` alone, and `boot.autostart` is unset.
+- In the fork, `hostname` is its name, `/etc/machine-id` is not `ci`'s, `git commit -S` signs by
+  `ci`'s agent, and Docker holds no image while `ci`'s holds one.
+
+## 30-exec.sh
+
+`ci` runs `fork --name e1`, then `fork exec` on that fork. A trap removes it.
+
+- `pwd` prints the directory of `--dir`, and `ci` lists the label.
+- With no terminal, the fork's stdin is none, and stdout and stderr stay apart. On one, `tty`
+  prints a pseudo-terminal's.
+- 1 MiB of random bytes passes `cat` whole, and `exit 7` exits 7.
+- A stopped fork starts at `fork exec`.
+- A command that leaves a detached process returns within 10 seconds, and its scope `ws-run-*`
+  stays active.
+- `nc` in the fork reads `SSH-` from its sshd, the path of a ProxyCommand.
+- `fork --rm -- true` leaves no fork.
