@@ -28,8 +28,7 @@ launchctl print "system/$LABEL" >/dev/null ||
         exit 1
     }
 plutil -lint "/Library/LaunchDaemons/$LABEL.plist"
-for want in "/etc/ws/tunnel/ws root:wheel 755" "/etc/ws/tunnel/ws/routes.d root:wheel 755" \
-    "/etc/ws/tunnel/ws/tunnel.conf root:wheel 644"; do
+for want in "/etc/ws/tunnel/ws root:wheel 755" "/etc/ws/tunnel/ws/tunnel.conf root:wheel 644"; do
     got=$(stat -f '%N %Su:%Sg %Lp' "${want%% *}")
     [ "$got" = "$want" ] || {
         echo "::error::$got, not $want"

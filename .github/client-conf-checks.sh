@@ -1,11 +1,10 @@
 #!/bin/sh
-# The client job's checks of the server's WS_TUNNEL_NETWORKS and WS_RESOLVERS, which mise bootstrap
-# writes through ws macos networks. The job runs it from the repository's root after
-# client-ws-checks.sh (80-conf-keys.sh). The tunnel's daemon is loaded, and
-# WS_PUBLIC_KEY is in the server's file (.github/workflows/ci.yml). It takes ws's path from the
-# job's TUNNEL, and stops without it. ws macos networks --check must name both files and
-# write none. The keys' network must go into the daemon's utun, and their domain show in scutil
-# --dns. A second bootstrap's plan must exit 0. Emptied or removed, the keys must take both back,
+# The client job's checks of the server's WS_RESOLVERS, which mise bootstrap writes through
+# ws macos networks. The job runs it from the repository's root after client-ws-checks.sh
+# (80-conf-keys.sh). The tunnel's daemon is loaded, and WS_PUBLIC_KEY is in the server's file
+# (.github/workflows/ci.yml). It takes ws's path from the job's TUNNEL, and stops without it.
+# ws macos networks --check must name the file and write none. The key's domain must show in
+# scutil --dns. A second bootstrap's plan must exit 0. Removed, the key must take its file back,
 # and spare a script's own files. Each failure prints an ::error:: line, and any fails the script
 # at its end. Last, it runs client-setup-checks.sh, whose cases run the cable's command. The conf's
 # rules are go test's (macos/values).
@@ -17,7 +16,6 @@ if [ -z "${TUNNEL-}" ]; then
     echo "::error::TUNNEL, ws's path, is unset: the client job sets it"
     exit 1
 fi
-tunnel_dir=/etc/ws/tunnel
 ws_resolvers=/etc/resolver
 conf=/etc/ws
 fail=0
@@ -46,9 +44,9 @@ until_ok() {
     done
 }
 
-# keys 'KEY: value'... puts those lines in the server's file in place of its WS_TUNNEL_NETWORKS and WS_RESOLVERS.
+# keys 'KEY: value'... puts those lines in the server's file in place of its WS_RESOLVERS.
 keys() {
-    conf_set "$conf" WS_TUNNEL_NETWORKS WS_RESOLVERS "$@"
+    conf_set "$conf" WS_RESOLVERS "$@"
 }
 
 # setup runs ws macos setup, as client-mise.sh's client_bootstrap runs it, and sets out to what it
@@ -63,11 +61,6 @@ check() {
     out=$(ws macos networks --check 2>&1)
 }
 
-# routed ADDRESS succeeds where macOS routes ADDRESS into the daemon's utun.
-routed() {
-    route -n get "$1" 2>/dev/null | grep -q "interface: $utun\$"
-}
-
 # shown DOMAIN ADDRESS succeeds where scutil --dns has a resolver for DOMAIN whose first
 # nameserver is ADDRESS.
 shown() {
@@ -79,27 +72,22 @@ shown() {
         END { exit !found }'
 }
 
-utun=$(sudo "$TUNNEL" macos tunnel status | awk -F': ' '$1 == "interface" { print $2 }')
-# A script's own route and resolver, which the keys must spare.
-must "$TUNNEL" macos tunnel routes --server ws own 198.51.100.0/24
+# A script's own resolver, which the key must spare.
 must "$TUNNEL" macos resolver own.test 198.51.100.53
 
-keys 'WS_TUNNEL_NETWORKS: 203.0.113.0/24' 'WS_RESOLVERS: conf.test=203.0.113.53,203.0.113.54'
+keys 'WS_RESOLVERS: conf.test=203.0.113.53,203.0.113.54'
 if check; then
-    error "ws macos networks --check with the keys found nothing to do: $out"
+    error "ws macos networks --check with the key found nothing to do: $out"
 else
-    case $out in *"$tunnel_dir/ws/routes.d/values"*) ;; *) error "--check named no routes.d/values: $out" ;; esac
     case $out in
     *"$ws_resolvers/conf.test"*) ;;
     *) error "--check named no resolver: $out" ;;
     esac
 fi
-! sudo test -e "$tunnel_dir/ws/routes.d/values" || error '--check wrote routes.d/values'
 ! test -e "$ws_resolvers/conf.test" || error "--check wrote $ws_resolvers/conf.test"
 
-setup || error "ws macos setup with the keys failed: $out"
+setup || error "ws macos setup with the key failed: $out"
 printf '%s\n' "$out"
-until_ok 20 routed 203.0.113.1 || error "203.0.113.1 is not routed into the daemon's $utun"
 until_ok 20 shown conf.test 203.0.113.53 || error 'scutil --dns shows no resolver for conf.test'
 case $(head -n 1 "$ws_resolvers/conf.test") in
 "# Written by github.com/zadykian/ws: ws macos networks"*) ;;
@@ -108,7 +96,7 @@ esac
 check || error "ws macos networks --check after the bootstrap failed: $out"
 [ -z "$out" ] || error "ws macos networks --check after the bootstrap printed: $out"
 out=$(bash -c '. .github/client-mise.sh && client_bootstrap plan --detailed-exitcode' 2>&1) ||
-    error "the plan after the bootstrap with the keys failed: $out"
+    error "the plan after the bootstrap with the key failed: $out"
 
 keys 'WS_RESOLVERS: conf.test=203.0.113.53,203.0.113.54,203.0.113.55,203.0.113.56'
 if check; then
@@ -120,20 +108,14 @@ else
     esac
 fi
 
-# WS_TUNNEL_NETWORKS emptied, and WS_RESOLVERS removed.
-keys 'WS_TUNNEL_NETWORKS: ""'
-setup || error "ws macos setup with the keys emptied failed: $out"
+# WS_RESOLVERS removed.
+keys
+setup || error "ws macos setup with the key removed failed: $out"
 printf '%s\n' "$out"
-until_ok 20 eval '! routed 203.0.113.1' || error "203.0.113.1 is still routed into $utun"
 until_ok 20 eval '! shown conf.test 203.0.113.53' || error 'scutil --dns still shows conf.test'
-! sudo test -e "$tunnel_dir/ws/routes.d/values" || error 'routes.d/values outlived its key'
 ! test -e "$ws_resolvers/conf.test" || error "$ws_resolvers/conf.test outlived its key"
-sudo test -e "$tunnel_dir/ws/routes.d/own" || error 'the emptied key took routes.d/own too'
-routed 198.51.100.1 || error "198.51.100.1, routes.d/own's, left $utun"
 shown own.test 198.51.100.53 || error 'the removed key took own.test too'
 
-keys
-must "$TUNNEL" macos tunnel routes --server ws own
 must "$TUNNEL" macos resolver own.test
 
 sh .github/client-setup-checks.sh || fail=1
