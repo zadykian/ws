@@ -113,7 +113,7 @@ func copyResults(t *testing.T, m *copying) {
 	m.Results["rm -rf -- /run/ws/guests/a-2"] = effecttest.Result{}
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("a-docker\na-2-docker\n")}
 	m.Results["incus storage volume delete ws a-2-docker"] = effecttest.Result{}
-	mountResults(m.Machine, "a-2")
+	mountResults(m.Machine, "a-2", 900007, "a")
 }
 
 // nodeOf is the tree's node of the instance.
