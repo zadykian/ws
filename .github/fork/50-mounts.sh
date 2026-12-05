@@ -1,7 +1,8 @@
 #!/bin/bash
 # The fork cases of a fork's disk in its ancestors. ci runs a fork m1 that commits on a branch, and
 # m1 a fork of its own. ci fetches the branch from /forks/NAME while m1 runs, once it stops and
-# after a restart of the service. A second fork of ci sees none of them. A trap removes the forks.
+# after a restart of the service. m1, started again, sees its fork's root again. A second fork of
+# ci sees none of them. The host keeps no mount of a root. A trap removes the forks.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -14,8 +15,16 @@ fetched() {
     call incus exec ci -- bash -c "rm -rf /root/fetch-m1 && git init -q /root/fetch-m1 &&
         git -C /root/fetch-m1 fetch -q /forks/$1/root/m1 m1 && [ \"\$(git -C /root/fetch-m1 log -1 --format=%s FETCH_HEAD)\" = m1 ]"
 }
-# mounted checks that the host holds the fork $1's root at its directory, read-only.
-mounted() { findmnt -n -o OPTIONS "/var/lib/ws/forks/$1" | tr , '\n' | grep -qx ro; }
+# unmounted checks that the host keeps the fork $1's directory, and no mount there once a bind ends.
+unmounted() {
+    [ -d "/var/lib/ws/forks/$1/rootfs" ] &&
+        timeout 30 bash -c "while findmnt /var/lib/ws/forks/$1 >/dev/null; do sleep 1; done"
+}
+# sees waits in the fork $1 for the root of the fork $2. Its exec starts a stopped fork first.
+sees() {
+    boot incus exec ci -- /usr/local/bin/fork --name "$1" -- timeout 120 bash -c \
+        "until [ -d /forks/$2/root ]; do sleep 1; done"
+}
 cleanup() {
     local a
     a=$(labelled m1) || true
@@ -28,7 +37,7 @@ trap cleanup EXIT
 must "a fork m1 of ci commits on the branch m1" boot incus exec ci -- /usr/local/bin/fork --name m1 -- bash -c \
     'git init -q -b m1 /root/m1 && git -C /root/m1 -c user.name=m1 -c user.email=m1@ci commit -q --no-gpg-sign --allow-empty -m m1'
 a=$(labelled m1)
-must "the host holds m1's root read-only" mounted "$a"
+must "the host keeps no mount of m1's root" unmounted "$a"
 must "ci sees m1's root as its own root's" test "$(call incus exec ci -- stat -c %u "/forks/$a/root")" = 0
 must "ci fetches m1's branch while m1 runs" fetched "$a"
 must "ci writes nothing in m1's root" bash -c "! timeout 60 incus exec ci -- touch /forks/$a/x"
@@ -41,11 +50,12 @@ must "m1's fork sees no fork's root" call incus exec "$a1" -- bash -c 'for d in 
 must "a second fork m2 of ci runs true" boot incus exec ci -- /usr/local/bin/fork --name m2 -- true
 must "m2 sees nothing of its sibling m1" call incus exec "$(labelled m2)" -- test ! -e "/forks/$a/root"
 must "m1 stops" guest_fork stop "$a"
-must "the host holds the stopped m1's root" mounted "$a"
 must "ci fetches m1's branch while m1 is stopped" fetched "$a"
 must "the service restarts" call systemctl restart ws-forks.service
-must "the restart keeps the mount" mounted "$a"
 must "ci fetches m1's branch after the restart" fetched "$a"
+# Incus binds the host's empty directory as m1 starts. The service binds the root once it hears.
+must "m1, started again, sees its fork's root" sees m1 "$a1"
+must "the host keeps no mount of m1's fork's root" unmounted "$a1"
 ids=$(for f in "$a" "$a1"; do echo "fork-$(($(incus config get "$f" user.ws.uid) - 900000))"; done)
 must "m1 and its fork go" guest_fork remove --tree --force "$a"
 must "ci holds no device of either" bash -c "! incus config device list ci | grep -qxF '$ids'"
