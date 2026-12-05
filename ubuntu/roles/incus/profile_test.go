@@ -118,3 +118,28 @@ func TestAProfileThatLeavesTheGuestAPIOnIsEdited(t *testing.T) {
 		t.Errorf("first line = %q, want the guest API's key alone", head)
 	}
 }
+
+// A fork's profile is a guest's less the autostart and the snapshots: the keys that a fork's own
+// config cannot drop.
+func TestForkProfileHoldsNoAutostartAndNoSnapshot(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[profileList] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus profile create ws-fork"] = effecttest.Result{}
+	changes, err := ForkProfile(m).Plan(context.Background())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if err := changes[0].Apply(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"boot.autostart", "snapshots.schedule", "snapshots.expiry"} {
+		if strings.Contains(m.Inputs[0], key) {
+			t.Errorf("the fork's profile holds %s:\n%s", key, m.Inputs[0])
+		}
+	}
+	for _, want := range []string{`security.idmap.isolated: "true"`, `security.guestapi: "false"`, "network: incusbr0", "pool: ws"} {
+		if !strings.Contains(m.Inputs[0], want) {
+			t.Errorf("the fork's profile lacks %q:\n%s", want, m.Inputs[0])
+		}
+	}
+}
