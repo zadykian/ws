@@ -7,12 +7,10 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
 )
-
-// dockerSuffix ends the name of the volume that holds an instance's Docker data.
-const dockerSuffix = "-docker"
 
 // volumeKind is a custom volume of the pool ws. The list holds custom volumes alone, as an
 // instance's own volume has its instance's name. A volume's keys that an edit takes are
@@ -37,7 +35,7 @@ func Volume(m effect.Machine, name, description string, config map[string]any) o
 }
 
 // DockerVolumeName is the name of the volume that holds the Docker data of the instance name.
-func DockerVolumeName(name string) string { return name + dockerSuffix }
+func DockerVolumeName(name string) string { return handles.DockerVolume(name) }
 
 // DockerVolume is the volume of the guest g's Docker data, of the size that its values give. The
 // pool reserves it as it does a guest's disk. It takes no daily snapshot: Docker's data can be

@@ -28,10 +28,13 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 			"It creates incusbr0 where it is missing, and edits the keys that ws declares where they differ: its "+
 				"subnet, its DHCP's resolvers, NAT and no IPv6. It leaves an ACL that an earlier ws put there to guests, which removes it.",
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
-		incusObject(p, "profile", "make the profile that each guest takes",
-			"It creates the profile ws where it is missing, and edits the keys and devices that ws declares where "+
-				"they differ: unprivileged, nesting, an isolated NIC on the bridge with the ACLs, and the disk on the pool.",
-			func(values.Incus) resource.Resource { return incus.Profile(p.Machine) }),
+		procedure("profile", "make the profiles that each guest and each fork take",
+			"It creates the profiles ws and ws-fork where they are missing, and edits the keys and devices that ws declares "+
+				"where they differ: unprivileged, nesting, an isolated NIC on the bridge with the ACLs, and the disk on the pool. "+
+				"A fork's holds no autostart and no snapshot.",
+			func(context.Context, effect.Out) ([]resource.Resource, error) {
+				return []resource.Resource{incus.Profile(p.Machine), incus.ForkProfile(p.Machine)}, nil
+			}),
 		incusObject(p, "image", "import the image that the guests launch from",
 			"It downloads Ubuntu's root tarball of the pinned release, checked against its SHA-256, writes the "+
 				"metadata with the cloud-init seed's templates, and imports both under an alias that names the release "+

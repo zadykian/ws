@@ -89,7 +89,7 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 		{"acl", "network acl list", []string{"network acl create ws-egress", "network acl create ws-egress-vpn"}},
 		{"ingress", "network acl list", []string{"network acl create ws-ingress"}},
 		{"bridge", "network list", []string{"network create incusbr0 --type bridge"}},
-		{"profile", "profile list", []string{"profile create ws"}},
+		{"profile", "profile list", []string{"profile create ws", "profile create ws-fork"}},
 	} {
 		m := effecttest.NewMachine()
 		m.Results["incus "+tc.list+" --format json"] = effecttest.Result{Out: []byte("[]")}
