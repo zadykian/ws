@@ -23,12 +23,13 @@ it, and the runbook picks it in Rex's settings.
 
 The app reaches a guest by `ssh://NAME`, through the Mac's own ssh, its config and its keys. So a
 guest's Host block in `/etc/ws/ssh_config` and seward's key take it there
-([ssh on the Mac](../ssh/README.md)), as they take `ssh NAME`. A host of ws's runs no Rex, so the
-app takes none. A host is added in the app:
+([ssh on the Mac](../ssh/README.md)), as they take `ssh NAME`. A host of ws's runs no Rex server,
+and the app must install none there, so it takes none. A host is added in the app:
 `rex hosts`, the command line's list, is one that the app does not read, so ws adds none there.
 
 - **Not Rex's Tailscale listener:** ssh is the one way in.
-- **Terminal.app is the fallback:** `ssh NAME` there needs no Rex, and reaches the same server.
+- **Terminal.app is the fallback:** `ssh NAME` there needs no Rex, and reaches the same server,
+  outside Rex's sessions.
 - **The iPad's app** is outside ws.
 
 [The trials of Rex](../../checks/rex.md) are what a real Mac settles: the app's way to a guest, a
