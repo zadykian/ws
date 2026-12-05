@@ -52,8 +52,8 @@ the server's own file alone.
 ## The server's name
 
 `--server NAME` picks the server, and its file is `servers/NAME/values.yml`. A name is a lower-case
-letter, then up to 11 lower-case letters, digits and `-`, other than `direct`, `first` and `key`.
-With one server, the flag may be left out. With none, it stops and says to write
+letter, then up to 11 lower-case letters, digits and `-`, other than `direct`, `first`, `key` and
+`local`. With one server, the flag may be left out. With none, it stops and says to write
 `servers/NAME/values.yml`. A name that no file holds sets up a new server, beside the others. With
 several and no flag, it refuses and lists them. `WS_SLOT`, from 0 to 15, is the daemon's tunnel
 slot. A file with no `WS_SLOT` holds slot 0. Give each server the smallest slot that no other
@@ -151,7 +151,8 @@ cable's service keeps `10.77.0.2`. The server itself is not changed.
 the Mac's display, if any:
 
 - `WS_LAN` is the home LAN with the server's segment, `10.88.0.0/23` by default, and
-  `WS_LAN_ADDRESS` ws's static lease on the segment, `10.88.1.10`.
+  `WS_LAN_ADDRESS` ws's static lease on the segment, `10.88.1.10`. ssh reads neither: it reaches
+  the machine at `NAME.local` ([ssh's hosts](../roles/ssh/README.md#sshs-hosts)).
 - `WS_REMOTE` is the router's name on the internet, if any, and `WS_REMOTE_PORT` its forward to
   ws's 22, `22022` by default.
 - `WS_CABLE_SERVICE` and `WS_CABLE_PORT` set up the cable ([The cable](../README.md#the-cable)).
@@ -165,7 +166,7 @@ guests, as a machine on the LAN is ([The steps by hand](../../ubuntu/runbook.md#
 - The VM's root takes the Mac's key, and the VM holds no user but root: `disable_root: false` and
   `users: []` in its cloud-config, or `userdel -r` of the provider's user.
 - `WS_REMOTE` is the VM's name or address, and `WS_REMOTE_PORT` its SSH port, `22` by default. The
-  target needs both.
+  target needs both, and ssh's fallback is that name and port.
 - The VM needs a public IPv4 address, as the tunnel takes IPv4 alone.
 - The provider's firewall must let in TCP `WS_REMOTE_PORT`, and UDP at the host's tunnel port. That
   is 51820, or the port that `WS_TUNNEL_PORT` sets, which moves wg0's listen port on ws too.
