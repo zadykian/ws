@@ -41,7 +41,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, and a floor that no guest but the VPN's reaches. No forward leaves by `ikeward0` but the VPN's guest's and its forks'. No guest reaches a floor by the uplink. |
 | `state/incus-owned` | The sets `owned4` and `vpn4` | Each guest's and running fork's addresses, with the port of its NIC, and the VPN's guest's and its forks'. |
-| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, its Docker volume, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
+| `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, its Docker and claude volumes, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
 The first five run in that order: the profile names the ACLs, the bridge and the pool. ufw's rules
 follow, as a guest's first boot needs DHCP. Then come the image, the table, its set and the guests.
@@ -226,7 +226,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](handles.md#a-guests-id). |
 | `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the host's slot's `10.99.H.G/32`. The guest of `WS_PRIVATE_NETWORK` takes `ws-egress-vpn` in place of `ws-egress`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
-| `devices.docker` | [The Docker volume](storage.md#the-docker-volume) of the pool, at `/var/lib/docker`, with no `dependent` key. |
+| `devices.docker`, `devices.claude` | [The Docker volume](storage.md#the-docker-volume) at `/var/lib/docker` and [the claude volume](storage.md#the-claude-volume) at `/var/lib/ws/claude`, each with no `dependent` key. |
 | `devices.otlp` | [The link to SigNoz](handles.md#the-link-to-signoz), whose proxy runs as the guest's id. |
 | `devices.ssh-agent` | [The link to the agent](handles.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
 | `devices.git-proxy-gh`, `devices.git-proxy-git`, `devices.apt-cache`, `devices.fork`, `devices.registry-cache`, `devices.registry-mirror-N` | On every guest, the build cache's device ([the link to the build cache](handles.md#the-link-to-the-build-cache)), and a mirror's device for each registry of `WS_REGISTRY` ([the links to the mirrors](handles.md#the-links-to-the-mirrors)). [The links to the git proxy](handles.md#the-links-to-the-git-proxy) are gh's socket and git's port. [The link to the cache](handles.md#the-link-to-the-cache) is apt's port, and [the link to the fork service](handles.md#the-link-to-the-fork-service) its socket. |
@@ -290,4 +290,4 @@ A guest's setup runs no secrets task: the host keeps its secrets and serves them
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks, forks aside. |
 | `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk, its Docker volume and snapshots, [its directory](handles.md#a-guests-directory). It then asks the fork service to drop the guest's listener. It refuses a guest that the list names. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk, its Docker and claude volumes and snapshots, [its directory](handles.md#a-guests-directory). It then asks the fork service to drop the guest's listener. It refuses a guest that the list names. |
