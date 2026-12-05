@@ -247,7 +247,7 @@ func TestGuestsMakeTheInstanceOfAGuestOfASlotFromItsTunnel(t *testing.T) {
 	}
 	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
 	steps, err := Guests(t.Context(), m, []values.Guest{guest}, release, &effecttest.Out{})
-	if err != nil || len(steps) != firstInstance+7 {
+	if err != nil || len(steps) != firstInstance+8 {
 		t.Fatalf("steps = %d, err = %v", len(steps), err)
 	}
 	changes, err := steps[firstInstance].Plan(t.Context())

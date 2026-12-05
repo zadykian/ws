@@ -39,6 +39,9 @@
   "dns": [
     "172.17.0.1"
   ],
+  "features": {
+    "containerd-snapshotter": true
+  },
   "ip": "127.0.0.1",
   "ip-forward-no-drop": true,
   "live-restore": true,
