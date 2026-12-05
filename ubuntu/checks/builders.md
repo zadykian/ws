@@ -263,3 +263,11 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     fork list` exits 0 with no line. A guest made before the handle `fork` gets its device at the
     host's next setup: `incus config device show NAME` lists `fork`. CI's `host` job settles it
     for `ci` alone, which is made with the device ([host-forks.md](../../.github/workflows/host-forks.md)).
+75. The registry mirrors: `systemctl is-active ws-registry@ghcr.io.service` prints `active`, and
+    `zfs get -H -o value refreservation ws/registry/mirrors` prints the size of `WS_REGISTRY`'s
+    `mirror`. A guest made before the mirrors gets their devices at the host's next setup:
+    `incus config device show NAME` lists `registry-mirror-1`. A pull of a ghcr.io or an
+    mcr.microsoft.com image in a guest raises that mirror's hits at `/debug/vars` on its debug port
+    (14501 to 14503). A push to the mirror fails with a 4xx of its own, and a pull passes where the
+    mirror is down. CI's `host` job settles it for `ci`, on the images that the script names, which
+    no run has pulled yet ([host-registry.md](../../.github/workflows/host-registry.md)).
