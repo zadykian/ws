@@ -12,7 +12,7 @@ import (
 // The registry's units are the host's alone: a guest reads the mirrors through its handles.
 func TestRegistryIsTheHostsAlone(t *testing.T) {
 	for side, v := range sideValues(t) {
-		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry-cache-mount", "file/registry-service", "file/registry-cache-drop-in", "state/registry-instances"} {
+		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry-cache-mount", "file/registry-service", "file/registry-cache-drop-in", "state/registry-instances", "service/registry-wipe"} {
 			if has := slices.Contains(specLines(t, side, v), name); has != (side == "host") {
 				t.Errorf("the %s has %s = %v", side, name, has)
 			}
@@ -29,7 +29,8 @@ func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/registry-datasets", "service/registry-mount")
 	before(t, "service/registry-mount", "service/registry-cache-mount", "file/registry-service")
 	before(t, "file/registry-service", "file/registry-cache-drop-in", "state/registry-instances")
-	before(t, "state/registry-instances", "state/incus-guests")
+	before(t, "state/registry-instances", "service/registry-wipe")
+	before(t, "service/registry-wipe", "state/incus-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }
 
@@ -62,5 +63,27 @@ func TestRegistryInstancesCheckNamesTheDefaultMirrors(t *testing.T) {
 	}
 	if status != 1 || len(p.Machine.(*effecttest.Machine).Files) != 0 {
 		t.Errorf("status = %d, files = %v", status, p.Machine.(*effecttest.Machine).Files)
+	}
+}
+
+// A dataset under the mark is left alone, so a run by hand does what the timer does: no unit stops
+// and nothing is removed. A dataset that zfs lacks fails the run and names itself.
+func TestRegistryWipeUnderTheMarkChangesNothing(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/mirrors"] = effecttest.Result{Out: []byte("10\n100\n")}
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/cache"] = effecttest.Result{Out: []byte("80\n100\n")}
+	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe"); status != 0 || stderr != "" {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+	for _, c := range m.Calls {
+		if strings.Contains(c, "find ") || strings.Contains(c, "rm ") {
+			t.Errorf("a run under the mark made %q", c)
+		}
+	}
+	delete(m.Results, "zfs get -Hp -o value referenced,refquota ws/registry/cache")
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe")
+	if status != 1 || !strings.Contains(stderr, "the dataset ws/registry/cache") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }
