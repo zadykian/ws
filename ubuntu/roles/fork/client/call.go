@@ -43,13 +43,8 @@ func Call(ctx context.Context, socket, op string, args, out any, notes io.Writer
 	if err != nil {
 		return err
 	}
-	conn, err := (&net.Dialer{}).DialContext(ctx, "unix", socket)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return fmt.Errorf("%w: %s is missing: ws-forks.service is stopped, or the guest lost its device fork, so set the host up again", ErrNoHandle, socket)
-	case errors.Is(err, syscall.ECONNREFUSED):
-		return fmt.Errorf("%w: nothing listens at %s: ws-forks.service is down on the host, or the guest's proxy to it is", ErrNoService, socket)
-	case err != nil:
+	conn, err := dial(ctx, socket)
+	if err != nil {
 		return err
 	}
 	defer func() { _ = conn.Close() }()
@@ -83,6 +78,19 @@ func Call(ctx context.Context, socket, op string, args, out any, notes io.Writer
 			return fmt.Errorf("the fork service sent a frame of type %d, which this ws does not know: the host and the guest run two builds", frame.Type)
 		}
 	}
+}
+
+// dial connects to the service at socket, and names a missing handle or a service that does not
+// answer.
+func dial(ctx context.Context, socket string) (net.Conn, error) {
+	conn, err := (&net.Dialer{}).DialContext(ctx, "unix", socket)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, fmt.Errorf("%w: %s is missing: ws-forks.service is stopped, or the guest lost its device fork, so set the host up again", ErrNoHandle, socket)
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return nil, fmt.Errorf("%w: nothing listens at %s: ws-forks.service is down on the host, or the guest's proxy to it is", ErrNoService, socket)
+	}
+	return conn, err
 }
 
 // decodeReply reads a reply's data into out.
