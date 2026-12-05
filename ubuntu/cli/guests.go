@@ -105,9 +105,9 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) error) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
-		Short: "delete a guest with its disk and snapshots, after asking",
-		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk and " +
-			"the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
+		Short: "delete a guest with its disk, its Docker volume and its snapshots, after asking",
+		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk, " +
+			"its Docker volume and the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
 			"sockets on the host, with its line of " +
 			"tmpfiles's config, and its tunnel on the host: the interface wgN of the slot " +
 			"that its values name, its key and its peers' keys, so that the next guest of the slot gets a key of " +
@@ -133,12 +133,12 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 			}
 			t, noTunnel := removedTunnel(p.Machine, name)
 			holder := slices.IndexFunc(v.Incus.Guests, func(g values.Guest) bool { return noTunnel == nil && g.Link() == t.Link() })
-			what := "its disk and its snapshots"
+			what := "its disk, its Docker volume and its snapshots"
 			switch {
 			case holder >= 0:
-				what = fmt.Sprintf("its disk, its snapshots and its tunnel %s on the host, which %s holds now", t.Link(), v.Incus.Guests[holder].Name)
+				what = fmt.Sprintf("its disk, its Docker volume, its snapshots and its tunnel %s on the host, which %s holds now", t.Link(), v.Incus.Guests[holder].Name)
 			case noTunnel == nil:
-				what = "its disk, its snapshots and its tunnel " + t.Link() + " on the host"
+				what = "its disk, its Docker volume, its snapshots and its tunnel " + t.Link() + " on the host"
 			}
 			_, _ = fmt.Fprintf(c.ErrOrStderr(), "Delete the guest %s, with %s? (yes/no) [no]: ", name, what)
 			answer, err := bufio.NewReader(c.InOrStdin()).ReadString('\n')
@@ -152,6 +152,11 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 				return err
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
+			// A volume that stays is the last error, as the directory and the tunnel go on.
+			volErr := incus.RemoveVolume(c.Context(), p.Machine, incus.DockerVolumeName(name))
+			if volErr == nil {
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its Docker volume %s\n", incus.DockerVolumeName(name))
+			}
 			// A failed directory goes last: the tunnel's key must not stay for the next guest of the slot.
 			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its key stays, as GitHub knows it.
 			dirErr := sshagent.StopGuest(c.Context(), u, name)
@@ -188,7 +193,14 @@ func guestsRemove(p enginecli.Env, u effect.Units, reload func(context.Context) 
 					t.Link(), v.Incus.Guests[holder].Name, v.Incus.Guests[holder].Name, t.PeersDir())
 			}
 			if dirErr != nil {
-				return fmt.Errorf("the guest %s is deleted, but not its directory %s: %w", name, incus.GuestDir{Name: name}.Path(), dirErr)
+				dirErr = fmt.Errorf("the guest %s is deleted, but not its directory %s: %w", name, incus.GuestDir{Name: name}.Path(), dirErr)
+			}
+			if volErr != nil {
+				volErr = fmt.Errorf("the guest %s is deleted, but not its Docker volume: delete it with incus storage volume delete %s %s: %w",
+					name, incus.PoolName, incus.DockerVolumeName(name), volErr)
+			}
+			if err := errors.Join(dirErr, volErr); err != nil {
+				return err
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "On the Mac, run: ws macos remove %s\n", name)
 			return nil
