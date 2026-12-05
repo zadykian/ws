@@ -65,13 +65,18 @@ func incusACL(p enginecli.Env) *cobra.Command {
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
 		"It reads the ACL from incus, and creates it where it is missing, or edits its ingress rules where they "+
-			"differ. It allows each peer of each guest's tunnel to reach the guest's own addresses. Each NIC drops the rest.",
+			"differ. It allows each peer of each guest's tunnel to reach the guest's own addresses, the tailnet's "+
+			"range to its address in WS_SLOT's subnet, and the host to its TCP 22. Each NIC drops the rest.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
-			t, err := guestTunnels(p)
+			h, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			return []resource.Resource{incus.IngressACL(p.Machine, t)}, nil
+			t, err := h.GuestTunnels()
+			if err != nil {
+				return nil, err
+			}
+			return []resource.Resource{incus.IngressACL(p.Machine, h.Incus, t)}, nil
 		})
 }
 

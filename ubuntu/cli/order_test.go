@@ -107,3 +107,11 @@ func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
 	before(t, "file/aptcache-service", "state/aptcache-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }
+
+// The hosts file names the guests before they launch. cloud-init's template takes it first, so a
+// boot's own write of the file never undoes ws's.
+func TestHostsFileRunsAfterTheTableAndBeforeTheGuests(t *testing.T) {
+	before(t, "state/incus-owned", "file/incus-cloud-hosts", "file/incus-hosts")
+	before(t, "file/incus-cloud-hosts", "file/incus-hosts")
+	before(t, "file/incus-hosts", "state/incus-guests")
+}

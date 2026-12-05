@@ -70,14 +70,18 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
 
 A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the-guests)).
 
-1. List each guest in `WS_INCUS_GUESTS` of the host's `/etc/ws/values.yml`, and write its own
+1. Set the host's slot, `WS_SLOT`, such as 2, in the host's `/etc/ws/values.yml`. It differs from
+   each tunnel's slot, and from the slot of every other host of the tailnet. List each guest in
+   `WS_INCUS_GUESTS` there, and write its own
    values to `/etc/ws/guests/NAME/values.yml`, root's and mode 600. Each takes a slot and a UDP
    port of its own, `WS_TUNNEL_ADDRESS` as `10.99.N.1/24`, N from 1, and `WS_TUNNEL_PORT`: the host
    ends the guest's tunnel ([tunnel](roles/tunnel/README.md#the-guests-tunnels)). Let in each
    port, as the host's own, in the network's firewall.
 2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
    and sets it up. A new guest's root takes the GitHub account's keys at its
-   first boot, as the installer's host does.
+   first boot, as the installer's host does. The host's `/etc/hosts` names it `NAME.HOSTNAME`, at its
+   address in the host's slot ([tailnet](roles/incus/tailnet.md#the-guests-names)). After the first
+   reboot, check that the file still holds the name.
 3. Put each new guest's signing key on GitHub, as
    [A guest's signing key](#a-guests-signing-key) says.
 4. A guest takes no secret of its own: the host keeps them, and serves its guests by sockets
