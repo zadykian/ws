@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/internal/claudecfg"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/claude"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -31,6 +32,10 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 			"It drops each line of ~/.claude/history.jsonl whose timestamp is older than "+strconv.Itoa(claudecfg.KeepDays)+
 				" days, and writes the file only where it drops one. Its daily timer runs it as root ("+claudeReadme+
 				"#what-claude-keeps).", claude.HistoryParts),
+		claudeProcedure(p, u, "share", "link claude's transcripts and login into the volume of the guest's tree",
+			"It links ~/.claude/projects and ~/.claude/.credentials.json into the volume at "+handles.ClaudeDir+
+				", which the guest and each fork of it mount. It refuses a projects directory that holds files ("+
+				claudeReadme+"#shared-with-the-forks).", claude.SharedParts),
 		claudeProcedure(p, u, "plugins", "install the toolkit's plugins and add the marketplaces that claude lacks",
 			"It adds the toolkit's marketplace where claude lists none of its name, and installs at user scope each "+
 				"plugin that claude does not list as enabled there. It then adds each marketplace of WS_CLAUDE_MARKETPLACES "+

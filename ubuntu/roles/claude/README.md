@@ -1,14 +1,15 @@
 # claude
 
 The `claude` role sets claude up from `mise bootstrap`. Its `mise.guest.toml` installs curl, which
-fetches claude's installer, and names the five units of its `units.toml.tmpl`. They run one after
+fetches claude's installer, and names the six units of its `units.toml.tmpl`. They run one after
 another, in this order, after rustup:
 
 - `state/claude-install`: claude, from its native installer, in `~/.local/bin`, as root
   ([The install](#the-install)).
-- `state/claude-settings`, `-telemetry` and `-plugins`: the commands
-  `ws ubuntu guest claude settings`, `telemetry` and `plugins`, as root, each with `--check` as its
-  check, which fails where the command would change something.
+- `state/claude-settings`, `-telemetry`, `-share` and `-plugins`: the commands
+  `ws ubuntu guest claude settings`, `telemetry`, `share` and `plugins`, as root, each with
+  `--check` as its check, which fails where the command would change something. `share` links the
+  transcripts and the login into the tree's volume ([Shared with the forks](#shared-with-the-forks)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
@@ -103,12 +104,14 @@ the role removes still applies where the shell exports it.
 
 ## What claude keeps
 
-A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
-session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
-recall. mise's merge holds `cleanupPeriodDays`, a top-level key of `~/.claude/settings.json`, at
-[the days](../../../internal/claudecfg/README.md#the-days). claude's sweep then deletes a
-transcript past them, and `claude --continue` resumes a session of that time. So a token typed or
-pasted into a prompt stays on disk up to those days, in its transcript and in the recall.
+A prompt typed or pasted into a session may hold a token, and claude keeps it on disk. One copy is
+the session's transcript under `~/.claude/projects`, a link to the tree's volume. The other is
+`~/.claude/history.jsonl`, the prompts' recall. mise's merge holds `cleanupPeriodDays`, a top-level
+key of `~/.claude/settings.json`, at [the days](../../../internal/claudecfg/README.md#the-days).
+claude's sweep then deletes a transcript past them, and `claude --continue` resumes a session of
+that time. So a token typed or pasted into a prompt stays on disk up to those days, in its
+transcript and in the recall. The transcripts sit on the volume, and the sweep runs in each copy of
+the guest.
 
 claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
 until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
@@ -121,6 +124,29 @@ rename leaves the recall, and stays in its transcript.
 
 `CLAUDE_CODE_SKIP_PROMPT_HISTORY` would keep both out, but it stops the transcripts too, which
 `claude --continue` resumes.
+
+## Shared with the forks
+
+A fork clones its parent's home, so what claude writes there would stay in the fork and go with it.
+That is a session's transcript, the memory it adds, and a login that one copy refreshes. The guest
+and each fork of it mount one volume instead, `NAME-claude`, at `/var/lib/ws/claude`
+([the volume](../incus/storage.md#the-claude-volume)), and `ws ubuntu guest claude share` links two
+paths into it:
+
+- `~/.claude/projects` to `/var/lib/ws/claude/projects`. Memory and transcripts are the tree's, so
+  `claude --resume ID` opens a fork's session from its parent. An empty directory there gives way to
+  the link, and a directory that holds files fails the unit naming its path: move them, or remove
+  them, and run again.
+- `~/.claude/.credentials.json` to `/var/lib/ws/claude/.credentials.json`. A login file that stands
+  there from before the link moves onto the volume where it holds none. Where both hold one, as
+  after a refresh that replaced the link, the unit fails naming both.
+
+Settings and plugins stay each copy's own, so one session's change reaches no other. ws sets no
+`CLAUDE_CONFIG_DIR`, which would move them too, and no `CLAUDE_CODE_OAUTH_TOKEN`, a secret in the
+env that a guest takes none of. A fork inherits both links by its clone. The unit fails where the
+volume is not mounted: the host's run of the guests adds it. As each fork's root writes the volume,
+the unit fails too where its `projects` or its login is a link, or no directory or regular file.
+That check holds for a run alone: the guest's links follow what a fork leaves there later.
 
 ## Plugin marketplaces
 
