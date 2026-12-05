@@ -24,7 +24,7 @@ import (
 // does.
 func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobra.Command {
 	return enginecli.Group("forks", "the fork role's commands: the service that makes and keeps the guests' forks",
-		forksServe(p, listen), forksList(socket), forksReload(p, socket))
+		forksServe(p, listen), forksList(socket), forksPrune(socket), forksReload(p, socket))
 }
 
 // forksLimits returns the loader of the service's limits: WS_FORKS and WS_SEMAPHORES in the host's

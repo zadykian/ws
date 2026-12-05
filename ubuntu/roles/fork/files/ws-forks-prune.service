@@ -1,0 +1,11 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Its timer runs
+# it daily: it removes the forks stopped past WS_FORKS keep that hold no work.
+[Unit]
+Description=Remove the forks stopped past WS_FORKS keep that hold no work
+After=ws-forks.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ws ubuntu host forks prune
+Nice=19
+IOSchedulingClass=idle
