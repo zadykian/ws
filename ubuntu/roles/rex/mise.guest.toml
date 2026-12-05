@@ -1,0 +1,26 @@
+# rex's part for every guest: Superlogical's repository, the pin that holds rex to it, Rex, and
+# the role's units.
+
+# Superlogical's repository, as Rex's installer writes it. mise takes the key only where its primary
+# fingerprint is this one, so that a changed key fails the run rather than being trusted unseen.
+[bootstrap.apt.sources.rex]
+uris = "https://pkgs.superlogical.com/rex/apt"
+suites = "stable"
+components = "main"
+key = "https://pkgs.superlogical.com/rex/keys/rex-archive-keyring.gpg"
+fingerprint = "E286 36AC 7190 5C6D DE40 C1ED FAA6 B80F 6413 07A7"
+
+# Ubuntu's archive holds another rex, of a higher version. The pin goes in before mise's packages,
+# so that a run installs Superlogical's rex or fails.
+[bootstrap.files."/etc/apt/preferences.d/rex"]
+source = "files/preferences"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+
+[bootstrap.packages]
+"apt:rex" = "latest"
+"ws:state/rex-linger" = "in-sync"
+"ws:state/rex-server" = "in-sync"
+"ws:state/rex-skill" = "in-sync"

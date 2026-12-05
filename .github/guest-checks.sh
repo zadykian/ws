@@ -139,6 +139,31 @@ fresh_config() {
 }
 must "Fresh loads the config that ws wrote" fresh_config
 
+# The installed rex is Superlogical's, by ws's pin: Ubuntu's archive holds another rex of a higher
+# version (ubuntu/roles/rex/README.md#the-pin). apt-cache policy marks the installed version by ***.
+rex_origin() {
+    apt-cache policy rex | awk '/^ \*\*\* / { mine = 1; next } /^     [^ ]/ { mine = 0 }
+        mine && $2 == "https://pkgs.superlogical.com/rex/apt" { found = 1 } END { exit !found }'
+}
+must "the installed rex comes from Superlogical's repository" rex_origin
+must "rex runs" rex version
+
+# Rex's skill and hook are claude's after the setup (ubuntu/roles/rex/README.md#the-skill). The
+# hook's command, run bare as its wrapper's || true would hide a failure, exits 0 and prints
+# nothing with no REX_BLOCK, outside a pane, as in a fork.
+rex_skill_current() {
+    rex skill status --json | jq -e '[.harnesses[] | select(.id == "claude") | .items[].state] == ["current", "current"]'
+}
+rex_hook_quiet() {
+    local out
+    out=$(env -u REX_BLOCK rex __internal session-start --agent claude 2>&1 \
+        <<<'{"hook_event_name":"SessionStart"}') || return 1
+    [ -z "$out" ]
+}
+must "rex skill status names claude's skill and hook current" rex_skill_current
+must "the skill's check finds nothing due" /usr/local/bin/ws ubuntu guest rex skill --check
+must "Rex's hook prints nothing outside a pane" rex_hook_quiet
+
 # An empty commit, made in a new repository, has git sign by the host's agent and verify, and
 # carries the one trailer that ws's hook adds. It reads the pushed .pub, ~/.gitconfig's include
 # of /etc/ws/gitconfig, and /etc/ws/allowed_signers as git reads them. The file's text alone cannot

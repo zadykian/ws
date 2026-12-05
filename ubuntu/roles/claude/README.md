@@ -1,8 +1,9 @@
 # claude
 
 The `claude` role sets claude and cld up from `mise bootstrap`. Its `mise.guest.toml` installs
-curl, which fetches the installers, and names the ten units of its `units.toml.tmpl`. They run one
-after another, in this order, after rustup ([Sessions after a reboot](#sessions-after-a-reboot)):
+curl, which fetches the installers, and names the nine units of its `units.toml.tmpl`. They run one
+after another, in this order, after rustup, and the restore after the rex role's lingering too
+([Sessions after a reboot](#sessions-after-a-reboot)):
 
 - `state/claude-install` and `state/claude-cld-install`: claude, from its native installer, and
   cld, from its latest release's `install.sh`, both in `~/.local/bin`, as root
@@ -11,8 +12,8 @@ after another, in this order, after rustup ([Sessions after a reboot](#sessions-
   `ws ubuntu guest claude update`, `completion`, `settings`, `telemetry` and `marketplaces`, as
   root, each with `--check` as its check, which fails where the command would change something.
   `telemetry` sets how long claude keeps a session too ([What claude keeps](#what-claude-keeps)).
-- `state/claude-linger` and `state/claude-restore`: lingering for root, then
-  `ws ubuntu guest claude restore` ([Sessions after a reboot](#sessions-after-a-reboot)).
+- `state/claude-restore`: `ws ubuntu guest claude restore`, after the rex role's lingering for
+  root ([Sessions after a reboot](#sessions-after-a-reboot)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
@@ -52,14 +53,15 @@ both ([The co-author trailer](../git/README.md#the-co-author-trailer)).
 ## Sessions after a reboot
 
 Then `cld setup restore`, which has the user's systemd bring cld's sessions back after a reboot.
-`state/claude-linger` turns lingering on, so that the user's systemd starts at boot rather than at
-the first login, and `restore` starts it now. The unit keeps the `PATH` of the user's login shell,
-where `cld restore sessions` finds tmux. The next run updates it, after a change to that `PATH` or
-to the command cld runs there.
+The rex role's `state/rex-linger` turns lingering on, so that the user's systemd starts at boot
+rather than at the first login, and `restore` starts it now. The unit keeps the `PATH` of the
+user's login shell, where `cld restore sessions` finds tmux. The next run updates it, after a
+change to that `PATH` or to the command cld runs there.
 
 A first run changes that `PATH` too, by the shell's profile line and by rustup, whose env file the
 profile sources. So the role's units wait on rustup, and the profile line comes before by its
-name. A restore ahead of either would leave the unit due after the run
+name. The restore waits on the rex role's lingering, whose name puts it after rustup's units. A
+restore ahead of either would leave the unit due after the run
 ([order_test.go](../../cli/order_test.go)).
 
 ## Telemetry

@@ -24,14 +24,14 @@ place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop 
 `WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. The file declares `ci`, with 4
 CPUs, 6 GiB of memory and 24 GiB of disk, and `ci`'s own values name its tunnel. The cases are
 [host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
-`ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host.
+`ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host. Last,
+[rex-restart-checks.sh](../rex-restart-checks.sh) restarts `ci`: Rex must list its session again.
 
 CI builds ws from the tree, never from a release. The tree goes in `/opt/ws`, root's alone, and
 [`.tools/install-build`](../../.tools/install-build) installs the build as `/usr/local/bin/ws`, the
-ws that runs
-([ws at a fixed path](../../ubuntu/roles/frame/README.md#ws-at-a-fixed-path)). GitHub's runner
-keeps a default ACL on `/opt` that lets anyone write what lands there, so the job drops it first.
-Its image lets others write `/opt` and `/usr/share` too, where mise would refuse
+ws that runs ([ws at a fixed path](../../ubuntu/roles/frame/README.md#ws-at-a-fixed-path)). GitHub's
+runner keeps a default ACL on `/opt` that lets anyone write what lands there, so the job drops it
+first. Its image lets others write `/opt` and `/usr/share` too, where mise would refuse
 [the plugin](../../ubuntu/roles/frame/README.md#the-plugin), so the cases make both root's alone.
 As on a new machine, the build's `ws ubuntu host setup --in-place` installs the pinned mise and
 runs the bootstrap on the tree in place ([bootstrap.sh](../bootstrap.sh)). The tree's
@@ -94,17 +94,16 @@ Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries wh
 A drop proves nothing where nothing listens, so each probe that must fail has one that opens
 beside it ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
 
-`ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB
-reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id,
-900001, as which its proxy to the host's collector runs, and an empty OTLP export from it reaches
-that collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name,
-which the host's collector keeps
-([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A span and logs go to
-the OTLP/HTTP port of `ci`'s collector and of the host's, and journal lines go by `logger` and
-`systemd-cat` on both. Each holds a made-up GitHub token: a personal one, a user's, or a refresh
-token of 76 characters. Each reaches the host's ClickHouse with `****` in its place: in a body, a
-list attribute and a journal line beside a colour's escape. No body or attribute there holds a
-token ([redaction-checks.sh](../redaction-checks.sh),
+`ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB reserved
+in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id, 900001, as
+which its proxy to the host's collector runs, and an empty OTLP export from it reaches that
+collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name, which the
+host's collector keeps ([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A
+span and logs go to the OTLP/HTTP port of `ci`'s collector and of the host's, and journal lines go
+by `logger` and `systemd-cat` on both. Each holds a made-up GitHub token: a personal one, a user's,
+or a refresh token of 76 characters. Each reaches the host's ClickHouse with `****` in its place: in
+a body, a list attribute and a journal line beside a colour's escape. No body or attribute there
+holds a token ([redaction-checks.sh](../redaction-checks.sh),
 [The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)). The logs name the
 host as their source, and `ci`'s read `ws.source=guest` there. The host's journal runs
 [journal-checks.sh](../journal-checks.sh) for its collector too. `ci`'s
@@ -180,7 +179,8 @@ the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md
 gh's `hosts.yml` holds the placeholder `ws-git-proxy` alone, and its `http_unix_socket` names the
 git proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and
 ssh URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia`
-checks its names alone.
+checks its names alone. `rex` must be Superlogical's, by the rex role's pin, and run.
+Rex's skill and hook must be current, and the hook quiet outside a pane.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
 the internet. A guest holds no filter, so the cases hold no table. Then:
