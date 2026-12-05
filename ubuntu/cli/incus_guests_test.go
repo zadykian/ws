@@ -35,6 +35,7 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m.Results["incus network edit incusbr0"] = effecttest.Result{}
 	m.Results["incus storage volume list ws type=custom --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage volume create ws lab-docker"] = effecttest.Result{}
+	m.Results["incus storage volume create ws lab-claude"] = effecttest.Result{}
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
 	alias, err := incus.Image{M: m}.Alias(t.Context())
 	if err != nil {
