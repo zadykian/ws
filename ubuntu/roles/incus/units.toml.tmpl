@@ -92,6 +92,24 @@ source = "files/incus-sources.service"
 after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
 
+# /etc/hosts, whole: each guest's name GUEST.HOST at its address in the host's slot, for an ssh jump
+# through the host. cloud-init's hosts template holds the same file, where the machine has one.
+# User data or vendor data may ask it to write /etc/hosts, and no setting of the machine's wins.
+# Both go with WS_SLOT.
+[file.incus-cloud-hosts]
+after = "state/incus-owned"
+path = "/etc/cloud/templates/hosts.debian.tmpl"
+template = "files/hosts.tmpl"
+backup = true
+when = { side = "host", exists = "/etc/cloud/templates", set = "{{ .Incus.SlotText }}" }
+
+[file.incus-hosts]
+after = "state/incus-owned"
+path = "/etc/hosts"
+template = "files/hosts.tmpl"
+backup = true
+when = { side = "host", set = "{{ .Incus.SlotText }}" }
+
 # The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
 # from the image, edited where its keys differ, and started. After the agents' keys and sockets,
 # the git proxies', which the guests' setups reach GitHub by, and the apt cache's, which
