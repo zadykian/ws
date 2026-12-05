@@ -1,5 +1,6 @@
 // Package claudecfg holds claude's user settings that ws writes on both sides: the permission sets
-// and the choices, as files, and the edits of ~/.claude/settings.json.
+// and the choices, as files, and the edits of ~/.claude/settings.json. It installs the toolkit's
+// plugins too.
 package claudecfg
 
 import (

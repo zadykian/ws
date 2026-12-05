@@ -1,7 +1,8 @@
 # claude's settings
 
 `internal/claudecfg` holds claude's user settings that ws adds to `~/.claude/settings.json`: the
-permission sets and the choices, a JSON file each in `files/settings`, and the edits of the file. A
+permission sets and the choices, a JSON file each in `files/settings`, and the edits of the file.
+It holds [the toolkit's plugins](#the-toolkit) too. A
 side's role names its set, and its command adds the set and the choices: on a guest
 `ws ubuntu guest claude settings` ([claude](../../ubuntu/roles/claude/README.md#user-settings)), and
 on the Mac `ws macos claude settings` ([claude on the Mac](../../macos/roles/claude/README.md)).
@@ -59,3 +60,18 @@ ws's value. It names no other value, as the file may hold tokens, and writes not
 
 The choices set no attribution, so claude's own stays on. Nor do they set the channel claude
 notifies on: Rex tells of a session that waits by its program's status.
+
+## The toolkit
+
+`files/toolkit.json` names the marketplace `zadykian`, its source, GitHub's `zadykian/toolkit`,
+and its five plugins: `design`, `docs`, `flow`, `lean` and `lint`. Each side's claude takes them
+for the user, so every project of that user has them on. Where claude lists no marketplace of that
+name, the side's command runs `claude plugin marketplace add`, which clones it at its default
+branch. It then runs `claude plugin install --scope user` for each plugin that
+`claude plugin list` lacks as enabled at user scope. The install enables the plugin, a disabled one
+too, and asks nothing. None of it needs a claude login.
+
+A project may pin the marketplace at a ref, as ws's own `.claude/settings.json` does. claude then
+lists it at that ref, which the command takes as the same source, so a second run changes nothing.
+A marketplace of that name from another repository fails the run. `--check` names each change and
+runs no add or install.
