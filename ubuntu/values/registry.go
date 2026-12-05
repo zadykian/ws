@@ -83,6 +83,9 @@ func (r Registry) mirrorBytes() (int64, bool) {
 	return n << shift, true
 }
 
+// IsMirrorName reports whether name is a registry's name that WS_REGISTRY takes.
+func IsMirrorName(name string) bool { return mirrorName.MatchString(name) }
+
 // check refuses the mirrors that the role could not run.
 func (r Registry) check() error {
 	if len(r.Mirrors) > handles.MaxMirrors {
