@@ -3,7 +3,8 @@
 [fork/checks.sh](../fork/checks.sh) runs the host job's cases of the fork service
 ([fork](../../ubuntu/roles/fork/README.md)), `NN-*.sh` beside it, as root on the host after
 [host-checks.sh](../host-checks.sh)'s last case. Each takes the host as the one before left it, so
-the first that fails stops the rest. [lib.sh](../fork/lib.sh) bounds each call by 60 seconds, and
+the first that fails stops the rest, and prints the service's journal since it began.
+[lib.sh](../fork/lib.sh) bounds each call by 60 seconds, and
 one that starts a fork by 15 minutes, as its boot waits for cloud-init. The
 runner's values hold `WS_FORKS` with `running: 4`, `total: 16` and `depth: 2`, so that a default
 cannot pass for a value that was read, and `WS_SEMAPHORES` with `ci1`, a slot of 1.
