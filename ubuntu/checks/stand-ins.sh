@@ -14,13 +14,11 @@ cat >"$bin/ufw" <<'STUB'
 cat "$UFW_STATUS"
 STUB
 
-# ip answers for a tunnel of slot 12, which routes by table 1012, for the host's uplink enp5s0, and
-# for a guest's NIC eth0. What a call changes it keeps in IP_STATE. A call it does not know fails.
+# ip answers for the host's uplink enp5s0 and for a guest's NIC eth0. What a call changes it keeps
+# in IP_STATE. A call it does not know fails.
 cat >"$bin/ip" <<'STUB'
 #!/bin/sh
 case "$*" in
-"-4 rule show") echo "32000: from all iif wg12 lookup 1012" ;;
-"-4 route show table 1012") echo "default via 10.100.0.12 dev incusbr0 onlink" ;;
 "-4 route show default") echo "default via 192.168.1.1 dev enp5s0 proto dhcp src 192.168.1.10 metric 100" ;;
 "-4 -o addr show dev enp5s0")
     printf '%s\n' '2: enp5s0    inet 192.168.1.10/24 metric 100 brd 192.168.1.255 scope global dynamic enp5s0\       valid_lft 85841sec preferred_lft 85841sec'
@@ -51,20 +49,10 @@ case "$*" in
 esac
 STUB
 
-# ss prints the listing that SS_LISTING holds. wg names the tunnels' ports, and refuses a user who
-# is not root, as WG_DENIED stands for.
+# ss prints the listing that SS_LISTING holds.
 cat >"$bin/ss" <<'STUB'
 #!/bin/sh
 cat "$SS_LISTING"
-STUB
-cat >"$bin/wg" <<'STUB'
-#!/bin/sh
-[ "$*" = "show all listen-port" ] || exit 1
-[ -z "${WG_DENIED:-}" ] || {
-    echo "Unable to access interface: Operation not permitted" >&2
-    exit 1
-}
-printf 'wg0\t51820\nwg12\t51832\n'
 STUB
 
 # A guest's ping under a borrowed source has its answer where the table of sources passes it and

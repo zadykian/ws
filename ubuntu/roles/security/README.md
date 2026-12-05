@@ -71,9 +71,8 @@ ufw stays on at every host, a cloud VM too, and no flag turns it off: a flag wou
 between runs. Its incoming default shuts a guest's way into the host. Its rules do a cloud VM no
 harm. TCP 22 comes in from any address, so the Mac's login and a provider's console over SSH keep
 their way. Outgoing is allowed, so cloud-init, the provider's agent and its metadata answer as
-before. The tunnels' UDP ports and Tailscale's, 41641, come in from any address, and no rule names
-a LAN's range or the cable's interface ([tunnel](../tunnel/README.md#the-firewall),
-[tailscale](../tailscale/README.md#the-port)). ufw's `before.rules` pass DHCP's
+before. Tailscale's UDP port, 41641, comes in from any address, and no rule names
+a LAN's range or the cable's interface ([tailscale](../tailscale/README.md#the-port)). ufw's `before.rules` pass DHCP's
 answers, ICMP, IPv6's neighbour discovery and UDP 5353 to mDNS's groups, which
 [avahi](../base/README.md#the-hosts-name) answers: ws adds no rule and edits neither file. SigNoz
 publishes on `127.0.0.1` alone, so Docker's way past ufw opens no port. The provider's firewall
