@@ -1,7 +1,10 @@
 package daemon
 
 import (
+	"cmp"
 	"context"
+	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -13,13 +16,14 @@ import (
 // exitTempFail is the exit code of a create that a limit refuses for now, as sysexits.h gives it.
 const exitTempFail = 75
 
-// creates is what the creates in flight hold, which no list of Incus shows yet: each parent's lock,
-// the ids taken and their count.
+// creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
+// parent's lock, the ids taken, their count, and the forks removed to make room.
 type creates struct {
-	mu      sync.Mutex
-	parents map[string]*sync.Mutex
-	ids     map[int]bool
-	pending int
+	mu       sync.Mutex
+	parents  map[string]*sync.Mutex
+	ids      map[int]bool
+	pending  int
+	removing map[string]bool
 }
 
 // parentLock returns the lock of parent's creates, which keeps its numbers and its labels in order.
@@ -35,9 +39,10 @@ func (c *creates) parentLock(parent string) *sync.Mutex {
 	return c.parents[parent]
 }
 
-// slot is what one create took: its id.
+// slot is what one create took: its id, and the fork that it removes to make room, if any.
 type slot struct {
-	id int
+	id     int
+	victim string
 }
 
 // Create makes a stopped fork of the caller for dir, or returns the caller's fork that holds label
@@ -58,11 +63,14 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	if child := labelled(tree, caller, label); child != "" {
 		return wire.CreateReply{Fork: entryOf(tree, child)}, nil
 	}
-	sl, err := s.take(tree, caller)
+	sl, err := s.take(ctx, tree, caller)
 	if err != nil {
 		return wire.CreateReply{}, err
 	}
 	defer s.give(sl)
+	if err := s.makeRoom(ctx, tree, sl.victim); err != nil {
+		return wire.CreateReply{}, err
+	}
 	name, err := s.nextName(ctx, tree, parent)
 	if err != nil {
 		return wire.CreateReply{}, err
@@ -77,8 +85,8 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 }
 
 // take checks the limits against the tree and the creates in flight, and takes an id, all under one
-// lock.
-func (s *Service) take(tree *Tree, caller string) (slot, error) {
+// lock. At the total it picks the oldest fork that it may remove.
+func (s *Service) take(ctx context.Context, tree *Tree, caller string) (slot, error) {
 	limits := s.Limits()
 	c := &s.creating
 	c.mu.Lock()
@@ -96,12 +104,19 @@ func (s *Service) take(tree *Tree, caller string) (slot, error) {
 	if running+c.pending >= limits.Running {
 		return slot{}, fail("running", exitTempFail, "%d forks run or are being made, and WS_FORKS running is %d: stop one first", running+c.pending, limits.Running)
 	}
-	if len(forks)+c.pending >= limits.Total {
-		return slot{}, fail("total", exitTempFail, "%d forks exist, and WS_FORKS total is %d: remove one of yours that is stopped: %s",
-			len(forks)+c.pending, limits.Total, stoppedBelow(tree, caller))
-	}
 	var sl slot
+	if len(forks)-len(c.removing)+c.pending >= limits.Total {
+		if sl.victim = s.oldestIdle(ctx, tree, caller); sl.victim == "" {
+			return slot{}, fail("total", exitTempFail, "%d forks exist, WS_FORKS total is %d, and none is clean and idle: remove one of yours that is stopped: %s",
+				len(forks)+c.pending, limits.Total, stoppedBelow(tree, caller))
+		}
+		if c.removing == nil {
+			c.removing = map[string]bool{}
+		}
+		c.removing[sl.victim] = true
+	}
 	if sl.id = freeID(tree, c.ids); sl.id == 0 {
+		delete(c.removing, sl.victim)
 		return slot{}, fail("no-id", exitTempFail, "no id is left below %d", handles.IDTop)
 	}
 	if c.ids == nil {
@@ -118,7 +133,66 @@ func (s *Service) give(sl slot) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.ids, sl.id)
+	delete(c.removing, sl.victim)
 	c.pending--
+}
+
+// makeRoom removes the fork victim, where a create at the total picked one. It drops the fork from
+// the removals in flight once Incus holds it no more, so that no list counts it twice.
+func (s *Service) makeRoom(ctx context.Context, tree *Tree, victim string) error {
+	if victim == "" {
+		return nil
+	}
+	n, _ := tree.Node(victim)
+	f := Fork{Name: victim, ID: n.State.ID, Parent: n.State.Parent, Label: n.State.Label, Born: n.State.Born}
+	if err := s.Remove(ctx, f, n.Status == "Running"); err != nil {
+		return fmt.Errorf("remove the oldest idle fork %s to make room: %w", victim, err)
+	}
+	s.Log(fmt.Sprintf("fork: removed %s, the oldest clean and idle fork, as WS_FORKS total was reached", victim))
+	s.creating.mu.Lock()
+	delete(s.creating.removing, victim)
+	s.creating.mu.Unlock()
+	return nil
+}
+
+// oldestIdle returns the oldest fork that is clean and runs no command, or "" for none. It skips a
+// fork that a create removes, one that holds a fork, one whose create is in flight, and the caller
+// and those above it.
+func (s *Service) oldestIdle(ctx context.Context, tree *Tree, caller string) string {
+	above := map[string]bool{}
+	for at, i := caller, 0; at != "" && i < maxWalk; i++ {
+		above[at] = true
+		n, _ := tree.Node(at)
+		at = n.State.Parent
+	}
+	forks := slices.Clone(tree.Forks())
+	slices.SortStableFunc(forks, func(a, b string) int {
+		na, _ := tree.Node(a)
+		nb, _ := tree.Node(b)
+		return cmp.Or(na.State.Born.Compare(nb.State.Born), strings.Compare(a, b))
+	})
+	for _, name := range forks {
+		n, _ := tree.Node(name)
+		if above[name] || s.creating.removing[name] || len(tree.Children(name)) > 0 || n.State.Born.IsZero() {
+			continue
+		}
+		if s.holds(ctx, s.Clean, n) && !s.holds(ctx, s.Busy, n) {
+			return name
+		}
+	}
+	return ""
+}
+
+// holds asks check of the fork, and reads an unset check, or one that fails, as false.
+func (s *Service) holds(ctx context.Context, check func(context.Context, Node) (bool, error), n Node) bool {
+	if check == nil {
+		return false
+	}
+	ok, err := check(ctx, n)
+	if err != nil {
+		s.Log(fmt.Sprintf("fork: a check of %s failed: %v", n.Name, err))
+	}
+	return ok && err == nil
 }
 
 // nextName returns PARENT-N, N past each one the parent gave, and writes N to the parent before the
