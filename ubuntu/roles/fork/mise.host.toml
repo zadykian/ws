@@ -1,4 +1,5 @@
-# fork's lines for every host: the fork service, and its listener for each guest.
+# fork's lines for every host: the fork service, its daily prune, and its listener for each guest.
 [bootstrap.packages]
 "ws:service/fork" = "in-sync"
+"ws:service/fork-prune" = "in-sync"
 "ws:state/fork-sync" = "in-sync"
