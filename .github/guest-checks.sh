@@ -160,11 +160,12 @@ must "rex skill status names claude's skill and hook current" rex_skill_current
 must "the skill's check finds nothing due" /usr/local/bin/ws ubuntu guest rex skill --check
 must "Rex's hook prints nothing outside a pane" rex_hook_quiet
 
-# claude's settings hold the developer set's rules and the role's choices, as its files give them. A
-# run after two choices are dropped and two changed puts back the dropped and keeps the changed. The
-# env keys beside them stay, and its check then passes
-# (ubuntu/roles/claude/README.md#user-settings). The file is put back after.
-must "claude's settings hold the developer set and the choices, and keep a value of the user's" \
+# claude's settings hold the developer set's rules and the role's choices, as its files give them,
+# and both caps on agents at the guest's nproc. A run after two choices are dropped, one changed
+# and a cap changed puts back the dropped, keeps the choice and holds the cap. env's other keys
+# stay, and its check then passes (ubuntu/roles/claude/README.md#user-settings). The file is put
+# back after.
+must "claude's settings hold the developer set, the choices and the caps, and keep the user's" \
     "$(dirname "$0")/claude-settings-checks.sh"
 
 # claude lists the toolkit's marketplace and its plugins on for root, and the check of a second run

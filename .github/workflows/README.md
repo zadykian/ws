@@ -107,8 +107,9 @@ commit, and a shell that loads the plugins and puts `~/.local/bin` first. Case 8
 [the power settings](../../macos/roles/power/README.md): `pmset -g custom` must show `displaysleep 0`
 under `AC Power`, and the App Store's `AutoUpdate` must read 0. Case 91 checks
 [claude's settings](../../macos/roles/claude/README.md): the file must hold the read-only set,
-none of developer's rules, each choice and `cleanupPeriodDays` 90. After a run on the user's edits,
-their theme must stay, the dropped keys come back and `--check` print nothing. Case 93 checks
+none of developer's rules, each choice, `cleanupPeriodDays` 90 and both caps on agents at
+`sysctl -n hw.ncpu`. After a run on the user's edits, their theme must stay, the dropped keys come
+back, the days and the caps go back and `--check` print nothing. Case 93 checks
 [the toolkit's plugins](../../macos/roles/claude/README.md#stateclaude-plugins). The job drops the
 apps, so it has no claude: `--check` must pass with none. The case then installs claude by its own
 installer, links it where the cask would, and runs setup. claude must list the toolkit's
