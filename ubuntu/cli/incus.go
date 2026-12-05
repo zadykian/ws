@@ -40,10 +40,10 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 				"metadata with the cloud-init seed's templates, and imports both under an alias that names the release "+
 				"and the metadata. Where Incus holds the alias, it does nothing.",
 			func(values.Incus) resource.Resource { return incus.Image{M: p.Machine} }),
-		incusObject(p, "owned", "fill the table of sources with each guest's address",
-			"It reads the set owned4 of the table ws_sources, and adds the address and port of each guest of "+
-				"WS_INCUS_GUESTS that it lacks, and deletes an element that no guest holds. A reload of the table "+
-				"empties the set, so each run fills it again.",
+		incusObject(p, "owned", "fill the host's sets with each guest's and running fork's address",
+			"It reads the sets owned4 of ws_sources and vpn4 of ws_guest_out, then the instances. It adds the address "+
+				"and port of each guest of WS_INCUS_GUESTS and each running fork that owned4 lacks, and the address of "+
+				"the guest of WS_PRIVATE_NETWORK and of its running forks that vpn4 lacks. It destroys an element that none holds.",
 			func(v values.Incus) resource.Resource { return incus.Owned{M: p.Machine, Guests: v.Guests} }),
 		incusGuests(p))
 }
