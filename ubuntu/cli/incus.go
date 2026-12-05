@@ -85,7 +85,7 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 			"and runs systemd-tmpfiles --create where one is missing or holds another mode or owner.\n\n"+
 			"It reads each guest from incus, launches the one that is missing from the image, and edits the keys "+
 			"that ws declares where they differ: its limits, its id on the host, its NIC at its address and its disk's "+
-			"quota, its handles and a device for each mirror of WS_REGISTRY. A guest that holds no id takes the lowest free one from 900001, and keeps it. It starts "+
+			"quota, its handles, the build cache's device and a device for each mirror of WS_REGISTRY. A guest that holds no id takes the lowest free one from 900001, and keeps it. It starts "+
 			"a guest that is stopped. A guest of ws's that the list lacks gets a warning, and is never deleted.\n\n"+
 			"It fails before it makes or edits any instance where a guest's own values name no slot from 1 to 15, "+
 			"where a guest that Incus holds was made at another slot, or where a guest of ws's holds an id out of range "+
@@ -100,21 +100,22 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return nil, err
 			}
-			mirrors, err := mirrorHandles(p.Machine, v.Registry)
+			links, err := registryHandles(p.Machine, v.Registry)
 			if err != nil {
 				return nil, err
 			}
-			return incus.Guests(ctx, p.Machine, v.Incus.Guests, p.Version, out, mirrors...)
+			return incus.Guests(ctx, p.Machine, v.Incus.Guests, p.Version, out, links...)
 		})
 }
 
-// mirrorHandles returns the handle of each mirror of reg, at the port that the mirror's unit holds.
-func mirrorHandles(m effect.Machine, reg values.Registry) ([]handles.Handle, error) {
+// registryHandles returns the handle of the build cache, then of each mirror of reg at the port that
+// the mirror's unit holds.
+func registryHandles(m effect.Machine, reg values.Registry) ([]handles.Handle, error) {
 	file, err := registry.Ports(m, reg)
 	if err != nil {
 		return nil, err
 	}
-	var hs []handles.Handle
+	hs := []handles.Handle{handles.RegistryCache}
 	for _, mir := range file.Mirror {
 		hs = append(hs, handles.Mirror(mir.Number()))
 	}

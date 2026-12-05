@@ -34,10 +34,11 @@ func guestKind(alias string) object.Kind {
 // Guest is the instance of the guest that tunnel t names. It holds the profile ws, its limits, its
 // id on the host, its NIC with its slot's address as a route, its disk and its Docker volume. Its
 // links reach SigNoz, the agent of its key, its git proxy to GitHub, the host's apt cache and the
-// fork service. Each of extra, the host's registry mirrors, adds one, and a mirror device that
-// extra lacks is removed. Where gpu is on, it holds the host's NVIDIA card too. Each device is
-// whole, as a device of an instance replaces the profile's. The seed, its network-config and its
-// vendor-data, is a key of the create alone. An instance with no profile ws is no guest of ws's.
+// fork service. Each of extra, the host's build cache and registry mirrors, adds one, and a mirror
+// device that extra lacks is removed. Where gpu is on, it holds the host's NVIDIA card too. Each
+// device is whole, as a device of an instance replaces the profile's. The seed, its network-config
+// and its vendor-data, is a key of the create alone. An instance with no profile ws is no guest of
+// ws's.
 func Guest(m effect.Machine, t values.GuestTunnel, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
 	g := t.Guest
 	devices := map[string]any{"eth0": nicDevice(nicKeys(t)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu),
