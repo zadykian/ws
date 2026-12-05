@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"reflect"
 	"slices"
@@ -12,8 +13,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// tailscaleUnits are the units of the role's spec, each a host's alone.
-var tailscaleUnits = []string{"state/tailscale-ufw"}
+// tailscaleUnits are the role's two units, a host's alone.
+var tailscaleUnits = []string{"state/tailscale-ufw", "state/tailscale-up"}
 
 // A guest runs no tailscaled: the tailnet is the host's, and a guest has the host's node.
 func TestTailscaleRunsOnTheHostAlone(t *testing.T) {
@@ -67,4 +68,33 @@ func TestTailscaleAptKeyIsPinned(t *testing.T) {
 	if want := "2596 A99E AAB3 3821 893C 0A79 458C A832 957F 5868"; s.Fingerprint != want {
 		t.Errorf("the key's fingerprint is %q, want %q", s.Fingerprint, want)
 	}
+}
+
+// tailscaleUp is the unit's command, which a run state starts as root.
+const tailscaleUp = asRoot + selfPath + " ubuntu host tailscale up"
+
+// The unit runs the command where its --check fails, and not where it passes.
+func TestTailscaleUpUnitRunsTheCommandWhereItsCheckFails(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[tailscaleUp+" --check"] = effecttest.Result{Err: errors.New("to do")}
+	m.Results[tailscaleUp] = effecttest.Result{}
+	units, _ := cableUnits(t, m, "---\n")
+	if got := applyUnit(t, units, "state/tailscale-up"); len(got) != 1 {
+		t.Errorf("changes %q, want the one run", got)
+	}
+	if !slices.Contains(m.Calls, "run "+tailscaleUp) {
+		t.Errorf("calls %q, want the command run", m.Calls)
+	}
+
+	m = effecttest.NewMachine()
+	m.Results[tailscaleUp+" --check"] = effecttest.Result{}
+	units, _ = cableUnits(t, m, "---\n")
+	if got := applyUnit(t, units, "state/tailscale-up"); got != nil {
+		t.Errorf("changes %q, want none where the check passes", got)
+	}
+}
+
+// The join comes after the port, and after the package and tailscaled, which mise's lines set up.
+func TestTailscaleUpRunsAfterThePort(t *testing.T) {
+	before(t, "state/tailscale-ufw", "state/tailscale-up")
 }

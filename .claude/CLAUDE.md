@@ -3,7 +3,7 @@
 ws sets up the maintainer's development server from code: `mise bootstrap`, which `ws ubuntu guest setup`
 runs on the machine itself, each role as mise's config and ws's units. A host, which runs the guests,
 has `ws ubuntu host setup` and its own roles. Its roles set up packages,
-SSH by key, the links to the Mac, an IKEv2 VPN where a profile is given, and the
+SSH by key, the links to the Mac, an IKEv2 VPN where a profile is given, the tailnet, and the
 fans. Then the shell, git,
 tmux, lazygit, Fresh, Docker, claude, SigNoz with its collector, apt-cacher-ng, and Zed's server. `macos/`
 sets up the Mac whole: its apps, tools and settings. The rest is the docs, the lint gates' tools

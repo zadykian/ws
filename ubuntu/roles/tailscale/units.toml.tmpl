@@ -1,8 +1,16 @@
 # tailscale's units for a host. The package, tailscaled and the port are on at every host, as mise's
-# lines and a spec's ufw read no secret. README.md says why each unit stands.
+# lines and a spec's ufw read no secret. The join is off where the run holds no OAuth client's secret.
+# README.md says why each unit stands.
 
 # tailscaled's UDP port, from any address, so that a device reaches the host directly where a NAT
 # allows it. SSH is the host's rule. The unit needs no other, as ufw and the package come first.
 [state.tailscale-ufw.ufw]
 comment = "tailscale: its port"
 rules = [{ action = "allow", proto = "udp", to_port = "41641", dir = "in" }]
+
+# The node joined under the tag, with the role's settings, by ws's tailscale up. It reads the
+# secret in the secrets task's run alone, so a run without the task, CI's and a host with no client
+# plans nothing, and says so.
+[state.tailscale-up]
+after = "state/tailscale-ufw"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tailscale", "up"], check = ["{{ self }}", "ubuntu", "host", "tailscale", "up", "--check"] }

@@ -3,13 +3,14 @@
 The `tailscale` role puts a host on a tailnet, Tailscale's network of nodes under one policy. A
 host is a node, tagged `tag:ws-host`, and a device of the tailnet reaches it from any network.
 
-The role is a host's: mise's package, `tailscale`, and the unit of [its spec](units.toml.tmpl),
-whose line sits in `mise.host.toml` alone ([The frame](../frame/README.md)). A guest runs no
+The role is a host's: mise's package, `tailscale`, and the two units of [its spec](units.toml.tmpl),
+whose lines sit in `mise.host.toml` alone ([The frame](../frame/README.md)). A guest runs no
 tailscaled.
 
 | Unit | What it does |
 | --- | --- |
 | `state/tailscale-ufw` | Lets UDP 41641 in ([The port](#the-port)). |
+| `state/tailscale-up` | Runs `ws ubuntu host tailscale up`, which joins the node ([The command](#the-command)). |
 
 ## The package
 
@@ -30,19 +31,22 @@ the [host's firewall](../security/README.md#the-hosts-firewall) says.
 The OAuth client's secret is the host's input `WS_TAILSCALE_AUTHKEY`, which `mise.secrets.toml`
 declares ([Secret inputs](../frame/README.md#secret-inputs)). It sits in the host's fnox profile,
 and empty where the host has no client. The secrets task's run alone sets it. No file of mise's
-holds it, and ws's own command reads it from the run's env.
+holds it, and ws's own command reads it from the run's env. The runbook gives the steps by hand
+([The tailnet](../../runbook.md#the-tailnet)).
 
 The secret is the client's, `tskey-client-...`. It never expires, and the node that it joins
 holds no key that expires, as a node under a tag has none. An auth key would last 90 days at most.
-The client has the scope `auth_keys` and the tag `tag:ws-host`, which the policy's `tagOwners`
-names.
+The client may create auth keys, with the tag `tag:ws-host`, which the policy's `tagOwners` names.
 
 ## The command
 
-`ws ubuntu host tailscale up` reads the node by `tailscale status --json` and `tailscale debug
-prefs`. It does nothing, and says so, where the run holds no key. It runs `tailscale up` where the
-node is logged out or holds no tag, and `tailscale set` where a joined node's settings are others.
-The settings are the role's:
+The unit `state/tailscale-up` runs `ws ubuntu host tailscale up` where `up --check` finds it due.
+The unit is off without the key. The command says so and plans nothing in a run without the
+secrets task, as CI's, and on a host that has no client yet.
+
+The command reads the node by `tailscale status --json` and `tailscale debug prefs`. It runs
+`tailscale up` where the node is logged out or holds no tag, and `tailscale set` where a joined
+node's settings are others. The settings are the role's:
 
 - `--netfilter-mode=off`: tailscaled adds no rule of its own to the host's netfilter.
 - `--accept-dns=false`: the host keeps its resolver.
@@ -59,7 +63,7 @@ a call that omits a setting that the node holds.
 ## The policy
 
 [policy.hujson](policy.hujson) is the tailnet's policy. ws never sends it: the maintainer pastes
-it into the console's access controls ([the runbook](../../runbook.md)).
+it into the console's access controls ([The tailnet](../../runbook.md#the-tailnet)).
 
 - `autogroup:admin` owns `tag:ws-host`, so an admin may make the OAuth client that joins a host
   under the tag.

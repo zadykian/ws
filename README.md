@@ -26,7 +26,7 @@ it has any:
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.
 - [`tailscale`](ubuntu/roles/tailscale): Tailscale from its apt repository on a host, with UDP 41641
-  in, as units, and the tailnet's policy as a file.
+  in, and its join by an OAuth client's secret, as units. The tailnet's policy, as a file.
 - [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
   units. The VPN's resolver on the one guest that reaches it.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
@@ -195,6 +195,8 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
   run as root there ([SSH](ubuntu/roles/security/README.md#ssh));
 - a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and `WS_SECURITY_MAC_KEY`,
   together;
+- the tailnet's policy, the OAuth client and its secret in the host's fnox profile, as in
+  [The tailnet](ubuntu/runbook.md#the-tailnet);
 - ikeward's VPN profile, in the host's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
   role's variables in the host's values, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
 - with Secure Boot on, DKMS's key, enrolled at the console: [Secure Boot](ubuntu/roles/fans/README.md#secure-boot);
