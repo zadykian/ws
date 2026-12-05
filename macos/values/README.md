@@ -72,7 +72,7 @@ takes on the Mac, from the profile of the server whose file holds them. No comma
   refuses a loopback, link-local, multicast or broadcast one, and `0.0.0.0`.
 - `WS_IKEWARD_DOMAINS` are the domains whose names go to it, split by blanks, each once and in
   lower case.
-- `WS_IKEWARD_FLOORS` are the networks that ikeward holds while on and that the daemons yield,
+- `WS_IKEWARD_FLOORS` are the networks that ikeward holds while on,
   split by blanks, each once. Each is clear of the cable's network and the slots', and the
   resolver lies in one. A floor takes every range the VPN grants, as ikeward routes a grant
   inside a floor alone. Each is a /8 to a /31, as ikeward's install refuses the rest, and the
