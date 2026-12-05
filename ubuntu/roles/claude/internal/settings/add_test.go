@@ -15,7 +15,7 @@ func TestAddMissing(t *testing.T) {
 		{"empty", "",
 			"{\n  \"permissions\": {\n    \"allow\": [\n      \"Read\",\n      \"Edit\"\n    ],\n    \"deny\": [\n      \"X\"\n    ]\n  },\n" +
 				"  \"model\": \"opus\",\n  \"autoCompactEnabled\": true\n}\n",
-			[]string{"permissions", "model", "autoCompactEnabled"}},
+			[]string{"permissions.allow", "permissions.deny", "model", "autoCompactEnabled"}},
 		// The user's values stay, a rule of theirs and another key's place too.
 		{"keeps the user's", `{"model":"sonnet","hooks":{"SessionStart":[]},"permissions":{"allow":["Bash(ls:*)","Read"]},"autoCompactEnabled":false}`,
 			"{\n  \"model\": \"sonnet\",\n  \"hooks\": {\n    \"SessionStart\": []\n  },\n  \"permissions\": {\n    \"allow\": [\n" +
@@ -38,6 +38,15 @@ func TestAddMissing(t *testing.T) {
 		if !reflect.DeepEqual(changed, c.changed) {
 			t.Errorf("%s: changed %q, want %q", c.name, changed, c.changed)
 		}
+	}
+}
+
+// An object the file lacks is named by its keys' paths, as env.NAME, so that --check names each key
+// it adds. An empty one is named by its own.
+func TestAddMissingNamesANewObjectByItsKeys(t *testing.T) {
+	_, changed, err := addMissing([]byte(`{"env":{"A":"1"}}`), []byte(`{"env":{"B":"2"},"worktree":{"baseRef":"fresh"},"x":{}}`))
+	if want := []string{"env.B", "worktree.baseRef", "x"}; err != nil || !reflect.DeepEqual(changed, want) {
+		t.Fatalf("changed %q %v, want %q", changed, err, want)
 	}
 }
 
