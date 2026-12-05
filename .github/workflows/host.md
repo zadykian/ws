@@ -89,12 +89,12 @@ the image and the table of sources, whose `ws_guest_out` must end with the drop 
 ([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner has no VPN profile and
 no tailnet, so `ikeward` does nothing, and `tailscaled` runs logged out.
 
-Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries what it reaches.
-`ci` opens `github.com` on 22 and 443, but not the host's own address on 22, which the host opens.
-A drop proves nothing where nothing listens, so each probe that must fail has one that opens
-beside it ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
+Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries what it reaches, and
+[slot-checks.sh](../slot-checks.sh) its address in slot 2. `ci` opens `github.com` on 22 and 443,
+but not the host's own address on 22. A drop proves nothing where nothing listens, so each probe
+that must fail has an open one ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
 
-`ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB
+`ci` runs, with its NIC's port, its addresses in the table of sources and its quota of 24 GiB
 reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id,
 900001, as which its proxy to the host's collector runs, and an empty OTLP export from it reaches
 that collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name,
