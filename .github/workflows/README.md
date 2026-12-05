@@ -58,8 +58,9 @@ and fails where they differ from the repository's, in `ubuntu/roles/signoz`.
 
 Case 44 checks [Tailscale's app](../../macos/roles/tailscale/README.md#the-app). It must be
 mise's cask, with its command-line file executable. CI cannot approve the extension and holds no
-login, so `ws unit read state/tailscale` must say that the unit is off, by the fact `.VM`, and no
-case runs the app's command line.
+login, so `ws unit read state/tailscale` must say that the unit is off, by the fact `.VM`. The
+app's command line gives no answer there, so `ws macos tailscale set --check` must fail within
+seconds, at its deadline.
 
 Cases 46 to 88 read what the first `mise bootstrap` wrote. Case 46 checks
 [Ghostty](../../macos/roles/ghostty/README.md#ghosttys-settings): Ghostty and its font must be

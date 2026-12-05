@@ -5,7 +5,9 @@ package tscli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 )
@@ -16,11 +18,20 @@ const CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 // Running is the backend state of a node that is logged in and up.
 const Running = "Running"
 
+// answerWait bounds a run of the command line. A running node answers at once. An app that was
+// never opened, or whose extension is not allowed, gives no answer and never exits.
+const answerWait = 5 * time.Second
+
 // run runs the command line. TAILSCALE_BE_CLI makes the binary the command line where no terminal
 // is there, as it may open the app's window else. An error names the arguments, never the output,
 // as debug prefs prints the node's keys.
 func run(ctx context.Context, m effect.Machine, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, answerWait)
+	defer cancel()
 	out, err := m.Run(ctx, "env", append([]string{"TAILSCALE_BE_CLI=1", CLI}, args...)...)
+	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return nil, fmt.Errorf("tailscale %s: no answer in %s", args[0], answerWait)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("tailscale %s: %w", args[0], err)
 	}
@@ -47,7 +58,7 @@ type Peer struct {
 }
 
 // Status returns the node's state. It fails where the app is not running or its extension is not
-// allowed, as the command line then exits with an error.
+// allowed, as the command line then exits with an error or gives no answer.
 func Status(ctx context.Context, m effect.Machine) (State, error) {
 	out, err := run(ctx, m, "status", "--json")
 	if err != nil {
