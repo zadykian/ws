@@ -20,17 +20,17 @@ func newRegistryCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 
 // registryDatasets returns ws ubuntu host registry datasets, which state/registry-datasets runs.
 func registryDatasets(p enginecli.Env) *cobra.Command {
-	return procedure("datasets", "make the dataset that holds the mirrors, or set its size",
-		"It makes "+incus.PoolName+"/"+registry.Parent+", which holds no files, and "+incus.PoolName+"/"+registry.Mirrors+
-			", mounted at "+registry.MirrorsMount+" by its own unit. The second holds a quota and a reservation of "+
-			"WS_REGISTRY's mirror, so that no guest's data takes its space. A run sets a changed size and "+
-			"leaves each dataset that holds what it should.",
+	return procedure("datasets", "make the datasets that hold the mirrors and the build cache, or set their sizes",
+		"It makes "+incus.PoolName+"/"+registry.Parent+", which holds no files, "+incus.PoolName+"/"+registry.Mirrors+
+			", mounted at "+registry.MirrorsMount+" by its own unit, and "+incus.PoolName+"/"+registry.Cache+", mounted at "+
+			registry.CacheMount+". The last two hold a quota and a reservation of WS_REGISTRY's mirror and cache, so that no "+
+			"guest's data takes their space. A run sets a changed size and leaves each dataset that holds what it should.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			return registry.Datasets(p.Machine, incus.PoolName, v.Registry.MirrorBytes()), nil
+			return registry.Datasets(p.Machine, incus.PoolName, v.Registry.MirrorBytes(), v.Registry.CacheBytes()), nil
 		})
 }
 
