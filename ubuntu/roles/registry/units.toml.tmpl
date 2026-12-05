@@ -73,3 +73,21 @@ source = "files/ws-registry@.service"
 after = "service/registry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "registry", "instances"], check = ["{{ self }}", "ubuntu", "host", "registry", "instances", "--check"] }
 when = { side = "host" }
+
+# The timer that empties a registry's dataset once it passes 80% of its quota, the mirrors' and the
+# build cache's. Setup writes and starts the timer and never runs the wipe, so a second run plans
+# nothing. The guests come after it, as a wipe stops the registries that they reach.
+[service.registry-wipe]
+unit = "ws-registry-wipe.timer"
+enabled = true
+run = "running"
+after = "state/registry-instances"
+when = { side = "host" }
+
+[[service.registry-wipe.file]]
+path = "/etc/systemd/system/ws-registry-wipe.service"
+source = "files/ws-registry-wipe.service"
+
+[[service.registry-wipe.file]]
+path = "/etc/systemd/system/ws-registry-wipe.timer"
+source = "files/ws-registry-wipe.timer"
