@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strconv"
@@ -95,8 +96,48 @@ func TestCreateRefusesPastRunningCountingPending(t *testing.T) {
 	}
 }
 
-// At WS_FORKS total a create is refused, and names the caller's own stopped forks alone.
-func TestTotalRefusesAndListsTheSubtreesStopped(t *testing.T) {
+// At WS_FORKS total a create removes the oldest fork that is clean, runs no command, holds no fork
+// and is not above the caller.
+func TestTotalRemovesTheOldestCleanIdleFork(t *testing.T) {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	svc, m := createHost(t, Limits{Running: 8, Total: 4, Depth: 3}, guestA(), b,
+		forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""),
+		forkNode("b-1", "b", "Running", 900004, 3, ""), forkNode("b-2", "b", "Stopped", 900005, 4, ""))
+	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+	svc.Busy = func(_ context.Context, n Node) (bool, error) { return n.Name == "b-1", nil }
+	m.Results["incus delete --force b-2"] = effecttest.Result{}
+	m.Results["rm -rf -- /run/ws/guests/b-2"] = effecttest.Result{}
+	if _, err := svc.Create(t.Context(), "a-1-1", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	removed := called(m.Calls, "run incus delete --force")
+	if removed < 0 || m.Calls[removed] != "run incus delete --force b-2" || removed > called(m.Calls, "run incus copy") {
+		t.Errorf("calls = %q, want b-2 removed before the copy", m.Calls)
+	}
+}
+
+// At WS_FORKS total a create removes no fork whose own create is in flight, which has no birth yet.
+func TestTotalSkipsAForkWhoseCreateIsInFlight(t *testing.T) {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	unborn := forkNode("b-3", "b", "Stopped", 900006, 1, "")
+	delete(unborn.Config, KeyBorn)
+	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), b, forkNode("b-2", "b", "Stopped", 900005, 4, ""), unborn)
+	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+	m.Results["incus delete --force b-2"] = effecttest.Result{}
+	m.Results["rm -rf -- /run/ws/guests/b-2"] = effecttest.Result{}
+	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if called(m.Calls, "run incus delete --force b-3") >= 0 || called(m.Calls, "run incus delete --force b-2") < 0 {
+		t.Errorf("calls = %q, want b-2 removed and b-3 kept", m.Calls)
+	}
+}
+
+// At WS_FORKS total with no fork to remove, a create is refused, and names the caller's own stopped
+// forks alone.
+func TestTotalRefusesWithNoneToRemoveAndListsTheSubtreesStopped(t *testing.T) {
 	b := guestA()
 	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
 	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), b,
