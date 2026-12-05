@@ -27,18 +27,21 @@ const mountinfo = "/proc/self/mountinfo"
 const rootfs = "rootfs"
 
 // mounts holds a read-only mount of each fork's root on the host, from its create to its removal,
-// running or stopped. made is when this run mounted each, and pool is read once.
+// running or stopped. made is when this run mounted each, and pool is read once. going holds each
+// fork from its Removing to its Removed, which no reconcile mounts again.
 type mounts struct {
-	s    *Service
-	mu   sync.Mutex
-	pool string
-	made map[string]time.Time
+	s     *Service
+	mu    sync.Mutex
+	pool  string
+	made  map[string]time.Time
+	going map[string]bool
 }
 
 // mountsPart mounts a fork's root at its create, and unmounts it at its removal.
 func mountsPart(s *Service) Part {
-	m := &mounts{s: s, made: map[string]time.Time{}}
-	return Part{Name: "mounts", Created: m.created, Removing: m.removing}
+	m := &mounts{s: s, made: map[string]time.Time{}, going: map[string]bool{}}
+	return Part{Name: "mounts", Created: m.created, Removing: m.removing, Removed: m.removed,
+		Reconcile: func(ctx context.Context, _ *Tree) error { return m.reconcile(ctx) }}
 }
 
 // mountDir is the directory of the fork's mount on the host.
@@ -53,7 +56,50 @@ func (m *mounts) created(ctx context.Context, f Fork) error {
 func (m *mounts) removing(ctx context.Context, f Fork) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.going[f.Name] = true
 	return m.unmount(ctx, f.Name)
+}
+
+// removed ends the removal that removing began, as Incus has deleted the fork or kept it.
+func (m *mounts) removed(_ context.Context, f Fork) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.going, f.Name)
+	return nil
+}
+
+// reconcile mounts each born fork's root that lacks its mount, as after a reboot, and unmounts and
+// removes the directory of each name that no fork holds. It lists Incus under mu, so a create's
+// mount is either in the list or not yet made.
+func (m *mounts) reconcile(ctx context.Context) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	all, err := Instances(ctx, m.s.M)
+	if err != nil {
+		return err
+	}
+	forks := map[string]bool{}
+	var errs []error
+	for _, i := range all {
+		st := ParseState(i.Config)
+		if !st.IsFork() {
+			continue
+		}
+		forks[i.Name] = true
+		if !st.Born.IsZero() && !m.going[i.Name] {
+			errs = append(errs, m.mount(ctx, i.Name))
+		}
+	}
+	names, err := m.s.M.ReadDir(forksDir)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return errors.Join(append(errs, err)...)
+	}
+	for _, name := range names {
+		if !forks[name] {
+			errs = append(errs, m.unmount(ctx, name))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // mount mounts the fork's dataset at its directory, then makes that mount read-only. ZFS refuses

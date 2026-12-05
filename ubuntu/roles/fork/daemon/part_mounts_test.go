@@ -129,3 +129,66 @@ func TestRemovingAGoneMountIsNoError(t *testing.T) {
 		t.Errorf("runs = %q, want none", got)
 	}
 }
+
+// After a boot mountinfo holds no mount of the service's: reconcile mounts each born fork again.
+func TestReconcileRemountsAfterABoot(t *testing.T) {
+	m, part := mountsHost(t)
+	if err := part.Reconcile(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := runs(m.Calls), []string{mountA2, bindA2}; !slices.Equal(got, want) {
+		t.Errorf("runs = %q, want %q", got, want)
+	}
+}
+
+func TestReconcileKeepsAHeldMount(t *testing.T) {
+	m, part := mountsHost(t)
+	m.Files[mountinfo] = []byte(mountLineOf("a-2", "ro"))
+	m.Dirs[forksDir], m.Dirs["/var/lib/ws/forks/a-2"] = 0o700, 0o755
+	if err := part.Reconcile(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := runs(m.Calls); len(got) != 0 {
+		t.Errorf("runs = %q, want none", got)
+	}
+}
+
+// A directory whose fork is gone, as one removed while the service was down, loses its mount and
+// goes. One whose create is in flight, unborn, keeps both and takes no mount yet.
+func TestReconcileRemovesTheDirectoryOfAGoneFork(t *testing.T) {
+	m, part := mountsHost(t)
+	unborn := Instance{Name: "a-3", Status: "Stopped", Config: map[string]string{KeyID: "900008", KeyParent: "a"}}
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), unborn)}
+	m.Files[mountinfo] = []byte(mountLineOf("a-2", "ro"))
+	m.Dirs[forksDir], m.Dirs["/var/lib/ws/forks/a-2"], m.Dirs["/var/lib/ws/forks/a-3"] = 0o700, 0o755, 0o755
+	if err := part.Reconcile(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := runs(m.Calls), []string{umountA2, "run rmdir -- /var/lib/ws/forks/a-2"}; !slices.Equal(got, want) {
+		t.Errorf("runs = %q, want %q", got, want)
+	}
+}
+
+// A reconcile between a removal's Removing and Incus's delete mounts nothing again, so the delete
+// meets no busy dataset. Once the removal ends, a fork that Incus kept mounts again.
+func TestReconcileMountsNoForkWhoseRemovalIsInFlight(t *testing.T) {
+	m, part := mountsHost(t)
+	if err := part.Removing(t.Context(), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	if err := part.Reconcile(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := runs(m.Calls); len(got) != 0 {
+		t.Errorf("runs = %q, want none while the removal is in flight", got)
+	}
+	if err := part.Removed(t.Context(), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	if err := part.Reconcile(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := runs(m.Calls), []string{mountA2, bindA2}; !slices.Equal(got, want) {
+		t.Errorf("runs = %q, want %q once the removal ended", got, want)
+	}
+}
