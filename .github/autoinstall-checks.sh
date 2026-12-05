@@ -6,7 +6,7 @@
 # autoinstall.sh fills a release's blanks and refuses a bad tag or SUM. The file it prints must
 # keep the maintainer's blanks alone. Its two layers must pass `cloud-init schema`. They are the
 # whole file, as NoCloud reads it, and its user-data, which the installed machine's cloud-init
-# reads. Each command of its late-commands must parse as shell. The one that fetches install.sh
+# reads. It installs avahi-daemon. Each command of its late-commands must parse as shell. The one that fetches install.sh
 # runs against a curl that serves the file only to a request that follows redirects, as GitHub's
 # release address needs. The first boot's line that keeps the Mac's key comes before the setup,
 # and keeps the value's line alone of two made-up keys.
@@ -64,6 +64,9 @@ for n, argv in enumerate(doc["late-commands"]):
     # An argv of curtin in-target, whose command after -- is sh -ec SCRIPT.
     with open(f"{tmp}/late-{n}.sh", "w") as out:
         out.write(argv[-1] + "\n")
+# The installer installs avahi, so a new host answers at NAME.local before ws's setup.
+if "avahi-daemon" not in doc.get("packages", []):
+    sys.exit("::error::the file installs no avahi-daemon")
 # The line that keeps the Mac's key, sh -ec SCRIPT, must run before the host's setup.
 runcmd = doc["user-data"]["runcmd"]
 keep = [n for n, argv in enumerate(runcmd) if "WS_SECURITY_MAC_KEY" in argv[-1]]
