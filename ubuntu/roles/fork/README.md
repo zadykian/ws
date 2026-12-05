@@ -1,9 +1,8 @@
 # fork
 
 The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork is a copy-on-write
-clone of a guest, in which one agent session works. This part of the service lists forks, holds
-their bounds, makes them, runs commands in them and keeps the host's semaphores. The operations
-that remove a fork come with the parts of [the plan](https://github.com/zadykian/ws/issues/1935).
+clone of a guest, in which one agent session works. The service lists forks, holds their bounds,
+makes them, runs commands in them, removes them and keeps the host's semaphores.
 The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and
 `mise.guest.toml` ([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`,
 which runs `ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its
@@ -124,6 +123,18 @@ Host main-3
     ProxyCommand ssh main ws ubuntu guest fork exec main-3 -- nc 127.0.0.1 22
 ```
 
+## Remove
+
+`remove` takes a fork below the caller, by its name or its label, with its volumes and the parts'
+hooks, the last part's first. [The guard](#the-guard) refuses a fork that holds work, or that it
+could not check, with exit 3 and the repositories it names. `--force` removes it all the same. A
+fork with forks of its own needs `--tree`, which removes the subtree, the deepest first. One fork
+with work refuses the whole subtree, and none goes. A stopped fork that is unchecked is started
+within `WS_FORKS` running, then stopped, so that its stop checks it. While a removal runs, the
+forks' creates and an exec's start of one wait, and the start fails once the fork is gone. The
+forks count against `WS_FORKS` total, and keep their labels, until the guard lets them go.
+`fork run --rm` asks no guard.
+
 ## The protocol
 
 A call is one connection: a request frame, any notes, then one reply or one fail. A frame is a
@@ -189,6 +200,7 @@ restarts under CMD, ws warns once on standard error and lets CMD finish outside 
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
+| `ws ubuntu guest fork remove NAME [--force] [--tree]` | Removes a fork below the guest, by its name or its label, where it holds no work. |
 | `ws ubuntu guest sem run NAME -- CMD...` | Waits for a slot of NAME, runs CMD in the guest while it holds it, and exits with CMD's code. |
 | `ws ubuntu guest sem list` | Each semaphore's count, and its holders and waiters of every guest and fork. |
 
