@@ -75,9 +75,7 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
    each tunnel's slot, and from the slot of every other host of the tailnet. List each guest in
    `WS_INCUS_GUESTS` there, and write its own
    values to `/etc/ws/guests/NAME/values.yml`, root's and mode 600. Each takes a slot and a UDP
-   port of its own, `WS_TUNNEL_ADDRESS` as `10.99.N.1/24`, N from 1, and `WS_TUNNEL_PORT`: the host
-   ends the guest's tunnel ([tunnel](roles/tunnel/README.md#the-guests-tunnels)). Let in each
-   port, as the host's own, in the network's firewall.
+   port of its own, `WS_TUNNEL_ADDRESS` as `10.99.N.1/24`, N from 1, and `WS_TUNNEL_PORT`.
 2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
    and sets it up. A new guest's root takes the GitHub account's keys at its
    first boot, as the installer's host does. The host's `/etc/hosts` names it `NAME.HOSTNAME`, at its

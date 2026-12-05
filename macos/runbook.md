@@ -121,11 +121,8 @@ NAME's own alone and leaves its guests' lines.
 ## ws on ws
 
 1. At ws, write the values that differ from their defaults first, as
-   [the server's runbook](../ubuntu/runbook.md) says. At slot N other than 0, set
-   `WS_TUNNEL_ADDRESS` to `10.99.N.1/24`, `WS_TUNNEL_PORT` to the Mac's, and
-   `WS_TUNNEL_PEERS` to `mac` at `10.99.N.2`
-   ([The tunnel](../ubuntu/roles/tunnel/README.md#the-tunnel)). A guest's go in its own values on
-   its host, `/etc/ws/guests/NAME/values.yml`.
+   [the server's runbook](../ubuntu/runbook.md) says. A guest's go in its own values on its host,
+   `/etc/ws/guests/NAME/values.yml`.
 2. Run `install.sh` by the three lines of [Install](../.github/workflows/release.md#install),
    `set -o pipefail` among them, and then `ws ubuntu host setup`. Check ws with `ws version`.
 3. For a guest, run the host's setup first and the guest's through it

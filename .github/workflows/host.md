@@ -154,8 +154,8 @@ the cases reach published ports from. apt's daily services must not have run. Af
 no reboot, Docker's FORWARD policy must accept and forwarding be on. As `ci`'s start may set no
 drop, the case sets drop itself: the plan must then be due, and a setup must set accept
 ([The forward policy](../../ubuntu/roles/docker/README.md#the-forward-policy)). The miserc must name
-the env `guest` alone, and `/opt/signoz` and `wg0` must be absent: a guest takes both from its
-host. `WS_SELF_CONTAINED` in the values must fail the setup's plan, naming the key, and the file
+the env `guest` alone, and `/opt/signoz` and `tailscale0` must be absent: a guest runs neither.
+`WS_SELF_CONTAINED` in the values must fail the setup's plan, naming the key, and the file
 goes back ([The machine's env](../../ubuntu/roles/frame/README.md#the-machines-env)). Git must be
 2.54 or above, with the PPA's version, so the setup moved the image's git up
 ([base](../../ubuntu/roles/base/README.md#git)). `dotnet` must list the SDKs 10.0.404 and 11.0.100
