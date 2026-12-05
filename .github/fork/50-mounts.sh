@@ -53,4 +53,4 @@ must "the host holds neither mount nor directory" bash -c "! findmnt /var/lib/ws
     ! findmnt /var/lib/ws/forks/$a1 >/dev/null && [ ! -e /var/lib/ws/forks/$a ] && [ ! -e /var/lib/ws/forks/$a1 ]"
 must "Incus holds neither fork" bash -c "! incus info $a >/dev/null 2>&1 && ! incus info $a1 >/dev/null 2>&1"
 drop m2
-must "the plan is empty after the removal" bash -c "/usr/local/bin/ws ubuntu host setup --plan </dev/null"
+must "the plan is empty after the removal" host_plan
