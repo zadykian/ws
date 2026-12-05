@@ -1,7 +1,7 @@
 # claude
 
 The `claude` role sets claude up from `mise bootstrap`. Its `mise.guest.toml` installs curl, which
-fetches claude's installer, and names the six units of its `units.toml.tmpl`. They run one after
+fetches claude's installer, and names the seven units of its `units.toml.tmpl`. They run one after
 another, in this order, after rustup:
 
 - `state/claude-install`: claude, from its native installer, in `~/.local/bin`, as root
@@ -10,6 +10,8 @@ another, in this order, after rustup:
   `ws ubuntu guest claude settings`, `telemetry`, `share` and `plugins`, as root, each with
   `--check` as its check, which fails where the command would change something. `share` links the
   transcripts and the login into the tree's volume ([Shared with the forks](#shared-with-the-forks)).
+  `-plugins` runs after `file/claude-skill-fork`, the skill that teaches an agent to fork
+  ([The fork skill](#the-fork-skill)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
@@ -147,6 +149,34 @@ env that a guest takes none of. A fork inherits both links by its clone. The uni
 volume is not mounted: the host's run of the guests adds it. As each fork's root writes the volume,
 the unit fails too where its `projects` or its login is a link, or no directory or regular file.
 That check holds for a run alone: the guest's links follow what a fork leaves there later.
+
+## The fork skill
+
+`file/claude-skill-fork` writes `~/.claude/skills/fork/SKILL.md` from the role's `skill-fork.md`.
+claude offers a personal skill to the model by its description, and a fork inherits the file by
+its clone. The skill says when to fork and how:
+
+- A command that may break the machine runs by `fork --rm -- CMD`. The fork goes as CMD ends, and
+  its output and exit code come back.
+- A builder that needs its own ports or Docker takes a brief from a file, by
+  `fork --name N -- bash -lc 'claude -p --permission-mode auto' < BRIEF`. The child pushes its branch
+  and prints a report, and its transcript joins the tree's store. The call runs in the background,
+  as a call that waits is bounded and a client that closes ends the command. A fork's disk is read
+  by `git fetch` alone, as any other git command there runs the repository's config as root. It
+  fetches from the repository's common git directory, as a worktree's `.git` names an absolute
+  path, which reads this machine's own repository. The login shell puts `claude` on the `PATH`,
+  which an exec's own lacks. The skill names `fork`'s other commands and `ws ubuntu guest sem run`
+  for a heavy suite ([fork](../fork/README.md#running-in-a-fork)).
+- Work that edits files alone is no case for a fork. A session's own fork walls it, and on a listed
+  guest the edits land on the guest's own tree, as the session's do.
+- It names `depth`, and the exit codes that `fork` gives at a cap.
+
+The agent decides: no hook starts a fork, as claude has none on a workflow's start and a subagent
+runs in its parent's process. A workflow runs whole where its session runs. `--permission-mode auto`
+is the one mode that runs unattended, as `claude -p` denies what would ask, and claude refuses
+bypass mode as root. The skill is the role's file, no plugin of a marketplace, as it speaks of ws's
+command, which a guest alone holds. The file starts with its frontmatter, which claude reads from
+line 1 alone, so ws's mark is a line of the YAML.
 
 ## Plugin marketplaces
 
