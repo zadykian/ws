@@ -15,7 +15,7 @@ import (
 const NameForm = "a lower-case letter, then up to 11 lower-case letters, digits and -, " +
 	"other than direct, first, key and local"
 
-// maxName is the longest a server's name goes, which the ssh alias and the daemon's suffix share.
+// maxName is the longest a server's name goes: NameForm words it.
 const maxName = 12
 
 // IsName reports whether s is a server's name. Four words are not. Direct, first and key name
