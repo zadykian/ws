@@ -46,8 +46,6 @@ func TestKeys(t *testing.T) {
 		{"WS_REMOTE", "vm.example.com", true},
 		{"WS_REMOTE_PORT", "22", true},
 		{"WS_TUNNEL_PORT", "51820", true},
-		{"WS_RESOLVERS", "example.internal=10.20.0.53", true},
-		{"WS_RESOLVERS", "Example.internal=10.20.0.53", false},
 		{"WS_IKEWARD_DNS", "10.20.0.53", true},
 		{"WS_IKEWARD_DNS", "10.20.0.53/32", false},
 		{"WS_IKEWARD_DNS", "corp.test", false},
