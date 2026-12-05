@@ -60,7 +60,7 @@ gates' tools and CI.
   the runbook. A role's `files/` holds what its units write, as zsh's settings and Zed's
   keymap. `checks/` holds the trials that only a real Mac settles
   ([The Mac's checks](../macos/checks/README.md)).
-- `internal/`: what both sides share, as `setup` and `gitcfg`. It names neither side.
+- `internal/`: what both sides share, as `setup`, `gitcfg` and `claudecfg`. It names neither side.
 - The pages sit beside their code, as the `README.md` of a role or a package. A second page stands
   beside one where the cap keeps two apart, as [docs.md](rules/docs.md) lists them.
   `.tools/README.md` holds the gates and `.github/workflows/README.md` CI.

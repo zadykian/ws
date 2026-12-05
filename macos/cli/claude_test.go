@@ -1,0 +1,35 @@
+package cli
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+)
+
+// claude settings writes the file under HOME as the user, and --check then passes.
+func TestClaudeSettingsWritesTheUsersFile(t *testing.T) {
+	m := effecttest.NewMachine()
+	write := `sh -c umask 022 && mkdir -p "${1%/*}" && cat >"$1" sh /h/.claude/settings.json`
+	m.Results[write] = effecttest.Result{}
+	run := partEnv(m)
+	if status, _, stderr := run("claude", "settings", "--check"); status != 1 ||
+		!strings.Contains(stderr, "create /h/.claude/settings.json with: permissions.allow") {
+		t.Fatalf("settings --check: status = %d, stderr = %q; want 1, the file due", status, stderr)
+	}
+	if status, _, stderr := run("claude", "settings"); status != 0 || len(m.Inputs) != 1 {
+		t.Fatalf("settings: status = %d, stderr = %q, inputs %d; want 0, one write", status, stderr, len(m.Inputs))
+	}
+	m.Files["/h/.claude/settings.json"] = []byte(m.Inputs[0])
+	if status, _, stderr := run("claude", "settings", "--check"); status != 0 {
+		t.Errorf("second --check: status = %d, stderr = %q; want 0", status, stderr)
+	}
+}
+
+func TestClaudeSettingsNeedHome(t *testing.T) {
+	p := withEnv(fakeProcess(), map[string]string{})
+	p.Machine = effecttest.NewMachine()
+	if status, _, stderr := runWs(p, "macos", "claude", "settings", "--check"); status == 0 || !strings.Contains(stderr, "HOME") {
+		t.Errorf("status = %d, stderr = %q; want a failure that names HOME", status, stderr)
+	}
+}

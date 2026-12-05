@@ -8,7 +8,7 @@ another, in this order, after rustup:
   ([The install](#the-install)).
 - `state/claude-settings`, `-telemetry` and `-marketplaces`: the commands
   `ws ubuntu guest claude settings`, `telemetry` and `marketplaces`, as root, each with `--check`
-  as its check, which fails where the command would change something. `telemetry` sets how long
+  as its check, which fails where the command would change something. `settings` sets how long
   claude keeps a session too ([What claude keeps](#what-claude-keeps)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
@@ -27,44 +27,12 @@ as under `sudo -i`, so the unit tells it that root is meant.
 ## User settings
 
 Next, `ws ubuntu guest claude settings` adds to `~/.claude/settings.json` what it lacks of the
-permission set that `WS_CLAUDE_PERMISSIONS` names, and of the role's choices. Each set is a file of
-the role's, in `files/settings/permissions`, with the keys it adds:
-
-- `read-only`, the default: `Read`, and Bash rules for commands that only read, such as `ls`,
-  `grep` and `git status`. A Bash rule admits every option, so none of its commands takes one that
-  runs a command or writes a file.
-- `developer`: `Edit`, `Write`, the web, git, go, make, Docker's build and run, gh's reads,
-  `gh pr create` and more. It denies the usual forms of a push to `main`. A rule matches the
-  command as written, so these stop the usual forms, not every one.
-- `none`: no rule.
-
-The choices, in `files/settings/choices.json`, go in with each set, `none` too:
-
-- `model` `opus`, at the `effortLevel` `xhigh`.
-- `theme` `dark` and `editorMode` `normal`.
-- `autoCompactEnabled` on, and `autoCompactWindow` 300000 tokens.
-- `autoUpdatesChannel` `latest`.
-- `bashOutputMaxChars` 12000, how many characters of a command's output claude receives inline.
-- `outputStyle` `Concise`.
-- `awaySummaryEnabled` off, and `skipWorkflowUsageWarning` on.
-- `agentPushNotifEnabled` on.
-- `worktree.baseRef` `fresh`.
-- `permissions.defaultMode` `auto`.
-- `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` and `env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`,
-  each `8`.
-
-In `auto` mode claude's own check passes or refuses an action that no rule names, with no prompt. So
-a set's `allow` rules name what runs with no check, not the limit of what claude does. A `deny` rule
-still refuses.
-
-The command adds each rule that `permissions.allow` or `permissions.deny` lacks, and each key the
-file lacks, in `env`, `permissions` and `worktree` too. It keeps every value already there and
-every other key, such as the telemetry's in `env` and another program's hook. It writes the file
-only where it adds something. `--check` names each key it would add by its path, as `env.NAME`,
-never a value, as the file may hold tokens, and writes nothing.
-
-It sets no attribution there, so claude's own stays on ([Attribution](#attribution)). Nor does
-it set the channel claude notifies on: Rex tells of a session that waits by its program's status.
+permission set `developer`, and of the choices. A guest is a developer's machine, so no value
+changes its set. The sets, the choices and how the command merges them are
+[claude's settings](../../../internal/claudecfg/README.md). It keeps every value already there and
+every other key, such as the telemetry's in `env` and Rex's hook. `--check` names each key it
+would add by its path, as `env.NAME`, never a value, and writes nothing. claude's own attribution
+stays on ([Attribution](#attribution)).
 
 Bypass mode, which skips every permission prompt, stays off as root: claude refuses it there, and
 ws sets nothing that lifts the refusal.
@@ -84,11 +52,10 @@ claude sends its metrics, logs and traces to the host's collector on `127.0.0.1:
 `env` of `~/.claude/settings.json` and removes each signal's own endpoint and protocol. It removes
 `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE`, so that claude sends its counters as deltas,
 its default, which the Claude dashboard counts ([signoz](../signoz/README.md#the-dashboards)). It leaves every
-other key untouched but `cleanupPeriodDays`, and writes the file only where `env` or that key
-changes. The role edits the file as an ordered walk of its JSON, so that every other key keeps
-its place. It writes the file as claude does: two spaces, a member a line, a new key at the end.
-`--check` lists the keys it would set or remove, not the file's diff, as the file may hold
-tokens.
+other key untouched, and writes the file only where `env` changes. The role edits the file as an
+ordered walk of its JSON, so that every other key keeps its place. It writes the file as claude
+does: two spaces, a member a line, a new key at the end. `--check` lists the keys it would set or
+remove, not the file's diff, as the file may hold tokens.
 
 The role turns on each key that adds what claude leaves out by default, so that SigNoz on the
 host holds a session whole. Six add content to the logs and traces:
@@ -134,10 +101,11 @@ the role removes still applies where the shell exports it.
 
 A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
 session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
-recall. `ws ubuntu guest claude telemetry` sets `cleanupPeriodDays` at 90 too, a top-level key
-of `~/.claude/settings.json`, and its `--check` names it. claude's sweep then deletes a transcript
-past 90 days of age, and `claude --continue` resumes a session of that time. So a token typed or
-pasted into a prompt stays on disk up to 90 days, in its transcript and in the recall.
+recall. `ws ubuntu guest claude settings` holds `cleanupPeriodDays` at 90, a top-level key of
+`~/.claude/settings.json` ([The days](../../../internal/claudecfg/README.md#the-days)). claude's
+sweep then deletes a transcript past 90 days of age, and `claude --continue` resumes a session of
+that time. So a token typed or pasted into a prompt stays on disk up to 90 days, in its transcript
+and in the recall.
 
 claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
 until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
