@@ -2,10 +2,10 @@
 
 GitHub's runner is macOS 26.7.2. It drops the `apps` role and the wallpaper's unit, has no display,
 and never logs out. So what no doc settles is tried on the Mac itself, reset to a clean macOS 27, in
-one sitting, once every sub-issue of #1533 is on `main`. These are the twenty trials: the ten of
-issue 1578, the eleventh of #1712, and the five of [ikeward's switch](ikeward.md), 13 to 17.
-Trials 18 to 21 are of [Rex](rex.md): three of its app, issue 2004, and the last of its pane,
-issue 2003. Only a Mac with a server's profile runs ikeward's five.
+one sitting, once every sub-issue of #1533 is on `main`. These are the eighteen trials: the ten of
+issue 1578, the eleventh of #1712, and the three of [ikeward's switch](ikeward.md), 12 to 14.
+Trials 15 to 18 are of [Rex](rex.md): three of its app, issue 2004, and the last of its pane,
+issue 2003. Only a Mac with a server's profile runs ikeward's three.
 None has run: the build had no Mac, and trial 11
 waits for the releases of ws and seward. A failure changes the role that its trial names, never
 the trial. A trial that fails becomes an issue of its own.
@@ -25,7 +25,7 @@ reads. The first run, the second and each step by hand are the person's, as the 
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7. |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9. |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11. |
-| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 13 to 17. |
+| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 14. |
 | [lib.sh](lib.sh) | Sourced by the five. | Setup's plan and status, the roles' apps and hotkeys. |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
@@ -54,8 +54,8 @@ enclave's keys, a login and GitHub's reading of a commit are proved on the Mac a
 ## The trials
 
 Run them in this order. Trials 1 and 2 first, as a first run puts every later trial's state in place.
-Trials 13 to 17, of [ikeward's switch](ikeward.md), come after the eleven, and trial 16 before the
-rest of them: its install is theirs. Trials 18 to 21, of [Rex](rex.md), come after them, with a
+Trials 12 to 14, of [ikeward's switch](ikeward.md), come after the eleven, and trial 13 before the
+rest of them: its install is theirs. Trials 15 to 18, of [Rex](rex.md), come after them, with a
 guest.
 
 **1. The first run installs everything, and the Mac then converges.**

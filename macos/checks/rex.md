@@ -1,6 +1,6 @@
 # The trials of Rex
 
-These are the trials of Rex, 18 to 21 of [the Mac's](README.md): those of its app, issue 2004,
+These are the trials of Rex, 15 to 18 of [the Mac's](README.md): those of its app, issue 2004,
 then the one in its pane, issue 2003. That page says how a trial runs. No script reads them: each
 is by hand, in the app and on a guest.
 
@@ -10,7 +10,7 @@ They need the [runbook's steps for Rex](../runbook.md#rex) done, and a guest, NA
 Rex server runs as root, and to which `ssh NAME` logs in through its host. A trial that fails
 ends in [the role's page](../roles/rex/README.md), the runbook or [ssh's](../roles/ssh/README.md).
 
-**18. The app reaches a guest by ws's Host block and seward's key.**
+**15. The app reaches a guest by ws's Host block and seward's key.**
 
 - Where: the Mac. Run `ssh -G NAME` and read its `proxyjump`, `identityagent` and `identityfile`
   lines. In Rex, open a tab on `ssh://NAME`, and run `hostname` and `rex ls` there.
@@ -21,7 +21,7 @@ ends in [the role's page](../roles/rex/README.md), the runbook or [ssh's](../rol
 - Record: Rex's message, and the last lines of `ssh -v NAME true`, where the tab fails.
 - A failure changes: the runbook's host step, or [ssh](../roles/ssh/README.md)'s Host block.
 
-**19. A session is there again after the Mac sleeps.**
+**16. A session is there again after the Mac sleeps.**
 
 - Where: the Mac and NAME. In a tab on NAME, run `while :; do date; sleep 5; done`, and note the
   session's ID by `rex ls` in a second tab. Put the Mac to sleep from the Apple menu for ten
@@ -32,7 +32,7 @@ ends in [the role's page](../roles/rex/README.md), the runbook or [ssh's](../rol
 - Record: how long the tab took to come back, and any click it needed.
 - A failure changes: the runbook, or the role's page, where Rex needs a setting to reconnect.
 
-**20. A blocked claude notifies.**
+**17. A blocked claude notifies.**
 
 - Where: the Mac and NAME, after the runbook's claude login. In a tab on NAME, start `claude` in a
   scratch directory, and ask for a step that waits on a permission prompt. Switch to another app
@@ -50,7 +50,7 @@ Fresh and lazygit write to Rex's pane with nothing of ws's between, where an old
 them under a multiplexer. This trial runs after the others. It needs a guest, NAME below, that
 Rex's app reaches, and a clone on it with two branches.
 
-**21. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane.**
+**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane.**
 
 - Where: the Mac, in a tab of Rex's app on NAME, in the clone. Run `fresh FILE`, type a word, then
   press ctrl+z and ctrl+shift+z. Press a Cmd key that no menu of the app lists, as cmd+j. Quit
