@@ -86,6 +86,9 @@ func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
 	return svc, m, f
 }
 
+// stampAt is the time of the lifecycle's stamps, an hour past forkOf's birth.
+var stampAt = time.Date(2026, 12, 5, 11, 0, 0, 0, time.UTC)
+
 // forkOf is the fork a-2 of a, with id 900007, as a create names it.
 var forkOf = Fork{Name: "a-2", ID: 900007, Parent: "a", Label: "fix", Born: time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC), Dir: "/src"}
 

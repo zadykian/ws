@@ -39,6 +39,10 @@ type State struct {
 	Dirs   []string
 	Seq    int
 	Born   time.Time
+	// Started and Stopped are the last start and the last stop that the service made, and Guard
+	// the answer that the stop kept, nil for none.
+	Started, Stopped time.Time
+	Guard            *Guard
 }
 
 // ParseState reads the keys of an instance's config.
@@ -52,6 +56,14 @@ func ParseState(config map[string]string) State {
 	}
 	if born, err := time.Parse(time.RFC3339, config[KeyBorn]); err == nil {
 		s.Born = born
+	}
+	s.Started, _ = time.Parse(time.RFC3339Nano, config[KeyStarted])
+	s.Stopped, _ = time.Parse(time.RFC3339Nano, config[KeyStopped])
+	if text := config[KeyGuard]; text != "" {
+		var g Guard
+		if json.Unmarshal([]byte(text), &g) == nil {
+			s.Guard = &g
+		}
 	}
 	if text := config[KeyDirs]; text != "" {
 		if err := json.Unmarshal([]byte(text), &s.Dirs); err != nil {
