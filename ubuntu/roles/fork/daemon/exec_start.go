@@ -33,6 +33,9 @@ func (s *Service) ready(c *Call, name, dir string) error {
 	if !ok {
 		return errNotFound
 	}
+	if removing, _ := s.creating.held(); removing[name] {
+		return fail("busy", exitTempFail, "%s is being removed", name)
+	}
 	if n.Status != "Running" {
 		if err := s.takeStart(tree); err != nil {
 			return err
