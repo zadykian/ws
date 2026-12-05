@@ -2,8 +2,8 @@
 
 The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork is a copy-on-write
 clone of a guest, in which one agent session works. This part of the service lists forks, holds
-their bounds and makes them. The operations that run and remove a fork come with the parts of
-[the plan](https://github.com/zadykian/ws/issues/1935). The role is the units of
+their bounds, makes them and runs commands in them. The operations that remove a fork come with
+the parts of [the plan](https://github.com/zadykian/ws/issues/1935). The role is the units of
 [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml`
 ([The frame](../frame/README.md)). Its Go is in `wire`, `daemon` and `client`, and its commands are
 `ws ubuntu host forks` and `ws ubuntu guest fork`.
@@ -66,13 +66,32 @@ The copy names the fork's port `ws-fN`, N its id less 900000, and drops its pare
 route. Each start gives a fork that holds none the lowest free address of the bridge: not the
 bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it.
 
+## Exec
+
+`exec` runs a command as root in a fork below the caller. It starts a stopped fork first, within
+`WS_FORKS` running. The command starts in the request's directory, which goes to the fork's
+`user.ws.dirs`, or in root's home, which goes to no record. The create's stays first, and past 64
+the oldest after it goes. The command runs by `incus exec` in a scope of its own, `ws-run-TOKEN`,
+whose `systemd-run` execs it, so its exit code is the reply's. The scope holds what the command
+leaves running. A fork is busy while a client holds an exec open on it, or while one of its scopes
+lives. A count of the scopes that fails counts the fork busy.
+
+The client's `TERM` is the one value of its env that passes, and none passes where it has none. A
+client on a terminal gets one pseudo-terminal, of the request's size and each `Size` after. Any
+other gets three streams apart, byte for byte. A client that closes ends the command, as it ends a
+create, whose undo removes what it made. With `remove`, the service removes the fork once the
+command ends, whether the client stays or not. A fork whose start was refused or failed stays, and
+so does one that holds forks, which a note names. Each stays where the service stops.
+
 ## The protocol
 
 A call is one connection: a request frame, any notes, then one reply or one fail. A frame is a
 type byte, a length of 4 bytes, big-endian, and the payload. The length is checked against the
 frame's bound before a byte of the payload is read, so a frame past it closes the connection. The
-request is 256 KiB at most, and a reply 4 MiB. JSON payloads refuse a key that the type lacks. The
-types `0x10` to `0x1f` are the exec's and `0x20` to `0x2f` the semaphores', which later parts add.
+request is 256 KiB at most, and a reply 4 MiB. JSON payloads refuse a key that the type lacks. An
+exec's frames are `0x10` to `0x15`: `In`, `InEnd` and `Size` from the client, then `Started`, `Out`
+and `Err` from the service, 32 KiB each at most. `0x20` to `0x2f` are the semaphores', which a later
+part adds.
 No promise holds across versions: the host and its guests run one build.
 
 ## WS_FORKS
