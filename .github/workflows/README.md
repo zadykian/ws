@@ -142,14 +142,9 @@ With a stand-in's key it must load and run the daemon, which runs `/usr/local/bi
 run must call no sudo, and its plan exit 0. The stand-in for ws is a second wireguard-go on the
 runner, with the Mac's key as its peer. It answers on loopback both as the LAN and as
 `WS_REMOTE`, and `ws macos tunnel status` must show a handshake on each in turn. The daemon
-must take the SIGHUPs for a new `tunnel.conf` in place, with the same pid. Then a domain that
-`ws macos resolver` adds must show in `scutil --dns`, and `ws macos tunnel loaded` must pass
-([client-ws-checks.sh](../client-ws-checks.sh)).
-Next, the server's `WS_RESOLVERS` must give a resolver through the bootstrap, named by
-`ws macos networks --check` first. The plan after it must exit 0, and a fourth nameserver must
-be refused. Removed, the key must take its file back, and spare a script's own
-([client-conf-checks.sh](../client-conf-checks.sh)). With
-`WS_CABLE_SERVICE` empty, `ws macos cable` must print nothing. Set, it must run one
+must take the SIGHUPs for a new `tunnel.conf` in place, with the same pid, and `ws macos tunnel
+loaded` must pass ([client-ws-checks.sh](../client-ws-checks.sh)).
+With `WS_CABLE_SERVICE` empty, `ws macos cable` must print nothing. Set, it must run one
 `networksetup -setmanual`, a stand-in's, through sudo, and then none. It must warn of a disabled
 service. It must stop on one networksetup lacks, or one with a router outside the cable's `/30`.
 It must stop too on a `-setmanual` that fails or changes nothing, and name what differs

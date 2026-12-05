@@ -125,7 +125,7 @@ func TestRemoveWithNoKnownHostsHasNoKeyToDrop(t *testing.T) {
 func TestRemoveRunsTheBootstrap(t *testing.T) {
 	p, _ := removeFixture()
 	status, _, stderr := runWs(p, "macos", "remove", "lab")
-	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run it again to take lab's daemon, routes and host off") {
+	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run it again to take lab's daemon and host off") {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
 	p, m := removeFixture()

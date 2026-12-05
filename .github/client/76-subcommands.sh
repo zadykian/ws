@@ -1,5 +1,5 @@
 #!/bin/bash
-# ws macos tunnel loaded and ws macos resolver.
+# ws macos tunnel loaded.
 
 set -eo pipefail
 

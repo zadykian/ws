@@ -19,7 +19,7 @@ const (
 // that has no line or an empty value.
 type Conf struct {
 	Target, Slot, PublicKey, LAN, LANAddress, Remote, RemotePort, Port string
-	Resolvers, CableService, CablePort                                 string
+	CableService, CablePort                                            string
 	IkewardDNS, IkewardDomains, IkewardFloors                          string
 }
 
@@ -78,9 +78,6 @@ var keys = []key{
 		"a host name or an IPv4 address"},
 	{"WS_REMOTE_PORT", func(c *Conf) *string { return &c.RemotePort }, check.Port, port},
 	{"WS_TUNNEL_PORT", func(c *Conf) *string { return &c.Port }, check.Port, port},
-	{"WS_RESOLVERS", func(c *Conf) *string { return &c.Resolvers }, check.Resolvers,
-		"DOMAIN=ADDRESS[,ADDRESS...] split by blanks, as example.internal=10.20.0.53, each " +
-			"domain once and in lower case, with up to 3 IPv4 addresses"},
 	{"WS_IKEWARD_DNS", func(c *Conf) *string { return &c.IkewardDNS }, check.IPv4,
 		"the VPN's resolver, a global unicast IPv4 address inside WS_IKEWARD_FLOORS"},
 	{"WS_IKEWARD_DOMAINS", func(c *Conf) *string { return &c.IkewardDomains }, check.Domains,

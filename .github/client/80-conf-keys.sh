@@ -1,8 +1,8 @@
 #!/bin/bash
-# values.yml's keys. Their checks run mise bootstrap.
+# values.yml's cable keys. Their checks run ws macos cable.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
 . .github/client-mise.sh
 
-sh .github/client-conf-checks.sh
+sh .github/client-setup-checks.sh

@@ -105,18 +105,9 @@ Mac](roles/git/README.md). The bootstrap makes
 ssh logs in to every server as root, so no key names a user. A key with an empty value, as
 `WS_REMOTE: ""`, takes its default, as a missing line does: 51820 for `WS_TUNNEL_PORT`.
 
-`WS_RESOLVERS` sends a domain's names to nameservers behind the tunnel, in `DOMAIN=ADDRESS` pairs
-split by blanks. Each domain comes once and in lower case, with up to 3 addresses split by commas.
-For each server with `WS_PUBLIC_KEY`, the networks' unit runs `ws macos networks`, which hands
-them to the code of `ws macos resolver`, whose caveats hold ([its
-section](#resolvers-of-another-repository)). Each resolver starts with ws's `Written by` line,
-which names `ws macos networks`, so a domain whose file is another script's, or written by hand,
-stops the run. To move a domain from such a script, have it remove its file first, with
-`ws macos resolver DOMAIN` and no address. A key emptied or removed takes back what earlier runs
-wrote, and only that, but a domain another server names stays. Its `--check` names each change.
-Root's files go through sudo, by the kinds' code that writes the server's. Sudo never changes a
-file in the home, nor one a link names. A file there that the user may not change stops the run:
-sudo would leave root's files where the user's go.
+Root's files go through sudo, by the kinds' code that writes the server's. Sudo never changes a file
+in the home, nor one a link names. A file there that the user may not change stops the run: sudo
+would leave root's files where the user's go.
 The `WS_IKEWARD_*` keys are in [The VPN's keys](values/README.md#the-vpns-keys).
 
 ## ssh's hosts
@@ -250,18 +241,7 @@ Bulk copies run at that speed: for faster ones, give rsync a direct way, such as
 docked, on the home Wi-Fi and on a phone's hotspot, and `ethtool CABLE_INTERFACE` on the host, for
 2500Mb/s.
 
-## Resolvers of another repository
+## A script of another repository
 
-A private repository's own script for the Mac can send a domain's names to nameservers behind the
-tunnel. It calls `ws`, which changes only what you give it. `--check` makes each print its diffs
-and change nothing:
-
-- `ws macos resolver [--check] DOMAIN ADDRESS...`, which writes `/etc/resolver/DOMAIN`, with up to
-  3 nameservers, so that macOS asks them for the domain's names (resolver(5)), and takes the file
-  at once.
-- `ws macos tunnel loaded`, which says whether the daemon is loaded, so that the script can stop
-  with "run mise -C /opt/ws/macos bootstrap first".
-
-With no address, `ws macos resolver` removes its file, and only a file it wrote. The file outlives
-the daemon. While the daemon is stopped, the domain's lookups go out by the Mac's own network and
-fail.
+A private repository's own script for the Mac can ask `ws macos tunnel loaded` whether the daemon
+has loaded. It can stop with "run mise -C /opt/ws/macos bootstrap first" where it has not.

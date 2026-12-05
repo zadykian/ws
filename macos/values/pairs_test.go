@@ -68,12 +68,6 @@ func TestPairs(t *testing.T) {
 		{"ikeward floors of blanks", ikeward("10.20.0.53", "corp.test", " "),
 			"WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS go together"},
 		{"ikeward floor beside blanks", ikeward("10.20.0.53", "corp.test", " 10.20.0.0/16 "), ""},
-		{"ikeward domain resolved elsewhere", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS",
-			"corp.test", "WS_IKEWARD_FLOORS", "10.20.0.0/16", "WS_RESOLVERS", "corp.test=10.20.0.99"),
-			"WS_IKEWARD_DOMAINS's corp.test is a WS_RESOLVERS domain too, which lacks WS_IKEWARD_DNS=10.20.0.53"},
-		{"ikeward domain resolved alike", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS",
-			"corp.test", "WS_IKEWARD_FLOORS", "10.20.0.0/16", "WS_RESOLVERS",
-			"corp.test=10.20.0.99,10.20.0.53 other.test=10.20.0.1"), ""},
 	}
 	for _, tt := range tests {
 		_, errs := Parse(tt.text + "\n")

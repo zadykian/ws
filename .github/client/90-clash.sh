@@ -1,6 +1,6 @@
 #!/bin/bash
 # Two servers' files that clash are refused. With a second and a third server beside ws, each pair
-# below clashes in one key: a domain, the cable, a slot or a port. mise bootstrap's plan
+# below clashes in one key: the cable, a slot or a port. mise bootstrap's plan
 # must fail with the refusal of lab's file, which names the way out. A clash fails every unit's
 # read, so mise stops before a change. The files go with the case, even on a failure.
 
@@ -42,10 +42,6 @@ refused() {
         exit 1
     }
 }
-
-server box 'WS_SLOT: 2' 'WS_RESOLVERS: example.test=198.51.100.53'
-server lab 'WS_SLOT: 1' 'WS_RESOLVERS: example.test=198.51.100.54'
-refused "WS_RESOLVERS's example.test is server box's too" lab
 
 server box 'WS_SLOT: 2' 'WS_CABLE_SERVICE: Box'
 server lab 'WS_SLOT: 1' 'WS_CABLE_SERVICE: Lab'
