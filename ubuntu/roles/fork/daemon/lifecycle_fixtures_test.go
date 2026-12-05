@@ -37,7 +37,7 @@ func (c *copying) Run(ctx context.Context, name string, args ...string) ([]byte,
 }
 
 // devices are an instance's own devices, as the incus role gives a guest: its NIC, its disk, its
-// GPU, its Docker volume and a proxy a handle. dir is the directory its sockets lead to, and id
+// GPU, its Docker and claude volumes and a proxy a handle. dir is the directory its sockets lead to, and id
 // the id that its proxies run as.
 func devices(name, dir string, id int, addr string) map[string]map[string]string {
 	out := map[string]map[string]string{
@@ -45,6 +45,7 @@ func devices(name, dir string, id int, addr string) map[string]map[string]string
 		"root":               {"type": "disk", "path": "/", "pool": "ws", "size": "24GiB"},
 		"gpu":                {"type": "gpu", "vendorid": "10de"},
 		handles.DockerDevice: {"type": "disk", "pool": "ws", "source": handles.DockerVolume(name), "path": "/var/lib/docker"},
+		handles.ClaudeDevice: {"type": "disk", "pool": "ws", "source": handles.ClaudeVolume(name), "path": handles.ClaudeDir},
 	}
 	for _, h := range handles.All() {
 		dev := map[string]string{}
