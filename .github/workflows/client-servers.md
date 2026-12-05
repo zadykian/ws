@@ -22,7 +22,8 @@ Four cases of the `client` job work on a second server:
   too, which the plan must refuse as an unknown key.
 - `client/92-second.sh` gives lab a third wireguard-go on UDP 51821. `mise -C /opt/ws/macos
   bootstrap` must then give lab a daemon and a utun of its own, at 10.99.1.1, and leave ws's daemon
-  with its handshake. The plan after lab's first bootstrap and the plan after the second must each
+  with its handshake. `ws macos servers` must list both, each `offline` as the runner holds no
+  tailnet. The plan after lab's first bootstrap and the plan after the second must each
   exit 0. A second bootstrap must call no sudo.
 - `client/94-remove.sh` runs `remove lab`: its files, daemon, host and `known_hosts` line must go, and
   ws's stay. The runner has no fnox key file. So remove must print a line that names lab's secrets key

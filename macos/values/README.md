@@ -112,21 +112,22 @@ server's file, and the networks' unit would remove the resolver files of one it 
 
 ## The servers
 
-`ws macos servers` lists each server by name, with its target, slot and tunnel, as the
+`ws macos servers` lists each server by name, with its target, slot and tailnet link, as the
 user:
 
 ```text
-NAME  TARGET  SLOT  TUNNEL
-lab   cloud   1     stopped
-ws    lan     0     lan 10.88.1.10:51820
+NAME  TARGET  SLOT  TAILNET
+lab   cloud   1     offline
+ws    lan     0     direct
 ```
 
-The tunnel is `absent` before the bootstrap sets its daemon up, and `stopped` where launchd has
-not loaded it. Before the daemon writes its state, it reads `starting`, and `unreadable` where ws
-can't read the state. Else the column shows the tier and endpoint that the state holds. A server
-whose file ws refuses shows `-` for its target and slot. Its errors follow the rows, with exit
-code 1. A bad name in `servers/` is refused first and alone, with no row. The command takes no
-`--server`.
+The link is that of the node of the ws host NAME on the tailnet
+([The hosts' nodes](../roles/tailscale/README.md#the-hosts-nodes)). The app sends to a `direct`
+node by a direct path, and to a `relayed` one by a relay. A host reads `offline` where its node
+is offline, the tailnet lists none, or the app cannot say.
+A server whose file ws refuses shows `-` for its target and slot. Its errors follow the rows, with
+exit code 1. A bad name in `servers/` is refused first and alone, with no row. The command takes
+no `--server`.
 
 `ws macos remove NAME` takes a server off the Mac, as the user. It refuses the Mac's last
 server, as the bootstrap takes a Mac with none for a stray `WS_VALUES` and prunes no daemon. It
