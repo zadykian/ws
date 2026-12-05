@@ -151,11 +151,6 @@ outside every tunnel's slot. The Mac's file of the server holds the tunnel's slo
 host advertises its `10.99.H.0/24` to the tailnet. A guest holds `10.99.H.G` in it, G the last byte
 of its bridge address.
 
-**host's way**:
-The way to a server whose file has `WS_HOST`, which the host's file holds. It names the LAN, the
-address on it, the router's name and the cable. `WS_HOST` has the check copy them into the guest's
-values. The guest holds none of its own ([A guest](macos/values/README.md#a-guest)).
-
 **ws's directory**:
 `/etc/ws`, root's and 755 on both sides, holds git's `gitconfig` and `allowed_signers`. On the Mac
 it also holds `servers/`, which only sudo writes, and the script

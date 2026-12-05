@@ -11,23 +11,21 @@ import (
 // Server is one server of servers/ as the read of the Mac's values found it.
 type Server struct {
 	Name, File string
-	// Conf holds the file's values, given a guest's host's way. Empty where the file did not parse.
+	// Conf holds the file's values. Empty where the file did not parse.
 	Conf Conf
-	// Err is the server's refusal, in its own file's words, or nil: a bad file, a host that is
-	// refused, or a value that another server holds too.
+	// Err is the server's refusal, in its own file's words, or nil: a bad file, or a value that
+	// another server holds too.
 	Err error
 	// fileErr is Err before the clashes between servers.
 	fileErr error
-	// ownErr is fileErr for the server's own file alone: no other server's file, no clash.
-	ownErr error
 	// lines holds the values of the file's lines that pass, and whole whether each line passed.
 	lines Conf
 	whole bool
 }
 
-// FileErr returns the refusal of the server's own file, which is missing, bad or names the server
-// as its own host. It holds no other server's refusal, as its host's, and no clash.
-func (s Server) FileErr() error { return s.ownErr }
+// FileErr returns the refusal of the server's own file, which is missing or bad. It holds no
+// clash with another server.
+func (s Server) FileErr() error { return s.fileErr }
 
 // Lines returns the values of the lines of the server's own file that pass, even where the file is
 // refused, and whether every line passed. A file that is unread or not YAML gives none of its own.
@@ -42,22 +40,12 @@ type Fleet struct {
 	Servers []Server
 }
 
-// parsedFile is one server's file as parsed, before its host's way is given, and whether each of
-// its lines passed.
-type parsedFile struct {
-	conf  Conf
-	err   error
-	whole bool
-}
-
-// ReadFleet reads each server's file below dir, once, and works out each
-// server's host and each clash between servers. It returns no error: each refusal sits in the
-// field of the file that it names.
+// ReadFleet reads each server's file below dir, once, and works out each clash between servers.
+// It returns no error: each refusal sits in the field of the file that it names.
 func ReadFleet(m effect.Machine, dir string) Fleet {
 	var f Fleet
 	var names []string
 	names, f.NamesErr = Servers(m, dir)
-	parsed := map[string]parsedFile{}
 	for _, n := range names {
 		// Parse in two steps, the lines and then the pairs, so that whole tells them apart.
 		file := ServerPath(dir, n)
@@ -66,47 +54,13 @@ func ReadFleet(m effect.Machine, dir string) Fleet {
 		if whole {
 			err = inFile(file, pairs(c))
 		}
-		parsed[n] = parsedFile{c, err, whole}
-	}
-	for _, n := range names {
-		p := parsed[n]
-		s := Server{Name: n, File: ServerPath(dir, n), fileErr: p.err, ownErr: p.err, lines: p.conf, whole: p.whole}
-		if p.err == nil {
-			s.Conf = p.conf
-			if msg := resolveHost(&s.Conf, n, dir, parsed); msg != "" {
-				s.fileErr = errors.New(Error{Msg: msg}.In(s.File))
-				if s.Conf.Host == n {
-					s.ownErr = s.fileErr
-				}
-			}
+		s := Server{Name: n, File: file, fileErr: err, lines: c, whole: whole}
+		if err == nil {
+			s.Conf = c
 		}
 		f.Servers = append(f.Servers, s)
 	}
 	return f.clash()
-}
-
-// resolveHost gives the guest c, the server called name, the way of its host: the LAN, the address
-// on it, the router's name and the cable. A host that is no server, that is refused or that is a
-// guest too gives the refusal. A server with no WS_HOST stays as it stands.
-func resolveHost(c *Conf, name, dir string, parsed map[string]parsedFile) string {
-	if c.Host == "" {
-		return ""
-	}
-	h, ok := parsed[c.Host]
-	switch {
-	case c.Host == name:
-		return fmt.Sprintf("WS_HOST=%s names the guest's own server", c.Host)
-	case !ok:
-		return fmt.Sprintf("WS_HOST=%s names no server: %s is missing", c.Host, ServerPath(dir, c.Host))
-	case h.err != nil:
-		return fmt.Sprintf("WS_HOST=%s names a server whose file is refused: %v", c.Host, h.err)
-	case h.conf.Host != "":
-		return fmt.Sprintf("WS_HOST=%s names a guest: a host is a server with a way of its own", c.Host)
-	}
-	c.Target = "guest"
-	c.LAN, c.LANAddress, c.Remote = h.conf.LAN, h.conf.LANAddress, h.conf.Remote
-	c.HostCable = h.conf.CableService != ""
-	return ""
 }
 
 // clash sets each server's refusal: its file's, else what it takes that another server whose file
@@ -171,7 +125,7 @@ func (f Fleet) Refused() error {
 	var all []error
 	for _, s := range f.Servers {
 		if s.Err != nil {
-			all = append(all, RefuseSibling(s.Name, s.Err, f.GuestsOf(s.Name)))
+			all = append(all, RefuseSibling(s.Name, s.Err))
 		}
 	}
 	return errors.Join(all...)
@@ -183,22 +137,9 @@ func (f Fleet) Refusal() error {
 	return errors.Join(f.NamesErr, f.Refused())
 }
 
-// GuestsOf returns the servers whose WS_HOST names host, in order. A file that does not parse
-// names none: the check says why. The server called host is none of its own guests: its file is
-// refused, and remove takes it.
-func (f Fleet) GuestsOf(host string) []string {
-	var guests []string
-	for _, s := range f.Servers {
-		if s.Conf.Host == host && s.Name != host {
-			guests = append(guests, s.Name)
-		}
-	}
-	return guests
-}
-
 // Load returns the values of the server called name, as a command for one server reads them. Where
 // its file is refused, it returns the refusal in the file's words. Else it returns the server's
-// clash, if any. No server's bad file refuses it but its own and, for a guest, its host's.
+// clash, if any. No other server's bad file refuses it.
 func (f Fleet) Load(name string) (Conf, error) {
 	s, ok := f.Server(name)
 	if !ok {
