@@ -1,0 +1,12 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. A dataset passes
+# 80% during a build, so 15 minutes is the time that a full one fails its pushes.
+[Unit]
+Description=Empty a registry's dataset that passes 80% of its quota
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=15min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
