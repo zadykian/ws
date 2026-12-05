@@ -113,8 +113,8 @@ frame's bound before a byte of the payload is read, so a frame past it closes th
 request is 256 KiB at most, and a reply 4 MiB. JSON payloads refuse a key that the type lacks. An
 exec's frames are `0x10` to `0x16`: `In`, `InEnd` and `Size` from the client, then `Started`, `Out`
 and `Err` from the service, 32 KiB each at most. `Ended` comes before a removal, so that the client
-gives its terminal back while the fork goes. `0x20` to `0x2f` are the semaphores', which a later
-part adds.
+gives its terminal back while the fork goes. `0x20` to `0x2f` are the semaphores': `0x20`,
+`Granted`, says that the caller holds a slot.
 No promise holds across versions: the host and its guests run one build.
 
 ## WS_FORKS
@@ -140,10 +140,19 @@ WS_SEMAPHORES: {itest: 2, build: 4}
 ```
 
 A name is up to 32 lower-case letters, digits and dashes, a letter first, and a count takes 1 to
-1024. The map is empty by default. The service gives a slot of a name to the first caller in line.
-A caller that holds a name of count 1 and asks for it again waits on itself. `reload` reads the
-counts again, for the slots taken after it. A lowered count keeps its holders, and grants no slot
-until they fall below it. A name that goes keeps its holders until they end, and its waiters fail.
+1024. The map is empty by default. `sem.run` asks for a slot of a name, and its caller waits in line,
+first come first served. While it waits, notes name the holders and count the waiters ahead. **The lease
+is the connection:** the slot is held while the connection stays open, so a client's exit, crash
+or kill frees it, as does a fork's stop. A semaphore is not reentrant: a caller that holds a name
+of count 1 and asks for it again waits on itself. A name that `WS_SEMAPHORES` lacks fails with
+`sem-unknown`, exit 70, and holds nothing. Each lease is one connection of the 64 that a guest's
+subtree holds.
+
+`reload` reads the counts again, for the leases taken after it. A lowered count keeps its holders,
+and grants no slot until they fall below it. A name that goes keeps its holders until they end,
+and its waiters fail as for a name unknown. A restart of the service drops every lease.
+`sem.list` shows each name's holders and waiters, by name, host-wide. Semaphores are opt-in: ws
+takes none of its own, and enforces none. They hold no weight, as each caller would guess its own.
 
 ## The commands
 
