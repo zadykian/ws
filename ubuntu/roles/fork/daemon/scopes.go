@@ -17,10 +17,11 @@ const scopePrefix = "ws-run-"
 // scopeLimit bounds a count of a fork's scopes, which a check of the service waits on.
 const scopeLimit = 30 * time.Second
 
-// execs counts the execs that clients hold open, by fork.
+// execs counts the execs that clients hold open, by fork, and holds each fork's lock of its start.
 type execs struct {
-	mu   sync.Mutex
-	open map[string]int
+	mu    sync.Mutex
+	open  map[string]int
+	locks map[string]*sync.Mutex
 }
 
 // enter counts an exec open on the fork until the returned leave.
