@@ -1,0 +1,28 @@
+# The registry cases
+
+[registry-checks.sh](../registry-checks.sh) runs the host job's cases of the registry mirrors
+([registry](../../ubuntu/roles/registry/README.md)) as root on the host, after
+[host-checks.sh](../host-checks.sh)'s fork cases. The runner's values hold `WS_REGISTRY` with a
+`mirror` of 4 GiB, which the pool reserves beside `ci`'s disk and Docker volume
+([host-docker](host-docker.md)). The mirrors are the default three, `docker.io`, `ghcr.io` and
+`mcr.microsoft.com`, the Nth at port 14400 plus N. Each wait is bounded: a pull by 300 seconds, a
+push by 120 and a mirror's start by 60.
+
+- `/var/lib/registry/mirrors` is a ZFS mount, and `ghcr.io`'s mirror holds data in it.
+- `ws-registry@UPSTREAM.service` is active for each, and only `127.0.0.1` listens at its port.
+- `ci`'s devices `registry-mirror-N` listen and connect at that port, as `ci`'s id, and `ci` holds
+  the host's `mirrors.toml`, byte for byte.
+- `ci` pulls one small image from each upstream, removes it and pulls it again, and the mirror's
+  hits at `/debug/vars` go up. Docker Hub's is `hello-world`, ghcr.io's `ghcr.io/jqlang/jq` and
+  mcr's `mcr.microsoft.com/mcr/hello-world`, each by its tag.
+- With `ws-registry@ghcr.io.service` stopped, `ci` removes the jq image and pulls it again: it
+  passes by the upstream's own server. The unit starts again and answers within 60 seconds.
+- A `POST` that starts an upload at `127.0.0.1:14401` gets a 4xx from the mirror, and a push of an
+  image tagged for it fails: a mirror refuses every write. The case takes any 4xx, as no run has
+  shown the status.
+
+[guest-checks.sh](../guest-checks.sh) checks that `ci`'s Docker takes the containerd image store,
+and that it holds the `hosts.toml` of Docker Hub's mirror and ghcr.io's. No run has pulled the
+two images that the case names for ghcr.io and mcr, so their tags are
+[unproved](../../ubuntu/checks/builders.md) until the job runs. `ci` is made with the devices, so
+these cases do not prove that Incus adds them to a running guest.
