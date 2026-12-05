@@ -24,8 +24,13 @@ type Limits struct {
 	Reserved []netip.Addr
 }
 
-// Wire returns the limits as reload shows them.
+// Wire returns the limits as reload shows them, the addresses too, so that its check sees a change
+// of the bridge or of a guest's address.
 func (l Limits) Wire() wire.Limits {
-	return wire.Limits{Running: l.Running, Total: l.Total, Depth: l.Depth,
-		IdleSeconds: int(l.Idle / time.Second), KeepSeconds: int(l.Keep / time.Second)}
+	w := wire.Limits{Running: l.Running, Total: l.Total, Depth: l.Depth,
+		IdleSeconds: int(l.Idle / time.Second), KeepSeconds: int(l.Keep / time.Second), Bridge: l.Bridge.String()}
+	for _, a := range l.Reserved {
+		w.Reserved = append(w.Reserved, a.String())
+	}
+	return w
 }
