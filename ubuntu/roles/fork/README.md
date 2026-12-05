@@ -60,7 +60,7 @@ lacks, or a value past its bound, fails the load.
 | --- | --- |
 | `ws ubuntu host forks serve` | The service, until SIGTERM. |
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
-| `ws ubuntu host forks reload` | Reads `WS_FORKS` and the guests' directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds differ. |
+| `ws ubuntu host forks reload` | Reads `WS_FORKS`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 
 A line of `list` is the name, the parent, the label, the state and the first directory. A dash
