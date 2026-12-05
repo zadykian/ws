@@ -10,9 +10,9 @@ names the stack. So the longest two skip a draft's `opened` run and start on `re
 which `lint` skips. `install` and `signoz` start there too above a stack's bottom, and skip it
 where they ran as the pull request opened. A newer push to a pull request cancels the runs of
 the push before it.
-The checks of `host`, of its fork cases and of a Mac's servers have pages:
-[host](host.md), [host-forks](host-forks.md) and
-[client-servers](client-servers.md). So have [the gates](../../.tools/README.md).
+The checks have pages. `host` has [host](host.md), its fork cases [host-forks](host-forks.md) and
+its Docker volume case [host-docker](host-docker.md). `client` has its Mac's servers in
+[client-servers](client-servers.md). [The gates](../../.tools/README.md) have a page too.
 
 ## The warnings check
 
