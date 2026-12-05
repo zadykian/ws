@@ -3,5 +3,5 @@ package daemon
 // parts returns the lifecycle's parts, a line each, in the order of their hooks. A later issue
 // adds its own line, and no other.
 func parts(s *Service) []Part {
-	return []Part{identityPart(s), sizePart(s), addressPart(s), guardPart(s), binaryPart(s), idlePart(s)}
+	return []Part{identityPart(s), sizePart(s), tablesPart(s), addressPart(s), guardPart(s), binaryPart(s), idlePart(s)}
 }

@@ -79,6 +79,18 @@ The copy names the fork's port `ws-fN`, N its id less 900000, and drops its pare
 route. Each start gives a fork that holds none the lowest free address of the bridge: not the
 bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it.
 
+### The host's tables
+
+A fork's NIC takes its root guest's `security.acls` at each start, as that guest may have become the
+VPN's since the copy. The service then adds the fork's address and port to `owned4`, and its address
+to `vpn4` where its root's NIC holds `ws-egress-vpn` ([The table of
+sources](../incus/README.md#the-table-of-sources)). It does so before Incus starts the fork, so its
+boot drops no packet, and again once it runs, for a start by Incus. A stop destroys them. Each time,
+it first writes `/run/ws/forks/sets/forks.nft` whole, at `0600`, which the table's file includes, so
+a reload keeps the running forks. The parts' reconcile writes it from Incus's list, gives each
+running fork its root's ACLs again, and destroys the members of a fork whose stop it missed. A host
+run that moved the VPN fails its `forks reload --check` on stale ACLs, so its reload mends them.
+
 ## The guard
 
 A fork's work leaves it by its own push alone, so the guard asks what a fork holds that its birth
@@ -224,7 +236,7 @@ CMD finish outside the count.
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
 | `ws ubuntu host forks prune` | Removes the forks stopped past `WS_FORKS` keep that hold no work. |
 | `ws ubuntu host forks start NAME...`, `stop {NAME... \| --all} [--force]` | Starts forks of any guest, or stops them, by their names ([Start and stop](lifecycle.md#start-and-stop)). |
-| `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
+| `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, a fork's device is out of line, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
