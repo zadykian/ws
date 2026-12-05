@@ -98,7 +98,7 @@ func apply(t *testing.T, u kind.Unit) {
 func TestClaudeUnitsChainFromTheInstallAfterRustup(t *testing.T) {
 	_, e := machine(t)
 	want := []string{"state/claude-install", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-plugins", "service/claude-history"}
+		"state/claude-share", "state/claude-plugins", "service/claude-history"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
