@@ -136,10 +136,10 @@ func TestStateUFWOwnsItsComment(t *testing.T) {
 
 func TestStateRoutesAndAddrRefuse(t *testing.T) {
 	e, m, _, _ := testEnv()
-	m.Results["ip -j -4 route show table all"] = effecttest.Result{Out: []byte(`[{"dst":"10.1.5.0/24","dev":"wg0","table":"7"}]`)}
+	m.Results["ip -j -4 route show table all"] = effecttest.Result{Out: []byte(`[{"dst":"10.1.5.0/24","dev":"tailscale0","table":"7"}]`)}
 	units := loadState(t, e, "routes = { pool = \"10.1.0.0/16\", net = \"172.17.0.1/16\", dev = \"docker0\", hint = \"Move it.\" }\n")
 	_, err := units[0].Step.Plan(t.Context())
-	if err == nil || !strings.Contains(err.Error(), "10.1.5.0/24 dev wg0 table 7") || !strings.HasSuffix(err.Error(), "Move it.") {
+	if err == nil || !strings.Contains(err.Error(), "10.1.5.0/24 dev tailscale0 table 7") || !strings.HasSuffix(err.Error(), "Move it.") {
 		t.Errorf("plan of the routes = %v, want the route refused with the hint", err)
 	}
 	// No interface takes this name, so it holds no address.
