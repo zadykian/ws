@@ -109,6 +109,7 @@ func copyResults(t *testing.T, m *copying) {
 	m.Results["incus storage volume create ws a-2-docker size=8GiB zfs.reserve_space=false"] = effecttest.Result{}
 	m.Results["incus file push --uid 0 --gid 0 --mode 0444 - a-2/etc/machine-id"] = effecttest.Result{}
 	m.Results["incus storage volume set ws container/a-2 zfs.reserve_space=false"] = effecttest.Result{}
+	m.Results["incus config device set a-2 root size=24GiB"] = effecttest.Result{}
 	m.Results["incus config set a-2 user.ws.born=2026-12-05T10:00:00Z"] = effecttest.Result{}
 	m.Results["incus delete --force a-2"] = effecttest.Result{}
 	m.Results["rm -rf -- /run/ws/guests/a-2"] = effecttest.Result{}
