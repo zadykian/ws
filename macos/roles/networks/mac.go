@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
@@ -14,37 +13,24 @@ import (
 	"github.com/zadykian/ws/macos/facts"
 )
 
-// Mac is the networks of each of the Mac's servers that has WS_PUBLIC_KEY, which ws macos
-// networks sets up. Each server's daemon routes its WS_TUNNEL_NETWORKS, from its routes.d/values,
-// and macOS asks the nameservers of its WS_RESOLVERS for their domains. A domain whose file lacks
-// ws's header stops the run, as does a file that another script wrote. A resolver with the header
-// goes once no server's file names its domain. launchd's unit of the tunnel watches routes.d, so
-// a change here signals no daemon. The command says each change as it applies.
+// Mac is the resolvers of each of the Mac's servers that has WS_PUBLIC_KEY, which ws macos
+// networks sets up: macOS asks the nameservers of its WS_RESOLVERS for their domains. A domain
+// whose file lacks ws's header stops the run, as does a file that another script wrote. A resolver
+// with the header goes once no server's file names its domain. The command says each change as it
+// applies.
 type Mac struct {
 	Servers []facts.Server
 	M       effect.Machine
 	Out     effect.Out
 }
 
-// Plan plans each server's routes.d/values, then /etc/resolver.
+// Plan plans /etc/resolver.
 func (n Mac) Plan(ctx context.Context) ([]resource.Change, error) {
-	var cs []step.Change
-	for _, s := range n.Servers {
-		if s.PublicKey == "" {
-			continue
-		}
-		r := Routes{Server: s.Name, Set: "values", Networks: strings.Fields(s.TunnelNetworks), M: n.M, Out: n.Out, Watched: true}
-		more, err := r.changes(ctx)
-		if err != nil {
-			return nil, err
-		}
-		cs = append(cs, more...)
-	}
 	rs, err := n.resolvers(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return resource.Planned{Changes: append(cs, rs...)}.Plan(ctx)
+	return resource.Planned{Changes: rs}.Plan(ctx)
 }
 
 // resolvers plans the files of /etc/resolver: one a domain of each server with WS_PUBLIC_KEY, and

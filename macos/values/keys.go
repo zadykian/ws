@@ -19,7 +19,7 @@ const (
 // that has no line or an empty value.
 type Conf struct {
 	Target, Slot, PublicKey, LAN, LANAddress, Remote, RemotePort, Port string
-	TunnelNetworks, Resolvers, CableService, CablePort                 string
+	Resolvers, CableService, CablePort                                 string
 	IkewardDNS, IkewardDomains, IkewardFloors                          string
 }
 
@@ -55,7 +55,7 @@ type key struct {
 }
 
 // keptNames names the networks that the cable and the tunnel keep, for the forms of WS_LAN and
-// WS_TUNNEL_NETWORKS.
+// WS_IKEWARD_FLOORS.
 var keptNames = cablenet.Net.String() + " and " + slot.Range.String()
 
 // port is the form of both ports.
@@ -78,9 +78,6 @@ var keys = []key{
 		"a host name or an IPv4 address"},
 	{"WS_REMOTE_PORT", func(c *Conf) *string { return &c.RemotePort }, check.Port, port},
 	{"WS_TUNNEL_PORT", func(c *Conf) *string { return &c.Port }, check.Port, port},
-	{"WS_TUNNEL_NETWORKS", func(c *Conf) *string { return &c.TunnelNetworks },
-		func(v string) bool { return check.Networks(v, cablenet.Net, slot.Range) },
-		"IPv4 networks split by blanks, as 10.20.0.0/16, each clear of " + keptNames},
 	{"WS_RESOLVERS", func(c *Conf) *string { return &c.Resolvers }, check.Resolvers,
 		"DOMAIN=ADDRESS[,ADDRESS...] split by blanks, as example.internal=10.20.0.53, each " +
 			"domain once and in lower case, with up to 3 IPv4 addresses"},

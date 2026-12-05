@@ -33,6 +33,8 @@ func TestParse(t *testing.T) {
 			[]Error{{1, "unknown key WS_HOOK"}}},
 		{"the removed user", Text("WS_USER", "root"), Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "unknown key WS_USER"}}},
+		{"the dropped networks", Text("WS_TUNNEL_NETWORKS", "10.20.0.0/16"), Conf{Target: "lan", Slot: "0"},
+			[]Error{{1, "unknown key WS_TUNNEL_NETWORKS"}}},
 		{"the old port key", Text("WS_PORT", "51821"), Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "unknown key WS_PORT"}}},
 		{"the removed name", Text("WS_GIT_NAME", "Ada", "WS_GIT_EMAIL", "a@b.c"), Conf{Target: "lan", Slot: "0"},

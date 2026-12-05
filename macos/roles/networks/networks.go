@@ -1,4 +1,4 @@
-// Package networks sets up the routes and resolvers of the networks that the tunnel reaches.
+// Package networks sets up the resolvers of the domains that the tunnel reaches.
 package networks
 
 import (

@@ -2,14 +2,12 @@
 # The real machine's checks that run from the Mac, as its user: ubuntu/checks/README.md. Run as
 #
 #   mac.sh 4 NAME...
-#   mac.sh 5 ADDRESS
 #
 # Check 4 takes each guest NAME, which ssh knows as a host. It shows the tunnel's way in use, tries
 # a login by key, and reads the address that sshd in the guest saw. Run it at each place the Mac
 # connects from: docked at the cable, on the home LAN, and on a phone's hotspot, which reaches the
-# router's forward. Check 5 pings ADDRESS, an address of the VPN's network, sent into a guest's
-# tunnel. The ping must not reach it: the host forwards no peer's packet into its VPN. It prints a
-# line a check, ok or FAIL, and exits 1 where any fails. It changes nothing.
+# router's forward. It prints a line a check, ok or FAIL, and exits 1 where any fails. It changes
+# nothing.
 set -u
 
 fails=0
@@ -63,28 +61,13 @@ check4() {
     done
 }
 
-check5() {
-    addr=$1
-    if ping -c 3 -t 6 "$addr" >/dev/null 2>&1; then reached=yes; else reached=no; fi
-    printf 'info %s\n' "$(route -n get "$addr" 2>/dev/null | sed -n 's/ *interface: //p')"
-    if [ "$reached" = no ]; then pass "5 the Mac does not reach $addr"; else fail "5 the Mac does not reach $addr" "it answered"; fi
-}
-
 case ${1:-} in
 4)
     shift
     check4 "$@"
     ;;
-5)
-    shift
-    [ $# -eq 1 ] || {
-        echo "mac.sh 5 needs an address" >&2
-        exit 2
-    }
-    check5 "$1"
-    ;;
 *)
-    echo "usage: mac.sh 4 NAME... | mac.sh 5 ADDRESS" >&2
+    echo "usage: mac.sh 4 NAME..." >&2
     exit 2
     ;;
 esac

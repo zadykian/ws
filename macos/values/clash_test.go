@@ -17,8 +17,6 @@ func sibling(keys string) []Sibling {
 
 func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 	for name, tc := range map[string]struct{ own, theirs, want string }{
-		"own inside":           {Text("WS_TUNNEL_NETWORKS", "10.1.0.0/24"), Text("WS_TUNNEL_NETWORKS", "10.1.0.0/16"), "WS_TUNNEL_NETWORKS's 10.1.0.0/24 overlaps server lab's 10.1.0.0/16: a network goes through one server's tunnel"},
-		"theirs inside":        {Text("WS_TUNNEL_NETWORKS", "10.1.0.0/16"), Text("WS_TUNNEL_NETWORKS", "10.1.2.0/24"), "WS_TUNNEL_NETWORKS's 10.1.0.0/16 overlaps server lab's 10.1.2.0/24: a network goes through one server's tunnel"},
 		"same domain":          {Text("WS_RESOLVERS", "corp.test=10.0.0.1"), Text("WS_RESOLVERS", "a.test=10.0.0.2 corp.test=10.0.0.3"), "WS_RESOLVERS's corp.test is server lab's too: /etc/resolver holds one file a domain"},
 		"same slot":            {Text("WS_SLOT", "1"), Text("WS_SLOT", "1"), "WS_SLOT=1 is server lab's slot too: each server takes its own"},
 		"no line is 0":         {Text("WS_TARGET", "lan"), Text("WS_SLOT", "0"), "WS_SLOT=0 is server lab's slot too: each server takes its own"},
@@ -41,7 +39,6 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 		"WS_LAN_ADDRESS", "10.88.0.10",
 		"WS_REMOTE", "ws.example.com",
 		"WS_REMOTE_PORT", "22022",
-		"WS_TUNNEL_NETWORKS", "10.20.0.0/16",
 		"WS_RESOLVERS", "a.test=10.20.0.53",
 	)
 	cloud := Text(
@@ -49,7 +46,6 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 		"WS_TARGET", "cloud",
 		"WS_REMOTE_PORT", "22",
 		"WS_REMOTE", "198.51.100.7",
-		"WS_TUNNEL_NETWORKS", "10.30.0.0/16",
 		"WS_RESOLVERS", "b.test=10.30.0.53",
 	)
 	// Each second server holds its placed slot and ports: two machines behind one router and two cloud
@@ -62,7 +58,6 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 		"WS_REMOTE", "ws.example.com",
 		"WS_TUNNEL_PORT", "51823",
 		"WS_REMOTE_PORT", "22025",
-		"WS_TUNNEL_NETWORKS", "10.21.0.0/16",
 		"WS_RESOLVERS", "c.test=10.21.0.53",
 	)
 	cloud2 := Text(
@@ -70,7 +65,6 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 		"WS_TARGET", "cloud",
 		"WS_REMOTE_PORT", "22",
 		"WS_REMOTE", "198.51.100.8",
-		"WS_TUNNEL_NETWORKS", "10.31.0.0/16",
 		"WS_RESOLVERS", "d.test=10.31.0.53",
 	)
 	for _, pair := range [][2]string{{lan, cloud}, {lan, lan2}, {cloud, cloud2}} {
@@ -114,7 +108,7 @@ func TestClashesAllowADomainThatBothFilesAnswerAlike(t *testing.T) {
 }
 
 func TestClashesIgnoreAServerWithNoKeys(t *testing.T) {
-	if got := clashes(parse(t, Text("WS_SLOT", "1", "WS_TUNNEL_NETWORKS", "10.1.0.0/24", "WS_RESOLVERS", "a.test=10.0.0.1")), sibling("")); len(got) != 0 {
+	if got := clashes(parse(t, Text("WS_SLOT", "1", "WS_RESOLVERS", "a.test=10.0.0.1")), sibling("")); len(got) != 0 {
 		t.Errorf("clashes = %+v, want none", got)
 	}
 }

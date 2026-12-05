@@ -1,9 +1,10 @@
 # The tunnel daemons
 
 `ws macos tunnel run --server NAME` is the daemon of one server ([The Mac](../../README.md)).
-Each has its own utun and its own directory, `/etc/ws/tunnel/NAME`, with `tunnel.conf` and
-`routes.d`. The Mac's key sits beside the directories. A daemon reads the other servers' directories
-too, so that two of them keep apart. It writes nothing there.
+Each has its own utun and its own directory, `/etc/ws/tunnel/NAME`, with `tunnel.conf`. The Mac's
+key sits beside the directories. A daemon reads the other servers' directories too, so that two of
+them keep apart. It writes nothing there. A daemon still reads a `routes.d` there, which no ws
+command writes now and which #1995 removes with the daemons.
 
 ## Networks
 
@@ -67,12 +68,12 @@ Nothing writes the file now, so a daemon yields nothing. The daemons go with the
 
 ## Reading again
 
-Each daemon's job in launchd's unit of the tunnel lists every server's `tunnel.conf` and
-`routes.d`. So a bootstrap that changes one sends every loaded daemon a SIGHUP, and each counts
-that server's endpoints and networks at once.
+Each daemon's job in launchd's unit of the tunnel lists every server's `tunnel.conf`. So a
+bootstrap that changes one sends every loaded daemon a SIGHUP, and each counts that server's
+endpoints and networks at once.
 
-`ws macos tunnel routes`, and the removal of a server's daemon by `ws macos tunnel
-conf`, have every loaded daemon read again, by SIGHUP. A daemon routes at once what a gone server
+The removal of a server's daemon by `ws macos tunnel conf` has every loaded daemon read again,
+by SIGHUP. A daemon routes at once what a gone server
 held.
 
 ## The cable
