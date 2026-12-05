@@ -41,6 +41,9 @@ const (
 	Pool = "ws"
 	// DockerDevice is the instance's device that mounts its volume of Docker's data.
 	DockerDevice = "docker"
+	// ParentKey is a fork's key that names its parent, the instance of its copy. A listed guest has
+	// none.
+	ParentKey = "user.ws.parent"
 )
 
 // ForkPort is the host's name of the NIC of the fork whose id is id: ws-fN, N its id less IDBase.
