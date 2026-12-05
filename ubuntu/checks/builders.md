@@ -275,7 +275,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
 76. A fork in the host's tables: a fork of the guest of `WS_PRIVATE_NETWORK` is in
     `nft list set ip ws_guest_out vpn4` while it runs, and reaches a floor through `ikeward0`. A
     fork that ran comes back at a host's reboot, and the start that Incus made runs its hooks. `owned4`
-    and the service's file hold it, and its ping passes
+    and the service's file hold it, and it reaches the bridge's resolver
     ([The host's tables](../roles/fork/README.md#the-hosts-tables)).
 77. A fork's disk after a host's reboot: Incus starts a guest that holds a fork before the
     service mounts the fork's root. Once `ws-forks.service` runs, the guest shows that root at
