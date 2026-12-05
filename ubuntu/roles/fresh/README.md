@@ -186,8 +186,8 @@ alt+o (the dock's focus).
 - Fresh's `normal` passes on only its UI actions: menus, quick open, splits, tabs, the terminal's
   and the explorer's toggles. With focus in the explorer or a panel, the map's other keys do
   nothing.
-- The prefix reaches the editor pressed twice: ctrl+b by default, ctrl+q in cld's sessions. So
-  Fresh's quit on ctrl+q takes two presses in cld's sessions, and ctrl+b two in tmux.
+- The prefix reaches the editor pressed twice: ctrl+b by default. So ctrl+b takes two presses in
+  tmux.
 - A folder with a project marker opens Restricted, with every server off
   ([Trust each project](#trust-each-project)).
 - `.yml` playbooks stay YAML, with no Ansible server.
