@@ -77,17 +77,17 @@ the store of the host's apt cache, which holds `ci`'s: `ci`'s apt fetches throug
 
 ## The host's cases
 
-The runner's board is no fans' board, so no `ws-fans` service, config or driver may be there. apport
-must be masked, and a crash must leave no core, on the host and in `ci`. zram must be the one swap.
-ufw must be on, with incoming denied, outgoing allowed, SSH and Tailscale's UDP port in, and
-Docker's rules for its resolver and the collector. apt must reboot the host after an upgrade that
-asks for it. sshd must take keys alone, with no command and no CA of keys for root. A second key of
-root's must fail the plan at the lockout guard, as `WS_SECURITY_MAC_KEY` names the first. A
-container must resolve a name through the bridge and send OTLP to the collector
-([otlp-checks.sh](../otlp-checks.sh)). The job checks the pool, the bridge, its ACLs, the profile,
-the image and the table of sources, whose `ws_guest_out` must end with the drop out `ikeward0`
-([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner has no VPN profile and
-no tailnet, so `ikeward` does nothing, and `tailscaled` runs logged out.
+The runner has no fans' board, so `ws-fans`, its config and driver must be absent. apport must be
+masked, and a crash must leave no core, on the host and `ci`. zram must be the one swap. ufw must be
+on, with incoming denied, outgoing allowed, SSH and Tailscale's UDP port in, and Docker's rules for
+its resolver and the collector. apt must reboot the host after an upgrade that asks for it. sshd
+must take keys alone, with no command and no CA of keys for root. A second key of root's must fail
+the plan at the lockout guard, as `WS_SECURITY_MAC_KEY` names the first. A container must resolve a
+name through the bridge and send OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). avahi
+([avahi-checks.sh](../avahi-checks.sh)) must run on 5353 and join mDNS's group on the uplink, not
+the bridge, past ufw. It checks the pool, bridge, ACLs, profile, image and table of sources. Its
+`ws_guest_out` ([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)) ends in the drop out
+`ikeward0`. With no VPN profile or tailnet, `ikeward` does nothing and `tailscaled` is logged out.
 
 Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries what it reaches, and
 [slot-checks.sh](../slot-checks.sh) its address in slot 2. `ci` opens `github.com` on 22 and 443,

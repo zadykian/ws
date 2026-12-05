@@ -74,9 +74,10 @@ their way. Outgoing is allowed, so cloud-init, the provider's agent and its meta
 before. The tunnels' UDP ports and Tailscale's, 41641, come in from any address, and no rule names
 a LAN's range or the cable's interface ([tunnel](../tunnel/README.md#the-firewall),
 [tailscale](../tailscale/README.md#the-port)). ufw's `before.rules` pass DHCP's
-answers, ICMP and IPv6's neighbour discovery. SigNoz publishes on `127.0.0.1` alone, so Docker's
-way past ufw opens no port. The provider's firewall lets in the same ports
-([the runbook](../../runbook.md#the-steps-by-hand)).
+answers, ICMP, IPv6's neighbour discovery and UDP 5353 to mDNS's groups, which
+[avahi](../base/README.md#the-hosts-name) answers: ws adds no rule and edits neither file. SigNoz
+publishes on `127.0.0.1` alone, so Docker's way past ufw opens no port. The provider's firewall
+lets in the same ports ([the runbook](../../runbook.md#the-steps-by-hand)).
 
 ## Links under the home
 

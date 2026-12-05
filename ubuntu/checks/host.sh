@@ -166,10 +166,11 @@ deny_first() {
     [ -n "$deny" ] && [ -n "$ssh" ] && [ "$deny" -lt "$ssh" ]
 }
 
-# public_listeners prints each socket that listens on every address or on the uplink's, but SSH, the
-# DHCP client, the tunnels' UDP ports and tailscaled's, 41641. The kernel's WireGuard sockets list with no process, so
-# their ports are those wg reports. A socket on a bridge's address, such as Incus's dnsmasq or the
-# collector's socket, is the bridge's alone.
+# public_listeners prints each socket that listens on every address or on the uplink's. It leaves
+# out SSH, the DHCP client, the tunnels' UDP ports, tailscaled's, 41641, and avahi's UDP sockets,
+# which answer mDNS. The kernel's WireGuard sockets list with no process, so their ports are those
+# wg reports. A socket on a bridge's address, as Incus's dnsmasq or the collector's, is the
+# bridge's alone.
 public_listeners() {
     local uplink tunnels
     tunnels=$(wg show all listen-port | awk '{ printf "%s ", $2 }') || {
@@ -178,10 +179,11 @@ public_listeners() {
     }
     uplink=$(ip -4 route show default | awk '{ print $5; exit }')
     uplink=$(ip -4 -o addr show dev "$uplink" | awk '{ split($4, a, "/"); print a[1]; exit }')
-    ss -Hlntu | awk -v up="$uplink" -v tunnels="$tunnels" '
+    ss -Hlntup | awk -v up="$uplink" -v tunnels="$tunnels" '
         BEGIN { n = split(tunnels, t, " "); for (i = 1; i <= n; i++) tunnel[t[i]] = 1 }
         { n = split($5, a, ":"); h = substr($5, 1, length($5) - length(a[n]) - 1)
           if ($1 == "udp" && (a[n] in tunnel || a[n] == 41641)) next
+          if ($1 == "udp" && a[n] == 5353 && $0 ~ /users:\(\("avahi-daemon"/) next
           if (h == "*" || h == "0.0.0.0" || h == "[::]" || h == up) print $1, $5 }' |
         grep -vE ' [^ ]*:(22|68)$' || true
 }
@@ -195,8 +197,8 @@ check8() {
         check "8 ufw denies a peer of $g's tunnel, ahead of SSH" deny_first "$n"
     done
     out=$(public_listeners)
-    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, the tunnels and Tailscale"; else
-        fail "8 nothing listens beyond SSH, the tunnels and Tailscale" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
+    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, the tunnels, Tailscale and avahi"; else
+        fail "8 nothing listens beyond SSH, the tunnels, Tailscale and avahi" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
     fi
 }
 

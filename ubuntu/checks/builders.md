@@ -34,8 +34,8 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
    `ws ubuntu host values check` exits 0, and `cloud-init status --long` ends `done`.
 7. With ufw and Docker on the host, a published port on another address is open on every
    network, as Docker's rules come first. Check that no container of ws's publishes one:
-   `docker ps --format '{{.Ports}}'` lists none beyond loopback, and `host.sh 8` finds no
-   listener on every address but SSH, the DHCP client and the tunnels' UDP ports.
+   `docker ps --format '{{.Ports}}'` lists none beyond loopback. `host.sh 8` finds no
+   listener on every address but SSH, the DHCP client, avahi's UDP 5353 and the tunnels' UDP ports.
 8. The container proof was not run: `units.verified` is made by the bootstrap and a real run.
    `host.sh 10` after two setups shows it.
 9. On a real host, a container on `docker0` and one on a compose network (`br-+`) both reach
@@ -264,3 +264,12 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     then revoke the tokens of old. Two gaps stay open until the git proxy's token is the machine
     account's. A guest may push to the secrets' repository, which the secrets task's next run loads.
     It may also create a `v*` tag, a release that `ws update` takes.
+
+## The host's name
+
+82. `NAME.local` answers on the LAN: from the Mac, `ssh -o HostName=NAME.local NAME` logs in. A
+    guest learns none: `ip maddr show dev incusbr0` on the host lists no `224.0.0.251`. Over the
+    cable the name holds with the router off. A cloud VM runs avahi, and nothing off its link
+    reaches it. A clash makes the name `NAME-2.local`, and a hostname with a dot is by hand.
+    `ss -lunp` on the host names avahi's UDP 5353, and `avahi-daemon` stays running after a
+    second setup.
