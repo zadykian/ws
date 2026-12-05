@@ -1,0 +1,104 @@
+package rex_test
+
+import (
+	"os"
+	"slices"
+	"testing"
+	"testing/fstest"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
+)
+
+const systemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+// asRoot is the line by which a run state calls a command as root, without the caller's session.
+const asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + systemPath + " "
+
+// The server's unit and its check, as the machine sees them.
+const (
+	install = asRoot + "env XDG_RUNTIME_DIR=/run/user/0 rex server install"
+	enabled = asRoot + "systemctl --user -M root@ is-enabled rex.socket"
+)
+
+// claudesLast stands for claude's unit that the skill waits on, as claude's spec waits on others.
+const claudesLast = "[state.claude-plugins]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
+
+// units loads the role's spec, with claude's stood in, on a machine with root's account.
+func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
+	specs := rolestest.Specs(t, "rex/units.toml.tmpl")
+	specs["claude/units.toml.tmpl"] = &fstest.MapFile{Data: []byte(claudesLast)}
+	return rolestest.Units(t, specs)
+}
+
+// apply plans the unit of the name and applies its changes.
+func apply(t *testing.T, us []kind.Unit, name string) {
+	u := rolestest.Unit(t, us, name)
+	if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// rex server install reaches root's systemd, which lingering starts, so lingering comes first. The
+// skill follows claude's last write of its settings.
+func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
+	_, us := units(t)
+	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server"}
+	if got := kind.Names(us); !slices.Equal(got, want) {
+		t.Errorf("order = %q, want %q", got, want)
+	}
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "state/rex-linger")); !slices.Equal(got, []string{"enable lingering for root", "start user@0.service"}) {
+		t.Errorf("linger plan = %q", got)
+	}
+}
+
+// The server installs where root's systemd says other than enabled of its socket, or cannot be
+// reached, and not where the socket is enabled.
+func TestRootsServerInstallsUnlessItsSocketIsEnabled(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		check effecttest.Result
+		runs  bool
+	}{
+		{"enabled", effecttest.Result{Out: []byte("enabled\n")}, false},
+		{"disabled", effecttest.Result{Out: []byte("disabled\n"), Err: os.ErrInvalid}, true},
+		{"linked", effecttest.Result{Out: []byte("linked\n")}, true},
+		{"no manager", effecttest.Result{Err: os.ErrInvalid}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m, us := units(t)
+			m.Results[enabled] = tc.check
+			m.Results[install] = effecttest.Result{}
+			got := rolestest.Changes(t, rolestest.Unit(t, us, "state/rex-server"))
+			if want := []string{"run env XDG_RUNTIME_DIR=/run/user/0 rex server install as root"}; tc.runs != slices.Equal(got, want) {
+				t.Errorf("plan = %q, want the install %v", got, tc.runs)
+			}
+			apply(t, us, "state/rex-server")
+			if slices.Contains(m.Calls, "run "+install) != tc.runs {
+				t.Errorf("calls %q, want the install %v", m.Calls, tc.runs)
+			}
+		})
+	}
+}
+
+// The skill's unit runs ws's command where its check, the same command with --check, fails.
+func TestTheSkillRunsWhereItsCheckFails(t *testing.T) {
+	const skill = asRoot + "/usr/local/bin/ws ubuntu guest rex skill"
+	for _, tc := range []struct {
+		name  string
+		check effecttest.Result
+		runs  bool
+	}{
+		{"done", effecttest.Result{}, false},
+		{"due", effecttest.Result{Err: os.ErrInvalid}, true},
+	} {
+		m, us := units(t)
+		m.Results[skill+" --check"] = tc.check
+		m.Results[skill] = effecttest.Result{}
+		apply(t, us, "state/rex-skill")
+		if slices.Contains(m.Calls, "run "+skill) != tc.runs {
+			t.Errorf("%s: calls %q, want the skill %v", tc.name, m.Calls, tc.runs)
+		}
+	}
+}

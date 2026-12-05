@@ -18,10 +18,10 @@ What each document holds. How to write them is in the `writing` skill and [writi
 - A page lives beside the code it describes, as that directory's `README.md`. A second page stands
   beside it, named for its subject, where the cap keeps two apart or no package fits:
   `zed/projects.md`, `cable/router.md`, `incus/handles.md`, `incus/private.md`, `runbook.md` of each
-  side, `macos/checks/ikeward.md`, `file.md`, `state.md`, `launchd.md` and `credential.md` of
-  `engine/core/kind`, and `.github/workflows/host.md`, `client-cld.md`, `client-servers.md` and
-  `release.md`. CI's page is `.github/workflows/README.md`, never `.github/README.md`, which GitHub
-  would show in place of the root's.
+  side, `macos/checks/ikeward.md`, `macos/checks/rex.md`, `file.md`, `state.md`, `launchd.md`
+  and `credential.md` of `engine/core/kind`, and `.github/workflows/host.md`,
+  `client-servers.md` and `release.md`. CI's page is `.github/workflows/README.md`, never
+  `.github/README.md`, which GitHub would show in place of the root's.
 - A role's page is the `README.md` in its directory, `ubuntu/roles/NAME/`: what it sets up
   and the values that change it. It gives the role's caveats too, such as what a run replaces or
   what a dry run shows.
@@ -29,11 +29,12 @@ What each document holds. How to write them is in the `writing` skill and [writi
   config: its files by env, the link, its lines, their order, the miserc and ws's path.
 - [The Mac's README](../../macos/README.md) is the Mac's side, `macos/`
   and the ws CLI. [Its git](../../macos/roles/git/README.md) is its git and gh.
-  [Its ssh](../../macos/roles/ssh/README.md) is its hosts and seward's keys, and [its cld](../../macos/roles/cld/README.md)
-  cld's unit. [Its values](../../macos/values/README.md) is
-  the Mac's values files, [the tunnel's](../../macos/roles/tunnel/README.md) the daemons' rules, and [ghostty](../../macos/roles/ghostty/README.md) its Ghostty
-  and what cld does there, [zed](../../macos/roles/zed/README.md) its Zed,
+  [Its ssh](../../macos/roles/ssh/README.md) is its hosts and seward's keys.
+  [Its values](../../macos/values/README.md) is
+  the Mac's values files, [the tunnel's](../../macos/roles/tunnel/README.md) the daemons' rules,
+  [zed](../../macos/roles/zed/README.md) its Zed, and
   [firewall](../../macos/roles/firewall/README.md) its firewall.
+  [Its rex](../../macos/roles/rex/README.md) is its Rex and the font.
   [Its ikeward](../../macos/roles/ikeward/README.md) is its strongSwan and ikeward.
   [Its zsh](../../macos/roles/zsh/README.md) is its shell: oh-my-zsh, its plugins and ws's settings.
   [Its power](../../macos/roles/power/README.md) is its display and the App Store's updates.
@@ -41,25 +42,30 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [its docker](../../macos/roles/docker/README.md) its Docker, and
   [its desktop](../../macos/roles/desktop/README.md) its Dock, Finder, sounds and wallpaper.
   [Its keyboard](../../macos/roles/keyboard/README.md) is its Caps Lock, its hotkeys and its layout.
+  [Its claude](../../macos/roles/claude/README.md) is claude's settings there.
   [Its apps](../../macos/roles/apps/README.md) are its apps, the Dock's apps, its login items and Stats's settings. [Its secrets](../../macos/roles/secrets/README.md)
   is the secrets' tools, fnox and age-plugin-yubikey, `ws macos secrets`, and remove's part.
   [The server's secrets](../../ubuntu/roles/secrets/README.md#the-repository) is the fnox
   repository: its files, its recipients and the inputs of ws's roles. [The router](../../ubuntu/roles/cable/router.md)
   is the router's steps, taken once by hand. [The Mac's runbook](../../macos/runbook.md)
-  and [the server's](../../ubuntu/runbook.md) are each side's steps by hand.
+  and [the server's](../../ubuntu/runbook.md) are each side's steps by hand, and a role's page
+  gives their reasons.
 - [The real machine's checks](../../ubuntu/checks/README.md) list what a person runs on a host, its
   guests, the Mac and the LAN, with the scripts beside the page. [builders.md](../../ubuntu/checks/builders.md)
   holds the open points that the builds left. [The Mac's checks](../../macos/checks/README.md) are
-  the seventeen trials of a clean macOS 27, with the scripts beside the page. The six of ikeward's
-  switch are on [ikeward.md](../../macos/checks/ikeward.md).
+  the trials of a clean macOS 27, with the scripts beside the page. Those of ikeward's switch are
+  on [ikeward.md](../../macos/checks/ikeward.md), and those of Rex's app and its pane on
+  [rex.md](../../macos/checks/rex.md).
 - [The kind package's README](../../engine/core/kind/README.md) says what a unit and a kind are:
   the spec, each kind's fields, and where the specs sit.
+- [claudecfg's README](../../internal/claudecfg/README.md) is claude's settings that each side's
+  claude role adds: the permission sets, the choices, the held keys and their merge. It holds the
+  toolkit's marketplace and plugins too.
 - [release.md](../../.github/workflows/release.md), beside `release.yml`, says how to install ws,
   and how a release is cut.
 - [The tools' README](../../.tools/README.md) says what each gate of `make lint` runs.
   [CI's README](../../.github/workflows/README.md) says what CI's other jobs check, and what the
   hooks of `.githooks` and Claude's hooks do.
-  [client-cld.md](../../.github/workflows/client-cld.md) says what the `client` job's cld cases check.
   [host.md](../../.github/workflows/host.md) says what `host` checks.
 - [The zed role's README](../../ubuntu/roles/zed/README.md) is the page of the `zed` role:
   what runs on ws, Zed's downloads, trust and the limits.

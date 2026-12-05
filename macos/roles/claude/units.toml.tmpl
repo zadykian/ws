@@ -1,0 +1,14 @@
+# claude's user settings, the user's: the readonly set's rules, from the files that a guest's role
+# reads too. mise's merge takes the rest before. ws macos claude settings adds the rules the file
+# lacks, as the user, and keeps each value there. It needs no claude: the file waits for it.
+[state.claude-settings.run]
+user = "{{ .User }}"
+command = ["{{ self }}", "macos", "claude", "settings"]
+check = ["{{ self }}", "macos", "claude", "settings", "--check"]
+
+# The toolkit's marketplace and plugins, the user's, by ws macos claude plugins. Without claude it
+# has nothing to do: the apps' run installs claude, then runs ws's units again, and this one sets
+# the plugins up. After the settings, so that the two writers of the file take turns.
+[state.claude-plugins]
+after = "state/claude-settings"
+run = { user = "{{ .User }}", command = ["{{ self }}", "macos", "claude", "plugins"], check = ["{{ self }}", "macos", "claude", "plugins", "--check"] }

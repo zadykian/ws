@@ -1,36 +1,33 @@
 package claude
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/resource/account"
-	"github.com/zadykian/ws/engine/core/resource/systemd"
-	"github.com/zadykian/ws/ubuntu/roles/claude/internal/cld"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-func TestRestorePartsStartTheAccountsSystemdFirst(t *testing.T) {
-	a := account.Account{User: account.User{Name: "ws", Home: "/home/ws"}, UID: 1000, GID: 1000}
-	parts := RestoreParts(values.Values{}, a, effecttest.NewMachine(), &effecttest.Units{}, &effecttest.Out{})
-	if len(parts) != 2 {
-		t.Fatalf("parts = %v, want the user's systemd and cld's restore", parts)
-	}
-	if u, ok := parts[0].(systemd.Unit); !ok || u.Name != "user@1000.service" || u.Run != systemd.Running {
-		t.Errorf("first part = %#v, want user@1000.service running", parts[0])
-	}
-	if r, ok := parts[1].(cld.Restore); !ok || r.Account != a {
-		t.Errorf("second part = %#v, want cld's restore for the account", parts[1])
-	}
-}
-
-func TestMarketplacesPartsOfAnEmptyListAreNone(t *testing.T) {
+// The marketplaces of the values come after the toolkit's plugins, and an add that fails names
+// their key.
+func TestPluginsPartsAddTheValuesMarketplacesLast(t *testing.T) {
+	const add = "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
+		"env -u CLAUDE_CONFIG_DIR /root/.local/bin/claude plugin marketplace add --json acme/plugins"
 	var v values.Values
-	if parts := MarketplacesParts(v, account.Account{}, effecttest.NewMachine(), nil, nil); parts != nil {
-		t.Errorf("parts = %v, want none", parts)
+	v.Claude.Marketplaces = []values.Marketplace{{Name: "acme", Source: "acme/plugins"}}
+	m := effecttest.NewMachine()
+	m.Results[add] = effecttest.Result{Out: []byte(`{"marketplace":"other"}`)}
+	parts := PluginsParts(v, rootAccount, m, nil, nil)
+	if len(parts) != 1 {
+		t.Fatalf("parts = %v, want the toolkit alone", parts)
 	}
-	v.Claude.Marketplaces = []values.Marketplace{acme}
-	if parts := MarketplacesParts(v, account.Account{}, effecttest.NewMachine(), nil, nil); len(parts) != 1 {
-		t.Errorf("parts = %v, want the marketplaces", parts)
+	changes, err := parts[0].Plan(t.Context())
+	if err != nil || len(changes) != 7 {
+		t.Fatalf("plan = %v, %v; want the toolkit's six changes, then the add", changes, err)
+	}
+	last := changes[len(changes)-1]
+	if err := last.Apply(t.Context()); last.String() != "add the plugin marketplace acme from acme/plugins" ||
+		err == nil || !strings.Contains(err.Error(), "give that name in WS_CLAUDE_MARKETPLACES") {
+		t.Errorf("last change %q: %v; want the add, whose error names the key", last, err)
 	}
 }

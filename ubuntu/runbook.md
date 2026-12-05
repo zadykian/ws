@@ -223,7 +223,9 @@ in `/opt/ws/ubuntu/guest` with umask 022, from `/`. A second run changes nothing
   installs that release there.
 - `--plan` plans these steps, and mise's bootstrap where none of them is due, and changes nothing.
   It exits 0 where nothing would change, and 2 where something would. A host's plan goes through
-  the task `secrets` where its setup would run it.
+  the task `secrets` where its setup would run it. A guest's then reads
+  `bootstrap status --missing --json`, as the Mac's does, for the `[dotfiles]` entries that mise's
+  plan leaves out.
 - A guest takes no `--secrets`: its host keeps its secrets. A host's `--secrets` runs the task
   `secrets` in place of the bootstrap, as below.
 - `ws update`, as root, brings ws to the latest release, or to `--version`'s, and runs that ws's

@@ -1,0 +1,20 @@
+{
+  "model": "opus",
+  "effortLevel": "xhigh",
+  "theme": "dark",
+  "editorMode": "normal",
+  "autoCompactEnabled": true,
+  "autoUpdatesChannel": "latest",
+  "bashOutputMaxChars": 12000,
+  "outputStyle": "Concise",
+  "autoCompactWindow": 300000,
+  "awaySummaryEnabled": false,
+  "skipWorkflowUsageWarning": true,
+  "agentPushNotifEnabled": true,
+  "worktree": {
+    "baseRef": "fresh"
+  },
+  "permissions": {
+    "defaultMode": "auto"
+  }
+}

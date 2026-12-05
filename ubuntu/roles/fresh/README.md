@@ -1,8 +1,8 @@
 # fresh
 
 The `fresh` role sets up the Fresh editor from `mise bootstrap`. Its `mise.guest.toml` writes a
-wrapper that carries Fresh's keys through tmux. Its `units.toml.tmpl` holds the units: the `.deb` of
-a pinned release, and the config and the theme of root. Fresh runs in a terminal, and its
+wrapper that has Fresh load the user's config alone. Its `units.toml.tmpl` holds the units: the
+`.deb` of a pinned release, and the config and the theme of root. Fresh runs in a terminal, and its
 config is a plain file.
 
 ## The install
@@ -107,28 +107,13 @@ Limits:
 `mise.guest.toml` writes `/usr/local/bin/fresh`, mode 0755, from `files/fresh`. It comes before the
 `.deb`'s `/usr/bin/fresh` on every `PATH` of Ubuntu's.
 
-Fresh asks for its keys by the kitty protocol, which tmux ignores. With no fix, 0 of 29 Shift+Ctrl
-keys arrive through tmux, and 21 mapped rows land on another key: ctrl+shift+z undoes, for one.
-Both paths pass `--config "$HOME/.config/fresh/config.json"` ahead of the arguments where that file
-exists. Fresh then reads the user's config alone. Without it, a project's `.fresh/config.json` merges
-over it, or a legacy `config.json` in the working directory. A cloned repository could name a
-language server's command. A `config.json` that does not parse drops the user's config for
-Fresh's defaults, with updates and telemetry on. The cost is that a project's own config no longer
-applies, and `/usr/bin/fresh` run directly skips the wrapper and this protection.
-
-The wrapper takes one of two paths:
-
-- With `$TMUX` empty, or stdin or stdout not a terminal, it runs `exec /usr/bin/fresh "$@"`.
-- Else it runs `tmux set -s extended-keys on` where the option reads `off`, silencing errors. It
-  sends `CSI > 4;2m`, runs Fresh, sends `CSI > 4m`, and exits with Fresh's status.
-
-Rules a change keeps:
-
-- The second path never `exec`s, or the reset is never sent.
-- A server at `on` or `always` stays so. From `off`, `on` stays after Fresh exits, and new
-  panes get it.
-- A killed Fresh runs the reset, as the wrapper outlives it. The pane keeps asking only if the
-  wrapper dies too.
+It passes `--config "$HOME/.config/fresh/config.json"` ahead of the arguments where that file
+exists, and ends in `exec /usr/bin/fresh "$@"`. Fresh then reads the user's config alone. Without
+it, a project's `.fresh/config.json` merges over it, or a legacy `config.json` in the working
+directory. A cloned repository could name a language server's command. A `config.json` that does
+not parse drops the user's config for Fresh's defaults, with updates and telemetry on. The cost is
+that a project's own config no longer applies, and `/usr/bin/fresh` run directly skips the wrapper
+and this protection.
 
 ## The keys
 
@@ -139,8 +124,10 @@ that Fresh lacks. Tests hold the file to its rules.
 
 - The map holds the Alt and F keys that Zed has too, and four guards in the terminal
   ([The shell keys](#the-shell-keys)).
-- Every Ctrl key is Fresh's default. No Cmd key reaches Fresh: tmux reads Ghostty's Cmd as Alt,
-  and Termius keeps Cmd for itself.
+- Every Ctrl key is Fresh's default, and no binding is a Cmd key's: Termius keeps Cmd for itself.
+- Fresh asks the terminal for kitty's keys, so that a Shift+Ctrl key arrives with its Shift.
+  Without them, ctrl+shift+z would arrive as ctrl+z and undo. [The trial in Rex's
+  pane](../../../macos/checks/rex.md#the-trial-in-rexs-pane) checks that they reach it.
 
 ### Contexts
 
@@ -156,10 +143,10 @@ that Fresh lacks. Tests hold the file to its rules.
 A stroke is spelt as Fresh spells it, and a chord that arrives in more than one form gets a binding
 for each.
 
-- A stroke with Shift and a sign gets two forms: tmux sends the sign without Shift, and a direct
-  terminal sends the key with Shift.
+- A stroke with Shift and a sign gets two forms, as one terminal sends the sign without Shift, and
+  another the key with Shift.
 - alt+shift+space arrives as alt+space, so a map that binds one binds both.
-- Through tmux, ctrl+backspace arrives as ctrl+h. Fresh's default map binds both to
+- A terminal may send ctrl+backspace as ctrl+h. Fresh's default map binds both to
   `delete_word_backward`, so either way it deletes a word.
 - The map binds neither ctrl+h nor ctrl+backspace: a binding of either in a map warns at each
   start.
@@ -186,8 +173,6 @@ alt+o (the dock's focus).
 - Fresh's `normal` passes on only its UI actions: menus, quick open, splits, tabs, the terminal's
   and the explorer's toggles. With focus in the explorer or a panel, the map's other keys do
   nothing.
-- The prefix reaches the editor pressed twice: ctrl+b by default, ctrl+q in cld's sessions. So
-  Fresh's quit on ctrl+q takes two presses in cld's sessions, and ctrl+b two in tmux.
 - A folder with a project marker opens Restricted, with every server off
   ([Trust each project](#trust-each-project)).
 - `.yml` playbooks stay YAML, with no Ansible server.
@@ -196,14 +181,16 @@ alt+o (the dock's focus).
 
 What stays unproven until the maintainer's trial on the Mac:
 
-- Real Ghostty, with left Option as Alt: its encoder was modelled on a US layout.
-- macOS and the ssh leg between Ghostty and tmux, and tmux 3.7c and Ubuntu's own build, as 3.6a
-  is what ran.
+- Rex's app, with Option as Alt, and Rex's server on the guest between it and Fresh: the keys were
+  modelled on another terminal, on a US layout. [The trial in Rex's
+  pane](../../../macos/checks/rex.md#the-trial-in-rexs-pane) is the maintainer's.
+- That Rex's app keeps Cmd for its own keys, so that no Cmd key reaches Fresh: the trial presses
+  one.
+- macOS and the ssh leg between the app and the guest.
 - The arm64 binary: its hash matched, and it never ran.
 - gopls with Fresh, and Roslyn past initialise: diagnostics and navigation.
 - Termius on the iPad, whose Alt keys need its "Use Option as meta key".
 - Fresh's terminal keys, known by source alone: the 18 `noop` keys reach the shell, and
   ctrl+space, ctrl+], F9 and alt+o leave the terminal. Also `self_update` at run time.
-- The wrapper when it dies with Fresh: the pane keeps asking.
 - Italic modifiers in the theme.
 - Press T per repository, and confirm that a worktree inherits it.

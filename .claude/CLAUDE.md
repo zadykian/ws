@@ -5,9 +5,9 @@ runs on the machine itself, each role as mise's config and ws's units. A host, w
 has `ws ubuntu host setup` and its own roles. Its roles set up packages,
 SSH by key, the links to the Mac, an IKEv2 VPN where a profile is given, and the
 fans. Then the shell, git,
-tmux, lazygit, Fresh, Docker, claude, SigNoz with its collector, apt-cacher-ng, and Zed's server. `macos/`
-sets up the Mac whole: its apps, tools and settings. The rest is the docs, the lint gates' tools
-and CI.
+Rex, lazygit, Fresh, Docker, claude, SigNoz with its collector, apt-cacher-ng, and Zed's
+server. `macos/` sets up the Mac whole: its apps, tools and settings. The rest is the docs, the lint
+gates' tools and CI.
 
 ## Layout
 
@@ -19,6 +19,7 @@ and CI.
   ([The order](../ubuntu/roles/frame/README.md#the-order)). Each role
   holds its pins, and its templates and files beside its spec. ws-fans, the fans' service, is
   `ws ubuntu host fans`, in `ubuntu/roles/fans/daemon`.
+  `rolestest` there is no role: it holds what the roles' unit tests share.
 - `ubuntu/`: Ubuntu's side, its roles in `ubuntu/roles/`. Beside them sit the packages that
   serve them all, `cli`, `handles` and `values`, the runbook, and `autoinstall.yaml`, the
   installer's answers
@@ -57,10 +58,10 @@ and CI.
   ([Releases](../.github/workflows/release.md)).
 - `macos/`: the Mac's side ([The Mac](../macos/README.md)), its roles in `macos/roles/`.
   Above them sit the packages that serve them all, `cli`, `values`, `facts` and `internal`, and
-  the runbook. A role's `files/` holds what its units write, as Ghostty's settings and Zed's
+  the runbook. A role's `files/` holds what its units write, as zsh's settings and Zed's
   keymap. `checks/` holds the trials that only a real Mac settles
   ([The Mac's checks](../macos/checks/README.md)).
-- `internal/`: what both sides share, as `setup` and `gitcfg`. It names neither side.
+- `internal/`: what both sides share, as `setup`, `gitcfg` and `claudecfg`. It names neither side.
 - The pages sit beside their code, as the `README.md` of a role or a package. A second page stands
   beside one where the cap keeps two apart, as [docs.md](rules/docs.md) lists them.
   `.tools/README.md` holds the gates and `.github/workflows/README.md` CI.
@@ -106,8 +107,7 @@ secrets task. It fails a pull request, but for its try cases, which warn alone (
 `signoz` forges SigNoz's compose files again, and `install` tries `install.sh`, `ws update` and
 the autoinstall file, as the `client` case 16-install does for `install.sh` on macOS. `client`
 sets up a Mac on GitHub's macOS runner by `ws macos setup`, whose last run must call no sudo and whose
-`--plan` must exit 0. Its last cases run cld from its release
-([Ghostty and cld on the Mac](../.github/workflows/client-cld.md)). A run of `mise
+`--plan` must exit 0. A run of `mise
 bootstrap` sets up the machine that runs it, as below.
 
 The hooks check a commit for the local list's words. This checks any other text, such as a pull
@@ -171,8 +171,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   [seward](../macos/roles/ssh/README.md#seward),
   [ikeward](../macos/roles/ikeward/README.md#ikeward)). The lock's SHA-256 of
   age-plugin-yubikey is GitHub's digest, as its publisher lists none. The
-  Mac's casks, Ghostty, Zed and their font, take their latest by mise's `brew-cask`, outside the rule
-  ([ghostty](../macos/roles/ghostty/README.md#ghostty)). So do the apps' fifteen. mise checks no
+  Mac's casks, Zed, Rex and their font, take their latest by mise's `brew-cask`, outside the
+  rule ([zed](../macos/roles/zed/README.md#the-install), [rex](../macos/roles/rex/README.md#the-casks)). So do the apps' fifteen. mise checks no
   signature on them and strips their quarantine, and eleven take the SHA-256 of Homebrew's API at
   run time, four none. Logi's installer runs as root,
   unchecked ([apps](../macos/roles/apps/README.md#the-casks)). The Mac's formulae, devtools',
@@ -192,14 +192,17 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   ([units.toml.tmpl](../ubuntu/roles/devtools/units.toml.tmpl)). The npm servers are checked against the sha512
   `integrity` of their lockfile ([devtools](../ubuntu/roles/devtools/README.md#the-npm-servers)). Docker's
   apt key is checked against its fingerprint, which mise's source pins
-  ([mise.guest.toml](../ubuntu/roles/docker/mise.guest.toml)). So is Zabbly's key for Incus,
+  ([mise.guest.toml](../ubuntu/roles/docker/mise.guest.toml)). So is Superlogical's key for Rex
+  ([mise.guest.toml](../ubuntu/roles/rex/mise.guest.toml)). So is Zabbly's key for Incus,
   by the fingerprint that [mise.host.toml](../ubuntu/roles/incus/mise.host.toml) pins. So is the guests' image,
   Ubuntu's root tarball, by the SHA-256 that its release lists for each architecture
   ([image.go](../ubuntu/roles/incus/image.go)). So is the git-core PPA's key,
   against Launchpad's fingerprint of it ([mise.guest.toml](../ubuntu/roles/base/mise.guest.toml),
   [base](../ubuntu/roles/base/README.md#git)). Zed's other
   downloads on ws are outside the rule
-  ([zed](../ubuntu/roles/zed/README.md#zeds-downloads-outside-the-sha-256-rule)).
+  ([zed](../ubuntu/roles/zed/README.md#zeds-downloads-outside-the-sha-256-rule)). So is the
+  toolkit's marketplace, which claude clones at its default branch, on both sides
+  ([The toolkit](../internal/claudecfg/README.md#the-toolkit)).
 - The secrets' fetch trusts github.com by the one ed25519 key that ws pins
   ([github_known_hosts](../ubuntu/roles/secrets/github_known_hosts)). A test checks it
   against the fingerprint that GitHub publishes

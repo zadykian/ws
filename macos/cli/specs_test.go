@@ -43,10 +43,9 @@ func macMiseFiles(t *testing.T) []string {
 	return files
 }
 
-// macFacts are the facts of a Mac with the servers given and Ghostty's default config.
+// macFacts are the facts of a Mac with the servers given.
 func macFacts(servers ...facts.Server) facts.Mac {
-	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers, Ghostty: facts.Ghostty{
-		Config: "/Users/v/Library/Application Support/com.mitchellh.ghostty/config.ghostty"}}
+	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers}
 }
 
 // twoServerFacts are the facts of a Mac with two servers, so that a spec's loop over them shows.
@@ -163,7 +162,7 @@ func TestMacConfigHoldsNoRootPath(t *testing.T) {
 			case !strings.HasPrefix(target, "~/"):
 				t.Errorf("%s: [dotfiles.%q] is outside ~/, where mise writes the entry as the user, with no sudo: make it a unit of ws's", f, target)
 			case !keepsTheUsersFile(entry):
-				t.Errorf("%s: [dotfiles.%q] overwrites the user's own file on each apply, or stops the run on it: make it one made where missing alone (create_if_missing), its permissions alone, or a line", f, target)
+				t.Errorf("%s: [dotfiles.%q] overwrites the user's own file on each apply, or stops the run on it: make it one made where missing alone (create_if_missing), its permissions alone, a line, or a merge", f, target)
 			}
 		}
 	}
@@ -206,8 +205,9 @@ func macHomeParts(t *testing.T, f string) macHomeConfig {
 	return c
 }
 
-// keepsTheUsersFile reports whether a [dotfiles] entry leaves the user's own file alone. Three do:
-// one made where missing alone, one that sets the permissions alone, and a line edit.
+// keepsTheUsersFile reports whether a [dotfiles] entry leaves the user's own file alone. Four do:
+// one made where missing alone, one that sets the permissions alone, a line edit, and a merge, which
+// owns the keys of its source alone.
 func keepsTheUsersFile(entry any) bool {
 	part, ok := entry.(map[string]any)
 	if !ok {
@@ -215,7 +215,24 @@ func keepsTheUsersFile(entry any) bool {
 	}
 	_, line := part["line"]
 	_, mode := part["permissions"]
-	return part["create_if_missing"] == true || line || mode && len(part) == 1
+	merge := part["merge"] == true || part["merge"] == "missing"
+	return part["create_if_missing"] == true || line || mode && len(part) == 1 || merge
+}
+
+func TestAMergeKeepsTheUsersFile(t *testing.T) {
+	for _, c := range []struct {
+		entry map[string]any
+		keeps bool
+	}{
+		{map[string]any{"source": "s.json", "merge": true, "template": "tera"}, true},
+		{map[string]any{"source": "s.json", "merge": "missing"}, true},
+		{map[string]any{"source": "s.json", "merge": false}, false},
+		{map[string]any{"source": "s.json", "mode": "copy"}, false},
+	} {
+		if got := keepsTheUsersFile(c.entry); got != c.keeps {
+			t.Errorf("%v keeps the user's file = %v, want %v", c.entry, got, c.keeps)
+		}
+	}
 }
 
 // TestMacLockHoldsEachTool keeps macos/mise/mise.macos.lock beside the Mac's tools. The

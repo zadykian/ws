@@ -122,13 +122,9 @@ must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
     "$(dirname "$0")/dotnet-checks.sh"
 
 # What the runs wrote, which needs no container. The plans that must fail, from /opt/ws and with a
-# unit's line dropped. The values file, which the host pushed and compares with its own. Zed's
-# wrapper and tmux.conf against tmux, which takes about a minute and catches a tmux release that
-# changes how list-sessions or rename-session behave.
+# unit's line dropped. The values file, which the host pushed and compares with its own.
 must "the plans that must fail do" "$(dirname "$0")/guest-plan.sh"
 must "the values file is root's at 600" test "$(stat -c '%u:%g %a' /etc/ws/values.yml)" = '0:0 600'
-must "the Zed terminal wrapper holds against tmux" \
-    sh "$(dirname "$0")/zed-terminal-checks.sh" /usr/local/lib/ws/zed
 
 # Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
 fresh_config() {
@@ -138,6 +134,40 @@ fresh_config() {
         "$(dirname "$0")/fresh-config-check.sh" /root/.config/fresh/config.json "$shown"
 }
 must "Fresh loads the config that ws wrote" fresh_config
+
+# The installed rex is Superlogical's, by ws's pin: Ubuntu's archive holds another rex of a higher
+# version (ubuntu/roles/rex/README.md#the-pin). apt-cache policy marks the installed version by ***.
+rex_origin() {
+    apt-cache policy rex | awk '/^ \*\*\* / { mine = 1; next } /^     [^ ]/ { mine = 0 }
+        mine && $2 == "https://pkgs.superlogical.com/rex/apt" { found = 1 } END { exit !found }'
+}
+must "the installed rex comes from Superlogical's repository" rex_origin
+must "rex runs" rex version
+
+# Rex's skill and hook are claude's after the setup (ubuntu/roles/rex/README.md#the-skill). The
+# hook's command, run bare as its wrapper's || true would hide a failure, exits 0 and prints
+# nothing with no REX_BLOCK, outside a pane, as in a fork. The host's plan ran the skill's check.
+rex_skill_current() {
+    rex skill status --json | jq -e '[.harnesses[] | select(.id == "claude") | .items[].state] == ["current", "current"]'
+}
+rex_hook_quiet() {
+    local out
+    out=$(env -u REX_BLOCK rex __internal session-start --agent claude 2>&1 \
+        <<<'{"hook_event_name":"SessionStart"}') || return 1
+    [ -z "$out" ]
+}
+must "rex skill status names claude's skill and hook current" rex_skill_current
+must "Rex's hook prints nothing outside a pane" rex_hook_quiet
+
+# claude's settings are as the bootstrap left them. They hold the developer set's rules, the
+# choices, the days and both caps at nproc (ubuntu/roles/claude/README.md#user-settings).
+must "claude's settings hold the developer set, the choices, the days and the caps" \
+    "$(dirname "$0")/claude-settings-checks.sh" developer "$(nproc)"
+
+# claude lists the toolkit's marketplace and its plugins on for root
+# (internal/claudecfg/README.md#the-toolkit). The host's plan to 0 ran the unit's check before.
+must "claude lists the toolkit and its plugins on at user scope" \
+    "$(dirname "$0")/claude-toolkit-checks.sh" /root/.local/bin/claude
 
 # An empty commit, made in a new repository, has git sign by the host's agent and verify, and
 # carries the one trailer that ws's hook adds. It reads the pushed .pub, ~/.gitconfig's include

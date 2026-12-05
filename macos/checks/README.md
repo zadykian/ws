@@ -2,9 +2,11 @@
 
 GitHub's runner is macOS 26.7.2. It drops the `apps` role and the wallpaper's unit, has no display,
 and never logs out. So what no doc settles is tried on the Mac itself, reset to a clean macOS 27, in
-one sitting, once every sub-issue of #1533 is on `main`. These are the seventeen trials: the ten of
-issue 1578, the eleventh of #1712, and the six of [ikeward's switch](ikeward.md), issue 1753.
-Only a Mac with a server's profile runs the six. None has run: the build had no Mac, and trial 11
+one sitting, once every sub-issue of #1533 is on `main`. These are the twenty-one trials: the ten
+of issue 1578, the eleventh of #1712, and the six of [ikeward's switch](ikeward.md), issue 1753.
+Trials 18 to 21 are of [Rex](rex.md): three of its app, issue 2004, and the last of its pane,
+issue 2003. Only a Mac with a server's profile runs the six.
+None has run: the build had no Mac, and trial 11
 waits for the releases of ws and seward. A failure changes the role that its trial names, never
 the trial. A trial that fails becomes an issue of its own.
 The scripts run nothing in CI, but [checks-test.sh](checks-test.sh) tries their functions in `lint`,
@@ -54,7 +56,8 @@ enclave's keys, a login and GitHub's reading of a commit are proved on the Mac a
 
 Run them in this order. Trials 1 and 2 first, as a first run puts every later trial's state in place.
 Trials 12 to 17, of [ikeward's switch](ikeward.md), come after the eleven, and trial 16 before the
-rest of them: its install is theirs.
+rest of them: its install is theirs. Trials 18 to 21, of [Rex](rex.md), come after them, with a
+guest.
 
 **1. The first run installs everything, and the Mac then converges.**
 
@@ -213,8 +216,8 @@ rest of them: its install is theirs.
 - It checks: `plugins` is git, zsh-autosuggestions and zsh-syntax-highlighting, both plugins' own
   functions exist, and oh-my-zsh's update is `disabled`. The shell prints neither compfix's warning
   of insecure directories nor the update's prompt, as oh-my-zsh's pinned commit words them.
-- Passes: every line is `ok`. By hand, in Ghostty, drop an ssh and see that the tab resets the
-  terminal's modes. The hook runs first of `precmd`.
+- Passes: every line is `ok`. By hand, in Terminal.app, drop an ssh and see that the tab resets
+  the terminal's modes. The hook runs first of `precmd`.
 - A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins.
 
 **11. seward's keys log in, sign and list, in a terminal of the login session.**

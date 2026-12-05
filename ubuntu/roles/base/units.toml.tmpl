@@ -15,7 +15,7 @@ path = "/etc/apt/apt.conf.d/20auto-upgrades"
 source = "files/20auto-upgrades"
 
 # A host reboots at 04:00 where an upgrade asks for it, so a kernel's fix needs no hand. A guest
-# shares its host's kernel, and its sessions come back by their restore.
+# shares its host's kernel, and Rex's server brings its panes back after the host's reboot.
 [file.base-reboot]
 path = "/etc/apt/apt.conf.d/51unattended-upgrades-reboot"
 source = "files/51unattended-upgrades-reboot"

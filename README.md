@@ -1,11 +1,10 @@
 # ws
 
 Sets up my development server from code. mise's bootstrap runs on the machine itself, with ws's
-units. It sets up packages, SSH by key, and a cable and a WireGuard tunnel to the
-Mac. It sets up Docker, the shell, git, tmux, lazygit, the Fresh editor and Zed's server. It sets
-up claude and [cld](https://github.com/zadykian/cld), and SigNoz with a collector for the
-machine's telemetry. A host, the machine that runs the guests, has its own setup and its own
-roles: `ws ubuntu host setup` ([A host](#a-host)).
+units. It sets up packages, SSH by key, and a cable and a WireGuard tunnel to the Mac.
+It sets up Docker, the shell, git, Rex, lazygit, the Fresh editor and Zed's server. It sets
+up claude, and SigNoz with a collector for the machine's telemetry. A host, the machine that runs
+the guests, has its own setup and its own roles: `ws ubuntu host setup` ([A host](#a-host)).
 Running it again is safe, and its plan shows how a machine differs from the repository.
 
 Each role has a page of its own. A role is its mise files by env, and its spec of ws's units where
@@ -41,7 +40,9 @@ it has any:
 - [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and commits
   signed by the host's agent. A hook adds a co-author trailer to each, and one checks each push.
   It sets git's tokens for servers besides GitHub, and clones of repositories.
-- [`tmux`](ubuntu/roles/tmux): tmux from Ubuntu's archive.
+- [`rex`](ubuntu/roles/rex): Rex on a guest, from Superlogical's repository, which a pin holds it to,
+  and root's server, which its socket starts at the first connection after boot. The server then
+  stays, and keeps its sessions across a reboot. Rex's skill sets claude up.
 - [`lazygit`](ubuntu/roles/lazygit): lazygit from Ubuntu's archive, in JetBrains Dark, with the
   repository and its branch in the terminal's title.
 - [`devtools`](ubuntu/roles/devtools): Node, the .NET SDKs, gh, glow, Chromium's libraries, Go,
@@ -50,16 +51,16 @@ it has any:
 - [`incus`](ubuntu/roles/incus): Incus from Zabbly's repository on the host, with its ID range, ZFS
   pool, bridge, egress ACLs and profile. A table of the guests' sources and ufw's rules, as units. The
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
-- [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, its sessions after a
-  reboot, 14 days of its transcripts and prompt history, and plugin marketplaces from a list.
+- [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, 90 days of its
+  transcripts and prompt history, plugin marketplaces from a list, and the toolkit's plugins.
 - [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
   guests' telemetry for 90 days.
 - [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz
   and masks the tokens' shapes on the way.
 - [`fresh`](ubuntu/roles/fresh): the Fresh editor, from the .deb of a pinned release, with the plain keys,
   JetBrains Dark and the language servers.
-- [`zed`](ubuntu/roles/zed): the settings of Zed's server for Go, C#, SQL, Docker, Ansible and HTML, the
-  terminals' tmux wrapper, and the open-file limit that it needs.
+- [`zed`](ubuntu/roles/zed): the settings of Zed's server for Go, C#, SQL, Docker, Ansible and HTML,
+  and the open-file limit that it needs.
   [A project's settings](ubuntu/roles/zed/projects.md) cover SQL Server and Ansible.
 
 `macos/` sets up the Mac whole, its apps, tools and settings: [The Mac](macos).
@@ -74,7 +75,10 @@ display on while on power and stops the App Store's updates. Its [`apps`](macos/
 the Mac's apps, as mise's casks, pins some in the Dock, opens seven at login and sets Stats's
 settings. Its [`keyboard`](macos/roles/keyboard) makes the built-in keyboard's Caps Lock a Control key, sets the symbolic
 hotkeys and installs the maintainer's keyboard layout. Its [`ikeward`](macos/roles/ikeward) installs
-strongSwan and ikeward, the VPN's second way to its networks, which the user starts by hand.
+strongSwan and ikeward, the VPN's second way to its networks, which the user starts by hand. Its
+[`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font. Its
+[`claude`](macos/roles/claude) merges the guest's held keys and choices into claude's settings, adds
+its `readonly` set, and installs the toolkit's plugins.
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md). It runs
 `install.sh` through `sudo`, which installs ws's binary, checked against its SHA-256, and writes the
@@ -181,7 +185,7 @@ input `WS_GITHUB_TOKEN`, and its git proxy adds it to a guest's calls
 signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay manual:
 
 - the machine account `@zadykiand`. Verify `su@zadykian.dev` on it, so that GitHub verifies its
-  commits, and turn on its 2FA. Accept its invites to ws, cld and ikeward. Give it no access to the
+  commits, and turn on its 2FA. Accept its invites to ws and ikeward. Give it no access to the
   secrets repository, which the server reads by its deploy key alone. A `repo` token reaches every
   repository the account can, so its invites are its only limit. Root's login keys stay
   `@zadykian`'s: `ssh-import-id` imports those, not the machine account's;
@@ -196,9 +200,11 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
 - ikeward's VPN profile, in the host's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`
   role's variables in the host's values, as in [The profile](ubuntu/roles/ikeward/README.md#the-profile);
 - with Secure Boot on, DKMS's key, enrolled at the console: [Secure Boot](ubuntu/roles/fans/README.md#secure-boot);
+- Rex's hosts, its font and its notifications, in the Mac's app
+  ([Rex](macos/runbook.md#rex));
 - Fresh's trust, once per repository: press T, then Enter
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
-- the ruleset on every branch of ws, cld and ikeward, after the machine account's stack lands. It
+- the ruleset on every branch of ws and ikeward, after the machine account's stack lands. It
   requires signed commits, so that GitHub refuses an unsigned push from ws
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
 - the local list of words: set the secret `FORBIDDEN_WORDS` on GitHub, and place

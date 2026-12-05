@@ -7,7 +7,7 @@ changes and makes none.
 ## The install
 
 mise installs Zed from the cask `zed` by its `brew-cask` backend, which needs no Homebrew. The
-font that the settings name comes from [Ghostty's role](../ghostty/README.md). A cask takes the
+font that the settings name comes from [Rex's role](../rex/README.md#the-casks). A cask takes the
 latest version alone, outside the SHA-256 rule of the downloads, and Zed then updates itself.
 
 The cask links `zed` into `/opt/homebrew/bin`, which [devtools](../devtools/README.md#the-path)
@@ -29,7 +29,7 @@ user's. They make `~/.config` first where missing.
   reads the file after. A file of any content, or a link, counts as there.
 
 Zed merges `settings.json` over `global_settings.json`, so a key in `settings.json` wins over ws's.
-This is the reverse of Ghostty's order. A key set only in `global_settings.json` shows Zed's
+A key set only in `global_settings.json` shows Zed's
 default in the Settings Editor.
 
 The file sets a ruler at column 120, shows all whitespace, and saves 3 seconds after an edit, from
@@ -77,8 +77,7 @@ server to every YAML file, Ansible's too.
   of a terminal docked at a side duplicates its lines (zed#65316, open).
 - `terminal.shell` stays unset, as Zed runs it on ws too (zed#65548). `option_as_meta` gives the
   Alt keys in Zed's terminal, at the cost of Option's special characters. `detect_venv` is `off`:
-  with it on, a venv in the directory has Zed type its activation line into every new tab, which
-  reaches a reattached tmux session and whatever runs there.
+  with it on, a venv in the directory has Zed type its activation line into every new tab.
 - `terminal.toolbar.breadcrumbs` shows a title that a program in the terminal sets, such as
   [lazygit's](../../../ubuntu/roles/lazygit/README.md#the-title), above it. Zed's tab takes none.
 - `file_types` reads every `.json` file as JSONC, as ws's file does, so a comment in one is no

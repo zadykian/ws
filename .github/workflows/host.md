@@ -24,14 +24,14 @@ place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop 
 `WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. The file declares `ci`, with 4
 CPUs, 6 GiB of memory and 24 GiB of disk, and `ci`'s own values name its tunnel. The cases are
 [host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
-`ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host.
+`ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host. Last,
+[rex-restart-checks.sh](../rex-restart-checks.sh) restarts `ci`: Rex must list its session again.
 
 CI builds ws from the tree, never from a release. The tree goes in `/opt/ws`, root's alone, and
 [`.tools/install-build`](../../.tools/install-build) installs the build as `/usr/local/bin/ws`, the
-ws that runs
-([ws at a fixed path](../../ubuntu/roles/frame/README.md#ws-at-a-fixed-path)). GitHub's runner
-keeps a default ACL on `/opt` that lets anyone write what lands there, so the job drops it first.
-Its image lets others write `/opt` and `/usr/share` too, where mise would refuse
+ws that runs ([ws at a fixed path](../../ubuntu/roles/frame/README.md#ws-at-a-fixed-path)). GitHub's
+runner keeps a default ACL on `/opt` that lets anyone write what lands there, so the job drops it
+first. Its image lets others write `/opt` and `/usr/share` too, where mise would refuse
 [the plugin](../../ubuntu/roles/frame/README.md#the-plugin), so the cases make both root's alone.
 As on a new machine, the build's `ws ubuntu host setup --in-place` installs the pinned mise and
 runs the bootstrap on the tree in place ([bootstrap.sh](../bootstrap.sh)). The tree's
@@ -43,7 +43,8 @@ runs the bootstrap on the tree in place ([bootstrap.sh](../bootstrap.sh)). The t
 
 Setup's `--plan` must exit 2 before the first run and 0 after it. The host's plan holds `ci`'s, so
 0 holds for both. Setup runs twice, then `ws ubuntu host guests setup ci` runs `ci`'s setup again
-by force, and the plan must exit 0 after each. Neither run nor plan may print a warning, whatever
+by force, and the plan must exit 0 after each. Before the forced run, 7 `cleanupPeriodDays` and no
+`theme` in `ci`'s claude settings make it exit 2. Neither run nor plan may print a warning, whatever
 its exit code ([The warnings check](README.md#the-warnings-check)). No apt command of the first run
 may wait for dpkg's lock, and neither of apt's daily services may run. The log shows the timers and
 their stamps before it and after it, and systemd's reloads, so that a failure shows what started
@@ -72,8 +73,7 @@ the store of the host's apt cache, which holds `ci`'s: `ci`'s apt fetches throug
   changed, and 26.04's apt is untried. So are the store's files. A damaged one fails `ci`'s apt
   with a hash mismatch on each run, as the key keeps its paths and sizes, until the entry goes.
 - apt's lists stay out, as apt trusts a list on disk. A 503 on a source's index fails the job.
-- A run of the versions that the cache holds downloads none. So the job doesn't prove that the
-  setup's downloads work.
+- A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
 
 ## The host's cases
 
@@ -94,17 +94,16 @@ Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries wh
 A drop proves nothing where nothing listens, so each probe that must fail has one that opens
 beside it ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
 
-`ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB
-reserved in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id,
-900001, as which its proxy to the host's collector runs, and an empty OTLP export from it reaches
-that collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name,
-which the host's collector keeps
-([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A span and logs go to
-the OTLP/HTTP port of `ci`'s collector and of the host's, and journal lines go by `logger` and
-`systemd-cat` on both. Each holds a made-up GitHub token: a personal one, a user's, or a refresh
-token of 76 characters. Each reaches the host's ClickHouse with `****` in its place: in a body, a
-list attribute and a journal line beside a colour's escape. No body or attribute there holds a
-token ([redaction-checks.sh](../redaction-checks.sh),
+`ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB reserved
+in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id, 900001, as
+which its proxy to the host's collector runs, and an empty OTLP export from it reaches that
+collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name, which the
+host's collector keeps ([The guests' data](../../ubuntu/roles/otelcol/README.md#the-guests-data)). A
+span and logs go to the OTLP/HTTP port of `ci`'s collector and of the host's, and journal lines go
+by `logger` and `systemd-cat` on both. Each holds a made-up GitHub token: a personal one, a user's,
+or a refresh token of 76 characters. Each reaches the host's ClickHouse with `****` in its place: in
+a body, a list attribute and a journal line beside a colour's escape. No body or attribute there
+holds a token ([redaction-checks.sh](../redaction-checks.sh),
 [The tokens' shapes](../../ubuntu/roles/otelcol/README.md#the-tokens-shapes)). The logs name the
 host as their source, and `ci`'s read `ws.source=guest` there. The host's journal runs
 [journal-checks.sh](../journal-checks.sh) for its collector too. `ci`'s
@@ -169,18 +168,20 @@ values file must exit 1 and name its key, and the file goes back
 ([The check of the values](../../ubuntu/roles/frame/README.md#the-check-of-the-values)). The values
 file is root's at 600, and the host compares its bytes
 ([The values file](../../ubuntu/roles/frame/README.md#the-values-file)). A run with no file is
-`values_file_test.go`'s. The Zed wrapper's [checks](../zed-terminal-checks.sh) run on the files the
-bootstrap installed, and Fresh's on the config it loaded. Root's empty commit must sign and verify,
-and hold one `Co-authored-by` trailer, which
+`values_file_test.go`'s. Fresh's checks run on the config it loaded. Root's empty commit must sign
+and verify, and hold one `Co-authored-by` trailer, which
 [git's hook](../../ubuntu/roles/git/README.md#the-co-author-trailer) adds. The guest holds no
 `/root/.ssh/ws-sign`, git's `gpg.ssh.program` is `/etc/ws/agent-ssh-keygen`, and a commit by
 `env -i HOME=/root git commit -S` signs and verifies through the host's agent
-([Signing](../../ubuntu/roles/git/README.md#signing)). `ws ubuntu ssh list` must exit 0 and show
-the key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)).
-gh's `hosts.yml` holds the placeholder `ws-git-proxy` alone, and its `http_unix_socket` names the
-git proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and
-ssh URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia`
-checks its names alone.
+([Signing](../../ubuntu/roles/git/README.md#signing)). `ws ubuntu ssh list` must exit 0 and show the
+key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the-ssh-keys)). gh's
+`hosts.yml` holds the placeholder `ws-git-proxy` alone, and its `http_unix_socket` names the git
+proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and ssh
+URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia` checks its
+names alone. `rex` must be Superlogical's, by ws's pin, and run, its skill and hook current, the
+hook quiet outside a pane. claude's settings, as the bootstrap left them, pass
+[claude-settings-checks.sh](../claude-settings-checks.sh) with the developer set and `nproc`: each
+rule, every choice, the days and both caps on agents. claude lists the toolkit and its plugins on.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
 the internet. A guest holds no filter, so the cases hold no table. Then:
@@ -195,8 +196,7 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
 - [kept-text-checks.sh](../kept-text-checks.sh) holds the cases for the places that keep text. An interactive
   bash, through root's `~/.bashrc`, keeps a line with a made-up GitHub token out of its history
   file, and the line after it in ([The history](../../ubuntu/roles/shell/README.md#the-history)).
-  claude's settings hold `cleanupPeriodDays` at 14, `ws-claude-history.timer` is active, and its
-  service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)).
+  `ws-claude-history.timer` is active, and its service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)).
   [journal-checks.sh](../journal-checks.sh) then runs there for the collector, as on the host. The
   last `ForwardToSyslog=` of `systemd-analyze cat-config systemd/journald.conf` is `no`, and a line
   that `logger` sends stays out of `/var/log/syslog`
