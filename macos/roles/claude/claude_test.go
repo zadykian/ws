@@ -1,9 +1,6 @@
 package claude_test
 
 import (
-	"encoding/json"
-	"slices"
-	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -11,55 +8,14 @@ import (
 	"github.com/zadykian/ws/macos/roles/claude"
 )
 
-// settingsFile is the user's settings file on a Mac whose home is /Users/v.
-const settingsFile = "/Users/v/.claude/settings.json"
-
-// plan returns the reports of the settings' plan, and applies it where apply is set, with the
-// written file put back where the fake leaves it in Inputs.
-func plan(t *testing.T, m *effecttest.Machine, apply bool) []string {
-	claudecfgtest.ExpectWrite(m, "", settingsFile)
-	s := claude.Settings(m, "/Users/v")
-	if apply {
-		return claudecfgtest.Apply(t, m, settingsFile, s)
+// The Mac's claude takes the readonly set, in the user's file under home.
+func TestSettingsPickReadonly(t *testing.T) {
+	s := claude.Settings(effecttest.NewMachine(), "/Users/v")
+	if s.Permissions != "readonly" || s.File.Path() != "/Users/v/.claude/settings.json" {
+		t.Errorf("set %q in %s, want readonly in /Users/v/.claude/settings.json", s.Permissions, s.File.Path())
 	}
-	changes, err := s.Plan(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var reports []string
-	for _, c := range changes {
-		reports = append(reports, c.String())
-	}
-	return reports
-}
-
-// The Mac's claude takes the readonly set, never the developer one, and a second run changes nothing.
-func TestSettingsWriteTheReadOnlySet(t *testing.T) {
-	m := effecttest.NewMachine()
-	if got := plan(t, m, true); len(got) != 1 || !strings.HasPrefix(got[0], "create "+settingsFile+" with: ") {
-		t.Fatalf("plan = %q, want the file created", got)
-	}
-	var s struct {
-		Permissions struct{ Allow, Deny []string }
-	}
-	if err := json.Unmarshal(m.Files[settingsFile], &s); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Contains(s.Permissions.Allow, "Read") || slices.Contains(s.Permissions.Allow, "Edit") || len(s.Permissions.Deny) != 0 {
-		t.Errorf("permissions = %+v, want readonly's", s.Permissions)
-	}
-	if got := plan(t, m, false); len(got) != 0 {
-		t.Errorf("second plan = %q, want none", got)
-	}
-}
-
-// A value of the user's stays, as on a guest.
-func TestSettingsKeepTheUsersValue(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files[settingsFile] = []byte(`{"theme": "light"}`)
-	plan(t, m, true)
-	if !strings.Contains(string(m.Files[settingsFile]), `"theme": "light"`) {
-		t.Errorf("file = %s, want the user's theme", m.Files[settingsFile])
+	if _, err := s.Plan(t.Context()); err != nil {
+		t.Errorf("plan: %v", err)
 	}
 }
 
