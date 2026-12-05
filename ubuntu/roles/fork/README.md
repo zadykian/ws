@@ -40,8 +40,10 @@ reads `incus monitor --type=lifecycle --format=json` while it runs. A fork's `in
 runs the parts' hooks of a start that is over. Its `instance-stopped` or `instance-shutdown` runs
 those of a stop. Neither runs them where the service brought the fork so itself, or while it
 starts or stops the fork, or where Incus's list no longer shows the fork so. A listed guest's
-event runs none. The stream starts again after a pause that doubles from 1 second to a minute.
-Each time, the parts reconcile what they keep of the forks with Incus's list, as at a reload.
+event runs none of them. Any instance's start, a guest's or a fork's, runs one more hook. It
+[shows a fork's disk](#a-forks-disk-in-its-ancestors) again where an ancestor bound it too early.
+The stream starts again after a pause that doubles from 1 second to a minute. Each time, the
+parts reconcile what they keep of the forks with Incus's list, as at a reload.
 
 ## Create
 
@@ -100,6 +102,33 @@ dataset, then the directory. The unit holds no mount namespace of its own, so it
 host's, which Incus binds. They are read from `/proc/self/mountinfo`, so a restart of the service
 keeps them. After a boot, the parts' reconcile mounts each again, and takes down the mount and
 directory of a fork that is gone.
+
+### A fork's disk in its ancestors
+
+Each ancestor of a fork, and no other instance, holds a disk device `fork-N`, N the fork's id less
+900000. Its source is the mount's `rootfs`, and its keys `path=/forks/NAME`, `readonly=true` and
+`shift=true`. So `main` reads `/forks/main-3` and `/forks/main-3-1`, and its root owns their
+files, as the fork's root does. A write there fails. The create adds the device to each ancestor,
+running or stopped. Its copy takes the parent's devices, so it drops those of the parent's forks
+first: a fork sees nothing of its parent's or a sibling's.
+
+The view is live: a reader may meet a file half-written. Git's fetch from such a path is safe, as
+git writes an object whole before it names it. Git also restricts the options and hooks that its
+server side, upload-pack, runs. Any other git command in a fork's repository there, as `git status`
+or `git diff`, runs that repository's config, as `core.fsmonitor`, as the ancestor's root, which
+owns the files. So an ancestor fetches a fork's branch, and diffs it in a repository of its own.
+It shows the root alone, not the fork's Docker
+volume, and a stopped fork as a running one. Incus binds a disk as an instance starts. Where an
+ancestor started before the service mounted, as at a boot, it shows the empty `rootfs` beneath
+the mount point. So the service adds that device again once it mounts, and as Incus reports the
+ancestor's start, any instance's, where the mount is newer than the start. The parts' reconcile
+adds a missing device, and removes each `fork-N` of a fork that is gone from ws's instances. It
+keeps a gone fork's directory while a device of it stays, as a stopped ancestor's start fails on
+a missing source. A host run edits a guest's devices whole, from its plan's read, so it may undo
+a device that the service changed since. The run's `forks reload --check` then fails, and
+its reload mends the devices. A removal takes the devices first, then the mount, as a bind in an
+ancestor keeps the dataset busy. No reconcile mounts a fork again or adds its device while its
+removal is in flight.
 
 ## The guard
 
@@ -240,7 +269,7 @@ restarts under CMD, ws warns once on standard error and lets CMD finish outside 
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
 | `ws ubuntu host forks prune` | Removes the forks stopped past `WS_FORKS` keep that hold no work. |
 | `ws ubuntu host forks start NAME...`, `stop {NAME... \| --all} [--force]` | Starts forks of any guest, or stops them, by their names ([Start and stop](lifecycle.md#start-and-stop)). |
-| `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
+| `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, a fork's device is out of line, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |

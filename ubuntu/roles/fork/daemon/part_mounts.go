@@ -27,36 +27,79 @@ const mountinfo = "/proc/self/mountinfo"
 const rootfs = "rootfs"
 
 // mounts holds a read-only mount of each fork's root on the host, from its create to its removal,
-// running or stopped. made is when this run mounted each, and pool is read once. going holds each
-// fork from its Removing to its Removed, which no reconcile mounts again.
+// running or stopped, and shows it in each ancestor. made is when this run mounted each, bound the
+// start of each running ancestor that took a device of a mount, and pool is read once. going holds
+// each fork from its Removing to its Removed, which no reconcile mounts again.
 type mounts struct {
 	s     *Service
 	mu    sync.Mutex
 	pool  string
 	made  map[string]time.Time
+	bound map[string]time.Time
 	going map[string]bool
 }
 
-// mountsPart mounts a fork's root at its create, and unmounts it at its removal.
+// mountsPart mounts a fork's root at its create, and unmounts it at its removal. Between the two,
+// each ancestor holds a device of it.
 func mountsPart(s *Service) Part {
-	m := &mounts{s: s, made: map[string]time.Time{}, going: map[string]bool{}}
+	m := &mounts{s: s, made: map[string]time.Time{}, bound: map[string]time.Time{}, going: map[string]bool{}}
 	return Part{Name: "mounts", Created: m.created, Removing: m.removing, Removed: m.removed,
-		Reconcile: func(ctx context.Context, _ *Tree) error { return m.reconcile(ctx) }}
+		InstanceStarted: m.started, Reconcile: func(ctx context.Context, _ *Tree) error { return m.reconcile(ctx) },
+		Drift: m.drift}
 }
 
 // mountDir is the directory of the fork's mount on the host.
 func mountDir(name string) string { return filepath.Join(forksDir, name) }
 
+// created drops the devices of the parent's forks that the copy took, so a fork sees none of its
+// parent's or a sibling's. Then it mounts the fork's root and gives each ancestor its device.
 func (m *mounts) created(ctx context.Context, f Fork) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.mount(ctx, f.Name)
+	all, err := Instances(ctx, m.s.M)
+	if err != nil {
+		return err
+	}
+	at := slices.IndexFunc(all, func(i Instance) bool { return i.Name == f.Name })
+	if at < 0 {
+		return fmt.Errorf("the fork %s is not in Incus's list after its copy", f.Name)
+	}
+	for _, dev := range forkDevices(all[at].Devices) {
+		if err := m.detach(ctx, f.Name, dev); err != nil {
+			return err
+		}
+	}
+	if err := m.mount(ctx, f.Name); err != nil {
+		return err
+	}
+	byName := instancesByName(all)
+	for _, anc := range NewTree(all).Ancestors(f.Name) {
+		if err := m.attach(ctx, byName[anc], f.Name, f.ID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
+// removing takes the fork's device from each instance that holds it, then the mount, as an
+// ancestor's bind of it would keep the dataset busy. A failed device keeps the mount.
 func (m *mounts) removing(ctx context.Context, f Fork) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.going[f.Name] = true
+	all, err := Instances(ctx, m.s.M)
+	if err != nil {
+		return err
+	}
+	for _, i := range all {
+		for _, dev := range forkDevices(i.Devices) {
+			if i.Devices[dev]["path"] == devicePath(f.Name) {
+				if err := m.detach(ctx, i.Name, dev); err != nil {
+					return err
+				}
+			}
+		}
+	}
 	return m.unmount(ctx, f.Name)
 }
 
@@ -68,9 +111,9 @@ func (m *mounts) removed(_ context.Context, f Fork) error {
 	return nil
 }
 
-// reconcile mounts each born fork's root that lacks its mount, as after a reboot, and unmounts and
-// removes the directory of each name that no fork holds. It lists Incus under mu, so a create's
-// mount is either in the list or not yet made.
+// reconcile mounts each born fork's root that lacks its mount, as after a reboot, and brings the
+// ancestors' devices in line. Then it unmounts and removes the directory of each name that no fork
+// holds. It lists Incus under mu, so a create's mount is either in the list or not yet made.
 func (m *mounts) reconcile(ctx context.Context) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -89,6 +132,10 @@ func (m *mounts) reconcile(ctx context.Context) error {
 		if !st.Born.IsZero() && !m.going[i.Name] {
 			errs = append(errs, m.mount(ctx, i.Name))
 		}
+	}
+	if err := m.align(ctx, all); err != nil {
+		// A device that stays names its directory, whose loss fails a stopped ancestor's start.
+		return errors.Join(append(errs, err)...)
 	}
 	names, err := m.s.M.ReadDir(forksDir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -133,6 +180,7 @@ func (m *mounts) mount(ctx context.Context, name string) error {
 		return errors.Join(fmt.Errorf("make the mount of the fork %s read-only: %w", name, err), uerr)
 	}
 	m.made[name] = m.s.Now()
+	m.unbind(name)
 	return nil
 }
 
@@ -141,6 +189,7 @@ func (m *mounts) mount(ctx context.Context, name string) error {
 func (m *mounts) unmount(ctx context.Context, name string) error {
 	dir := mountDir(name)
 	delete(m.made, name)
+	m.unbind(name)
 	mounted, err := m.mounted(dir)
 	if err != nil {
 		return err
