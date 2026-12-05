@@ -195,7 +195,7 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
 - [kept-text-checks.sh](../kept-text-checks.sh) holds the cases for the places that keep text. An interactive
   bash, through root's `~/.bashrc`, keeps a line with a made-up GitHub token out of its history
   file, and the line after it in ([The history](../../ubuntu/roles/shell/README.md#the-history)).
-  claude's settings hold `cleanupPeriodDays` at 14, `ws-claude-history.timer` is active, and its
+  claude's settings hold `cleanupPeriodDays` at 90, `ws-claude-history.timer` is active, and its
   service runs ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)).
   [journal-checks.sh](../journal-checks.sh) then runs there for the collector, as on the host. The
   last `ForwardToSyslog=` of `systemd-analyze cat-config systemd/journald.conf` is `no`, and a line

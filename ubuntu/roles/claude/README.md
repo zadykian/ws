@@ -134,14 +134,15 @@ the role removes still applies where the shell exports it.
 
 A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
 session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
-recall. `ws ubuntu guest claude telemetry` sets `cleanupPeriodDays` at 14 too, a top-level key
+recall. `ws ubuntu guest claude telemetry` sets `cleanupPeriodDays` at 90 too, a top-level key
 of `~/.claude/settings.json`, and its `--check` names it. claude's sweep then deletes a transcript
-past 14 days of age, and `claude --continue` resumes a session of that time.
+past 90 days of age, and `claude --continue` resumes a session of that time. So a token typed or
+pasted into a prompt stays on disk up to 90 days, in its transcript and in the recall.
 
 claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
 until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
 next boot after a day the machine was off. The command drops each line whose `timestamp` is older
-than 14 days, milliseconds since the epoch or an RFC 3339 string. It keeps a line whose time it
+than 90 days, milliseconds since the epoch or an RFC 3339 string. It keeps a line whose time it
 cannot read, and the last one where claude is still writing it. It writes the file only where it
 drops a line, as root's at 0600, through the home's guard and by a rename. Its output shows no
 prompt. claude appends to the file, so a prompt typed between the read and the rename leaves the

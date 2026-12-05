@@ -46,11 +46,12 @@ func applyAll(t *testing.T, r resource.Resource) []resource.Change {
 	return changes
 }
 
-// A line older than 14 days goes, a newer one stays, and the next run has nothing to drop. The
+// A line older than KeepDays goes, a newer one stays, and the next run has nothing to drop. The
 // plan shows no prompt, as one may hold a token.
 func TestHistoryDropsTheEntriesOlderThanItsDays(t *testing.T) {
-	old := entry("old", historyNow.Add(-15*24*time.Hour))
-	edge := entry("edge", historyNow.Add(-14*24*time.Hour+time.Minute))
+	day := 24 * time.Hour
+	old := entry("old", historyNow.Add(-(KeepDays+1)*day))
+	edge := entry("edge", historyNow.Add(-KeepDays*day+time.Minute))
 	recent := entry("recent", historyNow.Add(-time.Hour))
 	m, h := historyMachine(old + edge + recent)
 	changes := applyAll(t, h)
@@ -86,7 +87,7 @@ func TestHistoryWritesOnlyWhereItDropsALine(t *testing.T) {
 		}
 	}
 	partial := `{"display":"half`
-	m, h := historyMachine(entry("old", historyNow.Add(-30*24*time.Hour)) + partial)
+	m, h := historyMachine(entry("old", historyNow.Add(-(KeepDays+1)*24*time.Hour)) + partial)
 	applyAll(t, h)
 	if got := string(m.Files[historyPath]); got != partial {
 		t.Errorf("history = %q, want the line being written", got)
@@ -95,7 +96,7 @@ func TestHistoryWritesOnlyWhereItDropsALine(t *testing.T) {
 
 // claude's timestamp is milliseconds since the epoch; an RFC 3339 string counts too.
 func TestHistoryReadsATimestampStringToo(t *testing.T) {
-	old := fmt.Sprintf(`{"timestamp":%q}`+"\n", historyNow.Add(-20*24*time.Hour).Format(time.RFC3339))
+	old := fmt.Sprintf(`{"timestamp":%q}`+"\n", historyNow.Add(-(KeepDays+1)*24*time.Hour).Format(time.RFC3339))
 	m, h := historyMachine(old)
 	applyAll(t, h)
 	if got := string(m.Files[historyPath]); got != "" {
