@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"time"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -20,6 +21,10 @@ type Call struct {
 	Svc    *Service
 	// Note sends a line of progress to the client's standard error.
 	Note func(line string)
+	// In reads the client's frames past its request, and Send writes a frame of a stream, for an
+	// operation that streams.
+	In   io.Reader
+	Send func(t wire.Type, payload []byte) error
 }
 
 // Operation is one named call. Its scope is declared, and the dispatcher checks it before its code
@@ -29,7 +34,10 @@ type Operation struct {
 	Scope Scope
 	// Within bounds the operation after its request is read. Zero means no bound.
 	Within time.Duration
-	serve  func(*Call, json.RawMessage) (any, error)
+	// Streams says that the operation reads its connection past the request. The dispatcher reads
+	// any other's, so that the client's end ends the call.
+	Streams bool
+	serve   func(*Call, json.RawMessage) (any, error)
 }
 
 // Handle makes an operation of name, whose arguments decode as T. names points at the fields that
