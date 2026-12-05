@@ -36,8 +36,8 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			"names one of them counts. Where the file or a line of it is refused, and ikeward holds a profile, " +
 			"remove cannot tell, and prints ws macos ikeward uninstall to run by hand. It then deletes " +
 			"servers/NAME and NAME's entry in known_hosts, and leaves the server as it is. " +
-			"mise's bootstrap then takes its daemon and host off. It refuses the Mac's last server, as " +
-			"the bootstrap takes a Mac with none for a stray WS_VALUES and prunes no daemon, and takes no --server: " +
+			"mise's bootstrap then takes its host off. It refuses the Mac's last server, as " +
+			"the bootstrap takes a Mac with none for a stray WS_VALUES, and takes no --server: " +
 			"the argument is the consent.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -75,7 +75,7 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 			path.Dir(path.Dir(values.ServerPath(dir, name))), values.List(names))
 	}
 	if len(names) == 1 {
-		return fmt.Errorf("%s is the Mac's one server: with none, the bootstrap prunes no daemon, so remove leaves it", name)
+		return fmt.Errorf("%s is the Mac's one server: with none, the bootstrap takes the Mac for a stray WS_VALUES, so remove leaves it", name)
 	}
 	// The units below skip a server whose file ws refuses, so such a file stops the removal before
 	// it starts. NAME's own file is out of the count: a clash with it ends with the removal.
@@ -128,10 +128,9 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	if _, err := fmt.Fprintf(c.OutOrStdout(), "removed %s\n", name); err != nil {
 		return err
 	}
-	// The bootstrap takes the rest off. The unit of the tunnel's files boots the daemon out and
-	// removes its files. launchd's unit takes its plist, ssh's its host.
+	// The bootstrap takes the rest off: ssh's unit takes the host.
 	if err = p.Machine.Pass(c.Context(), false, "mise", "-C", "/opt/ws/macos", "bootstrap", "--yes"); err != nil {
-		err = fmt.Errorf("mise -C /opt/ws/macos bootstrap: %w: run it again to take %s's daemon and host off", err, name)
+		err = fmt.Errorf("mise -C /opt/ws/macos bootstrap: %w: run it again to take %s's host off", err, name)
 	}
 	if byHand != "" {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), byHand)

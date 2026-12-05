@@ -225,8 +225,8 @@ func TestLaunchdPlistText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := []string{"/usr/local/bin/ws", "macos", "tunnel", "run", "--server", "lab"}
-	got := plistText("com.github.zadykian.ws-tunnel.lab", launchdDaemon{Name: "lab", Arguments: args, Log: "/var/log/ws-tunnel.lab.log"})
+	args := []string{"/usr/local/bin/ws", "macos", "demo", "run", "--server", "lab"}
+	got := plistText("com.example.ws-demo.lab", launchdDaemon{Name: "lab", Arguments: args, Log: "/var/log/ws-demo.lab.log"})
 	if string(got) != string(want) {
 		t.Errorf("plist =\n%s\nwant\n%s", got, want)
 	}

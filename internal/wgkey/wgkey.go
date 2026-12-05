@@ -1,11 +1,10 @@
 // Package wgkey makes WireGuard keys and turns them into the forms that the tunnel needs. A key is
-// 32 bytes, shown as base64 in files and as hex in wireguard-go's UAPI.
+// 32 bytes, shown as base64 in files.
 package wgkey
 
 import (
 	"crypto/ecdh"
 	"encoding/base64"
-	"encoding/hex"
 	"fmt"
 	"io"
 )
@@ -45,13 +44,4 @@ func Decode(key string) ([]byte, error) {
 		return nil, fmt.Errorf("not a WireGuard key: want %d bytes in base64", size)
 	}
 	return raw, nil
-}
-
-// Hex returns a key in base64 as the UAPI writes it, in hex.
-func Hex(key string) (string, error) {
-	raw, err := Decode(key)
-	if err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(raw), nil
 }

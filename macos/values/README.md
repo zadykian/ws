@@ -53,7 +53,7 @@ the server's own file alone.
 letter, then up to 11 lower-case letters, digits and `-`, other than `direct`, `first`, `key` and
 `local`. With one server, the flag may be left out. With none, it stops and says to write
 `servers/NAME/values.yml`. A name that no file holds sets up a new server, beside the others. With
-several and no flag, it refuses and lists them. `WS_SLOT`, from 0 to 15, is the daemon's tunnel
+several and no flag, it refuses and lists them. `WS_SLOT`, from 0 to 15, is the server's
 slot. A file with no `WS_SLOT` holds slot 0. Give each server the smallest slot that no other
 holds, as the check refuses a clash. `WS_TUNNEL_PORT` is 51820, or 51820 plus the slot behind a
 router that another server shares, or the next port up that none of those takes. The default of
@@ -91,7 +91,7 @@ takes what another's takes. Each refuses until one changes, in its own file's wo
 
 - `WS_IKEWARD_DNS`: a VPN of its own, as ikeward serves the profile of one server.
 - `WS_CABLE_SERVICE`: a cable the other names. Leave it empty in all but one server's file: the
-  cable reaches that server alone ([the tunnel](../roles/tunnel/README.md#the-cable)).
+  cable reaches that server alone ([the cable](../README.md#the-cable)).
 - `WS_SLOT`: the other's slot, as each server's tunnel is the subnet of its slot.
 - `WS_TUNNEL_PORT` and `WS_REMOTE_PORT`: the other's, behind the same `WS_REMOTE`, in any case, as
   the router forwards a port to one server.
@@ -120,7 +120,7 @@ exit code 1. A bad name in `servers/` is refused first and alone, with no row. T
 no `--server`.
 
 `ws macos remove NAME` takes a server off the Mac, as the user. It refuses the Mac's last
-server, as the bootstrap takes a Mac with none for a stray `WS_VALUES` and prunes no daemon. It
+server, as the bootstrap takes a Mac with none for a stray `WS_VALUES`. It
 takes no `--server`: the argument is the consent. It first takes NAME's host key out of the
 secrets ([The secrets](../roles/secrets/README.md#ws-macos-remove)), and stops with the
 server whole where that fails. `--skip-secrets` leaves the secrets, and prints the key to drop by
@@ -130,7 +130,7 @@ refuses, a line that passes and names one of the keys counts. A refused line may
 So where the file is unread or holds a refused line, and ikeward holds a profile, remove prints
 `ws macos ikeward uninstall` as a line to do by hand. It then deletes `servers/NAME` and NAME's
 entry in `known_hosts`, and runs `mise -C /opt/ws/macos bootstrap`, whose units take
-NAME's daemon, hosts and routes away. A server that stays and whose file ws refuses, NAME's clashes
+NAME's host away. A server that stays and whose file ws refuses, NAME's clashes
 aside, stops it before it deletes anything, as those units would fail. A bad name in `servers/`
 stops it first and alone. Where the bootstrap fails,
 run it again to end the removal. Where NAME held the cable, it prints a line to do by hand: the

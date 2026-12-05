@@ -44,9 +44,8 @@ person did by hand, in this order:
    the tree's plugin into `/usr/local/share/mise/plugins`.
 4. It runs mise's bootstrap in `/opt/ws/macos` with `--yes`, so that it asks nothing before it
    writes the preferences. The bootstrap installs gh and sets up ssh, git, cld and the Mac's other
-   roles ([The Mac's frame](roles/frame/README.md)). It makes the Mac's WireGuard key, whose public
-   half is `/etc/ws/tunnel.pub`, once the Tailscale login lets the run pass its unit
-   ([Tailscale](#tailscale)).
+   roles ([The Mac's frame](roles/frame/README.md)). It checks Tailscale's login, which is by hand,
+   in its unit ([Tailscale](#tailscale)).
 5. It runs the bootstrap again with `-E ws,apps`, which installs the apps and sets the login items.
    A failure there leaves ws's units set up, and fails setup, as mise ends a run at its first
    failed step ([The apps' env](roles/frame/README.md#the-apps-env)).
@@ -146,7 +145,7 @@ NAME's own alone and leaves its guests' lines.
 
 The first `ws macos setup` installs Tailscale's app and fails at its unit `state/tailscale`, as the
 login is by hand. mise ends a run at its first failed step. So the units after it by name wait for
-the second run, as the ws binary's, the tunnel's, the wallpaper's and .NET's do. The apps' env waits
+the second run, as the ws binary's, the wallpaper's and .NET's do. The apps' env waits
 too.
 
 1. Open Tailscale from Applications. Allow its network extension and the VPN configuration where
@@ -169,16 +168,6 @@ Add the server's signing key by hand in `@zadykiand`'s settings on GitHub, as a 
 none for the machine account ([Signing](../ubuntu/roles/git/README.md#signing)).
 Where the same key stands in `@zadykian`'s settings as a signing key, take it off there. GitHub
 would show a commit that ws signs under the maintainer's email as verified.
-
-## The tunnel
-
-1. Copy the Mac's `/etc/ws/tunnel.pub` to ws's `/etc/wireguard/mac.pub`, as root, and run the
-   server's bootstrap there, as [its runbook](../ubuntu/runbook.md) says
-   ([The tunnel](../ubuntu/roles/tunnel/README.md#the-tunnel)).
-2. Put wg0's public key, which that page names, in `WS_PUBLIC_KEY` of the server's `values.yml`.
-3. Run `ws macos setup` again, and allow ws-tunnel in the Background.
-4. Ping the server's tunnel address, `10.99.N.1` for slot N, and run `ssh NAME`. A handshake must
-   come within 30 s.
 
 ## ikeward
 
