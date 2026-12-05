@@ -278,7 +278,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     and the service's file hold it, and it reaches the bridge's resolver
     ([The host's tables](../roles/fork/README.md#the-hosts-tables)).
 77. A fork's disk after a host's reboot: Incus starts a guest that holds a fork before the
-    service mounts the fork's root. Once `ws-forks.service` runs, the guest shows that root at
-    `/forks/NAME`. `findmnt /var/lib/ws/forks/NAME` shows the mount, read-only, and a `git fetch` in
-    the guest from `/forks/NAME/root` passes
+    service runs. Once `ws-forks.service` runs, the guest shows that root at `/forks/NAME`.
+    `findmnt /var/lib/ws/forks/NAME` shows no mount, and a `git fetch` in the guest from
+    `/forks/NAME/root` passes
     ([A fork's disk in its ancestors](../roles/fork/README.md#a-forks-disk-in-its-ancestors)).
