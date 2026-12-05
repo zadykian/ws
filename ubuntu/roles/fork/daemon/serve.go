@@ -61,6 +61,9 @@ type Service struct {
 	ops    []Operation
 	reader *Reader
 
+	// addrMu holds a pick of an address until Incus holds it.
+	addrMu sync.Mutex
+
 	mu       sync.Mutex
 	limits   Limits
 	attached map[string]*attachment
