@@ -81,11 +81,17 @@ func execIn(c *cobra.Command, p enginecli.Env, socket string, req wire.ExecReque
 	if p.Console != nil && p.Console.IsTerminal() {
 		e.Terminal = p.Console
 	}
-	ctx, cancel := context.WithCancelCause(c.Context())
-	defer cancel(nil)
+	ctx, stop := untilSignal(c.Context())
+	defer stop()
+	exit, err := client.Run(ctx, socket, e)
+	return commandExit(ctx, exit, err)
+}
+
+// untilSignal returns a context that SIGHUP, SIGINT or SIGTERM ends, with the signal as its cause.
+func untilSignal(parent context.Context) (context.Context, func()) {
+	ctx, cancel := context.WithCancelCause(parent)
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
-	defer signal.Stop(signals)
 	go func() {
 		select {
 		case s := <-signals:
@@ -93,7 +99,15 @@ func execIn(c *cobra.Command, p enginecli.Env, socket string, req wire.ExecReque
 		case <-ctx.Done():
 		}
 	}()
-	exit, err := client.Run(ctx, socket, e)
+	return ctx, func() {
+		signal.Stop(signals)
+		cancel(nil)
+	}
+}
+
+// commandExit is ws's exit for a command that ran past the service: the signal that ended ws, a
+// fail's own code, or the command's. The command's code prints nothing of ws's own on stderr.
+func commandExit(ctx context.Context, exit int, err error) error {
 	var cut engine.SignalExit
 	switch {
 	case errors.As(context.Cause(ctx), &cut):
