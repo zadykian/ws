@@ -12,7 +12,7 @@ import (
 )
 
 // sourcesGuests are a host's values with two guests, lab in slot 1 and build in none.
-const sourcesGuests = "WS_INCUS_GUESTS:\n" +
+const sourcesGuests = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
 	"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n" +
 	"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n"
 

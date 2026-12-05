@@ -64,6 +64,9 @@ func (g Guest) tunnelOf(own Values) (GuestTunnel, error) {
 	case s == 0:
 		return GuestTunnel{}, fmt.Errorf("%s: WS_TUNNEL_ADDRESS is %s, slot 0, which is wg0's: the host's own tunnel keeps it. Set a slot from 1 to %d in %s", g.Name, p, slot.Last, g.File())
 	}
+	if g.hostSlot != nil && s == *g.hostSlot {
+		return GuestTunnel{}, fmt.Errorf("%s: WS_TUNNEL_ADDRESS is %s, slot %d, which is the host's WS_SLOT: its guests' addresses take that subnet. Set another slot in %s", g.Name, p, s, g.File())
+	}
 	return GuestTunnel{Guest: g, Slot: s, Port: own.Tunnel.Port, Peers: own.Tunnel.Peers, ForwardFrom: own.Ikeward.ForwardFrom}, nil
 }
 

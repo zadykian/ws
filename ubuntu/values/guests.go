@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/slot"
 )
 
 // GuestsDir holds a guest's own values on the host, in a folder of its name.
@@ -44,6 +45,8 @@ type Guest struct {
 	own      *Values
 	tunnel   *GuestTunnel
 	noTunnel error
+	// hostSlot is the host's slot, which holds the guest's routed address, as LoadHost sets it.
+	hostSlot *slot.Slot
 	// pushed are the keys that the host adds to the guest's copy of its own file (PushedKeys).
 	pushed string
 }
@@ -51,14 +54,40 @@ type Guest struct {
 // Source is an address that a guest may send from, with the name of the port that carries it.
 type Source struct{ Address, Port string }
 
-// Sources are the addresses that the guest may send from: its own on the bridge, and its slot's
-// address where it has a slot. It holds that one on eth0, and its peers' replies leave from it.
+// Sources are the addresses that the guest may send from. They are its own on the bridge, its
+// tunnel's slot address where it has one, and its address in the host's slot. The guest holds the
+// last two on eth0, and its peers' replies leave from them.
 func (g Guest) Sources() []Source {
 	sources := []Source{{g.Address, g.Port()}}
 	if g.tunnel != nil {
 		sources = append(sources, Source{g.tunnel.SlotAddress().String(), g.Port()})
 	}
+	if routed := g.RoutedAddress(); routed != "" {
+		sources = append(sources, Source{routed, g.Port()})
+	}
 	return sources
+}
+
+// WithHostSlot returns the guest in the host's slot, nil where the host sets none. LoadHost calls it
+// before the guest's own values load, so that the guest's tunnel can refuse the host's slot.
+func (g Guest) WithHostSlot(s *int) Guest {
+	g.hostSlot = nil
+	if s != nil {
+		if hs, ok := slot.Of(*s); ok {
+			g.hostSlot = &hs
+		}
+	}
+	return g
+}
+
+// RoutedAddress is the guest's address in the host's slot, 10.99.H.G with G the last byte of its
+// bridge address. It gives "" where the host has no slot, and where the address does not parse.
+func (g Guest) RoutedAddress() string {
+	ip, err := netip.ParseAddr(g.Address)
+	if g.hostSlot == nil || err != nil || !ip.Is4() {
+		return ""
+	}
+	return g.hostSlot.At(ip.As4()[3]).String()
 }
 
 // Link is the name of the guest's tunnel interface on the host, or empty where it has no slot.
@@ -146,10 +175,10 @@ func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 	return data, v, nil
 }
 
-// guestsCheck refuses a list that no guest could run by: each guest's fields, and no name or
-// address twice. bridge is the bridge's address with its prefix length, whose subnet the guests share.
+// guestsCheck refuses a list that no guest could run by: each guest's fields, and no name, address
+// or last byte of an address twice. bridge is the bridge's address with its prefix length, whose subnet the guests share.
 func guestsCheck(guests []Guest, bridge netip.Prefix) error {
-	names, addrs := map[string]bool{}, map[netip.Addr]bool{}
+	names, addrs, lasts := map[string]bool{}, map[netip.Addr]bool{}, map[byte]string{}
 	for i, g := range guests {
 		if err := g.check(bridge); err != nil {
 			return fmt.Errorf("WS_INCUS_GUESTS, guest %d: %w", i+1, err)
@@ -161,7 +190,11 @@ func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 		case addrs[ip]:
 			return fmt.Errorf("WS_INCUS_GUESTS holds the address %s twice", g.Address)
 		}
-		names[g.Name], addrs[ip] = true, true
+		last := ip.As4()[3]
+		if other, taken := lasts[last]; taken {
+			return fmt.Errorf("WS_INCUS_GUESTS: %s and %s both end in .%d, which is their one address in the host's slot", other, g.Name, last)
+		}
+		names[g.Name], addrs[ip], lasts[last] = true, true, g.Name
 	}
 	return nil
 }
@@ -210,6 +243,8 @@ func (g Guest) addressProblem(bridge netip.Prefix) string {
 		return fmt.Sprintf("address %s is the bridge's own address.", ip)
 	case !isHost(ip, bridge.Masked()):
 		return fmt.Sprintf("address %s is not a host's address in %s.", ip, bridge.Masked())
+	case ip.As4()[3] == 0 || ip.As4()[3] == 255:
+		return fmt.Sprintf("address %s ends in .%d: its last byte is the guest's in the host's slot, and a slot's .0 and .255 are no host's.", ip, ip.As4()[3])
 	}
 	return ""
 }

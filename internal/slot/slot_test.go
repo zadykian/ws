@@ -81,3 +81,23 @@ func TestFind(t *testing.T) {
 		t.Error("Find took the zero Addr")
 	}
 }
+
+func TestAtGivesTheAddressWithTheLastByte(t *testing.T) {
+	for _, c := range []struct {
+		s    slot.Slot
+		last byte
+		want string
+	}{{0, 10, "10.99.0.10"}, {2, 10, "10.99.2.10"}, {15, 254, "10.99.15.254"}} {
+		if got := c.s.At(c.last).String(); got != c.want {
+			t.Errorf("slot %d At(%d) = %s, want %s", c.s, c.last, got, c.want)
+		}
+	}
+}
+
+func TestOfTakesZeroToLastAlone(t *testing.T) {
+	for n, want := range map[int]bool{-1: false, 0: true, slot.Last: true, slot.Last + 1: false, 256: false} {
+		if s, ok := slot.Of(n); ok != want || ok && int(s) != n {
+			t.Errorf("Of(%d) = %d, %v; want ok %v", n, s, ok, want)
+		}
+	}
+}
