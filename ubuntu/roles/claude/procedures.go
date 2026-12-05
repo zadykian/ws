@@ -1,5 +1,5 @@
 // Package claude is the claude role's procedures, which no kind holds: claude's user settings,
-// telemetry and plugin marketplaces. Commands of ws run them for the role's units. See ubuntu/roles/claude/README.md.
+// telemetry, plugin marketplaces and the toolkit's plugins. Commands of ws run them for the role's units. See ubuntu/roles/claude/README.md.
 package claude
 
 import (
@@ -20,10 +20,12 @@ type Procedure func(v values.Values, a account.Account, m effect.Machine, u effe
 const PermissionSet = "developer"
 
 // SettingsParts adds to claude's user settings what they lack of PermissionSet and of the
-// choices, and holds cleanupPeriodDays at claudecfg.KeepDays.
+// choices, and holds cleanupPeriodDays at claudecfg.KeepDays. It holds claude's two caps on agents
+// at the cores that the guest's limits.cpu leaves it.
 func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		claudecfg.UserSettings{File: settings.UserFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet},
+		claudecfg.UserSettings{File: settings.UserFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet,
+			Cores: claudecfg.Cores()},
 	}
 }
 
@@ -32,6 +34,11 @@ func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effec
 // credentials.
 func TelemetryParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{settings.Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv}}
+}
+
+// PluginsParts installs and enables the toolkit's plugins for root, from its marketplace.
+func PluginsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+	return []resource.Resource{claudecfg.Toolkit{M: m, CLI: userCLI(m, a.User)}}
 }
 
 // MarketplacesParts adds the plugin marketplaces of WS_CLAUDE_MARKETPLACES. An empty list asks

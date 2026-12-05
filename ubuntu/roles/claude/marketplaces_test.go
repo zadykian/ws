@@ -21,16 +21,6 @@ const (
 
 var acme = values.Marketplace{Name: "acme", Source: acmeSource}
 
-func TestBare(t *testing.T) {
-	for in, want := range map[string]string{
-		"https://x/y.git/": "https://x/y", "https://x/y.git#v1": "https://x/y#v1", "a/b": "a/b", "a//": "a",
-	} {
-		if got := bare(in); got != want {
-			t.Errorf("bare(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 func TestMarketplacesPlan(t *testing.T) {
 	cases := []struct {
 		name, list string

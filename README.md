@@ -52,7 +52,7 @@ it has any:
   pool, bridge, egress ACLs and profile. A table of the guests' sources and ufw's rules, as units. The
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, 90 days of its
-  transcripts and prompt history, and plugin marketplaces from a list.
+  transcripts and prompt history, plugin marketplaces from a list, and the toolkit's plugins.
 - [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
   guests' telemetry for 90 days.
 - [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz
@@ -77,7 +77,8 @@ settings. Its [`keyboard`](macos/roles/keyboard) makes the built-in keyboard's C
 hotkeys and installs the maintainer's keyboard layout. Its [`ikeward`](macos/roles/ikeward) installs
 strongSwan and ikeward, the VPN's second way to its networks, which the user starts by hand. Its
 [`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font. Its
-[`claude`](macos/roles/claude) adds claude's read-only set and the guest's choices to its settings.
+[`claude`](macos/roles/claude) adds claude's read-only set and the guest's choices to its settings,
+and installs the toolkit's plugins.
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md). It runs
 `install.sh` through `sudo`, which installs ws's binary, checked against its SHA-256, and writes the

@@ -1,0 +1,7 @@
+{
+  "marketplace": {
+    "name": "zadykian",
+    "source": "zadykian/toolkit"
+  },
+  "plugins": ["design", "docs", "flow", "lean", "lint"]
+}

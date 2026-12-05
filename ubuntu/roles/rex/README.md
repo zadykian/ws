@@ -81,7 +81,7 @@ keys it keeps.
   no `REX_BLOCK`, the hook prints nothing and starts no server. So in a fork of a guest, which runs
   no Rex server, it stays quiet. claude runs no hook until its folder is trusted.
 
-The unit runs after `state/claude-marketplaces`, the last of claude's units that writes the file.
+The unit runs after `state/claude-plugins`, the last of claude's units that writes the file.
 Each of them keeps the keys that are not its own, the hook among them. A release of Rex that
 changes the skill or the hook makes the dry run name it, and the next run sets claude up again.
 `rex skill status` is not the check: it judges no naming choice.

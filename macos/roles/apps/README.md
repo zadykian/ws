@@ -26,9 +26,10 @@ is left to itself.
   gives at run time, an unsigned document. Four list none: `google-chrome`, `logi-options+`,
   `spotify` and `yandextelemost`. All fifteen are outside the rule of the pinned downloads
   ([CLAUDE.md](../../../.claude/CLAUDE.md)).
-- `claude-code` is a cask, not a role: it has a SHA-256 and links `claude` into
+- `claude-code` is a cask: it installs claude, with a SHA-256, and links `claude` into
   `/opt/homebrew/bin`, which devtools' `/etc/paths.d/ws` puts on the `PATH`. The server's
-  installer has none.
+  installer has none. The claude role writes claude's settings, and its unit then installs the
+  toolkit's plugins, in the same run ([claude](../claude/README.md#stateclaude-plugins)).
 - Logi Options+ stays a cask. Its installer is a download with no SHA-256 and no quarantine,
   which mise runs through sudo on a first run, and it asks for a reboot. A run with no terminal
   needs a sudo that asks no password.
