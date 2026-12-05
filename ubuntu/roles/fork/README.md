@@ -176,11 +176,12 @@ so does one that holds forks, which a note names. Each stays where the service s
 ### Running in a fork
 
 `fork`, on a guest's `PATH`, is `fork run`, as an agent's shell loads no alias. A session's pane
-runs `fork --name N -- claude`, and ws names no tool and no branch. `fork run` passes the directory
+runs `fork --name N -- CMD`, and ws names no tool and no branch. `fork run` passes the directory
 that ws runs in where `--dir` is empty, and root's login shell, `bash -l`, runs where CMD is
 missing. `--rm` removes the fork once CMD ends, with no question. A fork that `--name` takes goes
 too. ws prints `fork: made NAME` on stderr where it makes one. `fork exec` starts in root's home.
 The exit code is CMD's, and 128 and the signal's number where a signal ends ws.
+The [claude role's skill](../claude/README.md#the-fork-skill) teaches an agent these commands.
 
 ### Reaching a fork by ssh
 
