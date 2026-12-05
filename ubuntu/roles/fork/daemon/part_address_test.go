@@ -1,0 +1,76 @@
+package daemon
+
+import (
+	"net/netip"
+	"slices"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
+)
+
+// startResults gives the machine a, a fork of a that holds addr or none, and a start that goes well.
+func startResults(t *testing.T, m *copying, addr string) {
+	t.Helper()
+	b := Instance{Name: "b", Status: "Running", Expanded: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.11"}}}
+	other := Instance{Name: "a-1", Status: "Stopped", Expanded: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.2"}}}
+	fork := Instance{Name: "a-2", Status: "Stopped", Profiles: []string{handles.ForkProfile},
+		Config: map[string]string{KeyID: "900007", KeyParent: "a"}, Expanded: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": addr}}}
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), b, other, fork)}
+	m.Results["incus start a-2"] = effecttest.Result{}
+	m.Results["incus exec a-2 -- sh -c "+readyScript] = effecttest.Result{}
+	m.Results["incus stop a-2"] = effecttest.Result{}
+	m.Results["incus config device unset a-2 eth0 ipv4.address"] = effecttest.Result{}
+}
+
+// A start gives the fork the lowest address of the bridge that neither the bridge, a listed guest
+// nor any NIC holds, before Incus starts it.
+func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	startResults(t, m, "")
+	svc.limits.Reserved = append(svc.limits.Reserved, netip.MustParseAddr("10.100.0.3"))
+	set := "incus config device set a-2 eth0 ipv4.address=10.100.0.4"
+	m.Results[set] = effecttest.Result{}
+	if err := svc.Start(t.Context(), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	if at := called(m.Calls, "run "+set); at < 0 || at > called(m.Calls, "run incus start a-2") {
+		t.Errorf("calls = %q, want %s before the start", m.Calls, set)
+	}
+}
+
+// A fork that holds an address keeps it: a host's reboot starts it with that one.
+func TestStartKeepsAHeldAddress(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	startResults(t, m, "10.100.0.50")
+	if err := svc.Start(t.Context(), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	if called(m.Calls, "run incus config device set") >= 0 {
+		t.Errorf("calls = %q, want the held address kept", m.Calls)
+	}
+}
+
+// A stop frees the fork's address for another fork.
+func TestStopFreesIt(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	startResults(t, m, "10.100.0.50")
+	if err := svc.Stop(t.Context(), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"run incus stop a-2", "run incus config device unset a-2 eth0 ipv4.address"}
+	if !slices.Equal(m.Calls, want) {
+		t.Errorf("calls = %q, want %q", m.Calls, want)
+	}
+}
+
+// A bridge whose every address is held refuses the start, and names the way out.
+func TestFreeAddressOfAFullBridge(t *testing.T) {
+	bridge := netip.MustParsePrefix("10.100.0.1/30")
+	if _, err := freeAddress(bridge, map[netip.Addr]bool{netip.MustParseAddr("10.100.0.1"): true, netip.MustParseAddr("10.100.0.2"): true}); err == nil {
+		t.Error("a full bridge gave an address")
+	}
+	if got, err := freeAddress(bridge, map[netip.Addr]bool{netip.MustParseAddr("10.100.0.1"): true}); err != nil || got.String() != "10.100.0.2" {
+		t.Errorf("freeAddress = %v, %v, want 10.100.0.2", got, err)
+	}
+}

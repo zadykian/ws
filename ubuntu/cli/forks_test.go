@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -75,13 +76,13 @@ func TestForksServeUsesTheValues(t *testing.T) {
 	load := forksLimits(enginecli.Env{Machine: m})
 	got, err := load(t.Context())
 	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour}
-	if err != nil || got != want {
+	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("defaults = %+v, %v, want %+v", got, err, want)
 	}
 	m.Files[hostVars] = []byte("WS_FORKS: {running: 2, total: 5, depth: 2, idle: 30m, keep: 2d}\n")
 	got, err = load(t.Context())
 	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour}
-	if err != nil || got != want {
+	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("the file = %+v, %v, want %+v", got, err, want)
 	}
 	m.Files[hostVars] = []byte("WS_FORKS: {running: 9, total: 5}\n")
