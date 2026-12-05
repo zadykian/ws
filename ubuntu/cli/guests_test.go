@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
+const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 
 // labPub is the .pub of lab's key on the host, and labPubPush its push to lab, as root's and 0644.
 const (
@@ -58,7 +58,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 
 func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
+	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(
 		`[{"name":"lab","status":"Running","profiles":["ws"]},{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	out, err := runGuests(m, "", "list")
