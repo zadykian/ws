@@ -164,6 +164,12 @@ must "rex skill status names claude's skill and hook current" rex_skill_current
 must "the skill's check finds nothing due" /usr/local/bin/ws ubuntu guest rex skill --check
 must "Rex's hook prints nothing outside a pane" rex_hook_quiet
 
+# claude's settings hold the default set's rules and the role's choices, as its files give them. A
+# run after one choice is dropped and one changed puts back the first and keeps the second, and its
+# check then passes (ubuntu/roles/claude/README.md#user-settings). The file is put back after.
+must "claude's settings hold the default set and the choices, and keep a value of the user's" \
+    "$(dirname "$0")/claude-settings-checks.sh"
+
 # An empty commit, made in a new repository, has git sign by the host's agent and verify, and
 # carries the one trailer that ws's hook adds. It reads the pushed .pub, ~/.gitconfig's include
 # of /etc/ws/gitconfig, and /etc/ws/allowed_signers as git reads them. The file's text alone cannot

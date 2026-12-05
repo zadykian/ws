@@ -1,9 +1,10 @@
-// Package claude is the claude role's procedures, which no kind holds: cld's update, completion,
-// user settings and telemetry, claude's plugin marketplaces, and cld's restore at boot. Commands of
-// ws run them for the role's units. See ubuntu/roles/claude/README.md.
+// Package claude is the claude role's procedures, which no kind holds. They are cld's update and
+// completion, claude's user settings, telemetry and plugin marketplaces, and cld's restore at boot.
+// Commands of ws run them for the role's units. See ubuntu/roles/claude/README.md.
 package claude
 
 import (
+	"embed"
 	"fmt"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -29,11 +30,16 @@ func CompletionParts(_ values.Values, a account.Account, m effect.Machine, _ eff
 	return []resource.Resource{cld.Completion{M: m, User: a.User}}
 }
 
-// SettingsParts has cld add to claude's user settings what they lack. A cld older than setup
-// config user has it once the update is done.
+// settingsFiles are the permission sets, a file each, and the choices, which SettingsParts adds.
+//
+//go:embed files/settings
+var settingsFiles embed.FS
+
+// SettingsParts adds to claude's user settings what they lack of the permission set that
+// WS_CLAUDE_PERMISSIONS names and of the role's choices.
 func SettingsParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		settings.UserSettings{M: m, User: a.User, Permissions: v.Claude.Permissions, Notifications: v.Claude.Notifications},
+		settings.UserSettings{M: m, User: a.User, Files: settingsFiles, Permissions: v.Claude.Permissions},
 	}
 }
 
