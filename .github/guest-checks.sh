@@ -200,6 +200,13 @@ for url in https://github.com/zadykian/ws git@github.com:zadykian/ws; do
 done
 refused "root's git holds a credential program" git config --get-regexp '^credential[.]'
 
+# Docker takes the containerd image store, which reads the hosts.toml of each mirror that the host
+# pushed (ubuntu/roles/docker/README.md#the-image-store-and-the-mirrors).
+must "ci's Docker takes the containerd image store" bash -c \
+    "docker info --format '{{ .DriverStatus }}' | grep -q io.containerd.snapshotter.v1"
+must "ci holds a hosts.toml a mirror" bash -c \
+    "grep -qF 'http://127.0.0.1:14402' /etc/docker/certs.d/ghcr.io/hosts.toml && grep -qF 'https://registry-1.docker.io' /etc/docker/certs.d/docker.io/hosts.toml"
+
 # The pulls ahead of the runs, as a run of an image not yet pulled warns.
 must "docker pulls the image" docker pull -q "$image"
 must "docker runs a container" docker run --rm "$image" true
