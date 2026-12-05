@@ -12,7 +12,7 @@ import (
 // The registry's units are the host's alone: a guest reads the mirrors through its handles.
 func TestRegistryIsTheHostsAlone(t *testing.T) {
 	for side, v := range sideValues(t) {
-		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "file/registry-service", "state/registry-instances"} {
+		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry-cache-mount", "file/registry-service", "file/registry-cache-drop-in", "state/registry-instances"} {
 			if has := slices.Contains(specLines(t, side, v), name); has != (side == "host") {
 				t.Errorf("the %s has %s = %v", side, name, has)
 			}
@@ -20,15 +20,15 @@ func TestRegistryIsTheHostsAlone(t *testing.T) {
 	}
 }
 
-// The binary comes after the apt cache's sockets, then the datasets and their mount, all before the
+// The binary comes after the apt cache's sockets, then the datasets and their mounts, all before the
 // guests, whose setup reads the mirrors.
 func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/aptcache-guests", "tree/registry")
 	before(t, "tree/registry", "state/registry-datasets")
 	before(t, "state/incus-pool", "state/registry-datasets")
 	before(t, "state/registry-datasets", "service/registry-mount")
-	before(t, "service/registry-mount", "file/registry-service")
-	before(t, "file/registry-service", "state/registry-instances")
+	before(t, "service/registry-mount", "service/registry-cache-mount", "file/registry-service")
+	before(t, "file/registry-service", "file/registry-cache-drop-in", "state/registry-instances")
 	before(t, "state/registry-instances", "state/incus-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }

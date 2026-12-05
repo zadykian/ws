@@ -44,6 +44,34 @@ func TestGuestHoldsADeviceAMirror(t *testing.T) {
 	}
 }
 
+// The build cache is a device of the guest as a mirror is, at port 14400 on both ends, and the
+// proxy runs as the guest's own id.
+func TestGuestHoldsTheCacheDevice(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
+	changes, err := Guest(m, slotted(t, lab), 900002, false, guestAlias, handles.RegistryCache).Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var guest struct {
+		Devices map[string]map[string]string `yaml:"devices"`
+	}
+	if err := yaml.Unmarshal([]byte(m.Inputs[0]), &guest); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"type": "proxy", "bind": "instance", "listen": "tcp:127.0.0.1:14400", "connect": "tcp:127.0.0.1:14400",
+		"security.uid": "900002", "security.gid": "900002",
+	}
+	if got := guest.Devices["registry-cache"]; !maps.Equal(got, want) {
+		t.Errorf("devices.registry-cache = %v, want %v", got, want)
+	}
+}
+
 // A guest that holds a device for each of three mirrors loses the third where the list holds two, and
 // keeps the others as they stand. Incus keeps what an edit leaves out.
 func TestAGuestLosesTheDeviceOfAMirrorThatTheListDropped(t *testing.T) {

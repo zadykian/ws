@@ -23,12 +23,13 @@ const (
 	instances = "ws-registry@"
 )
 
-// Service is the unit of the mirror of upstream.
-func Service(upstream string) string { return instances + upstream + ".service" }
+// Service is the unit of the registry that name gives: a mirror's upstream, or CacheName.
+func Service(name string) string { return instances + name + ".service" }
 
-// Instances are each mirror's config and its unit, enabled and running, which restarts where the
-// config changes. A mirror that the list lacks has its unit stopped and disabled, then its data and
-// its config removed. That comes before any start, so that a port it frees is free for a new mirror.
+// Instances are the build cache's config and unit, then each mirror's, enabled and running, which
+// restart where the config changes. A mirror that the list lacks has its unit stopped and disabled,
+// then its data and its config removed. That comes before any start, so that a port it frees is free
+// for a new mirror.
 // The file that names the mirrors for the guests comes last, so that a guest never reads a mirror
 // that does not run. The parts are one resource, whose plan reads them all before one is applied,
 // so that a changed config is still due as its unit plans.
@@ -46,6 +47,8 @@ func Instances(m effect.Machine, u effect.Units, reg values.Registry) ([]resourc
 		rs = append(rs, systemd.Unit{M: m, U: u, Name: Service(up), Disabled: true, Run: systemd.Stopped},
 			file.Absent{M: m, Path: path.Join(MirrorsMount, up)}, file.Absent{M: m, Path: ConfigFile(up)})
 	}
+	cache := file.File{M: m, Path: ConfigFile(CacheName), Mode: 0o644, Content: CacheConfig()}
+	rs = append(rs, cache, systemd.Unit{M: m, U: u, Name: Service(CacheName), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{cache}})
 	for _, mir := range named.Mirror {
 		conf := file.File{M: m, Path: ConfigFile(mir.Upstream), Mode: 0o644, Content: Config(mir.Upstream, mir.Number())}
 		rs = append(rs, conf, systemd.Unit{M: m, U: u, Name: Service(mir.Upstream), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{conf}})

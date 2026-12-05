@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -37,6 +38,33 @@ func TestInstanceConfigOfGHCR(t *testing.T) {
 	}
 }
 
+// The build cache's config has no proxy, so that it takes a push, and its data is the mount's root.
+func TestInstanceConfigOfTheCacheHasNoProxy(t *testing.T) {
+	got := string(CacheConfig())
+	for _, want := range []string{"rootdirectory: /var/lib/registry/cache\n", "addr: 127.0.0.1:14400\n", "addr: 127.0.0.1:14500\n", "enabled: false\n", "version: 0.1\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the config lacks %q:\n%s", want, got)
+		}
+	}
+	for _, bad := range []string{"proxy", "remoteurl", "username", "password", "tls", "0.0.0.0", "secret"} {
+		if strings.Contains(got, bad) {
+			t.Errorf("the config holds %q:\n%s", bad, got)
+		}
+	}
+}
+
+// The build cache runs before the mirrors, whatever the list holds, and a list of none leaves it.
+func TestInstancesStartTheCache(t *testing.T) {
+	m, u := effecttest.NewMachine(), &effecttest.Units{}
+	rs, err := Instances(m, u, values.Registry{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := settle(t, rs), []string{"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile(CacheName), "enable " + Service(CacheName), "start " + Service(CacheName), "create " + values.MirrorsFile}; !slices.Equal(got, want) {
+		t.Errorf("changes %q, want %q", got, want)
+	}
+}
+
 func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	rs, err := Instances(m, u, twoMirrors)
@@ -45,7 +73,8 @@ func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 	}
 	got := settle(t, rs)
 	want := []string{
-		"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile("docker.io"), "enable ws-registry@docker.io.service", "start ws-registry@docker.io.service",
+		"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile("cache"), "enable ws-registry@cache.service", "start ws-registry@cache.service",
+		"create " + ConfigFile("docker.io"), "enable ws-registry@docker.io.service", "start ws-registry@docker.io.service",
 		"create " + ConfigFile("ghcr.io"), "enable ws-registry@ghcr.io.service", "start ws-registry@ghcr.io.service", "create " + values.MirrorsFile,
 	}
 	if !slices.Equal(got, want) {
@@ -98,18 +127,20 @@ func TestInstancesRestartAChangedOne(t *testing.T) {
 	}
 }
 
-// A mirror that the list lacks stops, and its config and data go. A file of another form stays.
+// A mirror that the list lacks stops, and its config and data go. The build cache stays as it
+// stands, as its name is no mirror's.
 func TestInstancesStopAGoneOne(t *testing.T) {
 	m := effecttest.NewMachine()
-	for _, f := range []string{ConfigFile("quay.io"), ConfigDir + "/cache.yml", MirrorsMount + "/quay.io/x"} {
+	for _, f := range []string{ConfigFile("quay.io"), MirrorsMount + "/quay.io/x"} {
 		m.Files[f] = []byte("x")
 	}
+	m.Files[ConfigFile(CacheName)] = CacheConfig()
 	m.Files[values.MirrorsFile] = nil
 	m.Dirs[MirrorsMount+"/quay.io"], m.Dirs[ConfigDir] = 0o700, 0o755
 	m.Dirs[unitsDir+"/multi-user.target.wants"] = 0o755
 	m.Links[unitsDir+"/multi-user.target.wants/ws-registry@quay.io.service"] = unitsDir + "/ws-registry@.service"
 	m.Links[unitsDir+"/multi-user.target.wants/ws-registry@cache.service"] = unitsDir + "/ws-registry@.service"
-	u := &effecttest.Units{States: map[string]effect.UnitState{Service("quay.io"): {Enabled: true, Active: true}}}
+	u := &effecttest.Units{States: map[string]effect.UnitState{Service("quay.io"): {Enabled: true, Active: true}, Service(CacheName): {Enabled: true, Active: true}}}
 	rs, err := Instances(m, u, values.Registry{})
 	if err != nil {
 		t.Fatal(err)
@@ -125,11 +156,11 @@ func TestInstancesStopAGoneOne(t *testing.T) {
 		}
 	}
 	for _, c := range got {
-		if strings.Contains(c, "cache") {
-			t.Errorf("a change touches the writable registry: %q", c)
+		if strings.Contains(c, CacheName) {
+			t.Errorf("a change touches the build cache: %q", c)
 		}
 	}
-	if _, ok := m.Files[ConfigDir+"/cache.yml"]; !ok {
+	if _, ok := m.Files[ConfigFile(CacheName)]; !ok {
 		t.Error("cache.yml went")
 	}
 }
@@ -238,5 +269,31 @@ func TestInstancesRefuseAFileOfTheLastRunThatIsNoTOML(t *testing.T) {
 	m.Files[values.MirrorsFile] = []byte("not toml")
 	if _, err := Instances(m, &effecttest.Units{}, twoMirrors); err == nil || !strings.Contains(err.Error(), values.MirrorsFile) {
 		t.Errorf("Instances = %v, want it to name %s", err, values.MirrorsFile)
+	}
+}
+
+// A mirror's unit waits for the mirrors' mount and writes below it alone. The cache's drop-in resets
+// that list to its own mount, and lets the unit dial the loopback alone.
+func TestServiceWritesItsOwnMountAlone(t *testing.T) {
+	read := func(name string) string {
+		data, err := fs.ReadFile(os.DirFS("files"), name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	unit, drop := read("ws-registry@.service"), read("ws-registry-cache.conf")
+	for _, want := range []string{"\nRequiresMountsFor=" + MirrorsMount + "\n", "\nReadWritePaths=" + MirrorsMount + "\n", "\nProtectSystem=strict\n"} {
+		if !strings.Contains(unit, want) {
+			t.Errorf("the unit lacks %q", want)
+		}
+	}
+	for _, want := range []string{"\nRequiresMountsFor=" + CacheMount + "\n", "\nReadWritePaths=\nReadWritePaths=" + CacheMount + "\n", "\nIPAddressDeny=any\n", "\nIPAddressAllow=localhost\n"} {
+		if !strings.Contains(drop, want) {
+			t.Errorf("the cache's drop-in lacks %q:\n%s", want, drop)
+		}
+	}
+	if strings.Contains(unit, CacheMount) || strings.Contains(drop, MirrorsMount) {
+		t.Errorf("a unit names the other's mount:\n%s\n%s", unit, drop)
 	}
 }

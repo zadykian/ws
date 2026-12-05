@@ -111,7 +111,9 @@ so while the disk has less than 20% free or the cache takes more than 80% of it.
 `WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE` set other sizes, in the format of `daemon.json`: `50G`, `50GB`
 or `50GiB`, but not `50Gi`. Cache that an image shares frees no space until the image is removed.
 `dockerd --validate` skips the cache's section, so ws's check of the values refuses a size of
-another format, and an age past 99999 days.
+another format, and an age past 99999 days. A build's cache can go to the host's registry for the
+guests' build cache instead, which a fork reads too ([The build
+cache](../registry/README.md#the-build-cache)).
 
 ## The image store and the mirrors
 

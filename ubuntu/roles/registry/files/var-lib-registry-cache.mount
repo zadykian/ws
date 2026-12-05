@@ -1,0 +1,16 @@
+[Unit]
+Description=The build cache of the guests, on its ZFS dataset
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/registry/README.md
+DefaultDependencies=no
+After=incus.service
+Wants=incus.service
+Before=umount.target
+Conflicts=umount.target
+
+[Mount]
+What=ws/registry/cache
+Where=/var/lib/registry/cache
+Type=zfs
+
+[Install]
+WantedBy=multi-user.target

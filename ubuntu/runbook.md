@@ -90,7 +90,8 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 7. The host runs a mirror of each registry of `WS_REGISTRY`, which a guest's Docker pulls through
    ([registry](roles/registry/README.md)). `mirror` sizes their dataset in the pool, which reserves
    it as a guest's disk is. A mirror keeps its port while it stays in the list, and a new one takes
-   the lowest free one.
+   the lowest free one. A writable registry at `127.0.0.1:14400` holds the guests' build cache, and
+   `cache` sizes its dataset the same way.
 
 ## The SSH keys
 
