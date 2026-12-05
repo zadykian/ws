@@ -1,6 +1,7 @@
 package handles
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -76,5 +77,48 @@ func TestProxyOfEachHandleIsTheGuests(t *testing.T) {
 	port := GitProxyGit.Proxy("/run/ws/guests/lab", 900001)
 	if _, ok := port["mode"]; ok || port["listen"] != "tcp:127.0.0.1:14380" {
 		t.Errorf("a port's device holds no mode and listens on its port: %v", port)
+	}
+}
+
+// The Nth mirror's port follows its place in the list, and its debug port stays on the host.
+func TestMirrorsPortsFollowTheList(t *testing.T) {
+	hs := Mirrors(3)
+	if len(hs) != 3 {
+		t.Fatalf("%d handles, want 3", len(hs))
+	}
+	for i, h := range hs {
+		n := i + 1
+		want := MirrorAddr(n)
+		if h.Device != "registry-mirror-"+strconv.Itoa(n) || h.Port != want || h.HostAddr != want || h.Socket != "" || h.HostFile != "" {
+			t.Errorf("mirror %d = %+v, want a port %s on both ends", n, h, want)
+		}
+	}
+	if MirrorAddr(1) != "127.0.0.1:14401" || MirrorDebugAddr(1) != "127.0.0.1:14501" {
+		t.Errorf("the first mirror: %s, debug %s", MirrorAddr(1), MirrorDebugAddr(1))
+	}
+	if got := Mirror(7); got.Device != "registry-mirror-7" || got.Port != "127.0.0.1:14407" || got != Mirrors(7)[6] {
+		t.Errorf("Mirror(7) = %+v", got)
+	}
+	if got := Mirrors(0); len(got) != 0 {
+		t.Errorf("Mirrors(0) = %v", got)
+	}
+}
+
+// A mirror's handle leaves All alone, and no mirror's port meets a fixed handle's or another range.
+func TestMirrorsLeaveAllAlone(t *testing.T) {
+	if len(All()) != 6 {
+		t.Errorf("All holds %d handles, want 6", len(All()))
+	}
+	taken := map[string]bool{}
+	for _, h := range All() {
+		taken[h.Listen()] = true
+	}
+	for _, h := range Mirrors(MaxMirrors) {
+		if taken["tcp:"+h.Port] {
+			t.Errorf("%s meets a fixed handle at %s", h.Device, h.Port)
+		}
+	}
+	if MirrorBase+MaxMirrors >= MirrorDebugBase {
+		t.Errorf("the mirrors' ports reach the debug range")
 	}
 }
