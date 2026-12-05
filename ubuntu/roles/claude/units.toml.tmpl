@@ -25,10 +25,18 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "te
 after = "state/claude-telemetry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "share"], check = ["{{ self }}", "ubuntu", "guest", "claude", "share", "--check"] }
 
+# claude offers the skill by its description, and a fork inherits it by its clone. Its first line is
+# the frontmatter's, which claude reads from line 1 alone, so the mark is a line of the YAML.
+[file.claude-skill-fork]
+after = "state/claude-share"
+path = "/root/.claude/skills/fork/SKILL.md"
+owner = "root"
+source = "files/skill-fork.md"
+
 # The toolkit's marketplace and plugins, for root and every project of root's, then the marketplaces
 # of WS_CLAUDE_MARKETPLACES: the last of claude's units that writes its settings.
 [state.claude-plugins]
-after = "state/claude-share"
+after = "file/claude-skill-fork"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "plugins"], check = ["{{ self }}", "ubuntu", "guest", "claude", "plugins", "--check"] }
 
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older

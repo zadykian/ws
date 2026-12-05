@@ -57,6 +57,12 @@ func TestClaudeShareRunsAfterTelemetry(t *testing.T) {
 	beforeOn(t, "guest", "state/claude-share", "state/claude-plugins")
 }
 
+// The unit runs after the share, so that the home it writes into is the one the links stand in.
+func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
+	beforeOn(t, "guest", "state/claude-share", "file/claude-skill-fork")
+	beforeOn(t, "guest", "file/claude-skill-fork", "state/claude-plugins")
+}
+
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The
 // host's collector starts after SigNoz's sync, so its chain holds it. A guest loads no unit of
 // SigNoz's, and its chain holds the .deb alone.
