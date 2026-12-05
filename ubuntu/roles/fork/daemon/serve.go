@@ -88,20 +88,23 @@ func (s *Service) Limits() Limits {
 // connection. It reads the limits and the instances first, and listens on the host's own socket and
 // on each guest's.
 func (s *Service) Run(ctx context.Context) error {
-	s.reader = &Reader{M: s.M, Now: time.Now, TTL: treeTTL}
-	s.attached = map[string]*attachment{}
-	s.total = make(chan struct{}, s.PerService)
-	s.base = ctx
 	limits, err := s.Load(ctx)
 	if err != nil {
 		return err
 	}
-	s.limits = limits
 	ln, err := s.Listen(s.RootSocket, rootSocketMode)
 	if err != nil {
 		return err
 	}
+	// Each write is under mu, as a reload or Limits may read the state while the service starts.
+	s.mu.Lock()
+	s.reader = &Reader{M: s.M, Now: time.Now, TTL: treeTTL}
+	s.attached = map[string]*attachment{}
+	s.total = make(chan struct{}, s.PerService)
+	s.base = ctx
+	s.limits = limits
 	s.root = &attachment{ln: ln, slots: make(chan struct{}, s.PerListener)}
+	s.mu.Unlock()
 	s.wg.Go(func() { s.accept(s.root, Caller{Root: true}) })
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
