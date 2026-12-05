@@ -57,13 +57,15 @@ type Service struct {
 	// Parts are the lifecycle's shares of a fork.
 	Parts []Part
 	// Clean reports that a fork holds no work that its removal would lose, and Busy that it runs a
-	// command. Where one is unset, no fork is clean, or none is busy. Now gives a fork's birth.
+	// command, which New sets. Where one is unset, no fork is clean, or none is busy. Now gives a
+	// fork's birth.
 	Clean, Busy func(context.Context, Node) (bool, error)
 	Now         func() time.Time
 
 	ops      []Operation
 	reader   *Reader
 	creating creates
+	execs    execs
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex
@@ -90,6 +92,7 @@ func New(m effect.Machine, listen ListenFunc, load func(context.Context) (Limits
 	}
 	s.Parts = parts(s)
 	s.Now = time.Now
+	s.Busy = s.busy
 	return s
 }
 
