@@ -52,5 +52,7 @@ root, so it reads what root owns. A new pin of the binary reaches a running mirr
 restart, which a changed config makes too.
 
 `/etc/ws/registry/mirrors.toml` names each mirror for the guests: its upstream, the upstream's
-server and its address, as `http://127.0.0.1:14401`. It holds no credential. Each guest holds a
-device for each mirror ([The links to the mirrors](../incus/handles.md#the-links-to-the-mirrors)).
+server and its address, as `http://127.0.0.1:14401`. It holds no credential. `state/incus-guests`
+runs after `state/registry-instances`, pushes the file to every guest and fails where the host lacks
+it. Each guest holds a device for each mirror ([The links to the
+mirrors](../incus/handles.md#the-links-to-the-mirrors)).
