@@ -32,7 +32,7 @@ func readyOf(m *effecttest.Machine, dryRun bool) (string, error) {
 }
 
 func TestReadyAsksNoStatusWithNoProfile(t *testing.T) {
-	m := switchMachine("none")
+	m := switchMachine()
 	if _, err := readyOf(m, false); err != nil {
 		t.Fatal(err)
 	}

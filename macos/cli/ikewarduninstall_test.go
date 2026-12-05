@@ -19,7 +19,7 @@ func withProfile(m *effecttest.Machine) {
 }
 
 func TestIkewardUninstallTurnsTheVPNOffFirst(t *testing.T) {
-	p, m := switchFixture("none")
+	p, m := switchFixture()
 	withProfile(m)
 	if status, _, stderr := runWs(p, "macos", "ikeward", "uninstall"); status != 0 {
 		t.Fatalf("uninstall: status = %d, stderr = %q", status, stderr)
@@ -31,7 +31,7 @@ func TestIkewardUninstallTurnsTheVPNOffFirst(t *testing.T) {
 }
 
 func TestIkewardUninstallWithNoProfileCallsNoSudo(t *testing.T) {
-	p, m := switchFixture("none")
+	p, m := switchFixture()
 	status, stdout, stderr := runWs(p, "macos", "ikeward", "uninstall")
 	if status != 0 || rooted(m.Calls) || !strings.Contains(stdout, "changes nothing") {
 		t.Errorf("status = %d, stdout = %q, stderr = %q, calls = %q; want nothing done, and no sudo", status, stdout,
@@ -40,7 +40,7 @@ func TestIkewardUninstallWithNoProfileCallsNoSudo(t *testing.T) {
 }
 
 func TestIkewardUninstallFailsAndNamesItselfAgain(t *testing.T) {
-	p, m := switchFixture("none")
+	p, m := switchFixture()
 	withProfile(m)
 	m.Results[ikewardUninstall] = effecttest.Result{Err: exitError(1)}
 	status, _, stderr := runWs(p, "macos", "ikeward", "uninstall")
