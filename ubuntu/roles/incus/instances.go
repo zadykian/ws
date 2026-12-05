@@ -9,6 +9,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -34,10 +35,14 @@ func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
 }
 
 // Strays are the guests of ws that Incus holds and the list lacks: instances that take the
-// profile ws and carry another name than the list's. ws deletes none, and reports them.
+// profile ws and carry another name than the list's. ws deletes none, and reports them. A fork,
+// which names its parent, is the fork service's, whatever its profiles.
 func Strays(all []Instance, guests []values.Guest) []string {
 	var names []string
 	for _, i := range all {
+		if _, fork := i.Config[handles.ParentKey]; fork {
+			continue
+		}
 		if slices.Contains(i.Profiles, ProfileName) && !slices.ContainsFunc(guests, func(g values.Guest) bool { return g.Name == i.Name }) {
 			names = append(names, i.Name)
 		}
