@@ -10,8 +10,8 @@ import (
 )
 
 // firstInstance is the place of the first guest's instance among the guests' steps, after the
-// directories' file and the directories.
-const firstInstance = 2
+// directories' file, the directories and the guest's Docker volume.
+const firstInstance = 3
 
 // The file holds a line a guest of ws's, a stray too, as a stray keeps its sockets until its removal.
 func TestGuestsWriteTheTmpfilesLineOfEachGuest(t *testing.T) {
