@@ -20,11 +20,12 @@ boot. Each of the bootstrap's reloads draws the run's random delay again, and on
 past: an upgrade then holds dpkg's lock under the bootstrap.
 
 The runner's `/etc/ws/values.yml` sets a zram device of 64 MiB, which base makes and swaps to in
-place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop device, which
+place of waagent's swap file. Incus's pool is a sparse file of 48 GiB on a loop device, which
 `WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. It sets `WS_SLOT` 2 and declares
-`ci`, with 4 CPUs, 6 GiB of memory and 24 GiB of disk. `ci`'s own values are a bare `---`. The cases
-are [host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
-`ci` by `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host. Last,
+`ci`, with 4 CPUs, 6 GiB of memory, 24 GiB of disk and 8 GiB of Docker's volume. `ci`'s own values
+are a bare `---`. The cases are [host-checks.sh](../host-checks.sh) on the host, then
+[guest-checks.sh](../guest-checks.sh) in `ci` by `incus exec`, and
+[secrets-key-checks.sh](../secrets-key-checks.sh) on the host. Last,
 [rex-restart-checks.sh](../rex-restart-checks.sh) restarts `ci`: Rex must list its session again.
 
 CI builds ws from the tree, never from a release. The tree goes in `/opt/ws`, root's alone, and
@@ -223,16 +224,15 @@ secrets key's recipient and its fingerprint. `systemd-creds decrypt` of each cre
 value back, the key's newlines too, root's at 600, and the host holds no
 `/etc/ws/git-tokens.toml`. The host's `claude.env`, root's at 600, sets the endpoint, and its
 config's `metrics/claude` takes `otlp` and `otlp/guests`. `ci` holds no `claude.env` and its config
-no `otlp_grpc/claude`
-([claude's metrics elsewhere](../../ubuntu/roles/otelcol/README.md#claudes-metrics-elsewhere)). The
-plan exits 0, and a second run keeps the secrets key and the credentials byte for byte. So does a
-run without `--secrets`, which runs the task as the clone stands, and its plan exits 0. The timer is
-on, and a run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does
-`ws-secrets-fetch.service` started by systemd, whose `ExecStart=` runs
-`ws ubuntu host setup --in-place --secrets` by the job's build, and journald drops its lines with a
-token's shape ([journal-checks.sh](../journal-checks.sh)). A credential with a byte changed fails
-the run, names the keys' reset, and keeps the case's bytes. The case then puts the first back, and a
-run runs.
+no `otlp_grpc/claude` ([claude's metrics
+elsewhere](../../ubuntu/roles/otelcol/README.md#claudes-metrics-elsewhere)). The plan exits 0, and a
+second run keeps the secrets key and the credentials byte for byte. So does a run without
+`--secrets`, which runs the task as the clone stands, and its plan exits 0. The timer is on, and a
+run with `WS_SECRETS_IF_MOVED=1` stops where nothing moved. So does `ws-secrets-fetch.service`
+started by systemd, whose `ExecStart=` runs `ws ubuntu host setup --in-place --secrets` by the job's
+build, and journald drops its lines with a token's shape
+([journal-checks.sh](../journal-checks.sh)). A credential with a byte changed fails the run, names
+the keys' reset, and keeps the case's bytes. The case then puts the first back, and a run runs.
 
 [git-proxy-checks.sh](../git-proxy-checks.sh) then tries `ci`'s
 [git proxy](../../ubuntu/roles/gitproxy/README.md). Its socket is root's at 0666, `ci`'s id reaches
