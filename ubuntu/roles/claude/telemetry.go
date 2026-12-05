@@ -36,15 +36,7 @@ type Telemetry struct {
 	Env map[string]string
 }
 
-func (t Telemetry) file() claudecfg.File { return UserFile(t.M, t.User) }
-
-// UserFile is the user's settings file, written through the user's account, which runs a command
-// as root alone.
-func UserFile(m effect.Machine, u account.User) claudecfg.File {
-	return claudecfg.File{M: m, Home: u.Home, Pass: func(ctx context.Context, stdin []byte, name string, args ...string) error {
-		return u.PassInput(ctx, m, stdin, name, args...)
-	}}
-}
+func (t Telemetry) file() claudecfg.File { return userFile(t.M, t.User) }
 
 // report names the keys set and removed, never the file's other content: it may hold tokens.
 func (t Telemetry) report(edit claudecfg.EnvEdit, created bool) string {
