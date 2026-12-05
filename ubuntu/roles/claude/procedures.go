@@ -1,5 +1,6 @@
 // Package claude is the claude role's procedures, which no kind holds: claude's user settings,
-// telemetry, plugin marketplaces and the toolkit's plugins. Commands of ws run them for the role's units. See ubuntu/roles/claude/README.md.
+// telemetry, plugin marketplaces and the toolkit's plugins. Commands of ws run them for the role's
+// units. See ubuntu/roles/claude/README.md.
 package claude
 
 import (
