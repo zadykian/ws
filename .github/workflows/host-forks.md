@@ -29,7 +29,7 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 
 ## 20-create.sh
 
-`ci` runs `fork --name c1 -- true`, and a trap removes the fork by `fork --rm`, or by Incus.
+`ci` runs `fork --name c1 -- true`, and a trap removes the fork by `fork remove`, or by Incus.
 
 - The fork is `ci-N`, its parent `ci`, its label `c1`, its id above `ci`'s. The label again makes
   none.
@@ -53,6 +53,21 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
   stays active.
 - `nc` in the fork reads `SSH-` from its sshd, the path of a ProxyCommand.
 - `fork --rm -- true` leaves no fork.
+
+## 70-remove.sh
+
+`ci` holds `/root/g`, a repository with a commit and a dirty file, and makes forks for it by
+`fork --name`. Each runs `fork remove`, and a trap removes what stays.
+
+- A fork with its parent's dirt and commit alone goes, and `ci` lists it no more.
+- A fork that changed a file, and one that made a commit, stay with exit 3, and the refusal names
+  `/root/g` and the commits. `--force` removes each.
+- A fork with a fork of its own stays with exit 3, and the refusal names its fork. `--tree`
+  removes both, its fork first.
+
+Unproved until the job runs: that a clone keeps each file's ctime and the parent's reflog, and that
+no first boot touches a repository. So are `stat --printf` in the guests' image, and git's exit 128
+through `incus exec`.
 
 ## 90-sem.sh
 
