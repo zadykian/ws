@@ -55,6 +55,8 @@ type Service struct {
 	WriteWait   time.Duration
 	PerListener int
 	PerService  int
+	// Parts are the lifecycle's shares of a fork.
+	Parts []Part
 
 	ops    []Operation
 	reader *Reader
@@ -67,14 +69,20 @@ type Service struct {
 	stopped  bool
 	total    chan struct{}
 	wg       sync.WaitGroup
+
+	// life keeps a reload's read and its change of the listeners apart from a fork's listen and
+	// drop. A stale read so neither closes nor opens a fork's listener.
+	life sync.RWMutex
 }
 
 // New returns the service of the host that m runs on.
 func New(m effect.Machine, listen ListenFunc, load func(context.Context) (Limits, error)) *Service {
-	return &Service{
+	s := &Service{
 		M: m, Listen: listen, Load: load, Log: func(string) {}, Dir: handles.GuestsDir, RootSocket: RootSocket, ops: operations(),
 		FirstFrame: firstFrameWait, WriteWait: writeWait, Present: present, PerListener: perListener, PerService: perService,
 	}
+	s.Parts = parts(s)
+	return s
 }
 
 // Limits returns the bounds that the service holds.
@@ -143,13 +151,16 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 		s.mu.Lock()
 		s.limits = limits
 		s.mu.Unlock()
-		s.reader.Invalidate()
 	}
+	s.life.Lock()
+	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
+		s.life.Unlock()
 		return wire.ReloadReply{}, err
 	}
 	missing := s.reconcile(tree, !check)
+	s.life.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return wire.ReloadReply{Limits: s.limits.Wire(), Listeners: s.attachedNames(), Missing: missing}, nil
