@@ -147,10 +147,3 @@ func forkExit(err error) error {
 	}
 	return err
 }
-
-// forkReload asks the host's fork service to read the guests' directories again, as guests remove
-// does. A reply that lists a missing guest is no fault here.
-func forkReload(ctx context.Context) error {
-	_, err := client.Reload(ctx, daemon.RootSocket, false)
-	return err
-}
