@@ -3,7 +3,7 @@
 # A guest sends from its own address alone, in the bridge's subnet. Incus's MAC filter holds its
 # MAC, and this table holds its addresses. It filters at the bridge, from a guest's port, before any
 # ACL. An ARP sender or a source address in the bridge's subnet or the tunnel's slots must be one
-# that the port owns. The slot's address of a guest is its own. A lease asked from 0.0.0.0 passes
+# that the port owns. A guest's slot addresses, its tunnel's and its host's, are its own. A lease asked from 0.0.0.0 passes
 # too. Any other IPv4 source drops: Incus's NAT rewrites the bridge's subnet alone, so it would
 # leave the host unchanged.
 #
@@ -23,7 +23,7 @@ destroy table bridge ws_sources
 destroy table ip ws_guest_out
 
 table bridge ws_sources {
-    # An address of a guest, its slot's too, with the port that carries it.
+    # An address of a guest, its slot addresses too, with the port that carries it.
     set owned4 {
         type ipv4_addr . ifname
 {{- if .Incus.Guests }}
@@ -67,9 +67,12 @@ table bridge ws_sources {
 # ws-egress-vpn after this file reloads. It spares a guest's own tunnel, as a floor may cover the
 # slots where no guest is private. No other forward leaves by ikeward0, a guest's, a container's or
 # a peer's. The last drop names no source, so it holds with no VPN too, and ends the chain.
+# The first drops what Docker's bridges forward into incusbr0 as a new connection: Docker
+# masquerades it as the bridge's address, which ws-ingress lets reach TCP 22.
 table ip ws_guest_out {
     chain forward {
         type filter hook forward priority -300; policy accept;
+        iifname { "docker0", "br-*" } oifname "incusbr0" ct state != { established, related } drop
 {{- range .Incus.Guests }}{{ if .Link }}
 {{- if .Private }}
         iifname "ikeward0" oifname "{{ .Link }}" ct state established,related accept

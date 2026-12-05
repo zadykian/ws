@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-const guestsFile = "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
+const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
 
 // labPub is the .pub of lab's key on the host, and labPubPush its push to lab, as root's and 0644.
 const (

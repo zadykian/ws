@@ -8,7 +8,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-const twoGuests = `WS_INCUS_GUESTS:
+const twoGuests = `WS_SLOT: 9
+WS_INCUS_GUESTS:
   - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}
   - {name: build-2, address: 10.100.0.11, cpu: 2, memory: 4096MiB, disk: 1TiB}
 `
@@ -124,5 +125,42 @@ func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
 				t.Errorf("%s: ParseHost = %v, want the host's key taken", line, err)
 			}
 		}
+	}
+}
+
+func TestParseHostRefusesGuestsWithOneLastByteOrAnEdgeOne(t *testing.T) {
+	bridge := "WS_INCUS_BRIDGE_ADDRESS: 10.100.0.1/16\nWS_SLOT: 9\n"
+	for name, tc := range map[string]struct{ guests, want string }{
+		"one last byte": {"  - {name: lab, address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB}\n" +
+			"  - {name: build, address: 10.100.1.10, cpu: 1, memory: 1GiB, disk: 1GiB}\n", "both end in .10"},
+		"last byte 0":   {"  - {name: lab, address: 10.100.1.0, cpu: 1, memory: 1GiB, disk: 1GiB}\n", "ends in .0"},
+		"last byte 255": {"  - {name: lab, address: 10.100.1.255, cpu: 1, memory: 1GiB, disk: 1GiB}\n", "ends in .255"},
+	} {
+		if _, err := ParseHost([]byte(bridge + "WS_INCUS_GUESTS:\n" + tc.guests)); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: ParseHost = %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
+	m := guestMachine(map[string]string{"lab": "WS_TUNNEL_ADDRESS: 10.99.1.1/24\n", "build": "WS_TUNNEL_ADDRESS: 10.99.2.1/24\n"})
+	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
+	h, err := LoadHost(m, "/etc/ws/values.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var routed []string
+	for _, g := range h.Incus.Guests {
+		routed = append(routed, g.RoutedAddress())
+	}
+	if !slices.Equal(routed, []string{"10.99.9.10", "10.99.9.11"}) {
+		t.Errorf("routed = %v, want the last bytes of the bridge addresses in slot 9", routed)
+	}
+	want := []Source{{"10.100.0.10", "ws-lab"}, {"10.99.1.1", "ws-lab"}, {"10.99.9.10", "ws-lab"}}
+	if got := h.Incus.Guests[0].Sources(); !slices.Equal(got, want) {
+		t.Errorf("Sources = %v, want %v", got, want)
+	}
+	if got := (Guest{Address: "10.100.0.10"}).RoutedAddress(); got != "" {
+		t.Errorf("a guest of no host slot is routed to %q", got)
 	}
 }

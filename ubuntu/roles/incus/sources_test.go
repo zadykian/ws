@@ -12,7 +12,7 @@ import (
 )
 
 // sourcesGuests are a host's values with two guests, lab in slot 1 and build in none.
-const sourcesGuests = "WS_INCUS_GUESTS:\n" +
+const sourcesGuests = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
 	"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n" +
 	"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n"
 
@@ -85,6 +85,20 @@ func TestGuestOutDropsEveryForwardOutTheVPN(t *testing.T) {
 		if len(rules) == 0 || rules[len(rules)-1] != `oifname "ikeward0" drop` {
 			t.Errorf("%s: ws_guest_out's forward chain is\n%s\nwant it to end with the drop out ikeward0",
 				name, strings.Join(rules, "\n"))
+		}
+	}
+}
+
+const dockerDrop = `iifname { "docker0", "br-*" } oifname "` + BridgeName + `" ct state != { established, related } drop`
+
+// Docker accepts its bridges' forwards before ufw and masquerades them out of incusbr0 as the
+// bridge's address, which ws-ingress allows on TCP 22. So the table drops a container's new
+// connection into the bridge, and a spoofed 100.64.0.0/10 source with it.
+func TestGuestOutDropsWhatDockerForwardsIntoTheBridge(t *testing.T) {
+	for name, yml := range map[string]string{"no guest": "", "two guests": sourcesGuests} {
+		rules := chainRules(sourcesTable(t, yml), "table ip ws_guest_out {\n    chain forward {\n")
+		if len(rules) < 2 || rules[1] != dockerDrop {
+			t.Errorf("%s: ws_guest_out's forward chain is\n%s\nwant %q first", name, strings.Join(rules, "\n"), dockerDrop)
 		}
 	}
 }

@@ -6,13 +6,22 @@
 		"tag:ws-host": ["autogroup:admin"],
 	},
 
-	// A member's device reaches each port of a host. No rule has a host as its source, so a
-	// host reaches nothing. The empty list keeps the older allow-all default from applying.
+	// A host advertises its slot, a /24 of 10.99.0.0/20, and the policy approves it, as no
+	// other route or exit node.
+	"autoApprovers": {
+		"routes": {
+			"10.99.0.0/20": ["tag:ws-host"],
+		},
+	},
+
+	// A member's device reaches each port of a host, and of the hosts' slots. No rule has a host
+	// as its source, so a host reaches nothing. The empty list keeps the older allow-all default
+	// from applying.
 	"acls": [],
 	"grants": [
 		{
 			"src": ["autogroup:member"],
-			"dst": ["tag:ws-host"],
+			"dst": ["tag:ws-host", "10.99.0.0/20"],
 			"ip":  ["*"],
 		},
 	],

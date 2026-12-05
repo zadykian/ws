@@ -134,19 +134,20 @@ func TestIncusPoolWithNoDeviceFailsNamingTheKey(t *testing.T) {
 	}
 }
 
-func TestIncusUFWLetsDHCPInAndRoutesTheBridge(t *testing.T) {
+func TestIncusUFWLetsDHCPInAndRoutesTheBridgeAndTheTailnet(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[ufw.UserRules] = nil
 	want := []string{
 		"ufw allow in on incusbr0 from any to any port 67 proto udp",
 		"ufw route allow in on incusbr0 from any to any",
+		"ufw route allow in on tailscale0 out on incusbr0 from any to any",
 	}
 	for _, w := range want {
-		m.Results[w+" comment incus: DHCP and routes from the guests"] = effecttest.Result{}
+		m.Results[w+" comment incus: DHCP and routes to and from the guests"] = effecttest.Result{}
 	}
 	got := applyUnit(t, incusUnits(t, m), "state/incus-ufw")
 	if len(got) != len(want) {
-		t.Fatalf("plan %q, want the two rules", got)
+		t.Fatalf("plan %q, want the three rules", got)
 	}
 	for _, w := range want {
 		if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, w) }) {
@@ -154,8 +155,8 @@ func TestIncusUFWLetsDHCPInAndRoutesTheBridge(t *testing.T) {
 		}
 	}
 	for _, c := range m.Calls {
-		if strings.Contains(c, "53") || strings.Contains(c, "out on") {
-			t.Errorf("call %q: DNS stays shut, and no rule names an out interface", c)
+		if strings.Contains(c, "53") || strings.Contains(c, "out on") && !strings.Contains(c, "on tailscale0 out on incusbr0") {
+			t.Errorf("call %q: DNS stays shut, and no rule but the tailnet's names an out interface", c)
 		}
 	}
 }
@@ -271,7 +272,7 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 
 func TestIncusIngressAllowsEachGuestsPeers(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_TUNNEL_PORT: 51821\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
@@ -285,7 +286,7 @@ func TestIncusIngressAllowsEachGuestsPeers(t *testing.T) {
 
 func TestIncusIngressRefusesAGuestOfTheHostsOwnSlot(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB}\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
 	if err := runIncus(m, "ingress"); err == nil || !strings.Contains(err.Error(), "slot 0") {
 		t.Errorf("ingress = %v, want a refusal that names slot 0", err)

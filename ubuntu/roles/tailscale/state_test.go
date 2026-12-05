@@ -33,8 +33,13 @@ func prefsJSON(netfilter int, dns, routes bool, apply string) []byte {
 		return "false"
 	}
 	return []byte(`{"ControlURL": "https://login.tailscale.com", "RouteAll": ` + b(routes) + `, "CorpDNS": ` + b(dns) +
-		`, "NetfilterMode": ` + strconv.Itoa(netfilter) + `, "AdvertiseTags": ["tag:ws-host"], "AutoUpdate": {"Check": true, "Apply": ` +
+		`, "NetfilterMode": ` + strconv.Itoa(netfilter) + `, "NoSNAT": true, "AdvertiseRoutes": null, "AdvertiseTags": ["tag:ws-host"], "AutoUpdate": {"Check": true, "Apply": ` +
 		apply + `}, "Config": {"PrivateNodeKey": "privkey:made-up-node-key"}}`)
+}
+
+// prefsWith is the settled prefs with the two route settings said by the text, as `"NoSNAT": true`.
+func prefsWith(routes string) []byte {
+	return []byte(strings.Replace(string(prefsJSON(0, false, false, "false")), `"NoSNAT": true, "AdvertiseRoutes": null`, routes, 1))
 }
 
 // nodeMachine is a machine with the client, in a state, with the prefs.
@@ -51,7 +56,7 @@ func TestReadsAMissingClientAsAnEmptyNode(t *testing.T) {
 	if err != nil || n.installed {
 		t.Errorf("read = %+v, %v; want a node with no client", n, err)
 	}
-	if d := n.differences(); len(d) != 1 || d[0] != "tailscale is not installed" {
+	if d := n.differences(""); len(d) != 1 || d[0] != "tailscale is not installed" {
 		t.Errorf("differences = %q", d)
 	}
 }
@@ -63,7 +68,7 @@ func TestReadsALoggedOutNodeThatExitsNonZero(t *testing.T) {
 	if err != nil || n.joined() {
 		t.Fatalf("read = %+v, %v; want a node that is not joined", n, err)
 	}
-	if d := n.differences(); len(d) != 1 || !strings.Contains(d[0], "NeedsLogin") {
+	if d := n.differences(""); len(d) != 1 || !strings.Contains(d[0], "NeedsLogin") {
 		t.Errorf("differences = %q, want the state", d)
 	}
 }
@@ -99,17 +104,19 @@ func TestDifferencesAreOneForEachSetting(t *testing.T) {
 		"routes":         {prefsJSON(0, false, true, "false"), "the tailnet's routes are on"},
 		"auto-update":    {prefsJSON(0, false, false, `"unset"`), "auto-update is not off"},
 		"auto-update on": {prefsJSON(0, false, false, "true"), "auto-update is not off"},
+		"masquerade":     {prefsWith(`"NoSNAT": false, "AdvertiseRoutes": null`), "the node masquerades the subnet routes it serves"},
+		"other routes":   {prefsWith(`"NoSNAT": true, "AdvertiseRoutes": ["10.99.3.0/24"]`), "the advertised routes are others"},
 	} {
 		n, err := read(t.Context(), nodeMachine(statusJSON("Running", Tag), c.prefs))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d := n.differences(); len(d) != 1 || d[0] != c.want {
+		if d := n.differences(""); len(d) != 1 || d[0] != c.want {
 			t.Errorf("%s: differences = %q, want %q", name, d, c.want)
 		}
 	}
 	n, _ := read(t.Context(), nodeMachine(statusJSON("Running", Tag), prefsJSON(0, false, false, "false")))
-	if d := n.differences(); len(d) != 0 {
+	if d := n.differences(""); len(d) != 0 {
 		t.Errorf("a node of the role's settings differs: %q", d)
 	}
 }
@@ -120,7 +127,7 @@ func TestANodeWithNoTagOrAnotherDiffers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d := n.differences(); len(d) != 1 || !strings.Contains(d[0], Tag) {
+		if d := n.differences(""); len(d) != 1 || !strings.Contains(d[0], Tag) {
 			t.Errorf("tags %q: differences = %q, want the tag", tags, d)
 		}
 	}
