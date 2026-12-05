@@ -1,0 +1,5 @@
+# fork's lines for every guest: the command fork, and nc, which a ProxyCommand runs in a fork to
+# reach its sshd.
+[bootstrap.packages]
+"apt:netcat-openbsd" = "latest"
+"ws:file/fork-command" = "in-sync"

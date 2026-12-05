@@ -1,0 +1,137 @@
+package cli
+
+import (
+	"encoding/json"
+	"net"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/spf13/cobra"
+
+	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+)
+
+// runService is a fork service that makes the fork lab-1, and runs each exec by writing its
+// command's words and exiting with exit. It keeps each request.
+type runService struct {
+	mu       sync.Mutex
+	creates  []wire.CreateRequest
+	execs    []wire.ExecRequest
+	exit     int
+	existing bool
+}
+
+func (s *runService) listen(t *testing.T) string {
+	dir, err := os.MkdirTemp("", "fk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	path := filepath.Join(dir, "s.sock")
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			s.answer(t, conn)
+		}
+	}()
+	return path
+}
+
+func (s *runService) answer(t *testing.T, conn net.Conn) {
+	defer func() { _ = conn.Close() }()
+	frame, err := wire.ReadFrame(conn, wire.MaxRequest)
+	var req wire.Request
+	if err != nil || wire.Decode(frame.Payload, &req) != nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var data any
+	switch req.Op {
+	case wire.OpCreate:
+		var args wire.CreateRequest
+		_ = json.Unmarshal(req.Args, &args)
+		s.creates = append(s.creates, args)
+		data = wire.CreateReply{Fork: wire.Entry{Name: "lab-1"}, New: !s.existing}
+	case wire.OpExec:
+		var args wire.ExecRequest
+		_ = json.Unmarshal(req.Args, &args)
+		s.execs = append(s.execs, args)
+		_ = wire.WriteFrame(conn, wire.TypeStarted, nil)
+		words, _ := json.Marshal(args.Argv)
+		_ = wire.WriteFrame(conn, wire.TypeOut, words)
+		data = wire.ExecReply{Exit: s.exit}
+	}
+	payload, _ := json.Marshal(reply(t, data))
+	_ = wire.WriteFrame(conn, wire.TypeReply, payload)
+}
+
+// fork run makes or takes the fork by its label for the directory, then runs CMD there, its flags
+// its own, with TERM alone of the env.
+func TestForkRunCreatesThenExecs(t *testing.T) {
+	s := &runService{}
+	sock := s.listen(t)
+	e := clitest.WithEnv(clitest.Env(), map[string]string{"TERM": "xterm-256color", "HOME": "/root"})
+	status, out, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run", "--name", "fix", "--dir", "src", "--rm", "--", "make", "--name", "x")
+	if status != 0 || out != `["make","--name","x"]` || errs != "fork: made lab-1\n" {
+		t.Fatalf("status %d, out %q, errs %q", status, out, errs)
+	}
+	want := wire.ExecRequest{Name: "lab-1", Argv: []string{"make", "--name", "x"}, Dir: "/p/src", Term: "xterm-256color", Remove: true}
+	if len(s.creates) != 1 || s.creates[0] != (wire.CreateRequest{Label: "fix", Dir: "/p/src"}) || len(s.execs) != 1 || !reflect.DeepEqual(s.execs[0], want) {
+		t.Errorf("creates %+v, execs %+v", s.creates, s.execs)
+	}
+}
+
+// With no CMD the service runs a login shell, in the directory that ws runs in.
+func TestForkRunDefaultsToALoginShell(t *testing.T) {
+	s := &runService{existing: true}
+	sock := s.listen(t)
+	e := clitest.Env()
+	status, _, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run")
+	if status != 0 || errs != "" || len(s.execs) != 1 || len(s.execs[0].Argv) != 0 || s.execs[0].Dir != "/p" || s.execs[0].Term != "" {
+		t.Errorf("status %d, errs %q, execs %+v", status, errs, s.execs)
+	}
+}
+
+// The exit code is CMD's, with nothing of ws's own on stderr. CMD is what follows the --, as a
+// ProxyCommand writes it.
+func TestForkExitCodeIsCMDs(t *testing.T) {
+	s := &runService{exit: 7}
+	sock := s.listen(t)
+	e := clitest.Env()
+	status, out, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "exec", "lab-1", "--", "false", "--")
+	if status != 7 || out != `["false","--"]` || errs != "" || len(s.creates) != 0 || s.execs[0].Name != "lab-1" || s.execs[0].Dir != "" {
+		t.Errorf("status %d, out %q, errs %q, creates %+v, execs %+v", status, out, errs, s.creates, s.execs)
+	}
+}
+
+// The guest's command fork runs ws's fork run, with its arguments whole.
+func TestForkCommandRunsForkRun(t *testing.T) {
+	text, err := os.ReadFile("../roles/fork/files/fork")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(text)), "\n")
+	last := strings.Fields(lines[len(lines)-1])
+	if len(last) != 7 || last[0] != "exec" || last[1] != "/usr/local/bin/ws" || last[6] != `"$@"` {
+		t.Fatalf("the last line %q runs no ws with the arguments", last)
+	}
+	root := enginecli.Root(clitest.Env(), Command(clitest.Env()))
+	if c, rest, err := root.Find(last[2:6]); err != nil || len(rest) != 0 || c.CommandPath() != "ws ubuntu guest fork run" {
+		t.Errorf("%q finds %v, %q, %v", last[2:6], c, rest, err)
+	}
+}

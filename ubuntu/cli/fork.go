@@ -9,8 +9,8 @@ import (
 
 // newForkCmd returns ws ubuntu guest fork: what a guest asks of the host's fork service, on the
 // socket of its handle.
-func newForkCmd(socket string) *cobra.Command {
-	return enginecli.Group("fork", "the forks of this guest, kept by the host's fork service", forkList(socket))
+func newForkCmd(p enginecli.Env, socket string) *cobra.Command {
+	return enginecli.Group("fork", "the forks of this guest, kept by the host's fork service", forkExec(p, socket), forkList(socket), forkRun(p, socket))
 }
 
 // forkList returns ws ubuntu guest fork list.
