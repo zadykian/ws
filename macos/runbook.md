@@ -106,16 +106,17 @@ guests take the account's from GitHub as any host's do.
 A guest needs none on the Mac: its host keeps its secrets, and `ws macos secrets add` takes the
 host alone. Read the host's, as below.
 
-1. Read ws's key with `ssh-keyscan -t ed25519 ADDRESS`, ADDRESS being ws's LAN address, or the
-   router's name and port off the LAN. A new ws has a lease from the router's pool.
+1. Read ws's key with `ssh-keyscan -t ed25519 NAME.local`, NAME being the host's name, or with
+   the router's name and port off the LAN. A new ws has a lease from the router's pool.
 2. At ws's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints ws's own
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
-3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with NAME, the server's name, in
-   place of the address. A new ws faces the internet until its `security` role runs.
+3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with NAME, the server's name,
+   in place of the scan's first field. A new ws faces the internet until its `security` role runs.
 
 ## Login
 
-Log in with `ssh -o HostName=ADDRESS NAME`, as the tunnel is not up yet. It must log in as root by
+Log in with `ssh -o HostName=NAME.local NAME`, as the tunnel is not up yet. The host announces
+its name by mDNS ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It must log in as root by
 the Mac's key, which root took from GitHub ([The server's runbook](../ubuntu/runbook.md)). A cloud
 VM holds no user but root: its cloud-config takes `disable_root: false` and `users: []`, or
 `userdel -r` takes the provider's user ([The steps by hand](../ubuntu/runbook.md#the-steps-by-hand)).
