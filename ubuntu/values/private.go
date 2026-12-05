@@ -73,7 +73,7 @@ func (i Incus) PrivateGuest() (Guest, bool) {
 }
 
 // privateCheck refuses what the guests' own files ask of the VPN and the host cannot give. A guest
-// whose file did not read holds its reason, which GuestTunnels gives.
+// whose file did not read holds its reason, which Own gives.
 func (h Host) privateCheck() error {
 	var private []string
 	for _, g := range h.Incus.Guests {

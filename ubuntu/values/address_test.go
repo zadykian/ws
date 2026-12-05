@@ -1,6 +1,7 @@
 package values
 
 import (
+	"net/netip"
 	"slices"
 	"testing"
 )
@@ -35,4 +36,20 @@ func TestAddressProblems(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBroadcastIsTheLastAddress(t *testing.T) {
+	for prefix, want := range map[string]string{"10.99.0.0/24": "10.99.0.255", "10.0.0.0/8": "10.255.255.255", "10.99.0.4/30": "10.99.0.7", "10.99.0.0/20": "10.99.15.255"} {
+		if got := broadcast(mustPrefix(t, prefix)).String(); got != want {
+			t.Errorf("broadcast(%s) = %s, want %s", prefix, got, want)
+		}
+	}
+}
+
+func mustPrefix(t *testing.T, s string) netip.Prefix {
+	p, err := netip.ParsePrefix(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }

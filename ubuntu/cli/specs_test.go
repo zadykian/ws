@@ -60,7 +60,7 @@ func sideValues(t *testing.T) map[string]any {
 	return map[string]any{"guest": defaults(t), "host": host}
 }
 
-// defaults returns the values of an empty file, which fills the keys that derive gives.
+// defaults returns the values of an empty file, which fills each key's default.
 func defaults(t *testing.T) values.Values {
 	v, err := values.Parse(nil)
 	if err != nil {

@@ -40,12 +40,9 @@ type Guest struct {
 	Memory string `yaml:"memory"`
 	Disk   string `yaml:"disk"`
 
-	// own is the guest's own values, and tunnel its tunnel or noTunnel the reason it has none, as
-	// LoadHost works them out. All are unset on a guest that no load has resolved.
-	own      *Values
-	tunnel   *GuestTunnel
-	noTunnel error
-	// loadErr is why the guest's file did not read, as Load sets it.
+	// own is the guest's own values, and loadErr the reason they did not read, as LoadHost works
+	// them out. Both are unset on a guest that no load has read.
+	own     *Values
 	loadErr error
 	// hostSlot is the host's slot, which holds the guest's routed address, as LoadHost sets it.
 	hostSlot *slot.Slot
@@ -56,14 +53,11 @@ type Guest struct {
 // Source is an address that a guest may send from, with the name of the port that carries it.
 type Source struct{ Address, Port string }
 
-// Sources are the addresses that the guest may send from. They are its own on the bridge, its
-// tunnel's slot address where it has one, and its address in the host's slot. The guest holds the
-// last two on eth0, and its peers' replies leave from them.
+// Sources are the addresses that the guest may send from. They are its own on the bridge and its
+// address in the host's slot. The guest holds the second on eth0, and the tailnet's replies leave
+// from it.
 func (g Guest) Sources() []Source {
 	sources := []Source{{g.Address, g.Port()}}
-	if g.tunnel != nil {
-		sources = append(sources, Source{g.tunnel.SlotAddress().String(), g.Port()})
-	}
 	if routed := g.RoutedAddress(); routed != "" {
 		sources = append(sources, Source{routed, g.Port()})
 	}
@@ -71,7 +65,7 @@ func (g Guest) Sources() []Source {
 }
 
 // WithHostSlot returns the guest in the host's slot, nil where the host sets none. LoadHost calls it
-// before the guest's own values load, so that the guest's tunnel can refuse the host's slot.
+// before the guest's own values load.
 func (g Guest) WithHostSlot(s *int) Guest {
 	g.hostSlot = nil
 	if s != nil {
@@ -92,44 +86,20 @@ func (g Guest) RoutedAddress() string {
 	return g.hostSlot.At(ip.As4()[3]).String()
 }
 
-// Link is the name of the guest's tunnel interface on the host, or empty where it has no slot.
-func (g Guest) Link() string {
-	if g.tunnel == nil {
-		return ""
-	}
-	return g.tunnel.Link()
-}
-
-// Mark is the firewall mark that what comes in by the guest's NIC takes, and that the way out by
-// its tunnel interface asks for. Zero where the guest has no slot.
-func (g Guest) Mark() int {
-	if g.tunnel == nil {
-		return 0
-	}
-	return g.tunnel.Mark()
-}
-
-// Load returns the guest resolved: its own values read on m, and from them its tunnel or the reason
-// it has none. A file that fails to read leaves the reason, not an error, so that a host runs with
-// one bad guest file where a role does not need its tunnel.
+// Load returns the guest loaded: its own values read on m. A file that fails to read leaves the
+// reason, not an error, so that a host runs with one bad guest file where a role does not need it.
 func (g Guest) Load(m effect.Machine) Guest {
 	_, own, err := g.Read(m)
 	if err != nil {
-		g.own, g.tunnel, g.noTunnel, g.loadErr = nil, nil, err, err
+		g.own, g.loadErr = nil, err
 		return g
 	}
-	return g.Resolve(own)
+	return g.WithOwn(own)
 }
 
-// Resolve returns the guest with the tunnel that its own values give, or the reason they give none.
-func (g Guest) Resolve(own Values) Guest {
+// WithOwn returns the guest with the own values that a read gave.
+func (g Guest) WithOwn(own Values) Guest {
 	g.own, g.loadErr = &own, nil
-	t, err := g.tunnelOf(own)
-	if err != nil {
-		g.tunnel, g.noTunnel = nil, err
-		return g
-	}
-	g.tunnel, g.noTunnel = &t, nil
 	return g
 }
 
@@ -143,18 +113,6 @@ func (g Guest) Own() (Values, error) {
 		return Values{}, g.loadErr
 	}
 	return Values{}, fmt.Errorf("%s: its own values are not loaded", g.Name)
-}
-
-// Resolved returns the guest's tunnel, or the reason it has none: its own values did not read or name
-// no slot, or no load has resolved the guest.
-func (g Guest) Resolved() (GuestTunnel, error) {
-	switch {
-	case g.tunnel != nil:
-		return *g.tunnel, nil
-	case g.noTunnel != nil:
-		return GuestTunnel{}, g.noTunnel
-	}
-	return GuestTunnel{}, fmt.Errorf("%s: its own values are not loaded", g.Name)
 }
 
 // File is the guest's own values on the host, which the host pushes into the guest.

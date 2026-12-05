@@ -66,9 +66,7 @@ func TestParseHostRefusesABadHostSlot(t *testing.T) {
 		"WS_SLOT: 16\n":  "WS_SLOT is 16",
 		"WS_SLOT: -1\n":  "WS_SLOT is -1",
 		"WS_SLOT: two\n": "cannot unmarshal",
-		"WS_SLOT: 0\n":   "inside WS_TUNNEL_ADDRESS's 10.99.0.0/24",
-		"WS_SLOT: 3\nWS_TUNNEL_ADDRESS: 10.99.3.1/24\n": "inside WS_TUNNEL_ADDRESS's 10.99.3.0/24",
-		strings.TrimPrefix(twoGuests, "WS_SLOT: 9\n"):   "WS_SLOT is unset",
+		strings.TrimPrefix(twoGuests, "WS_SLOT: 9\n"): "WS_SLOT is unset",
 	} {
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("ParseHost(%q) = %v, want %q", data, err, want)
