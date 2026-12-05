@@ -58,7 +58,7 @@ guest_rc() {
 # plan_clean says whether the host's plan exits 0 and names no fork a stray.
 plan_clean() {
     local out
-    out=$(/usr/local/bin/ws ubuntu host setup --plan </dev/null 2>&1) || return 1
+    out=$(host_plan 2>&1) || return 1
     ! grep -q 'is not in WS_INCUS_GUESTS' <<<"$out"
 }
 # unlisted says whether guests list runs and names no fork $1.

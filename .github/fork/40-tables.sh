@@ -54,12 +54,12 @@ must "the fork reaches the bridge after the reload" incus exec "$name" -- ping -
 must "the running fork's NIC takes another ACL" incus config device set "$name" eth0 security.acls=ws-ingress
 must "the service reloads" host_forks reload
 must "the reload gives the fork ci's ACLs again" test "$(incus config device get "$name" eth0 security.acls)" = "$acls"
-must "the plan is empty beside the running fork" bash -c "/usr/local/bin/ws ubuntu host setup --plan </dev/null"
+must "the plan is empty beside the running fork" host_plan
 must "Incus stops the fork alone" call incus stop --force "$name"
 must "owned4 loses the fork at the stop that Incus made" waits lacks "$element" bridge ws_sources owned4
 must "the service's file loses it too" bash -c "! grep -qF '$element' /run/ws/forks/sets/forks.nft"
 # Only the Stopped hooks unset the address, which no reconcile does: so the event's line was read.
 must "the event's hooks unset the fork's address" test -z "$(incus config device get "$name" eth0 ipv4.address)"
-must "the plan is empty after the stop" bash -c "/usr/local/bin/ws ubuntu host setup --plan </dev/null"
+must "the plan is empty after the stop" host_plan
 drop t1
-must "the plan is empty after the removal" bash -c "/usr/local/bin/ws ubuntu host setup --plan </dev/null"
+must "the plan is empty after the removal" host_plan

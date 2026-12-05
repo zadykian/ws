@@ -10,7 +10,7 @@ set -euo pipefail
 dir=/run/ws/guests/ci
 
 must "ws-forks.service is active" systemctl is-active --quiet ws-forks.service
-must "the plan is empty beside the service" bash -c "/usr/local/bin/ws ubuntu host setup --plan </dev/null"
+must "the plan is empty beside the service" host_plan
 must "the service holds WS_FORKS's running" bash -c "[ \"\$(/usr/local/bin/ws ubuntu host forks reload | grep -c 'running 4, total 16, depth 2')\" = 1 ]"
 must "ci's device fork connects to its own directory as its id" bash -c "$(declare -f fork_device)
     [ \"\$(fork_device connect)\" = unix:$dir/fork.sock ] &&
