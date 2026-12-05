@@ -72,10 +72,9 @@ GPU.** Again after a driver update and a cold boot.
 
 - Where: the Mac, `mac.sh 4 NAME...`, once at each place: docked at the cable, on the home LAN,
   and on a phone's hotspot, which reaches the router's forward.
-- It checks the tunnel's way in use: read the `info` line, cable, LAN or remote. It checks a login
-  by key. It checks that sshd in the guest saw the Mac's `10.99.N.2`, not the host's address, and
-  that the guest's fail2ban runs its `sshd` jail.
-- Passes: every line is `ok` at each place, and the way in the `info` line is the place's.
+- It checks a login by key. It checks that sshd in the guest saw the Mac's `10.99.N.2`, not the
+  host's address, and that the guest's fail2ban runs its `sshd` jail.
+- Passes: every line is `ok` at each place.
 - By hand, for the ban: from the Mac, fail five logins as a user that is not there
   (`ssh -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 nobody@NAME`, five times).
   In the guest, `fail2ban-client status sshd` lists `10.99.N.2`. Lift it with
@@ -124,7 +123,7 @@ alone, and nothing to a guest's peer.**
   on every address but SSH, the DHCP client, Tailscale's UDP port 41641, avahi's UDP 5353 and the
   tunnels' UDP ports,
   which `wg show` names.
-  Those answer a peer with a valid key alone, which `mac.sh 4` shows by the handshake.
+  Those answer a peer with a valid key alone.
 - Passes: every line is `ok`. On a peer: from the Mac, with its tunnel up to a guest, SSH to the
   host's LAN address through that tunnel's route times out.
 

@@ -34,17 +34,17 @@ func TestValuesPrintCommand(t *testing.T) {
 		{"argument", []string{"/a"}, "/e", 0, "WS_TARGET='lan'\nWS_SLOT='5'\n", ""},
 		{"missing", []string{"/none"}, "", 1, "", "ws macos values print: no server in /none/servers: write NAME/values.yml there"},
 		{"refused", []string{"/bad"}, "", 1, "", "ws macos values print: /bad/servers/ws/values.yml, line 2: unknown key WS_NOPE"},
-		{"lines", []string{"--lines", "/lines"}, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\nWS_PUBLIC_KEY=''\nWS_LAN='10.88.0.0/24'\n", ""},
+		{"lines", []string{"--lines", "/lines"}, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\nWS_REMOTE=''\nWS_REMOTE_PORT='22'\n", ""},
 		{"lines of the server's file", []string{"--lines"}, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\n", ""},
-		{"pair", []string{"/pairs"}, "", 1, "", "WS_LAN and WS_LAN_ADDRESS go together"},
+		{"pair", []string{"/pairs"}, "", 1, "", "WS_REMOTE_PORT needs WS_REMOTE"},
 		{"two files", []string{"a", "b"}, "", 2, "", "ws macos values print: accepts at most 1 arg(s), received 2"},
 	}
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
 	m.Files["/e/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "3"))
 	m.Files["/a/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "5"))
-	m.Files["/lines/servers/ws/values.yml"] = []byte(values.Text("WS_LAN", "10.88.0.0/24"))
-	m.Files["/pairs/servers/ws/values.yml"] = []byte(values.Text("WS_LAN", "10.88.0.0/24"))
+	m.Files["/lines/servers/ws/values.yml"] = []byte(values.Text("WS_REMOTE_PORT", "22"))
+	m.Files["/pairs/servers/ws/values.yml"] = []byte(values.Text("WS_REMOTE_PORT", "22"))
 	m.Files["/bad/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "1", "WS_NOPE", "1"))
 	withServerDirs(m)
 	for _, tt := range tests {

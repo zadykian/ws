@@ -1,22 +1,19 @@
 #!/bin/bash
 # ws macos setup with the Mac's frame, as the runbook runs it, on the tree in /opt/ws as it stands.
 # Its plan before the first run must exit 2. The first run installs mise and links the plugin, and
-# runs the build in /usr/local/bin. It sets up ssh and git from the job's
-# values.yml, with the stand-in ws's tools (client-standins.sh). It makes the
-# Mac's WireGuard key too (30-key.sh). Then the plan must exit 0, and a second run must call sudo not once, as a run
-# that changes nothing asks no password.
+# runs the build in /usr/local/bin. From the job's values.yml it sets up ssh and git. Then the plan
+# must exit 0, and a second run must call sudo not once, as a run that changes nothing asks no
+# password.
 # A spec whose unit no line names, and that has a change, must fail the plan, which ws unit read
 # --whole sees. One in sync passes, as mise reads again without the lines in sync. A plan from
 # /opt/ws, which loads no role, must fail too, with every unit in sync, by the frame's line at the
 # root, and name the run directory. The first run turns the firewall on and has it block all incoming
-# (macos/roles/firewall/README.md): both states must read as on. The later cases, whose
-# stand-ins listen on loopback, then run under block-all, which shows that the firewall spares loopback.
+# (macos/roles/firewall/README.md): both states must read as on.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
 . .github/client-mise.sh
 
-sh .github/client-standins.sh
 client_tree
 status=0
 client_bootstrap plan --detailed-exitcode || status=$?

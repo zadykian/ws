@@ -83,11 +83,10 @@ env would fail it. The plan and the status read both envs.
 ## ws at a fixed path
 
 mise runs `/usr/local/bin/ws`, the file `install.sh` writes ([Setup](../../README.md#setup)). A
-LaunchDaemon runs as root from a path of root's alone. The unit `state/ws-binary` keeps the file
+path that root runs is root's alone. The unit `state/ws-binary` keeps the file
 root:wheel and 0755, with no copy: as root it sets the owner and the mode, and its check, `stat`,
 runs as the user. A missing file fails the run and names `install.sh`. The unit stays for its
-line, [the check against a silent skip](#the-check-against-a-silent-skip), and the tunnel's key
-waits on it.
+line, [the check against a silent skip](#the-check-against-a-silent-skip).
 
 ## The check against a silent skip
 

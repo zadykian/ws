@@ -1,7 +1,6 @@
 #!/bin/bash
-# A second mise bootstrap with the daemon calls sudo not once, and its plan exits 0. The checks of
-# ws macos tunnel conf and cable, as their units run them, print nothing and
-# exit 0.
+# A second mise bootstrap calls sudo not once, and its plan exits 0. The check of ws macos cable,
+# as its unit runs it, prints nothing and exits 0.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
@@ -10,24 +9,21 @@ set -eo pipefail
 fail=0
 client_mark
 client_bootstrap || {
-    echo '::error::the second mise bootstrap with the daemon failed'
+    echo '::error::the second mise bootstrap failed'
     exit 1
 }
 calls=$(client_calls)
 if [ "$calls" != 0 ]; then
-    echo "::error::the second mise bootstrap with the daemon called sudo $calls times, not once"
+    echo "::error::the second mise bootstrap called sudo $calls times, not once"
     fail=1
 fi
 client_bootstrap plan --detailed-exitcode || {
-    echo "::error::the plan with the daemon exited $?, not 0"
+    echo "::error::the plan exited $?, not 0"
     fail=1
 }
-for part in 'tunnel conf' cable; do
-    # shellcheck disable=SC2086 # the part's words are the command's
-    if ! out=$(ws macos $part --check 2>&1) || [ -n "$out" ]; then
-        echo "::error::ws macos $part --check is not in sync:"
-        printf '%s\n' "$out"
-        fail=1
-    fi
-done
+if ! out=$(ws macos cable --check 2>&1) || [ -n "$out" ]; then
+    echo "::error::ws macos cable --check is not in sync:"
+    printf '%s\n' "$out"
+    fail=1
+fi
 exit "$fail"
