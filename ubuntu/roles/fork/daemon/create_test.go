@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strconv"
@@ -95,8 +96,124 @@ func TestCreateRefusesPastRunningCountingPending(t *testing.T) {
 	}
 }
 
-// At WS_FORKS total a create is refused, and names the caller's own stopped forks alone.
-func TestTotalRefusesAndListsTheSubtreesStopped(t *testing.T) {
+// At WS_FORKS total a create removes the oldest fork that is clean, runs no command, holds no fork
+// and is not above the caller.
+func TestTotalRemovesTheOldestCleanIdleFork(t *testing.T) {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	svc, m := createHost(t, Limits{Running: 8, Total: 4, Depth: 3}, guestA(), b,
+		forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""),
+		forkNode("b-1", "b", "Running", 900004, 3, ""), forkNode("b-2", "b", "Stopped", 900005, 4, ""))
+	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+	svc.Busy = func(_ context.Context, n Node) (bool, error) { return n.Name == "b-1", nil }
+	m.Results["incus delete --force b-2"] = effecttest.Result{}
+	m.Results["rm -rf -- /run/ws/guests/b-2"] = effecttest.Result{}
+	if _, err := svc.Create(t.Context(), "a-1-1", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	removed := called(m.Calls, "run incus delete --force")
+	if removed < 0 || m.Calls[removed] != "run incus delete --force b-2" || removed > called(m.Calls, "run incus copy") {
+		t.Errorf("calls = %q, want b-2 removed before the copy", m.Calls)
+	}
+}
+
+// At WS_FORKS total a create removes no fork whose own create is in flight, which has no birth yet.
+func TestTotalSkipsAForkWhoseCreateIsInFlight(t *testing.T) {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	unborn := forkNode("b-3", "b", "Stopped", 900006, 1, "")
+	delete(unborn.Config, KeyBorn)
+	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), b, forkNode("b-2", "b", "Stopped", 900005, 4, ""), unborn)
+	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+	m.Results["incus delete --force b-2"] = effecttest.Result{}
+	m.Results["rm -rf -- /run/ws/guests/b-2"] = effecttest.Result{}
+	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if called(m.Calls, "run incus delete --force b-3") >= 0 || called(m.Calls, "run incus delete --force b-2") < 0 {
+		t.Errorf("calls = %q, want b-2 removed and b-3 kept", m.Calls)
+	}
+}
+
+// copyingWhile runs during once, as the first copy has made its fork, so that a test acts while
+// that create is in flight.
+type copyingWhile struct {
+	*copying
+	during func()
+}
+
+func (c *copyingWhile) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	out, err := c.copying.Run(ctx, name, args...)
+	if during := c.during; during != nil && name == "incus" && len(args) > 0 && args[0] == "copy" {
+		c.during = nil
+		during()
+	}
+	return out, err
+}
+
+// A create in flight counts once against WS_FORKS total, though Incus lists its fork before the
+// create ends. Another parent's create below the total then removes nothing and is not refused.
+func TestTotalCountsACreateInFlightOnce(t *testing.T) {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	forks := []Instance{guestA(), b, forkNode("b-1", "b", "Stopped", 900002, 1, ""), forkNode("b-2", "b", "Stopped", 900003, 2, "")}
+	svc, m := createHost(t, Limits{Running: 8, Total: 4, Depth: 3}, forks...)
+	unborn := forkNode("a-1", "a", "Stopped", 900004, 3, "")
+	delete(unborn.Config, KeyBorn)
+	m.after = instanceList(t, append(forks, unborn)...)
+	var second wire.CreateReply
+	var secondErr error
+	svc.M = &copyingWhile{copying: m, during: func() { second, secondErr = svc.Create(t.Context(), "b", "", "") }}
+	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if secondErr != nil || second.Fork.Name != "b-3" || called(m.Calls, "run incus delete") >= 0 {
+		t.Errorf("b's create = %+v, %v, calls %q, want b-3 made and no fork removed", second, secondErr, m.Calls)
+	}
+}
+
+// At WS_FORKS total a create removes no fork that holds a fork, even the oldest that is not above
+// the caller: its forks would lose their parent.
+func TestTotalSkipsAForkThatHoldsAFork(t *testing.T) {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), b,
+		forkNode("b-1", "b", "Stopped", 900004, 1, ""), forkNode("b-1-1", "b-1", "Stopped", 900005, 2, ""),
+		forkNode("b-2", "b", "Stopped", 900006, 3, ""))
+	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+	m.Results["incus delete --force b-1-1"] = effecttest.Result{}
+	m.Results["rm -rf -- /run/ws/guests/b-1-1"] = effecttest.Result{}
+	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if removed := called(m.Calls, "run incus delete --force"); removed < 0 || m.Calls[removed] != "run incus delete --force b-1-1" {
+		t.Errorf("calls = %q, want b-1-1 removed and b-1 kept", m.Calls)
+	}
+}
+
+// At WS_FORKS total a create removes no fork that another create already removes: each removal
+// makes room for one create alone.
+func TestTotalSkipsAForkAnotherCreateRemoves(t *testing.T) {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), b,
+		forkNode("b-1", "b", "Stopped", 900004, 1, ""), forkNode("b-2", "b", "Stopped", 900005, 2, ""),
+		forkNode("b-3", "b", "Stopped", 900006, 3, ""))
+	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+	svc.creating.removing, svc.creating.pending = map[string]bool{"b-1": true}, 1
+	m.Results["incus delete --force b-2"] = effecttest.Result{}
+	m.Results["rm -rf -- /run/ws/guests/b-2"] = effecttest.Result{}
+	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if removed := called(m.Calls, "run incus delete --force"); removed < 0 || m.Calls[removed] != "run incus delete --force b-2" {
+		t.Errorf("calls = %q, want b-2 removed and b-1 left to the other create", m.Calls)
+	}
+}
+
+// At WS_FORKS total with no fork to remove, a create is refused, and names the stopped forks below
+// the caller alone.
+func TestTotalRefusesWithNoneToRemoveAndListsTheSubtreesStopped(t *testing.T) {
 	b := guestA()
 	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
 	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), b,
