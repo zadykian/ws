@@ -55,6 +55,9 @@ func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wir
 	if kids := tree.Children(args.Name); len(kids) > 0 && !args.Tree {
 		return wire.RemoveReply{}, fail("has-forks", exitGuarded, "%s holds forks of its own: %s. --tree removes them with it", args.Name, strings.Join(kids, ", "))
 	}
+	if args.Check {
+		return wire.RemoveReply{Forks: names, Guarded: s.guarded(ctx, tree, names)}, nil
+	}
 	if !args.Force {
 		if work := s.guarded(ctx, tree, names); len(work) > 0 {
 			return wire.RemoveReply{}, fail("guarded", exitGuarded, "%s. --force removes it with its work", describeWork(work))
