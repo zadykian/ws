@@ -46,8 +46,10 @@ func newHost(t *testing.T, list []byte, dirs ...string) *host {
 	}
 	svc := New(m, ListenUnix, limitsOf(Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute, Keep: time.Hour}))
 	svc.Dir, svc.RootSocket = dir, filepath.Join(dir, "root.sock")
-	// The binary's push reads the machine at the start, which the tests change as the service runs.
+	// A part's reconcile reads the machine at the start, which the tests change as the service runs.
 	svc.Parts = slices.DeleteFunc(svc.Parts, func(p Part) bool { return p.Reconcile != nil })
+	// A test's machine plays no stream of events, so the service follows none.
+	svc.events.off = true
 	h := &host{svc: svc, m: m, dir: dir, done: make(chan struct{})}
 	return h
 }
