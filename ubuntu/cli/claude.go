@@ -20,7 +20,7 @@ const claudeReadme = "ubuntu/roles/claude/README.md"
 func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("claude", "the claude role's procedures, which its units run",
 		claudeProcedure(p, u, "settings", "add to claude's user settings what they lack of the role's",
-			"It adds the rules of the permission set that WS_CLAUDE_PERMISSIONS names, and the role's choices, "+
+			"It adds the rules of the permission set "+claude.PermissionSet+", and the role's choices, "+
 				"and keeps each value already there. --check names each key it would add by its path, as env.NAME, and writes nothing "+
 				"("+claudeReadme+"#user-settings).", claude.SettingsParts),
 		claudeProcedure(p, u, "telemetry", "set claude's telemetry keys in the env of its user settings",

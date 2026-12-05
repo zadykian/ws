@@ -27,12 +27,13 @@ as under `sudo -i`, so the unit tells it that root is meant.
 ## User settings
 
 Next, `ws ubuntu guest claude settings` adds to `~/.claude/settings.json` what it lacks of the
-permission set that `WS_CLAUDE_PERMISSIONS` names, and of the role's choices. Each set is a file of
-the role's, in `files/settings/permissions`, with the keys it adds:
+permission set `developer`, and of the role's choices. A guest is a developer's machine, so no value
+changes its set. Each set is a file of the role's, in `files/settings/permissions`, with the keys it
+adds:
 
-- `read-only`, the default: `Read`, and Bash rules for commands that only read, such as `ls`,
-  `grep` and `git status`. A Bash rule admits every option, so none of its commands takes one that
-  runs a command or writes a file.
+- `read-only`, which no guest takes: `Read`, and Bash rules for commands that only read, such as
+  `ls`, `grep` and `git status`. A Bash rule admits every option, so none of its commands takes one
+  that runs a command or writes a file.
 - `developer`: `Edit`, `Write`, the web, git, go, make, Docker's build and run, gh's reads,
   `gh pr create` and more. It denies the usual forms of a push to `main`. A rule matches the
   command as written, so these stop the usual forms, not every one.

@@ -23,7 +23,7 @@ type UserSettings struct {
 	// Files are the role's files: files/settings/permissions/NAME.json, a set each, and
 	// files/settings/choices.json. Each is a JSON object of the keys it adds.
 	Files fs.FS
-	// Permissions names the set, as WS_CLAUDE_PERMISSIONS does.
+	// Permissions names the set, a file of Files.
 	Permissions string
 }
 
@@ -33,7 +33,7 @@ func (s UserSettings) file() file { return file{s.M, s.User} }
 func (s UserSettings) parts() ([]jsontext.Value, error) {
 	set, err := fs.ReadFile(s.Files, "files/settings/permissions/"+s.Permissions+".json")
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrInvalid) {
-		return nil, fmt.Errorf("WS_CLAUDE_PERMISSIONS: the role holds no permission set %q", s.Permissions)
+		return nil, fmt.Errorf("the role holds no permission set %q", s.Permissions)
 	} else if err != nil {
 		return nil, err
 	}

@@ -34,8 +34,8 @@ func readPart(t *testing.T, name string) (partOf, map[string]any) {
 	return p, keys
 }
 
-// Each set is a file, and each name WS_CLAUDE_PERMISSIONS takes has one.
-func TestTheSetsAreTheValuesNames(t *testing.T) {
+// Each set is a file, and a guest's is one of them.
+func TestTheSetsAreFiles(t *testing.T) {
 	entries, err := fs.ReadDir(settingsFiles, "files/settings/permissions")
 	if err != nil {
 		t.Fatal(err)
@@ -47,10 +47,8 @@ func TestTheSetsAreTheValuesNames(t *testing.T) {
 	if want := []string{"developer.json", "none.json", "read-only.json"}; !slices.Equal(names, want) {
 		t.Errorf("sets %q, want %q", names, want)
 	}
-	for _, name := range []string{"read-only", "developer", "none"} {
-		if _, err := values.Parse([]byte("WS_CLAUDE_PERMISSIONS: " + name + "\n")); err != nil {
-			t.Errorf("%s: %v", name, err)
-		}
+	if !slices.Contains(names, PermissionSet+".json") {
+		t.Errorf("no file of a guest's set %s", PermissionSet)
 	}
 }
 
@@ -85,8 +83,8 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	}
 }
 
-// The default set and the choices go into a new file.
-func TestSettingsPartsAddTheDefaultSet(t *testing.T) {
+// A guest's set, developer, and the choices go into a new file.
+func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
 	a := account.Account{User: account.User{Name: "root", Home: "/root"}}
 	parts := SettingsParts(values.Default(), a, effecttest.NewMachine(), nil, nil)
 	var changes []string
@@ -99,7 +97,7 @@ func TestSettingsPartsAddTheDefaultSet(t *testing.T) {
 			changes = append(changes, c.String())
 		}
 	}
-	want := "create /root/.claude/settings.json with: permissions.allow, permissions.defaultMode, model, effortLevel, " +
+	want := "create /root/.claude/settings.json with: permissions.allow, permissions.deny, permissions.defaultMode, model, effortLevel, " +
 		"theme, editorMode, autoCompactEnabled, autoUpdatesChannel, bashOutputMaxChars, outputStyle, autoCompactWindow, " +
 		"awaySummaryEnabled, skipWorkflowUsageWarning, agentPushNotifEnabled, worktree.baseRef, env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS, env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"
 	if !slices.Equal(changes, []string{want}) {

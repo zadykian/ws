@@ -21,11 +21,15 @@ type Procedure func(v values.Values, a account.Account, m effect.Machine, u effe
 //go:embed files/settings
 var settingsFiles embed.FS
 
-// SettingsParts adds to claude's user settings what they lack of the permission set that
-// WS_CLAUDE_PERMISSIONS names and of the role's choices.
-func SettingsParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+// PermissionSet is the set that a guest's claude takes, whatever its values: a guest is a
+// developer's machine.
+const PermissionSet = "developer"
+
+// SettingsParts adds to claude's user settings what they lack of PermissionSet and of the role's
+// choices.
+func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		settings.UserSettings{M: m, User: a.User, Files: settingsFiles, Permissions: v.Claude.Permissions},
+		settings.UserSettings{M: m, User: a.User, Files: settingsFiles, Permissions: PermissionSet},
 	}
 }
 

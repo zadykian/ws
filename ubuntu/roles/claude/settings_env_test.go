@@ -7,6 +7,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/roles/claude/internal/settings"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -52,9 +53,7 @@ func written(t *testing.T, m *effecttest.Machine) map[string]any {
 func TestEachSetTakesTheDefaultMode(t *testing.T) {
 	for _, set := range []string{"read-only", "developer", "none"} {
 		m := settingsMachine()
-		v := values.Default()
-		v.Claude.Permissions = set
-		write(t, m, SettingsParts(v, rootAccount, m, nil, nil))
+		write(t, m, []resource.Resource{settings.UserSettings{M: m, User: rootAccount.User, Files: settingsFiles, Permissions: set}})
 		permissions, _ := written(t, m)["permissions"].(map[string]any)
 		if mode := permissions["defaultMode"]; mode != "auto" {
 			t.Errorf("%s: defaultMode %v", set, mode)

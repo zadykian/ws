@@ -8,11 +8,13 @@ files=$(dirname "$0")/../ubuntu/roles/claude/files/settings
 saved=$(mktemp)
 status=0
 cp -p "$file" "$saved"
-# Each choice, a nested one too, is a path to a value other than an object. A user's value stays,
-# in env too, beside the telemetry's keys, and a key the file lacks comes back.
+# The developer set's rules are there. Each choice, a nested one too, is a path to a value other
+# than an object. A user's value stays, in env too, beside the telemetry's keys, and a key the file
+# lacks comes back.
 mine=CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS
-jq -e --slurpfile set "$files/permissions/read-only.json" --slurpfile choices "$files/choices.json" \
+jq -e --slurpfile set "$files/permissions/developer.json" --slurpfile choices "$files/choices.json" \
     '($set[0].permissions.allow - (.permissions.allow // [])) == [] and
+        ($set[0].permissions.deny - (.permissions.deny // [])) == [] and
         (. as $f | $choices[0] as $c | [$c | paths(type != "object")] |
             all(. as $p | ($f | getpath($p)) == ($c | getpath($p))))' "$file" >/dev/null &&
     jq --arg k "$mine" 'del(.model, .worktree) | .theme = "light" | .env[$k] = "4"' "$saved" >"$file" &&
