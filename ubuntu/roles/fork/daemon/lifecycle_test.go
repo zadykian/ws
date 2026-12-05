@@ -3,6 +3,7 @@ package daemon
 import (
 	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -79,6 +80,44 @@ func TestForkDevicesLeadToTheRootAncestor(t *testing.T) {
 				t.Errorf("%s of %s = %q, want %q", dev, tc.fork.Name, got, want)
 			}
 		}
+	}
+}
+
+// The copy takes the parent's limits, GPU and root quota as they are: no flag names them.
+func TestCopyKeepsLimitsAndGPU(t *testing.T) {
+	for _, a := range copyArgs(t) {
+		if strings.HasPrefix(a, "limits.") || strings.HasPrefix(a, "gpu,") || strings.HasPrefix(a, "root,") {
+			t.Errorf("incus copy changes %s, which the fork takes from its parent", a)
+		}
+	}
+}
+
+// The Docker volume is made before the copy, unreserved and of the parent's size, and the copy's
+// device names it.
+func TestCreateMakesAnUnreservedDockerVolumeFirst(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	copyResults(t, m)
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	made := called(m.Calls, "run incus storage volume create ws a-2-docker size=8GiB zfs.reserve_space=false")
+	if made < 0 || made > called(m.Calls, "run incus copy") {
+		t.Errorf("calls = %q, want the volume made before the copy", m.Calls)
+	}
+	if !slices.Contains(m.copies[0], "docker,source=a-2-docker") {
+		t.Errorf("incus copy = %q, want the device on the fork's volume", m.copies[0])
+	}
+}
+
+// The fork's root keeps the parent's quota and reserves none, which the copy set.
+func TestCreateUnreservesTheRoot(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	copyResults(t, m)
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+		t.Fatal(err)
+	}
+	if set := called(m.Calls, "run incus storage volume set ws container/a-2 zfs.reserve_space=false"); set < called(m.Calls, "run incus copy") {
+		t.Errorf("calls = %q, want the root unreserved after the copy", m.Calls)
 	}
 }
 
