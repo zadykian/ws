@@ -35,7 +35,8 @@ it with the guest.
 
 Each guest of the list has a second custom volume, `NAME-claude`, for claude's transcripts, memory
 and login. The guest and each fork of its tree mount it at `/var/lib/ws/claude` as their device
-`claude`, and no other guest sees it.
+`claude`, and no other guest sees it
+([claude](../claude/README.md#shared-with-the-forks)).
 
 The volume is `security.shifted`, as the guest and its forks each map ids of their own, and Incus
 attaches a volume to instances of different maps only so. Its files stay root's on disk. It has
