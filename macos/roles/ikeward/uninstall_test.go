@@ -15,7 +15,7 @@ const uninstallLine = "/usr/local/sbin/ikeward uninstall"
 
 // installed is switchMachine with ikeward's profile installed, and its uninstall passing.
 func installed() *effecttest.Machine {
-	m := switchMachine("none")
+	m := switchMachine()
 	m.Dirs[ikeward.ConfDir] = 0o755
 	m.Results[uninstallLine] = effecttest.Result{}
 	return m
@@ -30,7 +30,7 @@ func TestUninstallTurnsTheVPNOffThenRunsIkewardsUninstall(t *testing.T) {
 }
 
 func TestUninstallWithNoProfileCallsNoSudo(t *testing.T) {
-	m := switchMachine("none")
+	m := switchMachine()
 	var out bytes.Buffer
 	if err := switcher(m, &out).Uninstall(context.Background(), "ws macos ikeward uninstall"); err != nil {
 		t.Fatal(err)
@@ -65,7 +65,7 @@ func TestUninstallStopsAtAFailedStepAndNamesItsCommand(t *testing.T) {
 // ikeward's uninstall removes /etc/ikeward first: where it then fails at /var/db/ikeward, uninstall
 // must still run again.
 func TestUninstallRunsWhereTheRecordsAloneStand(t *testing.T) {
-	m := switchMachine("none")
+	m := switchMachine()
 	m.Dirs[ikeward.RecordsDir] = 0o700
 	m.Results[uninstallLine] = effecttest.Result{}
 	if err := switcher(m, nil).Uninstall(context.Background(), "ws macos ikeward uninstall"); err != nil {
