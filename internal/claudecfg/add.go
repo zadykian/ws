@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json/jsontext"
 	"errors"
-	"io"
 )
 
 // member is a key of a JSON object and its value.
@@ -16,26 +15,17 @@ type member struct {
 // addMissing returns the settings with what they lack of want, a JSON object: each key, each key
 // of a nested object, and each entry of an array. A value the settings hold stays, as the user's,
 // and so does every other key in its place. It returns the keys it changed by their paths, as
-// permissions.allow, each key of an object it adds whole too. It writes as MergeEnv does.
+// permissions.allow, each key of an object it adds whole too.
 func addMissing(data []byte, want jsontext.Value) ([]byte, []string, error) {
-	data = bytes.TrimSpace(data)
-	if len(data) == 0 {
-		data = []byte("{}")
-	}
-	dec := jsontext.NewDecoder(bytes.NewReader(data))
-	var out bytes.Buffer
-	enc := jsontext.NewEncoder(&out, jsontext.WithIndent("  "))
-	if dec.PeekKind() != '{' {
-		return nil, nil, errors.New("is not a JSON object")
-	}
-	changed, err := addObject(dec, enc, want, "")
+	var changed []string
+	out, err := rewrite(data, func(dec *jsontext.Decoder, enc *jsontext.Encoder) (err error) {
+		changed, err = addObject(dec, enc, want, "")
+		return err
+	})
 	if err != nil {
 		return nil, nil, err
 	}
-	if _, err := dec.ReadToken(); !errors.Is(err, io.EOF) {
-		return nil, nil, errors.New("text after the JSON object")
-	}
-	return append(bytes.TrimRight(out.Bytes(), "\n"), '\n'), changed, nil
+	return out, changed, nil
 }
 
 // addObject copies the object that dec is at, and adds the members of want it lacks at its end, in

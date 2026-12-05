@@ -1,5 +1,4 @@
-// Package settings sets claude's telemetry in its user settings.
-package settings
+package claude
 
 import (
 	"context"
@@ -28,8 +27,8 @@ var telemetryRemoved = []string{
 
 // Telemetry sends claude's telemetry to the host's collector. The keys are in claude's user
 // settings, not in .bashrc, so that a session that no interactive shell started gets them too. The
-// file is written only where env changes: claude reorders the keys as it
-// writes the file, so its bytes would differ at every run.
+// file is written only where env changes: claude reorders the keys as it writes the file, so its
+// bytes would differ at every run.
 type Telemetry struct {
 	M    effect.Machine
 	User account.User
@@ -37,15 +36,7 @@ type Telemetry struct {
 	Env map[string]string
 }
 
-func (t Telemetry) file() claudecfg.File { return UserFile(t.M, t.User) }
-
-// UserFile is the user's settings file, written through the user's account, which runs a command
-// as root alone.
-func UserFile(m effect.Machine, u account.User) claudecfg.File {
-	return claudecfg.File{M: m, Home: u.Home, Pass: func(ctx context.Context, stdin []byte, name string, args ...string) error {
-		return u.PassInput(ctx, m, stdin, name, args...)
-	}}
-}
+func (t Telemetry) file() claudecfg.File { return userFile(t.M, t.User) }
 
 // report names the keys set and removed, never the file's other content: it may hold tokens.
 func (t Telemetry) report(edit claudecfg.EnvEdit, created bool) string {

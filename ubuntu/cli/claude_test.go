@@ -46,17 +46,12 @@ func TestClaudeCheckExitsZeroWhenDone(t *testing.T) {
 	}
 }
 
-// settings writes root's file through root's account, and its check is quiet after a run.
+// settings writes root's file through root's account. claudecfg's tests hold what it writes.
 func TestClaudeSettingsWritesRootsFile(t *testing.T) {
-	const file = "/root/.claude/settings.json"
 	m, ws := claudeProcess("---\n")
-	claudecfgtest.ExpectWrite(m, "env -i -C /root HOME=/root "+account.SystemPath, file)
+	claudecfgtest.ExpectWrite(m, "env -i -C /root HOME=/root "+account.SystemPath, "/root/.claude/settings.json")
 	if status, _, stderr := ws("settings"); status != 0 || len(m.Inputs) != 1 {
-		t.Fatalf("settings: status = %d, stderr %q, inputs %d", status, stderr, len(m.Inputs))
-	}
-	m.Files[file] = []byte(m.Inputs[0])
-	if status, stdout, stderr := ws("settings", "--check"); status != 0 || stdout != "" || stderr != "" {
-		t.Errorf("--check after a run: status = %d, stdout %q, stderr %q", status, stdout, stderr)
+		t.Errorf("settings: status = %d, stderr %q, inputs %d", status, stderr, len(m.Inputs))
 	}
 }
 
