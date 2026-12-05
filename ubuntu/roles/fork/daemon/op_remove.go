@@ -34,13 +34,37 @@ func removeOp() Operation {
 		})
 }
 
-// RemoveForks removes the fork and, with Tree, its subtree, deepest first. Each create of the forks
-// waits, and an exec's start of one waits, then finds it gone where the removal took it. It reads
-// the tree again once it holds their locks, as an exec may have started one before.
+// RemoveForks removes the fork and, with Tree, its subtree, deepest first.
 func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wire.RemoveReply, error) {
-	_, names, unlock, err := s.lockSubtree(ctx, args.Name)
+	var reply wire.RemoveReply
+	err := s.holdSubtree(ctx, args.Name, func(tree *Tree, names []string) error {
+		if kids := tree.Children(args.Name); len(kids) > 0 && !args.Tree {
+			return fail("has-forks", exitGuarded, "%s holds forks of its own: %s. --tree removes them with it", args.Name, strings.Join(kids, ", "))
+		}
+		if !args.Force {
+			if work := s.guarded(ctx, tree, names); len(work) > 0 {
+				return fail("guarded", exitGuarded, "%s. --force removes it with its work", describeWork(work))
+			}
+		}
+		removed, err := s.removeAll(ctx, names)
+		if err != nil && len(removed) > 0 {
+			// A failure carries no reply, so it names the forks gone, and the journal its cause.
+			s.Log("fork: " + err.Error())
+			return fail("internal", exitSoftware, "removed %s, then the service failed: its journal says why", strings.Join(removed, ", "))
+		}
+		reply.Forks = removed
+		return err
+	})
+	return reply, err
+}
+
+// holdSubtree runs act over the fork and its subtree, read again once it holds their locks, as an
+// exec may have started one before. Each create of the forks waits, and an exec's start of one
+// waits, then finds it gone where act removed it.
+func (s *Service) holdSubtree(ctx context.Context, name string, act func(*Tree, []string) error) error {
+	_, names, unlock, err := s.lockSubtree(ctx, name)
 	if err != nil {
-		return wire.RemoveReply{}, err
+		return err
 	}
 	defer unlock()
 	for _, n := range names {
@@ -51,41 +75,40 @@ func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wir
 	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
-		return wire.RemoveReply{}, err
+		return err
 	}
-	if _, held := tree.Node(args.Name); !held {
-		return wire.RemoveReply{}, errNotFound
+	if _, held := tree.Node(name); !held {
+		return errNotFound
 	}
-	if kids := tree.Children(args.Name); len(kids) > 0 && !args.Tree {
-		return wire.RemoveReply{}, fail("has-forks", exitGuarded, "%s holds forks of its own: %s. --tree removes them with it", args.Name, strings.Join(kids, ", "))
-	}
-	if !args.Force {
-		if work := s.guarded(ctx, tree, names); len(work) > 0 {
-			return wire.RemoveReply{}, fail("guarded", exitGuarded, "%s. --force removes it with its work", describeWork(work))
-		}
-		s.reader.Invalidate()
-		if tree, err = s.reader.Tree(ctx); err != nil {
-			return wire.RemoveReply{}, err
-		}
-	}
-	// The mark comes after the guard, so that a fork that it keeps stays whole to the creates.
+	return act(tree, names)
+}
+
+// removeAll marks the forks removed, so that no create counts or picks one or returns its label,
+// and removes them, the deepest first, as the tree reads now. It returns those removed. A check
+// marks none, so that a fork it keeps stays whole to the creates.
+func (s *Service) removeAll(ctx context.Context, names []string) ([]string, error) {
 	release, err := s.creating.hold(names)
 	if err != nil {
-		return wire.RemoveReply{}, err
+		return nil, err
 	}
 	defer release()
-	reply := wire.RemoveReply{Forks: []string{}}
+	s.reader.Invalidate()
+	tree, err := s.reader.Tree(ctx)
+	if err != nil {
+		return nil, err
+	}
+	removed := []string{}
 	for _, name := range slices.Backward(names) {
 		n, ok := tree.Node(name)
 		if !ok {
 			continue
 		}
 		if err := s.Remove(ctx, nodeFork(n), n.Status == "Running"); err != nil {
-			return reply, fmt.Errorf("remove %s: %w", name, err)
+			return removed, fmt.Errorf("remove %s: %w", name, err)
 		}
-		reply.Forks = append(reply.Forks, name)
+		removed = append(removed, name)
 	}
-	return reply, nil
+	return removed, nil
 }
 
 // lockSubtree takes the creates' lock of the fork and of each fork below it, from the top down. It
