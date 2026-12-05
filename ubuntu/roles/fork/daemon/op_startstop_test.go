@@ -1,0 +1,165 @@
+package daemon
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+)
+
+// listsAfter makes incus list print list once the command line has run.
+func listsAfter(m *copying, line string, list []byte) {
+	if m.After == nil {
+		m.After = map[string]map[string]effecttest.Result{}
+	}
+	m.After[line] = map[string]effecttest.Result{listCommand: {Out: list}}
+}
+
+// stopHost is a service over guest a and its fork a-1, which runs, and stops at incus stop.
+func stopHost(t *testing.T) (*Service, *copying) {
+	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
+	m.Results["incus stop a-1"] = effecttest.Result{}
+	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
+	return svc, m
+}
+
+// A command that still runs in the fork refuses its stop with exit 4, which names the count.
+func TestStopRefusesWhileAScopeRuns(t *testing.T) {
+	svc, m := stopHost(t)
+	m.Results[scopesLine] = effecttest.Result{Out: []byte("ws-run-0123456789abcdef.scope loaded active running ws-run\n")}
+	_, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1"})
+	if f := failIn(err); f.Code != "busy" || f.Exit != wire.ExitRunning || !strings.Contains(f.Message, "runs 1 commands") {
+		t.Errorf("StopFork = %v, want busy with exit 4 and the count", err)
+	}
+	if called(m.Calls, "run incus stop") >= 0 {
+		t.Errorf("calls = %q, want no stop", m.Calls)
+	}
+}
+
+// An exec that a client holds open refuses the stop too, before its scope shows.
+func TestStopRefusesWhileAnExecIsOpen(t *testing.T) {
+	svc, m := stopHost(t)
+	m.Results[scopesLine] = effecttest.Result{}
+	leave := svc.execs.enter("a-1")
+	defer leave()
+	if _, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1"}); failIn(err).Exit != wire.ExitRunning {
+		t.Errorf("StopFork = %v, want busy with exit 4", err)
+	}
+}
+
+// --force stops the fork, and counts no scope.
+func TestStopForce(t *testing.T) {
+	svc, m := stopHost(t)
+	listsAfter(m, "incus stop a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "")))
+	entry, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1", Force: true})
+	if err != nil || entry.Name != "a-1" || entry.State != "stopped" {
+		t.Errorf("StopFork = %+v, %v, want a-1 stopped", entry, err)
+	}
+	if called(m.Calls, "stream "+scopesLine) >= 0 || called(m.Calls, "run incus stop a-1") < 0 {
+		t.Errorf("calls = %q, want the stop and no count", m.Calls)
+	}
+}
+
+// A fork stopped already stays so, and the stop goes well.
+func TestStopOfAStoppedForkChangesNothing(t *testing.T) {
+	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
+	if entry, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1"}); err != nil || entry.State != "stopped" {
+		t.Errorf("StopFork = %+v, %v", entry, err)
+	}
+	if called(m.Calls, "run incus stop") >= 0 {
+		t.Errorf("calls = %q, want no stop", m.Calls)
+	}
+}
+
+// startHost is a service over guest a and its forks a-1 and a-1-1, each stopped, which incus start
+// brings up.
+func startHost(t *testing.T) (*Service, *copying) {
+	a1, a11 := forkNode("a-1", "a", "Stopped", 900002, 1, ""), forkNode("a-1-1", "a-1", "Stopped", 900003, 2, "")
+	svc, m := createHost(t, roomy, guestA(), a1, a11)
+	for _, name := range []string{"a-1", "a-1-1"} {
+		m.Results["incus start "+name] = effecttest.Result{}
+		m.Results["incus exec "+name+" -- sh -c "+readyScript] = effecttest.Result{}
+	}
+	listsAfter(m, "incus start a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""), a11))
+	listsAfter(m, "incus start a-1-1", instanceList(t, guestA(), a1, forkNode("a-1-1", "a-1", "Running", 900003, 2, "")))
+	return svc, m
+}
+
+// A start returns once the boot and cloud-init are over, with the fork as list shows it.
+func TestStartWaitsForTheBoot(t *testing.T) {
+	svc, m := startHost(t)
+	var notes []string
+	entry, err := svc.StartFork(t.Context(), func(l string) { notes = append(notes, l) }, "a-1")
+	if err != nil || entry.Name != "a-1" || entry.State != "running" {
+		t.Fatalf("StartFork = %+v, %v, want a-1 running", entry, err)
+	}
+	start, ready := called(m.Calls, "run incus start a-1"), called(m.Calls, "stream incus exec a-1 -- sh -c")
+	if start < 0 || ready < start || !slices.Equal(notes, []string{"fork: starting a-1"}) {
+		t.Errorf("calls = %q, notes %q, want the start, then the wait for the boot", m.Calls, notes)
+	}
+}
+
+// A start counts against WS_FORKS running, as an exec's does.
+func TestStartKeepsWithinRunning(t *testing.T) {
+	svc, m := startHost(t)
+	svc.limits.Running = 0
+	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-1"); failIn(err).Code != "running" {
+		t.Errorf("StartFork = %v, want the running bound's refusal", err)
+	}
+	if called(m.Calls, "run incus start") >= 0 {
+		t.Errorf("calls = %q, want no start", m.Calls)
+	}
+}
+
+// The host's root reaches every fork, at any depth, and a guest the forks below it alone.
+func TestRootStartsAnyFork(t *testing.T) {
+	svc, m := startHost(t)
+	tree := treeOf(t, m.Results[listCommand].Out)
+	op, _ := find(operations(), wire.OpStart)
+	call := &Call{Ctx: t.Context(), Caller: Caller{Root: true}, Tree: tree, Svc: svc, Note: func(string) {}}
+	got, err := op.run(call, json.RawMessage(`{"name":"a-1-1"}`))
+	if entry, ok := got.(wire.Entry); err != nil || !ok || entry.Name != "a-1-1" {
+		t.Errorf("root's start of a-1-1 = %+v, %v", got, err)
+	}
+	for _, caller := range []Caller{{Name: "a-1-1"}, {Name: "b"}} {
+		call.Caller = caller
+		if _, err := op.run(call, json.RawMessage(`{"name":"a-1-1"}`)); failIn(err).Code != "not-found" {
+			t.Errorf("%s's start of a-1-1 = %v, want not-found", caller.Name, err)
+		}
+	}
+}
+
+// cutting ends a context as Incus stops a fork, as a client's close or the service's restart would.
+// Each later call under it fails, as a killed command would.
+type cutting struct {
+	*copying
+	cancel context.CancelFunc
+}
+
+func (c *cutting) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	out, err := c.copying.Run(ctx, name, args...)
+	if name == "incus" && len(args) > 0 && args[0] == "stop" {
+		c.cancel()
+	}
+	return out, err
+}
+
+// A stop whose client goes during incus stop still stamps it, so that the prune finds it checked.
+func TestStopOutlivesItsClient(t *testing.T) {
+	svc, m := stopHost(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	svc.M = &cutting{copying: m, cancel: cancel}
+	op, _ := find(operations(), wire.OpStop)
+	call := &Call{Ctx: ctx, Caller: Caller{Root: true}, Tree: treeOf(t, m.Results[listCommand].Out), Svc: svc, Note: func(string) {}}
+	_, _ = op.run(call, json.RawMessage(`{"name":"a-1","force":true}`))
+	if called(m.Calls, "run incus config set a-1 "+KeyStopped) < 0 {
+		t.Errorf("calls = %q, want the stop's stamp", m.Calls)
+	}
+}
