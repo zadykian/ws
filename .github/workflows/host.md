@@ -180,8 +180,7 @@ URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, 
 names alone. `rex` must be Superlogical's, by ws's pin, and run, its skill and hook current, the
 hook quiet outside a pane. claude's settings, as the bootstrap left them, pass
 [claude-settings-checks.sh](../claude-settings-checks.sh) with the developer set and `nproc`: each
-rule, every choice, the days and both caps on agents. claude lists the toolkit and its plugins on,
-and their check passes.
+rule, every choice, the days and both caps on agents. claude lists the toolkit and its plugins on.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
 the internet. A guest holds no filter, so the cases hold no table. Then:
