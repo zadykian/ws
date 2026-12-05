@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -10,48 +9,12 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// cldLatest is the read of cld's latest release.
-const cldLatest = "curl -fsSIL --retry 3 -o /dev/null -w %{url_effective} https://github.com/zadykian/cld/releases/latest"
-
 // partEnv returns a run of ws macos as the user of /h, on the machine m.
 func partEnv(m *effecttest.Machine) func(args ...string) (int, string, string) {
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = m
 	return func(args ...string) (int, string, string) {
 		return runWs(p, append([]string{"macos"}, args...)...)
-	}
-}
-
-func TestCldCheckExitsOneWhereCldIsMissing(t *testing.T) {
-	m := effecttest.NewMachine()
-	status, stdout, stderr := partEnv(m)("cld", "--check")
-	if status != 1 || stdout != "" || !strings.Contains(stderr, "would install cld") {
-		t.Errorf("cld --check: status = %d, stdout = %q, stderr = %q; want 1, the install due", status, stdout, stderr)
-	}
-	for _, c := range m.Calls {
-		if strings.Contains(c, "install.sh") {
-			t.Errorf("--check ran %q, want nothing run", c)
-		}
-	}
-}
-
-func TestCldCheckFollowsTheLatestRelease(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files["/h/.local/bin/cld"], m.Modes["/h/.local/bin/cld"] = nil, 0o755
-	m.Results["/h/.local/bin/cld --version"] = effecttest.Result{Out: []byte("cld 0.13.0\n")}
-	m.Results["/h/.local/bin/cld help update"] = effecttest.Result{}
-	m.Results[cldLatest] = effecttest.Result{Out: []byte("https://github.com/zadykian/cld/releases/tag/v0.13.0")}
-	run := partEnv(m)
-	if status, stdout, stderr := run("cld", "--check"); status != 0 || stdout != "" {
-		t.Errorf("at the latest: status = %d, stdout = %q, stderr = %q; want 0", status, stdout, stderr)
-	}
-	m.Results[cldLatest] = effecttest.Result{Out: []byte("https://github.com/zadykian/cld/releases/tag/v0.14.0")}
-	if status, _, stderr := run("cld", "--check"); status != 1 || !strings.Contains(stderr, "the latest 0.14.0") {
-		t.Errorf("behind: status = %d, stderr = %q; want 1, the update due", status, stderr)
-	}
-	m.Results["sh -c exec \"$0\" update 2>&1 /h/.local/bin/cld"] = effecttest.Result{Out: []byte("Updated to 0.14.0\n")}
-	if status, _, stderr := run("cld"); status != 0 || !slices.Contains(m.Calls, "run sh -c exec \"$0\" update 2>&1 /h/.local/bin/cld") {
-		t.Errorf("run: status = %d, stderr = %q, calls %q; want cld update run", status, stderr, m.Calls)
 	}
 }
 

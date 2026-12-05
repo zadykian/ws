@@ -1,8 +1,8 @@
 # zsh on the Mac
 
 The `zsh` role sets up the Mac's shell: oh-my-zsh and two plugins, as mise's clones, and ws's
-settings, which `~/.zshrc` sources. The hook that resets the terminal's modes has
-[its own page](../ghostty/README.md#the-zsh-hook).
+settings, which `~/.zshrc` sources. After them, [the hook](#the-hook) resets the terminal's modes
+that a dropped ssh leaves on.
 
 ## The clones
 
@@ -60,3 +60,17 @@ the user adds below it comes after ws's settings.
   reads the status ([Root's paths](../frame/README.md#roots-paths)).
 - Deleting the entry leaves the line. `mise dot unapply --force` takes it out, as a plain line has
   no marker to prove mise added it.
+
+## The hook
+
+A dropped ssh leaves the terminal in the modes that a program on the server turned on, such as
+Fresh, as its resets never reach the Mac. Each mouse move then types `^[[<35;42;17M` at the
+prompt, and some Ctrl keys arrive as escape codes. The hook sits below [the settings](#the-settings)
+in [`files/zshrc`](files/zshrc), which [zsh's units](units.toml.tmpl) write as `/etc/ws/zshrc`.
+
+Before each prompt, the hook turns off the reports of the mouse, focus and the colour scheme, and
+modifyOtherKeys. It resets kitty's keyboard flags, the cursor keys, the keypad, and the cursor's
+style and visibility. It leaves the alternate screen only after `ssh` exits 255, as a drop makes
+it. A 255 from any other command leaves the screen alone. ESC 7 comes just before that reset,
+which then leaves the main screen's cursor in place. The rest goes before the reset too, as
+kitty's flags are each screen's own.

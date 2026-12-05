@@ -29,7 +29,7 @@ user's. They make `~/.config` first where missing.
   reads the file after. A file of any content, or a link, counts as there.
 
 Zed merges `settings.json` over `global_settings.json`, so a key in `settings.json` wins over ws's.
-This is the reverse of Ghostty's order. A key set only in `global_settings.json` shows Zed's
+A key set only in `global_settings.json` shows Zed's
 default in the Settings Editor.
 
 The file sets a ruler at column 120, shows all whitespace, and saves 3 seconds after an edit, from
