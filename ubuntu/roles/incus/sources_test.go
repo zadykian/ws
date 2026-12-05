@@ -81,7 +81,8 @@ func TestSourcesTableFiltersIncusBridgeAlone(t *testing.T) {
 // peer's of wg0. The drop ends the chain, with no guest and with two, so a pass may sit before it.
 func TestGuestOutDropsEveryForwardOutTheVPN(t *testing.T) {
 	for name, yml := range map[string]string{"no guest": "", "two guests": sourcesGuests} {
-		rules := chainRules(sourcesTable(t, yml), "table ip ws_guest_out {\n    chain forward {\n")
+		_, out, _ := strings.Cut(sourcesTable(t, yml), "table ip ws_guest_out {\n")
+		rules := chainRules(out, "    chain forward {\n")
 		if len(rules) == 0 || rules[len(rules)-1] != `oifname "ikeward0" drop` {
 			t.Errorf("%s: ws_guest_out's forward chain is\n%s\nwant it to end with the drop out ikeward0",
 				name, strings.Join(rules, "\n"))
