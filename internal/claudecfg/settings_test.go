@@ -29,7 +29,7 @@ func newSettings(set string) (*effecttest.Machine, UserSettings) {
 func TestUserSettingsCreatesTheFile(t *testing.T) {
 	m, s := newSettings("read-only")
 	got, err := s.Plan(context.Background())
-	if err != nil || len(got) != 1 || got[0].String() != "create "+settingsPath+" with: permissions.allow, model, theme" {
+	if err != nil || len(got) != 1 || got[0].String() != "create "+settingsPath+" with: permissions.allow, model, theme, cleanupPeriodDays=90" {
 		t.Fatalf("plan: %v %v", got, err)
 	}
 	if len(m.Inputs) != 0 || strings.Contains(strings.Join(m.Calls, "\n"), "run ") {
@@ -56,7 +56,7 @@ func TestUserSettingsKeepsWhatIsThere(t *testing.T) {
 	if err != nil || len(got) != 1 {
 		t.Fatalf("plan: %v %v", got, err)
 	}
-	if text := got[0].String(); text != "add to "+settingsPath+" what it lacks: permissions.allow, model" {
+	if text := got[0].String(); text != "add to "+settingsPath+" what it lacks: permissions.allow, model; set cleanupPeriodDays=90" {
 		t.Errorf("report %q", text)
 	}
 	if err := got[0].Apply(context.Background()); err != nil {
@@ -93,5 +93,23 @@ func TestUserSettingsRefusesAFileOfAnotherShape(t *testing.T) {
 	m.Files[settingsPath] = []byte(`{"permissions":{"allow":"Read"}}`)
 	if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), settingsPath+" permissions.allow") {
 		t.Fatalf("%v", err)
+	}
+}
+
+// ws holds cleanupPeriodDays at KeepDays, whatever the file had, where nothing else is due, and a
+// second plan finds nothing to do.
+func TestUserSettingsHoldsTheCleanupPeriod(t *testing.T) {
+	m, s := newSettings("read-only")
+	m.Files[settingsPath] = []byte(`{"permissions":{"allow":["Read"]},"model":"opus","theme":"dark","cleanupPeriodDays":7}`)
+	got, err := s.Plan(context.Background())
+	if err != nil || len(got) != 1 || got[0].String() != "set in "+settingsPath+": cleanupPeriodDays=90" {
+		t.Fatalf("plan: %v %v", got, err)
+	}
+	if err := got[0].Apply(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	m.Files[settingsPath] = []byte(m.Inputs[0])
+	if got, err := s.Plan(context.Background()); err != nil || len(got) != 0 {
+		t.Fatalf("second plan: %v %v", got, err)
 	}
 }

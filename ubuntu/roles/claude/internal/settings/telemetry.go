@@ -3,9 +3,7 @@ package settings
 
 import (
 	"context"
-	"encoding/json/jsontext"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -30,16 +28,13 @@ var telemetryRemoved = []string{
 
 // Telemetry sends claude's telemetry to the host's collector. The keys are in claude's user
 // settings, not in .bashrc, so that a session that no interactive shell started gets them too. The
-// file is written only where env or cleanupPeriodDays changes: claude reorders the keys as it
+// file is written only where env changes: claude reorders the keys as it
 // writes the file, so its bytes would differ at every run.
 type Telemetry struct {
 	M    effect.Machine
 	User account.User
 	// Env is the keys to set, with their values.
 	Env map[string]string
-	// CleanupPeriodDays is the top-level key's value, the days that claude keeps a session's
-	// transcript. Zero leaves the key as it stands.
-	CleanupPeriodDays int
 }
 
 func (t Telemetry) file() claudecfg.File { return UserFile(t.M, t.User) }
@@ -67,17 +62,13 @@ func (t Telemetry) report(edit claudecfg.EnvEdit, created bool) string {
 	return text
 }
 
-// Plan edits the settings in memory, and plans a write where env or cleanupPeriodDays differs.
+// Plan edits the settings in memory, and plans a write where env differs.
 func (t Telemetry) Plan(_ context.Context) ([]resource.Change, error) {
 	data, created, err := t.file().Read()
 	if err != nil {
 		return nil, err
 	}
-	var top map[string]jsontext.Value
-	if t.CleanupPeriodDays > 0 {
-		top = map[string]jsontext.Value{"cleanupPeriodDays": jsontext.Value(strconv.Itoa(t.CleanupPeriodDays))}
-	}
-	out, edit, err := claudecfg.MergeEnv(data, t.Env, telemetryRemoved, top)
+	out, edit, err := claudecfg.MergeEnv(data, t.Env, telemetryRemoved)
 	if err != nil {
 		return nil, fmt.Errorf("%s %w", t.file().Path(), err)
 	}

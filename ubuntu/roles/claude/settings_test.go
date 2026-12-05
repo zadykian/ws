@@ -26,7 +26,8 @@ func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
 	}
 	want := "create /root/.claude/settings.json with: permissions.allow, permissions.deny, permissions.defaultMode, model, effortLevel, " +
 		"theme, editorMode, autoCompactEnabled, autoUpdatesChannel, bashOutputMaxChars, outputStyle, autoCompactWindow, " +
-		"awaySummaryEnabled, skipWorkflowUsageWarning, agentPushNotifEnabled, worktree.baseRef, env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS, env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"
+		"awaySummaryEnabled, skipWorkflowUsageWarning, agentPushNotifEnabled, worktree.baseRef, env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS, env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS, " +
+		"cleanupPeriodDays=90"
 	if !slices.Equal(changes, []string{want}) {
 		t.Errorf("changes %q, want %q", changes, want)
 	}

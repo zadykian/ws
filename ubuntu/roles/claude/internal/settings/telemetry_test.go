@@ -31,18 +31,13 @@ func TestTelemetryPlan(t *testing.T) {
 	}
 }
 
-// claude keeps a session's transcript for the days given, and --check names the key.
-func TestTelemetrySetsTheCleanupPeriod(t *testing.T) {
+// The settings unit holds cleanupPeriodDays, so telemetry leaves it as it stands.
+func TestTelemetryLeavesTheCleanupPeriod(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[rootUser.Home+"/.claude/settings.json"] = []byte(`{"env":{"A":"1"},"cleanupPeriodDays":30}`)
-	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}, CleanupPeriodDays: 14}
-	changes, err := tel.Plan(context.Background())
-	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "set: cleanupPeriodDays=14") {
+	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
+	if changes, err := tel.Plan(context.Background()); err != nil || len(changes) != 0 {
 		t.Fatalf("plan: %v %v", changes, err)
-	}
-	m.Files[tel.file().Path()] = []byte(`{"env":{"A":"1"},"cleanupPeriodDays":14}`)
-	if changes, err = tel.Plan(context.Background()); err != nil || len(changes) != 0 {
-		t.Fatalf("second plan: %v %v", changes, err)
 	}
 }
 

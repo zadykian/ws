@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/internal/claudecfg"
 )
 
 const historyPath = "/root/.claude/history.jsonl"
@@ -30,7 +31,7 @@ func historyMachine(body string) (*effecttest.Machine, History) {
 	if body != "" {
 		m.Files[historyPath] = []byte(body)
 	}
-	return m, History{M: m, Account: rootAccount, Days: KeepDays, Now: func() time.Time { return historyNow }}
+	return m, History{M: m, Account: rootAccount, Days: claudecfg.KeepDays, Now: func() time.Time { return historyNow }}
 }
 
 func applyAll(t *testing.T, r resource.Resource) []resource.Change {
@@ -46,12 +47,12 @@ func applyAll(t *testing.T, r resource.Resource) []resource.Change {
 	return changes
 }
 
-// A line older than KeepDays goes, a newer one stays, and the next run has nothing to drop. The
+// A line older than claudecfg.KeepDays goes, a newer one stays, and the next run has nothing to drop. The
 // plan shows no prompt, as one may hold a token.
 func TestHistoryDropsTheEntriesOlderThanItsDays(t *testing.T) {
 	day := 24 * time.Hour
-	old := entry("old", historyNow.Add(-(KeepDays+1)*day))
-	edge := entry("edge", historyNow.Add(-KeepDays*day+time.Minute))
+	old := entry("old", historyNow.Add(-(claudecfg.KeepDays+1)*day))
+	edge := entry("edge", historyNow.Add(-claudecfg.KeepDays*day+time.Minute))
 	recent := entry("recent", historyNow.Add(-time.Hour))
 	m, h := historyMachine(old + edge + recent)
 	changes := applyAll(t, h)
@@ -87,7 +88,7 @@ func TestHistoryWritesOnlyWhereItDropsALine(t *testing.T) {
 		}
 	}
 	partial := `{"display":"half`
-	m, h := historyMachine(entry("old", historyNow.Add(-(KeepDays+1)*24*time.Hour)) + partial)
+	m, h := historyMachine(entry("old", historyNow.Add(-(claudecfg.KeepDays+1)*24*time.Hour)) + partial)
 	applyAll(t, h)
 	if got := string(m.Files[historyPath]); got != partial {
 		t.Errorf("history = %q, want the line being written", got)
@@ -96,7 +97,7 @@ func TestHistoryWritesOnlyWhereItDropsALine(t *testing.T) {
 
 // claude's timestamp is milliseconds since the epoch; an RFC 3339 string counts too.
 func TestHistoryReadsATimestampStringToo(t *testing.T) {
-	old := fmt.Sprintf(`{"timestamp":%q}`+"\n", historyNow.Add(-(KeepDays+1)*24*time.Hour).Format(time.RFC3339))
+	old := fmt.Sprintf(`{"timestamp":%q}`+"\n", historyNow.Add(-(claudecfg.KeepDays+1)*24*time.Hour).Format(time.RFC3339))
 	m, h := historyMachine(old)
 	applyAll(t, h)
 	if got := string(m.Files[historyPath]); got != "" {
