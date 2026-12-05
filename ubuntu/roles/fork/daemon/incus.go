@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // The bounds of Incus's commands: a list of 256 forks, a copy and a first boot may take a while.
@@ -60,6 +61,15 @@ func waitReady(ctx context.Context, m effect.Machine, name string) error {
 		return fmt.Errorf("the fork %s is not ready, as its boot or cloud-init failed: %w", name, err)
 	}
 	return nil
+}
+
+// customVolumes returns the names of the pool's custom volumes.
+func customVolumes(ctx context.Context, m effect.Machine) ([]string, error) {
+	out, err := incus(ctx, m, listLimit, "storage", "volume", "list", handles.Pool, "type=custom", "--format", "csv", "--columns", "n")
+	if err != nil {
+		return nil, err
+	}
+	return strings.Fields(string(out)), nil
 }
 
 // Instances lists every instance that Incus holds. The service is root, so it runs incus itself.
