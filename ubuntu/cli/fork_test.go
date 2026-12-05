@@ -5,13 +5,14 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/client"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
 func TestForkListPrintsTheGuestsSubtree(t *testing.T) {
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.ListReply{Forks: []wire.Entry{{Name: "lab-1", Parent: "lab", Label: "x", State: "stopped", Dir: "/w"}}}))
-	c := newForkCmd(sock)
+	c := newForkCmd(clitest.Env(), sock)
 	var out bytes.Buffer
 	c.SetArgs([]string{"list"})
 	c.SetOut(&out)
@@ -22,7 +23,7 @@ func TestForkListPrintsTheGuestsSubtree(t *testing.T) {
 
 // A guest without its handle is a fault, which the command says.
 func TestForkListWithNoHandleFails(t *testing.T) {
-	c := newForkCmd(t.TempDir() + "/fork.sock")
+	c := newForkCmd(clitest.Env(), t.TempDir()+"/fork.sock")
 	c.SetArgs([]string{"list"})
 	c.SetOut(&bytes.Buffer{})
 	c.SetErr(&bytes.Buffer{})
