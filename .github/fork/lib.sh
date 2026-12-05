@@ -20,12 +20,14 @@ fork_device() { incus config device get ci fork "$1"; }
 boot() { timeout 900 "$@"; }
 # labelled prints the name of ci's fork that holds the label $1, by ci's list.
 labelled() { guest_fork list | awk -v label="$1" '$3 == label { print $1 }'; }
-# drop removes ci's fork of the label $1 through the service, or by Incus where that fails.
+# drop removes ci's fork of each label, with its subtree and its work, through the service, or by
+# Incus where that fails. A fork that is stopped is not started for it.
 drop() {
-    local name
-    name=$(labelled "$1") || return 0
-    [ -n "$name" ] || return 0
-    # fork --rm exits as true does, whether the service removed the fork or not.
-    boot incus exec ci -- /usr/local/bin/fork --name "$1" --rm -- true >/dev/null 2>&1 || true
-    incus delete --force "$name" >/dev/null 2>&1 || true
+    local label name
+    for label in "$@"; do
+        name=$(labelled "$label") || continue
+        [ -n "$name" ] || continue
+        boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork remove --force --tree "$name" >/dev/null 2>&1 ||
+            incus delete --force "$name" >/dev/null 2>&1 || true
+    done
 }
