@@ -145,13 +145,13 @@ down. A change to the file or to the table in force, hooks included, reloads it,
 checks first. The set's elements are no part of that comparison, so `state/incus-owned` mends one
 that a hand edit changed.
 
-A fork's port is `ws-fN`, N its id less 900000, and the fork service adds its address and port to
-`owned4` as it starts, and destroys them at its stop. The file ends with an include of the
-service's own, `/run/ws/forks/sets/forks.nft`, which holds each running fork's members. So a reload
-refills the sets with them in the same transaction, and a boot, which finds no file, loads the
-table all the same. `state/incus-owned` reads the sets, then the instances, and counts each running
-fork's members as wanted. A fork not yet running loses them until its start ends. It takes an
-element out by `destroy`, which a fork's own stop may have done.
+A fork's port is `ws-fN`, N its id less 900000. The fork service adds its address and port to
+`owned4` as it starts, and destroys them at its stop ([The host's
+tables](../fork/README.md#the-hosts-tables)). The file ends with an include of the service's own,
+`/run/ws/forks/sets/forks.nft`, which holds each running fork's members. So a reload refills the
+sets with them in one transaction. A boot finds no file, which is no error. `state/incus-owned`
+reads the sets, then the instances, and wants each running fork's members. A fork not yet running
+loses them until its start ends. It destroys one, which a fork's own stop may have done.
 
 ## ufw
 

@@ -28,6 +28,7 @@ func startResults(t *testing.T, m *copying, addr string) {
 // nor any NIC holds, before Incus starts it.
 func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
+	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
 	svc.limits.Reserved = append(svc.limits.Reserved, netip.MustParseAddr("10.100.0.3"))
 	set := "incus config device set a-2 eth0 ipv4.address=10.100.0.4"
@@ -43,6 +44,7 @@ func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
 // A fork that holds an address keeps it: a host's reboot starts it with that one.
 func TestStartKeepsAHeldAddress(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
+	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "10.100.0.50")
 	if err := svc.Start(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -55,6 +57,7 @@ func TestStartKeepsAHeldAddress(t *testing.T) {
 // A stop frees the fork's address for another fork.
 func TestStopFreesIt(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
+	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "10.100.0.50")
 	if err := svc.Stop(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
