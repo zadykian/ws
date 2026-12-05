@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 )
 
@@ -35,21 +36,38 @@ var profileKind = object.Kind{
 // from its own MAC alone and reaches no other guest at layer 2. Its disk is on the pool. It holds no
 // proxy: each guest's runs as that guest's id (otlpDevice).
 func Profile(m effect.Machine) object.Object {
+	config := profileConfig()
+	config["boot.autostart"] = "true"
+	config["snapshots.schedule"], config["snapshots.expiry"] = snapshotSchedule, snapshotExpiry
+	return profile(m, ProfileName, profileDescription, config)
+}
+
+// ForkProfile is what each fork takes: a guest's profile less its autostart and its snapshots. A
+// local key cannot drop a profile's schedule, so a fork needs a profile of its own. Incus starts
+// a fork after a reboot where it ran before.
+func ForkProfile(m effect.Machine) object.Object {
+	return profile(m, handles.ForkProfile, "ws: a fork of a guest, with no autostart and no snapshot", profileConfig())
+}
+
+// profileConfig is the keys that a guest's profile and a fork's share.
+func profileConfig() map[string]any {
+	return map[string]any{
+		"security.privileged":     "false",
+		"security.nesting":        "true",
+		"security.idmap.isolated": "true",
+		"security.guestapi":       "false",
+		"linux.kernel_modules":    strings.Join(KernelModules, ","),
+	}
+}
+
+// profile is the profile name with its config, its NIC and its disk.
+func profile(m effect.Machine, name, description string, config map[string]any) object.Object {
 	return object.Object{
-		M: m, Kind: profileKind, Name: ProfileName,
+		M: m, Kind: profileKind, Name: name,
 		Want: map[string]any{
-			"description": profileDescription,
-			"config": map[string]any{
-				"security.privileged":     "false",
-				"security.nesting":        "true",
-				"security.idmap.isolated": "true",
-				"security.guestapi":       "false",
-				"linux.kernel_modules":    strings.Join(KernelModules, ","),
-				"boot.autostart":          "true",
-				"snapshots.schedule":      snapshotSchedule,
-				"snapshots.expiry":        snapshotExpiry,
-			},
-			"devices": map[string]any{"eth0": nicDevice(nil), "root": rootDevice("")},
+			"description": description,
+			"config":      config,
+			"devices":     map[string]any{"eth0": nicDevice(nil), "root": rootDevice("")},
 		},
 	}
 }
