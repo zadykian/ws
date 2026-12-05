@@ -18,10 +18,11 @@ const madeUpKey = "tskey-client-notARealIdXX-notARealSecretXXXXXXXXXXXXXXXXXXXXX
 // The client's calls as the fake machine names them, for the node's two states.
 const (
 	upCall = "run " + binary + " up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=tag:ws-host --reset " +
-		"--netfilter-mode=off --accept-dns=false --accept-routes=false"
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes="
 	setAuto = "run " + binary + " set --auto-update=false"
-	setAll  = "run " + binary + " set --auto-update=false --netfilter-mode=off --accept-dns=false --accept-routes=false"
-	rmDir   = "root rm -rf -- /run/ws-tailscale"
+	setAll  = "run " + binary + " set --auto-update=false --netfilter-mode=off --accept-dns=false --accept-routes=false " +
+		"--snat-subnet-routes=false --advertise-routes="
+	rmDir = "root rm -rf -- /run/ws-tailscale"
 )
 
 // atUp is a machine that keeps what the key's file and its directory are as `tailscale up` runs, as
@@ -191,5 +192,52 @@ func TestTheKeyReachesNoCallNorOutput(t *testing.T) {
 	seen := strings.Join(m.Calls, "\n") + strings.Join(m.Inputs, "\n") + strings.Join(out.Lines, "\n") + changes[0].String()
 	if strings.Contains(seen, "tskey-client-") || len(m.Inputs) != 0 {
 		t.Errorf("a call, an input, a line or a headline holds the key: %q", seen)
+	}
+}
+
+// A host with a slot advertises its /24, and keeps its replies unmasked: a guest sees the tailnet
+// address of the device that reached it.
+func TestUpAdvertisesTheHostsSlot(t *testing.T) {
+	m := nodeMachine(statusJSON("Running", Tag), prefsJSON(0, false, false, "false"))
+	call := setAll + "10.99.2.0/24"
+	m.Results[strings.TrimPrefix(call, "run ")] = effecttest.Result{}
+	u, _ := upOf(m, madeUpKey)
+	u.Routes = "10.99.2.0/24"
+	changes, err := u.Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("plan = %v, %v; want one change for the route", changes, err)
+	}
+	if got := changes[0].String(); !strings.Contains(got, "advertised routes") {
+		t.Errorf("change %q, want the routes named", got)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(m.Calls, call) {
+		t.Errorf("calls %q, want %q", m.Calls, call)
+	}
+}
+
+// A settled node with the route holds, and a host that lost its slot takes the route away.
+func TestUpSettlesOnTheRouteAndDropsOneThatIsGone(t *testing.T) {
+	m := nodeMachine(statusJSON("Running", Tag), prefsWith(`"AdvertiseRoutes": ["10.99.2.0/24"], "NoSNAT": true`))
+	u, _ := upOf(m, madeUpKey)
+	u.Routes = "10.99.2.0/24"
+	if changes, err := u.Plan(t.Context()); err != nil || len(changes) != 0 {
+		t.Errorf("the node holds the route: plan = %v, %v; want none", changes, err)
+	}
+	u.Routes = ""
+	changes, err := u.Plan(t.Context())
+	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "advertised routes") {
+		t.Errorf("the slot is gone: plan = %v, %v; want one change", changes, err)
+	}
+}
+
+func TestUpSetsNoSNATWhereTheNodeMasquerades(t *testing.T) {
+	m := nodeMachine(statusJSON("Running", Tag), prefsWith(`"AdvertiseRoutes": null, "NoSNAT": false`))
+	u, _ := upOf(m, madeUpKey)
+	changes, err := u.Plan(t.Context())
+	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "masquerades") {
+		t.Errorf("plan = %v, %v; want one change for the masquerade", changes, err)
 	}
 }

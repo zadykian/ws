@@ -95,7 +95,10 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 A host joins the tailnet by an OAuth client's secret ([tailscale](roles/tailscale/README.md)).
 These steps are the maintainer's, once for the tailnet, and the last for each host.
 
-1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls.
+1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls,
+   before a host first advertises its slot. The policy approves a route only when a host first
+   advertises it, so a route that waited needs the console's click
+   ([The routes](roles/tailscale/README.md#the-routes)).
    Check in the editor, by its tests or Preview rules, that no host reaches anything, and
    whether the empty `acls` ends the allow-all default. Keep a `tests` section out of the file:
    its test refuses one.
