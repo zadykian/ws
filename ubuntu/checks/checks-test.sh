@@ -113,8 +113,17 @@ SS
 { cat "$tmp/ss-host" && echo "udp   UNCONN 0      0                0.0.0.0:5353         0.0.0.0:*"; } >"$tmp/ss-mdns"
 { cat "$tmp/ss-host" && echo "tcp   LISTEN 0      4096             0.0.0.0:51820        0.0.0.0:*"; } >"$tmp/ss-tcp"
 { cat "$tmp/ss-host" && echo "tcp   LISTEN 0      4096             0.0.0.0:41641        0.0.0.0:*"; } >"$tmp/ss-ts-tcp"
-# listens prints what listens on every address beyond SSH, DHCP, Tailscale and the tunnels, and fails
-# on any.
+# avahi's UDP sockets on mDNS's port, one a family, list with their process.
+avahi_socket() { printf '%s %s 0      0 %26s %20s users:(("avahi-daemon",pid=612,fd=%s))\n' "$@"; }
+{
+    cat "$tmp/ss-host"
+    avahi_socket udp UNCONN 0.0.0.0:5353 0.0.0.0:* 12
+    avahi_socket udp UNCONN "[::]:5353" "[::]:*" 13
+} >"$tmp/ss-avahi"
+{ cat "$tmp/ss-avahi" && avahi_socket udp UNCONN 0.0.0.0:41234 0.0.0.0:* 14; } >"$tmp/ss-avahi-ephemeral"
+{ cat "$tmp/ss-host" && avahi_socket tcp LISTEN 0.0.0.0:5353 0.0.0.0:* 12; } >"$tmp/ss-avahi-tcp"
+# listens prints what listens on every address beyond SSH, DHCP, Tailscale, avahi and the tunnels,
+# and fails on any.
 listens() {
     local out
     out=$(public_listeners)
@@ -122,7 +131,10 @@ listens() {
     [ -z "$out" ]
 }
 SS_LISTING=$tmp/ss-host expect "the tunnels' and Tailscale's UDP ports listen on every address" ok host listens
-SS_LISTING=$tmp/ss-mdns expect "a UDP port that is no tunnel's" fail host listens
+SS_LISTING=$tmp/ss-avahi expect "avahi's UDP sockets listen on every address" ok host listens
+SS_LISTING=$tmp/ss-mdns expect "a UDP port that is no tunnel's, with no process" fail host listens
+SS_LISTING=$tmp/ss-avahi-ephemeral expect "an avahi socket beyond mDNS's port" fail host listens
+SS_LISTING=$tmp/ss-avahi-tcp expect "a TCP socket of avahi" fail host listens
 SS_LISTING=$tmp/ss-tcp expect "TCP on a tunnel's port" fail host listens
 SS_LISTING=$tmp/ss-ts-tcp expect "TCP on Tailscale's port" fail host listens
 SS_LISTING=$tmp/ss-host WG_DENIED=1 expect "wg that names no port" fail host listens
