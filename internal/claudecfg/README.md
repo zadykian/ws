@@ -21,19 +21,11 @@ Each set is a file in `files/settings/permissions`, with the keys it adds:
 
 ## The choices
 
-The choices, in `files/settings/choices.json`, go in on both sides, whatever the set. mise adds
-each one that the file lacks, and leaves a value already there as the user's:
-
-- `model` `opus`, at the `effortLevel` `xhigh`.
-- `theme` `dark` and `editorMode` `normal`.
-- `autoCompactEnabled` on, and `autoCompactWindow` 300000 tokens.
-- `autoUpdatesChannel` `latest`.
-- `bashOutputMaxChars` 12000, how many characters of a command's output claude receives inline.
-- `outputStyle` `Concise`.
-- `awaySummaryEnabled` off, and `skipWorkflowUsageWarning` on.
-- `agentPushNotifEnabled` on.
-- `worktree.baseRef` `fresh`.
-- `permissions.defaultMode` `auto`.
+The choices, in [`files/settings/choices.json`](files/settings/choices.json), go in on both sides,
+whatever the set. mise adds each one that the file lacks, and leaves a value already there as the
+user's. `bashOutputMaxChars` is how many characters of a command's output claude receives inline,
+and `autoCompactWindow` counts tokens. The choices hold no rule of a set: their `permissions` holds
+`defaultMode` alone.
 
 In `auto` mode claude's own check passes or refuses an action that no rule names, with no prompt. So
 a set's `allow` rules name what runs with no check, not the limit of what claude does. A `deny` rule

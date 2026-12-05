@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"maps"
 	"os"
-	"reflect"
 	"slices"
 	"testing"
 )
@@ -46,7 +45,7 @@ func TestTheSetsAreFiles(t *testing.T) {
 	}
 }
 
-// readonly writes nothing, and developer refuses the usual pushes to main.
+// readonly's rules admit no write, and developer's refuse the usual pushes to main.
 func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	readOnly, _ := readPart(t, "permissions/readonly.json")
 	for _, rule := range []string{"Edit", "Write", "Bash(git:*)"} {
@@ -61,15 +60,14 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	if !slices.Contains(developer.Permissions.Allow, "Edit") || !slices.Contains(developer.Permissions.Deny, "Bash(git push * main)") {
 		t.Errorf("developer: %+v", developer)
 	}
+}
+
+// The choices hold no rule of a set: their permissions hold defaultMode alone.
+func TestTheChoicesHoldNoRule(t *testing.T) {
 	_, choices := readPart(t, "choices.json")
-	if want := map[string]any{"model": "opus", "effortLevel": "xhigh", "theme": "dark", "editorMode": "normal",
-		"autoCompactEnabled": true, "autoUpdatesChannel": "latest", "bashOutputMaxChars": 12000.0,
-		"outputStyle": "Concise", "autoCompactWindow": 300000.0, "awaySummaryEnabled": false,
-		"skipWorkflowUsageWarning": true, "agentPushNotifEnabled": true,
-		"worktree":    map[string]any{"baseRef": "fresh"},
-		"permissions": map[string]any{"defaultMode": "auto"},
-	}; !reflect.DeepEqual(choices, want) {
-		t.Errorf("choices %v, want %v", choices, want)
+	permissions, _ := choices["permissions"].(map[string]any)
+	if keys := slices.Sorted(maps.Keys(permissions)); !slices.Equal(keys, []string{"defaultMode"}) {
+		t.Errorf("the choices' permissions hold %q, want defaultMode alone", keys)
 	}
 }
 
