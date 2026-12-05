@@ -34,6 +34,8 @@ type Instance struct {
 	Config   map[string]string            `json:"config"`
 	Devices  map[string]map[string]string `json:"devices"`
 	Expanded map[string]map[string]string `json:"expanded_devices"`
+	// LastUsed is the time of the instance's last start.
+	LastUsed time.Time `json:"last_used_at"`
 }
 
 // incus runs incus with args, bounded by limit.

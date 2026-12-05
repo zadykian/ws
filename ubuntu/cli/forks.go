@@ -109,7 +109,7 @@ func forksReload(p enginecli.Env, socket string) *cobra.Command {
 		Short: "read WS_FORKS and WS_SEMAPHORES again, and listen for each guest that has a directory",
 		Long: "It asks the running service to read WS_FORKS, WS_SEMAPHORES, the bridge and the guests' addresses again, and to listen at fork.sock in the directory " +
 			"of each guest that holds an id and a directory. With --check it changes nothing, and exits 1 where " +
-			"a guest has no listener, the service does not answer, or it holds other bounds or counts than the file's.",
+			"a guest has no listener, a fork's device is out of line, the service does not answer, or it holds other bounds or counts than the file's.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			reply, err := client.Reload(c.Context(), socket, check)
@@ -125,15 +125,19 @@ func forksReload(p enginecli.Env, socket string) *cobra.Command {
 			return nil
 		},
 	}
-	c.Flags().BoolVar(&check, "check", false, "change nothing, and exit 1 where a guest has no listener or the service differs from the file")
+	c.Flags().BoolVar(&check, "check", false, "change nothing, and exit 1 where a guest has no listener, a device is out of line or the service differs from the file")
 	return c
 }
 
-// checkForks fails where a guest has no listener, or the service holds other bounds or counts than
-// WS_FORKS and WS_SEMAPHORES, or another bridge or guests' addresses than the file's.
+// checkForks fails where a guest has no listener, or a fork's device is out of line. It fails too
+// where the service holds other bounds or counts than WS_FORKS and WS_SEMAPHORES, or another
+// bridge or guests' addresses than the file's.
 func checkForks(p enginecli.Env, reply wire.ReloadReply) error {
 	if len(reply.Missing) > 0 {
 		return engine.ExitStatus{Code: 1, Err: fmt.Errorf("the fork service has no listener for %v", reply.Missing)}
+	}
+	if len(reply.Drift) > 0 {
+		return engine.ExitStatus{Code: 1, Err: fmt.Errorf("the forks' devices are out of line: %v", reply.Drift)}
 	}
 	want, err := forksLimits(p)(context.Background())
 	if err != nil {
