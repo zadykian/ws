@@ -1,16 +1,16 @@
 #!/bin/bash
-# The real Mac's checks of ikeward's switch beside the tunnel daemons: trials 12 to 17. Run as the
+# The real Mac's checks of ikeward's switch beside the tunnel daemons: trials 13 to 17. Run as the
 # Mac's user, as `ikeward.sh TRIAL [ARG...]`, where the page, macos/checks/README.md, says which
-# step by hand comes before each call. It changes nothing: it reads the routes, the states and
-# ws's status, and sudo reads ikeward's own.
+# step by hand comes before each call. It changes nothing: it reads the states and ws's status,
+# and sudo reads ikeward's own.
 set -uo pipefail
 
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=macos/checks/lib.sh
 . "$dir/lib.sh"
-# shellcheck source=macos/checks/ikeward-routes.sh
-. "$dir/ikeward-routes.sh"
 
+# run holds the daemons' states. Tests move it.
+run=${WS_RUN:-/var/run}
 # resolver holds the names' files. Tests move it, as they move run.
 resolver=${WS_RESOLVER:-/etc/resolver}
 
@@ -81,24 +81,6 @@ tier_none() {
     return 1
 }
 
-# clear_packets PCAP NETWORK... succeeds where the capture holds packets and none goes to a
-# network. An encrypted packet goes to the server, so one to a network leaves in clear.
-clear_packets() {
-    local pcap=$1 net n
-    shift
-    [ "$(tcpdump -nr "$pcap" 2>/dev/null | grep -c .)" -gt 0 ] || {
-        echo "$pcap holds no packet"
-        return 1
-    }
-    for net; do
-        n=$(tcpdump -nr "$pcap" "dst net $net" 2>/dev/null | grep -c .)
-        [ "$n" -eq 0 ] || {
-            echo "$n packets to $net went out in clear"
-            return 1
-        }
-    done
-}
-
 # named_files prints each file of the names' directory whose first line names ikeward.
 named_files() {
     local f
@@ -143,37 +125,6 @@ no_sudo_ticket() {
     }
 }
 
-# check12 daemon|on NETWORK... reads the routes before on and after off, and while on.
-# check12 clear PCAP NETWORK... reads a capture of the uplink.
-check12() {
-    local when=${1:-} net
-    [ $# -gt 0 ] && shift
-    case $when in
-    daemon)
-        check "12 ikeward is off" status_is 5
-        check "12 the yield is gone" yield_gone
-        for net; do check "12 $net goes through a daemon's utun" routed_by_daemon "$net"; done
-        ;;
-    on)
-        on_beside_server 12
-        check "12 the yield names each network" yield_holds "$@"
-        for net; do
-            check "12 $net's own route is a reject, its floor" floor_stands "$net"
-            check "12 $net goes through ikeward's utun, over its floor" routed_by_ikeward "$net"
-        done
-        ;;
-    clear)
-        local pcap=${1:-}
-        [ $# -gt 0 ] && shift
-        check "12 the capture holds no packet to a network, in clear" clear_packets "$pcap" "$@"
-        ;;
-    *)
-        echo "usage: ikeward.sh 12 daemon NETWORK... | 12 on NETWORK... | 12 clear PCAP NETWORK..." >&2
-        exit 2
-        ;;
-    esac
-}
-
 check13() {
     info "13 the daemons' tiers: $(tiers | tr '\n' ' ')"
     check "13 a tunnel daemon has a path to a server" test -n "$(tiers | grep -vx 'none')"
@@ -195,16 +146,12 @@ check14() {
     info "14 status: $("$ws" macos ikeward status 2>&1 | tr '\n' '|')"
 }
 
-# check15 booted NETWORK... reads the Mac after the reboot, and `off` reads it after ws's off.
+# check15 booted reads the Mac after the reboot, and `off` reads it after ws's off.
 check15() {
-    local when=${1:-} net
-    [ $# -gt 0 ] && shift
-    case $when in
+    case ${1:-} in
     booted)
         check "15 ikeward is not on" status_not 0
         [ -z "$(named_files)" ] || check "15 status exits 1, as names' files stand" status_is 1
-        check "15 the yield is gone" yield_gone
-        for net; do check "15 $net goes through a daemon's utun" routed_by_daemon "$net"; done
         info "15 names' files of ikeward that stand: $(named_files | tr '\n' ' ')"
         ;;
     off)
@@ -212,7 +159,7 @@ check15() {
         check "15 no names' file names ikeward" no_names
         ;;
     *)
-        echo "usage: ikeward.sh 15 booted NETWORK... | 15 off" >&2
+        echo "usage: ikeward.sh 15 booted | 15 off" >&2
         exit 2
         ;;
     esac
@@ -229,7 +176,6 @@ check16() {
 check17() {
     check "17 setup's run called no sudo" no_sudo_ticket
     on_beside_server 17
-    check "17 the yield stands" test -s "$yield_file"
     check "17 setup's plan exits 0" plan_zero
     check "17 mise's status finds nothing missing" status_zero
 }
@@ -238,14 +184,13 @@ main() {
     local arg=${1:-}
     [ $# -gt 0 ] && shift
     case $arg in
-    12) check12 "$@" ;;
     13) check13 ;;
     14) check14 "$@" ;;
     15) check15 "$@" ;;
     16) check16 ;;
     17) check17 ;;
     *)
-        echo "usage: ikeward.sh TRIAL [ARG...], TRIAL one of 12 to 17" >&2
+        echo "usage: ikeward.sh TRIAL [ARG...], TRIAL one of 13 to 17" >&2
         exit 2
         ;;
     esac

@@ -18,15 +18,14 @@ func withDaemon(m *effecttest.Machine, tier string) *effecttest.Machine {
 	m.Results["launchctl print system/"+d.Label] = effecttest.Result{}
 	m.Results["launchctl kill SIGHUP system/"+d.Label] = effecttest.Result{}
 	if tier != "-" {
-		m.Files[d.State] = []byte(stateAt(tier, ""))
+		m.Files[d.State] = []byte(stateAt(tier))
 	}
 	return m
 }
 
-// stateAt is a daemon's state at tier, with the networks of yield taken, and a reject at each.
-func stateAt(tier, yield string) string {
-	return "tier=" + tier + "\nendpoint=\ninterface=utun4\nsince=0\nroutes=\nleft_out=\nyield=" + yield +
-		"\nyielded=" + yield + "\n"
+// stateAt is a daemon's state at tier.
+func stateAt(tier string) string {
+	return "tier=" + tier + "\nendpoint=\ninterface=utun4\nsince=0\nroutes=\nleft_out=\nyield=\nyielded=\n"
 }
 
 func TestGuardPassesWithNoDaemonLoaded(t *testing.T) {

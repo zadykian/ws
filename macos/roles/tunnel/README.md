@@ -62,17 +62,8 @@ owner: NETWORKS`, and none where no network of its lies under the yield. Its sta
 that the routes took apart, for a caller that waits. A reject that a failed take-back keeps counts
 as still yielded, so the caller does not read the take-back as done.
 
-`sudo /usr/local/bin/ws macos tunnel yield [CIDR...]` refuses a network that is no IPv4 network,
-writes the file whole and has every loaded daemon read it, by SIGHUP. With no network it removes
-the file. It returns once each daemon's state shows the change, as a caller that goes on at once
-races the daemons. It fails after 5 s, or on a failed signal, and names the daemon. The yield is
-no file of `routes.d`, which only adds networks, and whose sum launchd's unit keeps in its stamp.
-
-`/var/run/ws-tunnel.rejects`, root's, records each yielded network whose reject may still stand,
-and takes a yield's networks before the yield file. Once each daemon took the change, `yield`
-deletes the reject at each recorded network that the yield no longer holds, as root, also where no
-daemon is loaded. The record then holds the yield. A failed wait deletes none. A reject that still
-stands after its delete keeps its line, and `yield` fails and names it.
+Nothing writes the file now, so a daemon yields nothing. The daemons go with the tunnel's removal
+(#1995).
 
 ## Reading again
 

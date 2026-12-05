@@ -6,7 +6,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/roles/secrets"
-	"github.com/zadykian/ws/macos/roles/tunnel"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -15,7 +14,7 @@ import (
 func keysToRemove(m *effecttest.Machine) {
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(labKeys)
 	withProfile(m)
-	for _, line := range []string{ikewardKeep, ikewardOff} {
+	for _, line := range []string{ikewardOff} {
 		m.Results[line] = effecttest.Result{}
 	}
 	m.Results[bootstrapLine] = effecttest.Result{}
@@ -29,8 +28,8 @@ func TestRemoveUninstallsIkewardBetweenTheSecretsAndTheHost(t *testing.T) {
 		t.Fatalf("remove lab: status = %d, stderr = %q", status, stderr)
 	}
 	at := -1
-	for _, part := range []string{secrets.GH + " pr merge", " -X DELETE repos/o/n/keys/5", "root " + ikewardKeep,
-		"root rm -f " + tunnel.YieldFile, "root " + ikewardUninstall, "run ssh-keygen -R lab", "rm -rf /etc/ws/servers/lab"} {
+	for _, part := range []string{secrets.GH + " pr merge", " -X DELETE repos/o/n/keys/5", "root " + ikewardOff,
+		"root " + ikewardUninstall, "run ssh-keygen -R lab", "rm -rf /etc/ws/servers/lab"} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)

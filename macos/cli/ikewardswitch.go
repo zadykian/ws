@@ -2,7 +2,6 @@ package cli
 
 import (
 	"os/signal"
-	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
@@ -10,7 +9,6 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/macos/roles/ikeward"
-	"github.com/zadykian/ws/macos/roles/tunnel"
 )
 
 // newIkewardOnCmd returns ws macos ikeward on.
@@ -23,10 +21,9 @@ func newIkewardOnCmd(p enginecli.Env, server *string) *cobra.Command {
 			"status but on and off fails. The " +
 			"guard then reads the tunnel daemon of the server whose file holds " + ikewardKeys + ", or the one " +
 			"--server names. That server holds the profile's certificate too, so the guard refuses while it may " +
-			"answer: at any tier but none, and while the daemon's first round is under way. The tunnel daemons " +
-			"yield the server's WS_IKEWARD_FLOORS, by " + tunnel.YieldFile + ", and sudo " + ikewardinstall.Binary +
-			" on runs, which sets the floors that install gave ikeward. Where the yield or on fails, it runs off's " +
-			"steps, and fails with the error.",
+			"answer: at any tier but none, and while the daemon's first round is under way. Then sudo " +
+			ikewardinstall.Binary + " on runs, which sets the floors that install gave ikeward. Where on fails, it runs " +
+			"sudo " + ikewardinstall.Binary + " off, and fails with the error.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that a failed on still goes back.
@@ -36,8 +33,7 @@ func newIkewardOnCmd(p enginecli.Env, server *string) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}.On(ctx, s.Name,
-				strings.Fields(s.Conf.IkewardFloors), force)
+			return ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}.On(ctx, s.Name, force)
 		},
 	}
 	c.Flags().BoolVar(&force, "force", false, "pass the guard, where the server answers by a path that ikeward's "+
@@ -49,11 +45,9 @@ func newIkewardOnCmd(p enginecli.Env, server *string) *cobra.Command {
 func newIkewardOffCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "off",
-		Short: "turn ikeward's VPN off, and hand its networks back to the tunnel daemons",
-		Long: "It runs sudo " + ikewardinstall.Binary + " off --keep-floors, so no range goes in clear, then " +
-			"removes " + tunnel.YieldFile + " and waits until the tunnel daemons route the ranges again, then " +
-			"runs sudo " + ikewardinstall.Binary + " off, which removes the floors that are left. It reads no " +
-			"values, and runs each step whatever the state: where one fails, it stops: run it again.",
+		Short: "turn ikeward's VPN off",
+		Long: "It runs sudo " + ikewardinstall.Binary + " off, which removes ikeward's floors too. It reads no " +
+			"values, and runs whatever the state: where it fails, run it again.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			return ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}.Off(c.Context())
@@ -67,9 +61,9 @@ func newIkewardUninstallCmd(p enginecli.Env) *cobra.Command {
 		Use:   "uninstall",
 		Short: "turn ikeward's VPN off, and take its profile off the Mac",
 		Long: "Where " + ikeward.ConfDir + " and " + ikeward.RecordsDir + " are missing, ikeward holds no profile: " +
-			"it changes nothing and asks no sudo. Otherwise it runs off's steps, so that the tunnel daemons take the ranges back, then sudo " +
-			ikewardinstall.Binary + " uninstall, which removes its files. Not ikeward's uninstall alone: the yield " +
-			"would stay. It reads no values: where a step fails, it stops: run it again.",
+			"it changes nothing and asks no sudo. Otherwise it runs sudo " + ikewardinstall.Binary + " off, then sudo " +
+			ikewardinstall.Binary + " uninstall, which removes its files. It reads no values: where a step fails, it " +
+			"stops: run it again.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			return ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}.Uninstall(c.Context(), "ws macos ikeward uninstall")
