@@ -8,20 +8,18 @@ each guest an address in it.
 
 `WS_SLOT` in the host's file, 0 to 15, is the host's slot H. The host advertises its subnet,
 `10.99.H.0/24`, to the tailnet ([tailscale](../tailscale/README.md)). A host with guests
-needs the key. The load fails and names it where the key is missing. H differs from the slot of
-`WS_TUNNEL_ADDRESS`, wg0's, and from the slot of each guest's own tunnel. Two hosts of one tailnet
+needs the key. The load fails and names it where the key is missing. Two hosts of one tailnet
 take two slots, which the maintainer keeps apart by hand.
 
 ## A guest's address in it
 
 Guest G holds `10.99.H.G`, G the last byte of its address on the bridge. The values refuse a last
 byte of 0 or 255, and two guests with one, as a bridge wider than a /24 allows. The address is a
-second route on the guest's NIC, beside the tunnel's `10.99.N.1/32`, and a second address of its
-`eth0`, in the seed. So a new guest or a fork needs no new route on the host: the /24 is advertised
-whole. Until the tunnel goes, the guest keeps both.
+route on the guest's NIC and an address of its `eth0`, in the seed. So a new guest or a fork needs
+no new route on the host: the /24 is advertised whole.
 
 The seed is the create's alone. So the plan refuses a guest that Incus holds with a seed that lacks
-the address, as it refuses one whose tunnel slot changed
+the address, as it refuses one whose host's slot changed
 ([A guest's instance](README.md#a-guests-instance)). The table of sources owns the address as the
 guest's, so a reply leaves from it.
 

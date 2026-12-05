@@ -60,8 +60,8 @@ GPU.** Again after a driver update and a cold boot.
 - Where: the host, `guests.sh 3 MAC_LAN=ADDRESS`, with `MAC_CABLE=ADDRESS` if the cable's end is
   not `10.77.0.2`.
 - It checks, from each guest, that nothing answers at these addresses. They are the router, the
-  host's LAN, bridge, cable and tunnel addresses and its resolver, and another guest and its
-  slot's address. They are the Mac's LAN, cable and tunnel addresses too. A ping answered, or a
+  host's LAN, bridge and cable addresses and its resolver, and another guest and its address in
+  the host's slot. They are the Mac's LAN and cable addresses too. A ping answered, or a
   TCP port that connects or refuses, fails it. Then the internet passes: a ping, a name and
   HTTPS. Then a packet under another guest's address, and a frame under another guest's MAC,
   reach nothing. The guest flushes its neighbour cache first, so that a reply would come back to
