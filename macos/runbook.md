@@ -194,8 +194,6 @@ Skip it on a cloud host.
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at ws's
   console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
-- The server's lease, made static, and the router's forwards where `WS_REMOTE` is set
-  ([The router](../ubuntu/roles/cable/router.md)).
 - git's signing key on GitHub, and ws's in `@zadykiand`'s settings, which no run adds.
 - A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
   keyboard read their preferences at the next log out, and Logi's installer asks a reboot.

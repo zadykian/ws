@@ -53,7 +53,7 @@ past them. So a guest holds none, and no other role sets one up:
 - Docker's published ports go on `127.0.0.1` ([docker](../docker/README.md#published-ports)): reach
   one through an SSH tunnel. A port published on another address, as in `-p 0.0.0.0:8080:80`, is open
   to every network the machine is on, wherever nothing filters it.
-- The Mac's firewall stays, the one guard where a server ends its own tunnel
+- The Mac's firewall stays, the one guard where a server reaches the Mac over the tailnet
   ([The Mac's firewall](../../../macos/roles/firewall/README.md)).
 
 `TestGuestHoldsNoFilter` fails where a guest's file names ufw, a firewall or the old table. It
