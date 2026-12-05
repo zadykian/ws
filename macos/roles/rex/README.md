@@ -33,4 +33,5 @@ and the app must install none there, so it takes none. A host is added in the ap
 - **The iPad's app** is outside ws.
 
 [The trials of Rex](../../checks/rex.md) are what a real Mac settles: the app's way to a guest, a
-session after the Mac sleeps, and a blocked claude's notification.
+session after the Mac sleeps, and a blocked claude's notification. Another takes Fresh's keys,
+lazygit's title and a copy through Rex's pane.
