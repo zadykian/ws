@@ -178,9 +178,9 @@ key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the
 proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and ssh
 URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia` checks its
 names alone. `rex` must be Superlogical's, by ws's pin, and run, its skill and hook current, the
-hook quiet outside a pane. claude's settings hold the developer set and every choice, a nested one
-too, and a run keeps a user's value, in `env` too, and adds a key back. claude lists the toolkit and
-its plugins on, and their check passes.
+hook quiet outside a pane. claude's settings hold the developer set, every choice and both caps on
+agents at `nproc`. A run keeps a user's value, adds a key back, and holds a cap. claude lists the
+toolkit and its plugins on, and their check passes.
 
 Docker must pull the image, as a run of an image it lacks warns, and run a container that reaches
 the internet. A guest holds no filter, so the cases hold no table. Then:

@@ -3,6 +3,7 @@ package claude
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -54,7 +55,7 @@ func written(t *testing.T, m *effecttest.Machine) map[string]any {
 func TestEachSetTakesTheDefaultMode(t *testing.T) {
 	for _, set := range []string{"read-only", "developer"} {
 		m := settingsMachine()
-		write(t, m, []resource.Resource{claudecfg.UserSettings{File: settings.UserFile(m, rootAccount.User), Files: claudecfg.Files, Permissions: set}})
+		write(t, m, []resource.Resource{claudecfg.UserSettings{File: settings.UserFile(m, rootAccount.User), Files: claudecfg.Files, Permissions: set, Cores: 2}})
 		permissions, _ := written(t, m)["permissions"].(map[string]any)
 		if mode := permissions["defaultMode"]; mode != "auto" {
 			t.Errorf("%s: defaultMode %v", set, mode)
@@ -62,8 +63,8 @@ func TestEachSetTakesTheDefaultMode(t *testing.T) {
 	}
 }
 
-// The two units edit env in turn: each keeps the other's keys, whichever wrote the file first,
-// and a second run of both changes nothing.
+// The two units edit env in turn: each keeps the other's keys, whichever wrote the file first, and
+// the caps stay at the guest's cores. A second run of both changes nothing.
 func TestSettingsAndTelemetryKeepEachOthersEnv(t *testing.T) {
 	v := values.Default()
 	for name, first := range map[string]bool{"settings first": true, "telemetry first": false} {
@@ -81,8 +82,8 @@ func TestSettingsAndTelemetryKeepEachOthersEnv(t *testing.T) {
 			}
 		}
 		for _, key := range []string{"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS", "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"} {
-			if env[key] != "8" {
-				t.Errorf("%s: %s is %v, want 8", name, key, env[key])
+			if want := strconv.Itoa(claudecfg.Cores()); env[key] != want {
+				t.Errorf("%s: %s is %v, want %s", name, key, env[key], want)
 			}
 		}
 		inputs := len(m.Inputs)

@@ -32,8 +32,6 @@ The choices, in `files/settings/choices.json`, go in with each set:
 - `agentPushNotifEnabled` on.
 - `worktree.baseRef` `fresh`.
 - `permissions.defaultMode` `auto`.
-- `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` and `env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`,
-  each `8`.
 
 In `auto` mode claude's own check passes or refuses an action that no rule names, with no prompt. So
 a set's `allow` rules name what runs with no check, not the limit of what claude does. A `deny` rule
@@ -47,16 +45,27 @@ A prompt typed or pasted there may hold a token. So a side that cuts the prompts
 `KeepDays` too. A guest does
 ([What claude keeps](../../ubuntu/roles/claude/README.md#what-claude-keeps)), and the Mac cuts none.
 
+## The caps on agents
+
+The command holds two keys of `env` at the cores of the machine it runs on, as strings, whatever
+the file had: `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` and
+`CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`, how many agents claude runs at once. `Cores` counts
+them as Go does at ws's start. On a guest that is the affinity, which its `limits.cpu` pins, so the
+count is what `nproc` prints there. On the Mac `sysctl`'s `hw.ncpu` gives it, every logical core.
+Every other key of `env` stays in its place, the telemetry's too. A guest whose `limits.cpu`
+changes takes the new count at its next setup.
+
 ## The merge
 
 The command adds each rule that `permissions.allow` or `permissions.deny` lacks, and each key the
-file lacks, in `env`, `permissions` and `worktree` too. It keeps every value already there and
+file lacks, in `permissions` and `worktree` too. It keeps every value already there and
 every other key, such as the telemetry's in `env` and another program's hook. It edits the file as
 an ordered walk of its JSON, so that every other key keeps its place. It writes it as claude does:
 two spaces, a member a line, a new key at the end. It writes the file only where it adds something
-or where the days differ, through a link as into a clone of dotfiles, and refuses a link to no
-file. `--check` names each key it would add by its path, as `env.NAME`, and `cleanupPeriodDays` with
-ws's value. It names no other value, as the file may hold tokens, and writes nothing.
+or where a held key differs, the days or a cap. It writes through a link, as into a clone of
+dotfiles, and refuses a link to no file. `--check` names each key it would add by its path, and
+each held key that differs with ws's value, as `env.NAME=VALUE`. It names no other value, as the
+file may hold tokens, and writes nothing.
 
 The choices set no attribution, so claude's own stays on. Nor do they set the channel claude
 notifies on: Rex tells of a session that waits by its program's status.

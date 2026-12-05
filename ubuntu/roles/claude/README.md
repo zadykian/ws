@@ -30,9 +30,11 @@ Next, `ws ubuntu guest claude settings` adds to `~/.claude/settings.json` what i
 permission set `developer`, and of the choices. A guest is a developer's machine, so no value
 changes its set. The sets, the choices and how the command merges them are
 [claude's settings](../../../internal/claudecfg/README.md). It keeps every value already there and
-every other key, such as the telemetry's in `env` and Rex's hook. `--check` names each key it
-would add by its path, as `env.NAME`, never a value, and writes nothing. claude's own attribution
-stays on ([Attribution](#attribution)).
+every other key, such as the telemetry's in `env` and Rex's hook. It holds claude's two caps on
+agents at the cores that the guest's `limits.cpu` leaves it, what `nproc` prints there
+([The caps on agents](../../../internal/claudecfg/README.md#the-caps-on-agents)). `--check` names
+each key it would add by its path, as `worktree.baseRef`, and a held key with ws's value alone,
+and writes nothing. claude's own attribution stays on ([Attribution](#attribution)).
 
 Bypass mode, which skips every permission prompt, stays off as root: claude refuses it there, and
 ws sets nothing that lifts the refusal.

@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"io"
+	"runtime"
 	"sort"
 	"strconv"
 )
@@ -15,6 +16,36 @@ const KeepDays = 90
 
 // held are the top-level keys that UserSettings holds at ws's value, whatever the file had.
 var held = map[string]jsontext.Value{"cleanupPeriodDays": jsontext.Value(strconv.Itoa(KeepDays))}
+
+// caps are claude's two caps on agents that run at once, which UserSettings holds in env at the
+// machine's cores.
+var caps = []string{"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS", "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"}
+
+// Cores counts the logical cores that ws may run on, read once at its start. On Linux Go reads the
+// process's affinity, as nproc does, which a guest's limits.cpu pins to its count. On the Mac it
+// reads sysctl's hw.ncpu, every logical core.
+func Cores() int { return runtime.NumCPU() }
+
+// hold holds the top-level keys of held, then each cap in env at cores, as a string, in one pass of
+// the file each. It names each key it changed, as PATH=VALUE: the values are ws's own.
+func hold(data []byte, cores int) ([]byte, []string, error) {
+	data, changed, err := holdKeys(data, held)
+	if err != nil {
+		return nil, nil, err
+	}
+	set := map[string]string{}
+	for _, k := range caps {
+		set[k] = strconv.Itoa(cores)
+	}
+	data, edit, err := MergeEnv(data, set, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, kv := range edit.Set {
+		changed = append(changed, "env."+kv)
+	}
+	return data, changed, nil
+}
 
 // holdKeys returns the settings with each top-level key of top at its JSON value. A key keeps its
 // place, and a new one goes at the end, in the order of its name. It names each key it changed,
