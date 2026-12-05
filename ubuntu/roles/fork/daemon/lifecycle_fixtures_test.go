@@ -1,0 +1,118 @@
+package daemon
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
+)
+
+// copying is the fake machine, whose incus copy answers whatever its flags. Its list then shows
+// after, as Incus holds the fork once the copy is over.
+type copying struct {
+	*effecttest.Machine
+	copyErr error
+	after   []byte
+	copies  [][]string
+}
+
+func (c *copying) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	if name == "incus" && len(args) > 0 && args[0] == "copy" {
+		c.copies = append(c.copies, args)
+		c.Calls = append(c.Calls, "run incus copy")
+		if c.copyErr == nil && c.after != nil {
+			c.Results[listCommand] = effecttest.Result{Out: c.after}
+		}
+		return nil, c.copyErr
+	}
+	return c.Machine.Run(ctx, name, args...)
+}
+
+// devices are an instance's own devices, as the incus role gives a guest: its NIC, its disk, its
+// GPU, its Docker volume and a proxy a handle. dir is the directory its sockets lead to, and id
+// the id that its proxies run as.
+func devices(name, dir string, id int, addr string) map[string]map[string]string {
+	out := map[string]map[string]string{
+		"eth0":               {"type": "nic", "network": "incusbr0", "host_name": "ws-" + name, "ipv4.address": addr, "ipv4.routes": "10.99.0.1/32"},
+		"root":               {"type": "disk", "path": "/", "pool": "ws", "size": "24GiB"},
+		"gpu":                {"type": "gpu", "vendorid": "10de"},
+		handles.DockerDevice: {"type": "disk", "pool": "ws", "source": handles.DockerVolume(name), "path": "/var/lib/docker"},
+	}
+	for _, h := range handles.All() {
+		dev := map[string]string{}
+		for k, v := range h.Proxy(dir, id) {
+			dev[k] = fmt.Sprint(v)
+		}
+		out[h.Device] = dev
+	}
+	return out
+}
+
+// instanceList is incus list's JSON of the instances.
+func instanceList(t *testing.T, all ...Instance) []byte {
+	t.Helper()
+	data, err := json.Marshal(all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// guestA is the listed guest a, at 10.100.0.10, with its id 900001.
+func guestA() Instance {
+	devs := devices("a", "/run/ws/guests/a", 900001, "10.100.0.10")
+	return Instance{Name: "a", Status: "Running", Profiles: []string{"ws"},
+		Config:  map[string]string{KeyID: "900001", "limits.cpu": "4", "limits.memory": "8GiB"},
+		Devices: devs, Expanded: devs}
+}
+
+// lifecycleHost is a service over the copying machine.
+func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
+	t.Helper()
+	m := &copying{Machine: effecttest.NewMachine()}
+	f := &fakeListen{}
+	svc := service(t, m.Machine, f)
+	svc.M = m
+	svc.limits = Limits{Running: 4, Total: 8, Depth: 3}
+	return svc, m, f
+}
+
+// forkOf is the fork a-2 of a, with id 900007, as a create names it.
+var forkOf = Fork{Name: "a-2", ID: 900007, Parent: "a", Label: "fix", Born: time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC), Dir: "/src"}
+
+// copyResults gives the machine the answers of a create of a-2 that goes well.
+func copyResults(t *testing.T, m *copying) {
+	t.Helper()
+	a := guestA()
+	fork := Instance{Name: "a-2", Status: "Stopped", Profiles: []string{handles.ForkProfile}, Config: map[string]string{KeyID: "900007", KeyParent: "a"}}
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a)}
+	m.after = instanceList(t, a, fork)
+	m.Results["incus storage volume get ws a-docker size"] = effecttest.Result{Out: []byte("8GiB\n")}
+	m.Results["incus storage volume create ws a-2-docker size=8GiB zfs.reserve_space=false"] = effecttest.Result{}
+	m.Results["incus file push --uid 0 --gid 0 --mode 0444 - a-2/etc/machine-id"] = effecttest.Result{}
+	m.Results["incus storage volume set ws container/a-2 zfs.reserve_space=false"] = effecttest.Result{}
+	m.Results["incus delete --force a-2"] = effecttest.Result{}
+	m.Results["rm -rf -- /run/ws/guests/a-2"] = effecttest.Result{}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("a-docker\na-2-docker\n")}
+	m.Results["incus storage volume delete ws a-2-docker"] = effecttest.Result{}
+}
+
+// nodeOf is the tree's node of the instance.
+func nodeOf(i Instance) Node {
+	return Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config), Devices: i.Devices}
+}
+
+// called reports the index of the first call that starts with prefix, or -1.
+func called(calls []string, prefix string) int {
+	return slices.IndexFunc(calls, func(c string) bool { return strings.HasPrefix(c, prefix) })
+}
+
+// forkDir is the directory of a-2 under the service's.
+func forkDir(svc *Service) string { return filepath.Join(svc.Dir, "a-2") }
