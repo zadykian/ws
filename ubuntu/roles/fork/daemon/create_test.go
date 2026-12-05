@@ -1,0 +1,147 @@
+package daemon
+
+import (
+	"encoding/json"
+	"errors"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+)
+
+// forkNode is a fork of parent as Incus lists it, born on the day of its number.
+func forkNode(name, parent, status string, id, day int, label string) Instance {
+	return Instance{Name: name, Status: status, Profiles: []string{handles.ForkProfile}, Config: map[string]string{
+		KeyID: strconv.Itoa(id), KeyParent: parent, KeyLabel: label, KeyBorn: "2026-12-0" + strconv.Itoa(day) + "T10:00:00Z"}}
+}
+
+// createHost is a service whose forks take no part, so that a test sees the create alone, over the
+// instances listed and the limits.
+func createHost(t *testing.T, l Limits, all ...Instance) (*Service, *copying) {
+	svc, m, _ := lifecycleHost(t)
+	svc.Parts = nil
+	svc.limits = l
+	svc.Now = func() time.Time { return forkOf.Born }
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
+	for _, i := range all {
+		for n := 1; n < 9; n++ {
+			m.Results["incus config set "+i.Name+" user.ws.seq="+strconv.Itoa(n)] = effecttest.Result{}
+			m.Results["incus config set "+i.Name+"-"+strconv.Itoa(n)+" user.ws.born=2026-12-05T10:00:00Z"] = effecttest.Result{}
+		}
+	}
+	return svc, m
+}
+
+// roomy is limits that refuse no create.
+var roomy = Limits{Running: 8, Total: 8, Depth: 3}
+
+// The name is PARENT-N, N written to the parent before the copy, so a failed copy never gives its
+// N again. N passes a name that an instance holds.
+func TestNameNeverReusesN(t *testing.T) {
+	a := guestA()
+	a.Config[KeySeq] = "3"
+	svc, m := createHost(t, roomy, a, forkNode("a-4", "a", "Stopped", 900002, 1, ""))
+	m.copyErr = errors.New("no room")
+	if _, err := svc.Create(t.Context(), "a", "", ""); err == nil {
+		t.Fatal("a failed copy made a fork")
+	}
+	set := called(m.Calls, "run incus config set a user.ws.seq=5")
+	if set < 0 || set > called(m.Calls, "run incus copy") || m.copies[0][2] != "a-5" {
+		t.Errorf("calls = %q, copies %q, want seq 5 written before the copy of a-5", m.Calls, m.copies)
+	}
+}
+
+// A label that one of the caller's forks holds returns that fork and makes none.
+func TestLabelReturnsTheHeldFork(t *testing.T) {
+	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "fix"))
+	r, err := svc.Create(t.Context(), "a", "fix", "/src")
+	if err != nil || r.New || r.Fork.Name != "a-1" || len(m.copies) != 0 {
+		t.Errorf("Create = %+v, %v, copies %q, want a-1 and no copy", r, err, m.copies)
+	}
+}
+
+// A label is its parent's own: a sibling's fork or a grandchild that holds the label is not the
+// caller's.
+func TestLabelIsTheParentsOwn(t *testing.T) {
+	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""),
+		forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""), forkNode("a-1-1-1", "a-1-1", "Stopped", 900004, 3, "fix"),
+		forkNode("a-2", "a", "Stopped", 900005, 4, "fix"))
+	r, err := svc.Create(t.Context(), "a-1", "fix", "")
+	if err != nil || !r.New || r.Fork.Name != "a-1-2" || len(m.copies) != 1 {
+		t.Errorf("Create = %+v, %v, copies %q, want a new a-1-2", r, err, m.copies)
+	}
+}
+
+// A fork past WS_FORKS depth is refused before any copy.
+func TestCreateRefusesPastDepth(t *testing.T) {
+	svc, m := createHost(t, Limits{Running: 8, Total: 8, Depth: 1}, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
+	_, err := svc.Create(t.Context(), "a-1", "", "")
+	if f := failIn(err); f.Code != "depth" || f.Exit != exitNoPerm || len(m.copies) != 0 {
+		t.Errorf("Create = %v, copies %q, want the depth refused", err, m.copies)
+	}
+}
+
+// The forks that run and the creates in flight count against WS_FORKS running.
+func TestCreateRefusesPastRunningCountingPending(t *testing.T) {
+	svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
+	svc.creating.pending = 1
+	_, err := svc.Create(t.Context(), "a", "", "")
+	if f := failIn(err); f.Code != "running" || f.Exit != exitTempFail || len(m.copies) != 0 {
+		t.Errorf("Create = %v, copies %q, want running refused", err, m.copies)
+	}
+}
+
+// At WS_FORKS total a create is refused, and names the caller's own stopped forks alone.
+func TestTotalRefusesAndListsTheSubtreesStopped(t *testing.T) {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), b,
+		forkNode("a-1", "a", "Stopped", 900002, 1, ""), forkNode("a-2", "a", "Running", 900003, 2, ""),
+		forkNode("b-1", "b", "Stopped", 900004, 3, ""))
+	_, err := svc.Create(t.Context(), "a", "", "")
+	f := failIn(err)
+	if f.Code != "total" || f.Exit != exitTempFail || !strings.HasSuffix(f.Message, ": a-1") || len(m.copies) != 0 {
+		t.Errorf("Create = %v, want total refused naming a-1 alone", err)
+	}
+}
+
+// create acts on the caller alone: the host's root, which is no guest, makes no fork.
+func TestCreateIsOnSelf(t *testing.T) {
+	op, _ := find(operations(), wire.OpCreate)
+	if op.Scope != OnSelf {
+		t.Errorf("create's scope is %d, want OnSelf", op.Scope)
+	}
+	call := &Call{Ctx: t.Context(), Caller: Caller{Root: true}, Tree: treeOf(t, family(t))}
+	if _, err := op.run(call, json.RawMessage(`{}`)); failIn(err).Code != "no-caller" {
+		t.Errorf("root's create = %v, want no-caller", err)
+	}
+	for _, args := range []string{`{"label":"Fix"}`, `{"dir":"src"}`, `{"dir":"/a\u0000b"}`} {
+		if _, err := op.run(&Call{Ctx: t.Context(), Caller: Caller{Name: "a"}, Tree: call.Tree}, json.RawMessage(args)); failIn(err).Code != "bad-request" {
+			t.Errorf("%s = %v, want bad-request", args, err)
+		}
+	}
+}
+
+// A create that goes well names the fork as list does, made for the directory.
+func TestCreateRepliesWithTheNewFork(t *testing.T) {
+	svc, m := createHost(t, roomy, guestA())
+	r, err := svc.Create(t.Context(), "a", "fix", "/src")
+	want := wire.CreateReply{Fork: wire.Entry{Name: "a-1", Parent: "a", Label: "fix", State: "stopped", Dir: "/src", Depth: 1}, New: true}
+	if err != nil || r != want {
+		t.Errorf("Create = %+v, %v, want %+v", r, err, want)
+	}
+	if args := strings.Join(m.copies[0], " "); !strings.HasPrefix(args, "copy a a-1 ") {
+		t.Errorf("incus %s", args)
+	}
+}
+
+// failOf returns the fail that err carries, or a zero one.
+func failIn(err error) wire.Fail {
+	var f wire.Fail
+	errors.As(err, &f)
+	return f
+}
