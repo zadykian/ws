@@ -1,8 +1,9 @@
 #!/bin/bash
 # Two servers' files that clash are refused. With a second and a third server beside ws, each pair
-# below clashes in one key: the cable, a slot or a port. mise bootstrap's plan
-# must fail with the refusal of lab's file, which names the way out. A clash fails every unit's
-# read, so mise stops before a change. The files go with the case, even on a failure.
+# below clashes in one key: the cable, a slot or a port. A file may hold a key of no server too.
+# mise bootstrap's plan must fail with the refusal of lab's file, which names the way out. A clash
+# fails every unit's read, so mise stops before a change. The files go with the case, even on a
+# failure.
 
 set -eo pipefail
 # shellcheck source=.github/client-conf.sh
@@ -12,14 +13,6 @@ set -eo pipefail
 
 conf=/etc/ws
 trap 'sudo rm -rf "$conf/servers/lab" "$conf/servers/box"' EXIT
-
-# ws's own ports, which the slot and port cases clash with.
-for line in 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22022' 'WS_TUNNEL_PORT: 51820'; do
-    conf_print "$conf" | grep -qx "$line" || {
-        echo "::error::ws's file lacks $line, which the cases below clash with"
-        exit 1
-    }
-done
 
 # server NAME LINE...: NAME's file holds the lines, with a slot where they give none.
 server() {
@@ -51,10 +44,16 @@ sudo rm -rf "$conf/servers/box"
 server lab 'WS_SLOT: 0'
 refused "WS_SLOT=0 is server ws's slot too" lab
 
-server lab 'WS_SLOT: 1' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22023' 'WS_TUNNEL_PORT: 51820'
-refused "WS_TUNNEL_PORT=51820 is server ws's too, behind WS_REMOTE localhost" lab
-server lab 'WS_SLOT: 1' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22022' 'WS_TUNNEL_PORT: 51821'
-refused "WS_REMOTE_PORT=22022 is server ws's too, behind WS_REMOTE localhost" lab
+# Two cloud VMs behind one WS_REMOTE take one router port each.
+server box 'WS_SLOT: 2' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22022'
+server lab 'WS_SLOT: 1' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22022'
+refused "WS_REMOTE_PORT=22022 is server box's too, behind WS_REMOTE localhost" lab
+
+# A LAN host has no router port, and the daemons' keys are unknown.
+server lab 'WS_SLOT: 1' 'WS_REMOTE: localhost'
+refused "has another target's key: WS_REMOTE" lab
+server lab 'WS_SLOT: 1' 'WS_TUNNEL_PORT: 51821'
+refused "unknown key WS_TUNNEL_PORT" lab
 
 # A guest has no file on the Mac, so WS_HOST is an unknown key.
 server lab 'WS_HOST: ws' 'WS_SLOT: 1'

@@ -1,7 +1,7 @@
 #!/bin/bash
-# The frame's check of the values. With the server's WS_LAN_ADDRESS dropped, which WS_LAN needs
-# beside it, mise bootstrap's plan must fail and name the key and its file, as ws macos values
-# check does. The key goes back with the case, even on a failure, and the plan must pass again.
+# The frame's check of the values. A WS_REMOTE_PORT in the LAN host's file needs a WS_REMOTE. The
+# plan of mise bootstrap must fail and name the key and its file, as ws macos values check does.
+# The key goes with the case, even on a failure, and the plan must pass again.
 
 set -eo pipefail
 # shellcheck source=.github/client-conf.sh
@@ -10,19 +10,18 @@ set -eo pipefail
 . .github/client-mise.sh
 
 conf=/etc/ws
-line=$(conf_print "$conf" | grep -x 'WS_LAN_ADDRESS: .*')
-trap 'conf_set "$conf" "$line"' EXIT
+trap 'conf_set "$conf" WS_REMOTE_PORT' EXIT
 
-conf_set "$conf" WS_LAN_ADDRESS
+conf_set "$conf" 'WS_REMOTE_PORT: 22022'
 status=0
 out=$(client_bootstrap plan 2>&1) || status=$?
-if [ "$status" = 0 ] || ! printf '%s\n' "$out" | grep -qF 'servers/ws/values.yml: WS_LAN and WS_LAN_ADDRESS go together'; then
+if [ "$status" = 0 ] || ! printf '%s\n' "$out" | grep -qF 'servers/ws/values.yml: WS_REMOTE_PORT needs WS_REMOTE'; then
     echo "::error::mise bootstrap's plan exited $status, printing '$out', where a failure and the pair's refusal were due"
     exit 1
 fi
 
-conf_set "$conf" "$line"
+conf_set "$conf" WS_REMOTE_PORT
 out=$(client_bootstrap plan 2>&1) || {
-    echo "::error::the plan with the key back failed: $out"
+    echo "::error::the plan with the key dropped failed: $out"
     exit 1
 }
