@@ -191,12 +191,15 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 	}
 	missing := s.reconcile(tree, !check)
 	s.life.Unlock()
-	if !check {
+	var drift []string
+	if check {
+		drift = s.drift(tree)
+	} else {
 		s.reconcileParts(ctx)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return wire.ReloadReply{Limits: s.limits.Wire(), Listeners: s.attachedNames(), Missing: missing}, nil
+	return wire.ReloadReply{Limits: s.limits.Wire(), Listeners: s.attachedNames(), Missing: missing, Drift: drift}, nil
 }
 
 // accept takes the connections of one listener, as caller, until the listener closes. A listener

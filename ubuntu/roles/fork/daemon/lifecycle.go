@@ -66,6 +66,12 @@ type Part struct {
 	// Reconcile brings what the part keeps of the forks in line with the tree. It runs at the start,
 	// at a reload, and as Incus's events stream again, so that no missed start or stop stays.
 	Reconcile func(context.Context, *Tree) error
+	// InstanceStarted runs as Incus reports the start of any instance, a listed guest's too, by
+	// whoever made it. It takes the instance's name.
+	InstanceStarted func(context.Context, string) error
+	// Drift names what the part keeps out of line with the tree, which a reload's check reports. A
+	// host run's edit of a guest from an older read so leads its own reload to mend it.
+	Drift func(*Tree) []string
 }
 
 // hook is one hook of a part, which a phase runs.
