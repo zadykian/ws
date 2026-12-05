@@ -22,7 +22,6 @@ WS_LAN_ADDRESS: 10.88.1.10
 WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
 WS_REMOTE: ws.example.com
 WS_REMOTE_PORT: 22022
-WS_RESOLVERS: example.internal=10.20.0.53,10.20.0.54
 WS_IKEWARD_DNS: 10.30.0.53
 WS_IKEWARD_DOMAINS: corp.example lab.corp.example
 WS_IKEWARD_FLOORS: 10.30.0.0/16 192.0.2.0/24
@@ -83,19 +82,14 @@ takes on the Mac, from the profile of the server whose file holds them. No comma
   as an address, cuts that path to the server until `off`.
 
 The three come together, each on one line: a YAML list is refused, and a value of blanks alone
-counts as none. A domain that the server's own
-`WS_RESOLVERS` names too must name `WS_IKEWARD_DNS` there, and so for another server's, as the next
-section says. The keys are a server's, never the Mac's.
+counts as none. The keys are a server's, never the Mac's.
 
 ## What two servers may not share
 
 `mise -C /opt/ws/macos bootstrap` reads every server's file, and refuses a server whose file
-takes what another's takes. Each of the two refuses until one changes, in its own file's words:
+takes what another's takes. Each refuses until one changes, in its own file's words:
 
-- `WS_RESOLVERS`: a domain the other names, as `/etc/resolver` holds one file a domain.
-- `WS_IKEWARD_DNS`: a VPN of its own, as ikeward serves the profile of one server. A domain of
-  `WS_IKEWARD_DOMAINS` that the other's `WS_RESOLVERS` names, or the reverse, must name the VPN's
-  `WS_IKEWARD_DNS` there. A file that answers a domain both ways is ws's own, and ikeward leaves it.
+- `WS_IKEWARD_DNS`: a VPN of its own, as ikeward serves the profile of one server.
 - `WS_CABLE_SERVICE`: a cable the other names. Leave it empty in all but one server's file: the
   cable reaches that server alone ([the tunnel](../roles/tunnel/README.md#the-cable)).
 - `WS_SLOT`: the other's slot, as each server's tunnel is the subnet of its slot.
@@ -104,8 +98,7 @@ takes what another's takes. Each of the two refuses until one changes, in its ow
 
 A file of another server that is refused fails the frame's check of the values first, then each
 unit that reads the servers' files, in a plan too. The error names the server and
-`ws macos remove NAME`. The units read every
-server's file, and the networks' unit would remove the resolver files of one it cannot read.
+`ws macos remove NAME`.
 
 ## The servers
 
