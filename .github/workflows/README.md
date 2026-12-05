@@ -108,7 +108,11 @@ commit, and a shell that loads the plugins and puts `~/.local/bin` first. Case 8
 under `AC Power`, and the App Store's `AutoUpdate` must read 0. Case 91 checks
 [claude's settings](../../macos/roles/claude/README.md): the file must hold the read-only set,
 none of developer's rules, each choice and `cleanupPeriodDays` 90. After a run on the user's edits,
-their theme must stay, the dropped keys come back and `--check` print nothing.
+their theme must stay, the dropped keys come back and `--check` print nothing. Case 93 checks
+[the toolkit's plugins](../../macos/roles/claude/README.md#stateclaude-plugins). The job drops the
+apps, so it has no claude: `--check` must pass with none. The case then installs claude by its own
+installer, links it where the cask would, and runs setup. claude must list the toolkit's
+marketplace and its plugins on at user scope, `--check` must print nothing and the plan exit 0.
 
 CI also sets up a Mac, by [its cases](../client), in the order of [The
 Mac](../../macos/README.md). `ws macos setup --in-place` with

@@ -26,10 +26,20 @@ func TestClaudeSettingsWritesTheUsersFile(t *testing.T) {
 	}
 }
 
-func TestClaudeSettingsNeedHome(t *testing.T) {
+func TestClaudeCommandsNeedHome(t *testing.T) {
 	p := withEnv(fakeProcess(), map[string]string{})
 	p.Machine = effecttest.NewMachine()
-	if status, _, stderr := runWs(p, "macos", "claude", "settings", "--check"); status == 0 || !strings.Contains(stderr, "HOME") {
-		t.Errorf("status = %d, stderr = %q; want a failure that names HOME", status, stderr)
+	for _, name := range []string{"settings", "plugins"} {
+		if status, _, stderr := runWs(p, "macos", "claude", name, "--check"); status == 0 || !strings.Contains(stderr, "HOME") {
+			t.Errorf("%s: status = %d, stderr = %q; want a failure that names HOME", name, status, stderr)
+		}
+	}
+}
+
+// claude plugins, with no claude on the Mac, has nothing to do until the apps' run installs it.
+func TestClaudePluginsWithoutClaudeAreDone(t *testing.T) {
+	run := partEnv(effecttest.NewMachine())
+	if status, stdout, stderr := run("claude", "plugins", "--check"); status != 0 || stdout != "" || stderr != "" {
+		t.Errorf("plugins --check: status = %d, stdout %q, stderr %q; want 0 and quiet", status, stdout, stderr)
 	}
 }
