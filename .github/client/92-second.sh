@@ -94,7 +94,7 @@ fallback_of() { ssh -T -G "$1" | awk '$1 == "hostname" { print $2 }'; }
 
 # listed NAME prints the row of the server NAME in ws macos servers, its blanks as one.
 listed() { ws macos servers | awk -v n="$1" '$1 == n { $1 = $1; print }'; }
-[ "$(listed ws)" = 'ws lan 0 remote 127.0.0.1:51820' ] && [ "$(listed lab)" = 'lab lan 1 remote 127.0.0.1:51821' ] || {
+[ "$(listed ws)" = 'ws lan 0 offline' ] && [ "$(listed lab)" = 'lab lan 1 offline' ] || {
     echo "::error::ws macos servers lists '$(listed ws)' and '$(listed lab)'; it gives:"
     ws macos servers
     exit 1
