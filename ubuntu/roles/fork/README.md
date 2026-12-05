@@ -54,7 +54,8 @@ in every operation: a word that names no fork below the caller is the label of t
 below it. So a label may not end in a dash and digits, the form of a fork's name. `WS_FORKS`
 bounds a create by its depth and the forks that run, those in flight counted.
 At its total, a create removes the oldest fork that is clean ([The guard](#the-guard)), runs no
-command and holds no fork. With none, it fails and names the stopped forks below the caller.
+command and holds no fork. A create from that fork, or with its label, fails while it goes. With
+none, it fails and names the stopped forks below the caller.
 
 ### A fork's devices
 

@@ -14,13 +14,15 @@ import (
 const exitTempFail = 75
 
 // creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
-// parent's lock, the ids taken, their count, the forks removed to make room, and the starts of
-// execs, which count against WS_FORKS running too.
+// parent's lock, the ids taken, their count and their parents, and the forks being removed. It counts the creates
+// and removals that ended, and the execs' starts, which count against WS_FORKS running too.
 type creates struct {
 	mu       sync.Mutex
 	parents  map[string]*sync.Mutex
 	ids      map[int]bool
 	pending  int
+	done     int
+	sources  map[string]int
 	removing map[string]bool
 	// names holds by id the name that each create gives, as a list shows its fork before it ends.
 	names    map[int]string
@@ -56,14 +58,18 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 		return wire.CreateReply{}, errNotFound
 	}
 	if child := labelled(tree, caller, label); child != "" {
+		// A removal may fail and keep the fork, so its label is not free until the removal ends.
+		if removing, _ := s.creating.held(); removing[child] {
+			return wire.CreateReply{}, fail("busy", exitTempFail, "%s, which holds that label, is being removed: try again", child)
+		}
 		return wire.CreateReply{Fork: entryOf(tree, child)}, nil
 	}
-	sl, err := s.take(ctx, tree, caller)
+	tree, sl, err := s.take(ctx, caller)
 	if err != nil {
 		return wire.CreateReply{}, err
 	}
 	defer s.give(sl)
-	if err := s.makeRoom(ctx, tree, sl.victim); err != nil {
+	if err := s.makeRoom(ctx, sl.victim); err != nil {
 		return wire.CreateReply{}, err
 	}
 	name, err := s.nextName(ctx, tree, parent)
