@@ -1,9 +1,9 @@
 # fork
 
 The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork is a copy-on-write
-clone of a guest, in which one agent session works. This part of the service lists forks and holds
-their bounds. It makes none yet: the operations that create, run and remove a fork come with the
-parts of [the plan](https://github.com/zadykian/ws/issues/1935). The role is the units of
+clone of a guest, in which one agent session works. This part of the service lists forks, holds
+their bounds and makes them. The operations that run and remove a fork come with the parts of
+[the plan](https://github.com/zadykian/ws/issues/1935). The role is the units of
 [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml`
 ([The frame](../frame/README.md)). Its Go is in `wire`, `daemon` and `client`, and its commands are
 `ws ubuntu host forks` and `ws ubuntu guest fork`.
@@ -31,6 +31,40 @@ parent's, the caller's own where the operation takes none, or missing fails alik
 no name leaks. A fork whose parent is gone is an orphan, which the host's root alone sees.
 
 Each operation names the scope it reaches, and one check, `Handle`, runs before its code.
+
+## Create
+
+`create` clones its caller as it runs, by `incus copy --instance-only` on the profile `ws-fork`,
+which holds no autostart and no snapshot. ZFS clones the root, which keeps the parent's quota and
+reserves none. The fork is `PARENT-N`, its N never given again, a form that no listed guest's
+name takes. Its id is the highest free one of the guests' range, as a guest takes the lowest, so
+that a guest launched during the copy takes another. It takes the parent's limits and GPU, and an
+unreserved, empty Docker volume of the parent's size. A clone keeps its parent's machine-id, so
+the service writes a new one before the first start. `create` leaves the fork stopped.
+
+A create that fails at any step leaves no instance, volume, directory or listener. Its undo checks
+that the instance of the fork's name holds the fork's id and parent, and touches nothing of an
+instance that does not. The fork's birth, `user.ws.born`, is the create's last write: at its start,
+the service removes each fork with none, whose create a stop or a crash left halfway. It also
+deletes each fork's Docker volume that has no instance.
+
+A label held by one of the caller's own forks returns that fork. A label stands where a name does,
+in every operation: a word that names no fork below the caller is the label of the nearest one
+below it. `WS_FORKS` bounds a create by its depth and the forks that run, those in flight counted.
+At its total, a create removes the oldest fork that is clean, runs no command and holds no fork.
+With none, it fails and names the caller's own stopped forks.
+
+### A fork's devices
+
+A fork's devices are its parent's, by their shape. Its `fork` device leads to its own directory,
+as its own id, and a `tcp:` proxy runs as its id. Every other socket leads to its root ancestor's,
+as that guest's id: only that id passes that guest's directory, which holds the sockets of secrets.
+
+### A fork's address
+
+The copy names the fork's port `ws-fN`, N its id less 900000, and drops its parent's address and
+route. Each start gives a fork that holds none the lowest free address of the bridge: not the
+bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it.
 
 ## The protocol
 
