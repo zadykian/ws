@@ -36,7 +36,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-ingress` | The ACL `ws-ingress` | Ingress: [the tailnet and the host](tailnet.md#what-reaches-it) allowed in. |
 | `state/incus-pool` | The ZFS pool `ws` | `source`, on a create alone: `WS_INCUS_POOL_SOURCE`, a partition or a whole disk. Always `volume.zfs.use_refquota`, `volume.zfs.reserve_space` and `volume.zfs.remove_snapshots`. |
 | `state/incus-bridge` | The bridge `incusbr0` | The subnet, DHCP's resolvers, NAT and no IPv6. |
-| `state/incus-profile` | The profile `ws` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, autostart, daily snapshots, an isolated NIC with the ACLs, and the disk. |
+| `state/incus-profile` | The profiles `ws` and `ws-fork` | Unprivileged, nesting, isolated IDs, no `/dev/incus`, an isolated NIC with the ACLs, and the disk. A guest's has autostart and daily snapshots, and a fork's neither. |
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the routes to and from it. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, a floor that no guest but the VPN's reaches, and no forward out `ikeward0` but the VPN's guest's. No guest reaches a floor by the uplink. |
@@ -105,7 +105,8 @@ does not support it. Its NIC joins the bridge with `security.mac_filtering` and 
 and its disk is on the pool. It holds no proxy: each guest's own is [the link to SigNoz](handles.md#the-link-to-signoz).
 `security.guestapi` is off, so a guest has no `/dev/incus`, whose answers hold its instance's
 config and devices. No code of ws's reads it. Incus takes it from a running guest as the profile
-changes, so no guest waits for a restart.
+changes, so no guest waits for a restart. A fork takes `ws-fork`, the same less autostart and
+snapshots, as a fork's own key cannot drop a profile's schedule ([fork](../fork/README.md)).
 
 ## The table of sources
 
