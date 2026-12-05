@@ -17,6 +17,8 @@ type Node struct {
 	Name   string
 	Status string
 	State  State
+	// Devices are the instance's own, which a fork's copy lays its keys over.
+	Devices map[string]map[string]string
 }
 
 // Tree is the instances and the parents that their keys name, read at one time. A walk down never
@@ -30,7 +32,7 @@ type Tree struct {
 func NewTree(all []Instance) *Tree {
 	t := &Tree{nodes: map[string]Node{}, children: map[string][]string{}}
 	for _, i := range all {
-		t.nodes[i.Name] = Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config)}
+		t.nodes[i.Name] = Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config), Devices: i.Devices}
 	}
 	for _, name := range t.Names() {
 		if p := t.nodes[name].State.Parent; p != "" {
