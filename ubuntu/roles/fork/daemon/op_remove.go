@@ -1,0 +1,220 @@
+package daemon
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+)
+
+// exitGuarded is the exit code of a removal that the guard or the fork's own forks refuse, which a
+// flag overrides.
+const exitGuarded = 3
+
+// removeOpBound bounds a removal: its checks, the starts of the forks that a stop outside left
+// unchecked, and the removals of a subtree.
+const removeOpBound = 30 * time.Minute
+
+// checkStopBound bounds the stop of a fork that a check started: the guard's check, incus stop and
+// their stamps.
+const checkStopBound = guardLimit + stopLimit + 2*editLimit
+
+// removeOp is remove: a fork below the caller, and with Tree its own forks. The guard refuses a fork
+// with work unless Force, and refuses the whole call, so that it removes none.
+func removeOp() Operation {
+	return Handle(wire.OpRemove, OnSubtree, func(a *wire.RemoveRequest) []*string { return []*string{&a.Name} },
+		func(c *Call, args wire.RemoveRequest) (any, error) {
+			ctx, cancel := context.WithTimeout(c.Ctx, removeOpBound)
+			defer cancel()
+			return c.Svc.RemoveForks(ctx, args)
+		})
+}
+
+// RemoveForks removes the fork and, with Tree, its subtree, deepest first. Each create of the forks
+// waits, and an exec's start of one waits, then finds it gone where the removal took it. It reads
+// the tree again once it holds their locks, as an exec may have started one before.
+func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wire.RemoveReply, error) {
+	_, names, unlock, err := s.lockSubtree(ctx, args.Name)
+	if err != nil {
+		return wire.RemoveReply{}, err
+	}
+	defer unlock()
+	for _, n := range names {
+		l := s.execs.forkLock(n)
+		l.Lock()
+		defer l.Unlock()
+	}
+	s.reader.Invalidate()
+	tree, err := s.reader.Tree(ctx)
+	if err != nil {
+		return wire.RemoveReply{}, err
+	}
+	if _, held := tree.Node(args.Name); !held {
+		return wire.RemoveReply{}, errNotFound
+	}
+	if kids := tree.Children(args.Name); len(kids) > 0 && !args.Tree {
+		return wire.RemoveReply{}, fail("has-forks", exitGuarded, "%s holds forks of its own: %s. --tree removes them with it", args.Name, strings.Join(kids, ", "))
+	}
+	if !args.Force {
+		if work := s.guarded(ctx, tree, names); len(work) > 0 {
+			return wire.RemoveReply{}, fail("guarded", exitGuarded, "%s. --force removes it with its work", describeWork(work))
+		}
+		s.reader.Invalidate()
+		if tree, err = s.reader.Tree(ctx); err != nil {
+			return wire.RemoveReply{}, err
+		}
+	}
+	// The mark comes after the guard, so that a fork that it keeps stays whole to the creates.
+	release, err := s.creating.hold(names)
+	if err != nil {
+		return wire.RemoveReply{}, err
+	}
+	defer release()
+	reply := wire.RemoveReply{Forks: []string{}}
+	for _, name := range slices.Backward(names) {
+		n, ok := tree.Node(name)
+		if !ok {
+			continue
+		}
+		if err := s.Remove(ctx, nodeFork(n), n.Status == "Running"); err != nil {
+			return reply, fmt.Errorf("remove %s: %w", name, err)
+		}
+		reply.Forks = append(reply.Forks, name)
+	}
+	return reply, nil
+}
+
+// lockSubtree takes the creates' lock of the fork and of each fork below it, from the top down. It
+// returns the tree read under them, with the fork and its subtree level by level. A fork that a
+// create made before its lock was taken is taken in the next round.
+func (s *Service) lockSubtree(ctx context.Context, name string) (*Tree, []string, func(), error) {
+	var held []*sync.Mutex
+	locked := map[string]bool{}
+	unlock := func() {
+		for _, l := range slices.Backward(held) {
+			l.Unlock()
+		}
+	}
+	for range maxWalk {
+		s.reader.Invalidate()
+		tree, err := s.reader.Tree(ctx)
+		if err != nil {
+			unlock()
+			return nil, nil, nil, err
+		}
+		names := append([]string{name}, tree.Subtree(name)...)
+		fresh := slices.DeleteFunc(slices.Clone(names), func(n string) bool { return locked[n] })
+		if len(fresh) == 0 {
+			return tree, names, unlock, nil
+		}
+		for _, n := range fresh {
+			l := s.creating.parentLock(n)
+			l.Lock()
+			held, locked[n] = append(held, l), true
+		}
+	}
+	unlock()
+	return nil, nil, nil, fail("busy", exitTempFail, "the forks below %s kept changing: try again", name)
+}
+
+// hold marks the forks as removed, so that no create counts or picks one or returns its label. It
+// refuses a fork that another removal holds.
+func (c *creates) hold(names []string) (release func(), err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if i := slices.IndexFunc(names, func(n string) bool { return c.removing[n] }); i >= 0 {
+		return nil, fail("busy", exitTempFail, "%s is being removed already", names[i])
+	}
+	if c.removing == nil {
+		c.removing = map[string]bool{}
+	}
+	for _, n := range names {
+		c.removing[n] = true
+	}
+	return func() {
+		c.mu.Lock()
+		c.done++
+		defer c.mu.Unlock()
+		for _, n := range names {
+			delete(c.removing, n)
+		}
+	}, nil
+}
+
+// guarded returns the forks of names that hold work or that the guard could not check. A stopped
+// fork that a stop outside the service left unchecked is started and stopped first, as the stop
+// keeps its answer.
+func (s *Service) guarded(ctx context.Context, tree *Tree, names []string) []wire.Work {
+	var out []wire.Work
+	for _, name := range names {
+		n, _ := tree.Node(name)
+		g := s.guardOf(ctx, n)
+		if g.Unchecked && n.Status != "Running" {
+			g = s.recheck(ctx, n)
+		}
+		if !g.Clean {
+			out = append(out, wire.Work{Name: name, Unchecked: g.Unchecked, Fault: g.Fault, Repos: g.Repos})
+		}
+	}
+	return out
+}
+
+// recheck starts the stopped fork within WS_FORKS running, and stops it, which keeps its answer.
+// The removal holds the fork's start lock.
+func (s *Service) recheck(ctx context.Context, n Node) Guard {
+	tree, err := s.reader.Tree(ctx)
+	if err != nil {
+		return unchecked(s.Now().UTC(), err.Error())
+	}
+	if err := s.takeStart(tree); err != nil {
+		return unchecked(s.Now().UTC(), "it was stopped outside the service, and its start to check it: "+err.Error())
+	}
+	f := nodeFork(n)
+	err = s.Start(ctx, f)
+	s.giveStart()
+	// A start that failed past incus start leaves the fork running, outside WS_FORKS running. The
+	// stop outlives the call, as a client that left would leave it running too.
+	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), checkStopBound)
+	defer cancel()
+	if stopErr := s.Stop(stopCtx, f); err == nil {
+		err = stopErr
+	}
+	if err != nil {
+		return unchecked(s.Now().UTC(), "its start and stop to check it: "+err.Error())
+	}
+	s.reader.Invalidate()
+	if tree, err = s.reader.Tree(ctx); err != nil {
+		return unchecked(s.Now().UTC(), err.Error())
+	}
+	n, _ = tree.Node(n.Name)
+	return kept(n.State)
+}
+
+// describeWork names each fork's work on one line: its repositories, their commits and their first
+// changed paths, or why the guard could not check it.
+func describeWork(work []wire.Work) string {
+	var forks []string
+	for _, w := range work {
+		if w.Unchecked {
+			forks = append(forks, fmt.Sprintf("%s is unchecked: %s", w.Name, w.Fault))
+			continue
+		}
+		var repos []string
+		for _, r := range w.Repos {
+			var what []string
+			if r.Commits > 0 {
+				what = append(what, fmt.Sprintf("%d commits no remote holds", r.Commits))
+			}
+			if len(r.Changed) > 0 {
+				what = append(what, "changed "+strings.Join(r.Changed, ", "))
+			}
+			repos = append(repos, r.Path+" ("+strings.Join(what, "; ")+")")
+		}
+		forks = append(forks, fmt.Sprintf("%s holds work in %s", w.Name, strings.Join(repos, ", ")))
+	}
+	return strings.Join(forks, "; ")
+}
