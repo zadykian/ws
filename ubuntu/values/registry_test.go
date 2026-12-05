@@ -1,0 +1,144 @@
+package values
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestRegistryDefaults(t *testing.T) {
+	h, err := ParseHost(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}; !slices.Equal(h.Registry.Mirrors, want) || h.Registry.Mirror != "100GiB" {
+		t.Errorf("Registry = %+v, want %q and 100GiB", h.Registry, want)
+	}
+	if got := h.Registry.MirrorBytes(); got != 100<<30 {
+		t.Errorf("MirrorBytes = %d, want %d", got, int64(100<<30))
+	}
+}
+
+// A file names the keys it changes, and a key it leaves keeps its default.
+func TestRegistryKeepsDefaultsOfAPartialMapping(t *testing.T) {
+	h, err := ParseHost([]byte("WS_REGISTRY: {mirror: 4GiB}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Registry.Mirrors) != 3 || h.Registry.Mirror != "4GiB" {
+		t.Errorf("Registry = %+v", h.Registry)
+	}
+	h, err = ParseHost([]byte("WS_REGISTRY: {mirrors: [quay.io]}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(h.Registry.Mirrors, []string{"quay.io"}) || h.Registry.Mirror != "100GiB" {
+		t.Errorf("Registry = %+v", h.Registry)
+	}
+	if h, err = ParseHost([]byte("WS_REGISTRY: {mirrors: []}\n")); err != nil || len(h.Registry.Mirrors) != 0 {
+		t.Errorf("an empty list = %+v, %v; want no mirror", h.Registry, err)
+	}
+}
+
+func TestRegistryRefusesAMirror(t *testing.T) {
+	many := "[" + strings.TrimSuffix(strings.Repeat("a.io, ", 100), ", ") + "]"
+	for in, want := range map[string]string{
+		"{mirrors: [localhost]}":                   `"localhost"`,
+		"{mirrors: [GHCR.io]}":                     `"GHCR.io"`,
+		"{mirrors: ['https://ghcr.io']}":           "no scheme",
+		"{mirrors: ['ghcr.io:5000']}":              `"ghcr.io:5000"`,
+		"{mirrors: [ghcr.io, ghcr.io]}":            "ghcr.io twice",
+		"{mirrors: ['-a.io']}":                     `"-a.io"`,
+		"{mirrors: " + many + "}":                  "100 names",
+		"{mirror: 100}":                            `"100"`,
+		"{mirror: 100GB}":                          `"100GB"`,
+		"{mirror: 0GiB}":                           `"0GiB"`,
+		"{mirror: 99999999999GiB}":                 "99999999999GiB",
+		"{mirror: 8589934592GiB}":                  "63 bits",
+		"{mirror: 16777216TiB}":                    "63 bits",
+		"{mirrors: [10.0.0.5]}":                    `"10.0.0.5"`,
+		"{mirrors: [127.0.0.1]}":                   `"127.0.0.1"`,
+		"{mirrors: [0x7f.1]}":                      `"0x7f.1"`,
+		"{mirrors: [ghcr.io], cache: 1GiB}":        "cache",
+		"{mirrors: [ghcr.io], mirror: '1.5GiB'}":   `"1.5GiB"`,
+		"{mirrors: [a..io]}":                       `"a..io"`,
+		"{mirrors: [' ghcr.io']}":                  `" ghcr.io"`,
+		"{mirrors: ['ghcr.io\\nevil: 1']}":         "no scheme",
+		"{mirrors: ['ghcr.io/x'], mirror: 100GiB}": `"ghcr.io/x"`,
+	} {
+		if _, err := ParseHost([]byte("WS_REGISTRY: " + in + "\n")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("WS_REGISTRY %s = %v, want it to say %q", in, err, want)
+		}
+	}
+}
+
+func TestRemoteOfDockerHub(t *testing.T) {
+	for up, want := range map[string]string{
+		"docker.io": "https://registry-1.docker.io", "ghcr.io": "https://ghcr.io", "mcr.microsoft.com": "https://mcr.microsoft.com",
+	} {
+		if got := Remote(up); got != want {
+			t.Errorf("Remote(%s) = %s, want %s", up, got, want)
+		}
+	}
+}
+
+// The file holds the Nth mirror at the Nth port, with its upstream as the fallback.
+func TestRegistryFileNamesEachMirrorAtItsPort(t *testing.T) {
+	f := Registry{Mirrors: []string{"docker.io", "ghcr.io"}}.File(Mirrors{})
+	want := []Mirror{
+		{Upstream: "docker.io", Server: "https://registry-1.docker.io", Address: "http://127.0.0.1:14401"},
+		{Upstream: "ghcr.io", Server: "https://ghcr.io", Address: "http://127.0.0.1:14402"},
+	}
+	if !slices.Equal(f.Mirror, want) {
+		t.Errorf("File = %+v, want %+v", f.Mirror, want)
+	}
+}
+
+// The last size that fits int64 in bytes is taken, and its dataset is that size.
+func TestRegistryTakesTheLargestSizeThatFits(t *testing.T) {
+	h, err := ParseHost([]byte("WS_REGISTRY: {mirror: 8388607TiB}\n"))
+	if err != nil || h.Registry.MirrorBytes() != 8388607<<40 {
+		t.Errorf("8388607TiB = %d, %v", h.Registry.MirrorBytes(), err)
+	}
+}
+
+// A mirror that the last run named keeps its address where the list drops or reorders others, and
+// a new mirror takes the lowest address that stays free.
+func TestRegistryFileKeepsTheAddressOfAMirror(t *testing.T) {
+	prev := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
+	for _, tt := range []struct {
+		list []string
+		want map[string]int
+	}{
+		{[]string{"docker.io", "mcr.microsoft.com"}, map[string]int{"docker.io": 1, "mcr.microsoft.com": 3}},
+		{[]string{"mcr.microsoft.com", "docker.io", "ghcr.io"}, map[string]int{"docker.io": 1, "ghcr.io": 2, "mcr.microsoft.com": 3}},
+		{[]string{"quay.io", "docker.io", "mcr.microsoft.com"}, map[string]int{"quay.io": 2, "docker.io": 1, "mcr.microsoft.com": 3}},
+		{[]string{"ghcr.io", "quay.io", "docker.io", "mcr.microsoft.com", "k8s.io"}, map[string]int{"ghcr.io": 2, "docker.io": 1, "mcr.microsoft.com": 3, "quay.io": 4, "k8s.io": 5}},
+	} {
+		f := Registry{Mirrors: tt.list}.File(prev)
+		if len(f.Mirror) != len(tt.list) {
+			t.Fatalf("%v: File holds %d mirrors", tt.list, len(f.Mirror))
+		}
+		for i, m := range f.Mirror {
+			if m.Upstream != tt.list[i] || m.Number() != tt.want[m.Upstream] {
+				t.Errorf("%v: mirror %d = %s at %d, want %s at %d", tt.list, i, m.Upstream, m.Number(), tt.list[i], tt.want[tt.list[i]])
+			}
+		}
+	}
+}
+
+// An address that is no mirror's, or that another holds already, is taken for none.
+func TestRegistryFileReplacesAnAddressThatIsNoMirrors(t *testing.T) {
+	prev := Mirrors{Mirror: []Mirror{
+		{Upstream: "docker.io", Address: "http://127.0.0.1:14401"},
+		{Upstream: "ghcr.io", Address: "http://127.0.0.1:14401"},
+		{Upstream: "quay.io", Address: "http://127.0.0.1:14400"},
+		{Upstream: "mcr.microsoft.com", Address: "http://10.0.0.5:14402"},
+	}}
+	f := Registry{Mirrors: []string{"docker.io", "ghcr.io", "quay.io", "mcr.microsoft.com"}}.File(prev)
+	for i, m := range f.Mirror {
+		if m.Number() != i+1 {
+			t.Errorf("%s at %d, want %d", m.Upstream, m.Number(), i+1)
+		}
+	}
+}
