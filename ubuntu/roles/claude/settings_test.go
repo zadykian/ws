@@ -34,8 +34,8 @@ func readPart(t *testing.T, name string) (partOf, map[string]any) {
 	return p, keys
 }
 
-// Each set is a file, and each name WS_CLAUDE_PERMISSIONS takes has one.
-func TestTheSetsAreTheValuesNames(t *testing.T) {
+// Each set is a file, and a guest's is one of them.
+func TestTheSetsAreFiles(t *testing.T) {
 	entries, err := fs.ReadDir(settingsFiles, "files/settings/permissions")
 	if err != nil {
 		t.Fatal(err)
@@ -44,17 +44,15 @@ func TestTheSetsAreTheValuesNames(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"developer.json", "none.json", "read-only.json"}; !slices.Equal(names, want) {
+	if want := []string{"developer.json", "read-only.json"}; !slices.Equal(names, want) {
 		t.Errorf("sets %q, want %q", names, want)
 	}
-	for _, name := range []string{"read-only", "developer", "none"} {
-		if _, err := values.Parse([]byte("WS_CLAUDE_PERMISSIONS: " + name + "\n")); err != nil {
-			t.Errorf("%s: %v", name, err)
-		}
+	if !slices.Contains(names, PermissionSet+".json") {
+		t.Errorf("no file of a guest's set %s", PermissionSet)
 	}
 }
 
-// read-only writes nothing, developer refuses the usual pushes to main, and none adds no key.
+// read-only writes nothing, and developer refuses the usual pushes to main.
 func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	readOnly, _ := readPart(t, "permissions/read-only.json")
 	for _, rule := range []string{"Edit", "Write", "Bash(git:*)"} {
@@ -69,9 +67,6 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	if !slices.Contains(developer.Permissions.Allow, "Edit") || !slices.Contains(developer.Permissions.Deny, "Bash(git push * main)") {
 		t.Errorf("developer: %+v", developer)
 	}
-	if _, keys := readPart(t, "permissions/none.json"); len(keys) != 0 {
-		t.Errorf("none adds %v", keys)
-	}
 	_, choices := readPart(t, "choices.json")
 	if want := map[string]any{"model": "opus", "effortLevel": "xhigh", "theme": "dark", "editorMode": "normal",
 		"autoCompactEnabled": true, "autoUpdatesChannel": "latest", "bashOutputMaxChars": 12000.0,
@@ -85,8 +80,8 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	}
 }
 
-// The default set and the choices go into a new file.
-func TestSettingsPartsAddTheDefaultSet(t *testing.T) {
+// A guest's set, developer, and the choices go into a new file.
+func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
 	a := account.Account{User: account.User{Name: "root", Home: "/root"}}
 	parts := SettingsParts(values.Default(), a, effecttest.NewMachine(), nil, nil)
 	var changes []string
@@ -99,7 +94,7 @@ func TestSettingsPartsAddTheDefaultSet(t *testing.T) {
 			changes = append(changes, c.String())
 		}
 	}
-	want := "create /root/.claude/settings.json with: permissions.allow, permissions.defaultMode, model, effortLevel, " +
+	want := "create /root/.claude/settings.json with: permissions.allow, permissions.deny, permissions.defaultMode, model, effortLevel, " +
 		"theme, editorMode, autoCompactEnabled, autoUpdatesChannel, bashOutputMaxChars, outputStyle, autoCompactWindow, " +
 		"awaySummaryEnabled, skipWorkflowUsageWarning, agentPushNotifEnabled, worktree.baseRef, env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS, env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"
 	if !slices.Equal(changes, []string{want}) {

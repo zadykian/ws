@@ -16,7 +16,6 @@ const (
 
 var roleFiles = fstest.MapFS{
 	"files/settings/permissions/read-only.json": {Data: []byte(`{"permissions":{"allow":["Read"]}}`)},
-	"files/settings/permissions/none.json":      {Data: []byte(`{}`)},
 	"files/settings/choices.json":               {Data: []byte(`{"model":"opus","theme":"dark"}`)},
 }
 
@@ -68,14 +67,6 @@ func TestUserSettingsKeepsWhatIsThere(t *testing.T) {
 		if !strings.Contains(written, kept) {
 			t.Errorf("%s left out of\n%s", kept, written)
 		}
-	}
-}
-
-func TestUserSettingsNoneAddsTheChoicesAlone(t *testing.T) {
-	_, s := newSettings("none")
-	got, err := s.Plan(context.Background())
-	if err != nil || len(got) != 1 || strings.Contains(got[0].String(), "permissions") {
-		t.Fatalf("plan: %v %v", got, err)
 	}
 }
 

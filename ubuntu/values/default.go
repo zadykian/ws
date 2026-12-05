@@ -6,7 +6,6 @@ func Default() Values {
 	return Values{
 		Base: Base{Locale: "en_US.UTF-8", Timezone: "Etc/UTC", Swappiness: 10},
 		Claude: Claude{
-			Permissions: "read-only",
 			TelemetryEnv: map[string]string{
 				"CLAUDE_CODE_ENABLE_TELEMETRY":        "1",
 				"OTEL_METRICS_EXPORTER":               "otlp",
