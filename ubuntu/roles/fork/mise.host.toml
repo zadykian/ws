@@ -1,0 +1,4 @@
+# fork's lines for every host: the fork service, and its listener for each guest.
+[bootstrap.packages]
+"ws:service/fork" = "in-sync"
+"ws:state/fork-sync" = "in-sync"

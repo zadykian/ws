@@ -101,3 +101,10 @@ func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
 	before(t, "file/aptcache-service", "state/aptcache-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }
+
+// The fork service's sockets are in the guests' directories, which incus's guests unit makes, and
+// the unit that syncs the listeners runs after the service.
+func TestForkRunsAfterIncusGuests(t *testing.T) {
+	before(t, "state/incus-guests", "service/fork")
+	before(t, "service/fork", "state/fork-sync")
+}

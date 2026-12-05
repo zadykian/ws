@@ -25,6 +25,16 @@ What each role of mise's config leans on: `mise.toml`, the server's
 system plugin.
 _Avoid_: skeleton, scaffold
 
+**Fork**:
+A copy-on-write clone of a guest that one agent session works in, kept by the host's fork service
+([fork](ubuntu/roles/fork/README.md)). An Incus instance whose keys `user.ws.*` name its parent. A
+guest lists its forks, and a fork lists its own.
+_Avoid_: branch, snapshot, sandbox
+
+**Ancestor**:
+A fork's parent, and its parent's, up to the listed guest. The service finds a caller's subtree
+by walking down from the caller, and a caller's ancestors by walking up, at most 16 levels.
+
 **Guest**:
 A machine that `ws ubuntu guest setup` sets up: a system container under a host, whose roles hold
 a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`. It takes
@@ -32,8 +42,9 @@ SigNoz and a tunnel from its host.
 _Avoid_: server, node
 
 **Handle**:
-What a host gives a guest to reach a service of the host's. That service holds the secret that
-the guest never does. The handle is a proxy device, whose guest end is a socket in
+What a host gives a guest to reach a service of the host's, as the agent, the git proxy and the
+fork service. That service holds the secret that the guest never does, or the state that it
+keeps for the guest. The handle is a proxy device, whose guest end is a socket in
 `/var/lib/ws/handles` or a port on the guest's loopback
 ([A guest's handles](ubuntu/roles/incus/handles.md)).
 _Avoid_: sidecar, gateway

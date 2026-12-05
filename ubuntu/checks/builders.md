@@ -264,3 +264,8 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     then revoke the tokens of old. Two gaps stay open until the git proxy's token is the machine
     account's. A guest may push to the secrets' repository, which the secrets task's next run loads.
     It may also create a `v*` tag, a release that `ws update` takes.
+82. The fork service: after `ws ubuntu host setup`, `systemctl is-active ws-forks.service` prints
+    `active` and `ws ubuntu host forks list` prints nothing. In a running guest, `ws ubuntu guest
+    fork list` exits 0 with no line. A guest made before the handle `fork` gets its device at the
+    host's next setup: `incus config device show NAME` lists `fork`. CI's `host` job settles it
+    for `ci` alone, which is made with the device ([host-forks.md](../../.github/workflows/host-forks.md)).
