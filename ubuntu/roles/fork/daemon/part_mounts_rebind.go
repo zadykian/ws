@@ -3,38 +3,43 @@ package daemon
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"maps"
-	"strings"
-	"time"
+	"slices"
 )
 
-// startSlack is how long before Incus records an instance's start its devices may have bound, as
-// Incus records the start once the container runs.
-const startSlack = time.Minute
+// bindKey pairs an instance with a device's name, for the set of the devices that layout keeps.
+func bindKey(instance, dev string) string { return instance + "\x00" + dev }
 
-// bindKey names the device of the fork in the ancestor anc, for bound.
-func bindKey(anc, fork string) string { return anc + "\x00" + fork }
-
-// unbind forgets every ancestor's bind of the fork's mount, which a new mount makes stale.
-func (m *mounts) unbind(fork string) {
-	for k := range m.bound {
-		if strings.HasSuffix(k, "\x00"+fork) {
-			delete(m.bound, k)
-		}
+// lacks reports whether the running instance shows no root of the fork: its init's mounts hold
+// no mount of the fork's dataset at the device's path. Incus binds a disk's source as an instance
+// starts, so one that started with no mount there shows the host's empty directory.
+func (m *mounts) lacks(ctx context.Context, anc Instance, name string) (bool, error) {
+	if anc.Status != "Running" || anc.State.PID <= 0 {
+		return false, nil
 	}
+	dataset, err := m.dataset(ctx, name)
+	if err != nil {
+		return false, err
+	}
+	lines, err := m.mountLines(fmt.Sprintf("/proc/%d/mountinfo", anc.State.PID))
+	if errors.Is(err, fs.ErrNotExist) {
+		// The instance stopped since Incus listed it: its next start reports itself.
+		return false, nil
+	}
+	shows := slices.ContainsFunc(lines, func(l mountLine) bool { return l.dir == devicePath(name) && l.source == dataset })
+	return !shows, err
 }
 
-// stale reports whether the running ancestor may have bound the fork's device before this run's
-// mount, as at a boot. It then shows the empty directory, as Incus binds a disk at the start.
-func (m *mounts) stale(anc Instance, name string) bool {
-	made, ok := m.made[name]
-	if anc.Status != "Running" || !ok {
-		return false
+// show takes the fork's device in the instance again, over the root's mount, where it runs and
+// shows no root of the fork.
+func (m *mounts) show(ctx context.Context, anc Instance, name string, id int) error {
+	lacks, err := m.lacks(ctx, anc, name)
+	if err != nil || !lacks {
+		return err
 	}
-	if at, held := m.bound[bindKey(anc.Name, name)]; held && at.Equal(anc.LastUsed) {
-		return false
-	}
-	return made.After(anc.LastUsed.Add(-startSlack))
+	return m.during(ctx, name, func() error { return m.rebind(ctx, anc, name, id) })
 }
 
 // rebind removes the device and adds it again, so that the running ancestor binds the mount.
@@ -45,8 +50,8 @@ func (m *mounts) rebind(ctx context.Context, anc Instance, name string, id int) 
 	return m.add(ctx, anc, name, id)
 }
 
-// started takes again each device of the instance whose mount this run made after its start. At a
-// boot, Incus may start a guest before the service mounts what it shows.
+// started takes again each device of the instance that shows no root of its fork. An instance
+// starts with no mount on the host, a guest's start at a boot as a stopped fork's.
 func (m *mounts) started(ctx context.Context, name string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -62,27 +67,26 @@ func (m *mounts) started(ctx context.Context, name string) error {
 	var errs []error
 	for _, f := range NewTree(all).Subtree(name) {
 		st := ParseState(byName[f].Config)
-		if _, held := anc.Devices[deviceName(st.ID)]; held && !st.Born.IsZero() && m.stale(anc, f) {
-			errs = append(errs, m.rebind(ctx, anc, f, st.ID))
+		if _, held := anc.Devices[deviceName(st.ID)]; held && !st.Born.IsZero() && !m.going[f] {
+			errs = append(errs, m.show(ctx, anc, f, st.ID))
 		}
 	}
 	return errors.Join(errs...)
 }
 
-// align gives each ancestor the device of each born fork below it, again where it may have bound
-// it before the mount, and removes each stray.
+// align gives each ancestor the device of each born fork below it, again where it shows no root
+// of the fork, and removes each stray.
 func (m *mounts) align(ctx context.Context, all []Instance) error {
 	byName := instancesByName(all)
 	shown, strays := m.layout(NewTree(all))
 	var errs []error
 	for _, d := range shown {
 		anc := byName[d.anc]
-		switch {
-		case !maps.Equal(anc.Devices[deviceName(d.id)], deviceKeys(d.fork)):
-			errs = append(errs, m.attach(ctx, anc, d.fork, d.id))
-		case m.stale(anc, d.fork):
-			errs = append(errs, m.rebind(ctx, anc, d.fork, d.id))
+		if maps.Equal(anc.Devices[deviceName(d.id)], deviceKeys(d.fork)) {
+			errs = append(errs, m.show(ctx, anc, d.fork, d.id))
+			continue
 		}
+		errs = append(errs, m.during(ctx, d.fork, func() error { return m.attach(ctx, anc, d.fork, d.id) }))
 	}
 	for _, d := range strays {
 		errs = append(errs, m.detach(ctx, d.instance, d.dev))
