@@ -32,3 +32,31 @@ when = { side = "host" }
 [[service.registry-mount.file]]
 path = "/etc/systemd/system/var-lib-registry-mirrors.mount"
 source = "files/var-lib-registry-mirrors.mount"
+
+# The registries' target and the instances' unit file. Each instance is part of the target, so one
+# restart of it restarts them all. It restarts where the unit file changes, or where a running
+# instance's binary is not the tree's, a deleted file then. The instances start below, once their
+# configs exist, so with none running the tree's binary is in force.
+[service.registry]
+unit = "ws-registry.target"
+enabled = true
+run = "running"
+in_force = ["sh", "-c", "exe=$(for u in $(systemctl list-units --plain --no-legend --state=active 'ws-registry@*.service' | cut -d' ' -f1); do readlink /proc/$(systemctl show -P MainPID $u)/exe; done | sort -u); [ -n \"$exe\" ] || exe=$(readlink -f /usr/local/lib/ws/registry/registry); echo \"$exe\""]
+loads = ["readlink", "-f", "/usr/local/lib/ws/registry/registry"]
+after = "service/registry-mount"
+when = { side = "host" }
+
+[[service.registry.file]]
+path = "/etc/systemd/system/ws-registry.target"
+source = "files/ws-registry.target"
+
+[[service.registry.file]]
+path = "/etc/systemd/system/ws-registry@.service"
+source = "files/ws-registry@.service"
+
+# Each mirror's config and unit, then the file that names the mirrors for the guests. A gone
+# mirror's unit stops, and its config and data go.
+[state.registry-instances]
+after = "service/registry"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "registry", "instances"], check = ["{{ self }}", "ubuntu", "host", "registry", "instances", "--check"] }
+when = { side = "host" }
