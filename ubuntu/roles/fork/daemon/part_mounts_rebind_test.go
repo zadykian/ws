@@ -4,23 +4,48 @@ import (
 	"context"
 	"slices"
 	"testing"
-	"time"
-
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// A stopped ancestor's start after the mount binds the mount, and takes the device no second time.
-func TestAStartAfterTheMountKeepsTheDevice(t *testing.T) {
-	all := tree3()
-	all[0].Status = "Stopped"
+// Incus binds a disk as an instance starts, with no mount of the fork on the host: a shows the
+// host's empty directory. So a's device goes and comes back over the mount.
+func TestAStartThatShowsNoRootTakesTheDeviceAgain(t *testing.T) {
+	all := tree3()[:3]
+	all[0].Devices["fork-7"] = shown("a-2")
+	all[2].Devices = map[string]map[string]string{}
 	m, part := devicesHost(t, all)
-	if err := part.Created(t.Context(), Fork{Name: "a-2", ID: 900007, Parent: "a"}); err != nil {
+	aShows(m, "a-1")
+	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
 		t.Fatal(err)
 	}
-	all[0].Status, all[0].LastUsed = "Running", laterAt
+	if got, want := devicesOf(m.Calls), []string{removeDevice("a", 900007), addDevice("a", "a-2", 900007)}; !slices.Equal(got, want) {
+		t.Errorf("devices = %q, want %q", got, want)
+	}
+	add := called(m.Calls, addDevice("a", "a-2", 900007))
+	if add < called(m.Calls, bindA2) || add > called(m.Calls, umountA2) {
+		t.Errorf("calls = %q, want the device added between a-2's bind and its umount", m.Calls)
+	}
+}
+
+// An instance that shows the root of each fork below it keeps its devices, and the host mounts none.
+func TestAStartThatShowsTheRootsKeepsTheDevices(t *testing.T) {
+	all := tree3()[:3]
 	all[0].Devices["fork-7"] = shown("a-2")
-	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
-	m.Calls = nil
+	m, part := devicesHost(t, all)
+	aShows(m, "a-1", "a-2")
+	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
+		t.Fatal(err)
+	}
+	if got := append(devicesOf(m.Calls), runs(m.Calls)...); len(got) != 0 {
+		t.Errorf("calls = %q, want no device and no mount", got)
+	}
+}
+
+// An instance that stopped since Incus listed it holds no mounts to read, and keeps its devices.
+func TestAnInstanceGoneSinceTheListKeepsItsDevices(t *testing.T) {
+	all := tree3()[:3]
+	all[0].Devices["fork-7"] = shown("a-2")
+	m, part := devicesHost(t, all)
+	delete(m.Files, "/proc/4242/mountinfo")
 	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
 		t.Fatal(err)
 	}
@@ -29,8 +54,8 @@ func TestAStartAfterTheMountKeepsTheDevice(t *testing.T) {
 	}
 }
 
-// After a boot Incus started a before the service mounted a-2: the device goes and comes back,
-// so that a binds the mount. A mount that the service holds keeps every device.
+// After a boot Incus started a with no mount on the host: each device of a goes and comes back,
+// so that a binds the mount. Once a shows each root, a reconcile changes none.
 func TestReconcileRebindsAfterABoot(t *testing.T) {
 	all := tree3()
 	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-7": shown("a-2"), "fork-9": shown("a-2-1")}
@@ -44,29 +69,13 @@ func TestReconcileRebindsAfterABoot(t *testing.T) {
 	if got := devicesOf(m.Calls); !slices.Equal(got, want) {
 		t.Errorf("devices = %q, want %q: a-2 is stopped, so it takes none again", got, want)
 	}
-	m.Files[mountinfo] = []byte(mountLineOf("a-1", "ro") +
-		mountLineOf("a-2", "ro") + mountLineOf("a-2-1", "ro"))
+	aShows(m, "a-1", "a-2", "a-2-1")
 	m.Calls = nil
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := devicesOf(m.Calls); len(got) != 0 {
-		t.Errorf("devices of a second reconcile = %q, want none", got)
-	}
-}
-
-func TestReconcileKeepsAHeldMountsDevices(t *testing.T) {
-	all := tree3()[:3]
-	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-7": shown("a-2")}
-	all[2].Devices = map[string]map[string]string{}
-	m, part := devicesHost(t, all)
-	m.Files[mountinfo] = []byte(mountLineOf("a-1", "ro") +
-		mountLineOf("a-2", "ro"))
-	if err := part.Reconcile(t.Context(), nil); err != nil {
-		t.Fatal(err)
-	}
-	if got := devicesOf(m.Calls); len(got) != 0 {
-		t.Errorf("devices = %q, want none", got)
+	if got := append(devicesOf(m.Calls), runs(m.Calls)...); len(got) != 0 {
+		t.Errorf("calls of a second reconcile = %q, want no device and no mount", got)
 	}
 }
 
@@ -76,52 +85,13 @@ func TestReconcileAddsAMissingDeviceAndDropsAGoneOne(t *testing.T) {
 	all := tree3()[:3]
 	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-11": shown("a-9")}
 	m, part := devicesHost(t, all)
-	m.Files[mountinfo] = []byte(mountLineOf("a-1", "ro") +
-		mountLineOf("a-2", "ro"))
+	aShows(m, "a-1")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{addDevice("a", "a-2", 900007), removeDevice("a", 900011), removeDevice("a-2", 900003)}
 	if got := devicesOf(m.Calls); !slices.Equal(got, want) {
 		t.Errorf("devices = %q, want %q", got, want)
-	}
-}
-
-func TestAncestorStartedBeforeItsMountTakesItAgain(t *testing.T) {
-	all := tree3()[:3]
-	all[2].Devices = map[string]map[string]string{}
-	m, part := devicesHost(t, all)
-	if err := part.Created(t.Context(), Fork{Name: "a-2", ID: 900007, Parent: "a"}); err != nil {
-		t.Fatal(err)
-	}
-	all[0].Devices["fork-7"] = shown("a-2")
-	all[0].LastUsed = mountAt.Add(-30 * time.Second)
-	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
-	m.Calls = nil
-	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := devicesOf(m.Calls), []string{removeDevice("a", 900007), addDevice("a", "a-2", 900007)}; !slices.Equal(got, want) {
-		t.Errorf("devices = %q, want %q", got, want)
-	}
-}
-
-func TestAncestorStartedAfterItKeepsIt(t *testing.T) {
-	all := tree3()[:3]
-	all[2].Devices = map[string]map[string]string{}
-	m, part := devicesHost(t, all)
-	if err := part.Created(t.Context(), Fork{Name: "a-2", ID: 900007, Parent: "a"}); err != nil {
-		t.Fatal(err)
-	}
-	all[0].Devices["fork-7"] = shown("a-2")
-	all[0].LastUsed = laterAt
-	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
-	m.Calls = nil
-	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
-		t.Fatal(err)
-	}
-	if got := devicesOf(m.Calls); len(got) != 0 {
-		t.Errorf("devices = %q, want none", got)
 	}
 }
 
