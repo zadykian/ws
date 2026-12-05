@@ -1,6 +1,10 @@
 package clitest
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/zadykian/ws/engine/cli"
+)
 
 // TestWithEnvLooksUpTheMap holds a variable set empty apart from one unset, as ikeward's check
 // tells a run with the secrets from one without them.
@@ -19,5 +23,20 @@ func TestWithEnvLooksUpTheMap(t *testing.T) {
 	}
 	if got := e.Getenv("B"); got != "b" {
 		t.Errorf("Getenv(B) = %q, want b", got)
+	}
+}
+
+func TestConsoleCountsModes(t *testing.T) {
+	var c cli.Console = &Console{Terminal: true, Rows: 2, Cols: 3}
+	restore, _ := c.Raw()
+	if raws, restores := c.(*Console).Modes(); raws != 1 || restores != 0 {
+		t.Errorf("modes %d %d", raws, restores)
+	}
+	_ = restore()
+	if rows, cols, _ := c.Size(); !c.IsTerminal() || rows != 2 || cols != 3 {
+		t.Errorf("size %d %d", rows, cols)
+	}
+	if _, restores := c.(*Console).Modes(); restores != 1 {
+		t.Errorf("restores %d", restores)
 	}
 }
