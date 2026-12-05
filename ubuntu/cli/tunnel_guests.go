@@ -43,14 +43,12 @@ func newTunnelGuestsCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 			}),
 		guestsProcedure(p, "forward", "send what arrives on each guest's interface to that guest",
 			"A rule on wgN selects the table of slot N, whose route leads to the guest's address on the bridge, above an unreachable one. "+
-				"Where the guest lists peers in WS_IKEWARD_FORWARD_FROM, the table throws each range of WS_IKEWARD_FLOORS to ikeward's rules. "+
 				"The unit tunnel-forward.service runs it at boot, as the rule and the routes do not outlive a reboot, and at each start of Incus, which flushes the bridge.",
-			func(_ effect.Out, h values.Host, t []values.GuestTunnel) []resource.Resource {
-				return []resource.Resource{tunnel.Forward{M: p.Machine, Tunnels: t, Bridge: incus.BridgeName, Floors: h.Ikeward.FloorPrefixes()}}
+			func(_ effect.Out, _ values.Host, t []values.GuestTunnel) []resource.Resource {
+				return []resource.Resource{tunnel.Forward{M: p.Machine, Tunnels: t, Bridge: incus.BridgeName}}
 			}),
 		guestsProcedure(p, "ufw", "set the host's ufw rules of each guest's tunnel",
-			"For each guest: its UDP port in, a route from wgN to the bridge, one out ikeward0 from each peer of "+
-				"WS_IKEWARD_FORWARD_FROM, and a deny of any input on wgN, inserted first, "+
+			"For each guest: its UDP port in, a route from wgN to the bridge, and a deny of any input on wgN, inserted first, "+
 				"so that no service of the host's answers a peer, SSH included. ufw's own rules for ICMP and DHCP come "+
 				"ahead of it. The port and route of a tunnel that no guest holds go, and its deny stays.",
 			func(_ effect.Out, _ values.Host, t []values.GuestTunnel) []resource.Resource {

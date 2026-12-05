@@ -18,9 +18,6 @@ type GuestTunnel struct {
 	Slot  slot.Slot
 	Port  int
 	Peers []TunnelPeer
-	// ForwardFrom are the peers that the host sends to the VPN's floors, as it sends the guest of
-	// WS_PRIVATE_NETWORK. The host's load refuses them in any other guest.
-	ForwardFrom []string
 }
 
 // Link is the name of the guest's WireGuard interface on the host. It names the slot, not the
@@ -67,7 +64,7 @@ func (g Guest) tunnelOf(own Values) (GuestTunnel, error) {
 	if g.hostSlot != nil && s == *g.hostSlot {
 		return GuestTunnel{}, fmt.Errorf("%s: WS_TUNNEL_ADDRESS is %s, slot %d, which is the host's WS_SLOT: its guests' addresses take that subnet. Set another slot in %s", g.Name, p, s, g.File())
 	}
-	return GuestTunnel{Guest: g, Slot: s, Port: own.Tunnel.Port, Peers: own.Tunnel.Peers, ForwardFrom: own.Ikeward.ForwardFrom}, nil
+	return GuestTunnel{Guest: g, Slot: s, Port: own.Tunnel.Port, Peers: own.Tunnel.Peers}, nil
 }
 
 // GuestTunnels returns the tunnels that the host ends, in the guests' order, or the first reason that
