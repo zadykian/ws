@@ -48,7 +48,7 @@ loop=$(losetup --find --show "$pool_file")
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' >/etc/ws/values.yml
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' >/etc/ws/values.yml
 # One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
 # guest's roles, Docker's and devtools' among them, so it takes most of the runner.
 printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' >>/etc/ws/values.yml
@@ -208,7 +208,8 @@ must "the guest takes the profile ws and its NIC's port" \
 must "the guest has no /dev/incus" incus exec ci -- test ! -e /dev/incus
 must "the guest's cloud-init finishes from its seed" \
     bash -c "timeout 300 incus exec ci -- cloud-init status --wait | grep -qx 'status: done'"
-must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10"
+must "the guest's addresses are in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10 && nft list set bridge ws_sources owned4 | grep -qF 10.99.2.10"
+must "the guest holds its address in the host's slot" "$(dirname "$0")/slot-checks.sh"
 # ci's ACLs, and what it may reach: the internet, but not the host or Azure's services.
 must "ci reaches the internet alone" "$(dirname "$0")/egress-checks.sh"
 # The guest's proxy to the host's collector runs as the guest's id, the first. It carries an empty

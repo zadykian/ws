@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/netip"
 	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -47,12 +48,25 @@ func ParseHost(data []byte) (Host, error) {
 	if err != nil {
 		return Host{}, err
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Tunnel.check} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Tunnel.check, h.slotCheck} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
 	}
 	return h, nil
+}
+
+// slotCheck refuses a host's slot that lies inside the host's own tunnel's subnet: wg0's peers may
+// take any address of it.
+func (h Host) slotCheck() error {
+	s, ok := h.Incus.HostSlot()
+	if !ok {
+		return nil
+	}
+	if p, err := netip.ParsePrefix(h.Tunnel.Address); err == nil && p.Masked().Overlaps(s.Net()) {
+		return fmt.Errorf("WS_SLOT is %d, %s, inside WS_TUNNEL_ADDRESS's %s: set another slot, or move the tunnel", s, s.Net(), p.Masked())
+	}
+	return nil
 }
 
 // decodeHost is ParseHost without the checks, for a part of a file.
@@ -82,7 +96,7 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 		return Host{}, fmt.Errorf("%s: %w", path, err)
 	}
 	for i, g := range h.Incus.Guests {
-		h.Incus.Guests[i] = g.Load(m)
+		h.Incus.Guests[i] = g.WithHostSlot(h.Incus.Slot).Load(m)
 	}
 	if err := h.privateCheck(); err != nil {
 		return Host{}, err

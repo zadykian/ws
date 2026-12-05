@@ -41,6 +41,9 @@ type Up struct {
 	Out effect.Out
 	// AuthKey is the secret, empty where the run holds none.
 	AuthKey string
+	// Routes is the prefix that the node advertises to the tailnet, the host's slot, and empty where
+	// the host has none.
+	Routes string
 }
 
 // check fails where the secret is no OAuth client's, or holds a query that would replace the key's
@@ -65,7 +68,7 @@ func (u Up) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	diff := n.differences()
+	diff := n.differences(u.Routes)
 	if len(diff) == 0 {
 		return nil, nil
 	}
@@ -87,10 +90,10 @@ func (c upNow) String() string {
 // that exists while up runs. Auto-update is off by set, as up has no flag for it.
 func (c upNow) Apply(ctx context.Context) error {
 	if c.joined {
-		return c.run(ctx, append([]string{"set", "--auto-update=false"}, settings()...))
+		return c.run(ctx, append([]string{"set", "--auto-update=false"}, c.settings()...))
 	}
 	err := c.withKey(ctx, func() error {
-		args := append([]string{"up", "--auth-key=file:" + keyFile, "--advertise-tags=" + Tag, "--reset"}, settings()...)
+		args := append([]string{"up", "--auth-key=file:" + keyFile, "--advertise-tags=" + Tag, "--reset"}, c.settings()...)
 		return c.run(ctx, args)
 	})
 	if err != nil {
@@ -128,7 +131,9 @@ func (c upNow) withKey(ctx context.Context, f func() error) (err error) {
 }
 
 // settings are the flags of `tailscale up` and of `tailscale set` alike, which hold the node's
-// settings: no netfilter rule of tailscaled's, no DNS and no route of the tailnet's.
-func settings() []string {
-	return []string{"--netfilter-mode=off", "--accept-dns=false", "--accept-routes=false"}
+// settings. They give no netfilter rule of tailscaled's, no DNS and no route of the tailnet's. They
+// offer the host's own route with no masquerade. An empty `--advertise-routes=` takes a route away.
+func (c upNow) settings() []string {
+	return []string{"--netfilter-mode=off", "--accept-dns=false", "--accept-routes=false", "--snat-subnet-routes=false",
+		"--advertise-routes=" + c.u.Routes}
 }

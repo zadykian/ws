@@ -49,8 +49,8 @@ func TestTailscaleUpPlansOnlyUnderTheTask(t *testing.T) {
 		if status != 0 || !strings.Contains(stderr, "the run holds no auth key") {
 			t.Errorf("%s: status = %d, stderr %q; want a pass that says no key", name, status, stderr)
 		}
-		if len(m.Calls) != 0 {
-			t.Errorf("%s: calls %q, want none", name, m.Calls)
+		if slices.ContainsFunc(m.Calls, func(c string) bool { return !strings.HasPrefix(c, "read ") }) {
+			t.Errorf("%s: calls %q, want reads alone", name, m.Calls)
 		}
 	}
 }
@@ -72,7 +72,7 @@ func TestTailscaleUpCheckFindsALoggedOutNodeDue(t *testing.T) {
 func TestTailscaleUpRunsTheClient(t *testing.T) {
 	m := loggedOutHost()
 	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=tag:ws-host --reset "+
-		"--netfilter-mode=off --accept-dns=false --accept-routes=false"] = effecttest.Result{}
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes="] = effecttest.Result{}
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
 	status, stdout, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up")
 	if status != 0 {
@@ -90,5 +90,18 @@ func TestTailscaleUpRunsTheClient(t *testing.T) {
 func TestTailscalesInputIsTheSecretsKeys(t *testing.T) {
 	if in, has := secretsKeyFiles(t)["tailscale"].Bootstrap.Secrets[tailscale.AuthKeyVar]; !has || !in.AllowEmpty {
 		t.Errorf("tailscale's mise.secrets.toml declares no %s that allows empty", tailscale.AuthKeyVar)
+	}
+}
+
+// A host's slot is the route that the node advertises: the host's file gives it to the command.
+func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
+	m := loggedOutHost()
+	m.Files[hostVars] = []byte("WS_SLOT: 2\n")
+	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=tag:ws-host --reset "+
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false "+
+		"--advertise-routes=10.99.2.0/24"] = effecttest.Result{}
+	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
+	if status, _, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up"); status != 0 {
+		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
 }
