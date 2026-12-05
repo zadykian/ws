@@ -194,7 +194,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   apt key is checked against its fingerprint, which mise's source pins
   ([mise.guest.toml](../ubuntu/roles/docker/mise.guest.toml)). So is Superlogical's key for Rex
   ([mise.guest.toml](../ubuntu/roles/rex/mise.guest.toml)). So is Zabbly's key for Incus,
-  by the fingerprint that [mise.host.toml](../ubuntu/roles/incus/mise.host.toml) pins. So is the guests' image,
+  by the fingerprint that [mise.host.toml](../ubuntu/roles/incus/mise.host.toml) pins. So is Tailscale's
+  apt key, by the fingerprint that [mise.host.toml](../ubuntu/roles/tailscale/mise.host.toml) pins. So is the guests' image,
   Ubuntu's root tarball, by the SHA-256 that its release lists for each architecture
   ([image.go](../ubuntu/roles/incus/image.go)). So is the git-core PPA's key,
   against Launchpad's fingerprint of it ([mise.guest.toml](../ubuntu/roles/base/mise.guest.toml),

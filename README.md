@@ -24,7 +24,8 @@ it has any:
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
   each guest's, as units.
-- [`tailscale`](ubuntu/roles/tailscale): the tailnet's policy, as a file.
+- [`tailscale`](ubuntu/roles/tailscale): Tailscale from its apt repository on a host, with UDP 41641
+  in, as units, and the tailnet's policy as a file.
 - [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
   units. The VPN's resolver on the one guest that reaches it.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an
@@ -127,8 +128,8 @@ Then do what stays by hand, below.
 A host is the machine that runs the guests. `ws ubuntu host setup` sets it up as `ws ubuntu guest
 setup` sets up a guest, on its own run directory, `ubuntu/host`. It runs the roles that hold a
 `mise.host.toml`: `frame`, `base`, `security`, `secrets`, `docker`, `nvidia`, `signoz`, `otelcol`,
-`aptcache`, `fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy`, and `tunnel`, which ends its
-own tunnel and each guest's.
+`aptcache`, `fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy`, `tailscale`, and `tunnel`,
+which ends its own tunnel and each guest's.
 Its values are `/etc/ws/values.yml` too, with its own type: `ws ubuntu host values check` and
 `set`. The installer's first boot runs `ws update`, then `ws ubuntu host setup`
 ([the runbook](ubuntu/runbook.md)).
