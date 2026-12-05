@@ -29,9 +29,9 @@ func SettingsParts(v values.Values, a account.Account, m effect.Machine, _ effec
 	}
 }
 
-// KeepDays is how long claude keeps a session's transcript, as its cleanupPeriodDays. A prompt
-// typed or pasted there may hold a token.
-const KeepDays = 14
+// KeepDays is how long claude keeps a session's transcript, as its cleanupPeriodDays, and the
+// history timer its recall. A prompt typed or pasted there may hold a token.
+const KeepDays = 90
 
 // TelemetryParts sets claude's telemetry keys in its user settings, and cleanupPeriodDays. The
 // user's own write makes ~/.claude where claude's installer has not. An existing one keeps its

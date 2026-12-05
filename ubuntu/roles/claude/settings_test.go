@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io/fs"
-	"maps"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -74,7 +74,13 @@ func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
 	}
 	_, choices := readPart(t, "choices.json")
 	if want := map[string]any{"model": "opus", "effortLevel": "xhigh", "theme": "dark", "editorMode": "normal",
-		"autoCompactEnabled": true, "autoUpdatesChannel": "latest"}; !maps.Equal(choices, want) {
+		"autoCompactEnabled": true, "autoUpdatesChannel": "latest", "bashOutputMaxChars": 12000.0,
+		"outputStyle": "Concise", "autoCompactWindow": 300000.0, "awaySummaryEnabled": false,
+		"skipWorkflowUsageWarning": true, "agentPushNotifEnabled": true,
+		"worktree":    map[string]any{"baseRef": "fresh"},
+		"permissions": map[string]any{"defaultMode": "auto"},
+		"env":         map[string]any{"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "8", "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "8"},
+	}; !reflect.DeepEqual(choices, want) {
 		t.Errorf("choices %v, want %v", choices, want)
 	}
 }
@@ -93,7 +99,9 @@ func TestSettingsPartsAddTheDefaultSet(t *testing.T) {
 			changes = append(changes, c.String())
 		}
 	}
-	want := "create /root/.claude/settings.json with: permissions, model, effortLevel, theme, editorMode, autoCompactEnabled, autoUpdatesChannel"
+	want := "create /root/.claude/settings.json with: permissions.allow, permissions.defaultMode, model, effortLevel, " +
+		"theme, editorMode, autoCompactEnabled, autoUpdatesChannel, bashOutputMaxChars, outputStyle, autoCompactWindow, " +
+		"awaySummaryEnabled, skipWorkflowUsageWarning, agentPushNotifEnabled, worktree.baseRef, env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS, env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"
 	if !slices.Equal(changes, []string{want}) {
 		t.Errorf("changes %q, want %q", changes, want)
 	}

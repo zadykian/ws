@@ -161,8 +161,9 @@ must "the skill's check finds nothing due" /usr/local/bin/ws ubuntu guest rex sk
 must "Rex's hook prints nothing outside a pane" rex_hook_quiet
 
 # claude's settings hold the default set's rules and the role's choices, as its files give them. A
-# run after one choice is dropped and one changed puts back the first and keeps the second, and its
-# check then passes (ubuntu/roles/claude/README.md#user-settings). The file is put back after.
+# run after two choices are dropped and two changed puts back the dropped and keeps the changed. The
+# env keys beside them stay, and its check then passes
+# (ubuntu/roles/claude/README.md#user-settings). The file is put back after.
 must "claude's settings hold the default set and the choices, and keep a value of the user's" \
     "$(dirname "$0")/claude-settings-checks.sh"
 

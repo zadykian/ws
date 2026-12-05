@@ -8,13 +8,19 @@ files=$(dirname "$0")/../ubuntu/roles/claude/files/settings
 saved=$(mktemp)
 status=0
 cp -p "$file" "$saved"
+# Each choice, a nested one too, is a path to a value other than an object. A user's value stays,
+# in env too, beside the telemetry's keys, and a key the file lacks comes back.
+mine=CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS
 jq -e --slurpfile set "$files/permissions/read-only.json" --slurpfile choices "$files/choices.json" \
     '($set[0].permissions.allow - (.permissions.allow // [])) == [] and
-        (. as $f | $choices[0] | to_entries | all(.value == $f[.key]))' "$file" >/dev/null &&
-    jq 'del(.model) | .theme = "light"' "$saved" >"$file" &&
+        (. as $f | $choices[0] as $c | [$c | paths(type != "object")] |
+            all(. as $p | ($f | getpath($p)) == ($c | getpath($p))))' "$file" >/dev/null &&
+    jq --arg k "$mine" 'del(.model, .worktree) | .theme = "light" | .env[$k] = "4"' "$saved" >"$file" &&
     ws ubuntu guest claude settings </dev/null &&
     ws ubuntu guest claude settings --check </dev/null &&
-    jq -e '.model == "opus" and .theme == "light"' "$file" >/dev/null || status=$?
+    jq -e --arg k "$mine" --slurpfile old "$saved" \
+        '.model == "opus" and .theme == "light" and .worktree.baseRef == "fresh" and .env[$k] == "4" and
+            (.env | del(.[$k])) == ($old[0].env | del(.[$k]))' "$file" >/dev/null || status=$?
 cp -p "$saved" "$file"
 rm -f "$saved"
 exit "$status"
