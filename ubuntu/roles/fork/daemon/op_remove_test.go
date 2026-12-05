@@ -93,6 +93,17 @@ func TestRemoveTreeRefusesWholeWhereOneIsGuarded(t *testing.T) {
 	}
 }
 
+// A --tree removal that fails partway names the forks it removed, as a failure carries no reply.
+func TestRemoveTreeThatFailsNamesTheForksGone(t *testing.T) {
+	svc, m := removeHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true),
+		checked(forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""), true))
+	m.Results["incus delete --force a-1"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1", Tree: true})
+	if f := failIn(err); !strings.Contains(f.Message, "a-1-1") || f.Exit != exitSoftware {
+		t.Errorf("RemoveForks = %v, want a fail that names a-1-1", err)
+	}
+}
+
 // A removal runs each part's Removing and Removed hooks, the last part's first.
 func TestRemoveRunsThePartsHooksInReverse(t *testing.T) {
 	svc, _ := removeHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true))
