@@ -14,7 +14,8 @@ import (
 )
 
 var (
-	_ effect.Lines = (*effecttest.Machine)(nil)
+	_ effect.Lines   = (*effecttest.Machine)(nil)
+	_ effect.Streams = (*effecttest.Machine)(nil)
 )
 
 func TestMachinePassLines(t *testing.T) {
