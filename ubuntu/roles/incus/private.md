@@ -19,8 +19,11 @@ on every host, and with no profile it drops what `ws-egress` does.
 
 ## The way out
 
-Ahead of its drop out `ikeward0`, `ws_guest_out` accepts what leaves by `ikeward0` from that
-guest's address, as it comes in by the bridge. It accepts what leaves there from the guest's
+Ahead of its drop out `ikeward0`, `ws_guest_out` accepts what leaves by `ikeward0` from an address
+of the set `vpn4`, as it comes in by the bridge. The file fills the set with that guest's address.
+The fork service adds each running fork whose root ancestor is that guest, at any depth. A fork has
+its parent's egress whole, `ws-egress-vpn` too, and `owned4` keeps each to its own address. It
+accepts what leaves there from the guest's
 tunnel, `wgN`, too. An accept ends this chain alone, so ufw still decides. The bridge's route rule
 passes the guest, and the tunnel's rules pass the listed peers alone
 ([The firewall of a host](../tunnel/README.md#the-firewall-of-a-host)). The VPN's replies to those
