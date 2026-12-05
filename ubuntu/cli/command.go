@@ -36,7 +36,7 @@ func hostCmd(p enginecli.Env) *cobra.Command {
 		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners), newAptCacheCmd(p, units.OSUnits{}),
 		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTPMCmd(p), newSecretsKeyCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}, forkReload),
 		newTunnelCmd(p, units.OSUnits{}, newTunnelGuestsCmd(p, units.OSUnits{})), newValuesCmd(p, hostValues), newSignozCmd(p),
-		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newSetupCmd(p, liveSetup(), hostSetup))
+		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newRegistryCmd(p), newSetupCmd(p, liveSetup(), hostSetup))
 }
 
 // guestCmd returns ws ubuntu guest, the commands of a guest: a container under a host that runs
