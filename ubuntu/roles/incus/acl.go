@@ -11,6 +11,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -19,7 +20,7 @@ import (
 // WS_PRIVATE_NETWORK.
 const (
 	ACLName    = "ws-egress"
-	VPNACLName = "ws-egress-vpn"
+	VPNACLName = handles.VPNACL
 )
 
 const (
