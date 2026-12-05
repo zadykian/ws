@@ -43,5 +43,5 @@ func hostCmd(p enginecli.Env) *cobra.Command {
 // the roles.
 func guestCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newDockerCmd(p), newClaudeCmd(p, units.OSUnits{}), newValuesCmd(p, guestValues), newForkCmd(p, handles.Fork.Socket),
-		newSetupCmd(p, liveSetup(), guestSetup))
+		newSemCmd(p, handles.Fork.Socket), newSetupCmd(p, liveSetup(), guestSetup))
 }
