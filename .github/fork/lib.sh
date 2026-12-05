@@ -13,3 +13,16 @@ guest_fork() { call incus exec ci -- /usr/local/bin/ws ubuntu guest fork "$@"; }
 host_forks() { call /usr/local/bin/ws ubuntu host forks "$@"; }
 # fork_device is a key of ci's device fork.
 fork_device() { incus config device get ci fork "$1"; }
+# boot bounds a call that starts a fork, whose boot and cloud-init take longer than a call.
+boot() { timeout 900 "$@"; }
+# labelled prints the name of ci's fork that holds the label $1, by ci's list.
+labelled() { guest_fork list | awk -v label="$1" '$3 == label { print $1 }'; }
+# drop removes ci's fork of the label $1 through the service, or by Incus where that fails.
+drop() {
+    local name
+    name=$(labelled "$1") || return 0
+    [ -n "$name" ] || return 0
+    # fork --rm exits as true does, whether the service removed the fork or not.
+    boot incus exec ci -- /usr/local/bin/fork --name "$1" --rm -- true >/dev/null 2>&1 || true
+    incus delete --force "$name" >/dev/null 2>&1 || true
+}
