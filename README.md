@@ -1,11 +1,11 @@
 # ws
 
 Sets up my development server from code. mise's bootstrap runs on the machine itself, with ws's
-units. It sets up packages, SSH by key, and a cable and a WireGuard tunnel to the Mac.
-It sets up Docker, the shell, git, Rex, lazygit, the Fresh editor and Zed's server. It sets
-up claude, and SigNoz with a collector for the machine's telemetry. A host, the machine that runs
-the guests, has its own setup and its own roles: `ws ubuntu host setup` ([A host](#a-host)).
-Running it again is safe, and its plan shows how a machine differs from the repository.
+units. It sets up packages, SSH by key, a cable to the Mac, and Tailscale. It sets up Docker, the
+shell, git, Rex, lazygit, the Fresh editor and Zed's server. It sets up claude, and SigNoz with a
+collector for the machine's telemetry. A host, the machine that runs the guests, has its own setup
+and its own roles: `ws ubuntu host setup` ([A host](#a-host)). Running it again is safe, and its
+plan shows how a machine differs from the repository.
 
 Each role has a page of its own. A role is its mise files by env, and its spec of ws's units where
 it has any:
@@ -22,8 +22,6 @@ it has any:
   and the task `secrets`, which fetches them and runs the bootstrap under them. The secrets key
   opens them, and seals credentials for the host's services. A guest's run removes its clone of old.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
-- [`tunnel`](ubuntu/roles/tunnel): `wg0`, the host's end of a WireGuard tunnel for the Mac, and
-  each guest's, as units.
 - [`tailscale`](ubuntu/roles/tailscale): Tailscale from its apt repository on a host, with UDP 41641
   in, and its join by an OAuth client's secret, as units. The tailnet's policy, as a file.
 - [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
@@ -129,8 +127,7 @@ Then do what stays by hand, below.
 A host is the machine that runs the guests. `ws ubuntu host setup` sets it up as `ws ubuntu guest
 setup` sets up a guest, on its own run directory, `ubuntu/host`. It runs the roles that hold a
 `mise.host.toml`: `frame`, `base`, `security`, `secrets`, `docker`, `nvidia`, `signoz`, `otelcol`,
-`aptcache`, `fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy`, `tailscale`, and `tunnel`,
-which ends its own tunnel and each guest's.
+`aptcache`, `fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy` and `tailscale`.
 Its values are `/etc/ws/values.yml` too, with its own type: `ws ubuntu host values check` and
 `set`. The installer's first boot runs `ws update`, then `ws ubuntu host setup`
 ([the runbook](ubuntu/runbook.md)).
@@ -180,11 +177,10 @@ diff included, but a secret's. A run by hand of `ws unit write UNIT` sets up tha
 
 ## By hand
 
-Secrets are never in this repository. The claude login, ws's signing key on GitHub and the Mac's key
-as `wg0`'s peer stay manual. ws's gh acts as the machine account `@zadykiand`, by its classic
-personal access token, scopes `repo`, `workflow` and `read:org`. The host keeps it as the secret
-input `WS_GITHUB_TOKEN`, and its git proxy adds it to a guest's calls
-([gh](ubuntu/roles/devtools/README.md#gh)). The
+Secrets are never in this repository. The claude login and ws's signing key on GitHub stay
+manual. ws's gh acts as the machine account `@zadykiand`, by its classic personal access token,
+scopes `repo`, `workflow` and `read:org`. The host keeps it as the secret input `WS_GITHUB_TOKEN`,
+and its git proxy adds it to a guest's calls ([gh](ubuntu/roles/devtools/README.md#gh)). The
 signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay manual:
 
 - the machine account `@zadykiand`. Verify `su@zadykian.dev` on it, so that GitHub verifies its
@@ -195,7 +191,6 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
 - ws's signing key off `@zadykian`'s settings, where it stands as a signing key. GitHub would show a
   commit that ws signs under the maintainer's email as verified
   ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
-- other peers' public keys on the server, as in [The tunnel](ubuntu/roles/tunnel/README.md#the-tunnel);
 - another device's SSH key in a guest, as a host takes the Mac's alone: `ssh-import-id gh:LOGIN`,
   run as root there ([SSH](ubuntu/roles/security/README.md#ssh));
 - a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and `WS_SECURITY_MAC_KEY`,

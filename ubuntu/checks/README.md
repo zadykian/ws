@@ -98,34 +98,27 @@ it fails.
   `rm -rf /usr/lib/systemd`, and let it fail. On the host, `incus snapshot restore NAME first`,
   which drops `second` as ZFS restores the latest alone, and start the guest. It boots and
   `/root/after-first` is gone.
-- Passes: the guest boots, its tunnel and SSH work, and `ws ubuntu host setup --plan` exits 0.
+- Passes: the guest boots, SSH to it works, and `ws ubuntu host setup --plan` exits 0.
 
-**7. After Docker's restart on the host and after its reboot, the bridge and the tunnels forward
-and check 9 holds. Nothing loads `br_netfilter`.**
+**7. After Docker's restart on the host and after its reboot, the bridge forwards and check 9
+holds. Nothing loads `br_netfilter`.**
 
 - Where: the host. Run `host.sh 7` and `guests.sh 3 9 MAC_LAN=ADDRESS`, then `systemctl restart
   docker` and run them again, then `reboot`, wait for the guests, and run them a third time.
 - It checks: no `br_netfilter` module and no `/proc/sys/net/bridge`, IPv4 forwarding on, the two
-  tables of sources loaded, the bridge up and `tunnel-forward.service` active. For each guest it
-  checks the rule of `iif wgN` and the route of table `T`, T being 1000 plus N, which is the
-  rule's priority too.
+  tables of sources loaded and the bridge up.
 - Passes: every line is `ok` each time.
 
-**8. From the LAN no guest answers, and the host answers SSH, the tunnels' ports and Tailscale's
-alone, and nothing to a guest's peer.**
+**8. From the LAN no guest answers, and the host answers SSH and Tailscale's port alone.**
 
 - Where: another machine on the LAN, `lan.sh HOST_ADDRESS GUEST_ADDRESS...`. Then the host,
   `host.sh 8`.
 - It checks: SSH answers, a list of other TCP ports does not, and no guest answers a ping or
   SSH, even with a route to it through the host. A guest fails where the script can neither add
   that route by sudo nor find it in place. On the host, ufw denies incoming and holds no
-  allow that ws's roles do not open. It denies each tunnel's `wgN` ahead of SSH. Nothing listens
-  on every address but SSH, the DHCP client, Tailscale's UDP port 41641, avahi's UDP 5353 and the
-  tunnels' UDP ports,
-  which `wg show` names.
-  Those answer a peer with a valid key alone.
-- Passes: every line is `ok`. On a peer: from the Mac, with its tunnel up to a guest, SSH to the
-  host's LAN address through that tunnel's route times out.
+  allow that ws's roles do not open. Nothing listens on every address but SSH, the DHCP client,
+  Tailscale's UDP port 41641 and avahi's UDP 5353.
+- Passes: every line is `ok`.
 
 **9. A Docker container in a guest sends OTLP to the bridge address on 4317, and the host's SigNoz
 shows it under the guest's `host.name`. Nothing in that guest listens on `14317`.**
