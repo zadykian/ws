@@ -2,15 +2,12 @@ package claude
 
 import (
 	"encoding/json"
-	"strconv"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
-	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
-	"github.com/zadykian/ws/ubuntu/roles/claude/internal/settings"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -39,21 +36,9 @@ func written(t *testing.T, m *effecttest.Machine) map[string]any {
 	return got
 }
 
-// Each set takes the choices' default mode, as the choices go in with every set.
-func TestEachSetTakesTheDefaultMode(t *testing.T) {
-	for _, set := range []string{"readonly", "developer"} {
-		m := settingsMachine()
-		write(t, m, []resource.Resource{claudecfg.UserSettings{File: settings.UserFile(m, rootAccount.User), Files: claudecfg.Files, Permissions: set, Cores: 2}})
-		permissions, _ := written(t, m)["permissions"].(map[string]any)
-		if mode := permissions["defaultMode"]; mode != "auto" {
-			t.Errorf("%s: defaultMode %v", set, mode)
-		}
-	}
-}
-
-// The two units edit env in turn: each keeps the other's keys, whichever wrote the file first, and
-// the caps stay at the guest's cores. A second run of both changes nothing.
-func TestSettingsAndTelemetryKeepEachOthersEnv(t *testing.T) {
+// The two units write the file in turn: each keeps the other's keys, whichever wrote it first. A
+// second run of both changes nothing.
+func TestSettingsAndTelemetryKeepEachOthersKeys(t *testing.T) {
 	v := values.Default()
 	for name, first := range map[string]bool{"settings first": true, "telemetry first": false} {
 		m := settingsMachine()
@@ -69,10 +54,8 @@ func TestSettingsAndTelemetryKeepEachOthersEnv(t *testing.T) {
 				t.Errorf("%s: %s is %v, want %q", name, key, env[key], want)
 			}
 		}
-		for _, key := range []string{"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS", "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"} {
-			if want := strconv.Itoa(claudecfg.Cores()); env[key] != want {
-				t.Errorf("%s: %s is %v, want %s", name, key, env[key], want)
-			}
+		if permissions, _ := written(t, m)["permissions"].(map[string]any); permissions["allow"] == nil {
+			t.Errorf("%s: the set's rules left out", name)
 		}
 		inputs := len(m.Inputs)
 		write(t, m, append(settings, telemetry...))

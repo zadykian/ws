@@ -20,12 +20,10 @@ const claudeReadme = "ubuntu/roles/claude/README.md"
 // newClaudeCmd returns ws ubuntu guest claude: the procedures that the claude role's units run.
 func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("claude", "the claude role's procedures, which its units run",
-		claudeProcedure(p, u, "settings", "add to claude's user settings what they lack of the role's",
-			"It adds the rules of the permission set "+claude.PermissionSet+", and the role's choices, "+
-				"and keeps each value already there. It holds cleanupPeriodDays at "+strconv.Itoa(claudecfg.KeepDays)+", so that claude "+
-				"keeps a session's transcript that long ("+claudeReadme+"#what-claude-keeps). It holds claude's two caps on agents "+
-				"in env at the guest's cores, as nproc counts them. --check names each key it would add by its path, as worktree.baseRef, "+
-				"and each held key that differs with ws's value, and writes nothing ("+claudeReadme+"#user-settings).", claude.SettingsParts),
+		claudeProcedure(p, u, "settings", "add to claude's user settings the rules they lack of the role's set",
+			"It adds the rules of the permission set "+claude.PermissionSet+" and keeps each value already there. "+
+				"mise's merge holds the days and the caps on agents, and adds the choices. --check names each key it would "+
+				"add by its path, as permissions.allow, and writes nothing ("+claudeReadme+"#user-settings).", claude.SettingsParts),
 		claudeProcedure(p, u, "telemetry", "set claude's telemetry keys in the env of its user settings",
 			"It sets the keys of WS_CLAUDE_TELEMETRY_ENV and removes those that would send elsewhere, and names "+
 				"each key, never its value ("+claudeReadme+"#telemetry).", claude.TelemetryParts),

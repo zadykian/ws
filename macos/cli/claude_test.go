@@ -1,40 +1,12 @@
 package cli
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 )
-
-// claude settings holds both caps on agents at the Mac's cores: its check names one that differs,
-// with ws's value, and is quiet after a run.
-func TestClaudeSettingsHoldTheCapsAtTheCores(t *testing.T) {
-	const file = "/h/.claude/settings.json"
-	m := effecttest.NewMachine()
-	claudecfgtest.ExpectWrite(m, "", file)
-	run := partEnv(m)
-	if status, _, stderr := run("claude", "settings"); status != 0 || len(m.Inputs) != 1 {
-		t.Fatalf("settings: status = %d, stderr %q", status, stderr)
-	}
-	cores := strconv.Itoa(claudecfg.Cores())
-	key := `"CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": `
-	m.Files[file] = []byte(strings.Replace(m.Inputs[0], key+`"`+cores+`"`, key+`"`+cores+`0"`, 1))
-	if status, _, stderr := run("claude", "settings", "--check"); status != 1 ||
-		!strings.Contains(stderr, "set in "+file+": env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS="+cores) {
-		t.Fatalf("--check: status = %d, stderr %q; want 1, the cap named", status, stderr)
-	}
-	if status, _, stderr := run("claude", "settings"); status != 0 || len(m.Inputs) != 2 {
-		t.Fatalf("second settings: status = %d, stderr %q", status, stderr)
-	}
-	m.Files[file] = []byte(m.Inputs[1])
-	if status, stdout, stderr := run("claude", "settings", "--check"); status != 0 || stdout != "" || stderr != "" {
-		t.Errorf("--check after a run: status = %d, stdout %q, stderr %q", status, stdout, stderr)
-	}
-}
 
 // claude settings writes the file under HOME as the user, and --check then passes.
 func TestClaudeSettingsWritesTheUsersFile(t *testing.T) {

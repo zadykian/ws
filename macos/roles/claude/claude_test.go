@@ -3,12 +3,10 @@ package claude_test
 import (
 	"encoding/json"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 	"github.com/zadykian/ws/macos/roles/claude"
 )
@@ -35,8 +33,7 @@ func plan(t *testing.T, m *effecttest.Machine, apply bool) []string {
 	return reports
 }
 
-// The Mac's claude takes the readonly set, never the developer one, the choices, the days and both
-// caps at its cores, and a second run changes nothing.
+// The Mac's claude takes the readonly set, never the developer one, and a second run changes nothing.
 func TestSettingsWriteTheReadOnlySet(t *testing.T) {
 	m := effecttest.NewMachine()
 	if got := plan(t, m, true); len(got) != 1 || !strings.HasPrefix(got[0], "create "+settingsFile+" with: ") {
@@ -44,22 +41,12 @@ func TestSettingsWriteTheReadOnlySet(t *testing.T) {
 	}
 	var s struct {
 		Permissions struct{ Allow, Deny []string }
-		Model       string
-		Days        int `json:"cleanupPeriodDays"`
-		Env         map[string]string
 	}
 	if err := json.Unmarshal(m.Files[settingsFile], &s); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Contains(s.Permissions.Allow, "Read") || slices.Contains(s.Permissions.Allow, "Edit") || len(s.Permissions.Deny) != 0 {
 		t.Errorf("permissions = %+v, want readonly's", s.Permissions)
-	}
-	if s.Model != "opus" || s.Days != 90 {
-		t.Errorf("model %q, days %d; want opus, 90", s.Model, s.Days)
-	}
-	cores := strconv.Itoa(claudecfg.Cores())
-	if s.Env["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"] != cores || s.Env["CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"] != cores {
-		t.Errorf("env = %v, want both caps at %s", s.Env, cores)
 	}
 	if got := plan(t, m, false); len(got) != 0 {
 		t.Errorf("second plan = %q, want none", got)

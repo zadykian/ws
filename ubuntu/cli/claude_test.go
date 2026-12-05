@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 
@@ -11,7 +10,6 @@ import (
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource/account"
-	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 )
 
@@ -48,26 +46,15 @@ func TestClaudeCheckExitsZeroWhenDone(t *testing.T) {
 	}
 }
 
-// settings holds both of claude's caps on agents at the guest's cores: its check names one that
-// differs, with ws's value, and is quiet after a run.
-func TestClaudeSettingsHoldTheCapsAtTheCores(t *testing.T) {
+// settings writes root's file through root's account, and its check is quiet after a run.
+func TestClaudeSettingsWritesRootsFile(t *testing.T) {
 	const file = "/root/.claude/settings.json"
 	m, ws := claudeProcess("---\n")
 	claudecfgtest.ExpectWrite(m, "env -i -C /root HOME=/root "+account.SystemPath, file)
 	if status, _, stderr := ws("settings"); status != 0 || len(m.Inputs) != 1 {
 		t.Fatalf("settings: status = %d, stderr %q, inputs %d", status, stderr, len(m.Inputs))
 	}
-	cores := strconv.Itoa(claudecfg.Cores())
-	key := `"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": `
-	m.Files[file] = []byte(strings.Replace(m.Inputs[0], key+`"`+cores+`"`, key+`"`+cores+`0"`, 1))
-	if status, _, stderr := ws("settings", "--check"); status != 1 ||
-		!strings.Contains(stderr, "set in "+file+": env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS="+cores) {
-		t.Fatalf("--check: status = %d, stderr %q; want 1, the cap named", status, stderr)
-	}
-	if status, _, stderr := ws("settings"); status != 0 || len(m.Inputs) != 2 {
-		t.Fatalf("second settings: status = %d, stderr %q", status, stderr)
-	}
-	m.Files[file] = []byte(m.Inputs[1])
+	m.Files[file] = []byte(m.Inputs[0])
 	if status, stdout, stderr := ws("settings", "--check"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("--check after a run: status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}

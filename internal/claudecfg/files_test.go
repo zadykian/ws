@@ -16,7 +16,7 @@ type partOf struct {
 }
 
 func readPart(t *testing.T, name string) (partOf, map[string]any) {
-	data, err := fs.ReadFile(Files, "files/settings/"+name)
+	data, err := fs.ReadFile(os.DirFS("files/settings"), name)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -3,26 +3,22 @@ package cli
 import (
 	"context"
 	"errors"
-	"strconv"
-
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/macos/roles/claude"
 )
 
 // newClaudeCmd returns ws macos claude, whose commands claude's units run.
 func newClaudeCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("claude", "the commands of claude's units", enginecli.Procedure("settings",
-		"add to claude's user settings what they lack of the set "+claude.PermissionSet+" and of the choices",
-		"It adds to ~/.claude/settings.json the rules of the permission set "+claude.PermissionSet+" and the choices that "+
-			"a guest's claude takes, from the same files, and keeps each value already there. It holds cleanupPeriodDays at "+
-			strconv.Itoa(claudecfg.KeepDays)+", and claude's two caps on agents in env at the Mac's logical cores. It runs as "+
-			"the user, and needs no claude. --check names each key it would add by its path, and each held key that "+
-			"differs with ws's value, never a value of the file's (macos/roles/claude/README.md).",
+		"add to claude's user settings the rules they lack of the set "+claude.PermissionSet,
+		"It adds to ~/.claude/settings.json the rules of the permission set "+claude.PermissionSet+", and keeps each "+
+			"value already there. mise's merge holds the days and the caps on agents, and adds the choices, as on a guest. "+
+			"It runs as the user, and needs no claude. --check names each key it would add by its path, never a value "+
+			"of the file's (macos/roles/claude/README.md).",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			home, err := claudeHome(p)
 			if err != nil {
