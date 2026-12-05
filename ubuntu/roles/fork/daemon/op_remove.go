@@ -41,9 +41,13 @@ func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wir
 		if kids := tree.Children(args.Name); len(kids) > 0 && !args.Tree {
 			return fail("has-forks", exitGuarded, "%s holds forks of its own: %s. --tree removes them with it", args.Name, strings.Join(kids, ", "))
 		}
+		if args.Check {
+			reply = wire.RemoveReply{Forks: names, Guarded: s.guarded(ctx, tree, names)}
+			return nil
+		}
 		if !args.Force {
 			if work := s.guarded(ctx, tree, names); len(work) > 0 {
-				return fail("guarded", exitGuarded, "%s. --force removes it with its work", describeWork(work))
+				return fail("guarded", exitGuarded, "%s. --force removes it with its work", DescribeWork(work))
 			}
 		}
 		removed, err := s.removeAll(ctx, names)
@@ -217,9 +221,9 @@ func (s *Service) recheck(ctx context.Context, n Node) Guard {
 	return kept(n.State)
 }
 
-// describeWork names each fork's work on one line: its repositories, their commits and their first
-// changed paths, or why the guard could not check it.
-func describeWork(work []wire.Work) string {
+// DescribeWork names each fork's work on one line: its repositories, their commits and their first
+// changed paths, or why the guard could not check it. guests remove's question shows it too.
+func DescribeWork(work []wire.Work) string {
 	var forks []string
 	for _, w := range work {
 		if w.Unchecked {

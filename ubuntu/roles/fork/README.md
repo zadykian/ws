@@ -216,5 +216,11 @@ stands for what is empty and a `?` for a control character, as a guest chose the
 directory. A guest whose socket `/var/lib/ws/handles/fork.sock` is missing has lost its device
 `fork`, which a guest always has: the command says so, and the host's next setup restores it. The
 host's own socket goes where the service stops, which the same message names.
-`ws ubuntu host guests remove` asks the service to read the directories again, so that its
-listener of the removed guest goes. The service's own checks are [the fork cases](../../../.github/workflows/host-forks.md).
+`ws ubuntu host guests remove` asks once for the guest and its forks, naming those that hold work.
+On yes the service removes each of the guest's forks with its subtree, by `--force`, before the
+guest goes, stopped or broken too. It lists them anew after the yes, and once more after the guest,
+as the guest runs on and may make one meanwhile. A fork that this last sweep fails to remove stops no
+other, and a rerun for the guest that is gone asks for the forks it left and removes them. Where the
+service does not answer and Incus holds a fork of the guest, the guest stays. Then the service reads
+the directories again, so that its listener of the removed guest goes. The service's own checks are
+[the fork cases](../../../.github/workflows/host-forks.md).
