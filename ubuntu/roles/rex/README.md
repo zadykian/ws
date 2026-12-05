@@ -4,7 +4,8 @@ The `rex` role installs Rex, by Superlogical, on a guest, from Superlogical's ap
 lines sit in [`mise.guest.toml`](mise.guest.toml) alone, as a host runs no Rex
 ([The frame](../frame/README.md)). The package starts no server as it installs. By the role's
 units, root's `rex.socket` listens from boot, and its first connection starts root's own server,
-which then stays ([The server](#the-server)).
+which then stays ([The server](#the-server)). A third sets claude up for Rex
+([The skill](#the-skill)).
 
 ## The source
 
@@ -65,3 +66,26 @@ The server keeps a snapshot of root's sessions in `~/.local/state/rex`. After a 
 connection starts the server, which brings back each session, tab and pane, with its label and
 its directory. Each pane comes back as a shell, whatever ran in it: type `claude --continue` there
 to take claude's session up again. ws restores no program in a pane.
+
+## The skill
+
+`state/rex-skill` runs `ws ubuntu guest rex skill`, which runs
+`rex skill setup --agent claude --session-naming` as root where Rex's dry run of it names a change.
+It sets claude up alone, where Rex would set up each agent it finds. The setup writes the skill
+`~/.claude/skills/rex`, and a hook for a session's start in `~/.claude/settings.json`, whose other
+keys it keeps.
+
+- The skill has claude run `rex __internal skill`, which prints the guide of the installed Rex, so
+  an upgrade needs no new setup.
+- The hook tells claude, as a session starts in a Rex pane, which pane it runs in. With naming on,
+  claude names its session after its task, by `rex session rename`, unasked. Outside a pane, with
+  no `REX_BLOCK`, the hook prints nothing and starts no server. So in a fork of a guest, which runs
+  no Rex server, it stays quiet. claude runs no hook until its folder is trusted.
+
+The unit runs after `state/claude-marketplaces`, the last of claude's units that writes the file.
+Each of them keeps the keys that are not its own, the hook among them. A release of Rex that
+changes the skill or the hook makes the dry run name it, and the next run sets claude up again.
+`rex skill status` is not the check: it judges no naming choice.
+
+A skill named `rex` that Rex did not write fails the unit, by its path, before Rex writes
+anything. ws passes no `--force`. Remove that skill, and the next run writes Rex's.
