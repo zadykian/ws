@@ -9,7 +9,7 @@ import (
 	"github.com/zadykian/ws/engine/core/check"
 )
 
-// ParseYield reads the networks that ws macos tunnel yield gives to another owner, a network a
+// ParseYield reads the networks that another owner holds, as the yield file lists them, a network a
 // line, each once and in the file's order. A daemon refuses no yield: it skips a line that is no
 // IPv4 network, with a warning.
 func ParseYield(text string) (nets []netip.Prefix, warnings []string) {

@@ -207,7 +207,7 @@ func TestIkewardInstallNeedsSetupsToolsBeforeTheSecrets(t *testing.T) {
 }
 
 // Where ikeward holds a profile, its status comes before any secret: an install while on would
-// drop a floor under a daemon's yield.
+// start charon again.
 func TestIkewardInstallAsksTheStatusBeforeTheSecrets(t *testing.T) {
 	const statusLine = "/usr/local/sbin/ikeward status"
 	p, mac := ikewardFixture()

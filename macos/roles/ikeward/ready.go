@@ -15,7 +15,7 @@ const Swanctl = "/opt/homebrew/opt/strongswan/bin/swanctl"
 
 // Ready refuses an install where setup left out ikeward or strongSwan, and while the VPN is not
 // off, before the secrets are read. An install while on drops each floor that the new settings
-// lack, a daemon's reject at its yield among them. A dry run reads the secrets too, so it needs the
+// lack. A dry run reads the secrets too, so it needs the
 // tools. It changes nothing, so it asks no status.
 func (i Install) Ready(ctx context.Context) error {
 	for _, tool := range []string{ikewardinstall.Binary, Swanctl} {
@@ -42,20 +42,11 @@ func (i Install) Ready(ctx context.Context) error {
 	switch code := exitOf(err); code {
 	case 0:
 		return errors.New("ikeward's VPN is on, so its install would start charon again and drop each floor " +
-			"that the values no longer name, though a tunnel daemon yields it: run ws macos ikeward off, then " +
-			"install, then on")
+			"that the values no longer name: run ws macos ikeward off, then install, then on")
 	case statusOff:
 	default:
 		_, _ = i.Out.Write(out)
 		return fmt.Errorf("ikeward status: %w: the VPN is not off: run ws macos ikeward off, then install", err)
-	}
-	ys, err := Switch{M: i.M}.yields(ctx)
-	if err != nil {
-		return err
-	}
-	if len(ys.nets) > 0 {
-		return fmt.Errorf("the tunnel daemon of %s yields %s still, though ikeward is off: run ws macos "+
-			"ikeward off, then install", ys.nets[0].name, ys.nets[0].nets)
 	}
 	return nil
 }

@@ -7,7 +7,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/roles/ikeward"
-	"github.com/zadykian/ws/macos/roles/tunnel"
 )
 
 // ikewardUninstall is ikeward's uninstall, as the fake keys it.
@@ -22,12 +21,10 @@ func withProfile(m *effecttest.Machine) {
 func TestIkewardUninstallTurnsTheVPNOffFirst(t *testing.T) {
 	p, m := switchFixture("none")
 	withProfile(m)
-	m.Files[tunnel.YieldFile] = []byte("10.20.0.0/16\n")
-	m.Files[tunnel.For("lab").State] = []byte("tier=none\nyielded=\n")
 	if status, _, stderr := runWs(p, "macos", "ikeward", "uninstall"); status != 0 {
 		t.Fatalf("uninstall: status = %d, stderr = %q", status, stderr)
 	}
-	want := []string{"root " + ikewardKeep, "root rm -f " + tunnel.YieldFile, "root " + ikewardOff, "root " + ikewardUninstall}
+	want := []string{"root " + ikewardOff, "root " + ikewardUninstall}
 	if got := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !slices.Contains(want, c) }); !slices.Equal(got, want) {
 		t.Errorf("uninstall's calls = %q, want %q in order", m.Calls, want)
 	}

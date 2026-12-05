@@ -16,7 +16,6 @@ import (
 const (
 	ikewardStatus = "/usr/local/sbin/ikeward status"
 	ikewardOn     = "/usr/local/sbin/ikeward on"
-	ikewardKeep   = "/usr/local/sbin/ikeward off --keep-floors"
 	ikewardOff    = "/usr/local/sbin/ikeward off"
 )
 
@@ -36,11 +35,11 @@ func switchFixture(tier string) (enginecli.Env, *effecttest.Machine) {
 	d := tunnel.For("lab")
 	m.Dirs["/Library/LaunchDaemons"] = 0o755
 	m.Files[d.Plist] = []byte("x")
-	m.Files[d.State] = []byte("tier=" + tier + "\nyield=10.20.0.0/16 10.30.0.0/16\nyielded=10.20.0.0/16 10.30.0.0/16\n")
+	m.Files[d.State] = []byte("tier=" + tier + "\nyield=\nyielded=\n")
 	m.Results["launchctl print system/"+d.Label] = effecttest.Result{}
 	m.Results["launchctl kill SIGHUP system/"+d.Label] = effecttest.Result{}
 	m.Results[ikewardStatus] = effecttest.Result{Err: exitError(5)}
-	for _, line := range []string{ikewardOn, ikewardKeep, ikewardOff} {
+	for _, line := range []string{ikewardOn, ikewardOff} {
 		m.Results[line] = effecttest.Result{}
 	}
 	p := fakeProcess()
@@ -48,16 +47,16 @@ func switchFixture(tier string) (enginecli.Env, *effecttest.Machine) {
 	return p, m
 }
 
-func TestIkewardOnYieldsTheKeysServersFloorsThenRunsOn(t *testing.T) {
+func TestIkewardOnRunsIkewardOnAndYieldsNothing(t *testing.T) {
 	p, m := switchFixture("none")
 	if status, _, stderr := runWs(p, "macos", "ikeward", "on"); status != 0 {
 		t.Fatalf("on: status = %d, stderr = %q", status, stderr)
 	}
-	if got := string(m.Files[tunnel.YieldFile]); got != "10.20.0.0/16\n10.30.0.0/16\n" {
-		t.Errorf("the yield = %q, want lab's floors", got)
+	if !slices.Contains(m.Calls, "root "+ikewardOn) {
+		t.Errorf("calls = %q, want ikeward's on", m.Calls)
 	}
-	if i := slices.Index(m.Calls, "root "+ikewardOn); i < slices.Index(m.Calls, "write root "+tunnel.YieldFile+" 644") {
-		t.Errorf("on ran before the yield: calls = %q", m.Calls)
+	if _, ok := m.Files[tunnel.YieldFile]; ok || slices.Contains(m.Calls, "root launchctl kill SIGHUP system/"+tunnel.For("lab").Label) {
+		t.Errorf("on yielded the floors: calls = %q", m.Calls)
 	}
 }
 
@@ -80,18 +79,16 @@ func TestIkewardOnRefusesWhereNoServerHoldsTheKeys(t *testing.T) {
 	}
 }
 
-func TestIkewardOffRunsItsStepsWithNoValues(t *testing.T) {
+func TestIkewardOffRunsIkewardsOffWithNoValues(t *testing.T) {
 	_, m := switchFixture("none")
-	m.Files[tunnel.YieldFile] = []byte("10.20.0.0/16\n")
-	m.Files[tunnel.For("lab").State] = []byte("tier=none\nyielded=\n")
 	p := fakeProcess()
 	p.Machine = m
 	delete(m.Files, "/etc/ws/values.yml")
 	if status, _, stderr := runWs(p, "macos", "ikeward", "off"); status != 0 {
 		t.Fatalf("off: status = %d, stderr = %q", status, stderr)
 	}
-	want := []string{"root " + ikewardKeep, "root rm -f " + tunnel.YieldFile, "root " + ikewardOff}
-	if got := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !slices.Contains(want, c) }); !slices.Equal(got, want) {
-		t.Errorf("off's calls = %q, want %q in order", m.Calls, want)
+	want := []string{"root " + ikewardOff}
+	if got := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.HasPrefix(c, "root ") }); !slices.Equal(got, want) {
+		t.Errorf("off's sudo calls = %q, want %q alone", got, want)
 	}
 }

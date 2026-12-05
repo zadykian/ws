@@ -38,7 +38,7 @@ func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 			"where " + ikewardinstall.Binary + " or strongSwan's " + ikeward.Swanctl + " is missing, and names ws " +
 			"macos setup, which installs them. Where " +
 			ikeward.ConfDir + " holds a profile, it runs sudo " + ikewardinstall.Binary + " status, and refuses " +
-			"unless the VPN is off and no tunnel daemon yields: run ws macos ikeward off, then install, then on. In a temporary " +
+			"unless the VPN is off: run ws macos ikeward off, then install, then on. In a temporary " +
 			"clone of the secrets repository, it reads that server's " + ikewardinstall.P12Var + ", " +
 			ikewardinstall.SswanVar + " and " + ikewardinstall.PasswordVar + " by fnox get, under its hostname: " +
 			"three touches of the Nano, which asks its PIN and a touch for each. As root, it makes " + ikeward.RunDir + " anew, " +
