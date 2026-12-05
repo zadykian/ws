@@ -35,9 +35,15 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "se
 after = "state/claude-settings"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "telemetry"], check = ["{{ self }}", "ubuntu", "guest", "claude", "telemetry", "--check"] }
 
+# The guest's tree shares claude's transcripts, memory and login. The telemetry's write makes
+# ~/.claude, which the links stand in.
+[state.claude-share]
+after = "state/claude-telemetry"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "share"], check = ["{{ self }}", "ubuntu", "guest", "claude", "share", "--check"] }
+
 # Every machine has the unit: an empty WS_CLAUDE_MARKETPLACES asks claude nothing.
 [state.claude-marketplaces]
-after = "state/claude-telemetry"
+after = "state/claude-share"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces"], check = ["{{ self }}", "ubuntu", "guest", "claude", "marketplaces", "--check"] }
 
 # The account's systemd starts at boot, not at the first login, so that it restores cld's sessions.

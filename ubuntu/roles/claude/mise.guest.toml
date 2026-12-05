@@ -9,5 +9,6 @@
 "ws:state/claude-marketplaces" = "in-sync"
 "ws:state/claude-restore" = "in-sync"
 "ws:state/claude-settings" = "in-sync"
+"ws:state/claude-share" = "in-sync"
 "ws:state/claude-telemetry" = "in-sync"
 "ws:state/claude-update" = "in-sync"

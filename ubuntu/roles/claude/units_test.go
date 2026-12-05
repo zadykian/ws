@@ -99,7 +99,7 @@ func TestClaudeUnitsChainInTheStepsOrder(t *testing.T) {
 	_, e := machine(t)
 	want := []string{"state/claude-install", "state/claude-cld-install", "state/claude-update",
 		"state/claude-completion", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-marketplaces",
+		"state/claude-share", "state/claude-marketplaces",
 		"state/claude-linger", "state/claude-restore", "service/claude-history"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
