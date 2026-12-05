@@ -14,8 +14,9 @@ version = "3.1.3"
 url = "https://github.com/distribution/distribution/releases/download/v{version}/registry_{version}_linux_{arch}.tar.gz"
 sha256 = { amd64 = "f5aab6783c3cadcb8b9631a21455d7fd5c51cc19beccdac810231c39cc6c12be", arm64 = "4dedb612b0efc4f73aad69fe767fd9c912a91e7f40c0dd92e71ecc2c11963f32" }
 
-# The datasets of the pool that Incus holds: the mirrors' own, which reserves WS_REGISTRY's mirror
-# size, as a guest's disk does. They are legacy mounts, so that a unit below mounts them.
+# The datasets of the pool that Incus holds: the mirrors' and the build cache's, which reserve
+# WS_REGISTRY's mirror and cache sizes, as a guest's disk does. They are legacy mounts, so that a
+# unit below mounts each.
 [state.registry-datasets]
 after = "tree/registry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "registry", "datasets"], check = ["{{ self }}", "ubuntu", "host", "registry", "datasets", "--check"] }
@@ -33,10 +34,22 @@ when = { side = "host" }
 path = "/etc/systemd/system/var-lib-registry-mirrors.mount"
 source = "files/var-lib-registry-mirrors.mount"
 
-# The mirror's unit, an instance a registry of WS_REGISTRY. A new unit file waits for the instances'
-# next restart.
-[file.registry-service]
+# The build cache's mount, as the mirrors' is.
+[service.registry-cache-mount]
+unit = "var-lib-registry-cache.mount"
+enabled = true
+run = "running"
 after = "service/registry-mount"
+when = { side = "host" }
+
+[[service.registry-cache-mount.file]]
+path = "/etc/systemd/system/var-lib-registry-cache.mount"
+source = "files/var-lib-registry-cache.mount"
+
+# The registry's unit, an instance a registry of WS_REGISTRY and the build cache. A new unit file
+# waits for the instances' next restart.
+[file.registry-service]
+after = "service/registry-cache-mount"
 path = "/etc/systemd/system/ws-registry@.service"
 source = "files/ws-registry@.service"
 when = { side = "host" }
