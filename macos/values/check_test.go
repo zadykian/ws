@@ -64,7 +64,7 @@ func TestCheckNamesTheServerAndTheWayOutOfItsFile(t *testing.T) {
 	if err == nil {
 		t.Fatal("Check passed a bad file")
 	}
-	for _, want := range []string{"server lab: ", BadFileHint("lab", nil)} {
+	for _, want := range []string{"server lab: ", BadFileHint("lab")} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("Check = %q, want it to contain %q", err, want)
 		}

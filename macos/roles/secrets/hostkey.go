@@ -10,8 +10,8 @@ import (
 	"github.com/zadykian/ws/internal/agekey"
 )
 
-// hostKeyForm is a guest's ed25519 host key as a recipient of old: the .pub's first two fields. It
-// stays in the tables until the guest's drop, as a guest holds no secret now.
+// hostKeyForm is a guest's ed25519 host key as a recipient of old: the .pub's first two fields.
+// Add lists one that known_hosts lacks.
 var hostKeyForm = regexp.MustCompile(`^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$`)
 
 // errNotSetUp stops a change to a repository that init has not set up.
@@ -71,50 +71,9 @@ func setHostKey(f Files, hostname, key string) (out Files, changed []string, err
 	return e.out, sharedFirst(e.changed), nil
 }
 
-// dropKey takes key, a secrets key or a guest's host key, from every table of recipients. A secrets key's
-// profile stays with its values, so that a rebuilt host takes it again, and a guest's goes, as no
-// guest holds a secret now. changed lists the files it changed or removed, as setHostKey's does,
-// and labels the labels that held key: none where none did.
-func dropKey(f Files, key string) (out Files, changed, labels []string, err error) {
-	if !hostKeyForm.MatchString(key) && !agekey.Recipient.MatchString(key) {
-		return nil, nil, nil, errors.New("the key is neither a secrets key, age1..., nor ssh-ed25519 BASE64")
-	}
-	held := map[string]bool{}
-	drop := func(r map[string]string) {
-		for label, recipient := range r {
-			if recipient == key {
-				held[label] = true
-			}
-		}
-		dropRecipient(r, key)
-	}
-	out, changed, err = applyEverywhere(f, drop)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	if held[NanoLabel] || held[BackupLabel] {
-		return nil, nil, nil, errors.New("the key is the Nano's or the backup's recipient, which no server holds")
-	}
-	if hostKeyForm.MatchString(key) {
-		// A guest's profile is the one whose own label held its key.
-		for _, name := range profileFiles(f) {
-			r, err := Recipients(f[name], ProfileProvider)
-			if err != nil {
-				return nil, nil, nil, fmt.Errorf("%s: %w", name, err)
-			}
-			if r[profileFileName.FindStringSubmatch(name)[1]] == key {
-				delete(out, name)
-				changed = append(changed, name)
-			}
-		}
-		changed = slices.Compact(sharedFirst(changed))
-	}
-	return out, changed, slices.Sorted(maps.Keys(held)), nil
-}
-
 // dropLabel takes the label hostname from every table of recipients, whatever key it holds, so that
 // a secrets key that the host changed since add is out too. A file stays with its values. changed lists
-// the files it changed, as dropKey's does.
+// the files it changed, as setHostKey's does.
 func dropLabel(f Files, hostname string) (out Files, changed []string, err error) {
 	if err := CheckHostname(hostname); err != nil {
 		return nil, nil, err

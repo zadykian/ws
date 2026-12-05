@@ -95,23 +95,6 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Key) (byHa
 	return byHand, nil
 }
 
-// Drop takes key, a guest's ssh host key of old, out of the recipients in the secrets, removes the
-// guest's profile and lands the change. Then it deletes each deploy key that holds key, whatever its
-// title, as a server whose hostname changed may hold it under another.
-func (h HostKeys) Drop(ctx context.Context, server, key string) error {
-	var labels []string
-	drop := func(f Files, _ []DeployKey) (out Files, changed []string, err error) {
-		out, changed, labels, err = dropKey(f, key)
-		return out, changed, err
-	}
-	return h.change(ctx, drop, func(e edited) error {
-		if err := h.land(ctx, e, server, "host key", labels); err != nil {
-			return err
-		}
-		return h.deleteKeys(ctx, e, func(k DeployKey) bool { return k.Key == key })
-	})
-}
-
 // DropHost takes the label hostname out of the recipients in the secrets and lands the change. Then
 // it deletes the deploy key titled hostname. It goes by the label, not by the host's secrets key now.
 // So a changed key, or a rerun after the change landed, leaves none behind.
