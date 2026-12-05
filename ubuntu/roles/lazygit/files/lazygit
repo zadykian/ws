@@ -29,14 +29,9 @@ EOF
     printf '%s: %s' "${name##*/}" "$branch" | tr -d '\000-\037\177'
 }
 
-# show sets the title to $1. In tmux it sets the pane's, which writes nothing to the terminal that
-# lazygit draws on.
+# show sets the title to $1, as OSC 2.
 show() {
-    if [ -n "${TMUX:-}" ]; then
-        tmux select-pane -t "${TMUX_PANE:-}" -T "$1" 2>/dev/null
-    else
-        printf '\033]2;%s\007' "$1"
-    fi
+    printf '\033]2;%s\007' "$1"
 }
 
 # The terminal keeps the shell's title on its stack, and gets it back once lazygit ends.

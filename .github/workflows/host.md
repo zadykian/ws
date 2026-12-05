@@ -168,9 +168,8 @@ values file must exit 1 and name its key, and the file goes back
 ([The check of the values](../../ubuntu/roles/frame/README.md#the-check-of-the-values)). The values
 file is root's at 600, and the host compares its bytes
 ([The values file](../../ubuntu/roles/frame/README.md#the-values-file)). A run with no file is
-`values_file_test.go`'s. The Zed wrapper's [checks](../zed-terminal-checks.sh) run on the files the
-bootstrap installed, and Fresh's on the config it loaded. Root's empty commit must sign and verify,
-and hold one `Co-authored-by` trailer, which
+`values_file_test.go`'s. Fresh's checks run on the config it loaded. Root's empty commit must sign
+and verify, and hold one `Co-authored-by` trailer, which
 [git's hook](../../ubuntu/roles/git/README.md#the-co-author-trailer) adds. The guest holds no
 `/root/.ssh/ws-sign`, git's `gpg.ssh.program` is `/etc/ws/agent-ssh-keygen`, and a commit by
 `env -i HOME=/root git commit -S` signs and verifies through the host's agent
