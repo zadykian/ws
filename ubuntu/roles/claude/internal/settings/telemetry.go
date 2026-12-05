@@ -1,3 +1,4 @@
+// Package settings sets claude's telemetry in its user settings.
 package settings
 
 import (
@@ -10,6 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/internal/claudecfg"
 )
 
 // telemetryRemoved are the env keys that Telemetry removes. A signal's own endpoint or protocol
@@ -40,13 +42,13 @@ type Telemetry struct {
 	CleanupPeriodDays int
 }
 
-func (t Telemetry) file() file { return file{t.M, t.User} }
+func (t Telemetry) file() claudecfg.File { return claudecfg.File{M: t.M, User: t.User} }
 
 // report names the keys set and removed, never the file's other content: it may hold tokens.
-func (t Telemetry) report(edit envEdit, created bool) string {
-	text := "set claude's telemetry in " + t.file().path()
+func (t Telemetry) report(edit claudecfg.EnvEdit, created bool) string {
+	text := "set claude's telemetry in " + t.file().Path()
 	if created {
-		text = "create " + t.file().path() + " with claude's telemetry"
+		text = "create " + t.file().Path() + " with claude's telemetry"
 	}
 	if len(edit.Set) > 0 {
 		text += "\n  set: " + strings.Join(edit.Set, ", ")
@@ -59,7 +61,7 @@ func (t Telemetry) report(edit envEdit, created bool) string {
 
 // Plan edits the settings in memory, and plans a write where env or cleanupPeriodDays differs.
 func (t Telemetry) Plan(_ context.Context) ([]resource.Change, error) {
-	data, created, err := t.file().read()
+	data, created, err := t.file().Read()
 	if err != nil {
 		return nil, err
 	}
@@ -67,12 +69,12 @@ func (t Telemetry) Plan(_ context.Context) ([]resource.Change, error) {
 	if t.CleanupPeriodDays > 0 {
 		top = map[string]jsontext.Value{"cleanupPeriodDays": jsontext.Value(strconv.Itoa(t.CleanupPeriodDays))}
 	}
-	out, edit, err := mergeEnv(data, t.Env, telemetryRemoved, top)
+	out, edit, err := claudecfg.MergeEnv(data, t.Env, telemetryRemoved, top)
 	if err != nil {
-		return nil, fmt.Errorf("%s %w", t.file().path(), err)
+		return nil, fmt.Errorf("%s %w", t.file().Path(), err)
 	}
-	if edit.none() && !created {
+	if edit.None() && !created {
 		return nil, nil
 	}
-	return []resource.Change{writeFile{t.file(), out, t.report(edit, created)}}, nil
+	return []resource.Change{claudecfg.WriteFile{F: t.file(), Data: out, Report: t.report(edit, created)}}, nil
 }

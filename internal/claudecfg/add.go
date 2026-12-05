@@ -1,4 +1,4 @@
-package settings
+package claudecfg
 
 import (
 	"bytes"
@@ -16,7 +16,7 @@ type member struct {
 // addMissing returns the settings with what they lack of want, a JSON object: each key, each key
 // of a nested object, and each entry of an array. A value the settings hold stays, as the user's,
 // and so does every other key in its place. It returns the keys it changed by their paths, as
-// permissions.allow, each key of an object it adds whole too. It writes as mergeEnv does.
+// permissions.allow, each key of an object it adds whole too. It writes as MergeEnv does.
 func addMissing(data []byte, want jsontext.Value) ([]byte, []string, error) {
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 {

@@ -1,4 +1,4 @@
-package settings
+package claudecfg
 
 import (
 	"context"
@@ -7,7 +7,10 @@ import (
 	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource/account"
 )
+
+var rootUser = account.User{Name: "root", Home: "/root"}
 
 const (
 	settingsPath = "/root/.claude/settings.json"

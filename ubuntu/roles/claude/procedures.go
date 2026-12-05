@@ -3,11 +3,10 @@
 package claude
 
 import (
-	"embed"
-
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/ubuntu/roles/claude/internal/settings"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -15,11 +14,6 @@ import (
 // A Procedure is a procedure of the role's that no kind holds. It gives the parts that a command of
 // ws settles for a unit, from the values and root's account.
 type Procedure func(v values.Values, a account.Account, m effect.Machine, u effect.Units, out effect.Out) []resource.Resource
-
-// settingsFiles are the permission sets, a file each, and the choices, which SettingsParts adds.
-//
-//go:embed files/settings
-var settingsFiles embed.FS
 
 // PermissionSet is the set that a guest's claude takes, whatever its values: a guest is a
 // developer's machine.
@@ -29,7 +23,7 @@ const PermissionSet = "developer"
 // choices.
 func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		settings.UserSettings{M: m, User: a.User, Files: settingsFiles, Permissions: PermissionSet},
+		claudecfg.UserSettings{M: m, User: a.User, Files: claudecfg.Files, Permissions: PermissionSet},
 	}
 }
 

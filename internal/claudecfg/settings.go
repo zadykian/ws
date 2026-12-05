@@ -1,8 +1,10 @@
-// Package settings sets up claude's user settings and its telemetry in them.
-package settings
+// Package claudecfg holds claude's user settings that ws writes on both sides: the permission sets
+// and the choices, as files, and the edits of ~/.claude/settings.json.
+package claudecfg
 
 import (
 	"context"
+	"embed"
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
@@ -13,6 +15,11 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
 )
+
+// Files are the permission sets, a file each, and the choices, which UserSettings adds.
+//
+//go:embed files/settings
+var Files embed.FS
 
 // UserSettings adds to claude's user settings what they lack of a permission set and of the role's
 // choices, such as the model and the theme. Every value already there stays, as the user's, and so
@@ -27,7 +34,7 @@ type UserSettings struct {
 	Permissions string
 }
 
-func (s UserSettings) file() file { return file{s.M, s.User} }
+func (s UserSettings) file() File { return File{s.M, s.User} }
 
 // parts are the set's keys, then the choices'.
 func (s UserSettings) parts() ([]jsontext.Value, error) {
@@ -53,13 +60,13 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 	}
 	f := s.file()
 	// The write goes through a link, so a link to no file would make the file it names.
-	switch info, err := s.M.Stat(f.path()); {
+	switch info, err := s.M.Stat(f.Path()); {
 	case err != nil && !errors.Is(err, fs.ErrNotExist):
 		return nil, err
 	case err == nil && info.Link != "" && info.Mode == 0:
-		return nil, fmt.Errorf("%s is a symbolic link to a file that does not exist", f.path())
+		return nil, fmt.Errorf("%s is a symbolic link to a file that does not exist", f.Path())
 	}
-	data, created, err := f.read()
+	data, created, err := f.Read()
 	if err != nil {
 		return nil, err
 	}
@@ -67,16 +74,16 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 	for _, part := range parts {
 		var c []string
 		if data, c, err = addMissing(data, part); err != nil {
-			return nil, fmt.Errorf("%s %w", f.path(), err)
+			return nil, fmt.Errorf("%s %w", f.Path(), err)
 		}
 		changed = append(changed, c...)
 	}
 	if len(changed) == 0 {
 		return nil, nil
 	}
-	report := "add to " + f.path() + " what it lacks: "
+	report := "add to " + f.Path() + " what it lacks: "
 	if created {
-		report = "create " + f.path() + " with: "
+		report = "create " + f.Path() + " with: "
 	}
-	return []resource.Change{writeFile{f, data, report + strings.Join(changed, ", ")}}, nil
+	return []resource.Change{WriteFile{f, data, report + strings.Join(changed, ", ")}}, nil
 }

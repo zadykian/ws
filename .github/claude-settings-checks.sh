@@ -4,7 +4,7 @@
 set -euo pipefail
 
 file=/root/.claude/settings.json
-files=$(dirname "$0")/../ubuntu/roles/claude/files/settings
+files=$(dirname "$0")/../internal/claudecfg/files/settings
 saved=$(mktemp)
 status=0
 cp -p "$file" "$saved"

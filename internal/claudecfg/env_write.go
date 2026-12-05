@@ -1,4 +1,4 @@
-package settings
+package claudecfg
 
 import (
 	"bytes"
@@ -6,18 +6,19 @@ import (
 	"sort"
 )
 
-// envEdit is what mergeEnv found to change in env.
-type envEdit struct {
+// EnvEdit is what MergeEnv found to change in env.
+type EnvEdit struct {
 	// Set lists the keys whose value is new or differs, as KEY=VALUE: the values are the role's own.
 	Set []string
 	// Removed lists the keys removed, by name alone.
 	Removed []string
 }
 
-func (e envEdit) none() bool { return len(e.Set) == 0 && len(e.Removed) == 0 }
+// None says whether the edit changes nothing in env.
+func (e EnvEdit) None() bool { return len(e.Set) == 0 && len(e.Removed) == 0 }
 
 // writeMissing adds the keys of set that env lacks, in the order of their name.
-func writeMissing(enc *jsontext.Encoder, seen map[string]bool, set map[string]string, edit *envEdit) error {
+func writeMissing(enc *jsontext.Encoder, seen map[string]bool, set map[string]string, edit *EnvEdit) error {
 	var names []string
 	for k := range set {
 		if !seen[k] {
@@ -38,7 +39,7 @@ func writeMissing(enc *jsontext.Encoder, seen map[string]bool, set map[string]st
 }
 
 // writeObject writes a whole env object that the settings lacked.
-func writeObject(enc *jsontext.Encoder, seen map[string]bool, set map[string]string, edit *envEdit) error {
+func writeObject(enc *jsontext.Encoder, seen map[string]bool, set map[string]string, edit *EnvEdit) error {
 	if err := enc.WriteToken(jsontext.BeginObject); err != nil {
 		return err
 	}
@@ -50,7 +51,7 @@ func writeObject(enc *jsontext.Encoder, seen map[string]bool, set map[string]str
 
 // replaceValue reads a top-level key's value and writes want in its place, and names the key in
 // the edit where the two differ.
-func replaceValue(dec *jsontext.Decoder, enc *jsontext.Encoder, key string, want jsontext.Value, edit *envEdit) error {
+func replaceValue(dec *jsontext.Decoder, enc *jsontext.Encoder, key string, want jsontext.Value, edit *EnvEdit) error {
 	old, err := dec.ReadValue()
 	if err != nil {
 		return err
@@ -66,7 +67,7 @@ func replaceValue(dec *jsontext.Decoder, enc *jsontext.Encoder, key string, want
 }
 
 // writeMissingTop adds the top-level keys of top that the settings lack, in the order of their name.
-func writeMissingTop(enc *jsontext.Encoder, seen map[string]bool, top map[string]jsontext.Value, edit *envEdit) error {
+func writeMissingTop(enc *jsontext.Encoder, seen map[string]bool, top map[string]jsontext.Value, edit *EnvEdit) error {
 	var names []string
 	for k := range top {
 		if !seen[k] {

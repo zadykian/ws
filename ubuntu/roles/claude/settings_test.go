@@ -10,6 +10,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource/account"
+	"github.com/zadykian/ws/internal/claudecfg"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -19,7 +20,7 @@ type partOf struct {
 }
 
 func readPart(t *testing.T, name string) (partOf, map[string]any) {
-	data, err := fs.ReadFile(settingsFiles, "files/settings/"+name)
+	data, err := fs.ReadFile(claudecfg.Files, "files/settings/"+name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +37,7 @@ func readPart(t *testing.T, name string) (partOf, map[string]any) {
 
 // Each set is a file, and a guest's is one of them.
 func TestTheSetsAreFiles(t *testing.T) {
-	entries, err := fs.ReadDir(settingsFiles, "files/settings/permissions")
+	entries, err := fs.ReadDir(claudecfg.Files, "files/settings/permissions")
 	if err != nil {
 		t.Fatal(err)
 	}
