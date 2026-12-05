@@ -230,6 +230,9 @@ for url in https://github.com/zadykian/ws git@github.com:zadykian/ws; do
 done
 refused "root's git holds a credential program" git config --get-regexp '^credential[.]'
 
+# Docker takes the containerd image store, and the mirrors that the host pushed.
+must "ci's Docker reads the host's mirrors" "$(dirname "$0")/docker-mirrors-checks.sh"
+
 # The pulls ahead of the runs, as a run of an image not yet pulled warns.
 must "docker pulls the image" docker pull -q "$image"
 must "docker runs a container" docker run --rm "$image" true
