@@ -151,3 +151,9 @@ func TestForkPortFitsAnInterfaceName(t *testing.T) {
 		t.Errorf("the last id's port is %s", got)
 	}
 }
+
+func TestClaudeVolumeIsTheGuestsName(t *testing.T) {
+	if got := ClaudeVolume("lab"); got != "lab-claude" {
+		t.Errorf("ClaudeVolume(lab) = %q, want lab-claude", got)
+	}
+}
