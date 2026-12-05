@@ -3,6 +3,7 @@ package claudecfg
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"strconv"
 
@@ -21,12 +22,18 @@ type File struct {
 // Path is the file's path.
 func (f File) Path() string { return f.Home + "/.claude/settings.json" }
 
-// Read returns the file's data, and whether the file is missing, which gives no data.
+// Read returns the file's data, and whether the file is missing, which gives no data. It refuses a
+// link to no file, as a write through it would make the file it names.
 func (f File) Read() (data []byte, missing bool, err error) {
-	data, err = f.M.ReadFile(f.Path())
-	if errors.Is(err, fs.ErrNotExist) {
+	switch info, err := f.M.Stat(f.Path()); {
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, true, nil
+	case err != nil:
+		return nil, false, err
+	case info.Link != "" && info.Mode == 0:
+		return nil, false, fmt.Errorf("%s is a symbolic link to a file that does not exist", f.Path())
 	}
+	data, err = f.M.ReadFile(f.Path())
 	return data, false, err
 }
 

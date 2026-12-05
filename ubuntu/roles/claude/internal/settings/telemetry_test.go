@@ -53,3 +53,13 @@ func TestTelemetryRefusesOtherShape(t *testing.T) {
 		t.Fatal("no error")
 	}
 }
+
+// A write through a link to no file would make the file it names, so the plan refuses it.
+func TestTelemetryRefusesADanglingLink(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Links[rootUser.Home+"/.claude/settings.json"] = "/nowhere"
+	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
+	if changes, err := tel.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "a file that does not exist") || len(changes) != 0 {
+		t.Errorf("a link to no file: %v %v", changes, err)
+	}
+}

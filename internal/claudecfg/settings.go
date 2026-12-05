@@ -62,14 +62,7 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 		return nil, err
 	}
 	f := s.File
-	// The write goes through a link, so a link to no file would make the file it names.
-	switch info, err := f.M.Stat(f.Path()); {
-	case err != nil && !errors.Is(err, fs.ErrNotExist):
-		return nil, err
-	case err == nil && info.Link != "" && info.Mode == 0:
-		return nil, fmt.Errorf("%s is a symbolic link to a file that does not exist", f.Path())
-	}
-	data, created, err := f.Read()
+	data, missing, err := f.Read()
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +81,7 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 	if len(changed) == 0 && len(set) == 0 {
 		return nil, nil
 	}
-	return []resource.Change{WriteFile{f, data, report(f.Path(), created, changed, set)}}, nil
+	return []resource.Change{WriteFile{f, data, report(f.Path(), missing, changed, set)}}, nil
 }
 
 // report names the keys added, and the held keys set with ws's own values.
