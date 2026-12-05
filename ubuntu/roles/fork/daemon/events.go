@@ -111,6 +111,13 @@ func (e *follow) take(name string, up bool) bool {
 	return true
 }
 
+// starting reports whether a start of the service's is in flight for the fork.
+func (e *follow) starting(name string) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.doing[name] > 0 && e.own[name]
+}
+
 // pauses returns the first and the most pause, and the settle.
 func (e *follow) pauses() (first, most, settle time.Duration) {
 	first, most, settle = e.first, e.most, e.settle
