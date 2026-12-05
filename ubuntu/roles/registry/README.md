@@ -1,10 +1,11 @@
 # registry
 
 The `registry` role runs distribution's registry on a host, as a pull-through mirror of each
-registry of `WS_REGISTRY`. A fork starts with an empty Docker, so each would pull every image from
-the internet again: a guest's Docker reads the host's mirrors instead. This part installs the
-binary, makes the dataset that holds the mirrors, and runs a mirror for each registry. The last
-section tells how a guest reaches them.
+registry of `WS_REGISTRY`, and as one writable registry for the guests' build cache. A fork starts
+with an empty Docker, so each would pull every image from the internet again: a guest's Docker reads
+the host's mirrors instead. A mirror holds what was pulled and never what was built, so the build
+cache has a registry of its own. This part installs the binary, makes the datasets, and runs a
+registry for each mirror and for the cache.
 The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml`
 ([The frame](../frame/README.md)). Its commands are `ws ubuntu host registry`.
 
@@ -15,7 +16,7 @@ The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.h
 | `service/registry-mount` | Mounts `ws/registry/mirrors` at `/var/lib/registry/mirrors`. |
 | `service/registry-cache-mount` | Mounts `ws/registry/cache` at `/var/lib/registry/cache`. |
 | `service/registry` | Writes `ws-registry.target` and `ws-registry@.service`, and restarts the target, so every instance, where a file changed or a running instance's binary is not the tree's. |
-| `state/registry-instances` | Writes each mirror's config and keeps its unit running, then writes the file that names the mirrors. |
+| `state/registry-instances` | Writes the build cache's config and its drop-in, which narrows the unit to its own dataset and the loopback. Writes each mirror's config, keeps the units running, then writes the file that names the mirrors. |
 
 ## The binary
 
@@ -59,3 +60,28 @@ server and its address, as `http://127.0.0.1:14401`. It holds no credential. `st
 runs after `state/registry-instances`, pushes the file to every guest and fails where the host lacks
 it. Each guest holds a device for each mirror ([The links to the
 mirrors](../incus/handles.md#the-links-to-the-mirrors)).
+
+## The build cache
+
+A build's own images and BuildKit's cache live in a guest's Docker, which a fork starts without.
+`ws-registry@cache.service` is one registry with no proxy, so that it takes a push, on the host's
+loopback at `127.0.0.1:14400`. Its data is `ws/registry/cache`, mounted at `/var/lib/registry/cache`,
+and its config `/etc/ws/registry/cache.yml`, with deletes off. Its drop-in
+[ws-registry-cache.conf](files/ws-registry-cache.conf) resets the unit's write path to the cache's
+mount. It denies every address but the loopback's, so a push never reaches the mirrors' data. Every
+guest and fork holds a device `registry-cache` that leads its own loopback port 14400 there ([The
+link to the build cache](../incus/handles.md#the-link-to-the-build-cache)), so a build in one warms
+the next.
+
+ws sets no cache flag. A project opts in by its own flags, which BuildKit takes under the containerd
+image store: `docker buildx build --cache-to type=registry,ref=127.0.0.1:14400/NAME,mode=max
+--cache-from type=registry,ref=127.0.0.1:14400/NAME`. Docker takes a loopback address as insecure,
+so no setting names it.
+
+- Open to all: any guest or fork pushes and pulls, and the registry holds no credential. A blob is
+  by content, so no session overwrites another's. A tag is shared: two sessions that push
+  `app:dev`, or a cache's `ref`, overwrite each other, so a name carries the project's.
+- BuildKit trusts the records of a `ref` that it reads. A guest that pushes to another's `ref`
+  picks the layers that the other's build finds cached, so share a `ref` among guests that trust
+  each other.
+- Not a namespace for a pusher: that takes a proxy that authorizes a guest, which ws does not run.
