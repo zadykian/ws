@@ -141,3 +141,28 @@ func TestCachePortClearOfMirrors(t *testing.T) {
 		t.Errorf("proxy = %v", got)
 	}
 }
+
+// A fork's port is a Linux interface's name, 15 bytes at most, for the highest id too.
+func TestForkPortFitsAnInterfaceName(t *testing.T) {
+	if got := ForkPort(IDBase + 1); got != "ws-f1" {
+		t.Errorf("the first id's port is %s, want ws-f1", got)
+	}
+	if got := ForkPort(IDTop - 1); got != "ws-f99999" || len(got) > 15 {
+		t.Errorf("the last id's port is %s", got)
+	}
+}
+
+func TestForkFormsMatchTheirBuilders(t *testing.T) {
+	if port := ForkPort(IDBase + 7); !IsForkPort(port) {
+		t.Errorf("ForkPort gives %q, which IsForkPort refuses", port)
+	}
+	if IsForkPort(PortPrefix+"a") || IsForkPort(PortPrefix+"f") {
+		t.Error("IsForkPort takes a port that ForkPort never builds")
+	}
+	if name := ForkName("a", 3); name != "a-3" || !IsForkName(name) {
+		t.Errorf("ForkName gives %q, which IsForkName must take", name)
+	}
+	if IsForkName("a") || IsForkName("a-b") {
+		t.Error("IsForkName takes a name that ForkName never builds")
+	}
+}
