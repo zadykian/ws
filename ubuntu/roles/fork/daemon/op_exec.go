@@ -32,6 +32,8 @@ func execOp() Operation {
 			if err := checkExec(args); err != nil {
 				return nil, err
 			}
+			// The idle starts again once the command ends, after the leave: the clock is read then.
+			defer func() { c.Svc.idle.touch(args.Name, c.Svc.Now()) }()
 			leave := c.Svc.execs.enter(args.Name)
 			defer leave()
 			exit, started, err := c.Svc.exec(c, args)
