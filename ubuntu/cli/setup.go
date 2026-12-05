@@ -25,17 +25,19 @@ import (
 )
 
 // setupSide is what a side's setup differs in: its name, its values, whether it runs in a container
-// alone and whether it keeps the secrets. A host keeps its guests': it alone runs the secrets task,
-// and ends by its secrets key's recipient.
+// alone, and whether it keeps the secrets or dotfiles. A host keeps its guests' secrets: it alone
+// runs the secrets task, and ends by its secrets key's recipient.
 type setupSide struct {
 	name       string
 	values     valuesSide
 	container  bool
 	secretsKey bool
+	// dotfiles has the plan ask mise's status, as mise's plan leaves a [dotfiles] entry out.
+	dotfiles bool
 }
 
 var (
-	guestSetup = setupSide{name: "guest", values: guestValues, container: true}
+	guestSetup = setupSide{name: "guest", values: guestValues, container: true, dotfiles: true}
 	hostSetup  = setupSide{name: "host", values: hostValues, secretsKey: true}
 )
 
@@ -255,8 +257,8 @@ func setupSteps(ctx context.Context, m effect.Machine, cfg setupConfig, env, tag
 
 // planSetup says each change that setup's steps would make, and exits 2 where there is one. Where
 // there is none, it asks mise's bootstrap, or the host's task secrets where setup would run it, for its
-// plan, whose exit 2 is setup's. The tree and mise are there to plan by only once the steps have
-// run.
+// plan, whose exit 2 is setup's. A guest's then asks the status, which shows its dotfiles. The tree
+// and mise are there to plan by only once the steps have run.
 func planSetup(ctx context.Context, m effect.Machine, out effect.Out, side setupSide, steps []resource.Resource, secrets bool) error {
 	due, err := setup.PlanSteps(ctx, out, steps)
 	if err != nil {
@@ -268,6 +270,13 @@ func planSetup(ctx context.Context, m effect.Machine, out effect.Out, side setup
 	err = runBootstrap(ctx, m, side, secrets, []string{"plan", "--detailed-exitcode"})
 	var exit interface{ ExitCode() int }
 	if errors.As(err, &exit) && exit.ExitCode() == 2 {
+		return engine.ExitStatus{Code: 2}
+	}
+	if err != nil || !side.dotfiles {
+		return err
+	}
+	differs, err := setup.StatusDiffers(ctx, m, out, "-C", side.dir())
+	if differs {
 		return engine.ExitStatus{Code: 2}
 	}
 	return err

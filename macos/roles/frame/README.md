@@ -47,10 +47,13 @@ ws's units hold them, with the first guard below, as mise takes any mode.
   asks no password. A change needs a terminal, or a sudo that asks none, as CI's runner has.
 
 A `[dotfiles]` entry stands under `~/`, where it never replaces the user's own file: one made
-where missing alone (`create_if_missing`), one that sets the permissions alone, or a line edit. A
-copy, a template or inline content overwrites the file on each apply, and a link stops the run
-where a file stands. `bootstrap plan` shows no such entry, and `bootstrap status --missing` does,
-which setup's plan reads too ([Setup](../../README.md#setup)).
+where missing alone (`create_if_missing`), one that sets the permissions alone, a line edit, or a
+merge. A merge owns the keys of its source alone. `merge = "missing"` adds a key the file lacks
+and overwrites none. `merge = true` holds its keys at the source's values, over a value set by
+hand. Every other key stays the user's. A copy, a template or inline content overwrites the file
+on each apply, and a link stops the run where a file stands. `bootstrap plan` shows no such entry,
+and `bootstrap status --missing` does, which setup's plan reads too
+([Setup](../../README.md#setup)).
 
 ## A role's layout
 

@@ -174,8 +174,8 @@ func setupSteps(m effect.Machine, out effect.Out, cfg setupConfig, tag string) (
 }
 
 // planSetup says each change that setup's steps would make, and exits 2 where there is one. Once
-// the steps have nothing due, it asks mise's plan in both envs, then the status, which covers what
-// the plan does not.
+// the steps have nothing due, it asks mise's plan in both envs, then the status. The status covers
+// what the plan does not: the preferences, the Dock's apps, the login items and the dotfiles.
 func planSetup(ctx context.Context, m effect.Machine, out effect.Out, first, rest []resource.Resource) error {
 	for _, steps := range [][]resource.Resource{first, rest} {
 		due, err := setup.PlanSteps(ctx, out, steps)
@@ -194,7 +194,7 @@ func planSetup(ctx context.Context, m effect.Machine, out effect.Out, first, res
 	if err != nil {
 		return err
 	}
-	differs, err := bootstrapDiffers(ctx, m, out)
+	differs, err := setup.StatusDiffers(ctx, m, out, "-C", macosRoles, "-E", appsEnvs)
 	if differs {
 		return engine.ExitStatus{Code: 2}
 	}
