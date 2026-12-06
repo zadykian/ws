@@ -1,5 +1,6 @@
-# base's lines for every host: git's source and its upgrades, the packages every machine gets, then
-# the role's units. Those of the cores and of waagent's swap run on a host alone.
+# base's lines for every host: git's source and its upgrades, avahi's config, the packages every
+# machine gets, the role's units, and avahi's directory and service. The units of the cores and of
+# waagent's swap run on a host alone.
 
 # Ubuntu 26.04 ships git 2.53, and the hooks that git's config holds came in 2.54. The git-core PPA
 # gives a newer git. mise takes the PPA's key only where its primary fingerprint is this one,
@@ -15,7 +16,18 @@ owner = "root"
 group = "root"
 mode = "0644"
 
+# avahi's file and its directory go in before the package: its postinst then starts avahi on them,
+# never on the stock file. dpkg keeps the file, as 90ws-apt passes --force-confold (the frame).
+[bootstrap.files."/etc/avahi/avahi-daemon.conf"]
+source = "files/avahi-daemon.conf"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+notify = ["avahi-daemon"]
+
 [bootstrap.packages]
+"apt:avahi-daemon" = "latest"
 "apt:btop" = "latest"
 "apt:bubblewrap" = "latest"
 "apt:build-essential" = "latest"
@@ -62,3 +74,13 @@ mode = "0644"
 "ws:state/base-swap" = "in-sync"
 "ws:state/base-timezone" = "in-sync"
 "ws:state/base-waagent-swap" = "in-sync"
+
+[bootstrap.directories."/etc/avahi"]
+mode = "0755"
+phase = "pre-packages"
+
+# A restart, as a reload re-reads the service files alone.
+[bootstrap.services.avahi-daemon]
+state = "running"
+enabled = true
+on_change = "restart"

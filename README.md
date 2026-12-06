@@ -14,7 +14,7 @@ it has any:
   `/usr/local/bin/ws`, the machine's one ws.
 - [`base`](ubuntu/roles/base): packages, the locale, the timezone, security updates, swap on zram and
   a journal with no copy in rsyslog, as mise's packages and units. A host adds a reboot after
-  them and no core dumps.
+  them, no core dumps and its name on the LAN as `NAME.local`.
 - [`security`](ubuntu/roles/security): SSH by key only and fail2ban, as mise's config and units. A
   host sets up ufw too, with SSH in and the rest of what comes in denied. A guest sets up no ufw and
   no table of its own.

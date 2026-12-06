@@ -49,6 +49,8 @@ the release take it as they take each file of `dist`. Its first boot runs that r
 `ws update --version TAG`, which installs it and runs no setup where the machine has none yet, and
 then `ws ubuntu host setup`, as the installer makes a host. A line before them keeps root's key of
 the fingerprint `WS_SECURITY_MAC_KEY` alone ([SSH](../../ubuntu/roles/security/README.md#ssh)).
+The installer installs `avahi-daemon`, so the host answers at `HOSTNAME.local` from its first boot
+([The host's name](../../ubuntu/roles/base/README.md#the-hosts-name)).
 
 Three blanks stay the maintainer's. A new server takes these steps, which
 [the server's runbook](../../ubuntu/runbook.md#a-new-server-from-the-installer) and
@@ -145,6 +147,7 @@ The cases:
   release's;
 - a tag that is no release's and a SHA-256 that is none are refused;
 - `cloud-init schema` passes the whole file and its `user-data`;
+- the file installs `avahi-daemon`;
 - each command of `late-commands` parses as shell;
 - the `runcmd` line that keeps the Mac's key comes before the host's setup. Of two made-up keys
   and a comment, it keeps the line of the value's fingerprint alone, and with a value that no line
