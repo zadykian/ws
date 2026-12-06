@@ -17,9 +17,6 @@ func partEnv(m *effecttest.Machine) func(args ...string) (int, string, string) {
 	}
 }
 
-// wgKey is a WireGuard key's form, as values.yml takes WS_PUBLIC_KEY.
-const wgKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-
 func TestCableLeavesAMacWithNoCable(t *testing.T) {
 	m := effecttest.NewMachine()
 	writeConfs(m, values.Text("WS_SLOT", "0"))

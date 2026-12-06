@@ -5,7 +5,7 @@
 # the release is the one that the job's build prints, as on a tag. On a pull request it prints
 # none. The case then tags HEAD v0.2.0 in the clone for its build. At its end it puts the job's
 # build back, so that the cases after it run as before. ws is removed first, so that the run writes
-# it. The file must be root:wheel and 755, as launchd needs for the tunnel's daemon. The last line
+# it. The file must be root:wheel and 755, as root runs it. The last line
 # must name ws macos setup, and no download may stay.
 
 set -eo pipefail

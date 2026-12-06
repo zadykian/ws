@@ -157,10 +157,8 @@ jobs:
 
   # The Mac's side on macOS, gated as host. ws macos setup with the Mac's frame runs as the
   # runbook runs it, by the cases of .github/client in macos/README.md's order. They take the
-  # first bootstrap, what it wrote, the keys and the tunnel against a stand-in ws. Then come a
-  # second server, ikeward, and one more bootstrap that must change nothing. README.md's The Mac
-  # says what each case checks. A stand-in that makes no utun fails the job, as the daemon's device
-  # makes one.
+  # first bootstrap and what it wrote. Then come a second server, ikeward, and one more bootstrap
+  # that must change nothing. README.md's The Mac says what each case checks.
   client:
     if: >-
       (github.event.action != 'opened' || !github.event.pull_request.draft) &&
@@ -181,8 +179,7 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
       HOMEBREW_NO_ENV_HINTS: "1"
-      LABEL: com.github.zadykian.ws-tunnel.ws
-      TUNNEL: /usr/local/bin/ws
+      WS_BIN: /usr/local/bin/ws
       # The file of the regular style of the font that Zed's settings name.
       FONT: JetBrainsMonoNerdFontMono-Regular.ttf
     steps:
@@ -197,13 +194,6 @@ jobs:
       # nothing here.
       - name: The cases
         run: sh .github/client/checks.sh
-      - name: The daemon's status and log
-        if: always()
-        run: |
-          sudo "$TUNNEL" macos tunnel status --server ws || true
-          sudo cat /var/log/ws-tunnel.ws.log || true
-          sudo "$TUNNEL" macos tunnel status --server lab || true
-          sudo cat /var/log/ws-tunnel.lab.log || true
 
   # install.sh with a stub of ws for each target, served on loopback: .github/install-checks.sh.
   # Each stub installs as /usr/local/bin/ws. A wrong sum and a missing file are refused. So is a

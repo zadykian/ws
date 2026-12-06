@@ -1,6 +1,5 @@
 // Package ikeward installs ikeward's VPN profile on the Mac, from a server's secrets, by ikeward's
-// own install, and switches the VPN beside the tunnel daemons. The role's units install the tools
-// alone.
+// own install, and switches the VPN. The role's units install the tools alone.
 package ikeward
 
 import (

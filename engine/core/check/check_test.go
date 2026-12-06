@@ -6,7 +6,6 @@ import (
 )
 
 func TestChecks(t *testing.T) {
-	key := strings.Repeat("A", 43) + "="
 	label63 := strings.Repeat("a", 63)
 	tests := []struct {
 		name  string
@@ -39,11 +38,6 @@ func TestChecks(t *testing.T) {
 		{"port leading zero", Port, "080", false},
 		{"port sign", Port, "+80", false},
 		{"port empty", Port, "", false},
-		{"key", Key, key, true},
-		{"key short", Key, key[1:], false},
-		{"key without =", Key, strings.Repeat("A", 44), false},
-		{"key with two =", Key, strings.Repeat("A", 42) + "==", false},
-		{"key with a hyphen", Key, strings.Repeat("A", 42) + "-=", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -97,7 +97,7 @@ against ikeward.
 
 The VPN of the server that holds the keys shares one address with the Mac's: the profile's
 certificate. While the Mac's VPN is on, the server and its guest may lose the floors, and the Mac's
-pings go silent. `on` checks nothing of the tunnel, so a person turns the Mac's VPN off where the
+pings go silent. `on` checks nothing of the server's, so a person turns the Mac's VPN off where the
 server's own is needed.
 
 ## The status
@@ -130,6 +130,5 @@ ikeward starts Homebrew's charon, and runs swanctl, as root. Their files and lib
 user's, under `/opt/homebrew`, as Homebrew refuses root. A process of the user's that replaces one
 can become root at the next `install` or `on`. The copy is such a path too: root copies mise's
 ikeward, the user's file, with no SHA-256 check at that time, as mise checked it at install. This
-breaks [the tunnel's rule](../../README.md#the-macs-tunnel), where root runs no file of the
-user's. A person's command runs the binary, by sudo. Setup asks sudo for the copy where it
-differs, and a converged run changes nothing.
+breaks the rule that root runs no file of the user's. A person's command runs the binary, by
+sudo. Setup asks sudo for the copy where it differs, and a converged run changes nothing.

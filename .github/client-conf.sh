@@ -31,8 +31,8 @@ conf_as() {
 
 # conf_write CONF puts the lines of stdin, KEY: value each, in the server's file of CONF, in place of
 # what it held. The file goes, with its directory, where it gets no line. A file that it makes and
-# that holds no WS_SLOT gets WS_SLOT: 0 first. WS_TUNNEL_PORT: 51820 follows, where the lines hold
-# no WS_TUNNEL_PORT. It reads stdin first, so that conf_print CONF | ... | conf_write CONF is safe.
+# that holds no WS_SLOT gets WS_SLOT: 0 first. It reads stdin first, so that
+# conf_print CONF | ... | conf_write CONF is safe.
 # It writes in place, through tee, so that the file keeps its inode and its mode, and through sudo
 # where CONF is in /etc/ws.
 conf_write() {
@@ -45,8 +45,6 @@ conf_write() {
     if [ -n "$conf_part" ]; then
         conf_as "$1" mkdir -p "${conf_dest%/*}"
         if ! printf '%s' "$conf_part" | grep -q '^WS_SLOT:'; then
-            printf '%s' "$conf_part" | grep -q '^WS_TUNNEL_PORT:' || conf_part="WS_TUNNEL_PORT: 51820
-$conf_part"
             conf_part="WS_SLOT: 0
 $conf_part"
         fi
