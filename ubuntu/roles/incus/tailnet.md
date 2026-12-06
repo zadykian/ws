@@ -25,10 +25,11 @@ guest's, so a reply leaves from it.
 
 ## What reaches it
 
-The tailnet's packets arrive on `tailscale0`, with their own source, as `--snat-subnet-routes=false`
-leaves the packet alone. The unit `state/incus-ufw` routes `tailscale0` out `incusbr0`. A rule for an
-interface that is not up yet is no fault, and it stays idle where no node joined. A guest's replies
-leave by tailscaled's table 52.
+The tailnet's packets arrive on `tailscale0`, with their own source: `--netfilter-mode=off` leaves
+tailscaled no rule to masquerade with, whatever `--snat-subnet-routes` says. The unit
+`state/incus-ufw` routes `tailscale0` out `incusbr0`. A rule for an interface that is not up yet is
+no fault, and it stays idle where no node joined. A guest's replies leave by tailscaled's table 52,
+which holds a route for each peer's `100.x/32`.
 
 `ws-ingress` allows `100.64.0.0/10` to each guest's address on the bridge and its address in the
 slot. It allows the host's bridge address to the same two, on TCP 22 alone, for an ssh jump through
