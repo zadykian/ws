@@ -1,0 +1,43 @@
+# shellcheck shell=bash disable=SC2154 # checks-test.sh sets tmp and dir.
+# The cases of forks.sh. checks-test.sh sources the file, with expect, the stand-ins and the wrappers.
+
+bounds_is() { [ "$(bounds_of "$1")" = "$2" ]; }
+expect "the bounds of the service's line" ok forks bounds_is \
+    "the fork service listens at 3 sockets, and holds running 16, total 17, depth 2" "16 17 2"
+expect "a line with no bounds" fail forks bounds_of "nothing to say"
+
+# The host's list: name, parent, label, state and first directory.
+forks_out=$(printf '%s\n' 'g1-1  g1  ws-check-19-1  running  /root' 'g1-2  g1  ws-check-19-2  stopped  -')
+guests_out=$(printf 'g1\t10.100.0.10\tRUNNING')
+WS_OUT=$forks_out expect "a label that the host's list holds" ok forks listed_as g1 ws-check-19-1 running
+WS_OUT=$forks_out expect "a label that the list lacks" fail forks listed_as g1 ws-check-19-9 running
+WS_OUT=$forks_out expect "a label in another state" fail forks listed_as g1 ws-check-19-2 running
+WS_OUT=$guests_out expect "a guest that the host lists" ok forks begin g1
+WS_OUT=$guests_out expect "a guest that it does not list" fail forks begin g2
+
+labels_are() { [ "$(labels_of "${@:2}" | tr '\n' ' ')" = "$1" ]; }
+WS_OUT=$forks_out expect "the labels of these checks" ok forks labels_are 'ws-check-19-1 ws-check-19-2 ' g1
+WS_OUT=$forks_out expect "the labels of one check" ok forks labels_are 'ws-check-19-2 ' g1 ws-check-19-2
+WS_OUT=$forks_out expect "the labels of another check" ok forks labels_are '' g1 ws-check-23
+
+expect "a create refused at running" ok forks refused 75 sh -c 'exit 75'
+expect "a create that passed" fail forks refused 75 true
+expect "a refusal of another code" fail forks refused 75 sh -c 'exit 3'
+expect "memory above a tenth" ok forks memory_ok 1000 101
+expect "memory below a tenth" fail forks memory_ok 1000 99
+# running_label takes the Nth running fork of check 19, whatever the number of its label.
+label_is() { [ "$(running_label g1 "$1")" = "$2" ]; }
+WS_OUT=$forks_out expect "the first running fork of the checks" ok forks label_is 1 ws-check-19-1
+WS_OUT=$forks_out expect "no second running fork" ok forks label_is 2 ''
+# oldest_went reads the births that were saved: the first line is the oldest fork.
+printf '%s\n' '2026-12-06T10:00:00Z g1-2' '2026-12-06T10:00:00Z g1-3' >"$tmp/born"
+WS_OUT=$(printf '%s\n' 'g1-3  g1  ws-check-19-3  running  /root') expect "the oldest fork that went" ok forks oldest_went "$tmp/born"
+WS_OUT=$(printf '%s\n' 'g1-2  g1  ws-check-19-2  running  /root') expect "a younger fork that went" fail forks oldest_went "$tmp/born"
+WS_OUT=$(printf '%s\n' 'g1-2  g1  ws-check-19-2  running  /root' 'g1-3  g1  ws-check-19-3  running  /root') expect "no fork that went" fail forks oldest_went "$tmp/born"
+WS_OUT='' expect "both forks that went" fail forks oldest_went "$tmp/born"
+expect "forks within total" ok forks within 17 17
+expect "forks beyond total" fail forks within 17 18
+
+MARK=g1-1 expect "a fork that holds its mark" ok forks marked g1-1
+MARK=g1 expect "a fork whose mark names its parent" fail forks marked g1-1
+expect "the same on forks.sh" ok forks no_guest 19
