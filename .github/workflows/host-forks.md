@@ -192,3 +192,27 @@ hook's input, as claude does. A trap drops the fork `c92` and what `ci` holds.
 No case proves that the stand-in's hook input has the form of claude's, or that the hook runs in an
 untrusted directory ([the claude page](../../ubuntu/roles/claude/README.md#sessions-in-a-fork)).
 The job never runs claude, so only the real hosts of #1948 do.
+
+## 93-rex-session.sh
+
+`ci` holds a stand-in `claude`, which a fork clones. It logs its host, directory, `REX_AUTOSTART`
+and arguments to `/root/stand-in.log`, and waits for `/root/stand-in.stop`. `rex new` makes a
+session `ws-case-93` in `/tmp`. A trap kills the sessions and drops the fork and the stand-in.
+
+- `rex do ws_forked_claude -b BLOCK` prints a label of `s` and twelve digits, `rex ls` lists the
+  session by it, and its pane is labelled `fork:LABEL`.
+- A fork of `ci` takes the label, and the stand-in runs in it, plain, in `/tmp`, with
+  `REX_AUTOSTART=0`, under the fork's hostname.
+- Once the stand-in ends, the fork is gone, the pane says `fork: removed`, and the host's plan
+  exits 0, which holds the reload's stamp.
+
+The case waits up to 15 minutes for the fork and its log, and 4 minutes for each other step.
+Unproved until the job runs:
+
+- `session.create` with `initial_input` on the guest's own server. Rex's trial ran it by `-S`, and
+  with a `command`.
+- `rex actions` and `rex config check` from `incus exec` with no `XDG_RUNTIME_DIR`, in
+  `rex-config-checks.sh`.
+- The pane's typed line, which no trial ran whole.
+
+The job never runs claude, so a real session in a fork is the real hosts' of #1948.
