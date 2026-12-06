@@ -17,8 +17,10 @@ another, in this order, after rustup:
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
 claude runs in a pane of the rex role's server. After a reboot that pane comes back as a shell,
-and `claude --continue`, typed there by hand, takes the session up again: ws restores no program
-([A reboot](../rex/README.md#a-reboot)).
+and ws restores no program ([A reboot](../rex/README.md#a-reboot)). In a fork, `ws ubuntu guest
+claude session` takes the fork's own session up again ([Sessions in a
+fork](#sessions-in-a-fork)). On a listed guest, `claude --continue` does, and it may take the
+conversation that a fork wrote last in the directory, as the tree shares its transcripts.
 
 ## The install
 
@@ -171,6 +173,21 @@ the conversation its claude holds in each directory, and a command that reads it
   none.
 - `record` prints nothing on stdout, which claude gives the model, and exits 0 on a fault.
   It refuses an id that is no UUID, a relative directory and an input past 64 KiB.
+- `ws ubuntu guest claude session [-- ARG...]` replaces itself by claude in the directory it
+  runs in, so the pty and the exit code are claude's. In a fork whose record holds the
+  directory's id and whose transcript is in some project of `~/.claude/projects`, it runs
+  `claude --resume ID ARG...`, else `claude ARG...`. A `--resume`, `-r`, `--continue`, `-c` or
+  `--session-id` of yours, in either form, stands and adds no id. A `-p` resumes too.
+- In a fork it sets `REX_AUTOSTART=0` for claude: a `rex` that claude runs starts no server there.
+  A fork's own login shell keeps Rex's autostart.
+- A record whose transcript is gone, swept after `cleanupPeriodDays`, is named on stderr, and
+  claude starts anew. Its first hook then writes the new id over the record.
+- On a listed guest it runs claude plain and the hook records nothing.
+- claude holds back every hook of a folder until its trust dialog is accepted, so a session that
+  starts in an untrusted directory records nothing until then.
+- One claude a directory a fork: two that resume one id share one transcript, and one may lose
+  messages. Any other claude of the fork in the directory, as one run by `-p`, moves the record
+  too, and the next `session` resumes that conversation.
 
 ## The fork skill
 
