@@ -207,7 +207,6 @@ func TestWhenOnEveryKind(t *testing.T) {
 		"state":      "[state.a]\npurged = \"p\"\n" + off,
 		"service":    "[service.a]\nunit = \"a.service\"\nenabled = true\nrun = \"running\"\n" + off,
 		"compose":    "[compose.a]\ndir = \"/srv/a\"\nproject = \"a\"\n" + off,
-		"launchd":    "[launchd.a]\nprefix = \"a.\"\nprogram = \"/a\"\n" + off,
 		"credential": "[credential.a]\nenvvar = \"A_TOKEN\"\n" + off,
 	}
 	for f := range reflect.TypeFor[spec]().Fields() {
@@ -217,9 +216,6 @@ func TestWhenOnEveryKind(t *testing.T) {
 	}
 	for name, spec := range samples {
 		e, m, _, out := testEnv()
-		if name == "launchd" {
-			e.System = MacOS
-		}
 		e.Hidden = []string{"A_TOKEN"}
 		units := loadOne(t, e, spec, map[string]string{"a": "x", "a.tmpl": "x"})
 		if got := headlines(t, units[0].Step); got != nil || len(out.Lines) != 1 {

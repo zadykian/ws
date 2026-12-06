@@ -63,9 +63,9 @@ Each Go template ends in `.tmpl`, the spec's name and the name of each `template
 ## The kinds
 
 The kinds follow, then [`ws unit`](#ws-unit), which applies them for mise. macOS takes `file`,
-`state` with `run` alone, `tree` and `launchd`, Linux all but `launchd`: the others read apt,
-systemd, sysfs or `/proc`, and on macOS would read in sync having done nothing. Any other kind
-fails the load, as `kindsOn` in `kind.go` says.
+`state` with `run` alone and `tree`, and Linux all. The others read apt, systemd, sysfs or
+`/proc`, and on macOS would read in sync having done nothing. Any other kind fails the load, as
+`kindsOn` in `kind.go` says.
 
 ### file
 
@@ -236,11 +236,6 @@ project = "name"            # lowercase letters, digits, '_' and '-'
   keeps the old sum, so the next run recreates again.
 - With the sum kept, it ups without a recreation where a service whose `restart` is `always` or
   `unless-stopped` is not running. A one-shot that has ended counts for nothing.
-
-### launchd
-
-A family of LaunchDaemons on macOS, which launchd runs as root from boot, each restarted or sent
-SIGHUP where a file it reads changes. Its keys and rules are on [its own page](launchd.md).
 
 ### credential
 

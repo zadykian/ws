@@ -58,8 +58,6 @@ type spec struct {
 	Guard map[string]guardSpec `toml:"guard"`
 	// Compose is a project of Docker Compose, recreated where its files change.
 	Compose map[string]composeSpec `toml:"compose"`
-	// Launchd is a family of LaunchDaemons of macOS, restarted where their program changes.
-	Launchd map[string]launchdSpec `toml:"launchd"`
 	// Credential is an input of the run, sealed by systemd-creds where systemd's units load it.
 	Credential map[string]credentialSpec `toml:"credential"`
 }
