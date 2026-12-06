@@ -19,7 +19,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
   beside it, named for its subject, where the cap keeps two apart or no package fits:
   `zed/projects.md`, `incus/handles.md`, `incus/private.md`, `incus/tailnet.md`,
   `runbook.md` of each side, `macos/checks/ikeward.md`, `macos/checks/rex.md`, `file.md`,
-  `state.md`, `launchd.md` and `credential.md` of `engine/core/kind`, and
+  `state.md` and `credential.md` of `engine/core/kind`, and
   `.github/workflows/host.md`, `client-servers.md` and `release.md`. CI's page is
   `.github/workflows/README.md`, never `.github/README.md`, which GitHub would show in place of
   the root's.
