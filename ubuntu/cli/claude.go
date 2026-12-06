@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/spf13/cobra"
@@ -36,11 +37,32 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 			"It links ~/.claude/projects and ~/.claude/.credentials.json into the volume at "+handles.ClaudeDir+
 				", which the guest and each fork of it mount. It refuses a projects directory that holds files ("+
 				claudeReadme+"#shared-with-the-forks).", claude.SharedParts),
+		claudeRecord(p),
 		claudeProcedure(p, u, "plugins", "install the toolkit's plugins and add the marketplaces that claude lacks",
 			"It adds the toolkit's marketplace where claude lists none of its name, and installs at user scope each "+
 				"plugin that claude does not list as enabled there. It then adds each marketplace of WS_CLAUDE_MARKETPLACES "+
 				"that claude lacks. --check names each change, and adds and installs nothing ("+claudeReadme+"#the-toolkit).",
 			claude.PluginsParts))
+}
+
+// claudeRecord returns the command that claude's SessionStart hook runs. It prints nothing on
+// stdout, which claude would pass to the model, and exits 0 on a fault, which only its stderr tells.
+func claudeRecord(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "record",
+		Short: "record the conversation that a fork's claude opens, from the SessionStart hook's input",
+		Long: "It reads the SessionStart hook's JSON on standard input and, in a fork, writes the conversation's id for the " +
+			"directory to the fork's own record, which `claude session` reads. Outside a fork it writes nothing. " +
+			"It prints a fault on standard error and exits 0, so that no hook breaks a session (" + claudeReadme +
+			"#sessions-in-a-fork).",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			if err := claude.Record(p.Machine, c.InOrStdin()); err != nil {
+				_, _ = fmt.Fprintln(c.ErrOrStderr(), "claude record:", err)
+			}
+			return nil
+		},
+	}
 }
 
 // claudeProcedure returns a command of claude's that the role's run state runs, as root and after
