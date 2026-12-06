@@ -4,8 +4,8 @@ The `rex` role installs Rex, by Superlogical, on a guest, from Superlogical's ap
 lines sit in [`mise.guest.toml`](mise.guest.toml) alone, as a host runs no Rex
 ([The frame](../frame/README.md)). The package starts no server as it installs. By the role's
 units, root's `rex.socket` listens from boot, and its first connection starts root's own server,
-which then stays ([The server](#the-server)). A third sets claude up for Rex
-([The skill](#the-skill)).
+which then stays ([The server](#the-server)). Two drop-ins keep both units out of a fork
+([A fork](#a-fork)). A third unit sets claude up for Rex ([The skill](#the-skill)).
 
 ## The source
 
@@ -66,6 +66,20 @@ The server keeps a snapshot of root's sessions in `~/.local/state/rex`. After a 
 connection starts the server, which brings back each session, tab and pane, with its label and
 its directory. Each pane comes back as a shell, whatever ran in it: type `claude --continue` there
 to take claude's session up again. ws restores no program in a pane.
+
+## A fork
+
+A fork clones root's Rex units, so each would start a server of its own that no app shows.
+`file/rex-fork-socket` and `file/rex-fork-service` write `ws-fork.conf` into the `.d` directories
+of root's two units, after the server's install. It holds `ConditionPathExists=!/etc/ws/fork`,
+[the fork's mark](../fork/lifecycle.md#the-mark), so root's systemd skips both units in a fork
+alone. A skipped unit is inactive, with no failed state, and `rex.socket`, the one unit that
+install enables, still says `enabled`. A guest holds no mark, so it reads the drop-ins at its next
+start and runs its server as before.
+
+The parent's server serves the fork's panes. A bare `rex` in a fork's shell starts a server that
+stops about 10 seconds after its last client, as Rex's `--exit-empty` does. `rex server install` and
+`rex server uninstall` leave the drop-ins.
 
 ## The skill
 

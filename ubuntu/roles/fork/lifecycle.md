@@ -8,8 +8,8 @@ start, its stop, its idle and its ws.
 `create` leaves `/etc/ws/fork` in each fork, the fork's own name and a newline, root's at 0444. It
 writes the file into the stopped clone after the new machine-id and before the birth, so a fork
 that has a birth has the mark. A clone of a fork holds its parent's mark, which the create
-replaces by its own. A listed guest holds none, so a guest's roles tell a fork by the file. The
-removal deletes the instance, and the mark with it.
+replaces by its own. A listed guest holds none, so a guest's roles tell a fork by the file, as
+[Rex's](../rex/README.md#a-fork) do. The removal deletes the instance, and the mark with it.
 
 ## Start and stop
 
