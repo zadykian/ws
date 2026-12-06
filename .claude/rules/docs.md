@@ -34,7 +34,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [Its values](../../macos/values/README.md) is
   the Mac's values files, [zed](../../macos/roles/zed/README.md) its Zed, and
   [firewall](../../macos/roles/firewall/README.md) its firewall.
-  [Its rex](../../macos/roles/rex/README.md) is its Rex and the font.
+  [Its rex](../../macos/roles/rex/README.md) is its Rex, the font and ws's Lua module.
   [Its tailscale](../../macos/roles/tailscale/README.md) is its Tailscale app.
   [Its ikeward](../../macos/roles/ikeward/README.md) is its strongSwan and ikeward.
   [Its zsh](../../macos/roles/zsh/README.md) is its shell: oh-my-zsh, its plugins and ws's settings.

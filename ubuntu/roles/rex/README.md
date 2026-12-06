@@ -137,6 +137,10 @@ first such pane.
 
 `state/rex-config` reloads Rex where the module or `init.lua` changes ([The config](#the-config)).
 
+The Mac's app loads a copy of the text, for its keys
+([The keys](../../../macos/roles/rex/README.md#the-keys)). `ctrl+cmd+n` there makes a session on a
+guest, and the re-entry is a guest's alone.
+
 ## The skill
 
 `state/rex-skill` runs `ws ubuntu guest rex skill`, which runs
