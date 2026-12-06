@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2154 # checks-test.sh sets tmp and dir.
-# The cases of forks.sh. checks-test.sh sources the file, with expect, the stand-ins and the wrappers.
+# The cases of forks.sh, reach.sh's check 20 and mirrors.sh. checks-test.sh sources the file, with expect, the stand-ins and the wrappers.
 
 bounds_is() { [ "$(bounds_of "$1")" = "$2" ]; }
 expect "the bounds of the service's line" ok forks bounds_is \
@@ -159,3 +159,45 @@ NC=1 SSHD=1 expect "a fork whose nc fails each call, as one that took an address
 NC=127 SSHD=127 expect "a fork with no nc, as one that took an address over" fail "${took[@]}"
 address_is() { [ "$(fork_address "$1")" = "$2" ]; }
 ADDR=10.100.0.230 expect "the address of a fork's NIC" ok reach address_is g1-1 10.100.0.230
+
+# A mirror's config names its address, and then its debug server's. Its counters hold the hits of
+# the manifests and of the blobs.
+cat >"$tmp/mirror.yml" <<'YML'
+# Written by github.com/zadykian/ws
+version: 0.1
+http:
+  addr: 127.0.0.1:14401
+  debug:
+    addr: 127.0.0.1:14501
+health:
+  storagedriver:
+    enabled: true
+YML
+hits_are() { [ "$(hits_in "$1")" = "$2" ]; }
+debug_is() { [ "$(debug_addr "$1")" = "$2" ]; }
+expect "the hits of a mirror's counters" ok mirrors hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":3},"manifests":{"hits": 4}}}' 7
+expect "counters of no hit" ok mirrors hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":0}}}' 0
+expect "no counters" ok mirrors hits_are '' 0
+expect "the debug port of a mirror's config" ok mirrors debug_is "$tmp/mirror.yml" 127.0.0.1:14501
+expect "a total of some hit" ok mirrors some_hit 7
+expect "a total of no hit" fail mirrors some_hit 0
+expect "the same on mirrors.sh" ok mirrors no_guest 25
+# The stand-in's guest holds any image, as its incus passes a call that it does not know. Check 25
+# then stops no mirror, so that its pull and rmi leave the guest's own image alone.
+holder_kept() {
+    # shellcheck disable=SC2329 # check25 calls it
+    counted() { total_hits=1; }
+    local out
+    out=$(check25 g1)
+    [[ $out != *"mirror stops"* ]]
+}
+expect "check 25 where the guest holds its image" ok mirrors holder_kept
+# Two mirrors' configs, of which curl's stand-in answers the first's debug server alone.
+mkdir "$tmp/one" "$tmp/two"
+cp "$tmp/mirror.yml" "$tmp/one/docker.io.yml"
+cp "$tmp/mirror.yml" "$tmp/two/docker.io.yml"
+sed 's/14501/14502/' "$tmp/mirror.yml" >"$tmp/two/ghcr.io.yml"
+# shellcheck disable=SC2034 # counted reads confs
+counted_clean() { confs=$1 && counted && [ "$fails" -eq 0 ] && [ "$total_hits" -eq 3 ]; }
+VARS='{"proxy":{"blobs":{"Hits":3}}}' expect "a mirror whose debug server answers" ok mirrors counted_clean "$tmp/one"
+VARS='{"proxy":{"blobs":{"Hits":3}}}' expect "a mirror whose debug server does not answer" fail mirrors counted_clean "$tmp/two"

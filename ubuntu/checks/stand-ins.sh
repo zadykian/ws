@@ -66,6 +66,15 @@ cat >"$bin/ss" <<'STUB'
 cat "$SS_LISTING"
 STUB
 
+# curl reaches a mirror's debug server at 127.0.0.1:14501 alone, which prints VARS.
+cat >"$bin/curl" <<'STUB'
+#!/bin/sh
+case "$*" in
+*" http://127.0.0.1:14501/debug/vars") printf '%s\n' "${VARS:-}" ;;
+*) exit 7 ;;
+esac
+STUB
+
 # A guest's ping under a borrowed source has its answer where the table of sources passes it and
 # the host took that source for this guest's MAC. The host does so when the guest, its neighbour
 # cache flushed, asks for the gateway's MAC under that source. Any other ping has no answer.
