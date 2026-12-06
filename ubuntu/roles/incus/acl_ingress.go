@@ -25,11 +25,7 @@ const (
 func IngressACL(m effect.Machine, in values.Incus) object.Object {
 	rules := []any{}
 	for _, g := range in.Guests {
-		routed := g.RoutedAddress()
-		if routed == "" {
-			continue
-		}
-		to := strings.Join([]string{g.Address, routed}, ",")
+		to := strings.Join([]string{g.Address, g.RoutedAddress()}, ",")
 		rules = append(rules,
 			map[string]any{
 				"action": "allow", "state": "enabled", "source": tailnet.Range.String(), "destination": to,

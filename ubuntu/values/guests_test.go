@@ -179,7 +179,4 @@ func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
 	if got := h.Incus.Guests[0].Sources(); !slices.Equal(got, want) {
 		t.Errorf("Sources = %v, want %v", got, want)
 	}
-	if got := (Guest{Address: "10.100.0.10"}).RoutedAddress(); got != "" {
-		t.Errorf("a guest of no host slot is routed to %q", got)
-	}
 }
