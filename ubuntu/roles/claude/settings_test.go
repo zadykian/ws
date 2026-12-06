@@ -11,7 +11,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// A guest's set, developer, goes into a new file.
+// A guest's set, developer, goes into a new file, with the hook that records a fork's sessions.
 func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
 	a := account.Account{User: account.User{Name: "root", Home: "/root"}}
 	parts := SettingsParts(values.Default(), a, effecttest.NewMachine(), nil, nil)
@@ -25,7 +25,7 @@ func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
 			changes = append(changes, c.String())
 		}
 	}
-	want := "create /root/.claude/settings.json with: permissions.allow, permissions.deny"
+	want := "create /root/.claude/settings.json with: permissions.allow, permissions.deny, hooks.SessionStart"
 	if !slices.Equal(changes, []string{want}) {
 		t.Errorf("changes %q, want %q", changes, want)
 	}
