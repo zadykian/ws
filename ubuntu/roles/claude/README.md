@@ -10,8 +10,9 @@ another, in this order, after rustup:
   `ws ubuntu guest claude settings`, `telemetry`, `share` and `plugins`, as root, each with
   `--check` as its check, which fails where the command would change something. `share` links the
   transcripts and the login into the tree's volume ([Shared with the forks](#shared-with-the-forks)).
-  `-plugins` runs after `file/claude-skill-fork`, the skill that teaches an agent to fork
-  ([The fork skill](#the-fork-skill)).
+  `-settings` adds the hook that records a fork's conversations too ([Sessions in a
+  fork](#sessions-in-a-fork)). `-plugins` runs after `file/claude-skill-fork`, the skill that
+  teaches an agent to fork ([The fork skill](#the-fork-skill)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
@@ -147,6 +148,25 @@ Settings and plugins stay each copy's own, so one session's change reaches no ot
 `CLAUDE_CONFIG_DIR`, which would move them too, and no `CLAUDE_CODE_OAUTH_TOKEN`, a secret in the
 env that a guest takes none of. A fork inherits both links by its clone. The unit
 fails where the volume is not mounted: the host's run of the guests adds it.
+
+## Sessions in a fork
+
+A guest and its forks share one tree of transcripts, so `claude --continue` in a fork may open
+the conversation that another fork wrote last in the directory. So a fork keeps its own record of
+the conversation its claude holds in each directory, and a command that reads it resumes that one.
+
+- `ws ubuntu guest claude settings` adds to the user settings a `SessionStart` hook, one group
+  with no matcher, that runs `ws ubuntu guest claude record`. It sits beside Rex's group and
+  keeps it, and keeps any other.
+- `record` reads the hook's input. Where the fork's mark, `/etc/ws/fork`, is there, it writes the
+  session's id and directory to `/var/lib/ws/claude-sessions/HASH.json`, a file a directory, root's
+  at 0600. A start, a resume, a clear or a compaction each write it, so a `/clear` moves the
+  record to the new conversation. Where the mark is missing, on a listed guest, it writes nothing.
+- The record stays outside the volume that the tree shares: each fork has its own. A fork of a fork
+  starts with its parent's file there, and its `fork` key names the parent, so the fork counts it as
+  none.
+- `record` prints nothing on stdout, which claude gives the model, and exits 0 on a fault.
+  It refuses an id that is no UUID, a relative directory and an input past 64 KiB.
 
 ## The fork skill
 
