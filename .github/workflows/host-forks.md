@@ -154,3 +154,20 @@ what the case started and removes the fork.
 Unproved until the job runs: that a client killed in `ci` closes the host's end of Incus's proxy
 at once, so that its slot frees within 30 seconds. No case proves on a real guest that a restart
 of the service drops every lease and `sem run` warns, nor that standard input reaches CMD by a pipe.
+
+## 91-mark.sh
+
+`ci` makes `m1` by `fork --name`, and `m1` makes `m2`. A trap removes `m1` with its fork.
+
+- `m1` and `m2` each hold `/etc/ws/fork` with their own name, `444 root root`. `ci` holds none.
+- In `m1`, once root's manager has started its units, `rex.socket` is inactive by its condition,
+  with `ConditionResult` `no`, `is-enabled` `enabled` and `ws-fork.conf` among `DropInPaths`. A
+  start of `rex.service` exits 0, and the unit stays inactive by its condition, drop-in read.
+  `rex server status` exits 1, and no server socket is there.
+- In `m1`, `REX_AUTOSTART=0 rex ls` exits 4 and its error names the variable, and `rex server
+  status` still exits 1.
+- In `ci`, both drop-ins stay after a second `rex server install`, `rex.socket` is active, `rex ls`
+  exits 0, and the host's plan exits 0.
+
+Unproved until the job runs: `incus file push` into a stopped fork over a clone's mark. So is
+root's manager in a fork, which read the drop-ins in Rex's trial in a container.
