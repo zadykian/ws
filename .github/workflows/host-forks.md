@@ -203,8 +203,8 @@ session `ws-case-93` in `/tmp`. A trap kills the sessions and drops the fork and
   session by it, and its pane is labelled `fork:LABEL`.
 - A fork of `ci` takes the label, and the stand-in runs in it, plain, in `/tmp`, with
   `REX_AUTOSTART=0`, under the fork's hostname.
-- Once the stand-in ends, the fork is gone, the pane says `fork: removed`, and the host's plan
-  exits 0, which holds the reload's stamp.
+- Once the stand-in ends, the fork is gone and the pane says `fork: removed`. The line renames the
+  pane `shell`, so it drops its label. The host's plan exits 0, which holds the reload's stamp.
 
 The case waits up to 15 minutes each for the fork and for its log, and 4 minutes for each other
 step. Unproved until the job runs:

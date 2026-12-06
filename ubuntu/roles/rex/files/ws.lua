@@ -9,12 +9,13 @@ function ws.label()
 end
 
 -- line is what a new session's shell runs: claude in the fork named label, then the fork's removal,
--- which the guard refuses where the fork holds work.
+-- which the guard refuses where the fork holds work. Once the fork is gone the pane drops its label.
 function ws.line(label)
     return "fork --name "
         .. label
         .. " -- ws ubuntu guest claude session; ws ubuntu guest fork remove "
         .. label
+        .. " && rex block rename shell"
 end
 
 -- dir is the directory of the shell that runs the action, else root's home: an action that no pane
