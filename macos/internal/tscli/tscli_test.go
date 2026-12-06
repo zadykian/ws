@@ -1,11 +1,14 @@
 package tscli_test
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/internal/tscli"
 )
@@ -62,5 +65,48 @@ func TestSetPassesItsArgumentsAndCallsNoSudo(t *testing.T) {
 	want := "run " + line + "set --accept-routes=true --accept-dns=false"
 	if !slices.Equal(m.Calls, []string{want}) {
 		t.Errorf("calls = %q; want %q alone", m.Calls, want)
+	}
+}
+
+// silent is a Mac whose app gives the command line no answer: a run ends with its context alone.
+type silent struct {
+	effect.Machine
+	left time.Duration
+}
+
+func (m *silent) Run(ctx context.Context, _ string, _ ...string) ([]byte, error) {
+	if until, ok := ctx.Deadline(); ok {
+		m.left = time.Until(until)
+	}
+	<-ctx.Done()
+	return nil, errors.New("signal: killed")
+}
+
+// An app that was never opened holds the command line with no end, which once held a whole setup.
+func TestARunWithNoAnswerEndsAtItsDeadline(t *testing.T) {
+	past, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
+	defer cancel()
+	m := &silent{Machine: effecttest.NewMachine()}
+	_, err := tscli.Status(past, m)
+	if err == nil || !strings.Contains(err.Error(), "tailscale status: no answer") {
+		t.Errorf("Status error = %v; want one that says the app gave no answer", err)
+	}
+}
+
+// The caller's own end is no silence of the app, and the error must not send the user to it.
+func TestARunCarriesADeadlineOfSeconds(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	m := &silent{Machine: effecttest.NewMachine()}
+	done := make(chan error, 1)
+	go func() {
+		_, err := tscli.ReadPrefs(ctx, m)
+		done <- err
+	}()
+	cancel()
+	if err := <-done; err == nil || strings.Contains(err.Error(), "no answer") {
+		t.Errorf("ReadPrefs error = %v; want the run's own, as its caller ended it", err)
+	}
+	if m.left <= 0 || m.left > 10*time.Second {
+		t.Errorf("the run had %s left; want a deadline of seconds", m.left)
 	}
 }

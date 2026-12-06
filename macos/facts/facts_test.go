@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 	"testing"
 
@@ -125,6 +126,17 @@ func TestSSHFactsGiveEachHostItsOwnNode(t *testing.T) {
 		if !strings.Contains(f.SSH.Config, want) {
 			t.Errorf("ssh_config lacks %q:\n%s", want, f.SSH.Config)
 		}
+	}
+}
+
+// A VM never runs the app's command line, which gives no answer where no extension is allowed.
+func TestSSHFactsReadNoTailnetOnAVM(t *testing.T) {
+	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
+	tailnetOf(m, "ws")
+	f, err := Read(t.Context(), m, env, "/p")
+	if err != nil || strings.Contains(f.SSH.Config, "Match") || slices.Contains(m.Calls, "run "+statusLine) {
+		t.Errorf("read = %q, %v, calls %q; want the fallback alone and no run of the app", f.SSH.Config, err, m.Calls)
 	}
 }
 

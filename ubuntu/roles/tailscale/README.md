@@ -23,8 +23,10 @@ mise's service line keeps it running.
 
 `tailscaled` listens on UDP 41641, by `/etc/default/tailscaled`. The unit lets it in from any
 address, so that a device reaches the host directly where a NAT allows it. A device behind a NAT
-that blocks it reaches the host through Tailscale's relays. TCP 22 stays open to any address, as
-the [host's firewall](../security/README.md#the-hosts-firewall) says.
+that blocks it reaches the host through Tailscale's relays. Where a home router sends the port on
+to the host, such a device reaches it directly too ([The tailnet](../../runbook.md#the-tailnet)).
+On the Mac, `ws macos servers` then shows the host's link as `direct`. TCP 22 stays open to any
+address, as the [host's firewall](../security/README.md#the-hosts-firewall) says.
 
 ## The input
 

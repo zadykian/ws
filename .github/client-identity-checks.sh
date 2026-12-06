@@ -10,8 +10,10 @@ ws=/etc/ws/ssh_config
 got=$(ssh -T -G ws | awk '$1 ~ /^identit(iesonly|yagent|yfile)$/' | sed "s|^\([a-z]*\) $HOME/|\1 ~/|")
 want=$(printf '%s\n' 'identitiesonly yes' 'identityagent ~/.ssh/seward.sock' 'identityfile ~/.ssh/ws-auth.pub')
 [ "$got" = "$want" ] || error "ssh -G ws gives '$got', not '$want'"
-# The file holds them as three lines, in their order, with no file key's UseKeychain or AddKeysToAgent.
+# Each block of the file, a host's and its guests', holds them as three lines, in their order, with
+# no file key's UseKeychain or AddKeysToAgent.
 three=$(printf '    %s\n' 'IdentityFile ~/.ssh/ws-auth.pub' 'IdentitiesOnly yes' 'IdentityAgent "~/.ssh/seward.sock"')
-[ "$(sed -n '/^    IdentityFile /,/^    IdentityAgent /p' "$ws")" = "$three" ] ||
-    error "$ws gives the login key other lines than its three, in their order"
+want=$(grep '^Host ' "$ws" | while read -r _; do printf '%s\n' "$three"; done)
+[ -n "$want" ] && [ "$(sed -n '/^    IdentityFile /,/^    IdentityAgent /p' "$ws")" = "$want" ] ||
+    error "$ws gives the login key other lines than its three, in their order, in a block"
 ! grep -qE '^    (UseKeychain|AddKeysToAgent) ' "$ws" || error "$ws holds a file key's lines"
