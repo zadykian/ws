@@ -18,16 +18,17 @@ pull request. It runs as the user, with sudo where it needs root. mise clones oh
 plugins, and the zsh settings load them, with a hook that resets the terminal after a dropped ssh
 ([zsh](roles/zsh/README.md)). It keeps the display on while on power and stops the App Store's
 updates ([power](roles/power/README.md)). It turns the firewall on and has it block all incoming, as the server reaches the
-Mac past no router ([the firewall](roles/firewall/README.md)). mise installs Zed, Rex and a font as casks
-([rex](roles/rex/README.md)). mise merges the days, the caps and the guest's choices into claude's
-settings, and ws adds the `readonly` set and the toolkit's plugins
-([claude](roles/claude/README.md)). mise installs gh, fnox,
+Mac past no router ([the firewall](roles/firewall/README.md)). mise installs Zed, Rex, Tailscale's
+app and a font as casks ([rex](roles/rex/README.md), [tailscale](roles/tailscale/README.md)). mise
+merges the days, the caps and the guest's choices into claude's settings, and ws adds the
+`readonly` set and the toolkit's plugins ([claude](roles/claude/README.md)). mise installs gh, fnox,
 age-plugin-yubikey and seward by its lock, with no Homebrew ([the runbook](runbook.md)). ws's units install
 .NET's SDKs ([dotnet](roles/dotnet/README.md)). mise installs Go by its lock, and gnupg, ripgrep and other tools as formulae
 ([devtools](roles/devtools/README.md)). It installs Docker's command line and colima the same way ([docker](roles/docker/README.md)). It sets the
 Dock, Finder, windows and sounds as preferences, and the wallpaper to Stone ([desktop](roles/desktop/README.md)). It makes
 the built-in keyboard's Caps Lock a Control key, sets the symbolic hotkeys and installs the keyboard
 layout ([keyboard](roles/keyboard/README.md)). It installs strongSwan and ikeward, and starts neither ([ikeward](roles/ikeward/README.md)).
+`ws macos tailscale set` checks Tailscale's login and sets its routes and DNS ([tailscale](roles/tailscale/README.md#the-node)).
 The second run installs the Mac's apps as casks, pins some in the Dock, opens seven at login and
 sets Stats's settings ([apps](roles/apps/README.md)). The runbook runs `install.sh`, which puts `ws` in `/usr/local/bin`
 from a release, checked against its `ws.sha256` ([Releases](../.github/workflows/release.md)). Write each server's values below
