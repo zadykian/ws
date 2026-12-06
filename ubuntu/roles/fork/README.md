@@ -211,8 +211,8 @@ A daily timer runs `prune`, root's alone. It removes each fork that the service 
 never stopped counts from its birth. It starts no fork: one with work, or stopped outside the
 service, stays, and a line of its output names it.
 
-[A fork's life](lifecycle.md) says how a fork starts and stops, how an idle one goes, and how the
-host's ws reaches it.
+[A fork's life](lifecycle.md) says what mark a fork carries, how it starts and stops, how an idle
+one goes, and how the host's ws reaches it.
 
 ## The protocol
 
