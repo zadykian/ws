@@ -20,7 +20,8 @@ func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
 		Short: "list the Mac's servers with their target, slot and tailnet link",
 		Long: "It lists each server of servers/: its target, its slot, and its link on the tailnet, which is " +
 			"offline, direct or relayed. A server whose file ws refuses shows - and its errors " +
-			"follow the list, with exit code 1. It reads alone, as the user, and takes no --server.",
+			"follow the list, with exit code 1. It reads alone, as the user, and takes no --server. On a VM it " +
+			"reads no status and shows each server offline.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {

@@ -34,24 +34,15 @@ func TestMacRefusesLinuxKinds(t *testing.T) {
 	}
 }
 
-func TestLinuxRefusesLaunchd(t *testing.T) {
-	e, _, _, _ := testEnv()
-	_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": "[launchd.a]\nprefix = \"a.\"\nprogram = \"/a\"\n"}))
-	if err == nil || !strings.Contains(err.Error(), "r/units.toml.tmpl: unit launchd/a: the kind launchd does not run on Linux") {
-		t.Errorf("load = %v, want launchd refused on Linux", err)
-	}
-}
-
-func TestMacTakesFileStateRunLaunchd(t *testing.T) {
+func TestMacTakesFileAndState(t *testing.T) {
 	e, _, _, _ := testEnv()
 	e.System = MacOS
 	units, err := Load(e, tree(map[string]string{
 		"r/units.toml.tmpl": "[file.a]\npath = \"/etc/a\"\nsource = \"a\"\n\n" +
-			"[state.b]\nrun = { user = \"u\", command = [\"/bin/true\"], creates = [\"/b\"] }\n\n" +
-			"[launchd.c]\nprefix = \"c.\"\nprogram = \"/c\"\n",
+			"[state.b]\nrun = { user = \"u\", command = [\"/bin/true\"], creates = [\"/b\"] }\n",
 		"r/a": "a",
 	}))
-	if err != nil || len(units) != 3 {
-		t.Errorf("load = %d units, %v; want the three", len(units), err)
+	if err != nil || len(units) != 2 {
+		t.Errorf("load = %d units, %v; want the two", len(units), err)
 	}
 }

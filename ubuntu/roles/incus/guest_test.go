@@ -16,8 +16,7 @@ const (
 
 // slotted is guest g in the host's slot 1, where it holds its routed address 10.99.1.G.
 func slotted(g values.Guest) values.Guest {
-	host := 1
-	return g.WithHostSlot(&host)
+	return g.WithHostSlot(1)
 }
 
 var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8GiB", Disk: "200GiB"}
@@ -208,8 +207,7 @@ func TestGuestsMakeTheInstanceOfAGuestInTheHostsSlotWithItsRoutedAddress(t *test
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	host := 3
-	guest := resolvedWith(t, lab, "").WithHostSlot(&host)
+	guest := resolvedWith(t, lab, "").WithHostSlot(3)
 	alias, err := Image{M: m}.Alias(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -247,7 +245,7 @@ func TestGuestsGiveTheGPUToAGuestWhoseValuesSetIt(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	guest := resolvedWith(t, lab, "WS_NVIDIA_GPU: true\n")
+	guest := resolvedWith(t, lab, "WS_NVIDIA_GPU: true\n").WithHostSlot(1)
 	alias, err := Image{M: m}.Alias(t.Context())
 	if err != nil {
 		t.Fatal(err)

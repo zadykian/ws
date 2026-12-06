@@ -6,9 +6,9 @@
 {{- if not $host }}{{ fail "/etc/hostname is empty: the guests' names need the host's" }}{{ end }}
 127.0.0.1 localhost
 127.0.1.1 {{ $host }}
-{{- range $guest := .Incus.Guests }}{{ with $guest.RoutedAddress }}
-{{ . }} {{ $guest.Name }}.{{ $host }}
-{{- end }}{{ end }}
+{{- range $guest := .Incus.Guests }}
+{{ $guest.RoutedAddress }} {{ $guest.Name }}.{{ $host }}
+{{- end }}
 
 # The following lines are desirable for IPv6 capable hosts
 ::1 localhost ip6-localhost ip6-loopback

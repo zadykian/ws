@@ -27,10 +27,11 @@ check() {
 
 login() { ssh -o BatchMode=yes -o ConnectTimeout=15 "$1" true; }
 
-# seen_from logs in to the guest $1 straight at address $2, over the subnet route. It succeeds
-# where sshd saw the tailnet, 100.64.0.0/10. A login from the host's address fails it.
+# seen_from logs in to the guest $1 straight at address $2, over the subnet route, and checks its
+# key under $1, where the jump filed it. It succeeds where sshd saw the tailnet, 100.64.0.0/10:
+# a login from the host's address fails it.
 seen_from() {
-    from=$(ssh -o BatchMode=yes -o ProxyJump=none -o HostName="$2" "$1" "journalctl -u ssh -n 200 --no-pager | grep 'Accepted publickey' | tail -n 1" |
+    from=$(ssh -o BatchMode=yes -o ProxyJump=none -o HostName="$2" -o HostKeyAlias="$1" "$1" "journalctl -u ssh -n 200 --no-pager | grep 'Accepted publickey' | tail -n 1" |
         sed -n 's/.* from \([0-9.]*\) port .*/\1/p')
     case $from in
     100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].*) ;;

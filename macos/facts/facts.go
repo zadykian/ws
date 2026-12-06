@@ -11,6 +11,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/macos/internal/vm"
 	"github.com/zadykian/ws/macos/roles/git"
 	"github.com/zadykian/ws/macos/roles/ssh"
 	"github.com/zadykian/ws/macos/roles/tailscale"
@@ -77,7 +78,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	if f.User == "" || !path.IsAbs(f.Home) {
 		return Mac{}, fmt.Errorf("USER %q and HOME %q name no user: run it from the user's own shell", f.User, f.Home)
 	}
-	f.VM = onVM(ctx, m)
+	f.VM = vm.Present(ctx, m)
 	fleet := values.ReadFleet(m, values.Dir(getenv, pwd))
 	var err error
 	if f.Servers, err = serversOf(fleet); err != nil {
@@ -115,12 +116,7 @@ func serversOf(fleet values.Fleet) ([]Server, error) {
 // readSSH returns ssh's text, a block for each host. A host is at its node on the tailnet where
 // the app lists one, and else at its fallback: NAME.local on the LAN, WS_REMOTE for a cloud VM.
 func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
-	// A VM's app has no extension allowed, as state/tailscale is off there. Its command line would
-	// hold each run of ws unit for its whole deadline.
-	var tailnet tailscale.Status
-	if !f.VM {
-		tailnet = tailscale.Read(ctx, m)
-	}
+	tailnet := tailscale.Read(ctx, m)
 	hosts := make([]sshcfg.Host, 0, len(f.Servers))
 	for _, s := range f.Servers {
 		h := sshcfg.Host{Name: s.Name, Fallback: s.Name + ".local", Port: 22}
@@ -135,13 +131,6 @@ func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
 	}
 	text, err := ssh.Text(ctx, m, f.Home, hosts)
 	return SSH{Config: text}, err
-}
-
-// onVM reports whether the hypervisor bit is set, as sysctl kern.hv_vmm_present prints 1. A sysctl
-// that fails or prints anything else reads as a real Mac.
-func onVM(ctx context.Context, m effect.Machine) bool {
-	out, err := m.Run(ctx, "sysctl", "-n", "kern.hv_vmm_present")
-	return err == nil && strings.TrimSpace(string(out)) == "1"
 }
 
 // toolFrom returns where mise installed the tool name for the tree, as the user's mise finds it,

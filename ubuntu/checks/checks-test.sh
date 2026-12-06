@@ -57,7 +57,7 @@ reach() { (
 cat >"$tmp/ufw-added" <<'UFW'
 Added user rules (see 'ufw status' for running firewall):
 ufw allow 22/tcp
-ufw allow 41641/udp comment 'tailscale: its port'
+ufw allow 41641/udp comment 'mise:tailscale'
 ufw route allow in on tailscale0 out on incusbr0
 ufw route allow in on incusbr0 out on incusbr0
 UFW

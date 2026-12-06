@@ -1,0 +1,5 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# tailscaled follows each release of Tailscale's repository, whose suite is the release's codename.
+Unattended-Upgrade::Origins-Pattern {
+	"origin=Tailscale,codename=${distro_codename}";
+};

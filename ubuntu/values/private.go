@@ -12,6 +12,8 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/internal/cablenet"
+	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/internal/tailnet"
 )
 
 // domainName is a name that resolved's Domains= takes after its ~: labels of letters, digits and
@@ -121,9 +123,9 @@ func (h Host) privateHostCheck(name string) error {
 		net  netip.Prefix
 	}{
 		{"the bridge's subnet", netip.MustParsePrefix(h.Incus.BridgeSubnet())},
-		{"the hosts' slots", netip.MustParsePrefix(slotRange)},
+		{"the hosts' slots", slot.Range},
 		{"the cable's subnet", cablenet.Net},
-		{"the tailnet's range", netip.MustParsePrefix("100.64.0.0/10")},
+		{"the tailnet's range", tailnet.Range},
 	}
 	for _, f := range floors {
 		for _, o := range own {

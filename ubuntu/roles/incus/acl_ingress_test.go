@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/slot"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -28,8 +29,8 @@ func ingressBody(t *testing.T, in values.Incus) string {
 }
 
 // inSlot is the guest name at the bridge's address 10.100.0.last, in the host's slot s.
-func inSlot(name string, last, s int) values.Guest {
-	return values.Guest{Name: name, Address: fmt.Sprintf("10.100.0.%d", last)}.WithHostSlot(&s)
+func inSlot(name string, last int, s slot.Slot) values.Guest {
+	return values.Guest{Name: name, Address: fmt.Sprintf("10.100.0.%d", last)}.WithHostSlot(s)
 }
 
 func TestAnIngressACLWithNoGuestsHoldsNoRule(t *testing.T) {
@@ -42,7 +43,7 @@ func TestAnIngressACLWithNoGuestsHoldsNoRule(t *testing.T) {
 }
 
 // A guest in the host's slot takes the tailnet's allow to both its addresses, and the host's allow to
-// its ssh. A guest of no slot takes neither.
+// its ssh.
 func TestAGuestInTheHostsSlotIsReachedByTheTailnetAndTheHostsSSH(t *testing.T) {
 	body := ingressBody(t, values.Incus{BridgeAddress: "10.100.0.1/24", Guests: []values.Guest{inSlot("lab", 10, 2)}})
 	for _, want := range []string{"source: 100.64.0.0/10", "source: 10.100.0.1\n", "destination: 10.100.0.10,10.99.2.10\n", "protocol: tcp", "destination_port: \"22\""} {
@@ -65,12 +66,5 @@ func TestTheIngressACLNamesNoPeer(t *testing.T) {
 		if source, ok := strings.CutPrefix(strings.TrimSpace(line), "source: "); ok && source != "100.64.0.0/10" && source != "10.100.0.1" {
 			t.Errorf("the ACL has a source %s, want the tailnet's range and the host's address:\n%s", source, body)
 		}
-	}
-}
-
-func TestAGuestOfNoHostSlotIsNotReachedByTheTailnet(t *testing.T) {
-	body := ingressBody(t, values.Incus{BridgeAddress: "10.100.0.1/24", Guests: []values.Guest{{Name: "lab", Address: "10.100.0.10"}}})
-	if strings.Contains(body, "100.64.0.0/10") || strings.Contains(body, "tcp") {
-		t.Errorf("the ACL holds a tailnet or host rule with no slot:\n%s", body)
 	}
 }

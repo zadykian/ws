@@ -100,10 +100,3 @@ func TestGuestOutDropsWhatDockerForwardsIntoTheBridge(t *testing.T) {
 		}
 	}
 }
-
-// A frame takes no mark: no tunnel of a guest asks for one, and the table of sources only filters.
-func TestSourcesTableSetsNoMark(t *testing.T) {
-	if table := sourcesTable(t, sourcesGuests); strings.Contains(table, "mark") {
-		t.Errorf("the table names a mark:\n%s", table)
-	}
-}

@@ -87,18 +87,9 @@ func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
 }
 
 // A host that reboots loads the table with no run of ws after it, while Incus starts the guests
-// that boot.autostart names. The set must hold their addresses from the load.
-func TestSourcesTableLoadsWithTheGuestsAddressesInItsSet(t *testing.T) {
+// that boot.autostart names. The set holds their addresses from the load, and none with no guest.
+func TestSourcesTableLoadsWithNoElementForNoGuest(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
-	units, _ := cableUnits(t, m, "---\nWS_SLOT: 9\nWS_INCUS_GUESTS:\n"+
-		"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"+
-		"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
-	applyUnit(t, units, "service/incus-sources")
-	want := "elements = { 10.100.0.10 . \"ws-lab\", 10.100.0.11 . \"ws-build\" }"
-	if table := string(m.Files[sourcesFile]); !strings.Contains(table, want) {
-		t.Errorf("the table lacks %q:\n%s", want, table)
-	}
-	m, _ = sourcesMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-sources")
 	if table := string(m.Files[sourcesFile]); strings.Contains(table, "elements") {
 		t.Errorf("a host with no guest has elements in its set:\n%s", table)
@@ -129,19 +120,13 @@ func TestSourcesTableOwnsAGuestsSlotAddress(t *testing.T) {
 	}
 }
 
-// The table filters at the bridge and sets no mark: no guest's tunnel asks for one. It still holds
-// ws_guest_out, whose last drop is out ikeward0.
-func TestSourcesTableHoldsNoMarkAndNoGuestLink(t *testing.T) {
+// The table filters at the bridge. It holds ws_guest_out, whose last drop is out ikeward0.
+func TestSourcesTableHoldsGuestOut(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
 	if !strings.Contains(table, "table ip ws_guest_out {") {
 		t.Errorf("the table lacks ws_guest_out:\n%s", table)
-	}
-	for _, word := range []string{"mark", "wg1", "wg2"} {
-		if strings.Contains(table, word) {
-			t.Errorf("the table names %q:\n%s", word, table)
-		}
 	}
 }
 
