@@ -31,6 +31,9 @@ type UserSettings struct {
 	Files fs.FS
 	// Permissions names the set, a file of Files.
 	Permissions string
+	// Keys is a JSON object of further keys that a side adds, as a guest's hook, after the set.
+	// Nil adds none.
+	Keys []byte
 }
 
 // Plan adds the set in memory and plans a write where that changes anything. Its report names the
@@ -48,6 +51,11 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 		return nil, err
 	}
 	data, added, err := addMissing(data, set)
+	if err == nil && s.Keys != nil {
+		var more []string
+		data, more, err = addMissing(data, s.Keys)
+		added = append(added, more...)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%s %w", f.Path(), err)
 	}
