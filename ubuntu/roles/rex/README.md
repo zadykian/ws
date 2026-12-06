@@ -122,6 +122,9 @@ The module holds no state and one action:
   fork, or removes a clean one that holds no fork ([Idle forks](../fork/lifecycle.md#idle-forks)).
 - Where `fork` fails, as at a cap or with no fork service, it prints why in the pane, and claude
   never ran. The pane stays a shell. A plain session stays in the guest.
+- The line ends with `rex block rename shell`, which runs once the fork's removal succeeds, so the
+  pane of an ended session is a plain shell again. A fork that the guard keeps, or that never
+  started, keeps its label.
 
 `state/rex-config` reloads Rex where the module or `init.lua` changes ([The config](#the-config)).
 
