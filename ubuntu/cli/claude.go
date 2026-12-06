@@ -38,6 +38,7 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 				", which the guest and each fork of it mount. It refuses a projects directory that holds files ("+
 				claudeReadme+"#shared-with-the-forks).", claude.SharedParts),
 		claudeRecord(p),
+		claudeSession(p),
 		claudeProcedure(p, u, "plugins", "install the toolkit's plugins and add the marketplaces that claude lacks",
 			"It adds the toolkit's marketplace where claude lists none of its name, and installs at user scope each "+
 				"plugin that claude does not list as enabled there. It then adds each marketplace of WS_CLAUDE_MARKETPLACES "+
