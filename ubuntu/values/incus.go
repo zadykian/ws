@@ -10,6 +10,7 @@ import (
 
 	"github.com/zadykian/ws/internal/cablenet"
 	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/internal/tailnet"
 )
 
 // Incus is roles/incus's keys, which a host reads alone.
@@ -33,7 +34,7 @@ type Incus struct {
 // ranges, link-local, multicast and the limited broadcast. The egress ACL drops them, and the host's
 // global addresses outside them, as a cloud VM's public one, so that no guest reaches its services.
 var PrivateRanges = []string{
-	"10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4",
+	"10.0.0.0/8", tailnet.Range.String(), "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4",
 	"255.255.255.255/32",
 }
 
@@ -52,10 +53,6 @@ func inPrivateRanges(subnet netip.Prefix) bool {
 
 // IsPrivate reports whether addr lies in one of PrivateRanges.
 func IsPrivate(addr netip.Addr) bool { return inPrivateRanges(netip.PrefixFrom(addr, 32)) }
-
-// slotRange is the range of the hosts' slots, which no guest's subnet may overlap: the table of
-// sources drops a guest's claim on it.
-const slotRange = "10.99.0.0/20"
 
 // BridgeSubnet is the bridge's subnet, as 10.100.0.0/24, which its address gives. A template reads
 // it, so a file names the range that the values set.
@@ -97,8 +94,9 @@ func (i Incus) SlotText() string {
 	return strconv.Itoa(*i.Slot)
 }
 
-// SlotRange is the range of the hosts' slots, which a guest may not claim as its source.
-func (Incus) SlotRange() string { return slotRange }
+// SlotRange is the range of the hosts' slots, which a guest may not claim as its source and no
+// guest's subnet may overlap.
+func (Incus) SlotRange() string { return slot.Range.String() }
 
 // defaultIncus is what a host runs with where its file names none: a bridge at 10.100.0.1/24, and
 // public resolvers.
@@ -127,8 +125,8 @@ func (i Incus) check() error {
 	if !inPrivateRanges(bridge) {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s is outside the private ranges, which the guests' ACL drops: a guest would reach the host", i.BridgeAddress)
 	}
-	if slots := netip.MustParsePrefix(slotRange); bridge.Overlaps(slots) {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the hosts' slots", i.BridgeAddress, slotRange)
+	if bridge.Overlaps(slot.Range) {
+		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the hosts' slots", i.BridgeAddress, slot.Range)
 	}
 	if bridge.Overlaps(cablenet.Net) {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the cable's subnet", i.BridgeAddress, cablenet.Net)

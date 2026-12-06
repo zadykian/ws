@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/tailnet"
 )
 
 // netfilterOff is tailscaled's NetfilterMode for --netfilter-mode=off.
@@ -70,8 +71,8 @@ func read(ctx context.Context, m effect.Machine) (node, error) {
 
 // joined reports whether the node is up under the tag, which the up command's key sets.
 func (n node) joined() bool {
-	return n.installed && n.status.BackendState == "Running" && slices.Contains(n.status.Self.Tags, Tag) &&
-		slices.Equal(n.prefs.AdvertiseTags, []string{Tag})
+	return n.installed && n.status.BackendState == "Running" && slices.Contains(n.status.Self.Tags, tailnet.HostTag) &&
+		slices.Equal(n.prefs.AdvertiseTags, []string{tailnet.HostTag})
 }
 
 // differences lists each setting of the node that is not the role's, said as a reason. The route is
@@ -84,7 +85,7 @@ func (n node) differences(route string) []string {
 	case n.status.BackendState != "Running":
 		return []string{"the node is " + n.status.BackendState + ", not Running"}
 	case !n.joined():
-		return []string{"the node does not hold the tag " + Tag}
+		return []string{"the node does not hold the tag " + tailnet.HostTag}
 	}
 	var diff []string
 	if *n.prefs.NetfilterMode != netfilterOff {

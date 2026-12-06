@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
 )
 
 // The client's two reads, as the fake machine names them.
@@ -79,7 +80,7 @@ func TestAClientThatGivesNoJSONFailsWithNoOutput(t *testing.T) {
 	if err == nil || strings.Contains(err.Error(), "made-up-leak") {
 		t.Errorf("err = %v, want a failure that holds no output", err)
 	}
-	m = nodeMachine(statusJSON("Running", Tag), []byte("privkey:made-up-leak"))
+	m = nodeMachine(statusJSON("Running", tailnet.HostTag), []byte("privkey:made-up-leak"))
 	_, err = read(t.Context(), m)
 	if err == nil || strings.Contains(err.Error(), "made-up-leak") {
 		t.Errorf("prefs: err = %v, want a failure that holds no output", err)
@@ -87,7 +88,7 @@ func TestAClientThatGivesNoJSONFailsWithNoOutput(t *testing.T) {
 }
 
 func TestPrefsThatLackASettingFail(t *testing.T) {
-	m := nodeMachine(statusJSON("Running", Tag), []byte(`{"AdvertiseTags": ["tag:ws-host"]}`))
+	m := nodeMachine(statusJSON("Running", tailnet.HostTag), []byte(`{"AdvertiseTags": ["tag:ws-host"]}`))
 	if _, err := read(t.Context(), m); err == nil {
 		t.Error("prefs without CorpDNS, RouteAll or NetfilterMode read as settled")
 	}
@@ -107,7 +108,7 @@ func TestDifferencesAreOneForEachSetting(t *testing.T) {
 		"masquerade":     {prefsWith(`"NoSNAT": false, "AdvertiseRoutes": null`), "the node masquerades the subnet routes it serves"},
 		"other routes":   {prefsWith(`"NoSNAT": true, "AdvertiseRoutes": ["10.99.3.0/24"]`), "the advertised routes are others"},
 	} {
-		n, err := read(t.Context(), nodeMachine(statusJSON("Running", Tag), c.prefs))
+		n, err := read(t.Context(), nodeMachine(statusJSON("Running", tailnet.HostTag), c.prefs))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,7 +116,7 @@ func TestDifferencesAreOneForEachSetting(t *testing.T) {
 			t.Errorf("%s: differences = %q, want %q", name, d, c.want)
 		}
 	}
-	n, _ := read(t.Context(), nodeMachine(statusJSON("Running", Tag), prefsJSON(0, false, false, "false")))
+	n, _ := read(t.Context(), nodeMachine(statusJSON("Running", tailnet.HostTag), prefsJSON(0, false, false, "false")))
 	if d := n.differences(""); len(d) != 0 {
 		t.Errorf("a node of the role's settings differs: %q", d)
 	}
@@ -127,7 +128,7 @@ func TestANodeWithNoTagOrAnotherDiffers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d := n.differences(""); len(d) != 1 || !strings.Contains(d[0], Tag) {
+		if d := n.differences(""); len(d) != 1 || !strings.Contains(d[0], tailnet.HostTag) {
 			t.Errorf("tags %q: differences = %q, want the tag", tags, d)
 		}
 	}

@@ -7,11 +7,9 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/macos/internal/tscli"
 )
-
-// HostTag is the tag that the policy gives each ws host, and that a node needs to count as one.
-const HostTag = "tag:ws-host"
 
 // Link is the path from the Mac to a host's node.
 type Link int
@@ -53,13 +51,13 @@ func Read(ctx context.Context, m effect.Machine) Status {
 }
 
 // Host returns the node of the ws host called name, whose hostname is that name in any case and
-// whose tags hold [HostTag]. A member's own device of that name is so none. Of two such nodes it
+// whose tags hold [tailnet.HostTag]. A member's own device of that name is so none. Of two such nodes it
 // takes the online one, else the lower address. The text of ssh's file so stays while the host
 // sleeps. Its address is its first IPv4 one.
 func (s Status) Host(name string) (Node, bool) {
 	var found []Node
 	for _, p := range s.peers {
-		if !strings.EqualFold(p.HostName, name) || !slices.Contains(p.Tags, HostTag) {
+		if !strings.EqualFold(p.HostName, name) || !slices.Contains(p.Tags, tailnet.HostTag) {
 			continue
 		}
 		if addr, ok := firstIPv4(p.TailscaleIPs); ok {

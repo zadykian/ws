@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -17,9 +18,6 @@ const (
 	tailnetDescription = "the tailnet reaches its guest's address in the host's slot"
 	hostSSHDescription = "the host reaches its guest's ssh"
 )
-
-// tailnet is Tailscale's range of device addresses, which the host forwards to a guest unchanged.
-const tailnet = "100.64.0.0/10"
 
 // IngressACL holds two allows for each guest, to its bridge and routed addresses. One lets the
 // tailnet's range reach them. The other lets the host's bridge address reach TCP 22, for an ssh
@@ -34,7 +32,7 @@ func IngressACL(m effect.Machine, in values.Incus) object.Object {
 		to := strings.Join([]string{g.Address, routed}, ",")
 		rules = append(rules,
 			map[string]any{
-				"action": "allow", "state": "enabled", "source": tailnet, "destination": to,
+				"action": "allow", "state": "enabled", "source": tailnet.Range.String(), "destination": to,
 				"description": g.Name + ": " + tailnetDescription,
 			},
 			map[string]any{
