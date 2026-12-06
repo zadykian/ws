@@ -24,9 +24,9 @@ var unitName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
 // kindsOn holds the systems that each kind runs on, by its table's name in a spec. A kind of
 // Linux's alone reads apt, dpkg, systemd, sysfs or /proc, which macOS lacks, so that there it would
-// read in sync having done nothing. launchd is macOS's own. A new kind is an entry here.
+// read in sync having done nothing. A new kind is an entry here.
 var kindsOn = map[string][]System{
-	"file": {Linux, MacOS}, "state": {Linux, MacOS}, "tree": {Linux, MacOS}, "launchd": {MacOS},
+	"file": {Linux, MacOS}, "state": {Linux, MacOS}, "tree": {Linux, MacOS},
 	"deb": {Linux}, "binary": {Linux}, "packages": {Linux}, "dkms": {Linux}, "service": {Linux},
 	"guard": {Linux}, "compose": {Linux}, "credential": {Linux},
 }

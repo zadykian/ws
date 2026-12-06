@@ -65,7 +65,9 @@ alone runs.
 A host sets up ufw in `mise.host.toml`: incoming denied, outgoing allowed, and the rule `ssh` for
 TCP 22. mise merges rules by name. So `TestFirewallLetsSSHIn` holds that rule whole, and
 `TestFirewallSSHRuleIsSecuritysAlone` holds that no other file names it or port 22. A role that
-needs a port opens it by a unit of its own, as docker's `state/docker-dns` does.
+needs a fixed port opens it by a rule of its own in its `mise.host.toml`, named for the role, as
+[tailscale](../tailscale/README.md#the-port) does. A rule that is a value, or names more than a
+port, stays a unit, as docker's `state/docker-dns` does.
 
 ufw stays on at every host, a cloud VM too, and no flag turns it off: a flag would not be kept
 between runs. Its incoming default shuts a guest's way into the host. Its rules do a cloud VM no

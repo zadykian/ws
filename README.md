@@ -23,7 +23,8 @@ it has any:
   opens them, and seals credentials for the host's services. A guest's run removes its clone of old.
 - [`cable`](ubuntu/roles/cable): the host's end of a cable to the Mac, as units.
 - [`tailscale`](ubuntu/roles/tailscale): Tailscale from its apt repository on a host, with UDP 41641
-  in, and its join by an OAuth client's secret, as units. The tailnet's policy, as a file.
+  in as mise's config, and its join by an OAuth client's secret, as a unit. The tailnet's policy,
+  as a file.
 - [`ikeward`](ubuntu/roles/ikeward): ikeward's IKEv2 VPN on a host, where a profile is given, as
   units. The VPN's resolver on the one guest that reaches it.
 - [`nvidia`](ubuntu/roles/nvidia): NVIDIA's headless driver from Ubuntu's archive, on a machine with an

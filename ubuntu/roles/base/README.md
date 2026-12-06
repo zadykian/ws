@@ -54,7 +54,8 @@ tzlocal. A locale that glibc lacks, or a zone with no file, fails the plan
 ## Unattended upgrades
 
 The stock `50unattended-upgrades`, left unchanged, installs Ubuntu's security updates daily, and
-[devtools](../devtools/README.md#gh) allows gh's releases, and [the PPA's origin](#git) git's. `/etc/apt/apt.conf.d/20auto-upgrades`
+[devtools](../devtools/README.md#gh) allows gh's releases, [the PPA's origin](#git) git's, and
+[tailscale](../tailscale/README.md#the-package) Tailscale's. `/etc/apt/apt.conf.d/20auto-upgrades`
 holds the settings the package writes when its question is answered yes, under the role's header.
 ucf, which keeps the file for the package, takes the header for a change made by hand. So an
 upgrade of unattended-upgrades that ships other settings asks which file to keep, and keeps the
