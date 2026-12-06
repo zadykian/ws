@@ -39,9 +39,9 @@ func TestCheckNamesEachBadKeyWithItsFileOnce(t *testing.T) {
 
 func TestCheckNamesAServerFileThatLacksItsPair(t *testing.T) {
 	m := machineWith("ws")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_LAN", "10.88.0.0/24"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_REMOTE_PORT", "22"))
 	err := Check(m, dirPath)
-	if want := "WS_LAN and WS_LAN_ADDRESS go together"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "WS_REMOTE_PORT needs WS_REMOTE"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("Check = %v, want %q", err, want)
 	}
 }

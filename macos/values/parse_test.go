@@ -12,14 +12,14 @@ func TestParse(t *testing.T) {
 		errs       []Error
 	}{
 		{"empty", "", Conf{Target: "lan", Slot: "0"}, nil},
-		{"values", "WS_TARGET: 'lan'\nWS_TUNNEL_PORT: 1\n",
-			Conf{Target: "lan", Slot: "0", Port: "1"}, nil},
+		{"values", "WS_TARGET: 'lan'\nWS_CABLE_PORT: en1\n",
+			Conf{Target: "lan", Slot: "0", CablePort: "en1"}, nil},
 		{"quotes", "WS_CABLE_SERVICE: \"USB LAN\"\nWS_CABLE_PORT: 'en1'", Conf{Target: "lan", Slot: "0",
 			CableService: "USB LAN", CablePort: "en1"}, nil},
 		{"comments", "# a\n\n  \t# b\n", Conf{Target: "lan", Slot: "0"}, nil},
-		{"later line", "WS_TUNNEL_PORT: 1\nWS_TUNNEL_PORT: 2\n", Conf{Target: "lan", Slot: "0"},
-			[]Error{{2, "WS_TUNNEL_PORT is set already, on line 1"}}},
-		{"empty values", "WS_SLOT:\nWS_TARGET: \"\"\nWS_TUNNEL_PORT: ~\n", Conf{Target: "lan", Slot: "0"}, nil},
+		{"later line", "WS_CABLE_PORT: 1\nWS_CABLE_PORT: 2\n", Conf{Target: "lan", Slot: "0"},
+			[]Error{{2, "WS_CABLE_PORT is set already, on line 1"}}},
+		{"empty values", "WS_SLOT:\nWS_TARGET: \"\"\nWS_CABLE_PORT: ~\n", Conf{Target: "lan", Slot: "0"}, nil},
 		{"cloud", Text("WS_TARGET", "cloud", "WS_REMOTE", "h", "WS_REMOTE_PORT", "22"), Conf{Target: "cloud", Slot: "0", Remote: "h", RemotePort: "22"}, nil},
 		{"slot", Text("WS_SLOT", "15"), Conf{Target: "lan", Slot: "15"}, nil},
 		{"empty slot", "WS_SLOT:\n", Conf{Target: "lan", Slot: "0"}, nil},
@@ -41,23 +41,23 @@ func TestParse(t *testing.T) {
 			[]Error{{1, "unknown key WS_PORT"}}},
 		{"the removed name", Text("WS_GIT_NAME", "Ada", "WS_GIT_EMAIL", "a@b.c"), Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "unknown key WS_GIT_NAME"}, {2, "unknown key WS_GIT_EMAIL"}}},
-		{"not a line", "WS_TUNNEL_PORT\n", Conf{Target: "lan", Slot: "0"},
+		{"not a line", "WS_CABLE_PORT\n", Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, oneLine}}},
 		{"a lower-case key", "ws_slot: 1\n", Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "unknown key ws_slot"}}},
-		{"not YAML", "WS_TUNNEL_PORT: a: b\n", Conf{Target: "lan", Slot: "0"},
+		{"not YAML", "WS_CABLE_PORT: a: b\n", Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "not YAML: mapping values are not allowed in this context"}}},
-		{"a list", "WS_TUNNEL_PORT: [1]\n", Conf{Target: "lan", Slot: "0"},
-			[]Error{{1, "WS_TUNNEL_PORT takes one value, not a list or a table"}}},
+		{"a list", "WS_CABLE_PORT: [1]\n", Conf{Target: "lan", Slot: "0"},
+			[]Error{{1, "WS_CABLE_PORT takes one value, not a list or a table"}}},
 		{"the server's YAML list", "WS_IKEWARD_DOMAINS: [a.test, b.test]\n", Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "WS_IKEWARD_DOMAINS takes one value, not a list or a table"}}},
 		{"ikeward's lists on a line", "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: a.test b.test\nWS_IKEWARD_FLOORS: 10.20.0.0/16 10.30.0.0/16\n",
 			Conf{Target: "lan", Slot: "0", IkewardDNS: "10.20.0.53", IkewardDomains: "a.test b.test", IkewardFloors: "10.20.0.0/16 10.30.0.0/16"}, nil},
-		{"the old line", "WS_TUNNEL_PORT=1\n", Conf{Target: "lan", Slot: "0"},
+		{"the old line", "WS_CABLE_PORT=1\n", Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, oneLine}}},
 		{"a bare blank", "WS_CABLE_SERVICE: USB LAN\n", Conf{Target: "lan", Slot: "0",
 			CableService: "USB LAN"}, nil},
-		{"CRLF line ends", "WS_TUNNEL_PORT: 2\r\nWS_SLOT: 1\r\n", Conf{Target: "lan", Slot: "1", Port: "2"}, nil},
+		{"CRLF line ends", "WS_CABLE_PORT: 2\r\nWS_SLOT: 1\r\n", Conf{Target: "lan", Slot: "1", CablePort: "2"}, nil},
 	}
 	for _, tt := range tests {
 		got, errs := Parse(tt.text)
@@ -71,10 +71,10 @@ func TestParse(t *testing.T) {
 }
 
 func TestLines(t *testing.T) {
-	if _, errs := Lines(Text("WS_LAN", "10.88.0.0/24")); len(errs) != 0 {
+	if _, errs := Lines(Text("WS_REMOTE_PORT", "22")); len(errs) != 0 {
 		t.Errorf("Lines refused a key that goes with another: %v", errs)
 	}
-	if _, errs := Parse(Text("WS_LAN", "10.88.0.0/24")); len(errs) != 1 {
+	if _, errs := Parse(Text("WS_REMOTE_PORT", "22")); len(errs) != 1 {
 		t.Errorf("Parse took a key that goes with another: %v", errs)
 	}
 }
@@ -84,7 +84,7 @@ func TestValue(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
-	for name, want := range map[string]string{"WS_REMOTE": "r.example", "WS_TARGET": "lan", "WS_LAN": "", "NOT_A_KEY": ""} {
+	for name, want := range map[string]string{"WS_REMOTE": "r.example", "WS_TARGET": "lan", "WS_REMOTE_PORT": "", "NOT_A_KEY": ""} {
 		if got := c.Value(name); got != want {
 			t.Errorf("Value(%s) = %q; want %q", name, got, want)
 		}

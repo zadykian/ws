@@ -10,22 +10,19 @@ func TestPairs(t *testing.T) {
 		return Text("WS_IKEWARD_DNS", dns, "WS_IKEWARD_DOMAINS", domains, "WS_IKEWARD_FLOORS", floors)
 	}
 	tests := []struct{ name, text, want string }{
-		{"lan alone", Text("WS_LAN", "10.88.0.0/24"), "WS_LAN and WS_LAN_ADDRESS go together"},
-		{"address alone", Text("WS_LAN_ADDRESS", "10.88.0.2"), "WS_LAN and WS_LAN_ADDRESS go together"},
-		{"lan and address", Text("WS_LAN", "10.88.0.0/24", "WS_LAN_ADDRESS", "10.88.0.2"), ""},
-		{"network's own", Text("WS_LAN", "10.88.0.0/24", "WS_LAN_ADDRESS", "10.88.0.0"), "WS_LAN_ADDRESS=10.88.0.0 is not a host's"},
-		{"outside", Text("WS_LAN", "10.88.0.0/24", "WS_LAN_ADDRESS", "10.89.0.2"), "inside WS_LAN, 10.88.0.0/24"},
 		{"port alone", Text("WS_REMOTE_PORT", "22"), "WS_REMOTE_PORT needs WS_REMOTE"},
 		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_PORT"},
 		{"cloud ok", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b", "WS_REMOTE_PORT", "22"), ""},
-		{"cloud with lan", Text(
+		{"cloud with a cable", Text(
 			"WS_TARGET", "cloud",
 			"WS_REMOTE", "a.b",
 			"WS_REMOTE_PORT", "22",
-			"WS_LAN", "10.88.0.0/24",
-			"WS_LAN_ADDRESS", "10.88.0.2",
 			"WS_CABLE_PORT", "en1",
-		), "has another target's key: WS_LAN WS_CABLE_PORT (macos"},
+		), "has another target's key: WS_CABLE_PORT (macos"},
+		{"lan with a remote", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b"),
+			"has another target's key: WS_REMOTE (macos"},
+		{"lan with a remote and its port", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b", "WS_REMOTE_PORT", "22"),
+			"has another target's key: WS_REMOTE WS_REMOTE_PORT (macos"},
 		{"ikeward set", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
 			"WS_IKEWARD_FLOORS", "10.20.0.0/16"), ""},
 		{"ikeward dns alone", Text("WS_IKEWARD_DNS", "10.20.0.53"),

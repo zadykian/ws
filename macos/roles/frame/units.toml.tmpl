@@ -1,4 +1,4 @@
-# The Mac's frame's own unit. A LaunchDaemon run by root must trust the ws it runs. mise runs
+# The Mac's frame's own unit. Root runs ws, so ws must be root's. mise runs
 # /usr/local/bin/ws itself, the file install.sh writes. This unit keeps its owner and mode,
 # root:wheel and 0755, with no copy. Its line sits at the root, so that a run from /opt/ws calls the
 # read hook too. The check runs as the user, as each read on the Mac does. A missing file fails the

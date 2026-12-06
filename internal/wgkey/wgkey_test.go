@@ -47,14 +47,3 @@ func TestPublic(t *testing.T) {
 		t.Error("Public took a short key")
 	}
 }
-
-func TestHex(t *testing.T) {
-	got, err := Hex(public)
-	want := "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a"
-	if err != nil || got != want {
-		t.Errorf("Hex = %q, %v; want %q", got, err, want)
-	}
-	if _, err := Hex(public[:40]); err == nil {
-		t.Error("Hex took a key of the wrong size")
-	}
-}

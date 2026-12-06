@@ -223,8 +223,7 @@ guest.
 
 - Where: the Mac, once ws and seward are released and the first run is done. The login and GitHub
   checks also need the keys on GitHub ([the runbook](../runbook.md#github)), root on ws to have
-  imported them ([the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand)), and the tunnel
-  up ([The tunnel](../runbook.md#the-tunnel)). Make a commit by hand that `ws-sign` signs, and push
+  imported them ([the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand)). Make a commit by hand that `ws-sign` signs, and push
   it to a scratch branch. Run `keys.sh REPO SHA` as the user in a terminal of the login session,
   where alone a key signs. Run it inside the clone that holds the commit, as git refuses root's
   `/opt/ws`. `keys.sh` alone reads all but the commit.

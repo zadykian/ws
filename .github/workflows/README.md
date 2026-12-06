@@ -137,18 +137,9 @@ exit 0 after the first run,
 a second run must call no sudo, and `/usr/local/bin/ws` must be root:wheel at 755. A spec whose
 unit no line names must fail the plan, and so must a plan from `/opt/ws` with every unit in sync.
 After the first run the firewall must be on and block all incoming ([the Mac's firewall](../../macos/roles/firewall/README.md)).
-The cases after it, whose stand-ins listen on loopback, pass unchanged under it.
 Case 29 must find Rex's app in `/Applications` and the font's file in `~/Library/Fonts`, each from
 a cask that mise manages ([rex](../../macos/roles/rex/README.md)).
-The job's server file is made in case 20. Without ws's WireGuard key, the
-bootstrap must make the Mac's key, with `/etc/ws/tunnel.pub` its public half, and load no daemon,
-and `ssh -G ws` gives the fallback, `ws.local`.
-With a stand-in's key it must load and run the daemon, which runs `/usr/local/bin/ws`. A second
-run must call no sudo, and its plan exit 0. The stand-in for ws is a second wireguard-go on the
-runner, with the Mac's key as its peer. It answers on loopback both as the LAN and as
-`WS_REMOTE`, and `ws macos tunnel status` must show a handshake on each in turn. The daemon
-must take the SIGHUPs for a new `tunnel.conf` in place, with the same pid, and `ws macos tunnel
-loaded` must pass ([client-ws-checks.sh](../client-ws-checks.sh)).
+The job's server file is made in case 20.
 With `WS_CABLE_SERVICE` empty, `ws macos cable` must print nothing. Set, it must run one
 `networksetup -setmanual`, a stand-in's, through sudo, and then none. It must warn of a disabled
 service. It must stop on one networksetup lacks, or one with a router outside the cable's `/30`.
@@ -156,8 +147,8 @@ It must stop too on a `-setmanual` that fails or changes nothing, and name what 
 ([client-setup-checks.sh](../client-setup-checks.sh)).
 The cases of the keys run mise's bootstrap and read the files it writes
 ([56-keys.sh](../client/56-keys.sh)). A refusal must fail the bootstrap and its plan with its
-reason, and change no file. With the server's `WS_LAN_ADDRESS` dropped, the plan
-must fail and name it and its file, as the frame's check of the values does
+reason, and change no file. A `WS_REMOTE_PORT` added to the LAN host's file must fail the plan.
+It names the key and its file, as the frame's check of the values does
 ([89-values-check.sh](../client/89-values-check.sh)). `ssh -G` must give `ws` seward's login key
 `~/.ssh/ws-auth.pub` and its socket `~/.ssh/seward.sock` alone, by three lines in `/etc/ws/ssh_config`
 with no file key's, as the runner runs no sshd
@@ -175,8 +166,7 @@ no install runs. `on` must run ikeward's `on`, and `off` where that fails. `stat
 VPN, and `uninstall` run `off` before ikeward's own. mise's binary goes back after
 ([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Then one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
-([96-converged.sh](../client/96-converged.sh)). Where wireguard-go makes no utun, the job fails, as the
-daemon's device makes a utun too.
+([96-converged.sh](../client/96-converged.sh)).
 
 ## The rules
 
