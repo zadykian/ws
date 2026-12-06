@@ -32,6 +32,17 @@ function ws.dir()
     return "/root"
 end
 
+-- guest raises where the action's pane is no guest's. A guest's Rex is root's alone, so its shell is
+-- root's, and a key pressed in a Mac session makes nothing. An action that no pane runs passes.
+function ws.guest()
+    local ok, process = pcall(rex.block.call, "com.superlogical.terminal", "process")
+    local child = ok and type(process) == "table" and process.child
+    local uid = type(child) == "table" and tonumber(child.user_id)
+    if uid and uid ~= 0 then
+        error("run this in a guest's session: this pane's shell is not root's")
+    end
+end
+
 -- rexrun runs rex with args and returns what it printed. It raises where rex fails.
 function ws.rexrun(args)
     local argv = { rexbin }
@@ -89,6 +100,7 @@ rex.action({
     name = "ws_forked_claude",
     title = "New forked Claude session",
     run = function()
+        ws.guest()
         local label = ws.label()
         local session, err = rex.call("session.create", {
             label = label,
@@ -111,33 +123,40 @@ rex.action({
 })
 rex.bind("ctrl+cmd+n", "ws_forked_claude")
 
--- The line of each forked pane that shows a shell is typed again, so one key follows a reboot.
--- A label is left where any of its panes runs a program or fails its read, as its fork may be
--- live. The first pane of each other label takes the line.
-rex.action({
-    name = "ws_reenter_forks",
-    title = "Re-enter the forked sessions",
-    run = function()
-        local labels, first, busy, entered = {}, {}, {}, {}
-        for _, pane in ipairs(ws.forked_panes()) do
-            local ok, idle = pcall(ws.at_prompt, pane.id)
-            if not (ok and idle) then
-                busy[pane.label] = true
-            elseif first[pane.label] == nil then
-                first[pane.label] = pane.id
-                labels[#labels + 1] = pane.label
+-- The re-entry reads panes by the package's rex, which the Mac lacks. It walks a guest's server
+-- alone, so the Mac defines neither the action nor its key.
+local present = io.open(rexbin)
+if present then
+    present:close()
+    -- The line of each forked pane that shows a shell is typed again, so one key follows a reboot.
+    -- A label is left where any of its panes runs a program or fails its read, as its fork may be
+    -- live. The first pane of each other label takes the line.
+    rex.action({
+        name = "ws_reenter_forks",
+        title = "Re-enter the forked sessions",
+        run = function()
+            ws.guest()
+            local labels, first, busy, entered = {}, {}, {}, {}
+            for _, pane in ipairs(ws.forked_panes()) do
+                local ok, idle = pcall(ws.at_prompt, pane.id)
+                if not (ok and idle) then
+                    busy[pane.label] = true
+                elseif first[pane.label] == nil then
+                    first[pane.label] = pane.id
+                    labels[#labels + 1] = pane.label
+                end
             end
-        end
-        for _, label in ipairs(labels) do
-            -- A pane closed since its read fails alone: the labels after it still get the line.
-            local send = { "block", "send", "-b", first[label], ws.line(label) .. "\n" }
-            if not busy[label] and pcall(ws.rexrun, send) then
-                entered[#entered + 1] = label
+            for _, label in ipairs(labels) do
+                -- A pane closed since its read fails alone: the labels after it still get the line.
+                local send = { "block", "send", "-b", first[label], ws.line(label) .. "\n" }
+                if not busy[label] and pcall(ws.rexrun, send) then
+                    entered[#entered + 1] = label
+                end
             end
-        end
-        return table.concat(entered, " ")
-    end,
-})
-rex.bind("ctrl+cmd+r", "ws_reenter_forks")
+            return table.concat(entered, " ")
+        end,
+    })
+    rex.bind("ctrl+cmd+r", "ws_reenter_forks")
+end
 
 return ws
