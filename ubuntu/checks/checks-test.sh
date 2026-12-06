@@ -58,6 +58,12 @@ forks() { (
     ws=$tmp/bin/ws
     "$@"
 ); }
+mirrors() { (
+    # shellcheck disable=SC1091 # the path is the test's variable
+    . "$dir/mirrors.sh"
+    ws=$tmp/bin/ws
+    "$@"
+); }
 
 # ufw's added rules: the roles' own, then a rule of no role's.
 cat >"$tmp/ufw-added" <<'UFW'
