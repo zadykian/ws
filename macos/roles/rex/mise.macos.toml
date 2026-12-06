@@ -1,5 +1,8 @@
 # Rex's app and the font that Zed's settings name, as mise's casks, which need no Homebrew. A cask
-# takes the latest alone, and Rex then updates itself. The app's hosts and settings stay its own.
+# takes the latest alone, and Rex then updates itself. The app's hosts and settings stay its own,
+# and ws adds its Lua module and the line that loads it.
 [bootstrap.packages]
 "brew-cask:rex-app" = "latest"
 "brew-cask:font-jetbrains-mono-nerd-font" = "latest"
+"ws:file/rex-module" = "in-sync"
+"ws:file/rex-init" = "in-sync"
