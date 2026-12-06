@@ -22,8 +22,6 @@ WS_LAN_ADDRESS: 10.88.1.10
 WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
 WS_REMOTE: ws.example.com
 WS_REMOTE_PORT: 22022
-WS_TUNNEL_NETWORKS: 10.20.0.0/16 198.51.100.0/24
-WS_RESOLVERS: example.internal=10.20.0.53,10.20.0.54
 WS_IKEWARD_DNS: 10.30.0.53
 WS_IKEWARD_DOMAINS: corp.example lab.corp.example
 WS_IKEWARD_FLOORS: 10.30.0.0/16 192.0.2.0/24
@@ -59,7 +57,7 @@ several and no flag, it refuses and lists them. `WS_SLOT`, from 0 to 15, is the 
 slot. A file with no `WS_SLOT` holds slot 0. Give each server the smallest slot that no other
 holds, as the check refuses a clash. `WS_TUNNEL_PORT` is 51820, or 51820 plus the slot behind a
 router that another server shares, or the next port up that none of those takes. The default of
-`WS_REMOTE_PORT` follows 22022 likewise. A LAN and `WS_TUNNEL_NETWORKS` stay clear of the slots'
+`WS_REMOTE_PORT` follows 22022 likewise. A LAN stays clear of the slots'
 `10.99.0.0/20`. A directory of a bad name that holds A server's `values.yml` is refused too. Where
 another server's file names a `WS_CABLE_SERVICE`, leave a server's own empty.
 
@@ -72,7 +70,7 @@ takes on the Mac, from the profile of the server whose file holds them. No comma
   refuses a loopback, link-local, multicast or broadcast one, and `0.0.0.0`.
 - `WS_IKEWARD_DOMAINS` are the domains whose names go to it, split by blanks, each once and in
   lower case.
-- `WS_IKEWARD_FLOORS` are the networks that ikeward holds while on and that the daemons yield,
+- `WS_IKEWARD_FLOORS` are the networks that ikeward holds while on,
   split by blanks, each once. Each is clear of the cable's network and the slots', and the
   resolver lies in one. A floor takes every range the VPN grants, as ikeward routes a grant
   inside a floor alone. Each is a /8 to a /31, as ikeward's install refuses the rest, and the
@@ -84,21 +82,14 @@ takes on the Mac, from the profile of the server whose file holds them. No comma
   as an address, cuts that path to the server until `off`.
 
 The three come together, each on one line: a YAML list is refused, and a value of blanks alone
-counts as none. A domain that the server's own
-`WS_RESOLVERS` names too must name `WS_IKEWARD_DNS` there, and so for another server's, as the next
-section says. The keys are a server's, never the Mac's.
+counts as none. The keys are a server's, never the Mac's.
 
 ## What two servers may not share
 
 `mise -C /opt/ws/macos bootstrap` reads every server's file, and refuses a server whose file
-takes what another's takes. Each of the two refuses until one changes, in its own file's words:
+takes what another's takes. Each refuses until one changes, in its own file's words:
 
-- `WS_TUNNEL_NETWORKS`: a network that overlaps one of the other's, as a network goes through one
-  server's tunnel.
-- `WS_RESOLVERS`: a domain the other names, as `/etc/resolver` holds one file a domain.
-- `WS_IKEWARD_DNS`: a VPN of its own, as ikeward serves the profile of one server. A domain of
-  `WS_IKEWARD_DOMAINS` that the other's `WS_RESOLVERS` names, or the reverse, must name the VPN's
-  `WS_IKEWARD_DNS` there. A file that answers a domain both ways is ws's own, and ikeward leaves it.
+- `WS_IKEWARD_DNS`: a VPN of its own, as ikeward serves the profile of one server.
 - `WS_CABLE_SERVICE`: a cable the other names. Leave it empty in all but one server's file: the
   cable reaches that server alone ([the tunnel](../roles/tunnel/README.md#the-cable)).
 - `WS_SLOT`: the other's slot, as each server's tunnel is the subnet of its slot.
@@ -107,8 +98,7 @@ takes what another's takes. Each of the two refuses until one changes, in its ow
 
 A file of another server that is refused fails the frame's check of the values first, then each
 unit that reads the servers' files, in a plan too. The error names the server and
-`ws macos remove NAME`. The units read every
-server's file, and the networks' unit would remove the resolver files of one it cannot read.
+`ws macos remove NAME`.
 
 ## The servers
 

@@ -10,9 +10,8 @@ import (
 const vpnHost = labAndBuild + "WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWARD_DNS: 10.20.0.53\n" +
 	"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
 
-// privateLab is lab's own file with the switch and a peer that it forwards.
-const privateLab = "WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_TUNNEL_PORT: 51821\nWS_PRIVATE_NETWORK: true\n" +
-	"WS_IKEWARD_FORWARD_FROM: [10.99.1.2]\n"
+// privateLab is lab's own file with the switch.
+const privateLab = "WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_TUNNEL_PORT: 51821\nWS_PRIVATE_NETWORK: true\n"
 
 const plainBuild = "WS_TUNNEL_ADDRESS: 10.99.2.1/24\nWS_TUNNEL_PORT: 51822\n"
 
@@ -48,11 +47,6 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 		"no profile": {labAndBuild, privateLab, plainBuild, "no WS_IKEWARD_PROFILE"},
 		"two switches": {vpnHost, privateLab, plainBuild + "WS_PRIVATE_NETWORK: true\n",
 			"WS_PRIVATE_NETWORK is on in lab and build"},
-		"peers without the switch": {vpnHost, plainBuild, "WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_IKEWARD_FORWARD_FROM: [10.99.1.2]\n",
-			"without WS_PRIVATE_NETWORK"},
-		"a malformed peer, no profile": {labAndBuild, "WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_IKEWARD_FORWARD_FROM: [10.99.1.x]\n", plainBuild,
-			`"10.99.1.x", which is not an IPv4 address`},
-		"a peer of no tunnel":     {vpnHost, strings.Replace(privateLab, "10.99.1.2]", "10.99.1.9]", 1), plainBuild, "no peer's address"},
 		"no floor":                {floors("[]"), privateLab, plainBuild, "WS_IKEWARD_FLOORS is empty"},
 		"a floor over the bridge": {floors("[10.20.0.0/16, 10.100.0.0/16]"), privateLab, plainBuild, "the bridge's subnet"},
 		"a floor over the slots":  {floors("[10.0.0.0/8]"), privateLab, plainBuild, "overlaps"},
@@ -125,7 +119,7 @@ func TestTheVPNsGuestsCopyTakesTheHostsResolver(t *testing.T) {
 func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
 	for name, own := range map[string]string{
 		"a block mapping":  privateLab,
-		"a flow mapping":   "{WS_TUNNEL_ADDRESS: 10.99.1.1/24, WS_TUNNEL_PORT: 51821, WS_PRIVATE_NETWORK: true, WS_IKEWARD_FORWARD_FROM: [10.99.1.2]}\n",
+		"a flow mapping":   "{WS_TUNNEL_ADDRESS: 10.99.1.1/24, WS_TUNNEL_PORT: 51821, WS_PRIVATE_NETWORK: true}\n",
 		"a document's end": "---\n# lab\n" + privateLab + "...\n",
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]

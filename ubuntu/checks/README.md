@@ -17,10 +17,10 @@ probe of a guest fails where that guest runs no command.
 
 | Script | Runs | Checks |
 | --- | --- | --- |
-| [host.sh](host.sh) `[CHECK...]` | On the host. | 2 (the host's part), 5 (the host's part), 6, 7, 8 (the host's part), 10. |
+| [host.sh](host.sh) `[CHECK...]` | On the host. | 2 (the host's part), 5, 6, 7, 8 (the host's part), 10. |
 | [guests.sh](guests.sh) `CHECK... [guest=NAME...] [MAC_LAN=ADDRESS]` | On the host. It pushes [guest.sh](guest.sh) into each guest, runs it and removes it. | 1, 2, 3, 9, 11. |
 | [guest.sh](guest.sh) `CHECK...` | In a guest, by `guests.sh`. | The guest's part of 1, 2, 3 and 9. |
-| [mac.sh](mac.sh) | On the Mac, as its user. | 4, and 5's refusal. |
+| [mac.sh](mac.sh) | On the Mac, as its user. | 4. |
 | [lan.sh](lan.sh) `HOST_ADDRESS [GUEST_ADDRESS...]` | On another machine on the LAN. | 8's LAN part. |
 | [host-secrets.sh](host-secrets.sh) `[CHECK...]` | On the host, the real one or a cloud VM. It sources [held.sh](held.sh) for 15. | 12 or 13, by the host's TPM, then 14 and 15. |
 | [scan.sh](scan.sh) `[SINCE] <VALUES` | In a guest, by `host-secrets.sh`, and in `ci` by CI's host job. | 15's seek of the values. |
@@ -81,13 +81,12 @@ GPU.** Again after a driver update and a cold boot.
   In the guest, `fail2ban-client status sshd` lists `10.99.N.2`. Lift it with
   `fail2ban-client set sshd unbanip 10.99.N.2`.
 
-**5. ikeward on the host: the VPN comes up, and nothing that the host forwards reaches it.** This
-reopens the design where it fails.
+**5. ikeward on the host: the VPN comes up, and no guest holds it.** This reopens the design where
+it fails.
 
-- Where: the host, `host.sh 5`, then the Mac, `mac.sh 5 ADDRESS refuse`, ADDRESS being a host of
-  the VPN's network that the Mac sends into a guest's tunnel.
+- Where: the host, `host.sh 5`.
 - It checks: `ikeward status` passes on the host. No guest holds ikeward's binary or link, nor runs
-  strongSwan. The Mac's ping of ADDRESS gets no answer (the `info` line names the Mac's utun).
+  strongSwan.
 - Passes: every line is `ok`.
 
 **6. A snapshot older than the latest restores a wrecked guest.**
@@ -223,8 +222,6 @@ with its own host key and name.**
   to ADDRESS out `ikeward0`, and it reaches ADDRESS:PORT. No other guest resolves NAME or reaches
   ADDRESS:PORT.
 - Passes: every line is `ok`, each time. By hand: `mac.sh 4 NAME` still logs in to that guest.
-  From a peer that its `WS_IKEWARD_FORWARD_FROM` lists, with its tunnel up, `ssh` reaches a host
-  of the VPN through it.
 
 **17. A guest's claude metrics reach the remote collector, with no machine's name.**
 

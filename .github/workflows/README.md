@@ -147,16 +147,9 @@ With a stand-in's key it must load and run the daemon, which runs `/usr/local/bi
 run must call no sudo, and its plan exit 0. The stand-in for ws is a second wireguard-go on the
 runner, with the Mac's key as its peer. It answers on loopback both as the LAN and as
 `WS_REMOTE`, and `ws macos tunnel status` must show a handshake on each in turn. The daemon
-must take the SIGHUPs for a new `tunnel.conf` and its `routes.d` in place, with the same pid. Then
-a network that `ws macos tunnel routes --server ws` adds must be routed into the daemon's
-utun, and a domain `ws macos resolver` adds must show in `scutil --dns`. `ws macos
-tunnel loaded`, `ws macos tunnel routes` and `ws macos resolver` must do the same,
-with `--check` showing the diff and writing nothing ([client-ws-checks.sh](../client-ws-checks.sh)).
-Next, the server's `WS_TUNNEL_NETWORKS` and `WS_RESOLVERS` must give a route and a resolver
-through the bootstrap, each named by `ws macos networks --check` first. The plan after it
-must exit 0, and a fourth nameserver must be refused. Emptied or removed, the keys must take both
-back, and spare a script's own ([client-conf-checks.sh](../client-conf-checks.sh)). With
-`WS_CABLE_SERVICE` empty, `ws macos cable` must print nothing. Set, it must run one
+must take the SIGHUPs for a new `tunnel.conf` in place, with the same pid, and `ws macos tunnel
+loaded` must pass ([client-ws-checks.sh](../client-ws-checks.sh)).
+With `WS_CABLE_SERVICE` empty, `ws macos cable` must print nothing. Set, it must run one
 `networksetup -setmanual`, a stand-in's, through sudo, and then none. It must warn of a disabled
 service. It must stop on one networksetup lacks, or one with a router outside the cable's `/30`.
 It must stop too on a `-setmanual` that fails or changes nothing, and name what differs
@@ -178,11 +171,8 @@ its mode and a copy. An include below them, a second one or a link must stop the
 ([client-git-checks.sh](../client-git-checks.sh)). After a second server's cases, case 95 runs
 [ikeward's commands](../../macos/roles/ikeward/README.md#the-switch) against a stand-in of
 `/usr/local/sbin/ikeward`, which logs its calls and exits as told. CI has no VPN, profile or Nano, so
-no install runs. ws's daemon must leave a network out at `ws macos tunnel yield`, with a reject
-there, and take it back. A yield wider than a network keeps its reject until the take-back, which
-removes it. `on` must refuse while ws has a handshake, and pass by `--force`. It must
-yield before ikeward's `on`, and run `off`'s steps where that fails. `status` must warn while on,
-and `uninstall` run `off`'s steps before ikeward's own. mise's binary goes back after
+no install runs. `on` must run ikeward's `on`, and `off` where that fails. `status` must report the
+VPN, and `uninstall` run `off` before ikeward's own. mise's binary goes back after
 ([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Then one more bootstrap
 must call no sudo, and its plan and `mise dot status --missing` must exit 0
 ([96-converged.sh](../client/96-converged.sh)). Where wireguard-go makes no utun, the job fails, as the

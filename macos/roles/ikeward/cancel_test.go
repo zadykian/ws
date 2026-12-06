@@ -31,11 +31,11 @@ var promptEnds = map[string]error{"sudo's 1": exit(1), "a kill": errors.New("sig
 
 func TestOnReturnsACtrlCAtSudosPromptAsItIs(t *testing.T) {
 	for name, end := range promptEnds {
-		m := switchMachine("none")
+		m := switchMachine()
 		m.Results[statusLine] = effecttest.Result{Out: []byte("sudo: a password is required\n"), Err: end}
 		ctx, cancel := context.WithCancel(context.Background())
 		var out bytes.Buffer
-		err := ikeward.Switch{M: atPrompt{m, cancel}, Out: &out}.On(ctx, "lab", floors, false)
+		err := ikeward.Switch{M: atPrompt{m, cancel}, Out: &out}.On(ctx)
 		if !errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "failing") || out.Len() > 0 {
 			t.Errorf("%s: err = %v, out = %q; want context.Canceled alone", name, err, out.String())
 		}

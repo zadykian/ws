@@ -202,8 +202,7 @@ func TestAMovedYieldRejectsAtTheNewFloorAndLeavesTheOld(t *testing.T) {
 	if !slices.Contains(r.m.runs, "route -q -n add -inet 10.0.0.0/8 127.0.0.1 -reject") {
 		t.Errorf("commands = %q, want the reject at 10.0.0.0/8", r.m.runs)
 	}
-	// The old reject may be another daemon's too: the Yielder removes it, once each daemon took
-	// the yield.
+	// The old reject may be another daemon's too, so the daemon deletes nothing.
 	if slices.Contains(r.m.runs, "route -q -n delete -inet 10.20.0.0/16") || r.m.routes.At(corp) != "reject" {
 		t.Errorf("commands = %q, table at corp = %q, want the old reject left", r.m.runs, r.m.routes.At(corp))
 	}
@@ -245,7 +244,7 @@ func TestStopRemovesNoReject(t *testing.T) {
 	r.reload(ctx)
 	r.m.runs = nil
 	// With the yield, the reject is the other owner's floor as well. Without it, it may be another
-	// daemon's: the Yielder removes it, once each daemon took the yield back.
+	// daemon's, so the daemon leaves it.
 	r.stop()
 	delete(r.m.Files, paths.Yield)
 	r.stop()

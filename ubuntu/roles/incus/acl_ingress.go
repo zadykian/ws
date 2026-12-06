@@ -23,11 +23,10 @@ const (
 const tailnet = "100.64.0.0/10"
 
 // IngressACL holds one allow for each peer of each guest's tunnel, to the guest's own addresses:
-// its address on the bridge and the slot's. A peer of WS_IKEWARD_FORWARD_FROM takes the same: the
-// host sends its packets to the VPN's floors before the guest sees them (tunnel's Forward). A guest
-// in the host's slot has two allows more. One lets the tailnet's range reach its bridge and routed
-// addresses. The other lets the host's bridge address reach its TCP 22, for an ssh jump. Each NIC's default
-// for ingress is drop, so the ACL holds allows alone.
+// its address on the bridge and the slot's. A guest in the host's slot has two allows more. One
+// lets the tailnet's range reach its bridge and routed addresses. The other lets the host's bridge
+// address reach its TCP 22, for an ssh jump. Each NIC's default for ingress is drop, so the ACL
+// holds allows alone.
 func IngressACL(m effect.Machine, in values.Incus, tunnels []values.GuestTunnel) object.Object {
 	rules := []any{}
 	for _, t := range tunnels {
