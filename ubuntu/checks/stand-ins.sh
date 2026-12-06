@@ -120,6 +120,7 @@ cat >"$bin/systemctl" <<'STUB'
 case "$*" in
 "show -p ControlGroup --value ws-fans.service") echo /ws-fans.slice/ws-fans.service ;;
 "show -p InvocationID --value ws-fans.service") echo 5f0c3e7a9d2b4c1e8f6a0b3d7c9e2f41 ;;
+"show -p InvocationID --value ws-forks.service") echo "${FORKS_RUN:-aaa}" ;;
 "show -p ExecMainExitTimestampMonotonic --value ws-secrets-fetch.service") echo "${FETCH_RAN:-0}" ;;
 "show -p Result --value ws-secrets-fetch.service") echo "${FETCH_RESULT:-success}" ;;
 *) exit 1 ;;
@@ -151,8 +152,9 @@ STUB
 # incus pushes a file and runs a guest's script as PUSH and RUN say, and keeps what scan.sh reads in
 # SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
 # A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. A fork's mark is
-# MARK, and the address of its NIC ADDR. ws prints WS_OUT, a line a call, and exits as WS_EXIT
-# says: it lists no guest by default.
+# MARK, its marker file's text MARKER, the SHA-256 of its ws FORK_SHA and the address of its NIC
+# ADDR and its ACLs ACLS. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no
+# guest by default. ws-forks.service's invocation is FORKS_RUN.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
@@ -160,6 +162,9 @@ case "$*" in
 *"fork --name "*-[0-9]" -- "* | *"fork --name "*-[0-9][0-9]" -- "*) exit 64 ;;
 "file push"*) exit "${PUSH:-0}" ;;
 *"cat /etc/ws/fork") echo "${MARK:-}" ;;
+*"ws-check-marker") echo "${MARKER:-}" ;;
+*"sha256sum /usr/local/bin/ws") echo "${FORK_SHA:-}  /usr/local/bin/ws" ;;
+*"security.acls") echo "${ACLS:-ws-egress,ws-ingress}" ;;
 *"device get "*" eth0 ipv4.address") echo "${ADDR:-}" ;;
 *"-- true") exit "${REACH:-0}" ;;
 *"-- mise "*" ls") echo "${TOOLS:-gh 2.83.1}" && exit "${MISE:-0}" ;;
