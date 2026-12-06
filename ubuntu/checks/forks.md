@@ -78,6 +78,37 @@ With the defaults, 19 would make 32 forks. Check 27 sets `idle: 5m` instead, and
   Record: whether the key made a forked session on GUEST's Rex.
 - Unproved here: Zed through the `ProxyCommand`, and the app's key against a guest's session.
 
+**23. After a host's reboot the running forks return, and their disks and sets hold them.**
+
+- Where: the host, `forks-life.sh 23 prepare guest=NAME`, then a reboot, then
+  `forks-life.sh 23 verify`. Reboot within the idle, with the defaults of `WS_FORKS`. NAME has run
+  claude in `/root` once, so that claude trusts it and its hook writes the record.
+- It checks: the prepare makes a running fork and a stopped one, two forked sessions of NAME's Rex
+  by `rex do ws_forked_claude`, and a fork of the running fork. After the reboot, the running ones
+  come back running and the stopped one stays stopped. Each holds its mark and its file, and
+  `owned4` holds the address of each, `vpn4` too where NAME is the VPN's. NAME shows each root at
+  `/forks/NAME`, and the host shows no mount at the directory. Rex's socket in a fork is inactive.
+  `rex actions` lists both actions and `rex ls` both sessions. One `rex do ws_reenter_forks` enters
+  both panes, the claude of each fork runs with `--resume` and the id of its record, and a second
+  press enters none. `forks-life.sh 23 clean` kills the sessions and removes the forks.
+- Passes: every line is `ok`. By hand, Rex's app shows the panes of NAME's forked sessions back as
+  shells, and then the conversations. Record: how many panes came back, and how many sessions
+  resumed.
+- Unproved here: the whole check. The runner's CI never reboots.
+
+**24. A host's ws update reaches the running forks at once, and a stopped one at its start.**
+
+- Where: the host, `forks-life.sh 24 prepare guest=NAME`. Then `ws update` and
+  `ws ubuntu host setup`. Then `forks-life.sh 24 verify`. Run `forks-life.sh 24 clean` after.
+- It checks: the prepare makes a running fork and a stopped one, both with the host's `ws`, and saves
+  the SHA-256 of it and the service's invocation. After the update, the host's differs from the
+  saved one, `ws-forks.service` started since, the running fork holds the host's, and the stopped
+  one stays stopped. Once the host starts it, it holds the host's too.
+- Passes: every line is `ok`. By hand, hold `ws ubuntu guest sem run NAME -- sleep 600` in NAME
+  across the update: it warns once (#1947).
+- Unproved here: that the push reaches a fork on a real update, which CI's `host` job tries by a
+  built `ws` alone.
+
 **25. The mirrors count their hits, and a pull passes with one stopped.**
 
 - Where: the host, `mirrors.sh 25 guest=NAME`, after a day of use.
@@ -103,3 +134,22 @@ With the defaults, 19 would make 32 forks. Check 27 sets `idle: 5m` instead, and
 - Passes: every line is `ok`. The writes take minutes on a small pool.
 - Unproved here: that the pool's refusal reaches a fork as `No space left on device`, and that a
   guest's reservation holds.
+
+**27. The idle stop of a forked Rex session keeps its fork, and a key enters its pane again.**
+
+- Where: the Mac, then the host. Set `idle: 5m` in `WS_FORKS` of the values, run
+  `ws ubuntu host forks reload`, and put it back after. In Rex's app on NAME, press `ctrl+cmd+n`
+  and ask claude to commit a file in the directory's repository. The guard keeps a fork that holds
+  work, and the pane's line removes one that holds none. Then run
+  `forks-life.sh 27 run guest=NAME label=LABEL` on the host. LABEL is the pane's label less `fork:`.
+- It checks: a claude runs in the fork and its record names the fork. The script ends that claude
+  by SIGTERM, and the fork still runs 20 seconds later. The idle sweep stops it. `rex do
+  ws_reenter_forks` in NAME enters LABEL's pane, the host lists the fork running, and a claude
+  runs in it with `--resume` and the id of the record.
+- Passes: every line is `ok`. By hand, open the app: the pane shows the resumed conversation.
+  Record: whether it holds the question. Start a session in a new directory that claude has not
+  trusted, accept its trust, and read the fork's `/var/lib/ws/claude-sessions`. Record: whether a
+  record names the fork, as claude may hold the hook back until then (#2006). Ask claude there for
+  a builder by the fork skill, by `bash -lc`, with `-p --permission-mode auto` and the brief on
+  stdin (#1988). A day after the parent's login, the fork asks for none (#1986).
+- Unproved here: a real session of Rex's app, which CI has none of, and that SIGTERM ends claude.
