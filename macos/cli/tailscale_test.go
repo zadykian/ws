@@ -5,20 +5,19 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/macos/internal/tscli"
+	"github.com/zadykian/ws/macos/internal/tscli/tsclitest"
 )
-
-// tailscaleLine is the app's command line as the test machine keys it.
-const tailscaleLine = "env TAILSCALE_BE_CLI=1 " + tscli.CLI + " "
 
 // tailscaleMac is a Mac whose app is in the state that backend names, with its two settings.
 func tailscaleMac(backend, prefs string) (*effecttest.Machine, func(int) (int, string, string)) {
 	p := fakeProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Files[tscli.CLI], m.Modes[tscli.CLI] = nil, 0o755
-	m.Results[tailscaleLine+"status --json"] = effecttest.Result{Out: []byte(`{"BackendState":"` + backend + `"}`)}
-	m.Results[tailscaleLine+"debug prefs"] = effecttest.Result{Out: []byte(prefs)}
-	m.Results[tailscaleLine+"set --accept-routes=true --accept-dns=false"] = effecttest.Result{}
+	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{BackendState: backend})}
+	m.Results[tsclitest.Line("debug", "prefs")] = effecttest.Result{Out: []byte(prefs)}
+	m.Results[tsclitest.Line("set", "--accept-routes=true", "--accept-dns=false")] = effecttest.Result{}
 	return m, func(euid int) (int, string, string) {
 		p.Euid = euid
 		return runWs(p, "macos", "tailscale", "set", "--check")
@@ -49,7 +48,7 @@ func TestTailscaleSetSetsAndChecksNothingElse(t *testing.T) {
 	if status, _, stderr := runWs(p, "macos", "tailscale", "set"); status != 0 {
 		t.Fatalf("status = %d, stderr = %q; want 0", status, stderr)
 	}
-	if got := m.Calls[len(m.Calls)-1]; got != "run "+tailscaleLine+"set --accept-routes=true --accept-dns=false" {
+	if got := m.Calls[len(m.Calls)-1]; got != "run "+tsclitest.Line("set", "--accept-routes=true", "--accept-dns=false") {
 		t.Errorf("last call = %q; want the set", got)
 	}
 }

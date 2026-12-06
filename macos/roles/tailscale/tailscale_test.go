@@ -7,22 +7,21 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/macos/internal/tscli"
+	"github.com/zadykian/ws/macos/internal/tscli/tsclitest"
 	"github.com/zadykian/ws/macos/roles/tailscale"
 )
-
-// line is the app's command line as the test machine keys it.
-const line = "env TAILSCALE_BE_CLI=1 " + tscli.CLI + " "
 
 // appOf is a Mac with the app, in the state that backend names, with the two settings.
 func appOf(backend string, routeAll, corpDNS bool) (tailscale.App, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	m.Files[tscli.CLI], m.Modes[tscli.CLI] = nil, 0o755
-	m.Results[line+"status --json"] = effecttest.Result{Out: []byte(`{"BackendState":"` + backend + `"}`)}
+	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{BackendState: backend})}
 	prefs := map[bool]string{true: "true", false: "false"}
-	m.Results[line+"debug prefs"] = effecttest.Result{
+	m.Results[tsclitest.Line("debug", "prefs")] = effecttest.Result{
 		Out: []byte(`{"RouteAll":` + prefs[routeAll] + `,"CorpDNS":` + prefs[corpDNS] + `}`)}
-	m.Results[line+"set --accept-routes=true --accept-dns=false"] = effecttest.Result{}
+	m.Results[tsclitest.Line("set", "--accept-routes=true", "--accept-dns=false")] = effecttest.Result{}
 	return tailscale.App{M: m}, m
 }
 
@@ -60,7 +59,7 @@ func TestApplySetsBothSettingsOnceAndNothingElse(t *testing.T) {
 	if err := cs[0].Apply(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"run " + line + "set --accept-routes=true --accept-dns=false"}
+	want := []string{"run " + tsclitest.Line("set", "--accept-routes=true", "--accept-dns=false")}
 	if !slices.Equal(m.Calls, want) {
 		t.Errorf("Apply called %q; want %q", m.Calls, want)
 	}
@@ -73,7 +72,7 @@ func TestPlanFailsWhereTheNodeIsNotRunning(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), backend) || !strings.Contains(err.Error(), "runbook") {
 			t.Errorf("%s: Plan error = %v; want one that names the state and the runbook", backend, err)
 		}
-		if slices.Contains(m.Calls, "run "+line+"debug prefs") {
+		if slices.Contains(m.Calls, "run "+tsclitest.Line("debug", "prefs")) {
 			t.Errorf("%s: Plan read the settings of a node that is not running", backend)
 		}
 	}
@@ -81,7 +80,7 @@ func TestPlanFailsWhereTheNodeIsNotRunning(t *testing.T) {
 
 func TestPlanFailsWhereTheCommandLineFails(t *testing.T) {
 	a, m := appOf("Running", true, false)
-	m.Results[line+"status --json"] = effecttest.Result{Err: errors.New("exit status 1")}
+	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Err: errors.New("exit status 1")}
 	if _, err := a.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "runbook") {
 		t.Errorf("Plan error = %v; want one that names the runbook", err)
 	}
@@ -91,7 +90,7 @@ func TestPlanFailsWhereTheCommandLineFails(t *testing.T) {
 func TestPlanFailsWhereAPrefIsMissing(t *testing.T) {
 	for name, prefs := range map[string]string{"RouteAll": `{"CorpDNS":false}`, "CorpDNS": `{"RouteAll":true}`} {
 		a, m := appOf("Running", true, false)
-		m.Results[line+"debug prefs"] = effecttest.Result{Out: []byte(prefs)}
+		m.Results[tsclitest.Line("debug", "prefs")] = effecttest.Result{Out: []byte(prefs)}
 		if cs, err := a.Plan(t.Context()); err == nil || len(cs) != 0 {
 			t.Errorf("%s missing: Plan = %v, %v; want a failure and no change", name, cs, err)
 		}
@@ -101,7 +100,7 @@ func TestPlanFailsWhereAPrefIsMissing(t *testing.T) {
 // A logged-out app may exit non-zero and say its state in JSON, which the plan names.
 func TestPlanNamesTheStateOfAnAppThatExitsWithJSON(t *testing.T) {
 	a, m := appOf("Running", true, false)
-	m.Results[line+"status --json"] = effecttest.Result{Out: []byte(`{"BackendState":"NeedsLogin"}`), Err: errors.New("exit status 1")}
+	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{BackendState: "NeedsLogin"}), Err: errors.New("exit status 1")}
 	if _, err := a.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "NeedsLogin") {
 		t.Errorf("Plan error = %v; want one that names NeedsLogin", err)
 	}

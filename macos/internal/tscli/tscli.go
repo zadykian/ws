@@ -19,13 +19,20 @@ const CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 // never opened, or whose extension is not allowed, gives no answer and never exits.
 const answerWait = 5 * time.Second
 
-// run runs the command line. TAILSCALE_BE_CLI makes the binary the command line where no terminal
-// is there, as it may open the app's window else. An error names the arguments, never the output,
-// as debug prefs prints the node's keys. A non-zero exit returns its output with the error.
+// Command is the program and arguments that a run of the command line passes to the machine.
+// TAILSCALE_BE_CLI makes the binary the command line where no terminal is there, as it may open
+// the app's window else. A fake machine keys its answers by it, as tsclitest does.
+func Command(args ...string) (string, []string) {
+	return "env", append([]string{"TAILSCALE_BE_CLI=1", CLI}, args...)
+}
+
+// run runs the command line. An error names the arguments, never the output, as debug prefs prints
+// the node's keys. A non-zero exit returns its output with the error.
 func run(ctx context.Context, m effect.Machine, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, answerWait)
 	defer cancel()
-	out, err := m.Run(ctx, "env", append([]string{"TAILSCALE_BE_CLI=1", CLI}, args...)...)
+	name, argv := Command(args...)
+	out, err := m.Run(ctx, name, argv...)
 	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return nil, fmt.Errorf("tailscale %s: no answer in %s", args[0], answerWait)
 	}
