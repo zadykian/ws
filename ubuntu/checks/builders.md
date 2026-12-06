@@ -280,5 +280,6 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
 77. A fork's disk after a host's reboot: Incus starts a guest that holds a fork before the
     service runs. Once `ws-forks.service` runs, the guest shows that root at `/forks/NAME`.
     `findmnt /var/lib/ws/forks/NAME` shows no mount, and a `git fetch` in the guest from
-    `/forks/NAME/root` passes
+    `/forks/NAME/root` passes. Check 23 ([forks.md](forks.md)) tries the first two, and reads a file
+    by that path in place of the fetch
     ([A fork's disk in its ancestors](../roles/fork/README.md#a-forks-disk-in-its-ancestors)).
