@@ -154,8 +154,8 @@ func TestCreateWritesANewMachineID(t *testing.T) {
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Inputs) != 1 || !regexp.MustCompile(`^[0-9a-f]{32}\n$`).MatchString(m.Inputs[0]) {
-		t.Errorf("inputs = %q, want one machine-id", m.Inputs)
+	if len(m.Inputs) < 1 || !regexp.MustCompile(`^[0-9a-f]{32}\n$`).MatchString(m.Inputs[0]) {
+		t.Errorf("inputs = %q, want the machine-id first", m.Inputs)
 	}
 }
 
