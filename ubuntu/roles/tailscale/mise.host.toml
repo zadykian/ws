@@ -1,5 +1,5 @@
-# tailscale's lines for a host: Tailscale's repository, its package and its daemon, then the units
-# of its spec. A guest runs no tailscaled, so the role has no mise.guest.toml.
+# tailscale's lines for a host: Tailscale's repository, its package, its daemon and its port, then
+# the unit of its spec. A guest runs no tailscaled, so the role has no mise.guest.toml.
 
 # Tailscale's repository, as its install page for Ubuntu gives it. mise takes the key only where its
 # primary fingerprint is this one, so that a changed key fails the run rather than being trusted
@@ -12,10 +12,19 @@ fingerprint = "2596 A99E AAB3 3821 893C 0A79 458C A832 957F 5868"
 
 [bootstrap.packages]
 "apt:tailscale" = "latest"
-"ws:state/tailscale-ufw" = "in-sync"
 "ws:state/tailscale-up" = "in-sync"
 
 # The package starts tailscaled logged out. The service says so, so that a stopped daemon starts.
 [bootstrap.services.tailscaled]
 state = "running"
 enabled = true
+
+# tailscaled's UDP port, from any address, so that a device reaches the host directly where a NAT
+# allows it. The rule sets no scalar: the backend and the defaults are security's, and mise merges
+# rules by name.
+[[bootstrap.linux.firewall.rules]]
+name = "tailscale"
+direction = "incoming"
+action = "allow"
+protocol = "udp"
+port = 41641

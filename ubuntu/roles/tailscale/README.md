@@ -3,14 +3,10 @@
 The `tailscale` role puts a host on a tailnet, Tailscale's network of nodes under one policy. A
 host is a node, tagged `tag:ws-host`, and a device of the tailnet reaches it from any network.
 
-The role is a host's: mise's package, `tailscale`, and the two units of [its spec](units.toml.tmpl),
-whose lines sit in `mise.host.toml` alone ([The frame](../frame/README.md)). A guest runs no
-tailscaled.
-
-| Unit | What it does |
-| --- | --- |
-| `state/tailscale-ufw` | Lets UDP 41641 in ([The port](#the-port)). |
-| `state/tailscale-up` | Runs `ws ubuntu host tailscale up`, which joins the node ([The command](#the-command)). |
+The role is a host's: mise's package, `tailscale`, its firewall rule, and the unit
+`state/tailscale-up` of [its spec](units.toml.tmpl), whose line sits in `mise.host.toml` alone
+([The frame](../frame/README.md)). The unit runs `ws ubuntu host tailscale up`, which joins the node
+([The command](#the-command)). A guest runs no tailscaled.
 
 ## The package
 
@@ -21,12 +17,18 @@ mise's service line keeps it running.
 
 ## The port
 
-`tailscaled` listens on UDP 41641, by `/etc/default/tailscaled`. The unit lets it in from any
-address, so that a device reaches the host directly where a NAT allows it. A device behind a NAT
-that blocks it reaches the host through Tailscale's relays. Where a home router sends the port on
-to the host, such a device reaches it directly too ([The tailnet](../../runbook.md#the-tailnet)).
-On the Mac, `ws macos servers` then shows the host's link as `direct`. TCP 22 stays open to any
-address, as the [host's firewall](../security/README.md#the-hosts-firewall) says.
+`tailscaled` listens on UDP 41641, by `/etc/default/tailscaled`. The rule `tailscale` of mise's
+firewall, in `mise.host.toml`, lets it in from any address, so that a device reaches the host
+directly where a NAT allows it. The rule sets no scalar: the backend and the defaults are
+[security's](../security/README.md#the-hosts-firewall), and mise merges rules by name. A device
+behind a NAT that blocks it reaches the host through Tailscale's relays. Where a home router sends
+the port on to the host, such a device reaches it directly too
+([The tailnet](../../runbook.md#the-tailnet)). On the Mac, `ws macos servers` then shows the
+host's link as `direct`. TCP 22 stays open to any address, as the
+[host's firewall](../security/README.md#the-hosts-firewall) says.
+
+The rule has two costs. Its comment in ufw is mise's, `mise:tailscale`. And mise keeps a rule that
+leaves the config, so removing this one takes `state = "absent"` first.
 
 ## The input
 
