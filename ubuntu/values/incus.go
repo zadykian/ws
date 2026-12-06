@@ -77,15 +77,6 @@ func (i Incus) HostSlot() (slot.Slot, bool) {
 	return slot.Of(*i.Slot)
 }
 
-// Subnet is the /24 of the host's slot, which the host advertises. With no slot it gives the zero
-// prefix.
-func (i Incus) Subnet() netip.Prefix {
-	if s, ok := i.HostSlot(); ok {
-		return s.Net()
-	}
-	return netip.Prefix{}
-}
-
 // SlotText is the host's slot as a spec's `set` reads it, and empty with no slot.
 func (i Incus) SlotText() string {
 	if i.Slot == nil {

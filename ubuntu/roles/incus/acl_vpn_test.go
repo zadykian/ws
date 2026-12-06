@@ -58,7 +58,7 @@ func TestTheNICOfTheVPNsGuestTakesItsACL(t *testing.T) {
 		"---\n":                      "ws-egress,ws-ingress",
 		"WS_PRIVATE_NETWORK: true\n": "ws-egress-vpn,ws-ingress",
 	} {
-		nic := nicDevice(nicKeys(resolvedWith(t, lab, text)))
+		nic := nicDevice(nicKeys(resolvedWith(t, lab, text).WithHostSlot(1)))
 		if nic["security.acls"] != want || nic["security.acls.default.egress.action"] != "drop" ||
 			nic["security.acls.default.ingress.action"] != "drop" {
 			t.Errorf("%q: NIC = %v, want the ACLs %s and both defaults at drop", text, nic, want)

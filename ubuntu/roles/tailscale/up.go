@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
+	"path"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -26,12 +26,11 @@ const runDir = "/run/ws-tailscale"
 // keyFile is the key's file, which `tailscale up --auth-key=file:` reads.
 const keyFile = runDir + "/authkey"
 
-// AuthKeyFrom reads the OAuth client's secret from the run's env by lookup, and says whether the
-// run holds one. The host's secrets task sets it, from fnox, and empty where the host has no client.
-func AuthKeyFrom(lookup func(string) (string, bool)) (string, bool) {
+// AuthKeyFrom reads the OAuth client's secret from the run's env by lookup. The host's secrets task
+// sets it, from fnox, and leaves it empty where the host has no client.
+func AuthKeyFrom(lookup func(string) (string, bool)) string {
 	key, _ := lookup(AuthKeyVar)
-	key = strings.TrimSpace(key)
-	return key, key != ""
+	return strings.TrimSpace(key)
 }
 
 // Up joins the host to the tailnet under the tag by the OAuth client's secret, and keeps its
@@ -42,9 +41,9 @@ type Up struct {
 	Out effect.Out
 	// AuthKey is the secret, empty where the run holds none.
 	AuthKey string
-	// Routes is the prefix that the node advertises to the tailnet, the host's slot, and empty where
+	// Route is the prefix that the node advertises to the tailnet, the host's slot, and empty where
 	// the host has none.
-	Routes string
+	Route string
 }
 
 // check fails where the secret is no OAuth client's, or holds a query that would replace the key's
@@ -69,7 +68,7 @@ func (u Up) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	diff := n.differences(u.Routes)
+	diff := n.differences(u.Route)
 	if len(diff) == 0 {
 		return nil, nil
 	}
@@ -113,22 +112,9 @@ func (c upNow) run(ctx context.Context, args []string) error {
 
 // withKey writes the key and its parameters to keyFile, and runs f. It removes the directory
 // whether f fails or not, even a file that a run killed before left there.
-func (c upNow) withKey(ctx context.Context, f func() error) (err error) {
-	m := c.u.M
-	defer func() {
-		_, rmErr := m.RunRoot(ctx, "rm", "-rf", "--", runDir)
-		err = errors.Join(err, rmErr)
-	}()
-	if err := m.Mkdir(runDir, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
-		return err
-	}
-	if err := m.Chmod(runDir, 0o700); err != nil {
-		return err
-	}
-	if err := m.WriteRootFile(keyFile, []byte(c.u.AuthKey+keyParams), 0o600); err != nil {
-		return err
-	}
-	return f()
+func (c upNow) withKey(ctx context.Context, f func() error) error {
+	key := effect.SecretFile{Name: path.Base(keyFile), Data: []byte(c.u.AuthKey + keyParams)}
+	return effect.WithSecretDir(ctx, c.u.M, runDir, []effect.SecretFile{key}, f)
 }
 
 // settings are the flags of `tailscale up` and of `tailscale set` alike, which hold the node's
@@ -136,5 +122,5 @@ func (c upNow) withKey(ctx context.Context, f func() error) (err error) {
 // offer the host's own route with no masquerade. An empty `--advertise-routes=` takes a route away.
 func (c upNow) settings() []string {
 	return []string{"--netfilter-mode=off", "--accept-dns=false", "--accept-routes=false", "--snat-subnet-routes=false",
-		"--advertise-routes=" + c.u.Routes}
+		"--advertise-routes=" + c.u.Route}
 }
