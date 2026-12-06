@@ -18,9 +18,11 @@ another, in this order, after rustup:
 
 claude runs in a pane of the rex role's server. After a reboot that pane comes back as a shell,
 and ws restores no program ([A reboot](../rex/README.md#a-reboot)). In a fork, `ws ubuntu guest
-claude session` takes the fork's own session up again ([Sessions in a
-fork](#sessions-in-a-fork)). On a listed guest, `claude --continue` does, and it may take the
-conversation that a fork wrote last in the directory, as the tree shares its transcripts.
+claude session` takes the fork's own session up again ([Sessions in a fork](#sessions-in-a-fork)),
+and `rex do ws_reenter_forks` does it in each forked session's pane ([Forked
+sessions](../rex/README.md#forked-sessions)). On a listed guest, `claude --continue` does, and it
+may take the conversation that a fork wrote last in the directory, as the tree shares its
+transcripts.
 
 ## The install
 
