@@ -159,6 +159,9 @@ rex_hook_quiet() {
 must "rex skill status names claude's skill and hook current" rex_skill_current
 must "Rex's hook prints nothing outside a pane" rex_hook_quiet
 
+# root's init.lua loads ws's module, and the server lists its action. The host's plan ran the check.
+must "root's Rex config loads ws's module and lists its action" "$(dirname "$0")/rex-config-checks.sh"
+
 # claude's settings are as the bootstrap left them. They hold the developer set's rules, the
 # choices, the days and both caps at nproc (ubuntu/roles/claude/README.md#user-settings).
 must "claude's settings hold the developer set, the choices, the days and the caps" \
