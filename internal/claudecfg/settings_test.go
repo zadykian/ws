@@ -92,3 +92,37 @@ func TestUserSettingsRefusesAFileOfAnotherShape(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// A side's keys go in after the set, an entry beside the file's own, and a second plan finds none due.
+func TestUserSettingsAddsItsKeys(t *testing.T) {
+	m, s := newSettings("readonly")
+	s.Keys = []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"ours"}]}]}}`)
+	m.Files[settingsPath] = []byte(`{"hooks":{"SessionStart":[{"matcher":"startup","hooks":[{"type":"command","command":"theirs"}]}]}}`)
+	got, err := s.Plan(context.Background())
+	if err != nil || len(got) != 1 {
+		t.Fatalf("plan: %v %v", got, err)
+	}
+	if text := got[0].String(); !strings.Contains(text, "hooks.SessionStart") {
+		t.Errorf("report %q", text)
+	}
+	if err := got[0].Apply(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	written := m.Inputs[0]
+	if !strings.Contains(written, `"theirs"`) || strings.Index(written, `"ours"`) < strings.Index(written, `"theirs"`) {
+		t.Errorf("their group first, ours after:\n%s", written)
+	}
+	m.Files[settingsPath] = []byte(written)
+	if got, err := s.Plan(context.Background()); err != nil || len(got) != 0 {
+		t.Fatalf("second plan: %v %v", got, err)
+	}
+}
+
+// Keys that are no JSON object fail the plan.
+func TestUserSettingsRefusesBadKeys(t *testing.T) {
+	_, s := newSettings("readonly")
+	s.Keys = []byte(`[1]`)
+	if _, err := s.Plan(context.Background()); err == nil {
+		t.Error("an array of keys was taken")
+	}
+}

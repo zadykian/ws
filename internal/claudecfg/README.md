@@ -66,14 +66,17 @@ merge: setup's plan reads `bootstrap status --missing`, which does.
 
 Go adds the set's rules, as mise counts an array that the file has as present: a merge adds no rule
 to an existing `allow` or `deny`. The side's command adds each rule that `permissions.allow` or
-`permissions.deny` lacks. It keeps every value already there and every other key. It edits the file
+`permissions.deny` lacks. A side may add keys of its own, as a guest's `SessionStart`
+hook. Each key or array entry it lacks goes in, after another program's hook, and a second run
+finds none. It keeps every value already there and every other key. It edits the file
 as an ordered walk of its JSON, so that every other key keeps its place. It writes it as claude
 does: two spaces, a member a line, a new key at the end. It writes the file only where it adds a
-rule. It writes through a link, as into a clone of dotfiles, and refuses a link to no file. It
-follows the link to the file, writes a temp file beside that file, with its mode, and moves it over
-the file where it took the data's size. So the link stays, and a write cut short, or an input that
-ends early as where ws is killed, leaves the old file whole. A new file takes 0644. `--check` names
-each key it would add by its path, and no value, as the file may hold tokens, and writes nothing.
+rule or a key. It writes through a link, as into a clone of dotfiles, and refuses a link to no
+file. It follows the link to the file, writes a temp file beside that file, with its mode, and
+moves it over the file where it took the data's size. So the link stays, and a write cut short, or
+an input that ends early as where ws is killed, leaves the old file whole. A new file takes 0644.
+`--check` names each key it would add by its path, and no value, as the file may hold tokens, and
+writes nothing.
 
 mise refuses a `settings.json` that is a link: its error names the file, and the bootstrap stops
 at its dotfiles, before ws's units. Put the file there in the link's place, as a copy of what it
