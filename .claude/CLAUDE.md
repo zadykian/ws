@@ -3,7 +3,7 @@
 ws sets up the maintainer's development server from code: `mise bootstrap`, which `ws ubuntu guest setup`
 runs on the machine itself, each role as mise's config and ws's units. A host, which runs the guests,
 has `ws ubuntu host setup` and its own roles. Its roles set up packages,
-SSH by key, the links to the Mac, an IKEv2 VPN where a profile is given, and the
+SSH by key, the links to the Mac, an IKEv2 VPN where a profile is given, the tailnet, and the
 fans. Then the shell, git,
 Rex, lazygit, Fresh, Docker, claude, SigNoz with its collector, apt-cacher-ng, and Zed's
 server. `macos/` sets up the Mac whole: its apps, tools and settings. The rest is the docs, the lint
@@ -171,8 +171,10 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   [seward](../macos/roles/ssh/README.md#seward),
   [ikeward](../macos/roles/ikeward/README.md#ikeward)). The lock's SHA-256 of
   age-plugin-yubikey is GitHub's digest, as its publisher lists none. The
-  Mac's casks, Zed, Rex and their font, take their latest by mise's `brew-cask`, outside the
-  rule ([zed](../macos/roles/zed/README.md#the-install), [rex](../macos/roles/rex/README.md#the-casks)). So do the apps' fifteen. mise checks no
+  Mac's casks, Zed, Rex, their font and Tailscale's app, take their latest by mise's `brew-cask`,
+  outside the rule ([zed](../macos/roles/zed/README.md#the-install),
+  [rex](../macos/roles/rex/README.md#the-casks),
+  [tailscale](../macos/roles/tailscale/README.md#the-app)). So do the apps' fifteen. mise checks no
   signature on them and strips their quarantine, and eleven take the SHA-256 of Homebrew's API at
   run time, four none. Logi's installer runs as root,
   unchecked ([apps](../macos/roles/apps/README.md#the-casks)). The Mac's formulae, devtools',
@@ -194,7 +196,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   apt key is checked against its fingerprint, which mise's source pins
   ([mise.guest.toml](../ubuntu/roles/docker/mise.guest.toml)). So is Superlogical's key for Rex
   ([mise.guest.toml](../ubuntu/roles/rex/mise.guest.toml)). So is Zabbly's key for Incus,
-  by the fingerprint that [mise.host.toml](../ubuntu/roles/incus/mise.host.toml) pins. So is the guests' image,
+  by the fingerprint that [mise.host.toml](../ubuntu/roles/incus/mise.host.toml) pins. So is Tailscale's
+  apt key, by the fingerprint that [mise.host.toml](../ubuntu/roles/tailscale/mise.host.toml) pins. So is the guests' image,
   Ubuntu's root tarball, by the SHA-256 that its release lists for each architecture
   ([image.go](../ubuntu/roles/incus/image.go)). So is the git-core PPA's key,
   against Launchpad's fingerprint of it ([mise.guest.toml](../ubuntu/roles/base/mise.guest.toml),

@@ -19,7 +19,7 @@ import (
 var inputName = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
 
 // secretsKeyFile is a role's mise.secrets.toml in the one form: its inputs alone. A credential unit
-// seals each but ikeward's and otelcol's, and mise writes no file of them.
+// seals each but ikeward's, tailscale's and otelcol's, and mise writes no file of them.
 type secretsKeyFile struct {
 	Bootstrap struct {
 		Secrets map[string]struct {

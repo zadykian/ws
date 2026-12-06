@@ -22,16 +22,3 @@ type Signoz struct {
 	StorageCapDiskPercent int      `yaml:"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT"`
 	Dashboards            []string `yaml:"WS_SIGNOZ_DASHBOARDS"`
 }
-
-// Tunnel is the tunnel role's keys.
-type Tunnel struct {
-	Address string       `yaml:"WS_TUNNEL_ADDRESS"`
-	Port    int          `yaml:"WS_TUNNEL_PORT"`
-	Peers   []TunnelPeer `yaml:"WS_TUNNEL_PEERS"`
-}
-
-// TunnelPeer is a peer by its name and its address in the tunnel.
-type TunnelPeer struct {
-	Name    string `yaml:"name,omitempty"`
-	Address string `yaml:"address,omitempty"`
-}

@@ -3,16 +3,17 @@
 The `base` role sets up the ground every machine stands on. It installs the packages every machine
 gets, and sets the locale `en_US.UTF-8` and the time zone UTC. It turns on unattended upgrades,
 and keeps the one swap on zram, `/dev/zram0`, the size of the RAM rounded up to a whole GiB. On a
-host it turns core dumps off ([Cores](#cores)), and journald forwards nothing to rsyslog
-([The journal](#the-journal)). The role holds
+host it turns core dumps off ([Cores](#cores)), journald forwards nothing to rsyslog
+([The journal](#the-journal)), and avahi announces its name ([The host's name](#the-hosts-name)).
+The role holds
 mise config and a spec of ws's units ([The frame](../frame/README.md)):
 
 | File | What it holds |
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | The git-core PPA, the packages, and the units of every guest. |
-| [`mise.host.toml`](mise.host.toml) | The same lines, for a host, and the units that turn cores off and waagent's swap. |
+| [`mise.host.toml`](mise.host.toml) | The same lines, for a host, and the units that turn cores off and waagent's swap, and avahi's package, file and service. |
 | [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, journald, the swap, the swappiness and the cores. |
-| [`files/`](files) | The files that the units write, and the allowance of the PPA's origin. |
+| [`files/`](files) | The files that the units write, the allowance of the PPA's origin and avahi's config. |
 
 The values are `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MB` and `WS_BASE_SWAPPINESS`
 of the values file ([the README](../../../README.md#running-it-again)). The packages are mise's
@@ -53,7 +54,8 @@ tzlocal. A locale that glibc lacks, or a zone with no file, fails the plan
 ## Unattended upgrades
 
 The stock `50unattended-upgrades`, left unchanged, installs Ubuntu's security updates daily, and
-[devtools](../devtools/README.md#gh) allows gh's releases, and [the PPA's origin](#git) git's. `/etc/apt/apt.conf.d/20auto-upgrades`
+[devtools](../devtools/README.md#gh) allows gh's releases, [the PPA's origin](#git) git's, and
+[tailscale](../tailscale/README.md#the-package) Tailscale's. `/etc/apt/apt.conf.d/20auto-upgrades`
 holds the settings the package writes when its question is answered yes, under the role's header.
 ucf, which keeps the file for the package, takes the header for a change made by hand. So an
 upgrade of unattended-upgrades that ships other settings asks which file to keep, and keeps the
@@ -130,3 +132,26 @@ of a pipe runs in the host's. The units sit in `mise.host.toml` alone.
 - apport writes its pipe and `2` back at each boot, so the run masks `apport.service`, and stops
   it, before the restart that writes ws's values. A purge would not serve: `ubuntu-server` depends
   on apport, and its removal pulls `systemd-coredump`. A mask of a missing unit reads `masked` too.
+
+## The host's name
+
+A host runs avahi, so the Mac finds it at `NAME.local` by mDNS over the LAN or the cable, with no
+lease to hold static on the router. `avahi-daemon` is a package of `mise.host.toml`, with its
+service running and enabled. The cloud VM runs it too, as a host does, and its provider's NIC lets
+in nothing off its link.
+
+[files/avahi-daemon.conf](files/avahi-daemon.conf) is ws's file. mise writes it and its directory
+before the package, so that the postinst starts avahi on it, and dpkg keeps it. A change restarts
+the service, as a reload re-reads service files alone. avahi takes the hostname unchanged. It
+announces the host's addresses and no service, HINFO, workstation record or domain. It reflects
+nothing and looks up no wide-area name. `deny-interfaces` names Incus's bridge, `incusbr0`, so no
+guest learns the name, and `TestAvahiDeniesTheGuestsBridge` fails where the bridge's name moves.
+Docker's bridges and its containers' veths stay on, so a container there hears the name.
+systemd-resolved holds no port 5353: Ubuntu's `00-disable-mdns.conf` sets `MulticastDNS=no`. apt
+takes avahi's Recommends too, so `libnss-mdns` puts `mdns4_minimal` into nsswitch's `hosts` line,
+and the host's own `.local` lookups go by mDNS. No role of ws resolves one.
+
+ufw's stock `before.rules` and `before6.rules` pass UDP 5353 to `224.0.0.251` and `ff02::fb`,
+so ws adds no rule ([The host's firewall](../security/README.md#the-hosts-firewall)).
+`TestNoRoleTouchesUfwsMDNSRules` holds that no role names either file. `host.sh 8` lets avahi's
+UDP 5353 listen on every address.

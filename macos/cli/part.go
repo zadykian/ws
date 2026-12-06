@@ -10,7 +10,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/macos/facts"
 	"github.com/zadykian/ws/macos/roles/cable"
-	"github.com/zadykian/ws/macos/roles/networks"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -32,21 +31,6 @@ func newCableCmd(p enginecli.Env) *cobra.Command {
 				}
 			}
 			return rs, err
-		})
-}
-
-// newNetworksCmd returns ws macos networks, which the networks' unit runs.
-func newNetworksCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Procedure("networks", "route each server's WS_TUNNEL_NETWORKS and send its WS_RESOLVERS' domains to it",
-		"Each server with WS_PUBLIC_KEY gets its routes.d/values, and a file in /etc/resolver for each "+
-			"domain of its WS_RESOLVERS, written through sudo. A file of ws's in /etc/resolver that no "+
-			"server names goes. A file of a domain that ws did not write fails it.",
-		func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
-			servers, err := serversOf(p)
-			if err != nil {
-				return nil, err
-			}
-			return []resource.Resource{networks.Mac{Servers: servers, M: p.Machine, Out: out}}, nil
 		})
 }
 

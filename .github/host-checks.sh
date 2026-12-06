@@ -1,12 +1,12 @@
 #!/bin/bash
 # The host job's cases on the host, as root on a runner that booted (.github/workflows/host.md).
 # They check the host's setup and its guest ci's on a booted machine. It runs twice, and the second
-# changes nothing. Fans stay off where the board is not theirs. ufw holds SSH and Docker's rules
-# for its resolver and the collector, sshd takes keys alone, and a container resolves a name and
-# sends OTLP. Incus holds its objects, on a pool on a loop device, and ci runs, set up by the
-# tree's build. Run as `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and the
-# tree in /opt/ws. A must case fails the job, and a try case, which waits on a service outside the
-# runner, warns alone (case-checks.sh). guest-checks.sh then runs in ci.
+# changes nothing. Fans stay off where the board is not theirs. ufw holds SSH, Tailscale's port and
+# Docker's rules for its resolver and the collector, sshd takes keys alone, and a container resolves
+# a name and sends OTLP. Incus holds its objects, on a pool on a loop device, and ci runs, set up by
+# the tree's build. Run as `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and
+# the tree in /opt/ws. A must case fails the job, and a try case, which waits on a service outside
+# the runner, warns alone (case-checks.sh). guest-checks.sh then runs in ci.
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -48,13 +48,13 @@ loop=$(losetup --find --show "$pool_file")
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' >/etc/ws/values.yml
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' >/etc/ws/values.yml
 # One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
 # guest's roles, Docker's and devtools' among them, so it takes most of the runner.
 printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' >>/etc/ws/values.yml
 chmod 600 /etc/ws/values.yml
 install -d -m 700 /etc/ws/guests/ci
-printf '%s\n' --- 'WS_TUNNEL_ADDRESS: 10.99.1.1/24' 'WS_TUNNEL_PORT: 51821' >/etc/ws/guests/ci/values.yml
+printf '%s\n' --- >/etc/ws/guests/ci/values.yml
 chmod 600 /etc/ws/guests/ci/values.yml
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
@@ -100,12 +100,7 @@ chmod -R go-w /opt/ws
 chmod go-w /opt /usr/share
 check=$(dirname "$0")/warnings-check.sh
 setup() { "$check" -- "$(dirname "$0")/bootstrap.sh" --in-place "$@" </dev/null; }
-exits() {
-    local want=$1 status=0
-    shift
-    "$@" || status=$?
-    [ "$status" = "$want" ]
-}
+exits() { if "${@:2}"; then [ "$1" = 0 ]; else [ $? = "$1" ]; fi; }
 # The host's plan holds each guest's, so a plan of 0 holds ci's too. The forced setup of ci runs
 # its bootstrap a second time, on claude's settings edited by hand, and must leave a plan of 0.
 must "the plan before the first run has changes to make" exits 2 setup --plan
@@ -174,6 +169,9 @@ install -m 600 "$keys/authorized_keys" /root/.ssh/authorized_keys
 must "ufw is on, denying what comes in and allowing what goes out" \
     bash -c "ufw status verbose | grep -E 'Status: active|Default: deny \(incoming\), allow \(outgoing\)' | wc -l | grep -qx 2"
 must "ufw lets SSH in" bash -c "ufw status | grep -qE '^22/tcp +ALLOW'"
+must "ufw lets Tailscale's UDP port in" bash -c "ufw status | grep -qE '^41641/udp +ALLOW'"
+must "tailscaled runs and joins no node, as the runner holds no tailnet's secret" bash -c \
+    "systemctl is-active --quiet tailscaled && tailscale status --json | grep -qE '\"BackendState\": \"NeedsLogin\"'"
 # ufw's added rules leave out a source of any, so a rule reads `allow in on docker0 to ADDRESS`.
 must "ufw lets Docker's networks ask the resolver" \
     bash -c "ufw show added | grep -qF 'ufw allow in on docker0 to 172.17.0.1 port 53'"
@@ -189,6 +187,7 @@ must "Incus's pool is ZFS, on the loop device" \
     bash -c "incus storage show ws | grep -q 'driver: zfs' && incus storage show ws | grep -qF 'volatile.initial_source: $loop'"
 must "the bridge is managed, at its default address" \
     bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.100.0.1/24"
+"$(dirname "$0")/avahi-checks.sh"
 must "the bridge holds no ACL, as each NIC holds its own" bash -c "! incus network show incusbr0 | grep -q security.acls"
 must "the profile ws holds no proxy, as each guest holds its own" bash -c "! incus profile show ws | grep -q 'otlp:'"
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
@@ -210,7 +209,8 @@ must "the guest takes the profile ws and its NIC's port" \
 must "the guest has no /dev/incus" incus exec ci -- test ! -e /dev/incus
 must "the guest's cloud-init finishes from its seed" \
     bash -c "timeout 300 incus exec ci -- cloud-init status --wait | grep -qx 'status: done'"
-must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10"
+must "the guest's addresses are in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10 && nft list set bridge ws_sources owned4 | grep -qF 10.99.2.10"
+must "the guest holds its address in the host's slot" "$(dirname "$0")/slot-checks.sh"
 # ci's ACLs, and what it may reach: the internet, but not the host or Azure's services.
 must "ci reaches the internet alone" "$(dirname "$0")/egress-checks.sh"
 # The guest's proxy to the host's collector runs as the guest's id, the first. It carries an empty

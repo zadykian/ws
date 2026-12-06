@@ -48,6 +48,35 @@ func TestParseHostRefusesABadIncusValue(t *testing.T) {
 	}
 }
 
+func TestParseHostTakesTheHostsSlot(t *testing.T) {
+	h, err := ParseHost([]byte("WS_SLOT: 2\n"))
+	if err != nil || h.Incus.Slot == nil || *h.Incus.Slot != 2 {
+		t.Fatalf("Slot = %v, err = %v, want 2", h.Incus.Slot, err)
+	}
+	if s, ok := h.Incus.HostSlot(); !ok || s.Net().String() != "10.99.2.0/24" || h.Incus.SlotText() != "2" {
+		t.Errorf("HostSlot = %v, %t, SlotText = %q", s, ok, h.Incus.SlotText())
+	}
+	if d, _ := ParseHost(nil); d.Incus.Slot != nil || d.Incus.SlotText() != "" {
+		t.Errorf("unset: %v %q, want no slot and no text", d.Incus.Slot, d.Incus.SlotText())
+	}
+	if _, ok := (Incus{}).HostSlot(); ok {
+		t.Error("an unset slot resolves")
+	}
+}
+
+func TestParseHostRefusesABadHostSlot(t *testing.T) {
+	for data, want := range map[string]string{
+		"WS_SLOT: 16\n":  "WS_SLOT is 16",
+		"WS_SLOT: -1\n":  "WS_SLOT is -1",
+		"WS_SLOT: two\n": "cannot unmarshal",
+		strings.TrimPrefix(twoGuests, "WS_SLOT: 9\n"): "WS_SLOT is unset",
+	} {
+		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("ParseHost(%q) = %v, want %q", data, err, want)
+		}
+	}
+}
+
 func TestParseHostTakesABridgeBesideTheCable(t *testing.T) {
 	if _, err := ParseHost([]byte("WS_INCUS_BRIDGE_ADDRESS: 10.77.1.1/24\n")); err != nil {
 		t.Errorf("a bridge off the cable's /30 = %v, want it loaded", err)
@@ -74,7 +103,7 @@ func TestParseHostTakesAWholeDiskForThePool(t *testing.T) {
 
 func TestIncusKeysAreTheHostsAlone(t *testing.T) {
 	for _, k := range Keys() {
-		if strings.HasPrefix(k.Name, "WS_INCUS_") {
+		if strings.HasPrefix(k.Name, "WS_INCUS_") || k.Name == "WS_SLOT" {
 			t.Errorf("the guest holds %s", k.Name)
 		}
 	}
@@ -82,7 +111,7 @@ func TestIncusKeysAreTheHostsAlone(t *testing.T) {
 	for _, k := range HostKeys() {
 		names[k.Name] = k.Kind
 	}
-	for _, name := range []string{"WS_INCUS_POOL_SOURCE", "WS_INCUS_BRIDGE_ADDRESS", "WS_INCUS_BRIDGE_DNS"} {
+	for _, name := range []string{"WS_SLOT", "WS_INCUS_POOL_SOURCE", "WS_INCUS_BRIDGE_ADDRESS", "WS_INCUS_BRIDGE_DNS"} {
 		if _, ok := names[name]; !ok {
 			t.Errorf("the host's keys lack %s", name)
 		}
@@ -94,7 +123,7 @@ func TestIncusRangesAreWhatATemplateNames(t *testing.T) {
 	if got := i.BridgeSubnet(); got != "10.100.4.0/22" {
 		t.Errorf("BridgeSubnet = %s, want the subnet of the address", got)
 	}
-	if got := i.TunnelSlots(); got != "10.99.0.0/20" {
-		t.Errorf("TunnelSlots = %s", got)
+	if got := i.SlotRange(); got != "10.99.0.0/20" {
+		t.Errorf("SlotRange = %s", got)
 	}
 }

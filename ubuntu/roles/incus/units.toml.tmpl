@@ -10,7 +10,7 @@
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
-# The ingress ACL: each guest's tunnel peers allowed to reach its own addresses.
+# The ingress ACL: the tailnet and the host allowed to reach each guest's addresses.
 [state.incus-ingress]
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
@@ -30,7 +30,8 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "brid
 after = "state/incus-bridge"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "profile"], check = ["{{ self }}", "ubuntu", "host", "incus", "profile", "--check"] }
 
-# ufw lets the guests' DHCP in and routes what the guests send, which the egress ACL narrows. DNS
+# ufw lets the guests' DHCP in, routes what the guests send, which the egress ACL narrows, and routes
+# the tailnet's packets to the guests, which the ingress ACL narrows. DNS
 # to the host stays shut: the bridge hands out other resolvers. UDP 67 comes in from any address,
 # as a guest asks before it holds one. A host's alone: a guest holds no filter. It stands in the
 # chain that leads to the guests, as a guest's first boot fails where its DHCP gets no answer.
@@ -39,10 +40,11 @@ after = "state/incus-profile"
 when = { side = "host" }
 
 [state.incus-ufw.ufw]
-comment = "incus: DHCP and routes from the guests"
+comment = "incus: DHCP and routes to and from the guests"
 rules = [
   { action = "allow", proto = "udp", to_port = "67", dir = "in", interface = "incusbr0" },
   { action = "allow", interface = "incusbr0", out = "any" },
+  { action = "allow", interface = "tailscale0", out = "incusbr0" },
 ]
 
 # The image that the guests launch from: Ubuntu's root tarball, by its pinned SHA-256, with ws's
@@ -51,10 +53,9 @@ rules = [
 after = "state/incus-ufw"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "image"], check = ["{{ self }}", "ubuntu", "host", "incus", "image", "--check"] }
 
-# The table of guest sources, in nftables' bridge family, and the table of the way out by a guest's
-# tunnel interface. The tables in force, with their hook chains, are compared with the tables that
-# the file loads in a network namespace of its own. So a table
-# flushed by hand, or a hook that is lost, reloads. The set's elements are no part of that, as the
+# The table of guest sources, in nftables' bridge family, and the table of the guests' way out. The
+# tables in force, with their hook chains, are compared with the tables that the file loads in a
+# network namespace of its own. So a table flushed by hand, or a hook that is lost, reloads. The set's elements are no part of that, as the
 # next unit mends them. The file holds them, so a load fills them, and a guest's change reloads.
 # -s leaves out the counters' values, and -t the set's elements. A host's alone, as it filters.
 [service.incus-sources]
@@ -89,6 +90,24 @@ source = "files/incus-sources.service"
 [state.incus-owned]
 after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
+
+# /etc/hosts, whole: each guest's name GUEST.HOST at its address in the host's slot, for an ssh jump
+# through the host. cloud-init's hosts template holds the same file, where the machine has one.
+# User data or vendor data may ask it to write /etc/hosts, and no setting of the machine's wins.
+# Both go with WS_SLOT.
+[file.incus-cloud-hosts]
+after = "state/incus-owned"
+path = "/etc/cloud/templates/hosts.debian.tmpl"
+template = "files/hosts.tmpl"
+backup = true
+when = { side = "host", exists = "/etc/cloud/templates", set = "{{ .Incus.SlotText }}" }
+
+[file.incus-hosts]
+after = "state/incus-owned"
+path = "/etc/hosts"
+template = "files/hosts.tmpl"
+backup = true
+when = { side = "host", set = "{{ .Incus.SlotText }}" }
 
 # The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
 # from the image, edited where its keys differ, and started. After the agents' keys and sockets,

@@ -5,36 +5,38 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/slot"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// seedOfSlot1 is the seed that a create at slot 1 wrote.
-const seedOfSlot1 = `"cloud-init.network-config":"version: 2\nethernets:\n  eth0:\n    dhcp4: true\n    addresses: [10.99.1.1/32]\n"`
+// seedOfSlot1 is the seed that a create in the host's slot 1 wrote for lab.
+const seedOfSlot1 = `"cloud-init.network-config":"version: 2\nethernets:\n  eth0:\n    dhcp4: true\n    addresses: [10.99.1.10/32]\n"`
 
-// heldAtSlot1 is heldGuest as a create at slot 1 left it, with no instance named other, which
+// heldAtSlot1 is heldGuest as a create in slot 1 left it, with no instance named other, which
 // the guests then launch.
 func heldAtSlot1() string {
 	held := strings.Replace(heldGuest, `"name":"other"`, `"name":"foreign"`, 1)
 	return strings.Replace(held, `"cloud-init.network-config":"version: 2\n"`, seedOfSlot1, 1)
 }
 
-func twoGuests(t *testing.T, labSlot string) []values.Guest {
+// guestsInSlot is lab and other, loaded, in the host's slot s.
+func guestsInSlot(t *testing.T, s slot.Slot) []values.Guest {
 	other := values.Guest{Name: "other", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB"}
 	return []values.Guest{
-		resolvedWith(t, lab, "WS_TUNNEL_ADDRESS: "+labSlot+"\n"),
-		resolvedWith(t, other, "WS_TUNNEL_ADDRESS: 10.99.3.1/24\n"),
+		resolvedWith(t, lab, "").WithHostSlot(s),
+		resolvedWith(t, other, "").WithHostSlot(s),
 	}
 }
 
-func TestGuestsRefuseAHeldGuestWhoseSlotChangedBeforeAnyInstance(t *testing.T) {
+func TestGuestsRefuseAHeldGuestWhoseHostSlotChangedBeforeAnyInstance(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldAtSlot1())}
-	steps, err := Guests(t.Context(), m, twoGuests(t, "10.99.2.1/24"), release, &effecttest.Out{})
+	steps, err := Guests(t.Context(), m, guestsInSlot(t, 2), release, &effecttest.Out{})
 	if err == nil {
 		t.Fatal("err = nil, want the refusal of lab's changed slot")
 	}
-	for _, want := range []string{"lab", "10.99.1.1", "10.99.2.1", "/etc/ws/guests/lab/values.yml", "out of WS_INCUS_GUESTS", "guests remove lab", "old slot still in"} {
+	for _, want := range []string{"lab", "10.99.1.10", "10.99.2.10", "the host's old WS_SLOT", "out of WS_INCUS_GUESTS", "guests remove lab", "old slot still set"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %q, lacks %q", err, want)
 		}
@@ -44,21 +46,21 @@ func TestGuestsRefuseAHeldGuestWhoseSlotChangedBeforeAnyInstance(t *testing.T) {
 	}
 }
 
-func TestGuestsPlanAHeldGuestAtItsOwnSlot(t *testing.T) {
+func TestGuestsPlanAHeldGuestInItsOwnSlot(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldAtSlot1())}
-	if _, err := Guests(t.Context(), m, twoGuests(t, "10.99.1.1/24"), release, &effecttest.Out{}); err != nil {
+	if _, err := Guests(t.Context(), m, guestsInSlot(t, 1), release, &effecttest.Out{}); err != nil {
 		t.Fatalf("err = %v, want none: lab keeps slot 1", err)
 	}
 }
 
-func TestAHeldGuestWhoseRouteDiffersAtItsOwnSlotIsStillEdited(t *testing.T) {
-	held := strings.Replace(heldAtSlot1(), `"ipv4.routes":"10.99.1.1/32"`, `"ipv4.routes":"10.99.9.9/32"`, 1)
+func TestAHeldGuestWhoseRouteDiffersInItsOwnSlotIsStillEdited(t *testing.T) {
+	held := strings.Replace(heldAtSlot1(), `"ipv4.routes":"10.99.1.10/32"`, `"ipv4.routes":"10.99.9.9/32"`, 1)
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(held)}
-	steps, err := Guests(t.Context(), m, twoGuests(t, "10.99.1.1/24"), release, &effecttest.Out{})
+	steps, err := Guests(t.Context(), m, guestsInSlot(t, 1), release, &effecttest.Out{})
 	if err != nil {
 		t.Fatalf("err = %v, want none: the seed names the slot", err)
 	}

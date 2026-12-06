@@ -32,7 +32,7 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "add NAME",
 		Short: "add a host's secrets key to the secrets, and run the host's setup with them there",
-		Long: "NAME is a host, a cloud VM too; a guest is refused, as its host keeps its secrets. ssh's link to " +
+		Long: "NAME is a host, a cloud VM too: a guest has no file here, as its host keeps its secrets. ssh's link to " +
 			"the host rests on its ed25519 host key in known_hosts. Where known_hosts holds none, add scans the " +
 			"host, prints the key's fingerprint, and records the key once you say that the host's console prints " +
 			"the same. Over that link it reads the host's hostname, its secrets key's recipient from " +
@@ -47,7 +47,7 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 			"elsewhere. It keeps the deploy key as the repository's read-only deploy key, titled with the " +
 			"hostname, and lands the change by a pull request once its checks pass. It then runs ws ubuntu host setup " +
 			"--secrets on the host over ssh -t, which fetches the secrets and seals the guests' values. --address " +
-			"and --port reach the host before the tunnel is up. Last, it prints each key of the secrets " +
+			"and --port reach the host where the Mac's ssh config names none yet. Last, it prints each key of the secrets " +
 			"that ties to no host: an ed25519 key that known_hosts lacks, a secrets key of no deploy key, or a deploy " +
 			"key of no secrets key, to drop by hand where no server holds it now. " +
 			"Each step changes nothing where it is done, so run it again where one fails.",
@@ -60,7 +60,7 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 			return runSecretsAdd(c, p, *server, args[0], address, port)
 		},
 	}
-	c.Flags().StringVar(&address, "address", "", "the server's address, where ssh reaches it before the tunnel is up")
+	c.Flags().StringVar(&address, "address", "", "the server's address, where the Mac's ssh config names none yet")
 	c.Flags().IntVar(&port, "port", 0, "the server's ssh port at --address, where it is not 22")
 	return c
 }
@@ -143,7 +143,7 @@ func knownServer(fleet values.Fleet, dir, name string) error {
 }
 
 // sshTarget is ssh's arguments that reach the server name: at address and port, where given,
-// before the tunnel is up, else as the Mac's ssh config says.
+// else as the Mac's ssh config says.
 func sshTarget(name, address string, port int) []string {
 	var target []string
 	if address != "" {

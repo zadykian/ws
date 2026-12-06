@@ -21,11 +21,11 @@ import (
 // ikewardKeys names the server's keys that hold ikeward's networks, as a refusal names them.
 const ikewardKeys = "WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS"
 
-// newIkewardCmd returns ws macos ikeward, the commands of the VPN's second way to its networks.
+// newIkewardCmd returns ws macos ikeward, the commands of the Mac's way to the VPN's networks.
 func newIkewardCmd(p enginecli.Env, server *string) *cobra.Command {
-	return enginecli.Group("ikeward", "the commands of ikeward, the VPN's second way to its networks",
-		newIkewardInstallCmd(p, server), newIkewardOnCmd(p, server), newIkewardOffCmd(p),
-		newIkewardStatusCmd(p, server), newIkewardUninstallCmd(p))
+	return enginecli.Group("ikeward", "the commands of ikeward, the Mac's way to the VPN's networks",
+		newIkewardInstallCmd(p, server), newIkewardOnCmd(p), newIkewardOffCmd(p),
+		newIkewardStatusCmd(p), newIkewardUninstallCmd(p))
 }
 
 // newIkewardInstallCmd returns ws macos ikeward install.
@@ -38,7 +38,7 @@ func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 			"where " + ikewardinstall.Binary + " or strongSwan's " + ikeward.Swanctl + " is missing, and names ws " +
 			"macos setup, which installs them. Where " +
 			ikeward.ConfDir + " holds a profile, it runs sudo " + ikewardinstall.Binary + " status, and refuses " +
-			"unless the VPN is off and no tunnel daemon yields: run ws macos ikeward off, then install, then on. In a temporary " +
+			"unless the VPN is off: run ws macos ikeward off, then install, then on. In a temporary " +
 			"clone of the secrets repository, it reads that server's " + ikewardinstall.P12Var + ", " +
 			ikewardinstall.SswanVar + " and " + ikewardinstall.PasswordVar + " by fnox get, under its hostname: " +
 			"three touches of the Nano, which asks its PIN and a touch for each. As root, it makes " + ikeward.RunDir + " anew, " +

@@ -25,7 +25,7 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
 		Long: "It first takes NAME's key out of the secrets repository by git and gh: a host's secrets key, under " +
-			"the hostname that ssh asks the host for, without a prompt, or a guest's host key, from known_hosts. " +
+			"the hostname that ssh asks the host for, without a prompt. " +
 			"It goes from the recipients of fnox.toml and of every profile file, whose values it encrypts " +
 			"again with the Nano, by a pull request, and from the repository's deploy keys, a host's by its " +
 			"hostname. Where that fails, nothing else changes. Where it reads no hostname or key of NAME, " +
@@ -36,8 +36,8 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			"names one of them counts. Where the file or a line of it is refused, and ikeward holds a profile, " +
 			"remove cannot tell, and prints ws macos ikeward uninstall to run by hand. It then deletes " +
 			"servers/NAME and NAME's entry in known_hosts, and leaves the server as it is. " +
-			"mise's bootstrap then takes its daemon, routes and host off. It refuses the Mac's last server, as " +
-			"the bootstrap takes a Mac with none for a stray WS_VALUES and prunes no daemon, and takes no --server: " +
+			"mise's bootstrap then takes its host off. It refuses the Mac's last server, as " +
+			"the bootstrap takes a Mac with none for a stray WS_VALUES, and takes no --server: " +
 			"the argument is the consent.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -75,22 +75,17 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 			path.Dir(path.Dir(values.ServerPath(dir, name))), values.List(names))
 	}
 	if len(names) == 1 {
-		return fmt.Errorf("%s is the Mac's one server: with none, the bootstrap prunes no daemon, so remove leaves it", name)
-	}
-	if guests := fleet.GuestsOf(name); len(guests) > 0 {
-		return fmt.Errorf("%s is the host of %s: remove them first, as a guest names its host in WS_HOST", name, values.List(guests))
+		return fmt.Errorf("%s is the Mac's one server: with none, the bootstrap takes the Mac for a stray WS_VALUES, so remove leaves it", name)
 	}
 	// The units below skip a server whose file ws refuses, so such a file stops the removal before
-	// it starts. NAME's own file is out of the count: a clash with it ends with the removal. The hint
-	// counts NAME among the guests, as it stays a guest until the file is fixed.
+	// it starts. NAME's own file is out of the count: a clash with it ends with the removal.
 	stays := fleet.Without(name)
 	for _, s := range stays.Servers {
 		if s.Err != nil {
-			return values.RefuseSibling(s.Name, s.Err, fleet.GuestsOf(s.Name))
+			return values.RefuseSibling(s.Name, s.Err)
 		}
 	}
-	// A file that ws refuses goes all the same, as remove is the way out of it. It names no cable
-	// and no host, so remove takes it for a host's. A clash leaves the file's own WS_HOST, a guest's.
+	// A file that ws refuses goes all the same, as remove is the way out of it. It names no cable.
 	gone, _ := fleet.Server(name)
 	// Its lines that pass give ikeward's keys, and any one counts, as a refused file may hold one
 	// without the rest. A refused line may have held them: then remove cannot tell.
@@ -100,10 +95,9 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	if gone.Err == nil {
 		cable = gone.Conf.CableService
 	}
-	guest := gone.FileErr() == nil && gone.Conf.Host != ""
 	// The secrets go first, as they read the host's key, then ikeward's profile, then the host: a
 	// failure of any leaves the server whole, and remove runs again.
-	byHand, err := dropSecrets(c, p, name, guest, skip)
+	byHand, err := dropSecrets(c, p, name, skip)
 	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}
@@ -134,10 +128,9 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	if _, err := fmt.Fprintf(c.OutOrStdout(), "removed %s\n", name); err != nil {
 		return err
 	}
-	// The bootstrap takes the rest off. The unit of the tunnel's files boots the daemon out and
-	// removes its files. The networks' unit takes its resolvers, launchd's its plist, ssh's its host.
+	// The bootstrap takes the rest off: ssh's unit takes the host.
 	if err = p.Machine.Pass(c.Context(), false, "mise", "-C", "/opt/ws/macos", "bootstrap", "--yes"); err != nil {
-		err = fmt.Errorf("mise -C /opt/ws/macos bootstrap: %w: run it again to take %s's daemon, routes and host off", err, name)
+		err = fmt.Errorf("mise -C /opt/ws/macos bootstrap: %w: run it again to take %s's host off", err, name)
 	}
 	if byHand != "" {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), byHand)

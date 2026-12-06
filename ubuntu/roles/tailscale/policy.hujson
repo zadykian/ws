@@ -1,0 +1,37 @@
+// The tailnet's policy, which the maintainer pastes into the console's access controls.
+// runbook.md#the-tailnet says how. Nothing here holds an account.
+{
+	// An admin owns the tag, so that an OAuth client may join a host under it.
+	"tagOwners": {
+		"tag:ws-host": ["autogroup:admin"],
+	},
+
+	// A host advertises its slot, a /24 of 10.99.0.0/20, and the policy approves it, as no
+	// other route or exit node.
+	"autoApprovers": {
+		"routes": {
+			"10.99.0.0/20": ["tag:ws-host"],
+		},
+	},
+
+	// A member's device reaches each port of a host, and of the hosts' slots. No rule has a host
+	// as its source, so a host reaches nothing. The empty list keeps the older allow-all default
+	// from applying.
+	"acls": [],
+	"grants": [
+		{
+			"src": ["autogroup:member"],
+			"dst": ["tag:ws-host", "10.99.0.0/20"],
+			"ip":  ["*"],
+		},
+	],
+
+	// A host keeps its network map where the plan grants the attribute, so that it reaches its
+	// peers while the control server is down.
+	"nodeAttrs": [
+		{
+			"target": ["tag:ws-host"],
+			"attr":   ["cache-network-maps"],
+		},
+	],
+}

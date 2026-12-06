@@ -39,32 +39,32 @@ func TestCheckNamesEachBadKeyWithItsFileOnce(t *testing.T) {
 
 func TestCheckNamesAServerFileThatLacksItsPair(t *testing.T) {
 	m := machineWith("ws")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_LAN", "10.88.0.0/24"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_REMOTE_PORT", "22"))
 	err := Check(m, dirPath)
-	if want := "WS_LAN and WS_LAN_ADDRESS go together"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "WS_REMOTE_PORT needs WS_REMOTE"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("Check = %v, want %q", err, want)
 	}
 }
 
 func TestCheckRefusesWhatTwoServersShare(t *testing.T) {
 	m := machineWith("ws", "lab")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TUNNEL_NETWORKS", "10.1.0.0/24"))
-	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_TUNNEL_NETWORKS", "10.1.0.0/16"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
+	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
 	err := Check(m, dirPath)
-	if want := "overlaps server lab's"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "is server lab's slot too"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("Check = %v, want %q", err, want)
 	}
 }
 
 func TestCheckNamesTheServerAndTheWayOutOfItsFile(t *testing.T) {
 	m := machineWith("ws", "lab")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TUNNEL_NETWORKS", "10.1.0.0/24"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "999"))
 	err := Check(m, dirPath)
 	if err == nil {
 		t.Fatal("Check passed a bad file")
 	}
-	for _, want := range []string{"server lab: ", BadFileHint("lab", nil)} {
+	for _, want := range []string{"server lab: ", BadFileHint("lab")} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("Check = %q, want it to contain %q", err, want)
 		}

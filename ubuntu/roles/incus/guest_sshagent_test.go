@@ -28,7 +28,7 @@ func TestAGuestsAgentConnectsToItsOwnDirectoryAsItsID(t *testing.T) {
 		m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 		m.Results["incus launch local:"+guestAlias+" "+c.guest.Name] = effecttest.Result{}
 		id, _ := strconv.Atoi(c.id)
-		changes, err := Guest(m, slotted(t, c.guest), id, false, guestAlias).Plan(t.Context())
+		changes, err := Guest(m, slotted(c.guest), id, false, guestAlias).Plan(t.Context())
 		if err != nil || len(changes) != 1 {
 			t.Fatalf("%s: changes = %v, err = %v", c.guest.Name, changes, err)
 		}

@@ -6,12 +6,15 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/macos/internal/vm"
 	"github.com/zadykian/ws/macos/roles/git"
 	"github.com/zadykian/ws/macos/roles/ssh"
+	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -75,7 +78,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	if f.User == "" || !path.IsAbs(f.Home) {
 		return Mac{}, fmt.Errorf("USER %q and HOME %q name no user: run it from the user's own shell", f.User, f.Home)
 	}
-	f.VM = onVM(ctx, m)
+	f.VM = vm.Present(ctx, m)
 	fleet := values.ReadFleet(m, values.Dir(getenv, pwd))
 	var err error
 	if f.Servers, err = serversOf(fleet); err != nil {
@@ -110,21 +113,24 @@ func serversOf(fleet values.Fleet) ([]Server, error) {
 	return servers, fleet.Refused()
 }
 
-// readSSH returns ssh's text, a block for each server.
+// readSSH returns ssh's text, a block for each host. A host is at its node on the tailnet where
+// the app lists one, and else at its fallback: NAME.local on the LAN, WS_REMOTE for a cloud VM.
 func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
+	tailnet := tailscale.Read(ctx, m)
 	hosts := make([]sshcfg.Host, 0, len(f.Servers))
 	for _, s := range f.Servers {
-		hosts = append(hosts, sshcfg.Host{Name: s.Name, Addr: s.TunnelSlot().Server()})
+		h := sshcfg.Host{Name: s.Name, Fallback: s.Name + ".local", Port: 22}
+		if s.Target == "cloud" {
+			h.Fallback = s.Remote
+			h.Port, _ = strconv.Atoi(s.RemotePort)
+		}
+		if n, ok := tailnet.Host(s.Name); ok {
+			h.Tailnet = n.Addr
+		}
+		hosts = append(hosts, h)
 	}
 	text, err := ssh.Text(ctx, m, f.Home, hosts)
 	return SSH{Config: text}, err
-}
-
-// onVM reports whether the hypervisor bit is set, as sysctl kern.hv_vmm_present prints 1. A sysctl
-// that fails or prints anything else reads as a real Mac.
-func onVM(ctx context.Context, m effect.Machine) bool {
-	out, err := m.Run(ctx, "sysctl", "-n", "kern.hv_vmm_present")
-	return err == nil && strings.TrimSpace(string(out)) == "1"
 }
 
 // toolFrom returns where mise installed the tool name for the tree, as the user's mise finds it,

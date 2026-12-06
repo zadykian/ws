@@ -55,14 +55,10 @@ func TestTheVPNsACLLeavesOutAWholeRangeAndKeepsTheHostsAddress(t *testing.T) {
 // both defaults at drop.
 func TestTheNICOfTheVPNsGuestTakesItsACL(t *testing.T) {
 	for text, want := range map[string]string{
-		"WS_TUNNEL_ADDRESS: 10.99.1.1/24\n":                           "ws-egress,ws-ingress",
-		"WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_PRIVATE_NETWORK: true\n": "ws-egress-vpn,ws-ingress",
+		"---\n":                      "ws-egress,ws-ingress",
+		"WS_PRIVATE_NETWORK: true\n": "ws-egress-vpn,ws-ingress",
 	} {
-		tunnel, err := resolvedWith(t, lab, text).Resolved()
-		if err != nil {
-			t.Fatal(err)
-		}
-		nic := nicDevice(nicKeys(tunnel))
+		nic := nicDevice(nicKeys(resolvedWith(t, lab, text).WithHostSlot(1)))
 		if nic["security.acls"] != want || nic["security.acls.default.egress.action"] != "drop" ||
 			nic["security.acls.default.ingress.action"] != "drop" {
 			t.Errorf("%q: NIC = %v, want the ACLs %s and both defaults at drop", text, nic, want)

@@ -12,6 +12,8 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/internal/cablenet"
+	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/internal/tailnet"
 )
 
 // domainName is a name that resolved's Domains= takes after its ~: labels of letters, digits and
@@ -73,7 +75,7 @@ func (i Incus) PrivateGuest() (Guest, bool) {
 }
 
 // privateCheck refuses what the guests' own files ask of the VPN and the host cannot give. A guest
-// whose file did not read holds its reason, which GuestTunnels gives.
+// whose file did not read holds its reason, which Own gives.
 func (h Host) privateCheck() error {
 	var private []string
 	for _, g := range h.Incus.Guests {
@@ -96,29 +98,18 @@ func (h Host) privateCheck() error {
 	return fmt.Errorf("WS_PRIVATE_NETWORK is on in %s: one guest of a host reaches the VPN", strings.Join(private, " and "))
 }
 
-// privateCheck refuses the keys that the guest's own file holds and the host writes, and peers that
-// the guest cannot forward.
+// privateCheck refuses the keys that the guest's own file holds and the host writes.
 func (g Guest) privateCheck() error {
 	own := g.own.Ikeward
 	if own.PrivateDNS != "" || len(own.PrivateDomains) > 0 {
 		return fmt.Errorf("%s holds WS_PRIVATE_DNS or WS_PRIVATE_DOMAINS, which the host writes into the guest's copy alone: take them out", g.File())
 	}
-	for _, a := range own.ForwardFrom {
-		if ip, err := netip.ParseAddr(a); err != nil || !ip.Is4() {
-			return fmt.Errorf("%s: WS_IKEWARD_FORWARD_FROM holds %q, which is not an IPv4 address", g.File(), a)
-		}
-		if !slices.ContainsFunc(g.own.Tunnel.Peers, func(p TunnelPeer) bool { return p.Address == a }) {
-			return fmt.Errorf("%s: WS_IKEWARD_FORWARD_FROM holds %s, which is no peer's address in WS_TUNNEL_PEERS", g.File(), a)
-		}
-	}
-	if len(own.ForwardFrom) > 0 && !own.Private {
-		return fmt.Errorf("%s lists WS_IKEWARD_FORWARD_FROM without WS_PRIVATE_NETWORK: only the guest that reaches the VPN sends its peers there", g.File())
-	}
 	return nil
 }
 
 // privateHostCheck refuses a host that cannot give the guest name the VPN's networks. It needs a
-// profile and a floor, no floor over the guests' own nets, and a resolver that a floor holds.
+// profile and a floor, no floor over the guests' own nets or the tailnet's, and a resolver that a
+// floor holds. A floor over the tailnet would drop a guest's replies to a tailnet device.
 func (h Host) privateHostCheck(name string) error {
 	floors := h.Ikeward.FloorPrefixes()
 	switch {
@@ -132,8 +123,9 @@ func (h Host) privateHostCheck(name string) error {
 		net  netip.Prefix
 	}{
 		{"the bridge's subnet", netip.MustParsePrefix(h.Incus.BridgeSubnet())},
-		{"the tunnel's slots", netip.MustParsePrefix(tunnelSlots)},
+		{"the hosts' slots", slot.Range},
 		{"the cable's subnet", cablenet.Net},
+		{"the tailnet's range", tailnet.Range},
 	}
 	for _, f := range floors {
 		for _, o := range own {

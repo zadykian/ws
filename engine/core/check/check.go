@@ -1,10 +1,9 @@
-// Package check holds the pure checks of the forms that values.yml and tunnel.conf take: an address,
-// a network, a name, a port and a key.
+// Package check holds the pure checks of the forms that values.yml takes: an address,
+// a network, a name and a port.
 package check
 
 import (
 	"net/netip"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -47,11 +46,4 @@ func Name(s string) bool {
 func Port(s string) bool {
 	n, err := strconv.Atoi(s)
 	return err == nil && n >= 1 && n <= 65535 && s == strconv.Itoa(n)
-}
-
-var keyForm = regexp.MustCompile(`^[A-Za-z0-9+/]{43}=$`)
-
-// Key reports whether s is a WireGuard key in base64: 43 characters and an =.
-func Key(s string) bool {
-	return keyForm.MatchString(s)
 }

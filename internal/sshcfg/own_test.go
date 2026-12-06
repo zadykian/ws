@@ -14,6 +14,13 @@ func TestOwnHosts(t *testing.T) {
 	}
 }
 
+func TestOwnHostsFindsAHostLineForTheGuestsPattern(t *testing.T) {
+	got := sshcfg.OwnHosts("Host *.ws\nHost x.ws\n", "ws", "*.ws")
+	if len(got) != 1 || got[0].Line != 1 || got[0].Names != "*.ws" {
+		t.Errorf("OwnHosts = %+v, want the line of *.ws alone", got)
+	}
+}
+
 func TestOwnHostsReadsAMatchLineByItsHostCriteria(t *testing.T) {
 	text := "Match host github.com\nMatch user host exec host\nMatch all\nMatch originalhost a,host\nMatch final host host\n"
 	got := sshcfg.OwnHosts(text, "host", "all", "user", "exec")

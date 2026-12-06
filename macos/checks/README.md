@@ -2,10 +2,10 @@
 
 GitHub's runner is macOS 26.7.2. It drops the `apps` role and the wallpaper's unit, has no display,
 and never logs out. So what no doc settles is tried on the Mac itself, reset to a clean macOS 27, in
-one sitting, once every sub-issue of #1533 is on `main`. These are the twenty-one trials: the ten
-of issue 1578, the eleventh of #1712, and the six of [ikeward's switch](ikeward.md), issue 1753.
-Trials 18 to 21 are of [Rex](rex.md): three of its app, issue 2004, and the last of its pane,
-issue 2003. Only a Mac with a server's profile runs the six.
+one sitting, once every sub-issue of #1533 is on `main`. These are the eighteen trials: the ten of
+issue 1578, the eleventh of #1712, and the three of [ikeward's switch](ikeward.md), 12 to 14.
+Trials 15 to 18 are of [Rex](rex.md): three of its app, issue 2004, and the last of its pane,
+issue 2003. Only a Mac with a server's profile runs ikeward's three.
 None has run: the build had no Mac, and trial 11
 waits for the releases of ws and seward. A failure changes the role that its trial names, never
 the trial. A trial that fails becomes an issue of its own.
@@ -25,9 +25,8 @@ reads. The first run, the second and each step by hand are the person's, as the 
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7. |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9. |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11. |
-| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 17. |
+| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 14. |
 | [lib.sh](lib.sh) | Sourced by the five. | Setup's plan and status, the roles' apps and hotkeys. |
-| [ikeward-routes.sh](ikeward-routes.sh) | Sourced by ikeward.sh. | The routes and the yield it reads. |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
 the formulae and the hotkeys from its roles' files, so a change of a role reaches them.
@@ -55,8 +54,8 @@ enclave's keys, a login and GitHub's reading of a commit are proved on the Mac a
 ## The trials
 
 Run them in this order. Trials 1 and 2 first, as a first run puts every later trial's state in place.
-Trials 12 to 17, of [ikeward's switch](ikeward.md), come after the eleven, and trial 16 before the
-rest of them: its install is theirs. Trials 18 to 21, of [Rex](rex.md), come after them, with a
+Trials 12 to 14, of [ikeward's switch](ikeward.md), come after the eleven, and trial 13 before the
+rest of them: its install is theirs. Trials 15 to 18, of [Rex](rex.md), come after them, with a
 guest.
 
 **1. The first run installs everything, and the Mac then converges.**
@@ -224,8 +223,7 @@ guest.
 
 - Where: the Mac, once ws and seward are released and the first run is done. The login and GitHub
   checks also need the keys on GitHub ([the runbook](../runbook.md#github)), root on ws to have
-  imported them ([the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand)), and the tunnel
-  up ([The tunnel](../runbook.md#the-tunnel)). Make a commit by hand that `ws-sign` signs, and push
+  imported them ([the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand)). Make a commit by hand that `ws-sign` signs, and push
   it to a scratch branch. Run `keys.sh REPO SHA` as the user in a terminal of the login session,
   where alone a key signs. Run it inside the clone that holds the commit, as git refuses root's
   `/opt/ws`. `keys.sh` alone reads all but the commit.

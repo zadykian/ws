@@ -21,16 +21,10 @@ Write each server's values in `/etc/ws/servers/NAME/values.yml`, as root, throug
 file](values/README.md#the-servers-file)). The files' check refuses a clash.
 
 1. Pick a slot, 0 to 15, that no server has: `WS_SLOT`.
-2. Pick the ports: 51820 for the tunnel and 22022 for the router's forward to ws's 22. Where
-   `WS_REMOTE` repeats on another server, add the slot to each. A guest's `WS_REMOTE` is its host's:
-   it takes a `WS_TUNNEL_PORT` of its own and no `WS_REMOTE_PORT`.
-3. Set the rest that differs from its default: `WS_TARGET`, `WS_LAN`, `WS_LAN_ADDRESS`,
-   `WS_REMOTE`, `WS_REMOTE_PORT`, `WS_TUNNEL_NETWORKS` and `WS_RESOLVERS`. The
-   [router's page](../ubuntu/roles/cable/router.md) gives the LAN's defaults.
-4. For a guest of a host, write the host's file first, the host being a server too, at slot 0.
-   The guest's file holds `WS_HOST` with the host's name, its slot from 1, its `WS_TUNNEL_PORT` and
-   what it routes. It holds none of the keys above that name a way
-   ([A guest](values/README.md#a-guest)).
+2. Set the rest that differs from its default: `WS_TARGET`, and for a cloud VM `WS_REMOTE` and
+   `WS_REMOTE_PORT`, a port that no other VM behind the same `WS_REMOTE` takes.
+
+A guest of a host has no file on the Mac: the Mac reaches it through its host.
 
 ## The bootstrap
 
@@ -47,8 +41,8 @@ person did by hand, in this order:
    the tree's plugin into `/usr/local/share/mise/plugins`.
 4. It runs mise's bootstrap in `/opt/ws/macos` with `--yes`, so that it asks nothing before it
    writes the preferences. The bootstrap installs gh and sets up ssh, git and the Mac's other
-   roles ([The Mac's frame](roles/frame/README.md)). It makes the Mac's WireGuard key, whose public
-   half is `/etc/ws/tunnel.pub`.
+   roles ([The Mac's frame](roles/frame/README.md)). It checks Tailscale's login, which is by hand,
+   in its unit ([Tailscale](#tailscale)).
 5. It runs the bootstrap again with `-E ws,apps`, which installs the apps and sets the login items.
    A failure there leaves ws's units set up, and fails setup, as mise ends a run at its first
    failed step ([The apps' env](roles/frame/README.md#the-apps-env)).
@@ -105,30 +99,30 @@ guests take the account's from GitHub as any host's do.
 A guest needs none on the Mac: its host keeps its secrets, and `ws macos secrets add` takes the
 host alone. Read the host's, as below.
 
-1. Read ws's key with `ssh-keyscan -t ed25519 ADDRESS`, ADDRESS being ws's LAN address, or the
-   router's name and port off the LAN. A new ws has a lease from the router's pool.
+1. Read ws's key with `ssh-keyscan -t ed25519 NAME.local`, NAME being the host's name, or with
+   the router's name and port off the LAN. A new ws has a lease from the router's pool.
 2. At ws's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints ws's own
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
-3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with NAME, the server's name, in
-   place of the address. A new ws faces the internet until its `security` role runs.
+3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with NAME, the server's name,
+   in place of the scan's first field. A new ws faces the internet until its `security` role runs.
 
 ## Login
 
-Log in with `ssh -o HostName=ADDRESS NAME`, as the tunnel is not up yet. It must log in as root by
+Log in with `ssh NAME`, which reaches `NAME.local` until the tailnet answers: the host announces
+its name by mDNS ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It must log in as root by
 the Mac's key, which root took from GitHub ([The server's runbook](../ubuntu/runbook.md)). A cloud
 VM holds no user but root: its cloud-config takes `disable_root: false` and `users: []`, or
 `userdel -r` takes the provider's user ([The steps by hand](../ubuntu/runbook.md#the-steps-by-hand)).
-Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest has no
-login before its tunnel: log in to its host, which runs `incus exec NAME -- bash` for it.
+Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest takes
+`ssh GUEST.NAME` through its host, and its first login asks to trust its key. Where a new machine
+reuses the name, drop the old key with `ssh-keygen -R GUEST.NAME`, as `ws macos remove NAME` drops
+NAME's own alone and leaves its guests' lines.
 
 ## ws on ws
 
 1. At ws, write the values that differ from their defaults first, as
-   [the server's runbook](../ubuntu/runbook.md) says. At slot N other than 0, set
-   `WS_TUNNEL_ADDRESS` to `10.99.N.1/24`, `WS_TUNNEL_PORT` to the Mac's, and
-   `WS_TUNNEL_PEERS` to `mac` at `10.99.N.2`
-   ([The tunnel](../ubuntu/roles/tunnel/README.md#the-tunnel)). A guest's go in its own values on
-   its host, `/etc/ws/guests/NAME/values.yml`.
+   [the server's runbook](../ubuntu/runbook.md) says. A guest's go in its own values on its host,
+   `/etc/ws/guests/NAME/values.yml`.
 2. Run `install.sh` by the three lines of [Install](../.github/workflows/release.md#install),
    `set -o pipefail` among them, and then `ws ubuntu host setup`. Check ws with `ws version`.
 3. For a guest, run the host's setup first and the guest's through it
@@ -140,6 +134,22 @@ login before its tunnel: log in to its host, which runs `incus exec NAME -- bash
    takes 20 to 40 minutes, and a dropped ssh ends it: run the command again. `ws macos secrets
    init` runs once before, as [The secrets](#the-secrets) says
    ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add)).
+
+## Tailscale
+
+The first `ws macos setup` installs Tailscale's app and fails at its unit `state/tailscale`, as the
+login is by hand. mise ends a run at its first failed step. So the units after it by name wait for
+the second run, as the ws binary's, the wallpaper's and .NET's do. The apps' env waits
+too.
+
+1. Open Tailscale from Applications. Allow its network extension and the VPN configuration where
+   macOS asks, in System Settings, and log in to the tailnet in the menu bar.
+2. In the tailnet's console, turn key expiry off for the Mac and the iPad: each would ask for a
+   login again every 180 days.
+3. Run `ws macos setup` again. `ws macos tailscale set --check` must exit 0
+   ([Tailscale](roles/tailscale/README.md#the-node)).
+4. On the iPad, install Tailscale from the App Store and log in to the same tailnet. ws sets
+   nothing there.
 
 ## claude
 
@@ -153,22 +163,10 @@ none for the machine account ([Signing](../ubuntu/roles/git/README.md#signing)).
 Where the same key stands in `@zadykian`'s settings as a signing key, take it off there. GitHub
 would show a commit that ws signs under the maintainer's email as verified.
 
-## The tunnel
-
-1. Copy the Mac's `/etc/ws/tunnel.pub` to ws's `/etc/wireguard/mac.pub`, as root, and run the
-   server's bootstrap there, as [its runbook](../ubuntu/runbook.md) says
-   ([The tunnel](../ubuntu/roles/tunnel/README.md#the-tunnel)). For a guest, copy it to its host's
-   `/etc/wireguard/wgN/mac.pub`, N the guest's slot, and run the host's setup
-   ([The Mac's tunnel](README.md#the-macs-tunnel)).
-2. Put wg0's public key, which that page names, in `WS_PUBLIC_KEY` of the server's `values.yml`.
-3. Run `ws macos setup` again, and allow ws-tunnel in the Background.
-4. Ping the server's tunnel address, `10.99.N.1` for slot N, and run `ssh NAME`. A handshake must
-   come within 30 s.
-
 ## Rex
 
 The app keeps its hosts and settings to itself, so no run writes them
-([rex](roles/rex/README.md)). After [The tunnel](#the-tunnel), with `ssh NAME` working:
+([rex](roles/rex/README.md)). After [Tailscale](#tailscale), with `ssh NAME` working:
 
 1. Open `/Applications/Rex.app`. For each guest, choose **Add Remote Host…** and enter
    `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's, add none by
@@ -188,10 +186,8 @@ sudo for `/usr/local/sbin/ikeward`, root's and on no `PATH` ([ikeward](roles/ike
 1. Write `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` in that server's file, as
    root, from its profile ([The VPN's keys](values/README.md#the-vpns-keys)).
 2. Run `ws macos ikeward install`. The Nano asks its PIN and a touch for each of its three reads.
-3. Where the server answers by no path, run `ws macos ikeward on`. Its guard refuses while the
-   server's tunnel daemon has a tier, so about 45 s after the server goes down too.
-4. Ping an address of the floors, as `WS_IKEWARD_DNS`. `ws macos ikeward status` must exit 0,
-   with no `warning:` line.
+3. Run `ws macos ikeward on`.
+4. Ping an address of the floors, as `WS_IKEWARD_DNS`. `ws macos ikeward status` must exit 0.
 5. Run `ws macos ikeward off`. `ws macos ikeward status` must exit 5, as
    `sudo /usr/local/sbin/ikeward status` does.
 
@@ -199,8 +195,7 @@ To change the keys later, run `off`, then `install`, then `on`: install refuses 
 
 ## The cable
 
-Skip it on a cloud host. A guest follows its host's: the host's file alone names the cable, and each
-of its guests tries it at its own port.
+Skip it on a cloud host.
 
 1. Dock the Mac. At ws, list the wired ports with their carrier: `ip -br link` and `ip -br addr`.
 2. Set `WS_CABLE_PORT` at ws, and `WS_CABLE_SERVICE` on the Mac. `networksetup
@@ -227,8 +222,6 @@ Setup removes nothing that a role of an older ws installed and no role of this o
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at ws's
   console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
-- The server's lease, made static, and the router's forwards where `WS_REMOTE` is set
-  ([The router](../ubuntu/roles/cable/router.md)).
 - git's signing key on GitHub, and ws's in `@zadykiand`'s settings, which no run adds.
 - A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
   keyboard read their preferences at the next log out, and Logi's installer asks a reboot.
@@ -238,6 +231,8 @@ Setup removes nothing that a role of an older ws installed and no role of this o
 - GPG's and the YubiKey's keys ([devtools](roles/devtools/README.md)).
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
+- Tailscale's login, key expiry off for the Mac and the iPad, and the iPad's app, by [its
+  step](#tailscale).
 - ikeward's profile and its start, by [its step](#ikeward). Setup installs strongSwan and ikeward
   alone, and ikeward is `/usr/local/sbin/ikeward`, on no PATH ([ikeward](roles/ikeward/README.md)).
 - `colima start`, as the machine's size and its start at login are the user's

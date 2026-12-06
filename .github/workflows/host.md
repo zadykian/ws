@@ -21,10 +21,10 @@ past: an upgrade then holds dpkg's lock under the bootstrap.
 
 The runner's `/etc/ws/values.yml` sets a zram device of 64 MiB, which base makes and swaps to in
 place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop device, which
-`WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. The file declares `ci`, with 4
-CPUs, 6 GiB of memory and 24 GiB of disk, and `ci`'s own values name its tunnel. The cases are
-[host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
-`ci`, through `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host. Last,
+`WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. It sets `WS_SLOT` 2 and declares
+`ci`, with 4 CPUs, 6 GiB of memory and 24 GiB of disk. `ci`'s own values are a bare `---`. The cases
+are [host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
+`ci` by `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host. Last,
 [rex-restart-checks.sh](../rex-restart-checks.sh) restarts `ci`: Rex must list its session again.
 
 CI builds ws from the tree, never from a release. The tree goes in `/opt/ws`, root's alone, and
@@ -77,24 +77,24 @@ the store of the host's apt cache, which holds `ci`'s: `ci`'s apt fetches throug
 
 ## The host's cases
 
-The runner's board is no fans' board, so no `ws-fans` service, config or driver may be there.
-apport must be masked, and a crash must leave no core, on the host and in `ci`. zram must be the
-one swap. ufw must be on, with incoming denied, outgoing allowed, SSH in and Docker's rules for its
-resolver and the collector. apt must reboot the host after an upgrade that asks for it. sshd must
-take keys alone, with no command and no CA of keys for root. A second key of root's must fail the
-plan at the lockout guard, as `WS_SECURITY_MAC_KEY` names the first. A container must resolve a
-name through the bridge and send OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). The
-job checks the pool, the bridge, its ACLs, the profile, the image and the table of sources, whose
-`ws_guest_out` must end with the drop out `ikeward0`
-([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)). The runner has no VPN profile, so
-`ikeward` does nothing.
+The runner has no fans' board, so `ws-fans`, its config and driver must be absent. apport must be
+masked, and a crash must leave no core, on the host and `ci`. zram must be the one swap. ufw must be
+on, with incoming denied, outgoing allowed, SSH and Tailscale's UDP port in, and Docker's rules for
+its resolver and the collector. apt must reboot the host after an upgrade that asks for it. sshd
+must take keys alone, with no command and no CA of keys for root. A second key of root's must fail
+the plan at the lockout guard, as `WS_SECURITY_MAC_KEY` names the first. A container must resolve a
+name through the bridge and send OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). avahi
+([avahi-checks.sh](../avahi-checks.sh)) must run on 5353 and join mDNS's group on the uplink, not
+the bridge, past ufw. It checks the pool, bridge, ACLs, profile, image and table of sources. Its
+`ws_guest_out` ([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)) ends in the drop out
+`ikeward0`. With no VPN profile or tailnet, `ikeward` does nothing and `tailscaled` is logged out.
 
-Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries what it reaches.
-`ci` opens `github.com` on 22 and 443, but not the host's own address on 22, which the host opens.
-A drop proves nothing where nothing listens, so each probe that must fail has one that opens
-beside it ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
+Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries what it reaches, and
+[slot-checks.sh](../slot-checks.sh) its address in slot 2. `ci` opens `github.com` on 22 and 443,
+but not the host's own address on 22. A drop proves nothing where nothing listens, so each probe
+that must fail has an open one ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
 
-`ci` runs, with its NIC's port, its address in the table of sources and its quota of 24 GiB reserved
+`ci` runs, with its NIC's port, its addresses in the table of sources and a quota of 24 GiB reserved
 in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id, 900001, as
 which its proxy to the host's collector runs, and an empty OTLP export from it reaches that
 collector through its socket. Within two minutes, SigNoz holds a metric under `ci`'s name, which the
@@ -153,8 +153,8 @@ the cases reach published ports from. apt's daily services must not have run. Af
 no reboot, Docker's FORWARD policy must accept and forwarding be on. As `ci`'s start may set no
 drop, the case sets drop itself: the plan must then be due, and a setup must set accept
 ([The forward policy](../../ubuntu/roles/docker/README.md#the-forward-policy)). The miserc must name
-the env `guest` alone, and `/opt/signoz` and `wg0` must be absent: a guest takes both from its
-host. `WS_SELF_CONTAINED` in the values must fail the setup's plan, naming the key, and the file
+the env `guest` alone, and `/opt/signoz` and `tailscale0` must be absent: a guest runs neither.
+`WS_SELF_CONTAINED` in the values must fail the setup's plan, naming the key, and the file
 goes back ([The machine's env](../../ubuntu/roles/frame/README.md#the-machines-env)). Git must be
 2.54 or above, with the PPA's version, so the setup moved the image's git up
 ([base](../../ubuntu/roles/base/README.md#git)). `dotnet` must list the SDKs 10.0.404 and 11.0.100

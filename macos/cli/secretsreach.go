@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// reach is how ws macos secrets add gets to a host before the tunnel is up.
+// reach is how ws macos secrets add gets to a host whose ssh config the Mac lacks yet.
 type reach struct {
 	// name is the server that add acts on.
 	name string
@@ -26,15 +26,10 @@ type reach struct {
 	target []string
 }
 
-// reachOf returns how add reaches the server s. It refuses a server whose own file is refused, and
-// a guest, whose secrets its host keeps.
+// reachOf returns how add reaches the server s. It refuses a server whose own file is refused.
 func reachOf(s values.Server, address string, port int) (reach, error) {
 	if err := s.FileErr(); err != nil {
 		return reach{}, err
-	}
-	if s.Conf.Host != "" {
-		return reach{}, fmt.Errorf("%s is a guest of %s, whose secrets key opens its secrets: run ws macos secrets add %s",
-			s.Name, s.Conf.Host, s.Conf.Host)
 	}
 	return reach{name: s.Name, ssh: s.Name, target: sshTarget(s.Name, address, port)}, nil
 }

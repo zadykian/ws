@@ -32,7 +32,9 @@ files' entries of the port's name, as the installer's: its settings win, and its
 theirs. Boot doesn't wait for the link, which is up only while the Mac is docked. The Mac takes
 `10.77.0.2/30`, with no router, from `mise -C /opt/ws/macos bootstrap` ([The cable](../../../macos/README.md#the-cable)). A host's
 ufw lets SSH in on any interface, so over the cable sshd takes every login that a key opens
-([The host's firewall](../security/README.md#the-hosts-firewall)).
+([The host's firewall](../security/README.md#the-hosts-firewall)). avahi answers on the port too,
+so the Mac may find the host at `NAME.local` with the router off
+([The host's name](../base/README.md#the-hosts-name)).
  The guard stops the run where the port looks like an uplink. Such a port carries a default route,
 in any routing table, or holds an IPv4 lease outside the cable's subnet. A static address outside
 it, as an earlier run's, doesn't count.

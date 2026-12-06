@@ -88,11 +88,11 @@ must "the plan finds nothing due after it" exits 0 setup --plan
 # A guest's secrets are its host's: guest-secrets-checks.sh prints its own cases.
 bash "$(dirname "$0")/guest-secrets-checks.sh"
 
-# A guest runs no SigNoz and ends no tunnel of its own, so its miserc names its env alone. The key
+# A guest runs no SigNoz, so its miserc names its env alone. The key
 # of the mode that ran both is unknown, so the plan refuses it before any write.
 must "the guest's miserc names the env guest alone" grep -qxF 'ws = ["guest"]' /etc/mise/miserc.toml
 refused "the guest holds /opt/signoz" test -e /opt/signoz
-refused "the guest holds wg0" ip link show wg0
+refused "the guest holds tailscale0" ip link show tailscale0
 self_contained_refused() {
     local saved out status=0
     saved=$(mktemp)

@@ -109,8 +109,9 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
   run's env in the secrets task's run alone, so that the plan shows what the run changes
   ([The specs](../../../engine/core/kind/README.md#the-specs)). A run without the env keeps the
   credential.
-- Two roles' inputs have none. ikeward's install reads its inputs from the env
-  ([The profile's inputs](../ikeward/README.md#the-profiles-inputs)). otelcol's `claude.env` holds
+- Three roles' inputs have none. ikeward's install and tailscale's up read their inputs from the env
+  ([The profile's inputs](../ikeward/README.md#the-profiles-inputs),
+  [The input](../tailscale/README.md#the-input)). otelcol's `claude.env` holds
   its input, which a unit writes, so that a check refuses a bad value and a change restarts the
   service. Its template's `envvar` reads the input in the task's run, and the file itself in any
   other ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)).
@@ -157,8 +158,7 @@ The unit `file/ws-values` writes `/etc/ws/values.yml` where nothing is at the pa
 included, as a `seed` file ([file](../../../engine/core/kind/file.md)). The file, root's at
 600, goes in whole under that mode. `Values.YAML` gives its text from the struct, so that a role's
 new key needs no second list. It names each key of `values.Values` on a guest, and of `values.Host`
-on a host, a table too, at the value a missing file gives. A key whose default is derived holds its
-value as the file is made: `WS_TUNNEL_PEERS` the Mac at the tunnel's next address. A key that a
+on a host, a table too, at the value a missing file gives. A key that a
 run reads from the machine, such as the swap's size, stays empty or `null`.
 
 The file is then the owner's: no run reads it as ws's, or changes it. Each call of ws reads the

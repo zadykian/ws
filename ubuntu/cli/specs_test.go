@@ -60,7 +60,7 @@ func sideValues(t *testing.T) map[string]any {
 	return map[string]any{"guest": defaults(t), "host": host}
 }
 
-// defaults returns the values of an empty file, which fills the keys that derive gives.
+// defaults returns the values of an empty file, which fills each key's default.
 func defaults(t *testing.T) values.Values {
 	v, err := values.Parse(nil)
 	if err != nil {
@@ -92,14 +92,13 @@ func TestSpecsMatchMiseLines(t *testing.T) {
 	}
 }
 
-// hostOwn are the units of SigNoz and of the machine's own tunnel. A guest under a host takes both
-// from the host, so no guest loads them.
+// hostOwn are the units of SigNoz. A guest under a host takes SigNoz from the host, so no guest
+// loads them.
 var hostOwn = []string{
 	"state/signoz-password", "compose/signoz", "state/signoz-sync", "service/signoz-trim",
-	"guard/tunnel", "state/tunnel-key", "service/tunnel", "state/tunnel-wg0",
 }
 
-func TestOnlyAHostRunsSigNozAndATunnelOfItsOwn(t *testing.T) {
+func TestOnlyAHostRunsSigNoz(t *testing.T) {
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, unit := range hostOwn {

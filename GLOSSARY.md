@@ -28,7 +28,7 @@ _Avoid_: skeleton, scaffold
 **Guest**:
 A machine that `ws ubuntu guest setup` sets up: a system container under a host, whose roles hold
 a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`. It takes
-SigNoz and a tunnel from its host.
+SigNoz from its host.
 _Avoid_: server, node
 
 **Handle**:
@@ -103,6 +103,11 @@ shares, and a profile per server, its own
 `main` by a pull request ([How a change lands](macos/roles/secrets/README.md#how-a-change-lands)).
 _Avoid_: vault, store
 
+**Tailnet**:
+The network of nodes under one Tailscale policy. A host is a node of it, tagged `tag:ws-host`
+([The policy](ubuntu/roles/tailscale/README.md#the-policy)).
+_Avoid_: VPN
+
 **Unit**:
 One resource of a kind, named `KIND/NAME`, as `file/sshd`, that a spec names. It plans and applies
 as a step does, which `ws unit` runs for mise ([ws unit](engine/core/kind/README.md#ws-unit)).
@@ -134,18 +139,14 @@ _Avoid_: test
 
 **server's name**:
 What `--server` takes, and the directory `servers/NAME/` of the server's file: a lower-case letter,
-then up to 11 lower-case letters, digits and `-`, other than `direct`, `first` and `key`.
+then up to 11 lower-case letters, digits and `-`, other than `direct`, `first`, `key` and `local`.
 
 **slot**:
 A server's number from 0 to 15, kept as `WS_SLOT` in its file. The maintainer picks the smallest free
-slot; the values' check refuses a clash. Slot N's tunnel is `10.99.N.0/24`, inside
-`10.99.0.0/20`, with the server at `.1` and the Mac at `.2`. A host keeps slot 0 for its own tunnel,
-and each guest takes a slot from 1, which the host's tunnel for that guest ends.
-
-**host's way**:
-The way to a server whose file has `WS_HOST`, which the host's file holds. It names the LAN, the
-address on it, the router's name and the cable. `WS_HOST` has the check copy them into the guest's
-values. The guest holds none of its own ([A guest](macos/values/README.md#a-guest)).
+slot; the values' check refuses a clash. Slot N's subnet is `10.99.N.0/24`, inside `10.99.0.0/20`. A
+host with guests has a slot, H, `WS_SLOT` in `/etc/ws/values.yml` on the host. The Mac's file of the
+server holds it too. The host advertises its `10.99.H.0/24` to the tailnet. A guest holds
+`10.99.H.G` in it, G the last byte of its bridge address.
 
 **ws's directory**:
 `/etc/ws`, root's and 755 on both sides, holds git's `gitconfig` and `allowed_signers`. On the Mac
