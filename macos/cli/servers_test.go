@@ -6,16 +6,23 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
+	"github.com/zadykian/ws/macos/internal/tscli/tsclitest"
 	"github.com/zadykian/ws/macos/values"
 )
 
 // tailnetLine is the app's command line for the status, as the test machine keys it.
-const tailnetLine = "env TAILSCALE_BE_CLI=1 /Applications/Tailscale.app/Contents/MacOS/Tailscale status --json"
+var tailnetLine = tsclitest.Line("status", "--json")
 
-// node is the status line of one tagged node, with the extra JSON of its link.
-func node(name, online, link string) string {
-	return `"` + name + `":{"HostName":"` + name + `","Tags":["tag:ws-host"],"Online":` + online +
-		`,"TailscaleIPs":["100.64.0.7"]` + link + "}"
+// nodesOf is the status that the app prints for nodes of ws hosts: the name, whether the node is
+// online, and its direct path, empty where none is in use. Each is at 100.64.0.7.
+func nodesOf(nodes ...tailnet.Peer) []byte {
+	s := tailnet.Status{BackendState: tailnet.Running, Peer: map[string]tailnet.Peer{}}
+	for _, n := range nodes {
+		n.Tags, n.TailscaleIPs = []string{tailnet.HostTag}, []string{"100.64.0.7"}
+		s.Peer[n.HostName] = n
+	}
+	return tsclitest.StatusJSON(s)
 }
 
 // serversFixture is ws on the LAN with a direct node, and lab in the cloud with none.
@@ -30,8 +37,8 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 		"WS_REMOTE_PORT", "22",
 	))
 	withServerDirs(m)
-	m.Results[tailnetLine] = effecttest.Result{Out: []byte(`{"Peer":{` +
-		node("ws", "true", `,"CurAddr":"198.51.100.7:41641"`) + "}}")}
+	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
+		tailnet.Peer{HostName: "ws", Online: true, CurAddr: "198.51.100.7:41641"})}
 	return m, func(args ...string) (int, string, string) {
 		return runWs(p, append([]string{"macos", "servers"}, args...)...)
 	}
@@ -64,8 +71,8 @@ func TestServersReadsTheTailnetOnce(t *testing.T) {
 
 func TestServersShowsARelayedAndAnOfflineNode(t *testing.T) {
 	m, run := serversFixture()
-	m.Results[tailnetLine] = effecttest.Result{Out: []byte(`{"Peer":{` +
-		node("ws", "true", `,"Relay":"fra"`) + "," + node("lab", "false", "") + "}}")}
+	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
+		tailnet.Peer{HostName: "ws", Online: true}, tailnet.Peer{HostName: "lab"})}
 	if _, stdout, _ := run(); !strings.Contains(stdout, "ws    lan     0     relayed\n") || !strings.Contains(stdout, "lab   cloud   1     offline\n") {
 		t.Errorf("stdout = %q, want ws relayed and lab offline", stdout)
 	}

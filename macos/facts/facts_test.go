@@ -10,6 +10,8 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/internal/tailnet"
+	"github.com/zadykian/ws/macos/internal/tscli/tsclitest"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -83,16 +85,16 @@ func TestReadWithoutServers(t *testing.T) {
 }
 
 // statusLine is the app's command line for the status, as the test machine keys it.
-const statusLine = "env TAILSCALE_BE_CLI=1 /Applications/Tailscale.app/Contents/MacOS/Tailscale status --json"
+var statusLine = tsclitest.Line("status", "--json")
 
 // tailnetOf gives the app's status with one tagged node of each name, at an address from 100.64.0.7 on.
 func tailnetOf(m *effecttest.Machine, names ...string) {
-	var peers []string
+	s := tailnet.Status{BackendState: tailnet.Running, Peer: map[string]tailnet.Peer{}}
 	for i, n := range names {
-		peers = append(peers, fmt.Sprintf(`"k%d":{"HostName":%q,"Tags":["tag:ws-host"],"Online":true,`+
-			`"TailscaleIPs":["100.64.0.%d"],"CurAddr":"198.51.100.7:41641"}`, i, n, 7+i))
+		s.Peer[fmt.Sprintf("k%d", i)] = tailnet.Peer{HostName: n, Tags: []string{tailnet.HostTag}, Online: true,
+			TailscaleIPs: []string{fmt.Sprintf("100.64.0.%d", 7+i)}, CurAddr: "198.51.100.7:41641"}
 	}
-	m.Results[statusLine] = effecttest.Result{Out: []byte(`{"BackendState":"Running","Peer":{` + strings.Join(peers, ",") + "}}")}
+	m.Results[statusLine] = effecttest.Result{Out: tsclitest.StatusJSON(s)}
 }
 
 func TestSSHFactsMatchSshcfg(t *testing.T) {
