@@ -52,6 +52,12 @@ reach() { (
     . "$dir/reach.sh"
     "$@"
 ); }
+forks() { (
+    # shellcheck disable=SC1091 # the path is the test's variable
+    . "$dir/forks.sh"
+    ws=$tmp/bin/ws
+    "$@"
+); }
 
 # ufw's added rules: the roles' own, then a rule of no role's.
 cat >"$tmp/ufw-added" <<'UFW'
@@ -232,6 +238,10 @@ expect "a call refused" fail reach has_call "$tmp/reach-log" build 'github\.com'
 expect "a journal with no token" ok reach tokenless "$tmp/reach-log"
 printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/reach-log"
 expect "a journal with a token's shape" fail reach tokenless "$tmp/reach-log"
+
+# The cases of forks.sh.
+# shellcheck source=ubuntu/checks/forks-cases.sh
+. "$here/forks-cases.sh"
 
 [ "$failed" -eq 0 ] || exit 1
 echo "checks-test: ok"
