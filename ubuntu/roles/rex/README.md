@@ -67,9 +67,9 @@ the old binary until it restarts, as at the next boot.
 The server keeps a snapshot of root's sessions in `~/.local/state/rex`. After a reboot, the first
 connection starts the server, which brings back each session, tab and pane, with its label and
 its directory. Each pane comes back as a shell, whatever ran in it, as ws restores no program in a
-pane. In a fork, type `ws ubuntu guest claude session` there to take claude's session up again: it
-resumes the fork's own conversation of the directory ([Sessions in a
-fork](../claude/README.md#sessions-in-a-fork)). On a listed guest, `claude --continue` does.
+pane. A forked session's pane keeps its `fork:` label, so `rex do ws_reenter_forks` types its
+line again ([Forked sessions](#forked-sessions)). Nothing starts at boot.
+On a listed guest, `claude --continue` takes a conversation up again.
 
 ## A fork
 
@@ -106,7 +106,7 @@ A fork plans nothing, as it runs no server of its own ([A fork](#a-fork)).
 [`files/ws.lua`](files/ws.lua). Rex's own check loads each new text first, and a bad one leaves the
 live file. `file/rex-init` puts one line, `dofile("/etc/ws/rex.lua")`, at the top of root's
 `~/.config/rex/init.lua`, whose other lines are the user's, so a binding of theirs below it wins.
-The module holds no state and one action:
+The module holds no state and two actions:
 
 - `ws_forked_claude`, "New forked Claude session", on `ctrl+cmd+n`, and by `rex do ws_forked_claude`.
   It makes a session named `s` and the date as `YYMMDDhhmmss`, such as `s261206143015`, whose pane,
@@ -118,9 +118,22 @@ The module holds no state and one action:
   stopped by the idle sweep. It reads the repository of the start directory alone.
 - Where `fork` fails, as at a cap or with no fork service, it prints why in the pane, and claude
   never ran. The pane stays a shell. A plain session stays in the guest.
+- `ws_reenter_forks`, "Re-enter the forked sessions", by `rex do ws_reenter_forks` in a guest's
+  pane. The module binds `ctrl+cmd+r` to it, but the Mac's app presses its own config's keys, which
+  lack it. In each pane labelled `fork:LABEL` that shows its shell, it types the same line
+  again. `fork --name LABEL` takes the fork, starts a stopped one, or makes one where none holds
+  that label, and `claude session` resumes the fork's conversation of the directory
+  ([Sessions in a fork](../claude/README.md#sessions-in-a-fork)). A fork that is gone starts claude
+  anew, and its transcript stays in the shared tree for `claude --resume` by hand. A pane that runs
+  a program is left, so a second press changes nothing. It prints the labels it entered, `""` for
+  none.
 - The line ends with `rex block rename shell`, which runs once the fork's removal succeeds, so the
   pane of an ended session is a plain shell again. A fork that the guard keeps, or that never
-  started, keeps its label.
+  started, keeps its label, and the key takes it again.
+
+The action reads the panes by `/usr/bin/rex`, session by session, as `rex block ls --json` takes
+one session. A pane shows its shell where the process in front is the shell. One label takes the
+first such pane.
 
 `state/rex-config` reloads Rex where the module or `init.lua` changes ([The config](#the-config)).
 
