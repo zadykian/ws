@@ -43,7 +43,8 @@ fork a full idle again. The daily timer's
 
 A fork holds no `boot.autostart`, so Incus brings it back to its last state: one that ran starts
 again with the host, and one stopped stays so. A session that worked in a stopped one starts it by
-name, `ws ubuntu guest fork start NAME`, or by its next `fork exec`.
+name, `ws ubuntu guest fork start NAME`, or by its next `fork exec`. A forked session's pane then
+starts it by its label: [the re-entry](../rex/README.md#forked-sessions).
 
 ## ws in a fork
 

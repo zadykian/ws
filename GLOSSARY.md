@@ -52,8 +52,8 @@ _Avoid_: flag, marker
 
 **Forked session**:
 A Rex session whose shell runs claude in a fork of its own, by ws's action `ws_forked_claude`. Its
-pane is labelled `fork:` and the session's label, and the fork goes as claude ends
-([rex](ubuntu/roles/rex/README.md#forked-sessions)).
+pane is labelled `fork:` and the session's label, and the fork goes as claude ends. The action
+`ws_reenter_forks` types its line again after a reboot ([rex](ubuntu/roles/rex/README.md#forked-sessions)).
 _Avoid_: remote session
 
 **Guard**:
