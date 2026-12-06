@@ -273,10 +273,10 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     mirror is down. CI's `host` job settles it for `ci`, on the images that the script names, which
     no run has pulled yet ([host-registry.md](../../.github/workflows/host-registry.md)).
 76. A fork in the host's tables: a fork of the guest of `WS_PRIVATE_NETWORK` is in
-    `nft list set ip ws_guest_out vpn4` while it runs, and reaches a floor through `ikeward0`. A
-    fork that ran comes back at a host's reboot, and the start that Incus made runs its hooks. `owned4`
-    and the service's file hold it, and it reaches the bridge's resolver
-    ([The host's tables](../roles/fork/README.md#the-hosts-tables)).
+    `nft list set ip ws_guest_out vpn4` while it runs, and reaches a floor through `ikeward0`. Check
+    20 ([forks.md](forks.md)) tries it. A fork that ran comes back at a host's reboot, and the start
+    that Incus made runs its hooks. `owned4` and the service's file hold it, and it reaches the
+    bridge's resolver ([The host's tables](../roles/fork/README.md#the-hosts-tables)).
 77. A fork's disk after a host's reboot: Incus starts a guest that holds a fork before the
     service runs. Once `ws-forks.service` runs, the guest shows that root at `/forks/NAME`.
     `findmnt /var/lib/ws/forks/NAME` shows no mount, and a `git fetch` in the guest from
