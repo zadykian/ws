@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/slot"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -28,8 +29,8 @@ func ingressBody(t *testing.T, in values.Incus) string {
 }
 
 // inSlot is the guest name at the bridge's address 10.100.0.last, in the host's slot s.
-func inSlot(name string, last, s int) values.Guest {
-	return values.Guest{Name: name, Address: fmt.Sprintf("10.100.0.%d", last)}.WithHostSlot(&s)
+func inSlot(name string, last int, s slot.Slot) values.Guest {
+	return values.Guest{Name: name, Address: fmt.Sprintf("10.100.0.%d", last)}.WithHostSlot(s)
 }
 
 func TestAnIngressACLWithNoGuestsHoldsNoRule(t *testing.T) {

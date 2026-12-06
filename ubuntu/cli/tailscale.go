@@ -29,15 +29,15 @@ func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 				if err != nil {
 					return nil, err
 				}
-				return []resource.Resource{tailscale.Up{M: p.Machine, Out: out, AuthKey: key, Routes: routesOf(h.Incus)}}, nil
+				return []resource.Resource{tailscale.Up{M: p.Machine, Out: out, AuthKey: key, Route: routeOf(h.Incus)}}, nil
 			}))
 }
 
-// routesOf is the prefix that the host advertises to the tailnet, its slot's /24, and empty where
+// routeOf is the prefix that the host advertises to the tailnet, its slot's /24, and empty where
 // the host has no slot.
-func routesOf(in values.Incus) string {
-	if _, ok := in.HostSlot(); !ok {
-		return ""
+func routeOf(in values.Incus) string {
+	if s, ok := in.HostSlot(); ok {
+		return s.Net().String()
 	}
-	return in.Subnet().String()
+	return ""
 }

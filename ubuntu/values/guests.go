@@ -64,15 +64,10 @@ func (g Guest) Sources() []Source {
 	return sources
 }
 
-// WithHostSlot returns the guest in the host's slot, nil where the host sets none. LoadHost calls it
-// before the guest's own values load.
-func (g Guest) WithHostSlot(s *int) Guest {
-	g.hostSlot = nil
-	if s != nil {
-		if hs, ok := slot.Of(*s); ok {
-			g.hostSlot = &hs
-		}
-	}
+// WithHostSlot returns the guest in the host's slot. LoadHost calls it before the guest's own
+// values load.
+func (g Guest) WithHostSlot(s slot.Slot) Guest {
+	g.hostSlot = &s
 	return g
 }
 

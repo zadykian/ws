@@ -76,8 +76,9 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	if err != nil {
 		return Host{}, fmt.Errorf("%s: %w", path, err)
 	}
+	hostSlot, _ := h.Incus.HostSlot() // ParseHost refuses guests with no slot, so each has one
 	for i, g := range h.Incus.Guests {
-		h.Incus.Guests[i] = g.WithHostSlot(h.Incus.Slot).Load(m)
+		h.Incus.Guests[i] = g.WithHostSlot(hostSlot).Load(m)
 	}
 	if err := h.privateCheck(); err != nil {
 		return Host{}, err

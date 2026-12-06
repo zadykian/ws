@@ -202,7 +202,7 @@ func TestUpAdvertisesTheHostsSlot(t *testing.T) {
 	call := setAll + "10.99.2.0/24"
 	m.Results[strings.TrimPrefix(call, "run ")] = effecttest.Result{}
 	u, _ := upOf(m, madeUpKey)
-	u.Routes = "10.99.2.0/24"
+	u.Route = "10.99.2.0/24"
 	changes, err := u.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("plan = %v, %v; want one change for the route", changes, err)
@@ -222,11 +222,11 @@ func TestUpAdvertisesTheHostsSlot(t *testing.T) {
 func TestUpSettlesOnTheRouteAndDropsOneThatIsGone(t *testing.T) {
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": ["10.99.2.0/24"], "NoSNAT": true`))
 	u, _ := upOf(m, madeUpKey)
-	u.Routes = "10.99.2.0/24"
+	u.Route = "10.99.2.0/24"
 	if changes, err := u.Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("the node holds the route: plan = %v, %v; want none", changes, err)
 	}
-	u.Routes = ""
+	u.Route = ""
 	changes, err := u.Plan(t.Context())
 	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "advertised routes") {
 		t.Errorf("the slot is gone: plan = %v, %v; want one change", changes, err)
