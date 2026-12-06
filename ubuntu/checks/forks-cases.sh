@@ -38,6 +38,10 @@ WS_OUT='' expect "both forks that went" fail forks oldest_went "$tmp/born"
 expect "forks within total" ok forks within 17 17
 expect "forks beyond total" fail forks within 17 18
 
+expect "a write that the pool refused" ok forks pool_refused "dd: error writing '/root/fill-3': No space left on device"
+expect "a write that its quota refused" fail forks pool_refused "dd: error writing '/root/fill-3': Disk quota exceeded"
+expect "no write that failed" fail forks pool_refused ""
+
 MARK=g1-1 expect "a fork that holds its mark" ok forks marked g1-1
 MARK=g1 expect "a fork whose mark names its parent" fail forks marked g1-1
 expect "the same on forks.sh" ok forks no_guest 19

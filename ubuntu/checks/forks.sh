@@ -1,22 +1,26 @@
 #!/bin/bash
 # The real machine's checks of forks, as root on the host: ubuntu/checks/forks.md. Run as
 #
-#   forks.sh CHECK... guest=NAME
+#   forks.sh CHECK... guest=NAME [count=N]
 #
 # CHECK is a check's number on the page. 19 makes as many forks of the guest at once as WS_FORKS lets
 # run, each with a container up, and tries the caps. Set WS_FORKS by hand first, as the page says.
-# It prints a line a check, ok or FAIL, and exits 1 where any fails. A trap removes the forks that it
-# made, whose labels start with ws-check-.
+# 21 is the GPU in a fork beside its parent's use of it. 26 is a full pool: count forks (4 by
+# default) write till the pool refuses one. It prints a line a check, ok or FAIL, and exits 1 where
+# any fails. A trap removes the forks that it made, whose labels start with ws-check-.
 set -uo pipefail
 
 fails=0
 ws=/usr/local/bin/ws
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+count=4
 guest=''
 work=
 
 # shellcheck source=ubuntu/checks/forks-lib.sh
 . "$here/forks-lib.sh"
+# shellcheck source=ubuntu/checks/forks-pool.sh
+. "$here/forks-pool.sh"
 
 # bounds_of prints running, total and depth from the line of reload: the bounds that the service holds.
 bounds_of() {
@@ -190,15 +194,34 @@ check19() {
     check "19 each of the forks is removed" test -z "$(labels_of "$g")"
 }
 
+# holds_gpu succeeds where the instance holds the host's GPU as a device.
+holds_gpu() { incus config device show "$1" | grep -q '^gpu:'; }
+
+check21() {
+    local g=$1 n
+    holds_gpu "$g" || {
+        fail "21 $g holds the GPU" "its devices list no gpu"
+        return
+    }
+    forkrun 900 "$g" ws-check-21 true || {
+        fail "21 a fork of $g is made" "the service refused it"
+        return
+    }
+    n=$(name_of "$g" ws-check-21)
+    check "21 $n holds the gpu device" holds_gpu "$n"
+    "$here/guests.sh" 2 "guest=$g" "guest=$n" || fails=$((fails + 1))
+}
+
 main() {
     local arg status=0
     [ $# -gt 0 ] || {
-        echo "usage: forks.sh CHECK... guest=NAME" >&2
+        echo "usage: forks.sh CHECK... guest=NAME [count=N]" >&2
         return 2
     }
     for arg in "$@"; do
         case $arg in
         guest=*) guest=${arg#*=} ;;
+        count=*) count=${arg#*=} ;;
         esac
     done
     begin "$guest" || return
@@ -207,7 +230,9 @@ main() {
     for arg in "$@"; do
         case $arg in
         19) check19 "$guest" ;;
-        guest=*) ;;
+        21) check21 "$guest" ;;
+        26) check26 "$guest" ;;
+        guest=* | count=*) ;;
         *)
             echo "forks.sh: no check $arg here" >&2
             status=2
