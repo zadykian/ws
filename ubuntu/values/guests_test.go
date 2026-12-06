@@ -142,6 +142,25 @@ func TestParseHostRefusesGuestsWithOneLastByteOrAnEdgeOne(t *testing.T) {
 	}
 }
 
+// Each reader of a loaded guest takes its routed address as set: the load refuses a host that
+// could leave one empty.
+func TestLoadHostRefusesWhatWouldLeaveAGuestNoRoutedAddress(t *testing.T) {
+	guest := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
+	for name, tc := range map[string]struct{ data, want string }{
+		"no slot":                        {guest, "WS_SLOT is unset"},
+		"a slot past the last":           {"WS_SLOT: 16\n" + guest, "WS_SLOT is 16"},
+		"a negative slot":                {"WS_SLOT: -1\n" + guest, "WS_SLOT is -1"},
+		"an address that does not parse": {"WS_SLOT: 9\n" + strings.Replace(guest, "10.100.0.10", "ten", 1), "is not an IPv4 address"},
+		"an IPv6 address":                {"WS_SLOT: 9\n" + strings.Replace(guest, "10.100.0.10", "fd00::10", 1), "is not an IPv4 address"},
+	} {
+		m := guestMachine(nil)
+		m.Files["/etc/ws/values.yml"] = []byte(tc.data)
+		if _, err := LoadHost(m, "/etc/ws/values.yml"); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: LoadHost = %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
 func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
 	m := guestMachine(nil)
 	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)

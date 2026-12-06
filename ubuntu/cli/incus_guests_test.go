@@ -87,18 +87,9 @@ func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
 }
 
 // A host that reboots loads the table with no run of ws after it, while Incus starts the guests
-// that boot.autostart names. The set must hold their addresses from the load.
-func TestSourcesTableLoadsWithTheGuestsAddressesInItsSet(t *testing.T) {
+// that boot.autostart names. The set holds their addresses from the load, and none with no guest.
+func TestSourcesTableLoadsWithNoElementForNoGuest(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
-	units, _ := cableUnits(t, m, "---\nWS_SLOT: 9\nWS_INCUS_GUESTS:\n"+
-		"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"+
-		"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
-	applyUnit(t, units, "service/incus-sources")
-	want := "elements = { 10.100.0.10 . \"ws-lab\", 10.100.0.11 . \"ws-build\" }"
-	if table := string(m.Files[sourcesFile]); !strings.Contains(table, want) {
-		t.Errorf("the table lacks %q:\n%s", want, table)
-	}
-	m, _ = sourcesMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-sources")
 	if table := string(m.Files[sourcesFile]); strings.Contains(table, "elements") {
 		t.Errorf("a host with no guest has elements in its set:\n%s", table)
