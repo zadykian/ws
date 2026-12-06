@@ -124,7 +124,7 @@ func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 	for _, want := range []string{
 		`name = "ws_forked_claude"`, `title = "New forked Claude session"`, `rex.bind("ctrl+cmd+n", "ws_forked_claude")`,
 		`"session.create"`, "initial_input", `"fork:"`, `"com.superlogical.terminal.shell"`, "foreground",
-		`"fork --name "`, `" -- ws ubuntu guest claude session; ws ubuntu guest fork remove "`, "return ws\n",
+		`"fork --name "`, `" -- ws ubuntu guest claude session; ws ubuntu guest fork remove "`, `" && rex block rename shell"`, "return ws\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("module lacks %s", want)

@@ -47,6 +47,11 @@ removed() {
         ! awk -v label="$label" '$3 == label { found = 1 } END { exit !found }' "$tmp/list"
 }
 said() { rex_ci capture -s "$label" | grep -F "fork: removed $name" >/dev/null; }
+# unlabelled holds where the pane has dropped its fork label, as the line's tail renames it.
+unlabelled() {
+    rex_ci block ls -s "$label" --json >"$tmp/blocks" &&
+        ! grep -qF "fork:$label" "$tmp/blocks" && grep -qF '"shell"' "$tmp/blocks"
+}
 
 must "ci holds a stand-in claude" stand_in
 must "rex makes a session in /tmp" rex_ci new ws-case-93 --cwd /tmp
@@ -66,4 +71,5 @@ must "it runs in the fork, plain, in the pane's directory, with REX_AUTOSTART=0"
 must "the stand-in ends" guest_fork exec "$name" -- touch /root/stand-in.stop
 must "the fork goes as it ends" waits 240 removed
 must "the pane says the fork was removed" waits 240 said
+must "the pane drops its label" waits 240 unlabelled
 must "the host's plan exits 0" host_plan
