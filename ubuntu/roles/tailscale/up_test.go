@@ -56,13 +56,12 @@ func settledNode() *effecttest.Machine {
 
 func TestAuthKeyFrom(t *testing.T) {
 	for in, want := range map[string]string{"": "", "  \n": "", madeUpKey + "\n": madeUpKey} {
-		got, set := AuthKeyFrom(func(k string) (string, bool) { return in, k == AuthKeyVar })
-		if got != want || set != (want != "") {
-			t.Errorf("AuthKeyFrom(%q) = %q, %v; want %q", in, got, set, want)
+		if got := AuthKeyFrom(func(k string) (string, bool) { return in, k == AuthKeyVar }); got != want {
+			t.Errorf("AuthKeyFrom(%q) = %q; want %q", in, got, want)
 		}
 	}
-	if _, set := AuthKeyFrom(func(string) (string, bool) { return "", false }); set {
-		t.Error("a run that sets no variable holds a key")
+	if got := AuthKeyFrom(func(string) (string, bool) { return "", false }); got != "" {
+		t.Errorf("a run that sets no variable gives the key %q", got)
 	}
 }
 

@@ -26,12 +26,11 @@ const runDir = "/run/ws-tailscale"
 // keyFile is the key's file, which `tailscale up --auth-key=file:` reads.
 const keyFile = runDir + "/authkey"
 
-// AuthKeyFrom reads the OAuth client's secret from the run's env by lookup, and says whether the
-// run holds one. The host's secrets task sets it, from fnox, and empty where the host has no client.
-func AuthKeyFrom(lookup func(string) (string, bool)) (string, bool) {
+// AuthKeyFrom reads the OAuth client's secret from the run's env by lookup. The host's secrets task
+// sets it, from fnox, and leaves it empty where the host has no client.
+func AuthKeyFrom(lookup func(string) (string, bool)) string {
 	key, _ := lookup(AuthKeyVar)
-	key = strings.TrimSpace(key)
-	return key, key != ""
+	return strings.TrimSpace(key)
 }
 
 // Up joins the host to the tailnet under the tag by the OAuth client's secret, and keeps its

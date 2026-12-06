@@ -24,7 +24,7 @@ func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 				"and no route of the tailnet's, no auto-update, and no masquerade of the routes it serves. A host "+
 				"with WS_SLOT advertises its slot's /24 to the tailnet.",
 			func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
-				key, _ := tailscale.AuthKeyFrom(p.TaskEnv(secretsTask))
+				key := tailscale.AuthKeyFrom(p.TaskEnv(secretsTask))
 				h, err := values.LoadHost(p.Machine, hostVars)
 				if err != nil {
 					return nil, err
