@@ -69,6 +69,27 @@ WS_OUT=$mixed_out expect "check 19's forks of a guest, and those below them" ok 
 WS_OUT=$mixed_out expect "a fork of check 19 that runs" fail forks none_run g1
 WS_OUT=$(sed '/^g1-[14] /d' <<<"$mixed_out") expect "other checks' forks that run" ok forks none_run g1
 
+expect "a write that the pool refused" ok forks pool_refused "dd: error writing '/root/fill-3': No space left on device"
+expect "a write that its quota refused" fail forks pool_refused "dd: error writing '/root/fill-3': Disk quota exceeded"
+expect "no write that failed" fail forks pool_refused ""
+# A count of no fork would make no fork fill the pool, and check 26 would pass with no write refused.
+count_refused() {
+    local rc=0
+    main 26 guest=g1 "count=$1" >/dev/null 2>&1 || rc=$?
+    [ "$rc" = 2 ]
+}
+expect "a count of no fork" ok forks count_refused 0
+expect "a count of zeros" ok forks count_refused 00
+expect "a count that is no number" ok forks count_refused abc
+expect "a count of three forks" fail forks count_refused 3
+# shellcheck disable=SC2329 # pool_back calls sleep and zpool
+pool_says() {
+    sleep() { :; }
+    zpool() { echo 1073741824; }
+    [ "$(pool_back 10737418240)" = "$1" ]
+}
+expect "a pool short of its bound" ok forks pool_says 'the pool holds 1073741824 bytes free, below 8589934592'
+
 MARK=g1-1 expect "a fork that holds its mark" ok forks marked g1-1
 MARK=g1 expect "a fork whose mark names its parent" fail forks marked g1-1
 expect "the same on forks.sh" ok forks no_guest 19
