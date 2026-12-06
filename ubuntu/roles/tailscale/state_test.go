@@ -80,6 +80,10 @@ func TestAClientThatGivesNoJSONFailsWithNoOutput(t *testing.T) {
 	if err == nil || strings.Contains(err.Error(), "made-up-leak") {
 		t.Errorf("err = %v, want a failure that holds no output", err)
 	}
+	m.Results[statusCmd] = effecttest.Result{Out: []byte("privkey:made-up-leak not json"), Err: errors.New("exit status 1")}
+	if _, err = read(t.Context(), m); err == nil || err.Error() != "tailscale status: exit status 1" {
+		t.Errorf("exit: err = %v, want the run's error alone", err)
+	}
 	m = nodeMachine(statusJSON("Running", tailnet.HostTag), []byte("privkey:made-up-leak"))
 	_, err = read(t.Context(), m)
 	if err == nil || strings.Contains(err.Error(), "made-up-leak") {
@@ -91,6 +95,10 @@ func TestPrefsThatLackASettingFail(t *testing.T) {
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), []byte(`{"AdvertiseTags": ["tag:ws-host"]}`))
 	if _, err := read(t.Context(), m); err == nil {
 		t.Error("prefs without CorpDNS, RouteAll or NetfilterMode read as settled")
+	}
+	m = nodeMachine(statusJSON("Running", tailnet.HostTag), []byte(`{"CorpDNS": false, "RouteAll": false}`))
+	if _, err := read(t.Context(), m); err == nil || !strings.Contains(err.Error(), "NetfilterMode") {
+		t.Errorf("prefs without NetfilterMode: err = %v, want a refusal that names it", err)
 	}
 }
 
