@@ -168,8 +168,8 @@ What survives depends on the kind of reconnect:
   Unsaved edits stay on the Mac. Tabs are often lost (zed#51697), the project panel collapses
   (zed#56049), and a multi-root project may return with one folder (zed#41708).
 - Zed updates itself about twice a week, and each update costs a new daemon.
-- A move between networks costs a pause of a few seconds, not a reconnect: `ws` is `10.99.N.1` from
-  every network.
+- A move between networks costs a pause of a few seconds, not a reconnect, while `ws` is at its
+  tailnet address. A session opened over the fallback `ws.local` drops when the Mac leaves home.
 
 ### The daemon
 
@@ -205,7 +205,7 @@ that the Mac never acknowledged. Output in a terminal counts as traffic.
 | Tabs lost | Reopen the files |
 | An agent's read or grep never ends (zed#65338) | Stop the turn and send it again |
 | The Disconnected overlay | Reconnect, at the cost of a new daemon |
-| `ssh ws` fails at once for an hour | fail2ban banned the tunnel address: [lift the ban](../../../macos/README.md#sshs-hosts) |
+| `ssh ws` fails at once for an hour | fail2ban banned the Mac's address: [lift the ban](../../../macos/README.md#sshs-hosts) |
 
 Neither command has a default key. Release builds register `remote_debug::SimulateDisconnect`,
 `SimulateTimeout` and `SimulateTimeoutExhausted` in a remote project's workspace. They reproduce

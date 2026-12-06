@@ -1,7 +1,7 @@
 #!/bin/bash
 # A second server, lab, at slot 1. A third wireguard-go stands in for it on 51821. The Mac's key is
 # its peer, as in 35-standin.sh. lab shares ws's WS_REMOTE, so its ports differ from ws's. mise
-# bootstrap must give lab a daemon and a utun of its own, and ssh's host at its slot. ws's daemon
+# bootstrap must give lab a daemon and a utun of its own, and ssh a host of its own. ws's daemon
 # and host stay. ws macos servers must list both. A second bootstrap must call sudo not once, and
 # setup's plan with both servers must exit 0.
 
@@ -85,16 +85,16 @@ shakes ws 51820 || {
     exit 1
 }
 
-# tunnel_end NAME prints the HostName that ssh gives NAME.
-tunnel_end() { ssh -T -G "$1" | awk '$1 == "hostname" { print $2 }'; }
-[ "$(tunnel_end lab)" = 10.99.1.1 ] && [ "$(tunnel_end ws)" = 10.99.0.1 ] || {
-    echo "::error::ssh -G gives lab '$(tunnel_end lab)' and ws '$(tunnel_end ws)', not 10.99.1.1 and 10.99.0.1"
+# fallback_of NAME prints the HostName that ssh gives NAME: its fallback, as the runner has no tailnet.
+fallback_of() { ssh -T -G "$1" | awk '$1 == "hostname" { print $2 }'; }
+[ "$(fallback_of lab)" = lab.local ] && [ "$(fallback_of ws)" = ws.local ] || {
+    echo "::error::ssh -G gives lab '$(fallback_of lab)' and ws '$(fallback_of ws)', not lab.local and ws.local"
     exit 1
 }
 
 # listed NAME prints the row of the server NAME in ws macos servers, its blanks as one.
 listed() { ws macos servers | awk -v n="$1" '$1 == n { $1 = $1; print }'; }
-[ "$(listed ws)" = 'ws lan 0 remote 127.0.0.1:51820' ] && [ "$(listed lab)" = 'lab lan 1 remote 127.0.0.1:51821' ] || {
+[ "$(listed ws)" = 'ws lan 0 offline' ] && [ "$(listed lab)" = 'lab lan 1 offline' ] || {
     echo "::error::ws macos servers lists '$(listed ws)' and '$(listed lab)'; it gives:"
     ws macos servers
     exit 1

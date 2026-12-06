@@ -10,43 +10,65 @@ import (
 
 func inputs() sshcfg.Inputs {
 	return sshcfg.Inputs{
-		Hosts:    []sshcfg.Host{{Name: "ws", Addr: netip.MustParseAddr("10.99.0.1")}},
+		Hosts:    []sshcfg.Host{{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22}},
 		Patterns: "UseKeychain", IdentityPub: "~/.ssh/k.pub", IdentityAgent: "~/.ssh/a.sock",
 	}
 }
 
-func TestConfigHoldsOneHostAtTheTunnelsEnd(t *testing.T) {
+const identity = "    IdentityFile ~/.ssh/k.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n"
+
+func TestConfigTriesTheTailnetFirstAndFallsBackToTheNameOnTheLAN(t *testing.T) {
 	got := sshcfg.Config(inputs())
-	for _, want := range []string{
-		"IgnoreUnknown UseKeychain\n",
-		"Host ws\n    HostName 10.99.0.1\n    Port 22\n    User root\n    HostKeyAlias ws\n",
-		"    IdentityFile ~/.ssh/k.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n",
-		"    ServerAliveInterval 30\n",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("Config lacks %q:\n%s", want, got)
-		}
+	// The Match line comes first: ssh keeps the first value of a setting, so it beats Host's.
+	want := "Match originalhost ws exec \"nc -z -G 1 100.64.0.7 22\"\n    HostName 100.64.0.7\n    Port 22\n" +
+		"Host ws\n    HostName ws.local\n    Port 22\n    User root\n    HostKeyAlias ws\n" + identity +
+		"    ServerAliveInterval 30\n"
+	if !strings.Contains(got, want) {
+		t.Errorf("Config lacks the host's two blocks:\n%s", got)
 	}
-	if n := strings.Count(got, "\nHost "); n != 1 || strings.Contains(got, "Match") || strings.Contains(got, "LocalCommand") {
-		t.Errorf("Config holds %d hosts, a Match or a LocalCommand; want one host alone:\n%s", n, got)
+	if !strings.Contains(got, "IgnoreUnknown UseKeychain\n") {
+		t.Errorf("Config lacks IgnoreUnknown:\n%s", got)
 	}
 }
 
-func TestConfigOneHostRendersItsWholeBlock(t *testing.T) {
-	want := "# ws through the tunnel. One known_hosts entry, ws's. 30 s between checks, 3 of them unanswered\n" +
-		"# before ssh gives up.\nHost ws\n    HostName 10.99.0.1\n    Port 22\n    User root\n    HostKeyAlias ws\n" +
-		"    IdentityFile ~/.ssh/k.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n" +
-		"    ServerAliveInterval 30\n"
-	if got := sshcfg.Config(inputs()); !strings.HasSuffix(got, "\n\n"+want) {
-		t.Errorf("Config does not end with today's block:\n%s", got)
+func TestConfigWithNoTailnetNodeHoldsTheFallbackAlone(t *testing.T) {
+	in := inputs()
+	in.Hosts[0].Tailnet = netip.Addr{}
+	got := sshcfg.Config(in)
+	if strings.Contains(got, "Match") || strings.Contains(got, "100.64") || !strings.Contains(got, "Host ws\n    HostName ws.local\n") {
+		t.Errorf("Config holds a Match or an address, or lacks the fallback:\n%s", got)
+	}
+}
+
+func TestConfigFallsBackToACloudVMsNameAndPort(t *testing.T) {
+	in := inputs()
+	in.Hosts[0] = sshcfg.Host{Name: "box", Fallback: "box.example.com", Port: 2222}
+	got := sshcfg.Config(in)
+	if want := "Host box\n    HostName box.example.com\n    Port 2222\n    User root\n"; !strings.Contains(got, want) {
+		t.Errorf("Config lacks %q:\n%s", want, got)
+	}
+}
+
+func TestConfigReachesAGuestThroughItsHostByOnePattern(t *testing.T) {
+	got := sshcfg.Config(inputs())
+	want := "Host *.ws\n    ProxyJump ws\n    Port 22\n    User root\n" + identity + "    ServerAliveInterval 30\n"
+	if !strings.Contains(got, want) {
+		t.Errorf("Config lacks the guests' block %q:\n%s", want, got)
+	}
+	// ssh_config gives HostKeyAlias no tokens, so a guest's key stays under its name as typed.
+	if strings.Count(got, "HostKeyAlias") != 1 {
+		t.Errorf("Config holds a HostKeyAlias beside the host's:\n%s", got)
+	}
+	if strings.Index(got, "Host *.ws\n") < strings.Index(got, "Host ws\n") {
+		t.Errorf("Config puts the guests before the host:\n%s", got)
 	}
 }
 
 func TestConfigTwoHostsInNameOrder(t *testing.T) {
 	in := inputs()
 	in.Hosts = []sshcfg.Host{
-		{Name: "ws", Addr: netip.MustParseAddr("10.99.0.1")},
-		{Name: "lab", Addr: netip.MustParseAddr("10.99.1.1")},
+		{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22},
+		{Name: "lab", Fallback: "lab.local", Port: 22},
 	}
 	got := sshcfg.Config(in)
 	lab, ws := strings.Index(got, "\nHost lab\n"), strings.Index(got, "\nHost ws\n")
@@ -54,15 +76,16 @@ func TestConfigTwoHostsInNameOrder(t *testing.T) {
 		t.Fatalf("Config does not put lab before ws:\n%s", got)
 	}
 	for _, want := range []string{
-		"Host lab\n    HostName 10.99.1.1\n    Port 22\n    User root\n    HostKeyAlias lab\n",
-		"# lab through the tunnel. One known_hosts entry, lab's.",
+		"Host lab\n    HostName lab.local\n    Port 22\n    User root\n    HostKeyAlias lab\n",
+		"Host *.lab\n    ProxyJump lab\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("Config lacks %q:\n%s", want, got)
 		}
 	}
-	// Each block ends at ServerAliveInterval: a blank line or the end of the text follows it.
-	if n := strings.Count(got+"\n", "    ServerAliveInterval 30\n\n"); n != 2 || strings.Contains(got, "LocalCommand") {
-		t.Errorf("Config ends %d blocks at ServerAliveInterval, want both, with no LocalCommand:\n%s", n, got)
+	// Each block ends at ServerAliveInterval: a blank line or the end of the text follows it. Each
+	// host has two, its own and its guests'.
+	if n := strings.Count(got+"\n", "    ServerAliveInterval 30\n\n"); n != 4 || strings.Contains(got, "LocalCommand") {
+		t.Errorf("Config ends %d blocks at ServerAliveInterval, want all four, with no LocalCommand:\n%s", n, got)
 	}
 }

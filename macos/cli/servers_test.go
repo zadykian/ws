@@ -9,7 +9,16 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// serversFixture is ws on the LAN with a running tunnel, and lab in the cloud with none.
+// tailnetLine is the app's command line for the status, as the test machine keys it.
+const tailnetLine = "env TAILSCALE_BE_CLI=1 /Applications/Tailscale.app/Contents/MacOS/Tailscale status --json"
+
+// node is the status line of one tagged node, with the extra JSON of its link.
+func node(name, online, link string) string {
+	return `"` + name + `":{"HostName":"` + name + `","Tags":["tag:ws-host"],"Online":` + online +
+		`,"TailscaleIPs":["100.64.0.7"]` + link + "}"
+}
+
+// serversFixture is ws on the LAN with a direct node, and lab in the cloud with none.
 func serversFixture() (*effecttest.Machine, func(...string) (int, string, string)) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": "/e"})
 	m := p.Machine.(*effecttest.Machine)
@@ -21,40 +30,52 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 		"WS_REMOTE_PORT", "22",
 	))
 	withServerDirs(m)
-	m.Files["/Library/LaunchDaemons/com.github.zadykian.ws-tunnel.ws.plist"] = []byte("plist")
-	m.Results["launchctl print system/com.github.zadykian.ws-tunnel.ws"] = effecttest.Result{}
-	m.Files["/var/run/ws-tunnel.ws.state"] = []byte("tier=lan\nendpoint=10.88.0.10:51820\ninterface=utun5\nsince=1\nroutes=\nleft_out=\n")
+	m.Results[tailnetLine] = effecttest.Result{Out: []byte(`{"Peer":{` +
+		node("ws", "true", `,"CurAddr":"198.51.100.7:41641"`) + "}}")}
 	return m, func(args ...string) (int, string, string) {
 		return runWs(p, append([]string{"macos", "servers"}, args...)...)
 	}
 }
 
-func TestServersListsEachServerWithItsTunnel(t *testing.T) {
+func TestServersListsEachServerWithItsTailnetLink(t *testing.T) {
 	_, run := serversFixture()
 	status, stdout, stderr := run()
-	want := "NAME  TARGET  SLOT  TUNNEL\n" +
-		"lab   cloud   1     absent\n" +
-		"ws    lan     0     lan 10.88.0.10:51820\n"
+	want := "NAME  TARGET  SLOT  TAILNET\n" +
+		"lab   cloud   1     offline\n" +
+		"ws    lan     0     direct\n"
 	if status != 0 || stdout != want || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, %q", status, stdout, stderr, want)
 	}
 }
 
-func TestServersListsAGuestByItsTarget(t *testing.T) {
+func TestServersReadsTheTailnetOnce(t *testing.T) {
 	m, run := serversFixture()
-	m.Files["/e/servers/g1/values.yml"] = []byte(values.Text("WS_HOST", "ws", "WS_SLOT", "2", "WS_TUNNEL_PORT", "51822"))
-	withServerDirs(m)
-	_, stdout, stderr := run()
-	if want := "g1    guest   2     absent\n"; !strings.Contains(stdout, want) || stderr != "" {
-		t.Errorf("stdout = %q, stderr = %q; want it to hold %q", stdout, stderr, want)
+	run()
+	var reads int
+	for _, c := range m.Calls {
+		if strings.Contains(c, "status --json") {
+			reads++
+		}
+	}
+	if reads != 1 {
+		t.Errorf("servers read the tailnet %d times in %q, want once for both rows", reads, m.Calls)
 	}
 }
 
-func TestServersShowsAStoppedTunnel(t *testing.T) {
+func TestServersShowsARelayedAndAnOfflineNode(t *testing.T) {
 	m, run := serversFixture()
-	m.Results["launchctl print system/com.github.zadykian.ws-tunnel.ws"] = effecttest.Result{Err: errors.New("not loaded")}
-	if _, stdout, _ := run(); !strings.Contains(stdout, "ws    lan     0     stopped\n") {
-		t.Errorf("stdout = %q, want ws stopped", stdout)
+	m.Results[tailnetLine] = effecttest.Result{Out: []byte(`{"Peer":{` +
+		node("ws", "true", `,"Relay":"fra"`) + "," + node("lab", "false", "") + "}}")}
+	if _, stdout, _ := run(); !strings.Contains(stdout, "ws    lan     0     relayed\n") || !strings.Contains(stdout, "lab   cloud   1     offline\n") {
+		t.Errorf("stdout = %q, want ws relayed and lab offline", stdout)
+	}
+}
+
+func TestServersShowsOfflineWhereTheAppCannotSay(t *testing.T) {
+	m, run := serversFixture()
+	m.Results[tailnetLine] = effecttest.Result{Err: errors.New("exit status 1")}
+	if status, stdout, _ := run(); status != 0 || strings.Contains(stdout, "direct") || strings.Count(stdout, "offline") != 2 {
+		t.Errorf("status = %d, stdout = %q, want both offline", status, stdout)
 	}
 }
 
@@ -70,7 +91,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 	m, run := serversFixture()
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_TARGET", "moon"))
 	status, stdout, stderr := run()
-	if status != 1 || !strings.Contains(stdout, "lab   -       -     absent\n") || !strings.Contains(stdout, "ws    lan     0     lan ") {
+	if status != 1 || !strings.Contains(stdout, "lab   -       -     offline\n") || !strings.Contains(stdout, "ws    lan     0     direct") {
 		t.Errorf("status = %d, stdout = %q; want 1 with every row, lab as -", status, stdout)
 	}
 	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, "WS_TARGET") {

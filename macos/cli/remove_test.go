@@ -151,21 +151,15 @@ func TestRemoveRefusesWhereAServerThatStaysHasABadFile(t *testing.T) {
 	}
 }
 
-// TestRemoveHintsAtNoRemovalThatItRefuses checks that a host whose file is refused is named with
-// no removal. Remove refuses the host and each guest while its file stays refused.
+// TestRemoveHintsAtNoRemovalThatItRefuses checks that a server whose file is refused is named with
+// the way out. Remove refuses another server while a file stays refused.
 func TestRemoveHintsAtNoRemovalThatItRefuses(t *testing.T) {
-	for name, gone := range map[string]string{"another server": "lab", "its own guest": "zed"} {
-		t.Run(name, func(t *testing.T) {
-			p, m := removeFixture()
-			m.Files["/etc/ws/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
-			m.Files["/etc/ws/servers/zed/values.yml"] = []byte(values.Text("WS_HOST", "ws", "WS_SLOT", "2"))
-			m.Dirs["/etc/ws/servers/zed"] = 0o755
-			status, _, stderr := runWs(p, "macos", "remove", gone)
-			if !strings.HasSuffix(strings.TrimSpace(stderr), ": fix its file") || status != 1 ||
-				!strings.Contains(stderr, "server ws: ") {
-				t.Errorf("status = %d, stderr = %q; want 1, ws's refusal and the hint to fix its file alone", status, stderr)
-			}
-		})
+	p, m := removeFixture()
+	m.Files["/etc/ws/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
+	status, _, stderr := runWs(p, "macos", "remove", "lab")
+	if !strings.HasSuffix(strings.TrimSpace(stderr), ": fix its file, or ws macos remove ws") || status != 1 ||
+		!strings.Contains(stderr, "server ws: ") {
+		t.Errorf("status = %d, stderr = %q; want 1, ws's refusal and the hint to fix or remove it", status, stderr)
 	}
 }
 
@@ -224,16 +218,5 @@ func TestRemoveNamesTheCableOfTheGoneServer(t *testing.T) {
 	_, stdout, _ := runWs(p, "macos", "remove", "lab")
 	if want := "By hand: the cable's service USB 10/100/1000 LAN keeps 10.77.0.2"; !strings.Contains(stdout, want) {
 		t.Errorf("stdout = %q; want it to hold %q", stdout, want)
-	}
-}
-
-// TestRemoveTakesAServerThatNamesItselfAsItsHost checks that such a server is no host of itself, so
-// that the removal that its refusal names is the way out.
-func TestRemoveTakesAServerThatNamesItselfAsItsHost(t *testing.T) {
-	p, m := removeFixture()
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_HOST", "lab", "WS_SLOT", "1"))
-	status, stdout, stderr := runWs(p, "macos", "remove", "lab")
-	if !strings.HasPrefix(stdout, "removed lab\n") || strings.Contains(stderr, "is the host of") {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want removed lab", status, stdout, stderr)
 	}
 }

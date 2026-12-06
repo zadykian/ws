@@ -5,7 +5,6 @@ var (
 	AddDeployKey    = addDeployKey
 	DeleteDeployKey = deleteDeployKey
 	DeployKeys      = deployKeys
-	DropKey         = dropKey
 	FnoxEnv         = fnoxEnv
 	HasSecrets      = hasSecrets
 	KnownKeys       = knownKeys

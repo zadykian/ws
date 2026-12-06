@@ -2,7 +2,6 @@ package cli
 
 import (
 	"errors"
-	"os/exec"
 	"strings"
 	"testing"
 
@@ -87,21 +86,6 @@ func TestRemoveWithoutTheMacsFnoxKeyLeavesItByHand(t *testing.T) {
 	}
 	if cloned(m.Calls) || callAt(m.Calls, removeHostnameLine) >= 0 {
 		t.Errorf("remove without fnox's key cloned the secrets or asked the host: %q", m.Calls)
-	}
-}
-
-func TestRemoveOfAGuestWithNoKeyInKnownHostsLeavesTheSecretsByHand(t *testing.T) {
-	p, mac := removeSecretsFixture(heldBy(labKey))
-	asGuest(mac)
-	mac.Results[findLab] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
-	status, stdout, stderr := runWs(p, "macos", "remove", "lab")
-	want := "removed lab\nBy hand: known_hosts holds no host key of lab: where add ran for it, drop its " +
-		"hostname's recipients and deploy key from the secrets\n"
-	if status != 0 || stdout != want {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and %q", status, stdout, stderr, want)
-	}
-	if cloned(mac.Calls) || callAt(mac.Calls, secrets.GH) >= 0 {
-		t.Errorf("remove of a server with no key in known_hosts touched the secrets: %q", mac.Calls)
 	}
 }
 
