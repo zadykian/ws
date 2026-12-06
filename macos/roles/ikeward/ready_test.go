@@ -10,7 +10,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/macos/roles/ikeward"
-	"github.com/zadykian/ws/macos/roles/tunnel"
 )
 
 // withTools puts ikeward's binary and strongSwan's swanctl on m, as setup does.
@@ -33,7 +32,7 @@ func readyOf(m *effecttest.Machine, dryRun bool) (string, error) {
 }
 
 func TestReadyAsksNoStatusWithNoProfile(t *testing.T) {
-	m := switchMachine("none")
+	m := switchMachine()
 	if _, err := readyOf(m, false); err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +48,7 @@ func TestReadyGoesOnWhereTheVPNIsOff(t *testing.T) {
 }
 
 // While the VPN is on, ikeward's install starts charon again, which drops a floor the new settings
-// lack: one that a daemon's reject holds.
+// lack.
 func TestReadyRefusesWhileTheVPNIsOnAndNamesTheOrder(t *testing.T) {
 	m := installed()
 	m.Results[statusLine] = effecttest.Result{Out: []byte("ok\n")}
@@ -67,16 +66,6 @@ func TestReadyRefusesAFailingVPNWithIkewardsOutput(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "ws macos ikeward off") || out != "charon: dead\n" {
 			t.Errorf("status %d: err = %v, out = %q, want ikeward's output and off named", code, err, out)
 		}
-	}
-}
-
-func TestReadyRefusesWhileADaemonYields(t *testing.T) {
-	m := installed()
-	m.Files[tunnel.For("lab").State] = []byte(stateAt("none", floorsText))
-	_, err := readyOf(m, false)
-	if err == nil || !strings.Contains(err.Error(), "lab yields "+floorsText) ||
-		!strings.Contains(err.Error(), "ws macos ikeward off") {
-		t.Errorf("err = %v, want the daemon's yield and off named", err)
 	}
 }
 
@@ -103,9 +92,6 @@ func TestReadyPassesADryRun(t *testing.T) {
 	for name, set := range map[string]func(*effecttest.Machine){
 		"on":      func(m *effecttest.Machine) { m.Results[statusLine] = effecttest.Result{} },
 		"failing": func(m *effecttest.Machine) { m.Results[statusLine] = effecttest.Result{Err: exit(1)} },
-		"a yield": func(m *effecttest.Machine) {
-			m.Files[tunnel.For("lab").State] = []byte(stateAt("none", floorsText))
-		},
 	} {
 		m := installed()
 		set(m)

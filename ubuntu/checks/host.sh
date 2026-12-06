@@ -30,11 +30,6 @@ check() {
 # guests prints the name of each guest of the host's list, a line each.
 guests() { "$ws" ubuntu host guests list | awk -F'\t' 'NF == 3 { print $1 }'; }
 
-# slot_of prints the N of a guest's tunnel address, 10.99.N.1/24, from its own values.
-slot_of() {
-    awk -F'[ ./]+' '$1 == "WS_TUNNEL_ADDRESS:" { print $4 }' "/etc/ws/guests/$1/values.yml"
-}
-
 # plans succeeds where a setup's plan, which the command is, exits 0.
 plans() {
     local status=0
@@ -106,41 +101,20 @@ forwards_ipv4() { [ "$(sysctl -n net.ipv4.ip_forward)" = 1 ]; }
 
 no_netfilter() { ! lsmod | grep -q '^br_netfilter' && [ ! -e /proc/sys/net/bridge ]; }
 
-forwarding() {
-    local g=$1 n table
-    n=$(slot_of "$g")
-    [ -n "$n" ] || {
-        echo "the guest $g has no WS_TUNNEL_ADDRESS"
-        return 1
-    }
-    table=$((1000 + n))
-    ip -4 rule show | grep -q "iif wg$n lookup $table" || {
-        echo "no rule of wg$n"
-        return 1
-    }
-    ip -4 route show table "$table" | grep -q 'default via .* dev incusbr0' || {
-        echo "no route in table $table"
-        return 1
-    }
-}
-
 check7() {
-    local g
     check "7 no br_netfilter is loaded" no_netfilter
     check "7 IPv4 forwards" forwards_ipv4
     check "7 the table of sources is loaded" bash -c \
         "nft list table bridge ws_sources >/dev/null && nft list table ip ws_guest_out >/dev/null"
     check "7 the bridge is up" bash -c "ip -br link show incusbr0 | grep -q ' UP '"
-    check "7 tunnel-forward.service has run" systemctl is-active --quiet tunnel-forward.service
-    for g in $(guests); do check "7 the guest $g's tunnel forwards" forwarding "$g"; done
 }
 
-# allowed prints each allow rule of ufw's that no role of ws's opens. The roles open SSH, a tunnel's
+# allowed prints each allow rule of ufw's that no role of ws's opens. The roles open SSH, Tailscale's
 # port, DHCP on the bridge, and Docker's networks to the resolver and OTLP.
 allowed() {
     ufw show added | grep -E '^ufw (allow|route allow)' |
-        grep -vE 'ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|[0-9]+/udp)' |
-        grep -vE 'ufw route allow (in on incusbr0|in on wg[0-9]+)' || true
+        grep -vE 'ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|41641/udp)' |
+        grep -vE 'ufw route allow (in on incusbr0|in on tailscale0 out on incusbr0$)' || true
 }
 
 stray_rules() {
@@ -152,51 +126,28 @@ stray_rules() {
     }
 }
 
-# rule_number prints the number of the first rule of ufw's status that matches the pattern. ufw pads
-# a number below 10, as "[ 1]".
-rule_number() {
-    ufw status numbered | awk -v re="$1" '$0 ~ re { n = $0; sub(/^\[ */, "", n); sub(/\].*/, "", n); print n; exit }'
-}
-
-# deny_first succeeds where ufw's deny of wgN stands before the rule of SSH.
-deny_first() {
-    local deny ssh
-    deny=$(rule_number "^[[] *[0-9]+[]].* on wg$1[[:space:]]+DENY IN")
-    ssh=$(rule_number "^[[] *[0-9]+[]][[:space:]]+22/tcp[[:space:]]+ALLOW IN")
-    [ -n "$deny" ] && [ -n "$ssh" ] && [ "$deny" -lt "$ssh" ]
-}
-
-# public_listeners prints each socket that listens on every address or on the uplink's, but SSH, the
-# DHCP client and the tunnels' UDP ports. The kernel's WireGuard sockets list with no process, so
-# their ports are those wg reports. A socket on a bridge's address, such as Incus's dnsmasq or the
-# collector's socket, is the bridge's alone.
+# public_listeners prints each socket that listens on every address or on the uplink's. It leaves
+# out SSH, the DHCP client, tailscaled's UDP port, 41641, and avahi's UDP sockets, which answer
+# mDNS. A socket on a bridge's address, as Incus's dnsmasq or the collector's, is the bridge's alone.
 public_listeners() {
-    local uplink tunnels
-    tunnels=$(wg show all listen-port | awk '{ printf "%s ", $2 }') || {
-        echo "wg show all listen-port failed"
-        return
-    }
+    local uplink
     uplink=$(ip -4 route show default | awk '{ print $5; exit }')
     uplink=$(ip -4 -o addr show dev "$uplink" | awk '{ split($4, a, "/"); print a[1]; exit }')
-    ss -Hlntu | awk -v up="$uplink" -v tunnels="$tunnels" '
-        BEGIN { n = split(tunnels, t, " "); for (i = 1; i <= n; i++) tunnel[t[i]] = 1 }
+    ss -Hlntup | awk -v up="$uplink" '
         { n = split($5, a, ":"); h = substr($5, 1, length($5) - length(a[n]) - 1)
-          if ($1 == "udp" && a[n] in tunnel) next
+          if ($1 == "udp" && a[n] == 41641) next
+          if ($1 == "udp" && a[n] == 5353 && $0 ~ /users:\(\("avahi-daemon"/) next
           if (h == "*" || h == "0.0.0.0" || h == "[::]" || h == up) print $1, $5 }' |
         grep -vE ' [^ ]*:(22|68)$' || true
 }
 
 check8() {
-    local g n out
+    local out
     check "8 ufw denies what comes in" bash -c "ufw status verbose | grep -q 'Default: deny (incoming)'"
     check "8 ufw holds no allow that ws's roles do not open" stray_rules
-    for g in $(guests); do
-        n=$(slot_of "$g")
-        check "8 ufw denies a peer of $g's tunnel, ahead of SSH" deny_first "$n"
-    done
     out=$(public_listeners)
-    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH and the tunnels"; else
-        fail "8 nothing listens beyond SSH and the tunnels" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
+    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, Tailscale and avahi"; else
+        fail "8 nothing listens beyond SSH, Tailscale and avahi" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
     fi
 }
 

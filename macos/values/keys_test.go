@@ -13,10 +13,10 @@ func find(t *testing.T, name string) key {
 	return key{}
 }
 
-func TestTunnelSlot(t *testing.T) {
-	for slot, want := range map[string]string{"": "10.99.0.1", "0": "10.99.0.1", "1": "10.99.1.1", "15": "10.99.15.1"} {
-		if got := (Conf{Slot: slot}).TunnelSlot().Server().String(); got != want {
-			t.Errorf("slot %q: server %s, want %s", slot, got, want)
+func TestHostSlot(t *testing.T) {
+	for slot, want := range map[string]string{"": "10.99.0.0/24", "0": "10.99.0.0/24", "1": "10.99.1.0/24", "15": "10.99.15.0/24"} {
+		if got := (Conf{Slot: slot}).HostSlot().Net().String(); got != want {
+			t.Errorf("slot %q: subnet %s, want %s", slot, got, want)
 		}
 	}
 }
@@ -34,24 +34,8 @@ func TestKeys(t *testing.T) {
 		{"WS_SLOT", "07", false},
 		{"WS_SLOT", "-1", false},
 		{"WS_SLOT", "+1", false},
-		{"WS_PUBLIC_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", true},
-		{"WS_LAN", "10.88.0.0/24", true},
-		{"WS_LAN", "10.88.0.0/23", true},
-		{"WS_LAN", "10.99.0.0/16", false},
-		{"WS_LAN", "10.99.8.0/24", false},
-		{"WS_LAN", "10.77.0.0/30", false},
-		{"WS_LAN", "10.88.0.1/24", false},
-		{"WS_LAN_ADDRESS", "10.88.0.2", true},
-		{"WS_LAN_ADDRESS", "10.88.1.10", true},
 		{"WS_REMOTE", "vm.example.com", true},
 		{"WS_REMOTE_PORT", "22", true},
-		{"WS_TUNNEL_PORT", "51820", true},
-		{"WS_TUNNEL_NETWORKS", "10.20.0.0/16 10.30.0.0/16", true},
-		{"WS_TUNNEL_NETWORKS", "10.99.0.0/24", false},
-		{"WS_TUNNEL_NETWORKS", "10.99.15.0/24", false},
-		{"WS_TUNNEL_NETWORKS", "10.99.16.0/24", true},
-		{"WS_RESOLVERS", "example.internal=10.20.0.53", true},
-		{"WS_RESOLVERS", "Example.internal=10.20.0.53", false},
 		{"WS_IKEWARD_DNS", "10.20.0.53", true},
 		{"WS_IKEWARD_DNS", "10.20.0.53/32", false},
 		{"WS_IKEWARD_DNS", "corp.test", false},
@@ -75,19 +59,11 @@ func TestKeys(t *testing.T) {
 	}
 }
 
-func TestTunnelPortAndForwardPortGiveTheirDefaults(t *testing.T) {
-	for _, tc := range []struct {
-		c             Conf
-		port, forward string
-	}{
-		{Conf{}, "51820", "22022"},
-		{Conf{Port: "51821", RemotePort: "22023"}, "51821", "22023"},
-	} {
-		if got := tc.c.TunnelPort(); got != tc.port {
-			t.Errorf("%+v: TunnelPort = %s, want %s", tc.c, got, tc.port)
-		}
-		if got := tc.c.ForwardPort(); got != tc.forward {
-			t.Errorf("%+v: ForwardPort = %s, want %s", tc.c, got, tc.forward)
+func TestTheDroppedKeysAreUnknown(t *testing.T) {
+	for _, name := range []string{"WS_PUBLIC_KEY", "WS_LAN", "WS_LAN_ADDRESS", "WS_TUNNEL_PORT"} {
+		_, errs := Parse(Text(name, "x") + "\n")
+		if want := "unknown key " + name; len(errs) != 1 || errs[0].Line != 1 || errs[0].Msg != want {
+			t.Errorf("%s: %+v, want line 1 %q", name, errs, want)
 		}
 	}
 }

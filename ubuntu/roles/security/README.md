@@ -53,7 +53,7 @@ past them. So a guest holds none, and no other role sets one up:
 - Docker's published ports go on `127.0.0.1` ([docker](../docker/README.md#published-ports)): reach
   one through an SSH tunnel. A port published on another address, as in `-p 0.0.0.0:8080:80`, is open
   to every network the machine is on, wherever nothing filters it.
-- The Mac's firewall stays, the one guard where a server ends its own tunnel
+- The Mac's firewall stays, the one guard where a server reaches the Mac over the tailnet
   ([The Mac's firewall](../../../macos/roles/firewall/README.md)).
 
 `TestGuestHoldsNoFilter` fails where a guest's file names ufw, a firewall or the old table. It
@@ -65,17 +65,20 @@ alone runs.
 A host sets up ufw in `mise.host.toml`: incoming denied, outgoing allowed, and the rule `ssh` for
 TCP 22. mise merges rules by name. So `TestFirewallLetsSSHIn` holds that rule whole, and
 `TestFirewallSSHRuleIsSecuritysAlone` holds that no other file names it or port 22. A role that
-needs a port opens it by a unit of its own, as docker's `state/docker-dns` does.
+needs a fixed port opens it by a rule of its own in its `mise.host.toml`, named for the role, as
+[tailscale](../tailscale/README.md#the-port) does. A rule that is a value, or names more than a
+port, stays a unit, as docker's `state/docker-dns` does.
 
 ufw stays on at every host, a cloud VM too, and no flag turns it off: a flag would not be kept
 between runs. Its incoming default shuts a guest's way into the host. Its rules do a cloud VM no
 harm. TCP 22 comes in from any address, so the Mac's login and a provider's console over SSH keep
 their way. Outgoing is allowed, so cloud-init, the provider's agent and its metadata answer as
-before. The tunnels' UDP ports come in from any address, and no rule names a LAN's range or the
-cable's interface ([tunnel](../tunnel/README.md#the-firewall)). ufw's `before.rules` pass DHCP's
-answers, ICMP and IPv6's neighbour discovery. SigNoz publishes on `127.0.0.1` alone, so Docker's
-way past ufw opens no port. The provider's firewall lets in the same ports
-([the runbook](../../runbook.md#the-steps-by-hand)).
+before. Tailscale's UDP port, 41641, comes in from any address, and no rule names
+a LAN's range or the cable's interface ([tailscale](../tailscale/README.md#the-port)). ufw's `before.rules` pass DHCP's
+answers, ICMP, IPv6's neighbour discovery and UDP 5353 to mDNS's groups, which
+[avahi](../base/README.md#the-hosts-name) answers: ws adds no rule and edits neither file. SigNoz
+publishes on `127.0.0.1` alone, so Docker's way past ufw opens no port. The provider's firewall
+lets in the same ports ([the runbook](../../runbook.md#the-steps-by-hand)).
 
 ## Links under the home
 

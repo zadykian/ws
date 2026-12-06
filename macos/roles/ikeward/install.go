@@ -1,11 +1,9 @@
 // Package ikeward installs ikeward's VPN profile on the Mac, from a server's secrets, by ikeward's
-// own install, and switches the VPN beside the tunnel daemons. The role's units install the tools
-// alone.
+// own install, and switches the VPN. The role's units install the tools alone.
 package ikeward
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"path"
@@ -39,7 +37,7 @@ type Install struct {
 
 // Run writes the profile's files in RunDir, made anew, and runs install with the password on its
 // standard input alone. RunDir goes whatever install returns, on a context that no Ctrl-C ends.
-func (i Install) Run(ctx context.Context, p Profile) (err error) {
+func (i Install) Run(ctx context.Context, p Profile) error {
 	if !values.IsName(i.Name) {
 		return fmt.Errorf("%q is no server's name: %s", i.Name, values.NameForm)
 	}
@@ -52,38 +50,18 @@ func (i Install) Run(ctx context.Context, p Profile) (err error) {
 				in.name, i.Name, in.name)
 		}
 	}
-	if err := i.removeDir(ctx); err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, i.removeDir(context.WithoutCancel(ctx))) }()
-	if _, err := i.M.RunRoot(ctx, "mkdir", "-m", "700", "--", RunDir); err != nil {
-		return fmt.Errorf("cannot make %s: %w", RunDir, err)
-	}
-	base := path.Join(RunDir, i.Name)
-	if err := i.M.WriteRootFile(base+".p12", p.P12, 0o600); err != nil {
-		return fmt.Errorf("cannot write the profile's .p12: %w", err)
-	}
-	if err := i.M.WriteRootFile(base+".sswan", p.Sswan, 0o600); err != nil {
-		return fmt.Errorf("cannot write the profile's .sswan: %w", err)
-	}
-	args := ikewardinstall.Args(base, i.DNS, i.Domains, i.Floors)
-	if i.DryRun {
-		args = append(args, "--dry-run")
-	}
-	out, err := i.M.RunRootInput(ctx, p.Password, ikewardinstall.Binary, args...)
-	_, _ = i.Out.Write(out)
-	if err != nil {
-		return fmt.Errorf("ikeward install of %s's profile: %w: mend what it names, in the server's values or "+
-			"its secrets, and run ws macos ikeward install again", i.Name, err)
-	}
-	return nil
-}
-
-// removeDir removes RunDir and what it holds, as root.
-func (i Install) removeDir(ctx context.Context) error {
-	if _, err := i.M.RunRoot(ctx, "rm", "-rf", "--", RunDir); err != nil {
-		return fmt.Errorf("cannot remove %s, which holds the profile's files: %w: remove it by sudo rm -rf -- %s",
-			RunDir, err, RunDir)
-	}
-	return nil
+	files := []effect.SecretFile{{Name: i.Name + ".p12", Data: p.P12}, {Name: i.Name + ".sswan", Data: p.Sswan}}
+	return effect.WithSecretDir(ctx, i.M, RunDir, files, func() error {
+		args := ikewardinstall.Args(path.Join(RunDir, i.Name), i.DNS, i.Domains, i.Floors)
+		if i.DryRun {
+			args = append(args, "--dry-run")
+		}
+		out, err := i.M.RunRootInput(ctx, p.Password, ikewardinstall.Binary, args...)
+		_, _ = i.Out.Write(out)
+		if err != nil {
+			return fmt.Errorf("ikeward install of %s's profile: %w: mend what it names, in the server's values or "+
+				"its secrets, and run ws macos ikeward install again", i.Name, err)
+		}
+		return nil
+	})
 }

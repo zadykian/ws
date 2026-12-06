@@ -2,11 +2,16 @@ package facts
 
 import (
 	"errors"
+	"fmt"
+	"net/netip"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/internal/tailnet"
+	"github.com/zadykian/ws/macos/internal/tscli/tsclitest"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -27,6 +32,7 @@ func mac(servers map[string]string) *effecttest.Machine {
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(text)
 		for _, file := range []string{"new", "whole"} {
 			m.Results["ssh -T -G -F /tmp/x/"+file+" "+name] = effecttest.Result{}
+			m.Results["ssh -T -G -F /tmp/x/"+file+" probe."+name] = effecttest.Result{Out: []byte("user root\nproxyjump " + name + "\n")}
 		}
 	}
 	return m
@@ -78,14 +84,28 @@ func TestReadWithoutServers(t *testing.T) {
 	}
 }
 
+// statusLine is the app's command line for the status, as the test machine keys it.
+var statusLine = tsclitest.Line("status", "--json")
+
+// tailnetOf gives the app's status with one tagged node of each name, at an address from 100.64.0.7 on.
+func tailnetOf(m *effecttest.Machine, names ...string) {
+	s := tailnet.Status{BackendState: tailnet.Running, Peer: map[string]tailnet.Peer{}}
+	for i, n := range names {
+		s.Peer[fmt.Sprintf("k%d", i)] = tailnet.Peer{HostName: n, Tags: []string{tailnet.HostTag}, Online: true,
+			TailscaleIPs: []string{fmt.Sprintf("100.64.0.%d", 7+i)}, CurAddr: "198.51.100.7:41641"}
+	}
+	m.Results[statusLine] = effecttest.Result{Out: tsclitest.StatusJSON(s)}
+}
+
 func TestSSHFactsMatchSshcfg(t *testing.T) {
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	tailnetOf(m, "ws")
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := sshcfg.Config(sshcfg.Inputs{
-		Hosts:       []sshcfg.Host{{Name: "ws", Addr: f.Servers[0].TunnelSlot().Server()}},
+		Hosts:       []sshcfg.Host{{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22}},
 		Patterns:    "UseKeychain",
 		IdentityPub: "~/.ssh/ws-auth.pub", IdentityAgent: "~/.ssh/seward.sock",
 	})
@@ -94,6 +114,49 @@ func TestSSHFactsMatchSshcfg(t *testing.T) {
 	}
 	if got := string(m.Files["/tmp/x/new"]); got != want {
 		t.Errorf("ssh checked %q, want the text", got)
+	}
+}
+
+func TestSSHFactsGiveEachHostItsOwnNode(t *testing.T) {
+	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0"), "lab": values.Text("WS_SLOT", "1")})
+	tailnetOf(m, "lab", "ws")
+	f, err := Read(t.Context(), m, env, "/p")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Match originalhost ws exec \"nc -z -G 1 100.64.0.8 22\"", "Match originalhost lab exec \"nc -z -G 1 100.64.0.7 22\""} {
+		if !strings.Contains(f.SSH.Config, want) {
+			t.Errorf("ssh_config lacks %q:\n%s", want, f.SSH.Config)
+		}
+	}
+}
+
+// A VM never runs the app's command line, which gives no answer where no extension is allowed.
+func TestSSHFactsReadNoTailnetOnAVM(t *testing.T) {
+	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
+	tailnetOf(m, "ws")
+	f, err := Read(t.Context(), m, env, "/p")
+	if err != nil || strings.Contains(f.SSH.Config, "Match") || slices.Contains(m.Calls, "run "+statusLine) {
+		t.Errorf("read = %q, %v, calls %q; want the fallback alone and no run of the app", f.SSH.Config, err, m.Calls)
+	}
+}
+
+// With no node, as in CI or before the Mac's login, each host has its fallback alone.
+func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
+	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m.Results[statusLine] = effecttest.Result{Err: errors.New("exit status 1")}
+	f, err := Read(t.Context(), m, env, "/p")
+	if err != nil || strings.Contains(f.SSH.Config, "Match") || !strings.Contains(f.SSH.Config, "HostName ws.local\n") {
+		t.Errorf("read = %q, %v; want ws.local and no Match", f.SSH.Config, err)
+	}
+}
+
+func TestSSHFactsReachACloudVMAtItsRemoteAndPort(t *testing.T) {
+	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_PORT", "2222")})
+	f, err := Read(t.Context(), m, env, "/p")
+	if want := "Host box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
+		t.Errorf("read = %q, %v; want %q", f.SSH.Config, err, want)
 	}
 }
 

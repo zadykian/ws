@@ -12,9 +12,8 @@ indent_size = 4
 [*.{yml,yaml,json,md,yml.j2,yaml.j2,json.j2}]
 indent_size = 2
 
-# make takes a recipe's lines after a tab. The git config template and plists keep the tabs that
-# git config and plutil write. A glob that holds a / matches from this directory alone, so the
-# plists, in macos/roles/tunnel/files/, take a section of their own.
+# make takes a recipe's lines after a tab. The git config template keeps the tabs that git config
+# writes.
 [{Makefile,ubuntu/roles/git/files/ws.gitconfig.tmpl}]
 indent_style = tab
 

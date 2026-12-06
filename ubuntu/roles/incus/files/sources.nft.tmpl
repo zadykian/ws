@@ -2,15 +2,13 @@
 #
 # A guest sends from its own address alone, in the bridge's subnet. Incus's MAC filter holds its
 # MAC, and this table holds its addresses. It filters at the bridge, from a guest's port, before any
-# ACL. An ARP sender or a source address in the bridge's subnet or the tunnel's slots must be one
-# that the port owns. The slot's address of a guest is its own. A lease asked from 0.0.0.0 passes
-# too. Any other IPv4 source drops: Incus's NAT rewrites the bridge's subnet alone, so it would
-# leave the host unchanged.
+# ACL. An ARP sender or a source address in the bridge's subnet or the hosts' slots must be one
+# that the port owns. A guest's address in its host's slot is its own. A lease asked from 0.0.0.0
+# passes too. Any other IPv4 source drops: Incus's NAT rewrites the bridge's subnet alone, so it
+# would leave the host unchanged.
 #
-# What comes in by a guest's port takes the guest's mark. The way out by a guest's tunnel interface
-# asks for that mark, in a table of its own. So no guest sends into another guest's tunnel. That
-# table's last rule drops every forward out ikeward0, the host's VPN, whatever link it came by, but
-# the guest of WS_PRIVATE_NETWORK's and its tunnel's.
+# The table ws_guest_out drops every forward out ikeward0, the host's VPN, whatever link it came
+# by, but the guest of WS_PRIVATE_NETWORK's.
 #
 # A frame of another ether type drops first. A VLAN tag would hide a source from the rules below,
 # and the host strips the tag and takes the frame.
@@ -23,7 +21,7 @@ destroy table bridge ws_sources
 destroy table ip ws_guest_out
 
 table bridge ws_sources {
-    # An address of a guest, its slot's too, with the port that carries it.
+    # An address of a guest, its address in the host's slot too, with the port that carries it.
     set owned4 {
         type ipv4_addr . ifname
 {{- if .Incus.Guests }}
@@ -33,13 +31,10 @@ table bridge ws_sources {
 
     chain from_guest {
         ether type != { arp, ip, ip6 } drop
-{{- range .Incus.Guests }}
-        iifname "{{ .Port }}" meta mark set {{ .Mark }}
-{{- end }}
         ether type arp arp saddr ip . iifname @owned4 accept
-        ether type arp arp saddr ip { {{ .Incus.BridgeSubnet }}, {{ .Incus.TunnelSlots }} } drop
+        ether type arp arp saddr ip { {{ .Incus.BridgeSubnet }}, {{ .Incus.SlotRange }} } drop
         ether type ip ip saddr . iifname @owned4 accept
-        ether type ip ip saddr { {{ .Incus.BridgeSubnet }}, {{ .Incus.TunnelSlots }} } drop
+        ether type ip ip saddr { {{ .Incus.BridgeSubnet }}, {{ .Incus.SlotRange }} } drop
         ether type ip ip saddr 0.0.0.0 ip daddr 255.255.255.255 udp dport 67 accept
         ether type ip drop
     }
@@ -59,31 +54,23 @@ table bridge ws_sources {
     }
 }
 
-# The way out by a guest's tunnel interface: only what came in by that guest's port. The VPN's
-# replies to the peers of the guest of WS_PRIVATE_NETWORK pass too. That guest, from its port alone,
-# and its tunnel pass out ikeward0, and ufw still decides, as an accept ends this chain alone. Any
-# other packet from the bridge to a floor drops, so a LAN inside a floor stays shut. That drop names
-# no guest: a NIC keeps its ACL until state/incus-guests, so the guest that was private keeps
-# ws-egress-vpn after this file reloads. It spares a guest's own tunnel, as a floor may cover the
-# slots where no guest is private. No other forward leaves by ikeward0, a guest's, a container's or
-# a peer's. The last drop names no source, so it holds with no VPN too, and ends the chain.
+# The guest of WS_PRIVATE_NETWORK, from its port alone, passes out ikeward0, and ufw still decides,
+# as an accept ends this chain alone. Any other packet from the bridge to a floor drops, so a LAN
+# inside a floor stays shut. That drop names no guest: a NIC keeps its ACL until state/incus-guests,
+# so the guest that was private keeps ws-egress-vpn after this file reloads. No other forward leaves
+# by ikeward0, a guest's or a container's. The last drop names no source, so it holds with no VPN
+# too, and ends the chain.
+# The first drops what Docker's bridges forward into incusbr0 as a new connection: Docker
+# masquerades it as the bridge's address, which ws-ingress lets reach TCP 22.
 table ip ws_guest_out {
     chain forward {
         type filter hook forward priority -300; policy accept;
-{{- range .Incus.Guests }}{{ if .Link }}
-{{- if .Private }}
-        iifname "ikeward0" oifname "{{ .Link }}" ct state established,related accept
-{{- end }}
-        oifname "{{ .Link }}" meta mark != {{ .Mark }} drop
-{{- end }}{{ end }}
+        iifname { "docker0", "br-*" } oifname "incusbr0" ct state != { established, related } drop
 {{- range .Incus.Guests }}{{ if .Private }}
         oifname "ikeward0" iifname "incusbr0" ip saddr {{ .Address }} accept
-{{- if .Link }}
-        oifname "ikeward0" iifname "{{ .Link }}" accept
-{{- end }}
 {{- end }}{{ end }}
 {{- with .Ikeward.FloorPrefixes }}
-        iifname "incusbr0"{{ range $.Incus.Guests }}{{ with .Link }} oifname != "{{ . }}"{{ end }}{{ end }} ip daddr { {{ range $i, $f := . }}{{ if $i }}, {{ end }}{{ $f }}{{ end }} } drop
+        iifname "incusbr0" ip daddr { {{ range $i, $f := . }}{{ if $i }}, {{ end }}{{ $f }}{{ end }} } drop
 {{- end }}
         oifname "ikeward0" drop
     }

@@ -14,7 +14,8 @@ must "the guest's NIC holds both ACLs and drops the rest both ways" \
     bash -c "[ \"\$(incus config device get ci eth0 security.acls)\" = ws-egress,ws-ingress ] &&
     [ \"\$(incus config device get ci eth0 security.acls.default.egress.action)\" = drop ] &&
     [ \"\$(incus config device get ci eth0 security.acls.default.ingress.action)\" = drop ]"
-must "the ingress ACL lets the guest's tunnel peer in" bash -c "incus network acl show ws-ingress | grep -qF 10.99.1.2"
+must "the ingress ACL lets the tailnet in, and no peer" \
+    bash -c "incus network acl show ws-ingress | grep -qF 100.64.0.0/10 && ! incus network acl show ws-ingress | grep -qE 'source: 10\.99\.'"
 must "the VPN's egress ACL is made, with no floor out of its drop" \
     bash -c "incus network acl show ws-egress-vpn | grep -qF 10.0.0.0/8"
 must "ws_guest_out ends with the drop out ikeward0" \
@@ -39,6 +40,8 @@ internet() { opens ci github.com 22 && opens ci github.com 443; }
 must "ci opens github.com on 22 and on 443" internet
 must "the host opens its own address on 22" opens host "$addr" 22
 must "ci cannot open the host's address on 22" closed ci "$addr" 22
+# The host's allow of its own bridge address, and the route to ci's address in the host's slot.
+must "the host opens ci's address in its slot on 22" opens host 10.99.2.10 22
 
 # outside NAME ADDR PORT: ci cannot open Azure's service that the host opens. Where the host cannot
 # either, ci's probe proves nothing, and the case warns as a try.

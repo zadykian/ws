@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -36,11 +38,9 @@ func validate(ctx context.Context, m effect.Machine, home string, u userConfig, 
 		return fmt.Errorf("cannot write %s: %w", next, err)
 	}
 	for _, h := range hosts {
-		out, err := m.Run(ctx, "ssh", "-T", "-G", "-F", next, h.Name)
-		if err != nil {
+		if err := probe(ctx, m, next, h, func(err error) error {
 			return fmt.Errorf("ssh refuses the config it would write, as %s", stderrOf(err))
-		}
-		if err := readsAs(h, out); err != nil {
+		}); err != nil {
 			return err
 		}
 	}
@@ -64,40 +64,81 @@ func validate(ctx context.Context, m effect.Machine, home string, u userConfig, 
 		return fmt.Errorf("cannot write %s: %w", all, err)
 	}
 	for _, h := range hosts {
-		out, err := m.Run(ctx, "ssh", "-T", "-G", "-F", all, h.Name)
-		if err == nil {
-			if err := readsAs(h, out); err != nil {
-				return err
-			}
-			continue
+		if err := probe(ctx, m, all, h, func(err error) error { return refusedWhole(err, user, home) }); err != nil {
+			return err
 		}
-		e := strings.ReplaceAll(stderrOf(err), user, home+"/.ssh/config")
-		switch {
-		case strings.Contains(e, sshcfg.File):
-			return fmt.Errorf("ssh refuses /etc/ws/ssh_config, which ~/.ssh/config also reads, as %s: "+
-				"remove that Include, and run mise -C /opt/ws/macos bootstrap again", e)
-		case strings.Contains(e, "Bad configuration option"):
-			return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s; "+
-				"its IgnoreUnknown, read first, carries only ~/.ssh/config's own "+
-				"patterns, so one for a file it includes must be there too", e)
-		}
-		return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s", e)
 	}
 	return nil
 }
 
-// readsAs checks the output of ssh -G for h against h's block. A hostname or a user that ssh
-// prints must be the block's.
-func readsAs(h sshcfg.Host, out []byte) error {
-	for _, l := range strings.Split(string(out), "\n") {
-		key, val, _ := strings.Cut(l, " ")
-		switch {
-		case key == "hostname" && val != h.Addr.String(), key == "user" && val != sshcfg.User:
-			return fmt.Errorf("ssh reads %s as %s: /etc/ws/ssh_config sets %s at %s, which another file "+
-				"of ssh's changes", h.Name, strings.TrimSpace(l), sshcfg.User, h.Addr)
+// refusedWhole words the refusal of ssh when it reads ~/.ssh/config after the new file.
+func refusedWhole(err error, user, home string) error {
+	e := strings.ReplaceAll(stderrOf(err), user, home+"/.ssh/config")
+	switch {
+	case strings.Contains(e, sshcfg.File):
+		return fmt.Errorf("ssh refuses /etc/ws/ssh_config, which ~/.ssh/config also reads, as %s: "+
+			"remove that Include, and run mise -C /opt/ws/macos bootstrap again", e)
+	case strings.Contains(e, "Bad configuration option"):
+		return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s; "+
+			"its IgnoreUnknown, read first, carries only ~/.ssh/config's own "+
+			"patterns, so one for a file it includes must be there too", e)
+	}
+	return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s", e)
+}
+
+// probe reads h and one guest of h by ssh -G in the config file, and checks each against h's blocks.
+// refused words a failure of ssh. ssh -G runs the Match's nc, so it reads h at the address that now
+// answers.
+func probe(ctx context.Context, m effect.Machine, config string, h sshcfg.Host, refused func(error) error) error {
+	for _, name := range []string{h.Name, "probe." + h.Name} {
+		out, err := m.Run(ctx, "ssh", "-T", "-G", "-F", config, name)
+		if err != nil {
+			return refused(err)
+		}
+		if err := readsAs(h, name, out); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// readsAs checks the output of ssh -G for name against h's blocks. Host h reads at its tailnet
+// address on port 22 or at its fallback and port, never at another, and a guest of h reads through
+// h. Both log in as root. A key that ssh does not print is not checked, as before.
+func readsAs(h sshcfg.Host, name string, out []byte) error {
+	got := map[string]string{}
+	for _, l := range strings.Split(string(out), "\n") {
+		key, val, _ := strings.Cut(l, " ")
+		got[key] = strings.TrimSpace(val)
+	}
+	switch {
+	case got["user"] != "" && got["user"] != sshcfg.User:
+		return readsWrong(h, name, "user "+got["user"], "sets "+sshcfg.User)
+	case name == h.Name && got["hostname"] != "" && !slices.Contains(ends(h), got["hostname"]+":"+got["port"]):
+		return readsWrong(h, name, "hostname "+got["hostname"]+" port "+got["port"],
+			"sets "+strings.Join(ends(h), " or "))
+	case name != h.Name && got["proxyjump"] != h.Name:
+		return readsWrong(h, name, "proxyjump "+got["proxyjump"], "sets proxyjump "+h.Name)
+	case name != h.Name && got["hostname"] != "" && got["hostname"] != name:
+		return readsWrong(h, name, "hostname "+got["hostname"], "sets no hostname, so ssh reads "+name)
+	}
+	return nil
+}
+
+// ends are the HOSTNAME:PORT that ssh may read h at: its tailnet address, where it has one, and
+// its fallback, in the lower case that ssh -G prints.
+func ends(h sshcfg.Host) []string {
+	var out []string
+	if h.Tailnet.IsValid() {
+		out = append(out, h.Tailnet.String()+":22")
+	}
+	return append(out, strings.ToLower(h.Fallback)+":"+strconv.Itoa(h.Port))
+}
+
+// readsWrong words ssh's reading of name that differs from what /etc/ws/ssh_config sets.
+func readsWrong(h sshcfg.Host, name, read, sets string) error {
+	return fmt.Errorf("ssh reads %s as %s: /etc/ws/ssh_config %s for %s, which another file of ssh's changes",
+		name, read, sets, h.Name)
 }
 
 // stderrOf is the text of a failed command's error, which holds its standard error.

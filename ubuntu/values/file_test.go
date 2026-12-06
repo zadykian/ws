@@ -8,8 +8,7 @@ import (
 )
 
 // readAlike says whether a and b give yaml the same text. yaml writes a nil list or map as an
-// empty one, as every reader of the values takes it: only decode tells them apart, for
-// WS_TUNNEL_PEERS, which the file names.
+// empty one, as every reader of the values takes it.
 func readAlike(t *testing.T, a, b Values) bool {
 	textA, err := yaml.Marshal(a)
 	if err != nil {
@@ -51,7 +50,7 @@ func fileOf(t *testing.T, in string) (Values, string) {
 }
 
 func TestYAMLReadsBackAsTheValues(t *testing.T) {
-	for _, in := range []string{"", "WS_BASE_TIMEZONE: Asia/Tbilisi\n", "WS_TUNNEL_PEERS: []\n", "WS_BASE_SWAP_SIZE_MB: 64\n"} {
+	for _, in := range []string{"", "WS_BASE_TIMEZONE: Asia/Tbilisi\n", "WS_BASE_SWAPPINESS: 20\n", "WS_BASE_SWAP_SIZE_MB: 64\n"} {
 		want, text := fileOf(t, in)
 		got, err := Parse([]byte(text))
 		if err != nil {

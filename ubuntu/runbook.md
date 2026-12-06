@@ -8,7 +8,8 @@ A person does these steps at ws, in this order. The Mac's side sets them in its 
 A release publishes `autoinstall.yaml`, the installer's answers for Ubuntu Server 26.04. With it
 the installer sets root's keys from the GitHub account, and the console password. The first boot
 runs the host's setup of that release, `ws ubuntu host setup`, so the steps by hand below are not
-done. The secrets come after it, by `ws macos secrets add HOST` on the Mac.
+done. The installer installs avahi, so the host answers at `HOSTNAME.local` from the first boot.
+The secrets come after it, by `ws macos secrets add HOST` on the Mac.
 
 1. Fill the file's host name, root's hash, from `mkpasswd -m sha-512`, and the values, as a `|`
    block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's
@@ -47,8 +48,7 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
    `disable_root: false` and `users: []` where the provider takes one. Otherwise, once root logs
    in, run `userdel -r USER`, USER the provider's user. A host on bare metal keeps the installer's
    user, and keeps the Mac's line alone in its `~/.ssh/authorized_keys` too, as it holds sudo.
-3. Let in TCP 22, and UDP at the host's `WS_TUNNEL_PORT`, 51820 by default, and at each guest's
-   ([The guests of a host](#the-guests-of-a-host)). Do so in the provider's firewall, or the
+3. Let in TCP 22, and UDP 41641 for Tailscale's direct paths. Do so in the provider's firewall, or the
    network's where the machine has no provider. ufw stays on at the host and lets in the same
    ports ([The host's firewall](roles/security/README.md#the-hosts-firewall)). Oracle's Ubuntu
    image is the exception: its rules of its own in `/etc/iptables` reject ahead of ufw's chains.
@@ -69,14 +69,15 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
 
 A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the-guests)).
 
-1. List each guest in `WS_INCUS_GUESTS` of the host's `/etc/ws/values.yml`, and write its own
-   values to `/etc/ws/guests/NAME/values.yml`, root's and mode 600. Each takes a slot and a UDP
-   port of its own, `WS_TUNNEL_ADDRESS` as `10.99.N.1/24`, N from 1, and `WS_TUNNEL_PORT`: the host
-   ends the guest's tunnel ([tunnel](roles/tunnel/README.md#the-guests-tunnels)). Let in each
-   port, as the host's own, in the network's firewall.
+1. Set the host's slot, `WS_SLOT`, such as 2, in the host's `/etc/ws/values.yml`. It differs from
+   the slot of every other host of the tailnet. List each guest in `WS_INCUS_GUESTS` there. Where
+   a guest needs values of its own, write them to `/etc/ws/guests/NAME/values.yml`, root's and
+   mode 600.
 2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
    and sets it up. A new guest's root takes the GitHub account's keys at its
-   first boot, as the installer's host does.
+   first boot, as the installer's host does. The host's `/etc/hosts` names it `NAME.HOSTNAME`, at its
+   address in the host's slot ([tailnet](roles/incus/tailnet.md#the-guests-names)). After the first
+   reboot, check that the file still holds the name.
 3. Put each new guest's signing key on GitHub, as
    [A guest's signing key](#a-guests-signing-key) says.
 4. A guest takes no secret of its own: the host keeps them, and serves its guests by sockets
@@ -84,6 +85,42 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 5. To take a guest away, take it out of the list, then run
    `ws ubuntu host guests remove NAME`, which asks first. Run `ws macos remove NAME` on the Mac
    where it knows the guest as a server.
+
+## The tailnet
+
+A host joins the tailnet by an OAuth client's secret ([tailscale](roles/tailscale/README.md)).
+These steps are the maintainer's, once for the tailnet, and the last two for each host.
+
+1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
+   host first advertises its slot. The policy approves a route only when a host first advertises it,
+   so a route that waited needs the console's click
+   ([The routes](roles/tailscale/README.md#the-routes)). Check in the editor, by its tests or
+   Preview rules, that no host reaches anything, and whether the empty `acls` ends the allow-all
+   default. Keep a `tests` section out of the file: its test refuses one.
+2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
+3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares
+   `WS_TAILSCALE_AUTHKEY`, empty.
+4. In a clone of the secrets repository, run `fnox -P HOSTNAME set WS_TAILSCALE_AUTHKEY --provider
+   host` with the secret on standard input, and land it by a pull request.
+5. Run `ws ubuntu host setup --secrets` at the host. The unit `state/tailscale-up` joins the node.
+6. Behind a home router with a public IPv4 address, send UDP 41641 to the host, so that a device
+   behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
+   RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:
+
+   ```routeros
+   /ip dhcp-server lease make-static [find host-name=HOST]
+   /ip firewall nat add chain=dstnat in-interface-list=WAN protocol=udp dst-port=41641 \
+       action=dst-nat to-addresses=ADDRESS to-ports=41641
+   ```
+
+   Or turn NAT-PMP on, with no lease pinned: tailscaled asks for the port itself. So can any
+   device of the LAN, with no authentication. `ether1` and `bridge` are the default's names:
+
+   ```routeros
+   /ip nat-pmp set enabled=yes
+   /ip nat-pmp interfaces add interface=ether1 type=external
+   /ip nat-pmp interfaces add interface=bridge type=internal
+   ```
 
 ## The SSH keys
 

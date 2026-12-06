@@ -93,8 +93,8 @@ func TestInstallShowsIkewardsErrorAndLeavesNoFiles(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "bad profile") {
 		t.Errorf("error = %v, want ikeward's", err)
 	}
-	if !slices.Contains(m.Calls, "root rm -rf -- "+runDir) {
-		t.Errorf("calls = %q, lack the removal of the files", m.Calls)
+	if _, left := m.Dirs[runDir]; left || len(m.Files) != 0 {
+		t.Errorf("left %v and %q", m.Dirs, m.Files)
 	}
 }
 

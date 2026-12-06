@@ -2,8 +2,6 @@ package ikeward
 
 import (
 	"context"
-	"errors"
-	"io/fs"
 	"path"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -60,21 +58,8 @@ func (p profile) base() string { return path.Join(runDir, path.Base(p.name)) }
 
 // with writes the files, with no output of their names or bytes, and runs f. It removes them
 // whether f fails or not, even those a run killed before left in the directory.
-func (p profile) with(ctx context.Context, f func() error) (err error) {
-	defer func() {
-		_, rmErr := p.m.RunRoot(ctx, "rm", "-rf", "--", runDir)
-		err = errors.Join(err, rmErr)
-	}()
-	if err := p.m.Mkdir(runDir, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
-		return err
-	}
-	if err := p.m.Chmod(runDir, 0o700); err != nil {
-		return err
-	}
-	for ext, data := range map[string][]byte{".p12": p.files.P12, ".sswan": p.files.Sswan} {
-		if err := p.m.WriteRootFile(p.base()+ext, data, 0o600); err != nil {
-			return err
-		}
-	}
-	return f()
+func (p profile) with(ctx context.Context, f func() error) error {
+	name := path.Base(p.name)
+	files := []effect.SecretFile{{Name: name + ".p12", Data: p.files.P12}, {Name: name + ".sswan", Data: p.files.Sswan}}
+	return effect.WithSecretDir(ctx, p.m, runDir, files, f)
 }

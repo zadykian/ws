@@ -51,3 +51,12 @@ func broadcast(subnet netip.Prefix) netip.Addr {
 	}
 	return netip.AddrFrom4(last)
 }
+
+// isHost reports whether ip is a host's address in subnet: a network keeps its first and last
+// addresses for itself and its broadcast where it has more than two.
+func isHost(ip netip.Addr, subnet netip.Prefix) bool {
+	if !subnet.Contains(ip) {
+		return false
+	}
+	return subnet.Bits() > longestBroadcastPrefix || (ip != subnet.Addr() && ip != broadcast(subnet))
+}

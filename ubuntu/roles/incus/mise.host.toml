@@ -42,4 +42,6 @@ root:1000000:1000000000
 "ws:state/incus-ufw" = "in-sync"
 "ws:service/incus-sources" = "in-sync"
 "ws:state/incus-owned" = "in-sync"
+"ws:file/incus-cloud-hosts" = "in-sync"
+"ws:file/incus-hosts" = "in-sync"
 "ws:state/incus-guests" = "in-sync"

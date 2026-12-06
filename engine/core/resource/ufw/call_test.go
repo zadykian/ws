@@ -25,9 +25,9 @@ func TestCallsRunUfwAsRootWithTheComment(t *testing.T) {
 }
 
 func TestCallsDeleteARouteWithRouteFirst(t *testing.T) {
-	r := Route("allow", "wg0", "ikeward0", "10.99.0.2", "ikeward")
+	r := Route("allow", "tailscale0", "ikeward0", "10.99.0.2", "ikeward")
 	m := effecttest.NewMachine()
-	del := "ufw --force route delete allow in on wg0 out on ikeward0 from 10.99.0.2 to any comment ikeward"
+	del := "ufw --force route delete allow in on tailscale0 out on ikeward0 from 10.99.0.2 to any comment ikeward"
 	m.Results[del] = effecttest.Result{}
 	if err := (ufwCall{m, true, r}).Apply(t.Context()); err != nil {
 		t.Fatal(err)

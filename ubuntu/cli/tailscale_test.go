@@ -1,0 +1,108 @@
+package cli
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
+	"github.com/zadykian/ws/ubuntu/roles/tailscale"
+)
+
+const (
+	tailscaleBin = "/usr/bin/tailscale"
+	// tailscaleKey is a secret of the form, plainly made up.
+	tailscaleKey = "tskey-client-notARealIdXX-notARealSecretXXXXXXXXXXXXXXXXXXXXXX"
+)
+
+// tailscaleTask is the env of the secrets task's run, as fnox sets the input.
+func tailscaleTask(key string) map[string]string {
+	return map[string]string{"MISE_TASK_NAME": secretsTask, tailscale.AuthKeyVar: key}
+}
+
+// loggedOutHost is a host whose client reports a node that needs a login.
+func loggedOutHost() *effecttest.Machine {
+	m := effecttest.NewMachine()
+	m.Files[tailscaleBin] = []byte("tailscale")
+	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(`{"BackendState": "NeedsLogin"}`)}
+	m.Results[tailscaleBin+" debug prefs"] = effecttest.Result{Out: []byte(
+		`{"RouteAll": false, "CorpDNS": true, "NetfilterMode": 2, "AdvertiseTags": null, "AutoUpdate": {"Apply": "unset"}}`)}
+	return m
+}
+
+// runTailscale runs ws ubuntu host tailscale with args on m, in a run whose env is env.
+func runTailscale(m *effecttest.Machine, env map[string]string, args ...string) (int, string, string) {
+	p := clitest.WithEnv(fakeProcess(), env)
+	p.Machine, p.Euid = m, 0
+	return runWs(p, "", append([]string{"ubuntu", "host", "tailscale"}, args...)...)
+}
+
+// The input is the secrets task's alone: a shell that holds a stale key, or a run of no task, joins
+// no node.
+func TestTailscaleUpPlansOnlyUnderTheTask(t *testing.T) {
+	stale := map[string]string{tailscale.AuthKeyVar: tailscaleKey}
+	for name, env := range map[string]map[string]string{"stale shell": stale, "other task": {"MISE_TASK_NAME": "build", tailscale.AuthKeyVar: tailscaleKey},
+		"empty key": tailscaleTask("")} {
+		m := loggedOutHost()
+		status, _, stderr := runTailscale(m, env, "up", "--check")
+		if status != 0 || !strings.Contains(stderr, "the run holds no auth key") {
+			t.Errorf("%s: status = %d, stderr %q; want a pass that says no key", name, status, stderr)
+		}
+		if slices.ContainsFunc(m.Calls, func(c string) bool { return !strings.HasPrefix(c, "read ") }) {
+			t.Errorf("%s: calls %q, want reads alone", name, m.Calls)
+		}
+	}
+}
+
+func TestTailscaleUpCheckFindsALoggedOutNodeDue(t *testing.T) {
+	m := loggedOutHost()
+	status, _, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up", "--check")
+	if status != 1 || !strings.Contains(stderr, "to do: run tailscale up, as the node is NeedsLogin") {
+		t.Errorf("status = %d, stderr %q; want up due", status, stderr)
+	}
+	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, " up ") || strings.HasPrefix(c, "write") }) {
+		t.Errorf("calls %q; --check changed something", m.Calls)
+	}
+	if strings.Contains(stderr, tailscaleKey) {
+		t.Error("the output holds the key")
+	}
+}
+
+func TestTailscaleUpRunsTheClient(t *testing.T) {
+	m := loggedOutHost()
+	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes="] = effecttest.Result{}
+	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
+	status, stdout, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up")
+	if status != 0 {
+		t.Fatalf("status = %d, stderr %q", status, stderr)
+	}
+	if strings.Contains(strings.Join(m.Calls, "\n")+stdout+stderr, "tskey-client-") {
+		t.Error("a call or the output holds the key")
+	}
+	if !slices.Contains(m.Calls, "root rm -rf -- /run/ws-tailscale") {
+		t.Errorf("calls %q, want the key's directory removed", m.Calls)
+	}
+}
+
+// The OAuth client's secret is the host's input, which tailscale's file declares.
+func TestTailscalesInputIsTheSecretsKeys(t *testing.T) {
+	if in, has := secretsKeyFiles(t)["tailscale"].Bootstrap.Secrets[tailscale.AuthKeyVar]; !has || !in.AllowEmpty {
+		t.Errorf("tailscale's mise.secrets.toml declares no %s that allows empty", tailscale.AuthKeyVar)
+	}
+}
+
+// A host's slot is the route that the node advertises: the host's file gives it to the command.
+func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
+	m := loggedOutHost()
+	m.Files[hostVars] = []byte("WS_SLOT: 2\n")
+	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false "+
+		"--advertise-routes=10.99.2.0/24"] = effecttest.Result{}
+	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
+	if status, _, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up"); status != 0 {
+		t.Fatalf("status = %d, stderr %q", status, stderr)
+	}
+}
