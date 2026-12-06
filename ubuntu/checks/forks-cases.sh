@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2154 # checks-test.sh sets tmp and dir.
-# The cases of forks.sh. checks-test.sh sources the file, with expect, the stand-ins and the wrappers.
+# The cases of forks.sh, reach.sh's check 20 and mirrors.sh. checks-test.sh sources the file, with expect, the stand-ins and the wrappers.
 
 bounds_is() { [ "$(bounds_of "$1")" = "$2" ]; }
 expect "the bounds of the service's line" ok forks bounds_is \
@@ -64,3 +64,26 @@ expect "an address that vpn4 still holds, as absent" fail reach absent_from_vpn4
 expect "an address that vpn4 lacks, as absent" ok reach absent_from_vpn4 10.100.0.99
 address_is() { [ "$(fork_address "$1")" = "$2" ]; }
 ADDR=10.100.0.230 expect "the address of a fork's NIC" ok reach address_is g1-1 10.100.0.230
+
+# A mirror's config names its address, and then its debug server's. Its counters hold the hits of
+# the manifests and of the blobs.
+cat >"$tmp/mirror.yml" <<'YML'
+# Written by github.com/zadykian/ws
+version: 0.1
+http:
+  addr: 127.0.0.1:14401
+  debug:
+    addr: 127.0.0.1:14501
+health:
+  storagedriver:
+    enabled: true
+YML
+hits_are() { [ "$(hits_in "$1")" = "$2" ]; }
+debug_is() { [ "$(debug_addr "$1")" = "$2" ]; }
+expect "the hits of a mirror's counters" ok mirrors hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":3},"manifests":{"hits": 4}}}' 7
+expect "counters of no hit" ok mirrors hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":0}}}' 0
+expect "no counters" ok mirrors hits_are '' 0
+expect "the debug port of a mirror's config" ok mirrors debug_is "$tmp/mirror.yml" 127.0.0.1:14501
+expect "a total of some hit" ok mirrors some_hit 7
+expect "a total of no hit" fail mirrors some_hit 0
+expect "the same on mirrors.sh" ok mirrors no_guest 25
