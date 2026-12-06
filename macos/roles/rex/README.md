@@ -2,9 +2,9 @@
 
 `mise bootstrap` installs [Rex](https://www.superlogical.com/rex)'s app, the Mac's terminal, which
 shows a guest's sessions, and the font that Zed's settings name, by
-[`mise.macos.toml`](mise.macos.toml). The role has no unit of ws's, as the app keeps its hosts and
-its settings to itself. ws writes no file of the app's: [the runbook](../../runbook.md#rex) sets
-them by hand.
+[`mise.macos.toml`](mise.macos.toml). The role has two units of ws's, its Lua module and the line
+that loads it ([The keys](#the-keys)). The app keeps its hosts and its other settings to itself:
+[the runbook](../../runbook.md#rex) sets them by hand.
 
 ## The casks
 
@@ -18,6 +18,25 @@ Homebrew's API gives at run time, and the app then updates itself.
 The same file installs JetBrainsMono Nerd Font Mono, from the cask
 `font-jetbrains-mono-nerd-font`, into `~/Library/Fonts`. [Zed](../zed/README.md)'s settings name
 it, and the runbook picks it in Rex's settings.
+
+## The keys
+
+`file/rex-module` writes ws's Lua module, `/etc/ws/rex.lua`, root's and readable by all, from
+[`files/ws.lua`](files/ws.lua), a link to [`internal/rexmod/ws.lua`](../../../internal/rexmod/ws.lua),
+which the guest's spec names too. A spec reads its own role's directory alone
+([The guest's module](../../../ubuntu/roles/rex/README.md#forked-sessions)). `file/rex-init` puts
+one line, `dofile("/etc/ws/rex.lua")`, at the top of `~/.config/rex/init.lua`, the user's own file,
+so a bind of theirs below it wins. The app reads its config at its start. ws runs no `rex` here, so
+it checks and reloads nothing: quit and open the app after a run that changed the module.
+
+- **`ctrl+cmd+n`, "New forked Claude session":** it makes a session on the guest of the pane that
+  pressed it, whose shell runs claude in a fork. A pane that is a Mac session is refused, as its
+  shell is not root's: a guest's Rex is root's alone.
+- **No `ctrl+cmd+r`:** the re-entry walks a guest's server by `/usr/bin/rex`, which the Mac lacks,
+  so the Mac defines neither it nor its key. In a guest's pane, `rex do ws_reenter_forks` does it.
+
+Unproved until [the Mac's trials](../../checks/rex.md): that the app runs this config's action on a
+guest's session, and shows the session made.
 
 ## The hosts
 

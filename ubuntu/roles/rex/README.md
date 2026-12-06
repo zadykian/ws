@@ -103,8 +103,10 @@ A fork plans nothing, as it runs no server of its own ([A fork](#a-fork)).
 ## Forked sessions
 
 `file/rex-module` writes ws's Lua module, `/etc/ws/rex.lua`, from
-[`files/ws.lua`](files/ws.lua). Rex's own check loads each new text first, and a bad one leaves the
-live file. `file/rex-init` puts one line, `dofile("/etc/ws/rex.lua")`, at the top of root's
+[`files/ws.lua`](files/ws.lua), a link to
+[`internal/rexmod/ws.lua`](../../../internal/rexmod/ws.lua), which the Mac's spec names too. Rex's
+own check loads each new text first, and a bad one leaves the live file. `file/rex-init` puts one
+line, `dofile("/etc/ws/rex.lua")`, at the top of root's
 `~/.config/rex/init.lua`, whose other lines are the user's, so a binding of theirs below it wins.
 The module keeps the label of its latest press and has two actions:
 
@@ -137,6 +139,10 @@ one session. A pane shows its shell where the process in front is the shell. One
 first such pane.
 
 `state/rex-config` reloads Rex where the module or `init.lua` changes ([The config](#the-config)).
+
+The Mac's app loads a copy of the text, for its keys
+([The keys](../../../macos/roles/rex/README.md#the-keys)). `ctrl+cmd+n` there makes a session on a
+guest, and the re-entry is a guest's alone.
 
 ## The skill
 
