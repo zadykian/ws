@@ -44,6 +44,12 @@ A fork's `--name`, unique among its parent's own forks. It stands where the fork
 a create that names a label held returns that fork.
 _Avoid_: alias, tag
 
+**Fork mark**:
+The file `/etc/ws/fork` that a fork's create leaves in the fork: its own name. A listed guest
+holds none, so a guest's roles tell a fork by it
+([fork](ubuntu/roles/fork/lifecycle.md#the-mark)).
+_Avoid_: flag, marker
+
 **Guard**:
 What a fork holds that its birth did not, in the repositories that its commands started in:
 commits that no remote holds, and paths changed since its birth. A fork whose guard finds none is
