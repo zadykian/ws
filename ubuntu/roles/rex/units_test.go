@@ -43,10 +43,10 @@ func apply(t *testing.T, us []kind.Unit, name string) {
 }
 
 // rex server install reaches root's systemd, which lingering starts, so lingering comes first. The
-// drop-ins follow the server, and the skill claude's last write of its settings.
+// drop-ins follow the server, the skill claude's last write of its settings, and the config the server.
 func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
 	_, us := units(t)
-	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server", "file/rex-fork-service", "file/rex-fork-socket"}
+	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server", "file/rex-fork-service", "file/rex-fork-socket", "state/rex-config"}
 	if got := kind.Names(us); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
@@ -101,6 +101,27 @@ func TestTheSkillRunsWhereItsCheckFails(t *testing.T) {
 		apply(t, us, "state/rex-skill")
 		if slices.Contains(m.Calls, "run "+skill) != tc.runs {
 			t.Errorf("%s: calls %q, want the skill %v", tc.name, m.Calls, tc.runs)
+		}
+	}
+}
+
+// The config's unit runs ws's command where its check, the same command with --check, fails.
+func TestTheConfigRunsWhereItsCheckFails(t *testing.T) {
+	const config = asRoot + "/usr/local/bin/ws ubuntu guest rex config"
+	for _, tc := range []struct {
+		name  string
+		check effecttest.Result
+		runs  bool
+	}{
+		{"done", effecttest.Result{}, false},
+		{"due", effecttest.Result{Err: os.ErrInvalid}, true},
+	} {
+		m, us := units(t)
+		m.Results[config+" --check"] = tc.check
+		m.Results[config] = effecttest.Result{}
+		apply(t, us, "state/rex-config")
+		if slices.Contains(m.Calls, "run "+config) != tc.runs {
+			t.Errorf("%s: calls %q, want the config %v", tc.name, m.Calls, tc.runs)
 		}
 	}
 }
