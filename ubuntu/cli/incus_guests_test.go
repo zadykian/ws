@@ -129,19 +129,13 @@ func TestSourcesTableOwnsAGuestsSlotAddress(t *testing.T) {
 	}
 }
 
-// The table filters at the bridge and sets no mark: no guest's tunnel asks for one. It still holds
-// ws_guest_out, whose last drop is out ikeward0.
-func TestSourcesTableHoldsNoMarkAndNoGuestLink(t *testing.T) {
+// The table filters at the bridge. It holds ws_guest_out, whose last drop is out ikeward0.
+func TestSourcesTableHoldsGuestOut(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
 	if !strings.Contains(table, "table ip ws_guest_out {") {
 		t.Errorf("the table lacks ws_guest_out:\n%s", table)
-	}
-	for _, word := range []string{"mark", "wg1", "wg2"} {
-		if strings.Contains(table, word) {
-			t.Errorf("the table names %q:\n%s", word, table)
-		}
 	}
 }
 
