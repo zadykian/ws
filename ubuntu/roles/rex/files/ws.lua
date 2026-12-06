@@ -108,4 +108,24 @@ rex.action({
 })
 rex.bind("ctrl+cmd+n", "ws_forked_claude")
 
+-- The line of each forked pane that shows a shell is typed again, so one key follows a reboot. A
+-- pane that runs a program is left, and the first pane of a label takes it.
+rex.action({
+    name = "ws_reenter_forks",
+    title = "Re-enter the forked sessions",
+    run = function()
+        local entered, seen = {}, {}
+        for _, pane in ipairs(ws.forked_panes()) do
+            local ok, idle = pcall(ws.at_prompt, pane.id)
+            if ok and idle and not seen[pane.label] then
+                seen[pane.label] = true
+                ws.rexrun({ "block", "send", "-b", pane.id, ws.line(pane.label) .. "\n" })
+                entered[#entered + 1] = pane.label
+            end
+        end
+        return table.concat(entered, " ")
+    end,
+})
+rex.bind("ctrl+cmd+r", "ws_reenter_forks")
+
 return ws
