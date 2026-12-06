@@ -3,6 +3,7 @@ package tailscale_test
 import (
 	"errors"
 	"net/netip"
+	"slices"
 	"testing"
 	"time"
 
@@ -171,7 +172,19 @@ func TestReadRunsTheCommandLineAsTheUserAlone(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{})}
 	tailscale.Read(t.Context(), m)
-	if len(m.Calls) != 1 || m.Calls[0] != "run "+tsclitest.Line("status", "--json") {
-		t.Errorf("calls = %q; want the status alone", m.Calls)
+	want := []string{"run sysctl -n kern.hv_vmm_present", "run " + tsclitest.Line("status", "--json")}
+	if !slices.Equal(m.Calls, want) {
+		t.Errorf("calls = %q; want %q", m.Calls, want)
+	}
+}
+
+// A VM's app has no extension allowed, so its command line would give no answer for its deadline.
+func TestReadOnAVMRunsNoCommandLineAndGivesNoHost(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
+	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{
+		Peer: map[string]tailnet.Peer{"k": peer("ws", tagged, true, hostAddr, direct)}})}
+	if n, ok := tailscale.Read(t.Context(), m).Host("ws"); ok || !slices.Equal(m.Calls, []string{"run sysctl -n kern.hv_vmm_present"}) {
+		t.Errorf("Host(ws) = %+v, %v with calls %q; want none and the sysctl alone", n, ok, m.Calls)
 	}
 }

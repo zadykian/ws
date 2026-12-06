@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -83,6 +84,16 @@ func TestServersShowsOfflineWhereTheAppCannotSay(t *testing.T) {
 	m.Results[tailnetLine] = effecttest.Result{Err: errors.New("exit status 1")}
 	if status, stdout, _ := run(); status != 0 || strings.Contains(stdout, "direct") || strings.Count(stdout, "offline") != 2 {
 		t.Errorf("status = %d, stdout = %q, want both offline", status, stdout)
+	}
+}
+
+// A VM's app has no extension allowed, so its command line would give no answer for its whole deadline.
+func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
+	m, run := serversFixture()
+	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
+	status, stdout, _ := run()
+	if status != 0 || strings.Count(stdout, "offline") != 2 || slices.Contains(m.Calls, "run "+tailnetLine) {
+		t.Errorf("status = %d, stdout = %q, calls %q; want both offline and no run of the app", status, stdout, m.Calls)
 	}
 }
 

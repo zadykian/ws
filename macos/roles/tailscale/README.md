@@ -50,5 +50,6 @@ it sleeps. Tailscale lists `LastSeen` for an offline node alone, so it ranks off
 and one with none is the oldest. The address is the node's first IPv4 one. The link is `offline`,
 `direct` where the app sends by a direct path now, and else `relayed`: a peer with no packet yet
 reads so, as its first ones go by the relay. Any failure to read, as no app, no login, no answer or
-no JSON, gives no node, and stops no setup: ssh's fallback stands alone. On a VM the facts skip the
-read, as each run of `ws unit` would wait out the deadline.
+no JSON, gives no node, and stops no setup: ssh's fallback stands alone. On a VM, `Read` runs no
+command line and gives no node, as each run of `ws unit` or `ws macos servers` would wait out the
+deadline. The facts and `servers` then show the fallback and `offline`.

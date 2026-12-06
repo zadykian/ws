@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/macos/internal/tscli"
+	"github.com/zadykian/ws/macos/internal/vm"
 )
 
 // Link is the path from the Mac to a host's node.
@@ -38,8 +39,12 @@ type Node struct {
 type Status struct{ peers []tailnet.Peer }
 
 // Read runs status --json as the user. Any failure leaves the Status empty and stops nothing,
-// as a Mac with no login must still set up, and CI holds no tailnet.
+// as a Mac with no login must still set up, and CI holds no tailnet. A VM's app has no extension
+// allowed, and its command line would hold each run for its whole deadline, so Read runs none there.
 func Read(ctx context.Context, m effect.Machine) Status {
+	if vm.Present(ctx, m) {
+		return Status{}
+	}
 	s, err := tscli.Status(ctx, m)
 	if err != nil {
 		return Status{}
