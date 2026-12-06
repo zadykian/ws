@@ -97,13 +97,16 @@ expect "a directory with no mount" ok life unmounted g1-1
 FORK_SHA=abc expect "a fork that holds the host's ws" ok life same_ws g1-1
 FORK_SHA=def expect "a fork that holds another ws" fail life same_ws g1-1
 mkdir "$tmp/state"
-printf '%s\n' g1 ws-check-23-run ws-check-23-stop >"$tmp/state/23"
+printf '%s\n' g1 ws-check-23-run ws-check-23-stop s261206143015 s261206143017 ws-check-23-n >"$tmp/state/23"
 echo abc >"$tmp/state/24-sha"
 echo aaa >"$tmp/state/24-run"
-state_is() { check_no=23 prepared && [ "$g $run $stop" = "g1 ws-check-23-run ws-check-23-stop" ]; }
+state_is() {
+    check_no=23 prepared && [ "$g $run $stop $first $second $nest" = "g1 ws-check-23-run ws-check-23-stop s261206143015 s261206143017 ws-check-23-n" ]
+}
 expect "the state that a prepare kept" ok life state_is
 expect "no state of the check" fail life prepared
 changed_to() {
+    # shellcheck disable=SC2329 # ws_changed calls it
     host_sha() { echo "$1"; }
     ws_changed
 }
@@ -121,3 +124,27 @@ expect "no check and no step" fail life main
 expect "a check that does not exist" fail life main 25 verify
 expect "a prepare with no guest" fail life main 23 prepare
 expect "the same on forks-life.sh" ok life no_guest 23 prepare guest=g1
+REENTERED='"ws-check-27"' expect "a pane that Rex entered" ok life reentered g1 ws-check-27
+REENTERED='""' expect "no pane that Rex entered" fail life reentered g1 ws-check-27
+REENTERED='"s261206143015 s261206143017"' expect "both panes that Rex entered" ok life reentered g1 s261206143015 s261206143017
+REENTERED='"s261206143015"' expect "one of two panes that Rex entered" fail life reentered g1 s261206143015 s261206143017
+REENTERED='""' expect "a press that entered none" ok life press_none g1
+REENTERED='"s261206143015"' expect "a press that entered a pane" fail life press_none g1
+session_is() { [ "$(session "$1")" = "$2" ]; }
+SESSION='"s261206143015"' expect "a session that Rex made" ok life session_is g1 s261206143015
+expect "no session that Rex made" fail life session_is g1 s261206143015
+REX_OUT=$(printf '%s\n' ws_forked_claude ws_reenter_forks) expect "the actions that Rex lists" ok life rex_says g1 actions ws_forked_claude ws_reenter_forks
+REX_OUT=ws_forked_claude expect "an action that Rex lacks" fail life rex_says g1 actions ws_forked_claude ws_reenter_forks
+CLAUDE=0 expect "a fork that runs a claude" ok life claude_runs g1-1
+CLAUDE=0 RECORD_ID=7f2a expect "a claude that resumes the record's id" ok life resumed g1-1
+CLAUDE=0 expect "a claude beside a record of no id" fail life resumed g1-1
+RECORD_ID=7f2a expect "a record with no claude" fail life resumed g1-1
+GRACE=1 expect "a claude that ends" ok life claude_ended g1-1
+GRACE=1 CLAUDE=0 expect "a claude that never ends" fail life claude_ended g1-1
+GRACE=1 WS_OUT=$forks_out expect "a fork that the guard kept" ok life kept g1 ws-check-19-1
+GRACE=1 WS_OUT=$forks_out expect "a fork that the pane removed" fail life kept g1 ws-check-19-9
+expect "a fork that runs no claude" fail life claude_runs g1-1
+HELD=0 expect "a fork that holds its record" ok life recorded_in g1-1
+expect "a fork that holds none" fail life recorded_in g1-1
+expect "check 27 with no label" fail life main 27 run guest=g1
+expect "check 27 with the host listing no guest" ok life no_guest 27 run guest=g1 label=s1
