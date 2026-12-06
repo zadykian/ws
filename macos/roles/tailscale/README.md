@@ -27,10 +27,11 @@ message. So the first setup of a new Mac ends there, with the units after it by 
 the second follows the login. Where the node runs, it sets `--accept-routes` and
 `--accept-dns=false`. `--check` reads `status --json` and `debug prefs`. It fails where the login is
 missing, routes are off or DNS is on. No ws command turns `--accept-routes` off. `tscli` in
-`macos/internal` wraps the command line.
+`macos/internal` wraps the command line, and ends a run after 5 seconds: an app that was never
+opened, or whose extension is not allowed, gives no answer and never exits.
 
 CI cannot approve the extension and holds no login. The unit is off on its runner by the fact
-`.VM`, and the runner gets the app alone
+`.VM`, the facts read no status there, and the runner gets the app alone
 ([the client job](../../../.github/workflows/README.md#the-mac)).
 
 The firewall's [block-all](../firewall/README.md) stays: no node of the tailnet opens a connection to
@@ -44,5 +45,6 @@ NAME in any case and its tags hold `tag:ws-host`, so that a member's own device 
 Of two such nodes it takes the online one, else the lower address, so that ssh's file keeps its text
 while a host sleeps. The address is the node's first IPv4 one. The link is `offline`, `direct` where
 the app sends by a direct path now, and else `relayed`: a peer with no packet yet reads so, as its
-first ones go by the relay. Any failure to read, as no app, no login or no JSON, gives no node, and
-stops no setup: ssh's fallback stands alone, as in CI.
+first ones go by the relay. Any failure to read, as no app, no login, no answer or no JSON, gives
+no node, and stops no setup: ssh's fallback stands alone. On a VM the facts skip the read, as each
+run of `ws unit` would wait out the deadline.
