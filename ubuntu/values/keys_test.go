@@ -29,7 +29,7 @@ func TestKeysHoldEachKindAndNoTable(t *testing.T) {
 			t.Errorf("%s: kind = %v, %t, want %v", name, got, ok, want)
 		}
 	}
-	for _, table := range []string{"WS_CLAUDE_TELEMETRY_ENV", "WS_TUNNEL_PEERS", ""} {
+	for _, table := range []string{"WS_CLAUDE_TELEMETRY_ENV", ""} {
 		if _, ok := kinds[table]; ok {
 			t.Errorf("key %q is a table, or has no name", table)
 		}

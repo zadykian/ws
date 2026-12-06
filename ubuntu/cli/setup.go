@@ -42,7 +42,7 @@ var (
 )
 
 // env returns the env of the side's miserc, its name. A guest runs under a host, which runs its
-// SigNoz and ends its tunnel, so setup refuses a guest's on a machine outside a container.
+// SigNoz, so setup refuses a guest's on a machine outside a container.
 func (s setupSide) env(m effect.Machine) (string, error) {
 	if s.container && !kind.InContainer(m) {
 		return "", errors.New("this machine is no container, and a guest runs in one under a host: " +

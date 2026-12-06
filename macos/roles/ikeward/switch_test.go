@@ -81,7 +81,7 @@ func taken(t *testing.T, calls []string, part string) {
 	}
 }
 
-// ikeward's on alone: it reads no value and no daemon's state.
+// ikeward's on alone: it reads no value.
 func TestOnRunsIkewardOnAlone(t *testing.T) {
 	m := switchMachine()
 	if err := switcher(m, nil).On(context.Background()); err != nil {

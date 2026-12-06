@@ -54,7 +54,7 @@ printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE:
 printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' >>/etc/ws/values.yml
 chmod 600 /etc/ws/values.yml
 install -d -m 700 /etc/ws/guests/ci
-printf '%s\n' --- 'WS_TUNNEL_ADDRESS: 10.99.1.1/24' 'WS_TUNNEL_PORT: 51821' >/etc/ws/guests/ci/values.yml
+printf '%s\n' --- >/etc/ws/guests/ci/values.yml
 chmod 600 /etc/ws/guests/ci/values.yml
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a

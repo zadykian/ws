@@ -1,7 +1,6 @@
 package values
 
-// Default returns each key's default value, with the keys that derive fills or the machine's size
-// left empty (see derive and each key).
+// Default returns each key's default value, with the machine's size left empty (see each key).
 func Default() Values {
 	return Values{
 		Base: Base{Locale: "en_US.UTF-8", Timezone: "Etc/UTC", Swappiness: 10},
@@ -32,9 +31,6 @@ func Default() Values {
 			PublishIP: "127.0.0.1", BuildCacheKeepDays: 90,
 		},
 		Ikeward: IkewardGuest{},
-		Tunnel: Tunnel{
-			Address: "10.99.0.1/24", Port: 51820,
-		},
-		Zed: Zed{Nofile: 65536},
+		Zed:     Zed{Nofile: 65536},
 	}
 }

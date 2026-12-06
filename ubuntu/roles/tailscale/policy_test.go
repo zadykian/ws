@@ -108,7 +108,7 @@ func TestPolicyAdminOwnsTheTag(t *testing.T) {
 	}
 }
 
-// The one grant reaches the hosts, and the hosts' slots, which are the tunnels' range 10.99.0.0/20:
+// The one grant reaches the hosts, and the hosts' slots, 10.99.0.0/20:
 // a host advertises its own /24 of it.
 func TestPolicyOneGrantMembersToHosts(t *testing.T) {
 	p, _ := loadPolicy(t)

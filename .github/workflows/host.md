@@ -22,7 +22,7 @@ past: an upgrade then holds dpkg's lock under the bootstrap.
 The runner's `/etc/ws/values.yml` sets a zram device of 64 MiB, which base makes and swaps to in
 place of waagent's swap file. Incus's pool is a sparse file of 32 GiB on a loop device, which
 `WS_INCUS_POOL_SOURCE` names, as the runner has no spare partition. It sets `WS_SLOT` 2 and declares
-`ci`, with 4 CPUs, 6 GiB of memory and 24 GiB of disk. `ci`'s own values name its tunnel. The cases
+`ci`, with 4 CPUs, 6 GiB of memory and 24 GiB of disk. `ci`'s own values are a bare `---`. The cases
 are [host-checks.sh](../host-checks.sh) on the host, then [guest-checks.sh](../guest-checks.sh) in
 `ci` by `incus exec`, and [secrets-key-checks.sh](../secrets-key-checks.sh) on the host. Last,
 [rex-restart-checks.sh](../rex-restart-checks.sh) restarts `ci`: Rex must list its session again.
@@ -153,8 +153,8 @@ the cases reach published ports from. apt's daily services must not have run. Af
 no reboot, Docker's FORWARD policy must accept and forwarding be on. As `ci`'s start may set no
 drop, the case sets drop itself: the plan must then be due, and a setup must set accept
 ([The forward policy](../../ubuntu/roles/docker/README.md#the-forward-policy)). The miserc must name
-the env `guest` alone, and `/opt/signoz` and `wg0` must be absent: a guest takes both from its
-host. `WS_SELF_CONTAINED` in the values must fail the setup's plan, naming the key, and the file
+the env `guest` alone, and `/opt/signoz` and `tailscale0` must be absent: a guest runs neither.
+`WS_SELF_CONTAINED` in the values must fail the setup's plan, naming the key, and the file
 goes back ([The machine's env](../../ubuntu/roles/frame/README.md#the-machines-env)). Git must be
 2.54 or above, with the PPA's version, so the setup moved the image's git up
 ([base](../../ubuntu/roles/base/README.md#git)). `dotnet` must list the SDKs 10.0.404 and 11.0.100
