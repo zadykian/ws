@@ -43,6 +43,9 @@ const (
 	// ParentKey is a fork's key that names its parent, the instance of its copy. A listed guest has
 	// none.
 	ParentKey = "user.ws.parent"
+	// ForkMark is the file that a fork's create leaves in the fork: the fork's own name, root's at
+	// 0444. A listed guest holds none, so a guest's roles tell a fork by it.
+	ForkMark = "/etc/ws/fork"
 	// ForkSets is the fork service's file of the running forks' elements in the host's sets. The
 	// table of sources includes it, so that a reload of the table keeps them.
 	ForkSets = "/run/ws/forks/sets/forks.nft"
