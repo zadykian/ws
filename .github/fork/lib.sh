@@ -31,3 +31,19 @@ drop() {
             incus delete --force "$name" >/dev/null 2>&1 || true
     done
 }
+# rex_ci runs rex in ci as root with no session's env: Rex finds root's socket by the uid.
+rex_ci() { call incus exec ci -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin rex "$@"; }
+# stand_in puts a claude of no login in ci, which a fork clones. It logs its host, directory,
+# REX_AUTOSTART and arguments to /root/stand-in.log, then waits up to 10 minutes for /root/stand-in.stop.
+stand_in() {
+    call incus exec ci -- sh -c 'cat >/usr/local/bin/claude && chmod 755 /usr/local/bin/claude' <<'SH'
+#!/bin/sh
+printf 'host=%s pwd=%s auto=%s args=%s\n' "$(hostname)" "$(pwd -P)" "${REX_AUTOSTART-unset}" "$*" >>/root/stand-in.log
+for _ in $(seq 300); do
+    [ -e /root/stand-in.stop ] && exit 0
+    sleep 2
+done
+SH
+}
+# drop_stand_in takes the stand-in out of ci.
+drop_stand_in() { call incus exec ci -- rm -f /usr/local/bin/claude || true; }
