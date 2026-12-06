@@ -158,3 +158,27 @@ func TestModuleReadsPanesByRexsCLI(t *testing.T) {
 		t.Error(`module passes "-A", which rex block ls refuses with --json`)
 	}
 }
+
+// The Mac loads this text too, and its Rex is no guest's. The guard refuses a pane whose shell is no
+// root's. The re-entry walks a guest's server by /usr/bin/rex, so only a machine that has that file
+// defines it.
+func TestModuleDefinesReenterOnTheGuestAlone(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	opens := strings.Index(text, "io.open(rexbin)")
+	for _, want := range []string{`name = "ws_reenter_forks"`, `rex.bind("ctrl+cmd+r", "ws_reenter_forks")`} {
+		if at := strings.Index(text, want); opens < 0 || at < opens {
+			t.Errorf("%s sits at %d, want it after the test of /usr/bin/rex at %d", want, at, opens)
+		}
+	}
+	if at := strings.Index(text, `name = "ws_forked_claude"`); at < 0 || at > opens {
+		t.Errorf("ws_forked_claude sits at %d, want it before the test at %d: the Mac has it", at, opens)
+	}
+	// The three are the definition and the call that opens each action.
+	if strings.Count(text, "ws.guest()") != 3 || !strings.Contains(text, "user_id") {
+		t.Error("each action calls ws.guest(), which reads the shell's user_id")
+	}
+}
