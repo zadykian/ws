@@ -1,5 +1,5 @@
-# tailscale's lines for a host: Tailscale's repository, its package, its daemon and its port, then
-# the unit of its spec. A guest runs no tailscaled, so the role has no mise.guest.toml.
+# tailscale's lines for a host: Tailscale's repository, its package and upgrades, its daemon and its
+# port, then the unit of its spec. A guest runs no tailscaled, so the role has no mise.guest.toml.
 
 # Tailscale's repository, as its install page for Ubuntu gives it. mise takes the key only where its
 # primary fingerprint is this one, so that a changed key fails the run rather than being trusted
@@ -9,6 +9,14 @@ uris = "https://pkgs.tailscale.com/stable/ubuntu"
 components = "main"
 key = "https://pkgs.tailscale.com/stable/ubuntu/resolute.gpg"
 fingerprint = "2596 A99E AAB3 3821 893C 0A79 458C A832 957F 5868"
+
+# unattended-upgrades installs each release of the repository's package within a day. mise upgrades
+# no installed package, and Tailscale's own updater is off ([The command](README.md#the-command)).
+[bootstrap.files."/etc/apt/apt.conf.d/52unattended-upgrades-tailscale"]
+source = "files/52unattended-upgrades-tailscale"
+owner = "root"
+group = "root"
+mode = "0644"
 
 [bootstrap.packages]
 "apt:tailscale" = "latest"

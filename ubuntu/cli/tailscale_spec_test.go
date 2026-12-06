@@ -87,6 +87,36 @@ func TestTailscaleAptKeyIsPinned(t *testing.T) {
 	}
 }
 
+// unattended-upgrades moves Tailscale's package, as nothing else does. The pattern names the
+// repository's Origin, and the suite is the machine's codename, as the source's is.
+func TestTailscaleUpgradesAllowTheRepository(t *testing.T) {
+	text, err := os.ReadFile(rolesDir + "/tailscale/mise.host.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		Bootstrap struct {
+			Files map[string]struct {
+				Source string `toml:"source"`
+			} `toml:"files"`
+		} `toml:"bootstrap"`
+	}
+	if err := toml.Unmarshal(text, &c); err != nil {
+		t.Fatal(err)
+	}
+	f, ok := c.Bootstrap.Files["/etc/apt/apt.conf.d/52unattended-upgrades-tailscale"]
+	if !ok {
+		t.Fatal("the role writes no file for unattended-upgrades")
+	}
+	conf, err := os.ReadFile(rolesDir + "/tailscale/" + f.Source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `"origin=Tailscale,codename=${distro_codename}";`; !strings.Contains(string(conf), want) {
+		t.Errorf("%s lacks %s", f.Source, want)
+	}
+}
+
 // tailscaleUp is the unit's command, which a run state starts as root.
 const tailscaleUp = asRoot + selfPath + " ubuntu host tailscale up"
 

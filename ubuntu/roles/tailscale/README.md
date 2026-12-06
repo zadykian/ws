@@ -15,6 +15,12 @@ only where the key's primary fingerprint is the one that `mise.host.toml` pins, 
 key fails the run. The package's postinst enables and starts `tailscaled`, which runs logged out.
 mise's service line keeps it running.
 
+mise upgrades no package once installed, and the role pins no version. So unattended-upgrades moves
+it: [files/52unattended-upgrades-tailscale](files/52unattended-upgrades-tailscale) goes to
+`/etc/apt/apt.conf.d/` and allows the repository's origin, `Tailscale`, so each release installs
+within a day, as [git's](../base/README.md#git) does. The repository's Release file names that
+origin, and a suite for each release's codename, which the pattern takes as the machine's.
+
 ## The port
 
 `tailscaled` listens on UDP 41641, by `/etc/default/tailscaled`. The rule `tailscale` of mise's
@@ -59,8 +65,9 @@ node's settings are others. The settings are the role's:
   tailnet address of the device that reached it ([The routes](#the-routes)).
 - `--advertise-routes=10.99.H.0/24`, where `WS_SLOT` is H: the node offers the host's slot. Without
   `WS_SLOT` the flag is empty, which takes a route away.
-- `--auto-update=false`, by `set` alone: a new tailnet starts with auto-update on, and mise
-  moves the package to the repository's latest.
+- `--auto-update=false`, by `set` alone: a new tailnet starts with auto-update on, so the tailnet's
+  console, not the host's config, would decide when the package changes. unattended-upgrades moves
+  it ([The package](#the-package)).
 
 `up` takes the key by `--auth-key=file:`, from `/run/ws-tailscale/authkey`, mode 0600 in a
 directory of 0700, which it removes after, whether `up` fails or not. The file holds the key with
