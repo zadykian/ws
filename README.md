@@ -84,10 +84,10 @@ the Mac's apps, as mise's casks, pins some in the Dock, opens seven at login and
 settings. Its [`keyboard`](macos/roles/keyboard) makes the built-in keyboard's Caps Lock a Control key, sets the symbolic
 hotkeys and installs the maintainer's keyboard layout. Its [`ikeward`](macos/roles/ikeward) installs
 strongSwan and ikeward, the Mac's way to the VPN's networks, which the user starts by hand. Its
-[`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font. Its
-[`claude`](macos/roles/claude) merges the guest's held keys and choices into claude's settings, adds
-its `readonly` set, and installs the toolkit's plugins. Its [`tailscale`](macos/roles/tailscale)
-installs Tailscale's app, as a cask.
+[`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font, and
+loads ws's Lua module in its config. Its [`claude`](macos/roles/claude) merges the guest's held keys
+and choices into claude's settings, adds its `readonly` set, and installs the toolkit's plugins. Its
+[`tailscale`](macos/roles/tailscale) installs Tailscale's app, as a cask.
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md). It runs
 `install.sh` through `sudo`, which installs ws's binary, checked against its SHA-256, and writes the
