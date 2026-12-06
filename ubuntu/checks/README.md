@@ -5,7 +5,8 @@ kind. Checks 1 to 11 came with the host and its guests, and 12 on with the secre
 keeps for them. The maintainer runs them on the real machine, and 13 on a cloud VM set up as a
 host, in one sitting once their build lands. A failure of check 1, 3 or 5 reopens the design. A
 failure of a later check reopens the issue of its part for a fix. The builders' own open points,
-each with its check, are in [builders.md](builders.md). The scripts run nothing in CI, but
+each with its check, are in [builders.md](builders.md). Checks 19 and on try the forks, the mirrors and
+Rex's sessions, on [their own page](forks.md). The scripts run nothing in CI, but
 [checks-test.sh](checks-test.sh) tries their functions in `lint`, against stand-ins for the tools.
 
 ## The scripts
@@ -24,6 +25,7 @@ probe of a guest fails where that guest runs no command.
 | [lan.sh](lan.sh) `HOST_ADDRESS [GUEST_ADDRESS...]` | On another machine on the LAN. | 8's LAN part. |
 | [host-secrets.sh](host-secrets.sh) `[CHECK...]` | On the host, the real one or a cloud VM. It sources [held.sh](held.sh) for 15. | 12 or 13, by the host's TPM, then 14 and 15. |
 | [scan.sh](scan.sh) `[SINCE] <VALUES` | In a guest, by `host-secrets.sh`, and in `ci` by CI's host job. | 15's seek of the values. |
+| [forks.sh](forks.sh) `CHECK... guest=NAME [count=N]` | On the host. It sources [forks-lib.sh](forks-lib.sh) and [forks-pool.sh](forks-pool.sh). | 19, 21 and 26, on [forks.md](forks.md). |
 | [reach.sh](reach.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16 and 18. |
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
