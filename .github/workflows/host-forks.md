@@ -170,3 +170,22 @@ of the service drops every lease and `sem run` warns, nor that standard input re
 
 Unproved until the job runs: `incus file push` into a stopped fork over a clone's mark. So is
 root's manager in a fork, which read the drop-ins in Rex's trial in a container.
+
+## 92-claude-session.sh
+
+`ci` holds a stand-in `claude` and `/root/p92`. The stand-in prints its directory, `REX_AUTOSTART`
+and arguments, opens `~/.claude/projects/-root-p92/ID.jsonl` and runs the hook's command with the
+hook's input, as claude does. A trap drops the fork `c92` and what `ci` holds.
+
+- `ci`'s `settings.json` holds the record hook and Rex's.
+- `fork --name c92 -- ws ubuntu guest claude session`, from `/root/p92`, runs the stand-in plain
+  in that directory with `REX_AUTOSTART=0`. The fork's record holds the id, the directory and the
+  fork's name, and `ci` holds no `claude-sessions`.
+- The second run in the fork is `--resume ID`, and the record keeps the id.
+- Once `ci` removes the transcript from the shared volume, the third run is plain, says on stderr
+  that the transcript is gone, and the record follows the new id.
+- A run in `ci` is plain, with `REX_AUTOSTART` unset, and `ci` still holds no record.
+
+No case proves that the stand-in's hook input has the form of claude's, or that the hook runs in an
+untrusted directory ([the claude page](../../ubuntu/roles/claude/README.md#sessions-in-a-fork)).
+The job never runs claude, so only the real hosts of #1948 do.
