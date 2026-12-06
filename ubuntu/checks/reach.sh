@@ -6,10 +6,12 @@
 #
 # CHECK is a check's number on the page. 16 is the VPN's guest, the one whose values hold
 # WS_PRIVATE_NETWORK: its ACL and resolver, and a VPN's ADDRESS:PORT and NAME that it alone reaches.
-# 18 is gh and git through the git proxy, with the owner's token, and its journal. It acts on each
+# 18 is gh and git through the git proxy, with the owner's token, and its journal. 20 is a fork of
+# the VPN's guest, which reaches the VPN, and a fork of another guest, which does not. It acts on each
 # guest of the host's list, or on those that guest=NAME names. GIT_REPO is a repository on a server
 # of git's that the VPN's guest lists. It prints a line a check, ok or FAIL, and exits 1 where any
-# fails. It reads GitHub and changes nothing but a temp dir in each guest, which it removes.
+# fails. It reads GitHub and changes nothing but a temp dir in each guest, which it removes. Check 20
+# makes two forks and removes them.
 set -uo pipefail
 
 fails=0
@@ -28,6 +30,14 @@ guests() {
 }
 
 address_of() { list | awk -F'\t' -v n="$1" '$1 == n { print $2 }'; }
+
+# in_vpn4 succeeds where the host's set of the VPN's guests holds the address.
+in_vpn4() {
+    nft list set ip ws_guest_out vpn4 | grep -qE "(^|[[:space:],{])${1//./\\.}([[:space:],}]|\$)" || {
+        echo "vpn4 holds no $1"
+        return 1
+    }
+}
 
 # private_guest prints the guest whose own values hold WS_PRIVATE_NETWORK: true, from DIR, as YAML
 # reads a bool: True too, and a comment after it.
@@ -94,6 +104,81 @@ check16() {
         [ -z "$vpn_name" ] || check "16 $o resolves no $vpn_name" bash -c "! incus exec $o -- getent hosts $vpn_name"
         [ -z "$vpn_tcp" ] || check "16 $o reaches no $vpn_tcp" bash -c "$(declare -f in_guest connects); ! connects $o $vpn_tcp"
     done
+}
+
+# fork_address prints the address of the fork's NIC. A fork runs Docker, so its list shows
+# docker0's address too.
+fork_address() { incus config device get "$1" eth0 ipv4.address; }
+
+# reaches_none succeeds where the instance opens no ADDRESS:PORT.
+reaches_none() { ! connects "$1" "$2"; }
+
+# took_over succeeds where an address that a stopped fork held, put on the instance's eth0, reaches
+# no ADDRESS:PORT: the host's tables name no such source. The address goes off again.
+took_over() {
+    local rc=0
+    # shellcheck disable=SC2016 # the instance's shell expands them
+    incus exec "$1" -- sh -c 'ip addr add "$1/32" dev eth0 || exit 99; nc -s "$1" -z -w 5 "${2%:*}" "${2##*:}"; s=$?; ip addr del "$1/32" dev eth0; exit $s' sh "$2" "$3" || rc=$?
+    case $rc in
+    0) echo "$1 reached $3 under the address of a stopped fork" ;;
+    99) echo "$1 could not take the address $2" ;;
+    *) return 0 ;;
+    esac
+    return 1
+}
+
+# absent_from_vpn4 succeeds where the host's set of the VPN's guests holds no such address.
+absent_from_vpn4() {
+    ! in_vpn4 "$1" >/dev/null 2>&1 || {
+        echo "vpn4 holds $1 still"
+        return 1
+    }
+}
+
+# vpn_fork_checks tries the fork PF of the VPN's guest: its ACLs, its place in vpn4, its route and its
+# reach. Then its stop: vpn4 loses the address, and the other guest's fork OF takes it and reaches nothing.
+vpn_fork_checks() {
+    local pf=$1 of=$2 addr
+    addr=$(fork_address "$pf")
+    check "20 the NIC of $pf holds ws-egress-vpn" acls_are "$pf" ws-egress-vpn,ws-ingress
+    check "20 vpn4 holds the address $addr of $pf" in_vpn4 "$addr"
+    check "20 the host routes $pf to ${vpn_tcp%:*} out ikeward0" routed_from "$addr" "$vpn_tcp"
+    check "20 $pf reaches $vpn_tcp" connects "$pf" "$vpn_tcp"
+    check "20 the NIC of $of holds ws-egress" acls_are "$of" ws-egress,ws-ingress
+    check "20 $of reaches no $vpn_tcp" reaches_none "$of" "$vpn_tcp"
+    check "20 a stop of $pf" "$ws" ubuntu host forks stop "$pf"
+    check "20 vpn4 holds no address of $pf after its stop" absent_from_vpn4 "$addr"
+    check "20 $of reaches no $vpn_tcp under the address of $pf" took_over "$of" "$addr" "$vpn_tcp"
+}
+
+check20() {
+    local p o pf of
+    [ -n "$vpn_tcp" ] || {
+        fail "20 VPN_TCP is given" "pass VPN_TCP=ADDRESS:PORT"
+        return
+    }
+    p=$(private_guest)
+    [ "$(printf '%s' "$p" | grep -c .)" = 1 ] || {
+        fail "20 one guest holds WS_PRIVATE_NETWORK" "found: $(printf '%s' "$p" | tr '\n' ' ')"
+        return
+    }
+    o=$(guests | grep -vx "$p" | head -n 1)
+    [ -n "$o" ] || {
+        fail "20 a second guest is listed" "the host lists the VPN's guest alone"
+        return
+    }
+    trap 'sweep "$p"; sweep "$o"' EXIT
+    forkrun 900 "$p" ws-check-20-vpn true >/dev/null 2>&1 || {
+        fail "20 a fork of $p is made" "the service refused it"
+        return
+    }
+    forkrun 900 "$o" ws-check-20-other true >/dev/null 2>&1 || {
+        fail "20 a fork of $o is made" "the service refused it"
+        return
+    }
+    pf=$(name_of "$p" ws-check-20-vpn)
+    of=$(name_of "$o" ws-check-20-other)
+    vpn_fork_checks "$pf" "$of"
 }
 
 # has_call succeeds where the journal's file holds a line of the guest's call to a host that the
@@ -179,6 +264,7 @@ main() {
         case $arg in
         16) check16 ;;
         18) check18 ;;
+        20) check20 ;;
         *=*) ;;
         *)
             echo "reach.sh: no check $arg here" >&2
