@@ -9,6 +9,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/internal/tailnet"
 )
 
 const (
@@ -93,7 +94,7 @@ func (c upNow) Apply(ctx context.Context) error {
 		return c.run(ctx, append([]string{"set", "--auto-update=false"}, c.settings()...))
 	}
 	err := c.withKey(ctx, func() error {
-		args := append([]string{"up", "--auth-key=file:" + keyFile, "--advertise-tags=" + Tag, "--reset"}, c.settings()...)
+		args := append([]string{"up", "--auth-key=file:" + keyFile, "--advertise-tags=" + tailnet.HostTag, "--reset"}, c.settings()...)
 		return c.run(ctx, args)
 	})
 	if err != nil {

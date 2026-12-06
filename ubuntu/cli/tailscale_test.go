@@ -7,6 +7,7 @@ import (
 
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/ubuntu/roles/tailscale"
 )
 
@@ -71,7 +72,7 @@ func TestTailscaleUpCheckFindsALoggedOutNodeDue(t *testing.T) {
 
 func TestTailscaleUpRunsTheClient(t *testing.T) {
 	m := loggedOutHost()
-	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=tag:ws-host --reset "+
+	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
 		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes="] = effecttest.Result{}
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
 	status, stdout, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up")
@@ -97,7 +98,7 @@ func TestTailscalesInputIsTheSecretsKeys(t *testing.T) {
 func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
 	m := loggedOutHost()
 	m.Files[hostVars] = []byte("WS_SLOT: 2\n")
-	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=tag:ws-host --reset "+
+	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
 		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false "+
 		"--advertise-routes=10.99.2.0/24"] = effecttest.Result{}
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}

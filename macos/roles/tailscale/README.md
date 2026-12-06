@@ -28,10 +28,12 @@ the second follows the login. Where the node runs, it sets `--accept-routes` and
 `--accept-dns=false`. `--check` reads `status --json` and `debug prefs`. It fails where the login is
 missing, routes are off or DNS is on. No ws command turns `--accept-routes` off. `tscli` in
 `macos/internal` wraps the command line, and ends a run after 5 seconds: an app that was never
-opened, or whose extension is not allowed, gives no answer and never exits.
+opened, or whose extension is not allowed, gives no answer and never exits. `internal/tailnet` reads
+both outputs, as the host does: a status with JSON counts whatever the exit, and prefs that lack
+`CorpDNS` or `RouteAll` fail.
 
 CI cannot approve the extension and holds no login. The unit is off on its runner by the fact
-`.VM`, the facts read no status there, and the runner gets the app alone
+`.VM`, `Read` gives no status there, and the runner gets the app alone
 ([the client job](../../../.github/workflows/README.md#the-mac)).
 
 The firewall's [block-all](../firewall/README.md) stays: no node of the tailnet opens a connection to
@@ -42,9 +44,12 @@ the Mac, and replies to its own packets pass.
 `Read` runs `status --json` as the user, and `Host(NAME)` gives the node of the ws host NAME for
 ssh ([ssh's hosts](../ssh/README.md)) and `ws macos servers`. A node counts where its hostname is
 NAME in any case and its tags hold `tag:ws-host`, so that a member's own device called `ws` is none.
-Of two such nodes it takes the online one, else the lower address, so that ssh's file keeps its text
-while a host sleeps. The address is the node's first IPv4 one. The link is `offline`, `direct` where
-the app sends by a direct path now, and else `relayed`: a peer with no packet yet reads so, as its
-first ones go by the relay. Any failure to read, as no app, no login, no answer or no JSON, gives
-no node, and stops no setup: ssh's fallback stands alone. On a VM the facts skip the read, as each
-run of `ws unit` would wait out the deadline.
+Of two online ones it takes the lower address. Of two offline ones it takes the one seen last, by
+`LastSeen`, and then the lower address. So ssh's file keeps the text of the host's newest node while
+it sleeps. Tailscale lists `LastSeen` for an offline node alone, so it ranks offline nodes alone,
+and one with none is the oldest. The address is the node's first IPv4 one. The link is `offline`,
+`direct` where the app sends by a direct path now, and else `relayed`: a peer with no packet yet
+reads so, as its first ones go by the relay. Any failure to read, as no app, no login, no answer or
+no JSON, gives no node, and stops no setup: ssh's fallback stands alone. On a VM, `Read` runs no
+command line and gives no node, as each run of `ws unit` or `ws macos servers` would wait out the
+deadline. The facts and `servers` then show the fallback and `offline`.
