@@ -25,11 +25,13 @@ const (
 // claudesLast stands for claude's unit that the skill waits on, as claude's spec waits on others.
 const claudesLast = "[state.claude-plugins]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
 
-// units loads the role's spec, with claude's stood in, on a machine with root's account.
+// units loads the role's spec, with claude's stood in, on a machine with root's account and home.
 func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
-	specs := rolestest.Specs(t, "rex/units.toml.tmpl")
+	specs := rolestest.Specs(t, "rex/units.toml.tmpl", "rex/files/fork.conf")
 	specs["claude/units.toml.tmpl"] = &fstest.MapFile{Data: []byte(claudesLast)}
-	return rolestest.Units(t, specs)
+	m, us := rolestest.Units(t, specs)
+	m.Dirs["/root"] = 0o750
+	return m, us
 }
 
 // apply plans the unit of the name and applies its changes.
@@ -41,10 +43,10 @@ func apply(t *testing.T, us []kind.Unit, name string) {
 }
 
 // rex server install reaches root's systemd, which lingering starts, so lingering comes first. The
-// skill follows claude's last write of its settings.
+// drop-ins follow the server, and the skill claude's last write of its settings.
 func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
 	_, us := units(t)
-	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server"}
+	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server", "file/rex-fork-service", "file/rex-fork-socket"}
 	if got := kind.Names(us); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
