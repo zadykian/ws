@@ -9,7 +9,7 @@ set -euo pipefail
 
 tmp=$(mktemp -d)
 label=
-name=
+fork=
 block=
 gone() {
     if [ -n "$label" ]; then
@@ -35,18 +35,19 @@ waits() {
 # in_tmp holds where the pane's shell has started in /tmp, as Rex's process method reads it.
 in_tmp() { rex_ci block call -b "$block" process | grep -E '"cwd": ?"/tmp"' >/dev/null; }
 listed() { rex_ci ls | awk -v label="$label" '$1 == label { found = 1 } END { exit !found }'; }
-# forked sets name to the fork that holds the label.
-forked() { name=$(labelled "$label") && [ -n "$name" ]; }
+# forked sets fork to the name of the fork that holds the label, not name: must's local name
+# would hide a global one.
+forked() { fork=$(labelled "$label") && [ -n "$fork" ]; }
 # started sets block to the session's first block, and launched sets label to the action's.
 started() { block=$(rex_ci block ls -s ws-case-93 -q --short=false) && [ -n "$block" ]; }
 launched() { label=$(rex_ci "do" ws_forked_claude -b "$block" --json | tr -d '"'); }
-logged() { guest_fork exec "$name" -- cat /root/stand-in.log >"$tmp/log" 2>/dev/null && [ -s "$tmp/log" ]; }
+logged() { guest_fork exec "$fork" -- cat /root/stand-in.log >"$tmp/log" 2>/dev/null && [ -s "$tmp/log" ]; }
 # removed fails where the list fails, which would show no fork too.
 removed() {
     guest_fork list >"$tmp/list" 2>/dev/null &&
         ! awk -v label="$label" '$3 == label { found = 1 } END { exit !found }' "$tmp/list"
 }
-said() { rex_ci capture -s "$label" | grep -F "fork: removed $name" >/dev/null; }
+said() { rex_ci capture -s "$label" | grep -F "fork: removed $fork" >/dev/null; }
 # unlabelled holds where the pane has dropped its fork label, as the line's tail renames it.
 unlabelled() {
     rex_ci block ls -s "$label" --json >"$tmp/blocks" &&
@@ -66,9 +67,9 @@ must "its pane is labelled fork:LABEL" grep -qF "\"fork:$label\"" <(rex_ci block
 must "a fork of ci takes the label" waits 900 forked
 must "the stand-in runs in the fork" waits 900 logged
 must "it runs in the fork, plain, in the pane's directory, with REX_AUTOSTART=0" \
-    grep -qx "host=$name pwd=/tmp auto=0 args=" "$tmp/log"
+    grep -qx "host=$fork pwd=/tmp auto=0 args=" "$tmp/log"
 
-must "the stand-in ends" guest_fork exec "$name" -- touch /root/stand-in.stop
+must "the stand-in ends" guest_fork exec "$fork" -- touch /root/stand-in.stop
 must "the fork goes as it ends" waits 240 removed
 must "the pane says the fork was removed" waits 240 said
 must "the pane drops its label" waits 240 unlabelled
