@@ -16,7 +16,7 @@ import (
 // The lines of an install for the server lab: the run directory's and ikeward's own.
 const (
 	rmLine      = "root rm -rf -- " + ikeward.RunDir
-	mkdirLine   = "root mkdir -m 700 -- " + ikeward.RunDir
+	mkdirLine   = "mkdir " + ikeward.RunDir + " 700"
 	p12Line     = "write root " + ikeward.RunDir + "/lab.p12 600"
 	sswanLine   = "write root " + ikeward.RunDir + "/lab.sswan 600"
 	installLine = "/usr/local/sbin/ikeward install --p12 " + ikeward.RunDir + "/lab.p12 --sswan " +
@@ -130,7 +130,7 @@ func TestInstallRemovesTheDirectoryWhereTheContextEnds(t *testing.T) {
 	if err := i.Run(ctx, profile); !errors.Is(err, context.Canceled) {
 		t.Errorf("Run = %v, want the context's end", err)
 	}
-	if m.Calls[len(m.Calls)-1] != rmLine || !slices.Equal(m.ended, []bool{false, false, false}) {
+	if m.Calls[len(m.Calls)-1] != rmLine || !slices.Equal(m.ended, []bool{false, false}) {
 		t.Errorf("calls %q on ended contexts %v; want the last rm on a live one", m.Calls, m.ended)
 	}
 }
