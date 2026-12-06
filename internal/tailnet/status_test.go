@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/internal/tailnet"
 )
@@ -35,6 +36,15 @@ func TestParseStatusReadsSelfAndPeers(t *testing.T) {
 	}
 	if p := s.Peer["k"]; p.HostName != "h" || !p.Online || p.CurAddr == "" || p.TailscaleIPs[0] != "100.64.0.7" {
 		t.Errorf("peer = %+v", p)
+	}
+}
+
+// LastSeen is read from Tailscale's own key and form, an RFC 3339 time, so a rename fails here.
+func TestParseStatusReadsLastSeenOfAPeer(t *testing.T) {
+	s, err := tailnet.ParseStatus([]byte(`{"Peer":{"k":{"Online":false,"LastSeen":"2026-12-05T10:30:00.5Z"}}}`), nil)
+	want := time.Date(2026, time.December, 5, 10, 30, 0, 500_000_000, time.UTC)
+	if err != nil || !s.Peer["k"].LastSeen.Equal(want) {
+		t.Errorf("ParseStatus = %+v, %v; want LastSeen %v", s, err, want)
 	}
 }
 
