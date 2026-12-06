@@ -49,6 +49,12 @@ case "$*" in
 esac
 STUB
 
+# nft prints the set that NFT_SET holds.
+cat >"$bin/nft" <<'STUB'
+#!/bin/sh
+cat "$NFT_SET"
+STUB
+
 # ss prints the listing that SS_LISTING holds.
 cat >"$bin/ss" <<'STUB'
 #!/bin/sh
@@ -131,12 +137,14 @@ STUB
 # incus pushes a file and runs a guest's script as PUSH and RUN say, and keeps what scan.sh reads in
 # SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
 # A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. A fork's mark is
-# MARK. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no guest by default.
+# MARK, and the address of its NIC ADDR. ws prints WS_OUT, a line a call, and exits as WS_EXIT
+# says: it lists no guest by default.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
 "file push"*) exit "${PUSH:-0}" ;;
 *"cat /etc/ws/fork") echo "${MARK:-}" ;;
+*"device get"*) echo "${ADDR:-}" ;;
 *"-- true") exit "${REACH:-0}" ;;
 *"-- mise "*" ls") echo "${TOOLS:-gh 2.83.1}" && exit "${MISE:-0}" ;;
 *"-- bash /root/ws-scan.sh") cat >"${SCANNED:-/dev/null}" && echo "ok   no value" && exit "${RUN:-0}" ;;

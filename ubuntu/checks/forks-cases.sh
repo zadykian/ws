@@ -45,3 +45,22 @@ expect "no write that failed" fail forks pool_refused ""
 MARK=g1-1 expect "a fork that holds its mark" ok forks marked g1-1
 MARK=g1 expect "a fork whose mark names its parent" fail forks marked g1-1
 expect "the same on forks.sh" ok forks no_guest 19
+
+# vpn4 lists the addresses of the VPN's guests and of their forks.
+cat >"$tmp/vpn4" <<'SET'
+table ip ws_guest_out {
+	set vpn4 {
+		type ipv4_addr
+		elements = { 10.100.0.10, 10.100.0.230,
+			     10.100.0.231 }
+	}
+}
+SET
+export NFT_SET=$tmp/vpn4
+expect "an address in vpn4" ok reach in_vpn4 10.100.0.230
+expect "the last address of vpn4" ok reach in_vpn4 10.100.0.231
+expect "an address that vpn4 lacks" fail reach in_vpn4 10.100.0.23
+expect "an address that vpn4 still holds, as absent" fail reach absent_from_vpn4 10.100.0.10
+expect "an address that vpn4 lacks, as absent" ok reach absent_from_vpn4 10.100.0.99
+address_is() { [ "$(fork_address "$1")" = "$2" ]; }
+ADDR=10.100.0.230 expect "the address of a fork's NIC" ok reach address_is g1-1 10.100.0.230
