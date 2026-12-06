@@ -74,8 +74,9 @@ GPU.** Again after a driver update and a cold boot.
   the home LAN, and on a phone's hotspot. ADDRESS is the guest's `10.99.H.G`, which the host's
   `/etc/hosts` gives `GUEST.HOST`.
 - It checks a login by key through the host. It checks that sshd in the guest saw a tailnet
-  address, one of `100.64.0.0/10`, in a login straight to ADDRESS, as a jump shows the host's. And
-  it checks that the guest's fail2ban runs its `sshd` jail.
+  address, one of `100.64.0.0/10`, in a login straight to ADDRESS, as a jump shows the host's.
+  That login checks the guest's key under `GUEST.NAME`, where the login through the jump filed it.
+  And it checks that the guest's fail2ban runs its `sshd` jail.
 - Passes: every line is `ok` at each place.
 - By hand, for the ban: from the Mac, fail five logins as a user that is not there
   (`ssh -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 nobody@NAME`, five times).
