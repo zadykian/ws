@@ -139,8 +139,11 @@ STUB
 # SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
 # A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. A fork's mark is
 # MARK, its marker file's text MARKER, the SHA-256 of its ws FORK_SHA and the address of its NIC
-# ADDR and its ACLs ACLS. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no
-# guest by default. ws-forks.service's invocation is FORKS_RUN.
+# ADDR and its ACLs ACLS. Rex enters the labels of REENTERED, makes the session SESSION and lists
+# REX_OUT, a record holds the id RECORD_ID and pgrep exits as CLAUDE says.
+# Where CLAUDE_FOR is set, pgrep finds a claude on its first CLAUDE_FOR calls and none after, counted
+# in the file CLAUDE_COUNT. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no guest by
+# default. ws-forks.service's invocation is FORKS_RUN.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
@@ -150,6 +153,19 @@ case "$*" in
 *"sha256sum /usr/local/bin/ws") echo "${FORK_SHA:-}  /usr/local/bin/ws" ;;
 *"security.acls") echo "${ACLS:-ws-egress,ws-ingress}" ;;
 *"device get"*) echo "${ADDR:-}" ;;
+*"rex do ws_reenter_forks"*) echo "${REENTERED:-}" ;;
+*"rex do ws_forked_claude"*) echo "${SESSION:-}" ;;
+*"rex actions" | *"rex ls") echo "${REX_OUT:-}" ;;
+*"sed -n"*"claude-sessions"*) echo "${RECORD_ID:-}" ;;
+*pgrep*)
+    if [ -n "${CLAUDE_FOR:-}" ]; then
+        n=$(cat "$CLAUDE_COUNT" 2>/dev/null || echo 0)
+        echo $((n + 1)) >"$CLAUDE_COUNT"
+        [ "$n" -lt "$CLAUDE_FOR" ]
+        exit
+    fi
+    exit "${CLAUDE:-1}"
+    ;;
 *"-- true") exit "${REACH:-0}" ;;
 *"-- mise "*" ls") echo "${TOOLS:-gh 2.83.1}" && exit "${MISE:-0}" ;;
 *"-- bash /root/ws-scan.sh") cat >"${SCANNED:-/dev/null}" && echo "ok   no value" && exit "${RUN:-0}" ;;
