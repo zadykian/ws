@@ -21,12 +21,13 @@ probe of a guest fails where that guest runs no command.
 | [host.sh](host.sh) `[CHECK...]` | On the host. | 2 (the host's part), 5, 6, 7, 8 (the host's part), 10. |
 | [guests.sh](guests.sh) `CHECK... [guest=NAME...] [MAC_LAN=ADDRESS]` | On the host. It pushes [guest.sh](guest.sh) into each guest, runs it and removes it. | 1, 2, 3, 9, 11. |
 | [guest.sh](guest.sh) `CHECK...` | In a guest, by `guests.sh`. | The guest's part of 1, 2, 3 and 9. |
-| [mac.sh](mac.sh) | On the Mac, as its user. | 4. |
+| [mac.sh](mac.sh) `4 GUEST.NAME=ADDRESS...` or `22 GUEST FORK` | On the Mac, as its user. | 4, and 22 on [forks.md](forks.md). |
 | [lan.sh](lan.sh) `HOST_ADDRESS [GUEST_ADDRESS...]` | On another machine on the LAN. | 8's LAN part. |
 | [host-secrets.sh](host-secrets.sh) `[CHECK...]` | On the host, the real one or a cloud VM. It sources [held.sh](held.sh) for 15. | 12 or 13, by the host's TPM, then 14 and 15. |
 | [scan.sh](scan.sh) `[SINCE] <VALUES` | In a guest, by `host-secrets.sh`, and in `ci` by CI's host job. | 15's seek of the values. |
 | [forks.sh](forks.sh) `CHECK... guest=NAME [count=N]` | On the host. It sources [forks-lib.sh](forks-lib.sh) and [forks-pool.sh](forks-pool.sh). | 19, 21 and 26, on [forks.md](forks.md). |
-| [reach.sh](reach.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16 and 18. |
+| [reach.sh](reach.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16, 18, and 20 on [forks.md](forks.md). |
+| [mirrors.sh](mirrors.sh) `25 guest=NAME` | On the host. | 25, on [forks.md](forks.md). |
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
 `ws ubuntu host setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME`.
