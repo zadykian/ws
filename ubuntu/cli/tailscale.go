@@ -24,20 +24,20 @@ func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 				"and no route of the tailnet's, no auto-update, and no masquerade of the routes it serves. A host "+
 				"with WS_SLOT advertises its slot's /24 to the tailnet.",
 			func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
-				key, _ := tailscale.AuthKeyFrom(p.TaskEnv(secretsTask))
+				key := tailscale.AuthKeyFrom(p.TaskEnv(secretsTask))
 				h, err := values.LoadHost(p.Machine, hostVars)
 				if err != nil {
 					return nil, err
 				}
-				return []resource.Resource{tailscale.Up{M: p.Machine, Out: out, AuthKey: key, Routes: routesOf(h.Incus)}}, nil
+				return []resource.Resource{tailscale.Up{M: p.Machine, Out: out, AuthKey: key, Route: routeOf(h.Incus)}}, nil
 			}))
 }
 
-// routesOf is the prefix that the host advertises to the tailnet, its slot's /24, and empty where
+// routeOf is the prefix that the host advertises to the tailnet, its slot's /24, and empty where
 // the host has no slot.
-func routesOf(in values.Incus) string {
-	if _, ok := in.HostSlot(); !ok {
-		return ""
+func routeOf(in values.Incus) string {
+	if s, ok := in.HostSlot(); ok {
+		return s.Net().String()
 	}
-	return in.Subnet().String()
+	return ""
 }

@@ -53,11 +53,14 @@ func TestParseHostTakesTheHostsSlot(t *testing.T) {
 	if err != nil || h.Incus.Slot == nil || *h.Incus.Slot != 2 {
 		t.Fatalf("Slot = %v, err = %v, want 2", h.Incus.Slot, err)
 	}
-	if got := h.Incus.Subnet().String(); got != "10.99.2.0/24" || h.Incus.SlotText() != "2" {
-		t.Errorf("Subnet = %s, SlotText = %q", got, h.Incus.SlotText())
+	if s, ok := h.Incus.HostSlot(); !ok || s.Net().String() != "10.99.2.0/24" || h.Incus.SlotText() != "2" {
+		t.Errorf("HostSlot = %v, %t, SlotText = %q", s, ok, h.Incus.SlotText())
 	}
-	if d, _ := ParseHost(nil); d.Incus.Slot != nil || d.Incus.SlotText() != "" || d.Incus.Subnet().IsValid() {
-		t.Errorf("unset: %v %q %v, want no slot, no text, no subnet", d.Incus.Slot, d.Incus.SlotText(), d.Incus.Subnet())
+	if d, _ := ParseHost(nil); d.Incus.Slot != nil || d.Incus.SlotText() != "" {
+		t.Errorf("unset: %v %q, want no slot and no text", d.Incus.Slot, d.Incus.SlotText())
+	}
+	if _, ok := (Incus{}).HostSlot(); ok {
+		t.Error("an unset slot resolves")
 	}
 }
 

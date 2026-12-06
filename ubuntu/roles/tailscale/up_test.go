@@ -56,13 +56,12 @@ func settledNode() *effecttest.Machine {
 
 func TestAuthKeyFrom(t *testing.T) {
 	for in, want := range map[string]string{"": "", "  \n": "", madeUpKey + "\n": madeUpKey} {
-		got, set := AuthKeyFrom(func(k string) (string, bool) { return in, k == AuthKeyVar })
-		if got != want || set != (want != "") {
-			t.Errorf("AuthKeyFrom(%q) = %q, %v; want %q", in, got, set, want)
+		if got := AuthKeyFrom(func(k string) (string, bool) { return in, k == AuthKeyVar }); got != want {
+			t.Errorf("AuthKeyFrom(%q) = %q; want %q", in, got, want)
 		}
 	}
-	if _, set := AuthKeyFrom(func(string) (string, bool) { return "", false }); set {
-		t.Error("a run that sets no variable holds a key")
+	if got := AuthKeyFrom(func(string) (string, bool) { return "", false }); got != "" {
+		t.Errorf("a run that sets no variable gives the key %q", got)
 	}
 }
 
@@ -203,7 +202,7 @@ func TestUpAdvertisesTheHostsSlot(t *testing.T) {
 	call := setAll + "10.99.2.0/24"
 	m.Results[strings.TrimPrefix(call, "run ")] = effecttest.Result{}
 	u, _ := upOf(m, madeUpKey)
-	u.Routes = "10.99.2.0/24"
+	u.Route = "10.99.2.0/24"
 	changes, err := u.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("plan = %v, %v; want one change for the route", changes, err)
@@ -223,11 +222,11 @@ func TestUpAdvertisesTheHostsSlot(t *testing.T) {
 func TestUpSettlesOnTheRouteAndDropsOneThatIsGone(t *testing.T) {
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": ["10.99.2.0/24"], "NoSNAT": true`))
 	u, _ := upOf(m, madeUpKey)
-	u.Routes = "10.99.2.0/24"
+	u.Route = "10.99.2.0/24"
 	if changes, err := u.Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("the node holds the route: plan = %v, %v; want none", changes, err)
 	}
-	u.Routes = ""
+	u.Route = ""
 	changes, err := u.Plan(t.Context())
 	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "advertised routes") {
 		t.Errorf("the slot is gone: plan = %v, %v; want one change", changes, err)

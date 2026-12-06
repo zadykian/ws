@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/slot"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -19,11 +20,11 @@ func heldAtSlot1() string {
 }
 
 // guestsInSlot is lab and other, loaded, in the host's slot s.
-func guestsInSlot(t *testing.T, s int) []values.Guest {
+func guestsInSlot(t *testing.T, s slot.Slot) []values.Guest {
 	other := values.Guest{Name: "other", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB"}
 	return []values.Guest{
-		resolvedWith(t, lab, "").WithHostSlot(&s),
-		resolvedWith(t, other, "").WithHostSlot(&s),
+		resolvedWith(t, lab, "").WithHostSlot(s),
+		resolvedWith(t, other, "").WithHostSlot(s),
 	}
 }
 

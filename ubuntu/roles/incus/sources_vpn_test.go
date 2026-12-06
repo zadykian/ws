@@ -35,7 +35,7 @@ func guestOut(t *testing.T, host string, guests map[string]string) []string {
 
 // The guest of WS_PRIVATE_NETWORK passes out ikeward0 ahead of the drop. A packet from the bridge
 // to a floor drops, whichever guest is private, and with none. A NIC keeps ws-egress-vpn until
-// state/incus-guests, long after the table reloads. The chain holds no link of a guest and no mark.
+// state/incus-guests, long after the table reloads.
 func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 	const floorDrop = `iifname "incusbr0" ip daddr { 10.20.0.0/16, 198.51.100.0/24 } drop`
 	for private, want := range map[string][]string{
@@ -58,11 +58,6 @@ func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 		got := guestOut(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", guests)
 		if !slices.Equal(got, want) {
 			t.Errorf("with %q private, the chain is:\n%s\nwant:\n%s", private, strings.Join(got, "\n"), strings.Join(want, "\n"))
-		}
-		for _, rule := range got {
-			if strings.Contains(rule, "wg") || strings.Contains(rule, "mark") {
-				t.Errorf("with %q private, a rule names a tunnel link or a mark: %q", private, rule)
-			}
 		}
 	}
 }

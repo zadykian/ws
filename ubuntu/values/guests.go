@@ -45,7 +45,7 @@ type Guest struct {
 	own     *Values
 	loadErr error
 	// hostSlot is the host's slot, which holds the guest's routed address, as LoadHost sets it.
-	hostSlot *slot.Slot
+	hostSlot slot.Slot
 	// pushed are the keys that the host adds to the guest's copy of its own file (PushedKeys).
 	pushed string
 }
@@ -57,33 +57,21 @@ type Source struct{ Address, Port string }
 // address in the host's slot. The guest holds the second on eth0, and the tailnet's replies leave
 // from it.
 func (g Guest) Sources() []Source {
-	sources := []Source{{g.Address, g.Port()}}
-	if routed := g.RoutedAddress(); routed != "" {
-		sources = append(sources, Source{routed, g.Port()})
-	}
-	return sources
+	return []Source{{g.Address, g.Port()}, {g.RoutedAddress(), g.Port()}}
 }
 
-// WithHostSlot returns the guest in the host's slot, nil where the host sets none. LoadHost calls it
-// before the guest's own values load.
-func (g Guest) WithHostSlot(s *int) Guest {
-	g.hostSlot = nil
-	if s != nil {
-		if hs, ok := slot.Of(*s); ok {
-			g.hostSlot = &hs
-		}
-	}
+// WithHostSlot returns the guest in the host's slot. LoadHost calls it before the guest's own
+// values load.
+func (g Guest) WithHostSlot(s slot.Slot) Guest {
+	g.hostSlot = s
 	return g
 }
 
 // RoutedAddress is the guest's address in the host's slot, 10.99.H.G with G the last byte of its
-// bridge address. It gives "" where the host has no slot, and where the address does not parse.
+// bridge address. The load has refused an address that is no IPv4 one, so a loaded guest always
+// has it.
 func (g Guest) RoutedAddress() string {
-	ip, err := netip.ParseAddr(g.Address)
-	if g.hostSlot == nil || err != nil || !ip.Is4() {
-		return ""
-	}
-	return g.hostSlot.At(ip.As4()[3]).String()
+	return g.hostSlot.At(netip.MustParseAddr(g.Address).As4()[3]).String()
 }
 
 // Load returns the guest loaded: its own values read on m. A file that fails to read leaves the
