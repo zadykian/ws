@@ -50,6 +50,12 @@ holds none, so a guest's roles tell a fork by it
 ([fork](ubuntu/roles/fork/lifecycle.md#the-mark)).
 _Avoid_: flag, marker
 
+**Forked session**:
+A Rex session whose shell runs claude in a fork of its own, by ws's action `ws_forked_claude`. Its
+pane is labelled `fork:` and the session's label, and the fork goes as claude ends
+([rex](ubuntu/roles/rex/README.md#forked-sessions)).
+_Avoid_: remote session
+
 **Guard**:
 What a fork holds that its birth did not, in the repositories that its commands started in:
 commits that no remote holds, and paths changed since its birth. A fork whose guard finds none is
