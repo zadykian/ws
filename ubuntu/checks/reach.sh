@@ -20,19 +20,8 @@ vpn_tcp=
 vpn_name=
 git_repo=
 
-pass() { printf 'ok   %s\n' "$1"; }
-fail() {
-    printf 'FAIL %s: %s\n' "$1" "$2"
-    fails=$((fails + 1))
-}
-
-check() {
-    local name=$1 out
-    shift
-    if out=$("$@" 2>&1); then pass "$name"; else fail "$name" "$(printf '%s' "$out" | tail -n 1)"; fi
-}
-
-list() { "$ws" ubuntu host guests list | awk -F'\t' 'NF == 3'; }
+# shellcheck source=ubuntu/checks/forks-lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/forks-lib.sh"
 
 guests() {
     if [ ${#named[@]} -gt 0 ]; then printf '%s\n' "${named[@]}"; else list | cut -f1; fi
@@ -66,13 +55,17 @@ acls_are() {
 # connects succeeds where the guest opens ADDRESS:PORT within five seconds.
 connects() { in_guest "$1" timeout 5 bash -c ": >/dev/tcp/${2%:*}/${2##*:}"; }
 
-# routed_out succeeds where the host routes a packet of the guest's to ADDRESS out ikeward0.
-routed_out() {
-    ip -4 route get "${2%:*}" from "$(address_of "$1")" iif incusbr0 | grep -q ' dev ikeward0 ' || {
-        echo "the host routes ${2%:*} from $1 by: $(ip -4 route get "${2%:*}" from "$(address_of "$1")" iif incusbr0 2>&1 | head -n 1)"
+# routed_from succeeds where the host routes a packet from the address out ikeward0, to the address of
+# ADDRESS:PORT.
+routed_from() {
+    ip -4 route get "${2%:*}" from "$1" iif incusbr0 | grep -q ' dev ikeward0 ' || {
+        echo "the host routes ${2%:*} from $1 by: $(ip -4 route get "${2%:*}" from "$1" iif incusbr0 2>&1 | head -n 1)"
         return 1
     }
 }
+
+# routed_out succeeds where the host routes a packet of the guest's to ADDRESS out ikeward0.
+routed_out() { routed_from "$(address_of "$1")" "$2"; }
 
 check16() {
     local g p o
