@@ -13,8 +13,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// tailscaleUnits are the role's two units, a host's alone.
-var tailscaleUnits = []string{"state/tailscale-ufw", "state/tailscale-up"}
+// tailscaleUnits is the role's one unit, a host's alone.
+var tailscaleUnits = []string{"state/tailscale-up"}
 
 // A guest runs no tailscaled: the tailnet is the host's, and a guest has the host's node.
 func TestTailscaleRunsOnTheHostAlone(t *testing.T) {
@@ -31,12 +31,29 @@ func TestTailscaleRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-func TestTailscaleUfwOpensItsPortAlone(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files["/etc/ufw/user.rules"] = []byte("")
-	got, err := planned(t, hostSpecs(t, m), "state/tailscale-ufw")
-	if want := []string{"ufw allow in from any to any port 41641 proto udp"}; err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("plan = %q, %v, want %q", got, err, want)
+// tailscaled's port is a named rule of mise's firewall, and the table holds that rule alone. The role
+// sets no scalar, as a more local one would win over security's: backend, the defaults, state,
+// exclusive (ufw reset) or allow_lockout.
+func TestTailscaleRuleOpensItsPortAlone(t *testing.T) {
+	text, err := os.ReadFile(rolesDir + "/tailscale/mise.host.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		Bootstrap struct {
+			Linux struct {
+				Firewall map[string]any `toml:"firewall"`
+			} `toml:"linux"`
+		} `toml:"bootstrap"`
+	}
+	if err := toml.Unmarshal(text, &c); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"rules": []any{map[string]any{
+		"name": "tailscale", "direction": "incoming", "action": "allow", "protocol": "udp", "port": int64(41641),
+	}}}
+	if got := c.Bootstrap.Linux.Firewall; !reflect.DeepEqual(got, want) {
+		t.Errorf("the firewall is %v, want %v", got, want)
 	}
 }
 
@@ -70,6 +87,36 @@ func TestTailscaleAptKeyIsPinned(t *testing.T) {
 	}
 }
 
+// unattended-upgrades moves Tailscale's package, as nothing else does. The pattern names the
+// repository's Origin, and the suite is the machine's codename, as the source's is.
+func TestTailscaleUpgradesAllowTheRepository(t *testing.T) {
+	text, err := os.ReadFile(rolesDir + "/tailscale/mise.host.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		Bootstrap struct {
+			Files map[string]struct {
+				Source string `toml:"source"`
+			} `toml:"files"`
+		} `toml:"bootstrap"`
+	}
+	if err := toml.Unmarshal(text, &c); err != nil {
+		t.Fatal(err)
+	}
+	f, ok := c.Bootstrap.Files["/etc/apt/apt.conf.d/52unattended-upgrades-tailscale"]
+	if !ok {
+		t.Fatal("the role writes no file for unattended-upgrades")
+	}
+	conf, err := os.ReadFile(rolesDir + "/tailscale/" + f.Source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `"origin=Tailscale,codename=${distro_codename}";`; !strings.Contains(string(conf), want) {
+		t.Errorf("%s lacks %s", f.Source, want)
+	}
+}
+
 // tailscaleUp is the unit's command, which a run state starts as root.
 const tailscaleUp = asRoot + selfPath + " ubuntu host tailscale up"
 
@@ -92,9 +139,4 @@ func TestTailscaleUpUnitRunsTheCommandWhereItsCheckFails(t *testing.T) {
 	if got := applyUnit(t, units, "state/tailscale-up"); got != nil {
 		t.Errorf("changes %q, want none where the check passes", got)
 	}
-}
-
-// The join comes after the port, and after the package and tailscaled, which mise's lines set up.
-func TestTailscaleUpRunsAfterThePort(t *testing.T) {
-	before(t, "state/tailscale-ufw", "state/tailscale-up")
 }
