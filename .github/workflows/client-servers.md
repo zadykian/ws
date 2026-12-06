@@ -18,8 +18,7 @@ Four cases of the `client` job work on a second server:
   removes lab's directory.
 - `client/90-clash.sh` makes the files `lab` and `box`, which clash with ws's or each other's. The
   bootstrap's plan must refuse each with its reason, and name `ws macos remove lab` beside it. Lab
-  gets the keys of no server too, `WS_HOST` and `WS_TUNNEL_PORT`, which the plan must refuse as
-  unknown, and a LAN host's `WS_REMOTE`.
+  gets a LAN host's `WS_REMOTE` too, which the plan must refuse.
 - `client/92-second.sh` gives lab its file, at slot 1. `mise -C /opt/ws/macos bootstrap` must then
   give lab a host of its own in ssh's file, and leave ws's. `ws macos servers` must list both, each
   `offline` as the runner holds no tailnet. The plan after lab's first bootstrap and the plan after
