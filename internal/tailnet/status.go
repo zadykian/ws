@@ -3,6 +3,7 @@ package tailnet
 import (
 	"encoding/json"
 	"errors"
+	"time"
 )
 
 // Running is the backend state of a node that is logged in and up.
@@ -26,6 +27,9 @@ type Peer struct {
 	// CurAddr is the address of the direct path in use, empty where the packets go by a relay or
 	// the peer has had none yet.
 	CurAddr string
+	// LastSeen is when the control server last saw the node. Tailscale lists it for an offline node
+	// alone, so it reads as the zero time where none comes.
+	LastSeen time.Time
 }
 
 // ParseStatus reads the output of status --json. A client that is logged out may exit non-zero and

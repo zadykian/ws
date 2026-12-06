@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/netip"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/tailnet"
@@ -77,12 +78,60 @@ func TestHostGivesAnOfflineNodesAddressWithTheLinkOffline(t *testing.T) {
 	}
 }
 
-func TestHostOfTwoOfflineNodesTakesTheLowerAddress(t *testing.T) {
+// seen is a node that was last seen at the day of the month in December 2026.
+func seen(p tailnet.Peer, day int) tailnet.Peer {
+	p.LastSeen = time.Date(2026, time.December, day, 12, 0, 0, 0, time.UTC)
+	return p
+}
+
+func TestHostOfTwoOfflineNodesTakesTheOneSeenLast(t *testing.T) {
 	s := statusOf(t,
-		peer("ws", tagged, false, []string{"100.64.0.9"}, ""),
-		peer("ws", tagged, false, []string{"100.64.0.5"}, ""))
+		seen(peer("ws", tagged, false, []string{"100.64.0.5"}, ""), 1),
+		seen(peer("ws", tagged, false, []string{"100.64.0.9"}, ""), 5))
+	if n, _ := s.Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.9") {
+		t.Errorf("Host(ws) = %+v; want 100.64.0.9, the node seen last, not the lower address", n)
+	}
+}
+
+func TestHostOfTwoOfflineNodesTakesTheLowerAddressWhereNoneOrBothTieOnLastSeen(t *testing.T) {
+	for name, nodes := range map[string][]tailnet.Peer{
+		"no last seen": {
+			peer("ws", tagged, false, []string{"100.64.0.9"}, ""), peer("ws", tagged, false, []string{"100.64.0.5"}, "")},
+		"the same": {
+			seen(peer("ws", tagged, false, []string{"100.64.0.9"}, ""), 3), seen(peer("ws", tagged, false, []string{"100.64.0.5"}, ""), 3)},
+	} {
+		if n, _ := statusOf(t, nodes...).Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.5") {
+			t.Errorf("%s: Host(ws) = %+v; want 100.64.0.5, so that the text of ssh's file stays", name, n)
+		}
+	}
+}
+
+// A node with no last seen was never seen, so a dated one is the later of the two.
+func TestHostOfTwoOfflineNodesTakesADatedOneOverNone(t *testing.T) {
+	s := statusOf(t,
+		peer("ws", tagged, false, []string{"100.64.0.5"}, ""),
+		seen(peer("ws", tagged, false, []string{"100.64.0.9"}, ""), 2))
+	if n, _ := s.Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.9") {
+		t.Errorf("Host(ws) = %+v; want 100.64.0.9, the only one that was seen", n)
+	}
+}
+
+func TestHostTakesAnOnlineNodeOverOneSeenLater(t *testing.T) {
+	s := statusOf(t,
+		seen(peer("ws", tagged, false, []string{"100.64.0.5"}, ""), 9),
+		peer("ws", tagged, true, []string{"100.64.0.9"}, direct))
+	if n, _ := s.Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.9") {
+		t.Errorf("Host(ws) = %+v; want the online node", n)
+	}
+}
+
+// LastSeen ranks offline nodes alone: Tailscale lists it for an offline node.
+func TestHostOfTwoOnlineNodesTakesTheLowerAddressWhateverTheirLastSeen(t *testing.T) {
+	s := statusOf(t,
+		seen(peer("ws", tagged, true, []string{"100.64.0.9"}, direct), 9),
+		seen(peer("ws", tagged, true, []string{"100.64.0.5"}, direct), 1))
 	if n, _ := s.Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.5") {
-		t.Errorf("Host(ws) = %+v; want 100.64.0.5, so that the text of ssh's file stays", n)
+		t.Errorf("Host(ws) = %+v; want 100.64.0.5, the lower address of two online nodes", n)
 	}
 }
 
