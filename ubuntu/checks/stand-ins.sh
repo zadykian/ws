@@ -49,6 +49,12 @@ case "$*" in
 esac
 STUB
 
+# nft prints the set that NFT_SET holds.
+cat >"$bin/nft" <<'STUB'
+#!/bin/sh
+cat "$NFT_SET"
+STUB
+
 # ss prints the listing that SS_LISTING holds.
 cat >"$bin/ss" <<'STUB'
 #!/bin/sh
