@@ -10,6 +10,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
 )
 
 // madeUpKey is a secret of the form, plainly made up.
@@ -17,7 +18,7 @@ const madeUpKey = "tskey-client-notARealIdXX-notARealSecretXXXXXXXXXXXXXXXXXXXXX
 
 // The client's calls as the fake machine names them, for the node's two states.
 const (
-	upCall = "run " + binary + " up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=tag:ws-host --reset " +
+	upCall = "run " + binary + " up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=" + tailnet.HostTag + " --reset " +
 		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes="
 	setAuto = "run " + binary + " set --auto-update=false"
 	setAll  = "run " + binary + " set --auto-update=false --netfilter-mode=off --accept-dns=false --accept-routes=false " +
@@ -50,7 +51,7 @@ func loggedOut() *effecttest.Machine {
 }
 
 func settledNode() *effecttest.Machine {
-	return nodeMachine(statusJSON("Running", Tag), prefsJSON(0, false, false, "false"))
+	return nodeMachine(statusJSON("Running", tailnet.HostTag), prefsJSON(0, false, false, "false"))
 }
 
 func TestAuthKeyFrom(t *testing.T) {
@@ -124,7 +125,7 @@ func TestUpJoinsWhereLoggedOut(t *testing.T) {
 
 // A node that is up under the tag takes its settings by set, with no key and no file.
 func TestUpSetsTheSettingsOfAJoinedNode(t *testing.T) {
-	m := nodeMachine(statusJSON("Running", Tag), prefsJSON(2, true, true, `"unset"`))
+	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsJSON(2, true, true, `"unset"`))
 	m.Results[strings.TrimPrefix(setAll, "run ")] = effecttest.Result{}
 	u, _ := upOf(m, madeUpKey)
 	changes, err := u.Plan(t.Context())
@@ -198,7 +199,7 @@ func TestTheKeyReachesNoCallNorOutput(t *testing.T) {
 // A host with a slot advertises its /24, and keeps its replies unmasked: a guest sees the tailnet
 // address of the device that reached it.
 func TestUpAdvertisesTheHostsSlot(t *testing.T) {
-	m := nodeMachine(statusJSON("Running", Tag), prefsJSON(0, false, false, "false"))
+	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsJSON(0, false, false, "false"))
 	call := setAll + "10.99.2.0/24"
 	m.Results[strings.TrimPrefix(call, "run ")] = effecttest.Result{}
 	u, _ := upOf(m, madeUpKey)
@@ -220,7 +221,7 @@ func TestUpAdvertisesTheHostsSlot(t *testing.T) {
 
 // A settled node with the route holds, and a host that lost its slot takes the route away.
 func TestUpSettlesOnTheRouteAndDropsOneThatIsGone(t *testing.T) {
-	m := nodeMachine(statusJSON("Running", Tag), prefsWith(`"AdvertiseRoutes": ["10.99.2.0/24"], "NoSNAT": true`))
+	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": ["10.99.2.0/24"], "NoSNAT": true`))
 	u, _ := upOf(m, madeUpKey)
 	u.Routes = "10.99.2.0/24"
 	if changes, err := u.Plan(t.Context()); err != nil || len(changes) != 0 {
@@ -234,7 +235,7 @@ func TestUpSettlesOnTheRouteAndDropsOneThatIsGone(t *testing.T) {
 }
 
 func TestUpSetsNoSNATWhereTheNodeMasquerades(t *testing.T) {
-	m := nodeMachine(statusJSON("Running", Tag), prefsWith(`"AdvertiseRoutes": null, "NoSNAT": false`))
+	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": null, "NoSNAT": false`))
 	u, _ := upOf(m, madeUpKey)
 	changes, err := u.Plan(t.Context())
 	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "masquerades") {

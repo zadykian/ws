@@ -20,20 +20,23 @@ func TestStatusReadsTheBackendState(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[line+"status --json"] = effecttest.Result{Out: []byte(`{"BackendState":"NeedsLogin","Self":null}`)}
 	s, err := tscli.Status(t.Context(), m)
-	if err != nil || s.Backend != "NeedsLogin" {
+	if err != nil || s.BackendState != "NeedsLogin" {
 		t.Errorf("Status = %+v, %v; want NeedsLogin", s, err)
 	}
 }
 
-func TestStatusFailsOnBadJSONAndOnAnExit(t *testing.T) {
-	for name, r := range map[string]effecttest.Result{
-		"not JSON": {Out: []byte("the extension is not allowed")},
-		"exit":     {Err: errors.New("exit status 1")},
+func TestStatusFailsOnAnExitWithNoJSON(t *testing.T) {
+	for name, c := range map[string]struct {
+		r    effecttest.Result
+		want string
+	}{
+		"not JSON": {effecttest.Result{Out: []byte("the extension is not allowed")}, "tailscale status --json gave no JSON"},
+		"exit":     {effecttest.Result{Out: []byte("the extension is not allowed"), Err: errors.New("exit status 1")}, "tailscale status: exit status 1"},
 	} {
 		m := effecttest.NewMachine()
-		m.Results[line+"status --json"] = r
-		if _, err := tscli.Status(t.Context(), m); err == nil || !strings.Contains(err.Error(), "tailscale status") {
-			t.Errorf("%s: Status error = %v; want one that names tailscale status", name, err)
+		m.Results[line+"status --json"] = c.r
+		if _, err := tscli.Status(t.Context(), m); err == nil || err.Error() != c.want {
+			t.Errorf("%s: Status error = %v; want %q, with none of the output", name, err, c.want)
 		}
 	}
 }
@@ -44,6 +47,22 @@ func TestReadPrefsReadsTheTwoSettings(t *testing.T) {
 	p, err := tscli.ReadPrefs(t.Context(), m)
 	if err != nil || !p.RouteAll || p.CorpDNS {
 		t.Errorf("ReadPrefs = %+v, %v; want RouteAll alone", p, err)
+	}
+}
+
+func TestStatusTakesTheJSONOfAnExit(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[line+"status --json"] = effecttest.Result{Out: []byte(`{"BackendState":"NeedsLogin"}`), Err: errors.New("exit status 1")}
+	if s, err := tscli.Status(t.Context(), m); err != nil || s.BackendState != "NeedsLogin" {
+		t.Errorf("Status = %+v, %v; want NeedsLogin", s, err)
+	}
+}
+
+func TestReadPrefsFailsWhereASettingIsMissing(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[line+"debug prefs"] = effecttest.Result{Out: []byte(`{"CorpDNS":false}`)}
+	if _, err := tscli.ReadPrefs(t.Context(), m); err == nil {
+		t.Error("prefs without RouteAll read as settled")
 	}
 }
 

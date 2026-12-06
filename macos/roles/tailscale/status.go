@@ -7,11 +7,9 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/macos/internal/tscli"
 )
-
-// HostTag is the tag that the policy gives each ws host, and that a node needs to count as one.
-const HostTag = "tag:ws-host"
 
 // Link is the path from the Mac to a host's node.
 type Link int
@@ -36,7 +34,7 @@ type Node struct {
 
 // Status is the tailnet's nodes as the app lists them. It holds none where the app cannot say: it
 // is missing, logged out or off. ws then reaches a host by its fallback alone.
-type Status struct{ peers []tscli.Peer }
+type Status struct{ peers []tailnet.Peer }
 
 // Read runs status --json as the user. Any failure leaves the Status empty and stops nothing,
 // as a Mac with no login must still set up, and CI holds no tailnet.
@@ -45,7 +43,7 @@ func Read(ctx context.Context, m effect.Machine) Status {
 	if err != nil {
 		return Status{}
 	}
-	peers := make([]tscli.Peer, 0, len(s.Peer))
+	peers := make([]tailnet.Peer, 0, len(s.Peer))
 	for _, p := range s.Peer {
 		peers = append(peers, p)
 	}
@@ -53,13 +51,13 @@ func Read(ctx context.Context, m effect.Machine) Status {
 }
 
 // Host returns the node of the ws host called name, whose hostname is that name in any case and
-// whose tags hold [HostTag]. A member's own device of that name is so none. Of two such nodes it
+// whose tags hold [tailnet.HostTag]. A member's own device of that name is so none. Of two such nodes it
 // takes the online one, else the lower address. The text of ssh's file so stays while the host
 // sleeps. Its address is its first IPv4 one.
 func (s Status) Host(name string) (Node, bool) {
 	var found []Node
 	for _, p := range s.peers {
-		if !strings.EqualFold(p.HostName, name) || !slices.Contains(p.Tags, HostTag) {
+		if !strings.EqualFold(p.HostName, name) || !slices.Contains(p.Tags, tailnet.HostTag) {
 			continue
 		}
 		if addr, ok := firstIPv4(p.TailscaleIPs); ok {
@@ -92,7 +90,7 @@ func firstIPv4(ips []string) (netip.Addr, bool) {
 
 // linkOf is the link to p: a direct path only where the app sends by one now. A peer that has had
 // no packet yet has none, and its first go by the relay.
-func linkOf(p tscli.Peer) Link {
+func linkOf(p tailnet.Peer) Link {
 	switch {
 	case !p.Online:
 		return Offline

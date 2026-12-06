@@ -10,6 +10,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/macos/internal/tscli"
 )
 
@@ -31,9 +32,9 @@ func (a App) Plan(ctx context.Context) ([]resource.Change, error) {
 		return nil, fmt.Errorf("%w: open Tailscale from Applications, allow its extension and log in, as the "+
 			"runbook's Tailscale section says", err)
 	}
-	if s.Backend != tscli.Running {
+	if s.BackendState != tailnet.Running {
 		return nil, fmt.Errorf("the node is %s, not Running: log in by hand, as the runbook's Tailscale "+
-			"section says, then run ws macos setup again", s.Backend)
+			"section says, then run ws macos setup again", s.BackendState)
 	}
 	p, err := tscli.ReadPrefs(ctx, a.M)
 	if err != nil {

@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
-)
 
-// slotRange holds every slot, so each host's own /24 of it.
-const slotRange = "10.99.0.0/20"
+	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/internal/tailnet"
+)
 
 // trailingComma matches a comma that only a closing bracket follows.
 var trailingComma = regexp.MustCompile(`,(\s*[}\]])`)
@@ -103,8 +103,8 @@ func TestStripHuJSONKeepsStrings(t *testing.T) {
 
 func TestPolicyAdminOwnsTheTag(t *testing.T) {
 	p, _ := loadPolicy(t)
-	if len(p.TagOwners) != 1 || !slices.Equal(p.TagOwners["tag:ws-host"], []string{"autogroup:admin"}) {
-		t.Errorf("tagOwners = %v, want tag:ws-host owned by autogroup:admin alone", p.TagOwners)
+	if len(p.TagOwners) != 1 || !slices.Equal(p.TagOwners[tailnet.HostTag], []string{"autogroup:admin"}) {
+		t.Errorf("tagOwners = %v, want %s owned by autogroup:admin alone", p.TagOwners, tailnet.HostTag)
 	}
 }
 
@@ -112,7 +112,7 @@ func TestPolicyAdminOwnsTheTag(t *testing.T) {
 // a host advertises its own /24 of it.
 func TestPolicyOneGrantMembersToHosts(t *testing.T) {
 	p, _ := loadPolicy(t)
-	want := grant{Src: []string{"autogroup:member"}, Dst: []string{"tag:ws-host", slotRange}, IP: []string{"*"}}
+	want := grant{Src: []string{"autogroup:member"}, Dst: []string{tailnet.HostTag, slot.Range.String()}, IP: []string{"*"}}
 	if len(p.Grants) != 1 || !slices.Equal(p.Grants[0].Src, want.Src) ||
 		!slices.Equal(p.Grants[0].Dst, want.Dst) || !slices.Equal(p.Grants[0].IP, want.IP) {
 		t.Errorf("grants = %+v, want the one grant %+v", p.Grants, want)
@@ -140,9 +140,9 @@ func TestPolicyAHostReachesNothing(t *testing.T) {
 
 func TestPolicyHostsCacheTheirNetworkMap(t *testing.T) {
 	p, _ := loadPolicy(t)
-	if len(p.NodeAttrs) != 1 || !slices.Equal(p.NodeAttrs[0].Target, []string{"tag:ws-host"}) ||
+	if len(p.NodeAttrs) != 1 || !slices.Equal(p.NodeAttrs[0].Target, []string{tailnet.HostTag}) ||
 		!slices.Equal(p.NodeAttrs[0].Attr, []string{"cache-network-maps"}) {
-		t.Errorf("nodeAttrs = %+v, want cache-network-maps on tag:ws-host", p.NodeAttrs)
+		t.Errorf("nodeAttrs = %+v, want cache-network-maps on %s", p.NodeAttrs, tailnet.HostTag)
 	}
 }
 
@@ -157,8 +157,8 @@ func TestPolicyNamesNoAccount(t *testing.T) {
 // host may advertise an exit node or another range.
 func TestPolicyApprovesTheSlotRangeForHostsAlone(t *testing.T) {
 	p, _ := loadPolicy(t)
-	if len(p.AutoApprovers.Routes) != 1 || !slices.Equal(p.AutoApprovers.Routes[slotRange], []string{"tag:ws-host"}) {
-		t.Errorf("autoApprovers.routes = %v, want %s approved for tag:ws-host alone", p.AutoApprovers.Routes, slotRange)
+	if len(p.AutoApprovers.Routes) != 1 || !slices.Equal(p.AutoApprovers.Routes[slot.Range.String()], []string{tailnet.HostTag}) {
+		t.Errorf("autoApprovers.routes = %v, want %s approved for %s alone", p.AutoApprovers.Routes, slot.Range.String(), tailnet.HostTag)
 	}
 	if p.AutoApprovers.Other != nil {
 		t.Error("the policy approves an exit node")

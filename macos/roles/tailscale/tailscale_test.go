@@ -87,6 +87,26 @@ func TestPlanFailsWhereTheCommandLineFails(t *testing.T) {
 	}
 }
 
+// A client that omits a pref would plan a set at every run: the plan fails, as the host's does.
+func TestPlanFailsWhereAPrefIsMissing(t *testing.T) {
+	for name, prefs := range map[string]string{"RouteAll": `{"CorpDNS":false}`, "CorpDNS": `{"RouteAll":true}`} {
+		a, m := appOf("Running", true, false)
+		m.Results[line+"debug prefs"] = effecttest.Result{Out: []byte(prefs)}
+		if cs, err := a.Plan(t.Context()); err == nil || len(cs) != 0 {
+			t.Errorf("%s missing: Plan = %v, %v; want a failure and no change", name, cs, err)
+		}
+	}
+}
+
+// A logged-out app may exit non-zero and say its state in JSON, which the plan names.
+func TestPlanNamesTheStateOfAnAppThatExitsWithJSON(t *testing.T) {
+	a, m := appOf("Running", true, false)
+	m.Results[line+"status --json"] = effecttest.Result{Out: []byte(`{"BackendState":"NeedsLogin"}`), Err: errors.New("exit status 1")}
+	if _, err := a.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "NeedsLogin") {
+		t.Errorf("Plan error = %v; want one that names NeedsLogin", err)
+	}
+}
+
 func TestPlanFailsWhereTheAppIsMissing(t *testing.T) {
 	a, m := appOf("Running", true, false)
 	delete(m.Files, tscli.CLI)

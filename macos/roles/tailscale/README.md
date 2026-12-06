@@ -28,7 +28,9 @@ the second follows the login. Where the node runs, it sets `--accept-routes` and
 `--accept-dns=false`. `--check` reads `status --json` and `debug prefs`. It fails where the login is
 missing, routes are off or DNS is on. No ws command turns `--accept-routes` off. `tscli` in
 `macos/internal` wraps the command line, and ends a run after 5 seconds: an app that was never
-opened, or whose extension is not allowed, gives no answer and never exits.
+opened, or whose extension is not allowed, gives no answer and never exits. `internal/tailnet` reads
+both outputs, as the host does: a status with JSON counts whatever the exit, and prefs that lack
+`CorpDNS` or `RouteAll` fail.
 
 CI cannot approve the extension and holds no login. The unit is off on its runner by the fact
 `.VM`, the facts read no status there, and the runner gets the app alone
