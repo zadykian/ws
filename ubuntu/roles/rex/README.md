@@ -64,8 +64,10 @@ the old binary until it restarts, as at the next boot.
 
 The server keeps a snapshot of root's sessions in `~/.local/state/rex`. After a reboot, the first
 connection starts the server, which brings back each session, tab and pane, with its label and
-its directory. Each pane comes back as a shell, whatever ran in it: type `claude --continue` there
-to take claude's session up again. ws restores no program in a pane.
+its directory. Each pane comes back as a shell, whatever ran in it, as ws restores no program in a
+pane. In a fork, type `ws ubuntu guest claude session` there to take claude's session up again: it
+resumes the fork's own conversation of the directory ([Sessions in a
+fork](../claude/README.md#sessions-in-a-fork)). On a listed guest, `claude --continue` does.
 
 ## A fork
 
