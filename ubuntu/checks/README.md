@@ -27,6 +27,7 @@ probe of a guest fails where that guest runs no command.
 | [scan.sh](scan.sh) `[SINCE] <VALUES` | In a guest, by `host-secrets.sh`, and in `ci` by CI's host job. | 15's seek of the values. |
 | [forks.sh](forks.sh) `CHECK... guest=NAME [count=N]` | On the host. It sources [forks-lib.sh](forks-lib.sh) and [forks-pool.sh](forks-pool.sh). | 19, 21 and 26, on [forks.md](forks.md). |
 | [reach.sh](reach.sh) `CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]` | On the host. | 16, 18, and 20 on [forks.md](forks.md). |
+| [forks-life.sh](forks-life.sh) `23\|24 prepare\|verify\|clean`, `27 run` | On the host. It sources [forks-lib.sh](forks-lib.sh) and [forks-rex.sh](forks-rex.sh). | 23, 24 and 27, on [forks.md](forks.md). |
 | [mirrors.sh](mirrors.sh) `25 guest=NAME` | On the host. | 25, on [forks.md](forks.md). |
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
