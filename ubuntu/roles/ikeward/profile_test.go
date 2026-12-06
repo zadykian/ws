@@ -1,9 +1,11 @@
 package ikeward
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -86,18 +88,46 @@ func TestWithRemovesTheFilesWhereFFailsAndKeepsItsError(t *testing.T) {
 	if err := newProfile(m).with(t.Context(), func() error { return boom }); !errors.Is(err, boom) {
 		t.Errorf("error = %v, want boom", err)
 	}
-	if !slices.Contains(m.Calls, "root rm -rf -- "+runDir) {
-		t.Errorf("calls = %q, lack the removal", m.Calls)
+	if _, left := m.Dirs[runDir]; left || len(m.Files) != 0 {
+		t.Errorf("left %v and %q", m.Dirs, m.Files)
 	}
 }
 
-func TestWithTakesADirectoryALostRunLeftAndSetsItsMode(t *testing.T) {
+func TestWithTakesAwayWhatALostRunLeft(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Dirs[runDir] = 0o755
-	if err := newProfile(m).with(t.Context(), func() error { return nil }); err != nil {
-		t.Error(err)
+	m.Files[runDir+"/old.p12"] = []byte("old")
+	var seen []string
+	err := newProfile(m).with(t.Context(), func() error {
+		seen = slices.Sorted(maps.Keys(m.Files))
+		return nil
+	})
+	if want := []string{runDir + "/vpnclient.p12", runDir + "/vpnclient.sswan"}; err != nil || !slices.Equal(seen, want) {
+		t.Errorf("with = %v, files %q; want %q alone", err, seen, want)
 	}
-	if !slices.Contains(m.Calls, "chmod "+runDir+" 700") {
-		t.Errorf("calls = %q, lack the chmod", m.Calls)
+}
+
+// A Ctrl-C ends the context while f runs: the directory still goes, on a context that is live.
+func TestWithRemovesTheFilesWhereTheContextEnds(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	m := &endedMachine{Machine: effecttest.NewMachine()}
+	p := newProfile(m.Machine)
+	p.m = m
+	if err := p.with(ctx, func() error { cancel(); return ctx.Err() }); !errors.Is(err, context.Canceled) {
+		t.Errorf("error = %v, want the context's end", err)
 	}
+	if last := m.ended[len(m.ended)-1]; last || len(m.Files) != 0 {
+		t.Errorf("last removal on an ended context %v, files left %q", last, m.Files)
+	}
+}
+
+// endedMachine records whether each root command ran on a context that had ended.
+type endedMachine struct {
+	*effecttest.Machine
+	ended []bool
+}
+
+func (m *endedMachine) RunRoot(ctx context.Context, name string, args ...string) ([]byte, error) {
+	m.ended = append(m.ended, ctx.Err() != nil)
+	return m.Machine.RunRoot(ctx, name, args...)
 }

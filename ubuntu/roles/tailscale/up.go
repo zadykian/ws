@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
+	"path"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -112,22 +112,9 @@ func (c upNow) run(ctx context.Context, args []string) error {
 
 // withKey writes the key and its parameters to keyFile, and runs f. It removes the directory
 // whether f fails or not, even a file that a run killed before left there.
-func (c upNow) withKey(ctx context.Context, f func() error) (err error) {
-	m := c.u.M
-	defer func() {
-		_, rmErr := m.RunRoot(ctx, "rm", "-rf", "--", runDir)
-		err = errors.Join(err, rmErr)
-	}()
-	if err := m.Mkdir(runDir, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
-		return err
-	}
-	if err := m.Chmod(runDir, 0o700); err != nil {
-		return err
-	}
-	if err := m.WriteRootFile(keyFile, []byte(c.u.AuthKey+keyParams), 0o600); err != nil {
-		return err
-	}
-	return f()
+func (c upNow) withKey(ctx context.Context, f func() error) error {
+	key := effect.SecretFile{Name: path.Base(keyFile), Data: []byte(c.u.AuthKey + keyParams)}
+	return effect.WithSecretDir(ctx, c.u.M, runDir, []effect.SecretFile{key}, f)
 }
 
 // settings are the flags of `tailscale up` and of `tailscale set` alike, which hold the node's

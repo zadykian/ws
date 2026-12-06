@@ -74,7 +74,7 @@ func TestIkewardInstallReadsThenInstallsInOrder(t *testing.T) {
 	at := -1
 	for _, part := range []string{" git clone ", "terminal " + fnoxGet(mac, "WS_IKEWARD_P12"),
 		"terminal " + fnoxGet(mac, "WS_IKEWARD_SSWAN"), "terminal " + fnoxGet(mac, "WS_IKEWARD_PASSWORD"),
-		"root " + ikewardRunDir, "root mkdir -m 700 -- " + ikeward.RunDir, "write root " + ikeward.RunDir + "/lab.p12 600",
+		"root " + ikewardRunDir, "mkdir " + ikeward.RunDir + " 700", "write root " + ikeward.RunDir + "/lab.p12 600",
 		"write root " + ikeward.RunDir + "/lab.sswan 600", "root " + ikewardLine} {
 		i := slices.IndexFunc(mac.Calls[at+1:], func(c string) bool { return strings.Contains(c, part) })
 		if i < 0 {
