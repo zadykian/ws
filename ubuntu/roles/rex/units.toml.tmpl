@@ -14,6 +14,12 @@ linger = "root"
 after = "state/rex-linger"
 run = { user = "root", command = ["env", "XDG_RUNTIME_DIR=/run/user/0", "rex", "server", "install"], check = ["systemctl", "--user", "-M", "root@", "is-enabled", "rex.socket"], prints = "enabled" }
 
+# Rex reads its config at its start and at a reload alone. The reload follows a change of ws's module
+# or of init.lua, which the stamp tells, and a stopped server reads both at its start.
+[state.rex-config]
+after = "state/rex-server"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "rex", "config"], check = ["{{ self }}", "ubuntu", "guest", "rex", "config", "--check"] }
+
 # A fork clones root's Rex units, and its mark skips both there, so that a fork runs no server of
 # its own. The drop-ins sit in root's home, where rex server install leaves them.
 [file.rex-fork-socket]

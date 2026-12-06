@@ -5,7 +5,8 @@ lines sit in [`mise.guest.toml`](mise.guest.toml) alone, as a host runs no Rex
 ([The frame](../frame/README.md)). The package starts no server as it installs. By the role's
 units, root's `rex.socket` listens from boot, and its first connection starts root's own server,
 which then stays ([The server](#the-server)). Two drop-ins keep both units out of a fork
-([A fork](#a-fork)). A third unit sets claude up for Rex ([The skill](#the-skill)).
+([A fork](#a-fork)). A third unit sets claude up for Rex ([The skill](#the-skill)), and a fourth
+has the server read its config again ([The config](#the-config)).
 
 ## The source
 
@@ -82,6 +83,21 @@ start and runs its server as before.
 The parent's server serves the fork's panes. A bare `rex` in a fork's shell starts a server that
 stops about 10 seconds after its last client, as Rex's `--exit-empty` does. `rex server install` and
 `rex server uninstall` leave the drop-ins.
+
+## The config
+
+Rex's server reads `~/.config/rex/init.lua` at its start and at `rex config reload`, and at no other
+time: an edit waits. `state/rex-config` runs `ws ubuntu guest rex config`, after the server's
+install. It keeps `/var/lib/ws/rex-config.sha256`, the SHA-256 of `/etc/ws/rex.lua` and of `init.lua`,
+a missing file counting as an empty one, as the last run saw them. Where they differ,
+`rex server status` decides:
+
+- exit 0, a server answers: `rex config reload` runs as root. A reload that fails fails the unit and
+  leaves the stamp, so the next run tries again. Rex keeps its last good actions meanwhile.
+- exit 1, none runs: the server reads both files at its start, so only the stamp is written.
+- any other exit fails the unit.
+
+A fork plans nothing, as it runs no server of its own ([A fork](#a-fork)).
 
 ## The skill
 

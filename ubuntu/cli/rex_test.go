@@ -40,3 +40,30 @@ func TestRexSkillCheckNamesTheChangeAndTheCommandRunsIt(t *testing.T) {
 		t.Errorf("--check when done: status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
 }
+
+// rexCommand is a command of rex as root runs it from a cleared env.
+const rexCommand = "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin rex "
+
+// --check names the reload and runs no rex; the command reloads a running server and stamps, after
+// which --check holds.
+func TestRexConfigCheckNamesTheReloadAndTheCommandRunsIt(t *testing.T) {
+	p, m := valuesProcess("---\n")
+	m.Files["/etc/ws/rex.lua"] = []byte("-- module\n")
+	m.Results[rexCommand+"server status"] = effecttest.Result{}
+	m.Results[rexCommand+"config reload"] = effecttest.Result{}
+	status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "rex", "config", "--check")
+	if status != 1 || stdout != "" || !strings.Contains(stderr, "to do: reload root's Rex config") {
+		t.Errorf("--check: status = %d, stdout %q, stderr %q", status, stdout, stderr)
+	}
+	for _, c := range m.Calls {
+		if strings.HasSuffix(c, "rex config reload") {
+			t.Errorf("--check ran %q", c)
+		}
+	}
+	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "rex", "config"); status != 0 {
+		t.Fatalf("config: status = %d, stderr %q", status, stderr)
+	}
+	if status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "rex", "config", "--check"); status != 0 || stdout != "" || stderr != "" {
+		t.Errorf("--check when done: status = %d, stdout %q, stderr %q", status, stdout, stderr)
+	}
+}
