@@ -180,7 +180,7 @@ key `ws-sign`, whose store is `host` ([The SSH keys](../../ubuntu/runbook.md#the
 proxy's socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). git leads GitHub's HTTPS and ssh
 URLs to `127.0.0.1:14380`, and holds no credential program. With no NVIDIA GPU, `nvidia` checks its
 names alone. `rex` must be Superlogical's, by ws's pin, and run, its skill and hook current, the
-hook quiet outside a pane. claude's settings, as the bootstrap left them, pass
+hook quiet outside a pane, and ws's module loaded. claude's settings pass
 [claude-settings-checks.sh](../claude-settings-checks.sh) with the developer set and `nproc`: each
 rule, every choice, the days and both caps on agents. claude lists the toolkit and its plugins on.
 
