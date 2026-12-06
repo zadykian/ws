@@ -109,8 +109,8 @@ func TestUpJoinsWhereLoggedOut(t *testing.T) {
 	if _, left := m.Files[keyFile]; left {
 		t.Error("the key's file is left")
 	}
-	// The client's calls, then the directory's removal after up, and auto-update last.
-	order := []string{upCall, rmDir, setAuto}
+	// The directory's removal before and after up, and auto-update last.
+	order := []string{rmDir, upCall, rmDir, setAuto}
 	var got []string
 	for _, c := range m.Calls {
 		if slices.Contains(order, c) {
@@ -118,8 +118,50 @@ func TestUpJoinsWhereLoggedOut(t *testing.T) {
 		}
 	}
 	if !slices.Equal(got, order) {
-		t.Errorf("calls %q, want up, the directory's removal, then set for auto-update", m.Calls)
+		t.Errorf("calls %q, want the removal, up, the removal, then set for auto-update", m.Calls)
 	}
+}
+
+// A Ctrl-C ends the context while up runs: the directory with the key still goes.
+func TestUpRemovesTheKeyWhereTheContextEnds(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	m := loggedOut()
+	m.Results[strings.TrimPrefix(upCall, "run ")] = effecttest.Result{Err: errors.New("interrupted")}
+	snoop := &endsAtUp{atUp: atUp{Machine: m}, cancel: cancel}
+	u, _ := upOf(snoop, madeUpKey)
+	changes, err := u.Plan(ctx)
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("plan = %v, %v; want one change", changes, err)
+	}
+	if err := changes[0].Apply(ctx); err == nil {
+		t.Error("Apply = nil, want the failure of up")
+	}
+	if _, left := m.Dirs[runDir]; left || len(m.Files[keyFile]) != 0 {
+		t.Errorf("left %v and the key's file", m.Dirs)
+	}
+	if last := snoop.ended[len(snoop.ended)-1]; last {
+		t.Error("the directory was removed on the ended context")
+	}
+}
+
+// endsAtUp ends the context as `tailscale up` starts, and records whether each root command ran
+// on an ended context.
+type endsAtUp struct {
+	atUp
+	cancel context.CancelFunc
+	ended  []bool
+}
+
+func (m *endsAtUp) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	if len(args) > 0 && args[0] == "up" {
+		m.cancel()
+	}
+	return m.atUp.Run(ctx, name, args...)
+}
+
+func (m *endsAtUp) RunRoot(ctx context.Context, name string, args ...string) ([]byte, error) {
+	m.ended = append(m.ended, ctx.Err() != nil)
+	return m.atUp.RunRoot(ctx, name, args...)
 }
 
 // A node that is up under the tag takes its settings by set, with no key and no file.
