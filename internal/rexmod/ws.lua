@@ -10,7 +10,8 @@ local last = nil
 
 -- label is a session's name, new at each second: s and the date as YYMMDDhhmmss.
 function ws.label()
-    -- UTC, as the end of summer time repeats an hour of local time, and with it a label.
+    -- UTC, as the end of summer time repeats an hour of local time, and with it a label. The Mac
+    -- and a guest may keep other zones, and UTC names a second alike on both.
     return os.date("!s%y%m%d%H%M%S")
 end
 
