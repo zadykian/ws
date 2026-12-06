@@ -1,5 +1,5 @@
-// Package tailnet holds what both sides know of the tailnet: the tag that a host's node wears and the
-// range of its addresses.
+// Package tailnet holds what both sides know of the tailnet: the tag that a host's node wears and
+// the range of its addresses. It reads the client's status and prefs under one rule.
 package tailnet
 
 import "net/netip"
