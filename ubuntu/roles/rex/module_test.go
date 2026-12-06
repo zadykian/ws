@@ -102,6 +102,22 @@ func TestTheConfigReloadsAfterTheLoadLine(t *testing.T) {
 	}
 }
 
+// The re-entry leaves a label where any of its panes runs a program or fails its read, so a press
+// never starts a second claude in a live fork. A pane closed before its line is passed over. A stub
+// trial of the module shows the logic.
+func TestReentryLeavesALiveForksLabel(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, want := range []string{"busy[pane.label] = true", "not busy[label]", "pcall(ws.rexrun, send)"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("module lacks %s", want)
+		}
+	}
+}
+
 // The module names what its actions and its line need, and it calls nothing that Rex's Lua raises.
 func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 	data, err := os.ReadFile(moduleSource)
@@ -125,6 +141,7 @@ func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 		`name = "ws_forked_claude"`, `title = "New forked Claude session"`, `rex.bind("ctrl+cmd+n", "ws_forked_claude")`,
 		`"session.create"`, "initial_input", `"fork:"`, `"com.superlogical.terminal.shell"`, "foreground",
 		`"fork --name "`, `" -- ws ubuntu guest claude session; ws ubuntu guest fork remove "`, `" && rex block rename shell"`,
+		`name = "ws_reenter_forks"`, `title = "Re-enter the forked sessions"`, `rex.bind("ctrl+cmd+r", "ws_reenter_forks")`,
 		"return ws\n",
 	} {
 		if !strings.Contains(text, want) {
@@ -147,7 +164,7 @@ func TestModuleReadsPanesByRexsCLI(t *testing.T) {
 	}
 	text := string(data)
 	for _, want := range []string{
-		`"/usr/bin/rex"`, `"ls", "--json"`, `"block", "ls", "-s"`, `"process"`, "rex.json.decode",
+		`"/usr/bin/rex"`, `"ls", "--json"`, `"block", "ls", "-s"`, `"process"`, `"send"`, "rex.json.decode",
 		"rex.exec",
 	} {
 		if !strings.Contains(text, want) {
