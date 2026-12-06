@@ -130,11 +130,15 @@ STUB
 
 # incus pushes a file and runs a guest's script as PUSH and RUN say, and keeps what scan.sh reads in
 # SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
-# A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. ws lists no guest.
+# A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. A fork's mark is
+# MARK. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no guest by default.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
+# A fork's create refuses a label that ends in a dash and digits, as the service does.
+*"fork --name "*-[0-9]" -- "* | *"fork --name "*-[0-9][0-9]" -- "*) exit 64 ;;
 "file push"*) exit "${PUSH:-0}" ;;
+*"cat /etc/ws/fork") echo "${MARK:-}" ;;
 *"-- true") exit "${REACH:-0}" ;;
 *"-- mise "*" ls") echo "${TOOLS:-gh 2.83.1}" && exit "${MISE:-0}" ;;
 *"-- bash /root/ws-scan.sh") cat >"${SCANNED:-/dev/null}" && echo "ok   no value" && exit "${RUN:-0}" ;;
@@ -143,6 +147,10 @@ case "$*" in
 esac
 STUB
 printf '#!/bin/sh\necho 1\n' >"$bin/docker"
-printf '#!/bin/sh\n' >"$bin/ws"
+cat >"$bin/ws" <<'STUB'
+#!/bin/sh
+[ -z "${WS_OUT:-}" ] || printf '%s\n' "$WS_OUT"
+exit "${WS_EXIT:-0}"
+STUB
 
 chmod +x "$bin"/*
