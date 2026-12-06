@@ -1,0 +1,66 @@
+package cli
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/macos/internal/tscli"
+)
+
+// tailscaleLine is the app's command line as the test machine keys it.
+const tailscaleLine = "env TAILSCALE_BE_CLI=1 " + tscli.CLI + " "
+
+// tailscaleMac is a Mac whose app is in the state that backend names, with its two settings.
+func tailscaleMac(backend, prefs string) (*effecttest.Machine, func(int) (int, string, string)) {
+	p := fakeProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Files[tscli.CLI], m.Modes[tscli.CLI] = nil, 0o755
+	m.Results[tailscaleLine+"status --json"] = effecttest.Result{Out: []byte(`{"BackendState":"` + backend + `"}`)}
+	m.Results[tailscaleLine+"debug prefs"] = effecttest.Result{Out: []byte(prefs)}
+	m.Results[tailscaleLine+"set --accept-routes=true --accept-dns=false"] = effecttest.Result{}
+	return m, func(euid int) (int, string, string) {
+		p.Euid = euid
+		return runWs(p, "macos", "tailscale", "set", "--check")
+	}
+}
+
+func TestTailscaleCheckExitsByTheNodesState(t *testing.T) {
+	for _, tc := range []struct {
+		name, backend, prefs string
+		want                 int
+	}{
+		{"set", "Running", `{"RouteAll":true,"CorpDNS":false}`, 0},
+		{"dns on", "Running", `{"RouteAll":true,"CorpDNS":true}`, 1},
+		{"routes off", "Running", `{"RouteAll":false,"CorpDNS":false}`, 1},
+		{"logged out", "NeedsLogin", `{}`, 1},
+	} {
+		_, run := tailscaleMac(tc.backend, tc.prefs)
+		if status, _, stderr := run(501); status != tc.want {
+			t.Errorf("%s: status = %d, stderr = %q; want %d", tc.name, status, stderr, tc.want)
+		}
+	}
+}
+
+func TestTailscaleSetSetsAndChecksNothingElse(t *testing.T) {
+	m, _ := tailscaleMac("Running", `{"RouteAll":false,"CorpDNS":true}`)
+	p := fakeProcess()
+	p.Machine = m
+	if status, _, stderr := runWs(p, "macos", "tailscale", "set"); status != 0 {
+		t.Fatalf("status = %d, stderr = %q; want 0", status, stderr)
+	}
+	if got := m.Calls[len(m.Calls)-1]; got != "run "+tailscaleLine+"set --accept-routes=true --accept-dns=false" {
+		t.Errorf("last call = %q; want the set", got)
+	}
+}
+
+func TestTailscaleRefusesRootAndRunsNothing(t *testing.T) {
+	m, run := tailscaleMac("Running", `{"RouteAll":true,"CorpDNS":false}`)
+	status, _, stderr := run(0)
+	if status != 1 || !strings.Contains(stderr, "not root") {
+		t.Errorf("status = %d, stderr = %q; want 1 and a refusal of root", status, stderr)
+	}
+	if len(m.Calls) > 0 {
+		t.Errorf("calls = %q; want none", m.Calls)
+	}
+}

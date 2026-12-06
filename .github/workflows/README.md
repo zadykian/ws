@@ -56,6 +56,11 @@ and fails where they differ from the repository's, in `ubuntu/roles/signoz`.
 
 ## The Mac
 
+Case 44 checks [Tailscale's app](../../macos/roles/tailscale/README.md#the-app). It must be
+mise's cask, with its command-line file executable. CI cannot approve the extension and holds no
+login, so `ws unit read state/tailscale` must say that the unit is off, by the fact `.VM`, and no
+case runs the app's command line.
+
 Cases 47 to 88 read what the first `mise bootstrap` wrote. Case 47
 checks [Zed](../../macos/roles/zed/README.md): Zed must be mise's cask, `global_settings.json`
 `macos/roles/zed/files/`'s whole, and a `settings.json` there must stay byte for byte through
