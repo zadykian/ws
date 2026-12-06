@@ -37,18 +37,6 @@ memory_ok() {
     }
 }
 
-# marked succeeds where the fork's mark is its own name: a clone of a fork holds its parent's first.
-marked() {
-    local got
-    got=$(incus exec "$1" -- cat /etc/ws/fork 2>&1) && [ "$got" = "$1" ] || {
-        echo "$1 holds '$got' as its mark"
-        return 1
-    }
-}
-
-# rex_idle succeeds where root's Rex socket in the fork is inactive, as its mark keeps it.
-rex_idle() { [ "$(incus exec "$1" -- systemctl --user -M root@ is-active rex.socket 2>/dev/null)" = inactive ]; }
-
 # container_up succeeds where the fork's Docker runs a container.
 container_up() { [ -n "$(incus exec "$1" -- docker ps -q 2>/dev/null)" ]; }
 
