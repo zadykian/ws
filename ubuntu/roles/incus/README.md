@@ -91,9 +91,8 @@ is no managed bridge fails the run.
 `ws-ingress` holds the allows of what reaches the guests. Each NIC's default for ingress is drop, so
 the ACL has allows alone. It holds one for each peer of each guest's tunnel, and none for a guest
 with no peers. Each peer passes to the guest's own addresses: its address on the bridge and the
-tunnel's `10.99.N.1`. A peer of `WS_IKEWARD_FORWARD_FROM` takes the same, as the host sends it to the
-VPN before the guest sees it ([The VPN's guest](private.md)). The rules name each peer by its address,
-which its slot keeps apart from the other tunnels'. A guest in the host's slot has
+tunnel's `10.99.N.1`. The rules name each peer by its address, which its slot keeps apart from the
+other tunnels'. A guest in the host's slot has
 [two allows more](tailnet.md#what-reaches-it). The unit reads the guests' own values, and fails where
 two tunnels share a slot or a port, or a guest sets no slot
 ([tunnel](../tunnel/README.md#the-guests-tunnels)). CI's `host` job shows that Incus applies it.

@@ -32,7 +32,7 @@ type Ikeward struct {
 	Floors []string `yaml:"WS_IKEWARD_FLOORS"`
 }
 
-// IkewardGuest is a guest's keys of the VPN. The host reads the switch and the peers from the
+// IkewardGuest is a guest's keys of the VPN. The host reads the switch from the
 // guest's own file, and writes the resolver and the domains into the copy that it pushes.
 type IkewardGuest struct {
 	// Private is WS_PRIVATE_NETWORK: the guest reaches the VPN's networks, its floors, through the
@@ -42,9 +42,6 @@ type IkewardGuest struct {
 	// host adds to that guest's pushed values for its resolver.
 	PrivateDNS     string   `yaml:"WS_PRIVATE_DNS"`
 	PrivateDomains []string `yaml:"WS_PRIVATE_DOMAINS"`
-	// ForwardFrom are the tunnel addresses of that guest's WireGuard peers that the host sends to
-	// the VPN's floors as it sends the guest.
-	ForwardFrom []string `yaml:"WS_IKEWARD_FORWARD_FROM"`
 }
 
 // Cable is roles/cable's keys.

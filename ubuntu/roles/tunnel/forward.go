@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -28,8 +27,6 @@ type Forward struct {
 	Tunnels []values.GuestTunnel
 	// Bridge is the interface that the guests' addresses are on.
 	Bridge string
-	// Floors are the host's WS_IKEWARD_FLOORS, which a tunnel of WS_IKEWARD_FORWARD_FROM throws.
-	Floors []netip.Prefix
 }
 
 // priorities are the rules that ws owns: those of each slot's priority.
@@ -70,8 +67,8 @@ func (f Forward) readJSON(ctx context.Context, into any, args ...string) error {
 	return nil
 }
 
-// Plan plans the routes and the throws of each tunnel that lack, the rules last, and the deletion
-// of a rule of a slot's priority that no tunnel wants.
+// Plan plans the routes of each tunnel that lack, the rules last, and the deletion of a rule of a
+// slot's priority that no tunnel wants.
 func (f Forward) Plan(ctx context.Context) ([]resource.Change, error) {
 	var rules []ipRule
 	if err := f.readJSON(ctx, &rules, "rule", "show"); err != nil {
@@ -93,7 +90,6 @@ func (f Forward) Plan(ctx context.Context) ([]resource.Change, error) {
 			changes = append(changes, addFloor{f.M, t})
 		}
 	}
-	changes = append(changes, f.throws(routes)...)
 	for _, t := range f.Tunnels {
 		if !hasRule(rules, t) {
 			changes = append(changes, addRule{f.M, t})

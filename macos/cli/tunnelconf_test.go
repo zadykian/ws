@@ -47,8 +47,8 @@ func TestTunnelConfWritesEachServer(t *testing.T) {
 	if mode := m.Modes["/etc/ws/tunnel/ws/tunnel.conf"]; mode != 0o644 {
 		t.Errorf("tunnel.conf's mode = %o, want 644, readable by all", mode)
 	}
-	if _, ok := m.Dirs["/etc/ws/tunnel/ws/routes.d"]; !ok {
-		t.Errorf("dirs = %v, want routes.d", m.Dirs)
+	if _, ok := m.Dirs["/etc/ws/tunnel/ws/routes.d"]; ok {
+		t.Errorf("dirs = %v, want no routes.d: no key writes into it", m.Dirs)
 	}
 	if status, _, stderr := run("tunnel", "conf", "--check"); status != 0 {
 		t.Errorf("second tunnel conf --check: status = %d, stderr = %q; want 0", status, stderr)

@@ -6,58 +6,30 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"net/netip"
-	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/ikewardinstall"
-	"github.com/zadykian/ws/macos/roles/tunnel"
 )
 
 // statusOff is the exit status of ikeward's status where the VPN is off.
 const statusOff = 5
 
-// Switch turns ikeward's VPN on and off, as the user, by sudo. Its order keeps each range under a
-// route or a floor: the daemons yield only once ikeward's floors may stand, and take the ranges
-// back before the floors go.
+// Switch turns ikeward's VPN on and off, as the user, by sudo.
 type Switch struct {
 	M effect.Machine
 	// Out takes the report of Show, and ikeward's status where on reads it and stops.
 	Out io.Writer
-	// Sleep waits between the reads of the daemons' states. Nil means time.Sleep.
-	Sleep func(time.Duration)
 }
 
-// On turns an off VPN on. Unless force, the guard reads the daemon of name, the server
-// that holds the keys. The daemons yield floors, and ikeward's on runs. A failed yield or on goes
-// back by Off, on a context that no Ctrl-C ends.
-func (s Switch) On(ctx context.Context, name string, floors []string, force bool) error {
-	nets := make([]netip.Prefix, 0, len(floors))
-	for _, f := range floors {
-		n, err := netip.ParsePrefix(f)
-		if err != nil {
-			return fmt.Errorf("the floor '%s' of %s is no network: mend WS_IKEWARD_FLOORS", f, name)
-		}
-		nets = append(nets, n)
-	}
+// On turns an off VPN on by ikeward's on. A failed on goes back by Off, on a context that no Ctrl-C
+// ends.
+func (s Switch) On(ctx context.Context) error {
 	on, err := s.status(ctx)
 	if err != nil || on {
 		return err
 	}
-	if !force {
-		r, err := Guard(ctx, s.M, name)
-		if err != nil {
-			return err
-		}
-		if !r.Passes {
-			return errors.New(r.Why)
-		}
-	}
-	if err := s.yielder().Yield(ctx, nets); err != nil {
-		return s.back(ctx, fmt.Errorf("cannot yield the floors to ikeward: %w", err))
-	}
 	if err := ctx.Err(); err != nil {
-		return s.back(ctx, err)
+		return err
 	}
 	// A Ctrl-C ends exec's sudo by a kill and leaves ikeward running, which the way back would race.
 	// So ikeward's on ends by itself: it gets the Ctrl-C too, from the terminal.
@@ -110,27 +82,16 @@ func (s Switch) back(ctx context.Context, err error) error {
 	return err
 }
 
-// Off turns the VPN off from any state that on leaves. ikeward's off keeps its floors, the daemons
-// take the ranges back, then the Yielder and a last off remove the floors. It stops at a failed
-// step, so no range goes in clear, and each step may run again.
+// Off turns the VPN off from any state that on leaves, by ikeward's off, which removes its floors
+// too. It may run again.
 func (s Switch) Off(ctx context.Context) error {
 	return s.off(ctx, "ws macos ikeward off")
 }
 
-// off is Off, whose errors name again, the command that runs its steps again.
+// off is Off, whose error names again, the command that runs it again.
 func (s Switch) off(ctx context.Context, again string) error {
-	if err := s.M.Pass(ctx, true, ikewardinstall.Binary, "off", "--keep-floors"); err != nil {
-		return fmt.Errorf("ikeward off --keep-floors: %w: the floors and the yield stay: run %s again", err, again)
-	}
-	if err := s.yielder().Yield(ctx, nil); err != nil {
-		// A daemon that routed its network again took the floor at its prefix, which is its reject.
-		return fmt.Errorf("cannot take the floors back from ikeward: %w: the floors stay where a daemon "+
-			"has not routed its networks again: run %s again", err, again)
-	}
 	if err := s.M.Pass(ctx, true, ikewardinstall.Binary, "off"); err != nil {
 		return fmt.Errorf("ikeward off: %w: run %s again", err, again)
 	}
 	return nil
 }
-
-func (s Switch) yielder() tunnel.Yielder { return tunnel.Yielder{M: s.M, Sleep: s.Sleep} }

@@ -11,9 +11,9 @@ import (
 )
 
 // ingressTunnel is the tunnel of the guest lab at 10.100.0.10, in slot s.
-func ingressTunnel(s slot.Slot, forward ...string) values.GuestTunnel {
+func ingressTunnel(s slot.Slot) values.GuestTunnel {
 	return values.GuestTunnel{
-		Guest: values.Guest{Name: "lab", Address: "10.100.0.10"}, Slot: s, ForwardFrom: forward,
+		Guest: values.Guest{Name: "lab", Address: "10.100.0.10"}, Slot: s,
 		Peers: []values.TunnelPeer{{Name: "mac", Address: s.Mac().String()}, {Name: "ipad", Address: s.Server().Next().Next().String()}},
 	}
 }
@@ -40,14 +40,12 @@ func TestEachPeerGetsOneAllowToTheGuestsOwnAddresses(t *testing.T) {
 	}
 }
 
-// A peer of WS_IKEWARD_FORWARD_FROM reaches its guest's addresses alone, as any peer: the host
-// sends its packets to the VPN before the guest sees them.
-func TestAForwardedPeerReachesItsGuestAlone(t *testing.T) {
+// A peer reaches its own guest's addresses alone, and no other destination.
+func TestAPeerReachesItsGuestAlone(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[aclList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
-	tunnel := ingressTunnel(1, "10.99.1.2")
-	changes, err := IngressACL(m, values.Incus{BridgeAddress: "10.100.0.1/24"}, []values.GuestTunnel{tunnel}).Plan(context.Background())
+	changes, err := IngressACL(m, values.Incus{BridgeAddress: "10.100.0.1/24"}, []values.GuestTunnel{ingressTunnel(1)}).Plan(context.Background())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}

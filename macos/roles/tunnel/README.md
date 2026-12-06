@@ -1,9 +1,10 @@
 # The tunnel daemons
 
 `ws macos tunnel run --server NAME` is the daemon of one server ([The Mac](../../README.md)).
-Each has its own utun and its own directory, `/etc/ws/tunnel/NAME`, with `tunnel.conf` and
-`routes.d`. The Mac's key sits beside the directories. A daemon reads the other servers' directories
-too, so that two of them keep apart. It writes nothing there.
+Each has its own utun and its own directory, `/etc/ws/tunnel/NAME`, with `tunnel.conf`. The Mac's
+key sits beside the directories. A daemon reads the other servers' directories too, so that two of
+them keep apart. It writes nothing there. A daemon still reads a `routes.d` there, which no ws
+command writes now and which #1995 removes with the daemons.
 
 ## Networks
 
@@ -62,26 +63,17 @@ owner: NETWORKS`, and none where no network of its lies under the yield. Its sta
 that the routes took apart, for a caller that waits. A reject that a failed take-back keeps counts
 as still yielded, so the caller does not read the take-back as done.
 
-`sudo /usr/local/bin/ws macos tunnel yield [CIDR...]` refuses a network that is no IPv4 network,
-writes the file whole and has every loaded daemon read it, by SIGHUP. With no network it removes
-the file. It returns once each daemon's state shows the change, as a caller that goes on at once
-races the daemons. It fails after 5 s, or on a failed signal, and names the daemon. The yield is
-no file of `routes.d`, which only adds networks, and whose sum launchd's unit keeps in its stamp.
-
-`/var/run/ws-tunnel.rejects`, root's, records each yielded network whose reject may still stand,
-and takes a yield's networks before the yield file. Once each daemon took the change, `yield`
-deletes the reject at each recorded network that the yield no longer holds, as root, also where no
-daemon is loaded. The record then holds the yield. A failed wait deletes none. A reject that still
-stands after its delete keeps its line, and `yield` fails and names it.
+Nothing writes the file now, so a daemon yields nothing. The daemons go with the tunnel's removal
+(#1995).
 
 ## Reading again
 
-Each daemon's job in launchd's unit of the tunnel lists every server's `tunnel.conf` and
-`routes.d`. So a bootstrap that changes one sends every loaded daemon a SIGHUP, and each counts
-that server's endpoints and networks at once.
+Each daemon's job in launchd's unit of the tunnel lists every server's `tunnel.conf`. So a
+bootstrap that changes one sends every loaded daemon a SIGHUP, and each counts that server's
+endpoints and networks at once.
 
-`ws macos tunnel routes`, and the removal of a server's daemon by `ws macos tunnel
-conf`, have every loaded daemon read again, by SIGHUP. A daemon routes at once what a gone server
+The removal of a server's daemon by `ws macos tunnel conf` has every loaded daemon read again,
+by SIGHUP. A daemon routes at once what a gone server
 held.
 
 ## The cable

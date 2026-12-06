@@ -48,17 +48,17 @@ func TestCheckNamesAServerFileThatLacksItsPair(t *testing.T) {
 
 func TestCheckRefusesWhatTwoServersShare(t *testing.T) {
 	m := machineWith("ws", "lab")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TUNNEL_NETWORKS", "10.1.0.0/24"))
-	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_TUNNEL_NETWORKS", "10.1.0.0/16"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
+	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
 	err := Check(m, dirPath)
-	if want := "overlaps server lab's"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "is server lab's slot too"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("Check = %v, want %q", err, want)
 	}
 }
 
 func TestCheckNamesTheServerAndTheWayOutOfItsFile(t *testing.T) {
 	m := machineWith("ws", "lab")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TUNNEL_NETWORKS", "10.1.0.0/24"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "999"))
 	err := Check(m, dirPath)
 	if err == nil {

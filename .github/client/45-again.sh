@@ -1,6 +1,6 @@
 #!/bin/bash
 # A second mise bootstrap with the daemon calls sudo not once, and its plan exits 0. The checks of
-# ws macos tunnel conf, networks and cable, as their units run them, print nothing and
+# ws macos tunnel conf and cable, as their units run them, print nothing and
 # exit 0.
 
 set -eo pipefail
@@ -22,7 +22,7 @@ client_bootstrap plan --detailed-exitcode || {
     echo "::error::the plan with the daemon exited $?, not 0"
     fail=1
 }
-for part in 'tunnel conf' networks cable; do
+for part in 'tunnel conf' cable; do
     # shellcheck disable=SC2086 # the part's words are the command's
     if ! out=$(ws macos $part --check 2>&1) || [ -n "$out" ]; then
         echo "::error::ws macos $part --check is not in sync:"

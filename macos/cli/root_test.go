@@ -20,9 +20,9 @@ func TestMacHelpAndErrors(t *testing.T) {
 		{"tunnel unknown", []string{"macos", "tunnel", "nope"}, 2, "", "ws macos tunnel: unknown command"},
 		{"tunnel status extra", []string{"macos", "tunnel", "status", "x"}, 2, "", "ws macos tunnel status: unknown command \"x\""},
 		{"tunnel loaded extra", []string{"macos", "tunnel", "loaded", "x"}, 2, "", "ws macos tunnel loaded: unknown command \"x\""},
-		{"tunnel routes alone", []string{"macos", "tunnel", "routes"}, 2, "", "ws macos tunnel routes: requires at least 1 arg(s), only received 0\nRun 'ws macos tunnel routes --help' for usage.\n"},
-		{"resolver alone", []string{"macos", "resolver"}, 2, "", "ws macos resolver: requires at least 1 arg(s)"},
-		{"resolver flag", []string{"macos", "resolver", "--nope", "x"}, 2, "", "ws macos resolver: unknown flag: --nope"},
+		{"tunnel routes dropped", []string{"macos", "tunnel", "routes", "x"}, 2, "", "ws macos tunnel: unknown command \"routes\""},
+		{"resolver dropped", []string{"macos", "resolver", "x"}, 2, "", "ws macos: unknown command \"resolver\""},
+		{"networks dropped", []string{"macos", "networks"}, 2, "", "ws macos: unknown command \"networks\""},
 		{"values print two files", []string{"macos", "values", "print", "a", "b"}, 2, "", "ws macos values print: accepts at most 1 arg(s), received 2"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
