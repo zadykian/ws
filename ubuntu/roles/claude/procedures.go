@@ -36,11 +36,13 @@ func userCLI(m effect.Machine, user account.User) claudecfg.CLI {
 // developer's machine.
 const PermissionSet = "developer"
 
-// SettingsParts adds to claude's user settings what they lack of PermissionSet's rules. mise's
-// merge holds the days and the caps, and adds the choices, before ws's units run.
+// SettingsParts adds to claude's user settings what they lack of PermissionSet's rules, and the
+// hook that records a fork's conversations. mise's merge holds the days and the caps, and adds the
+// choices, before ws's units run.
 func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		claudecfg.UserSettings{File: userFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet},
+		claudecfg.UserSettings{File: userFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet,
+			Keys: RecordHook},
 	}
 }
 
