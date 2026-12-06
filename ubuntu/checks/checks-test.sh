@@ -58,6 +58,16 @@ forks() { (
     ws=$tmp/bin/ws
     "$@"
 ); }
+life() { (
+    # shellcheck disable=SC1091 # the path is the test's variable
+    . "$dir/forks-life.sh"
+    ws=$tmp/bin/ws
+    # shellcheck disable=SC2034 # the sourced script reads state
+    state=$tmp/state
+    # shellcheck disable=SC2329 # the sourced script calls it
+    host_sha() { echo abc; }
+    "$@"
+); }
 mirrors() { (
     # shellcheck disable=SC1091 # the path is the test's variable
     . "$dir/mirrors.sh"
