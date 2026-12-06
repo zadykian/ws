@@ -44,6 +44,18 @@ With the defaults, 19 would make 32 forks. Check 27 sets `idle: 5m` instead, and
 - Passes: every line is `ok`. The `info` lines say what sixteen forks cost in memory and in the pool.
 - Unproved here: sixteen starts at once, the memory they take, and the order in which the caps refuse.
 
+**20. A fork of the VPN's guest reaches the VPN, and a fork of another guest does not.**
+
+- Where: the host, `reach.sh 20 VPN_TCP=ADDRESS:PORT`, ADDRESS:PORT as check 16 takes it.
+- It checks: a fork of the VPN's guest and a fork of another guest run. The first holds
+  `ws-egress-vpn,ws-ingress` on its NIC, is in `nft list set ip ws_guest_out vpn4`, is routed out
+  `ikeward0` and reaches ADDRESS:PORT. The second holds `ws-egress,ws-ingress` and reaches none. Then
+  the first stops: `vpn4` lacks its address. The second takes that address, with `ip addr add`, and
+  still reaches nothing, by `nc -s`.
+- Passes: every line is `ok`.
+- Unproved here: that a fork's start takes its root guest's ACLs, and that its address leaves `vpn4`
+  at its stop. CI has no VPN, so its `host` job cannot try the first.
+
 **21. A fork uses the GPU beside its parent.**
 
 - Where: the host, `forks.sh 21 guest=NAME`, NAME the guest that holds the GPU.
@@ -51,6 +63,32 @@ With the defaults, 19 would make 32 forks. Check 27 sets `idle: 5m` instead, and
   in the fork at once.
 - Passes: every line is `ok`.
 - Unproved here: that a fork shares the GPU as its parent does, which CI has none to try.
+
+**22. From the Mac, ssh, `ssh -L` and Zed reach a fork.**
+
+- Where: the Mac, `mac.sh 22 GUEST FORK`. FORK is a running fork of GUEST, as `ws ubuntu guest fork
+  list` names it there.
+- It checks: `ssh` by the `ProxyCommand` of [the fork's page](../roles/fork/README.md#reaching-a-fork-by-ssh)
+  prints FORK's host name, as its host keys are new, and `ssh -L` opens a local port to the fork's
+  sshd.
+- Passes: every line is `ok`. By hand, Zed opens a project in FORK by a `Host` block with that
+  `ProxyCommand`. Then press `ctrl+cmd+n` in Rex's app on a session of GUEST.
+  Record: whether the key made a forked session on GUEST's Rex.
+- Unproved here: Zed through the `ProxyCommand`, and the app's key against a guest's session.
+
+**25. The mirrors count their hits, and a pull passes with one stopped.**
+
+- Where: the host, `mirrors.sh 25 guest=NAME`, after a day of use.
+- It checks: each mirror of `/etc/ws/registry`, but the build cache, gives its hits at its debug
+  port, and one of them is above 0. Then the docker.io mirror stops, NAME pulls an image that it
+  lacks and removes it, and the mirror starts again and runs.
+- Passes: every line is `ok`. By hand, the wipe under a build: set `WS_REGISTRY`'s `cache` to
+  `2GiB` and run `ws ubuntu host setup`. In a guest, run `docker buildx build` of an image over
+  2 GiB, with `--cache-to type=registry,ref=127.0.0.1:14400/ws-check-25,mode=max`. Past 80% run
+  `ws ubuntu host registry wipe` while the build pushes. Record: whether the build ended, and
+  whether the next build passes. Put `cache` back.
+- Unproved here: what a day of real pulls count, the fallback with a mirror down, and a wipe under a
+  build.
 
 **26. A full pool fails a fork's write, and a guest's write passes.**
 
