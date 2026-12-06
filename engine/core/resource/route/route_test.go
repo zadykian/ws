@@ -23,10 +23,10 @@ func clearOf(routes string) (route.Clear, *effecttest.Machine) {
 
 func TestClearRefusesAnOverlap(t *testing.T) {
 	for routes, want := range map[string]string{
-		`[{"dst":"10.0.0.0/8","dev":"eth0"}]`:               "10.0.0.0/8 dev eth0 table main",
-		`[{"dst":"10.1.5.0/24","dev":"wg0","table":"7"}]`:   "10.1.5.0/24 dev wg0 table 7",
-		`[{"dst":"172.17.3.4","dev":"tun0"}]`:               "172.17.3.4/32 dev tun0 table main",
-		`[{"dst":"172.17.0.0/16","dev":"br-1","scope":""}]`: "172.17.0.0/16 dev br-1 table main",
+		`[{"dst":"10.0.0.0/8","dev":"eth0"}]`:                    "10.0.0.0/8 dev eth0 table main",
+		`[{"dst":"10.1.5.0/24","dev":"tailscale0","table":"7"}]`: "10.1.5.0/24 dev tailscale0 table 7",
+		`[{"dst":"172.17.3.4","dev":"tun0"}]`:                    "172.17.3.4/32 dev tun0 table main",
+		`[{"dst":"172.17.0.0/16","dev":"br-1","scope":""}]`:      "172.17.0.0/16 dev br-1 table main",
 	} {
 		c, _ := clearOf(routes)
 		_, err := c.Plan(t.Context())
@@ -40,7 +40,7 @@ func TestClearPassesOwnDeviceAndNoOverlap(t *testing.T) {
 	c, _ := clearOf(`[{"dst":"default","dev":"eth0"},` +
 		`{"dst":"172.17.0.0/16","dev":"docker0","scope":"link"},` +
 		`{"dst":"10.1.2.0/24","dev":"eth1","scope":"link"},` +
-		`{"dst":"0.0.0.0/1","dev":"wg0","table":"51820"},` +
+		`{"dst":"0.0.0.0/1","dev":"tailscale0","table":"51820"},` +
 		`{"dst":"10.1.0.0/16","type":"local","dev":"lo","table":"local"},` +
 		`{"dst":"192.168.1.0/24","dev":"eth0","scope":"link"}]`)
 	if changes, err := c.Plan(t.Context()); err != nil || changes != nil {

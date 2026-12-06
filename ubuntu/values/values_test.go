@@ -13,7 +13,6 @@ func TestParseEmptyGivesDefault(t *testing.T) {
 			t.Fatalf("Parse(%q): %v", in, err)
 		}
 		want := Default()
-		want.derive()
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("Parse(%q) differs from Default", in)
 		}
@@ -82,16 +81,16 @@ func TestParseRefusesAnOldKey(t *testing.T) {
 
 func TestParseRefuses(t *testing.T) {
 	tests := map[string]string{
-		"unknown key":    "nonsense: 1\n",
-		"a dropped key":  "shell_git_signing: false\n",
-		"a dropped name": "shell_git_name: a\n",
-		"a dropped path": "shell_git_allowed_signers: /etc/ws/allowed_signers\n",
-		"duplicate key":  "WS_BASE_LOCALE: a\nWS_BASE_LOCALE: b\n",
-		"wrong type":     "WS_BASE_SWAPPINESS: lots\n",
-		"unknown field":  "WS_TUNNEL_PEERS:\n  - name: a\n    key: b\n",
-		"not a mapping":  "- a\n",
-		"a secret key":   "shell_secret_env:\n  TOKEN: hunter2\n",
-		"a password":     "ikeward_p12_password: hunter2\n",
+		"unknown key":      "nonsense: 1\n",
+		"a dropped key":    "shell_git_signing: false\n",
+		"a dropped name":   "shell_git_name: a\n",
+		"a dropped path":   "shell_git_allowed_signers: /etc/ws/allowed_signers\n",
+		"duplicate key":    "WS_BASE_LOCALE: a\nWS_BASE_LOCALE: b\n",
+		"wrong type":       "WS_BASE_SWAPPINESS: lots\n",
+		"a dropped tunnel": "WS_TUNNEL_PEERS:\n  - name: a\n    key: b\n",
+		"not a mapping":    "- a\n",
+		"a secret key":     "shell_secret_env:\n  TOKEN: hunter2\n",
+		"a password":       "ikeward_p12_password: hunter2\n",
 	}
 	for name, in := range tests {
 		if _, err := Parse([]byte(in)); err == nil {

@@ -48,9 +48,7 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
    `disable_root: false` and `users: []` where the provider takes one. Otherwise, once root logs
    in, run `userdel -r USER`, USER the provider's user. A host on bare metal keeps the installer's
    user, and keeps the Mac's line alone in its `~/.ssh/authorized_keys` too, as it holds sudo.
-3. Let in TCP 22, UDP 41641 for Tailscale's direct paths, and UDP at the host's `WS_TUNNEL_PORT`,
-   51820 by default, and at each guest's
-   ([The guests of a host](#the-guests-of-a-host)). Do so in the provider's firewall, or the
+3. Let in TCP 22, and UDP 41641 for Tailscale's direct paths. Do so in the provider's firewall, or the
    network's where the machine has no provider. ufw stays on at the host and lets in the same
    ports ([The host's firewall](roles/security/README.md#the-hosts-firewall)). Oracle's Ubuntu
    image is the exception: its rules of its own in `/etc/iptables` reject ahead of ufw's chains.
@@ -72,12 +70,9 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
 A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the-guests)).
 
 1. Set the host's slot, `WS_SLOT`, such as 2, in the host's `/etc/ws/values.yml`. It differs from
-   each tunnel's slot, and from the slot of every other host of the tailnet. List each guest in
-   `WS_INCUS_GUESTS` there, and write its own
-   values to `/etc/ws/guests/NAME/values.yml`, root's and mode 600. Each takes a slot and a UDP
-   port of its own, `WS_TUNNEL_ADDRESS` as `10.99.N.1/24`, N from 1, and `WS_TUNNEL_PORT`: the host
-   ends the guest's tunnel ([tunnel](roles/tunnel/README.md#the-guests-tunnels)). Let in each
-   port, as the host's own, in the network's firewall.
+   the slot of every other host of the tailnet. List each guest in `WS_INCUS_GUESTS` there. Where
+   a guest needs values of its own, write them to `/etc/ws/guests/NAME/values.yml`, root's and
+   mode 600.
 2. Run `ws ubuntu host setup`. The unit `state/incus-guests` launches each guest from the image
    and sets it up. A new guest's root takes the GitHub account's keys at its
    first boot, as the installer's host does. The host's `/etc/hosts` names it `NAME.HOSTNAME`, at its

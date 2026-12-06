@@ -13,7 +13,7 @@ func TestTheVPNsGuestAloneGetsGitsServers(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests + "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\n" +
 		"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n")
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_TUNNEL_ADDRESS: 10.99.1.1/24\nWS_PRIVATE_NETWORK: true\n")
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_PRIVATE_NETWORK: true\n")
 	h, err := values.LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {
 		t.Fatal(err)

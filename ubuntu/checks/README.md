@@ -28,8 +28,8 @@ probe of a guest fails where that guest runs no command.
 
 Set the host and two guests up first, as the [runbook](../runbook.md) says. Run
 `ws ubuntu host setup` twice, then give each guest its setup, `ws ubuntu host guests setup NAME`.
-Two guests are the least: checks 2, 3 and 11 need a second. Give one `WS_NVIDIA_GPU: true`, each its
-tunnel slot and peers, and the host ikeward's values. Take the snapshots of each, as check 6 says.
+Two guests are the least: checks 2, 3 and 11 need a second. Give one `WS_NVIDIA_GPU: true`, and set
+the host ikeward's values. Take the snapshots of each, as check 6 says.
 
 ## The checks
 
@@ -60,25 +60,27 @@ GPU.** Again after a driver update and a cold boot.
 - Where: the host, `guests.sh 3 MAC_LAN=ADDRESS`, with `MAC_CABLE=ADDRESS` if the cable's end is
   not `10.77.0.2`.
 - It checks, from each guest, that nothing answers at these addresses. They are the router, the
-  host's LAN, bridge, cable and tunnel addresses and its resolver, and another guest and its
-  slot's address. They are the Mac's LAN, cable and tunnel addresses too. A ping answered, or a
+  host's LAN, bridge and cable addresses and its resolver, and another guest and its address in
+  the host's slot. They are the Mac's LAN and cable addresses too. A ping answered, or a
   TCP port that connects or refuses, fails it. Then the internet passes: a ping, a name and
   HTTPS. Then a packet under another guest's address, and a frame under another guest's MAC,
   reach nothing. The guest flushes its neighbour cache first, so that a reply would come back to
   it. The script puts the address and the MAC back.
 - Passes: every line is `ok`.
 
-**4. From the Mac, SSH reaches each guest through its tunnel, by each way.**
+**4. From the Mac, SSH reaches each guest over the tailnet.**
 
-- Where: the Mac, `mac.sh 4 NAME...`, once at each place: docked at the cable, on the home LAN,
-  and on a phone's hotspot, which reaches the router's forward.
-- It checks a login by key. It checks that sshd in the guest saw the Mac's `10.99.N.2`, not the
-  host's address, and that the guest's fail2ban runs its `sshd` jail.
+- Where: the Mac, `mac.sh 4 GUEST.NAME=ADDRESS...`, once at each place: docked at the cable, on
+  the home LAN, and on a phone's hotspot. ADDRESS is the guest's `10.99.H.G`, which the host's
+  `/etc/hosts` gives `GUEST.HOST`.
+- It checks a login by key through the host. It checks that sshd in the guest saw a tailnet
+  address, one of `100.64.0.0/10`, in a login straight to ADDRESS, as a jump shows the host's. And
+  it checks that the guest's fail2ban runs its `sshd` jail.
 - Passes: every line is `ok` at each place.
 - By hand, for the ban: from the Mac, fail five logins as a user that is not there
   (`ssh -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 nobody@NAME`, five times).
-  In the guest, `fail2ban-client status sshd` lists `10.99.N.2`. Lift it with
-  `fail2ban-client set sshd unbanip 10.99.N.2`.
+  In the guest, `fail2ban-client status sshd` lists the Mac's tailnet address. Lift it with
+  `fail2ban-client set sshd unbanip ADDRESS`.
 
 **5. ikeward on the host: the VPN comes up, and no guest holds it.** This reopens the design where
 it fails.
@@ -98,34 +100,27 @@ it fails.
   `rm -rf /usr/lib/systemd`, and let it fail. On the host, `incus snapshot restore NAME first`,
   which drops `second` as ZFS restores the latest alone, and start the guest. It boots and
   `/root/after-first` is gone.
-- Passes: the guest boots, its tunnel and SSH work, and `ws ubuntu host setup --plan` exits 0.
+- Passes: the guest boots, SSH to it works, and `ws ubuntu host setup --plan` exits 0.
 
-**7. After Docker's restart on the host and after its reboot, the bridge and the tunnels forward
-and check 9 holds. Nothing loads `br_netfilter`.**
+**7. After Docker's restart on the host and after its reboot, the bridge forwards and check 9
+holds. Nothing loads `br_netfilter`.**
 
 - Where: the host. Run `host.sh 7` and `guests.sh 3 9 MAC_LAN=ADDRESS`, then `systemctl restart
   docker` and run them again, then `reboot`, wait for the guests, and run them a third time.
 - It checks: no `br_netfilter` module and no `/proc/sys/net/bridge`, IPv4 forwarding on, the two
-  tables of sources loaded, the bridge up and `tunnel-forward.service` active. For each guest it
-  checks the rule of `iif wgN` and the route of table `T`, T being 1000 plus N, which is the
-  rule's priority too.
+  tables of sources loaded and the bridge up.
 - Passes: every line is `ok` each time.
 
-**8. From the LAN no guest answers, and the host answers SSH, the tunnels' ports and Tailscale's
-alone, and nothing to a guest's peer.**
+**8. From the LAN no guest answers, and the host answers SSH and Tailscale's port alone.**
 
 - Where: another machine on the LAN, `lan.sh HOST_ADDRESS GUEST_ADDRESS...`. Then the host,
   `host.sh 8`.
 - It checks: SSH answers, a list of other TCP ports does not, and no guest answers a ping or
   SSH, even with a route to it through the host. A guest fails where the script can neither add
   that route by sudo nor find it in place. On the host, ufw denies incoming and holds no
-  allow that ws's roles do not open. It denies each tunnel's `wgN` ahead of SSH. Nothing listens
-  on every address but SSH, the DHCP client, Tailscale's UDP port 41641, avahi's UDP 5353 and the
-  tunnels' UDP ports,
-  which `wg show` names.
-  Those answer a peer with a valid key alone.
-- Passes: every line is `ok`. On a peer: from the Mac, with its tunnel up to a guest, SSH to the
-  host's LAN address through that tunnel's route times out.
+  allow that ws's roles do not open. Nothing listens on every address but SSH, the DHCP client,
+  Tailscale's UDP port 41641 and avahi's UDP 5353.
+- Passes: every line is `ok`.
 
 **9. A Docker container in a guest sends OTLP to the bridge address on 4317, and the host's SigNoz
 shows it under the guest's `host.name`. Nothing in that guest listens on `14317`.**
@@ -180,7 +175,7 @@ with its own host key and name.**
   `169.254.0.0/16`. Each guest reaches the internet.
 - Passes: every line is `ok`, each time. `guests.sh 9` shows a guest's data in the host's SigNoz,
   and `host.sh 10` a second run's plan.
-- By hand, the provider's firewall beside ufw: `mac.sh 4` reaches each guest through its tunnel.
+- By hand, the provider's firewall beside ufw: `mac.sh 4` reaches each guest over the tailnet.
   Then on the host, `ufw allow 8080/tcp` and `python3 -m http.server 8080`. From outside,
   `nc -z -w 5 ADDRESS 8080` fails, as the provider's rules close the port. Stop the server, and
   `ufw delete allow 8080/tcp`.
@@ -220,7 +215,8 @@ with its own host key and name.**
   eth0's are there, a name outside the VPN resolves, and NAME resolves. The host routes its packet
   to ADDRESS out `ikeward0`, and it reaches ADDRESS:PORT. No other guest resolves NAME or reaches
   ADDRESS:PORT.
-- Passes: every line is `ok`, each time. By hand: `mac.sh 4 NAME` still logs in to that guest.
+- Passes: every line is `ok`, each time. By hand: `mac.sh 4 GUEST.NAME=ADDRESS` still logs in to that
+  guest.
 
 **17. A guest's claude metrics reach the remote collector, with no machine's name.**
 

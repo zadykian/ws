@@ -83,13 +83,13 @@ func TestReadGuestValuesParsesAGuestsFile(t *testing.T) {
 	m := effecttest.NewMachine()
 	g := Guest{Name: "lab"}
 	data, v, err := g.Read(m)
-	if err != nil || data != nil || v.Tunnel.Port != 51820 {
-		t.Errorf("a missing file: data = %q, port = %d, err = %v, want no data and the defaults", data, v.Tunnel.Port, err)
+	if err != nil || data != nil || v.Nvidia.GPU {
+		t.Errorf("a missing file: data = %q, gpu = %t, err = %v, want no data and the defaults", data, v.Nvidia.GPU, err)
 	}
-	m.Files[g.File()] = []byte("WS_TUNNEL_PORT: 51822\n")
+	m.Files[g.File()] = []byte("WS_NVIDIA_GPU: true\n")
 	data, v, err = g.Read(m)
-	if err != nil || string(data) != "WS_TUNNEL_PORT: 51822\n" || v.Tunnel.Port != 51822 {
-		t.Errorf("a file: data = %q, port = %d, err = %v", data, v.Tunnel.Port, err)
+	if err != nil || string(data) != "WS_NVIDIA_GPU: true\n" || !v.Nvidia.GPU {
+		t.Errorf("a file: data = %q, gpu = %t, err = %v", data, v.Nvidia.GPU, err)
 	}
 	m.Files[g.File()] = []byte("WS_NOPE: 1\n")
 	if _, _, err = g.Read(m); err == nil || !strings.Contains(err.Error(), g.File()) {
@@ -97,7 +97,7 @@ func TestReadGuestValuesParsesAGuestsFile(t *testing.T) {
 	}
 }
 
-// No guest runs SigNoz or ends its own tunnel, so the mode's key and SigNoz's are no guest's. A
+// No guest runs SigNoz, so the mode's key and SigNoz's are no guest's. A
 // guest's file that holds one does not read, as with any unknown key, and the host's load keeps the
 // reason. The host's own file takes SigNoz's keys.
 func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
@@ -116,9 +116,9 @@ func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: LoadHost = %v, want the reason kept on the guest", line, err)
 		}
-		if _, err := h.Incus.Guests[slices.IndexFunc(h.Incus.Guests, func(x Guest) bool { return x.Name == "lab" })].Resolved(); err == nil ||
+		if _, err := h.Incus.Guests[slices.IndexFunc(h.Incus.Guests, func(x Guest) bool { return x.Name == "lab" })].Own(); err == nil ||
 			!strings.Contains(err.Error(), key) {
-			t.Errorf("%s: the guest's tunnel resolved with the key: %v", line, err)
+			t.Errorf("%s: the guest's own values loaded with the key: %v", line, err)
 		}
 		if key != "WS_SELF_CONTAINED" {
 			if _, err := ParseHost([]byte(line + "\n")); err != nil {
@@ -143,7 +143,7 @@ func TestParseHostRefusesGuestsWithOneLastByteOrAnEdgeOne(t *testing.T) {
 }
 
 func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
-	m := guestMachine(map[string]string{"lab": "WS_TUNNEL_ADDRESS: 10.99.1.1/24\n", "build": "WS_TUNNEL_ADDRESS: 10.99.2.1/24\n"})
+	m := guestMachine(nil)
 	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
 	h, err := LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {
@@ -156,7 +156,7 @@ func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
 	if !slices.Equal(routed, []string{"10.99.9.10", "10.99.9.11"}) {
 		t.Errorf("routed = %v, want the last bytes of the bridge addresses in slot 9", routed)
 	}
-	want := []Source{{"10.100.0.10", "ws-lab"}, {"10.99.1.1", "ws-lab"}, {"10.99.9.10", "ws-lab"}}
+	want := []Source{{"10.100.0.10", "ws-lab"}, {"10.99.9.10", "ws-lab"}}
 	if got := h.Incus.Guests[0].Sources(); !slices.Equal(got, want) {
 		t.Errorf("Sources = %v, want %v", got, want)
 	}

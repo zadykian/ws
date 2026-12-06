@@ -62,8 +62,8 @@ func TestStatusReadsAnyOtherAsFailing(t *testing.T) {
 	}
 }
 
-// Status reads nothing but ikeward's own: no daemon's state, no values.
-func TestStatusReadsNoDaemonAndNoValues(t *testing.T) {
+// Status reads nothing but ikeward's own line: no values.
+func TestStatusReadsNothingButIkewardsOwnLine(t *testing.T) {
 	for name, vpn := range map[string]error{"on": nil, "off": exit(5)} {
 		m := statusMachine(vpn)
 		statusOf(t, m)

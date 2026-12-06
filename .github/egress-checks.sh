@@ -14,8 +14,8 @@ must "the guest's NIC holds both ACLs and drops the rest both ways" \
     bash -c "[ \"\$(incus config device get ci eth0 security.acls)\" = ws-egress,ws-ingress ] &&
     [ \"\$(incus config device get ci eth0 security.acls.default.egress.action)\" = drop ] &&
     [ \"\$(incus config device get ci eth0 security.acls.default.ingress.action)\" = drop ]"
-must "the ingress ACL lets the guest's tunnel peer in" bash -c "incus network acl show ws-ingress | grep -qF 10.99.1.2"
-must "the ingress ACL lets the tailnet in" bash -c "incus network acl show ws-ingress | grep -qF 100.64.0.0/10"
+must "the ingress ACL lets the tailnet in, and no peer" \
+    bash -c "incus network acl show ws-ingress | grep -qF 100.64.0.0/10 && ! incus network acl show ws-ingress | grep -qE 'source: 10\.99\.'"
 must "the VPN's egress ACL is made, with no floor out of its drop" \
     bash -c "incus network acl show ws-egress-vpn | grep -qF 10.0.0.0/8"
 must "ws_guest_out ends with the drop out ikeward0" \

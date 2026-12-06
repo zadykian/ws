@@ -91,7 +91,7 @@ where there is one ([The server's name](values/README.md#the-servers-name)). `re
 argument, and the secrets repository serves every server.
 
 `WS_SLOT` is the host's slot. `WS_REMOTE` and `WS_REMOTE_PORT` are a cloud VM's name and SSH port,
-which a LAN host leaves out. The router's side is in [The router](../ubuntu/roles/cable/router.md).
+which a LAN host leaves out.
 `WS_CABLE_SERVICE` names the network service of the display's adapter, and `WS_CABLE_PORT` ws's port
 of the cable: [The cable](#the-cable). ssh offers ws seward's `~/.ssh/ws-auth.pub`, and git signs
 with its `~/.ssh/ws-sign.pub`: [ssh's hosts](#sshs-hosts), [git on the Mac](roles/git/README.md).

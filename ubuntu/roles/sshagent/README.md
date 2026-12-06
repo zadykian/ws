@@ -24,7 +24,7 @@ mise installs `ssh-tpm-agent` and `tpm2-tools` from Ubuntu's archive on every ho
 take no `when`. apt checks the archive's signature. tpm2-tools pulls tpm-udev, which makes the
 group `tss` and gives it `/dev/tpmrm0`.
 
-The units run after the tunnel's, and incus's `state/incus-guests` runs after `state/ssh-agent-keys`.
+The units run after incus's `state/incus-owned`, and incus's `state/incus-guests` runs after `state/ssh-agent-keys`.
 So each guest's socket is there before the guest starts.
 
 ## The keys

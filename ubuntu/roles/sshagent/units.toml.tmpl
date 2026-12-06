@@ -1,10 +1,10 @@
 # agent's units: an ssh agent a guest, and one of the host's own, of keys the host holds. The fact
 # tpm picks the form, so two units write each service and one of them is off. README.md says why.
 
-# Each guest's socket, an instance a guest. After the tunnel's units, so that incus's guests, which
+# Each guest's socket, an instance a guest. After incus's tables, so that incus's guests, which
 # wait on state/ssh-agent-keys, still come after them.
 [file.ssh-agent-socket]
-after = "state/tunnel-guest-ufw"
+after = "state/incus-owned"
 path = "/etc/systemd/system/ws-ssh-agent@.socket"
 source = "files/ws-ssh-agent@.socket"
 when = { side = "host" }

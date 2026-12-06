@@ -53,9 +53,9 @@ func inPrivateRanges(subnet netip.Prefix) bool {
 // IsPrivate reports whether addr lies in one of PrivateRanges.
 func IsPrivate(addr netip.Addr) bool { return inPrivateRanges(netip.PrefixFrom(addr, 32)) }
 
-// tunnelSlots is the range of the tunnel's slots, which no guest's subnet may overlap: the table of
+// slotRange is the range of the hosts' slots, which no guest's subnet may overlap: the table of
 // sources drops a guest's claim on it.
-const tunnelSlots = "10.99.0.0/20"
+const slotRange = "10.99.0.0/20"
 
 // BridgeSubnet is the bridge's subnet, as 10.100.0.0/24, which its address gives. A template reads
 // it, so a file names the range that the values set.
@@ -97,8 +97,8 @@ func (i Incus) SlotText() string {
 	return strconv.Itoa(*i.Slot)
 }
 
-// TunnelSlots is the range of the tunnel's slots, which a guest may not claim as its source.
-func (Incus) TunnelSlots() string { return tunnelSlots }
+// SlotRange is the range of the hosts' slots, which a guest may not claim as its source.
+func (Incus) SlotRange() string { return slotRange }
 
 // defaultIncus is what a host runs with where its file names none: a bridge at 10.100.0.1/24, and
 // public resolvers.
@@ -127,8 +127,8 @@ func (i Incus) check() error {
 	if !inPrivateRanges(bridge) {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s is outside the private ranges, which the guests' ACL drops: a guest would reach the host", i.BridgeAddress)
 	}
-	if slots := netip.MustParsePrefix(tunnelSlots); bridge.Overlaps(slots) {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the tunnel's slots", i.BridgeAddress, tunnelSlots)
+	if slots := netip.MustParsePrefix(slotRange); bridge.Overlaps(slots) {
+		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the hosts' slots", i.BridgeAddress, slotRange)
 	}
 	if bridge.Overlaps(cablenet.Net) {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the cable's subnet", i.BridgeAddress, cablenet.Net)

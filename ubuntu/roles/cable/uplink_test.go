@@ -33,7 +33,7 @@ func TestUplinkProblems(t *testing.T) {
 		{"a link-local lease", `[{"ifname":"enp5s0","addr_info":[{"family":"inet","local":"169.254.1.1","prefixlen":16,"scope":"link","dynamic":true}]}]`, `[]`, nil},
 		{"a default route", `[{"ifname":"enp5s0","addr_info":[]}]`, `[{"dev":"enp5s0"}]`,
 			[]string{"enp5s0 carries a default route, in table main"}},
-		{"a route of another interface", `[{"ifname":"enp5s0","addr_info":[]}]`, `[{"dev":"wg0","table":"51820"}]`, nil},
+		{"a route of another interface", `[{"ifname":"enp5s0","addr_info":[]}]`, `[{"dev":"tailscale0","table":"51820"}]`, nil},
 		{"routes in two tables", `[{"ifname":"enp5s0","addr_info":[]}]`, `[{"dev":"enp5s0","table":"main"},{"dev":"enp5s0","table":"100"},{"dev":"enp5s0","table":"100"}]`,
 			[]string{"enp5s0 carries a default route, in table 100, table main"}},
 		{"a next hop", `[{"ifname":"enp5s0","addr_info":[]}]`, `[{"dev":"eth9","nexthops":[{"dev":"enp5s0"}]}]`,
