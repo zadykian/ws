@@ -32,7 +32,7 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "add NAME",
 		Short: "add a host's secrets key to the secrets, and run the host's setup with them there",
-		Long: "NAME is a host, a cloud VM too; a guest is refused, as its host keeps its secrets. ssh's link to " +
+		Long: "NAME is a host, a cloud VM too: a guest has no file here, as its host keeps its secrets. ssh's link to " +
 			"the host rests on its ed25519 host key in known_hosts. Where known_hosts holds none, add scans the " +
 			"host, prints the key's fingerprint, and records the key once you say that the host's console prints " +
 			"the same. Over that link it reads the host's hostname, its secrets key's recipient from " +

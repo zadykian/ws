@@ -139,7 +139,7 @@ _Avoid_: test
 
 **server's name**:
 What `--server` takes, and the directory `servers/NAME/` of the server's file: a lower-case letter,
-then up to 11 lower-case letters, digits and `-`, other than `direct`, `first` and `key`.
+then up to 11 lower-case letters, digits and `-`, other than `direct`, `first`, `key` and `local`.
 
 **slot**:
 A server's number from 0 to 15, kept as `WS_SLOT` in its file. The maintainer picks the smallest free
@@ -150,11 +150,6 @@ has a slot of its own too, H, `WS_SLOT` in `/etc/ws/values.yml` on the host, nev
 outside every tunnel's slot. The Mac's file of the server holds the tunnel's slot, a host's 0. The
 host advertises its `10.99.H.0/24` to the tailnet. A guest holds `10.99.H.G` in it, G the last byte
 of its bridge address.
-
-**host's way**:
-The way to a server whose file has `WS_HOST`, which the host's file holds. It names the LAN, the
-address on it, the router's name and the cable. `WS_HOST` has the check copy them into the guest's
-values. The guest holds none of its own ([A guest](macos/values/README.md#a-guest)).
 
 **ws's directory**:
 `/etc/ws`, root's and 755 on both sides, holds git's `gitconfig` and `allowed_signers`. On the Mac

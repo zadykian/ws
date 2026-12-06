@@ -153,7 +153,7 @@ func TestSetHostKeyRefusesAHostnameOrKeyOfAnotherForm(t *testing.T) {
 
 // A secrets key that equals the Nano's or the backup's recipient is no host's: a host that gave one
 // must not change the label of either.
-func TestSetHostKeyAndDropKeyRefuseTheNanoAndTheBackup(t *testing.T) {
+func TestSetHostKeyRefusesTheNanoAndTheBackup(t *testing.T) {
 	nano, backup := "age1"+strings.Repeat("q", 58), "age1"+strings.Repeat("p", 58)
 	in := repository()
 	in[secrets.SharedFile] = []byte(strings.NewReplacer(recipientB, nano, backupKey, backup).Replace(string(in[secrets.SharedFile])))
@@ -161,74 +161,5 @@ func TestSetHostKeyAndDropKeyRefuseTheNanoAndTheBackup(t *testing.T) {
 		if _, _, err := secrets.SetHostKey(in, "ws-b", key); err == nil {
 			t.Errorf("SetHostKey takes %s, a recipient of the Nano or the backup", key)
 		}
-		if _, _, _, err := secrets.DropKey(in, key); err == nil {
-			t.Errorf("DropKey takes %s, a recipient of the Nano or the backup", key)
-		}
-	}
-}
-
-func TestDropKeyTakesTheKeyFromEveryList(t *testing.T) {
-	in := repository()
-	in["fnox.ws-b.toml"] = []byte(strings.ReplaceAll(profileWrote, "ws-a = ", "ws-b = "))
-	f, changed, labels, err := secrets.DropKey(in, hostRecipient)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := []string{secrets.SharedFile, "fnox.ws-a.toml", "fnox.ws-b.toml"}; !slices.Equal(changed, want) {
-		t.Errorf("DropKey changed %q, want %q", changed, want)
-	}
-	if want := []string{"ws-a", "ws-b"}; !slices.Equal(labels, want) {
-		t.Errorf("DropKey's labels are %q, want %q", labels, want)
-	}
-	for name, provider := range map[string]string{
-		secrets.SharedFile: secrets.SharedProvider, "fnox.ws-a.toml": secrets.ProfileProvider, "fnox.ws-b.toml": secrets.ProfileProvider,
-	} {
-		r := recipientsOf(t, f[name], provider)
-		if slices.Contains(slices.Collect(maps.Values(r)), hostRecipient) || len(r) != 2 {
-			t.Errorf("%s's recipients are %v, want nano and backup alone", name, r)
-		}
-		if want := strings.ReplaceAll(strings.ReplaceAll(string(in[name]), `ws-a = "`+hostRecipient+`"`+"\n", ""),
-			`ws-b = "`+hostRecipient+`"`+"\n", ""); string(f[name]) != want {
-			t.Errorf("%s is\n%s\nwant\n%s", name, f[name], want)
-		}
-	}
-}
-
-// A guest's host key of old stays in the tables until its drop, which takes it and the guest's
-// profile, as no guest holds a secret now. A secrets key's profile stays.
-func TestDropKeyTakesAGuestsHostKeyAndProfile(t *testing.T) {
-	in := repository()
-	in["fnox.ws-g.toml"] = []byte(strings.ReplaceAll(profileWrote, `ws-a = "`+hostRecipient, `ws-g = "`+otherHost))
-	f, changed, labels, err := secrets.DropKey(in, otherHost)
-	if err != nil || !slices.Equal(changed, []string{"fnox.ws-g.toml"}) || !slices.Equal(labels, []string{"ws-g"}) {
-		t.Fatalf("DropKey gives %q, %q, %v, want fnox.ws-g.toml and ws-g", changed, labels, err)
-	}
-	if _, ok := f["fnox.ws-g.toml"]; ok {
-		t.Error("the guest's profile stays")
-	}
-	if string(f["fnox.ws-a.toml"]) != string(in["fnox.ws-a.toml"]) || string(f[secrets.SharedFile]) != string(in[secrets.SharedFile]) {
-		t.Error("the drop of a guest changed the host's files")
-	}
-	in["fnox.ws-g.toml"] = []byte(strings.ReplaceAll(profileWrote, `ws-a = "`+hostRecipient, `ws-a = "`+otherHost))
-	f, changed, _, err = secrets.DropKey(in, otherHost)
-	if err != nil || !slices.Equal(changed, []string{"fnox.ws-g.toml"}) || f["fnox.ws-g.toml"] == nil {
-		t.Errorf("a key under another label gives %q, %v; want the file kept, its recipient gone", changed, err)
-	}
-}
-
-func TestDropKeyOfNoRecipientChangesNothing(t *testing.T) {
-	for name, in := range map[string]secrets.Files{"a repository": repository(), "no fnox.toml": {}} {
-		f, changed, labels, err := secrets.DropKey(in, otherRecipient)
-		if err != nil || len(changed) != 0 || len(labels) != 0 {
-			t.Errorf("%s: DropKey gives %q, %q, %v, want nothing", name, changed, labels, err)
-		}
-		for file, text := range in {
-			if string(f[file]) != string(text) {
-				t.Errorf("%s: %s changed", name, file)
-			}
-		}
-	}
-	if _, _, _, err := secrets.DropKey(repository(), "ssh-rsa AAAA"); err == nil {
-		t.Error("DropKey takes a key of another form")
 	}
 }

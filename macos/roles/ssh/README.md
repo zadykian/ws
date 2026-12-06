@@ -1,8 +1,8 @@
 # ssh on the Mac
 
 `mise -C /opt/ws/macos bootstrap` sets up ssh's hosts on the Mac by [ssh's units](units.toml.tmpl): one host
-for each server, through the tunnel ([The Mac](../../README.md)). The facts build the text from
-the servers' files, and check it, before any unit runs
+for each host, through the tailnet ([The Mac](../../README.md)), and one for its guests. The facts
+build the text from the servers' files and the app's status, and check it, before any unit runs
 ([The facts](../../facts/README.md)). A refusal there stops the whole bootstrap, and changes nothing.
 
 ## seward
@@ -76,13 +76,29 @@ exits 2 and runs nothing.
 
 ## ssh's hosts
 
-`/etc/ws/ssh_config` holds a host for each server of `servers/`, named as the server is, at its
-tunnel's `10.99.N.1` from the first run, whichever network the Mac is on. A server's `10.99.N.1`
-is `10.99.0.1` at slot 0. So `ssh NAME` fails until the keys' exchange ends ([The Mac's
-tunnel](../../README.md#the-macs-tunnel)), where a direct way serves. It logs in as root with
-the key below, and checks the server's host key under its name (`HostKeyAlias`). A
-server whose `values.yml` fails to load stops the bootstrap. A session ends after 120 s without
-word from the server, far longer than a switch of the tunnel takes.
+`/etc/ws/ssh_config` holds a host for each server of `servers/`, named as the server is, and a
+pattern `*.NAME` for its guests. Per host the file has three blocks:
+
+- `Match originalhost NAME exec "nc -z -G 1 ADDRESS 22"` sets `HostName ADDRESS` where the host's
+  port 22 answers at its tailnet address within a second. ssh keeps the first value of a setting,
+  so this block comes first. The facts read ADDRESS from the app's `status --json`
+  ([Tailscale](../tailscale/README.md#the-hosts-nodes)). They write no such block where it lists
+  no node of the host, as on a Mac with no login or in CI.
+- `Host NAME` sets the fallback: `NAME.local` on port 22 for a machine on the LAN, which the host
+  announces by mDNS, and a cloud VM's `WS_REMOTE` at `WS_REMOTE_PORT`. It logs in as root with the
+  key below, and checks the host key under its name (`HostKeyAlias`).
+- `Host *.NAME` reaches a guest through its host: `ProxyJump NAME`, as root, with the same key.
+  The host resolves `GUEST.NAME` in its own `/etc/hosts`, so a new guest or a fork needs no step on
+  the Mac. Its first login asks to trust its key, filed
+  under `GUEST.NAME` as typed, as ssh gives `HostKeyAlias` no tokens. A name that a new machine
+  reuses needs `ssh-keygen -R GUEST.NAME`, as `ws macos remove` clears the host's line alone.
+
+A server whose `values.yml` fails to load stops the bootstrap. A session ends after 120 s without
+word from the server. The tailnet's address needs the Mac's login. The second `ws macos setup`
+follows it ([The runbook](../../runbook.md#tailscale)): the first run writes the fallback alone,
+and a run after the login writes the address, with one sudo each. The text so follows the
+tailnet: where the app is off or the host's node is gone, the next run writes the fallback again.
+A name `local` is no server's, as a pattern `*.local` would take each `NAME.local`.
 
 ssh offers ws one key alone (`IdentitiesOnly`): seward's `~/.ssh/ws-auth.pub`, through its agent,
 `IdentityAgent ~/.ssh/seward.sock`. ssh asks the agent for the key that the `.pub` names, so no
@@ -106,25 +122,27 @@ every `IgnoreUnknown` in `~/.ssh/config`. Run the bootstrap again after a change
 pattern in a file that `~/.ssh/config` includes must be in `~/.ssh/config` too, as ws reads no
 other file.
 
-The facts have `ssh -G`, for each server, read the new text alone. Then they read it first,
-`~/.ssh/config` next, without its own Include of the old file, and the system's file last. Where ssh
-refuses either, or reads a server at another address or user than its block sets, the bootstrap
-stops. The system's file goes through an Include there, so its relative Includes resolve under
-`~/.ssh`. A host's block ends at `ServerAliveInterval`: ssh runs no command of the Mac's as it
-connects.
+The facts have `ssh -G`, for each host and a guest of it, read the new text alone. Then they read
+it first, `~/.ssh/config` next, without its own Include of the old file, and the system's file
+last. Where ssh refuses either, or reads a host at another address, port or user than its blocks
+set, or a guest through another jump, the bootstrap stops. `ssh -G` runs the Match's `nc`, so it
+reads the host at the address that answers now. The system's file goes through an Include there,
+so its relative Includes resolve under `~/.ssh`. Each block ends at `ServerAliveInterval`: ssh
+runs no command of the Mac's as it connects.
 
 Through the forward, ws takes logins from the internet: by key alone, as everywhere, with fail2ban
-banning the address of the network the Mac is on after 5 failed ones. Over the tunnel, ws sees
-the Mac as `10.99.N.2`. Failed logins over the tunnel ban it, which shuts `ssh ws` out for an
-hour. `ssh -o HostName=ADDRESS -o Port=PORT ws` comes from another address, and from there
-`fail2ban-client set sshd unbanip 10.99.N.2` lifts the ban.
+banning the address of the network the Mac is on after 5 failed ones. Over the tailnet, ws sees
+the Mac as its tailnet address. Failed logins over it ban that address, which shuts `ssh ws` out for
+an hour. `ssh -o HostName=ADDRESS -o Port=PORT ws` comes from another address, and from there
+`fail2ban-client set sshd unbanip ADDRESS` lifts the ban.
 
 A guest holds no filter, so the Mac's firewall alone keeps ws from opening a connection to the Mac
-over the cable, the LAN or the tunnel ([The firewall](../firewall/README.md)).
+over the cable, the LAN or the tailnet ([The firewall](../firewall/README.md)).
 
 The first login asks whether to trust ws's host key: compare its fingerprint with the one
 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints on ws's console. On the cable and the LAN,
 macOS asks once whether Rex, Zed or another app may find devices on the local
-network: allow it. Only a direct way needs it. ssh run from Terminal needs no such grant, and
-neither does `ws` through the tunnel. The tunnel's utun is no local network, and macOS lets daemons
-that run as root reach one anyway (Apple's TN3179).
+network: allow it. Only the fallback `NAME.local` and a direct way need it. ssh run from Terminal
+needs no such grant, and neither does a host at its tailnet address, which Tailscale's utun carries
+and which is no local network. macOS lets daemons that run as root reach one anyway (Apple's
+TN3179).

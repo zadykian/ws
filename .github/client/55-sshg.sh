@@ -1,5 +1,5 @@
 #!/bin/bash
-# ssh -G gives ws the tunnel's end, and its user, alias and key.
+# ssh -G gives ws its fallback, and its user, alias and key, and a guest of ws its jump.
 
 set -eo pipefail
 
@@ -12,10 +12,13 @@ expect() {
         fail=1
     fi
 }
-expect ws hostname 10.99.0.1
+expect ws hostname ws.local
 expect ws port 22
 expect ws user root
 expect ws hostkeyalias ws
 expect ws serveraliveinterval 30
 expect ws identitiesonly yes
+expect db.ws proxyjump ws
+expect db.ws user root
+expect db.ws hostname db.ws
 exit "$fail"
