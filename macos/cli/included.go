@@ -8,6 +8,7 @@ import (
 
 	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/internal/rexmod"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/roles/git"
 )
@@ -42,6 +43,16 @@ func newGitCmd(p enginecli.Env) *cobra.Command {
 			"settings or comes twice, which it would then override, or where git cannot read the text. "+
 			"git's unit of the include runs it.",
 		func(c *cobra.Command, text []byte) (bool, error) { return git.Included(c.Context(), p.Machine, text) }))
+}
+
+// newRexCmd returns ws macos rex, with Rex's has command.
+func newRexCmd() *cobra.Command {
+	return enginecli.Group("rex", "the commands of Rex's units", hasCmd("loaded",
+		"say by the exit status whether the init.lua on stdin loads ws's Lua module at its top",
+		"It exits 0 where "+rexmod.Line+" comes before any line of the user's, blank lines and comments "+
+			"aside, and 1 where the text lacks it. It exits 2 where the line sits below a line of the user's "+
+			"or comes twice, as ws's binds would then win over theirs. Rex's unit of the line runs it.",
+		func(_ *cobra.Command, text []byte) (bool, error) { return rexmod.Loaded(string(text)) }))
 }
 
 // hasCmd returns a has command, which holds reads from the text on stdin.
