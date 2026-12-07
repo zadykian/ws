@@ -24,6 +24,16 @@ const (
 	readyLimit  = 15 * time.Minute
 )
 
+// pushText writes text as root's file of mode 0444 at path, a fork's file by the stopped
+// instance's name, bounded by editLimit.
+func pushText(ctx context.Context, m effect.Machine, path, text string) error {
+	bounded, cancel := context.WithTimeout(ctx, editLimit)
+	defer cancel()
+	_, err := m.RunInput(bounded, []byte(text), "incus", "file", "push",
+		"--uid", "0", "--gid", "0", "--mode", "0444", "-", path)
+	return err
+}
+
 // Instance is an instance as the incus role reads incus list's output.
 type Instance = incusrole.Instance
 
