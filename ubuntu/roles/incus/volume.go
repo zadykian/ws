@@ -1,0 +1,63 @@
+package incus
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/roles/incus/object"
+	"github.com/zadykian/ws/ubuntu/values"
+)
+
+// dockerSuffix ends the name of the volume that holds an instance's Docker data.
+const dockerSuffix = "-docker"
+
+// volumeKind is a custom volume of the pool ws. The list holds custom volumes alone, as an
+// instance's own volume has its instance's name. A volume's keys that an edit takes are
+// description and config.
+var volumeKind = object.Kind{
+	Noun:   "storage volume",
+	List:   []string{"storage", "volume", "list", PoolName, "type=custom"},
+	Create: []string{"storage", "volume", "create", PoolName, object.NameArg},
+	Edit:   []string{"storage", "volume", "edit", PoolName, object.NameArg},
+	Keys:   []string{"description", "config"},
+}
+
+// Volume is the custom volume name of the pool, which config declares: its keys are the volume's
+// own, as size. It holds no snapshot schedule unless config names one, so a schedule that
+// something else set is dropped.
+func Volume(m effect.Machine, name, description string, config map[string]any) object.Object {
+	want := map[string]any{"snapshots.schedule": nil}
+	for k, v := range config {
+		want[k] = v
+	}
+	return object.Object{M: m, Kind: volumeKind, Name: name, Want: map[string]any{"description": description, "config": want}}
+}
+
+// DockerVolumeName is the name of the volume that holds the Docker data of the instance name.
+func DockerVolumeName(name string) string { return name + dockerSuffix }
+
+// DockerVolume is the volume of the guest g's Docker data, of the size that its values give. The
+// pool reserves it as it does a guest's disk. It takes no daily snapshot: Docker's data can be
+// pulled or built again.
+func DockerVolume(m effect.Machine, g values.Guest) object.Object {
+	return Volume(m, DockerVolumeName(g.Name), "ws's Docker data of "+g.Name, map[string]any{"size": g.Docker})
+}
+
+// RemoveVolume deletes the custom volume vol where the pool holds it. Incus refuses to delete a
+// volume that an instance uses, so the instance goes first.
+func RemoveVolume(ctx context.Context, m effect.Machine, vol string) error {
+	out, err := m.Run(ctx, "incus", "storage", "volume", "list", PoolName, "type=custom", "--format", "csv", "--columns", "n")
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(strings.Fields(string(out)), vol) {
+		return nil
+	}
+	if _, err := m.Run(ctx, "incus", "storage", "volume", "delete", PoolName, vol); err != nil {
+		return fmt.Errorf("delete the volume %s: %w", vol, err)
+	}
+	return nil
+}

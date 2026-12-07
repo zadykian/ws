@@ -33,7 +33,9 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m.Results["incus network list --format json"] = effecttest.Result{Out: []byte(`[{"name":"incusbr0","type":"bridge","managed":true,` +
 		`"config":{"security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop"}}]`)}
 	m.Results["incus network edit incusbr0"] = effecttest.Result{}
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n")
+	m.Results["incus storage volume list ws type=custom --format json"] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus storage volume create ws lab-docker"] = effecttest.Result{}
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
 	alias, err := incus.Image{M: m}.Alias(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +53,7 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 		t.Errorf("guests --check = %v, want the launch of lab due", err)
 	}
 	shown, err := runIncusShown(m, "guests")
-	if err != nil || len(m.Inputs) == 0 || !strings.Contains(m.Inputs[0], "host_name: ws-lab") {
+	if err != nil || !slices.ContainsFunc(m.Inputs, func(in string) bool { return strings.Contains(in, "host_name: ws-lab") }) {
 		t.Errorf("guests = %v, inputs %q, want lab launched", err, m.Inputs)
 	}
 	launch := slices.Index(m.Calls, "run incus launch local:"+alias+" lab")
@@ -75,7 +77,7 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 
 func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
 	m.Results["nft -j list set bridge ws_sources owned4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"owned4"}}]}`)}
 	m.Results["nft -f -"] = effecttest.Result{}
 	if err := runIncus(m, "owned", "--check"); !errors.Is(err, enginecli.ErrDue) {
@@ -100,8 +102,8 @@ func TestSourcesTableLoadsWithNoElementForNoGuest(t *testing.T) {
 func slotUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	t.Helper()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
-		"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n" +
-		"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
+		"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n" +
+		"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
 	h, err := values.LoadHost(m, hostVars)
 	if err != nil {
 		t.Fatal(err)
@@ -132,7 +134,7 @@ func TestSourcesTableHoldsGuestOut(t *testing.T) {
 
 func TestIncusOwnedFillsTheSetWithAGuestsAddressInTheHostsSlot(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
 	m.Results["nft -j list set bridge ws_sources owned4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"owned4"}}]}`)}
 	m.Results["nft -f -"] = effecttest.Result{}
 	if err := runIncus(m, "owned"); err != nil || len(m.Inputs) != 1 || !strings.Contains(m.Inputs[0], `10.99.9.10 . "ws-lab"`) {
