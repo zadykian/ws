@@ -9,6 +9,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // removing is a part whose Removing hook says that a removal began.
@@ -64,7 +65,7 @@ func TestExecWithRemoveRemovesAForkItStartedForAClientGone(t *testing.T) {
 		return nil
 	}}}
 	h.m.Results["incus start a-2"] = effecttest.Result{}
-	h.m.Results["incus exec a-2 -- sh -c "+readyScript] = effecttest.Result{}
+	h.m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
 	h.m.Results["incus delete --force a-2"] = effecttest.Result{}
 	h.m.Results["rm -rf -- "+h.dir+"/a-2"] = effecttest.Result{}
 	conn := startExec(t, h, wire.ExecRequest{Name: "a-2", Argv: []string{"true"}, Remove: true})

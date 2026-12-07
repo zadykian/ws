@@ -45,6 +45,6 @@ A fork copies its guest's `ws` at its create, and a host run that brings a new o
 
 The service then pushes the host's `/usr/local/bin/ws` into each fork that runs, where its SHA-256
 differs, and into a stopped one as it starts. A reload, `ws ubuntu host forks reload`, pushes again.
-The push goes beside the file and moves over it, so a command finds one `ws` whole. It carries the
-binary alone, no values file and no setup. A push that fails leaves the fork its old `ws`, and the
-journal says why.
+The push is a guest's ([A guest's setup](../incus/README.md#a-guests-setup)): it goes beside the
+file and moves over it, so a command finds one `ws` whole. It carries the binary alone, no values
+file and no setup. A push that fails leaves the fork its old `ws`, and the journal says why.

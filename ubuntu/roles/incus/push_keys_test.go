@@ -15,7 +15,7 @@ func keysPush(sum string) (Pushed, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_PRIVATE_NETWORK: true")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-	m.Results[key(inGuest("lab", sumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
+	m.Results[key(inGuest("lab", SumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
 	return Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600",
 		Optional: true, After: "WS_PRIVATE_DNS: 10.20.0.53\n"}, m
 }
