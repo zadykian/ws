@@ -36,11 +36,11 @@ func (s *Service) handle(conn net.Conn, caller Caller) {
 			_ = p.send(wire.TypeReply, payload)
 			return
 		}
-		out = fail("internal", exitSoftware, "the reply does not marshal")
+		out = fail("internal", wire.ExitSoftware, "the reply does not marshal")
 	case errors.As(err, &out):
 	default:
 		s.Log(fmt.Sprintf("fork: %s: %v", caller.label(), err))
-		out = fail("internal", exitSoftware, "the service failed: its journal says why")
+		out = fail("internal", wire.ExitSoftware, "the service failed: its journal says why")
 	}
 	payload, _ := json.Marshal(out)
 	_ = p.send(wire.TypeFail, payload)
@@ -77,15 +77,15 @@ func (p *peer) write(t wire.Type, payload []byte, wait time.Duration) error {
 // operation does not read the connection itself, a read that ends, as the client closes, ends the call.
 func (s *Service) dispatch(ctx context.Context, cancel context.CancelFunc, p *peer, caller Caller, frame wire.Frame) (json.RawMessage, error) {
 	if frame.Type != wire.TypeRequest {
-		return nil, fail("bad-request", exitUsage, "the first frame is no request")
+		return nil, fail("bad-request", wire.ExitUsage, "the first frame is no request")
 	}
 	var req wire.Request
 	if err := wire.Decode(frame.Payload, &req); err != nil {
-		return nil, fail("bad-request", exitUsage, "the request does not read: %v", err)
+		return nil, fail("bad-request", wire.ExitUsage, "the request does not read: %v", err)
 	}
 	op, ok := find(s.ops, req.Op)
 	if !ok {
-		return nil, fail("unknown-op", exitUsage, "the service has no operation %q", req.Op)
+		return nil, fail("unknown-op", wire.ExitUsage, "the service has no operation %q", req.Op)
 	}
 	if !op.Streams {
 		go func() {

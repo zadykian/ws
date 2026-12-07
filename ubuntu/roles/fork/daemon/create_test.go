@@ -81,7 +81,7 @@ func TestLabelIsTheParentsOwn(t *testing.T) {
 func TestCreateRefusesPastDepth(t *testing.T) {
 	svc, m := createHost(t, Limits{Running: 8, Total: 8, Depth: 1}, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
 	_, err := svc.Create(t.Context(), "a-1", "", "")
-	if f := failIn(err); f.Code != "depth" || f.Exit != exitNoPerm || len(m.copies) != 0 {
+	if f := failIn(err); f.Code != "depth" || f.Exit != wire.ExitNoPerm || len(m.copies) != 0 {
 		t.Errorf("Create = %v, copies %q, want the depth refused", err, m.copies)
 	}
 }
@@ -91,7 +91,7 @@ func TestCreateRefusesPastRunningCountingPending(t *testing.T) {
 	svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
 	svc.creating.pending = 1
 	_, err := svc.Create(t.Context(), "a", "", "")
-	if f := failIn(err); f.Code != "running" || f.Exit != exitTempFail || len(m.copies) != 0 {
+	if f := failIn(err); f.Code != "running" || f.Exit != wire.ExitTempFail || len(m.copies) != 0 {
 		t.Errorf("Create = %v, copies %q, want running refused", err, m.copies)
 	}
 }
@@ -221,7 +221,7 @@ func TestTotalRefusesWithNoneToRemoveAndListsTheSubtreesStopped(t *testing.T) {
 		forkNode("b-1", "b", "Stopped", 900004, 3, ""))
 	_, err := svc.Create(t.Context(), "a", "", "")
 	f := failIn(err)
-	if f.Code != "total" || f.Exit != exitTempFail || !strings.HasSuffix(f.Message, ": a-1") || len(m.copies) != 0 {
+	if f.Code != "total" || f.Exit != wire.ExitTempFail || !strings.HasSuffix(f.Message, ": a-1") || len(m.copies) != 0 {
 		t.Errorf("Create = %v, want total refused naming a-1 alone", err)
 	}
 }

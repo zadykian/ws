@@ -163,7 +163,7 @@ func TestExecStartsAStoppedFork(t *testing.T) {
 func TestExecRefusesAStartPastRunning(t *testing.T) {
 	h, _ := execHost(t, 3, nil)
 	f := failOf(t, execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-2", Remove: true}))
-	if f.Code != "running" || f.Exit != exitTempFail || called(h.m.Calls, "run incus start") >= 0 || called(h.m.Calls, "run incus delete") >= 0 {
+	if f.Code != "running" || f.Exit != wire.ExitTempFail || called(h.m.Calls, "run incus start") >= 0 || called(h.m.Calls, "run incus delete") >= 0 {
 		t.Errorf("fail %+v, calls %q", f, h.m.Calls)
 	}
 }
