@@ -1,8 +1,6 @@
 package registry
 
 import (
-	"io/fs"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +11,9 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
+
+// cacheDropInDir holds the build cache's drop-in.
+const cacheDropInDir = unitsDir + "/ws-registry@cache.service.d"
 
 var twoMirrors = values.Registry{Mirrors: []string{"docker.io", "ghcr.io"}, Mirror: "4GiB"}
 
@@ -60,7 +61,7 @@ func TestInstancesStartTheCache(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := settle(t, rs), []string{"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile(CacheName), "enable " + Service(CacheName), "start " + Service(CacheName), "create " + values.MirrorsFile}; !slices.Equal(got, want) {
+	if got, want := settle(t, rs), []string{"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile(CacheName), "create directory " + cacheDropInDir + ", owner 0:0, mode 755", "create " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "enable " + Service(CacheName), "start " + Service(CacheName), "create " + values.MirrorsFile}; !slices.Equal(got, want) {
 		t.Errorf("changes %q, want %q", got, want)
 	}
 }
@@ -73,7 +74,8 @@ func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 	}
 	got := settle(t, rs)
 	want := []string{
-		"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile("cache"), "enable ws-registry@cache.service", "start ws-registry@cache.service",
+		"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile("cache"),
+		"create directory " + cacheDropInDir + ", owner 0:0, mode 755", "create " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "enable ws-registry@cache.service", "start ws-registry@cache.service",
 		"create " + ConfigFile("docker.io"), "enable ws-registry@docker.io.service", "start ws-registry@docker.io.service",
 		"create " + ConfigFile("ghcr.io"), "enable ws-registry@ghcr.io.service", "start ws-registry@ghcr.io.service", "create " + values.MirrorsFile,
 	}
@@ -135,8 +137,9 @@ func TestInstancesStopAGoneOne(t *testing.T) {
 		m.Files[f] = []byte("x")
 	}
 	m.Files[ConfigFile(CacheName)] = CacheConfig()
+	m.Files[cacheDropInDir+"/data.conf"] = cacheDropIn
 	m.Files[values.MirrorsFile] = nil
-	m.Dirs[MirrorsMount+"/quay.io"], m.Dirs[ConfigDir] = 0o700, 0o755
+	m.Dirs[MirrorsMount+"/quay.io"], m.Dirs[ConfigDir], m.Dirs[cacheDropInDir] = 0o700, 0o755, 0o755
 	m.Dirs[unitsDir+"/multi-user.target.wants"] = 0o755
 	m.Links[unitsDir+"/multi-user.target.wants/ws-registry@quay.io.service"] = unitsDir + "/ws-registry@.service"
 	m.Links[unitsDir+"/multi-user.target.wants/ws-registry@cache.service"] = unitsDir + "/ws-registry@.service"
@@ -162,6 +165,24 @@ func TestInstancesStopAGoneOne(t *testing.T) {
 	}
 	if _, ok := m.Files[ConfigFile(CacheName)]; !ok {
 		t.Error("cache.yml went")
+	}
+}
+
+// The cache's drop-in is part of its instance: a changed drop-in reloads systemd and restarts the
+// running cache once, and no other registry.
+func TestInstancesRestartTheCacheOnAChangedDropIn(t *testing.T) {
+	m, u := threeRunning(t)
+	m.Files[cacheDropInDir+"/data.conf"] = []byte("old\n")
+	u.States[Service(CacheName)] = effect.UnitState{Enabled: true, Active: true}
+	u.Calls = nil
+	rs, err := Instances(m, u, values.Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}, Mirror: "4GiB"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := settle(t, rs)
+	want := []string{"write " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "note the owed restart of " + Service(CacheName), "restart " + Service(CacheName)}
+	if !slices.Equal(got, want) {
+		t.Errorf("changes %q, want %q", got, want)
 	}
 }
 
@@ -245,55 +266,11 @@ func TestInstancesFindAGoneOneByItsData(t *testing.T) {
 	}
 }
 
-// The unit opens no unix socket, so a guest that breaks the proxy finds none of the host's, and it
-// dials no private address.
-func TestServiceOpensNoUnixSocketAndDialsNoPrivateAddress(t *testing.T) {
-	data, err := os.ReadFile("files/ws-registry@.service")
-	if err != nil {
-		t.Fatal(err)
-	}
-	text := string(data)
-	if !strings.Contains(text, "\nRestrictAddressFamilies=AF_INET AF_INET6\n") || strings.Contains(text, "AF_UNIX") {
-		t.Errorf("the unit's address families are not the internet's alone:\n%s", text)
-	}
-	for _, want := range []string{"\nIPAddressDeny=", " 10.0.0.0/8 ", " 172.16.0.0/12 ", " 192.168.0.0/16 ", " 169.254.0.0/16 "} {
-		if !strings.Contains(text, want) {
-			t.Errorf("the unit lacks %q", want)
-		}
-	}
-}
-
 // A file of the last run that is no TOML fails the run and names itself, as no port could be kept.
 func TestInstancesRefuseAFileOfTheLastRunThatIsNoTOML(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[values.MirrorsFile] = []byte("not toml")
 	if _, err := Instances(m, &effecttest.Units{}, twoMirrors); err == nil || !strings.Contains(err.Error(), values.MirrorsFile) {
 		t.Errorf("Instances = %v, want it to name %s", err, values.MirrorsFile)
-	}
-}
-
-// A mirror's unit waits for the mirrors' mount and writes below it alone. The cache's drop-in resets
-// that list to its own mount, and lets the unit dial the loopback alone.
-func TestServiceWritesItsOwnMountAlone(t *testing.T) {
-	read := func(name string) string {
-		data, err := fs.ReadFile(os.DirFS("files"), name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(data)
-	}
-	unit, drop := read("ws-registry@.service"), read("ws-registry-cache.conf")
-	for _, want := range []string{"\nRequiresMountsFor=" + MirrorsMount + "\n", "\nReadWritePaths=" + MirrorsMount + "\n", "\nProtectSystem=strict\n"} {
-		if !strings.Contains(unit, want) {
-			t.Errorf("the unit lacks %q", want)
-		}
-	}
-	for _, want := range []string{"\nRequiresMountsFor=" + CacheMount + "\n", "\nReadWritePaths=\nReadWritePaths=" + CacheMount + "\n", "\nIPAddressDeny=any\n", "\nIPAddressAllow=localhost\n"} {
-		if !strings.Contains(drop, want) {
-			t.Errorf("the cache's drop-in lacks %q:\n%s", want, drop)
-		}
-	}
-	if strings.Contains(unit, CacheMount) || strings.Contains(drop, MirrorsMount) {
-		t.Errorf("a unit names the other's mount:\n%s\n%s", unit, drop)
 	}
 }

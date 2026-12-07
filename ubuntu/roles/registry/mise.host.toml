@@ -5,6 +5,5 @@
 "ws:service/registry-mount" = "in-sync"
 "ws:service/registry-cache-mount" = "in-sync"
 "ws:service/registry" = "in-sync"
-"ws:file/registry-cache-drop-in" = "in-sync"
 "ws:state/registry-instances" = "in-sync"
 "ws:service/registry-wipe" = "in-sync"

@@ -1,6 +1,7 @@
 package registry
 
 import (
+	_ "embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -23,10 +24,16 @@ const (
 	instances = "ws-registry@"
 )
 
+// cacheDropIn is the build cache's drop-in, which narrows its unit to its own dataset and the
+// loopback. Instances write it beside the cache's config, so that its unit restarts once on either.
+//
+//go:embed files/ws-registry-cache.conf
+var cacheDropIn []byte
+
 // Service is the unit of the registry that name gives: a mirror's upstream, or CacheName.
 func Service(name string) string { return instances + name + ".service" }
 
-// Instances are the build cache's config and unit, then each mirror's, enabled and running, which
+// Instances are the build cache's config, drop-in and unit, then each mirror's, enabled and running, which
 // restart where the config changes. A mirror that the list lacks has its unit stopped and disabled,
 // then its data and its config removed. That comes before any start, so that a port it frees is free
 // for a new mirror.
@@ -48,7 +55,11 @@ func Instances(m effect.Machine, u effect.Units, reg values.Registry) ([]resourc
 			file.Absent{M: m, Path: path.Join(MirrorsMount, up)}, file.Absent{M: m, Path: ConfigFile(up)})
 	}
 	cache := file.File{M: m, Path: ConfigFile(CacheName), Mode: 0o644, Content: CacheConfig()}
-	rs = append(rs, cache, systemd.Unit{M: m, U: u, Name: Service(CacheName), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{cache}})
+	dropInDir := path.Join(unitsDir, Service(CacheName)+".d")
+	dropIn := file.File{M: m, Path: path.Join(dropInDir, "data.conf"), Mode: 0o644, Content: cacheDropIn}
+	rs = append(rs, cache, file.Dir{M: m, Path: dropInDir, Mode: 0o755, CreateOnly: true}, dropIn,
+		systemd.DaemonReload{U: u, Watch: []resource.Resource{dropIn}},
+		systemd.Unit{M: m, U: u, Name: Service(CacheName), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{cache, dropIn}})
 	for _, mir := range named.Mirror {
 		conf := file.File{M: m, Path: ConfigFile(mir.Upstream), Mode: 0o644, Content: Config(mir.Upstream, mir.Number())}
 		rs = append(rs, conf, systemd.Unit{M: m, U: u, Name: Service(mir.Upstream), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{conf}})
