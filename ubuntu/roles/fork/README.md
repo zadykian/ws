@@ -69,10 +69,11 @@ bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it.
 
 ## Exec
 
-`exec` runs a command as root in a fork below the caller. The command starts in the request's
-directory, which goes to the fork's `user.ws.dirs`, or in root's home, which goes to no record. The
-create's stays first, and past 64 the oldest after it goes. The command runs by `incus exec` in a
-scope of its own, `ws-run-TOKEN`, whose `systemd-run` execs it, so its exit code is the reply's. The scope holds what the command
+`exec` runs a command as root in a fork below the caller. It starts a stopped fork first, within
+`WS_FORKS` running. The command starts in the request's directory, which goes to the fork's
+`user.ws.dirs`, or in root's home, which goes to no record. The create's stays first, and past 64
+the oldest after it goes. The command runs by `incus exec` in a scope of its own, `ws-run-TOKEN`,
+whose `systemd-run` execs it, so its exit code is the reply's. The scope holds what the command
 leaves running. A fork is busy while a client holds an exec open on it, or while one of its scopes
 lives. A count of the scopes that fails counts the fork busy.
 
