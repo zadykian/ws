@@ -15,10 +15,9 @@ func forksStart(socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "start NAME...",
 		Short: "start forks of any guest, by their names, and wait for their boot",
-		Long: "Starts each fork that is stopped, within WS_FORKS running, and returns once its boot and " +
-			"cloud-init are over. A fork that runs is left alone.",
-		Args: cobra.MinimumNArgs(1),
-		RunE: func(c *cobra.Command, args []string) error { return startForks(c, socket, args) },
+		Long:  startLong,
+		Args:  cobra.MinimumNArgs(1),
+		RunE:  func(c *cobra.Command, args []string) error { return startForks(c, socket, args) },
 	}
 }
 
@@ -53,6 +52,6 @@ func forksStop(p enginecli.Env, socket string) *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&all, "all", false, "stop every fork that runs")
-	c.Flags().BoolVar(&force, "force", false, "stop the forks whatever commands run there")
+	c.Flags().BoolVar(&force, "force", false, forceHelp)
 	return c
 }
