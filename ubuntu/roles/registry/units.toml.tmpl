@@ -67,17 +67,10 @@ source = "files/ws-registry.target"
 path = "/etc/systemd/system/ws-registry@.service"
 source = "files/ws-registry@.service"
 
-# The build cache's instance writes its own dataset alone and dials nothing, by a drop-in of its own.
-[file.registry-cache-drop-in]
-after = "service/registry"
-path = "/etc/systemd/system/ws-registry@cache.service.d/data.conf"
-source = "files/ws-registry-cache.conf"
-when = { side = "host" }
-
-# The build cache's config and unit, each mirror's, then the file that names the mirrors for the
-# guests. A gone mirror's unit stops, and its config and data go.
+# The build cache's config, drop-in and unit, each mirror's, then the file that names the mirrors
+# for the guests. A gone mirror's unit stops, and its config and data go.
 [state.registry-instances]
-after = "file/registry-cache-drop-in"
+after = "service/registry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "registry", "instances"], check = ["{{ self }}", "ubuntu", "host", "registry", "instances", "--check"] }
 when = { side = "host" }
 

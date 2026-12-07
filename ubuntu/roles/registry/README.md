@@ -16,8 +16,7 @@ The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.h
 | `service/registry-mount` | Mounts `ws/registry/mirrors` at `/var/lib/registry/mirrors`. |
 | `service/registry-cache-mount` | Mounts `ws/registry/cache` at `/var/lib/registry/cache`. |
 | `service/registry` | Writes `ws-registry.target` and `ws-registry@.service`, and restarts the target, so every instance, where a file changed or a running instance's binary is not the tree's. |
-| `file/registry-cache-drop-in` | Writes the build cache's drop-in, which narrows its unit to its own dataset and the loopback. |
-| `state/registry-instances` | Writes the build cache's config and each mirror's and keeps their units running, then writes the file that names the mirrors. |
+| `state/registry-instances` | Writes the build cache's config and its drop-in, which narrows the unit to its own dataset and the loopback. Writes each mirror's config, keeps the units running, then writes the file that names the mirrors. |
 | `service/registry-wipe` | Writes `ws-registry-wipe.service` and its timer, and keeps the timer running. |
 
 ## The binary
