@@ -7,6 +7,8 @@ set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
+# shellcheck source=ubuntu/checks/registry-probes.sh
+. "$(dirname "$0")/../ubuntu/checks/registry-probes.sh"
 
 mirrors=/var/lib/registry/mirrors
 # The default WS_REGISTRY lists the three in this order, the Nth at port 14400+N and debug port 14500+N.
@@ -16,8 +18,9 @@ images=(docker.io/library/hello-world:latest ghcr.io/jqlang/jq:latest mcr.micros
 
 # hits N is the manifests' and blobs' hits that the Nth mirror counts, from its debug server.
 hits() {
-    curl --silent --fail --max-time 10 "http://127.0.0.1:$((14500 + $1))/debug/vars" |
-        grep -oiE '"hits": *[0-9]+' | grep -oE '[0-9]+' | awk '{s += $1} END {print s + 0}'
+    local vars
+    vars=$(curl --silent --fail --max-time 10 "http://127.0.0.1:$((14500 + $1))/debug/vars") || return
+    hits_in "$vars"
 }
 # pulled_twice N IMAGE pulls IMAGE in ci, removes it and pulls it again, and wants the mirror's hits up.
 pulled_twice() {
@@ -28,8 +31,6 @@ pulled_twice() {
     timeout 300 incus exec ci -- docker pull --quiet "$2" >/dev/null
     [ "$(hits "$1")" -gt "$before" ]
 }
-# answers N holds where the Nth mirror answers.
-answers() { curl --silent --fail --max-time 2 --output /dev/null "http://127.0.0.1:$((14400 + $1))/v2/"; }
 
 for n in 1 2 3; do
     up=${upstreams[n - 1]}
@@ -54,7 +55,7 @@ systemctl stop ws-registry@ghcr.io.service
 incus exec ci -- docker rmi "${images[1]}" >/dev/null
 must "ci pulls from ghcr.io where its mirror is down" timeout 120 incus exec ci -- docker pull --quiet "${images[1]}"
 systemctl start ws-registry@ghcr.io.service
-must "the mirror answers again after its start" waits 60 answers 2
+must "the mirror answers again after its start" waits 60 answers 14402
 
 # A mirror takes no push, as a proxy refuses every write. Its own answer is a 4xx: a refused
 # connection or a timeout is no refusal.
