@@ -81,16 +81,16 @@ guests take the account's from GitHub as any host's do.
    request ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
 3. Run it again once `/opt/ws` moves to a release that declares a new input. Until then, a
    server's run of that release fails at mise, which finds no value of the input.
-4. To set a value, such as `WS_GITHUB_TOKEN`, clone the repository by
+4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by
    `gh repo clone zadykian/ws-secrets`, and switch to a new branch in the clone. Run
    `fnox set NAME --provider age` for a value that every host shares, or
    `fnox -P HOSTNAME set NAME --provider host` for one host's, HOSTNAME the host's, once add has
    made its profile. A value that a guest reads goes in its host's profile. Give the value on
-   standard input, never as an argument. Commit the changed file, signed, push the branch and open
-   a pull request by `gh pr create`. Once `values` and `gitleaks` pass, merge it by
-   `gh pr merge --merge --delete-branch`. Then, for each host HOST whose profile or guests read the
-   value, run `ws macos secrets add HOST`, which runs the host's setup with the secrets there. Its
-   hourly fetch takes the value too
+   standard input, never as an argument: a PEM goes whole, by `< key.pem`. Commit the changed file,
+   signed, push the branch and open a pull request by `gh pr create`. Once `values` and `gitleaks`
+   pass, merge it by `gh pr merge --merge --delete-branch`. Then, for each host HOST whose profile
+   or guests read the value, run `ws macos secrets add HOST`, which runs the host's setup with the
+   secrets there. Its hourly fetch takes the value too
    ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add),
    [The task](../ubuntu/roles/secrets/README.md#the-task)).
 
