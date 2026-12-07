@@ -9,10 +9,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// idKey is handles.IDKey: the instance keeps the guest's id, so that a guest's removal moves no
-// other guest's id.
-const idKey = handles.IDKey
-
 // A guest's id is idBase + n, n from 1, as a fork's is. It stays below root's subordinate range
 // (mise.host.toml), so that no id a guest maps meets it.
 const (
@@ -28,7 +24,7 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 	owner := map[int]string{}
 	have := map[string]int{}
 	for _, inst := range held {
-		text, ok := inst.Config[idKey]
+		text, ok := inst.Config[handles.IDKey]
 		if !ok {
 			continue
 		}
@@ -42,11 +38,11 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 		}
 		if !valid {
 			return nil, fmt.Errorf("the guest %s holds %s %q, not a number from %d to %d: ws never changes it, so set it back by hand",
-				inst.Name, idKey, text, idBase+1, idTop-1)
+				inst.Name, handles.IDKey, text, idBase+1, idTop-1)
 		}
 		if other, ok := owner[id]; ok {
 			return nil, fmt.Errorf("the guests %s and %s both hold %s %d, so each would pass as the other on the host: set one back by hand",
-				other, inst.Name, idKey, id)
+				other, inst.Name, handles.IDKey, id)
 		}
 		owner[id], have[inst.Name] = inst.Name, id
 	}

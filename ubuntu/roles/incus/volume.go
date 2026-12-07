@@ -34,14 +34,11 @@ func Volume(m effect.Machine, name, description string, config map[string]any) o
 	return object.Object{M: m, Kind: volumeKind, Name: name, Want: map[string]any{"description": description, "config": want}}
 }
 
-// DockerVolumeName is the name of the volume that holds the Docker data of the instance name.
-func DockerVolumeName(name string) string { return handles.DockerVolume(name) }
-
 // DockerVolume is the volume of the guest g's Docker data, of the size that its values give. The
 // pool reserves it as it does a guest's disk. It takes no daily snapshot: Docker's data can be
 // pulled or built again.
 func DockerVolume(m effect.Machine, g values.Guest) object.Object {
-	return Volume(m, DockerVolumeName(g.Name), "ws's Docker data of "+g.Name, map[string]any{"size": g.Docker})
+	return Volume(m, handles.DockerVolume(g.Name), "ws's Docker data of "+g.Name, map[string]any{"size": g.Docker})
 }
 
 // RemoveVolume deletes the custom volume vol where the pool holds it. Incus refuses to delete a

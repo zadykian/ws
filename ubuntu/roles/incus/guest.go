@@ -41,7 +41,7 @@ func guestKind(alias string) object.Kind {
 // profile ws is no guest of ws's.
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
 	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu),
-		DockerDevice: dockerDevice(DockerVolumeName(g.Name)), handles.ClaudeDevice: claudeDevice(handles.ClaudeVolume(g.Name))}
+		DockerDevice: dockerDevice(handles.DockerVolume(g.Name)), handles.ClaudeDevice: claudeDevice(handles.ClaudeVolume(g.Name))}
 	for _, h := range append(handles.All(), extra...) {
 		devices[h.Device] = h.Proxy(GuestDir{Name: g.Name}.Path(), id)
 	}
@@ -56,7 +56,7 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 		Want: map[string]any{
 			"description": "ws's guest " + g.Name,
 			"profiles":    []any{ProfileName},
-			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
+			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, handles.IDKey: strconv.Itoa(id)},
 			"devices":     devices,
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(g), vendorKey: vendorData}},
