@@ -35,6 +35,13 @@ expect "a try that fails warns, and the script goes on" \
     'try "a case" false; echo after' $'::warning::a case\nafter\nexit 0'
 expect "a try passes its arguments whole" \
     'try "a case" test "a b" = "a b"' $'ok: a case\nexit 0'
+# The probe starts late in a second of the clock, which SECONDS counts, and ends past the next tick.
+# shellcheck disable=SC2016 # run's bash expands them
+expect "a waits gives a slow probe its whole bound" \
+    'slow() { sleep 0.3; false; }
+    until [ "${EPOCHREALTIME#*.}" -gt 800000 ]; do sleep 0.01; done
+    start=${EPOCHREALTIME/./}
+    ! waits 2 slow && [ $((${EPOCHREALTIME/./} - start)) -ge 2000000 ] && echo whole' $'whole\nexit 0'
 
 # Stand-ins for incus and zfs. Each prints its call, so that the steps' order shows. incus lists the
 # snapshots in HELD, and zfs fails on a snapshot's name.

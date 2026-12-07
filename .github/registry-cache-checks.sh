@@ -9,29 +9,19 @@ set -euo pipefail
 cache=/var/lib/registry/cache
 ref=127.0.0.1:14400/ci/cache
 
-# listens PORT waits at most 60 seconds for the registry at PORT to answer.
-listens() {
-    for _ in $(seq 60); do
-        if curl --silent --fail --max-time 2 --output /dev/null "http://127.0.0.1:$1/v2/"; then return 0; fi
-        sleep 1
-    done
-    return 1
-}
-# passes_mark DATASET waits at most 30 seconds for ZFS to count the bytes that DATASET refers to past 80% of its refquota.
-passes_mark() {
+# answers PORT holds where the registry at PORT answers.
+answers() { curl --silent --fail --max-time 2 --output /dev/null "http://127.0.0.1:$1/v2/"; }
+# past_mark DATASET holds where ZFS counts the bytes that DATASET refers to past 80% of its refquota.
+past_mark() {
     local held quota
-    for _ in $(seq 30); do
-        read -r held quota < <(zfs get -Hp -o value referenced,refquota "$1" | paste -sd ' ')
-        if [ $((held * 100)) -gt $((quota * 80)) ]; then return 0; fi
-        sleep 1
-    done
-    return 1
+    read -r held quota < <(zfs get -Hp -o value referenced,refquota "$1" | paste -sd ' ')
+    [ $((held * 100)) -gt $((quota * 80)) ]
 }
 # wipes_past_the_mark DIR DATASET MIB writes MIB mebibytes of noise below DIR, which passes the mark of
 # DATASET, and runs the wipe's unit, which must empty DIR.
 wipes_past_the_mark() {
     dd if=/dev/urandom of="$1/filler" bs=1M count="$3" status=none || return 1
-    passes_mark "$2" || return 1
+    waits 30 past_mark "$2" || return 1
     timeout 120 systemctl start ws-registry-wipe.service || return 1
     [ -z "$(find "$1" -mindepth 1 -maxdepth 1)" ] && [ "$(findmnt -n -o FSTYPE "$1")" = zfs ]
 }
@@ -73,6 +63,6 @@ must "a run of the wipe under the mark keeps the cache" bash -c \
 # the mark is emptied whole. The mount stays, and its registry answers again.
 must "the wipe empties the cache's dataset past the mark" wipes_past_the_mark "$cache" ws/registry/cache 850
 must "the cache's registry answers again, with the repository gone" bash -c \
-    "$(declare -f listens); listens 14400 && [ \"\$(curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' http://127.0.0.1:14400/v2/ci/cache/tags/list)\" = 404 ]"
+    "$(declare -f waits answers); waits 60 answers 14400 && [ \"\$(curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' http://127.0.0.1:14400/v2/ci/cache/tags/list)\" = 404 ]"
 must "the wipe empties the mirrors' dataset past the mark" wipes_past_the_mark /var/lib/registry/mirrors ws/registry/mirrors 3300
-must "each mirror answers again" bash -c "$(declare -f listens); listens 14401 && listens 14402 && listens 14403"
+must "each mirror answers again" bash -c "$(declare -f waits answers); waits 60 answers 14401 && waits 60 answers 14402 && waits 60 answers 14403"

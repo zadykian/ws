@@ -28,14 +28,8 @@ pulled_twice() {
     timeout 300 incus exec ci -- docker pull --quiet "$2" >/dev/null
     [ "$(hits "$1")" -gt "$before" ]
 }
-# listens N waits at most 60 seconds for the Nth mirror to answer.
-listens() {
-    for _ in $(seq 60); do
-        if curl --silent --fail --max-time 2 --output /dev/null "http://127.0.0.1:$((14400 + $1))/v2/"; then return 0; fi
-        sleep 1
-    done
-    return 1
-}
+# answers N holds where the Nth mirror answers.
+answers() { curl --silent --fail --max-time 2 --output /dev/null "http://127.0.0.1:$((14400 + $1))/v2/"; }
 
 for n in 1 2 3; do
     up=${upstreams[n - 1]}
@@ -60,7 +54,7 @@ systemctl stop ws-registry@ghcr.io.service
 incus exec ci -- docker rmi "${images[1]}" >/dev/null
 must "ci pulls from ghcr.io where its mirror is down" timeout 120 incus exec ci -- docker pull --quiet "${images[1]}"
 systemctl start ws-registry@ghcr.io.service
-must "the mirror answers again after its start" listens 2
+must "the mirror answers again after its start" waits 60 answers 2
 
 # A mirror takes no push, as a proxy refuses every write. Its own answer is a 4xx: a refused
 # connection or a timeout is no refusal.
