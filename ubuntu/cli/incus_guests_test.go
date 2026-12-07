@@ -80,14 +80,25 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
-	m.Results["nft -j list set bridge ws_sources owned4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"owned4"}}]}`)}
-	m.Results["nft -f -"] = effecttest.Result{}
+	ownedSets(m)
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","config":{}},` +
+		`{"name":"lab-1","status":"Running","config":{"user.ws.parent":"lab","user.ws.uid":"900007"},` +
+		`"expanded_devices":{"eth0":{"type":"nic","ipv4.address":"10.100.0.20"}}}]`)}
 	if err := runIncus(m, "owned", "--check"); !errors.Is(err, enginecli.ErrDue) {
 		t.Errorf("owned --check = %v, want the element due", err)
 	}
-	if err := runIncus(m, "owned"); err != nil || len(m.Inputs) != 1 || !strings.Contains(m.Inputs[0], `10.100.0.10 . "ws-lab"`) {
-		t.Errorf("owned = %v, inputs %q", err, m.Inputs)
+	want := `add element bridge ws_sources owned4 { 10.100.0.10 . "ws-lab", 10.99.9.10 . "ws-lab" }` + "\n"
+	if err := runIncus(m, "owned"); err != nil || len(m.Inputs) != 1 || m.Inputs[0] != want {
+		t.Errorf("owned = %v, inputs %q, want the guest's alone, as its running fork's is the fork service's", err, m.Inputs)
 	}
+}
+
+// ownedSets answers the lists of owned4 and vpn4, both empty, and nft's changes.
+func ownedSets(m *effecttest.Machine) {
+	m.Results["nft -j list set bridge ws_sources owned4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"owned4"}}]}`)}
+	m.Results["nft -j list set ip ws_guest_out vpn4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"vpn4"}}]}`)}
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
+	m.Results["nft -f -"] = effecttest.Result{}
 }
 
 // The table passes out the VPN by the set vpn4, and ends with the include of the forks' elements.
@@ -149,8 +160,7 @@ func TestSourcesTableHoldsGuestOut(t *testing.T) {
 func TestIncusOwnedFillsTheSetWithAGuestsAddressInTheHostsSlot(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
-	m.Results["nft -j list set bridge ws_sources owned4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"owned4"}}]}`)}
-	m.Results["nft -f -"] = effecttest.Result{}
+	ownedSets(m)
 	if err := runIncus(m, "owned"); err != nil || len(m.Inputs) != 1 || !strings.Contains(m.Inputs[0], `10.99.9.10 . "ws-lab"`) {
 		t.Errorf("owned = %v, inputs %q, want the address in the host's slot in the set", err, m.Inputs)
 	}
