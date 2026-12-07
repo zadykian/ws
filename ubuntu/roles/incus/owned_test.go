@@ -95,39 +95,18 @@ func TestATableThatIsNotLoadedFailsTheRun(t *testing.T) {
 
 const labOwned = `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.10","ws-lab"]},{"concat":["10.100.0.11","ws-build"]}]}}]}`
 
-// A running fork's address and port are wanted, as the fork service added them at its start.
-func TestOwnedWantsARunningForksElement(t *testing.T) {
-	held := `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.10","ws-lab"]},{"concat":["10.100.0.11","ws-build"]},{"concat":["10.100.0.20","ws-f7"]}]}}]}`
-	m := ownedMachine(t, held, emptyVPN, Instance{Name: "lab", Status: "Running"}, fork("lab-1", "lab", "Running", "900007", "10.100.0.20"))
-	if changes, err := (Owned{M: m, Guests: twoOwners}).Plan(t.Context()); err != nil || len(changes) != 0 {
-		t.Errorf("changes = %v, err = %v, want the fork's element kept", changes, err)
-	}
-	m = ownedMachine(t, labOwned, emptyVPN, fork("lab-1", "lab", "Running", "900007", "10.100.0.20"))
-	want := []string{"add element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n"}
-	if got := applied(t, m, Owned{M: m, Guests: twoOwners}); !slices.Equal(got, want) {
-		t.Errorf("nft got %q, want %q", got, want)
-	}
-}
-
-func TestOwnedDropsAStoppedForksElement(t *testing.T) {
-	held := `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.10","ws-lab"]},{"concat":["10.100.0.11","ws-build"]},{"concat":["10.100.0.20","ws-f7"]}]}}]}`
-	m := ownedMachine(t, held, emptyVPN, fork("lab-1", "lab", "Stopped", "900007", "10.100.0.20"))
-	want := []string{"destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n"}
-	if got := applied(t, m, Owned{M: m, Guests: twoOwners}); !slices.Equal(got, want) {
-		t.Errorf("nft got %q, want %q", got, want)
-	}
-}
-
-// vpn4 holds the private guest and each running fork below it, a fork of a fork too, and no fork
-// of another guest.
-func TestOwnedPutsAPrivateGuestsForkInVPN4AtDepthTwo(t *testing.T) {
+// A fork's elements are the fork service's, by its own rule for vpn4. The host's run leaves each
+// whose address a fork's NIC holds, running or not, and destroys one whose address none holds.
+func TestOwnedLeavesTheForksElementsToTheService(t *testing.T) {
 	lab := resolvedWith(t, values.Guest{Name: "lab", Address: "10.100.0.10"}, "WS_PRIVATE_NETWORK: true\n").WithHostSlot(1)
-	m := ownedMachine(t, `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.10","ws-lab"]},{"concat":["10.100.0.11","ws-build"]},{"concat":["10.100.0.21","ws-f8"]},{"concat":["10.100.0.22","ws-f9"]}]}}]}`,
-		`{"nftables":[{"set":{"name":"vpn4","elem":["10.100.0.99"]}}]}`,
-		Instance{Name: "lab", Status: "Running"}, fork("lab-1", "lab", "Stopped", "900007", "10.100.0.20"),
-		fork("lab-1-1", "lab-1", "Running", "900008", "10.100.0.21"), fork("build-1", "build", "Running", "900009", "10.100.0.22"))
+	m := ownedMachine(t, `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.10","ws-lab"]},{"concat":["10.100.0.11","ws-build"]},{"concat":["10.100.0.20","ws-f7"]},{"concat":["10.100.0.23","ws-f10"]},{"concat":["10.100.0.50","ws-gone"]}]}}]}`,
+		`{"nftables":[{"set":{"name":"vpn4","elem":["10.100.0.22","10.100.0.99"]}}]}`,
+		Instance{Name: "lab", Status: "Running"}, fork("lab-1", "lab", "Running", "900007", "10.100.0.20"),
+		fork("lab-1-1", "lab-1", "Running", "900008", "10.100.0.21"), fork("build-1", "build", "Running", "900009", "10.100.0.22"),
+		fork("lab-2", "lab", "Stopped", "900010", "10.100.0.23"))
 	want := []string{
-		"add element ip ws_guest_out vpn4 { 10.100.0.10, 10.100.0.21 }\n",
+		"destroy element bridge ws_sources owned4 { 10.100.0.50 . \"ws-gone\" }\n",
+		"add element ip ws_guest_out vpn4 { 10.100.0.10 }\n",
 		"destroy element ip ws_guest_out vpn4 { 10.100.0.99 }\n",
 	}
 	if got := applied(t, m, Owned{M: m, Guests: []values.Guest{lab, twoOwners[1]}}); !slices.Equal(got, want) {
@@ -135,8 +114,8 @@ func TestOwnedPutsAPrivateGuestsForkInVPN4AtDepthTwo(t *testing.T) {
 	}
 }
 
-// The sets are read before the instances: a fork that starts after the read is wanted, never taken
-// out as an element that no instance holds.
+// The sets are read before the instances: an element that a fork's start adds after the read is
+// never taken out as one whose address no fork holds.
 func TestOwnedReadsTheSetsBeforeTheInstances(t *testing.T) {
 	m := ownedMachine(t, labOwned, emptyVPN)
 	if _, err := (Owned{M: m, Guests: twoOwners}).Plan(t.Context()); err != nil {
@@ -145,15 +124,5 @@ func TestOwnedReadsTheSetsBeforeTheInstances(t *testing.T) {
 	owned, vpn, list := slices.Index(m.Calls, "run "+ownedList), slices.Index(m.Calls, "run "+vpnList), slices.Index(m.Calls, "run "+instancesList)
 	if owned < 0 || vpn < 0 || list < owned || list < vpn {
 		t.Errorf("calls = %q, want both sets read before the instances", m.Calls)
-	}
-}
-
-// An orphan has no root, so a fork whose line breaks at the private guest's name stays out of vpn4.
-func TestOwnedKeepsAnOrphanOutOfVPN4(t *testing.T) {
-	lab := resolvedWith(t, values.Guest{Name: "lab", Address: "10.100.0.10"}, "WS_PRIVATE_NETWORK: true\n").WithHostSlot(1)
-	m := ownedMachine(t, `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.100.0.10","ws-lab"]},{"concat":["10.100.0.20","ws-f7"]}]}}]}`,
-		`{"nftables":[{"set":{"name":"vpn4","elem":["10.100.0.10"]}}]}`, fork("lab-1", "lab", "Running", "900007", "10.100.0.20"))
-	if got := applied(t, m, Owned{M: m, Guests: []values.Guest{lab}}); len(got) != 0 {
-		t.Errorf("nft got %q, want no change", got)
 	}
 }

@@ -88,9 +88,9 @@ func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
 	if err := runIncus(m, "owned", "--check"); !errors.Is(err, enginecli.ErrDue) {
 		t.Errorf("owned --check = %v, want the element due", err)
 	}
-	want := `add element bridge ws_sources owned4 { 10.100.0.10 . "ws-lab", 10.99.9.10 . "ws-lab", 10.100.0.20 . "ws-f7" }` + "\n"
+	want := `add element bridge ws_sources owned4 { 10.100.0.10 . "ws-lab", 10.99.9.10 . "ws-lab" }` + "\n"
 	if err := runIncus(m, "owned"); err != nil || len(m.Inputs) != 1 || m.Inputs[0] != want {
-		t.Errorf("owned = %v, inputs %q, want the guest's and its running fork's", err, m.Inputs)
+		t.Errorf("owned = %v, inputs %q, want the guest's alone, as its running fork's is the fork service's", err, m.Inputs)
 	}
 }
 

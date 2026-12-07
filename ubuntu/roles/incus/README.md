@@ -40,7 +40,7 @@ A command's `--check` fails where a change is due, and its plan shows the change
 | `state/incus-ufw` | ufw's rules | DHCP in on the bridge, and the routes to and from it. |
 | `state/incus-image` | The image of the guests | Ubuntu's root tarball, with ws's metadata. |
 | `service/incus-sources` | The tables `ws_sources` and `ws_guest_out` | What a guest may not claim as its source, and a floor that no guest but the VPN's reaches. No forward leaves by `ikeward0` but the VPN's guest's and its forks'. No guest reaches a floor by the uplink. |
-| `state/incus-owned` | The sets `owned4` and `vpn4` | Each guest's and running fork's addresses, with the port of its NIC, and the VPN's guest's and its forks'. |
+| `state/incus-owned` | The sets `owned4` and `vpn4` | Each guest's addresses, with the port of its NIC, and the VPN's guest's. A fork's are the fork service's. |
 | `state/incus-guests` | Each guest of `WS_INCUS_GUESTS` | Its directory of sockets on the host, its Docker and claude volumes, and its instance, launched or edited, and started. After the last guest, no ACL on the bridge. |
 
 The first five run in that order: the profile names the ACLs, the bridge and the pool. ufw's rules
@@ -143,9 +143,10 @@ A fork's port is `ws-fN`, N its id less 900000. The fork service adds its addres
 `owned4` as it starts, and destroys them at its stop ([The host's
 tables](../fork/README.md#the-hosts-tables)). The file ends with an include of the service's own,
 `/run/ws/forks/sets/forks.nft`, which holds each running fork's members. So a reload refills the
-sets with them in one transaction. A boot finds no file, which is no error. `state/incus-owned`
-reads the sets, then the instances, and wants each running fork's members. A fork not yet running
-loses them until its start ends. It destroys one, which a fork's own stop may have done.
+sets with them in one transaction. A boot finds no file, which is no error. The service alone
+writes a fork's members: `state/incus-owned` reads the sets, then the instances, and leaves each
+element whose address a fork's NIC holds. It destroys any other that no guest holds, as a crash of
+the service may leave one, and passes where a fork's stop took it first.
 
 ## ufw
 
