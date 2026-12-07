@@ -9,9 +9,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// exitUsage is the exit code of a request that does not read, as sysexits.h gives it.
-const exitUsage = 64
-
 // Call is what an operation runs with: its caller, the tree as the dispatcher read it, nil for an
 // operation that needs none, and the service. The caller comes from the listener, never from the
 // request.
@@ -55,7 +52,7 @@ func Handle[T any](name string, s Scope, names func(*T) []*string, run func(*Cal
 	return Operation{Name: name, Scope: s, needsTree: true, serve: func(c *Call, raw json.RawMessage) (any, error) {
 		var args T
 		if err := wire.Decode(raw, &args); err != nil {
-			return nil, fail("bad-request", exitUsage, "the arguments of %s do not read: %v", name, err)
+			return nil, fail("bad-request", wire.ExitUsage, "the arguments of %s do not read: %v", name, err)
 		}
 		var named []string
 		if names != nil {

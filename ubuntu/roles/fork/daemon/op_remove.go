@@ -10,10 +10,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// exitGuarded is the exit code of a removal that the guard or the fork's own forks refuse, which a
-// flag overrides.
-const exitGuarded = 3
-
 // removeOpBound bounds a removal: its checks, the starts of the forks that a stop outside left
 // unchecked, and the removals of a subtree.
 const removeOpBound = 30 * time.Minute
@@ -38,7 +34,7 @@ func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wir
 	var reply wire.RemoveReply
 	err := s.holdSubtree(ctx, args.Name, func(tree *Tree, names []string) error {
 		if kids := tree.Children(args.Name); len(kids) > 0 && !args.Tree {
-			return fail("has-forks", exitGuarded, "%s holds forks of its own: %s. --tree removes them with it", args.Name, strings.Join(kids, ", "))
+			return fail("has-forks", wire.ExitGuarded, "%s holds forks of its own: %s. --tree removes them with it", args.Name, strings.Join(kids, ", "))
 		}
 		if args.Check {
 			reply = wire.RemoveReply{Forks: names, Guarded: s.guarded(ctx, tree, names)}
@@ -46,14 +42,14 @@ func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wir
 		}
 		if !args.Force {
 			if work := s.guarded(ctx, tree, names); len(work) > 0 {
-				return fail("guarded", exitGuarded, "%s. --force removes it with its work", DescribeWork(work))
+				return fail("guarded", wire.ExitGuarded, "%s. --force removes it with its work", DescribeWork(work))
 			}
 		}
 		removed, err := s.removeAll(ctx, names)
 		if err != nil && len(removed) > 0 {
 			// A failure carries no reply, so it names the forks gone, and the journal its cause.
 			s.Log("fork: " + err.Error())
-			return fail("internal", exitSoftware, "removed %s, then the service failed: its journal says why", strings.Join(removed, ", "))
+			return fail("internal", wire.ExitSoftware, "removed %s, then the service failed: its journal says why", strings.Join(removed, ", "))
 		}
 		reply.Forks = removed
 		return err
@@ -138,7 +134,7 @@ func (s *Service) lockSubtree(ctx context.Context, name string) (*Tree, []string
 		}
 	}
 	unlock()
-	return nil, nil, nil, fail("busy", exitTempFail, "the forks below %s kept changing: try again", name)
+	return nil, nil, nil, fail("busy", wire.ExitTempFail, "the forks below %s kept changing: try again", name)
 }
 
 // hold marks the forks as removed, so that no create counts or picks one or returns its label. It
@@ -147,7 +143,7 @@ func (c *creates) hold(names []string) (release func(), err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if i := slices.IndexFunc(names, func(n string) bool { return c.removing[n] }); i >= 0 {
-		return nil, fail("busy", exitTempFail, "%s is being removed already", names[i])
+		return nil, fail("busy", wire.ExitTempFail, "%s is being removed already", names[i])
 	}
 	if c.removing == nil {
 		c.removing = map[string]bool{}

@@ -126,7 +126,7 @@ func (sub guestSubtree) remove(ctx context.Context, forks guestForks, name strin
 // goneFork tells a fork that went since the list, as the guest runs on: no fault of the removal.
 func goneFork(err error) bool {
 	var fail *client.Error
-	return errors.As(err, &fail) && fail.Fail.Code == "not-found"
+	return errors.As(err, &fail) && fail.Fail.Code == wire.CodeNotFound
 }
 
 // removeLeft removes the forks of a guest that is gone, which a sweep after it failed to remove, so

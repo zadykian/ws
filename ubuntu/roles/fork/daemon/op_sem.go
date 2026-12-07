@@ -15,12 +15,12 @@ func semRunOp() Operation {
 		defer lease.Release()
 		if err := c.Svc.sems.Wait(c.Ctx, lease, c.Note); err != nil {
 			if c.Ctx.Err() != nil {
-				return nil, fail("gone", exitSoftware, "the client closed before its turn")
+				return nil, fail("gone", wire.ExitSoftware, "the client closed before its turn")
 			}
 			return nil, err
 		}
 		if err := c.Send(wire.TypeGranted, nil); err != nil {
-			return nil, fail("gone", exitSoftware, "the client closed as its turn came")
+			return nil, fail("gone", wire.ExitSoftware, "the client closed as its turn came")
 		}
 		<-c.Ctx.Done()
 		return struct{}{}, nil

@@ -53,7 +53,7 @@ func newSemaphores(now func() time.Time) *Semaphores {
 // errSemUnknown is the fail of a name that WS_SEMAPHORES lacks: the command does not run, so that a
 // name mistyped never runs past every count.
 func errSemUnknown(name string) error {
-	return fail("sem-unknown", exitSoftware, "WS_SEMAPHORES names no semaphore %q, so the command did not run", name)
+	return fail("sem-unknown", wire.ExitSoftware, "WS_SEMAPHORES names no semaphore %q, so the command did not run", name)
 }
 
 // SetCounts takes the counts of a read of WS_SEMAPHORES, for the leases taken after it. A lowered
