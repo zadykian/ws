@@ -162,9 +162,8 @@ func (s *Service) makeRoom(ctx context.Context, victim string) error {
 	if victim == "" {
 		return nil
 	}
-	lock := s.execs.forkLock(victim)
-	lock.Lock()
-	defer lock.Unlock()
+	unlock := s.execs.locks.Lock(victim)
+	defer unlock()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return err
