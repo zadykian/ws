@@ -215,8 +215,12 @@ func TestModuleDefinesReenterOnTheGuestAlone(t *testing.T) {
 	if at := strings.Index(text, `name = "ws_forked_claude"`); at < 0 || at > opens {
 		t.Errorf("ws_forked_claude sits at %d, want it before the test at %d: the Mac has it", at, opens)
 	}
-	// The three are the definition and the call that opens each action.
-	if strings.Count(text, "ws.guest()") != 3 || !strings.Contains(text, "user_id") {
-		t.Error("each action calls ws.guest(), which reads the shell's user_id")
+	// The two are the definition and the call that opens the forked action. The re-entry runs on a
+	// guest alone, whose panes are root's, so it calls none.
+	if strings.Count(text, "ws.guest(") != 2 || !strings.Contains(text, "user_id") {
+		t.Error("the forked action alone calls ws.guest, which reads the shell's user_id")
+	}
+	if n := strings.Count(text, "pcall(rex.block.call"); n != 1 {
+		t.Errorf("the module reads the pane's process at %d sites, want one: ws.process, which a press reads once", n)
 	}
 }
