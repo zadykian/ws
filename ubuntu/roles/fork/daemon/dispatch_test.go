@@ -27,7 +27,9 @@ func TestEveryOperationDeclaresItsScope(t *testing.T) {
 }
 
 // foreignForms says how an operation on a subtree takes a name: each one an issue adds has a form.
-var foreignForms = map[string]func(name string) json.RawMessage{}
+var foreignForms = map[string]func(name string) json.RawMessage{
+	wire.OpExec: func(name string) json.RawMessage { return json.RawMessage(`{"name":"` + name + `"}`) },
+}
 
 // Each operation on a subtree refuses a sibling's name, as it refuses a missing one, before its code
 // runs. An operation that has no form here fails the test, so a new one cannot skip the check.
