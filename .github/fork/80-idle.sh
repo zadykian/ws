@@ -6,6 +6,8 @@ set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
 . "$(dirname "$0")/lib.sh"
+# shellcheck source=ubuntu/checks/ws-sha.sh
+. "$(dirname "$0")/../../ubuntu/checks/ws-sha.sh"
 
 values=/etc/ws/values.yml
 tmp=$(mktemp -d)
@@ -27,10 +29,6 @@ absent() {
 }
 # The idle watch is slow, so waits polls every 5 seconds.
 WAITS_STEP=5
-# same_ws says whether the fork's ws is the host's, by their SHA-256.
-same_ws() {
-    [ "$(incus exec "$1" -- sha256sum /usr/local/bin/ws | cut -d ' ' -f 1)" = "$(sha256sum </usr/local/bin/ws | cut -d ' ' -f 1)" ]
-}
 # guest_err runs ws's fork command in ci off a terminal and keeps its stderr in $tmp/err.
 guest_err() {
     call incus exec -T ci -- /usr/local/bin/ws ubuntu guest fork "$@" </dev/null 2>"$tmp/err" >/dev/null
