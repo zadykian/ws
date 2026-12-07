@@ -22,16 +22,9 @@ gone() {
 }
 trap gone EXIT
 
-# waits SECONDS COMMAND... runs the command 2 seconds apart until it passes or the time is out. The
-# fork's start and its log each wait as long as boot does, 900 seconds, and each other step 240.
-waits() {
-    local end=$((SECONDS + $1))
-    shift
-    while ! "$@"; do
-        [ "$SECONDS" -lt "$end" ] || return 1
-        sleep 2
-    done
-}
+# waits polls every 2 seconds. The fork's start and its log each wait as long as boot does, 900
+# seconds, and each other step 240.
+WAITS_STEP=2
 # in_tmp holds where the pane's shell has started in /tmp, as Rex's process method reads it.
 in_tmp() { rex_ci block call -b "$block" process | grep -E '"cwd": ?"/tmp"' >/dev/null; }
 listed() { rex_ci ls | awk -v label="$label" '$1 == label { found = 1 } END { exit !found }'; }
