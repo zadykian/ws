@@ -37,14 +37,8 @@ settled() {
     state=$(in_at "$1" systemctl --user -M root@ is-system-running 2>/dev/null) || true
     [ "$state" = running ] || [ "$state" = degraded ]
 }
-# manager_up waits up to 2 minutes for it, which lingering starts at the fork's boot.
-manager_up() {
-    for _ in $(seq 60); do
-        settled "$1" && return 0
-        sleep 2
-    done
-    return 1
-}
+# waits polls every 2 seconds.
+WAITS_STEP=2
 # marked holds where the instance $1 holds /etc/ws/fork with its own name, 0444, root's.
 marked() {
     [ "$(in_at "$1" cat /etc/ws/fork)" = "$1" ] && [ "$(in_at "$1" stat -c '%a %U %G' /etc/ws/fork)" = '444 root root' ]
@@ -81,7 +75,7 @@ must "m1 holds the mark with its own name" marked "$m1"
 must "m2 holds the mark with its own name, not m1's" marked "$m2"
 must "ci holds no mark" exits 1 ci test -e /etc/ws/fork
 
-must "root's manager in m1 starts within 2 minutes" manager_up "$m1"
+must "root's manager in m1 starts within 2 minutes" waits 120 settled "$m1"
 must "root's rex.socket in m1 is skipped by its condition" skipped "$m1" rex.socket
 must "root's rex.socket in m1 stays enabled" prints enabled "$m1" systemctl --user -M root@ is-enabled rex.socket
 must "starting root's rex.service in m1 exits 0" in_at "$m1" systemctl --user -M root@ start rex.service
