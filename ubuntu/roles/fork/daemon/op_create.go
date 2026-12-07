@@ -15,6 +15,15 @@ const createBound = 30 * time.Minute
 // maxDir is the longest directory that a create keeps, as Linux's PATH_MAX.
 const maxDir = 4096
 
+// checkDir refuses a directory that is not an absolute path of maxDir bytes at most, empty for none.
+// Create and exec both check by it, so that the two take the same directories.
+func checkDir(dir string) error {
+	if dir != "" && (!filepath.IsAbs(dir) || strings.ContainsRune(dir, 0) || len(dir) > maxDir) {
+		return fail("bad-request", exitUsage, "the directory is not an absolute path of %d bytes at most", maxDir)
+	}
+	return nil
+}
+
 // createOp is create: a fork of the caller, which it makes stopped, or the caller's fork that holds
 // the label. A label takes a name's form, as it stands where a name does, but not a fork's, so that
 // no word names two forks.
@@ -26,8 +35,8 @@ func createOp() Operation {
 		if handles.IsForkName(args.Label) {
 			return nil, fail("bad-request", exitUsage, "the label %q ends in a dash and digits, the form of a fork's name, PARENT-N", args.Label)
 		}
-		if args.Dir != "" && (!filepath.IsAbs(args.Dir) || strings.ContainsRune(args.Dir, 0) || len(args.Dir) > maxDir) {
-			return nil, fail("bad-request", exitUsage, "the directory is not an absolute path of %d bytes at most", maxDir)
+		if err := checkDir(args.Dir); err != nil {
+			return nil, err
 		}
 		return c.Svc.Create(c.Ctx, c.Caller.Name, args.Label, args.Dir)
 	})
