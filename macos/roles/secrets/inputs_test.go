@@ -31,11 +31,11 @@ func withRoles(names []string, files map[string]string) *effecttest.Machine {
 
 func TestInputsTakeEachEnvOnce(t *testing.T) {
 	m := withRoles([]string{"devtools", "ikeward", "shell"}, map[string]string{
-		"devtools": "[bootstrap.secrets]\n# gh's token.\nWS_GITHUB_TOKEN = { env = \"WS_GITHUB_TOKEN\", allow_empty = true }\n\n" +
-			"[bootstrap.files.\"/etc/ws/gh-token\"]\ntemplate = true\ncontent = '{{ secret(name=\"WS_GITHUB_TOKEN\") }}'\n",
+		"devtools": "[bootstrap.secrets]\n# The App's key.\nWS_GITHUB_APP_PRIVATE_KEY = { env = \"WS_GITHUB_APP_PRIVATE_KEY\", allow_empty = true }\n\n" +
+			"[bootstrap.files.\"/etc/ws/app-key\"]\ntemplate = true\ncontent = '{{ secret(name=\"WS_GITHUB_APP_PRIVATE_KEY\") }}'\n",
 		"ikeward": "[bootstrap.secrets]\nWS_IKEWARD_PASSWORD = \"WS_IKEWARD_PASSWORD\"\n" +
 			"WS_IKEWARD_P12 = { env = \"WS_IKEWARD_P12\", allow_empty = true }\n",
-		"shell": "[bootstrap.secrets]\ngh = { env = \"WS_GITHUB_TOKEN\", allow_empty = true }\n",
+		"shell": "[bootstrap.secrets]\ngh = { env = \"WS_GITHUB_APP_PRIVATE_KEY\", allow_empty = true }\n",
 	})
 	m.Files[roles+"/README.md"] = []byte("# roles\n")
 	got, err := secrets.Inputs(m, roles)
@@ -43,7 +43,7 @@ func TestInputsTakeEachEnvOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	// One string, as a scan for secrets reads a quoted name after a token's as a key.
-	want := strings.Fields("WS_GITHUB_TOKEN WS_IKEWARD_P12 WS_IKEWARD_PASSWORD")
+	want := strings.Fields("WS_GITHUB_APP_PRIVATE_KEY WS_IKEWARD_P12 WS_IKEWARD_PASSWORD")
 	if !slices.Equal(got, want) {
 		t.Errorf("Inputs gives %v, want %v", got, want)
 	}

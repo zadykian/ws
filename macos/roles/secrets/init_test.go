@@ -85,7 +85,7 @@ func count(calls []string, prefix string) int {
 }
 
 func TestInitFirstRunLandsBothRecipientsAndEmptyInputs(t *testing.T) {
-	m := initMac(startTitle, startBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_TOKEN")
+	m := initMac(startTitle, startBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY")
 	backup := newBackup(t)
 	i, out := initOn(m, strings.NewReader("\n"), backup)
 	if err := i.Run(context.Background()); err != nil {
@@ -98,7 +98,7 @@ func TestInitFirstRunLandsBothRecipientsAndEmptyInputs(t *testing.T) {
 	if err != nil || !bytes.Equal(m.Files[sharedFile], want) {
 		t.Errorf("fnox.toml is\n%s\nwant Start's\n%s", m.Files[sharedFile], want)
 	}
-	for _, name := range []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_TOKEN"} {
+	for _, name := range []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY"} {
 		if count(m.Calls, "run "+fnoxSet+name+" --provider age") != 1 {
 			t.Errorf("init declared %s other than once: %q", name, m.Calls)
 		}
@@ -115,7 +115,7 @@ func TestInitFirstRunLandsBothRecipientsAndEmptyInputs(t *testing.T) {
 }
 
 func TestInitWritesTheBackupsSecretNowhere(t *testing.T) {
-	m := initMac(startTitle, startBody, "WS_GITHUB_TOKEN")
+	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	m.Results[mergeLine] = effecttest.Result{Err: errors.New("merge refused")}
 	backup := newBackup(t)
 	secret := backup.String()
@@ -142,7 +142,7 @@ func TestInitWritesTheBackupsSecretNowhere(t *testing.T) {
 
 func TestInitRemovesTheCloneWhereTheLandingFails(t *testing.T) {
 	for name, line := range map[string]string{"push": pushLine, "check": checksLine, "merge": mergeLine} {
-		m := initMac(startTitle, startBody, "WS_GITHUB_TOKEN")
+		m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 		m.Results[line] = effecttest.Result{Err: errors.New("refused")}
 		if line == checksLine {
 			m.Results[line] = effecttest.Result{Out: []byte(`[{"name":"values","bucket":"fail"}]`)}
@@ -166,7 +166,7 @@ func errString(err error) string {
 }
 
 func TestInitStopsWhereTheBackupIsNotKept(t *testing.T) {
-	m := initMac(startTitle, startBody, "WS_GITHUB_TOKEN")
+	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	i, _ := initOn(m, strings.NewReader(""), newBackup(t))
 	if err := i.Run(context.Background()); err == nil || !strings.Contains(err.Error(), "nothing landed") {
 		t.Errorf("init with no answer gives %v, want an error that nothing landed", err)
@@ -177,7 +177,7 @@ func TestInitStopsWhereTheBackupIsNotKept(t *testing.T) {
 }
 
 func TestInitNeedsTheTools(t *testing.T) {
-	m := initMac(startTitle, startBody, "WS_GITHUB_TOKEN")
+	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	delete(m.Files, "/usr/local/bin/fnox")
 	i, _ := initOn(m, strings.NewReader("\n"), newBackup(t))
 	err := i.Run(context.Background())

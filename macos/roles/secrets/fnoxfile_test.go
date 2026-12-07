@@ -34,7 +34,7 @@ backup = "` + backupKey + `"
 ws-a = "` + hostRecipient + `"
 
 [secrets]
-WS_GITHUB_TOKEN= { provider = "age", value = "YWdl" }
+WS_GITHUB_APP_PRIVATE_KEY= { provider = "age", value = "YWdl" }
 OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT= { provider = "age", value = "YWdl" }
 `
 
@@ -76,7 +76,7 @@ func TestReadConfigTakesFnoxsInlineSecrets(t *testing.T) {
 	if conf.Recipients["ws-a"] != hostRecipient || len(conf.Recipients) != 3 {
 		t.Errorf("ReadConfig gives the recipients %v, want nano, backup and ws-a", conf.Recipients)
 	}
-	if want := []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_TOKEN"}; !slices.Equal(conf.Secrets, want) {
+	if want := []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY"}; !slices.Equal(conf.Secrets, want) {
 		t.Errorf("ReadConfig gives the secrets %v, want %v", conf.Secrets, want)
 	}
 

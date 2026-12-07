@@ -38,6 +38,10 @@ const (
 	serviceUnit    = unitsDir + "/ws-git-proxy@.service"
 )
 
+// AppKeyVar is the host's secret input that holds the GitHub App's private key, whole: its PEM has
+// newlines. The secrets role seals it as GitHubAppKey.
+const AppKeyVar = "WS_GITHUB_APP_PRIVATE_KEY"
+
 // Allow is the variable of the private guest's drop-in that names the ranges its git proxy dials
 // though private: the VPN's floors.
 const Allow = "WS_GIT_PROXY_ALLOW"
