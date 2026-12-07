@@ -60,8 +60,8 @@ func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil || !up {
 		return []resource.Change{push{p}}, err
 	}
-	out, err := execIn(ctx, p.M, probeTimeout, p.Guest, sumScript, p.To)
-	if code, ok := exitCode(err); ok && code == missing {
+	out, err := execIn(ctx, p.M, probeTimeout, p.Guest, SumScript, p.To)
+	if code, ok := exitCode(err); ok && code == Missing {
 		return []resource.Change{push{p}}, nil
 	}
 	if err != nil {
