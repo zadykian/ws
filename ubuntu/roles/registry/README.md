@@ -97,7 +97,7 @@ which is the quota whole. A dataset past 80% has its units stopped, as a registr
 in memory, and what is below its mount removed, the mount kept. Then the units start, even where
 the removal failed. The builds after a wipe are cold, and a mirror pulls again from its registry.
 A run by hand wipes only past the mark, as the timer does. It takes the mirrors' units from
-`WS_REGISTRY`, so run setup after an edit of the list, before the next wipe.
+`mirrors.toml`, as setup last wrote it, so an edit of the list changes nothing before setup.
 
 A dataset passes 80% during a build, and a full one fails each push until the next run, so the
 period is 15 minutes. The wipe is by size, never by age: the registry has no clock of use to read.
