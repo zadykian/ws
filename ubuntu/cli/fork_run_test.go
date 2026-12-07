@@ -6,11 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/spf13/cobra"
 
+	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
@@ -114,5 +116,22 @@ func TestForkExitCodeIsCMDs(t *testing.T) {
 	status, out, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "exec", "lab-1", "--", "false", "--")
 	if status != 7 || out != `["false","--"]` || errs != "" || len(s.creates) != 0 || s.execs[0].Name != "lab-1" || s.execs[0].Dir != "" {
 		t.Errorf("status %d, out %q, errs %q, creates %+v, execs %+v", status, out, errs, s.creates, s.execs)
+	}
+}
+
+// The guest's command fork runs ws's fork run, with its arguments whole.
+func TestForkCommandRunsForkRun(t *testing.T) {
+	text, err := os.ReadFile("../roles/fork/files/fork")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(text)), "\n")
+	last := strings.Fields(lines[len(lines)-1])
+	if len(last) != 7 || last[0] != "exec" || last[1] != "/usr/local/bin/ws" || last[6] != `"$@"` {
+		t.Fatalf("the last line %q runs no ws with the arguments", last)
+	}
+	root := enginecli.Root(clitest.Env(), Command(clitest.Env()))
+	if c, rest, err := root.Find(last[2:6]); err != nil || len(rest) != 0 || c.CommandPath() != "ws ubuntu guest fork run" {
+		t.Errorf("%q finds %v, %q, %v", last[2:6], c, rest, err)
 	}
 }

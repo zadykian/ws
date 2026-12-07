@@ -1,0 +1,12 @@
+# fork's lines for every guest: nc, which a ProxyCommand runs in a fork to
+# reach its sshd.
+[bootstrap.packages]
+"apt:netcat-openbsd" = "latest"
+
+# fork on a guest's PATH, so that an agent's skill and a person type one word for a fork's command.
+[bootstrap.files."/usr/local/bin/fork"]
+source = "files/fork"
+owner = "root"
+group = "root"
+mode = "0755"
+phase = "post-packages"
