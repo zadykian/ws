@@ -12,11 +12,7 @@ func markPart(s *Service) Part {
 	return Part{
 		Name: "mark",
 		Created: func(ctx context.Context, f Fork) error {
-			bounded, cancel := context.WithTimeout(ctx, editLimit)
-			defer cancel()
-			_, err := s.M.RunInput(bounded, []byte(f.Name+"\n"), "incus", "file", "push",
-				"--uid", "0", "--gid", "0", "--mode", "0444", "-", f.Name+handles.ForkMark)
-			return err
+			return pushText(ctx, s.M, f.Name+handles.ForkMark, f.Name+"\n")
 		},
 	}
 }

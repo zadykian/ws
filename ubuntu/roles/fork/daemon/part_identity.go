@@ -75,9 +75,5 @@ func newMachineID(ctx context.Context, s *Service, name string) error {
 	if _, err := rand.Read(id); err != nil {
 		return err
 	}
-	bounded, cancel := context.WithTimeout(ctx, editLimit)
-	defer cancel()
-	_, err := s.M.RunInput(bounded, []byte(hex.EncodeToString(id)+"\n"), "incus", "file", "push",
-		"--uid", "0", "--gid", "0", "--mode", "0444", "-", name+"/etc/machine-id")
-	return err
+	return pushText(ctx, s.M, name+"/etc/machine-id", hex.EncodeToString(id)+"\n")
 }
