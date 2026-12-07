@@ -2,6 +2,8 @@
 # What the fork cases share, which each NN-*.sh sources and never runs: the must of
 # case-checks.sh and the bound, 60 seconds, on each call.
 
+# shellcheck disable=SC2154 # the functions at the end read label, fork and tmp, which a case sets
+
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../case-checks.sh"
 
@@ -43,17 +45,61 @@ purge() {
 }
 # rex_ci runs rex in ci as root with no session's env: Rex finds root's socket by the uid.
 rex_ci() { call incus exec ci -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin rex "$@"; }
-# stand_in puts a claude of no login in ci, which a fork clones. It logs its host, directory,
-# REX_AUTOSTART and arguments to /root/stand-in.log, then waits up to 10 minutes for /root/stand-in.stop.
+# stand_in [-r PROJECT] [-w] puts a claude of no login in ci, which a fork clones. It prints a line and
+# appends it to /root/stand-in.log. The line holds host, directory, REX_AUTOSTART, arguments and id.
+# With -r it opens the transcript PROJECT/ID.jsonl under ci's projects, and runs the SessionStart
+# hook's command as claude does. With -w it waits up to 10 minutes for /root/stand-in.stop, and
+# without, it exits with the hook's code, which case 92's steps read.
 stand_in() {
-    call incus exec ci -- sh -c 'cat >/usr/local/bin/claude && chmod 755 /usr/local/bin/claude' <<'SH'
-#!/bin/sh
-printf 'host=%s pwd=%s auto=%s args=%s\n' "$(hostname)" "$(pwd -P)" "${REX_AUTOSTART-unset}" "$*" >>/root/stand-in.log
+    local project='' hold=''
+    while [ $# -gt 0 ]; do
+        case $1 in
+        -r) project=$2 && shift ;;
+        -w) hold=1 ;;
+        esac
+        shift
+    done
+    {
+        printf '#!/bin/sh\nproject=%s hold=%s\n' "$project" "$hold"
+        cat <<'SH'
+id= rc=0
+[ "$1" = --resume ] && id=$2
+[ -n "$id" ] || id=$(cat /proc/sys/kernel/random/uuid)
+if [ -n "$project" ]; then
+    mkdir -p "/root/.claude/projects/$project"
+    : >>"/root/.claude/projects/$project/$id.jsonl"
+    printf '{"session_id":"%s","cwd":"%s","source":"startup"}' "$id" "$(pwd -P)" |
+        /usr/local/bin/ws ubuntu guest claude record || rc=$?
+fi
+printf 'host=%s pwd=%s auto=%s args=%s id=%s\n' "$(hostname)" "$(pwd -P)" "${REX_AUTOSTART-unset}" "$*" "$id" |
+    tee -a /root/stand-in.log
+[ -n "$hold" ] || exit "$rc"
 for _ in $(seq 300); do
     [ -e /root/stand-in.stop ] && exit 0
     sleep 2
 done
 SH
+    } | call incus exec ci -- sh -c 'cat >/usr/local/bin/claude && chmod 755 /usr/local/bin/claude'
 }
-# drop_stand_in takes the stand-in out of ci.
-drop_stand_in() { call incus exec ci -- rm -f /usr/local/bin/claude || true; }
+# drop_stand_in takes the stand-in and its log out of ci, whose later forks would clone the log.
+drop_stand_in() { call incus exec ci -- rm -f /usr/local/bin/claude /root/stand-in.log || true; }
+# The functions of the cases that start a session over the stand-in (93, 94) read the case's globals
+# label, fork and tmp, and their callers set them.
+# launched runs the Rex action, with the arguments given, and sets label to the label it prints.
+launched() { label=$(rex_ci "do" ws_forked_claude "$@" --json | tr -d '"'); }
+# forked sets fork to the name of the fork that holds the label, not name: must's local name
+# would hide a global one.
+forked() { fork=$(labelled "$label") && [ -n "$fork" ]; }
+# log prints the stand-in's log in the fork $1.
+log() { guest_fork exec "$1" -- cat /root/stand-in.log; }
+logged() { log "$fork" >"$tmp/log" 2>/dev/null && [ -s "$tmp/log" ]; }
+# removed fails where the list fails, which would show no fork too.
+removed() {
+    guest_fork list >"$tmp/list" 2>/dev/null &&
+        ! awk -v label="$label" '$3 == label { found = 1 } END { exit !found }' "$tmp/list"
+}
+# unlabelled holds where the pane has dropped its fork label, as the line's tail renames it.
+unlabelled() {
+    rex_ci block ls -s "$label" --json >"$tmp/blocks" &&
+        ! grep -qF "fork:$label" "$tmp/blocks" && grep -qF '"shell"' "$tmp/blocks"
+}
