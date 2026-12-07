@@ -26,8 +26,8 @@ must "a command on a terminal gets one" bash -c "$(declare -f boot); boot incus 
 head -c 1048576 /dev/urandom >"$tmp/in"
 must "1 MiB passes through cat whole" bash -c "$(declare -f in_fork boot); name=$name
     in_fork cat <$tmp/in >$tmp/out && cmp $tmp/in $tmp/out"
-must "the exit code is the command's" bash -c "$(declare -f in_fork boot); name=$name
-    rc=0; in_fork sh -c 'exit 7' || rc=\$?; [ \$rc = 7 ]"
+must "the exit code is the command's" bash -c "$(declare -f in_fork boot exits); name=$name
+    exits 7 in_fork sh -c 'exit 7'"
 must "the fork stops" call incus stop "$name"
 must "an exec starts a stopped fork" bash -c "$(declare -f in_fork boot); name=$name
     in_fork true && incus list '^$name\$' --format csv --columns s | grep -qx RUNNING"
