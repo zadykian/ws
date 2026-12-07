@@ -132,6 +132,19 @@ func (t *Tree) Depth(name string) int {
 	return depth
 }
 
+// Top returns the listed guest above name, or the highest instance above it that the tree holds.
+func (t *Tree) Top(name string) string {
+	at := name
+	for range maxWalk {
+		p := t.nodes[at].State.Parent
+		if _, ok := t.nodes[p]; !ok || p == "" {
+			break
+		}
+		at = p
+	}
+	return at
+}
+
 // Reader reads the tree from Incus and keeps it for a short time, as a burst of calls would
 // each list every instance. A write of the service drops it.
 type Reader struct {
