@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -15,6 +14,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
 // runService is a fork service that makes the fork lab-1, and runs each exec by writing its
@@ -28,36 +28,10 @@ type runService struct {
 }
 
 func (s *runService) listen(t *testing.T) string {
-	dir, err := os.MkdirTemp("", "fk")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	path := filepath.Join(dir, "s.sock")
-	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = ln.Close() })
-	go func() {
-		for {
-			conn, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			s.answer(t, conn)
-		}
-	}()
-	return path
+	return wiretest.Serve(t, func(conn net.Conn, req wire.Request) { s.answer(t, conn, req) })
 }
 
-func (s *runService) answer(t *testing.T, conn net.Conn) {
-	defer func() { _ = conn.Close() }()
-	frame, err := wire.ReadFrame(conn, wire.MaxRequest)
-	var req wire.Request
-	if err != nil || wire.Decode(frame.Payload, &req) != nil {
-		return
-	}
+func (s *runService) answer(t *testing.T, conn net.Conn, req wire.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var data any
