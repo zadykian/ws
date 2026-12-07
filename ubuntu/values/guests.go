@@ -23,8 +23,6 @@ var (
 	guestName    = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
 	forkPortName = regexp.MustCompile(`^f[0-9]+$`)
 	forkName     = regexp.MustCompile(`-[0-9]+$`)
-	// guestSize is a size that Incus reads as a whole number of binary units.
-	guestSize = regexp.MustCompile(`^[1-9][0-9]*(MiB|GiB|TiB)$`)
 )
 
 // Guest is a guest that the host runs, with the limits that Incus holds it to. Its other values
@@ -172,7 +170,7 @@ func (g Guest) check(bridge netip.Prefix) error {
 		problems = append(problems, fmt.Sprintf("cpu is %d, not a number of cores from 1.", g.CPU))
 	}
 	for _, f := range []struct{ field, size string }{{"memory", g.Memory}, {"disk", g.Disk}, {"docker", g.Docker}} {
-		if !guestSize.MatchString(f.size) {
+		if !validSize(f.size) {
 			problems = append(problems, fmt.Sprintf("%s is %q, not a whole number of MiB, GiB or TiB, as 8GiB.", f.field, f.size))
 		}
 	}

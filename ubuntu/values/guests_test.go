@@ -52,6 +52,7 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		"a zero disk":          {strings.Replace(good, "200GiB", "0GiB", 1), "disk"},
 		"no docker":            {strings.Replace(good, ", docker: 90GiB", "", 1), "docker"},
 		"a docker in percent":  {strings.Replace(good, "90GiB", "50%", 1), "docker"},
+		"a disk past int64":    {strings.Replace(good, "200GiB", "9999999999TiB", 1), "disk"},
 		"a zero docker":        {strings.Replace(good, "90GiB", "0GiB", 1), "docker"},
 	} {
 		data := "WS_INCUS_GUESTS:\n  - {" + tc.guest + "}\n"

@@ -2,7 +2,6 @@ package values
 
 import (
 	"fmt"
-	"math"
 	"regexp"
 	"slices"
 	"strconv"
@@ -61,8 +60,6 @@ var (
 	// mirrorName is a DNS name of two labels or more, in lower case. Its last label starts with a
 	// letter, so that no IPv4 address is a name: a mirror never reaches a private address by one.
 	mirrorName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$`)
-	// mirrorSize is a whole number and a binary unit.
-	mirrorSize = regexp.MustCompile(`^([1-9][0-9]{0,9})(MiB|GiB|TiB)$`)
 )
 
 // dockerHub is the name that Docker's client gives Docker Hub, whose registry is another host.
@@ -92,20 +89,6 @@ func (r Registry) MirrorBytes() int64 {
 func (r Registry) CacheBytes() int64 {
 	n, _ := sizeBytes(r.Cache)
 	return n
-}
-
-// sizeBytes returns a size in bytes, and whether the size fits int64.
-func sizeBytes(size string) (int64, bool) {
-	m := mirrorSize.FindStringSubmatch(size)
-	if m == nil {
-		return 0, false
-	}
-	n, _ := strconv.ParseInt(m[1], 10, 64)
-	shift := map[string]int{"MiB": 20, "GiB": 30, "TiB": 40}[m[2]]
-	if n > math.MaxInt64>>shift {
-		return 0, false
-	}
-	return n << shift, true
 }
 
 // IsMirrorName reports whether name is a registry's name that WS_REGISTRY takes.
