@@ -8,10 +8,11 @@ run-name: words ${{ github.event.pull_request.number || github.event.issue.numbe
 # body. The list is the secret FORBIDDEN_WORDS. The log says where a word is and never what, as
 # .github/words-check.sh does. No step has the text in its env, which the runner prints.
 #
-# It runs on a pull request from a branch of this repository and on an issue the owner opened. A
-# stranger's text is not checked: the run's public result would show whether a guessed word is
-# listed. A skipped job passes a required check. The trigger is pull_request, never
-# pull_request_target, which would run with the secret on a stranger's code.
+# It runs on a pull request from a branch of this repository and on an issue the owner or the bot
+# of the owner's App zadykian opened. A stranger's text, another App's too, is not checked: the
+# run's public result would show whether a guessed word is listed. A skipped job passes a
+# required check. The trigger is pull_request, never pull_request_target, which would run with the
+# secret on a stranger's code.
 
 on:
   pull_request:
@@ -28,7 +29,7 @@ permissions: {}
 jobs:
   words:
     # yamllint disable-line rule:line-length
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'issues' && github.event.issue.user.login == github.repository_owner)
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'issues' && (github.event.issue.user.login == github.repository_owner || github.event.issue.user.login == 'zadykian[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
