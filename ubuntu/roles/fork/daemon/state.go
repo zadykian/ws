@@ -36,6 +36,7 @@ type State struct {
 	Parent string
 	Label  string
 	Dirs   []string
+	Seq    int
 }
 
 // ParseState reads the keys of an instance's config.
@@ -43,6 +44,9 @@ func ParseState(config map[string]string) State {
 	s := State{Parent: config[KeyParent], Label: config[KeyLabel]}
 	if id, err := strconv.Atoi(config[KeyID]); err == nil && id > 0 {
 		s.ID = id
+	}
+	if seq, err := strconv.Atoi(config[KeySeq]); err == nil && seq > 0 {
+		s.Seq = seq
 	}
 	if text := config[KeyDirs]; text != "" {
 		if err := json.Unmarshal([]byte(text), &s.Dirs); err != nil {
