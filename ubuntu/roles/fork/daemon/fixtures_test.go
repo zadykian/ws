@@ -25,7 +25,7 @@ func incusList(t *testing.T, all ...held) []byte {
 			config[KeyID] = strconv.Itoa(h.id)
 		}
 		if h.parent != "" {
-			config[KeyParent] = h.parent
+			config[KeyParent], config[KeyBorn] = h.parent, "2026-12-01T10:00:00Z"
 		}
 		if h.label != "" {
 			config[KeyLabel] = h.label

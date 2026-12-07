@@ -121,7 +121,7 @@ func (s *Service) Run(ctx context.Context) error {
 	s.root = &attachment{ln: ln, slots: make(chan struct{}, s.PerListener)}
 	s.mu.Unlock()
 	s.wg.Go(func() { s.accept(s.root, Caller{Root: true}) })
-	tree, err := s.reader.Tree(ctx)
+	tree, err := s.mend(ctx)
 	if err != nil {
 		s.stop()
 		return err
