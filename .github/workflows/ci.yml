@@ -134,12 +134,10 @@ jobs:
           key: ${{ steps.kept.outputs.key }}
       - name: The guest's cases
         run: sudo incus exec ci -- bash /opt/ws/.github/guest-checks.sh
-      # The host's run under its secrets key, whose token is the job's, masked: GitHub's own. The
-      # secrets task's refusals follow on its seed.
+      # The host's run under its secrets key, whose App key is made up and masked. The secrets
+      # task's refusals follow on its seed.
       - name: The secrets key
-        env:
-          WS_CI_TOKEN: ${{ github.token }}
-        run: sudo --preserve-env=WS_CI_TOKEN bash .github/secrets-key-checks.sh
+        run: sudo bash .github/secrets-key-checks.sh
       # Last, as the cases above count on a ci that never restarted.
       - name: Rex across ci's restart
         run: sudo bash .github/rex-restart-checks.sh
