@@ -11,6 +11,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // Parent is the dataset below the pool that holds each registry's own dataset, Mirrors the one that
@@ -32,11 +33,11 @@ type property struct{ name, want string }
 // Datasets returns the datasets of the pool: Parent, which holds no files, the mirrors' and the build
 // cache's. A unit of its own mounts each of the two, and each reserves its size, as a guest's disk
 // does. The pool is Incus's, so it stands before these.
-func Datasets(m effect.Machine, pool string, mirrorBytes, cacheBytes int64) []resource.Resource {
+func Datasets(m effect.Machine, mirrorBytes, cacheBytes int64) []resource.Resource {
 	return []resource.Resource{
-		dataset{m, pool + "/" + Parent, []property{{"canmount", "off"}, {"mountpoint", "none"}}},
-		sized(m, pool+"/"+Mirrors, mirrorBytes),
-		sized(m, pool+"/"+Cache, cacheBytes),
+		dataset{m, handles.Pool + "/" + Parent, []property{{"canmount", "off"}, {"mountpoint", "none"}}},
+		sized(m, handles.Pool+"/"+Mirrors, mirrorBytes),
+		sized(m, handles.Pool+"/"+Cache, cacheBytes),
 	}
 }
 
