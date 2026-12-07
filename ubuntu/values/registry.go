@@ -8,6 +8,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/pelletier/go-toml/v2"
+
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
@@ -30,6 +33,20 @@ const MirrorsFile = "/etc/ws/registry/mirrors.toml"
 // Mirrors is MirrorsFile's form. It holds no credential: a mirror never holds one.
 type Mirrors struct {
 	Mirror []Mirror `toml:"mirror"`
+}
+
+// ReadMirrors returns MirrorsFile as it stands. A missing file is an error that wraps fs.ErrNotExist,
+// so that each reader says what a missing file means to it.
+func ReadMirrors(m effect.Machine) (Mirrors, error) {
+	var got Mirrors
+	data, err := m.ReadFile(MirrorsFile)
+	if err != nil {
+		return got, err
+	}
+	if err := toml.Unmarshal(data, &got); err != nil {
+		return got, fmt.Errorf("%s: %w", MirrorsFile, err)
+	}
+	return got, nil
 }
 
 // Mirror is a mirror of MirrorsFile. It holds its upstream's name and the upstream's server, which

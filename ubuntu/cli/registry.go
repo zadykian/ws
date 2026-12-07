@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 
 	"github.com/spf13/cobra"
 
@@ -63,12 +65,8 @@ func registryWipe(p enginecli.Env, u effect.Units) *cobra.Command {
 			"hand does what the timer does. The registry keeps no time of use, so a wiped dataset starts cold.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			v, err := values.LoadHost(p.Machine, hostVars)
-			if err != nil {
-				return err
-			}
-			file, err := registry.Ports(p.Machine, v.Registry)
-			if err != nil {
+			file, err := values.ReadMirrors(p.Machine)
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
 				return err
 			}
 			term := effect.NewTerminal(c.ErrOrStderr())
