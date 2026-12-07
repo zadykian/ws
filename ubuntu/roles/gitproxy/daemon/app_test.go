@@ -1,0 +1,152 @@
+package daemon
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// clock is a time that the test moves.
+type clock struct{ t time.Time }
+
+func (c *clock) now() time.Time { return c.t }
+
+// The App finds its installation once and mints a token once an hour. It mints the next before the
+// hour ends. Each JWT holds the client ID and ten minutes at most.
+func TestTheAppMintsBeforeTheTokenEnds(t *testing.T) {
+	u := newUpstream(t, ok)
+	rt := u.transport("140.82.112.6")
+	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
+	u.app.expires = clk.t.Add(time.Hour)
+	a := testApp(clk.now)
+	for range 2 {
+		if got, err := a.Token(context.Background(), rt); err != nil || got != testToken {
+			t.Fatalf("Token = %q, %v; want %q", got, err, testToken)
+		}
+	}
+	if u.app.lookups != 1 || u.app.mints != 1 {
+		t.Errorf("%d lookups and %d mints, want one each", u.app.lookups, u.app.mints)
+	}
+	if c := u.app.claims; c.Iss != AppClientID || c.Iat != clk.t.Add(-time.Minute).Unix() || c.Exp-c.Iat > 600 || c.Exp <= clk.t.Unix() {
+		t.Errorf("the JWT's claims are %+v, want the client ID, a start a minute back and ten minutes at most", c)
+	}
+	clk.t = clk.t.Add(54 * time.Minute)
+	u.app.expires = clk.t.Add(time.Hour)
+	if _, err := a.Token(context.Background(), rt); err != nil || u.app.mints != 1 {
+		t.Errorf("at 54 minutes: %v, %d mints, want the first token still", err, u.app.mints)
+	}
+	clk.t = clk.t.Add(2 * time.Minute)
+	if _, err := a.Token(context.Background(), rt); err != nil || u.app.mints != 2 || u.app.lookups != 1 {
+		t.Errorf("past 55 minutes: %v, %d mints, %d lookups, want a second mint and no second lookup", err, u.app.mints, u.app.lookups)
+	}
+}
+
+// Calls at once wait for one another, so one mint serves them all.
+func TestCallsAtOnceMintOnce(t *testing.T) {
+	u := newUpstream(t, ok)
+	rt := u.transport("140.82.112.6")
+	a := testApp(time.Now)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if got, err := a.Token(context.Background(), rt); err != nil || got != testToken {
+				t.Errorf("Token = %q, %v", got, err)
+			}
+		})
+	}
+	wg.Wait()
+	if u.app.mints != 1 {
+		t.Errorf("%d mints, want one", u.app.mints)
+	}
+}
+
+// A failure gives an error that holds no key, JWT, token or body, and the next call tries again,
+// finding the installation anew.
+func TestAFailedMintErrsWithNoSecretAndIsTriedAgain(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(*fakeApp)
+	}{
+		{"no installation", func(f *fakeApp) { f.installations = nil }},
+		{"two installations", func(f *fakeApp) { f.installations = []int64{7, 8} }},
+		{"a refused mint", func(f *fakeApp) { f.failMint = http.StatusForbidden }},
+	}
+	for _, c := range cases {
+		u := newUpstream(t, ok)
+		rt := u.transport("140.82.112.6")
+		u.app.expires = time.Now().Add(time.Hour)
+		c.setup(u.app)
+		a := testApp(time.Now)
+		_, err := a.Token(context.Background(), rt)
+		if err == nil {
+			t.Fatalf("%s: no error", c.name)
+		}
+		for _, secret := range []string{"made-up-body", testToken, string(testKeyPEM()[30:60]), "eyJ"} {
+			if strings.Contains(err.Error(), secret) {
+				t.Errorf("%s: the error %q holds %q", c.name, err, secret)
+			}
+		}
+		before := u.app.lookups
+		u.app.installations = []int64{7}
+		if got, err := a.Token(context.Background(), rt); err != nil || got != testToken || u.app.lookups != before+1 {
+			t.Errorf("%s: then Token = %q, %v after %d lookups, want a token and one more lookup than %d",
+				c.name, got, err, u.app.lookups, before)
+		}
+	}
+}
+
+// A redirect of GitHub's API is no call to follow: the JWT goes to the API alone.
+func TestARedirectOfTheAPIIsNotFollowed(t *testing.T) {
+	u := newUpstream(t, ok)
+	u.app.redirect = true
+	if _, err := testApp(time.Now).Token(context.Background(), u.transport("140.82.112.6")); err == nil || len(u.calls) != 0 {
+		t.Errorf("Token's error = %v after %d calls elsewhere, want an error and none", err, len(u.calls))
+	}
+}
+
+// A JWT of another key is 401, and its error names the status alone.
+func TestAnotherKeyIsRefused(t *testing.T) {
+	u := newUpstream(t, ok)
+	other := testApp(time.Now)
+	k, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other.key = k
+	if _, err := other.Token(context.Background(), u.transport("140.82.112.6")); err == nil || !strings.Contains(err.Error(), "401") {
+		t.Errorf("Token's error = %v, want GitHub's 401", err)
+	}
+}
+
+// ParseApp takes a PKCS#1 RSA key's PEM, with whitespace around it, and no other text. Its error
+// holds no byte of the input.
+func TestParseAppTakesPKCS1Only(t *testing.T) {
+	pkcs8, err := x509.MarshalPKCS8PrivateKey(testKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	good := testKeyPEM()
+	if _, err := ParseApp(append(append([]byte("\n"), good...), "\n\n"...)); err != nil {
+		t.Errorf("a PEM with whitespace around it: %v", err)
+	}
+	for name, in := range map[string][]byte{
+		"empty":    nil,
+		"text":     []byte("made-up-secret-text"),
+		"pkcs8":    pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: pkcs8}),
+		"garbage":  pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: []byte("made-up-secret-text")}),
+		"one line": bytes.ReplaceAll(good, []byte("\n"), []byte(" ")),
+	} {
+		_, err := ParseApp(in)
+		if err == nil || strings.Contains(err.Error(), "made-up-secret-text") {
+			t.Errorf("%s: error %v, want one with no input", name, err)
+		}
+	}
+}

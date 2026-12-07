@@ -28,7 +28,7 @@ func (u unread) Read([]byte) (int, error) {
 }
 
 func TestInitAgainDeclaresTheNewInputsAlone(t *testing.T) {
-	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_TOKEN", "WS_GIT_TOKENS")
+	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
 	m.Files[sharedFile] = []byte(fnoxWrote)
 	m.Files[keyFile] = []byte(stubText)
 	m.Results[statusLine] = effecttest.Result{Out: []byte(" M fnox.toml\n")}
@@ -48,7 +48,7 @@ func TestInitAgainDeclaresTheNewInputsAlone(t *testing.T) {
 }
 
 func TestInitAgainWithNothingNewOpensNothing(t *testing.T) {
-	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_TOKEN")
+	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY")
 	m.Files[sharedFile] = []byte(fnoxWrote)
 	m.Files[keyFile] = []byte(stubText)
 	i, out := initOn(m, unread{t}, nil)
@@ -64,7 +64,7 @@ func TestInitAgainWithNothingNewOpensNothing(t *testing.T) {
 }
 
 func TestInitRefusesAFnoxTomlWithoutBothRecipients(t *testing.T) {
-	m := initMac(inputsTitle, inputsBody, "WS_GITHUB_TOKEN")
+	m := initMac(inputsTitle, inputsBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	m.Files[sharedFile] = []byte(strings.Replace(fnoxWrote, "backup = ", "spare = ", 1))
 	i, _ := initOn(m, unread{t}, nil)
 	err := i.Run(context.Background())
@@ -77,7 +77,7 @@ func TestInitRefusesAFnoxTomlWithoutBothRecipients(t *testing.T) {
 }
 
 func TestInitRefusesWhileItsPullRequestIsOpen(t *testing.T) {
-	m := initMac(startTitle, startBody, "WS_GITHUB_TOKEN")
+	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	m.Results[pullsLine] = effecttest.Result{Out: []byte("ws/add-ws-a-20261119-170000\thttps://github.com/o/n/pull/4\n" +
 		"ws/init-20261119-170000\thttps://github.com/o/n/pull/3\n")}
 	i, out := initOn(m, unread{t}, nil)
@@ -99,7 +99,7 @@ func TestInitRefusesWhileItsPullRequestIsOpen(t *testing.T) {
 }
 
 func TestInitFailsWhereFnoxLeavesFnoxTomlAsItWas(t *testing.T) {
-	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_TOKEN", "WS_GIT_TOKENS")
+	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
 	m.Files[sharedFile] = []byte(fnoxWrote)
 	m.Files[keyFile] = []byte(stubText)
 	m.Results[statusLine] = effecttest.Result{}
