@@ -120,29 +120,14 @@ func (t *Tree) Forks() []string {
 
 // Depth counts the parents above name that the tree holds: a listed guest is 0. A fork whose parent
 // is missing counts up to that gap.
-func (t *Tree) Depth(name string) int {
-	depth := 0
-	for at := name; depth < maxWalk; depth++ {
-		p := t.nodes[at].State.Parent
-		if _, ok := t.nodes[p]; !ok || p == "" {
-			break
-		}
-		at = p
-	}
-	return depth
-}
+func (t *Tree) Depth(name string) int { return len(t.Ancestors(name)) }
 
 // Top returns the listed guest above name, or the highest instance above it that the tree holds.
 func (t *Tree) Top(name string) string {
-	at := name
-	for range maxWalk {
-		p := t.nodes[at].State.Parent
-		if _, ok := t.nodes[p]; !ok || p == "" {
-			break
-		}
-		at = p
+	if up := t.Ancestors(name); len(up) > 0 {
+		return up[len(up)-1]
 	}
-	return at
+	return name
 }
 
 // Reader reads the tree from Incus and keeps it for a short time, as a burst of calls would
