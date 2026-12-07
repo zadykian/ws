@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -16,40 +14,19 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
 // semService grants each sem.run at once and holds its slot until the client closes, and sends
 // back what each request asked.
 func semService(t *testing.T, asked chan<- wire.SemRunRequest) string {
-	dir, err := os.MkdirTemp("", "fk")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	path := filepath.Join(dir, "s.sock")
-	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = ln.Close() })
-	go func() {
-		for {
-			conn, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			frame, _ := wire.ReadFrame(conn, wire.MaxRequest)
-			var req wire.Request
-			var args wire.SemRunRequest
-			_ = json.Unmarshal(frame.Payload, &req)
-			_ = json.Unmarshal(req.Args, &args)
-			asked <- args
-			_ = wire.WriteFrame(conn, wire.TypeGranted, nil)
-			_, _ = conn.Read(make([]byte, 1))
-			_ = conn.Close()
-		}
-	}()
-	return path
+	return wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
+		var args wire.SemRunRequest
+		_ = json.Unmarshal(req.Args, &args)
+		asked <- args
+		_ = wire.WriteFrame(conn, wire.TypeGranted, nil)
+		_, _ = conn.Read(make([]byte, 1))
+	})
 }
 
 // sem run holds NAME's slot while CMD, the words after the dash, runs here with TERM, and exits

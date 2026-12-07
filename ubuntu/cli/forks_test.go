@@ -18,36 +18,16 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/daemon"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
-// forkServer answers each call at a socket in a short directory with the frame that reply gives, and
-// returns the socket's path.
+// forkServer answers each call at a fake service with the frame that reply gives, and returns the
+// socket's path.
 func forkServer(t *testing.T, typ wire.Type, reply any) string {
-	t.Helper()
-	dir, err := os.MkdirTemp("", "fk")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	path := filepath.Join(dir, "s.sock")
-	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = ln.Close() })
-	go func() {
-		for {
-			conn, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			_, _ = wire.ReadFrame(conn, wire.MaxRequest)
-			payload, _ := json.Marshal(reply)
-			_ = wire.WriteFrame(conn, typ, payload)
-			_ = conn.Close()
-		}
-	}()
-	return path
+	return wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
+		payload, _ := json.Marshal(reply)
+		_ = wire.WriteFrame(conn, typ, payload)
+	})
 }
 
 // reply wraps data as a service's reply.
