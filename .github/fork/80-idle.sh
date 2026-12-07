@@ -1,7 +1,7 @@
 #!/bin/bash
-# The fork cases of the idle sweep, and of start and stop. ci's forks run with WS_FORKS idle and
-# keep at a minute. A clean idle fork goes, one with work stops, and a detached process keeps one
-# up. A trap removes the forks and restores the values.
+# The fork cases of the idle sweep, of start and stop, and of the host's ws in a fork. ci's forks
+# run with WS_FORKS idle and keep at a minute. A clean idle fork goes, one with work stops, and a
+# detached process keeps one up. A trap removes the forks and restores the values.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -33,6 +33,10 @@ within() {
         [ "$SECONDS" -lt "$end" ] || return 1
         sleep 5
     done
+}
+# same_ws says whether the fork's ws is the host's, by their SHA-256.
+same_ws() {
+    [ "$(incus exec "$1" -- sha256sum /usr/local/bin/ws | cut -d ' ' -f 1)" = "$(sha256sum </usr/local/bin/ws | cut -d ' ' -f 1)" ]
 }
 # guest_rc runs ws's fork command in ci off a terminal, keeps its stderr in $tmp/err, and prints
 # its exit code.
@@ -74,7 +78,12 @@ must "fork remove refuses it, with exit 3" test "$(guest_rc remove "$i2")" = 3
 sleep $((150 - (SECONDS - made3) > 0 ? 150 - (SECONDS - made3) : 0))
 must "the fork with a detached process still runs" is "$i3" RUNNING
 
+must "i3's ws turns to another" call incus exec "$i3" -- cp /bin/true /usr/local/bin/ws
+must "a reload pushes the host's ws into the running fork" host_forks reload
+must "i3 holds the host's ws again within a minute" within 60 same_ws "$i3"
+must "stopped i2's ws turns to another" call incus file push /bin/true "$i2/usr/local/bin/ws"
 must "fork start starts i2" boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork start "$i2"
+must "i2 holds the host's ws after its start" same_ws "$i2"
 must "fork stop stops i2, where nothing runs" call incus exec ci -- /usr/local/bin/ws ubuntu guest fork stop "$i2"
 must "i2 is stopped" is "$i2" STOPPED
 

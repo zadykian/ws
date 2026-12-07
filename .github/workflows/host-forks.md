@@ -77,14 +77,15 @@ most. A trap removes the forks and puts the values back.
 
 - `i1`, clean, goes within 3 minutes. `i2`, whose command changed the tracked file, stops, and
   `fork remove` refuses it with exit 3. `i3`, which left a detached process, runs 2.5 minutes on.
-- `fork start` starts the stopped `i2`, and `fork stop` stops it again.
+- Another file in place of `i3`'s `ws`, then a reload, gives it the host's again, and so does
+  `fork start` for the stopped `i2`. `fork stop` stops `i2`.
 - Off a terminal `fork stop` refuses `i3` with exit 4 and names `--force`, which stops it.
 - A minute past `i3`'s stop, `prune` removes it and keeps `i2`.
 - With the values back, a new clean fork i4 runs beside stopped i2. The plan exits 0 and warns of
   no fork, and `guests list` names neither, as each fork's profile is `ws-fork` alone.
 
-Unproved until the job runs: the list of `systemctl` in the guests' image, and that the waits fit
-the job's 60 minutes.
+Unproved until the job runs: `incus file push` into a stopped fork, and the list of `systemctl` in
+the guests' image. So are a move over a `ws` that runs, and that the waits fit the job's 60 minutes.
 
 ## 90-sem.sh
 
