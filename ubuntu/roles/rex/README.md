@@ -108,13 +108,14 @@ live file. `file/rex-init` puts one line, `dofile("/etc/ws/rex.lua")`, at the to
 `~/.config/rex/init.lua`, whose other lines are the user's, so a binding of theirs below it wins.
 ws takes the line as held wherever it stands, so it must stay the first. Lower down, the module's
 `ctrl+cmd+n` replaces a binding of theirs above it, and inside a comment the module never loads.
-The module holds no state and two actions:
+The module keeps the label of its latest press and has two actions:
 
 - `ws_forked_claude`, "New forked Claude session", on `ctrl+cmd+n`, and by `rex do ws_forked_claude`.
   It makes a session named `s` and UTC's date as `YYMMDDhhmmss`, such as `s261206143015`, whose
   pane, labelled `fork:` and that name, starts in the directory of the pane that ran it, or `/root`.
   Rex types into the pane's shell `fork --name LABEL -- ws ubuntu guest claude session`, then
-  `ws ubuntu guest fork remove LABEL`. Two presses in one second share a fork.
+  `ws ubuntu guest fork remove LABEL`. A press in the second of a live session's label does nothing,
+  and shows no error: one session owns one fork.
 - claude runs in the fork LABEL, and the fork goes as claude ends. The guard keeps a fork that
   holds work ([The guard](../fork/README.md#the-guard)): `fork remove` exits 3, and the fork stays,
   stopped by the idle sweep. It reads the repository of the start directory alone. A pane closed
