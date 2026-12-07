@@ -15,7 +15,7 @@ The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.h
 | `state/registry-datasets` | Makes the datasets `ws/registry`, `ws/registry/mirrors` and `ws/registry/cache`, and sets the last two's sizes. |
 | `service/registry-mount` | Mounts `ws/registry/mirrors` at `/var/lib/registry/mirrors`. |
 | `service/registry-cache-mount` | Mounts `ws/registry/cache` at `/var/lib/registry/cache`. |
-| `file/registry-service` | Writes `ws-registry@.service`. |
+| `service/registry` | Writes `ws-registry.target` and `ws-registry@.service`, and restarts the target, so every instance, where a file changed or a running instance's binary is not the tree's. |
 | `file/registry-cache-drop-in` | Writes the build cache's drop-in, which narrows its unit to its own dataset and the loopback. |
 | `state/registry-instances` | Writes the build cache's config and each mirror's and keeps their units running, then writes the file that names the mirrors. |
 
@@ -53,8 +53,8 @@ mirror. A registry that the list lacks has its unit stopped and its config and d
 
 The unit holds no capability, opens no unix socket, so that a guest which breaks the proxy finds
 none of the host's, and dials no private address. It writes nothing outside the dataset, but runs as
-root, so it reads what root owns. A new pin of the binary reaches a running mirror at its next
-restart, which a changed config makes too.
+root, so it reads what root owns. A new pin of the binary, or a changed unit file, restarts each
+instance once: `service/registry` compares what each runs with the tree's binary.
 
 `/etc/ws/registry/mirrors.toml` names each mirror for the guests: its upstream, the upstream's
 server and its address, as `http://127.0.0.1:14401`. It holds no credential. `state/incus-guests`

@@ -46,17 +46,30 @@ when = { side = "host" }
 path = "/etc/systemd/system/var-lib-registry-cache.mount"
 source = "files/var-lib-registry-cache.mount"
 
-# The registry's unit, an instance a registry of WS_REGISTRY and the build cache. A new unit file
-# waits for the instances' next restart.
-[file.registry-service]
+# The registries' target and the instances' unit file. Each instance is part of the target, so one
+# restart of it restarts them all. It restarts where the unit file changes, or where a running
+# instance's binary is not the tree's, a deleted file then. The instances start below, once their
+# configs exist.
+[service.registry]
+unit = "ws-registry.target"
+enabled = true
+run = "running"
+in_force = ["sh", "-c", "for u in $(systemctl list-units --plain --no-legend --state=active 'ws-registry@*.service' | cut -d' ' -f1); do readlink /proc/$(systemctl show -P MainPID $u)/exe; done | sort -u"]
+loads = ["readlink", "-f", "/usr/local/lib/ws/registry/registry"]
 after = "service/registry-cache-mount"
+when = { side = "host" }
+
+[[service.registry.file]]
+path = "/etc/systemd/system/ws-registry.target"
+source = "files/ws-registry.target"
+
+[[service.registry.file]]
 path = "/etc/systemd/system/ws-registry@.service"
 source = "files/ws-registry@.service"
-when = { side = "host" }
 
 # The build cache's instance writes its own dataset alone and dials nothing, by a drop-in of its own.
 [file.registry-cache-drop-in]
-after = "file/registry-service"
+after = "service/registry"
 path = "/etc/systemd/system/ws-registry@cache.service.d/data.conf"
 source = "files/ws-registry-cache.conf"
 when = { side = "host" }

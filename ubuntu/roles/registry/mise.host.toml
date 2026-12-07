@@ -1,10 +1,10 @@
-# registry's lines for every host: the registry's binary, the datasets and their mounts, the registries' units and the wipe's timer.
+# registry's lines for every host: the registry's binary, the datasets and their mounts, the registries' target and units and the wipe's timer.
 [bootstrap.packages]
 "ws:tree/registry" = "in-sync"
 "ws:state/registry-datasets" = "in-sync"
 "ws:service/registry-mount" = "in-sync"
 "ws:service/registry-cache-mount" = "in-sync"
-"ws:file/registry-service" = "in-sync"
+"ws:service/registry" = "in-sync"
 "ws:file/registry-cache-drop-in" = "in-sync"
 "ws:state/registry-instances" = "in-sync"
 "ws:service/registry-wipe" = "in-sync"

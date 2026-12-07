@@ -8,6 +8,7 @@ Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/registry/REA
 After=network-online.target
 Wants=network-online.target
 RequiresMountsFor=/var/lib/registry/mirrors
+PartOf=ws-registry.target
 
 [Service]
 Type=simple

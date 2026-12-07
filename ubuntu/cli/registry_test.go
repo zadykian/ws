@@ -6,13 +6,15 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The registry's units are the host's alone: a guest reads the mirrors through its handles.
 func TestRegistryIsTheHostsAlone(t *testing.T) {
 	for side, v := range sideValues(t) {
-		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry-cache-mount", "file/registry-service", "file/registry-cache-drop-in", "state/registry-instances", "service/registry-wipe"} {
+		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry-cache-mount", "service/registry", "file/registry-cache-drop-in", "state/registry-instances", "service/registry-wipe"} {
 			if has := slices.Contains(specLines(t, side, v), name); has != (side == "host") {
 				t.Errorf("the %s has %s = %v", side, name, has)
 			}
@@ -27,8 +29,8 @@ func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "tree/registry", "state/registry-datasets")
 	before(t, "state/incus-pool", "state/registry-datasets")
 	before(t, "state/registry-datasets", "service/registry-mount")
-	before(t, "service/registry-mount", "service/registry-cache-mount", "file/registry-service")
-	before(t, "file/registry-service", "file/registry-cache-drop-in", "state/registry-instances")
+	before(t, "service/registry-mount", "service/registry-cache-mount", "service/registry")
+	before(t, "service/registry", "file/registry-cache-drop-in", "state/registry-instances")
 	before(t, "state/registry-instances", "service/registry-wipe")
 	before(t, "service/registry-wipe", "state/incus-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
@@ -85,5 +87,41 @@ func TestRegistryWipeUnderTheMarkChangesNothing(t *testing.T) {
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe")
 	if status != 1 || !strings.Contains(stderr, "the dataset ws/registry/cache") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+}
+
+// A registry that runs a binary the tree has replaced restarts through the target, whose instances
+// are part of it. One that runs the tree's binary plans nothing.
+func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
+	const (
+		inForce = "sh -c for u in $(systemctl list-units --plain --no-legend --state=active 'ws-registry@*.service' | cut -d' ' -f1); do readlink /proc/$(systemctl show -P MainPID $u)/exe; done | sort -u"
+		loads   = "readlink -f /usr/local/lib/ws/registry/registry"
+		binary  = "/usr/local/lib/ws/registry/registry"
+	)
+	m, u := effecttest.NewMachine(), &effecttest.Units{}
+	m.Dirs["/etc"], m.Dirs["/etc/systemd"], m.Dirs["/etc/systemd/system"] = 0o755, 0o755, 0o755
+	v, err := values.ParseHost(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := map[string]step.Step{}
+	for _, unit := range loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath}) {
+		steps[unit.Name] = unit.Step
+	}
+	p, err := steps["service/registry"].Plan(t.Context())
+	if err == nil {
+		err = steps["service/registry"].Apply(t.Context(), p)
+	}
+	if err != nil || !u.States["ws-registry.target"].Active {
+		t.Fatalf("first run = %v, target %+v; want it running", err, u.States["ws-registry.target"])
+	}
+	m.Results[loads] = effecttest.Result{Out: []byte(binary + "\n")}
+	m.Results[inForce] = effecttest.Result{Out: []byte(binary + "\n")}
+	if got, err := planned(t, steps, "service/registry"); err != nil || got != nil {
+		t.Errorf("second plan = %q, %v; want none", got, err)
+	}
+	m.Results[inForce] = effecttest.Result{Out: []byte(binary + " (deleted)\n")}
+	if got, err := planned(t, steps, "service/registry"); err != nil || !slices.Contains(got, "restart ws-registry.target") {
+		t.Errorf("plan on a new binary = %q, %v; want a restart of the target", got, err)
 	}
 }
