@@ -20,12 +20,11 @@ total_hits=0
 
 # shellcheck source=ubuntu/checks/forks-lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/forks-lib.sh"
+# shellcheck source=ubuntu/checks/registry-probes.sh
+. "$(dirname "${BASH_SOURCE[0]}")/registry-probes.sh"
 
 # debug_addr prints the address of the debug server that the mirror's config names.
 debug_addr() { awk '/^  debug:/ { d = 1; next } d && $1 == "addr:" { print $2; exit }' "$1"; }
-
-# hits_in prints the sum of the hits that the counters of /debug/vars hold.
-hits_in() { printf '%s\n' "$1" | grep -oiE '"hits": *[0-9]+' | grep -oE '[0-9]+' | awk '{ s += $1 } END { print s + 0 }'; }
 
 # some_hit succeeds where the total is above 0.
 some_hit() {
