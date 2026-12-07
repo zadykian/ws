@@ -273,8 +273,8 @@ host's key before the host goes.
 
 What a removed host opened stays open to it. It keeps its secrets key and its clone of the secrets,
 whose history is encrypted to that secrets key. It keeps what its setup sealed too, as
-`/etc/credstore.encrypted/ws-github-token` and `ws-git-tokens`. remove changes no value, so where
-the host may be lost to another, make each value that it opened anew:
+`/etc/credstore.encrypted/ws-github-app-private-key` and `ws-git-tokens`. remove changes no value,
+so where the host may be lost to another, make each value that it opened anew:
 
 1. Revoke each value of its profile, `fnox.HOSTNAME.toml`, at its source, such as a token at
    GitHub. A rebuild of the host gets new ones in that profile.

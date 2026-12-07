@@ -12,7 +12,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
-	"github.com/zadykian/ws/ubuntu/roles/devtools"
+	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 )
 
 // inputName is the form of an input's name, which is its variable's and fnox's too.
@@ -111,10 +111,10 @@ func TestClaudesEndpointIsTheSecretsKeys(t *testing.T) {
 	}
 }
 
-// gh's token is the host's input: a guest's gh holds a placeholder, and the host's git proxy
-// adds the token.
-func TestGHsTokenIsTheSecretsKeys(t *testing.T) {
-	if _, has := secretsKeyFiles(t)["secrets"].Bootstrap.Secrets[devtools.TokenVar]; !has {
-		t.Errorf("the secrets role's mise.secrets.toml declares no %s", devtools.TokenVar)
+// The App's key is the host's input: a guest's gh holds a placeholder, and the host's git proxy
+// mints the token from the key.
+func TestTheAppsKeyIsTheSecretsKeys(t *testing.T) {
+	if _, has := secretsKeyFiles(t)["secrets"].Bootstrap.Secrets[gitproxy.AppKeyVar]; !has {
+		t.Errorf("the secrets role's mise.secrets.toml declares no %s", gitproxy.AppKeyVar)
 	}
 }

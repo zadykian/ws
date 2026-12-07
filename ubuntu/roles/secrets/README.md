@@ -53,7 +53,8 @@ mise's: `mise.secrets.toml` declares their inputs, which the host's task alone l
 `secrets`. Each is a unit of the kind [credential](../../../engine/core/kind/credential.md), in
 `/etc/credstore.encrypted/`, by the key that seals the secrets key:
 
-- `credential/ws-github-token` seals `WS_GITHUB_TOKEN`, the machine account's token.
+- `credential/ws-github-app-private-key` seals `WS_GITHUB_APP_PRIVATE_KEY` whole, the GitHub App's PEM
+  with its newlines.
 - `credential/ws-git-tokens` seals `WS_GIT_TOKENS` whole, its TOML a table per server's URL.
 
 ikeward's `mise.secrets.toml` declares the VPN's profile in the same env, and no unit seals it: ws's
@@ -190,7 +191,7 @@ removes what a unit made of it. The table lists the roles' but ikeward's and tai
 | Input | Role | What mise or ws does with it |
 | --- | --- | --- |
 | `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT` | [otelcol](../otelcol/README.md#claudes-metrics-elsewhere) | A host's, of `mise.secrets.toml`: its `/etc/otelcol-contrib/claude.env`, which a unit writes |
-| `WS_GITHUB_TOKEN` | [gitproxy](../gitproxy/README.md#the-credentials) | A host's, of `mise.secrets.toml`: `credential/ws-github-token`, the guests' git proxies' token |
+| `WS_GITHUB_APP_PRIVATE_KEY` | [gitproxy](../gitproxy/README.md#the-apps-token) | A host's, of `mise.secrets.toml`: `credential/ws-github-app-private-key`, the App's key, which the guests' git proxies mint tokens from |
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) | A host's, of `mise.secrets.toml`: `credential/ws-git-tokens`, TOML of each URL's token, the host's git proxy's |
 
 A value of one server goes in its fnox profile, and wins there over the shared empty one, as a

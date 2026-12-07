@@ -33,10 +33,10 @@ func taskSpecs(t *testing.T, m *effecttest.Machine, lookup func(string) (string,
 	return steps
 }
 
-// The task's run seals the machine account's token and git's tokens for the host's services, by
+// The task's run seals the App's key and git's tokens for the host's services, by
 // the key that the fact tpm picks. A run outside the task reads no input and seals nothing.
 func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
-	inputs := map[string]string{"WS_GITHUB_TOKEN": "made-up-token", "WS_GIT_TOKENS": ""}
+	inputs := map[string]string{"WS_GITHUB_APP_PRIVATE_KEY": "made-up-key", "WS_GIT_TOKENS": ""}
 	task := func(name string) (string, bool) { v, ok := inputs[name]; return v, ok }
 	none := func(string) (string, bool) { return "", false }
 	for _, tc := range []struct {
@@ -44,11 +44,11 @@ func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
 		lookup func(string) (string, bool)
 		want   []string
 	}{
-		{"task", task, []string{"seal WS_GITHUB_TOKEN as /etc/credstore.encrypted/ws-github-token, by the key host"}},
+		{"task", task, []string{"seal WS_GITHUB_APP_PRIVATE_KEY as /etc/credstore.encrypted/ws-github-app-private-key, by the key host"}},
 		{"outside", none, nil},
 	} {
 		steps := taskSpecs(t, effecttest.NewMachine(), tc.lookup)
-		got, err := planned(t, steps, "credential/ws-github-token")
+		got, err := planned(t, steps, "credential/ws-github-app-private-key")
 		if err != nil || !slices.Equal(got, tc.want) {
 			t.Errorf("%s: plan = %q, %v; want %q", tc.name, got, err, tc.want)
 		}
@@ -89,5 +89,31 @@ func TestSecretsKeyFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
 		if got := lines(service, prefix); !slices.Equal(got, []string{want}) {
 			t.Errorf("the service's %q, want %q", got, want)
 		}
+	}
+}
+
+// The App's key is a PEM of several lines, which the seal keeps. systemd-creds gets it whole on
+// stdin, and a credential that opens to it whole plans nothing.
+func TestHostSealsTheAppsKeyWholeWithItsNewlines(t *testing.T) {
+	const pem = "made-up-line-1\nmade-up-line-2\nmade-up-line-3"
+	const sealed = "/etc/credstore.encrypted/ws-github-app-private-key"
+	lookup := func(name string) (string, bool) { return pem, name == "WS_GITHUB_APP_PRIVATE_KEY" }
+	m := effecttest.NewMachine()
+	m.Results["systemd-creds encrypt --with-key=host --name=ws-github-app-private-key - -"] = effecttest.Result{Out: []byte("sealed")}
+	steps := taskSpecs(t, m, lookup)
+	s := steps["credential/ws-github-app-private-key"]
+	p, err := s.Plan(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Apply(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(m.Inputs, []string{pem}) {
+		t.Errorf("systemd-creds took %q on stdin, want the PEM whole", m.Inputs)
+	}
+	m.Results["systemd-creds decrypt --name=ws-github-app-private-key --newline=no "+sealed+" -"] = effecttest.Result{Out: []byte(pem)}
+	if got, err := planned(t, steps, "credential/ws-github-app-private-key"); err != nil || got != nil {
+		t.Errorf("a credential that opens to the PEM plans %q, %v; want none", got, err)
 	}
 }
