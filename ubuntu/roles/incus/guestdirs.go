@@ -14,10 +14,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
-
-// GuestsDir holds a directory a guest on the host, for the sockets that one guest alone opens.
-const GuestsDir = "/run/ws/guests"
 
 // DirsConf is tmpfiles's config of the guests' directories. /run is a tmpfs, so its directories
 // go at each boot, and systemd-tmpfiles-setup makes them again before any socket starts.
@@ -34,7 +32,7 @@ type GuestDir struct {
 }
 
 // Path is the directory's path.
-func (d GuestDir) Path() string { return path.Join(GuestsDir, d.Name) }
+func (d GuestDir) Path() string { return path.Join(handles.GuestsDir, d.Name) }
 
 // line is the directory's line of DirsConf. A d line sets the mode and the group of a directory
 // that is there, as one that a socket unit made 0700 and root's.
@@ -54,7 +52,7 @@ func dirsFile(m effect.Machine, dirs []GuestDir) file.File {
 func strayDirs(held []Instance, strays []string) []GuestDir {
 	var dirs []GuestDir
 	for _, inst := range held {
-		id, err := strconv.Atoi(inst.Config[idKey])
+		id, err := strconv.Atoi(inst.Config[handles.IDKey])
 		if err == nil && slices.Contains(strays, inst.Name) {
 			dirs = append(dirs, GuestDir{Name: inst.Name, ID: id})
 		}

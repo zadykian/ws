@@ -219,7 +219,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
 | `devices.otlp` | [The link to SigNoz](handles.md#the-link-to-signoz), whose proxy runs as the guest's id. |
 | `devices.ssh-agent` | [The link to the agent](handles.md#the-link-to-the-agent), on every guest, by the guest's own directory. |
-| `devices.git-proxy-gh`, `devices.git-proxy-git`, `devices.apt-cache` | [The links to the git proxy](handles.md#the-links-to-the-git-proxy), gh's socket and git's port, and [the link to the cache](handles.md#the-link-to-the-cache), apt's port, on every guest. |
+| `devices.git-proxy-gh`, `devices.git-proxy-git`, `devices.apt-cache`, `devices.fork` | On every guest. [The links to the git proxy](handles.md#the-links-to-the-git-proxy) are gh's socket and git's port. [The link to the cache](handles.md#the-link-to-the-cache) is apt's port, and [the link to the fork service](handles.md#the-link-to-the-fork-service) its socket. |
 | `devices.gpu` | `type: gpu` and `vendorid: 10de`, where the guest's own values set `WS_NVIDIA_GPU`. Removed where they do not. |
 
 The card is NVIDIA's, which several guests may hold at once, time-sliced and with no memory
@@ -290,4 +290,4 @@ A guest's setup runs no secrets task: the host keeps its secrets and serves them
 | --- | --- |
 | `ws ubuntu host guests list` | Each guest of the list with its address and its state, then each guest of ws's that the list lacks. |
 | `ws ubuntu host guests setup NAME` | The push, the tree of a build included, and the setup above, whatever the guest's plan says. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory). It refuses a guest that the list names. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes the guest with its disk and snapshots, [its directory](handles.md#a-guests-directory). It then asks the fork service to drop the guest's listener. It refuses a guest that the list names. |

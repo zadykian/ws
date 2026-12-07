@@ -40,14 +40,14 @@ func guestKind(alias string) object.Kind {
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string) object.Object {
 	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu)}
 	for _, h := range handles.All() {
-		devices[h.Device] = handleDevice(h, g.Name, id)
+		devices[h.Device] = h.Proxy(GuestDir{Name: g.Name}.Path(), id)
 	}
 	return object.Object{
 		M: m, Kind: guestKind(alias), Name: g.Name,
 		Want: map[string]any{
 			"description": "ws's guest " + g.Name,
 			"profiles":    []any{ProfileName},
-			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, idKey: strconv.Itoa(id)},
+			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, handles.IDKey: strconv.Itoa(id)},
 			"devices":     devices,
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(g), vendorKey: vendorData}},
@@ -58,22 +58,6 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string) obj
 			return nil
 		},
 	}
-}
-
-// handleDevice builds a guest's device of one handle (handles.md). Its proxy runs as the guest's id,
-// never as the host's root. A socket in the guest has its owner and its mode.
-func handleDevice(h handles.Handle, name string, id int) map[string]any {
-	proxy := strconv.Itoa(id)
-	dev := map[string]any{
-		"type": "proxy", "bind": "instance",
-		"listen": h.Listen(), "connect": h.Connect(GuestDir{Name: name}.Path()),
-		"security.uid": proxy, "security.gid": proxy,
-	}
-	if h.Socket != "" {
-		owner := strconv.Itoa(h.Owner)
-		dev["uid"], dev["gid"], dev["mode"] = owner, owner, h.Mode
-	}
-	return dev
 }
 
 // seedKey is the instance's key that holds its network-config, which the image's template reads.
