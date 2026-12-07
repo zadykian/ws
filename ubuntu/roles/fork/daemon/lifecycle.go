@@ -143,7 +143,7 @@ func (s *Service) mend(ctx context.Context) (*Tree, error) {
 			continue
 		}
 		undo, cancel := context.WithTimeout(ctx, undoLimit)
-		err := s.drop(undo, s.Parts, Fork{Name: name, ID: n.State.ID, Parent: n.State.Parent, Label: n.State.Label})
+		err := s.drop(undo, s.Parts, nodeFork(n))
 		cancel()
 		if err != nil {
 			s.Log(fmt.Sprintf("fork: the fork %s, whose create stopped halfway, is not wholly removed: %v", name, err))
