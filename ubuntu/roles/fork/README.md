@@ -39,14 +39,14 @@ which holds no autostart and no snapshot. ZFS clones the root, which keeps the p
 reserves none. The fork is `PARENT-N`, its N never given again, a form that no listed guest's
 name takes. Its id is the highest free one of the guests' range, as a guest takes the lowest, so
 that a guest launched during the copy takes another. It takes the parent's limits and GPU, and an
-empty Docker volume of the parent's volume's size, reserved by none. A clone keeps its parent's
-machine-id, so the service writes a new one before the first start. `create` leaves the fork
-stopped.
+unreserved, empty Docker volume of the parent's size. A clone keeps its parent's machine-id, so
+the service writes a new one before the first start. `create` leaves the fork stopped.
 
 A create that fails at any step leaves no instance, volume, directory or listener. Its undo checks
 that the instance of the fork's name holds the fork's id and parent, and touches nothing of an
 instance that does not. The fork's birth, `user.ws.born`, is the create's last write: at its start,
-the service removes each fork with none, whose create a stop or a crash left halfway.
+the service removes each fork with none, whose create a stop or a crash left halfway. It also
+deletes each fork's Docker volume that has no instance.
 
 A label held by one of the caller's own forks returns that fork. A label stands where a name does,
 in every operation: a word that names no fork below the caller is the label of the nearest one
