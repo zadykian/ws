@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -16,7 +17,7 @@ func forkRemove(socket string) *cobra.Command {
 		Use:   "remove NAME [--force] [--tree]",
 		Short: "remove a fork below this guest, by its name or its label, where it holds no work",
 		Long: "Removes the fork, with its volumes and its parts. The guard refuses a fork whose repositories " +
-			"hold commits that no remote holds, or files changed since its birth, and names them: exit 3. " +
+			"hold commits that no remote holds, or files changed since its birth, and names them: exit " + strconv.Itoa(wire.ExitGuarded) + ". " +
 			"--force removes it all the same. A fork with forks of its own needs --tree, which removes them " +
 			"too, the deepest first, and none where one holds work.",
 		Args: cobra.ExactArgs(1),

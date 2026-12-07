@@ -128,7 +128,7 @@ func TestRootStartsAnyFork(t *testing.T) {
 	}
 	for _, caller := range []Caller{{Name: "a-1-1"}, {Name: "b"}} {
 		call.Caller = caller
-		if _, err := op.run(call, json.RawMessage(`{"name":"a-1-1"}`)); failIn(err).Code != "not-found" {
+		if _, err := op.run(call, json.RawMessage(`{"name":"a-1-1"}`)); failIn(err).Code != wire.CodeNotFound {
 			t.Errorf("%s's start of a-1-1 = %v, want not-found", caller.Name, err)
 		}
 	}

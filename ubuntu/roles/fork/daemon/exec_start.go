@@ -3,6 +3,8 @@ package daemon
 import (
 	"context"
 	"fmt"
+
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
 // ready starts a stopped fork, within WS_FORKS running, and records dir.
@@ -60,7 +62,7 @@ func (s *Service) liveNode(ctx context.Context, name string) (Node, *Tree, error
 		return Node{}, nil, err
 	}
 	if removing, _ := s.creating.held(); removing[name] {
-		return Node{}, nil, fail("busy", exitTempFail, "%s is being removed", name)
+		return Node{}, nil, fail("busy", wire.ExitTempFail, "%s is being removed", name)
 	}
 	return n, tree, nil
 }
@@ -73,7 +75,7 @@ func (s *Service) takeStart(tree *Tree) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if n := runningForks(tree) + c.pending + c.starting; n >= limits.Running {
-		return fail("running", exitTempFail, "%d forks run or are being made, and WS_FORKS running is %d: stop one first", n, limits.Running)
+		return fail("running", wire.ExitTempFail, "%d forks run or are being made, and WS_FORKS running is %d: stop one first", n, limits.Running)
 	}
 	c.starting++
 	return nil
