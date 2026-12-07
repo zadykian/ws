@@ -39,10 +39,3 @@ source = "files/ws-forks-prune.service"
 [[service.fork-prune.file]]
 path = "/etc/systemd/system/ws-forks-prune.timer"
 source = "files/ws-forks-prune.timer"
-
-# fork on a guest's PATH, so that an agent's skill and a person type one word for a fork's command.
-[file.fork-command]
-path = "/usr/local/bin/fork"
-mode = 0o755
-source = "files/fork"
-when = { side = "guest" }
