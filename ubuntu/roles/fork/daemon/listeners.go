@@ -55,10 +55,12 @@ func present(path string) bool {
 	return err == nil
 }
 
-// attachment is a listener and the room of its connections.
+// attachment is a listener and the room of its connections, which it shares with each listener of
+// its subtree: top is that subtree's guest.
 type attachment struct {
 	ln    net.Listener
 	slots chan struct{}
+	top   string
 }
 
 // socketPath is the socket of the guest or fork called name.
@@ -68,7 +70,7 @@ func (s *Service) socketPath(name string) string {
 
 // attach opens the listener of the guest or fork called name, whose directory is there, and serves
 // it as that caller. The caller holds s.mu.
-func (s *Service) attach(name string) error {
+func (s *Service) attach(name, top string) error {
 	if s.stopped {
 		return errors.New("the service is stopping")
 	}
@@ -76,10 +78,21 @@ func (s *Service) attach(name string) error {
 	if err != nil {
 		return err
 	}
-	a := &attachment{ln: ln, slots: make(chan struct{}, s.PerListener)}
+	a := &attachment{ln: ln, slots: s.slotsOf(top), top: top}
 	s.attached[name] = a
 	s.wg.Go(func() { s.accept(a, Caller{Name: name}) })
 	return nil
+}
+
+// slotsOf returns the slots of the subtree of the guest top. An exec holds its slot while its command
+// runs, so a guest holds no more through many forks than through one. The caller holds s.mu.
+func (s *Service) slotsOf(top string) chan struct{} {
+	for _, a := range s.attached {
+		if a.top == top {
+			return a.slots
+		}
+	}
+	return make(chan struct{}, s.PerListener)
 }
 
 // detach closes the listener of name, which removes its socket. The caller holds s.mu.
@@ -146,7 +159,7 @@ func (s *Service) reconcile(t *Tree, apply bool) []string {
 		s.detach(name)
 		err := s.ensureDir(name, n)
 		if err == nil {
-			err = s.attach(name)
+			err = s.attach(name, t.Top(name))
 		}
 		if err != nil {
 			s.Log(fmt.Sprintf("fork: no listener for %s: %v", name, err))
