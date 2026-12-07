@@ -22,7 +22,7 @@ const (
 	firstFrameWait = 10 * time.Second
 	// writeWait is how long a reply has to be taken, so that a client that reads nothing frees its slot.
 	writeWait = 30 * time.Second
-	// perListener and perService bound the open connections of one guest and of all.
+	// perListener and perService bound the open connections of one guest's subtree, and of all.
 	perListener = 64
 	perService  = 1024
 	// treeTTL is how long the tree stays, as a burst of calls would each list the instances.
@@ -48,8 +48,8 @@ type Service struct {
 	// Dir holds a directory a guest, and RootSocket is the host's own socket.
 	Dir        string
 	RootSocket string
-	// FirstFrame is how long a request may take, WriteWait how long a client has to take each frame,
-	// PerListener and PerService the connections.
+	// FirstFrame is how long a request may take, and WriteWait how long a client has to take each
+	// frame. PerListener bounds the connections of a subtree, and PerService those of every guest.
 	FirstFrame  time.Duration
 	WriteWait   time.Duration
 	PerListener int
@@ -178,7 +178,8 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 }
 
 // accept takes the connections of one listener, as caller, until the listener closes. A listener
-// holds PerListener connections and the service PerService: a connection past either is closed.
+// shares PerListener connections with its subtree, and the guests PerService: a connection past
+// either is closed.
 func (s *Service) accept(a *attachment, caller Caller) {
 	for {
 		conn, err := a.ln.Accept()
@@ -205,12 +206,16 @@ func (s *Service) accept(a *attachment, caller Caller) {
 	}
 }
 
-// reserve takes a slot of the listener and of the service, or none.
+// reserve takes a slot of the listener and of the service, or none. Root's socket takes none of
+// the service's, so that the guests' connections leave root its own.
 func (s *Service) reserve(a *attachment) bool {
 	select {
 	case a.slots <- struct{}{}:
 	default:
 		return false
+	}
+	if a == s.root {
+		return true
 	}
 	select {
 	case s.total <- struct{}{}:
@@ -224,7 +229,9 @@ func (s *Service) reserve(a *attachment) bool {
 // release gives back what reserve took.
 func (s *Service) release(a *attachment) {
 	<-a.slots
-	<-s.total
+	if a != s.root {
+		<-s.total
+	}
 }
 
 // label names a caller for the journal.
