@@ -22,8 +22,8 @@ it, and the runbook picks it in Rex's settings.
 ## The keys
 
 `file/rex-module` writes ws's Lua module, `/etc/ws/rex.lua`, root's and readable by all, from
-[`files/ws.lua`](files/ws.lua), the guest's file byte for byte. A spec reads its own role's directory
-alone, and a test fails where the two differ
+[`files/ws.lua`](files/ws.lua), a link to [`internal/rexmod/ws.lua`](../../../internal/rexmod/ws.lua),
+which the guest's spec names too. A spec reads its own role's directory alone
 ([The guest's module](../../../ubuntu/roles/rex/README.md#forked-sessions)). `file/rex-init` puts
 one line, `dofile("/etc/ws/rex.lua")`, at the top of `~/.config/rex/init.lua`, the user's own file,
 so a bind of theirs below it wins. The app reads its config at its start. ws runs no `rex` here, so

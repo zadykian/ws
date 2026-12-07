@@ -20,7 +20,7 @@ for cask in rex-app font-jetbrains-mono-nerd-font; do
 done
 [ -f ~/Library/Fonts/"${FONT:?}" ] || error "mise bootstrap installed no $FONT"
 
-cmp -s /etc/ws/rex.lua macos/roles/rex/files/ws.lua || error '/etc/ws/rex.lua is not macos/roles/rex/files/ws.lua'
+cmp -s /etc/ws/rex.lua internal/rexmod/ws.lua || error '/etc/ws/rex.lua is not internal/rexmod/ws.lua'
 [ "$(stat -f %Su:%Lp /etc/ws/rex.lua)" = root:644 ] || error "/etc/ws/rex.lua is not root's at 644"
 [ "$(head -n 1 ~/.config/rex/init.lua)" = 'dofile("/etc/ws/rex.lua")' ] ||
     error "$HOME/.config/rex/init.lua does not start with the line that loads the module"
