@@ -3,5 +3,5 @@ package daemon
 // operations returns every operation of the service, a line each and by name. A later issue adds
 // its own line, and no other.
 func operations() []Operation {
-	return []Operation{listOp(), reloadOp()}
+	return []Operation{createOp(), listOp(), reloadOp()}
 }
