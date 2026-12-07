@@ -14,6 +14,10 @@ Restart=on-failure
 RestartSec=5
 # No namespace of mounts, PrivateTmp's included: the forks' mounts must reach the host and Incus.
 NoNewPrivileges=true
+# A stop waits for detached work of 30 minutes at most. A start waits for mend's drops.
+# Systemd's 90 seconds would cut a removal between the instance and its directory.
+TimeoutStopSec=35min
+TimeoutStartSec=1h
 
 [Install]
 WantedBy=multi-user.target
