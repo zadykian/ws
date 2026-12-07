@@ -24,12 +24,11 @@ prints() {
     out=$(in_at "$at" "$@" 2>/dev/null) || true
     [ "$out" = "$want" ]
 }
-# exits holds where a command in the instance $2 exits $1, and keeps its stderr in $tmp/err.
-exits() {
-    local want=$1 at=$2 rc=0
-    shift 2
-    in_at "$at" "$@" >/dev/null 2>"$tmp/err" || rc=$?
-    [ "$rc" = "$want" ]
+# in_err runs a command in the instance $1 and keeps its stderr in $tmp/err.
+in_err() {
+    local at=$1
+    shift
+    in_at "$at" "$@" >/dev/null 2>"$tmp/err"
 }
 # settled holds where root's manager in the instance $1 has started its units.
 settled() {
@@ -75,23 +74,23 @@ must "m2 runs" start "$m2"
 
 must "m1 holds the mark with its own name" marked "$m1"
 must "m2 holds the mark with its own name, not m1's" marked "$m2"
-must "ci holds no mark" exits 1 ci test -e /etc/ws/fork
+must "ci holds no mark" exits 1 in_at ci test -e /etc/ws/fork
 
 must "root's manager in m1 starts within 2 minutes" waits 120 settled "$m1"
 must "root's rex.socket in m1 is skipped by its condition" skipped "$m1" rex.socket
 must "root's rex.socket in m1 stays enabled" prints enabled "$m1" systemctl --user -M root@ is-enabled rex.socket
 must "starting root's rex.service in m1 exits 0" in_at "$m1" systemctl --user -M root@ start rex.service
 must "root's rex.service in m1 is skipped by its condition" skipped "$m1" rex.service
-must "m1 holds no Rex server, and its status exits 1" exits 1 "$m1" rex server status
-must "REX_AUTOSTART=0 makes rex ls in m1 exit 4" exits 4 "$m1" env REX_AUTOSTART=0 rex ls
+must "m1 holds no Rex server, and its status exits 1" exits 1 in_err "$m1" rex server status
+must "REX_AUTOSTART=0 makes rex ls in m1 exit 4" exits 4 in_err "$m1" env REX_AUTOSTART=0 rex ls
 must "its error names the variable" grep -q REX_AUTOSTART "$tmp/err"
-must "m1 still holds no server" exits 1 "$m1" rex server status
-must "m1 holds no server socket" exits 1 "$m1" test -S /run/user/0/rex/server.sock
+must "m1 still holds no server" exits 1 in_err "$m1" rex server status
+must "m1 holds no server socket" exits 1 in_err "$m1" test -S /run/user/0/rex/server.sock
 
 must "ci holds both drop-ins" drop_ins
 must "a second rex server install in ci exits 0" in_at ci env XDG_RUNTIME_DIR=/run/user/0 rex server install
 must "ci still holds both drop-ins" drop_ins
 must "ci's rex.socket is active" prints active ci systemctl --user -M root@ is-active rex.socket
-must "REX_AUTOSTART=0 makes rex ls in ci exit 0, the unit's server being there" exits 0 ci env REX_AUTOSTART=0 rex ls
+must "REX_AUTOSTART=0 makes rex ls in ci exit 0, the unit's server being there" exits 0 in_err ci env REX_AUTOSTART=0 rex ls
 must "ci's rex.service is active" prints active ci systemctl --user -M root@ is-active rex.service
 must "the host's plan exits 0" host_plan
