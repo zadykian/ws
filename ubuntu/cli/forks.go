@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/netip"
 	"os/signal"
 	"syscall"
@@ -32,13 +31,9 @@ func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobr
 // alone, as the guests' own files are no concern of the forks.
 func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
 	return func(context.Context) (daemon.Limits, error) {
-		data, err := p.Machine.ReadFile(hostVars)
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return daemon.Limits{}, err
-		}
-		h, err := values.ParseHost(data)
+		h, err := values.ReadHost(p.Machine, hostVars)
 		if err != nil {
-			return daemon.Limits{}, fmt.Errorf("%s: %w", hostVars, err)
+			return daemon.Limits{}, err
 		}
 		f := h.Forks
 		l := daemon.Limits{Running: f.Running, Total: f.Total, Depth: f.Depth, Idle: f.Idle.Duration(), Keep: f.Keep.Duration(), Semaphores: h.Semaphores}
