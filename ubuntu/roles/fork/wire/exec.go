@@ -24,6 +24,9 @@ const (
 	TypeOut Type = 0x14
 	// TypeErr is bytes of the command's standard error. A command on a terminal sends none.
 	TypeErr Type = 0x15
+	// TypeEnded says the command ended where the fork's removal follows, so that the client gives its
+	// terminal back while the Reply waits on the removal.
+	TypeEnded Type = 0x16
 )
 
 // MaxArgv bounds the words of an exec's command.
