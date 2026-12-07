@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"slices"
 	"sync"
 	"time"
 
@@ -114,7 +113,6 @@ func (s *Service) Limits() Limits {
 // connection. It reads the limits and the instances first, and listens on the host's own socket and
 // on each guest's.
 func (s *Service) Run(ctx context.Context) error {
-	reconciles := slices.ContainsFunc(s.Parts, func(p Part) bool { return p.Reconcile != nil })
 	limits, err := s.Load(ctx)
 	if err != nil {
 		return err
@@ -145,11 +143,6 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	if s.Ready != nil {
 		s.Ready()
-	}
-	// A host run that brings a new ws restarts the service, so its start reconciles the forks. The
-	// follower does so as its stream begins, and the start does where a test keeps the follower off.
-	if reconciles && s.events.off {
-		s.wg.Go(func() { s.reconcileParts(ctx) })
 	}
 	s.wg.Go(func() { s.watchIdle(ctx) })
 	<-ctx.Done()
