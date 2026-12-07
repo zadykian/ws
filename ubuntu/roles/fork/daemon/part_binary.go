@@ -45,9 +45,8 @@ func binaryPart(s *Service) Part {
 		for i, name := range tree.Forks() {
 			if n, _ := tree.Node(name); n.Status == "Running" {
 				wg.Go(func() {
-					lock := s.execs.forkLock(name)
-					lock.Lock()
-					defer lock.Unlock()
+					unlock := s.execs.locks.Lock(name)
+					defer unlock()
 					errs[i] = s.pushBinary(ctx, name, host)
 				})
 			}
