@@ -101,12 +101,14 @@ func TestBinaryPushesNoValuesAndRunsNoSetup(t *testing.T) {
 	}
 }
 
-// The service reconciles the parts as it starts and at each reload, but a check's.
+// The service reconciles the parts at each reload, but a check's. A start's reconcile is the
+// follower's, as its stream begins, which this host's machine plays none of.
 func TestStartAndReloadReconcileTheParts(t *testing.T) {
 	h := newHost(t, family(t), "a")
 	ran := make(chan struct{}, 4)
 	h.svc.Parts = []Part{{Name: "probe", Reconcile: func(context.Context, *Tree) error { ran <- struct{}{}; return nil }}}
 	h.run(t)
+	h.svc.reconcileParts(t.Context())
 	for _, check := range []bool{true, false} {
 		if _, err := h.svc.Reload(t.Context(), check); err != nil {
 			t.Fatal(err)
