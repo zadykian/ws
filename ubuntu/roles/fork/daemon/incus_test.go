@@ -8,12 +8,13 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // The wait reads a fork's programs, which are the guest's: what they write is bounded, and cloud-init's
 // recoverable error is a boot that is over.
 func TestReadyKeepsABoundedOutput(t *testing.T) {
-	line := "incus exec a-2 -- sh -c " + readyScript
+	line := "incus exec a-2 -- sh -c " + incusrole.ReadyScript
 	for exit, ok := range map[int]bool{0: true, 2: true, 1: false} {
 		m := effecttest.NewMachine()
 		m.Streamers = map[string]effecttest.Streamer{line: func(_ context.Context, spec effect.StreamSpec) (int, error) {
