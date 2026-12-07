@@ -262,15 +262,17 @@ After its start, `state/incus-guests` sets each guest up. It pushes `/usr/local/
 guest's own values to `/etc/ws/values.yml` where the host holds a file, root's and mode 600. Then
 it pushes the `.pub` of the guest's signing key to `/root/.ssh/ws-sign.pub`, root's and 644 ([The
 link to the agent](handles.md#the-link-to-the-agent)). The file of the mirrors goes to the same
-path as the host's. Each goes where the SHA-256 of the guest's copy differs. It then waits for the
-boot and for cloud-init, and asks the guest's own `ws ubuntu guest setup --plan`. Its exit 2, or no
-ws in the guest, makes the setup due, and `incus exec` runs it. A second run finds nothing due. A
-guest that cloud-init failed in is not set up, and the run fails naming it.
+path as the host's. Each goes where the SHA-256 of the guest's copy differs. A push writes beside
+that copy, then moves over it, so a command in the guest never reads half a file. It then waits
+for the boot and for cloud-init, and asks the guest's own `ws ubuntu guest setup --plan`. Its exit
+2, or no ws in the guest, makes the setup due, and `incus exec` runs it. A second run finds nothing
+due. A guest that cloud-init failed in is not set up, and the run fails naming it.
 
 A guest's root controls what the host reads from it. So each exec stops after a limit. A checksum,
-the tree's listing and its push take a minute, the boot and the plan 15 minutes, and the setup an
-hour. What the guest prints, and what its errors quote, loses its control characters, so that an
-escape sequence cannot write the operator's clipboard.
+the tree's listing and its push take a minute, a file's push two, the boot and the plan 15 minutes,
+and the setup an hour. What the guest prints, and what its errors quote, loses its control
+characters, so that an escape sequence cannot write the operator's clipboard. A move that ends a
+file's push keeps nothing of what the guest prints.
 
 A release's ws checks its own tag out in the guest. A build that names no release has no tag, so the
 host's tree goes too, and the guest's plan and setup run with `--in-place`. The tree is what `git -C

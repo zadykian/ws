@@ -47,7 +47,8 @@ func TestAFileThatDiffersOrIsMissingInTheGuestIsPushedAsRoots(t *testing.T) {
 		m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_X: 1\n")
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 		m.Results[key(inGuest("lab", sumScript, "/etc/ws/values.yml"))] = res
-		m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0600 /etc/ws/guests/lab/values.yml lab/etc/ws/values.yml"] = effecttest.Result{}
+		m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0600 /etc/ws/guests/lab/values.yml lab/etc/ws/values.yml.ws-new"] = effecttest.Result{}
+		m.Results["incus exec lab -- mv -f -- /etc/ws/values.yml.ws-new /etc/ws/values.yml"] = effecttest.Result{}
 		p := Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600"}
 		changes, err := p.Plan(t.Context())
 		if err != nil || len(changes) != 1 {
@@ -55,6 +56,33 @@ func TestAFileThatDiffersOrIsMissingInTheGuestIsPushedAsRoots(t *testing.T) {
 		}
 		if err := changes[0].Apply(t.Context()); err != nil {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// A push writes beside the guest's copy, then moves over it, so a command in the guest never runs
+// half a ws. A move that fails fails the push.
+func TestAPushGoesBesideThenMovesOver(t *testing.T) {
+	const (
+		push = "incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws.ws-new"
+		move = "incus exec lab -- mv -f -- /usr/local/bin/ws.ws-new /usr/local/bin/ws"
+	)
+	for _, moved := range []effecttest.Result{{}, {Err: exit(1)}} {
+		m := effecttest.NewMachine()
+		m.Files["/usr/local/bin/ws"] = []byte("binary")
+		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
+		m.Results[key(inGuest("lab", sumScript, "/usr/local/bin/ws"))] = effecttest.Result{Err: exit(missing)}
+		m.Results[push], m.Results[move] = effecttest.Result{}, moved
+		changes, err := Pushed{M: m, Guest: "lab", From: "/usr/local/bin/ws", To: "/usr/local/bin/ws", Mode: "0755"}.Plan(t.Context())
+		if err != nil || len(changes) != 1 {
+			t.Fatalf("changes = %v, err = %v, want the push", changes, err)
+		}
+		err = changes[0].Apply(t.Context())
+		if at := slices.Index(m.Calls, "run "+push); at < 0 || slices.Index(m.Calls, "stream "+move) < at {
+			t.Errorf("calls = %q, want the push beside, then the move", m.Calls)
+		}
+		if failed := moved.Err != nil; failed != (err != nil) {
+			t.Errorf("move %v: apply = %v", moved.Err, err)
 		}
 	}
 }
