@@ -20,22 +20,13 @@ trap cleanup EXIT
 
 # device_key prints the key $2 of the device claude of the instance $1.
 device_key() { incus config device get "$1" claude "$2"; }
-# volume_snapshots lists the volume's snapshots by Incus and by ZFS, which print nothing for none.
-volume_snapshots() {
-    incus storage volume snapshot list ws ci-claude --format csv || return
-    zfs list -H -t snapshot -r "$dataset" || return
-}
 # listed prints the names of the pool's custom volumes.
 listed() { incus storage volume list ws type=custom --format csv --columns n; }
 
 must "ci's device claude is its volume at /var/lib/ws/claude" bash -c "$(declare -f device_key)
     [ \"\$(device_key ci source)\" = ci-claude ] && [ \"\$(device_key ci path)\" = /var/lib/ws/claude ]"
 must "the volume is shifted" test "$(incus storage volume get ws ci-claude security.shifted)" = true
-must "a snapshot of ci is made" call incus snapshot create ci "$snapshot"
-must "no snapshot holds the volume" bash -c "$(declare -f volume_snapshots)
-    dataset=$dataset
-    snapshots=\$(volume_snapshots) && [ -z \"\$snapshots\" ]"
-must "the snapshot is deleted" call incus snapshot delete ci "$snapshot"
+snapshot_leaves_out ci-claude "$dataset" "$snapshot"
 must "ci links its transcripts into the volume" test "$(call incus exec ci -- readlink /root/.claude/projects)" = /var/lib/ws/claude/projects
 must "ci links its login into the volume" test \
     "$(call incus exec ci -- readlink /root/.claude/.credentials.json)" = /var/lib/ws/claude/.credentials.json
