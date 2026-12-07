@@ -69,6 +69,10 @@ func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done in
 	if c.done != done {
 		return slot{}, stale, nil
 	}
+	// Another create's pick removes a fork under its start lock alone, not its creates' lock.
+	if c.removing[caller] {
+		return slot{}, took, fail("busy", exitTempFail, "%s is being removed", caller)
+	}
 	if depth := tree.Depth(caller) + 1; depth > limits.Depth {
 		return slot{}, took, fail("depth", exitNoPerm, "a fork of %s would be %d levels below its guest, past WS_FORKS depth %d", caller, depth, limits.Depth)
 	}
