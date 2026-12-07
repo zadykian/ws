@@ -8,7 +8,6 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
@@ -66,7 +65,7 @@ func service(t *testing.T, m *effecttest.Machine, f *fakeListen) *Service {
 	svc.Dir = "/run/ws/guests"
 	svc.attached = map[string]*attachment{}
 	svc.base = t.Context()
-	svc.reader = &Reader{M: m, Now: time.Now, TTL: time.Second}
+	svc.reader = &Reader{M: m}
 	t.Cleanup(func() {
 		svc.mu.Lock()
 		for name := range svc.attached {
