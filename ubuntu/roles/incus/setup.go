@@ -36,7 +36,7 @@ func (s Setup) Plan(ctx context.Context) ([]resource.Change, error) {
 		return nil, err
 	}
 	_, err = execIn(ctx, s.M, planTimeout, s.Name, planScript, append([]string{wsInGuest}, s.flags()...)...)
-	if code, ok := exitCode(err); ok && (code == 2 || code == missing) {
+	if code, ok := exitCode(err); ok && (code == 2 || code == Missing) {
 		return []resource.Change{run{s}}, nil
 	}
 	return nil, fromGuest(err)
