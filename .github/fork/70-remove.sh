@@ -30,16 +30,15 @@ must "ci lists it no more" unlisted "$g0"
 
 g1=$(made g1)
 must "the fork changes a file" in_fork "$g1" 'echo y >new'
-must "remove refuses a fork with a changed file, with exit 3" bash -c "$(declare -f remove boot); tmp=$tmp
-    rc=0; remove $g1 || rc=\$?; [ \$rc = 3 ]"
+must "remove refuses a fork with a changed file, with exit 3" exits 3 remove "$g1"
 must "the refusal names the repository" grep -q /root/g "$tmp/err"
 must "ci lists the fork still" bash -c "$(declare -f listed guest_fork call); listed $g1"
 must "--force removes it" remove --force "$g1"
 
 g2=$(made g2)
 must "the fork commits" in_fork "$g2" 'git -c user.name=ci -c user.email=ci@ci.invalid commit -q --allow-empty -m two'
-must "remove refuses a fork with a commit that no remote holds" bash -c "$(declare -f remove boot); tmp=$tmp
-    rc=0; remove $g2 || rc=\$?; [ \$rc = 3 ] && grep -q 'commits no remote holds' $tmp/err"
+must "remove refuses a fork with a commit that no remote holds, with exit 3" exits 3 remove "$g2"
+must "the refusal names the commits" grep -q 'commits no remote holds' "$tmp/err"
 must "--force removes it" remove --force "$g2"
 
 t1=$(made t1)
@@ -47,7 +46,7 @@ must "the fork makes a fork of its own" boot incus exec ci -- /usr/local/bin/ws 
     /usr/local/bin/fork --name t2 -- true
 t2=$(guest_fork list | awk -v parent="$t1" '$2 == parent { print $1 }')
 must "ci lists the fork's fork" test -n "$t2"
-must "remove refuses a fork with forks, with exit 3" bash -c "$(declare -f remove boot); tmp=$tmp
-    rc=0; remove $t1 || rc=\$?; [ \$rc = 3 ] && grep -q $t2 $tmp/err"
+must "remove refuses a fork with forks, with exit 3" exits 3 remove "$t1"
+must "the refusal names the fork's fork" grep -q "$t2" "$tmp/err"
 must "--tree removes both, the deepest first" bash -c "$(declare -f remove boot); tmp=$tmp
     [ \"\$(remove --tree $t1)\" = \"\$(printf 'fork: removed %s\nfork: removed %s' $t2 $t1)\" ]"
