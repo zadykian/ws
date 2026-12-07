@@ -18,12 +18,13 @@ fetched() {
 # unmounted checks that the host keeps the fork $1's directory, and no mount there once a bind ends.
 unmounted() {
     [ -d "/var/lib/ws/forks/$1/rootfs" ] &&
-        timeout 30 bash -c "while findmnt /var/lib/ws/forks/$1 >/dev/null; do sleep 1; done"
+        waits 30 not_mounted "$1"
 }
+not_mounted() { ! findmnt "/var/lib/ws/forks/$1" >/dev/null; }
 # sees waits in the fork $1 for the root of the fork $2. Its exec starts a stopped fork first.
 sees() {
-    boot incus exec ci -- /usr/local/bin/fork --name "$1" -- timeout 120 bash -c \
-        "until [ -d /forks/$2/root ]; do sleep 1; done"
+    boot incus exec ci -- /usr/local/bin/fork --name "$1" -- bash -c \
+        "$(declare -f waits); waits 120 test -d /forks/$2/root"
 }
 trap 'drop m1 m2' EXIT
 
