@@ -4,15 +4,15 @@ The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork
 clone of a guest, in which one agent session works. The service lists forks, holds their bounds,
 makes them, runs commands in them, removes them and keeps the host's semaphores.
 The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and
-`mise.guest.toml` ([The frame](../frame/README.md)). Its Go is in `wire`, `daemon` and `client`,
-and its commands are `ws ubuntu host forks`, `ws ubuntu guest fork` and `ws ubuntu guest sem`.
+`mise.guest.toml` ([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`,
+which runs `ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its
+commands are `ws ubuntu host forks`, `ws ubuntu guest fork` and `ws ubuntu guest sem`.
 
 | Unit | What it does |
 | --- | --- |
 | `service/fork` | Writes `ws-forks.service`, enables and starts it, after `state/incus-guests`. |
 | `service/fork-prune` | Writes `ws-forks-prune.timer` and its service, which run `ws ubuntu host forks prune` daily. |
 | `state/fork-sync` | Reads `WS_FORKS` and `WS_SEMAPHORES` again, and listens for each guest that has a directory. |
-| `file/fork-command` | Writes a guest's `/usr/local/bin/fork`, which runs `ws ubuntu guest fork run`. |
 
 ## The service
 
