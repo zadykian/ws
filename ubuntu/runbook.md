@@ -155,7 +155,7 @@ A guest signs its commits by the host's agent, which holds its key
 unverified, and the ruleset on `main` refuses them.
 
 - After a guest's first run, add `/var/lib/ws/keys/guests/NAME/sign.pub` of the host to
-  `@zadykiand`'s settings on GitHub, as a signing key. Delete the guest's old file key there.
+  `@zadykian`'s settings on GitHub, as a signing key. Delete the guest's old file key there.
 - To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and `sign.pub`,
   in that directory. The next `ws ubuntu host setup` makes a new key, restarts its agent and pushes
   the `.pub`, which goes to GitHub as above.
