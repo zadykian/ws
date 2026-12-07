@@ -19,13 +19,22 @@ import (
 
 const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 
-// labPub is the .pub of lab's key on the host, and labPubPush its push to lab, as root's and 0644.
-const (
-	labPub     = "/var/lib/ws/keys/guests/lab/sign.pub"
-	labPubPush = "incus file push --create-dirs --uid 0 --gid 0 --mode 0644 " + labPub + " lab/root/.ssh/ws-sign.pub"
-	// mirrorsPush is the push of the file of the registry mirrors to lab.
-	mirrorsPush = "incus file push --create-dirs --uid 0 --gid 0 --mode 0644 " + values.MirrorsFile + " lab" + values.MirrorsFile
-)
+// labPub is the .pub of lab's key on the host.
+const labPub = "/var/lib/ws/keys/guests/lab/sign.pub"
+
+// pushed lets lab take the host's file from at to, as root's with mode: the push beside to, then
+// the move over it.
+func pushed(m *effecttest.Machine, mode, from, to string) {
+	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode "+mode+" "+from+" lab"+to+".ws-new"] = effecttest.Result{}
+	m.Results["incus exec lab -- mv -f -- "+to+".ws-new "+to] = effecttest.Result{}
+}
+
+// pushedAll lets lab take ws, the .pub of its key and the file of the registry mirrors.
+func pushedAll(m *effecttest.Machine) {
+	pushed(m, "0755", "/usr/local/bin/ws", "/usr/local/bin/ws")
+	pushed(m, "0644", labPub, "/root/.ssh/ws-sign.pub")
+	pushed(m, "0644", values.MirrorsFile, values.MirrorsFile)
+}
 
 // runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
 // output and the error.
@@ -49,9 +58,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
-	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
-	m.Results[labPubPush] = effecttest.Result{}
-	m.Results[mirrorsPush] = effecttest.Result{}
+	pushedAll(m)
 	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, &fakeForks{})
 	c.SetArgs([]string{"setup", "lab"})
 	c.SetOut(&bytes.Buffer{})
