@@ -25,15 +25,8 @@ absent() {
     local s
     s=$(state "$1") && [ -z "$s" ]
 }
-# within runs a command every 5 seconds until it passes, for at most $1 seconds.
-within() {
-    local end=$((SECONDS + $1))
-    shift
-    until "$@"; do
-        [ "$SECONDS" -lt "$end" ] || return 1
-        sleep 5
-    done
-}
+# The idle watch is slow, so waits polls every 5 seconds.
+WAITS_STEP=5
 # same_ws says whether the fork's ws is the host's, by their SHA-256.
 same_ws() {
     [ "$(incus exec "$1" -- sha256sum /usr/local/bin/ws | cut -d ' ' -f 1)" = "$(sha256sum </usr/local/bin/ws | cut -d ' ' -f 1)" ]
@@ -71,8 +64,8 @@ i2=$(made i2 sh -c 'echo z >>tracked')
 i3=$(made i3 sh -c 'setsid sleep 600 </dev/null >/dev/null 2>&1 & echo ok')
 made3=$SECONDS
 must "ci lists the three forks" bash -c "[ -n '$i1' ] && [ -n '$i2' ] && [ -n '$i3' ]"
-must "the clean idle fork goes within 3 minutes" within 180 absent "$i1"
-must "the idle fork with work stops within 3 minutes" within 180 is "$i2" STOPPED
+must "the clean idle fork goes within 3 minutes" waits 180 absent "$i1"
+must "the idle fork with work stops within 3 minutes" waits 180 is "$i2" STOPPED
 must "fork remove refuses it, with exit 3" test "$(guest_rc remove "$i2")" = 3
 # The detached process's scope keeps i3 up past two idles and their sweeps.
 sleep $((150 - (SECONDS - made3) > 0 ? 150 - (SECONDS - made3) : 0))

@@ -45,16 +45,9 @@ done
 SH
 }
 
-# waits SECONDS COMMAND... runs the command 2 seconds apart until it passes or the time is out. A
-# fork's start waits as long as boot does, 900 seconds, and each other step 240.
-waits() {
-    local end=$((SECONDS + $1))
-    shift
-    while ! "$@"; do
-        [ "$SECONDS" -lt "$end" ] || return 1
-        sleep 2
-    done
-}
+# waits polls every 2 seconds. A fork's start waits as long as boot does, 900 seconds, and each
+# other step 240.
+WAITS_STEP=2
 launched() { label=$(rex_ci "do" ws_forked_claude --json | tr -d '"'); }
 # forked sets fork to the name of the fork that holds the label, not name: must's local name
 # would hide a global one.

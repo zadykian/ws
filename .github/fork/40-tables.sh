@@ -19,14 +19,6 @@ lacks() {
     local s
     s=$(nft list set "${@:2}") && ! grep -qwF -- "$1" <<<"$s"
 }
-# waits runs the command each second until it passes, for at most 30 seconds.
-waits() {
-    for _ in $(seq 30); do
-        "$@" && return 0
-        sleep 1
-    done
-    return 1
-}
 
 trap 'drop t1' EXIT
 
@@ -57,7 +49,7 @@ must "the service reloads" host_forks reload
 must "the reload gives the fork ci's ACLs again" test "$(incus config device get "$name" eth0 security.acls)" = "$acls"
 must "the plan is empty beside the running fork" host_plan
 must "Incus stops the fork alone" call incus stop --force "$name"
-must "owned4 loses the fork at the stop that Incus made" waits lacks "$element" bridge ws_sources owned4
+must "owned4 loses the fork at the stop that Incus made" waits 30 lacks "$element" bridge ws_sources owned4
 must "the service's file loses it too" bash -c "! grep -qF '$element' /run/ws/forks/sets/forks.nft"
 # Only the Stopped hooks unset the address, which no reconcile does: so the event's line was read.
 # Their unset follows the tables' drop, so the check waits, and reads the address at each try.
