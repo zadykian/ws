@@ -48,7 +48,7 @@ func (s *Service) giveAddress(ctx context.Context, name string) error {
 		held[a] = true
 	}
 	for _, i := range all {
-		for _, dev := range i.Expanded {
+		for _, dev := range i.ExpandedDevices {
 			addr, err := netip.ParseAddr(dev["ipv4.address"])
 			if dev["type"] != "nic" || err != nil {
 				continue
