@@ -7,6 +7,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // checked is the fork with the answer that its last stop kept: clean, or work in /src.
@@ -115,7 +116,7 @@ func TestRemoveRunsThePartsHooksInReverse(t *testing.T) {
 // label where the guard keeps it.
 func TestRemoveMarksNoneWhileItChecks(t *testing.T) {
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
-	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + readyScript, "incus stop a-1",
+	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop a-1",
 		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
 		m.Results[c] = effecttest.Result{}
 	}
@@ -135,7 +136,7 @@ func TestRemoveMarksNoneWhileItChecks(t *testing.T) {
 func TestRemoveStopsAForkWhoseCheckStartFailed(t *testing.T) {
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	m.Results["incus start a-1"] = effecttest.Result{}
-	m.Results["incus exec a-1 -- sh -c "+readyScript] = effecttest.Result{Err: effecttest.ExitError(1)}
+	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{Err: effecttest.ExitError(1)}
 	m.Results["incus stop a-1"] = effecttest.Result{}
 	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"})
@@ -192,7 +193,7 @@ func TestRemoveHoldsItsForks(t *testing.T) {
 func TestRemoveChecksAForkStoppedOutside(t *testing.T) {
 	outside := forkNode("a-1", "a", "Stopped", 900002, 1, "")
 	svc, m := removeHost(t, outside)
-	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + readyScript, "incus stop a-1",
+	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop a-1",
 		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
 		m.Results[c] = effecttest.Result{}
 	}

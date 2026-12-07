@@ -11,6 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 const (
@@ -184,7 +185,7 @@ func TestReconcileGivesARunningForkItsRootsACLs(t *testing.T) {
 func TestReconcileDestroysAStartedForkThatStopped(t *testing.T) {
 	svc, m, part := tablesHost(t, "", "", "Stopped")
 	m.Results["incus start a-2"] = effecttest.Result{}
-	m.Results["incus exec a-2 -- sh -c "+readyScript] = effecttest.Result{}
+	m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
 	if err := svc.Start(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}

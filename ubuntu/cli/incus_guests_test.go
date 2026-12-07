@@ -43,12 +43,10 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	}
 	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
-	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
-	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0600 /etc/ws/guests/lab/values.yml lab/etc/ws/values.yml"] = effecttest.Result{}
+	pushedAll(m)
+	pushed(m, "0600", "/etc/ws/guests/lab/values.yml", "/etc/ws/values.yml")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
-	m.Results[labPubPush] = effecttest.Result{}
-	m.Results[mirrorsPush] = effecttest.Result{}
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
 	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup"] = effecttest.Result{}
 	m.Results["systemd-tmpfiles --create "+incus.DirsConf] = effecttest.Result{}
