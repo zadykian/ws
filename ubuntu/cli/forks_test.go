@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -163,5 +164,36 @@ func TestPruneTimerRunsForksPrune(t *testing.T) {
 	}
 	if c, _, err := newForksCmd(enginecli.Env{}, "", nil).Find([]string{"prune"}); err != nil || c.Name() != "prune" {
 		t.Errorf("forks prune = %v, %v, want the command", c, err)
+	}
+}
+
+// The service tells systemd READY=1 at the socket that NOTIFY_SOCKET names, and nothing where it
+// names none.
+func TestNotifyReadySendsReadyToTheSocket(t *testing.T) {
+	dir, err := os.MkdirTemp("", "fk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	path := filepath.Join(dir, "notify")
+	conn, err := net.ListenPacket("unixgram", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	var logged []string
+	log := func(line string) { logged = append(logged, line) }
+	t.Setenv("NOTIFY_SOCKET", path)
+	notifyReady(log)
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	buf := make([]byte, 64)
+	n, _, err := conn.ReadFrom(buf)
+	if err != nil || string(buf[:n]) != "READY=1" {
+		t.Errorf("read %q, %v, want READY=1", buf[:n], err)
+	}
+	t.Setenv("NOTIFY_SOCKET", "")
+	notifyReady(log)
+	if len(logged) != 0 {
+		t.Errorf("logged %q, want nothing", logged)
 	}
 }

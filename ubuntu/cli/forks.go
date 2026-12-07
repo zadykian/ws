@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	sd "github.com/coreos/go-systemd/v22/daemon"
 	"github.com/spf13/cobra"
 
 	"github.com/zadykian/ws/engine"
@@ -66,15 +67,20 @@ func forksServe(p enginecli.Env, listen daemon.ListenFunc) *cobra.Command {
 			svc := daemon.New(p.Machine, listen, forksLimits(p))
 			stderr := c.ErrOrStderr()
 			svc.Log = func(line string) { _, _ = fmt.Fprintln(stderr, line) }
-			svc.Ready = func() {
-				if err := daemon.NotifyReady(p.Getenv("NOTIFY_SOCKET")); err != nil {
-					svc.Log(fmt.Sprintf("fork: systemd was not told that the service is ready: %v", err))
-				}
-			}
+			svc.Ready = func() { notifyReady(svc.Log) }
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGTERM, syscall.SIGINT)
 			defer stop()
 			return svc.Run(ctx)
 		},
+	}
+}
+
+// notifyReady tells systemd that the service is up: its notify type holds a start, or a restart,
+// until READY=1 comes, so the next unit finds the sockets there. It sends nothing where the unit
+// names no NOTIFY_SOCKET.
+func notifyReady(log func(string)) {
+	if _, err := sd.SdNotify(false, sd.SdNotifyReady); err != nil {
+		log(fmt.Sprintf("fork: systemd was not told that the service is ready: %v", err))
 	}
 }
 
