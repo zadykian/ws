@@ -18,11 +18,9 @@ import (
 const GuestsDir = "/etc/ws/guests"
 
 var (
-	// guestName fits a NIC's 15 bytes behind the port prefix. forkPortName is the form of a fork's
-	// port there, and forkName of a fork's name, PARENT-N, which no guest's name takes.
-	guestName    = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
-	forkPortName = regexp.MustCompile(`^f[0-9]+$`)
-	forkName     = regexp.MustCompile(`-[0-9]+$`)
+	// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
+	// fork's port or of a fork's name, PARENT-N, which handles matches.
+	guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
 )
 
 // Guest is a guest that the host runs, with the limits that Incus holds it to. Its other values
@@ -157,10 +155,10 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if !guestName.MatchString(g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q is not 1 to 12 lowercase letters, digits and dashes, starting with a letter and not ending in a dash.", g.Name))
 	}
-	if forkPortName.MatchString(g.Name) {
+	if handles.IsForkPort(handles.PortPrefix + g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q is f and digits, the form of a fork's port name on the host.", g.Name))
 	}
-	if forkName.MatchString(g.Name) {
+	if handles.IsForkName(g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q ends in a dash and digits, the form of a fork's name, PARENT-N.", g.Name))
 	}
 	if p := g.addressProblem(bridge); p != "" {
