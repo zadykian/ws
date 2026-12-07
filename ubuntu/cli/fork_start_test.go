@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +14,7 @@ import (
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
 // stopService answers start, list and stop. A stop with no force fails as a command still runs in
@@ -27,36 +26,10 @@ type stopService struct {
 }
 
 func (s *stopService) listen(t *testing.T) string {
-	dir, err := os.MkdirTemp("", "fk")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	path := filepath.Join(dir, "s.sock")
-	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = ln.Close() })
-	go func() {
-		for {
-			conn, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			s.answer(conn)
-		}
-	}()
-	return path
+	return wiretest.Serve(t, s.answer)
 }
 
-func (s *stopService) answer(conn net.Conn) {
-	defer func() { _ = conn.Close() }()
-	frame, err := wire.ReadFrame(conn, wire.MaxRequest)
-	var req wire.Request
-	if err != nil || json.Unmarshal(frame.Payload, &req) != nil {
-		return
-	}
+func (s *stopService) answer(conn net.Conn, req wire.Request) {
 	s.mu.Lock()
 	s.calls = append(s.calls, req)
 	s.mu.Unlock()
