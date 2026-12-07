@@ -175,10 +175,15 @@ func (s *Service) guarded(ctx context.Context, tree *Tree, names []string) []wir
 			g = s.recheck(ctx, n)
 		}
 		if !g.Clean {
-			out = append(out, wire.Work{Name: name, Unchecked: g.Unchecked, Fault: g.Fault, Repos: g.Repos})
+			out = append(out, workOf(name, g))
 		}
 	}
 	return out
+}
+
+// workOf is the work that keeps a fork, as a removal and a prune report it.
+func workOf(name string, g Guard) wire.Work {
+	return wire.Work{Name: name, Unchecked: g.Unchecked, Fault: g.Fault, Repos: g.Repos}
 }
 
 // recheck starts the stopped fork within WS_FORKS running, and stops it, which keeps its answer.
