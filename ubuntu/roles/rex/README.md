@@ -106,13 +106,14 @@ A fork plans nothing, as it runs no server of its own ([A fork](#a-fork)).
 [`files/ws.lua`](files/ws.lua). Rex's own check loads each new text first, and a bad one leaves the
 live file. `file/rex-init` puts one line, `dofile("/etc/ws/rex.lua")`, at the top of root's
 `~/.config/rex/init.lua`, whose other lines are the user's, so a binding of theirs below it wins.
-The module holds no state and two actions:
+The module keeps the label of its latest press and has two actions:
 
 - `ws_forked_claude`, "New forked Claude session", on `ctrl+cmd+n`, and by `rex do ws_forked_claude`.
   It makes a session named `s` and the date as `YYMMDDhhmmss`, such as `s261206143015`, whose pane,
   labelled `fork:` and that name, starts in the directory of the pane that ran it, else `/root`.
   Rex types into the pane's shell `fork --name LABEL -- ws ubuntu guest claude session`, then
-  `ws ubuntu guest fork remove LABEL`. Two presses in one second share a fork.
+  `ws ubuntu guest fork remove LABEL`. A press in the second of a live session's label does nothing,
+  and shows no error: one session owns one fork.
 - claude runs in the fork LABEL, and the fork goes as claude ends. The guard keeps a fork that
   holds work ([The guard](../fork/README.md#the-guard)): `fork remove` exits 3, and the fork stays,
   stopped by the idle sweep. It reads the repository of the start directory alone.

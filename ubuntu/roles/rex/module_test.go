@@ -138,6 +138,20 @@ func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 	}
 }
 
+// A press in the second of a live session's label does nothing, so the first session's end never
+// removes the fork of a second.
+func TestModuleRefusesASecondPressInOneSecond(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	held, made := strings.Index(text, "if ws.held(label) then"), strings.Index(text, `rex.call("session.create"`)
+	if held < 0 || made < held || !strings.Contains(text, "label == last") {
+		t.Errorf("held check at %d, session.create at %d: want the check first, by the last label", held, made)
+	}
+}
+
 // The re-entry reads the panes by Rex's own CLI, session by session, as rex block ls takes one
 // session for JSON: -A is refused.
 func TestModuleReadsPanesByRexsCLI(t *testing.T) {
