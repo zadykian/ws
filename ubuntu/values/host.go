@@ -69,11 +69,9 @@ func decodeHost(data []byte) (Host, error) {
 	return h, nil
 }
 
-// LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
-// file that does not exist gives DefaultHost. A guest's file that does not read fails nothing here:
-// the guest holds the reason, and Own gives it. What the guests' files ask of the VPN and the host
-// cannot give fails the load (privateCheck).
-func LoadHost(m effect.Machine, path string) (Host, error) {
+// ReadHost reads the host's values at path on m and parses them (ParseHost). A file that does not
+// exist gives DefaultHost. It resolves no guest from its own values.
+func ReadHost(m effect.Machine, path string) (Host, error) {
 	data, err := m.ReadFile(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Host{}, err
@@ -81,6 +79,18 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ParseHost(data)
 	if err != nil {
 		return Host{}, fmt.Errorf("%s: %w", path, err)
+	}
+	return h, nil
+}
+
+// LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
+// file that does not exist gives DefaultHost. A guest's file that does not read fails nothing here:
+// the guest holds the reason, and Own gives it. What the guests' files ask of the VPN and the host
+// cannot give fails the load (privateCheck).
+func LoadHost(m effect.Machine, path string) (Host, error) {
+	h, err := ReadHost(m, path)
+	if err != nil {
+		return Host{}, err
 	}
 	hostSlot, _ := h.Incus.HostSlot() // ParseHost refuses guests with no slot, so each has one
 	for i, g := range h.Incus.Guests {
