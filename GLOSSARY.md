@@ -79,11 +79,11 @@ _Avoid_: bot address
 ([Signing](ubuntu/roles/git/README.md#signing)).
 _Avoid_: machine account
 
-**Machine account**:
-The GitHub account `@zadykiand` that ws's git and gh act as. Its classic token,
-scopes `repo`, `workflow` and `read:org`, is the secret input `WS_GITHUB_TOKEN`
+**GitHub App**:
+The GitHub App `zadykian`, whose installation tokens ws's git and gh act by. Its private key is
+the secret input `WS_GITHUB_APP_PRIVATE_KEY`, from which the host's git proxy mints a token
 ([gh](ubuntu/roles/devtools/README.md#gh)).
-_Avoid_: bot, service account
+_Avoid_: service account
 
 **Pinned file**:
 A file of a release that ws fetches at the version a role pins, for the machine's architecture as
