@@ -28,7 +28,7 @@ func TestCallerIsTheListenerNotTheRequest(t *testing.T) {
 		t.Errorf("root lists %v, want every fork", got)
 	}
 	for _, forged := range []string{`{"op":"list","caller":"b"}`, `{"op":"list","args":{"caller":"b"}}`, `{"op":"list","args":{"name":"b"}}`} {
-		if f := failOf(t, call(t, h.sock("a"), []byte(forged))); f.Code != "bad-request" || f.Exit != exitUsage {
+		if f := failOf(t, call(t, h.sock("a"), []byte(forged))); f.Code != "bad-request" || f.Exit != wire.ExitUsage {
 			t.Errorf("%s = %+v, want bad-request", forged, f)
 		}
 	}
@@ -59,14 +59,14 @@ func TestCallerIsTheListenerNotTheRequest(t *testing.T) {
 func TestUnknownOperationFails(t *testing.T) {
 	h := newHost(t, family(t), "a")
 	h.run(t)
-	if f := failOf(t, call(t, h.sock("a"), []byte(`{"op":"launch-missiles"}`))); f.Code != "unknown-op" || f.Exit != exitUsage {
+	if f := failOf(t, call(t, h.sock("a"), []byte(`{"op":"launch-missiles"}`))); f.Code != "unknown-op" || f.Exit != wire.ExitUsage {
 		t.Errorf("fail = %+v", f)
 	}
 	if f := failOf(t, call(t, h.sock("a"), []byte(`not json`))); f.Code != "bad-request" {
 		t.Errorf("fail = %+v", f)
 	}
 	// Only the host's root reloads.
-	if f := failOf(t, call(t, h.sock("a"), []byte(`{"op":"reload"}`))); f.Code != "root-only" || f.Exit != exitNoPerm {
+	if f := failOf(t, call(t, h.sock("a"), []byte(`{"op":"reload"}`))); f.Code != "root-only" || f.Exit != wire.ExitNoPerm {
 		t.Errorf("a guest's reload = %+v", f)
 	}
 }

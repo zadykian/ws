@@ -8,13 +8,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// The exit codes of a fail, as sysexits.h gives them.
-const (
-	exitSoftware = 70
-	exitNoInput  = 66
-	exitNoPerm   = 77
-)
-
 // fail returns a Fail of the code, with its message and its exit code.
 func fail(code string, exit int, format string, a ...any) wire.Fail {
 	return wire.Fail{Code: code, Message: fmt.Sprintf(format, a...), Exit: exit}
@@ -22,7 +15,7 @@ func fail(code string, exit int, format string, a ...any) wire.Fail {
 
 // errNotFound is the fail for a name that the caller may not reach. A name that no instance holds
 // and one of another guest's fail alike, so that no name leaks.
-var errNotFound = fail("not-found", exitNoInput, "no such fork")
+var errNotFound = fail(wire.CodeNotFound, wire.ExitNoInput, "no such fork")
 
 // Caller is who a connection came from: the guest or the fork whose directory holds the listener
 // that took it, or the host's root.
@@ -62,12 +55,12 @@ func (t *Tree) Authorize(c Caller, s Scope, names []string) error {
 		return nil
 	case OnRoot:
 		if !c.Root {
-			return fail("root-only", exitNoPerm, "only the host's root may do this")
+			return fail("root-only", wire.ExitNoPerm, "only the host's root may do this")
 		}
 		return nil
 	case OnSelf:
 		if c.Root {
-			return fail("no-caller", exitNoPerm, "the host's root is no guest: name a guest or a fork")
+			return fail("no-caller", wire.ExitNoPerm, "the host's root is no guest: name a guest or a fork")
 		}
 		if slices.ContainsFunc(names, func(n string) bool { return n != c.Name }) {
 			return errNotFound
@@ -76,7 +69,7 @@ func (t *Tree) Authorize(c Caller, s Scope, names []string) error {
 	case OnSubtree:
 		return t.authorizeBelow(c, names)
 	}
-	return fail("bad-scope", exitSoftware, "an operation holds no scope")
+	return fail("bad-scope", wire.ExitSoftware, "an operation holds no scope")
 }
 
 // authorizeBelow checks that each name is a fork below the caller, or any fork for root.

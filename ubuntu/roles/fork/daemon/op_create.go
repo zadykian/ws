@@ -19,10 +19,10 @@ const maxDir = 4096
 func createOp() Operation {
 	op := Handle(wire.OpCreate, OnSelf, nil, func(c *Call, args wire.CreateRequest) (any, error) {
 		if args.Label != "" && !ValidName(args.Label) {
-			return nil, fail("bad-request", exitUsage, "the label %q is not a name's form: lower case, digits and dashes, 63 at most", args.Label)
+			return nil, fail("bad-request", wire.ExitUsage, "the label %q is not a name's form: lower case, digits and dashes, 63 at most", args.Label)
 		}
 		if args.Dir != "" && (!filepath.IsAbs(args.Dir) || strings.ContainsRune(args.Dir, 0) || len(args.Dir) > maxDir) {
-			return nil, fail("bad-request", exitUsage, "the directory is not an absolute path of %d bytes at most", maxDir)
+			return nil, fail("bad-request", wire.ExitUsage, "the directory is not an absolute path of %d bytes at most", maxDir)
 		}
 		return c.Svc.Create(c.Ctx, c.Caller.Name, args.Label, args.Dir)
 	})

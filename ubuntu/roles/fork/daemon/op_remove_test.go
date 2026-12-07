@@ -45,7 +45,7 @@ func TestRemoveRefusesAGuardedFork(t *testing.T) {
 	svc, m := removeHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), false))
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"})
 	f := failIn(err)
-	if f.Code != "guarded" || f.Exit != exitGuarded || !strings.Contains(f.Message, "/src (2 commits no remote holds; changed main.go)") {
+	if f.Code != "guarded" || f.Exit != wire.ExitGuarded || !strings.Contains(f.Message, "/src (2 commits no remote holds; changed main.go)") {
 		t.Errorf("RemoveForks = %v, want the guard's refusal naming /src", err)
 	}
 	if d := deletes(m.Calls); len(d) > 0 {
@@ -165,7 +165,7 @@ func (v *vanishing) Run(ctx context.Context, name string, args ...string) ([]byt
 func TestRemoveOfAForkGoneUnderItsLocks(t *testing.T) {
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	svc.reader.M = &vanishing{copying: m, reads: 1, after: instanceList(t, guestA())}
-	if _, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"}); failIn(err).Code != "not-found" {
+	if _, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"}); failIn(err).Code != wire.CodeNotFound {
 		t.Errorf("RemoveForks = %v, want not-found", err)
 	}
 	if called(m.Calls, "run incus start") >= 0 {
