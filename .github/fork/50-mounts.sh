@@ -25,14 +25,7 @@ sees() {
     boot incus exec ci -- /usr/local/bin/fork --name "$1" -- timeout 120 bash -c \
         "until [ -d /forks/$2/root ]; do sleep 1; done"
 }
-cleanup() {
-    local a
-    a=$(labelled m1) || true
-    [ -z "$a" ] || guest_fork remove --tree --force "$a" >/dev/null 2>&1 || true
-    drop m1
-    drop m2
-}
-trap cleanup EXIT
+trap 'drop m1 m2' EXIT
 
 must "a fork m1 of ci commits on the branch m1" boot incus exec ci -- /usr/local/bin/fork --name m1 -- bash -c \
     'git init -q -b m1 /root/m1 && git -C /root/m1 -c user.name=m1 -c user.email=m1@ci commit -q --no-gpg-sign --allow-empty -m m1'

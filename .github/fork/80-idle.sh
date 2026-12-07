@@ -11,19 +11,9 @@ values=/etc/ws/values.yml
 tmp=$(mktemp -d)
 cp "$values" "$tmp/values.yml"
 
-# gone removes ci's fork of each label, with its subtree and its work, or by Incus where that fails.
-gone() {
-    local label name
-    for label in "$@"; do
-        name=$(labelled "$label") || continue
-        [ -n "$name" ] || continue
-        boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork remove --force --tree "$name" >/dev/null 2>&1 ||
-            incus delete --force "$name" >/dev/null 2>&1 || true
-    done
-}
 # restore puts the values back, and the service reads them.
 restore() { cp "$tmp/values.yml" "$values" && host_forks reload >/dev/null; }
-trap 'gone i1 i2 i3 i4; restore || true; rm -rf "$tmp"' EXIT
+trap 'drop i1 i2 i3 i4; restore || true; rm -rf "$tmp"' EXIT
 
 # made makes ci's fork of the label $1 for /root/guard, runs the rest there, and prints its name.
 # What the fork prints goes to the log, so a failed create shows why.

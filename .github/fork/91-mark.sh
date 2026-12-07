@@ -8,17 +8,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 tmp=$(mktemp -d)
-# gone removes m1 with its fork and its work, or by Incus where that fails.
-gone() {
-    local name
-    name=$(labelled m1) || true
-    if [ -n "$name" ]; then
-        boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork remove --force --tree "$name" >/dev/null 2>&1 ||
-            incus delete --force "$name" >/dev/null 2>&1 || true
-    fi
-    rm -rf "$tmp"
-}
-trap gone EXIT
+trap 'drop m1; rm -rf "$tmp"' EXIT
 
 # in_at runs a command as root in the instance $1, with no session's env: Rex finds root's socket
 # by the uid.
