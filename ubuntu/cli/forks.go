@@ -80,20 +80,9 @@ func forksServe(p enginecli.Env, listen daemon.ListenFunc) *cobra.Command {
 
 // forksList returns ws ubuntu host forks list: every fork on the host.
 func forksList(socket string) *cobra.Command {
-	return &cobra.Command{
-		Use:   "list",
-		Short: "list every fork of every guest: its name, parent, label, state and first directory",
-		Long: "One line a fork, by depth and name, with a dash where a field is empty. The host's root sees each " +
-			"fork, an orphan too, whose parent is gone, where a guest sees its own subtree.",
-		Args: cobra.NoArgs,
-		RunE: func(c *cobra.Command, _ []string) error {
-			forks, err := client.List(c.Context(), socket)
-			if err != nil {
-				return forkExit(err)
-			}
-			return client.PrintList(c.OutOrStdout(), forks)
-		},
-	}
+	return listCmd(socket, "list every fork of every guest: its name, parent, label, state and first directory",
+		"One line a fork, by depth and name, with a dash where a field is empty. The host's root sees each "+
+			"fork, an orphan too, whose parent is gone, where a guest sees its own subtree.")
 }
 
 // forksReload returns ws ubuntu host forks reload, which the unit state/fork-sync runs.
