@@ -11,24 +11,12 @@ tmp=$(mktemp -d)
 project=/root/.claude/projects/-root-p92
 gone() {
     drop c92
-    call incus exec ci -- rm -rf /usr/local/bin/claude /root/p92 "$project" || true
+    drop_stand_in
+    call incus exec ci -- rm -rf /root/p92 "$project" || true
     rm -rf "$tmp"
 }
 trap gone EXIT
 
-stand_in() {
-    call incus exec ci -- sh -c 'cat >/usr/local/bin/claude && chmod 755 /usr/local/bin/claude && mkdir -p /root/p92' <<'SH'
-#!/bin/sh
-id=
-[ "$1" = --resume ] && id=$2
-[ -n "$id" ] || id=$(cat /proc/sys/kernel/random/uuid)
-printf 'pwd=%s auto=%s argv=%s id=%s\n' "$(pwd -P)" "${REX_AUTOSTART-unset}" "$*" "$id"
-mkdir -p /root/.claude/projects/-root-p92
-: >>"/root/.claude/projects/-root-p92/$id.jsonl"
-printf '{"session_id":"%s","cwd":"%s","source":"startup"}' "$id" "$(pwd -P)" |
-    /usr/local/bin/ws ubuntu guest claude record
-SH
-}
 # session runs claude's session command in /root/p92 of ci or, with $1 = fork, of its fork c92. It
 # keeps the stand-in's line in $tmp/out and the command's stderr in $tmp/err.
 session() {
@@ -37,7 +25,7 @@ session() {
     boot incus exec ci --cwd /root/p92 -- "${at[@]}" >"$tmp/out" 2>"$tmp/err"
 }
 # line holds where the stand-in's line has the field $1 with the value $2.
-line() { grep -qx -- "pwd=/root/p92 auto=$1 argv=$2 id=.*" "$tmp/out"; }
+line() { grep -qx -- "host=.* pwd=/root/p92 auto=$1 args=$2 id=.*" "$tmp/out"; }
 # the_id prints the id of the stand-in's last line.
 the_id() { sed -n 's/.* id=//p' "$tmp/out"; }
 # record prints the fork c92's records.
@@ -45,7 +33,8 @@ record() { guest_fork exec "$(labelled c92)" -- sh -c 'cat /var/lib/ws/claude-se
 
 must "ci's settings hold the record hook" call incus exec ci -- grep -q 'guest claude record' /root/.claude/settings.json
 must "ci's settings keep Rex's hook" call incus exec ci -- grep -q 'rex __internal session-start' /root/.claude/settings.json
-must "ci holds a stand-in claude and a directory" stand_in
+must "ci holds a stand-in claude" stand_in -r -root-p92
+must "ci holds a directory" call incus exec ci -- mkdir -p /root/p92
 
 must "the first session in the fork exits 0" session fork
 must "it runs plain claude with REX_AUTOSTART=0" line 0 ""
