@@ -5,12 +5,12 @@ set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
+# shellcheck source=ubuntu/checks/registry-probes.sh
+. "$(dirname "$0")/../ubuntu/checks/registry-probes.sh"
 
 cache=/var/lib/registry/cache
 ref=127.0.0.1:14400/ci/cache
 
-# answers PORT holds where the registry at PORT answers.
-answers() { curl --silent --fail --max-time 2 --output /dev/null "http://127.0.0.1:$1/v2/"; }
 # past_mark DATASET holds where ZFS counts the bytes that DATASET refers to past 80% of its refquota.
 past_mark() {
     local held quota
