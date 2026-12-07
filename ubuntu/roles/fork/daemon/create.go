@@ -17,13 +17,15 @@ import (
 const exitTempFail = 75
 
 // creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
-// parent's lock, the ids taken, their count, and the forks removed to make room.
+// parent's lock, the ids taken, their count, the forks removed to make room, and the starts of
+// execs, which count against WS_FORKS running too.
 type creates struct {
 	mu       sync.Mutex
 	parents  map[string]*sync.Mutex
 	ids      map[int]bool
 	pending  int
 	removing map[string]bool
+	starting int
 }
 
 // parentLock returns the lock of parent's creates, which keeps its numbers and its labels in order.
@@ -95,14 +97,8 @@ func (s *Service) take(ctx context.Context, tree *Tree, caller string) (slot, er
 		return slot{}, fail("depth", exitNoPerm, "a fork of %s would be %d levels below its guest, past WS_FORKS depth %d", caller, depth, limits.Depth)
 	}
 	forks := tree.Forks()
-	running := 0
-	for _, name := range forks {
-		if n, _ := tree.Node(name); n.Status == "Running" {
-			running++
-		}
-	}
-	if running+c.pending >= limits.Running {
-		return slot{}, fail("running", exitTempFail, "%d forks run or are being made, and WS_FORKS running is %d: stop one first", running+c.pending, limits.Running)
+	if n := runningForks(tree) + c.pending + c.starting; n >= limits.Running {
+		return slot{}, fail("running", exitTempFail, "%d forks run or are being made, and WS_FORKS running is %d: stop one first", n, limits.Running)
 	}
 	var sl slot
 	if len(forks)-len(c.removing)+c.pending >= limits.Total {

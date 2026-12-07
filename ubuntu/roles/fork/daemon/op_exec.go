@@ -19,7 +19,8 @@ var termForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$`)
 // loginShell is the command of an exec that names none.
 var loginShell = []string{"bash", "-l"}
 
-// execOp is exec: a command in a fork below the caller. The command's exit code is the reply's.
+// execOp is exec: a command in a fork below the caller, which starts first where stopped. The
+// command's exit code is the reply's.
 func execOp() Operation {
 	op := Handle(wire.OpExec, OnSubtree, func(a *wire.ExecRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.ExecRequest) (any, error) {
@@ -101,4 +102,9 @@ func execArgv(args wire.ExecRequest, unit string) []string {
 		return append(out, loginShell...)
 	}
 	return append(out, args.Argv...)
+}
+
+// nodeFork is the fork that a node of the tree holds.
+func nodeFork(n Node) Fork {
+	return Fork{Name: n.Name, ID: n.State.ID, Parent: n.State.Parent, Label: n.State.Label, Born: n.State.Born}
 }
