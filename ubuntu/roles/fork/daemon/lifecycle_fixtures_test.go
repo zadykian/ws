@@ -72,7 +72,7 @@ func guestA() Instance {
 	devs := devices("a", "/run/ws/guests/a", 900001, "10.100.0.10")
 	return Instance{Name: "a", Status: "Running", Profiles: []string{"ws"},
 		Config:  map[string]string{KeyID: "900001", "limits.cpu": "4", "limits.memory": "8GiB"},
-		Devices: devs, Expanded: devs}
+		Devices: devs, ExpandedDevices: devs}
 }
 
 // lifecycleHost is a service over the copying machine, with the bridge 10.100.0.1/24 and a's

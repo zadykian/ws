@@ -3,11 +3,11 @@ package daemon
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 	"sync"
 
 	"github.com/zadykian/ws/ubuntu/handles"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // noReserve is the volume key that leaves a volume's quota unreserved in the pool. A fork's root
@@ -67,12 +67,9 @@ func sizePart(s *Service) Part {
 		},
 		Removed: func(ctx context.Context, f Fork) error {
 			roots.take(f.Name)
-			vols, err := customVolumes(ctx, s.M)
-			if err != nil || !slices.Contains(vols, handles.DockerVolume(f.Name)) {
-				return err
-			}
-			_, err = incus(ctx, s.M, deleteLimit, "storage", "volume", "delete", handles.Pool, handles.DockerVolume(f.Name))
-			return err
+			bounded, cancel := context.WithTimeout(ctx, deleteLimit)
+			defer cancel()
+			return incusrole.RemoveVolume(bounded, s.M, handles.DockerVolume(f.Name))
 		},
 	}
 }

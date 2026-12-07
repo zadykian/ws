@@ -27,6 +27,23 @@ func TestAStoppedGuestIsStartedAndARunningOneIsLeftAlone(t *testing.T) {
 	}
 }
 
+// The fork service reads an instance's own devices, its expanded ones and its init's PID by this
+// list too.
+func TestInstancesReadTheDevicesAndThePID(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","status":"Running",
+		"devices":{"fork-3":{"type":"disk"}},"expanded_devices":{"eth0":{"ipv4.address":"10.100.0.10"}},
+		"state":{"pid":4242}}]`)}
+	all, err := Instances(t.Context(), m)
+	if err != nil || len(all) != 1 {
+		t.Fatalf("all = %v, err = %v, want a", all, err)
+	}
+	a := all[0]
+	if a.Devices["fork-3"]["type"] != "disk" || a.ExpandedDevices["eth0"]["ipv4.address"] != "10.100.0.10" || a.State.PID != 4242 {
+		t.Errorf("a = %+v, want its disk, its address and the PID 4242", a)
+	}
+}
+
 func TestStraysAreTheInstancesOfWsThatTheListLacks(t *testing.T) {
 	all := []Instance{
 		{Name: "lab", Profiles: []string{"ws"}}, {Name: "old", Profiles: []string{"ws"}},
