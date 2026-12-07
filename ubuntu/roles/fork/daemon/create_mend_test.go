@@ -51,3 +51,22 @@ func TestForksTakeTheHighestFreeID(t *testing.T) {
 		t.Errorf("freeID past a taken id = %d, want %d", got, handles.IDTop-2)
 	}
 }
+
+// A fork's Docker volume whose fork has no instance, which a create cut before its instance left,
+// is deleted at the start. A guest's volume and a fork's with its instance stay.
+func TestStartDeletesTheDockerVolumeOfAForkWithNoInstance(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	copyResults(t, m)
+	whole := Instance{Name: "a-1", Status: "Stopped", Profiles: []string{handles.ForkProfile},
+		Config: map[string]string{KeyID: "900003", KeyParent: "a", KeyBorn: "2026-12-04T10:00:00Z"}}
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), whole)}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("a-docker\na-1-docker\na-3-docker\n")}
+	m.Results["incus storage volume delete ws a-3-docker"] = effecttest.Result{}
+	if _, err := svc.mend(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if called(m.Calls, "run incus storage volume delete ws a-3-docker") < 0 ||
+		called(m.Calls, "run incus storage volume delete ws a-docker") >= 0 || called(m.Calls, "run incus storage volume delete ws a-1-docker") >= 0 {
+		t.Errorf("calls = %q, want a-3-docker alone deleted", m.Calls)
+	}
+}

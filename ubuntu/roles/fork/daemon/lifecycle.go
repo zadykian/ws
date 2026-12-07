@@ -152,6 +152,7 @@ func (s *Service) mend(ctx context.Context) (*Tree, error) {
 		s.Log(fmt.Sprintf("fork: removed %s, whose create stopped halfway", name))
 		removed = true
 	}
+	s.sweepVolumes(ctx, tree)
 	if !removed {
 		return tree, nil
 	}
