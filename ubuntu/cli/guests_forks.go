@@ -119,7 +119,7 @@ func (sub guestSubtree) remove(ctx context.Context, forks guestForks, name strin
 			say("removed the fork " + f)
 		}
 		var gone *client.Error
-		if err != nil && (!errors.As(err, &gone) || gone.Fail.Code != "not-found") {
+		if err != nil && (!errors.As(err, &gone) || gone.Fail.Code != wire.CodeNotFound) {
 			return fmt.Errorf("remove the fork %s with its forks: %w", e.Name, err)
 		}
 	}

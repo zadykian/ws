@@ -10,9 +10,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// exitTempFail is the exit code of a create that a limit refuses for now, as sysexits.h gives it.
-const exitTempFail = 75
-
 // creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
 // parent's lock, the ids taken, their count and their parents, and the forks being removed. It counts the creates
 // and removals that ended, and the execs' starts, which count against WS_FORKS running too.
@@ -77,7 +74,7 @@ func (s *Service) nextName(ctx context.Context, tree *Tree, parent Node) (string
 	}
 	name := handles.ForkName(parent.Name, n)
 	if !ValidName(name) {
-		return "", fail("name", exitNoPerm, "the fork's name %s is past 63 characters", name)
+		return "", fail("name", wire.ExitNoPerm, "the fork's name %s is past 63 characters", name)
 	}
 	if _, err := incus(ctx, s.M, editLimit, "config", "set", parent.Name, KeySeq+"="+strconv.Itoa(n)); err != nil {
 		return "", err

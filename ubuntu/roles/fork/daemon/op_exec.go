@@ -53,13 +53,13 @@ func execOp() Operation {
 // checkExec refuses a request whose command, directory or terminal cannot reach incus exec whole.
 func checkExec(args wire.ExecRequest) error {
 	if len(args.Argv) > wire.MaxArgv || slices.ContainsFunc(args.Argv, func(w string) bool { return strings.ContainsRune(w, 0) }) {
-		return fail("bad-request", exitUsage, "the command is not %d words at most, each with no NUL", wire.MaxArgv)
+		return fail("bad-request", wire.ExitUsage, "the command is not %d words at most, each with no NUL", wire.MaxArgv)
 	}
 	if args.Dir != "" && (!filepath.IsAbs(args.Dir) || strings.ContainsRune(args.Dir, 0) || len(args.Dir) > maxDir) {
-		return fail("bad-request", exitUsage, "the directory is not an absolute path of %d bytes at most", maxDir)
+		return fail("bad-request", wire.ExitUsage, "the directory is not an absolute path of %d bytes at most", maxDir)
 	}
 	if args.Term != "" && !termForm.MatchString(args.Term) {
-		return fail("bad-request", exitUsage, "the terminal's name %q is not terminfo's form", args.Term)
+		return fail("bad-request", wire.ExitUsage, "the terminal's name %q is not terminfo's form", args.Term)
 	}
 	return nil
 }
@@ -76,10 +76,10 @@ func (s *Service) exec(c *Call, args wire.ExecRequest) (int, bool, error) {
 	}
 	streams, ok := s.M.(effect.Streams)
 	if !ok {
-		return 0, true, fail("internal", exitSoftware, "the service's machine streams no command")
+		return 0, true, fail("internal", wire.ExitSoftware, "the service's machine streams no command")
 	}
 	if err := c.Send(wire.TypeStarted, nil); err != nil {
-		return 0, true, fail("gone", exitSoftware, "the client closed before the command started")
+		return 0, true, fail("gone", wire.ExitSoftware, "the client closed before the command started")
 	}
 	ctx, cancel := context.WithCancel(c.Ctx)
 	defer cancel()
@@ -88,7 +88,7 @@ func (s *Service) exec(c *Call, args wire.ExecRequest) (int, bool, error) {
 	exit, err := streams.Stream(ctx, p.spec, "incus", execArgv(args, unit)...)
 	if err != nil {
 		if c.Ctx.Err() != nil || p.gone() {
-			return 0, true, fail("gone", exitSoftware, "the client closed before the command ended")
+			return 0, true, fail("gone", wire.ExitSoftware, "the client closed before the command ended")
 		}
 		return 0, true, fmt.Errorf("run the command in %s: %w", args.Name, err)
 	}
