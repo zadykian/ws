@@ -3,28 +3,12 @@ package daemon
 import (
 	"context"
 	"fmt"
-	"sync"
 )
-
-// forkLock returns the lock of the fork's start and its record, so that two execs start it once and
-// lose neither's directory.
-func (e *execs) forkLock(fork string) *sync.Mutex {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.locks == nil {
-		e.locks = map[string]*sync.Mutex{}
-	}
-	if e.locks[fork] == nil {
-		e.locks[fork] = &sync.Mutex{}
-	}
-	return e.locks[fork]
-}
 
 // ready starts a stopped fork, within WS_FORKS running, and records dir.
 func (s *Service) ready(c *Call, name, dir string) error {
-	lock := s.execs.forkLock(name)
-	lock.Lock()
-	defer lock.Unlock()
+	unlock := s.execs.locks.Lock(name)
+	defer unlock()
 	if err := s.startHeld(c.Ctx, c.Note, name); err != nil {
 		return err
 	}
