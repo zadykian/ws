@@ -49,7 +49,7 @@ func (s *Service) Prune(ctx context.Context) (wire.PruneReply, error) {
 				g = unchecked(g.At, "it started outside the service since its last check")
 			}
 			if !g.Clean {
-				reply.Kept = append(reply.Kept, wire.Work{Name: name, Unchecked: g.Unchecked, Fault: g.Fault, Repos: g.Repos})
+				reply.Kept = append(reply.Kept, workOf(name, g))
 				return nil
 			}
 			removed, err := s.removeAll(ctx, names)
