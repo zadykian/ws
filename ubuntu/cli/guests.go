@@ -155,9 +155,9 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 				forkErr = fmt.Errorf("the guest %s is deleted, but not each fork it made as its forks went: %w", name, forkErr)
 			}
 			// A volume that stays is the last error, as the directory goes on.
-			volErr := incus.RemoveVolume(c.Context(), p.Machine, incus.DockerVolumeName(name))
+			volErr := incus.RemoveVolume(c.Context(), p.Machine, handles.DockerVolume(name))
 			if volErr == nil {
-				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its Docker volume %s\n", incus.DockerVolumeName(name))
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its Docker volume %s\n", handles.DockerVolume(name))
 			}
 			claudeErr := incus.RemoveVolume(c.Context(), p.Machine, handles.ClaudeVolume(name))
 			if claudeErr == nil {
@@ -189,7 +189,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			}
 			if volErr != nil {
 				volErr = fmt.Errorf("the guest %s is deleted, but not its Docker volume: delete it with incus storage volume delete %s %s: %w",
-					name, incus.PoolName, incus.DockerVolumeName(name), volErr)
+					name, incus.PoolName, handles.DockerVolume(name), volErr)
 			}
 			if claudeErr != nil {
 				claudeErr = fmt.Errorf("the guest %s is deleted, but not its claude volume, which forks of it may still name: "+

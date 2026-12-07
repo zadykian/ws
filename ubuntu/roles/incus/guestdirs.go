@@ -52,7 +52,7 @@ func dirsFile(m effect.Machine, dirs []GuestDir) file.File {
 func strayDirs(held []Instance, strays []string) []GuestDir {
 	var dirs []GuestDir
 	for _, inst := range held {
-		id, err := strconv.Atoi(inst.Config[idKey])
+		id, err := strconv.Atoi(inst.Config[handles.IDKey])
 		if err == nil && slices.Contains(strays, inst.Name) {
 			dirs = append(dirs, GuestDir{Name: inst.Name, ID: id})
 		}
