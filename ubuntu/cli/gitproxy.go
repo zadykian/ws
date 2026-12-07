@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"errors"
@@ -29,9 +30,9 @@ import (
 // The credentials that the git proxy's drop-ins load by name. WS_GIT_PROXY_ALLOW names the private
 // ranges that it dials all the same: the VPN's floors.
 const (
-	githubTokenCredential = gitproxy.GitHubToken
-	gitTokensCredential   = gitproxy.GitTokens
-	gitProxyAllowVar      = gitproxy.Allow
+	githubAppKeyCredential = gitproxy.GitHubAppKey
+	gitTokensCredential    = gitproxy.GitTokens
+	gitProxyAllowVar       = gitproxy.Allow
 )
 
 // newGitProxyCmd returns ws ubuntu host git-proxy: the gitproxy role's commands. listeners gives the
@@ -57,7 +58,7 @@ func hostGuests(p enginecli.Env) (values.Host, []string, error) {
 // gitProxyCredentials returns ws ubuntu host git-proxy credentials, which state/git-proxy-credentials runs.
 func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("credentials", "load the credentials in each guest's git proxy",
-		"It writes the drop-in by which each git proxy loads "+gitproxy.GitHubToken+", and the one of the guest of "+
+		"It writes the drop-in by which each git proxy loads "+gitproxy.GitHubAppKey+", and the one of the guest of "+
 			"WS_PRIVATE_NETWORK, which loads "+gitproxy.GitTokens+" and allows WS_IKEWARD_FLOORS. Another guest's "+
 			"such drop-in goes. It reloads systemd where one changed, and restarts a running git proxy that "+
 			"started before its credential, its drop-in, its unit or ws's binary last changed, or that holds "+
@@ -105,8 +106,8 @@ func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 		Short: "forward GUEST's calls to GitHub, with the host's tokens, on the two sockets that systemd passes",
 		Long: "It serves the two sockets that systemd passes, until SIGTERM: the first takes gh's calls, the second git's " +
 			"loopback, whose port any process of the guest may open. On the first, a call to api.github.com, github.com, " +
-			"gist.github.com or uploads.github.com gets the token of the credential " + githubTokenCredential + ", from " +
-			"$CREDENTIALS_DIRECTORY, and a guest's own Authorization is dropped. codeload.github.com, any host under " +
+			"gist.github.com or uploads.github.com gets an installation token of the GitHub App that the key of the credential " + githubAppKeyCredential +
+			" signs for, from $CREDENTIALS_DIRECTORY, and a guest's own Authorization is dropped. codeload.github.com, any host under " +
 			"githubusercontent.com and the stores of Actions' results get no token, and another Host gets 403. On " +
 			"git's loopback, /github.com/ and /gist.github.com/ lead to GitHub, and /KEY/ to the server of " +
 			gitTokensCredential + " that the key names. Each call goes over TLS, never to a loopback or private " +
@@ -153,11 +154,15 @@ func gitProxyConfig(p enginecli.Env, guest string) (gitproxydaemon.Config, []net
 		}
 		return b, err
 	}
-	token, err := read(githubTokenCredential)
+	key, err := read(githubAppKeyCredential)
 	if err != nil {
 		return cfg, nil, err
 	}
-	cfg.Token = strings.TrimSpace(string(token))
+	if len(bytes.TrimSpace(key)) > 0 {
+		if cfg.App, err = gitproxydaemon.ParseApp(key); err != nil {
+			return cfg, nil, fmt.Errorf("the credential %s: %w", githubAppKeyCredential, err)
+		}
+	}
 	if text, err := read(gitTokensCredential); err != nil {
 		return cfg, nil, err
 	} else if len(text) > 0 {

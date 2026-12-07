@@ -47,7 +47,7 @@ for range in 127.0.0.0/8 ::/96 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0
     must "the service denies $range" grep -qwF -- "$range" <<<"$denied"
 done
 must "the service allows resolved's stub" grep -qxF 127.0.0.53/32 <(systemctl show -P IPAddressAllow "$unit.service" | tr ' ' '\n')
-must "every git proxy loads the GitHub token" grep -qxF LoadCredentialEncrypted=ws-github-token <(systemctl cat "$unit.service")
+must "every git proxy loads the App's key" grep -qxF LoadCredentialEncrypted=ws-github-app-private-key <(systemctl cat "$unit.service")
 must "ci's git proxy loads no git tokens" bash -c "! systemctl cat $unit.service | grep -qF ws-git-tokens"
 must "Host 127.0.0.1 gets 403" test "$(status http://127.0.0.1/)" = 403
 must "a Host off the list gets 403" test "$(status http://example.com/)" = 403

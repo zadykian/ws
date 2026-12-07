@@ -41,12 +41,14 @@ the socket unit, and serves HTTP on them until SIGTERM. It routes a call by its 
 
 | Host | Where it goes |
 | --- | --- |
-| `api.github.com`, `github.com`, `gist.github.com`, `uploads.github.com` | There, with the token of `ws-github-token`. |
+| `api.github.com`, `github.com`, `gist.github.com`, `uploads.github.com` | There, with the App's token. |
 | `codeload.github.com`, a name under `githubusercontent.com`, Actions' results | There, with no token. |
 | `127.0.0.1:14380`, git's | By the path's first part: `/github.com/` and `/gist.github.com/` to GitHub with the token, `/KEY/` to the server of `ws-git-tokens` that the key names, and another to 404. |
 | Any other, and a Host of the wrong socket | 403. |
 
-The token goes as Basic `x-access-token`, and a guest's own `Authorization` is dropped. A redirect
+The token goes as Basic `x-access-token`, and a guest's own `Authorization` is dropped. The token
+is an installation token of the GitHub App `zadykian`, which the git proxy mints from the key of
+`ws-github-app-private-key` ([The App's token](#the-apps-token)). A redirect
 goes back to the guest as GitHub sent it. Actions' results are the stores
 `productionresultssaN.blob.core.windows.net` that GitHub's meta lists under `actions_inbound`.
 
@@ -69,7 +71,7 @@ drop-ins by which systemd gives the git proxy its tokens ([The credentials](../s
 
 | Drop-in | Lines |
 | --- | --- |
-| `ws-git-proxy@.service.d/ws-github-token.conf`, every guest's | `LoadCredentialEncrypted=ws-github-token` |
+| `ws-git-proxy@.service.d/ws-github-app-private-key.conf`, every guest's | `LoadCredentialEncrypted=ws-github-app-private-key` |
 | `ws-git-proxy@GUEST.service.d/ws-git-tokens.conf`, the VPN's guest's alone | `LoadCredentialEncrypted=ws-git-tokens`, and `IPAddressAllow=` and `WS_GIT_PROXY_ALLOW` of `WS_IKEWARD_FLOORS` |
 
 Another guest's `ws-git-tokens.conf` goes, so it answers 404 on a `/KEY/`. A missing credential is
@@ -78,6 +80,18 @@ reads each file once. So it restarts where its credential, its drop-in, its serv
 ws's binary changed since it started, by their mtimes. It restarts too where a credential went
 from the store while systemd's copy of it, in `/run/credentials/`, stays: so it drops the token
 and the removed servers' routes. A changed socket unit takes effect when the socket next starts.
+
+## The App's token
+
+The key of `ws-github-app-private-key` is the App's PEM, PKCS#1 as GitHub issues it. The git proxy
+signs a JWT with it, RS256, for the App's client ID `Iv23liHASZhbmjysUNK4`, a constant of ws. The JWT
+starts a minute before the host's clock and ends within ten minutes. With it the git proxy asks
+`GET /app/installations` for the App's installation, which must be one, and
+`POST /app/installations/ID/access_tokens` for its token. Both calls go by the dialer's rules, as
+a guest's do. The token lasts an hour, and stays in memory, never on disk or in the journal. The
+git proxy mints the next five minutes before the hour ends, and a call that comes while it mints
+waits. A mint that fails gives the guest's call 502, with the cause in the journal, and the next
+call tries again. An empty credential leaves the git proxy with no App, and its calls go with no token.
 
 ## Git's other servers
 
