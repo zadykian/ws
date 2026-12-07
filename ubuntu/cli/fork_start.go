@@ -15,15 +15,21 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
+// startLong is the help of both start commands, which share startForks.
+const startLong = "Starts each fork that is stopped, within WS_FORKS running, and returns once its boot and " +
+	"cloud-init are over. A fork that runs is left alone."
+
+// forceHelp is the help of --force on both stop commands, which share stopForks.
+const forceHelp = "stop the forks whatever commands run there"
+
 // forkStart returns ws ubuntu guest fork start.
 func forkStart(socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "start NAME...",
 		Short: "start forks below this guest, by their names or their labels, and wait for their boot",
-		Long: "Starts each fork that is stopped, within WS_FORKS running, and returns once its boot and " +
-			"cloud-init are over. A fork that runs is left alone.",
-		Args: cobra.MinimumNArgs(1),
-		RunE: func(c *cobra.Command, args []string) error { return startForks(c, socket, args) },
+		Long:  startLong,
+		Args:  cobra.MinimumNArgs(1),
+		RunE:  func(c *cobra.Command, args []string) error { return startForks(c, socket, args) },
 	}
 }
 
@@ -39,7 +45,7 @@ func forkStop(p enginecli.Env, socket string) *cobra.Command {
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error { return stopForks(c, p, socket, args, force) },
 	}
-	c.Flags().BoolVar(&force, "force", false, "stop the forks whatever commands run there")
+	c.Flags().BoolVar(&force, "force", false, forceHelp)
 	return c
 }
 

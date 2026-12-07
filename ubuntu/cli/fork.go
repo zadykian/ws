@@ -16,12 +16,19 @@ func newForkCmd(p enginecli.Env, socket string) *cobra.Command {
 
 // forkList returns ws ubuntu guest fork list.
 func forkList(socket string) *cobra.Command {
+	return listCmd(socket, "list this guest's forks and theirs: the name, parent, label, state and first directory",
+		"One line a fork below this guest, by depth and name, with a dash where a field is empty. A fork "+
+			"lists its own forks alone. A guest has a host, so a guest with no handle for it is a fault.")
+}
+
+// listCmd returns a list command that asks the service at socket for the forks it may see, and
+// prints them. The guest's and the host's differ in their help alone.
+func listCmd(socket, short, long string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
-		Short: "list this guest's forks and theirs: the name, parent, label, state and first directory",
-		Long: "One line a fork below this guest, by depth and name, with a dash where a field is empty. A fork " +
-			"lists its own forks alone. A guest has a host, so a guest with no handle for it is a fault.",
-		Args: cobra.NoArgs,
+		Short: short,
+		Long:  long,
+		Args:  cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			forks, err := client.List(c.Context(), socket)
 			if err != nil {
