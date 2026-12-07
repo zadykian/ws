@@ -10,7 +10,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/ubuntu/roles/incus"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/registry"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -23,8 +23,8 @@ func newRegistryCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 // registryDatasets returns ws ubuntu host registry datasets, which state/registry-datasets runs.
 func registryDatasets(p enginecli.Env) *cobra.Command {
 	return procedure("datasets", "make the datasets that hold the mirrors and the build cache, or set their sizes",
-		"It makes "+incus.PoolName+"/"+registry.Parent+", which holds no files, "+incus.PoolName+"/"+registry.Mirrors+
-			", mounted at "+registry.MirrorsMount+" by its own unit, and "+incus.PoolName+"/"+registry.Cache+", mounted at "+
+		"It makes "+handles.Pool+"/"+registry.Parent+", which holds no files, "+handles.Pool+"/"+registry.Mirrors+
+			", mounted at "+registry.MirrorsMount+" by its own unit, and "+handles.Pool+"/"+registry.Cache+", mounted at "+
 			registry.CacheMount+". The last two hold a quota and a reservation of WS_REGISTRY's mirror and cache, so that no "+
 			"guest's data takes their space. A run sets a changed size and leaves each dataset that holds what it should.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
@@ -32,7 +32,7 @@ func registryDatasets(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return nil, err
 			}
-			return registry.Datasets(p.Machine, incus.PoolName, v.Registry.MirrorBytes(), v.Registry.CacheBytes()), nil
+			return registry.Datasets(p.Machine, v.Registry.MirrorBytes(), v.Registry.CacheBytes()), nil
 		})
 }
 
@@ -59,7 +59,7 @@ func registryWipe(p enginecli.Env, u effect.Units) *cobra.Command {
 	return &cobra.Command{
 		Use:   "wipe",
 		Short: "empty the mirrors' dataset and the build cache's once each passes 80% of its quota",
-		Long: "It reads the bytes that each of " + incus.PoolName + "/" + registry.Mirrors + " and " + incus.PoolName + "/" + registry.Cache +
+		Long: "It reads the bytes that each of " + handles.Pool + "/" + registry.Mirrors + " and " + handles.Pool + "/" + registry.Cache +
 			" refers to against its refquota. A dataset past 80% has its registries' units stopped, what is below its mount " +
 			"removed, the mount kept, and the units started again. A dataset at or under the mark is left alone, so a run by " +
 			"hand does what the timer does. The registry keeps no time of use, so a wiped dataset starts cold.",
@@ -71,7 +71,7 @@ func registryWipe(p enginecli.Env, u effect.Units) *cobra.Command {
 			}
 			term := effect.NewTerminal(c.ErrOrStderr())
 			defer term.Flush()
-			return registry.Wipe{M: p.Machine, U: u}.Run(c.Context(), linesOf(term, c.CommandPath()), registry.Targets(incus.PoolName, file))
+			return registry.Wipe{M: p.Machine, U: u}.Run(c.Context(), linesOf(term, c.CommandPath()), registry.Targets(file))
 		},
 	}
 }
