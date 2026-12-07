@@ -39,45 +39,73 @@ func (e *Error) ExitCode() int {
 // a line, and a reply's data is decoded into out where out is not nil. A fail is an *Error. The
 // call ends where ctx does.
 func Call(ctx context.Context, socket, op string, args, out any, notes io.Writer) error {
-	payload, err := wire.Call(op, args)
-	if err != nil {
-		return err
-	}
-	conn, err := dial(ctx, socket)
+	conn, stop, err := openCall(ctx, socket, op, args)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = conn.Close() }()
-	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
-	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
-		return err
-	}
 	for {
-		frame, err := wire.ReadFrame(conn, wire.MaxReply)
+		frame, err := nextFrame(ctx, conn)
 		if err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			return fmt.Errorf("the fork service ended the call with no answer: %w", err)
+			return err
 		}
 		switch frame.Type {
 		case wire.TypeNote:
 			if notes != nil {
-				_, _ = fmt.Fprintf(notes, "%s\n", frame.Payload)
+				_, _ = fmt.Fprintf(notes, "%s\n", plain(string(frame.Payload)))
 			}
 		case wire.TypeReply:
 			return decodeReply(frame.Payload, out)
-		case wire.TypeFail:
-			var f wire.Fail
-			if err := wire.Decode(frame.Payload, &f); err != nil {
-				return fmt.Errorf("the fork service's fail does not read: %w", err)
-			}
-			return &Error{Fail: f}
 		default:
-			return fmt.Errorf("the fork service sent a frame of type %d, which this ws does not know: the host and the guest run two builds", frame.Type)
+			return frameError(frame)
 		}
 	}
+}
+
+// openCall dials the socket and sends the request of op. The connection closes where ctx ends, until
+// the caller calls stop. The caller closes the connection.
+func openCall(ctx context.Context, socket, op string, args any) (conn net.Conn, stop func() bool, err error) {
+	payload, err := wire.Call(op, args)
+	if err != nil {
+		return nil, nil, err
+	}
+	conn, err = dial(ctx, socket)
+	if err != nil {
+		return nil, nil, err
+	}
+	stop = context.AfterFunc(ctx, func() { _ = conn.Close() })
+	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
+		stop()
+		_ = conn.Close()
+		return nil, nil, err
+	}
+	return conn, stop, nil
+}
+
+// nextFrame reads the service's next frame. Where ctx ended, its error is the one that returns.
+func nextFrame(ctx context.Context, conn io.Reader) (wire.Frame, error) {
+	frame, err := wire.ReadFrame(conn, wire.MaxReply)
+	if err == nil {
+		return frame, nil
+	}
+	if ctx.Err() != nil {
+		return frame, ctx.Err()
+	}
+	return frame, fmt.Errorf("the fork service ended the call with no answer: %w", err)
+}
+
+// frameError is the error of a frame that ends a call and is no reply: a fail, or a type this ws
+// does not know.
+func frameError(f wire.Frame) error {
+	if f.Type != wire.TypeFail {
+		return fmt.Errorf("the fork service sent a frame of type %d, which this ws does not know: the host and the guest run two builds", f.Type)
+	}
+	var fail wire.Fail
+	if err := wire.Decode(f.Payload, &fail); err != nil {
+		return fmt.Errorf("the fork service's fail does not read: %w", err)
+	}
+	return &Error{Fail: fail}
 }
 
 // dial connects to the service at socket, and names a missing handle or a service that does not
