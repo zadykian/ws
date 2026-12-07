@@ -16,20 +16,11 @@ import (
 // to notes. ctx's end before the slot ends the wait, and run never starts.
 func Hold(ctx context.Context, socket, name string, notes io.Writer, run func() (int, error)) (int, error) {
 	notes = orDiscard(notes)
-	payload, err := wire.Call(wire.OpSemRun, wire.SemRunRequest{Name: name})
-	if err != nil {
-		return 0, err
-	}
-	conn, err := dial(ctx, socket)
+	conn, stop, err := openCall(ctx, socket, wire.OpSemRun, wire.SemRunRequest{Name: name})
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = conn.Close() }()
-	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
-	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
-		stop()
-		return 0, err
-	}
 	if err := waitGranted(ctx, conn, notes); err != nil {
 		stop()
 		return 0, err
@@ -59,26 +50,17 @@ func Hold(ctx context.Context, socket, name string, notes io.Writer, run func() 
 // waitGranted reads the service's frames until it grants the slot, and writes each note.
 func waitGranted(ctx context.Context, conn io.Reader, notes io.Writer) error {
 	for {
-		frame, err := wire.ReadFrame(conn, wire.MaxReply)
+		frame, err := nextFrame(ctx, conn)
 		if err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			return fmt.Errorf("the fork service ended the call with no answer: %w", err)
+			return err
 		}
 		switch frame.Type {
 		case wire.TypeGranted:
 			return nil
 		case wire.TypeNote:
 			_, _ = fmt.Fprintf(notes, "sem: %s\n", plain(string(frame.Payload)))
-		case wire.TypeFail:
-			var f wire.Fail
-			if err := wire.Decode(frame.Payload, &f); err != nil {
-				return fmt.Errorf("the fork service's fail does not read: %w", err)
-			}
-			return &Error{Fail: f}
 		default:
-			return fmt.Errorf("the fork service sent a frame of type %d, which this ws does not know: the host and the guest run two builds", frame.Type)
+			return frameError(frame)
 		}
 	}
 }

@@ -35,30 +35,19 @@ func Run(ctx context.Context, socket string, e Exec) (exit int, err error) {
 		req.TTY = true
 		req.Rows, req.Cols, _ = e.Terminal.Size()
 	}
-	payload, err := wire.Call(wire.OpExec, req)
-	if err != nil {
-		return 0, err
-	}
-	conn, err := dial(ctx, socket)
+	conn, stop, err := openCall(ctx, socket, wire.OpExec, req)
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = conn.Close() }()
-	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
 	e.Stdout, e.Stderr = orDiscard(e.Stdout), orDiscard(e.Stderr)
 	s := &session{conn: conn, e: e, done: make(chan struct{})}
 	defer s.end()
-	if err := s.send(wire.TypeRequest, payload); err != nil {
-		return 0, err
-	}
 	for {
-		frame, err := wire.ReadFrame(conn, wire.MaxReply)
+		frame, err := nextFrame(ctx, conn)
 		if err != nil {
-			if ctx.Err() != nil {
-				return 0, ctx.Err()
-			}
-			return 0, fmt.Errorf("the fork service ended the call with no answer: %w", err)
+			return 0, err
 		}
 		done, err := s.take(frame)
 		if err != nil || done {
@@ -101,7 +90,7 @@ func (s *session) take(f wire.Frame) (bool, error) {
 		_, err := s.e.Stderr.Write(f.Payload)
 		return false, err
 	case wire.TypeNote:
-		s.note(string(f.Payload))
+		s.note(plain(string(f.Payload)))
 		return false, nil
 	case wire.TypeReply:
 		s.end()
@@ -111,14 +100,8 @@ func (s *session) take(f wire.Frame) (bool, error) {
 		}
 		s.exit = out.Exit
 		return true, nil
-	case wire.TypeFail:
-		var fl wire.Fail
-		if err := wire.Decode(f.Payload, &fl); err != nil {
-			return true, fmt.Errorf("the fork service's fail does not read: %w", err)
-		}
-		return true, &Error{Fail: fl}
 	}
-	return true, fmt.Errorf("the fork service sent a frame of type %d, which this ws does not know: the host and the guest run two builds", f.Type)
+	return true, frameError(f)
 }
 
 // started sets the terminal raw, as the command now takes its keys, and starts the copy of stdin
