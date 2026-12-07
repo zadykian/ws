@@ -24,12 +24,12 @@ const (
 func tablesHost(t *testing.T, acls, forkACLs string, status string) (*Service, *effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
 	a := guestA()
-	a.Expanded = map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.10", "security.acls": acls}}
+	a.ExpandedDevices = map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.10", "security.acls": acls}}
 	fork := Instance{Name: "a-2", Status: status, Config: map[string]string{KeyID: "900007", KeyParent: "a", KeyBorn: "2026-12-05T10:00:00Z"},
-		Expanded: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.20", "security.acls": forkACLs}}}
+		ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.20", "security.acls": forkACLs}}}
 	b := Instance{Name: "b", Status: "Running", Config: map[string]string{KeyID: "900002"}}
 	b1 := Instance{Name: "b-1", Status: "Running", Config: map[string]string{KeyID: "900008", KeyParent: "b", KeyBorn: "2026-12-05T10:00:00Z"},
-		Expanded: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.21"}}}
+		ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.21"}}}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, fork, b, b1)}
 	m.Results["nft -f -"] = effecttest.Result{}
 	part := tablesPart(svc)

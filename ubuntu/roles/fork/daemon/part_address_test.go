@@ -13,10 +13,10 @@ import (
 // startResults gives the machine a, a fork of a that holds addr or none, and a start that goes well.
 func startResults(t *testing.T, m *copying, addr string) {
 	t.Helper()
-	b := Instance{Name: "b", Status: "Running", Expanded: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.11"}}}
-	other := Instance{Name: "a-1", Status: "Stopped", Expanded: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.2"}}}
+	b := Instance{Name: "b", Status: "Running", ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.11"}}}
+	other := Instance{Name: "a-1", Status: "Stopped", ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.2"}}}
 	fork := Instance{Name: "a-2", Status: "Stopped", Profiles: []string{handles.ForkProfile},
-		Config: map[string]string{KeyID: "900007", KeyParent: "a"}, Expanded: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": addr}}}
+		Config: map[string]string{KeyID: "900007", KeyParent: "a"}, ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": addr}}}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), b, other, fork)}
 	m.Results["incus start a-2"] = effecttest.Result{}
 	m.Results["incus exec a-2 -- sh -c "+readyScript] = effecttest.Result{}

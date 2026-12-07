@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -73,5 +74,24 @@ func TestStartDeletesTheDockerVolumeOfAForkWithNoInstance(t *testing.T) {
 	if called(m.Calls, "run incus storage volume delete ws a-3-docker") < 0 ||
 		called(m.Calls, "run incus storage volume delete ws a-docker") >= 0 || called(m.Calls, "run incus storage volume delete ws a-1-docker") >= 0 {
 		t.Errorf("calls = %q, want a-3-docker alone deleted", m.Calls)
+	}
+}
+
+// The sweep lists the volumes once for all its deletes, as it deletes only those it listed.
+func TestSweepListsTheVolumesOnce(t *testing.T) {
+	svc, m, _ := lifecycleHost(t)
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("a-docker\na-1-docker\na-2-docker\n")}
+	for _, vol := range []string{"a-1-docker", "a-2-docker"} {
+		m.Results["incus storage volume delete ws "+vol] = effecttest.Result{}
+	}
+	svc.sweepVolumes(t.Context(), treeOf(t, instanceList(t, guestA())))
+	lists := 0
+	for _, c := range m.Calls {
+		if strings.HasPrefix(c, "run incus storage volume list") {
+			lists++
+		}
+	}
+	if lists != 1 || called(m.Calls, "run incus storage volume delete ws a-2-docker") < 0 {
+		t.Errorf("calls = %q, want one list and both volumes deleted", m.Calls)
 	}
 }
