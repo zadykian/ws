@@ -100,7 +100,6 @@ chmod -R go-w /opt/ws
 chmod go-w /opt /usr/share
 check=$(dirname "$0")/warnings-check.sh
 setup() { "$check" -- "$(dirname "$0")/bootstrap.sh" --in-place "$@" </dev/null; }
-exits() { if "${@:2}"; then [ "$1" = 0 ]; else [ $? = "$1" ]; fi; }
 # The host's plan holds each guest's, so a plan of 0 holds ci's too. The forced setup of ci runs
 # its bootstrap a second time, on claude's settings edited by hand, and must leave a plan of 0.
 must "the plan before the first run has changes to make" exits 2 setup --plan

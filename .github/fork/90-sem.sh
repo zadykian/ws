@@ -28,9 +28,8 @@ trap cleanup EXIT
 
 must "ci lists ci1 with its count of 1 and no holder" bash -c "$(declare -f ci1_line sem_in call)
     ci1_line | grep -qE '^ci1 +1 +- +-$'"
-must "an unknown name exits 70, and its command does not run" bash -c "$(declare -f sem_in call)
-    rc=0; sem_in ci run nosuch -- touch /root/sem-x || rc=\$?
-    [ \$rc = 70 ] && ! incus exec ci -- test -e /root/sem-x"
+must "an unknown name exits 70" exits 70 sem_in ci run nosuch -- touch /root/sem-x
+must "its command does not run" bash -c '! incus exec ci -- test -e /root/sem-x'
 
 timeout 600 incus exec ci -- /usr/local/bin/ws ubuntu guest sem run ci1 -- \
     sh -c 'touch /root/sem-held; exec sleep 300' >/dev/null 2>&1 &
