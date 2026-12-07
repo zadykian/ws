@@ -149,18 +149,19 @@ gh holds no token. It reaches GitHub by the host's
   as root, where `gh config get` says otherwise. The socket is the guest's device `git-proxy-gh`
   ([The links to the git proxy](../incus/handles.md#the-links-to-the-git-proxy)).
 - `file/devtools-gh-hosts` writes root's `~/.config/gh/hosts.yml` whole, `0600`, as gh's login
-  of `zadykiand` by the placeholder `ws-git-proxy`. gh then counts as logged in, as `gh auth status`
-  shows. The file writes over a token of old. gh sends the placeholder, and the git proxy drops it.
+  of `zadykian[bot]`, the App's bot, by the placeholder `ws-git-proxy`. gh then counts as logged
+  in, as `gh auth status` shows. The file writes over a token of old. gh sends the placeholder, and
+  the git proxy drops it.
 - `file/devtools-gh-token` removes the `/etc/ws/gh-token` that mise wrote before, under ws's
   header. A file there by hand stops the run, which keeps it.
 
-The token is the machine account's classic one, the host's secret input `WS_GITHUB_TOKEN`, with
-the scopes `repo`, `workflow` and `read:org`, and no expiry. A fine-grained token cannot reach a
-repository of another personal account where the account is a collaborator, as `@zadykiand` is on
-ws's. The host seals it as `credential/ws-github-token`
-([The credentials](../secrets/README.md#the-credentials)). While a guest runs, it reaches each
-repository of the owner's, bound by its scopes and GitHub's rulesets alone. That holds its code,
-pull requests, tags and settings. It has no `gist` scope, so a guest makes no gist by it.
+The token is an installation token of the GitHub App `zadykian`, which the git proxy mints from the
+App's key, the host's secret input `WS_GITHUB_APP_PRIVATE_KEY` ([The App's token](../gitproxy/README.md#the-apps-token)).
+The host seals the key as `credential/ws-github-app-private-key`
+([The credentials](../secrets/README.md#the-credentials)). The App's installation names the
+repositories that a guest reaches, and the secrets repository is none of them. While a guest runs,
+it reaches those, bound by the App's permissions and GitHub's rulesets alone. That holds their code,
+pull requests, tags and settings. An installation token reaches no gist, so a guest makes none.
 
 mise reads gh's `hosts.yml` for a token by default. `mise.guest.toml` sets
 `github.gh_cli_tokens = false` under `[settings]`, so that mise sends no placeholder. It then calls

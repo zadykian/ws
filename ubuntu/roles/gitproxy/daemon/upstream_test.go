@@ -31,8 +31,10 @@ type call struct {
 
 // upstream is a TLS server that stands for every upstream, and the calls it took.
 type upstream struct {
-	srv    *httptest.Server
-	roots  *x509.CertPool
+	srv   *httptest.Server
+	roots *x509.CertPool
+	// app is GitHub's side of the App, whose calls no entry of calls holds.
+	app    *fakeApp
 	mu     sync.Mutex
 	calls  []call
 	dialed []string
@@ -66,9 +68,12 @@ func newUpstream(t *testing.T, answer http.HandlerFunc) *upstream {
 	if err != nil {
 		t.Fatal(err)
 	}
-	u := &upstream{roots: x509.NewCertPool()}
+	u := &upstream{roots: x509.NewCertPool(), app: &fakeApp{installations: []int64{7}, expires: time.Now().Add(time.Hour)}}
 	u.roots.AddCert(caCert)
 	u.srv = httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if u.app.serve(w, r) {
+			return
+		}
 		body := make([]byte, 64)
 		n, _ := r.Body.Read(body)
 		u.mu.Lock()

@@ -1,0 +1,173 @@
+package daemon
+
+import (
+	"context"
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// AppClientID is the client ID of the GitHub App zadykian, the issuer of its JWTs. It names the App
+// and is no secret.
+const AppClientID = "Iv23liHASZhbmjysUNK4"
+
+const (
+	apiURL = "https://api.github.com"
+	// A JWT starts a minute before this host's clock, for a clock that runs behind.
+	// It ends within the ten minutes that GitHub allows.
+	jwtBackdate = time.Minute
+	jwtLife     = 9 * time.Minute
+	// renewBefore is how long before a token ends that the next one is minted.
+	renewBefore = 5 * time.Minute
+	// maxAnswer caps what the git proxy reads of GitHub's answer to a mint.
+	maxAnswer = 1 << 20
+)
+
+// App is the GitHub App's way to a token: its private key signs a JWT, which GitHub trades for the
+// installation's token of an hour. It keeps the installation and the token in memory, and mints the
+// next token before the hour ends. Its zero value is no App: ParseApp makes one.
+type App struct {
+	key *rsa.PrivateKey
+	now func() time.Time
+
+	mu           sync.Mutex
+	installation int64
+	token        string
+	expires      time.Time
+}
+
+// ParseApp reads the App's private key from its PEM, PKCS#1 as GitHub issues it. No error holds a
+// byte of the PEM.
+func ParseApp(pemKey []byte) (*App, error) {
+	block, _ := pem.Decode(pemKey)
+	if block == nil || block.Type != "RSA PRIVATE KEY" {
+		return nil, errors.New("the App's key is no PEM block of an RSA PRIVATE KEY")
+	}
+	key, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, errors.New("the App's key is no PKCS#1 RSA private key")
+	}
+	return &App{key: key, now: time.Now}, nil
+}
+
+// Token gives the installation's token, minted by rt's calls to GitHub's API and kept until shortly
+// before it ends. Calls to it wait for one another, so a token is minted once.
+func (a *App) Token(ctx context.Context, rt http.RoundTripper) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.token != "" && a.now().Add(renewBefore).Before(a.expires) {
+		return a.token, nil
+	}
+	jwt, err := a.jwt()
+	if err != nil {
+		return "", err
+	}
+	// A redirect of the API is no call to make: the JWT goes to api.github.com alone.
+	c := &http.Client{Transport: rt, Timeout: 30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if a.installation == 0 {
+		if a.installation, err = installation(ctx, c, jwt); err != nil {
+			return "", err
+		}
+	}
+	token, expires, err := mint(ctx, c, jwt, a.installation)
+	if err != nil {
+		// The installation may be gone or new: find it again at the next call.
+		a.installation = 0
+		return "", err
+	}
+	a.token, a.expires = token, expires
+	return token, nil
+}
+
+// jwt signs the App's JWT, RS256, by the key.
+func (a *App) jwt() (string, error) {
+	now := a.now()
+	claims, err := json.Marshal(map[string]any{
+		"iss": AppClientID, "iat": now.Add(-jwtBackdate).Unix(), "exp": now.Add(jwtLife).Unix(),
+	})
+	if err != nil {
+		return "", err
+	}
+	enc := base64.RawURLEncoding
+	signing := enc.EncodeToString([]byte(`{"alg":"RS256","typ":"JWT"}`)) + "." + enc.EncodeToString(claims)
+	sum := sha256.Sum256([]byte(signing))
+	sig, err := rsa.SignPKCS1v15(rand.Reader, a.key, crypto.SHA256, sum[:])
+	if err != nil {
+		return "", errors.New("the App's JWT is not signed")
+	}
+	return signing + "." + enc.EncodeToString(sig), nil
+}
+
+// installation gives the ID of the App's one installation: the App installs on its owner's account
+// alone.
+func installation(ctx context.Context, c *http.Client, jwt string) (int64, error) {
+	var list []struct {
+		ID int64 `json:"id"`
+	}
+	if err := ask(ctx, c, jwt, http.MethodGet, "/app/installations", http.StatusOK, &list); err != nil {
+		return 0, err
+	}
+	if len(list) != 1 {
+		return 0, fmt.Errorf("the App has %d installations, want one", len(list))
+	}
+	return list[0].ID, nil
+}
+
+// mint asks for the installation's token, which holds the installation's repositories and
+// permissions, and when it ends.
+func mint(ctx context.Context, c *http.Client, jwt string, id int64) (string, time.Time, error) {
+	var out struct {
+		Token   string    `json:"token"`
+		Expires time.Time `json:"expires_at"`
+	}
+	path := "/app/installations/" + strconv.FormatInt(id, 10) + "/access_tokens"
+	if err := ask(ctx, c, jwt, http.MethodPost, path, http.StatusCreated, &out); err != nil {
+		return "", time.Time{}, err
+	}
+	if out.Token == "" || out.Expires.IsZero() {
+		return "", time.Time{}, errors.New("GitHub's answer to the mint holds no token")
+	}
+	return out.Token, out.Expires, nil
+}
+
+// ask calls GitHub's API as the App, and decodes an answer of status want into out. An error holds
+// the call's path and the answer's status, never the JWT or a body.
+func ask(ctx context.Context, c *http.Client, jwt, method, path string, want int, out any) error {
+	req, err := http.NewRequestWithContext(ctx, method, apiURL+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+jwt)
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	resp, err := c.Do(req)
+	if err != nil {
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return fmt.Errorf("%s %s: %w", method, path, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != want {
+		return fmt.Errorf("%s %s: GitHub answered %d, want %d", method, path, resp.StatusCode, want)
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxAnswer)).Decode(out); err != nil {
+		return fmt.Errorf("%s %s: the answer is no JSON of the form", method, path)
+	}
+	return nil
+}

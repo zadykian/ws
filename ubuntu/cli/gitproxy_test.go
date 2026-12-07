@@ -4,6 +4,10 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"io"
 	"net"
@@ -78,11 +82,20 @@ func ask(t *testing.T, sock, host, path string) int {
 	return resp.StatusCode
 }
 
+// appKeyPEM is an App's key as GitHub issues it, made for the test.
+func appKeyPEM(t *testing.T) []byte {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+}
+
 // serve answers on the two passed sockets with no dial. A Host off the list gets 403, as does
 // GitHub's API on git's socket. A key with no server gets 404. The journal gets a line a call.
 func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[gitProxyCreds+"/ws-github-token"] = []byte("made-up-token\n")
+	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = appKeyPEM(t)
 	dir := t.TempDir()
 	sock, gitSock := filepath.Join(dir, "git-proxy-gh.sock"), filepath.Join(dir, "git-proxy-git.sock")
 	l, err := net.Listen("unix", sock)
@@ -181,6 +194,18 @@ func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "made-up") {
 			t.Errorf("%s: serve = %v, want an error with %q and no value", tc.name, err, tc.want)
 		}
+	}
+}
+
+// A credential that holds no App's key stops the git proxy, whose error names the credential and
+// holds none of its text.
+func TestGitProxyServeRefusesAKeyThatIsNone(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = []byte("made-up-token\n")
+	creds := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}
+	err := runGitProxyServe(context.Background(), m, creds, io.Discard, func() ([]net.Listener, error) { return nil, nil }, "ci")
+	if err == nil || !strings.Contains(err.Error(), "ws-github-app-private-key: the App's key") || strings.Contains(err.Error(), "made-up") {
+		t.Errorf("serve = %v, want an error that names the credential and holds no value", err)
 	}
 }
 

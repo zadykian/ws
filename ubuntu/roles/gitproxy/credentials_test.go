@@ -49,7 +49,7 @@ func TestCredentialsWritesTheDropIns(t *testing.T) {
 		}
 	}
 	every, lab := string(m.Files[everyDropIn]), string(m.Files[privateDropIn("lab")])
-	if !strings.Contains(every, "LoadCredentialEncrypted=ws-github-token\n") || strings.Contains(every, GitTokens) {
+	if !strings.Contains(every, "LoadCredentialEncrypted=ws-github-app-private-key\n") || strings.Contains(every, GitTokens) {
 		t.Errorf("every instance's drop-in %q", every)
 	}
 	for _, want := range []string{"LoadCredentialEncrypted=ws-git-tokens\n", "IPAddressAllow=10.20.0.0/16\n", "Environment=\"WS_GIT_PROXY_ALLOW=10.20.0.0/16\"\n"} {
@@ -92,7 +92,7 @@ func TestCredentialsMakeADropInsDirectoryBeforeIt(t *testing.T) {
 func TestCredentialsRestartsAStaleGitProxy(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	files := func(private bool) []string {
-		fs := []string{binary, everyDropIn, credstore + "/" + GitHubToken, serviceUnit}
+		fs := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit}
 		if private {
 			fs = append(fs, privateDropIn("lab"), credstore+"/"+GitTokens)
 		}
@@ -123,7 +123,7 @@ func TestCredentialsRestartsAGitProxyOfAGoneCredential(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	credentials(t, m, u, "lab")
-	files := []string{binary, everyDropIn, credstore + "/" + GitHubToken, serviceUnit, privateDropIn("lab")}
+	files := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit, privateDropIn("lab")}
 	started(m, u, "ci", files[:4], "900\n900\n900\n900\n")
 	started(m, u, "lab", files, "900\n900\n900\n900\n900\n")
 	restarts := func() []string {
@@ -149,7 +149,7 @@ func TestCredentialsRestartsOnAChangedUnit(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	credentials(t, m, u, "")
-	started(m, u, "ci", []string{binary, everyDropIn, credstore + "/" + GitHubToken, serviceUnit}, "900\n900\n900\n1001\n")
+	started(m, u, "ci", []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit}, "900\n900\n900\n1001\n")
 	credentials(t, m, u, "")
 	if !slices.Contains(u.Calls, "restart ws-git-proxy@ci.service") {
 		t.Errorf("calls %q lack ci's restart", u.Calls)
