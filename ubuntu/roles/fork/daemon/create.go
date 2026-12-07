@@ -85,11 +85,11 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 func (s *Service) nextName(ctx context.Context, tree *Tree, parent Node) (string, error) {
 	n := parent.State.Seq + 1
 	for ; ; n++ {
-		if _, held := tree.Node(parent.Name + "-" + strconv.Itoa(n)); !held {
+		if _, held := tree.Node(handles.ForkName(parent.Name, n)); !held {
 			break
 		}
 	}
-	name := parent.Name + "-" + strconv.Itoa(n)
+	name := handles.ForkName(parent.Name, n)
 	if !ValidName(name) {
 		return "", fail("name", exitNoPerm, "the fork's name %s is past 63 characters", name)
 	}

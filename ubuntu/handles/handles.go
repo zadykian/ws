@@ -5,6 +5,7 @@ package handles
 
 import (
 	"path"
+	"regexp"
 	"strconv"
 )
 
@@ -54,6 +55,21 @@ const (
 // ForkPort is the host's name of the NIC of the fork whose id is id: ws-fN, N its id less IDBase.
 // A guest's name never takes the form fN, so no fork's port meets a guest's.
 func ForkPort(id int) string { return PortPrefix + "f" + strconv.Itoa(id-IDBase) }
+
+// forkPort and forkSuffix match the forms that ForkPort and ForkName build.
+var (
+	forkPort   = regexp.MustCompile(`^` + PortPrefix + `f[0-9]+$`)
+	forkSuffix = regexp.MustCompile(`-[0-9]+$`)
+)
+
+// IsForkPort reports whether port has the form that ForkPort builds.
+func IsForkPort(port string) bool { return forkPort.MatchString(port) }
+
+// ForkName is the name of the fork that the instance parent gives as its n-th: PARENT-N.
+func ForkName(parent string, n int) string { return parent + "-" + strconv.Itoa(n) }
+
+// IsForkName reports whether name ends as a fork's name does: a dash and digits.
+func IsForkName(name string) bool { return forkSuffix.MatchString(name) }
 
 // DockerVolume is the name of the volume that holds the Docker data of the instance name.
 func DockerVolume(name string) string { return name + "-docker" }

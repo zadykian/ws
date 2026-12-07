@@ -157,3 +157,18 @@ func TestClaudeVolumeIsTheGuestsName(t *testing.T) {
 		t.Errorf("ClaudeVolume(lab) = %q, want lab-claude", got)
 	}
 }
+
+func TestForkFormsMatchTheirBuilders(t *testing.T) {
+	if port := ForkPort(IDBase + 7); !IsForkPort(port) {
+		t.Errorf("ForkPort gives %q, which IsForkPort refuses", port)
+	}
+	if IsForkPort(PortPrefix+"a") || IsForkPort(PortPrefix+"f") {
+		t.Error("IsForkPort takes a port that ForkPort never builds")
+	}
+	if name := ForkName("a", 3); name != "a-3" || !IsForkName(name) {
+		t.Errorf("ForkName gives %q, which IsForkName must take", name)
+	}
+	if IsForkName("a") || IsForkName("a-b") {
+		t.Error("IsForkName takes a name that ForkName never builds")
+	}
+}
