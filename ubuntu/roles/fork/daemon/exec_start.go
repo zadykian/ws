@@ -37,7 +37,6 @@ func (s *Service) ready(c *Call, name, dir string) error {
 // startHeld starts the fork where stopped, within WS_FORKS running. The caller holds the
 // fork's lock.
 func (s *Service) startHeld(ctx context.Context, note func(string), name string) error {
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return err

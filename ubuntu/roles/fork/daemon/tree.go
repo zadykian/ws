@@ -132,36 +132,50 @@ func (t *Tree) Top(name string) string {
 	return name
 }
 
-// Reader reads the tree from Incus and keeps it for a short time, as a burst of calls would
-// each list every instance. A write of the service drops it.
+// Reader lists the tree from Incus for each read, so that a read sees each write before it. One
+// list runs at a time, so that a burst of reads does not load incusd. A read that waited takes the
+// tree of a list that started after it asked.
 type Reader struct {
-	M   effect.Machine
-	Now func() time.Time
-	TTL time.Duration
+	M effect.Machine
 
-	mu   sync.Mutex
-	tree *Tree
-	at   time.Time
+	mu      sync.Mutex
+	turn    chan struct{}
+	started int
+	last    *Tree
+	lastAt  int
 }
 
-// Tree returns the tree, from Incus where the kept one is older than the TTL.
+// Tree returns the tree from a list that started after the call.
 func (r *Reader) Tree(ctx context.Context) (*Tree, error) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.tree != nil && r.Now().Sub(r.at) < r.TTL {
-		return r.tree, nil
+	if r.turn == nil {
+		r.turn = make(chan struct{}, 1)
+	}
+	turn, asked := r.turn, r.started
+	r.mu.Unlock()
+	select {
+	case turn <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	defer func() { <-turn }()
+	r.mu.Lock()
+	last, fresh := r.last, r.lastAt > asked
+	if !fresh {
+		r.started++
+	}
+	n := r.started
+	r.mu.Unlock()
+	if fresh {
+		return last, nil
 	}
 	all, err := Instances(ctx, r.M)
 	if err != nil {
 		return nil, err
 	}
-	r.tree, r.at = NewTree(all), r.Now()
-	return r.tree, nil
-}
-
-// Invalidate drops the kept tree.
-func (r *Reader) Invalidate() {
+	tree := NewTree(all)
 	r.mu.Lock()
-	r.tree = nil
+	r.last, r.lastAt = tree, n
 	r.mu.Unlock()
+	return tree, nil
 }

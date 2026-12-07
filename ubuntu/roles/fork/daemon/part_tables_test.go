@@ -119,7 +119,7 @@ func TestForkTakesItsRootsACLs(t *testing.T) {
 // Reconcile writes the file from the running forks and adds them, and destroys what it kept of a
 // fork that no longer runs.
 func TestReconcileWritesTheFileFromTheRunningForks(t *testing.T) {
-	svc, m, part := tablesHost(t, handles.VPNACL, handles.VPNACL, "Running")
+	_, m, part := tablesHost(t, handles.VPNACL, handles.VPNACL, "Running")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,6 @@ func TestReconcileWritesTheFileFromTheRunningForks(t *testing.T) {
 	}
 	_, stopped, _ := tablesHost(t, handles.VPNACL, handles.VPNACL, "Stopped")
 	m.Results[listCommand] = stopped.Results[listCommand]
-	svc.reader.Invalidate()
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}

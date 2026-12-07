@@ -35,7 +35,6 @@ func dirsText(dirs []string) int {
 // recordDir adds dir to the fork's record, which the guard of its removal reads for repositories.
 // The caller holds the fork's lock, so that two execs lose neither's directory.
 func (s *Service) recordDir(ctx context.Context, name, dir string) error {
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return err
@@ -55,6 +54,5 @@ func (s *Service) recordDir(ctx context.Context, name, dir string) error {
 	if _, err := incus(ctx, s.M, editLimit, "config", "set", name, KeyDirs+"="+string(text)); err != nil {
 		return err
 	}
-	s.reader.Invalidate()
 	return nil
 }

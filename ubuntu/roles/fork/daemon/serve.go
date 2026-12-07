@@ -25,8 +25,6 @@ const (
 	// perListener and perService bound the open connections of one guest's subtree, and of all.
 	perListener = 64
 	perService  = 1024
-	// treeTTL is how long the tree stays, as a burst of calls would each list the instances.
-	treeTTL = 2 * time.Second
 	// acceptBackoff is the pause after an accept that failed and left its listener open.
 	acceptBackoff = 100 * time.Millisecond
 )
@@ -123,7 +121,7 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	// Each write is under mu, as a reload or Limits may read the state while the service starts.
 	s.mu.Lock()
-	s.reader = &Reader{M: s.M, Now: time.Now, TTL: treeTTL}
+	s.reader = &Reader{M: s.M}
 	s.attached = map[string]*attachment{}
 	s.total = make(chan struct{}, s.PerService)
 	s.base = ctx
@@ -176,7 +174,6 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 		s.mu.Unlock()
 	}
 	s.life.Lock()
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		s.life.Unlock()
