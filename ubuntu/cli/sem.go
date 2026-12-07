@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -10,6 +11,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/roles/fork/client"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
 // newSemCmd returns ws ubuntu guest sem: the host-wide semaphores, which the host's fork service
@@ -25,7 +27,7 @@ func semRun(p enginecli.Env, socket string) *cobra.Command {
 		Short: "run a command while it holds a slot of a semaphore of the host's WS_SEMAPHORES",
 		Long: "Waits in line for a slot of NAME, first come first served, then runs CMD here with ws's " +
 			"streams, and exits with CMD's code. The slot is held while ws runs, and freed as it exits, " +
-			"crashes or is killed. A name that WS_SEMAPHORES lacks exits 70, and a missing handle or a " +
+			"crashes or is killed. A name that WS_SEMAPHORES lacks exits " + strconv.Itoa(wire.ExitSoftware) + ", and a missing handle or a " +
 			"service that does not answer fails: CMD runs in neither case. A command that holds NAME " +
 			"and asks for it again waits on itself.",
 		Args: func(c *cobra.Command, args []string) error {
