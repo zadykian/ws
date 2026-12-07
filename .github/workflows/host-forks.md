@@ -176,9 +176,10 @@ root's manager in a fork, which read the drop-ins in Rex's trial in a container.
 
 ## 92-claude-session.sh
 
-`ci` holds a stand-in `claude` and `/root/p92`. The stand-in prints its directory, `REX_AUTOSTART`
-and arguments, opens `~/.claude/projects/-root-p92/ID.jsonl` and runs the hook's command with the
-hook's input, as claude does. A trap drops the fork `c92` and what `ci` holds.
+`ci` holds a stand-in `claude` and `/root/p92`. The stand-in, `stand_in` of `lib.sh`, prints its
+host, directory, `REX_AUTOSTART`, arguments and id, opens `~/.claude/projects/-root-p92/ID.jsonl`
+and runs the hook's command with the hook's input, as claude does. A trap drops the fork `c92` and
+what `ci` holds.
 
 - `ci`'s `settings.json` holds the record hook and Rex's.
 - `fork --name c92 -- ws ubuntu guest claude session`, from `/root/p92`, runs the stand-in plain
@@ -195,8 +196,8 @@ The job never runs claude, so only the real hosts of #1948 do.
 
 ## 93-rex-session.sh
 
-`ci` holds a stand-in `claude`, which a fork clones. It logs its host, directory, `REX_AUTOSTART`
-and arguments to `/root/stand-in.log`, and waits for `/root/stand-in.stop`. `rex new` makes a
+`ci` holds a stand-in `claude`, which a fork clones. It logs its host, directory, `REX_AUTOSTART`,
+arguments and id to `/root/stand-in.log`, and waits for `/root/stand-in.stop`. `rex new` makes a
 session `ws-case-93` in `/tmp`. A trap kills the sessions and drops the fork and the stand-in.
 
 - `rex do ws_forked_claude -b BLOCK` prints a label of `s` and twelve digits, `rex ls` lists the
