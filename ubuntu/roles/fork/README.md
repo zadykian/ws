@@ -24,7 +24,7 @@ service cuts each connection, and a client dials once. The unit is `Type=notify`
 signals readiness after its first reconcile, so a restart returns once the sockets are there.
 
 The caller is the listener that took the connection, never a field of the request. The service
-reads the instances of `incus list --format json`, which it keeps for 2 seconds, and the keys
+reads the instances of `incus list --format json` at each call, and the keys
 `user.ws.*` of each. A guest reaches the forks below it. A name that is foreign, a sibling's, a
 parent's, the caller's own where the operation takes none, or missing fails alike with `not-found`:
 no name leaks. A fork whose parent is gone is an orphan, which the host's root alone sees. Each

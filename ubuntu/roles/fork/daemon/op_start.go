@@ -34,7 +34,6 @@ func (s *Service) StartFork(ctx context.Context, note func(string), name string)
 
 // entryNow returns the fork as list shows it, by a fresh read of the tree.
 func (s *Service) entryNow(ctx context.Context, name string) (wire.Entry, error) {
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return wire.Entry{}, err

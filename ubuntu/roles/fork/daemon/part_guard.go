@@ -31,7 +31,6 @@ func guardPart(s *Service) Part {
 // stamp writes the time now to the fork's key.
 func (s *Service) stamp(ctx context.Context, name, key string) error {
 	_, err := incus(ctx, s.M, editLimit, "config", "set", name, key+"="+s.Now().UTC().Format(time.RFC3339Nano))
-	s.reader.Invalidate()
 	return err
 }
 
@@ -48,7 +47,6 @@ func (s *Service) keep(ctx context.Context, name string) {
 	if err == nil {
 		_, err = incus(ctx, s.M, editLimit, "config", "set", name, KeyGuard+"="+string(text))
 	}
-	s.reader.Invalidate()
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: the guard's answer of %s is not kept: %v", name, err))
 	}

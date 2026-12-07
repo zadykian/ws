@@ -28,7 +28,6 @@ func pruneOp() Operation {
 // stop found work, stays, and the reply names it. A fork that holds forks waits for them to go.
 func (s *Service) Prune(ctx context.Context) (wire.PruneReply, error) {
 	reply := wire.PruneReply{Removed: []string{}}
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return reply, err
