@@ -38,12 +38,24 @@ func TestEachSideHasItsOwnIdentity(t *testing.T) {
 	if got, want := gitcfg.Mac(), (gitcfg.Identity{Name: "zadykian", Email: "me@zadykian.dev"}); got != want {
 		t.Errorf("Mac = %v, want %v", got, want)
 	}
-	if got, want := gitcfg.WS(), (gitcfg.Identity{Name: "zadykiand", Email: "su@zadykian.dev"}); got != want {
+	if got, want := gitcfg.WS(), (gitcfg.Identity{Name: "zadykian", Email: "bot@zadykian.dev"}); got != want {
 		t.Errorf("WS = %v, want %v", got, want)
 	}
-	got := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/h/k.pub"})
-	if want := "[user]\n\tname = \"zadykiand\"\n\temail = su@zadykian.dev\n"; !strings.HasPrefix(got, want) {
+	if got, want := gitcfg.Bot(), (gitcfg.Identity{Name: "zadykian[bot]", Email: "zadykian[bot]@users.noreply.github.com"}); got != want {
+		t.Errorf("Bot = %v, want %v", got, want)
+	}
+	got := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/h/k.pub", Author: gitcfg.Bot()})
+	if want := "[user]\n\tname = \"zadykian\"\n\temail = bot@zadykian.dev\n"; !strings.HasPrefix(got, want) {
 		t.Errorf("Settings of ws = %q, want it to open with %q", got, want)
+	}
+	if want := "[author]\n\tname = \"zadykian[bot]\"\n\temail = zadykian[bot]@users.noreply.github.com\n"; !strings.Contains(got, want) {
+		t.Errorf("Settings of ws = %q, want the bot as author: %q", got, want)
+	}
+}
+
+func TestSettingsHoldNoAuthorWhereNoneIsGiven(t *testing.T) {
+	if got := gitcfg.Settings(gitcfg.Mac(), gitcfg.Inputs{Key: "/h/k.pub"}); strings.Contains(got, "[author]") {
+		t.Errorf("Settings of the Mac holds an author section:\n%s", got)
 	}
 }
 
