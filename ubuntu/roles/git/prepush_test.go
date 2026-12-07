@@ -13,7 +13,8 @@ import (
 )
 
 const (
-	wsMail   = "su@zadykian.dev"
+	wsMail   = "bot@zadykian.dev"
+	botMail  = "zadykian[bot]@users.noreply.github.com"
 	macMail  = "me@zadykian.dev"
 	coAuthor = "\n\nCo-authored-by: zadykian <me@zadykian.dev>"
 	zeros    = "0000000000000000000000000000000000000000"
@@ -102,7 +103,7 @@ func (r repo) commit(key, committer, author, message string) string {
 
 // good is a commit of ws as the hook leaves it: signed, and credited.
 func (r repo) good(subject string) string {
-	return r.commit(r.wsKey, wsMail, wsMail, subject+coAuthor)
+	return r.commit(r.wsKey, wsMail, botMail, subject+coAuthor)
 }
 
 // push sends main to the bare repository, as a push that git does, so that a remote-tracking
@@ -160,7 +161,7 @@ func TestPrePushRefusesEachRule(t *testing.T) {
 		{"another committer", r.wsKey, "other@example.test", "x" + coAuthor, "signer " + wsMail + " is not the committer other@example.test"},
 		{"unknown key", r.macKey, wsMail, "x" + coAuthor, "signature is from a key that /etc/ws/allowed_signers lacks"},
 	} {
-		sha := r.commit(c.key, c.committer, wsMail, c.message)
+		sha := r.commit(c.key, c.committer, botMail, c.message)
 		r.refused(r.check(line("refs/heads/main", sha)), sha, c.rule)
 		r.git("reset", "-q", "--hard", "HEAD~1")
 	}
