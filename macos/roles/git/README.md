@@ -4,7 +4,8 @@
 does on ws ([Signing](../../../ubuntu/roles/git/README.md#signing)). The facts give the files'
 text, from the settings that `internal/gitcfg` holds for both sides, the fetch's prune among
 them ([The facts](../../facts/README.md)). The author is `gitcfg.Mac()`, `zadykian` and
-`me@zadykian.dev`, as ws's is `gitcfg.WS()`, the machine account.
+`me@zadykian.dev`, as ws's committer is `gitcfg.WS()`, and its author the App's bot, which the
+Mac's config lacks.
 
 ## The units
 
@@ -44,8 +45,9 @@ other apps sign alike, whatever `SSH_AUTH_SOCK` names. On a real Mac the key nev
 Secure Enclave, and signs only while the Mac is unlocked. A virtual machine holds the key as a
 file. ssh offers ws `ws-auth` alone ([ssh's hosts](../ssh/README.md#sshs-hosts)).
 
-GitHub verifies a commit by the signing keys of its author's account. ws adds no key there: add it
-once with `gh ssh-key add --type signing`, as [the runbook](../../runbook.md#github) says. Until then,
+GitHub verifies a commit by the signing keys of the account whose verified email is the
+committer's, here `me@zadykian.dev`. ws adds no key there: add it once with
+`gh ssh-key add --type signing`, as [the runbook](../../runbook.md#github) says. Until then,
 GitHub shows the Mac's commits as unverified, and the ruleset on `main` refuses them.
 
 ## ~/.gitconfig

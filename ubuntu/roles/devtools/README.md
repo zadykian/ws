@@ -179,11 +179,9 @@ does the socket's unit.
 ## The signing key
 
 The role does not register the key that signs the machine's commits
-([Signing](../git/README.md#signing)). Its token would need the scope `write:ssh_signing_key` to
-add one. Each guest's key is the host's, and its `.pub` is the host's
-`/var/lib/ws/keys/guests/NAME/sign.pub`. Add it by hand in `@zadykiand`'s settings on GitHub, as a
-signing key, and not in the maintainer's
-([A guest's signing key](../../runbook.md#a-guests-signing-key)). Until the key is there, GitHub
-shows the machine's commits as unverified, and the ruleset on `main` refuses them. Where the key
-stands in `@zadykian`'s settings as a signing key, take it off there. GitHub would show a commit
-that ws signs under the maintainer's email as verified.
+([Signing](../git/README.md#signing)). Each guest's key is the host's, and its `.pub` is the host's
+`/var/lib/ws/keys/guests/NAME/sign.pub`. Add it by hand in `@zadykian`'s settings on GitHub, as a
+signing key ([A guest's signing key](../../runbook.md#a-guests-signing-key)). Each commit's
+committer is `bot@zadykian.dev`, an address verified on `@zadykian`, so GitHub shows a guest's
+commit as verified under the maintainer, and its author is the App's bot. Until the key is there,
+GitHub shows the machine's commits as unverified, and the ruleset on `main` refuses them.
