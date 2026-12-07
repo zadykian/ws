@@ -76,7 +76,6 @@ func (s *Service) holdSubtree(ctx context.Context, name string, act func(*Tree, 
 		l.Lock()
 		defer l.Unlock()
 	}
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return err
@@ -96,7 +95,6 @@ func (s *Service) removeAll(ctx context.Context, names []string) ([]string, erro
 		return nil, err
 	}
 	defer release()
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return nil, err
@@ -127,7 +125,6 @@ func (s *Service) lockSubtree(ctx context.Context, name string) (*Tree, []string
 		}
 	}
 	for range maxWalk {
-		s.reader.Invalidate()
 		tree, err := s.reader.Tree(ctx)
 		if err != nil {
 			unlock()
@@ -218,7 +215,6 @@ func (s *Service) recheck(ctx context.Context, n Node) Guard {
 	if err != nil {
 		return unchecked(s.Now().UTC(), "its start and stop to check it: "+err.Error())
 	}
-	s.reader.Invalidate()
 	if tree, err = s.reader.Tree(ctx); err != nil {
 		return unchecked(s.Now().UTC(), err.Error())
 	}

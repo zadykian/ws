@@ -23,7 +23,6 @@ func TestReloadCheckNamesTheDevicesOutOfLine(t *testing.T) {
 	all[0].Devices["fork-7"] = shown("a-2")
 	delete(all[2].Devices, "fork-3")
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
-	svc.reader.Invalidate()
 	if reply, err := svc.Reload(t.Context(), true); err != nil || len(reply.Drift) != 0 {
 		t.Errorf("Reload = %q, %v, want no drift", reply.Drift, err)
 	}
