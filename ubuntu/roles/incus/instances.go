@@ -13,14 +13,20 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// Instance is what incus list prints of an instance that ws reads.
+// Instance is what incus list prints of an instance that ws and the fork service read.
 type Instance struct {
 	Name     string            `json:"name"`
 	Status   string            `json:"status"`
 	Profiles []string          `json:"profiles"`
 	Config   map[string]string `json:"config"`
+	// Devices are its own, which a fork's copy and its mounts change.
+	Devices map[string]map[string]string `json:"devices"`
 	// ExpandedDevices are its devices with its profiles', as a fork's NIC and its address.
 	ExpandedDevices map[string]map[string]string `json:"expanded_devices"`
+	// State holds the PID on the host of a running instance's init.
+	State struct {
+		PID int `json:"pid"`
+	} `json:"state"`
 }
 
 // Instances lists every instance that Incus holds.

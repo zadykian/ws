@@ -79,8 +79,8 @@ func (t *tables) align(ctx context.Context, all []Instance, name string) (string
 	if !ok || at < 0 {
 		return "", fmt.Errorf("the fork %s has no listed guest above it", name)
 	}
-	want := all[slices.IndexFunc(all, func(i Instance) bool { return i.Name == root })].Expanded[nic]["security.acls"]
-	if all[at].Expanded[nic]["security.acls"] == want {
+	want := all[slices.IndexFunc(all, func(i Instance) bool { return i.Name == root })].ExpandedDevices[nic]["security.acls"]
+	if all[at].ExpandedDevices[nic]["security.acls"] == want {
 		return want, nil
 	}
 	args := []string{"config", "device", "unset", name, nic, "security.acls"}
@@ -105,7 +105,7 @@ func (t *tables) drop(ctx context.Context, f Fork) error {
 		if at < 0 {
 			return nil
 		}
-		if m, held = memberOf(all[at], all[at].Expanded[nic]["security.acls"]); !held {
+		if m, held = memberOf(all[at], all[at].ExpandedDevices[nic]["security.acls"]); !held {
 			return nil
 		}
 	}
@@ -133,7 +133,7 @@ func (t *tables) reconcile(ctx context.Context) error {
 			continue
 		}
 		up := i.Status == "Running" || t.s.events.starting(i.Name)
-		acls := i.Expanded[nic]["security.acls"]
+		acls := i.ExpandedDevices[nic]["security.acls"]
 		if up {
 			if acls, err = t.align(ctx, all, i.Name); err != nil {
 				errs = append(errs, err)
@@ -173,7 +173,7 @@ func (t *tables) set(ctx context.Context, next map[string]member, gone, add []me
 // memberOf is the fork's member, by the address its NIC holds and its id, and whether it has one.
 func memberOf(i Instance, acls string) (member, bool) {
 	st := ParseState(i.Config)
-	addr, err := netip.ParseAddr(i.Expanded[nic]["ipv4.address"])
+	addr, err := netip.ParseAddr(i.ExpandedDevices[nic]["ipv4.address"])
 	if err != nil || st.ID == 0 {
 		return member{}, false
 	}
