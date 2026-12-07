@@ -103,6 +103,9 @@ func (t *Tree) Resolve(c Caller, word string) string {
 	return word
 }
 
+// Children returns the forks made from name, by name.
+func (t *Tree) Children(name string) []string { return slices.Clone(t.children[name]) }
+
 // Forks returns every fork's name, orphans too, by depth and by name.
 func (t *Tree) Forks() []string {
 	var forks []string
