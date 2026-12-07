@@ -3,7 +3,6 @@ package daemon
 import (
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
@@ -79,35 +78,25 @@ func TestOrphanShowsToRootAlone(t *testing.T) {
 	}
 }
 
-// The tree is read once in its TTL, and again after a write drops it.
-func TestReaderKeepsTheTreeForItsTTL(t *testing.T) {
+// Each read lists Incus, so a write between two reads shows in the second.
+func TestReaderListsAtEachRead(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[listCommand] = effecttest.Result{Out: family(t)}
-	now := time.Unix(1000, 0)
-	r := &Reader{M: m, Now: func() time.Time { return now }, TTL: 2 * time.Second}
-	reads := func() int {
-		n := 0
-		for _, c := range m.Calls {
-			if c == "run "+listCommand {
-				n++
-			}
-		}
-		return n
+	r := &Reader{M: m}
+	before, err := r.Tree(t.Context())
+	if err != nil {
+		t.Fatal(err)
 	}
-	for range 3 {
-		if _, err := r.Tree(t.Context()); err != nil {
-			t.Fatal(err)
-		}
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA())}
+	after, err := r.Tree(t.Context())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if reads() != 1 {
-		t.Errorf("%d reads in the TTL, want 1", reads())
+	if _, held := before.Node("a-1"); !held {
+		t.Fatal("the first read lacks a-1")
 	}
-	now = now.Add(3 * time.Second)
-	_, _ = r.Tree(t.Context())
-	r.Invalidate()
-	_, _ = r.Tree(t.Context())
-	if reads() != 3 {
-		t.Errorf("%d reads after the TTL and a write, want 3", reads())
+	if _, held := after.Node("a-1"); held {
+		t.Error("the second read holds a-1, which Incus no longer lists")
 	}
 }
 

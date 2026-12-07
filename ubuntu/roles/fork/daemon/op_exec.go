@@ -125,7 +125,6 @@ func (s *Service) removeAfter(c *Call, name string) {
 	lock := s.creating.parentLock(name)
 	lock.Lock()
 	defer lock.Unlock()
-	s.reader.Invalidate()
 	err := func() error {
 		tree, err := s.reader.Tree(ctx)
 		if err != nil {
