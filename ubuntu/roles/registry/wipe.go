@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -23,12 +24,12 @@ type Target struct {
 
 // Targets returns the mirrors' dataset, with the unit of each mirror that file holds, and the build
 // cache's, with its unit. A mirror's data is never wiped alone: the dataset is the unit of space.
-func Targets(pool string, file values.Mirrors) []Target {
-	mirrors := Target{Dataset: pool + "/" + Mirrors, Mount: MirrorsMount}
+func Targets(file values.Mirrors) []Target {
+	mirrors := Target{Dataset: handles.Pool + "/" + Mirrors, Mount: MirrorsMount}
 	for _, mir := range file.Mirror {
 		mirrors.Units = append(mirrors.Units, Service(mir.Upstream))
 	}
-	return []Target{mirrors, {Dataset: pool + "/" + Cache, Mount: CacheMount, Units: []string{Service(CacheName)}}}
+	return []Target{mirrors, {Dataset: handles.Pool + "/" + Cache, Mount: CacheMount, Units: []string{Service(CacheName)}}}
 }
 
 // Wipe empties each registry dataset that holds more than Threshold percent of its quota. The
