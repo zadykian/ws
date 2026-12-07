@@ -34,6 +34,7 @@ const missing = 3
 var (
 	readyTimeout = 15 * time.Minute
 	probeTimeout = time.Minute
+	pushTimeout  = 2 * time.Minute
 	planTimeout  = 15 * time.Minute
 	setupTimeout = time.Hour
 )
