@@ -3,6 +3,7 @@ package daemon
 import (
 	"encoding/json"
 	"strconv"
+	"time"
 
 	"github.com/zadykian/ws/ubuntu/handles"
 )
@@ -37,6 +38,7 @@ type State struct {
 	Label  string
 	Dirs   []string
 	Seq    int
+	Born   time.Time
 }
 
 // ParseState reads the keys of an instance's config.
@@ -47,6 +49,9 @@ func ParseState(config map[string]string) State {
 	}
 	if seq, err := strconv.Atoi(config[KeySeq]); err == nil && seq > 0 {
 		s.Seq = seq
+	}
+	if born, err := time.Parse(time.RFC3339, config[KeyBorn]); err == nil {
+		s.Born = born
 	}
 	if text := config[KeyDirs]; text != "" {
 		if err := json.Unmarshal([]byte(text), &s.Dirs); err != nil {

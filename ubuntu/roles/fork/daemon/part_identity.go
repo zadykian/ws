@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/zadykian/ws/ubuntu/handles"
 )
@@ -35,7 +34,8 @@ func identityPart(s *Service) Part {
 			plan.Config[KeyParent] = f.Parent
 			plan.Config[KeyLabel] = f.Label
 			plan.Config[KeySeq] = "0"
-			plan.Config[KeyBorn] = f.Born.UTC().Format(time.RFC3339)
+			// Copy writes the birth last, so that a fork with none is a create that stopped halfway.
+			plan.Config[KeyBorn] = ""
 			plan.Config[KeyDirs] = ""
 			if f.Dir != "" {
 				dirs, err := json.Marshal([]string{f.Dir})

@@ -30,6 +30,7 @@ func createHost(t *testing.T, l Limits, all ...Instance) (*Service, *copying) {
 	for _, i := range all {
 		for n := 1; n < 9; n++ {
 			m.Results["incus config set "+i.Name+" user.ws.seq="+strconv.Itoa(n)] = effecttest.Result{}
+			m.Results["incus config set "+i.Name+"-"+strconv.Itoa(n)+" user.ws.born=2026-12-05T10:00:00Z"] = effecttest.Result{}
 		}
 	}
 	return svc, m
