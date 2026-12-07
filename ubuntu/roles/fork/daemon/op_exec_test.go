@@ -140,6 +140,32 @@ func TestExecRelaysStdinAndInEnd(t *testing.T) {
 	}
 }
 
+// A stopped fork starts before the command, and Started follows its boot.
+func TestExecStartsAStoppedFork(t *testing.T) {
+	h, _ := execHost(t, 8, func(_ context.Context, _ []string, spec effect.StreamSpec) (int, error) {
+		_, _ = io.WriteString(spec.Stdout, "o")
+		return 0, nil
+	})
+	h.svc.Parts = nil
+	h.m.Results["incus start a-2"] = effecttest.Result{}
+	h.m.Results["incus exec a-2 -- sh -c "+readyScript] = effecttest.Result{}
+	frames := execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-2", Argv: []string{"true"}})
+	started := slices.IndexFunc(frames, func(f wire.Frame) bool { return f.Type == wire.TypeStarted })
+	out := slices.IndexFunc(frames, func(f wire.Frame) bool { return f.Type == wire.TypeOut })
+	if started < 0 || out < started || exitOf(t, frames) != 0 || called(h.m.Calls, "run incus start a-2") < 0 {
+		t.Errorf("frames = %q, calls %q", frames, h.m.Calls)
+	}
+}
+
+// A start past WS_FORKS running is refused before incus start.
+func TestExecRefusesAStartPastRunning(t *testing.T) {
+	h, _ := execHost(t, 3, nil)
+	f := failOf(t, execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-2"}))
+	if f.Code != "running" || f.Exit != exitTempFail || called(h.m.Calls, "run incus start") >= 0 {
+		t.Errorf("fail %+v, calls %q", f, h.m.Calls)
+	}
+}
+
 // A client that closes ends the command, and its exec counts open no more.
 func TestExecEndsWhenTheClientCloses(t *testing.T) {
 	ended := make(chan struct{})
