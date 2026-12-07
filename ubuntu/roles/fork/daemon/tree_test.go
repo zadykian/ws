@@ -39,8 +39,10 @@ func TestSubtreeEndsOnACycle(t *testing.T) {
 	if got := tree.Subtree("z"); len(got) != 0 {
 		t.Errorf("Subtree(z) = %v, want none: a fork is no child of itself", got)
 	}
-	if d := tree.Depth("x"); d != maxWalk {
-		t.Errorf("Depth(x) = %d, want the walk's bound %d", d, maxWalk)
+	for name, want := range map[string]int{"x": 1, "z": 0} {
+		if d := tree.Depth(name); d != want || d != len(tree.Ancestors(name)) {
+			t.Errorf("Depth(%s) = %d, want %d, the length of its ancestors", name, d, want)
+		}
 	}
 }
 
