@@ -36,4 +36,32 @@ expect "a try that fails warns, and the script goes on" \
 expect "a try passes its arguments whole" \
     'try "a case" test "a b" = "a b"' $'ok: a case\nexit 0'
 
+# Stand-ins for incus and zfs. Each prints its call, so that the steps' order shows. incus lists the
+# snapshots in HELD, and zfs fails on a snapshot's name.
+bin=$(mktemp -d)
+trap 'rm -rf "$bin"' EXIT
+cat >"$bin/incus" <<'IN'
+#!/bin/bash
+case "$*" in
+"storage volume snapshot list"*) printf '%s' "${HELD:-}" ;;
+*) echo "incus $*" ;;
+esac
+IN
+cat >"$bin/zfs" <<'IN'
+#!/bin/bash
+echo "zfs $*" >&2
+case "$*" in *@*) exit 1 ;; esac
+IN
+chmod +x "$bin/incus" "$bin/zfs"
+
+expect "a snapshot that leaves the volume out is made, checked and deleted" \
+    "PATH=$bin:\$PATH; snapshot_leaves_out vol ds snap" \
+    $'incus snapshot create ci snap\nok: a snapshot of ci is made\nzfs list -H -t snapshot -r ds\nok: no snapshot holds the volume\nincus snapshot delete ci snap\nok: the snapshot is deleted\nexit 0'
+expect "a snapshot that holds the volume fails the case" \
+    "PATH=$bin:\$PATH; HELD=vol/snap snapshot_leaves_out vol ds snap" \
+    $'incus snapshot create ci snap\nok: a snapshot of ci is made\nzfs list -H -t snapshot -r ds\n::error::no snapshot holds the volume\nexit 1'
+expect "a root that the snapshot lacks fails the case" \
+    "PATH=$bin:\$PATH; snapshot_leaves_out vol ds snap root" \
+    $'incus snapshot create ci snap\nok: a snapshot of ci is made\nzfs list -H root@snapshot-snap\n::error::the snapshot holds the root\nexit 1'
+
 exit "$failed"
