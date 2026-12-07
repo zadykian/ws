@@ -192,7 +192,10 @@ func TestModuleDefinesReenterOnTheGuestAlone(t *testing.T) {
 		t.Errorf("ws_forked_claude sits at %d, want it before the test at %d: the Mac has it", at, opens)
 	}
 	// The three are the definition and the call that opens each action.
-	if strings.Count(text, "ws.guest()") != 3 || !strings.Contains(text, "user_id") {
-		t.Error("each action calls ws.guest(), which reads the shell's user_id")
+	if strings.Count(text, "ws.guest(") != 3 || !strings.Contains(text, "user_id") {
+		t.Error("each action calls ws.guest, which reads the shell's user_id")
+	}
+	if n := strings.Count(text, "pcall(rex.block.call"); n != 1 {
+		t.Errorf("the module reads the pane's process at %d sites, want one: ws.process, which a press reads once", n)
 	}
 }
