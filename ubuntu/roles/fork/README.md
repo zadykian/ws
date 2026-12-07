@@ -80,7 +80,10 @@ lives. A count of the scopes that fails counts the fork busy.
 The client's `TERM` is the one value of its env that passes, and none passes where it has none. A
 client whose stdin and stdout are terminals gets one pseudo-terminal, of the request's size and each
 `Size` after. Any other gets three streams apart, byte for byte, as a redirect of its stdout wants.
-A client that closes ends the command, as it ends a create, whose undo removes what it made.
+A client that closes ends the command, as it ends a create, whose undo removes what it made. With
+`remove`, the service removes the fork once the command ends, whether the client stays or not. A
+fork whose start was refused or failed stays, and so does one that holds forks or runs another
+exec's command, which a note names. Each stays where the service stops.
 
 ## The protocol
 
@@ -88,8 +91,9 @@ A call is one connection: a request frame, any notes, then one reply or one fail
 type byte, a length of 4 bytes, big-endian, and the payload. The length is checked against the
 frame's bound before a byte of the payload is read, so a frame past it closes the connection. The
 request is 256 KiB at most, and a reply 4 MiB. JSON payloads refuse a key that the type lacks. An
-exec's frames are `0x10` to `0x15`: `In`, `InEnd` and `Size` from the client, then `Started`, `Out`
-and `Err` from the service, 32 KiB each at most. `0x20` to `0x2f` are the semaphores', which a later
+exec's frames are `0x10` to `0x16`: `In`, `InEnd` and `Size` from the client, then `Started`, `Out`
+and `Err` from the service, 32 KiB each at most. `Ended` comes before a removal, so that the client
+gives its terminal back while the fork goes. `0x20` to `0x2f` are the semaphores', which a later
 part adds.
 No promise holds across versions: the host and its guests run one build.
 

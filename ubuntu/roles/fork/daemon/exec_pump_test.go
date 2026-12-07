@@ -2,7 +2,6 @@ package daemon
 
 import (
 	"context"
-	"net"
 	"testing"
 	"time"
 
@@ -46,18 +45,4 @@ func TestExecReadsTheClientWhileTheCommandReadsNoInput(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the command ran on after its client closed")
 	}
-}
-
-// startExec dials a's socket and sends an exec of the request, whose connection the test closes.
-func startExec(t *testing.T, h *host, req wire.ExecRequest) net.Conn {
-	conn, err := net.Dial("unix", h.sock("a"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = conn.Close() })
-	payload, _ := wire.Call(wire.OpExec, req)
-	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
-		t.Fatal(err)
-	}
-	return conn
 }
