@@ -7,16 +7,6 @@ set -euo pipefail
 # shellcheck source=.github/fork/lib.sh
 . "$(dirname "$0")/lib.sh"
 
-# gone removes ci's fork of each label, with its subtree and its work, or by Incus where that fails.
-gone() {
-    local label name
-    for label in "$@"; do
-        name=$(labelled "$label") || continue
-        [ -n "$name" ] || continue
-        boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork remove --force --tree "$name" >/dev/null 2>&1 ||
-            incus delete --force "$name" >/dev/null 2>&1 || true
-    done
-}
 # made makes ci's fork of the label $1 for /root/g, and prints its name.
 made() { boot incus exec ci -- /usr/local/bin/fork --name "$1" --dir /root/g -- true >/dev/null 2>&1 && labelled "$1"; }
 # in_fork runs a shell line in /root/g of the fork $1.
@@ -26,7 +16,7 @@ remove() { boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork remove "$@"
 # listed says whether ci lists the fork $1.
 listed() { guest_fork list | awk -v name="$1" '$1 == name { found = 1 } END { exit !found }'; }
 tmp=$(mktemp -d)
-trap 'gone g0 g1 g2 t1; rm -rf "$tmp"' EXIT
+trap 'drop g0 g1 g2 t1; rm -rf "$tmp"' EXIT
 
 must "ci holds a repository with a commit and a dirty file" call incus exec ci -- sh -c \
     'mkdir -p /root/g && cd /root/g && git init -q && git -c user.name=ci -c user.email=ci@ci.invalid \
