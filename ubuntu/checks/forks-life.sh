@@ -30,6 +30,8 @@ wait=900
 
 # shellcheck source=ubuntu/checks/forks-lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/forks-lib.sh"
+# shellcheck source=ubuntu/checks/ws-sha.sh
+. "$(dirname "${BASH_SOURCE[0]}")/ws-sha.sh"
 # shellcheck source=ubuntu/checks/forks-rex.sh
 . "$(dirname "${BASH_SOURCE[0]}")/forks-rex.sh"
 
@@ -60,13 +62,6 @@ in_sets() {
         ;;
     esac
 }
-
-# host_sha and fork_sha print the SHA-256 of ws on the host and in the fork.
-host_sha() { sha256sum /usr/local/bin/ws | cut -d' ' -f1; }
-fork_sha() { incus exec "$1" -- sha256sum /usr/local/bin/ws | cut -d' ' -f1; }
-
-# same_ws succeeds where the fork holds the host's ws.
-same_ws() { [ "$(fork_sha "$1")" = "$(host_sha)" ]; }
 
 # ws_changed succeeds where the host's ws is no longer the one that the prepare saw.
 ws_changed() { [ "$(cat "$state/24-sha" 2>/dev/null)" != "$(host_sha)" ]; }
