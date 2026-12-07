@@ -8,6 +8,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // startResults gives the machine a, a fork of a that holds addr or none, and a start that goes well.
@@ -19,7 +20,7 @@ func startResults(t *testing.T, m *copying, addr string) {
 		Config: map[string]string{KeyID: "900007", KeyParent: "a"}, ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": addr}}}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), b, other, fork)}
 	m.Results["incus start a-2"] = effecttest.Result{}
-	m.Results["incus exec a-2 -- sh -c "+readyScript] = effecttest.Result{}
+	m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
 	m.Results["incus stop a-2"] = effecttest.Result{}
 	m.Results["incus config device unset a-2 eth0 ipv4.address"] = effecttest.Result{}
 }
