@@ -88,8 +88,8 @@ func runHooks(ctx context.Context, parts []Part, h hook, reverse bool, f Fork) e
 const undoLimit = 5 * time.Minute
 
 // Copy makes the fork f of parent: the parts' Copy hooks, incus copy, its directory and listener,
-// then the parts' Created hooks. It leaves the fork stopped. A failure undoes what ran, so a failed
-// fork leaves no instance, volume, directory or listener.
+// then the parts' Created hooks, and its birth last. It leaves the fork stopped. A failure undoes
+// what ran, so a failed fork leaves no instance, volume, directory or listener.
 func (s *Service) Copy(ctx context.Context, parent Node, f Fork) error {
 	plan := &CopyPlan{Parent: parent, Config: map[string]string{}, Devices: map[string]map[string]string{}}
 	var ran []Part
@@ -112,7 +112,11 @@ func (s *Service) Copy(ctx context.Context, parent Node, f Fork) error {
 		if err := s.listen(f); err != nil {
 			return err
 		}
-		return runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Created }, false, f)
+		if err := runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Created }, false, f); err != nil {
+			return err
+		}
+		_, err := incus(ctx, s.M, editLimit, "config", "set", f.Name, KeyBorn+"="+f.Born.UTC().Format(time.RFC3339))
+		return err
 	}()
 	if err != nil {
 		undo, cancel := context.WithTimeout(context.WithoutCancel(ctx), undoLimit)
@@ -122,6 +126,38 @@ func (s *Service) Copy(ctx context.Context, parent Node, f Fork) error {
 		}
 	}
 	return err
+}
+
+// mend removes each fork that has no birth: its create stopped halfway, as the service did, so
+// its Created hooks may not have run. It runs at the start, when no create is in flight, and
+// returns the tree that it leaves.
+func (s *Service) mend(ctx context.Context) (*Tree, error) {
+	tree, err := s.reader.Tree(ctx)
+	if err != nil {
+		return nil, err
+	}
+	removed := false
+	for _, name := range tree.Forks() {
+		n, _ := tree.Node(name)
+		if !n.State.Born.IsZero() {
+			continue
+		}
+		undo, cancel := context.WithTimeout(ctx, undoLimit)
+		err := s.drop(undo, s.Parts, Fork{Name: name, ID: n.State.ID, Parent: n.State.Parent, Label: n.State.Label})
+		cancel()
+		if err != nil {
+			s.Log(fmt.Sprintf("fork: the fork %s, whose create stopped halfway, is not wholly removed: %v", name, err))
+			continue
+		}
+		s.Log(fmt.Sprintf("fork: removed %s, whose create stopped halfway", name))
+		removed = true
+	}
+	s.sweepVolumes(ctx, tree)
+	if !removed {
+		return tree, nil
+	}
+	s.reader.Invalidate()
+	return s.reader.Tree(ctx)
 }
 
 // idHeldAlone fails where another instance holds the fork's id, which a guest's launch may take
