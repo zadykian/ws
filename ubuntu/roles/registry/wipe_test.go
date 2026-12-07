@@ -62,7 +62,7 @@ func wipe(m *effecttest.Machine, targets []Target, log *[]string) (*effecttest.O
 }
 
 func TestWipeTargetsAreTheTwoDatasets(t *testing.T) {
-	got := Targets("ws", twoFile)
+	got := Targets(twoFile)
 	if len(got) != 2 || got[0].Dataset != "ws/registry/mirrors" || got[0].Mount != MirrorsMount || got[1].Dataset != "ws/registry/cache" || got[1].Mount != CacheMount {
 		t.Fatalf("Targets = %+v", got)
 	}
@@ -78,7 +78,7 @@ func TestWipeTargetsAreTheTwoDatasets(t *testing.T) {
 func TestWipeUnderTheMarkChangesNothing(t *testing.T) {
 	m := zfsHolds("800\n1000\n", "100\n1000\n")
 	var log []string
-	out, err := wipe(m, Targets("ws", twoFile), &log)
+	out, err := wipe(m, Targets(twoFile), &log)
 	if err != nil || len(log) != 0 || len(out.Lines) != 0 {
 		t.Errorf("err = %v, calls = %q, said = %q; want nothing", err, log, out.Lines)
 	}
@@ -88,7 +88,7 @@ func TestWipeUnderTheMarkChangesNothing(t *testing.T) {
 func TestWipePastTheMarkStopsEmptiesStarts(t *testing.T) {
 	m := zfsHolds("801\n1000\n", "100\n1000\n")
 	var log []string
-	out, err := wipe(m, Targets("ws", twoFile), &log)
+	out, err := wipe(m, Targets(twoFile), &log)
 	want := []string{"stop ws-registry@cache.service", findCache, "start ws-registry@cache.service"}
 	if err != nil || !slices.Equal(log, want) {
 		t.Errorf("err = %v, calls = %q, want %q", err, log, want)
@@ -102,7 +102,7 @@ func TestWipePastTheMarkStopsEmptiesStarts(t *testing.T) {
 func TestWipeKeepsTheMountPoint(t *testing.T) {
 	m := zfsHolds("999\n1000\n", "100\n1000\n")
 	var log []string
-	if _, err := wipe(m, Targets("ws", twoFile), &log); err != nil {
+	if _, err := wipe(m, Targets(twoFile), &log); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Contains(log, "find /var/lib/registry/cache -mindepth 1 -delete") {
@@ -119,7 +119,7 @@ func TestWipeKeepsTheMountPoint(t *testing.T) {
 func TestWipeStopsEveryMirrorBeforeEmptyingTheirDataset(t *testing.T) {
 	m := zfsHolds("1\n1000\n", "900\n1000\n")
 	var log []string
-	if _, err := wipe(m, Targets("ws", twoFile), &log); err != nil {
+	if _, err := wipe(m, Targets(twoFile), &log); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
@@ -136,7 +136,7 @@ func TestWipeFailsWithoutTheDataset(t *testing.T) {
 	m := zfsHolds("", "900\n1000\n")
 	delete(m.Results, getCache)
 	var log []string
-	_, err := wipe(m, Targets("ws", twoFile), &log)
+	_, err := wipe(m, Targets(twoFile), &log)
 	if err == nil || !strings.Contains(err.Error(), "ws/registry/cache") {
 		t.Errorf("err = %v, want it to name the cache's dataset", err)
 	}
@@ -145,7 +145,7 @@ func TestWipeFailsWithoutTheDataset(t *testing.T) {
 	}
 	for _, bad := range []string{"", "5\n", "x\n1000\n", "5\n0\n"} {
 		m := zfsHolds(bad, "1\n1000\n")
-		if _, err := wipe(m, Targets("ws", twoFile), new([]string)); err == nil {
+		if _, err := wipe(m, Targets(twoFile), new([]string)); err == nil {
 			t.Errorf("zfs printed %q and the run passed", bad)
 		}
 	}
@@ -156,7 +156,7 @@ func TestWipeStartsTheUnitAfterAFailedRemoval(t *testing.T) {
 	m := zfsHolds("999\n1000\n", "1\n1000\n")
 	m.Results[findCache] = effecttest.Result{Err: errors.New("busy")}
 	var log []string
-	_, err := wipe(m, Targets("ws", twoFile), &log)
+	_, err := wipe(m, Targets(twoFile), &log)
 	if err == nil || !strings.Contains(err.Error(), "emptying "+CacheMount) {
 		t.Errorf("err = %v", err)
 	}

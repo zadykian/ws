@@ -2,6 +2,8 @@ package registry
 
 import (
 	"context"
+	"io/fs"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -9,6 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 const (
@@ -51,7 +54,7 @@ func TestDatasetsMadeWithQuotaAndReserve(t *testing.T) {
 	m.Results["zfs create -o canmount=off -o mountpoint=none ws/registry"] = effecttest.Result{}
 	m.Results["zfs create -o mountpoint=legacy -o refquota=107374182400 -o refreservation=107374182400 ws/registry/mirrors"] = effecttest.Result{}
 	m.Results["zfs create -o mountpoint=legacy -o refquota=10737418240 -o refreservation=10737418240 ws/registry/cache"] = effecttest.Result{}
-	got := settle(t, Datasets(m, "ws", hundredGiB, tenGiB))
+	got := settle(t, Datasets(m, hundredGiB, tenGiB))
 	want := []string{
 		"would run zfs create -o canmount=off -o mountpoint=none ws/registry",
 		"would run zfs create -o mountpoint=legacy -o refquota=107374182400 -o refreservation=107374182400 ws/registry/mirrors",
@@ -66,7 +69,7 @@ func TestDatasetsSetAChangedSize(t *testing.T) {
 	m := held("ws/registry\toff\tnone\n", "ws/registry/mirrors\tlegacy\t53687091200\t107374182400\nws/registry/cache\tlegacy\t10737418240\t5368709120\n")
 	m.Results["zfs set refquota=107374182400 ws/registry/mirrors"] = effecttest.Result{}
 	m.Results["zfs set refreservation=10737418240 ws/registry/cache"] = effecttest.Result{}
-	got := settle(t, Datasets(m, "ws", hundredGiB, tenGiB))
+	got := settle(t, Datasets(m, hundredGiB, tenGiB))
 	want := []string{"would run zfs set refquota=107374182400 ws/registry/mirrors", "would run zfs set refreservation=10737418240 ws/registry/cache"}
 	if !slices.Equal(got, want) {
 		t.Errorf("changes %q, want %q", got, want)
@@ -75,7 +78,7 @@ func TestDatasetsSetAChangedSize(t *testing.T) {
 
 func TestDatasetsPlanNothingWhenHeld(t *testing.T) {
 	m := held("ws/registry\toff\tnone\n", "ws/registry/mirrors\tlegacy\t107374182400\t107374182400\nws/registry/cache\tlegacy\t10737418240\t10737418240\n")
-	if got := settle(t, Datasets(m, "ws", hundredGiB, tenGiB)); len(got) != 0 {
+	if got := settle(t, Datasets(m, hundredGiB, tenGiB)); len(got) != 0 {
 		t.Errorf("changes %q, want none", got)
 	}
 }
@@ -83,8 +86,27 @@ func TestDatasetsPlanNothingWhenHeld(t *testing.T) {
 // A pool that zfs cannot list fails the plan, and names the pool.
 func TestDatasetsFailWithoutThePool(t *testing.T) {
 	m := effecttest.NewMachine()
-	_, err := Datasets(m, "ws", hundredGiB, tenGiB)[0].Plan(context.Background())
+	_, err := Datasets(m, hundredGiB, tenGiB)[0].Plan(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "the pool ws") {
 		t.Errorf("err = %v, want it to name the pool", err)
+	}
+}
+
+// Each mount file names the dataset and the path that Go holds. A rename in Go that the files miss
+// fails here, not on a host that mounts nothing.
+func TestMountFilesNameTheDatasetsAndPathsOfGo(t *testing.T) {
+	for file, want := range map[string][2]string{
+		"var-lib-registry-mirrors.mount": {handles.Pool + "/" + Mirrors, MirrorsMount},
+		"var-lib-registry-cache.mount":   {handles.Pool + "/" + Cache, CacheMount},
+	} {
+		text, err := fs.ReadFile(os.DirFS("files"), file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range []string{"\nWhat=" + want[0] + "\n", "\nWhere=" + want[1] + "\n"} {
+			if !strings.Contains(string(text), line) {
+				t.Errorf("%s lacks %q", file, strings.TrimSpace(line))
+			}
+		}
 	}
 }
