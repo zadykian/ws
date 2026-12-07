@@ -5,6 +5,9 @@ local ws = {}
 -- rexbin is the package's rex, which an action runs to read panes beyond its own session.
 local rexbin = "/usr/bin/rex"
 
+-- last is the label of the session that the latest press made.
+local last = nil
+
 -- label is a session's name, new at each second: s and the date as YYMMDDhhmmss.
 function ws.label()
     -- UTC, as the end of summer time repeats an hour of local time, and with it a label.
@@ -96,12 +99,33 @@ function ws.at_prompt(id)
         and process.foreground.name == "bash"
 end
 
+-- held reports whether a session holds label: the latest press made it, or a pane of the server is
+-- labelled for it. A second press in the same second would share its fork, and the first session's
+-- end would remove the fork under the second. The Mac lacks the package's rex, so its walk fails and
+-- a press there checks its own latest label alone.
+function ws.held(label)
+    if label == last then
+        return true
+    end
+    local ok, panes = pcall(ws.forked_panes)
+    for _, pane in ipairs(ok and panes or {}) do
+        if pane.label == label then
+            return true
+        end
+    end
+    return false
+end
+
 rex.action({
     name = "ws_forked_claude",
     title = "New forked Claude session",
     run = function()
         ws.guest()
         local label = ws.label()
+        if ws.held(label) then
+            return ""
+        end
+        last = label
         local session, err = rex.call("session.create", {
             label = label,
             initial_windows = {
