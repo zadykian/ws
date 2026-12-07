@@ -88,15 +88,14 @@ func TestExecRemovalHoldsTheForksCreates(t *testing.T) {
 	began := make(chan string, 1)
 	h.svc.Parts = removing(began)
 	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
-	lock := h.svc.creating.parentLock("a-1-1")
-	lock.Lock()
+	unlock := h.svc.creating.parents.Lock("a-1-1")
 	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Remove: true})
 	select {
 	case <-began:
 		t.Error("the removal began while a create of the fork held its lock")
 	case <-time.After(300 * time.Millisecond):
 	}
-	lock.Unlock()
+	unlock()
 	select {
 	case <-began:
 	case <-time.After(5 * time.Second):

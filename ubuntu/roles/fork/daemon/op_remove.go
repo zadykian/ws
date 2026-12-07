@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -63,9 +62,8 @@ func (s *Service) holdSubtree(ctx context.Context, name string, act func(*Tree, 
 	}
 	defer unlock()
 	for _, n := range names {
-		l := s.execs.forkLock(n)
-		l.Lock()
-		defer l.Unlock()
+		unlockFork := s.execs.locks.Lock(n)
+		defer unlockFork()
 	}
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
@@ -108,11 +106,11 @@ func (s *Service) removeAll(ctx context.Context, names []string) ([]string, erro
 // returns the tree read under them, with the fork and its subtree level by level. A fork that a
 // create made before its lock was taken is taken in the next round.
 func (s *Service) lockSubtree(ctx context.Context, name string) (*Tree, []string, func(), error) {
-	var held []*sync.Mutex
+	var held []func()
 	locked := map[string]bool{}
 	unlock := func() {
-		for _, l := range slices.Backward(held) {
-			l.Unlock()
+		for _, give := range slices.Backward(held) {
+			give()
 		}
 	}
 	for range maxWalk {
@@ -127,9 +125,7 @@ func (s *Service) lockSubtree(ctx context.Context, name string) (*Tree, []string
 			return tree, names, unlock, nil
 		}
 		for _, n := range fresh {
-			l := s.creating.parentLock(n)
-			l.Lock()
-			held, locked[n] = append(held, l), true
+			held, locked[n] = append(held, s.creating.parents.Lock(n)), true
 		}
 	}
 	unlock()

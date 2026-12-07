@@ -21,19 +21,12 @@ const sumScript = `test -e "$1" || exit 3; sha256sum -- "$1"`
 // binaryPart keeps the host's ws in each fork that runs, as a fork copies its guest's at its create
 // and a host run brings a new one. It pushes the binary alone: no value and no setup.
 func binaryPart(s *Service) Part {
-	var mu sync.Mutex
-	locks := map[string]*sync.Mutex{}
+	var pushes keyedLock
 	// push holds the fork's own lock, so that a start and a reload push into it once, and a fork
 	// whose commands hang holds up no other.
 	push := func(ctx context.Context, name, host string) error {
-		mu.Lock()
-		if locks[name] == nil {
-			locks[name] = &sync.Mutex{}
-		}
-		lock := locks[name]
-		mu.Unlock()
-		lock.Lock()
-		defer lock.Unlock()
+		unlock := pushes.Lock(name)
+		defer unlock()
 		return s.pushBinary(ctx, name, host)
 	}
 	// A push past the boot that fails only logs, as the start went well; the next reload pushes it.

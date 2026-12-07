@@ -17,8 +17,10 @@ const exitTempFail = 75
 // parent's lock, the ids taken, their count and their parents, and the forks being removed. It counts the creates
 // and removals that ended, and the execs' starts, which count against WS_FORKS running too.
 type creates struct {
-	mu       sync.Mutex
-	parents  map[string]*sync.Mutex
+	mu sync.Mutex
+	// parents holds the lock of each parent's creates, which keeps its numbers and its labels in
+	// order.
+	parents  keyedLock
 	ids      map[int]bool
 	pending  int
 	done     int
@@ -27,25 +29,11 @@ type creates struct {
 	starting int
 }
 
-// parentLock returns the lock of parent's creates, which keeps its numbers and its labels in order.
-func (c *creates) parentLock(parent string) *sync.Mutex {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.parents == nil {
-		c.parents = map[string]*sync.Mutex{}
-	}
-	if c.parents[parent] == nil {
-		c.parents[parent] = &sync.Mutex{}
-	}
-	return c.parents[parent]
-}
-
 // Create makes a stopped fork of the caller for dir, or returns the caller's fork that holds label
 // and makes none.
 func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.CreateReply, error) {
-	lock := s.creating.parentLock(caller)
-	lock.Lock()
-	defer lock.Unlock()
+	unlock := s.creating.parents.Lock(caller)
+	defer unlock()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return wire.CreateReply{}, err

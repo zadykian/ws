@@ -26,9 +26,8 @@ func stopOp() Operation {
 // StopFork stops the fork under its lock, so that no exec starts it meanwhile, and returns it as
 // list shows it. A scope that lives, or an exec that a client holds open, refuses it unless Force.
 func (s *Service) StopFork(ctx context.Context, args wire.StopRequest) (wire.Entry, error) {
-	lock := s.execs.forkLock(args.Name)
-	lock.Lock()
-	defer lock.Unlock()
+	unlock := s.execs.locks.Lock(args.Name)
+	defer unlock()
 	n, tree, err := s.liveNode(ctx, args.Name)
 	if err != nil {
 		return wire.Entry{}, err
