@@ -172,7 +172,7 @@ func TestRemoveOfAForkGoneUnderItsLocks(t *testing.T) {
 	}
 }
 
-// A fork that a removal holds refuses a second removal and an exec's start.
+// A fork that a removal holds refuses a second removal, an exec's start and a stop.
 func TestRemoveHoldsItsForks(t *testing.T) {
 	svc, _ := removeHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true))
 	svc.creating.removing = map[string]bool{"a-1": true}
@@ -181,6 +181,9 @@ func TestRemoveHoldsItsForks(t *testing.T) {
 	}
 	if err := svc.ready(&Call{Ctx: t.Context()}, "a-1", ""); failIn(err).Code != "busy" {
 		t.Errorf("ready = %v, want busy", err)
+	}
+	if _, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1"}); failIn(err).Code != "busy" {
+		t.Errorf("StopFork = %v, want busy", err)
 	}
 }
 
