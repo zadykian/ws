@@ -182,15 +182,15 @@ Secrets are never in this repository. The claude login and ws's signing key on G
 manual. ws's gh acts as the machine account `@zadykiand`, by its classic personal access token,
 scopes `repo`, `workflow` and `read:org`. The host keeps it as the secret input `WS_GITHUB_TOKEN`,
 and its git proxy adds it to a guest's calls ([gh](ubuntu/roles/devtools/README.md#gh)). The
-signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay manual:
+signing key goes to `@zadykian`'s settings, so that GitHub verifies a guest's commits under the
+maintainer, with the App's bot as their author. These stay manual:
 
-- the machine account `@zadykiand`. Verify `su@zadykian.dev` on it, so that GitHub verifies its
-  commits, and turn on its 2FA. Accept its invites to ws and ikeward. Give it no access to the
-  secrets repository, which the server reads by its deploy key alone. A `repo` token reaches every
-  repository the account can, so its invites are its only limit. Root's login keys stay
-  `@zadykian`'s: `ssh-import-id` imports those, not the machine account's;
-- ws's signing key off `@zadykian`'s settings, where it stands as a signing key. GitHub would show a
-  commit that ws signs under the maintainer's email as verified
+- the machine account `@zadykiand`. Turn on its 2FA. Accept its invites to ws and ikeward. Give it
+  no access to the secrets repository, which the server reads by its deploy key alone. A `repo`
+  token reaches every repository the account can, so its invites are its only limit. Root's login
+  keys stay `@zadykian`'s: `ssh-import-id` imports those, not the machine account's;
+- `bot@zadykian.dev`, an address that servers alone use, verified on `@zadykian`, and ws's signing
+  key in its settings, so that GitHub verifies a guest's commits
   ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
 - another device's SSH key in a guest, as a host takes the Mac's alone: `ssh-import-id gh:LOGIN`,
   run as root there ([SSH](ubuntu/roles/security/README.md#ssh));

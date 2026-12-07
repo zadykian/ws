@@ -218,7 +218,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     `systemctl restart ws-ssh-agent@NAME.service`, and check 14 passes. Note in the issue what it did.
 64. A change of `ws-ssh-agent@.service` reaches a running guest's agent at its next start alone. After
     a setup that changed it, `systemctl restart ws-ssh-agent@NAME.service` for each guest.
-65. Each guest's `/var/lib/ws/keys/guests/NAME/sign.pub` is a signing key of the machine account,
+65. Each guest's `/var/lib/ws/keys/guests/NAME/sign.pub` is a signing key of `@zadykian`,
     and its old `ws-sign` key is gone from it: the account's SSH signing keys on GitHub.
 66. The host's lock: in a clone, not `/opt/ws`, `MISE_ENV=host mise -C ubuntu/host lock --platform
     linux-x64,linux-arm64`, then `git diff --exit-code ubuntu/host/mise/mise.host.lock` exits 0.

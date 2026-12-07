@@ -157,11 +157,11 @@ Run `ssh -t NAME claude auth login`, and open the address it shows in the Mac's 
 
 ## Signing key
 
-Add the server's signing key by hand in `@zadykiand`'s settings on GitHub, as a signing key. Its
-`.pub` is the file that `~/.gitconfig` there names. The Mac's gh is the maintainer's login and adds
-none for the machine account ([Signing](../ubuntu/roles/git/README.md#signing)).
-Where the same key stands in `@zadykian`'s settings as a signing key, take it off there. GitHub
-would show a commit that ws signs under the maintainer's email as verified.
+Add the server's signing key by hand in `@zadykian`'s settings on GitHub, as a signing key. Its
+`.pub` is the file that `~/.gitconfig` there names. The Mac's gh, logged in as `@zadykian`, could add
+it with `gh ssh-key add --type signing`, but ws leaves the key to you
+([Signing](../ubuntu/roles/git/README.md#signing)). GitHub then shows a commit that ws signs, under
+`bot@zadykian.dev`, as verified under the maintainer.
 
 ## Rex
 
@@ -222,7 +222,7 @@ Setup removes nothing that a role of an older ws installed and no role of this o
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at ws's
   console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
-- git's signing key on GitHub, and ws's in `@zadykiand`'s settings, which no run adds.
+- git's signing key on GitHub, and ws's in `@zadykian`'s settings, which no run adds.
 - A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
   keyboard read their preferences at the next log out, and Logi's installer asks a reboot.
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy
