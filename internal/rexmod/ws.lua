@@ -25,22 +25,26 @@ function ws.line(label)
         .. " && rex block rename shell"
 end
 
--- dir is the directory of the shell that runs the action, else root's home: an action that no pane
+-- process is the process table of the pane that runs the action, or nil: an action that no pane
 -- runs, as by rex do with no -b, has none.
-function ws.dir()
+function ws.process()
     local ok, process = pcall(rex.block.call, "com.superlogical.terminal", "process")
-    local cwd = ok and type(process) == "table" and process.foreground and process.foreground.cwd
+    return ok and type(process) == "table" and process or nil
+end
+
+-- dir is the directory of the shell of process, else root's home.
+function ws.dir(process)
+    local cwd = process and process.foreground and process.foreground.cwd
     if type(cwd) == "string" and cwd:sub(1, 1) == "/" then
         return cwd
     end
     return "/root"
 end
 
--- guest raises where the action's pane is no guest's. A guest's Rex is root's alone, so its shell is
--- root's, and a key pressed in a Mac session makes nothing. An action that no pane runs passes.
-function ws.guest()
-    local ok, process = pcall(rex.block.call, "com.superlogical.terminal", "process")
-    local child = ok and type(process) == "table" and process.child
+-- guest raises where the pane of process is no guest's. A guest's Rex is root's alone, so its shell
+-- is root's, and a key pressed in a Mac session makes nothing. An action that no pane runs passes.
+function ws.guest(process)
+    local child = process and process.child
     local uid = type(child) == "table" and tonumber(child.user_id)
     if uid and uid ~= 0 then
         error("run this in a guest's session: this pane's shell is not root's")
@@ -121,7 +125,8 @@ rex.action({
     name = "ws_forked_claude",
     title = "New forked Claude session",
     run = function()
-        ws.guest()
+        local process = ws.process()
+        ws.guest(process)
         local label = ws.label()
         if ws.held(label) then
             return ""
@@ -135,7 +140,7 @@ rex.action({
                     layout = rex.layout.block({
                         flavor = "com.superlogical.terminal.shell",
                         label = "fork:" .. label,
-                        options = { cwd = ws.dir(), initial_input = ws.line(label) .. "\n" },
+                        options = { cwd = ws.dir(process), initial_input = ws.line(label) .. "\n" },
                     }),
                 },
             },
@@ -160,7 +165,6 @@ if present then
         name = "ws_reenter_forks",
         title = "Re-enter the forked sessions",
         run = function()
-            ws.guest()
             local labels, first, busy, entered = {}, {}, {}, {}
             for _, pane in ipairs(ws.forked_panes()) do
                 local ok, idle = pcall(ws.at_prompt, pane.id)
