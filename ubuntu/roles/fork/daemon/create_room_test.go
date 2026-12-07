@@ -81,6 +81,16 @@ func TestCreateSkipsTheForksInFlight(t *testing.T) {
 	}
 }
 
+// A create from a fork that another create picked to make room is refused, and copies nothing, as
+// that removal holds no lock of the fork's creates.
+func TestCreateFromAForkBeingRemovedIsRefused(t *testing.T) {
+	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
+	svc.creating.removing = map[string]bool{"a-1": true}
+	if _, err := svc.Create(t.Context(), "a-1", "", ""); failIn(err).Code != "busy" || len(m.copies) != 0 {
+		t.Errorf("Create = %v, copies %q, want busy and none", err, m.copies)
+	}
+}
+
 // With the service's own Clean, a create at the total removes the oldest fork that its stop found
 // clean. It keeps an older one that the guard has not checked.
 func TestCreateAtTotalRemovesTheOldestClean(t *testing.T) {
