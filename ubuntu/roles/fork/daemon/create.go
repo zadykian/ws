@@ -46,7 +46,6 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	lock := s.creating.parentLock(caller)
 	lock.Lock()
 	defer lock.Unlock()
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return wire.CreateReply{}, err
@@ -75,7 +74,6 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	if err := s.Copy(ctx, parent, f); err != nil {
 		return wire.CreateReply{}, err
 	}
-	s.reader.Invalidate()
 	return wire.CreateReply{Fork: wire.Entry{Name: name, Parent: caller, Label: label, State: "stopped", Dir: dir,
 		Depth: tree.Depth(caller) + 1}, New: true}, nil
 }
@@ -96,7 +94,6 @@ func (s *Service) nextName(ctx context.Context, tree *Tree, parent Node) (string
 	if _, err := incus(ctx, s.M, editLimit, "config", "set", parent.Name, KeySeq+"="+strconv.Itoa(n)); err != nil {
 		return "", err
 	}
-	s.reader.Invalidate()
 	return name, nil
 }
 

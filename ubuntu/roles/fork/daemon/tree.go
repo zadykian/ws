@@ -3,8 +3,6 @@ package daemon
 import (
 	"context"
 	"slices"
-	"sync"
-	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 )
@@ -130,36 +128,16 @@ func (t *Tree) Top(name string) string {
 	return name
 }
 
-// Reader reads the tree from Incus and keeps it for a short time, as a burst of calls would
-// each list every instance. A write of the service drops it.
+// Reader lists the tree from Incus at each call, so that a read sees each write before it.
 type Reader struct {
-	M   effect.Machine
-	Now func() time.Time
-	TTL time.Duration
-
-	mu   sync.Mutex
-	tree *Tree
-	at   time.Time
+	M effect.Machine
 }
 
-// Tree returns the tree, from Incus where the kept one is older than the TTL.
+// Tree returns the tree as Incus lists it now.
 func (r *Reader) Tree(ctx context.Context) (*Tree, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.tree != nil && r.Now().Sub(r.at) < r.TTL {
-		return r.tree, nil
-	}
 	all, err := Instances(ctx, r.M)
 	if err != nil {
 		return nil, err
 	}
-	r.tree, r.at = NewTree(all), r.Now()
-	return r.tree, nil
-}
-
-// Invalidate drops the kept tree.
-func (r *Reader) Invalidate() {
-	r.mu.Lock()
-	r.tree = nil
-	r.mu.Unlock()
+	return NewTree(all), nil
 }

@@ -40,7 +40,6 @@ func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) 
 	victim, picked := "", false
 	for try := 0; ; try++ {
 		done := s.creating.ended()
-		s.reader.Invalidate()
 		tree, err := s.reader.Tree(ctx)
 		if err != nil {
 			return nil, slot{}, err
@@ -166,7 +165,6 @@ func (s *Service) makeRoom(ctx context.Context, victim string) error {
 	lock := s.execs.forkLock(victim)
 	lock.Lock()
 	defer lock.Unlock()
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return err

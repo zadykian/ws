@@ -87,7 +87,6 @@ func (t *tables) align(ctx context.Context, all []Instance, name string) (string
 	if want != "" {
 		args = []string{"config", "device", "set", name, nic, "security.acls=" + want}
 	}
-	t.s.reader.Invalidate()
 	_, err := incus(ctx, t.s.M, editLimit, args...)
 	return want, err
 }

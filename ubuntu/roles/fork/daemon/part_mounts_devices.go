@@ -71,14 +71,12 @@ func (m *mounts) add(ctx context.Context, anc Instance, name string, id int) err
 			args = append(args, k+"="+keys[k])
 		}
 	}
-	m.s.reader.Invalidate()
 	_, err := incus(ctx, m.s.M, editLimit, args...)
 	return err
 }
 
 // detach removes the device dev from the instance.
 func (m *mounts) detach(ctx context.Context, instance, dev string) error {
-	m.s.reader.Invalidate()
 	_, err := incus(ctx, m.s.M, editLimit, "config", "device", "remove", instance, dev)
 	return err
 }

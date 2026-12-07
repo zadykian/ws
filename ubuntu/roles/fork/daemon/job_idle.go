@@ -75,7 +75,6 @@ func (s *Service) sweep(ctx context.Context) {
 	if idle <= 0 {
 		return
 	}
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: the idle sweep does not read the forks: %v", err))

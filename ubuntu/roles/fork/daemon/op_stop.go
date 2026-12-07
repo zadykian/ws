@@ -29,7 +29,6 @@ func (s *Service) StopFork(ctx context.Context, args wire.StopRequest) (wire.Ent
 	lock := s.execs.forkLock(args.Name)
 	lock.Lock()
 	defer lock.Unlock()
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return wire.Entry{}, err
