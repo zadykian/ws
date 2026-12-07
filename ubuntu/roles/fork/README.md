@@ -79,7 +79,9 @@ lives. A count of the scopes that fails counts the fork busy.
 The client's `TERM` is the one value of its env that passes, and none passes where it has none. A
 client on a terminal gets one pseudo-terminal, of the request's size and each `Size` after. Any
 other gets three streams apart, byte for byte. A client that closes ends the command, as it ends a
-create, whose undo removes what it made.
+create, whose undo removes what it made. With `remove`, the service removes the fork once the
+command ends, whether the client stays or not. A fork whose start was refused or failed stays, and
+so does one that holds forks, which a note names. Each stays where the service stops.
 
 ## The protocol
 

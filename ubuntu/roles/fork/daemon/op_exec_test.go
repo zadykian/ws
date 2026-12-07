@@ -157,11 +157,12 @@ func TestExecStartsAStoppedFork(t *testing.T) {
 	}
 }
 
-// A start past WS_FORKS running is refused before incus start.
+// A start past WS_FORKS running is refused before incus start, and a fork whose command never ran
+// stays, whatever the removal asked.
 func TestExecRefusesAStartPastRunning(t *testing.T) {
 	h, _ := execHost(t, 3, nil)
-	f := failOf(t, execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-2"}))
-	if f.Code != "running" || f.Exit != exitTempFail || called(h.m.Calls, "run incus start") >= 0 {
+	f := failOf(t, execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-2", Remove: true}))
+	if f.Code != "running" || f.Exit != exitTempFail || called(h.m.Calls, "run incus start") >= 0 || called(h.m.Calls, "run incus delete") >= 0 {
 		t.Errorf("fail %+v, calls %q", f, h.m.Calls)
 	}
 }
@@ -198,6 +199,24 @@ func TestExecEndsWhenTheClientCloses(t *testing.T) {
 	}
 	if n := h.svc.OpenExecs("a-1"); n != 0 {
 		t.Errorf("open execs = %d after the end", n)
+	}
+}
+
+// With Remove, the fork goes once its command ends, and the exit code stays the command's. A fork
+// that holds forks stays, and the client hears why.
+func TestExecWithRemoveRemovesAfterTheExit(t *testing.T) {
+	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) { return 3, nil })
+	h.svc.Parts = nil
+	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
+	h.m.Results["incus delete --force a-1-1"] = effecttest.Result{}
+	h.m.Results["rm -rf -- "+h.dir+"/a-1-1"] = effecttest.Result{}
+	frames := execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-1-1", Argv: []string{"true"}, Remove: true})
+	if exitOf(t, frames) != 3 || called(h.m.Calls, "run incus delete --force a-1-1") < 0 {
+		t.Errorf("frames %q, calls %q, want exit 3 and a-1-1 removed", frames, h.m.Calls)
+	}
+	frames = execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-1", Argv: []string{"true"}, Remove: true})
+	if exitOf(t, frames) != 3 || !strings.Contains(streamed(frames, wire.TypeNote), "a-1 was not removed") || called(h.m.Calls, "run incus delete --force a-1 ") >= 0 {
+		t.Errorf("frames %q, want a-1 kept with a note", frames)
 	}
 }
 

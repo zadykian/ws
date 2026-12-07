@@ -8,10 +8,14 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
+
+// removeBound bounds the removal of a fork whose exec asked for it, which runs past the client.
+const removeBound = 10 * time.Minute
 
 // termForm is a terminal's name as terminfo spells it, which the exec passes as TERM alone.
 var termForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$`)
@@ -20,7 +24,8 @@ var termForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$`)
 var loginShell = []string{"bash", "-l"}
 
 // execOp is exec: a command in a fork below the caller, which starts first where stopped. The
-// command's exit code is the reply's.
+// command's exit code is the reply's, whatever the removal that the request asks. A fork whose start
+// was refused or failed stays, as it may hold work, and so does each fork as the service stops.
 func execOp() Operation {
 	op := Handle(wire.OpExec, OnSubtree, func(a *wire.ExecRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.ExecRequest) (any, error) {
@@ -29,7 +34,10 @@ func execOp() Operation {
 			}
 			leave := c.Svc.execs.enter(args.Name)
 			defer leave()
-			exit, err := c.Svc.exec(c, args)
+			exit, started, err := c.Svc.exec(c, args)
+			if args.Remove && started && c.Svc.base.Err() == nil {
+				c.Svc.removeAfter(c, args.Name)
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -53,21 +61,22 @@ func checkExec(args wire.ExecRequest) error {
 	return nil
 }
 
-// exec readies the fork, says Started, and streams the command. It returns the command's exit code.
-func (s *Service) exec(c *Call, args wire.ExecRequest) (int, error) {
+// exec readies the fork, says Started, and streams the command. It returns the command's exit code,
+// and whether the fork was readied for it, as a client gone before Started leaves it running.
+func (s *Service) exec(c *Call, args wire.ExecRequest) (int, bool, error) {
 	if err := s.ready(c, args.Name, args.Dir); err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	unit, err := scopeUnit()
 	if err != nil {
-		return 0, err
+		return 0, true, err
 	}
 	streams, ok := s.M.(effect.Streams)
 	if !ok {
-		return 0, fail("internal", exitSoftware, "the service's machine streams no command")
+		return 0, true, fail("internal", exitSoftware, "the service's machine streams no command")
 	}
 	if err := c.Send(wire.TypeStarted, nil); err != nil {
-		return 0, fail("gone", exitSoftware, "the client closed before the command started")
+		return 0, true, fail("gone", exitSoftware, "the client closed before the command started")
 	}
 	ctx, cancel := context.WithCancel(c.Ctx)
 	defer cancel()
@@ -76,11 +85,11 @@ func (s *Service) exec(c *Call, args wire.ExecRequest) (int, error) {
 	exit, err := streams.Stream(ctx, p.spec, "incus", execArgv(args, unit)...)
 	if err != nil {
 		if c.Ctx.Err() != nil || p.gone() {
-			return 0, fail("gone", exitSoftware, "the client closed before the command ended")
+			return 0, true, fail("gone", exitSoftware, "the client closed before the command ended")
 		}
-		return 0, fmt.Errorf("run the command in %s: %w", args.Name, err)
+		return 0, true, fmt.Errorf("run the command in %s: %w", args.Name, err)
 	}
-	return exit, nil
+	return exit, true, nil
 }
 
 // execArgv is incus exec's arguments: the command as root, in the directory, in a scope of its own.
@@ -102,6 +111,37 @@ func execArgv(args wire.ExecRequest, unit string) []string {
 		return append(out, loginShell...)
 	}
 	return append(out, args.Argv...)
+}
+
+// removeAfter removes the fork once its command ended, past the client's end, as fork run --rm asks.
+// A removal that fails leaves the command's exit code, and says why on the client's standard error.
+func (s *Service) removeAfter(c *Call, name string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Ctx), removeBound)
+	defer cancel()
+	// The fork's creates wait, so that none makes a fork of it between the count of its forks and
+	// its end.
+	lock := s.creating.parentLock(name)
+	lock.Lock()
+	defer lock.Unlock()
+	s.reader.Invalidate()
+	err := func() error {
+		tree, err := s.reader.Tree(ctx)
+		if err != nil {
+			return err
+		}
+		n, ok := tree.Node(name)
+		if !ok {
+			return nil
+		}
+		if len(tree.Children(name)) > 0 {
+			return fmt.Errorf("it holds forks of its own: %s", strings.Join(tree.Children(name), ", "))
+		}
+		return s.Remove(ctx, nodeFork(n), n.Status == "Running")
+	}()
+	if err != nil {
+		s.Log(fmt.Sprintf("fork: remove %s after its command: %v", name, err))
+		c.Note(fmt.Sprintf("fork: %s was not removed: %v", name, err))
+	}
 }
 
 // nodeFork is the fork that a node of the tree holds.
