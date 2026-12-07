@@ -236,7 +236,7 @@ run runs.
 [git-proxy-checks.sh](../git-proxy-checks.sh) then tries `ci`'s
 [git proxy](../../ubuntu/roles/gitproxy/README.md). Its socket is root's at 0666, `ci`'s id reaches
 it and another id does not. Its service denies loopback and the private ranges, with their NAT64
-forms and 6to4. It allows `127.0.0.53`, and loads `ws-github-token` but not `ws-git-tokens`.
+forms and 6to4. It allows `127.0.0.53`, and loads `ws-github-app-private-key` but not `ws-git-tokens`.
 `Host: 127.0.0.1` and a Host off the list get 403, and a `/KEY/` on git's loopback 404.
 `git-servers.toml` names the `.invalid` server, root's at 0644. By the job's token,
 `GET /installation/repositories` gets 200, with a guest's own `Authorization` too, and the

@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
@@ -20,8 +21,8 @@ import (
 type Config struct {
 	// Guest names the guest in the journal's lines.
 	Guest string
-	// Token is GitHub's, which TokenHosts get. Empty, a call goes with no token.
-	Token string
+	// App mints GitHub's token, which TokenHosts get. Nil, a call goes with no token.
+	App *App
 	// Servers are git's other servers, which this guest alone reaches.
 	Servers []Server
 	// Transport calls the upstream: Transport's, in a real run.
@@ -67,10 +68,12 @@ func Transport(d Dialer, roots *x509.CertPool) *http.Transport {
 	}
 }
 
-// target is where a call goes, with the Authorization it takes, if any.
+// target is where a call goes, with the Authorization it takes, if any. err is the cause of a
+// refusal, for the journal alone.
 type target struct {
 	url  *url.URL
 	auth string
+	err  error
 }
 
 func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -78,7 +81,7 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	t, status, why := h.route(r)
 	if status != 0 {
 		http.Error(rec, why, status)
-		h.log(r.Method, r.Host, r.URL.Path, rec.status, nil)
+		h.log(r.Method, r.Host, r.URL.Path, rec.status, t.err)
 		return
 	}
 	var failed error
@@ -117,7 +120,10 @@ func (h handler) route(r *http.Request) (target, int, string) {
 	auth := ""
 	switch {
 	case takesToken(host):
-		auth = h.githubAuth()
+		var err error
+		if auth, err = h.githubAuth(r.Context()); err != nil {
+			return target{err: err}, http.StatusBadGateway, mintRefusal
+		}
 	case !open(host):
 		return target{}, http.StatusForbidden, "the git proxy passes a call to GitHub's hosts alone"
 	}
@@ -135,7 +141,11 @@ func (h handler) loopback(r *http.Request) (target, int, string) {
 			return target{}, http.StatusBadRequest, "the path is no URL's"
 		}
 		u.RawQuery = r.URL.RawQuery
-		return target{url: u, auth: h.githubAuth()}, 0, ""
+		auth, err := h.githubAuth(r.Context())
+		if err != nil {
+			return target{err: err}, http.StatusBadGateway, mintRefusal
+		}
+		return target{url: u, auth: auth}, 0, ""
 	}
 	s, ok := h.servers[first]
 	if !ok {
@@ -149,12 +159,19 @@ func (h handler) loopback(r *http.Request) (target, int, string) {
 	return target{url: u, auth: basic(s.Username, s.Token)}, 0, ""
 }
 
-// githubAuth is GitHub's token as Basic auth, or none without one.
-func (h handler) githubAuth() string {
-	if h.c.Token == "" {
-		return ""
+// mintRefusal is what a guest reads of a token that GitHub did not mint: the journal holds the cause.
+const mintRefusal = "the git proxy has no token of GitHub's"
+
+// githubAuth is the App's installation token as Basic auth, or none without an App.
+func (h handler) githubAuth(ctx context.Context) (string, error) {
+	if h.c.App == nil {
+		return "", nil
 	}
-	return basic("x-access-token", h.c.Token)
+	token, err := h.c.App.Token(ctx, h.c.Transport)
+	if err != nil {
+		return "", err
+	}
+	return basic("x-access-token", token), nil
 }
 
 func basic(user, password string) string {

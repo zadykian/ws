@@ -22,7 +22,7 @@ import (
 // role seals them, and the binary that the service runs. systemd copies those it finds into
 // runCredentials/UNIT as the service starts, and passes one it misses by.
 const (
-	GitHubToken    = "ws-github-token"          //nolint:gosec // G101: a credential's name, no value
+	GitHubAppKey   = "ws-github-app-private-key"
 	GitTokens      = "ws-git-tokens"            //nolint:gosec // G101: a credential's name, no value
 	credstore      = "/etc/credstore.encrypted" //nolint:gosec // G101: a directory's path, no value
 	runCredentials = "/run/credentials"         //nolint:gosec // G101: a directory's path, no value
@@ -31,7 +31,7 @@ const (
 
 // The drop-ins: every instance's, and the one of the guest that reaches the VPN.
 const (
-	everyDropIn    = unitsDir + "/ws-git-proxy@.service.d/" + GitHubToken + ".conf"
+	everyDropIn    = unitsDir + "/ws-git-proxy@.service.d/" + GitHubAppKey + ".conf"
 	privateConf    = GitTokens + ".conf"
 	instancePrefix = "ws-git-proxy@"
 	dropInSuffix   = ".service.d"
@@ -53,7 +53,7 @@ func Credentials(m effect.Machine, u effect.Units, guests []string, private stri
 		dirs = append(dirs, file.Dir{M: m, Path: path.Dir(p), Mode: 0o755, CreateOnly: true})
 		drops = append(drops, file.File{M: m, Path: p, Mode: 0o644, Content: []byte(header + lines)})
 	}
-	dropIn(everyDropIn, "LoadCredentialEncrypted="+GitHubToken+"\n")
+	dropIn(everyDropIn, "LoadCredentialEncrypted="+GitHubAppKey+"\n")
 	if private != "" {
 		dropIn(privateDropIn(private), privateLines(floors))
 	}
@@ -72,7 +72,7 @@ func Credentials(m effect.Machine, u effect.Units, guests []string, private stri
 	}
 	rs := append(slices.Concat(dirs, drops), systemd.DaemonReload{U: u, Watch: drops})
 	for _, g := range guests {
-		watched := []string{binary, everyDropIn, credstore + "/" + GitHubToken, serviceUnit}
+		watched := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit}
 		if g == private {
 			watched = append(watched, privateDropIn(g), credstore+"/"+GitTokens)
 		}
