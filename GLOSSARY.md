@@ -67,11 +67,12 @@ which opens its guests' secrets. Its recipient, `secrets-key.pub`, is the one th
 host's profile to ([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
 _Avoid_: keeper, vault key, master key
 
-**Committer address**:
-`bot@zadykian.dev`, the email of `zadykian`, each commit's committer on ws. Verified on
-`@zadykian`, where a guest's `sign.pub` is a signing key, it lets GitHub verify the commit
+**Maintainer**:
+`zadykian <me@zadykian.dev>`, the owner of `@zadykian`: each commit's author and committer on the
+Mac, and its committer and co-author on ws. A guest's `sign.pub` is a signing key on `@zadykian`,
+so GitHub verifies the commit
 ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key)).
-_Avoid_: bot address
+_Avoid_: committer address, bot address
 
 **App's bot**:
 `zadykian[bot]`, the GitHub App's bot, each commit's author on ws, by `[author]` in

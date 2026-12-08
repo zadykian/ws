@@ -160,8 +160,8 @@ Run `ssh -t NAME claude auth login`, and open the address it shows in the Mac's 
 Add the server's signing key by hand in `@zadykian`'s settings on GitHub, as a signing key. Its
 `.pub` is the file that `~/.gitconfig` there names. The Mac's gh, logged in as `@zadykian`, could add
 it with `gh ssh-key add --type signing`, but ws leaves the key to you
-([Signing](../ubuntu/roles/git/README.md#signing)). GitHub then shows a commit that ws signs, under
-`bot@zadykian.dev`, as verified under the maintainer.
+([Signing](../ubuntu/roles/git/README.md#signing)). GitHub then shows a commit that ws signs as
+verified under the maintainer.
 
 ## Rex
 

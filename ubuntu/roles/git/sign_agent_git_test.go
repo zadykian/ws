@@ -68,7 +68,7 @@ func TestTheScriptSignsByTheAgentWithNoKeyFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	signers := filepath.Join(dir, "allowed_signers")
-	if err := os.WriteFile(signers, []byte("bot@zadykian.dev "+string(public)), 0o600); err != nil { //nolint:gosec // G703: a file of the test's own directory
+	if err := os.WriteFile(signers, []byte("me@zadykian.dev "+string(public)), 0o600); err != nil { //nolint:gosec // G703: a file of the test's own directory
 		t.Fatal(err)
 	}
 	r := newGitRepo(t)
@@ -83,13 +83,13 @@ func TestTheScriptSignsByTheAgentWithNoKeyFile(t *testing.T) {
 	r.git(append(signing, "verify-commit", "HEAD")...)
 }
 
-// A commit under the rendered config has the App's bot as author and the server's address as
-// committer, which GitHub verifies.
-func TestACommitHasTheBotAsAuthorAndTheServerAsCommitter(t *testing.T) {
+// A commit under the rendered config has the App's bot as author and the maintainer as committer,
+// whom GitHub verifies.
+func TestACommitHasTheBotAsAuthorAndTheMaintainerAsCommitter(t *testing.T) {
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "identity")
 	got := r.git("log", "-1", "--format=%an <%ae>|%cn <%ce>")
-	if want := "zadykian[bot] <zadykian[bot]@users.noreply.github.com>|zadykian <bot@zadykian.dev>\n"; got != want {
+	if want := "zadykian[bot] <zadykian[bot]@users.noreply.github.com>|zadykian <me@zadykian.dev>\n"; got != want {
 		t.Errorf("author|committer = %q, want %q", got, want)
 	}
 }

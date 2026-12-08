@@ -190,9 +190,8 @@ maintainer, with the App's bot as their author. These stay manual:
   private key in the App's settings, and set its PEM whole as `WS_GITHUB_APP_PRIVATE_KEY`, shared by
   every host, as in [the Mac's runbook](macos/runbook.md#the-secrets). A leaked key is made again
   there and set again;
-- `bot@zadykian.dev`, an address that servers alone use, verified on `@zadykian`, and ws's signing
-  key in its settings, so that GitHub verifies a guest's commits
-  ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
+- ws's signing key in `@zadykian`'s settings, so that GitHub verifies a guest's commits under the
+  maintainer's `me@zadykian.dev` ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
 - another device's SSH key in a guest, as a host takes the Mac's alone: `ssh-import-id gh:LOGIN`,
   run as root there ([SSH](ubuntu/roles/security/README.md#ssh));
 - a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and `WS_SECURITY_MAC_KEY`,

@@ -2,13 +2,13 @@
 # this machine's own go in ~/.gitconfig, which includes this file at its top.
 [user]
 	name = "zadykian"
-	email = bot@zadykian.dev
+	email = me@zadykian.dev
 # Each commit and tag signed with the machine's SSH key, which the allowed signers file trusts for the
 # email above. The public key's path, as an agent holds the key, and ssh-keygen finds it there by
 # its public half.
 	signingkey = "/root/.ssh/ws-sign.pub"
-# The author is the App's bot, which GitHub links to the App. The committer above is the maintainer's
-# server address, which GitHub verifies.
+# The author is the App's bot, which GitHub links to the App. The committer above is the
+# maintainer, whose account holds the signing key that GitHub verifies a commit by.
 [author]
 	name = "zadykian[bot]"
 	email = zadykian[bot]@users.noreply.github.com

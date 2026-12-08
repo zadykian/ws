@@ -166,11 +166,11 @@ func (c pushed) refusals() []string {
 	case c.signer != c.committer:
 		out = append(out, fmt.Sprintf("%s: signer %s is not the committer %s", name, c.signer, c.committer))
 	}
-	mac := gitcfg.Mac()
-	if c.author != mac.Email && !slices.ContainsFunc(c.trailers, func(t string) bool {
-		return strings.EqualFold(t, mac.Name+" <"+mac.Email+">")
+	who := gitcfg.Maintainer()
+	if c.author != who.Email && !slices.ContainsFunc(c.trailers, func(t string) bool {
+		return strings.EqualFold(t, who.Name+" <"+who.Email+">")
 	}) {
-		out = append(out, name+": "+trailerRule+mac.Name+" <"+mac.Email+"> is missing")
+		out = append(out, name+": "+trailerRule+who.Name+" <"+who.Email+"> is missing")
 	}
 	return out
 }

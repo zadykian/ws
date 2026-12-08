@@ -33,9 +33,9 @@ func CommitMsg(ctx context.Context, m effect.Machine, file string, noEditor bool
 	if len(bytes.Trim(text, " \t\r\n")) == 0 {
 		return nil
 	}
-	mac := gitcfg.Mac()
+	who := gitcfg.Maintainer()
 	// addIfDifferent adds no second trailer, and --no-divider keeps it below a line of three dashes.
 	_, err = m.Run(ctx, "git", "interpret-trailers", "--in-place", "--no-divider", "--if-exists", "addIfDifferent",
-		"--trailer", "Co-authored-by: "+mac.Name+" <"+mac.Email+">", file)
+		"--trailer", "Co-authored-by: "+who.Name+" <"+who.Email+">", file)
 	return err
 }
