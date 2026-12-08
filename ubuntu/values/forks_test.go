@@ -42,6 +42,9 @@ func TestForksRefuseBounds(t *testing.T) {
 		"{idle: 0m}":                       `idle is "0m"`,
 		"{keep: 14 days}":                  `keep is "14 days"`,
 		"{keep: 1w}":                       `keep is "1w"`,
+		"{keep: 36501d}":                   `keep is "36501d"`,
+		"{keep: 106752d}":                  `keep is "106752d"`,
+		"{idle: 9223372036854775808m}":     `idle is "9223372036854775808m"`,
 		"{idle: ''}":                       `idle is ""`,
 		"{total: 2, depth: 3, running: 3}": "running takes 0 up to total",
 	} {

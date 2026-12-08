@@ -164,6 +164,29 @@ func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 	}
 }
 
+// forks prune calls root's socket, and prints the forks removed and those kept.
+func TestForksPruneCallsTheRootSocket(t *testing.T) {
+	sock := forkServer(t, wire.TypeReply, reply(t, wire.PruneReply{Removed: []string{"a-1"}, Kept: []wire.Work{{Name: "a-2", Unchecked: true, Fault: "no answer"}}}))
+	out, err := runForks(t, sock, "prune")
+	if err != nil || out != "fork: removed a-1\nfork: kept a-2 past keep, as it is unchecked: no answer\n" {
+		t.Errorf("forks prune = %q, %v", out, err)
+	}
+}
+
+// The daily timer's service runs forks prune, a command of the tree, after the fork service.
+func TestPruneTimerRunsForksPrune(t *testing.T) {
+	text, err := os.ReadFile("../roles/fork/files/ws-forks-prune.service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(text), "\nExecStart=/usr/local/bin/ws ubuntu host forks prune\n") || !strings.Contains(string(text), "\nAfter=ws-forks.service\n") {
+		t.Errorf("ws-forks-prune.service = %q, want forks prune after the service", text)
+	}
+	if c, _, err := newForksCmd(enginecli.Env{}, "", nil).Find([]string{"prune"}); err != nil || c.Name() != "prune" {
+		t.Errorf("forks prune = %v, %v, want the command", c, err)
+	}
+}
+
 // The service tells systemd READY=1 at the socket that NOTIFY_SOCKET names, and nothing where it
 // names none.
 func TestNotifyReadySendsReadyToTheSocket(t *testing.T) {
