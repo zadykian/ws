@@ -68,8 +68,8 @@ func TestCallsAtOnceMintOnce(t *testing.T) {
 	}
 }
 
-// A failure gives an error that holds no key, JWT, token or body, and the next call tries again,
-// finding the installation anew.
+// A failure gives an error that holds no key, JWT, token or body, and the next call after the wait
+// tries again, finding the installation anew.
 func TestAFailedMintErrsWithNoSecretAndIsTriedAgain(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -82,9 +82,10 @@ func TestAFailedMintErrsWithNoSecretAndIsTriedAgain(t *testing.T) {
 	for _, c := range cases {
 		u := newUpstream(t, ok)
 		rt := u.transport("140.82.112.6")
-		u.app.expires = time.Now().Add(time.Hour)
+		clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
+		u.app.expires = clk.t.Add(time.Hour)
 		c.setup(u.app)
-		a := testApp(time.Now)
+		a := testApp(clk.now)
 		_, err := a.Token(context.Background(), rt)
 		if err == nil {
 			t.Fatalf("%s: no error", c.name)
@@ -96,10 +97,86 @@ func TestAFailedMintErrsWithNoSecretAndIsTriedAgain(t *testing.T) {
 		}
 		before := u.app.lookups
 		u.app.installations = []int64{7}
+		clk.t = clk.t.Add(retryFirst)
 		if got, err := a.Token(context.Background(), rt); err != nil || got != testToken || u.app.lookups != before+1 {
 			t.Errorf("%s: then Token = %q, %v after %d lookups, want a token and one more lookup than %d",
 				c.name, got, err, u.app.lookups, before)
 		}
+	}
+}
+
+// A renewal that fails leaves the held token to serve until a minute before it ends. Past that, the
+// call fails.
+func TestAFailedRenewalKeepsTheHeldToken(t *testing.T) {
+	u := newUpstream(t, ok)
+	rt := u.transport("140.82.112.6")
+	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
+	u.app.expires = clk.t.Add(time.Hour)
+	a := testApp(clk.now)
+	if _, err := a.Token(context.Background(), rt); err != nil {
+		t.Fatal(err)
+	}
+	for _, left := range []time.Duration{4 * time.Minute, time.Minute + time.Second} {
+		clk.t = u.app.expires.Add(-left)
+		u.app.failMint = http.StatusServiceUnavailable
+		if got, err := a.Token(context.Background(), rt); err != nil || got != testToken || u.app.failMint != 0 {
+			t.Errorf("%s before the end, a refused renewal: Token = %q, %v; want the held token", left, got, err)
+		}
+	}
+	clk.t = u.app.expires.Add(-time.Minute)
+	u.app.failMint = http.StatusServiceUnavailable
+	if got, err := a.Token(context.Background(), rt); err == nil || got != "" || !strings.Contains(err.Error(), "503") {
+		t.Errorf("a minute before the end: Token = %q, %v; want the refusal", got, err)
+	}
+}
+
+// A failed mint holds the next back for retryFirst, doubled at each failure in a row up to
+// retryMost, and a mint ends the wait. A call that its guest dropped holds none back.
+func TestAFailedMintHoldsTheNextBack(t *testing.T) {
+	u := newUpstream(t, ok)
+	rt := u.transport("140.82.112.6")
+	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
+	u.app.expires = clk.t.Add(time.Hour)
+	a := testApp(clk.now)
+	fail := func() {
+		u.app.failMint = http.StatusServiceUnavailable
+		if _, err := a.Token(context.Background(), rt); err == nil || u.app.failMint != 0 {
+			t.Fatalf("a refused mint at %s: %v, want an error", clk.t.Format(time.TimeOnly), err)
+		}
+	}
+	heldBack := func(wait time.Duration) {
+		clk.t = clk.t.Add(wait - time.Millisecond)
+		lookups := u.app.lookups
+		if _, err := a.Token(context.Background(), rt); err == nil || !strings.Contains(err.Error(), "503") || u.app.lookups != lookups {
+			t.Errorf("%s after a failure: %v after %d lookups, want the refusal and no call", wait, err, u.app.lookups-lookups)
+		}
+		clk.t = clk.t.Add(time.Millisecond)
+	}
+	fail()
+	heldBack(retryFirst)
+	fail()
+	heldBack(2 * retryFirst)
+	if got, err := a.Token(context.Background(), rt); err != nil || got != testToken || a.wait != 0 {
+		t.Errorf("after the wait: Token = %q, %v, wait %s; want a token and no wait", got, err, a.wait)
+	}
+
+	a = testApp(clk.now)
+	for range 10 {
+		fail()
+		clk.t = a.retryAt
+	}
+	if a.wait != retryMost {
+		t.Errorf("after ten failures the wait is %s, want %s", a.wait, retryMost)
+	}
+
+	a = testApp(clk.now)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := a.Token(ctx, rt); err == nil {
+		t.Error("a dropped call: no error")
+	}
+	if got, err := a.Token(context.Background(), rt); err != nil || got != testToken {
+		t.Errorf("after a dropped call: Token = %q, %v; want a mint at once", got, err)
 	}
 }
 

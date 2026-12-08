@@ -32,6 +32,13 @@ const (
 	jwtLife     = 9 * time.Minute
 	// renewBefore is how long before a token ends that the next one is minted.
 	renewBefore = 5 * time.Minute
+	// After a failed renewal the held token serves until a minute before it ends, for a clock that
+	// runs behind GitHub's.
+	lastUse = time.Minute
+	// A failed mint holds the next back for retryFirst, doubled at each failure in a row up to
+	// retryMost. So the guest's calls do not press GitHub's API while it refuses.
+	retryFirst = 2 * time.Second
+	retryMost  = time.Minute
 	// maxAnswer caps what the git proxy reads of GitHub's answer to a mint.
 	maxAnswer = 1 << 20
 )
@@ -39,6 +46,8 @@ const (
 // App is the GitHub App's way to a token: its private key signs a JWT, which GitHub trades for the
 // installation's token of an hour. It keeps the installation and the token in memory, and mints the
 // next token before the hour ends. Its zero value is no App: ParseApp makes one.
+//
+// failed is the last mint's error, which holds the next mint back until retryAt, wait after it.
 type App struct {
 	key *rsa.PrivateKey
 	now func() time.Time
@@ -47,6 +56,9 @@ type App struct {
 	installation int64
 	token        string
 	expires      time.Time
+	failed       error
+	wait         time.Duration
+	retryAt      time.Time
 }
 
 // ParseApp reads the App's private key from its PEM, PKCS#1 as GitHub issues it. No error holds a
@@ -64,33 +76,59 @@ func ParseApp(pemKey []byte) (*App, error) {
 }
 
 // Token gives the installation's token, minted by rt's calls to GitHub's API and kept until shortly
-// before it ends. Calls to it wait for one another, so a token is minted once.
+// before it ends. Calls to it wait for one another, so a token is minted once. A failed mint holds
+// the next back, and the held token serves while it lasts.
 func (a *App) Token(ctx context.Context, rt http.RoundTripper) (string, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.token != "" && a.now().Add(renewBefore).Before(a.expires) {
 		return a.token, nil
 	}
+	if a.now().Before(a.retryAt) {
+		return a.held(fmt.Errorf("no mint until %s after %w", a.retryAt.UTC().Format(time.TimeOnly), a.failed))
+	}
+	token, expires, err := a.next(ctx, rt)
+	if err != nil {
+		// A call that its guest dropped is no failure of GitHub's.
+		if ctx.Err() == nil {
+			a.wait = min(max(2*a.wait, retryFirst), retryMost)
+			a.failed, a.retryAt = err, a.now().Add(a.wait)
+		}
+		return a.held(err)
+	}
+	a.token, a.expires = token, expires
+	a.failed, a.wait, a.retryAt = nil, 0, time.Time{}
+	return token, nil
+}
+
+// held gives the held token where it lasts a minute more, and err where it does not.
+func (a *App) held(err error) (string, error) {
+	if a.token != "" && a.now().Add(lastUse).Before(a.expires) {
+		return a.token, nil
+	}
+	return "", err
+}
+
+// next mints the next token, and finds the installation first where none is known.
+func (a *App) next(ctx context.Context, rt http.RoundTripper) (string, time.Time, error) {
 	jwt, err := a.jwt()
 	if err != nil {
-		return "", err
+		return "", time.Time{}, err
 	}
 	// A redirect of the API is no call to make: the JWT goes to api.github.com alone.
 	c := &http.Client{Transport: rt, Timeout: 30 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if a.installation == 0 {
 		if a.installation, err = installation(ctx, c, jwt); err != nil {
-			return "", err
+			return "", time.Time{}, err
 		}
 	}
 	token, expires, err := mint(ctx, c, jwt, a.installation)
 	if err != nil {
 		// The installation may be gone or new: find it again at the next call.
 		a.installation = 0
-		return "", err
 	}
-	a.token, a.expires = token, expires
-	return token, nil
+	return token, expires, err
 }
 
 // jwt signs the App's JWT, RS256, by the key.
