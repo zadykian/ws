@@ -103,6 +103,31 @@ func TestAFailedMintErrsWithNoSecretAndIsTriedAgain(t *testing.T) {
 	}
 }
 
+// A renewal that fails leaves the held token to serve until a minute before it ends. Past that, the
+// call fails.
+func TestAFailedRenewalKeepsTheHeldToken(t *testing.T) {
+	u := newUpstream(t, ok)
+	rt := u.transport("140.82.112.6")
+	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
+	u.app.expires = clk.t.Add(time.Hour)
+	a := testApp(clk.now)
+	if _, err := a.Token(context.Background(), rt); err != nil {
+		t.Fatal(err)
+	}
+	for _, left := range []time.Duration{4 * time.Minute, time.Minute + time.Second} {
+		clk.t = u.app.expires.Add(-left)
+		u.app.failMint = http.StatusServiceUnavailable
+		if got, err := a.Token(context.Background(), rt); err != nil || got != testToken || u.app.failMint != 0 {
+			t.Errorf("%s before the end, a refused renewal: Token = %q, %v; want the held token", left, got, err)
+		}
+	}
+	clk.t = u.app.expires.Add(-time.Minute)
+	u.app.failMint = http.StatusServiceUnavailable
+	if got, err := a.Token(context.Background(), rt); err == nil || got != "" || !strings.Contains(err.Error(), "503") {
+		t.Errorf("a minute before the end: Token = %q, %v; want the refusal", got, err)
+	}
+}
+
 // A redirect of GitHub's API is no call to follow: the JWT goes to the API alone.
 func TestARedirectOfTheAPIIsNotFollowed(t *testing.T) {
 	u := newUpstream(t, ok)
