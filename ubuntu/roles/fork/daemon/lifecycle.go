@@ -66,6 +66,9 @@ type Part struct {
 	// Reconcile brings what the part keeps of the forks in line with the tree. It runs at the start,
 	// at a reload, and as Incus's events stream again, so that no missed start or stop stays.
 	Reconcile func(context.Context, *Tree) error
+	// Drift names what the part keeps out of line with the tree, which a reload's check reports. A
+	// host run's reload so mends what its edits of the guests left.
+	Drift func(*Tree) []string
 }
 
 // hook is one hook of a part, which a phase runs.
@@ -180,8 +183,10 @@ func (s *Service) idHeldAlone(ctx context.Context, f Fork) error {
 }
 
 // Start starts the fork and waits for its boot: the parts' Starting hooks, incus start, then their
-// Started hooks.
-func (s *Service) Start(ctx context.Context, f Fork) error {
+// Started hooks. Incus's event of the start then runs no hook again.
+func (s *Service) Start(ctx context.Context, f Fork) (err error) {
+	s.events.begin(f.Name, true)
+	defer s.events.end(f.Name, &err)
 	if err := runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Starting }, true, f); err != nil {
 		return err
 	}
@@ -195,8 +200,11 @@ func (s *Service) Start(ctx context.Context, f Fork) error {
 	return runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, f)
 }
 
-// Stop stops the fork: the parts' Stopping hooks, incus stop, then their Stopped hooks.
-func (s *Service) Stop(ctx context.Context, f Fork) error {
+// Stop stops the fork: the parts' Stopping hooks, incus stop, then their Stopped hooks. Incus's
+// event of the stop then runs no hook again.
+func (s *Service) Stop(ctx context.Context, f Fork) (err error) {
+	s.events.begin(f.Name, false)
+	defer s.events.end(f.Name, &err)
 	if err := runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Stopping }, true, f); err != nil {
 		return err
 	}

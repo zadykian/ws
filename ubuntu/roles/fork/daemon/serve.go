@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"slices"
 	"sync"
 	"time"
 
@@ -68,6 +67,7 @@ type Service struct {
 	reader   *Reader
 	creating creates
 	execs    execs
+	events   follow
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex
@@ -113,7 +113,6 @@ func (s *Service) Limits() Limits {
 // connection. It reads the limits and the instances first, and listens on the host's own socket and
 // on each guest's.
 func (s *Service) Run(ctx context.Context) error {
-	reconciles := slices.ContainsFunc(s.Parts, func(p Part) bool { return p.Reconcile != nil })
 	limits, err := s.Load(ctx)
 	if err != nil {
 		return err
@@ -139,12 +138,11 @@ func (s *Service) Run(ctx context.Context) error {
 		return err
 	}
 	s.reconcile(tree, true)
+	if !s.events.off {
+		s.wg.Go(func() { s.follow(ctx) })
+	}
 	if s.Ready != nil {
 		s.Ready()
-	}
-	// A host run that brings a new ws restarts the service, so its start reconciles the forks.
-	if reconciles {
-		s.wg.Go(func() { s.reconcileParts(ctx) })
 	}
 	s.wg.Go(func() { s.watchIdle(ctx) })
 	<-ctx.Done()
@@ -186,6 +184,10 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 	}
 	missing := s.reconcile(tree, !check)
 	s.life.Unlock()
+	var drift []string
+	if check {
+		drift = s.drift(tree)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// The pushes outlive the reply, as a fork whose commands hang would hold each reload, and so a
@@ -193,7 +195,7 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 	if base := s.base; !check && !s.stopped {
 		s.wg.Go(func() { s.reconcileParts(base) })
 	}
-	return wire.ReloadReply{Limits: s.limits.Wire(), Listeners: s.attachedNames(), Missing: missing}, nil
+	return wire.ReloadReply{Limits: s.limits.Wire(), Listeners: s.attachedNames(), Missing: missing, Drift: drift}, nil
 }
 
 // accept takes the connections of one listener, as caller, until the listener closes. A listener
