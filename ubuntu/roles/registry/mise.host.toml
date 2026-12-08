@@ -1,0 +1,7 @@
+# registry's lines for every host: the registry's binary, the datasets and their mount, and the mirrors' target and units.
+[bootstrap.packages]
+"ws:tree/registry" = "in-sync"
+"ws:state/registry-datasets" = "in-sync"
+"ws:service/registry-mount" = "in-sync"
+"ws:service/registry" = "in-sync"
+"ws:state/registry-instances" = "in-sync"

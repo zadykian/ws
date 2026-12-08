@@ -14,6 +14,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
@@ -22,6 +23,8 @@ const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.10
 const (
 	labPub     = "/var/lib/ws/keys/guests/lab/sign.pub"
 	labPubPush = "incus file push --create-dirs --uid 0 --gid 0 --mode 0644 " + labPub + " lab/root/.ssh/ws-sign.pub"
+	// mirrorsPush is the push of the file of the registry mirrors to lab.
+	mirrorsPush = "incus file push --create-dirs --uid 0 --gid 0 --mode 0644 " + values.MirrorsFile + " lab" + values.MirrorsFile
 )
 
 // runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
@@ -44,9 +47,11 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
+	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
 	m.Results[labPubPush] = effecttest.Result{}
+	m.Results[mirrorsPush] = effecttest.Result{}
 	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, noReload)
 	c.SetArgs([]string{"setup", "lab"})
 	c.SetOut(&bytes.Buffer{})
@@ -79,8 +84,12 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
 	}
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
+	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /root/.ssh/ws-sign.pub`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /root/.ssh/ws-sign.pub\n", sha256.Sum256(m.Files[labPub])),
+	}
+	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh `+values.MirrorsFile] = effecttest.Result{
+		Out: fmt.Appendf(nil, "%x  %s\n", sha256.Sum256(m.Files[values.MirrorsFile]), values.MirrorsFile),
 	}
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
 	m.Results[`incus exec lab -- sh -c test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@" sh /usr/local/bin/ws`] = effecttest.Result{}

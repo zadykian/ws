@@ -1,0 +1,104 @@
+package cli
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/ubuntu/values"
+)
+
+// The registry's units are the host's alone: a guest reads the mirrors through its handles.
+func TestRegistryIsTheHostsAlone(t *testing.T) {
+	for side, v := range sideValues(t) {
+		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry", "state/registry-instances"} {
+			if has := slices.Contains(specLines(t, side, v), name); has != (side == "host") {
+				t.Errorf("the %s has %s = %v", side, name, has)
+			}
+		}
+	}
+}
+
+// The binary comes after the apt cache's sockets, then the datasets and their mount, all before the
+// guests, whose setup reads the mirrors.
+func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
+	before(t, "state/aptcache-guests", "tree/registry")
+	before(t, "tree/registry", "state/registry-datasets")
+	before(t, "state/incus-pool", "state/registry-datasets")
+	before(t, "state/registry-datasets", "service/registry-mount")
+	before(t, "service/registry-mount", "service/registry")
+	before(t, "service/registry", "state/registry-instances")
+	before(t, "state/registry-instances", "state/incus-guests")
+	before(t, "state/aptcache-guests", "state/incus-guests")
+}
+
+// --check names the datasets that are due, and makes none.
+func TestRegistryDatasetsCheckFailsWhereADatasetIsDue(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Results["zfs list -H -p -d 2 -t filesystem -o name,canmount,mountpoint ws"] = effecttest.Result{Out: []byte("ws\ton\t/ws\n")}
+	m.Results["zfs list -H -p -d 2 -t filesystem -o name,mountpoint,refquota,refreservation ws"] = effecttest.Result{Out: []byte("ws\t/ws\t0\t0\n")}
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "datasets", "--check")
+	if status != 1 || !strings.Contains(stderr, "zfs create -o canmount=off -o mountpoint=none ws/registry") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+	for _, c := range m.Calls {
+		if strings.Contains(c, "zfs create") {
+			t.Errorf("--check ran %s", c)
+		}
+	}
+}
+
+// The default values name three mirrors, each of which the check finds due, and the file for the
+// guests with them. Nothing is written.
+func TestRegistryInstancesCheckNamesTheDefaultMirrors(t *testing.T) {
+	p := rootProcess()
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "instances", "--check")
+	for _, want := range []string{"start ws-registry@docker.io.service", "start ws-registry@ghcr.io.service", "start ws-registry@mcr.microsoft.com.service", values.MirrorsFile} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr lacks %q: %q", want, stderr)
+		}
+	}
+	if status != 1 || len(p.Machine.(*effecttest.Machine).Files) != 0 {
+		t.Errorf("status = %d, files = %v", status, p.Machine.(*effecttest.Machine).Files)
+	}
+}
+
+// A registry that runs a binary the tree has replaced restarts through the target, whose instances
+// are part of it. One that runs the tree's binary plans nothing.
+func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
+	const (
+		inForce = `sh -c exe=$(for u in $(systemctl list-units --plain --no-legend --state=active 'ws-registry@*.service' | cut -d' ' -f1); do readlink /proc/$(systemctl show -P MainPID $u)/exe; done | sort -u); [ -n "$exe" ] || exe=$(readlink -f /usr/local/lib/ws/registry/registry); echo "$exe"`
+		loads   = "readlink -f /usr/local/lib/ws/registry/registry"
+		binary  = "/usr/local/lib/ws/registry/registry"
+	)
+	m, u := effecttest.NewMachine(), &effecttest.Units{}
+	m.Dirs["/etc"], m.Dirs["/etc/systemd"], m.Dirs["/etc/systemd/system"] = 0o755, 0o755, 0o755
+	v, err := values.ParseHost(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := map[string]step.Step{}
+	for _, unit := range loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath}) {
+		steps[unit.Name] = unit.Step
+	}
+	p, err := steps["service/registry"].Plan(t.Context())
+	if err == nil {
+		err = steps["service/registry"].Apply(t.Context(), p)
+	}
+	if err != nil || !u.States["ws-registry.target"].Active {
+		t.Fatalf("first run = %v, target %+v; want it running", err, u.States["ws-registry.target"])
+	}
+	m.Results[loads] = effecttest.Result{Out: []byte(binary + "\n")}
+	m.Results[inForce] = effecttest.Result{Out: []byte(binary + "\n")}
+	if got, err := planned(t, steps, "service/registry"); err != nil || got != nil {
+		t.Errorf("second plan = %q, %v; want none", got, err)
+	}
+	m.Results[inForce] = effecttest.Result{Out: []byte(binary + " (deleted)\n")}
+	if got, err := planned(t, steps, "service/registry"); err != nil || !slices.Contains(got, "restart ws-registry.target") {
+		t.Errorf("plan on a new binary = %q, %v; want a restart of the target", got, err)
+	}
+}

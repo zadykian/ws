@@ -36,12 +36,12 @@ func hostCmd(p enginecli.Env) *cobra.Command {
 		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners), newAptCacheCmd(p, units.OSUnits{}),
 		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTailscaleCmd(p), newTPMCmd(p), newSecretsKeyCmd(p), newCableCmd(p, units.OSUnits{}), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}, forkReload),
 		newValuesCmd(p, hostValues), newSignozCmd(p),
-		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newSetupCmd(p, liveSetup(), hostSetup))
+		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newRegistryCmd(p, units.OSUnits{}), newSetupCmd(p, liveSetup(), hostSetup))
 }
 
 // guestCmd returns ws ubuntu guest, the commands of a guest: a container under a host that runs
 // the roles.
 func guestCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newClaudeCmd(p, units.OSUnits{}), newRexCmd(p), newValuesCmd(p, guestValues), newForkCmd(handles.Fork.Socket),
+	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newDockerCmd(p), newClaudeCmd(p, units.OSUnits{}), newRexCmd(p), newValuesCmd(p, guestValues), newForkCmd(handles.Fork.Socket),
 		newSetupCmd(p, liveSetup(), guestSetup))
 }
