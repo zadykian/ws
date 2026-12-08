@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	wsMail   = "bot@zadykian.dev"
-	botMail  = "zadykian[bot]@users.noreply.github.com"
 	macMail  = "me@zadykian.dev"
+	wsMail   = macMail // ws commits as the maintainer too, with a key of its own
+	botMail  = "zadykian[bot]@users.noreply.github.com"
 	coAuthor = "\n\nCo-authored-by: zadykian <me@zadykian.dev>"
 	zeros    = "0000000000000000000000000000000000000000"
 )
@@ -169,7 +169,7 @@ func TestPrePushRefusesEachRule(t *testing.T) {
 
 func TestPrePushListsEachBrokenRuleOfEachCommit(t *testing.T) {
 	r := newRepo(t)
-	a := r.commit("", wsMail, wsMail, "a")
+	a := r.commit("", wsMail, botMail, "a")
 	b := r.good("b")
 	err := r.check(line("refs/heads/main", b))
 	r.refused(err, a, "signature is missing", "trailer")
@@ -218,8 +218,8 @@ func TestPrePushChecksAMergeCommit(t *testing.T) {
 	r.git("switch", "-q", "main")
 	r.good("main")
 	r.push()
-	r.git("-c", "user.name=t", "-c", "user.email="+wsMail, "-c", "user.signingkey="+r.wsKey, "-c", "commit.gpgsign=true",
-		"merge", "-q", "--no-ff", "-m", "merge", "side")
+	r.git("-c", "user.name=t", "-c", "user.email="+wsMail, "-c", "author.email="+botMail, "-c", "user.signingkey="+r.wsKey,
+		"-c", "commit.gpgsign=true", "merge", "-q", "--no-ff", "-m", "merge", "side")
 	merge := r.git("rev-parse", "HEAD")
 	r.refused(r.check(line("refs/heads/main", merge)), merge, "trailer")
 	r.git("-c", "user.name=t", "-c", "user.email="+wsMail, "-c", "user.signingkey="+r.wsKey, "-c", "commit.gpgsign=true",

@@ -71,8 +71,8 @@ A guest holds no ssh key for GitHub either:
 [A guest's key for GitHub](../../runbook.md#a-guests-key-for-github) removes one made by hand.
 
 Each commit there has the App's bot as author, `zadykian[bot]`, by `[author]`, which the Mac's
-config lacks. Its committer is `zadykian <bot@zadykian.dev>`, an address that servers alone use.
-`gitcfg.WS()` names both. `git verify-commit` trusts the key for `bot@zadykian.dev` through
+config lacks. Its committer is the maintainer, `zadykian <me@zadykian.dev>`, as on the Mac.
+`gitcfg.WS()` names both. `git verify-commit` trusts the key for `me@zadykian.dev` through
 `/etc/ws/allowed_signers`, root's and 644, the Mac's path too. Its unit reads the `.pub` through
 the account, which refuses a link on the way. Each run replaces a change made to it. A `values.yml`
 that names `shell_git_allowed_signers` is refused. So `git verify-commit` fails here

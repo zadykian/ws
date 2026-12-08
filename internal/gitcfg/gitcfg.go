@@ -24,12 +24,9 @@ func Bot() Identity {
 // Mac is who the Mac's commits name: the maintainer, as author and committer.
 func Mac() Commits { return Commits{Author: Maintainer(), Committer: Maintainer()} }
 
-// WS is who ws's commits name: the App's bot as author, and the maintainer as committer. The
-// committer's address is one that servers alone use, which GitHub verifies on the maintainer's
-// account.
-func WS() Commits {
-	return Commits{Author: Bot(), Committer: Identity{Name: "zadykian", Email: "bot@zadykian.dev"}}
-}
+// WS is who ws's commits name: the App's bot as author, and the maintainer as committer, whose
+// account holds the signing key that GitHub verifies a commit by.
+func WS() Commits { return Commits{Author: Bot(), Committer: Maintainer()} }
 
 // Signers is the allowed signers file, root's, the same path on both sides.
 const Signers = etcws.Dir + "/allowed_signers"
@@ -54,8 +51,8 @@ func Settings(who Commits, in Inputs) string {
 		"finds it there by\n# its public half.\n")
 	b.WriteString("\tsigningkey = " + quote(in.Key) + "\n")
 	if who.Author != who.Committer {
-		b.WriteString("# The author is the App's bot, which GitHub links to the App. The committer above is the " +
-			"maintainer's\n# server address, which GitHub verifies.\n")
+		b.WriteString("# The author is the App's bot, which GitHub links to the App. The committer above is the\n" +
+			"# maintainer, whose account holds the signing key that GitHub verifies a commit by.\n")
 		b.WriteString("[author]\n\tname = " + quote(who.Author.Name) + "\n\temail = " + who.Author.Email + "\n")
 	}
 	b.WriteString("[gpg]\n\tformat = ssh\n")

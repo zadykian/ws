@@ -130,7 +130,7 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 	if _, ok := m.Files["/root/.gitconfig"]; ok {
 		t.Error("the include went in after a failed check")
 	}
-	want := file.Header("#") + "\nbot@zadykian.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGit\n"
+	want := file.Header("#") + "\nme@zadykian.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGit\n"
 	if got := string(m.Files["/etc/ws/allowed_signers"]); got != want {
 		t.Errorf("allowed_signers after a failed check = %q, want %q", got, want)
 	}
@@ -213,7 +213,7 @@ func TestGitSignersTrustTheKey(t *testing.T) {
 	if err := apply(t, units(t, e, "file/git-signers")[0]); err != nil {
 		t.Fatal(err)
 	}
-	want := file.Header("#") + "\nbot@zadykian.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGit\n"
+	want := file.Header("#") + "\nme@zadykian.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGit\n"
 	if got := string(m.Files[p]); got != want || m.Modes[p] != 0o644 {
 		t.Errorf("%s = %q, mode %o; want %q, 644", p, got, m.Modes[p], want)
 	}
