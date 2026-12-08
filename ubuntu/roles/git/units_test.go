@@ -45,7 +45,7 @@ func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
 		t.Fatal(err)
 	}
-	settings := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Program: "/etc/ws/agent-ssh-keygen"})
+	settings := gitcfg.Settings(gitcfg.Guest(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Program: "/etc/ws/agent-ssh-keygen"})
 	got := string(m.Files["/etc/ws/gitconfig"])
 	if _, rest, ok := strings.Cut(got, "at its top.\n"); !ok || !strings.HasPrefix(rest, settings) {
 		t.Errorf("gitconfig = %q, want gitcfg's settings below the header", got)

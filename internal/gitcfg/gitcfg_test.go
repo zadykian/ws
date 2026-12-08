@@ -46,15 +46,15 @@ func TestEachSideNamesItsAuthorAndCommitter(t *testing.T) {
 	if got, want := gitcfg.Mac(), (gitcfg.Commits{Author: maintainer, Committer: maintainer}); got != want {
 		t.Errorf("Mac = %v, want %v", got, want)
 	}
-	if got, want := gitcfg.WS(), (gitcfg.Commits{Author: bot, Committer: maintainer}); got != want {
-		t.Errorf("WS = %v, want %v", got, want)
+	if got, want := gitcfg.Guest(), (gitcfg.Commits{Author: bot, Committer: maintainer}); got != want {
+		t.Errorf("Guest = %v, want %v", got, want)
 	}
-	got := gitcfg.Settings(gitcfg.WS(), gitcfg.Inputs{Key: "/h/k.pub"})
+	got := gitcfg.Settings(gitcfg.Guest(), gitcfg.Inputs{Key: "/h/k.pub"})
 	if want := "[user]\n\tname = \"zadykian\"\n\temail = me@zadykian.dev\n"; !strings.HasPrefix(got, want) {
-		t.Errorf("Settings of ws = %q, want it to open with %q", got, want)
+		t.Errorf("Settings of a guest = %q, want it to open with %q", got, want)
 	}
 	if want := "[author]\n\tname = \"zadykian[bot]\"\n\temail = zadykian[bot]@users.noreply.github.com\n"; !strings.Contains(got, want) {
-		t.Errorf("Settings of ws = %q, want the bot as author: %q", got, want)
+		t.Errorf("Settings of a guest = %q, want the bot as author: %q", got, want)
 	}
 }
 

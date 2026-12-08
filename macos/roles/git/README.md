@@ -4,8 +4,8 @@
 does on ws ([Signing](../../../ubuntu/roles/git/README.md#signing)). The facts give the files'
 text, from the settings that `internal/gitcfg` holds for both sides, the fetch's prune among
 them ([The facts](../../facts/README.md)). Each commit's author and committer is
-`gitcfg.Mac()`, the maintainer, `zadykian` and `me@zadykian.dev`, as `gitcfg.WS()` names ws's,
-whose author is the App's bot, which the Mac's config lacks.
+`gitcfg.Mac()`, the maintainer, `zadykian` and `me@zadykian.dev`, as `gitcfg.Guest()` names a
+guest's, whose author is the App's bot, which the Mac's config lacks.
 
 ## The units
 
