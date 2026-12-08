@@ -90,8 +90,10 @@ starts a minute before the host's clock and ends within ten minutes. With it the
 `POST /app/installations/ID/access_tokens` for its token. Both calls go by the dialer's rules, as
 a guest's do. The token lasts an hour, and stays in memory, never on disk or in the journal. The
 git proxy mints the next five minutes before the hour ends, and a call that comes while it mints
-waits. A mint that fails gives the guest's call 502, with the cause in the journal, and the next
-call tries again. An empty credential leaves the git proxy with no App, and its calls go with no token.
+waits. A failed mint, but for one whose guest dropped the call, holds the next back for two
+seconds, doubled at each failure in a row up to a minute. While the mint fails, a call takes the
+held token until a minute before it ends, and gets 502 past that, with the cause in the journal.
+An empty credential leaves the git proxy with no App, and its calls go with no token.
 
 ## Git's other servers
 
