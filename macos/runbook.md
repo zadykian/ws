@@ -81,16 +81,16 @@ guests take the account's from GitHub as any host's do.
    request ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
 3. Run it again once `/opt/ws` moves to a release that declares a new input. Until then, a
    server's run of that release fails at mise, which finds no value of the input.
-4. To set a value, such as `WS_GITHUB_TOKEN`, clone the repository by
+4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by
    `gh repo clone zadykian/ws-secrets`, and switch to a new branch in the clone. Run
    `fnox set NAME --provider age` for a value that every host shares, or
    `fnox -P HOSTNAME set NAME --provider host` for one host's, HOSTNAME the host's, once add has
    made its profile. A value that a guest reads goes in its host's profile. Give the value on
-   standard input, never as an argument. Commit the changed file, signed, push the branch and open
-   a pull request by `gh pr create`. Once `values` and `gitleaks` pass, merge it by
-   `gh pr merge --merge --delete-branch`. Then, for each host HOST whose profile or guests read the
-   value, run `ws macos secrets add HOST`, which runs the host's setup with the secrets there. Its
-   hourly fetch takes the value too
+   standard input, never as an argument: a PEM goes whole, by `< key.pem`. Commit the changed file,
+   signed, push the branch and open a pull request by `gh pr create`. Once `values` and `gitleaks`
+   pass, merge it by `gh pr merge --merge --delete-branch`. Then, for each host HOST whose profile
+   or guests read the value, run `ws macos secrets add HOST`, which runs the host's setup with the
+   secrets there. Its hourly fetch takes the value too
    ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add),
    [The task](../ubuntu/roles/secrets/README.md#the-task)).
 
@@ -157,11 +157,11 @@ Run `ssh -t NAME claude auth login`, and open the address it shows in the Mac's 
 
 ## Signing key
 
-Add the server's signing key by hand in `@zadykiand`'s settings on GitHub, as a signing key. Its
-`.pub` is the file that `~/.gitconfig` there names. The Mac's gh is the maintainer's login and adds
-none for the machine account ([Signing](../ubuntu/roles/git/README.md#signing)).
-Where the same key stands in `@zadykian`'s settings as a signing key, take it off there. GitHub
-would show a commit that ws signs under the maintainer's email as verified.
+Add the server's signing key by hand in `@zadykian`'s settings on GitHub, as a signing key. Its
+`.pub` is the file that `~/.gitconfig` there names. The Mac's gh, logged in as `@zadykian`, could add
+it with `gh ssh-key add --type signing`, but ws leaves the key to you
+([Signing](../ubuntu/roles/git/README.md#signing)). GitHub then shows a commit that ws signs as
+verified under the maintainer.
 
 ## Rex
 
@@ -222,7 +222,7 @@ Setup removes nothing that a role of an older ws installed and no role of this o
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at ws's
   console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
-- git's signing key on GitHub, and ws's in `@zadykiand`'s settings, which no run adds.
+- git's signing key on GitHub, and ws's in `@zadykian`'s settings, which no run adds.
 - A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
   keyboard read their preferences at the next log out, and Logi's installer asks a reboot.
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy

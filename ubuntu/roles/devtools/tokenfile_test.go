@@ -15,7 +15,7 @@ const tokenFile = "/etc/ws/gh-token" //nolint:gosec // G101: a file's path, no c
 // The run removes the file that ws wrote, and a second run plans nothing.
 func TestDevtoolsRemovesTheTokenFileThatWsWrote(t *testing.T) {
 	m, e := machine(t)
-	m.Files[tokenFile] = []byte(file.Header("#") + "\n# From WS_GITHUB_TOKEN.\ndummy-a\n")
+	m.Files[tokenFile] = []byte(file.Header("#") + "\n# From a secret input.\ndummy-a\n")
 	write(t, e, units(t, e, "file/devtools-gh-token"))
 	if _, ok := m.Files[tokenFile]; ok {
 		t.Errorf("%s stayed", tokenFile)

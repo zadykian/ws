@@ -11,10 +11,9 @@ import (
 	"github.com/zadykian/ws/internal/gitcfg"
 )
 
-// trailer is the line that each commit on ws holds once: the Mac's identity, which the maintainer
-// commits as.
+// trailer is the line that each commit on ws holds once: the maintainer's identity.
 func trailer() string {
-	id := gitcfg.Mac()
+	id := gitcfg.Maintainer()
 	return "Co-authored-by: " + id.Name + " <" + id.Email + ">"
 }
 

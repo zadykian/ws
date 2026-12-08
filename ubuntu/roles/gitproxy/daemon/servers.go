@@ -74,7 +74,7 @@ func ParseServers(text []byte) ([]Server, error) {
 	slices.SortFunc(all, func(a, b Server) int { return strings.Compare(a.Key, b.Key) })
 	for i, s := range all {
 		if slices.Contains(githubPaths, s.Key) {
-			return nil, errors.New("a table's URL gives a key that leads to GitHub: GitHub's token is WS_GITHUB_TOKEN")
+			return nil, errors.New("a table's URL gives a key that leads to GitHub: GitHub takes the App's token alone")
 		}
 		if i > 0 && all[i-1].Key == s.Key {
 			return nil, errors.New("two tables' URLs give one key")

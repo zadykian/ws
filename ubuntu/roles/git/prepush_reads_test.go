@@ -94,7 +94,7 @@ func TestPrePushNamesTheWayToMendAMissingTrailer(t *testing.T) {
 	r := newRepo(t)
 	r.good("base")
 	amend := "git commit --amend --no-edit"
-	revert := r.commit(r.wsKey, wsMail, wsMail, "Revert x")
+	revert := r.commit(r.wsKey, wsMail, botMail, "Revert x")
 	r.refused(r.check(line("refs/heads/main", revert)), revert, "trailer", amend)
 	r.git("reset", "-q", "--hard", "HEAD~1")
 	unsigned := r.commit("", wsMail, wsMail, "x"+coAuthor)
