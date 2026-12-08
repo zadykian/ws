@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/netip"
 	"os/signal"
 	"syscall"
@@ -28,21 +27,17 @@ func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobr
 		forksServe(p, listen), forksList(socket), forksReload(p, socket))
 }
 
-// forksLimits returns the loader of the service's limits: WS_FORKS in the host's values, with the
-// bridge and the listed guests' addresses, which no fork takes. It reads the file alone, as the
-// guests' own files are no concern of the forks.
+// forksLimits returns the loader of the service's limits: WS_FORKS and WS_SEMAPHORES in the host's
+// values, with the bridge and the listed guests' addresses, which no fork takes. It reads the file
+// alone, as the guests' own files are no concern of the forks.
 func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
 	return func(context.Context) (daemon.Limits, error) {
-		data, err := p.Machine.ReadFile(hostVars)
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		h, err := values.ReadHost(p.Machine, hostVars)
+		if err != nil {
 			return daemon.Limits{}, err
 		}
-		h, err := values.ParseHost(data)
-		if err != nil {
-			return daemon.Limits{}, fmt.Errorf("%s: %w", hostVars, err)
-		}
 		f := h.Forks
-		l := daemon.Limits{Running: f.Running, Total: f.Total, Depth: f.Depth, Idle: f.Idle.Duration(), Keep: f.Keep.Duration()}
+		l := daemon.Limits{Running: f.Running, Total: f.Total, Depth: f.Depth, Idle: f.Idle.Duration(), Keep: f.Keep.Duration(), Semaphores: h.Semaphores}
 		if l.Bridge, err = netip.ParsePrefix(h.Incus.BridgeAddress); err != nil {
 			return daemon.Limits{}, fmt.Errorf("%s: %w", hostVars, err)
 		}
@@ -64,7 +59,7 @@ func forksServe(p enginecli.Env, listen daemon.ListenFunc) *cobra.Command {
 		Short: "answer the guests' requests of forks, on the socket that each guest's directory holds",
 		Long: "It listens by itself at " + daemon.RootSocket + " for the host's root, and at fork.sock in each " +
 			"guest's directory, " + "which the guest's id alone passes, and it names a caller by that socket. It reads " +
-			"the bounds of WS_FORKS and the instances of Incus at its start, and again at reload, until " +
+			"the bounds of WS_FORKS, the counts of WS_SEMAPHORES and the instances of Incus at its start, and again at reload, until " +
 			"SIGTERM. Its log goes to stderr, the journal's.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -111,10 +106,10 @@ func forksReload(p enginecli.Env, socket string) *cobra.Command {
 	var check bool
 	c := &cobra.Command{
 		Use:   "reload",
-		Short: "read WS_FORKS again, and listen for each guest that has a directory",
-		Long: "It asks the running service to read WS_FORKS, the bridge and the guests' addresses again, and to listen at fork.sock in the directory " +
+		Short: "read WS_FORKS and WS_SEMAPHORES again, and listen for each guest that has a directory",
+		Long: "It asks the running service to read WS_FORKS, WS_SEMAPHORES, the bridge and the guests' addresses again, and to listen at fork.sock in the directory " +
 			"of each guest that holds an id and a directory. With --check it changes nothing, and exits 1 where " +
-			"a guest has no listener or the service does not answer.",
+			"a guest has no listener, the service does not answer, or it holds other bounds or counts than the file's.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			reply, err := client.Reload(c.Context(), socket, check)
@@ -130,12 +125,12 @@ func forksReload(p enginecli.Env, socket string) *cobra.Command {
 			return nil
 		},
 	}
-	c.Flags().BoolVar(&check, "check", false, "change nothing, and exit 1 where a guest has no listener")
+	c.Flags().BoolVar(&check, "check", false, "change nothing, and exit 1 where a guest has no listener or the service differs from the file")
 	return c
 }
 
-// checkForks fails where a guest has no listener, or the service holds other bounds than WS_FORKS,
-// or another bridge or guests' addresses than the file's.
+// checkForks fails where a guest has no listener, or the service holds other bounds or counts than
+// WS_FORKS and WS_SEMAPHORES, or another bridge or guests' addresses than the file's.
 func checkForks(p enginecli.Env, reply wire.ReloadReply) error {
 	if len(reply.Missing) > 0 {
 		return engine.ExitStatus{Code: 1, Err: fmt.Errorf("the fork service has no listener for %v", reply.Missing)}

@@ -1,10 +1,12 @@
 package daemon
 
 import (
+	"errors"
 	"net"
 	"testing"
 	"time"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
@@ -34,5 +36,38 @@ func TestACallEndsWhereItsClientCloses(t *testing.T) {
 	_ = conn.Close()
 	if err := <-ended; err == nil {
 		t.Error("the call ran on after its client closed")
+	}
+}
+
+// The dispatcher reads no tree for an operation that needs none: reload lists the instances once,
+// by its own read, and the semaphores answer while Incus's list fails.
+func TestACallThatNeedsNoTreeListsNoInstance(t *testing.T) {
+	h := semHost(t)
+	lists := func() int {
+		n := 0
+		for _, c := range h.m.Calls {
+			if c == "run "+listCommand {
+				n++
+			}
+		}
+		return n
+	}
+	before := lists()
+	payload, err := wire.Call(wire.OpReload, wire.ReloadRequest{Check: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if frames := call(t, h.svc.RootSocket, payload); len(frames) != 1 || frames[0].Type != wire.TypeReply {
+		t.Fatalf("reload = %v", frames)
+	}
+	if got := lists() - before; got != 1 {
+		t.Errorf("reload listed the instances %d times, want once", got)
+	}
+	h.m.Results[listCommand] = effecttest.Result{Err: errors.New("incus does not answer")}
+	if got := semList(t, h.sock("a")); len(got) != 1 {
+		t.Errorf("sem.list = %+v, want itest", got)
+	}
+	if f := next(t, semRun(t, h.sock("a"))); f.Type != wire.TypeGranted {
+		t.Errorf("sem.run got %v, want granted", f.Type)
 	}
 }

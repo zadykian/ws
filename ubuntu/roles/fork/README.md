@@ -2,17 +2,17 @@
 
 The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork is a copy-on-write
 clone of a guest, in which one agent session works. This part of the service lists forks, holds
-their bounds, makes them and runs commands in them. The operations that remove a fork come with
-the parts of [the plan](https://github.com/zadykian/ws/issues/1935). The role is the units of
-[its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and `mise.guest.toml`
-([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`, which runs
-`ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its commands are
-`ws ubuntu host forks` and `ws ubuntu guest fork`.
+their bounds, makes them, runs commands in them and keeps the host's semaphores. The operations
+that remove a fork come with the parts of [the plan](https://github.com/zadykian/ws/issues/1935).
+The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and
+`mise.guest.toml` ([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`,
+which runs `ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its
+commands are `ws ubuntu host forks`, `ws ubuntu guest fork` and `ws ubuntu guest sem`.
 
 | Unit | What it does |
 | --- | --- |
 | `service/fork` | Writes `ws-forks.service`, enables and starts it, after `state/incus-guests`. |
-| `state/fork-sync` | Reads `WS_FORKS` again, and listens for each guest that has a directory. |
+| `state/fork-sync` | Reads `WS_FORKS` and `WS_SEMAPHORES` again, and listens for each guest that has a directory. |
 
 ## The service
 
@@ -113,8 +113,8 @@ frame's bound before a byte of the payload is read, so a frame past it closes th
 request is 256 KiB at most, and a reply 4 MiB. JSON payloads refuse a key that the type lacks. An
 exec's frames are `0x10` to `0x16`: `In`, `InEnd` and `Size` from the client, then `Started`, `Out`
 and `Err` from the service, 32 KiB each at most. `Ended` comes before a removal, so that the client
-gives its terminal back while the fork goes. `0x20` to `0x2f` are the semaphores', which a later
-part adds.
+gives its terminal back while the fork goes. `0x20` to `0x2f` are the semaphores': `0x20`,
+`Granted`, says that the caller holds a slot.
 No promise holds across versions: the host and its guests run one build.
 
 ## WS_FORKS
@@ -130,16 +130,50 @@ levels below a listed guest, 1 to 8. `idle` and `keep` are whole minutes, hours 
 `running` of 0 refuses each new fork, which is the way to turn them off. A key that the table
 lacks, or a value past its bound, fails the load.
 
+## Semaphores
+
+With forks, many sessions may start their heaviest tasks at once. The host's values name counting
+semaphores, which the service holds for every guest and fork of the host, as `WS_SEMAPHORES`:
+
+```yaml
+WS_SEMAPHORES: {itest: 2, build: 4}
+```
+
+A name is up to 32 lower-case letters, digits and dashes, a letter first, and a count takes 1 to
+1024. The map is empty by default. `sem.run` asks for a slot of a name, and its caller waits in line,
+first come first served. While it waits, notes name the holders and count the waiters ahead. **The lease
+is the connection:** the slot is held while the connection stays open, so a client's exit, crash
+or kill frees it, as does a fork's stop. A semaphore is not reentrant: a caller that holds a name
+of count 1 and asks for it again waits on itself. A name that `WS_SEMAPHORES` lacks fails with
+`sem-unknown`, exit 70, and holds nothing. Each lease is one connection of the 64 that a guest's
+subtree holds.
+
+`reload` reads the counts again, for the leases taken after it. A lowered count keeps its holders,
+and grants no slot until they fall below it. A name that goes keeps its holders until they end,
+and its waiters fail as for a name unknown. A restart of the service drops every lease.
+`sem.list` shows each name's holders and waiters, by name, host-wide. Semaphores are opt-in: ws
+takes none of its own, and enforces none. They hold no weight, as each caller would guess its own.
+
+`ws ubuntu guest sem run NAME -- CMD` takes the slot, then runs CMD in the guest with ws's
+streams, standard input through a pipe, and exits with CMD's code. HUP, INT or TERM to ws sends
+CMD's own process SIGTERM, not its children, then SIGKILL where it still runs 3 seconds later. The
+slot goes once CMD has ended. A kill or a crash of ws frees the slot at once, and CMD runs on
+outside the count. A guest has a host, so a missing handle or a service that does not answer fails,
+and CMD does not run. Where the service restarts under CMD, ws warns once on standard error and lets
+CMD finish outside the count.
+
 ## The commands
 
 | Command | What it does |
 | --- | --- |
 | `ws ubuntu host forks serve` | The service, until SIGTERM. |
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
-| `ws ubuntu host forks reload` | Reads `WS_FORKS`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
+| `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
+| `ws ubuntu guest sem run NAME -- CMD...` | Waits for a slot of NAME, runs CMD in the guest while it holds it, and exits with CMD's code. |
+| `ws ubuntu guest sem list` | Each semaphore's count, and its holders and waiters of every guest and fork. |
 
 A line of `list` is the name, the parent, the label, the state and the first directory. A dash
 stands for what is empty and a `?` for a control character, as a guest chose the label and the

@@ -18,6 +18,9 @@ func TestEveryOperationDeclaresItsScope(t *testing.T) {
 		if op.Scope < OnNone || op.Scope > OnRoot {
 			t.Errorf("%s declares scope %d", op.Name, op.Scope)
 		}
+		if op.Scope == OnSubtree && !op.needsTree {
+			t.Errorf("%s acts on a subtree and reads no tree to check its names on", op.Name)
+		}
 	}
 	for i := 1; i < len(operations()); i++ {
 		if operations()[i-1].Name >= operations()[i].Name {

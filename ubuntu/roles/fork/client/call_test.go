@@ -147,6 +147,17 @@ func TestNotesGoToTheNotesWriterAndAServiceThatHangsUpIsAnError(t *testing.T) {
 	}
 }
 
+func TestANoteOfACallHoldsNoControlCharacter(t *testing.T) {
+	sock := serve(t, func(conn net.Conn, _ wire.Request) {
+		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("a\x1b[2Jb"))
+		_ = wire.WriteFrame(conn, wire.TypeReply, []byte("{}"))
+	})
+	var notes bytes.Buffer
+	if err := Call(t.Context(), sock, wire.OpList, nil, nil, &notes); err != nil || notes.String() != "a?[2Jb\n" {
+		t.Errorf("err = %v, notes %q, want the escape as a question mark", err, notes.String())
+	}
+}
+
 func TestACallEndsWhereItsContextDoes(t *testing.T) {
 	sock := serve(t, func(conn net.Conn, _ wire.Request) {
 		buf := make([]byte, 1)
