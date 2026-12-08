@@ -5,6 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
+
+	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
@@ -14,7 +17,7 @@ import (
 // The registry's units are the host's alone: a guest reads the mirrors through its handles.
 func TestRegistryIsTheHostsAlone(t *testing.T) {
 	for side, v := range sideValues(t) {
-		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry", "state/registry-instances"} {
+		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry-cache-mount", "service/registry", "state/registry-instances", "service/registry-wipe"} {
 			if has := slices.Contains(specLines(t, side, v), name); has != (side == "host") {
 				t.Errorf("the %s has %s = %v", side, name, has)
 			}
@@ -22,16 +25,17 @@ func TestRegistryIsTheHostsAlone(t *testing.T) {
 	}
 }
 
-// The binary comes after the apt cache's sockets, then the datasets and their mount, all before the
+// The binary comes after the apt cache's sockets, then the datasets and their mounts, all before the
 // guests, whose setup reads the mirrors.
 func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/aptcache-guests", "tree/registry")
 	before(t, "tree/registry", "state/registry-datasets")
 	before(t, "state/incus-pool", "state/registry-datasets")
 	before(t, "state/registry-datasets", "service/registry-mount")
-	before(t, "service/registry-mount", "service/registry")
+	before(t, "service/registry-mount", "service/registry-cache-mount", "service/registry")
 	before(t, "service/registry", "state/registry-instances")
-	before(t, "state/registry-instances", "state/incus-guests")
+	before(t, "state/registry-instances", "service/registry-wipe")
+	before(t, "service/registry-wipe", "state/incus-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }
 
@@ -64,6 +68,28 @@ func TestRegistryInstancesCheckNamesTheDefaultMirrors(t *testing.T) {
 	}
 	if status != 1 || len(p.Machine.(*effecttest.Machine).Files) != 0 {
 		t.Errorf("status = %d, files = %v", status, p.Machine.(*effecttest.Machine).Files)
+	}
+}
+
+// A dataset under the mark is left alone, so a run by hand does what the timer does: no unit stops
+// and nothing is removed. A dataset that zfs lacks fails the run and names itself.
+func TestRegistryWipeUnderTheMarkChangesNothing(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/mirrors"] = effecttest.Result{Out: []byte("10\n100\n")}
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/cache"] = effecttest.Result{Out: []byte("80\n100\n")}
+	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe"); status != 0 || stderr != "" {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+	for _, c := range m.Calls {
+		if strings.Contains(c, "find ") || strings.Contains(c, "rm ") {
+			t.Errorf("a run under the mark made %q", c)
+		}
+	}
+	delete(m.Results, "zfs get -Hp -o value referenced,refquota ws/registry/cache")
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "wipe")
+	if status != 1 || !strings.Contains(stderr, "the dataset ws/registry/cache") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }
 
@@ -100,5 +126,27 @@ func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
 	m.Results[inForce] = effecttest.Result{Out: []byte(binary + " (deleted)\n")}
 	if got, err := planned(t, steps, "service/registry"); err != nil || !slices.Contains(got, "restart ws-registry.target") {
 		t.Errorf("plan on a new binary = %q, %v; want a restart of the target", got, err)
+	}
+}
+
+// The wipe takes its mirrors' units from the file that setup last wrote, not from WS_REGISTRY.
+// A mirror that the list dropped since still runs, so it stops. One that the list gained has no
+// config yet, so it never starts.
+func TestRegistryWipeTakesItsUnitsFromTheMirrorsFile(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Files[values.MirrorsFile] = []byte("[[mirror]]\nupstream = 'ghcr.io'\naddress = 'http://127.0.0.1:14401'\n")
+	m.Files["/etc/ws/values.yml"] = []byte("WS_REGISTRY:\n  mirrors: [quay.io]\n")
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/mirrors"] = effecttest.Result{Out: []byte("90\n100\n")}
+	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/cache"] = effecttest.Result{Out: []byte("10\n100\n")}
+	m.Results["find /var/lib/registry/mirrors -mindepth 1 -delete"] = effecttest.Result{}
+	// The registry's commands alone, on fake units: ws's root gives them the host's systemd.
+	u := &effecttest.Units{}
+	if status, _, stderr := clitest.Run(p, []*cobra.Command{newRegistryCmd(p, u)}, "", "registry", "wipe"); status != 0 {
+		t.Fatalf("status = %d, stderr = %q", status, stderr)
+	}
+	quay := func(call string) bool { return strings.Contains(call, "quay.io") }
+	if !slices.Contains(u.Calls, "stop ws-registry@ghcr.io.service") || slices.ContainsFunc(u.Calls, quay) {
+		t.Errorf("calls = %q, want the file's unit and not the list's", u.Calls)
 	}
 }

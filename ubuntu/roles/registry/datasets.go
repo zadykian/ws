@@ -1,5 +1,5 @@
-// Package registry is the registry role's own steps: the datasets that hold the mirrors, and a
-// unit for each mirror. Its units are in units.toml.tmpl.
+// Package registry is the registry role's own steps: the datasets that hold the mirrors and the build
+// cache, and a unit for each registry. Its units are in units.toml.tmpl.
 package registry
 
 import (
@@ -13,27 +13,37 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
-// Parent is the dataset below the pool that holds each registry's own dataset, and Mirrors the one
-// that holds the mirrors' data. Neither is Incus's: Incus keeps its own datasets in the same pool.
+// Parent is the dataset below the pool that holds each registry's own dataset, Mirrors the one that
+// holds the mirrors' data and Cache the build cache's. None is Incus's: Incus keeps its own datasets
+// in the same pool.
 const (
 	Parent  = "registry"
 	Mirrors = Parent + "/mirrors"
+	Cache   = Parent + "/cache"
 	// MirrorsMount is where the mirrors' dataset is mounted: a mirror's data is the directory of its name below it.
 	MirrorsMount = "/var/lib/registry/mirrors"
+	// CacheMount is where the build cache's dataset is mounted: the registry's root is the mount itself.
+	CacheMount = "/var/lib/registry/cache"
 )
 
 // property is a ZFS property and its value, as `zfs list -p` prints it.
 type property struct{ name, want string }
 
-// Datasets returns the datasets of the pool: Parent, which holds no files, and the mirrors'. A unit
-// of its own mounts the mirrors', and the dataset reserves its size, as a guest's disk does. The
-// pool is Incus's, so it stands before these.
-func Datasets(m effect.Machine, pool string, mirrorBytes int64) []resource.Resource {
-	size := strconv.FormatInt(mirrorBytes, 10)
+// Datasets returns the datasets of the pool: Parent, which holds no files, the mirrors' and the build
+// cache's. A unit of its own mounts each of the two, and each reserves its size, as a guest's disk
+// does. The pool is Incus's, so it stands before these.
+func Datasets(m effect.Machine, pool string, mirrorBytes, cacheBytes int64) []resource.Resource {
 	return []resource.Resource{
 		dataset{m, pool + "/" + Parent, []property{{"canmount", "off"}, {"mountpoint", "none"}}},
-		dataset{m, pool + "/" + Mirrors, []property{{"mountpoint", "legacy"}, {"refquota", size}, {"refreservation", size}}},
+		sized(m, pool+"/"+Mirrors, mirrorBytes),
+		sized(m, pool+"/"+Cache, cacheBytes),
 	}
+}
+
+// sized is a legacy mount whose quota and reservation are both bytes.
+func sized(m effect.Machine, name string, bytes int64) dataset {
+	size := strconv.FormatInt(bytes, 10)
+	return dataset{m, name, []property{{"mountpoint", "legacy"}, {"refquota", size}, {"refreservation", size}}}
 }
 
 // dataset is a ZFS filesystem, made and kept with its properties.

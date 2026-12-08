@@ -46,3 +46,30 @@ proxy:
   ttl: %s
 `, file.Header("#"), path.Join(MirrorsMount, upstream), handles.MirrorAddr(n), handles.MirrorDebugAddr(n), values.Remote(upstream), ttl)
 }
+
+// CacheName is the build cache's instance: its config is ConfigFile(CacheName) and its unit
+// Service(CacheName). No upstream is named so, as a mirror's name holds a dot.
+const CacheName = "cache"
+
+// CacheConfig returns the config of the build cache: a registry on the host's loopback that takes a
+// push, as it has no proxy. Its data is the mount's root. Deletes stay off, as BuildKit's cache
+// needs none, and the wipe empties the registry whole.
+func CacheConfig() []byte {
+	return fmt.Appendf(nil, `%s
+version: 0.1
+storage:
+  filesystem:
+    rootdirectory: %s
+  delete:
+    enabled: false
+http:
+  addr: %s
+  debug:
+    addr: %s
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
+`, file.Header("#"), CacheMount, handles.CacheAddr, handles.CacheDebugAddr)
+}

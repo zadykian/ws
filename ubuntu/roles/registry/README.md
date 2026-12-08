@@ -1,20 +1,23 @@
 # registry
 
 The `registry` role runs distribution's registry on a host, as a pull-through mirror of each
-registry of `WS_REGISTRY`. A fork starts with an empty Docker, so each would pull every image from
-the internet again: a guest's Docker reads the host's mirrors instead. This part installs the
-binary, makes the dataset that holds the mirrors, and runs a mirror for each registry. The last
-section tells how a guest reaches them.
+registry of `WS_REGISTRY`, and as one writable registry for the guests' build cache. A fork starts
+with an empty Docker, so each would pull every image from the internet again: a guest's Docker reads
+the host's mirrors instead. A mirror holds what was pulled and never what was built, so the build
+cache has a registry of its own. This part installs the binary, makes the datasets, and runs a
+registry for each mirror and for the cache.
 The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml`
 ([The frame](../frame/README.md)). Its commands are `ws ubuntu host registry`.
 
 | Unit | What it does |
 | --- | --- |
 | `tree/registry` | Unpacks the pinned release of distribution's registry into `/usr/local/lib/ws/registry`. |
-| `state/registry-datasets` | Makes the datasets `ws/registry` and `ws/registry/mirrors`, and sets the second's size. |
+| `state/registry-datasets` | Makes the datasets `ws/registry`, `ws/registry/mirrors` and `ws/registry/cache`, and sets the last two's sizes. |
 | `service/registry-mount` | Mounts `ws/registry/mirrors` at `/var/lib/registry/mirrors`. |
+| `service/registry-cache-mount` | Mounts `ws/registry/cache` at `/var/lib/registry/cache`. |
 | `service/registry` | Writes `ws-registry.target` and `ws-registry@.service`, and restarts the target, so every instance, where a file changed or a running instance's binary is not the tree's. |
-| `state/registry-instances` | Writes each mirror's config and keeps its unit running, then writes the file that names the mirrors. |
+| `state/registry-instances` | Writes the build cache's config and its drop-in, which narrows the unit to its own dataset and the loopback. Writes each mirror's config, keeps the units running, then writes the file that names the mirrors. |
+| `service/registry-wipe` | Writes `ws-registry-wipe.service` and its timer, and keeps the timer running. |
 
 ## The binary
 
@@ -29,8 +32,10 @@ beside them. `ws/registry` holds no files. `ws/registry/mirrors` is a legacy mou
 own unit, [var-lib-registry-mirrors.mount](files/var-lib-registry-mirrors.mount), mounts it after
 Incus starts, which imports the pool. Its `refquota` and its `refreservation` are
 `WS_REGISTRY`'s `mirror`, 100GiB by default: the mirrors never take a guest's space, and a guest's
-snapshots never take theirs, as for a guest's disk. A run sets a changed size at once, and
-a size that the pool cannot reserve fails there.
+snapshots never take theirs, as for a guest's disk. `ws/registry/cache` is the build cache's, and
+its own unit, [var-lib-registry-cache.mount](files/var-lib-registry-cache.mount), mounts it the
+same way, at `/var/lib/registry/cache`: its size is `WS_REGISTRY`'s `cache`, 100GiB by default. A
+run sets a changed size at once, and a size that the pool cannot reserve fails there.
 
 ## The mirrors
 
@@ -56,3 +61,43 @@ server and its address, as `http://127.0.0.1:14401`. It holds no credential. `st
 runs after `state/registry-instances`, pushes the file to every guest and fails where the host lacks
 it. Each guest holds a device for each mirror ([The links to the
 mirrors](../incus/handles.md#the-links-to-the-mirrors)).
+
+## The build cache
+
+A build's own images and BuildKit's cache live in a guest's Docker, which a fork starts without.
+`ws-registry@cache.service` is one registry with no proxy, so that it takes a push, on the host's
+loopback at `127.0.0.1:14400`. Its data is `ws/registry/cache`, mounted at `/var/lib/registry/cache`,
+and its config `/etc/ws/registry/cache.yml`, with deletes off. Its drop-in
+[ws-registry-cache.conf](files/ws-registry-cache.conf) resets the unit's write path to the cache's
+mount. It denies every address but the loopback's, so a push never reaches the mirrors' data. Every
+guest and fork holds a device `registry-cache` that leads its own loopback port 14400 there ([The
+link to the build cache](../incus/handles.md#the-link-to-the-build-cache)), so a build in one warms
+the next.
+
+ws sets no cache flag. A project opts in by its own flags, which BuildKit takes under the containerd
+image store: `docker buildx build --cache-to type=registry,ref=127.0.0.1:14400/NAME,mode=max
+--cache-from type=registry,ref=127.0.0.1:14400/NAME`. Docker takes a loopback address as insecure,
+so no setting names it.
+
+- Open to all: any guest or fork pushes and pulls, and the registry holds no credential. A blob is
+  by content, so no session overwrites another's. A tag is shared: two sessions that push
+  `app:dev`, or a cache's `ref`, overwrite each other, so a name carries the project's.
+- BuildKit trusts the records of a `ref` that it reads. A guest that pushes to another's `ref`
+  picks the layers that the other's build finds cached, so share a `ref` among guests that trust
+  each other.
+- Not a namespace for a pusher: that takes a proxy that authorizes a guest, which ws does not run.
+
+## The wipe
+
+A registry keeps no time of use, and its garbage collection wants it read-only, so a full dataset is
+emptied whole. `ws-registry-wipe.timer` runs `ws ubuntu host registry wipe` 15 minutes after the boot
+and every 15 minutes after its last run. The command reads the bytes that each of `ws/registry/cache`
+and `ws/registry/mirrors` refers to against its `refquota`. Its `used` would hold the reservation,
+which is the quota whole. A dataset past 80% has its units stopped, as a registry keeps descriptors
+in memory, and what is below its mount removed, the mount kept. Then the units start, even where
+the removal failed. The builds after a wipe are cold, and a mirror pulls again from its registry.
+A run by hand wipes only past the mark, as the timer does. It takes the mirrors' units from
+`mirrors.toml`, as setup last wrote it, so an edit of the list changes nothing before setup.
+
+A dataset passes 80% during a build, and a full one fails each push until the next run, so the
+period is 15 minutes. The wipe is by size, never by age: the registry has no clock of use to read.
