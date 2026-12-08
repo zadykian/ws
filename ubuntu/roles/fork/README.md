@@ -1,9 +1,8 @@
 # fork
 
 The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork is a copy-on-write
-clone of a guest, in which one agent session works. This part of the service lists forks, holds
-their bounds, makes them, runs commands in them and keeps the host's semaphores. The operations
-that remove a fork come with the parts of [the plan](https://github.com/zadykian/ws/issues/1935).
+clone of a guest, in which one agent session works. The service lists forks, holds their bounds,
+makes them, runs commands in them, removes them and keeps the host's semaphores.
 The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and
 `mise.guest.toml` ([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`,
 which runs `ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its
@@ -53,8 +52,9 @@ A label held by one of the caller's own forks returns that fork. A label stands 
 in every operation: a word that names no fork below the caller is the label of the nearest one
 below it. So a label may not end in a dash and digits, the form of a fork's name. `WS_FORKS`
 bounds a create by its depth and the forks that run, those in flight counted.
-At its total, a create removes the oldest fork that is clean, runs no command and holds no fork.
-With none, it fails and names the stopped forks below the caller.
+At its total, a create removes the oldest fork that is clean ([The guard](#the-guard)), runs no
+command and holds no fork. A create from that fork, or with its label, fails while it goes. With
+none, it fails and names the stopped forks below the caller.
 
 ### A fork's devices
 
@@ -67,6 +67,28 @@ as that guest's id: only that id passes that guest's directory, which holds the 
 The copy names the fork's port `ws-fN`, N its id less 900000, and drops its parent's address and
 route. Each start gives a fork that holds none the lowest free address of the bridge: not the
 bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it.
+
+## The guard
+
+A fork's work leaves it by its own push alone, so the guard asks what a fork holds that its birth
+did not, before the fork goes. It reads, by git run in the fork, each repository that a directory
+of `user.ws.dirs` sits in. A commit guards the fork where no remote-tracking ref holds it and no
+reflog held it at the fork's birth, `user.ws.born`: on a branch, a tag, a stash or `HEAD`. So does
+a path that `git status` names, an untracked one too, whose ctime is past the birth's second. The
+birth holds whole seconds and the copy follows it, so a change in that second is the parent's. A
+path that is gone reads by its nearest directory's. So a parent's dirty tree and the unpushed
+commits that its reflogs held guard no fork. A tag keeps no reflog, and gc expires a reflog's
+entries after 90 days. So a parent's commit that only a tag or such a branch holds guards each of
+its forks. A create at its total removes none of them, and `remove` does by `--force` alone.
+
+A running fork is checked when asked. Each stop of the service's keeps the answer in
+`user.ws.guard`, and stamps `user.ws.stopped`; each start stamps `user.ws.started`. A stopped
+fork's answer holds where it postdates the last start and the service stopped the fork since. A
+fork that ran or stopped outside the service, or whose check failed, is unchecked, which is not
+clean.
+
+The guard sees no repository that no command started in, no file outside git, and no file
+ignored by git. A ctime set back, as a clock moved back would, hides a path.
 
 ## Exec
 
@@ -104,6 +126,19 @@ fork's sshd by a ProxyCommand through its guest, which runs `nc` in the fork:
 Host main-3
     ProxyCommand ssh main ws ubuntu guest fork exec main-3 -- nc 127.0.0.1 22
 ```
+
+## Remove
+
+`remove` takes a fork below the caller, by its name or its label, with its volumes and the parts'
+hooks, the last part's first. [The guard](#the-guard) refuses a fork that holds work, or that it
+could not check, with exit 3 and the repositories it names. `--force` removes it all the same. A
+fork with forks of its own needs `--tree`, which removes the subtree, the deepest first. One fork
+with work refuses the whole subtree, and none goes. A stopped fork that is unchecked is started
+within `WS_FORKS` running, then stopped, so that its stop checks it. While a removal runs, the
+forks' creates and an exec's start of one wait, and the start fails once the fork is gone. The
+forks count against `WS_FORKS` total until the guard lets them go. A create with the label of one
+then fails until the removal ends.
+`fork run --rm` asks no guard, and holds the fork as `remove` does.
 
 ## The protocol
 
@@ -172,6 +207,7 @@ CMD finish outside the count.
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
+| `ws ubuntu guest fork remove NAME [--force] [--tree]` | Removes a fork below the guest, by its name or its label, where it holds no work. |
 | `ws ubuntu guest sem run NAME -- CMD...` | Waits for a slot of NAME, runs CMD in the guest while it holds it, and exits with CMD's code. |
 | `ws ubuntu guest sem list` | Each semaphore's count, and its holders and waiters of every guest and fork. |
 

@@ -95,6 +95,7 @@ func New(m effect.Machine, listen ListenFunc, load func(context.Context) (Limits
 	s.Parts = parts(s)
 	s.Now = time.Now
 	s.Busy = s.busy
+	s.Clean = s.clean
 	return s
 }
 
