@@ -35,7 +35,7 @@ func (s *stopAt) Write(p []byte) (int, error) {
 }
 
 func TestInitRemovesTheCloneWhenStoppedInTheWait(t *testing.T) {
-	m := initMac(startTitle, startBody, "WS_GITHUB_TOKEN")
+	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	m.Results[checksLine] = effecttest.Result{Out: []byte(oneRunning)}
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
@@ -54,7 +54,7 @@ func TestInitRemovesTheCloneWhenStoppedInTheWait(t *testing.T) {
 }
 
 func TestInitStopsAtTheBackupWhenStopped(t *testing.T) {
-	m := initMac(startTitle, startBody, "WS_GITHUB_TOKEN")
+	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	// A terminal where nobody presses Enter.
 	in, w := io.Pipe()
 	defer func() { _ = w.Close() }()

@@ -42,7 +42,7 @@ func TestGHSocketIsThatOfTheGitProxy(t *testing.T) {
 func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 	m, e := machine(t)
 	m.Dirs["/root/.config"], m.Dirs["/root/.config/gh"] = 0o755, 0o755
-	m.Files[hostsFile] = []byte("github.com:\n    oauth_token: dummy-old\n    user: zadykiand\n")
+	m.Files[hostsFile] = []byte("github.com:\n    oauth_token: dummy-old\n    user: zadykian[bot]\n")
 	u := units(t, e, "file/devtools-gh-hosts")[0]
 	p, err := u.Step.Plan(t.Context())
 	if err != nil {
@@ -72,9 +72,9 @@ func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := hosts["github.com"]
-	if len(hosts) != 1 || h.Token != "ws-git-proxy" || h.User != "zadykiand" || h.Protocol != "https" ||
-		len(h.Users) != 1 || h.Users["zadykiand"].Token != "ws-git-proxy" {
-		t.Errorf("hosts = %+v, want github.com's login of zadykiand by ws-git-proxy alone", hosts)
+	if len(hosts) != 1 || h.Token != "ws-git-proxy" || h.User != "zadykian[bot]" || h.Protocol != "https" ||
+		len(h.Users) != 1 || h.Users["zadykian[bot]"].Token != "ws-git-proxy" {
+		t.Errorf("hosts = %+v, want github.com's login of zadykian[bot] by ws-git-proxy alone", hosts)
 	}
 	if got := changes(t, u); got != nil {
 		t.Errorf("second plan = %q, want none", got)

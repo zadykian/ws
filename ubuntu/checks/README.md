@@ -155,7 +155,7 @@ with its own host key and name.**
 - Where: the real host, `host-secrets.sh 12`, after the Mac's `ws macos secrets add HOST`. Again
   after a reboot, and after an update of the board's firmware.
 - It checks: the fact `tpm` holds, and the TPM's lockoutAuth is set, as `ws ubuntu host tpm
-  lockout` prints nothing. The secrets key, `ws-github-token` and `ws-git-tokens` are each
+  lockout` prints nothing. The secrets key, `ws-github-app-private-key` and `ws-git-tokens` are each
   sealed by `host+tpm2`, as their header's ID says, and each opens with no prompt. An input that is
   empty has no credential, and its line says so. The host's deploy key and each guest's key are
   `.tpm` keys, with no `.cred`. A connect to a guest's agent starts `ws-ssh-agent@GUEST.service`

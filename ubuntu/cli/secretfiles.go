@@ -4,8 +4,8 @@ import (
 	"slices"
 
 	"github.com/zadykian/ws/internal/ikewardinstall"
-	"github.com/zadykian/ws/ubuntu/roles/devtools"
 	"github.com/zadykian/ws/ubuntu/roles/git"
+	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/tailscale"
 )
 
@@ -15,8 +15,8 @@ import (
 // command but ws's own. An installer the run fetches then finds no value in its env to log or pass
 // on. As root, it may still read ws's own env in /proc, and mise's.
 // TestSecretInputsAreTheHiddenList holds the list to the files, and so the names that ws reads,
-// devtools', git's, ikeward's and tailscale's, to theirs.
-var secretInputs = []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", devtools.TokenVar, git.TokensVar,
+// gitproxy's, git's, ikeward's and tailscale's, to theirs.
+var secretInputs = []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", gitproxy.AppKeyVar, git.TokensVar,
 	ikewardinstall.P12Var, ikewardinstall.SswanVar, ikewardinstall.PasswordVar, tailscale.AuthKeyVar}
 
 // SecretInputs returns the secret inputs, which the server's machine drops from the env of every

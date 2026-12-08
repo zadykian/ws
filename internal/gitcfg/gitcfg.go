@@ -7,14 +7,26 @@ import (
 	"github.com/zadykian/ws/internal/etcws"
 )
 
-// Identity is the name and the email of every commit that a side makes.
+// Identity is a name and an email that a commit holds.
 type Identity struct{ Name, Email string }
 
-// Mac is the identity of the Mac's commits: the maintainer's own account.
-func Mac() Identity { return Identity{Name: "zadykian", Email: "me@zadykian.dev"} }
+// Commits is who each commit of a side names: its author, and its committer, git's user.
+type Commits struct{ Author, Committer Identity }
 
-// WS is the identity of ws's commits: the machine account, whose email GitHub verifies.
-func WS() Identity { return Identity{Name: "zadykiand", Email: "su@zadykian.dev"} }
+// Maintainer is the maintainer's own account.
+func Maintainer() Identity { return Identity{Name: "zadykian", Email: "me@zadykian.dev"} }
+
+// Bot is the GitHub App's bot, which GitHub links to the App.
+func Bot() Identity {
+	return Identity{Name: "zadykian[bot]", Email: "zadykian[bot]@users.noreply.github.com"}
+}
+
+// Mac is who the Mac's commits name: the maintainer, as author and committer.
+func Mac() Commits { return Commits{Author: Maintainer(), Committer: Maintainer()} }
+
+// Guest is who a guest's commits name: the App's bot as author, and the maintainer as committer.
+// The maintainer's account holds the signing key that GitHub verifies a commit by.
+func Guest() Commits { return Commits{Author: Bot(), Committer: Maintainer()} }
 
 // Signers is the allowed signers file, root's, the same path on both sides.
 const Signers = etcws.Dir + "/allowed_signers"
@@ -27,15 +39,22 @@ type Inputs struct {
 	Key, Gh, Program string
 }
 
-// Settings returns the sections of id, signing, fetch and gh's credentials, with tabs. The name
-// and the paths go in quotes. The email and gh's command stay bare, as gh auth setup-git writes them.
-func Settings(id Identity, in Inputs) string {
+// Settings returns the sections of who's committer, its author where that differs, signing,
+// fetch and gh's credentials, with tabs. The name and the paths go in quotes. The email and gh's
+// command stay bare, as gh auth setup-git writes them.
+func Settings(who Commits, in Inputs) string {
 	var b strings.Builder
+	id := who.Committer
 	b.WriteString("[user]\n\tname = " + quote(id.Name) + "\n\temail = " + id.Email + "\n")
 	b.WriteString("# Each commit and tag signed with the machine's SSH key, which the allowed signers file " +
 		"trusts for the\n# email above. The public key's path, as an agent holds the key, and ssh-keygen " +
 		"finds it there by\n# its public half.\n")
 	b.WriteString("\tsigningkey = " + quote(in.Key) + "\n")
+	if who.Author != who.Committer {
+		b.WriteString("# The author is the App's bot, which GitHub links to the App. The committer above is the\n" +
+			"# maintainer, whose account holds the signing key that GitHub verifies a commit by.\n")
+		b.WriteString("[author]\n\tname = " + quote(who.Author.Name) + "\n\temail = " + who.Author.Email + "\n")
+	}
 	b.WriteString("[gpg]\n\tformat = ssh\n")
 	b.WriteString("[gpg \"ssh\"]\n\tallowedSignersFile = " + quote(Signers) + "\n")
 	if in.Program != "" {

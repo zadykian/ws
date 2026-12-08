@@ -1,9 +1,9 @@
 #!/bin/bash
 # The host job's cases of the secrets key and the secrets task, as root on the host
 # (.github/workflows/host.md). A bare repository on disk stands in for GitHub's, and the secrets key's
-# recipient opens the host's profile. Its values are the job's token, masked, git's tokens for a
-# server that resolves nowhere, and claude's endpoint, of a host that resolves nowhere too. No
-# output of the task's holds a value.
+# recipient opens the host's profile. Its values are an App's key made here, git's tokens for a
+# server that resolves nowhere, and claude's endpoint of a host that resolves nowhere too. Each is
+# masked, and no output of the task's holds one.
 set -euo pipefail
 
 export HOME=/root
@@ -27,10 +27,6 @@ must() {
     echo "ok: $name"
 }
 
-[ -n "${WS_CI_TOKEN:-}" ] || fail "the step passes no WS_CI_TOKEN"
-token=$WS_CI_TOKEN
-# No child of the cases needs the token's name: mise, git and the units get no copy.
-unset WS_CI_TOKEN
 [ ! -e "$local" ] || fail "$local stands before the cases"
 # mise.local.toml points the task at the bare repository, which the trap removes with the work.
 unit=ws-secrets-fetch.service
@@ -68,11 +64,17 @@ printf '[providers.host]\ntype = "age"\n\n[providers.host.recipients]\n%s = "%s"
 other=$(openssl rand -hex 16)
 echo "::add-mask::$other"
 git_tokens=$(printf '["https://git.ws.invalid"]\ntoken = "%s"' "$other")
+# The App's key, as GitHub issues one: PKCS#1, so its value holds newlines, which each step keeps.
+# GitHub masks a line at a time, so each line of its body is masked, and no line of the values
+# is a PEM's fence.
+key=$(openssl genrsa -traditional 2048 2>/dev/null)
+body=$(grep -v -- '-----' <<<"$key")
+while read -r line; do echo "::add-mask::$line"; done <<<"$body"
 # The values, which no output may hold, in a file of the work's: none goes in an argument. No copy
 # in ci is older than start.
 start=$(date +%s)
-printf '%s\n' "$token" "$other" >"$work/values"
-printf %s "$token" | fx -P "$host" set WS_GITHUB_TOKEN --provider host
+printf '%s\n' "$other" "$body" >"$work/values"
+printf %s "$key" | fx -P "$host" set WS_GITHUB_APP_PRIVATE_KEY --provider host
 printf %s "$git_tokens" | fx -P "$host" set WS_GIT_TOKENS --provider host
 # otelcol's check takes the endpoint as a remote. claude.env holds it, so no leak case reads it.
 endpoint=https://ci-$(openssl rand -hex 8).invalid:4317
@@ -105,7 +107,7 @@ fingerprint=SHA256:$(printf %s "$recipient" | openssl dgst -sha256 -binary | bas
 
 must "the first run under the secrets key runs" task
 must "setup ends by the secrets key's recipient and fingerprint" grep -qxF "secrets key: $recipient $fingerprint" "$work/out"
-must "the machine account's token opens" opens ws-github-token "$token"
+must "the App's key opens whole, with its newlines" opens ws-github-app-private-key "$key"
 must "git's tokens open" opens ws-git-tokens "$git_tokens"
 must "the credentials are root's 600" test "$(stat -c '%U %a' "$creds"/ws-* | sort -u)" = 'root 600'
 must "the host holds no file of git's tokens" test ! -e /etc/ws/git-tokens.toml
@@ -144,21 +146,21 @@ must "the service stops where nothing moved" grep -qF 'nothing moved' "$work/uni
 must "the journal keeps the fetch's tokens out" "$(dirname "$0")/journal-checks.sh" "$unit"
 
 # A credential whose bytes changed fails the run, names the reset and stays as the case left it.
-cp -p "$creds/ws-github-token" "$work/sealed"
-byte=$(od -An -tu1 -j 64 -N 1 "$creds/ws-github-token" | tr -d ' ')
+cp -p "$creds/ws-github-app-private-key" "$work/sealed"
+byte=$(od -An -tu1 -j 64 -N 1 "$creds/ws-github-app-private-key" | tr -d ' ')
 # shellcheck disable=SC2059 # the format is the byte's octal escape, one greater.
-printf "\\$(printf %03o $(((byte + 1) % 256)))" | dd of="$creds/ws-github-token" bs=1 seek=64 conv=notrunc status=none
-changed=$(sha256sum "$creds/ws-github-token")
+printf "\\$(printf %03o $(((byte + 1) % 256)))" | dd of="$creds/ws-github-app-private-key" bs=1 seek=64 conv=notrunc status=none
+changed=$(sha256sum "$creds/ws-github-app-private-key")
 if out=$("${setup[@]}" </dev/null 2>&1); then
     fail "a credential that does not open: the run ran"
 fi
 printf '%s\n' "$out" >>"$work/out"
 must "a credential that does not open names the reset" grep -qF "$reset" <<<"$out"
-must "it stays as the case left it" test "$changed" = "$(sha256sum "$creds/ws-github-token")"
-cp -p "$work/sealed" "$creds/ws-github-token"
+must "it stays as the case left it" test "$changed" = "$(sha256sum "$creds/ws-github-app-private-key")"
+cp -p "$work/sealed" "$creds/ws-github-app-private-key"
 must "a run after the first is back runs" task
-must "the token opens after it" opens ws-github-token "$token"
-# ci's git proxy, by the job's token that the secrets task sealed (git-proxy-checks.sh).
+must "the key opens after it" opens ws-github-app-private-key "$key"
+# ci's git proxy, by the key that the secrets task sealed (git-proxy-checks.sh).
 bash "$(dirname "$0")/git-proxy-checks.sh" "$work/values"
 # The task's refusals and its plan, on this seed (secrets-checks.sh).
 bash "$(dirname "$0")/secrets-checks.sh" "$work"

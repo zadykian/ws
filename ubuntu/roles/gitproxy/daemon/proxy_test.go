@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The tokens of the tests, made up.
@@ -30,7 +31,7 @@ func gitProxy(u *upstream, servers []Server, lines *[]string) http.Handler {
 }
 
 func config(u *upstream, servers []Server, lines *[]string) Config {
-	return Config{Guest: "ci", Token: testToken, Servers: servers, Transport: u.transport("140.82.112.6"),
+	return Config{Guest: "ci", App: testApp(time.Now), Servers: servers, Transport: u.transport("140.82.112.6"),
 		Log: func(l string) { *lines = append(*lines, l) }}
 }
 
@@ -103,12 +104,15 @@ func TestARedirectGoesBackAsSent(t *testing.T) {
 	}
 }
 
-// A resolver that answers loopback or a private address gets no dial, and the guest a 502.
+// A resolver that answers loopback or a private address gets no dial, and the guest a 502. The App
+// holds a token, so that the dial of the call itself is the one refused, not the mint's.
 func TestADeniedAddressGetsNoDial(t *testing.T) {
 	for _, addr := range []string{"127.0.0.1", "10.1.2.3", "192.168.1.1", "::1", "::ffff:127.0.0.1", "fd00::1"} {
 		u := newUpstream(t, ok)
 		var lines []string
-		h := New(Config{Guest: "ci", Token: testToken, Transport: u.transport(addr), Log: func(l string) { lines = append(lines, l) }})
+		app := testApp(time.Now)
+		app.token, app.expires = testToken, time.Now().Add(time.Hour)
+		h := New(Config{Guest: "ci", App: app, Transport: u.transport(addr), Log: func(l string) { lines = append(lines, l) }})
 		w := do(h, http.MethodGet, "api.github.com", "/", "")
 		if w.Code != http.StatusBadGateway || len(u.dialed) != 0 || len(lines) != 1 || !strings.Contains(lines[0], "status=502") {
 			t.Errorf("%s: %d, dialed %v, lines %q; want 502 and no dial", addr, w.Code, u.dialed, lines)
@@ -204,5 +208,33 @@ func TestEachSocketTakesItsOwnHostsAlone(t *testing.T) {
 		if len(u.dialed) != 0 || len(u.calls) != 0 {
 			t.Errorf("%s: dialed %v, took %+v, want none", c.name, u.dialed, u.calls)
 		}
+	}
+}
+
+// Where the mint fails, a call to GitHub gets 502 and goes nowhere, on both sockets, and the
+// journal holds the cause with no secret. With no App, a call goes with no token.
+func TestAFailedMintGets502AndNoAppGoesBare(t *testing.T) {
+	for _, c := range []struct {
+		h          func(*upstream, []Server, *[]string) http.Handler
+		host, path string
+	}{
+		{ghProxy, "api.github.com", "/user"},
+		{ghProxy, "github.com", "/user"},
+		{gitProxy, "127.0.0.1:14380", "/github.com/o/r.git/info/refs"},
+	} {
+		u := newUpstream(t, ok)
+		u.app.installations = nil
+		var lines []string
+		w := do(c.h(u, nil, &lines), http.MethodGet, c.host, c.path, "")
+		if w.Code != http.StatusBadGateway || len(u.calls) != 0 || len(lines) != 1 || !strings.Contains(lines[0], "installations") ||
+			strings.Contains(lines[0]+w.Body.String(), "eyJ") {
+			t.Errorf("%s: %d, %d calls, lines %q; want 502, no call and a line with the cause", c.host, w.Code, len(u.calls), lines)
+		}
+	}
+	u := newUpstream(t, ok)
+	var lines []string
+	h := New(Config{Guest: "ci", Transport: u.transport("140.82.112.6"), Log: func(l string) { lines = append(lines, l) }})
+	if w := do(h, http.MethodGet, "api.github.com", "/user", ""); w.Code != http.StatusOK || len(u.calls) != 1 || u.calls[0].auth != "" {
+		t.Errorf("no App: %d, calls %+v, want a call with no Authorization", w.Code, u.calls)
 	}
 }

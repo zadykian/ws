@@ -205,11 +205,12 @@ The list is a file placed by hand, mode 600, with the lines of the secret `FORBI
 pull request's commits (added lines, file names, messages), its branch's name, title and body.
 On an issue it checks the title and body. It fails on an empty secret. `main` requires it.
 
-It runs on a pull request from a branch of this repository and on an issue the owner opened. Other
-text skips, as the run's public result would show whether a guessed word is listed. A skipped job
-passes a required check. The trigger is never `pull_request_target`. The log names where a word is,
-such as `message line N` or `body line N`, never a word, a path or a ref's name. No step puts the
-text in `env:` or checks out, as both print it. `words-check-test.sh` tries the script.
+It runs on a pull request from a branch of this repository. It runs on an issue that the owner
+opened, or `zadykian[bot]`, the bot of the owner's App, never another App's. Other text skips, as
+the run's public result would show whether a guessed word is listed. A skipped job passes a
+required check. The trigger is never `pull_request_target`. The log names where a word is, such as
+`message line N` or `body line N`, never a word, a path or a ref's name. No step puts the text in
+`env:` or checks out, as both print it. `words-check-test.sh` tries the script.
 
 ## Claude's hooks
 
