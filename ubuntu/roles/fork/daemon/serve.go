@@ -2,7 +2,6 @@ package daemon
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -23,7 +22,7 @@ const (
 	firstFrameWait = 10 * time.Second
 	// writeWait is how long a reply has to be taken, so that a client that reads nothing frees its slot.
 	writeWait = 30 * time.Second
-	// perListener and perService bound the open connections of one guest and of all.
+	// perListener and perService bound the open connections of one guest's subtree, and of all.
 	perListener = 64
 	perService  = 1024
 	// treeTTL is how long the tree stays, as a burst of calls would each list the instances.
@@ -49,8 +48,8 @@ type Service struct {
 	// Dir holds a directory a guest, and RootSocket is the host's own socket.
 	Dir        string
 	RootSocket string
-	// FirstFrame is how long a request may take, WriteWait how long a client has to take each frame,
-	// PerListener and PerService the connections.
+	// FirstFrame is how long a request may take, and WriteWait how long a client has to take each
+	// frame. PerListener bounds the connections of a subtree, and PerService those of every guest.
 	FirstFrame  time.Duration
 	WriteWait   time.Duration
 	PerListener int
@@ -58,13 +57,15 @@ type Service struct {
 	// Parts are the lifecycle's shares of a fork.
 	Parts []Part
 	// Clean reports that a fork holds no work that its removal would lose, and Busy that it runs a
-	// command. Where one is unset, no fork is clean, or none is busy. Now gives a fork's birth.
+	// command, which New sets. Where one is unset, no fork is clean, or none is busy. Now gives a
+	// fork's birth.
 	Clean, Busy func(context.Context, Node) (bool, error)
 	Now         func() time.Time
 
 	ops      []Operation
 	reader   *Reader
 	creating creates
+	execs    execs
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex
@@ -91,6 +92,7 @@ func New(m effect.Machine, listen ListenFunc, load func(context.Context) (Limits
 	}
 	s.Parts = parts(s)
 	s.Now = time.Now
+	s.Busy = s.busy
 	return s
 }
 
@@ -176,7 +178,8 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 }
 
 // accept takes the connections of one listener, as caller, until the listener closes. A listener
-// holds PerListener connections and the service PerService: a connection past either is closed.
+// shares PerListener connections with its subtree, and the guests PerService: a connection past
+// either is closed.
 func (s *Service) accept(a *attachment, caller Caller) {
 	for {
 		conn, err := a.ln.Accept()
@@ -203,12 +206,16 @@ func (s *Service) accept(a *attachment, caller Caller) {
 	}
 }
 
-// reserve takes a slot of the listener and of the service, or none.
+// reserve takes a slot of the listener and of the service, or none. Root's socket takes none of
+// the service's, so that the guests' connections leave root its own.
 func (s *Service) reserve(a *attachment) bool {
 	select {
 	case a.slots <- struct{}{}:
 	default:
 		return false
+	}
+	if a == s.root {
+		return true
 	}
 	select {
 	case s.total <- struct{}{}:
@@ -222,73 +229,9 @@ func (s *Service) reserve(a *attachment) bool {
 // release gives back what reserve took.
 func (s *Service) release(a *attachment) {
 	<-a.slots
-	<-s.total
-}
-
-// handle runs one call on conn, as caller, and closes it. A connection that sends no request in time,
-// or one that is too long or cut, is closed with no answer.
-func (s *Service) handle(conn net.Conn, caller Caller) {
-	defer func() { _ = conn.Close() }()
-	stop := context.AfterFunc(s.base, func() { _ = conn.Close() })
-	defer stop()
-	_ = conn.SetReadDeadline(time.Now().Add(s.FirstFrame))
-	frame, err := wire.ReadFrame(conn, wire.MaxRequest)
-	if err != nil {
-		return
+	if a != s.root {
+		<-s.total
 	}
-	_ = conn.SetReadDeadline(time.Time{})
-	data, err := s.dispatch(conn, caller, frame)
-	var out wire.Fail
-	switch {
-	case err == nil:
-		payload, merr := json.Marshal(wire.Reply{Data: data})
-		if merr == nil {
-			_ = s.send(conn, wire.TypeReply, payload)
-			return
-		}
-		out = fail("internal", exitSoftware, "the reply does not marshal")
-	case errors.As(err, &out):
-	default:
-		s.Log(fmt.Sprintf("fork: %s: %v", caller.label(), err))
-		out = fail("internal", exitSoftware, "the service failed: its journal says why")
-	}
-	payload, _ := json.Marshal(out)
-	_ = s.send(conn, wire.TypeFail, payload)
-}
-
-// send writes a frame to conn, which the client has WriteWait to take. The wait starts at each
-// frame, as an operation may run longer than it before its reply.
-func (s *Service) send(conn net.Conn, t wire.Type, payload []byte) error {
-	_ = conn.SetWriteDeadline(time.Now().Add(s.WriteWait))
-	return wire.WriteFrame(conn, t, payload)
-}
-
-// dispatch decodes the request and runs its operation, and returns the reply's data.
-func (s *Service) dispatch(conn net.Conn, caller Caller, frame wire.Frame) (json.RawMessage, error) {
-	if frame.Type != wire.TypeRequest {
-		return nil, fail("bad-request", exitUsage, "the first frame is no request")
-	}
-	var req wire.Request
-	if err := wire.Decode(frame.Payload, &req); err != nil {
-		return nil, fail("bad-request", exitUsage, "the request does not read: %v", err)
-	}
-	op, ok := find(s.ops, req.Op)
-	if !ok {
-		return nil, fail("unknown-op", exitUsage, "the service has no operation %q", req.Op)
-	}
-	tree, err := s.reader.Tree(s.base)
-	if err != nil {
-		return nil, err
-	}
-	s.Log(fmt.Sprintf("fork: %s %s", caller.label(), op.Name))
-	call := &Call{Ctx: s.base, Caller: caller, Tree: tree, Svc: s, Note: func(line string) {
-		_ = s.send(conn, wire.TypeNote, []byte(line))
-	}}
-	reply, err := op.run(call, req.Args)
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(reply)
 }
 
 // label names a caller for the journal.
