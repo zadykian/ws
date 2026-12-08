@@ -27,4 +27,4 @@ jobs:
     permissions:
       issues: write
     steps:
-      - uses: zadykian/toolkit/actions/issue@1b8bedd9b2b608fb777bdc388e93c099a650cfd0 # v8.0.0
+      - uses: zadykian/toolkit/actions/issue@5197b7ec0a2e18cd832cf4c26e2a3996cb7713b7 # v8.1.0
