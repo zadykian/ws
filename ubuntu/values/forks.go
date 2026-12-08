@@ -34,18 +34,27 @@ func defaultForks() Forks {
 	return Forks{Running: 32, Total: 256, Depth: 3, Idle: "60m", Keep: "14d"}
 }
 
+// maxSpan bounds idle and keep, so that a span's length holds in a time.Duration.
+const maxSpan = 36500 * 24 * time.Hour
+
 // Duration returns the span's length. A span that check refuses gives 0.
 func (s Span) Duration() time.Duration {
+	d, _ := s.length()
+	return d
+}
+
+// length returns the span's length, and false where its format or maxSpan refuses it.
+func (s Span) length() (time.Duration, bool) {
 	m := spanFormat.FindStringSubmatch(string(s))
 	if m == nil {
-		return 0
-	}
-	n, err := strconv.Atoi(m[1])
-	if err != nil {
-		return 0
+		return 0, false
 	}
 	unit := map[string]time.Duration{"m": time.Minute, "h": time.Hour, "d": 24 * time.Hour}[m[2]]
-	return time.Duration(n) * unit
+	n, err := strconv.ParseInt(m[1], 10, 64)
+	if err != nil || n > int64(maxSpan/unit) {
+		return 0, false
+	}
+	return time.Duration(n) * unit, true
 }
 
 // check refuses the bounds that the service could not hold.
@@ -57,8 +66,8 @@ func (f Forks) check() error {
 		return fmt.Errorf("WS_FORKS depth is %d: it takes 1 up to %d", f.Depth, maxDepth)
 	}
 	for _, s := range [...][2]string{{"idle", string(f.Idle)}, {"keep", string(f.Keep)}} {
-		if !spanFormat.MatchString(s[1]) {
-			return fmt.Errorf("WS_FORKS %s is %q: it takes a whole number and a unit, as 60m, 12h or 14d", s[0], s[1])
+		if _, ok := Span(s[1]).length(); !ok {
+			return fmt.Errorf("WS_FORKS %s is %q: it takes a whole number and a unit, as 60m, 12h or 14d, up to 36500d", s[0], s[1])
 		}
 	}
 	return nil
