@@ -146,6 +146,8 @@ A daily timer runs `prune`, root's alone. It removes each fork that the service 
 never stopped counts from its birth. It starts no fork: one with work, or that ran outside the
 service, stays, and its output names it. A stop checks before the shutdown, and sees no later write.
 
+[A fork's life](lifecycle.md) says how a fork starts and stops, and how an idle one goes.
+
 ## The protocol
 
 A call is one connection: a request frame, any notes, then one reply or one fail. A frame is a
@@ -210,11 +212,13 @@ CMD finish outside the count.
 | `ws ubuntu host forks serve` | The service, until SIGTERM. |
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
 | `ws ubuntu host forks prune` | Removes the forks stopped past `WS_FORKS` keep that hold no work. |
+| `ws ubuntu host forks start NAME...`, `stop {NAME... \| --all} [--force]` | Starts forks of any guest, or stops them, by their names ([Start and stop](lifecycle.md#start-and-stop)). |
 | `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
 | `ws ubuntu guest fork remove NAME [--force] [--tree]` | Removes a fork below the guest, by its name or its label, where it holds no work. |
+| `ws ubuntu guest fork start NAME...`, `stop NAME... [--force]` | Starts forks below the guest, or stops them, by their names or their labels. |
 | `ws ubuntu guest sem run NAME -- CMD...` | Waits for a slot of NAME, runs CMD in the guest while it holds it, and exits with CMD's code. |
 | `ws ubuntu guest sem list` | Each semaphore's count, and its holders and waiters of every guest and fork. |
 

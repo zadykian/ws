@@ -12,38 +12,12 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
-// serve answers one connection at a socket in a short directory by answer, and returns the path.
+// serve answers each call at a fake service by answer, and returns the socket's path.
 func serve(t *testing.T, answer func(net.Conn, wire.Request)) string {
-	t.Helper()
-	dir, err := os.MkdirTemp("", "fk")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	path := filepath.Join(dir, "fork.sock")
-	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = ln.Close() })
-	go func() {
-		conn, err := ln.Accept()
-		if err != nil {
-			return
-		}
-		defer func() { _ = conn.Close() }()
-		frame, err := wire.ReadFrame(conn, wire.MaxRequest)
-		if err != nil {
-			return
-		}
-		var req wire.Request
-		if wire.Decode(frame.Payload, &req) == nil {
-			answer(conn, req)
-		}
-	}()
-	return path
+	return wiretest.Serve(t, answer)
 }
 
 func reply(t *testing.T, conn net.Conn, data any) {

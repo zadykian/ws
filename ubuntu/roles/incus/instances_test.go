@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -34,5 +35,18 @@ func TestStraysAreTheInstancesOfWsThatTheListLacks(t *testing.T) {
 	got := Strays(all, []values.Guest{{Name: "lab"}})
 	if !slices.Equal(got, []string{"old"}) {
 		t.Errorf("strays = %q, want old alone: another profile's instance is no guest of ws's", got)
+	}
+}
+
+// A fork names its parent, so the fork service holds it and no stray, whether it takes the profile
+// ws or ws-fork.
+func TestStraysSkipAFork(t *testing.T) {
+	all := []Instance{
+		{Name: "lab", Profiles: []string{"ws"}},
+		{Name: "lab-1", Profiles: []string{"ws"}, Config: map[string]string{handles.ParentKey: "lab"}},
+		{Name: "lab-2", Profiles: []string{handles.ForkProfile}, Config: map[string]string{handles.ParentKey: "lab"}},
+	}
+	if got := Strays(all, nil); !slices.Equal(got, []string{"lab"}) {
+		t.Errorf("strays = %q, want lab alone", got)
 	}
 }

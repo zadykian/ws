@@ -24,7 +24,8 @@ import (
 // does.
 func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobra.Command {
 	return enginecli.Group("forks", "the fork role's commands: the service that makes and keeps the guests' forks",
-		forksServe(p, listen), forksList(socket), forksPrune(socket), forksReload(p, socket))
+		forksServe(p, listen), forksList(socket), forksPrune(socket), forksReload(p, socket),
+		forksStart(socket), forksStop(p, socket))
 }
 
 // forksLimits returns the loader of the service's limits: WS_FORKS and WS_SEMAPHORES in the host's
@@ -85,20 +86,9 @@ func notifyReady(log func(string)) {
 
 // forksList returns ws ubuntu host forks list: every fork on the host.
 func forksList(socket string) *cobra.Command {
-	return &cobra.Command{
-		Use:   "list",
-		Short: "list every fork of every guest: its name, parent, label, state and first directory",
-		Long: "One line a fork, by depth and name, with a dash where a field is empty. The host's root sees each " +
-			"fork, an orphan too, whose parent is gone, where a guest sees its own subtree.",
-		Args: cobra.NoArgs,
-		RunE: func(c *cobra.Command, _ []string) error {
-			forks, err := client.List(c.Context(), socket)
-			if err != nil {
-				return forkExit(err)
-			}
-			return client.PrintList(c.OutOrStdout(), forks)
-		},
-	}
+	return listCmd(socket, "list every fork of every guest: its name, parent, label, state and first directory",
+		"One line a fork, by depth and name, with a dash where a field is empty. The host's root sees each "+
+			"fork, an orphan too, whose parent is gone, where a guest sees its own subtree.")
 }
 
 // forksReload returns ws ubuntu host forks reload, which the unit state/fork-sync runs.
