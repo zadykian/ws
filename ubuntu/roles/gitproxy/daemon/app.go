@@ -32,6 +32,9 @@ const (
 	jwtLife     = 9 * time.Minute
 	// renewBefore is how long before a token ends that the next one is minted.
 	renewBefore = 5 * time.Minute
+	// After a failed renewal the held token serves until a minute before it ends, for a clock that
+	// runs behind GitHub's.
+	lastUse = time.Minute
 	// maxAnswer caps what the git proxy reads of GitHub's answer to a mint.
 	maxAnswer = 1 << 20
 )
@@ -64,33 +67,50 @@ func ParseApp(pemKey []byte) (*App, error) {
 }
 
 // Token gives the installation's token, minted by rt's calls to GitHub's API and kept until shortly
-// before it ends. Calls to it wait for one another, so a token is minted once.
+// before it ends. Calls to it wait for one another, so a token is minted once. After a failed mint
+// the held token serves while it lasts.
 func (a *App) Token(ctx context.Context, rt http.RoundTripper) (string, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.token != "" && a.now().Add(renewBefore).Before(a.expires) {
 		return a.token, nil
 	}
+	token, expires, err := a.next(ctx, rt)
+	if err != nil {
+		return a.held(err)
+	}
+	a.token, a.expires = token, expires
+	return token, nil
+}
+
+// held gives the held token where it lasts a minute more, and err where it does not.
+func (a *App) held(err error) (string, error) {
+	if a.token != "" && a.now().Add(lastUse).Before(a.expires) {
+		return a.token, nil
+	}
+	return "", err
+}
+
+// next mints the next token, and finds the installation first where none is known.
+func (a *App) next(ctx context.Context, rt http.RoundTripper) (string, time.Time, error) {
 	jwt, err := a.jwt()
 	if err != nil {
-		return "", err
+		return "", time.Time{}, err
 	}
 	// A redirect of the API is no call to make: the JWT goes to api.github.com alone.
 	c := &http.Client{Transport: rt, Timeout: 30 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if a.installation == 0 {
 		if a.installation, err = installation(ctx, c, jwt); err != nil {
-			return "", err
+			return "", time.Time{}, err
 		}
 	}
 	token, expires, err := mint(ctx, c, jwt, a.installation)
 	if err != nil {
 		// The installation may be gone or new: find it again at the next call.
 		a.installation = 0
-		return "", err
 	}
-	a.token, a.expires = token, expires
-	return token, nil
+	return token, expires, err
 }
 
 // jwt signs the App's JWT, RS256, by the key.
