@@ -218,11 +218,9 @@ func (s *Service) makeRoom(ctx context.Context, victim string) error {
 // flight, and the caller and those above it. Its checks run under no lock.
 func (s *Service) oldestIdle(ctx context.Context, tree *Tree, caller string) string {
 	removing, sources := s.creating.held()
-	above := map[string]bool{}
-	for at, i := caller, 0; at != "" && i < maxWalk; i++ {
-		above[at] = true
-		n, _ := tree.Node(at)
-		at = n.State.Parent
+	above := map[string]bool{caller: true}
+	for _, up := range tree.Ancestors(caller) {
+		above[up] = true
 	}
 	forks := slices.Clone(tree.Forks())
 	slices.SortStableFunc(forks, func(a, b string) int {
