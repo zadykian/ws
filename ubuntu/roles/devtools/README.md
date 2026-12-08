@@ -183,6 +183,6 @@ The role does not register the key that signs the machine's commits
 ([Signing](../git/README.md#signing)). Each guest's key is the host's, and its `.pub` is the host's
 `/var/lib/ws/keys/guests/NAME/sign.pub`. Add it by hand in `@zadykian`'s settings on GitHub, as a
 signing key ([A guest's signing key](../../runbook.md#a-guests-signing-key)). Each commit's
-committer is `bot@zadykian.dev`, an address verified on `@zadykian`, so GitHub shows a guest's
-commit as verified under the maintainer, and its author is the App's bot. Until the key is there,
+committer is the maintainer, `me@zadykian.dev`, so GitHub shows a guest's commit as verified under
+the maintainer, and its author is the App's bot. Until the key is there,
 GitHub shows the machine's commits as unverified, and the ruleset on `main` refuses them.
