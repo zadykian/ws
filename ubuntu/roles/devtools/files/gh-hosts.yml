@@ -4,8 +4,8 @@
 ---
 github.com:
     users:
-        zadykiand:
+        zadykian[bot]:
             oauth_token: ws-git-proxy
     git_protocol: https
     oauth_token: ws-git-proxy
-    user: zadykiand
+    user: zadykian[bot]

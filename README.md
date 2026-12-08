@@ -184,19 +184,19 @@ diff included, but a secret's. A run by hand of `ws unit write UNIT` sets up tha
 ## By hand
 
 Secrets are never in this repository. The claude login and ws's signing key on GitHub stay
-manual. ws's gh acts as the machine account `@zadykiand`, by its classic personal access token,
-scopes `repo`, `workflow` and `read:org`. The host keeps it as the secret input `WS_GITHUB_TOKEN`,
-and its git proxy adds it to a guest's calls ([gh](ubuntu/roles/devtools/README.md#gh)). The
-signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay manual:
+manual. ws's gh acts as the bot `zadykian[bot]` of the GitHub App `zadykian`, by its installation
+tokens. The host keeps the App's private key as the secret input `WS_GITHUB_APP_PRIVATE_KEY`, and
+its git proxy mints a token from it for a guest's calls ([gh](ubuntu/roles/devtools/README.md#gh)).
+The signing key goes to `@zadykian`'s settings, so that GitHub verifies a guest's commits under the
+maintainer, with the App's bot as their author. These stay manual:
 
-- the machine account `@zadykiand`. Verify `su@zadykian.dev` on it, so that GitHub verifies its
-  commits, and turn on its 2FA. Accept its invites to ws and ikeward. Give it no access to the
-  secrets repository, which the server reads by its deploy key alone. A `repo` token reaches every
-  repository the account can, so its invites are its only limit. Root's login keys stay
-  `@zadykian`'s: `ssh-import-id` imports those, not the machine account's;
-- ws's signing key off `@zadykian`'s settings, where it stands as a signing key. GitHub would show a
-  commit that ws signs under the maintainer's email as verified
-  ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
+- the GitHub App `zadykian`: install it on `@zadykian`'s account alone, on the repositories that a
+  guest may reach and never on the secrets repository, so that no token reaches that. Make its
+  private key in the App's settings, and set its PEM whole as `WS_GITHUB_APP_PRIVATE_KEY`, shared by
+  every host, as in [the Mac's runbook](macos/runbook.md#the-secrets). A leaked key is made again
+  there and set again;
+- ws's signing key in `@zadykian`'s settings, so that GitHub verifies a guest's commits under the
+  maintainer's `me@zadykian.dev` ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
 - another device's SSH key in a guest, as a host takes the Mac's alone: `ssh-import-id gh:LOGIN`,
   run as root there ([SSH](ubuntu/roles/security/README.md#ssh));
 - a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and `WS_SECURITY_MAC_KEY`,
@@ -210,8 +210,8 @@ signing key goes to `@zadykiand`'s settings, not the maintainer's. These stay ma
   ([Rex](macos/runbook.md#rex));
 - Fresh's trust, once per repository: press T, then Enter
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
-- the ruleset on every branch of ws and ikeward, after the machine account's stack lands. It
-  requires signed commits, so that GitHub refuses an unsigned push from ws
+- the ruleset on every branch of ws and ikeward. It requires signed commits, so that GitHub
+  refuses an unsigned push from ws
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
 - the local list of words: set the secret `FORBIDDEN_WORDS` on GitHub, and place
   `~/.config/ws/forbidden-words`, mode 600, on each machine that commits

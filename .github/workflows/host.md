@@ -216,11 +216,12 @@ Then [the secrets key](../../ubuntu/roles/secrets/README.md#the-secrets-key) on 
 [secrets-key-checks.sh](../secrets-key-checks.sh). The runner has no TPM, so the host's key seals
 it. A bare repository on disk stands in for GitHub's, as `WS_SECRETS_REPO` in the host's
 `/opt/ws/mise.local.toml` names it, which the case removes at its end. The seed's recipient is the
-host's `secrets-key.pub`. Its profile holds `WS_GITHUB_TOKEN`, the job's `github.token`,
-`WS_GIT_TOKENS`, a token for a `.invalid` server, and `OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`, of a
-`.invalid` host, each masked. `ws ubuntu host setup --in-place --secrets` runs under the secrets
-key, and its last line is the secrets key's recipient and its fingerprint. `systemd-creds decrypt`
-of each credential gives its value back, root's at 600, and the host holds no
+host's `secrets-key.pub`. Its profile holds `WS_GITHUB_APP_PRIVATE_KEY`, a PKCS#1 key that
+`openssl genrsa` makes, with its newlines, `WS_GIT_TOKENS`, a token for a `.invalid` server, and
+`OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT`, of a `.invalid` host, each masked.
+`ws ubuntu host setup --in-place --secrets` runs under the secrets key, and its last line is the
+secrets key's recipient and its fingerprint. `systemd-creds decrypt` of each credential gives its
+value back, the key's newlines too, root's at 600, and the host holds no
 `/etc/ws/git-tokens.toml`. The host's `claude.env`, root's at 600, sets the endpoint, and its
 config's `metrics/claude` takes `otlp` and `otlp/guests`. `ci` holds no `claude.env` and its config
 no `otlp_grpc/claude` ([claude's metrics
@@ -236,20 +237,19 @@ the keys' reset, and keeps the case's bytes. The case then puts the first back, 
 [git-proxy-checks.sh](../git-proxy-checks.sh) then tries `ci`'s
 [git proxy](../../ubuntu/roles/gitproxy/README.md). Its socket is root's at 0666, `ci`'s id reaches
 it and another id does not. Its service denies loopback and the private ranges, with their NAT64
-forms and 6to4. It allows `127.0.0.53`, and loads `ws-github-token` but not `ws-git-tokens`.
+forms and 6to4. It allows `127.0.0.53`, and loads `ws-github-app-private-key` but not `ws-git-tokens`.
 `Host: 127.0.0.1` and a Host off the list get 403, and a `/KEY/` on git's loopback 404.
-`git-servers.toml` names the `.invalid` server, root's at 0644. By the job's token,
-`GET /installation/repositories` gets 200, with a guest's own `Authorization` too, and the
-tarball's 302 to `codeload.github.com` comes back as sent.
-In `ci`, curl over `/var/lib/ws/handles/git-proxy-gh.sock` gets 200 for ws's repository,
-and `gh api` reads it by the same socket ([gh](../../ubuntu/roles/devtools/README.md#gh)). `git ls-remote` lists its
-`main` by the port ([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)).
-The journal holds a line a call, and no value. No output of the task's holds a value, the
-endpoint included, and no file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token. The scan
-reads the files whose ctime is since the case's start, binary ones too, as no copy is older than its
-value. The image's own tools under `/opt` are older, so it skips them. It skips a file of 1 GiB
-or more too, as `grep -a` reads ClickHouse's image as one line, and prints its name. A find or a
-grep that fails fails the case, but for a file that is gone between them.
+`git-servers.toml` names the `.invalid` server, root's at 0644. GitHub refuses the made-up key's
+JWT, so a host that takes the token gets 502 on both sockets, and `raw.githubusercontent.com`, which
+takes none, answers 200 for ws's `README.md`. In `ci`, curl over `git-proxy-gh.sock` gets that 200.
+`gh api` ([gh](../../ubuntu/roles/devtools/README.md#gh)) and `git ls-remote`
+([Git credentials](../../ubuntu/roles/git/README.md#git-credentials)) get the 502. The journal holds
+a line a call, and no value. No output of the task's holds a value, the endpoint included, and no
+file under `/etc`, `/root`, `/var/lib/ws` or `/opt` holds a token. The scan reads the files whose
+ctime is since the case's start, binary ones too, as no copy is older than its value. The image's
+own tools under `/opt` are older, so it skips them. It skips a file of 1 GiB or more too, as
+`grep -a` reads ClickHouse's image as one line, and prints its name. A find or a grep that fails
+fails the case, but for a file that is gone between them.
 `ci` holds none either. [scan.sh](../../ubuntu/checks/scan.sh) seeks each value, and the endpoint,
 in `ci`'s files changed since the case's start, its processes' environments and command lines, and
 its journal since then. A ws that copied a token into `ci`, by a file, a variable of a process or a

@@ -90,11 +90,24 @@ which opens its guests' secrets. Its recipient, `secrets-key.pub`, is the one th
 host's profile to ([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
 _Avoid_: keeper, vault key, master key
 
-**Machine account**:
-The GitHub account `@zadykiand`, `su@zadykian.dev`, that ws's git and gh act as. Its classic token,
-scopes `repo`, `workflow` and `read:org`, is the secret input `WS_GITHUB_TOKEN`, and its settings
-hold ws's signing key, added by hand ([gh](ubuntu/roles/devtools/README.md#gh)).
-_Avoid_: bot, service account
+**Maintainer**:
+`zadykian <me@zadykian.dev>`, the owner of `@zadykian`: each commit's author and committer on the
+Mac, and its committer and co-author on ws. A guest's `sign.pub` is a signing key on `@zadykian`,
+so GitHub verifies the commit
+([The signing key](ubuntu/roles/devtools/README.md#the-signing-key)).
+_Avoid_: committer address, bot address
+
+**App's bot**:
+`zadykian[bot]`, the GitHub App's bot, each commit's author on ws, by `[author]` in
+`/etc/ws/gitconfig`. The Mac's config sets none
+([Signing](ubuntu/roles/git/README.md#signing)).
+_Avoid_: machine account
+
+**GitHub App**:
+The GitHub App `zadykian`, whose installation tokens ws's git and gh act by. Its private key is
+the secret input `WS_GITHUB_APP_PRIVATE_KEY`, from which the host's git proxy mints a token
+([gh](ubuntu/roles/devtools/README.md#gh)).
+_Avoid_: service account
 
 **Pinned file**:
 A file of a release that ws fetches at the version a role pins, for the machine's architecture as

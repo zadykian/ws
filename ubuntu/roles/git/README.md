@@ -70,10 +70,11 @@ guest deletes the `.pub` alone, which the next setup pushes again.
 A guest holds no ssh key for GitHub either:
 [A guest's key for GitHub](../../runbook.md#a-guests-key-for-github) removes one made by hand.
 
-Each commit there is by the machine account, `zadykiand <su@zadykian.dev>`, from
-`gitcfg.WS()`. `git verify-commit` trusts the key for `su@zadykian.dev` through `/etc/ws/allowed_signers`,
-root's and 644, the Mac's path too. Its unit reads the `.pub` through the account, which refuses a
-link on the way. Each run replaces a change made to it. A `values.yml`
+Each commit there has the App's bot as author, `zadykian[bot]`, by `[author]`, which the Mac's
+config lacks. Its committer is the maintainer, `zadykian <me@zadykian.dev>`, as on the Mac.
+`gitcfg.Guest()` names both. `git verify-commit` trusts the key for `me@zadykian.dev` through
+`/etc/ws/allowed_signers`, root's and 644, the Mac's path too. Its unit reads the `.pub` through
+the account, which refuses a link on the way. Each run replaces a change made to it. A `values.yml`
 that names `shell_git_allowed_signers` is refused. So `git verify-commit` fails here
 on a commit another key signed, an older machine's say, though GitHub verifies it by the account's
 keys.
@@ -89,10 +90,11 @@ The host pushes the `.pub` before the guest's setup, and its plan, read it. A ho
 ## The co-author trailer
 
 A commit that `git commit` or a merge makes on ws, by claude, lazygit, Zed or the shell, carries
-one `Co-authored-by: zadykian <me@zadykian.dev>` trailer: the maintainer, whom the machine account
-commits for. A squash is the one exception: it joins the messages of its commits, and each keeps
+one `Co-authored-by: zadykian <me@zadykian.dev>` trailer: the maintainer, whom the App's bot
+commits for. GitHub counts a contribution by the author's email or a `Co-authored-by` line, never by
+the committer. A squash is the one exception: it joins the messages of its commits, and each keeps
 its trailer, so the result can hold two. The push check passes it.
-The name and the email are the Mac's identity, `gitcfg.Mac()`. A hook of git's config adds it,
+The name and the email are the maintainer's, `gitcfg.Maintainer()`. A hook of git's config adds it,
 `[hook "ws-co-author"]` on `commit-msg`, which runs
 `/usr/local/bin/ws ubuntu guest git commit-msg` with the message's file as its argument. ws runs
 `git interpret-trailers --in-place --no-divider --if-exists addIfDifferent` on the file.

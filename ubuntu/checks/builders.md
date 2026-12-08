@@ -218,7 +218,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     `systemctl restart ws-ssh-agent@NAME.service`, and check 14 passes. Note in the issue what it did.
 64. A change of `ws-ssh-agent@.service` reaches a running guest's agent at its next start alone. After
     a setup that changed it, `systemctl restart ws-ssh-agent@NAME.service` for each guest.
-65. Each guest's `/var/lib/ws/keys/guests/NAME/sign.pub` is a signing key of the machine account,
+65. Each guest's `/var/lib/ws/keys/guests/NAME/sign.pub` is a signing key of `@zadykian`,
     and its old `ws-sign` key is gone from it: the account's SSH signing keys on GitHub.
 66. The host's lock: in a clone, not `/opt/ws`, `MISE_ENV=host mise -C ubuntu/host lock --platform
     linux-x64,linux-arm64`, then `git diff --exit-code ubuntu/host/mise/mise.host.lock` exits 0.
@@ -235,10 +235,10 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     18's GIT_REPO passes.
 70. In a guest, `mise settings get github.gh_cli_tokens` prints `false`, and gh-stack's calls pass
     by the git proxy, with no 401 in its journal: check 18 by hand.
-71. After the landing, replace `WS_GITHUB_TOKEN` and `WS_GIT_TOKENS` in the secrets' repository,
-    then revoke the tokens of old. Two gaps stay open until the git proxy's token is the machine
-    account's. A guest may push to the secrets' repository, which the secrets task's next run loads.
-    It may also create a `v*` tag, a release that `ws update` takes.
+71. After the landing, set `WS_GITHUB_APP_PRIVATE_KEY` and replace `WS_GIT_TOKENS` in the secrets'
+    repository, then revoke the tokens of old. The App's installation names no secrets'
+    repository, so a guest cannot push to it. A guest may still create a `v*` tag, a release that
+    `ws update` takes.
 
 ## The host's name
 

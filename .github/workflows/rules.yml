@@ -29,8 +29,8 @@ jobs:
       # Each pin runs past 100 columns, as the comment that names its version stays on its uses:
       # line, where the toolkit's tools/pin reads it.
       # yamllint disable-line rule:line-length
-      - uses: zadykian/toolkit/actions/atomic-commits@1b8bedd9b2b608fb777bdc388e93c099a650cfd0 # v8.0.0
+      - uses: zadykian/toolkit/actions/atomic-commits@5197b7ec0a2e18cd832cf4c26e2a3996cb7713b7 # v8.1.0
       # yamllint disable-line rule:line-length
-      - uses: zadykian/toolkit/actions/pr-description@1b8bedd9b2b608fb777bdc388e93c099a650cfd0 # v8.0.0
+      - uses: zadykian/toolkit/actions/pr-description@5197b7ec0a2e18cd832cf4c26e2a3996cb7713b7 # v8.1.0
       # yamllint disable-line rule:line-length
-      - uses: zadykian/toolkit/actions/banned-terms@1b8bedd9b2b608fb777bdc388e93c099a650cfd0 # v8.0.0
+      - uses: zadykian/toolkit/actions/banned-terms@5197b7ec0a2e18cd832cf4c26e2a3996cb7713b7 # v8.1.0
