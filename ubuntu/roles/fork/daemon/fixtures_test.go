@@ -18,14 +18,14 @@ type held struct {
 // incusList is the output of incus list for the instances.
 func incusList(t *testing.T, all ...held) []byte {
 	t.Helper()
-	var out []map[string]any
+	var out []Instance
 	for _, h := range all {
 		config := map[string]string{}
 		if h.id != 0 {
 			config[KeyID] = strconv.Itoa(h.id)
 		}
 		if h.parent != "" {
-			config[KeyParent] = h.parent
+			config[KeyParent], config[KeyBorn] = h.parent, "2026-12-01T10:00:00Z"
 		}
 		if h.label != "" {
 			config[KeyLabel] = h.label
@@ -38,13 +38,9 @@ func incusList(t *testing.T, all ...held) []byte {
 		if status == "" {
 			status = "Running"
 		}
-		out = append(out, map[string]any{"name": h.name, "status": status, "profiles": []string{"ws"}, "config": config})
+		out = append(out, Instance{Name: h.name, Status: status, Profiles: []string{"ws"}, Config: config})
 	}
-	data, err := json.Marshal(out)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data
+	return instanceList(t, out...)
 }
 
 // family is two guests, each with forks: a holds a-1, which holds a-1-1, and a-2; b holds b-1.

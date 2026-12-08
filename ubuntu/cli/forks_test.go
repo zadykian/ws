@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -69,19 +71,37 @@ func runForks(t *testing.T, socket string, args ...string) (string, error) {
 	return out.String(), err
 }
 
+// The service takes the bridge and the listed guests' addresses, so that no fork's start gives one
+// of them.
+func TestForksServePassesBridgeAndReserved(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(`WS_INCUS_BRIDGE_ADDRESS: 10.100.4.1/22
+WS_SLOT: 9
+WS_INCUS_GUESTS:
+  - {name: lab, address: 10.100.4.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: build, address: 10.100.4.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
+`)
+	got, err := forksLimits(enginecli.Env{Machine: m})(t.Context())
+	want := []netip.Addr{netip.MustParseAddr("10.100.4.10"), netip.MustParseAddr("10.100.4.11")}
+	if err != nil || got.Bridge != netip.MustParsePrefix("10.100.4.1/22") || !reflect.DeepEqual(got.Reserved, want) {
+		t.Errorf("limits = %+v, %v", got, err)
+	}
+}
+
 // The service's limits are WS_FORKS in the host's file, and its defaults where the file is missing.
 func TestForksServeUsesTheValues(t *testing.T) {
 	m := effecttest.NewMachine()
 	load := forksLimits(enginecli.Env{Machine: m})
 	got, err := load(t.Context())
-	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour}
-	if err != nil || got != want {
+	bridge := netip.MustParsePrefix("10.100.0.1/24")
+	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge}
+	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("defaults = %+v, %v, want %+v", got, err, want)
 	}
 	m.Files[hostVars] = []byte("WS_FORKS: {running: 2, total: 5, depth: 2, idle: 30m, keep: 2d}\n")
 	got, err = load(t.Context())
-	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour}
-	if err != nil || got != want {
+	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour, Bridge: bridge}
+	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("the file = %+v, %v, want %+v", got, err, want)
 	}
 	m.Files[hostVars] = []byte("WS_FORKS: {running: 9, total: 5}\n")
@@ -121,17 +141,23 @@ func TestForksReloadCheckExitsWhereAGuestHasNoListener(t *testing.T) {
 	}
 }
 
-// The unit's check fails where the service holds other bounds than the file's, as a changed
-// WS_FORKS reaches the service by the unit's run.
+// The unit's check fails where the service holds other bounds or addresses than the file's. A
+// changed WS_FORKS, bridge or guest's address reaches the service by the unit's run.
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
-	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour}.Wire()
-	other := same
+	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
+		Bridge: netip.MustParsePrefix("10.100.0.1/24")}.Wire()
+	other, bridge, reserved := same, same, same
 	other.Running = 4
-	for limits, want := range map[wire.Limits]bool{same: false, other: true} {
-		sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Limits: limits, Listeners: []string{"lab"}}))
+	bridge.Bridge = "10.100.4.1/22"
+	reserved.Reserved = []string{"10.100.0.10"}
+	for _, tc := range []struct {
+		limits wire.Limits
+		want   bool
+	}{{same, false}, {other, true}, {bridge, true}, {reserved, true}} {
+		sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Limits: tc.limits, Listeners: []string{"lab"}}))
 		_, err := runForks(t, sock, "reload", "--check")
-		if (err != nil) != want {
-			t.Errorf("limits %+v: err = %v, want a failure: %v", limits, err, want)
+		if (err != nil) != tc.want {
+			t.Errorf("limits %+v: err = %v, want a failure: %v", tc.limits, err, tc.want)
 		}
 	}
 }

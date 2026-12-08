@@ -17,6 +17,8 @@ type Node struct {
 	Name   string
 	Status string
 	State  State
+	// Devices are the instance's own, which a fork's copy lays its keys over.
+	Devices map[string]map[string]string
 }
 
 // Tree is the instances and the parents that their keys name, read at one time. A walk down never
@@ -30,7 +32,7 @@ type Tree struct {
 func NewTree(all []Instance) *Tree {
 	t := &Tree{nodes: map[string]Node{}, children: map[string][]string{}}
 	for _, i := range all {
-		t.nodes[i.Name] = Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config)}
+		t.nodes[i.Name] = Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config), Devices: i.Devices}
 	}
 	for _, name := range t.Names() {
 		if p := t.nodes[name].State.Parent; p != "" {
@@ -80,6 +82,29 @@ func (t *Tree) Subtree(name string) []string {
 	}
 	return out
 }
+
+// Resolve returns the name that word stands for, to the caller. Where word names no fork below it,
+// that is the nearest fork below it whose label is word, then by name. Labels are unique among one
+// parent's forks alone, and root has no subtree, so for root word stands for itself. An unlabelled
+// fork's label is empty, so an empty word stands for itself too.
+func (t *Tree) Resolve(c Caller, word string) string {
+	if c.Root || word == "" {
+		return word
+	}
+	below := t.Subtree(c.Name)
+	if slices.Contains(below, word) {
+		return word
+	}
+	for _, name := range below {
+		if t.nodes[name].State.Label == word {
+			return name
+		}
+	}
+	return word
+}
+
+// Children returns the forks made from name, by name.
+func (t *Tree) Children(name string) []string { return slices.Clone(t.children[name]) }
 
 // Forks returns every fork's name, orphans too, by depth and by name.
 func (t *Tree) Forks() []string {

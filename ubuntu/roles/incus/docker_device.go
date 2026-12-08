@@ -1,8 +1,10 @@
 package incus
 
+import "github.com/zadykian/ws/ubuntu/handles"
+
 // DockerDevice is the instance's device that mounts the Docker volume, and DockerPath the mount.
 const (
-	DockerDevice = "docker"
+	DockerDevice = handles.DockerDevice
 	DockerPath   = "/var/lib/docker"
 )
 
