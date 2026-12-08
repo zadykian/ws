@@ -2,11 +2,10 @@
 
 The `fork` role runs the host's one service of forks, `ws-forks.service`. A fork is a copy-on-write
 clone of a guest, in which one agent session works. The service lists forks, holds their bounds,
-makes them, runs commands in them, removes them and keeps the host's semaphores.
-The role is the units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and
-`mise.guest.toml` ([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`,
-which runs `ws ubuntu guest fork run`. Its Go is in `wire`, `daemon` and `client`, and its
-commands are `ws ubuntu host forks`, `ws ubuntu guest fork` and `ws ubuntu guest sem`.
+makes them, runs commands in them, removes them and keeps the host's semaphores. The role is the
+units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and `mise.guest.toml`
+([The frame](../frame/README.md)), and the guest's file `/usr/local/bin/fork`. Its Go is in `wire`,
+`daemon` and `client`, and [The commands](#the-commands) lists its commands.
 
 | Unit | What it does |
 | --- | --- |
@@ -16,22 +15,20 @@ commands are `ws ubuntu host forks`, `ws ubuntu guest fork` and `ws ubuntu guest
 
 ## The service
 
-`ws ubuntu host forks serve` listens by itself, with `net.Listen`, as a socket unit cannot add a
-listener to a service that runs, and a fork's directory exists only as the service makes it. The
-service listens at `fork.sock` in each guest's directory of sockets. The socket is `0666`, in a
-`0710` directory that the guest's id alone passes
-([A guest's directory](../incus/handles.md#a-guests-directory)). It listens at
+`ws ubuntu host forks serve` listens by itself, as a socket unit cannot add a listener to a service
+that runs, and a fork's directory exists only as the service makes it. The service listens at
+`fork.sock` in each guest's directory of sockets, at `0666`, in a `0710` directory that the guest's
+id alone passes ([A guest's directory](../incus/handles.md#a-guests-directory)). It listens at
 `/run/ws/forks-root.sock` too, root's and `0600`, for the host's own commands. A restart of the
-service cuts each connection, and a client dials once. The unit is `Type=notify`: the service says it
-is ready after its first reconcile, so a restart returns once the sockets are there.
+service cuts each connection, and a client dials once. The unit is `Type=notify`: the service
+signals readiness after its first reconcile, so a restart returns once the sockets are there.
 
 The caller is the listener that took the connection, never a field of the request. The service
 reads the instances of `incus list --format json`, which it keeps for 2 seconds, and the keys
 `user.ws.*` of each. A guest reaches the forks below it. A name that is foreign, a sibling's, a
 parent's, the caller's own where the operation takes none, or missing fails alike with `not-found`:
-no name leaks. A fork whose parent is gone is an orphan, which the host's root alone sees.
-
-Each operation names the scope it reaches, and one check, `Handle`, runs before its code.
+no name leaks. A fork whose parent is gone is an orphan, which the host's root alone sees. Each
+operation names the scope it reaches, and one check, `Handle`, runs before its code.
 
 ### Starts that Incus makes
 
@@ -53,11 +50,10 @@ that a guest launched during the copy takes another. It takes the parent's limit
 unreserved, empty Docker volume of the parent's size. A clone keeps its parent's machine-id, so
 the service writes a new one before the first start. `create` leaves the fork stopped.
 
-A create that fails at any step leaves no instance, volume, directory or listener. Its undo checks
-that the instance of the fork's name holds the fork's id and parent, and touches nothing of an
-instance that does not. The fork's birth, `user.ws.born`, is the create's last write: at its start,
-the service removes each fork with none, whose create a stop or a crash left halfway. It also
-deletes each fork's Docker volume that has no instance.
+A create that fails at any step leaves no instance, volume, directory or listener. Its undo touches
+only an instance of the fork's name that holds the fork's id and parent. The fork's birth,
+`user.ws.born`, is the create's last write. As the service starts, it removes each fork with none,
+whose create a stop or a crash left halfway, and each fork's Docker volume that has no instance.
 
 A label held by one of the caller's own forks returns that fork. A label stands where a name does,
 in every operation: a word that names no fork below the caller is the label of the nearest one
@@ -123,24 +119,21 @@ removal takes the devices first, then the mount, as a bind in an ancestor keeps 
 ## The guard
 
 A fork's work leaves it by its own push alone, so the guard asks what a fork holds that its birth
-did not, before the fork goes. It reads, by git run in the fork, each repository that a directory
-of `user.ws.dirs` sits in. A commit guards the fork where no remote-tracking ref holds it and no
-reflog held it at the fork's birth, `user.ws.born`: on a branch, a tag, a stash or `HEAD`. So does
-a path that `git status` names, an untracked one too, whose ctime is past the birth's second. The
-birth holds whole seconds and the copy follows it, so a change in that second is the parent's. A
-path that is gone reads by its nearest directory's. So a parent's dirty tree and the unpushed
-commits that its reflogs held guard no fork. A tag keeps no reflog, and gc expires a reflog's
-entries after 90 days. So a parent's commit that only a tag or such a branch holds guards each of
-its forks. A create at its total removes none of them, and `remove` does by `--force` alone.
+did not, before the fork goes. It reads, by git run in the fork, each repository that a directory of
+`user.ws.dirs` sits in. A commit guards the fork where no remote-tracking ref holds it and no reflog
+held it at the fork's birth, `user.ws.born`: on a branch, a tag, a stash or `HEAD`. So does a path
+that `git status` names, an untracked one too, whose ctime is past the birth's second. The birth
+holds whole seconds and the copy follows it, so a change in that second is the parent's. A path that
+is gone reads by its nearest directory's. So a parent's dirty tree and the unpushed commits that its
+reflogs held guard no fork. A tag keeps no reflog, and gc expires a reflog's entries after 90 days.
+So a parent's commit that only a tag or such a branch holds guards each of its forks. The guard sees
+no repository that no command started in, no file outside git, and no file ignored by git. A ctime
+set back, as a clock moved back would, hides a path.
 
 A running fork is checked when asked. Each stop of the service's keeps the answer in
-`user.ws.guard`, and stamps `user.ws.stopped`; each start stamps `user.ws.started`. A stopped
-fork's answer holds where it postdates the last start and the service stopped the fork since. A
-fork that ran or stopped outside the service, or whose check failed, is unchecked, which is not
-clean.
-
-The guard sees no repository that no command started in, no file outside git, and no file
-ignored by git. A ctime set back, as a clock moved back would, hides a path.
+`user.ws.guard`, and stamps `user.ws.stopped`; each start stamps `user.ws.started`. A stopped fork's
+answer holds where it postdates the last start and the service stopped the fork since. A fork that
+ran or stopped outside the service, or whose check failed, is unchecked, which is not clean.
 
 ## Exec
 
@@ -181,15 +174,14 @@ Host main-3
 
 ## Remove
 
-`remove` takes a fork below the caller, by its name or its label, with its volumes and the parts'
-hooks, the last part's first. [The guard](#the-guard) refuses a fork that holds work, or that it
-could not check, with exit 3 and the repositories it names. `--force` removes it all the same. A
-fork with forks of its own needs `--tree`, which removes the subtree, the deepest first. One fork
-with work refuses the whole subtree, and none goes. A stopped fork that is unchecked is started
-within `WS_FORKS` running, then stopped, so that its stop checks it. While a removal runs, the
-forks' creates and an exec's start of one wait, and the start fails once the fork is gone. The
-forks count against `WS_FORKS` total until the guard lets them go. A create with the label of one
-then fails until the removal ends.
+`remove` takes a fork below the caller with its volumes and the parts' hooks, the last part's first.
+[The guard](#the-guard) refuses a fork that holds work, or that it could not check, with exit 3 and
+the repositories it names. `--force` removes it all the same. A fork with forks of its own needs
+`--tree`, which removes the subtree, the deepest first. One fork with work refuses the whole
+subtree, and none goes. A stopped fork that is unchecked is started within `WS_FORKS` running, then
+stopped, so that its stop checks it. While a removal runs, the forks' creates and an exec's start of
+one wait, and the start fails once the fork is gone. The forks count against `WS_FORKS` total until
+the guard lets them go. A create with the label of one then fails until the removal ends.
 `fork run --rm` asks no guard, and holds the fork as `remove` does.
 
 A daily timer runs `prune`, root's alone. It removes each fork that the service stopped longer than
@@ -202,15 +194,14 @@ host's ws reaches it.
 
 ## The protocol
 
-A call is one connection: a request frame, any notes, then one reply or one fail. A frame is a
-type byte, a length of 4 bytes, big-endian, and the payload. The length is checked against the
-frame's bound before a byte of the payload is read, so a frame past it closes the connection. The
-request is 256 KiB at most, and a reply 4 MiB. JSON payloads refuse a key that the type lacks. An
-exec's frames are `0x10` to `0x16`: `In`, `InEnd` and `Size` from the client, then `Started`, `Out`
-and `Err` from the service, 32 KiB each at most. `Ended` comes before a removal, so that the client
-gives its terminal back while the fork goes. `0x20` to `0x2f` are the semaphores': `0x20`,
-`Granted`, says that the caller holds a slot.
-No promise holds across versions: the host and its guests run one build.
+A call is one connection: a request frame, any notes, then one reply or one fail. A frame is a type
+byte, a length of 4 bytes, big-endian, and the payload. A frame whose length passes its bound closes
+the connection before a byte of its payload is read. The request is 256 KiB at most, and a reply 4
+MiB. JSON payloads refuse a key that the type lacks. An exec's frames are `0x10` to `0x16`: `In`,
+`InEnd` and `Size` from the client, then `Started`, `Out` and `Err` from the service, 32 KiB each at
+most. `Ended` comes before a removal, so that the client gives its terminal back while the fork
+goes. `0x20` to `0x2f` are the semaphores': `0x20`, `Granted`, says that the caller holds a slot. No
+promise holds across versions: the host and its guests run one build.
 
 ## WS_FORKS
 
@@ -234,28 +225,24 @@ semaphores, which the service holds for every guest and fork of the host, as `WS
 WS_SEMAPHORES: {itest: 2, build: 4}
 ```
 
-A name is up to 32 lower-case letters, digits and dashes, a letter first, and a count takes 1 to
-1024. The map is empty by default. `sem.run` asks for a slot of a name, and its caller waits in line,
-first come first served. While it waits, notes name the holders and count the waiters ahead. **The lease
-is the connection:** the slot is held while the connection stays open, so a client's exit, crash
-or kill frees it, as does a fork's stop. A semaphore is not reentrant: a caller that holds a name
-of count 1 and asks for it again waits on itself. A name that `WS_SEMAPHORES` lacks fails with
-`sem-unknown`, exit 70, and holds nothing. Each lease is one connection of the 64 that a guest's
-subtree holds.
+A name is up to 32 lower-case letters, digits and dashes, a letter first, and a count is 1 to 1024.
+The map is empty by default. `sem.run` asks for a slot of a name, and its caller waits in line,
+first come first served. While it waits, notes name the holders and count the waiters ahead. **The
+lease is the connection:** the slot is held while the connection is open, so a client's exit, crash
+or kill frees it, as does a fork's stop. A semaphore is not reentrant: a holder of a name of count 1
+that asks for it again waits on itself. A name that `WS_SEMAPHORES` lacks fails with `sem-unknown`,
+exit 70, and holds nothing. Each lease takes one of the 64 connections of a guest's subtree.
 
 `reload` reads the counts again, for the leases taken after it. A lowered count keeps its holders,
-and grants no slot until they fall below it. A name that goes keeps its holders until they end,
-and its waiters fail as for a name unknown. A restart of the service drops every lease.
-`sem.list` shows each name's holders and waiters, by name, host-wide. Semaphores are opt-in: ws
-takes none of its own, and enforces none. They hold no weight, as each caller would guess its own.
+and grants no slot until they fall below it. A name that goes keeps its holders until they end, and
+its waiters fail as for a name unknown. A restart of the service drops every lease. Semaphores are
+opt-in: ws takes and enforces none. They hold no weight, as each caller would guess its own.
 
-`ws ubuntu guest sem run NAME -- CMD` takes the slot, then runs CMD in the guest with ws's
-streams, standard input through a pipe, and exits with CMD's code. HUP, INT or TERM to ws sends
+`ws ubuntu guest sem run` gives CMD ws's streams, stdin through a pipe. HUP, INT or TERM to ws sends
 CMD's own process SIGTERM, not its children, then SIGKILL where it still runs 3 seconds later. The
-slot goes once CMD has ended. A kill or a crash of ws frees the slot at once, and CMD runs on
-outside the count. A guest has a host, so a missing handle or a service that does not answer fails,
-and CMD does not run. Where the service restarts under CMD, ws warns once on standard error and lets
-CMD finish outside the count.
+slot goes once CMD ends. A guest has a host, so a missing handle or a service that does not answer
+fails, and CMD does not run. A kill or a crash of ws, or a restart of the service under CMD, frees
+the slot at once, and CMD runs on outside the count. ws warns of such a restart once on stderr.
 
 ## The commands
 
@@ -272,7 +259,7 @@ CMD finish outside the count.
 | `ws ubuntu guest fork remove NAME [--force] [--tree]` | Removes a fork below the guest, by its name or its label, where it holds no work. |
 | `ws ubuntu guest fork start NAME...`, `stop NAME... [--force]` | Starts forks below the guest, or stops them, by their names or their labels. |
 | `ws ubuntu guest sem run NAME -- CMD...` | Waits for a slot of NAME, runs CMD in the guest while it holds it, and exits with CMD's code. |
-| `ws ubuntu guest sem list` | Each semaphore's count, and its holders and waiters of every guest and fork. |
+| `ws ubuntu guest sem list` | Asks `sem.list` for each semaphore's count, and its holders and waiters of every guest and fork, by name. |
 
 A line of `list` is the name, the parent, the label, the state and the first directory. A dash
 stands for what is empty and a `?` for a control character, as a guest chose the label and the
