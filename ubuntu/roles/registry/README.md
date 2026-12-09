@@ -100,15 +100,16 @@ and a full dataset refuses one.
 ## The wipe
 
 A registry keeps no time of use, and its garbage collection wants it read-only, so a full dataset is
-emptied whole. `ws-registry-wipe.timer` runs `ws ubuntu host registry wipe` 15 minutes after the boot
-and every 15 minutes after its last run. The command reads the bytes that each of `ws/registry/cache`
-and `ws/registry/mirrors` refers to against its `refquota`. Its `used` would hold the reservation,
-which is the quota whole. A dataset past 80% has its units stopped, as a registry keeps descriptors
-in memory, and what is below its mount removed, the mount kept. Then the units start, even where
-the removal failed. The builds after a wipe are cold, and a mirror pulls again from its registry.
-A wipe waits for no transfer: a push or a pull in flight through a unit that it stops fails.
-A run by hand wipes only past the mark, as the timer does. It takes the mirrors' units from
-`mirrors.toml`, as setup last wrote it, so an edit of the list changes nothing before setup.
+emptied whole. `ws-registry-wipe.timer` runs `ws ubuntu host registry wipe` 15 minutes after the
+timer starts, at the boot or by setup, and every 15 minutes after its last run. The command reads
+the bytes that each of `ws/registry/cache` and `ws/registry/mirrors` refers to against its
+`refquota`. Its `used` would hold the reservation, which is the quota whole. A dataset past 80% has
+its units stopped, as a registry keeps descriptors in memory, and what is below its mount removed,
+the mount kept. Then the units start, even where the removal failed. The builds after a wipe are
+cold, and a mirror pulls again from its registry. A wipe waits for no transfer: a push or a pull in
+flight through a unit that it stops fails. A run by hand wipes only past the mark, as the timer
+does. It takes the mirrors' units from `mirrors.toml`, as setup last wrote it, so an edit of the
+list changes nothing before setup.
 
 A dataset passes 80% during a build, and a full one fails each push until the next run, so the
 period is 15 minutes. The wipe is by size, never by age: the registry has no clock of use to read.

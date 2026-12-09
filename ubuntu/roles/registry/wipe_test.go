@@ -165,11 +165,11 @@ func TestWipeStartsTheUnitAfterAFailedRemoval(t *testing.T) {
 	}
 }
 
-// The timer runs the wipe each 15 minutes from the boot, and its service runs the command that wipes
-// only past the mark.
+// The timer runs the wipe each 15 minutes from its start, and its service runs the command that
+// wipes only past the mark. No OnBootSec: one already past as setup starts the timer elapses at once.
 func TestWipeTimerRunsTheCommandEvery15Minutes(t *testing.T) {
 	for file, wants := range map[string][]string{
-		"ws-registry-wipe.timer":   {"\nOnBootSec=15min\n", "\nOnUnitActiveSec=15min\n", "\nWantedBy=timers.target\n"},
+		"ws-registry-wipe.timer":   {"\nOnActiveSec=15min\n", "\nOnUnitActiveSec=15min\n", "\nWantedBy=timers.target\n"},
 		"ws-registry-wipe.service": {"\nType=oneshot\n", "\nExecStart=/usr/local/bin/ws ubuntu host registry wipe\n"},
 	} {
 		data, err := fs.ReadFile(os.DirFS("files"), file)
