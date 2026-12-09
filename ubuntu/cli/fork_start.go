@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -40,7 +41,7 @@ func forkStop(p enginecli.Env, socket string) *cobra.Command {
 		Use:   "stop NAME... [--force]",
 		Short: "stop forks below this guest, by their names or their labels",
 		Long: "Stops each fork that runs. A fork where a command of fork exec or fork run still runs, a " +
-			"detached one too, is not stopped: on a terminal ws asks first, and off one it goes on to the next fork, then fails with exit 4. " +
+			"detached one too, is not stopped: on a terminal ws asks first, and off one it goes on to the next fork, then fails with exit " + strconv.Itoa(wire.ExitRunning) + ". " +
 			"--force stops it all the same, which ends its commands.",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error { return stopForks(c, p, socket, args, force) },
@@ -69,7 +70,7 @@ func stopForks(c *cobra.Command, p enginecli.Env, socket string, names []string,
 // stopEach stops each fork in turn, and prints it. Where a command still runs in one, it asks on a
 // terminal before it stops the fork all the same. Off one it goes on past the fork, as an agent has
 // no terminal, and past any other failure too. It fails once at the end, naming each failure: with
-// exit 4 where each was a refusal, else with the first other one's code. A fork of a list that went
+// wire.ExitRunning where each was a refusal, else with the first other one's code. A fork of a list that went
 // since counts as stopped, as a sweep or a removal may take it meanwhile.
 func stopEach(c *cobra.Command, p enginecli.Env, socket string, names []string, force, listed bool) error {
 	in := bufio.NewReader(c.InOrStdin())
