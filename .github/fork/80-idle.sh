@@ -68,7 +68,7 @@ must "the fork with a detached process still runs" is "$i3" RUNNING
 
 must "i3's ws turns to another" call incus exec "$i3" -- cp /bin/true /usr/local/bin/ws
 must "a reload pushes the host's ws into the running fork" host_forks reload
-must "i3 holds the host's ws again within a minute" within 60 same_ws "$i3"
+must "i3 holds the host's ws again within a minute" waits 60 same_ws "$i3"
 must "stopped i2's ws turns to another" call incus file push /bin/true "$i2/usr/local/bin/ws"
 must "fork start starts i2" boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork start "$i2"
 must "i2 holds the host's ws after its start" same_ws "$i2"
