@@ -32,12 +32,11 @@ type Exec struct {
 // Run runs e at the service at socket and returns the command's exit code. The terminal is raw from
 // the command's start to its end, and restored on every path. The call ends where ctx does.
 func Run(ctx context.Context, socket string, e Exec) (exit int, err error) {
-	req := e.Request
 	if e.Terminal != nil {
-		req.TTY = true
-		req.Rows, req.Cols, _ = e.Terminal.Size()
+		e.Request.TTY = true
+		e.Request.Rows, e.Request.Cols, _ = e.Terminal.Size()
 	}
-	conn, stop, err := openCall(ctx, socket, wire.OpExec, req)
+	conn, stop, err := openCall(ctx, socket, wire.OpExec, e.Request)
 	if err != nil {
 		return 0, err
 	}
@@ -158,8 +157,14 @@ func (s *session) stdin() {
 	}
 }
 
-// resizes sends the terminal's size as each change comes.
+// resizes sends the terminal's size as each change comes. A resize while the fork booted came before
+// Resizes subscribed, so a size other than the request's goes first.
 func (s *session) resizes(t Terminal, changes <-chan struct{}) {
+	if rows, cols, err := t.Size(); err == nil && (rows != s.e.Request.Rows || cols != s.e.Request.Cols) {
+		if s.send(wire.TypeSize, wire.SizePayload(rows, cols)) != nil {
+			return
+		}
+	}
 	for {
 		select {
 		case <-changes:
