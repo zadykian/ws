@@ -118,9 +118,9 @@ func (r Registry) check() error {
 	return nil
 }
 
-// Number returns the mirror's place among the ports, counted from 1, as its address holds it. A
-// mirror whose address is no mirror's gives 0.
-func (m Mirror) Number() int {
+// number returns the mirror's place among the ports, counted from 1, as its address in the last
+// run's file holds it. A mirror whose address is no mirror's gives 0.
+func (m Mirror) number() int {
 	port, ok := strings.CutPrefix(m.Address, "http://127.0.0.1:")
 	n, err := strconv.Atoi(port)
 	n -= handles.MirrorBase
@@ -130,24 +130,24 @@ func (m Mirror) Number() int {
 	return n
 }
 
-// File returns the mirrors as MirrorsFile holds them, in the list's order. A mirror that prev, the
-// file of the last run, holds, live or retired, keeps its address. A guest's Docker reads the address
-// from that file, so no guest finds another registry at a port that it holds. A new mirror takes the
-// lowest address that none holds, so that a first run gives the Nth mirror the Nth. Where none is
-// free, it takes the address retired first.
-func (r Registry) File(prev Mirrors) Mirrors {
+// File returns the mirrors as MirrorsFile holds them, in the list's order, and each one's number. A
+// mirror that prev, the file of the last run, holds, live or retired, keeps its address. A guest's
+// Docker reads the address from that file, so no guest finds another registry at a port that it
+// holds. A new mirror takes the lowest address that none holds, so that a first run gives the Nth
+// mirror the Nth. Where none is free, it takes the address retired first.
+func (r Registry) File(prev Mirrors) (Mirrors, []int) {
 	numbers := make([]int, len(r.Mirrors))
 	taken := map[int]bool{}
 	for i, name := range r.Mirrors {
 		for _, p := range slices.Concat(prev.Mirror, prev.Retired) {
-			if n := p.Number(); numbers[i] == 0 && p.Upstream == name && n > 0 && !taken[n] {
+			if n := p.number(); numbers[i] == 0 && p.Upstream == name && n > 0 && !taken[n] {
 				numbers[i], taken[n] = n, true
 			}
 		}
 	}
 	var f Mirrors
 	for _, p := range slices.Concat(prev.Retired, prev.Mirror) {
-		if n := p.Number(); n > 0 && !taken[n] && !slices.Contains(r.Mirrors, p.Upstream) {
+		if n := p.number(); n > 0 && !taken[n] && !slices.Contains(r.Mirrors, p.Upstream) {
 			f.Retired, taken[n] = append(f.Retired, p), true
 		}
 	}
@@ -158,12 +158,12 @@ func (r Registry) File(prev Mirrors) Mirrors {
 			case next <= handles.MaxMirrors && taken[next]:
 				next++
 			case next > handles.MaxMirrors && len(f.Retired) > 0:
-				numbers[i], f.Retired = f.Retired[0].Number(), f.Retired[1:]
+				numbers[i], f.Retired = f.Retired[0].number(), f.Retired[1:]
 			default:
 				numbers[i], taken[next] = next, true
 			}
 		}
 		f.Mirror = append(f.Mirror, Mirror{Upstream: name, Server: Remote(name), Address: "http://" + handles.MirrorAddr(numbers[i])})
 	}
-	return f
+	return f, numbers
 }

@@ -84,8 +84,9 @@ func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 		t.Errorf("changes %q, want %q", got, want)
 	}
 	var f values.Mirrors
-	if err := toml.Unmarshal(m.Files[values.MirrorsFile], &f); err != nil || !slices.Equal(f.Mirror, twoMirrors.File(values.Mirrors{}).Mirror) {
-		t.Errorf("the file holds %+v, %v; want %+v", f, err, twoMirrors.File(values.Mirrors{}))
+	named, _ := twoMirrors.File(values.Mirrors{})
+	if err := toml.Unmarshal(m.Files[values.MirrorsFile], &f); err != nil || !slices.Equal(f.Mirror, named.Mirror) {
+		t.Errorf("the file holds %+v, %v; want %+v", f, err, named)
 	}
 	rs, err = Instances(m, u, twoMirrors)
 	if err != nil {
@@ -217,7 +218,7 @@ func TestInstancesKeepThePortOfAMirrorThatStays(t *testing.T) {
 	}
 	got := resourcetest.Settle(t, rs)
 	var f values.Mirrors
-	if err := toml.Unmarshal(m.Files[values.MirrorsFile], &f); err != nil || len(f.Mirror) != 2 || f.Mirror[1].Upstream != "mcr.microsoft.com" || f.Mirror[1].Number() != 3 {
+	if err := toml.Unmarshal(m.Files[values.MirrorsFile], &f); err != nil || len(f.Mirror) != 2 || f.Mirror[1].Upstream != "mcr.microsoft.com" || f.Mirror[1].Address != "http://127.0.0.1:14403" {
 		t.Errorf("the file holds %+v, %v; want mcr.microsoft.com at 3", f, err)
 	}
 	if !strings.Contains(string(m.Files[ConfigFile("mcr.microsoft.com")]), "addr: 127.0.0.1:14403\n") {
