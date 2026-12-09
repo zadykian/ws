@@ -5,6 +5,12 @@ local ws = {}
 -- rexbin is the package's rex, which an action runs to read panes beyond its own session.
 local rexbin = "/usr/bin/rex"
 
+-- present is whether this machine has the package's rex: a guest has it, and the Mac lacks it.
+local present = io.open(rexbin)
+if present then
+    present:close()
+end
+
 -- last is the label of the session that the latest press made.
 local last = nil
 
@@ -42,8 +48,12 @@ function ws.dir(process)
 end
 
 -- guest raises where the pane of process is no guest's. A guest's Rex is root's alone, so its shell
--- is root's, and a key pressed in a Mac session makes nothing. An action that no pane runs passes.
+-- is root's, and a key pressed in a Mac session makes nothing. An action that no pane runs passes on
+-- a guest alone: on the Mac, its session would land on the Mac's own server.
 function ws.guest(process)
+    if process == nil and not present then
+        error("run this in a guest's session: on the Mac, an action that no pane runs has no guest")
+    end
     local child = process and process.child
     local uid = type(child) == "table" and tonumber(child.user_id)
     if uid and uid ~= 0 then
@@ -155,9 +165,7 @@ rex.bind("ctrl+cmd+n", "ws_forked_claude")
 
 -- The re-entry reads panes by the package's rex, which the Mac lacks. It walks a guest's server
 -- alone, so the Mac defines neither the action nor its key.
-local present = io.open(rexbin)
 if present then
-    present:close()
     -- The line of each forked pane that shows a shell is typed again, so one key follows a reboot.
     -- A label is left where any of its panes runs a program or fails its read, as its fork may be
     -- live. The first pane of each other label takes the line.
