@@ -28,6 +28,14 @@ unmounted() {
         waits 30 not_mounted "$1"
 }
 not_mounted() { ! findmnt "/var/lib/ws/forks/$1" >/dev/null; }
+# cleared holds where the host keeps neither a mount nor a directory of each fork.
+cleared() {
+    local f
+    for f; do
+        not_mounted "$f" || return 1
+        [ ! -e "/var/lib/ws/forks/$f" ] || return 1
+    done
+}
 # sees waits in the fork $1 for the root of the fork $2. Its exec starts a stopped fork first.
 sees() {
     boot incus exec ci -- /usr/local/bin/fork --name "$1" -- bash -c \
@@ -47,8 +55,8 @@ must "ci writes nothing in m1's root" call incus exec ci -- bash -c "test ! -w /
 must "m1 makes a fork of its own" boot incus exec "$a" -- /usr/local/bin/fork --name m11 -- true
 a1=$(child "$a")
 ids=$(for f in "$a" "$a1"; do echo "fork-$(($(incus config get "$f" user.ws.uid) - 900000))"; done)
-must "ci and m1 both see m1's fork" bash -c "timeout 60 incus exec ci -- test -d /forks/$a1/root &&
-    timeout 60 incus exec $a -- test -d /forks/$a1/root"
+must "ci sees m1's fork" call incus exec ci -- test -d "/forks/$a1/root"
+must "m1 sees its fork" call incus exec "$a" -- test -d "/forks/$a1/root"
 # shellcheck disable=SC2016 # the fork's shell expands the glob
 must "m1's fork sees no fork's root" call incus exec "$a1" -- bash -c 'for d in /forks/*/root; do [ ! -e "$d" ] || exit 1; done'
 must "a second fork m2 of ci runs true" boot incus exec ci -- /usr/local/bin/fork --name m2 -- true
@@ -64,8 +72,7 @@ must "m1, started again, sees its fork's root" sees m1 "$a1"
 must "the host keeps no mount of m1's fork's root" unmounted "$a1"
 must "m1 and its fork go" guest_fork remove --tree --force "$a"
 must "ci holds no device of either" none "$ids" incus config device list ci
-must "the host holds neither mount nor directory" bash -c "! findmnt /var/lib/ws/forks/$a >/dev/null &&
-    ! findmnt /var/lib/ws/forks/$a1 >/dev/null && [ ! -e /var/lib/ws/forks/$a ] && [ ! -e /var/lib/ws/forks/$a1 ]"
+must "the host holds neither mount nor directory" cleared "$a" "$a1"
 must "Incus holds neither fork" none "$a"$'\n'"$a1" incus list --format csv --columns n
 drop m2
 must "the plan is empty after the removal" host_plan

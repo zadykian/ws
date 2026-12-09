@@ -42,6 +42,10 @@ expect "a waits gives a slow probe its whole bound" \
     until [ "${EPOCHREALTIME#*.}" -gt 800000 ]; do sleep 0.01; done
     start=${EPOCHREALTIME/./}
     ! waits 2 slow && [ $((${EPOCHREALTIME/./} - start)) -ge 2000000 ] && echo whole' $'whole\nexit 0'
+expect "an empty fails where its command fails" \
+    'must "a case" empty false' $'::error::a case\nexit 1'
+expect "an empty fails where its command prints" \
+    'must "a case" empty echo a' $'::error::a case\nexit 1'
 
 # Stand-ins for incus and zfs. Each prints its call, so that the steps' order shows. incus lists the
 # snapshots in HELD, and zfs fails on a snapshot's name.
