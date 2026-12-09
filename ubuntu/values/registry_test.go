@@ -100,7 +100,7 @@ func TestRemoteOfDockerHub(t *testing.T) {
 
 // The file holds the Nth mirror at the Nth port, with its upstream as the fallback.
 func TestRegistryFileNamesEachMirrorAtItsPort(t *testing.T) {
-	f := Registry{Mirrors: []string{"docker.io", "ghcr.io"}}.File(Mirrors{})
+	f, _ := Registry{Mirrors: []string{"docker.io", "ghcr.io"}}.File(Mirrors{})
 	want := []Mirror{
 		{Upstream: "docker.io", Server: "https://registry-1.docker.io", Address: "http://127.0.0.1:14401"},
 		{Upstream: "ghcr.io", Server: "https://ghcr.io", Address: "http://127.0.0.1:14402"},
@@ -121,7 +121,7 @@ func TestRegistryTakesTheLargestSizeThatFits(t *testing.T) {
 // A mirror that the last run named keeps its address where the list drops or reorders others. A new
 // mirror takes the lowest address that no mirror, live or dropped, holds.
 func TestRegistryFileKeepsTheAddressOfAMirror(t *testing.T) {
-	prev := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
+	prev, _ := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
 	for _, tt := range []struct {
 		list []string
 		want map[string]int
@@ -131,13 +131,13 @@ func TestRegistryFileKeepsTheAddressOfAMirror(t *testing.T) {
 		{[]string{"quay.io", "docker.io", "mcr.microsoft.com"}, map[string]int{"quay.io": 4, "docker.io": 1, "mcr.microsoft.com": 3}},
 		{[]string{"ghcr.io", "quay.io", "docker.io", "mcr.microsoft.com", "k8s.io"}, map[string]int{"ghcr.io": 2, "docker.io": 1, "mcr.microsoft.com": 3, "quay.io": 4, "k8s.io": 5}},
 	} {
-		f := Registry{Mirrors: tt.list}.File(prev)
+		f, numbers := Registry{Mirrors: tt.list}.File(prev)
 		if len(f.Mirror) != len(tt.list) {
 			t.Fatalf("%v: File holds %d mirrors", tt.list, len(f.Mirror))
 		}
 		for i, m := range f.Mirror {
-			if m.Upstream != tt.list[i] || m.Number() != tt.want[m.Upstream] {
-				t.Errorf("%v: mirror %d = %s at %d, want %s at %d", tt.list, i, m.Upstream, m.Number(), tt.list[i], tt.want[tt.list[i]])
+			if m.Upstream != tt.list[i] || numbers[i] != tt.want[m.Upstream] || m.number() != numbers[i] {
+				t.Errorf("%v: mirror %d = %s at %d, %s, want %s at %d", tt.list, i, m.Upstream, numbers[i], m.Address, tt.list[i], tt.want[tt.list[i]])
 			}
 		}
 	}
@@ -151,10 +151,10 @@ func TestRegistryFileReplacesAnAddressThatIsNoMirrors(t *testing.T) {
 		{Upstream: "quay.io", Address: "http://127.0.0.1:14400"},
 		{Upstream: "mcr.microsoft.com", Address: "http://10.0.0.5:14402"},
 	}}
-	f := Registry{Mirrors: []string{"docker.io", "ghcr.io", "quay.io", "mcr.microsoft.com"}}.File(prev)
-	for i, m := range f.Mirror {
-		if m.Number() != i+1 {
-			t.Errorf("%s at %d, want %d", m.Upstream, m.Number(), i+1)
+	_, numbers := Registry{Mirrors: []string{"docker.io", "ghcr.io", "quay.io", "mcr.microsoft.com"}}.File(prev)
+	for i, n := range numbers {
+		if n != i+1 {
+			t.Errorf("mirror %d at %d, want %d", i, n, i+1)
 		}
 	}
 }
@@ -163,14 +163,14 @@ func TestRegistryFileReplacesAnAddressThatIsNoMirrors(t *testing.T) {
 // A new mirror at that port would take the fork's pulls of the dropped one. A mirror listed again
 // takes its number back.
 func TestRegistryFileKeepsTheNumberOfADroppedMirror(t *testing.T) {
-	prev := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
-	f := Registry{Mirrors: []string{"ghcr.io", "mcr.microsoft.com", "quay.io"}}.File(prev)
-	if n := f.Mirror[2].Number(); n != 4 {
-		t.Errorf("quay.io at %d, want 4, as 1 was docker.io's", n)
+	prev, _ := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
+	f, numbers := Registry{Mirrors: []string{"ghcr.io", "mcr.microsoft.com", "quay.io"}}.File(prev)
+	if numbers[2] != 4 {
+		t.Errorf("quay.io at %d, want 4, as 1 was docker.io's", numbers[2])
 	}
-	f = Registry{Mirrors: []string{"ghcr.io", "quay.io", "docker.io"}}.File(f)
-	if n := f.Mirror[2].Number(); n != 1 {
-		t.Errorf("docker.io listed again at %d, want its 1", n)
+	_, numbers = Registry{Mirrors: []string{"ghcr.io", "quay.io", "docker.io"}}.File(f)
+	if numbers[2] != 1 {
+		t.Errorf("docker.io listed again at %d, want its 1", numbers[2])
 	}
 }
 
@@ -181,11 +181,11 @@ func TestRegistryFileTakesTheNumberDroppedFirstWhereNoneIsFree(t *testing.T) {
 	for i := 1; i <= handles.MaxMirrors; i++ {
 		names = append(names, fmt.Sprintf("r%d.io", i))
 	}
-	f := Registry{Mirrors: names}.File(Mirrors{})
-	f = Registry{Mirrors: slices.Concat(names[:1], names[2:])}.File(f)
-	f = Registry{Mirrors: names[2:]}.File(f)
-	f = Registry{Mirrors: slices.Concat(names[2:], []string{"a.io"})}.File(f)
-	if n := f.Mirror[len(f.Mirror)-1].Number(); n != 2 {
-		t.Errorf("a.io at %d, want 2, r2.io's, as the list dropped it first", n)
+	f, _ := Registry{Mirrors: names}.File(Mirrors{})
+	f, _ = Registry{Mirrors: slices.Concat(names[:1], names[2:])}.File(f)
+	f, _ = Registry{Mirrors: names[2:]}.File(f)
+	_, numbers := Registry{Mirrors: slices.Concat(names[2:], []string{"a.io"})}.File(f)
+	if numbers[len(numbers)-1] != 2 {
+		t.Errorf("a.io at %d, want 2, r2.io's, as the list dropped it first", numbers[len(numbers)-1])
 	}
 }

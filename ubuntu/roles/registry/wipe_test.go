@@ -52,7 +52,7 @@ func zfsHolds(cache, mirrors string) *effecttest.Machine {
 	return m
 }
 
-var twoFile = values.Registry{Mirrors: []string{"docker.io", "ghcr.io"}}.File(values.Mirrors{})
+var twoFile, _ = values.Registry{Mirrors: []string{"docker.io", "ghcr.io"}}.File(values.Mirrors{})
 
 func wipe(m *effecttest.Machine, targets []Target, log *[]string) (*effecttest.Out, error) {
 	out := &effecttest.Out{}

@@ -40,7 +40,7 @@ func Service(name string) string { return instances + name + ".service" }
 // that does not run. The parts are one resource, whose plan reads them all before one is applied,
 // so that a changed config is still due as its unit plans.
 func Instances(m effect.Machine, u effect.Units, reg values.Registry) ([]resource.Resource, error) {
-	named, err := Ports(m, reg)
+	named, numbers, err := Ports(m, reg)
 	if err != nil {
 		return nil, err
 	}
@@ -59,8 +59,8 @@ func Instances(m effect.Machine, u effect.Units, reg values.Registry) ([]resourc
 	rs = append(rs, cache, file.Dir{M: m, Path: dropInDir, Mode: 0o755, CreateOnly: true}, dropIn,
 		systemd.DaemonReload{U: u, Watch: []resource.Resource{dropIn}},
 		systemd.Unit{M: m, U: u, Name: Service(CacheName), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{cache, dropIn}})
-	for _, mir := range named.Mirror {
-		conf := file.File{M: m, Path: ConfigFile(mir.Upstream), Mode: 0o644, Content: Config(mir.Upstream, mir.Number())}
+	for i, mir := range named.Mirror {
+		conf := file.File{M: m, Path: ConfigFile(mir.Upstream), Mode: 0o644, Content: Config(mir.Upstream, numbers[i])}
 		rs = append(rs, conf, systemd.Unit{M: m, U: u, Name: Service(mir.Upstream), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{conf}})
 	}
 	text, err := toml.Marshal(named)
@@ -71,15 +71,16 @@ func Instances(m effect.Machine, u effect.Units, reg values.Registry) ([]resourc
 	return []resource.Resource{resource.Joined(append(rs, file.File{M: m, Path: values.MirrorsFile, Mode: 0o644, Content: content}))}, nil
 }
 
-// Ports returns the file that names the mirrors as the next run writes it. A mirror that the file
-// there holds keeps its port, so that no guest, whose Docker reads the file's last push, finds
-// another registry at it.
-func Ports(m effect.Machine, reg values.Registry) (values.Mirrors, error) {
+// Ports returns the file that names the mirrors as the next run writes it, and each mirror's
+// number. A mirror that the file there holds keeps its port, so that no guest, whose Docker reads
+// the file's last push, finds another registry at it.
+func Ports(m effect.Machine, reg values.Registry) (values.Mirrors, []int, error) {
 	prev, err := values.ReadMirrors(m)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return prev, err
+		return prev, nil, err
 	}
-	return reg.File(prev), nil
+	named, numbers := reg.File(prev)
+	return named, numbers, nil
 }
 
 // goneMirrors are the upstreams that a config, an enabled unit or a directory of data holds, and the

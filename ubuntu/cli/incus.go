@@ -115,13 +115,13 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 // registryHandles returns the handle of the build cache, then of each mirror of reg at the port that
 // the mirror's unit holds.
 func registryHandles(m effect.Machine, reg values.Registry) ([]handles.Handle, error) {
-	file, err := registry.Ports(m, reg)
+	_, numbers, err := registry.Ports(m, reg)
 	if err != nil {
 		return nil, err
 	}
 	hs := []handles.Handle{handles.RegistryCache}
-	for _, mir := range file.Mirror {
-		hs = append(hs, handles.Mirror(mir.Number()))
+	for _, n := range numbers {
+		hs = append(hs, handles.Mirror(n))
 	}
 	return hs, nil
 }
