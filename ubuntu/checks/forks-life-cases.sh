@@ -72,7 +72,10 @@ prepared_23() {
 }
 made_out=$(printf '%s\n' "$guests_out" 'g1-1  g1  ws-check-23-run  running  /root' 'g1-2  g1  ws-check-23-stop  stopped  -' \
     'g1-3  g1  s1  running  /root' 'g1-4  g1-1  ws-check-23-n  running  /root')
-WS_OUT=$made_out MARKER=ws-check-23-run SESSION='"s1"' HELD=0 expect "a prepare of check 23" ok life prepared_23
+# Both sessions are s1, whose fork g1-3 holds its record.
+mkdir "$tmp/records-23"
+printf '{"fork":"g1-3","dir":"/root","id":"1d6e"}\n' >"$tmp/records-23/a1.json"
+WS_OUT=$made_out MARKER=ws-check-23-run SESSION='"s1"' SESSIONS=$tmp/records-23 HELD=0 expect "a prepare of check 23" ok life prepared_23
 # A prepare that fails partway keeps the labels of what it made, which clean then removes.
 refused_stop() {
     rm -f "$state/23"
@@ -104,10 +107,11 @@ expect "no session that Rex made" fail life session_is g1 s261206143015
 REX_OUT=$(printf '%s\n' ws_forked_claude ws_reenter_forks) expect "the actions that Rex lists" ok life rex_says g1 actions ws_forked_claude ws_reenter_forks
 REX_OUT=ws_forked_claude expect "an action that Rex lacks" fail life rex_says g1 actions ws_forked_claude ws_reenter_forks
 CLAUDE=0 expect "a fork that runs a claude" ok life claude_runs g1-1
-# Two forks' records, the other fork's first, and the processes of a fork's claude.
+# Two forks' records, the other fork's first, and the processes of a fork's claude. A record ends
+# its line, as ws writes it.
 mkdir "$tmp/sessions"
-printf '{"fork":"g1-2","dir":"/root/ws","id":"9b3c"}' >"$tmp/sessions/0c41.json"
-printf '{"fork":"g1-1","dir":"/root/ws","id":"7f2a"}' >"$tmp/sessions/5e8d.json"
+printf '{"fork":"g1-2","dir":"/root/ws","id":"9b3c"}\n' >"$tmp/sessions/0c41.json"
+printf '{"fork":"g1-1","dir":"/root/ws","id":"7f2a"}\n' >"$tmp/sessions/5e8d.json"
 export SESSIONS=$tmp/sessions
 echo 'claude --resume 7f2a' >"$tmp/procs-7f2a"
 echo 'claude --resume 9b3c' >"$tmp/procs-9b3c"
@@ -122,7 +126,7 @@ GRACE=1 CLAUDE=0 expect "a claude that never ends" fail life claude_ended g1-1
 GRACE=1 WS_OUT=$forks_out expect "a fork that the guard kept" ok life kept g1 ws-check-19-f1
 GRACE=1 WS_OUT=$forks_out expect "a fork that the pane removed" fail life kept g1 ws-check-19-f9
 expect "a fork that runs no claude" fail life claude_runs g1-1
-HELD=0 expect "a fork that holds its record" ok life recorded_in g1-1
-expect "a fork that holds none" fail life recorded_in g1-1
+expect "a fork that holds its record" ok life recorded_in g1-1
+expect "a fork that holds none" fail life recorded_in g1-3
 expect "check 27 with no label" fail life main 27 run guest=g1
 expect "check 27 with the host listing no guest" ok life no_guest 27 run guest=g1 label=s1

@@ -21,8 +21,9 @@ function ws.label()
     return os.date("!s%y%m%d%H%M%S")
 end
 
--- line is what a new session's shell runs: claude in the fork named label, then the fork's removal,
--- which the guard refuses where the fork holds work. Once the fork is gone the pane drops its label.
+-- line is what a new session's shell runs: claude in the fork named label, then the fork's removal
+-- and the pane's rename to a shell. The removal fails for a fork that the guard keeps, or one never
+-- made, so its pane keeps the label for the re-entry to take again.
 function ws.line(label)
     return "fork --name "
         .. label
