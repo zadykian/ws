@@ -9,12 +9,6 @@ export HOME=/root
 . "$(dirname "$0")/case-checks.sh"
 
 setup() { "$(dirname "$0")/warnings-check.sh" -- /usr/local/bin/ws ubuntu guest setup --in-place "$@" </dev/null; }
-exits() {
-    local want=$1 status=0
-    shift
-    "$@" || status=$?
-    [ "$status" = "$want" ]
-}
 header='# Written by github.com/zadykian/ws, whose next run replaces any change made here.'
 tokens=/etc/ws/git-tokens.toml
 

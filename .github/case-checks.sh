@@ -15,6 +15,22 @@ must() {
     echo "ok: $name"
 }
 
+# exits CODE COMMAND... holds where the command exits CODE. A case that reads its standard error runs
+# a command that keeps it.
+exits() { if "${@:2}"; then [ "$1" = 0 ]; else [ $? = "$1" ]; fi; }
+
+# waits SECONDS COMMAND... runs the command every WAITS_STEP seconds, 1 where unset, until it passes
+# or at least SECONDS are out: bash's SECONDS counts whole seconds of the clock. A probe that runs
+# under bash -c needs declare -f waits.
+waits() {
+    local end=$((SECONDS + $1))
+    shift
+    until "$@"; do
+        [ "$SECONDS" -le "$end" ] || return 1
+        sleep "${WAITS_STEP:-1}"
+    done
+}
+
 # try NAME COMMAND... warns where COMMAND fails, and the script goes on. Only a case that waits on a
 # service outside the runner is one, as the job's page lists.
 try() {

@@ -25,25 +25,15 @@ absent() {
     local s
     s=$(state "$1") && [ -z "$s" ]
 }
-# within runs a command every 5 seconds until it passes, for at most $1 seconds.
-within() {
-    local end=$((SECONDS + $1))
-    shift
-    until "$@"; do
-        [ "$SECONDS" -lt "$end" ] || return 1
-        sleep 5
-    done
-}
+# The idle watch is slow, so waits polls every 5 seconds.
+WAITS_STEP=5
 # same_ws says whether the fork's ws is the host's, by their SHA-256.
 same_ws() {
     [ "$(incus exec "$1" -- sha256sum /usr/local/bin/ws | cut -d ' ' -f 1)" = "$(sha256sum </usr/local/bin/ws | cut -d ' ' -f 1)" ]
 }
-# guest_rc runs ws's fork command in ci off a terminal, keeps its stderr in $tmp/err, and prints
-# its exit code.
-guest_rc() {
-    local rc=0
-    call incus exec -T ci -- /usr/local/bin/ws ubuntu guest fork "$@" </dev/null 2>"$tmp/err" >/dev/null || rc=$?
-    echo "$rc"
+# guest_err runs ws's fork command in ci off a terminal and keeps its stderr in $tmp/err.
+guest_err() {
+    call incus exec -T ci -- /usr/local/bin/ws ubuntu guest fork "$@" </dev/null 2>"$tmp/err" >/dev/null
 }
 # plan_clean says whether the host's plan exits 0 and names no fork a stray.
 plan_clean() {
@@ -71,9 +61,9 @@ i2=$(made i2 sh -c 'echo z >>tracked')
 i3=$(made i3 sh -c 'setsid sleep 600 </dev/null >/dev/null 2>&1 & echo ok')
 made3=$SECONDS
 must "ci lists the three forks" bash -c "[ -n '$i1' ] && [ -n '$i2' ] && [ -n '$i3' ]"
-must "the clean idle fork goes within 3 minutes" within 180 absent "$i1"
-must "the idle fork with work stops within 3 minutes" within 180 is "$i2" STOPPED
-must "fork remove refuses it, with exit 3" test "$(guest_rc remove "$i2")" = 3
+must "the clean idle fork goes within 3 minutes" waits 180 absent "$i1"
+must "the idle fork with work stops within 3 minutes" waits 180 is "$i2" STOPPED
+must "fork remove refuses it, with exit 3" exits 3 guest_err remove "$i2"
 # The detached process's scope keeps i3 up past two idles and their sweeps.
 sleep $((150 - (SECONDS - made3) > 0 ? 150 - (SECONDS - made3) : 0))
 must "the fork with a detached process still runs" is "$i3" RUNNING
@@ -87,7 +77,7 @@ must "i2 holds the host's ws after its start" same_ws "$i2"
 must "fork stop stops i2, where nothing runs" call incus exec ci -- /usr/local/bin/ws ubuntu guest fork stop "$i2"
 must "i2 is stopped" is "$i2" STOPPED
 
-must "fork stop off a terminal refuses i3, with exit 4" test "$(guest_rc stop "$i3")" = 4
+must "fork stop off a terminal refuses i3, with exit 4" exits 4 guest_err stop "$i3"
 must "the refusal names --force" grep -q -- --force "$tmp/err"
 must "fork stop --force stops it" call incus exec ci -- /usr/local/bin/ws ubuntu guest fork stop --force "$i3"
 must "i3 is stopped" is "$i3" STOPPED
