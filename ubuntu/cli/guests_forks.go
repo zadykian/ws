@@ -9,6 +9,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/fork/client"
 	"github.com/zadykian/ws/ubuntu/roles/fork/daemon"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -128,8 +130,9 @@ func goneFork(err error) bool {
 }
 
 // removeLeft removes the forks of a guest that is gone, which a sweep after it failed to remove, so
-// that a rerun mends what the first left. A name that Incus holds is no such guest.
-func removeLeft(c *cobra.Command, forks guestForks, held []incus.Instance, name string) error {
+// that a rerun mends what the first left. Its claude volume goes after them, as a guest of the same
+// name would take it whole. A name that Incus holds is no such guest.
+func removeLeft(c *cobra.Command, m effect.Machine, forks guestForks, held []incus.Instance, name string) error {
 	notGuest := fmt.Errorf("no guest of ws's named %s in Incus", name)
 	if slices.ContainsFunc(held, func(i incus.Instance) bool { return i.Name == name }) {
 		return notGuest
@@ -138,11 +141,28 @@ func removeLeft(c *cobra.Command, forks guestForks, held []incus.Instance, name 
 	if err != nil {
 		return err
 	}
-	if len(sub.all) == 0 {
-		return notGuest
-	}
-	if err := askYes(c, "Remove the forks that the deleted guest "+name+" left"+sub.question(": "), "the forks of "+name+" stay"); err != nil {
+	vol := handles.ClaudeVolume(name)
+	left, err := incus.HasVolume(c.Context(), m, vol)
+	if err != nil {
 		return err
 	}
-	return sub.remove(c.Context(), forks, name, func(line string) { _, _ = fmt.Fprintln(c.OutOrStdout(), line) })
+	if len(sub.all) == 0 && !left {
+		return notGuest
+	}
+	what := sub.question("its forks ")
+	if left {
+		what = "its claude volume " + vol + sub.question(", and its forks ")
+	}
+	if err := askYes(c, "Remove what the deleted guest "+name+" left: "+what, "what "+name+" left stays"); err != nil {
+		return err
+	}
+	say := func(line string) { _, _ = fmt.Fprintln(c.OutOrStdout(), line) }
+	if err := sub.remove(c.Context(), forks, name, say); err != nil || !left {
+		return err
+	}
+	if err := incus.RemoveVolume(c.Context(), m, vol); err != nil {
+		return err
+	}
+	say("deleted its claude volume " + vol)
+	return nil
 }

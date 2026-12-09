@@ -44,4 +44,5 @@ The volume is `security.shifted`, as the guest and its forks each map ids of the
 attaches a volume to instances of different maps only so. Its files stay root's on disk. It has
 no size, so the pool bounds it, and no snapshot schedule. The device has no `dependent` key, so a
 snapshot, a copy or a delete of an instance leaves the volume out. `ws ubuntu host guests remove
-NAME` deletes it after the guest, and Incus refuses that while a fork still names it.
+NAME` deletes it after the guest, and Incus refuses that while a fork still names it. A rerun then
+removes the forks left, and the volume after them.
