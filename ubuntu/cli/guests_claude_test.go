@@ -26,7 +26,7 @@ func TestGuestsRemoveSaysThatForksStillNameTheClaudeVolume(t *testing.T) {
 	m := removeMachine()
 	m.Results["incus storage volume delete ws old-claude"] = effecttest.Result{Err: errors.New("The storage volume is still in use")}
 	out, _, err := removeOld(m, "yes\n")
-	if err == nil || !strings.Contains(err.Error(), "forks of it may still name") || !strings.Contains(err.Error(), "incus storage volume delete ws old-claude") {
+	if err == nil || !strings.Contains(err.Error(), "once its forks are gone") || !strings.Contains(err.Error(), "incus storage volume delete ws old-claude") {
 		t.Fatalf("err = %v, want the forks and the command that deletes the volume", err)
 	}
 	if !strings.Contains(out, "deleted its Docker volume old-docker") || !strings.Contains(out, "deleted its directory") {
