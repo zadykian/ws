@@ -38,7 +38,12 @@ func (s *Service) check(ctx context.Context, n Node) Guard {
 	g := Guard{At: s.Now().UTC(), Clean: true}
 	seen := map[string]bool{}
 	for _, dir := range n.State.Dirs {
-		top, err := s.repoOf(ctx, n.Name, dir)
+		top, moved, err := s.repoOf(ctx, n.Name, dir)
+		// A repository's top that a command renamed leaves no repository above its gone dirs: one
+		// reads clean only where its record found it outside any.
+		if in, noted := n.State.InRepo[dir]; err == nil && moved && top == "" && (in || !noted) {
+			err = fmt.Errorf("%w: %s", errGone, dir)
+		}
 		if err != nil {
 			return unchecked(g.At, err.Error())
 		}
@@ -91,16 +96,18 @@ const gitNoRepo = 128
 var errGone = errors.New("the directory is gone")
 
 // repoOf returns the top of the repository that dir sits in, or "" for none. A directory that is
-// gone reads by the nearest one above it, as a command in the fork may move the one it started in.
-func (s *Service) repoOf(ctx context.Context, name, dir string) (string, error) {
+// gone reads by the nearest one above it, as a command in the fork may move the one it started in,
+// and moved says so.
+func (s *Service) repoOf(ctx context.Context, name, dir string) (top string, moved bool, err error) {
 	exit, out, err := s.git(ctx, name, dir, "rev-parse", "--show-toplevel")
 	if errors.Is(err, errGone) && path.Dir(dir) != dir {
-		return s.repoOf(ctx, name, path.Dir(dir))
+		top, _, err = s.repoOf(ctx, name, path.Dir(dir))
+		return top, true, err
 	}
 	if err != nil || exit != 0 {
-		return "", err
+		return "", false, err
 	}
-	return strings.TrimSuffix(string(out), "\n"), nil
+	return strings.TrimSuffix(string(out), "\n"), false, nil
 }
 
 // work reads the repository at top for what the fork did since born.
