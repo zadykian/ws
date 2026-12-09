@@ -86,7 +86,7 @@ func stopEach(c *cobra.Command, p enginecli.Env, socket string, names []string, 
 		entry, err := client.Stop(c.Context(), socket, wire.StopRequest{Name: name, Force: force})
 		var e *client.Error
 		if errors.As(err, &e) && e.Fail.Exit == wire.ExitRunning {
-			if p.Console == nil || !p.Console.IsTerminal() {
+			if !p.Console.IsTerminal() {
 				failed = append(failed, err)
 				continue
 			}
