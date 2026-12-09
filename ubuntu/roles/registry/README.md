@@ -44,12 +44,15 @@ gets `ws-registry@NAME.service`, a proxy on the host's loopback whose config is
 `/etc/ws/registry/NAME.yml`. A mirror listens at port `14400+N`, and its debug server, which answers
 `/debug/vars` with its counters, at `14500+N`. A first run gives the Nth registry the Nth number. A
 mirror keeps its number, which `mirrors.toml` holds, while the list holds it. So a registry dropped
-or reordered moves no other, and a new one takes the lowest free number. A guest whose Docker still
-names a dropped registry's port reaches the new one there until its setup rewrites its file. The
-list holds 99 at most. Each mirror fetches from its registry anonymously and caches what a pull asks
-for: a manifest or a blob goes after the TTL of 7 days. No setting holds a credential, so a private
-image never enters a mirror: Docker goes to its registry for it. The host's own Docker uses no
-mirror. A registry that the list lacks has its unit stopped and its config and data removed.
+or reordered moves no other. A dropped registry's number stays in the file as retired, and goes to
+it again if the list names it again. A fork's Docker keeps its parent's file, which no setup
+rewrites. So a port that it names never serves another registry: its pulls find no mirror there and
+go to the registry. A new mirror takes the lowest number that none holds. Where the 99 are all held,
+it takes the number retired first. The list holds 99 at most. Each mirror fetches from its registry
+anonymously and caches what a pull asks for: a manifest or a blob goes after the TTL of 7 days. No
+setting holds a credential, so a private image never enters a mirror: Docker goes to its registry
+for it. The host's own Docker uses no mirror. A registry that the list lacks has its unit stopped
+and its config and data removed.
 
 The unit holds no capability, opens no unix socket, so that a guest which breaks the proxy finds
 none of the host's, and dials no private address. It writes nothing outside the dataset, but runs as

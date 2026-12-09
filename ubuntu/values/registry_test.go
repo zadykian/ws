@@ -1,9 +1,12 @@
 package values
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 func TestRegistryDefaults(t *testing.T) {
@@ -115,8 +118,8 @@ func TestRegistryTakesTheLargestSizeThatFits(t *testing.T) {
 	}
 }
 
-// A mirror that the last run named keeps its address where the list drops or reorders others, and
-// a new mirror takes the lowest address that stays free.
+// A mirror that the last run named keeps its address where the list drops or reorders others. A new
+// mirror takes the lowest address that no mirror, live or dropped, holds.
 func TestRegistryFileKeepsTheAddressOfAMirror(t *testing.T) {
 	prev := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
 	for _, tt := range []struct {
@@ -125,7 +128,7 @@ func TestRegistryFileKeepsTheAddressOfAMirror(t *testing.T) {
 	}{
 		{[]string{"docker.io", "mcr.microsoft.com"}, map[string]int{"docker.io": 1, "mcr.microsoft.com": 3}},
 		{[]string{"mcr.microsoft.com", "docker.io", "ghcr.io"}, map[string]int{"docker.io": 1, "ghcr.io": 2, "mcr.microsoft.com": 3}},
-		{[]string{"quay.io", "docker.io", "mcr.microsoft.com"}, map[string]int{"quay.io": 2, "docker.io": 1, "mcr.microsoft.com": 3}},
+		{[]string{"quay.io", "docker.io", "mcr.microsoft.com"}, map[string]int{"quay.io": 4, "docker.io": 1, "mcr.microsoft.com": 3}},
 		{[]string{"ghcr.io", "quay.io", "docker.io", "mcr.microsoft.com", "k8s.io"}, map[string]int{"ghcr.io": 2, "docker.io": 1, "mcr.microsoft.com": 3, "quay.io": 4, "k8s.io": 5}},
 	} {
 		f := Registry{Mirrors: tt.list}.File(prev)
@@ -153,5 +156,36 @@ func TestRegistryFileReplacesAnAddressThatIsNoMirrors(t *testing.T) {
 		if m.Number() != i+1 {
 			t.Errorf("%s at %d, want %d", m.Upstream, m.Number(), i+1)
 		}
+	}
+}
+
+// A dropped mirror's number stays taken, as a fork's Docker keeps the file of its parent's last setup.
+// A new mirror at that port would take the fork's pulls of the dropped one. A mirror listed again
+// takes its number back.
+func TestRegistryFileKeepsTheNumberOfADroppedMirror(t *testing.T) {
+	prev := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
+	f := Registry{Mirrors: []string{"ghcr.io", "mcr.microsoft.com", "quay.io"}}.File(prev)
+	if n := f.Mirror[2].Number(); n != 4 {
+		t.Errorf("quay.io at %d, want 4, as 1 was docker.io's", n)
+	}
+	f = Registry{Mirrors: []string{"ghcr.io", "quay.io", "docker.io"}}.File(f)
+	if n := f.Mirror[2].Number(); n != 1 {
+		t.Errorf("docker.io listed again at %d, want its 1", n)
+	}
+}
+
+// Where every number is live or dropped, a new mirror takes the one dropped first, as the likeliest
+// that no fork still names.
+func TestRegistryFileTakesTheNumberDroppedFirstWhereNoneIsFree(t *testing.T) {
+	var names []string
+	for i := 1; i <= handles.MaxMirrors; i++ {
+		names = append(names, fmt.Sprintf("r%d.io", i))
+	}
+	f := Registry{Mirrors: names}.File(Mirrors{})
+	f = Registry{Mirrors: slices.Concat(names[:1], names[2:])}.File(f)
+	f = Registry{Mirrors: names[2:]}.File(f)
+	f = Registry{Mirrors: slices.Concat(names[2:], []string{"a.io"})}.File(f)
+	if n := f.Mirror[len(f.Mirror)-1].Number(); n != 2 {
+		t.Errorf("a.io at %d, want 2, r2.io's, as the list dropped it first", n)
 	}
 }

@@ -34,8 +34,8 @@ func Service(name string) string { return instances + name + ".service" }
 
 // Instances are the build cache's config, drop-in and unit, then each mirror's, enabled and running, which
 // restart where the config changes. A mirror that the list lacks has its unit stopped and disabled,
-// then its data and its config removed. That comes before any start, so that a port it frees is free
-// for a new mirror.
+// then its data and its config removed. That comes before any start, as a new mirror takes a dropped
+// one's port where no other is free.
 // The file that names the mirrors for the guests comes last, so that a guest never reads a mirror
 // that does not run. The parts are one resource, whose plan reads them all before one is applied,
 // so that a changed config is still due as its unit plans.
