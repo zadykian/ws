@@ -21,12 +21,12 @@ const checkStopBound = guardLimit + stopLimit + 2*editLimit
 // removeOp is remove: a fork below the caller, and with Tree its own forks. The guard refuses a fork
 // with work unless Force, and refuses the whole call, so that it removes none.
 func removeOp() Operation {
-	return Handle(wire.OpRemove, OnSubtree, func(a *wire.RemoveRequest) []*string { return []*string{&a.Name} },
+	op := Handle(wire.OpRemove, OnSubtree, func(a *wire.RemoveRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.RemoveRequest) (any, error) {
-			ctx, cancel := context.WithTimeout(c.Ctx, removeOpBound)
-			defer cancel()
-			return c.Svc.RemoveForks(ctx, args)
+			return c.Svc.RemoveForks(c.Ctx, args)
 		})
+	op.Within = removeOpBound
+	return op
 }
 
 // RemoveForks removes the fork and, with Tree, its subtree, deepest first.
