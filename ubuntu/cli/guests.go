@@ -134,7 +134,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			if err != nil {
 				return err
 			}
-			if err := askYes(c, fmt.Sprintf("Delete the guest %s, with its disk, its Docker volume, its claude volume and its snapshots%s", name, sub.question(", and its forks ")), name+" stays"); err != nil {
+			if err := askYes(c, bufio.NewReader(c.InOrStdin()), fmt.Sprintf("Delete the guest %s, with its disk, its Docker volume, its claude volume and its snapshots%s", name, sub.question(", and its forks ")), name+" stays"); err != nil {
 				return err
 			}
 			say := func(line string) { _, _ = fmt.Fprintln(c.OutOrStdout(), line) }
@@ -201,11 +201,12 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 }
 
 // askYes asks the question and goes on at a yes alone, so that any other answer keeps what is there.
-func askYes(c *cobra.Command, question, stays string) error {
+// It reads from in, which a caller that asks again keeps, as a new reader loses what one buffered.
+func askYes(c *cobra.Command, in *bufio.Reader, question, stays string) error {
 	_, _ = fmt.Fprintf(c.ErrOrStderr(), "%s? (yes/no) [no]: ", question)
-	answer, err := bufio.NewReader(c.InOrStdin()).ReadString('\n')
+	answer, err := in.ReadString('\n')
 	if err != nil && answer == "" {
-		return errors.New("no answer, so nothing changed")
+		return fmt.Errorf("no answer, so %s", stays)
 	}
 	if strings.TrimSpace(answer) != "yes" {
 		return fmt.Errorf("not confirmed, so %s", stays)
