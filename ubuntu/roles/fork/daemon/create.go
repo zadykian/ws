@@ -119,7 +119,7 @@ func labelled(tree *Tree, parent, label string) string {
 	return ""
 }
 
-// unborn refuses a fork with no birth, whose parts' Created hooks may not have run: its create is
+// unborn refuses a fork with no birth, whose parts' Created hooks may not have run. Its create is
 // in flight, or stopped halfway as its undo failed, which a removal or the service's start mends.
 func (c *creates) unborn(n Node) error {
 	if !n.State.Born.IsZero() {
