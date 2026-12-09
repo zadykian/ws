@@ -10,13 +10,11 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/update"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // pushLimit bounds the read of a sum and the push of ws's binary into a fork.
 const pushLimit = 2 * time.Minute
-
-// sumScript prints the SHA-256 of the file $1, and exits 3 where there is none.
-const sumScript = `test -e "$1" || exit 3; sha256sum -- "$1"`
 
 // binaryPart keeps the host's ws in each fork that runs, as a fork copies its guest's at its create
 // and a host run brings a new one. It pushes the binary alone: no value and no setup.
@@ -45,9 +43,8 @@ func binaryPart(s *Service) Part {
 		for i, name := range tree.Forks() {
 			if n, _ := tree.Node(name); n.Status == "Running" {
 				wg.Go(func() {
-					lock := s.execs.forkLock(name)
-					lock.Lock()
-					defer lock.Unlock()
+					unlock := s.execs.locks.Lock(name)
+					defer unlock()
 					errs[i] = s.pushBinary(ctx, name, host)
 				})
 			}
@@ -71,25 +68,23 @@ func (s *Service) hostSum(ctx context.Context) (string, error) {
 }
 
 // pushBinary pushes the host's ws into the fork where the fork's differs from host, its SHA-256. The
-// push goes beside the file, then moves over it, so a command in the fork finds one ws whole.
+// incus role's push writes it whole, as it does a guest's.
 func (s *Service) pushBinary(ctx context.Context, name, host string) error {
 	out := &capped{max: outputCap}
-	exit, errs, err := inFork(ctx, s.M, pushLimit, out, name, "sh", "-c", sumScript, "sh", update.File)
+	exit, errs, err := inFork(ctx, s.M, pushLimit, out, name, "sh", "-c", incusrole.SumScript, "sh", update.File)
 	switch {
 	case err != nil:
 		return err
-	case exit != 0 && exit != 3:
+	case exit != 0 && exit != incusrole.Missing:
 		return fmt.Errorf("the sum of ws in %s: exit %d: %q", name, exit, bytes.TrimSpace(errs))
 	}
 	if sum, _, _ := strings.Cut(string(out.buf), " "); exit == 0 && sum == host {
 		return nil
 	}
-	beside := update.File + ".ws-new"
-	if _, err := incus(ctx, s.M, pushLimit, "file", "push", "--uid", "0", "--gid", "0", "--mode", "0755", update.File, name+beside); err != nil {
+	bounded, cancel := context.WithTimeout(ctx, pushLimit)
+	defer cancel()
+	if err := incusrole.PushWhole(bounded, s.M, name, update.File, update.File, "0755"); err != nil {
 		return err
-	}
-	if exit, errs, err := inFork(ctx, s.M, pushLimit, nil, name, "mv", "-f", "--", beside, update.File); err != nil || exit != 0 {
-		return fmt.Errorf("the move of ws in %s: exit %d: %q: %w", name, exit, bytes.TrimSpace(errs), err)
 	}
 	s.Log(fmt.Sprintf("fork: the host's ws is in %s", name))
 	return nil

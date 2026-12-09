@@ -28,7 +28,6 @@ func pruneOp() Operation {
 // stop found work, stays, and the reply names it. A fork that holds forks waits for them to go.
 func (s *Service) Prune(ctx context.Context) (wire.PruneReply, error) {
 	reply := wire.PruneReply{Removed: []string{}}
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return reply, err
@@ -70,7 +69,7 @@ func (s *Service) Prune(ctx context.Context) (wire.PruneReply, error) {
 	if len(reply.Removed) > 0 {
 		gone = "removed " + strings.Join(reply.Removed, ", ") + ", then "
 	}
-	return reply, fail("internal", exitSoftware, "%sthe prune failed at %s: its journal says why", gone, strings.Join(failed, ", "))
+	return reply, fail("internal", wire.ExitSoftware, "%sthe prune failed at %s: its journal says why", gone, strings.Join(failed, ", "))
 }
 
 // pastKeep reports whether the fork is stopped, and was stopped longer than WS_FORKS keep ago. A

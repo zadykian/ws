@@ -23,9 +23,8 @@ func startOp() Operation {
 
 // StartFork starts the fork where stopped, under its lock, and returns it as list shows it.
 func (s *Service) StartFork(ctx context.Context, note func(string), name string) (wire.Entry, error) {
-	lock := s.execs.forkLock(name)
-	lock.Lock()
-	defer lock.Unlock()
+	unlock := s.execs.locks.Lock(name)
+	defer unlock()
 	if err := s.startHeld(ctx, note, name); err != nil {
 		return wire.Entry{}, err
 	}
@@ -34,13 +33,9 @@ func (s *Service) StartFork(ctx context.Context, note func(string), name string)
 
 // entryNow returns the fork as list shows it, by a fresh read of the tree.
 func (s *Service) entryNow(ctx context.Context, name string) (wire.Entry, error) {
-	s.reader.Invalidate()
-	tree, err := s.reader.Tree(ctx)
+	_, tree, err := s.nodeNow(ctx, name)
 	if err != nil {
 		return wire.Entry{}, err
-	}
-	if _, ok := tree.Node(name); !ok {
-		return wire.Entry{}, errNotFound
 	}
 	return entryOf(tree, name), nil
 }

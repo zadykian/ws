@@ -41,16 +41,31 @@ func DockerVolume(m effect.Machine, g values.Guest) object.Object {
 	return Volume(m, handles.DockerVolume(g.Name), "ws's Docker data of "+g.Name, map[string]any{"size": g.Docker})
 }
 
+// CustomVolumes returns the names of the pool's custom volumes.
+func CustomVolumes(ctx context.Context, m effect.Machine) ([]string, error) {
+	out, err := m.Run(ctx, "incus", "storage", "volume", "list", PoolName, "type=custom", "--format", "csv", "--columns", "n")
+	if err != nil {
+		return nil, err
+	}
+	return strings.Fields(string(out)), nil
+}
+
 // RemoveVolume deletes the custom volume vol where the pool holds it. Incus refuses to delete a
 // volume that an instance uses, so the instance goes first.
 func RemoveVolume(ctx context.Context, m effect.Machine, vol string) error {
-	out, err := m.Run(ctx, "incus", "storage", "volume", "list", PoolName, "type=custom", "--format", "csv", "--columns", "n")
+	vols, err := CustomVolumes(ctx, m)
 	if err != nil {
 		return err
 	}
-	if !slices.Contains(strings.Fields(string(out)), vol) {
+	if !slices.Contains(vols, vol) {
 		return nil
 	}
+	return DeleteVolume(ctx, m, vol)
+}
+
+// DeleteVolume deletes the custom volume vol with no list first, for a caller that has just listed
+// the pool's volumes.
+func DeleteVolume(ctx context.Context, m effect.Machine, vol string) error {
 	if _, err := m.Run(ctx, "incus", "storage", "volume", "delete", PoolName, vol); err != nil {
 		return fmt.Errorf("delete the volume %s: %w", vol, err)
 	}

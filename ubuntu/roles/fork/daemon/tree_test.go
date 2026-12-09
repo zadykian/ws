@@ -1,7 +1,9 @@
 package daemon
 
 import (
+	"context"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -79,35 +81,91 @@ func TestOrphanShowsToRootAlone(t *testing.T) {
 	}
 }
 
-// The tree is read once in its TTL, and again after a write drops it.
-func TestReaderKeepsTheTreeForItsTTL(t *testing.T) {
+// Each read lists Incus, so a write between two reads shows in the second.
+func TestReaderListsAtEachRead(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[listCommand] = effecttest.Result{Out: family(t)}
-	now := time.Unix(1000, 0)
-	r := &Reader{M: m, Now: func() time.Time { return now }, TTL: 2 * time.Second}
-	reads := func() int {
-		n := 0
-		for _, c := range m.Calls {
-			if c == "run "+listCommand {
-				n++
+	r := &Reader{M: m}
+	before, err := r.Tree(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA())}
+	after, err := r.Tree(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, held := before.Node("a-1"); !held {
+		t.Fatal("the first read lacks a-1")
+	}
+	if _, held := after.Node("a-1"); held {
+		t.Error("the second read holds a-1, which Incus no longer lists")
+	}
+}
+
+// heldLists holds each list until release closes, answers the first with first and the rest with
+// later, and counts the lists that run together.
+type heldLists struct {
+	*effecttest.Machine
+	first, later     []byte
+	started, release chan struct{}
+
+	mu             sync.Mutex
+	runs, in, peak int
+}
+
+func (h *heldLists) Run(context.Context, string, ...string) ([]byte, error) {
+	h.mu.Lock()
+	h.runs, h.in = h.runs+1, h.in+1
+	n := h.runs
+	h.peak = max(h.peak, h.in)
+	h.mu.Unlock()
+	h.started <- struct{}{}
+	<-h.release
+	h.mu.Lock()
+	h.in--
+	h.mu.Unlock()
+	if n == 1 {
+		return h.first, nil
+	}
+	return h.later, nil
+}
+
+// Reads that ask while a list runs share the next one, which starts after they asked. One list
+// runs at a time, and a read still sees each write before it.
+func TestReaderRunsOneListAtATime(t *testing.T) {
+	const waiting = 8
+	h := &heldLists{Machine: effecttest.NewMachine(), first: family(t), later: instanceList(t, guestA()),
+		started: make(chan struct{}, waiting+1), release: make(chan struct{})}
+	r := &Reader{M: h}
+	trees := make(chan *Tree, waiting+1)
+	read := func() {
+		tree, err := r.Tree(t.Context())
+		if err != nil {
+			t.Error(err)
+		}
+		trees <- tree
+	}
+	go read()
+	<-h.started
+	for range waiting {
+		go read()
+	}
+	time.Sleep(100 * time.Millisecond)
+	close(h.release)
+	stale := 0
+	for range waiting + 1 {
+		if tree := <-trees; tree != nil {
+			if _, held := tree.Node("a-1"); held {
+				stale++
 			}
 		}
-		return n
 	}
-	for range 3 {
-		if _, err := r.Tree(t.Context()); err != nil {
-			t.Fatal(err)
-		}
+	if stale != 1 {
+		t.Errorf("%d reads got the first list, want the first read alone", stale)
 	}
-	if reads() != 1 {
-		t.Errorf("%d reads in the TTL, want 1", reads())
-	}
-	now = now.Add(3 * time.Second)
-	_, _ = r.Tree(t.Context())
-	r.Invalidate()
-	_, _ = r.Tree(t.Context())
-	if reads() != 3 {
-		t.Errorf("%d reads after the TTL and a write, want 3", reads())
+	if h.peak != 1 || h.runs != 2 {
+		t.Errorf("lists = %d, %d of them at once; want 2, one at a time", h.runs, h.peak)
 	}
 }
 

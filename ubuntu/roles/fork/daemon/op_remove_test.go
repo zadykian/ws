@@ -7,6 +7,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // checked is the fork with the answer that its last stop kept: clean, or work in /src.
@@ -44,7 +45,7 @@ func TestRemoveRefusesAGuardedFork(t *testing.T) {
 	svc, m := removeHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), false))
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"})
 	f := failIn(err)
-	if f.Code != "guarded" || f.Exit != exitGuarded || !strings.Contains(f.Message, "/src (2 commits no remote holds; changed main.go)") {
+	if f.Code != "guarded" || f.Exit != wire.ExitGuarded || !strings.Contains(f.Message, "/src (2 commits no remote holds; changed main.go)") {
 		t.Errorf("RemoveForks = %v, want the guard's refusal naming /src", err)
 	}
 	if d := deletes(m.Calls); len(d) > 0 {
@@ -99,7 +100,7 @@ func TestRemoveTreeThatFailsNamesTheForksGone(t *testing.T) {
 		checked(forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""), true))
 	m.Results["incus delete --force a-1"] = effecttest.Result{Err: effecttest.ExitError(1)}
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1", Tree: true})
-	if f := failIn(err); !strings.Contains(f.Message, "a-1-1") || f.Exit != exitSoftware {
+	if f := failIn(err); !strings.Contains(f.Message, "a-1-1") || f.Exit != wire.ExitSoftware {
 		t.Errorf("RemoveForks = %v, want a fail that names a-1-1", err)
 	}
 }
@@ -126,7 +127,7 @@ func TestRemoveRunsThePartsHooksInReverse(t *testing.T) {
 // label where the guard keeps it.
 func TestRemoveMarksNoneWhileItChecks(t *testing.T) {
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
-	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + readyScript, "incus stop a-1",
+	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop a-1",
 		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
 		m.Results[c] = effecttest.Result{}
 	}
@@ -146,7 +147,7 @@ func TestRemoveMarksNoneWhileItChecks(t *testing.T) {
 func TestRemoveStopsAForkWhoseCheckStartFailed(t *testing.T) {
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	m.Results["incus start a-1"] = effecttest.Result{}
-	m.Results["incus exec a-1 -- sh -c "+readyScript] = effecttest.Result{Err: effecttest.ExitError(1)}
+	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{Err: effecttest.ExitError(1)}
 	m.Results["incus stop a-1"] = effecttest.Result{}
 	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"})
@@ -175,7 +176,7 @@ func (v *vanishing) Run(ctx context.Context, name string, args ...string) ([]byt
 func TestRemoveOfAForkGoneUnderItsLocks(t *testing.T) {
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	svc.reader.M = &vanishing{copying: m, reads: 1, after: instanceList(t, guestA())}
-	if _, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"}); failIn(err).Code != "not-found" {
+	if _, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"}); failIn(err).Code != wire.CodeNotFound {
 		t.Errorf("RemoveForks = %v, want not-found", err)
 	}
 	if called(m.Calls, "run incus start") >= 0 {
@@ -183,7 +184,7 @@ func TestRemoveOfAForkGoneUnderItsLocks(t *testing.T) {
 	}
 }
 
-// A fork that a removal holds refuses a second removal and an exec's start.
+// A fork that a removal holds refuses a second removal, an exec's start and a stop.
 func TestRemoveHoldsItsForks(t *testing.T) {
 	svc, _ := removeHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true))
 	svc.creating.removing = map[string]bool{"a-1": true}
@@ -193,6 +194,9 @@ func TestRemoveHoldsItsForks(t *testing.T) {
 	if err := svc.ready(&Call{Ctx: t.Context()}, "a-1", ""); failIn(err).Code != "busy" {
 		t.Errorf("ready = %v, want busy", err)
 	}
+	if _, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1"}); failIn(err).Code != "busy" {
+		t.Errorf("StopFork = %v, want busy", err)
+	}
 }
 
 // A fork stopped outside the service holds no answer of its stop, so the removal starts it, and
@@ -200,7 +204,7 @@ func TestRemoveHoldsItsForks(t *testing.T) {
 func TestRemoveChecksAForkStoppedOutside(t *testing.T) {
 	outside := forkNode("a-1", "a", "Stopped", 900002, 1, "")
 	svc, m := removeHost(t, outside)
-	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + readyScript, "incus stop a-1",
+	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop a-1",
 		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
 		m.Results[c] = effecttest.Result{}
 	}
@@ -227,7 +231,7 @@ func (e ending) Run(ctx context.Context, name string, args ...string) ([]byte, e
 // outside WS_FORKS running.
 func TestRemoveStopsTheCheckedForkPastTheClient(t *testing.T) {
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
-	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + readyScript, "incus stop a-1",
+	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop a-1",
 		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
 		m.Results[c] = effecttest.Result{}
 	}

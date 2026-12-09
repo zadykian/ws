@@ -9,6 +9,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // listsAfter makes incus list print list once the command line has run.
@@ -82,7 +83,7 @@ func startHost(t *testing.T) (*Service, *copying) {
 	svc, m := createHost(t, roomy, guestA(), a1, a11)
 	for _, name := range []string{"a-1", "a-1-1"} {
 		m.Results["incus start "+name] = effecttest.Result{}
-		m.Results["incus exec "+name+" -- sh -c "+readyScript] = effecttest.Result{}
+		m.Results["incus exec "+name+" -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
 	}
 	listsAfter(m, "incus start a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""), a11))
 	listsAfter(m, "incus start a-1-1", instanceList(t, guestA(), a1, forkNode("a-1-1", "a-1", "Running", 900003, 2, "")))
@@ -127,7 +128,7 @@ func TestRootStartsAnyFork(t *testing.T) {
 	}
 	for _, caller := range []Caller{{Name: "a-1-1"}, {Name: "b"}} {
 		call.Caller = caller
-		if _, err := op.run(call, json.RawMessage(`{"name":"a-1-1"}`)); failIn(err).Code != "not-found" {
+		if _, err := op.run(call, json.RawMessage(`{"name":"a-1-1"}`)); failIn(err).Code != wire.CodeNotFound {
 			t.Errorf("%s's start of a-1-1 = %v, want not-found", caller.Name, err)
 		}
 	}

@@ -96,7 +96,7 @@ func (t Tree) Plan(ctx context.Context) ([]resource.Change, error) {
 		return []resource.Change{pushTree{t, want, len(want)}}, err
 	}
 	out, err := execIn(ctx, t.M, probeTimeout, t.Guest, listScript, listProgram, t.Dir)
-	if code, ok := exitCode(err); ok && code == missing {
+	if code, ok := exitCode(err); ok && code == Missing {
 		return []resource.Change{pushTree{t, want, len(want)}}, nil
 	}
 	if err != nil {

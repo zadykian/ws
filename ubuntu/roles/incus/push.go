@@ -60,8 +60,8 @@ func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil || !up {
 		return []resource.Change{push{p}}, err
 	}
-	out, err := execIn(ctx, p.M, probeTimeout, p.Guest, sumScript, p.To)
-	if code, ok := exitCode(err); ok && code == missing {
+	out, err := execIn(ctx, p.M, probeTimeout, p.Guest, SumScript, p.To)
+	if code, ok := exitCode(err); ok && code == Missing {
 		return []resource.Change{push{p}}, nil
 	}
 	if err != nil {
@@ -85,12 +85,35 @@ func (c push) Apply(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		bounded, cancel := context.WithTimeout(ctx, probeTimeout)
+		bounded, cancel := context.WithTimeout(ctx, pushTimeout)
 		defer cancel()
 		_, err = c.p.M.RunInput(bounded, values.Pushed(data, c.p.After), "incus", inGuest(c.p.Guest, writeScript, c.p.To, c.p.Mode)...)
 		return fromGuest(err)
 	}
-	_, err := c.p.M.Run(ctx, "incus", "file", "push", "--create-dirs", "--uid", "0", "--gid", "0", "--mode", c.p.Mode,
-		c.p.From, c.p.Guest+c.p.To)
-	return fromGuest(err)
+	bounded, cancel := context.WithTimeout(ctx, pushTimeout)
+	defer cancel()
+	return fromGuest(PushWhole(bounded, c.p.M, c.p.Guest, c.p.From, c.p.To, c.p.Mode))
+}
+
+// PushWhole pushes the host's file from to the path to in the instance name, as root's with mode.
+// It writes beside to, as writeScript does, then moves over it, so a command there finds one file
+// whole. The move's output is dropped: the instance's programs could print without end.
+func PushWhole(ctx context.Context, m effect.Machine, name, from, to, mode string) error {
+	streams, ok := m.(effect.Streams)
+	if !ok {
+		return errors.New("the machine streams no command, as the move in the instance takes")
+	}
+	beside := to + ".ws-new"
+	if _, err := m.Run(ctx, "incus", "file", "push", "--create-dirs", "--uid", "0", "--gid", "0", "--mode", mode,
+		from, name+beside); err != nil {
+		return err
+	}
+	exit, err := streams.Stream(ctx, effect.StreamSpec{}, "incus", "exec", name, "--", "mv", "-f", "--", beside, to)
+	if err == nil && exit != 0 {
+		err = fmt.Errorf("exit %d", exit)
+	}
+	if err != nil {
+		return fmt.Errorf("the move of %s over %s in %s: %w", beside, to, name, err)
+	}
+	return nil
 }

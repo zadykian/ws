@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // removing is a part whose Removing hook says that a removal began.
@@ -65,7 +66,7 @@ func TestExecWithRemoveRemovesAForkItStartedForAClientGone(t *testing.T) {
 		return nil
 	}}}
 	h.m.Results["incus start a-2"] = effecttest.Result{}
-	h.m.Results["incus exec a-2 -- sh -c "+readyScript] = effecttest.Result{}
+	h.m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
 	h.m.Results["incus delete --force a-2"] = effecttest.Result{}
 	h.m.Results["rm -rf -- "+h.dir+"/a-2"] = effecttest.Result{}
 	conn := startExec(t, h, wire.ExecRequest{Name: "a-2", Argv: []string{"true"}, Remove: true})
@@ -89,15 +90,14 @@ func TestExecRemovalHoldsTheForksCreates(t *testing.T) {
 	began := make(chan string, 1)
 	h.svc.Parts = removing(began)
 	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
-	lock := h.svc.creating.parentLock("a-1-1")
-	lock.Lock()
+	unlock := h.svc.creating.parents.Lock("a-1-1")
 	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Remove: true})
 	select {
 	case <-began:
 		t.Error("the removal began while a create of the fork held its lock")
 	case <-time.After(300 * time.Millisecond):
 	}
-	lock.Unlock()
+	unlock()
 	select {
 	case <-began:
 	case <-time.After(5 * time.Second):

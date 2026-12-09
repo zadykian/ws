@@ -165,14 +165,12 @@ func (s *Service) mend(ctx context.Context) (*Tree, error) {
 	if !removed {
 		return tree, nil
 	}
-	s.reader.Invalidate()
 	return s.reader.Tree(ctx)
 }
 
 // idHeldAlone fails where another instance holds the fork's id, which a guest's launch may take
 // while the copy runs.
 func (s *Service) idHeldAlone(ctx context.Context, f Fork) error {
-	s.reader.Invalidate()
 	all, err := Instances(ctx, s.M)
 	if err != nil {
 		return err
@@ -196,7 +194,6 @@ func (s *Service) Start(ctx context.Context, f Fork) (err error) {
 	if _, err := incus(ctx, s.M, startLimit, "start", f.Name); err != nil {
 		return err
 	}
-	s.reader.Invalidate()
 	if err := waitReady(ctx, s.M, f.Name); err != nil {
 		return err
 	}
@@ -214,7 +211,6 @@ func (s *Service) Stop(ctx context.Context, f Fork) (err error) {
 	if _, err := incus(ctx, s.M, stopLimit, "stop", f.Name); err != nil {
 		return err
 	}
-	s.reader.Invalidate()
 	// The stamp is the service's alone: a stop outside leaves the kept answer older than the start.
 	if err := s.stamp(ctx, f.Name, KeyStopped); err != nil {
 		s.Log(fmt.Sprintf("fork: the stop of %s is not stamped: %v", f.Name, err))
@@ -246,7 +242,6 @@ func (s *Service) drop(ctx context.Context, parts []Part, f Fork) error {
 	errs := []error{runHooks(ctx, parts, func(p Part) func(context.Context, Fork) error { return p.Removing }, true, f)}
 	s.life.RLock()
 	if held {
-		s.reader.Invalidate()
 		if _, err := incus(ctx, s.M, deleteLimit, "delete", "--force", f.Name); err != nil {
 			errs = append(errs, err)
 		} else {

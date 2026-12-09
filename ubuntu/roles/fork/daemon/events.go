@@ -270,7 +270,6 @@ func (s *Service) followed(ctx context.Context, name string, up bool) {
 		return
 	}
 	defer release()
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: the event of %s finds no tree: %v", name, err))

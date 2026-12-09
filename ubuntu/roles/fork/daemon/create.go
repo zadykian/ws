@@ -10,15 +10,14 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// exitTempFail is the exit code of a create that a limit refuses for now, as sysexits.h gives it.
-const exitTempFail = 75
-
 // creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
 // parent's lock, the ids taken, their count and their parents, and the forks being removed. It counts the creates
 // and removals that ended, and the execs' starts, which count against WS_FORKS running too.
 type creates struct {
-	mu       sync.Mutex
-	parents  map[string]*sync.Mutex
+	mu sync.Mutex
+	// parents holds the lock of each parent's creates, which keeps its numbers and its labels in
+	// order.
+	parents  keyedLock
 	ids      map[int]bool
 	pending  int
 	done     int
@@ -29,26 +28,11 @@ type creates struct {
 	starting int
 }
 
-// parentLock returns the lock of parent's creates, which keeps its numbers and its labels in order.
-func (c *creates) parentLock(parent string) *sync.Mutex {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.parents == nil {
-		c.parents = map[string]*sync.Mutex{}
-	}
-	if c.parents[parent] == nil {
-		c.parents[parent] = &sync.Mutex{}
-	}
-	return c.parents[parent]
-}
-
 // Create makes a stopped fork of the caller for dir, or returns the caller's fork that holds label
 // and makes none.
 func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.CreateReply, error) {
-	lock := s.creating.parentLock(caller)
-	lock.Lock()
-	defer lock.Unlock()
-	s.reader.Invalidate()
+	unlock := s.creating.parents.Lock(caller)
+	defer unlock()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return wire.CreateReply{}, err
@@ -60,7 +44,7 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	if child := labelled(tree, caller, label); child != "" {
 		// A removal may fail and keep the fork, so its label is not free until the removal ends.
 		if removing, _ := s.creating.held(); removing[child] {
-			return wire.CreateReply{}, fail("busy", exitTempFail, "%s, which holds that label, is being removed: try again", child)
+			return wire.CreateReply{}, fail("busy", wire.ExitTempFail, "%s, which holds that label, is being removed: try again", child)
 		}
 		return wire.CreateReply{Fork: entryOf(tree, child)}, nil
 	}
@@ -81,7 +65,6 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	if err := s.Copy(ctx, parent, f); err != nil {
 		return wire.CreateReply{}, err
 	}
-	s.reader.Invalidate()
 	return wire.CreateReply{Fork: wire.Entry{Name: name, Parent: caller, Label: label, State: "stopped", Dir: dir,
 		Depth: tree.Depth(caller) + 1}, New: true}, nil
 }
@@ -97,12 +80,11 @@ func (s *Service) nextName(ctx context.Context, tree *Tree, parent Node) (string
 	}
 	name := handles.ForkName(parent.Name, n)
 	if !ValidName(name) {
-		return "", fail("name", exitNoPerm, "the fork's name %s is past 63 characters", name)
+		return "", fail("name", wire.ExitNoPerm, "the fork's name %s is past 63 characters", name)
 	}
 	if _, err := incus(ctx, s.M, editLimit, "config", "set", parent.Name, KeySeq+"="+strconv.Itoa(n)); err != nil {
 		return "", err
 	}
-	s.reader.Invalidate()
 	return name, nil
 }
 

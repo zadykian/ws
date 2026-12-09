@@ -49,6 +49,8 @@ The service then pushes the host's `/usr/local/bin/ws` into each fork that runs,
 differs, and into a stopped one as it starts. A removal that starts one to check it pushes too. A
 reload, `ws ubuntu host forks reload`, pushes again once it has replied, so that a fork whose
 commands hang holds up no reload.
-The push goes beside the file and moves over it, so a command finds one `ws` whole. It carries the
-binary alone, no values file and no setup. A push that fails leaves the fork its old `ws`, and the
-journal says why.
+The push is a guest's ([A guest's setup](../incus/README.md#a-guests-setup)): it goes beside the
+file and moves over it, so a command finds one `ws` whole. It carries the binary alone, no values
+file and no setup. A push that fails leaves the fork its old `ws`, and the journal names the step
+that failed. A move that fails gives its exit alone, as a guest's does. The sum of the fork's copy
+stops after two minutes, and the push and its move share two more.

@@ -3,7 +3,6 @@ package daemon
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,7 +10,7 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/ubuntu/handles"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // The bounds of Incus's commands: a list of 256 forks, a copy and a first boot may take a while.
@@ -25,22 +24,8 @@ const (
 	readyLimit  = 15 * time.Minute
 )
 
-// Instance is what incus list prints of an instance that the service reads. Devices are its own,
-// Expanded its profiles' too.
-type Instance struct {
-	Name     string                       `json:"name"`
-	Status   string                       `json:"status"`
-	Profiles []string                     `json:"profiles"`
-	Config   map[string]string            `json:"config"`
-	Devices  map[string]map[string]string `json:"devices"`
-	Expanded map[string]map[string]string `json:"expanded_devices"`
-	// LastUsed is the time of its last start, whoever made it.
-	LastUsed time.Time `json:"last_used_at"`
-	// State holds the PID on the host of a running instance's init.
-	State struct {
-		PID int `json:"pid"`
-	} `json:"state"`
-}
+// Instance is an instance as the incus role reads incus list's output.
+type Instance = incusrole.Instance
 
 // incus runs incus with args, bounded by limit.
 func incus(ctx context.Context, m effect.Machine, limit time.Duration, args ...string) ([]byte, error) {
@@ -53,13 +38,11 @@ func incus(ctx context.Context, m effect.Machine, limit time.Duration, args ...s
 	return out, nil
 }
 
-// readyScript waits for the boot to end, then for cloud-init, whose first run in a fork gives it
-// its hostname and host keys. A status of 2 is cloud-init's recoverable error, which is over too.
-const readyScript = `systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null`
-
-// waitReady returns once the instance's boot and cloud-init are over.
+// waitReady returns once the instance's boot and cloud-init are over, by the incus role's script.
+// cloud-init's first run in a fork gives it its hostname and host keys. A status of 2 is cloud-init's
+// recoverable error, which is over too.
 func waitReady(ctx context.Context, m effect.Machine, name string) error {
-	exit, errs, err := inFork(ctx, m, readyLimit, nil, name, "sh", "-c", readyScript)
+	exit, errs, err := inFork(ctx, m, readyLimit, nil, name, "sh", "-c", incusrole.ReadyScript)
 	switch {
 	case err != nil:
 		return fmt.Errorf("the fork %s is not ready: %w", name, err)
@@ -103,24 +86,10 @@ func (c *capped) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// customVolumes returns the names of the pool's custom volumes.
-func customVolumes(ctx context.Context, m effect.Machine) ([]string, error) {
-	out, err := incus(ctx, m, listLimit, "storage", "volume", "list", handles.Pool, "type=custom", "--format", "csv", "--columns", "n")
-	if err != nil {
-		return nil, err
-	}
-	return strings.Fields(string(out)), nil
-}
-
-// Instances lists every instance that Incus holds. The service is root, so it runs incus itself.
+// Instances lists every instance that Incus holds, by the incus role's list within listLimit, as
+// the role sets no bound. The service is root, so it runs incus itself.
 func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
-	out, err := incus(ctx, m, listLimit, "list", "--format", "json")
-	if err != nil {
-		return nil, err
-	}
-	var all []Instance
-	if err := json.NewDecoder(bytes.NewReader(out)).Decode(&all); err != nil {
-		return nil, fmt.Errorf("incus list: its output is no JSON array of instances: %w", err)
-	}
-	return all, nil
+	bounded, cancel := context.WithTimeout(ctx, listLimit)
+	defer cancel()
+	return incusrole.Instances(bounded, m)
 }

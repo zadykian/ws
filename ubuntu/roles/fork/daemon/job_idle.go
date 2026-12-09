@@ -75,7 +75,6 @@ func (s *Service) sweep(ctx context.Context) {
 	if idle <= 0 {
 		return
 	}
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: the idle sweep does not read the forks: %v", err))
@@ -115,11 +114,9 @@ const idleActBound = 15 * time.Minute
 // the fork's own locks alone, as a fork with forks of its own is only stopped: their execs and
 // creates go on. Its create lock keeps a child from being made before its removal.
 func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) error {
-	for _, l := range []*sync.Mutex{s.creating.parentLock(name), s.execs.forkLock(name)} {
-		l.Lock()
-		defer l.Unlock()
+	for _, unlock := range []func(){s.creating.parents.Lock(name), s.execs.locks.Lock(name)} {
+		defer unlock()
 	}
-	s.reader.Invalidate()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		return err

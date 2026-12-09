@@ -3,11 +3,13 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
 // The claude role's skill gives an agent the commands of fork and sem, so a command or a flag that
@@ -44,9 +46,10 @@ func TestForkSkillNamesTheForkCommands(t *testing.T) {
 			}
 		}
 	}
-	// The service's create tests pin 77 and 75, the caps' exits, which wire does not export.
+	// The caps' exits come from wire, so a changed code fails here until the skill names it.
 	for _, want := range []string{"fork --rm --", "--permission-mode auto", "`depth`", "WS_FORKS depth",
-		"exits 77", "exits 75", "git fetch /forks/NAME", "Run it in the background"} {
+		"exits " + strconv.Itoa(wire.ExitNoPerm), "exits " + strconv.Itoa(wire.ExitTempFail),
+		"git fetch /forks/NAME", "Run it in the background"} {
 		if !strings.Contains(string(text), want) {
 			t.Errorf("the skill lacks %q", want)
 		}
