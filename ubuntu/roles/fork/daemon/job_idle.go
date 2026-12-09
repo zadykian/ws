@@ -92,11 +92,10 @@ func (s *Service) sweep(ctx context.Context) {
 			return
 		}
 		// A command that runs, a detached one too, starts the idle again, so that it counts from
-		// the last. A failed count is left to idleOut, which logs it.
-		if n, _ := tree.Node(name); s.Busy != nil {
-			if busy, err := s.Busy(ctx, n); err == nil && busy {
-				s.idle.touch(name, s.Now())
-			}
+		// the last. A failed count is left to idleOut, which logs it once an idle, not each sweep.
+		n, _ := tree.Node(name)
+		if busy, err := s.Busy(ctx, n); err == nil && busy {
+			s.idle.touch(name, s.Now())
 		}
 		if !s.idle.past(name, s.Now(), idle) {
 			continue

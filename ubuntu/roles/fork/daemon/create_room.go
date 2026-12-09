@@ -241,12 +241,9 @@ func (s *Service) oldestIdle(ctx context.Context, tree *Tree, caller string) str
 	return ""
 }
 
-// holds asks check of the fork, and reads an unset check as false and one that fails as failed, so
-// that a fork whose state is unknown is kept.
+// holds asks check of the fork, and reads one that fails as failed, so that a fork whose state is
+// unknown is kept.
 func (s *Service) holds(ctx context.Context, check func(context.Context, Node) (bool, error), n Node, failed bool) bool {
-	if check == nil {
-		return false
-	}
 	ok, err := check(ctx, n)
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: a check of %s failed: %v", n.Name, err))

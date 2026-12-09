@@ -23,7 +23,7 @@ const (
 
 // follow is what the service brought each fork to, a start or a stop, so that Incus's event of the
 // service's own runs no hook twice. doing counts its starts and stops in flight, and held an
-// event's hooks in flight, so that neither runs beside the other. Its pauses are the consts'.
+// event's hooks in flight, so that neither runs beside the other. New sets its pauses to the consts.
 type follow struct {
 	mu                  sync.Mutex
 	own                 map[string]bool
@@ -134,15 +134,6 @@ func (e *follow) starting(name string) bool {
 	return e.doing[name] > 0 && e.own[name]
 }
 
-// pauses returns the first and the most pause, and the settle.
-func (e *follow) pauses() (first, most, settle time.Duration) {
-	first, most, settle = e.first, e.most, e.settle
-	if first == 0 {
-		first, most, settle = followFirst, followMost, followSettle
-	}
-	return first, most, settle
-}
-
 // follow reads Incus's lifecycle events until ctx ends. A fork that Incus started or stopped
 // alone, as at the host's boot, runs the parts' Started or Stopped hooks. Each time the stream
 // starts, the parts reconcile, as an event may have passed while the stream was down.
@@ -152,7 +143,7 @@ func (s *Service) follow(ctx context.Context) {
 		s.Log("fork: the machine streams no command, so no start that Incus makes runs a fork's hooks")
 		return
 	}
-	first, most, settle := s.events.pauses()
+	first, most, settle := s.events.first, s.events.most, s.events.settle
 	wait := first
 	for {
 		s.events.reset()
