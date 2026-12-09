@@ -31,6 +31,11 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 			if !filepath.IsAbs(at) {
 				at = filepath.Join(p.Pwd, at)
 			}
+			e := execOf(c, p, wire.ExecRequest{Argv: args, Dir: at, Remove: remove})
+			// A request too long for the service fails before Create, which would leave a new fork.
+			if err := e.Check(); err != nil {
+				return forkExit(err)
+			}
 			reply, err := client.Create(c.Context(), socket, label, at)
 			if err != nil {
 				return forkExit(err)
@@ -38,7 +43,8 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 			if reply.New {
 				_, _ = fmt.Fprintf(c.ErrOrStderr(), "fork: made %s\n", reply.Fork.Name)
 			}
-			return execIn(c, p, socket, wire.ExecRequest{Name: reply.Fork.Name, Argv: args, Dir: at, Remove: remove})
+			e.Request.Name = reply.Fork.Name
+			return runExec(c, socket, e)
 		},
 	}
 	c.Flags().SetInterspersed(false)
@@ -63,16 +69,15 @@ func forkExec(p enginecli.Env, socket string) *cobra.Command {
 			if len(argv) > 0 && argv[0] == "--" {
 				argv = argv[1:]
 			}
-			return execIn(c, p, socket, wire.ExecRequest{Name: args[0], Argv: argv})
+			return runExec(c, socket, execOf(c, p, wire.ExecRequest{Name: args[0], Argv: argv}))
 		},
 	}
 	c.Flags().SetInterspersed(false)
 	return c
 }
 
-// execIn runs the request at the service and exits with the command's code. A signal ends the
-// command, and ws exits as it would.
-func execIn(c *cobra.Command, p enginecli.Env, socket string, req wire.ExecRequest) error {
+// execOf is the exec of req on the command's streams, with the env's TERM.
+func execOf(c *cobra.Command, p enginecli.Env, req wire.ExecRequest) client.Exec {
 	req.Term = p.Getenv("TERM")
 	e := client.Exec{Request: req, Stdin: c.InOrStdin(), Stdout: c.OutOrStdout(), Stderr: c.ErrOrStderr()}
 	// A pseudo-terminal merges stderr into stdout with CRLF line ends, so a redirected stdout gets
@@ -80,6 +85,12 @@ func execIn(c *cobra.Command, p enginecli.Env, socket string, req wire.ExecReque
 	if p.Console != nil && p.Console.IsTerminal() && enginecli.IsTerminal(c.OutOrStdout()) {
 		e.Terminal = p.Console
 	}
+	return e
+}
+
+// runExec runs e at the service and exits with the command's code. A signal ends the command, and
+// ws exits as it would.
+func runExec(c *cobra.Command, socket string, e client.Exec) error {
 	ctx, stop := enginecli.UntilSignal(c.Context())
 	defer stop()
 	exit, err := client.Run(ctx, socket, e)
