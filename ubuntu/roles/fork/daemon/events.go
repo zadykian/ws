@@ -237,7 +237,7 @@ func (s *Service) event(ctx context.Context, line string) {
 		s.followed(ctx, name, false)
 	case "instance-deleted":
 		if s.events.forget(name) {
-			s.reconcileParts(ctx)
+			s.reconcileLater(ctx)
 		}
 	}
 }

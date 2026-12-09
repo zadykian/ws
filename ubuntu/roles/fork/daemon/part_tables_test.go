@@ -268,6 +268,7 @@ func TestOutsideDeleteDestroysTheForksMembers(t *testing.T) {
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), b)}
 	svc.event(t.Context(), eventLine("instance-stopped", "a-2"))
 	svc.event(t.Context(), eventLine("instance-deleted", "a-2"))
+	svc.wg.Wait()
 	if got := m.Inputs[len(m.Inputs)-1]; !strings.Contains(got, "destroy element ip ws_guest_out vpn4 { 10.100.0.20 }") {
 		t.Errorf("nft got %q last, want a-2's vpn4 element destroyed", got)
 	}
