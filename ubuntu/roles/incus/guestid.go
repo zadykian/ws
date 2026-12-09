@@ -9,13 +9,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// A guest's id is idBase + n, n from 1, as a fork's is. It stays below root's subordinate range
-// (mise.host.toml), so that no id a guest maps meets it.
-const (
-	idBase = handles.IDBase
-	idTop  = handles.IDTop
-)
-
 // guestIDs returns the id of each guest of the list, in its order. A guest keeps the id that its
 // instance holds, and one with none takes the lowest that no instance holds. It fails where a
 // guest of ws's holds an id out of the range, or one that another guest of ws's holds.
@@ -29,7 +22,7 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 			continue
 		}
 		id, err := strconv.Atoi(text)
-		valid := err == nil && id > idBase && id < idTop
+		valid := err == nil && id > handles.IDBase && id < handles.IDTop
 		if valid {
 			taken[id] = true
 		}
@@ -38,7 +31,7 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 		}
 		if !valid {
 			return nil, fmt.Errorf("the guest %s holds %s %q, not a number from %d to %d: ws never changes it, so set it back by hand",
-				inst.Name, handles.IDKey, text, idBase+1, idTop-1)
+				inst.Name, handles.IDKey, text, handles.IDBase+1, handles.IDTop-1)
 		}
 		if other, ok := owner[id]; ok {
 			return nil, fmt.Errorf("the guests %s and %s both hold %s %d, so each would pass as the other on the host: set one back by hand",
@@ -47,7 +40,7 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 		owner[id], have[inst.Name] = inst.Name, id
 	}
 	ids := make([]int, len(guests))
-	next := idBase + 1
+	next := handles.IDBase + 1
 	for i, g := range guests {
 		if id, ok := have[g.Name]; ok {
 			ids[i] = id
@@ -56,8 +49,8 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 		for taken[next] {
 			next++
 		}
-		if next >= idTop {
-			return nil, fmt.Errorf("no id is left below %d for the guest %s", idTop, g.Name)
+		if next >= handles.IDTop {
+			return nil, fmt.Errorf("no id is left below %d for the guest %s", handles.IDTop, g.Name)
 		}
 		ids[i], taken[next] = next, true
 	}
