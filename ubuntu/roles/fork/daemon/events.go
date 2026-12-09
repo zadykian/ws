@@ -279,11 +279,13 @@ func (s *Service) followed(ctx context.Context, name string, up bool) {
 	if !ok || !n.State.IsFork() || n.State.Born.IsZero() || (n.Status == "Running") != up || !s.events.take(name, up) {
 		return
 	}
-	phase, h := "Started", func(p Part) func(context.Context, Fork) error { return p.Started }
-	if !up {
-		phase, h = "Stopped", func(p Part) func(context.Context, Fork) error { return p.Stopped }
+	phase, err := "Stopped", error(nil)
+	if up {
+		phase, err = "Started", runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, nodeFork(n))
+	} else {
+		err = runStopped(ctx, s.Parts, nodeFork(n))
 	}
-	if err := runHooks(ctx, s.Parts, h, false, nodeFork(n)); err != nil {
+	if err != nil {
 		s.Log(fmt.Sprintf("fork: %s, which Incus ran alone: %v", phase, err))
 	}
 }
