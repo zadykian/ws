@@ -46,7 +46,9 @@ must "owned4 keeps the fork after the reload" holds "$element" bridge ws_sources
 must "the fork reaches the resolver after the reload" incus exec "$name" -- nc -z -w 5 "$resolver" 53
 must "the running fork's NIC takes another ACL" incus config device set "$name" eth0 security.acls=ws-ingress
 must "the service reloads" host_forks reload
-must "the reload gives the fork ci's ACLs again" test "$(incus config device get "$name" eth0 security.acls)" = "$acls"
+# The reload's reconcile outlives its reply, so the check waits, and reads the ACLs at each try.
+ci_acls() { test "$(incus config device get "$name" eth0 security.acls)" = "$acls"; }
+must "the reload gives the fork ci's ACLs again" waits 30 ci_acls
 must "the plan is empty beside the running fork" host_plan
 must "Incus stops the fork alone" call incus stop --force "$name"
 must "owned4 loses the fork at the stop that Incus made" waits 30 lacks "$element" bridge ws_sources owned4
