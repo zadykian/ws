@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/pelletier/go-toml/v2"
+
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
@@ -107,6 +109,9 @@ func TestRegistryFileNamesEachMirrorAtItsPort(t *testing.T) {
 	}
 	if !slices.Equal(f.Mirror, want) {
 		t.Errorf("File = %+v, want %+v", f.Mirror, want)
+	}
+	if text, err := toml.Marshal(f); err != nil || strings.Contains(string(text), "retired") {
+		t.Errorf("a file with no mirror dropped names the retired:\n%s", text)
 	}
 }
 
