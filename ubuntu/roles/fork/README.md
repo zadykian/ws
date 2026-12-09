@@ -80,7 +80,9 @@ such device, and a fork's removal leaves the volume.
 
 The copy names the fork's port `ws-fN`, N its id less 900000, and drops its parent's address and
 route. Each start gives a fork that holds none the lowest free address of the bridge: not the
-bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it.
+bridge's own, no listed guest's, and none that a NIC holds. Each stop frees it, as does a start that
+fails before the fork runs. A stop that Incus makes while the service reads none of its events keeps
+it, until the fork's next start takes it again or its removal frees it.
 
 ### The host's tables
 
