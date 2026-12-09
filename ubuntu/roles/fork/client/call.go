@@ -53,7 +53,7 @@ func Call(ctx context.Context, socket, op string, args, out any, notes io.Writer
 		switch frame.Type {
 		case wire.TypeNote:
 			if notes != nil {
-				_, _ = fmt.Fprintf(notes, "%s\n", plain(string(frame.Payload)))
+				_, _ = fmt.Fprintf(notes, "%s\n", wire.Printable(string(frame.Payload)))
 			}
 		case wire.TypeReply:
 			return decodeReply(frame.Payload, out)

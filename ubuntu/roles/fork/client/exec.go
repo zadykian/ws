@@ -90,7 +90,7 @@ func (s *session) take(f wire.Frame) (bool, error) {
 		_, err := s.e.Stderr.Write(f.Payload)
 		return false, err
 	case wire.TypeNote:
-		s.note(plain(string(f.Payload)))
+		s.note(wire.Printable(string(f.Payload)))
 		return false, nil
 	case wire.TypeEnded:
 		s.end()
