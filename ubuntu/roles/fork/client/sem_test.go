@@ -2,7 +2,6 @@ package client
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"net"
 	"path/filepath"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
 // lines is a writer that two goroutines may share.
@@ -36,7 +36,7 @@ func (l *lines) String() string {
 // The connection closes at its end, which frees the slot.
 func TestSemRunRunsAfterGrantAndExitsWithItsCode(t *testing.T) {
 	granted, closed := make(chan struct{}), make(chan struct{})
-	sock := serve(t, func(conn net.Conn, req wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if req.Op != wire.OpSemRun || string(req.Args) != `{"name":"itest"}` {
 			t.Errorf("request %+v", req)
 		}
@@ -72,9 +72,8 @@ func TestSemRunRunsAfterGrantAndExitsWithItsCode(t *testing.T) {
 
 // A name that WS_SEMAPHORES lacks fails with its exit code, and the command never runs.
 func TestSemRunUnknownRunsNothing(t *testing.T) {
-	sock := serve(t, func(conn net.Conn, _ wire.Request) {
-		payload, _ := json.Marshal(wire.Fail{Code: "sem-unknown", Message: "no such semaphore", Exit: 70})
-		_ = wire.WriteFrame(conn, wire.TypeFail, payload)
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
+		wiretest.Fail(conn, wire.Fail{Code: "sem-unknown", Message: "no such semaphore", Exit: 70})
 	})
 	ran := false
 	_, err := Hold(t.Context(), sock, "nosuch", nil, func() (int, error) { ran = true; return 0, nil })
@@ -87,7 +86,7 @@ func TestSemRunUnknownRunsNothing(t *testing.T) {
 // A guest has a host: a missing handle or a service that does not answer is a fault, and the
 // command never runs.
 func TestSemRunNoServiceRunsNothing(t *testing.T) {
-	gone := serve(t, func(net.Conn, wire.Request) {})
+	gone := wiretest.Serve(t, func(net.Conn, wire.Request) {})
 	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", gone+".dead")
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +104,7 @@ func TestSemRunNoServiceRunsNothing(t *testing.T) {
 // Where the service ends the lease under the command, as a restart does, the client warns once
 // and lets the command finish.
 func TestSemRunWarnsWhenTheLeaseDrops(t *testing.T) {
-	sock := serve(t, func(conn net.Conn, _ wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeGranted, nil)
 	})
 	notes := &lines{}
