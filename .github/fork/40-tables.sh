@@ -46,17 +46,18 @@ must "owned4 keeps the fork after the reload" holds "$element" bridge ws_sources
 must "the fork reaches the resolver after the reload" incus exec "$name" -- nc -z -w 5 "$resolver" 53
 must "the running fork's NIC takes another ACL" incus config device set "$name" eth0 security.acls=ws-ingress
 must "the service reloads" host_forks reload
-# The reload's reconcile outlives its reply, so the check waits, and reads the ACLs at each try.
-ci_acls() { test "$(incus config device get "$name" eth0 security.acls)" = "$acls"; }
-must "the reload gives the fork ci's ACLs again" waits 30 ci_acls
+# The reload's reconcile outlives its reply, so the check waits, and reads the ACLs at each try. A
+# probe takes the fork as its argument, as must's local name hides the case's.
+ci_acls() { test "$(incus config device get "$1" eth0 security.acls)" = "$acls"; }
+must "the reload gives the fork ci's ACLs again" waits 30 ci_acls "$name"
 must "the plan is empty beside the running fork" host_plan
 must "Incus stops the fork alone" call incus stop --force "$name"
 must "owned4 loses the fork at the stop that Incus made" waits 30 lacks "$element" bridge ws_sources owned4
 must "the service's file loses it too" bash -c "! grep -qF '$element' /run/ws/forks/sets/forks.nft"
 # Only the Stopped hooks unset the address, which no reconcile does: so the event's line was read.
 # Their unset follows the tables' drop, so the check waits, and reads the address at each try.
-addressless() { test -z "$(incus config device get "$name" eth0 ipv4.address)"; }
-must "the event's hooks unset the fork's address" waits 30 addressless
+addressless() { test -z "$(incus config device get "$1" eth0 ipv4.address)"; }
+must "the event's hooks unset the fork's address" waits 30 addressless "$name"
 must "the plan is empty after the stop" host_plan
 drop t1
 must "the plan is empty after the removal" host_plan
