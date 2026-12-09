@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"net"
+	"strings"
 	"sync"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -54,6 +56,18 @@ func Run(ctx context.Context, socket string, e Exec) (exit int, err error) {
 			return s.exit, err
 		}
 	}
+}
+
+// Check refuses e where Run would, as too long, so that fork run makes no fork for it. The fork's
+// name may be unknown yet and the terminal may resize, so it counts the widest of each.
+func (e Exec) Check() error {
+	req := e.Request
+	req.Name = strings.Repeat("x", max(len(req.Name), wire.MaxName))
+	if e.Terminal != nil {
+		req.TTY, req.Rows, req.Cols = true, math.MaxUint16, math.MaxUint16
+	}
+	_, err := request(wire.OpExec, req)
+	return err
 }
 
 // session is an exec in flight: its connection, whose frames go one at a time under wmu, and what
