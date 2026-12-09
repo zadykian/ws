@@ -99,15 +99,12 @@ func TestCreateRefusesPastRunningCountingPending(t *testing.T) {
 // At WS_FORKS total a create removes the oldest fork that is clean, runs no command, holds no fork
 // and is not above the caller.
 func TestTotalRemovesTheOldestCleanIdleFork(t *testing.T) {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	svc, m := createHost(t, Limits{Running: 8, Total: 4, Depth: 3}, guestA(), b,
+	svc, m := createHost(t, Limits{Running: 8, Total: 4, Depth: 3}, guestA(), guestB(),
 		forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""),
 		forkNode("b-1", "b", "Running", 900004, 3, ""), forkNode("b-2", "b", "Stopped", 900005, 4, ""))
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
 	svc.Busy = func(_ context.Context, n Node) (bool, error) { return n.Name == "b-1", nil }
-	m.Results["incus delete --force b-2"] = effecttest.Result{}
-	m.Results["rm -rf -- /run/ws/guests/b-2"] = effecttest.Result{}
+	removable(m, "b-2")
 	if _, err := svc.Create(t.Context(), "a-1-1", "", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -119,14 +116,10 @@ func TestTotalRemovesTheOldestCleanIdleFork(t *testing.T) {
 
 // At WS_FORKS total a create removes no fork whose own create is in flight, which has no birth yet.
 func TestTotalSkipsAForkWhoseCreateIsInFlight(t *testing.T) {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	unborn := forkNode("b-3", "b", "Stopped", 900006, 1, "")
-	delete(unborn.Config, KeyBorn)
-	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), b, forkNode("b-2", "b", "Stopped", 900005, 4, ""), unborn)
+	half := unborn("b-3", "b", 900006, "")
+	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), guestB(), forkNode("b-2", "b", "Stopped", 900005, 4, ""), half)
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
-	m.Results["incus delete --force b-2"] = effecttest.Result{}
-	m.Results["rm -rf -- /run/ws/guests/b-2"] = effecttest.Result{}
+	removable(m, "b-2")
 	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -154,13 +147,10 @@ func (c *copyingWhile) Run(ctx context.Context, name string, args ...string) ([]
 // A create in flight counts once against WS_FORKS total, though Incus lists its fork before the
 // create ends. Another parent's create below the total then removes nothing and is not refused.
 func TestTotalCountsACreateInFlightOnce(t *testing.T) {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	forks := []Instance{guestA(), b, forkNode("b-1", "b", "Stopped", 900002, 1, ""), forkNode("b-2", "b", "Stopped", 900003, 2, "")}
+	forks := []Instance{guestA(), guestB(), forkNode("b-1", "b", "Stopped", 900002, 1, ""), forkNode("b-2", "b", "Stopped", 900003, 2, "")}
 	svc, m := createHost(t, Limits{Running: 8, Total: 4, Depth: 3}, forks...)
-	unborn := forkNode("a-1", "a", "Stopped", 900004, 3, "")
-	delete(unborn.Config, KeyBorn)
-	m.after = instanceList(t, append(forks, unborn)...)
+	half := unborn("a-1", "a", 900004, "")
+	m.after = instanceList(t, append(forks, half)...)
 	var second wire.CreateReply
 	var secondErr error
 	svc.M = &copyingWhile{copying: m, during: func() { second, secondErr = svc.Create(t.Context(), "b", "", "") }}
@@ -175,14 +165,11 @@ func TestTotalCountsACreateInFlightOnce(t *testing.T) {
 // At WS_FORKS total a create removes no fork that holds a fork, even the oldest that is not above
 // the caller: its forks would lose their parent.
 func TestTotalSkipsAForkThatHoldsAFork(t *testing.T) {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), b,
+	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), guestB(),
 		forkNode("b-1", "b", "Stopped", 900004, 1, ""), forkNode("b-1-1", "b-1", "Stopped", 900005, 2, ""),
 		forkNode("b-2", "b", "Stopped", 900006, 3, ""))
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
-	m.Results["incus delete --force b-1-1"] = effecttest.Result{}
-	m.Results["rm -rf -- /run/ws/guests/b-1-1"] = effecttest.Result{}
+	removable(m, "b-1-1")
 	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -194,15 +181,12 @@ func TestTotalSkipsAForkThatHoldsAFork(t *testing.T) {
 // At WS_FORKS total a create removes no fork that another create already removes: each removal
 // makes room for one create alone.
 func TestTotalSkipsAForkAnotherCreateRemoves(t *testing.T) {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), b,
+	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), guestB(),
 		forkNode("b-1", "b", "Stopped", 900004, 1, ""), forkNode("b-2", "b", "Stopped", 900005, 2, ""),
 		forkNode("b-3", "b", "Stopped", 900006, 3, ""))
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
 	svc.creating.removing, svc.creating.pending = map[string]bool{"b-1": true}, 1
-	m.Results["incus delete --force b-2"] = effecttest.Result{}
-	m.Results["rm -rf -- /run/ws/guests/b-2"] = effecttest.Result{}
+	removable(m, "b-2")
 	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -214,9 +198,7 @@ func TestTotalSkipsAForkAnotherCreateRemoves(t *testing.T) {
 // At WS_FORKS total with no fork to remove, a create is refused, and names the stopped forks below
 // the caller alone.
 func TestTotalRefusesWithNoneToRemoveAndListsTheSubtreesStopped(t *testing.T) {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), b,
+	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), guestB(),
 		forkNode("a-1", "a", "Stopped", 900002, 1, ""), forkNode("a-2", "a", "Running", 900003, 2, ""),
 		forkNode("b-1", "b", "Stopped", 900004, 3, ""))
 	_, err := svc.Create(t.Context(), "a", "", "")

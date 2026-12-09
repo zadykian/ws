@@ -75,6 +75,21 @@ func guestA() Instance {
 		Devices: devs, ExpandedDevices: devs}
 }
 
+// guestB is the listed guest b, with its id 900009.
+func guestB() Instance {
+	b := guestA()
+	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
+	return b
+}
+
+// removable gives the machine the removal of each fork.
+func removable(m *copying, names ...string) {
+	for _, n := range names {
+		m.Results["incus delete --force "+n] = effecttest.Result{}
+		m.Results["rm -rf -- /run/ws/guests/"+n] = effecttest.Result{}
+	}
+}
+
 // lifecycleHost is a service over the copying machine, with the bridge 10.100.0.1/24 and a's
 // address reserved.
 func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
@@ -112,8 +127,7 @@ func copyResults(t *testing.T, m *copying) {
 	m.Results["incus storage volume set ws container/a-2 zfs.reserve_space=false"] = effecttest.Result{}
 	m.Results["incus config device set a-2 root size=24GiB"] = effecttest.Result{}
 	m.Results["incus config set a-2 user.ws.born=2026-12-05T10:00:00Z"] = effecttest.Result{}
-	m.Results["incus delete --force a-2"] = effecttest.Result{}
-	m.Results["rm -rf -- /run/ws/guests/a-2"] = effecttest.Result{}
+	removable(m, "a-2")
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("a-docker\na-2-docker\n")}
 	m.Results["incus storage volume delete ws a-2-docker"] = effecttest.Result{}
 	mountResults(m.Machine, "a-2", 900007, "a")
