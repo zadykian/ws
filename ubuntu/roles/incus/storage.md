@@ -10,11 +10,13 @@ guest's snapshots stay out of its disk quota. The profile takes a daily snapshot
 which expires after two weeks, as a schedule with no expiry keeps every snapshot. Docker's data is the
 guest's own volume, as below.
 
-A guest's live data stays within its quota, and the pool keeps that much for it alone, so no other
+A guest's disk stays within its quota, and the pool keeps that much for it alone, so no other
 guest's snapshots take it. Its snapshots sit outside the quota, in the space that no guest
-reserves, which the guests' snapshots share. ZFS takes a snapshot only where that space holds as
-much as the guest's data, so a full pool fails the next snapshot, never a guest's write. Incus fails
-to create a guest whose quota the pool cannot reserve: the quotas together must fit in the pool.
+reserves. The guests' snapshots share that space with the claude volumes, which a guest and its
+forks write to. ZFS takes a snapshot only where that space holds as much as the guest's data. So a
+full pool fails the next snapshot and a write to a claude volume, but none to a disk or a Docker
+volume. Incus fails to create a guest whose quota the pool cannot reserve: the quotas together must
+fit in the pool.
 
 ## The Docker volume
 
