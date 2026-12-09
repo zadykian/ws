@@ -28,10 +28,10 @@ type runService struct {
 }
 
 func (s *runService) listen(t *testing.T) string {
-	return wiretest.Serve(t, func(conn net.Conn, req wire.Request) { s.answer(t, conn, req) })
+	return wiretest.Serve(t, s.answer)
 }
 
-func (s *runService) answer(t *testing.T, conn net.Conn, req wire.Request) {
+func (s *runService) answer(conn net.Conn, req wire.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var data any
@@ -50,8 +50,7 @@ func (s *runService) answer(t *testing.T, conn net.Conn, req wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeOut, words)
 		data = wire.ExecReply{Exit: s.exit}
 	}
-	payload, _ := json.Marshal(reply(t, data))
-	_ = wire.WriteFrame(conn, wire.TypeReply, payload)
+	wiretest.Reply(conn, data)
 }
 
 // fork run makes or takes the fork by its label for the directory, then runs CMD there, its flags
