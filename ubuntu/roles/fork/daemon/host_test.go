@@ -82,10 +82,11 @@ func (h *host) run(t *testing.T) {
 // sock is the socket of a guest.
 func (h *host) sock(name string) string { return filepath.Join(h.dir, name, "fork.sock") }
 
-// call sends one request to the socket and returns the frames that come back, up to the last.
-func call(t *testing.T, sock string, payload []byte) []wire.Frame {
+// call sends one request to the socket, then each frame of send, and returns the frames that come
+// back, up to the last.
+func call(t *testing.T, sock string, payload []byte, send ...wire.Frame) []wire.Frame {
 	t.Helper()
-	got, err := tryCall(sock, payload)
+	got, err := tryCall(sock, payload, send...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,16 +94,18 @@ func call(t *testing.T, sock string, payload []byte) []wire.Frame {
 }
 
 // tryCall is call for a connection that the service may close at once, as one past a cap: it
-// returns the error of the dial or the write.
-func tryCall(sock string, payload []byte) ([]wire.Frame, error) {
+// returns the error of the dial or of a write.
+func tryCall(sock string, payload []byte, send ...wire.Frame) ([]wire.Frame, error) {
 	conn, err := net.DialTimeout("unix", sock, 5*time.Second)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
-	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
-		return nil, err
+	for _, f := range append([]wire.Frame{{Type: wire.TypeRequest, Payload: payload}}, send...) {
+		if err := wire.WriteFrame(conn, f.Type, f.Payload); err != nil {
+			return nil, err
+		}
 	}
 	var got []wire.Frame
 	for {
@@ -115,6 +118,25 @@ func tryCall(sock string, payload []byte) ([]wire.Frame, error) {
 			return got, nil
 		}
 	}
+}
+
+// openCall dials sock and sends a request of op, and leaves the rest to the test, whose end closes
+// the connection.
+func openCall(t *testing.T, sock, op string, args any) net.Conn {
+	t.Helper()
+	conn, err := net.DialTimeout("unix", sock, 5*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	payload, err := wire.Call(op, args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
+		t.Fatal(err)
+	}
+	return conn
 }
 
 // listed calls list on the socket and returns the names it shows, in order.
