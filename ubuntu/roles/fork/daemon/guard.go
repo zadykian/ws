@@ -105,7 +105,7 @@ func (s *Service) repoOf(ctx context.Context, name, dir string) (string, error) 
 
 // work reads the repository at top for what the fork did since born.
 func (s *Service) work(ctx context.Context, name, top string, born time.Time) (wire.Repo, error) {
-	r := wire.Repo{Path: printable(top)}
+	r := wire.Repo{Path: wire.Printable(top)}
 	tips, err := s.tipsAt(ctx, name, top, born)
 	if err != nil {
 		return r, err
@@ -131,7 +131,7 @@ func (s *Service) work(ctx context.Context, name, top string, born time.Time) (w
 		return r, err
 	}
 	for _, p := range changed {
-		r.Changed = append(r.Changed, printable(p))
+		r.Changed = append(r.Changed, wire.Printable(p))
 	}
 	return r, nil
 }
