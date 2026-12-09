@@ -54,8 +54,8 @@ func TestPrintListReplacesControlCharacters(t *testing.T) {
 	}
 }
 
-// A request past the bound of a call's first frame fails at the client as a usage error that names
-// the bound: the service would close the call unread, and the client would see a broken pipe.
+// A request past the bound of a call's first frame fails at the client, as a usage error that names
+// the bound. The service would close the call unread, and the client would see a broken pipe.
 func TestOverlongRequestIsAUsageError(t *testing.T) {
 	sock := wiretest.Serve(t, func(net.Conn, wire.Request) { t.Error("an overlong request reached the service") })
 	word := strings.Repeat("x", 100<<10)
