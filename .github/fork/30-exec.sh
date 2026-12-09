@@ -61,4 +61,4 @@ must "the detached process keeps its scope" scoped "$name"
 must "a ProxyCommand's nc reaches the fork's sshd" banner "$name"
 before=$(guest_fork list | wc -l)
 must "fork --rm runs true" boot incus exec ci -- /usr/local/bin/fork --rm -- true
-must "fork --rm leaves no fork" counted "$before"
+must "fork --rm leaves no fork" ci_lists "$before"
