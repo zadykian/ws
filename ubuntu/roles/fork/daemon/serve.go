@@ -55,8 +55,7 @@ type Service struct {
 	// Parts are the lifecycle's shares of a fork.
 	Parts []Part
 	// Clean reports that a fork holds no work that its removal would lose, and Busy that it runs a
-	// command, which New sets. Where one is unset, no fork is clean, or none is busy. Now gives a
-	// fork's birth.
+	// command, which New sets. Now gives a fork's birth.
 	Clean, Busy func(context.Context, Node) (bool, error)
 	Now         func() time.Time
 
@@ -98,6 +97,7 @@ func New(m effect.Machine, listen ListenFunc, load func(context.Context) (Limits
 	s.Now = time.Now
 	s.Busy = s.busy
 	s.Clean = s.clean
+	s.events.first, s.events.most, s.events.settle = followFirst, followMost, followSettle
 	return s
 }
 
