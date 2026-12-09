@@ -1,0 +1,139 @@
+package rex_test
+
+import (
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/pelletier/go-toml/v2"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/rex"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
+)
+
+const (
+	moduleSource = "files/ws.lua"
+	checkModule  = "rex config check /etc/ws/rex.lua.ws-check"
+	checkInit    = "rex config check /root/.config/rex/init.lua.ws-check"
+	loadLine     = `dofile("/etc/ws/rex.lua")`
+	oursLine     = "-- Written by github.com/zadykian/ws, whose next run replaces any change made here.\n"
+)
+
+// The module is the role's file, whole, at 0644, and Rex's own check reads it first. A check that
+// refuses fails the unit and leaves the live file.
+func TestTheModuleIsTheRolesFileChecked(t *testing.T) {
+	want, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, us := units(t)
+	m.Results[checkModule] = effecttest.Result{}
+	apply(t, us, "file/rex-module")
+	if got := m.Files[rex.Module]; string(got) != string(want) {
+		t.Errorf("%s = %q, want the role's file", rex.Module, got)
+	}
+	if mode := m.Modes[rex.Module]; mode != 0o644 {
+		t.Errorf("mode = %o, want 644", mode)
+	}
+	if !slices.Contains(m.Calls, "root "+checkModule) {
+		t.Errorf("calls %q, want the check", m.Calls)
+	}
+
+	m, us = units(t)
+	m.Files[rex.Module] = []byte(oursLine + "-- old\n")
+	m.Results[checkModule] = effecttest.Result{Err: effecttest.ExitError(1)}
+	u := rolestest.Unit(t, us, "file/rex-module")
+	if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err == nil {
+		t.Error("a refused module applied")
+	}
+	if got := string(m.Files[rex.Module]); got != oursLine+"-- old\n" {
+		t.Errorf("live module = %q, want it unchanged", got)
+	}
+}
+
+// The load line goes at the top of root's init.lua, above the user's text, which stays, and Rex's
+// check reads the new text first.
+func TestTheLineGoesAtTheTopOfInit(t *testing.T) {
+	m, us := units(t)
+	users := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
+	m.Files[rex.Init] = []byte(users)
+	m.Results[checkInit] = effecttest.Result{}
+	apply(t, us, "file/rex-init")
+	if got, want := string(m.Files[rex.Init]), loadLine+"\n\n"+users; got != want {
+		t.Errorf("init.lua = %q, want %q", got, want)
+	}
+	if !slices.Contains(m.Calls, "root "+checkInit) {
+		t.Errorf("calls %q, want the check", m.Calls)
+	}
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/rex-init")); len(got) != 0 {
+		t.Errorf("second plan = %q, want none", got)
+	}
+}
+
+// The unit holds the load line wherever it stands, below a binding too, so the page asks the user
+// to keep it first.
+func TestALoadLineLowerDownIsHeld(t *testing.T) {
+	m, us := units(t)
+	m.Files[rex.Init] = []byte("rex.bind(\"ctrl+cmd+n\", \"mine\")\n" + loadLine + "\n")
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/rex-init")); len(got) != 0 {
+		t.Errorf("plan = %q, want none: the page says a line lower down is held", got)
+	}
+}
+
+// The reload waits on the load line. The order test misses a reload that waits on the module
+// alone, as both orders list the same.
+func TestTheConfigReloadsAfterTheLoadLine(t *testing.T) {
+	text, err := os.ReadFile("units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		State map[string]struct {
+			After string `toml:"after"`
+		} `toml:"state"`
+	}
+	if err := toml.Unmarshal(text, &spec); err != nil {
+		t.Fatal(err)
+	}
+	if got := spec.State["rex-config"].After; got != "file/rex-init" {
+		t.Errorf("state.rex-config after %q, want the load line's file", got)
+	}
+}
+
+// The module names what its action and its line need. It calls nothing that Rex's Lua raises, and
+// nothing that would reach another machine's Rex where the Mac loads the same text.
+func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	if !strings.HasPrefix(text, "-- Written by github.com/zadykian/ws") {
+		t.Errorf("first line %q, want ws's mark", strings.SplitN(text, "\n", 2)[0])
+	}
+	// Local time repeats an hour as summer time ends, and a label with it, which takes an earlier fork.
+	if !strings.Contains(text, `os.date("!s%y%m%d%H%M%S")`) {
+		t.Error("the label takes local time, want UTC's")
+	}
+	// Rex types initial_input from the block's options alone: a key beside them reaches no shell.
+	if !strings.Contains(text, `options = { cwd = ws.dir(`) ||
+		!strings.Contains(text, `), initial_input = ws.line(label) .. "\n" },`) {
+		t.Error("the line is not initial_input of the block's options")
+	}
+	for _, want := range []string{
+		`name = "ws_forked_claude"`, `title = "New forked Claude session"`, `rex.bind("ctrl+cmd+n", "ws_forked_claude")`,
+		`"session.create"`, "initial_input", `"fork:"`, `"com.superlogical.terminal.shell"`, "foreground",
+		`"fork --name "`, `" -- ws ubuntu guest claude session; ws ubuntu guest fork remove "`, "return ws\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("module lacks %s", want)
+		}
+	}
+	for _, banned := range []string{"io.popen", "os.execute", "rex.exec"} {
+		if strings.Contains(text, banned) {
+			t.Errorf("module holds %s, which Rex raises or sends to the wrong machine", banned)
+		}
+	}
+}

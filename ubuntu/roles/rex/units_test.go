@@ -27,7 +27,7 @@ const claudesLast = "[state.claude-plugins]\nrun = { user = \"root\", command = 
 
 // units loads the role's spec, with claude's stood in, on a machine with root's account and home.
 func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
-	specs := rolestest.Specs(t, "rex/units.toml.tmpl", "rex/files/fork.conf")
+	specs := rolestest.Specs(t, "rex/units.toml.tmpl", "rex/files/fork.conf", "rex/files/ws.lua")
 	specs["claude/units.toml.tmpl"] = &fstest.MapFile{Data: []byte(claudesLast)}
 	m, us := rolestest.Units(t, specs)
 	m.Dirs["/root"] = 0o750
@@ -43,10 +43,10 @@ func apply(t *testing.T, us []kind.Unit, name string) {
 }
 
 // rex server install reaches root's systemd, which lingering starts, so lingering comes first. The
-// drop-ins follow the server, and the skill claude's last write of its settings.
+// drop-ins follow the server, the skill claude's last write of its settings, and the config the server.
 func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
 	_, us := units(t)
-	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server", "file/rex-fork-service", "file/rex-fork-socket"}
+	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server", "file/rex-fork-service", "file/rex-fork-socket", "file/rex-module", "file/rex-init", "state/rex-config"}
 	if got := kind.Names(us); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
@@ -84,23 +84,28 @@ func TestRootsServerInstallsUnlessItsSocketIsEnabled(t *testing.T) {
 	}
 }
 
-// The skill's unit runs ws's command where its check, the same command with --check, fails.
-func TestTheSkillRunsWhereItsCheckFails(t *testing.T) {
-	const skill = asRoot + "/usr/local/bin/ws ubuntu guest rex skill"
-	for _, tc := range []struct {
-		name  string
-		check effecttest.Result
-		runs  bool
-	}{
-		{"done", effecttest.Result{}, false},
-		{"due", effecttest.Result{Err: os.ErrInvalid}, true},
+// The skill's and the config's units run ws's command where its check, the same command with
+// --check, fails.
+func TestACommandRunsWhereItsCheckFails(t *testing.T) {
+	for _, u := range []struct{ unit, command string }{
+		{"state/rex-skill", asRoot + "/usr/local/bin/ws ubuntu guest rex skill"},
+		{"state/rex-config", asRoot + "/usr/local/bin/ws ubuntu guest rex config"},
 	} {
-		m, us := units(t)
-		m.Results[skill+" --check"] = tc.check
-		m.Results[skill] = effecttest.Result{}
-		apply(t, us, "state/rex-skill")
-		if slices.Contains(m.Calls, "run "+skill) != tc.runs {
-			t.Errorf("%s: calls %q, want the skill %v", tc.name, m.Calls, tc.runs)
+		for _, tc := range []struct {
+			name  string
+			check effecttest.Result
+			runs  bool
+		}{
+			{"done", effecttest.Result{}, false},
+			{"due", effecttest.Result{Err: os.ErrInvalid}, true},
+		} {
+			m, us := units(t)
+			m.Results[u.command+" --check"] = tc.check
+			m.Results[u.command] = effecttest.Result{}
+			apply(t, us, u.unit)
+			if slices.Contains(m.Calls, "run "+u.command) != tc.runs {
+				t.Errorf("%s %s: calls %q, want the command %v", u.unit, tc.name, m.Calls, tc.runs)
+			}
 		}
 	}
 }

@@ -1,6 +1,6 @@
 # rex's units for every guest: root's lingering, then root's own Rex server, which its socket
-# starts. Then the drop-ins that keep both units out of a fork, and Rex's skill for claude.
-# README.md says what a reboot keeps.
+# starts. Then ws's Lua module with its load line and the reload, the drop-ins that keep both
+# units out of a fork, and Rex's skill for claude. README.md says what a reboot keeps.
 
 # Root's systemd starts at boot, not at the first login, and runs now. Rex's socket is a unit of
 # root's systemd, and without lingering it would end the server and its sessions at the last logout.
@@ -13,6 +13,31 @@ linger = "root"
 [state.rex-server]
 after = "state/rex-linger"
 run = { user = "root", command = ["env", "XDG_RUNTIME_DIR=/run/user/0", "rex", "server", "install"], check = ["systemctl", "--user", "-M", "root@", "is-enabled", "rex.socket"], prints = "enabled" }
+
+# ws's Lua module for Rex, whose actions start claude in a fork, and the line that loads it at the
+# top of root's init.lua. The other lines are the user's. Rex's own check loads each new text first,
+# so that a bad one never reaches the server.
+[file.rex-module]
+path = "/etc/ws/rex.lua"
+source = "files/ws.lua"
+ours = true
+mark = "--"
+check = ["rex", "config", "check", "{}"]
+after = "state/rex-server"
+
+[file.rex-init]
+path = "/root/.config/rex/init.lua"
+owner = "root"
+line = 'dofile("/etc/ws/rex.lua")'
+line_at = "top"
+check = ["rex", "config", "check", "{}"]
+after = "file/rex-module"
+
+# Rex reads its config at its start and at a reload alone. The reload follows a change of the
+# module or of init.lua, which the stamp tells, and a stopped server reads both at its start.
+[state.rex-config]
+after = "file/rex-init"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "rex", "config"], check = ["{{ self }}", "ubuntu", "guest", "rex", "config", "--check"] }
 
 # A fork clones root's Rex units, and its mark skips both there, so that a fork runs no server of
 # its own. The drop-ins sit in root's home, where rex server install leaves them.

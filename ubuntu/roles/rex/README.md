@@ -5,7 +5,9 @@ lines sit in [`mise.guest.toml`](mise.guest.toml) alone, as a host runs no Rex
 ([The frame](../frame/README.md)). The package starts no server as it installs. By the role's
 units, root's `rex.socket` listens from boot, and its first connection starts root's own server,
 which then stays ([The server](#the-server)). Two drop-ins keep both units out of a fork
-([A fork](#a-fork)). A third unit sets claude up for Rex ([The skill](#the-skill)).
+([A fork](#a-fork)). A third unit sets claude up for Rex ([The skill](#the-skill)), and ws's Lua
+module gives Rex an action that starts claude in a fork ([Forked sessions](#forked-sessions)). A
+last unit has the server read its config again ([The config](#the-config)).
 
 ## The source
 
@@ -82,6 +84,46 @@ start and runs its server as before.
 The parent's server serves the fork's panes. A bare `rex` in a fork's shell starts a server that
 stops about 10 seconds after its last client, as Rex's `--exit-empty` does. `rex server install` and
 `rex server uninstall` leave the drop-ins.
+
+## The config
+
+Rex's server reads `~/.config/rex/init.lua` at its start and at `rex config reload`, and at no other
+time: an edit waits. `state/rex-config` runs `ws ubuntu guest rex config`, after the load line. It
+keeps `/var/lib/ws/rex-config.sha256`, the SHA-256 of `/etc/ws/rex.lua` and of `init.lua`, a missing
+file counting as an empty one, as the last run saw them. Where they differ, `rex server status`
+decides:
+
+- exit 0, a server answers: `rex config reload` runs as root. A reload that fails fails the unit and
+  leaves the stamp, so the next run tries again. Rex keeps its last good actions meanwhile.
+- exit 1, none runs: the server reads both files at its start, so only the stamp is written.
+- any other exit fails the unit.
+
+A fork plans nothing, as it runs no server of its own ([A fork](#a-fork)).
+
+## Forked sessions
+
+`file/rex-module` writes ws's Lua module, `/etc/ws/rex.lua`, from
+[`files/ws.lua`](files/ws.lua). Rex's own check loads each new text first, and a bad one leaves the
+live file. `file/rex-init` puts one line, `dofile("/etc/ws/rex.lua")`, at the top of root's
+`~/.config/rex/init.lua`, whose other lines are the user's, so a binding of theirs below it wins.
+ws takes the line as held wherever it stands, so it must stay the first. Lower down, the module's
+`ctrl+cmd+n` replaces a binding of theirs above it, and inside a comment the module never loads.
+The module holds no state and one action:
+
+- `ws_forked_claude`, "New forked Claude session", on `ctrl+cmd+n`, and by `rex do ws_forked_claude`.
+  It makes a session named `s` and UTC's date as `YYMMDDhhmmss`, such as `s261206143015`, whose
+  pane, labelled `fork:` and that name, starts in the directory of the pane that ran it, or `/root`.
+  Rex types into the pane's shell `fork --name LABEL -- ws ubuntu guest claude session`, then
+  `ws ubuntu guest fork remove LABEL`. Two presses in one second share a fork.
+- claude runs in the fork LABEL, and the fork goes as claude ends. The guard keeps a fork that
+  holds work ([The guard](../fork/README.md#the-guard)): `fork remove` exits 3, and the fork stays,
+  stopped by the idle sweep. It reads the repository of the start directory alone. A pane closed
+  before claude ends hangs up its shell, which never runs the removal. The idle sweep stops the
+  fork, or removes a clean one that holds no fork ([Idle forks](../fork/lifecycle.md#idle-forks)).
+- Where `fork` fails, as at a cap or with no fork service, it prints why in the pane, and claude
+  never ran. The pane stays a shell. A plain session stays in the guest.
+
+`state/rex-config` reloads Rex where the module or `init.lua` changes ([The config](#the-config)).
 
 ## The skill
 
