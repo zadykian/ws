@@ -5,14 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/zadykian/ws/engine"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/client"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
 func TestForkListPrintsTheGuestsSubtree(t *testing.T) {
@@ -37,42 +36,21 @@ func TestForkListWithNoHandleFails(t *testing.T) {
 	}
 }
 
-// removeService answers one remove with the reply, and sends back what the request asked.
-func removeService(t *testing.T, answer wire.Reply, asked chan<- wire.RemoveRequest) string {
-	dir, err := os.MkdirTemp("", "fk")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	path := filepath.Join(dir, "s.sock")
-	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = ln.Close() })
-	payload, _ := json.Marshal(answer)
-	go func() {
-		conn, err := ln.Accept()
-		if err != nil {
-			return
-		}
-		defer func() { _ = conn.Close() }()
-		frame, _ := wire.ReadFrame(conn, wire.MaxRequest)
-		var req wire.Request
+// removeService answers a remove with the reply, and sends back what the request asked.
+func removeService(t *testing.T, answer wire.RemoveReply, asked chan<- wire.RemoveRequest) string {
+	return wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		var args wire.RemoveRequest
-		_ = json.Unmarshal(frame.Payload, &req)
 		_ = json.Unmarshal(req.Args, &args)
 		asked <- args
-		_ = wire.WriteFrame(conn, wire.TypeReply, payload)
-	}()
-	return path
+		wiretest.Reply(conn, answer)
+	})
 }
 
 // fork remove sends the name and its flags, and prints each fork that the service removed, in its
 // order.
 func TestForkRemovePrintsTheForksRemoved(t *testing.T) {
 	asked := make(chan wire.RemoveRequest, 1)
-	sock := removeService(t, reply(t, wire.RemoveReply{Forks: []string{"lab-1-1", "lab-1"}}), asked)
+	sock := removeService(t, wire.RemoveReply{Forks: []string{"lab-1-1", "lab-1"}}, asked)
 	c := newForkCmd(clitest.Env(), sock)
 	var out bytes.Buffer
 	c.SetArgs([]string{"remove", "--tree", "lab-1"})

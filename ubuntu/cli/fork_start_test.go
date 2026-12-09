@@ -41,20 +41,16 @@ func (s *stopService) answer(conn net.Conn, req wire.Request) {
 	case req.Op == wire.OpList:
 		data = wire.ListReply{Forks: s.list}
 	case args.Name == "gone":
-		payload, _ := json.Marshal(wire.Fail{Code: "not-found", Exit: 66, Message: "no such fork"})
-		_ = wire.WriteFrame(conn, wire.TypeFail, payload)
+		wiretest.Fail(conn, wire.Fail{Code: "not-found", Exit: 66, Message: "no such fork"})
 		return
 	case req.Op == wire.OpStop && !args.Force:
-		payload, _ := json.Marshal(wire.Fail{Code: "busy", Exit: wire.ExitRunning, Message: args.Name + " runs 1 commands of fork exec or fork run, which its stop ends"})
-		_ = wire.WriteFrame(conn, wire.TypeFail, payload)
+		wiretest.Fail(conn, wire.Fail{Code: "busy", Exit: wire.ExitRunning, Message: args.Name + " runs 1 commands of fork exec or fork run, which its stop ends"})
 		return
 	case req.Op == wire.OpStart:
 		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("fork: starting "+args.Name))
 		data = wire.Entry{Name: args.Name, State: "running"}
 	}
-	raw, _ := json.Marshal(data)
-	payload, _ := json.Marshal(wire.Reply{Data: raw})
-	_ = wire.WriteFrame(conn, wire.TypeReply, payload)
+	wiretest.Reply(conn, data)
 }
 
 // ops returns each call's operation and arguments, in their order.
