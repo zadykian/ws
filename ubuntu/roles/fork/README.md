@@ -147,7 +147,10 @@ is gone reads by its nearest directory's. So a parent's dirty tree and the unpus
 reflogs held guard no fork. A tag keeps no reflog, and gc expires a reflog's entries after 90 days.
 So a parent's commit that only a tag or such a branch holds guards each of its forks. The guard sees
 no repository that no command started in, no file outside git, and no file ignored by git. A ctime
-set back, as a clock moved back would, hides a path.
+set back, as a clock moved back would, hides a path. A directory that is gone reads by the nearest
+one above it. Where none above sits in a repository, as when a command renamed a repository's top,
+the fork is unchecked, unless `user.ws.inrepo` found the directory outside git. An exec notes it
+there before its command runs.
 
 A running fork is checked when asked. Each stop of the service's keeps the answer in
 `user.ws.guard`, and stamps `user.ws.stopped`; each start stamps `user.ws.started`. A stopped fork's

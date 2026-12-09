@@ -23,6 +23,9 @@ const (
 	KeyBorn = "user.ws.born"
 	// KeyDirs is a JSON list of the directories that a command started in, 64 at most.
 	KeyDirs = "user.ws.dirs"
+	// KeyInRepo is a JSON object of the recorded directories that the record found standing: true
+	// where one sat in a repository. The guard reads a gone directory by it.
+	KeyInRepo = "user.ws.inrepo"
 	// KeyStarted and KeyStopped are the times of the last start and stop.
 	KeyStarted = "user.ws.started"
 	KeyStopped = "user.ws.stopped"
@@ -37,6 +40,7 @@ type State struct {
 	Parent string
 	Label  string
 	Dirs   []string
+	InRepo map[string]bool
 	Seq    int
 	Born   time.Time
 	// Started and Stopped are the last start and the last stop that the service made, and Guard
@@ -68,6 +72,11 @@ func ParseState(config map[string]string) State {
 	if text := config[KeyDirs]; text != "" {
 		if err := json.Unmarshal([]byte(text), &s.Dirs); err != nil {
 			s.Dirs = nil
+		}
+	}
+	if text := config[KeyInRepo]; text != "" {
+		if err := json.Unmarshal([]byte(text), &s.InRepo); err != nil {
+			s.InRepo = nil
 		}
 	}
 	return s
