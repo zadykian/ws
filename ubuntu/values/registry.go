@@ -32,6 +32,9 @@ const MirrorsFile = "/etc/ws/registry/mirrors.toml"
 // Mirrors is MirrorsFile's form. It holds no credential: a mirror never holds one.
 type Mirrors struct {
 	Mirror []Mirror `toml:"mirror"`
+	// Retired are the mirrors that the list dropped, the first dropped first. Each keeps its number
+	// from a new mirror, as a fork's Docker keeps its parent's file and would send it the pulls.
+	Retired []Mirror `toml:"retired"`
 }
 
 // ReadMirrors returns MirrorsFile as it stands. A missing file is an error that wraps fs.ErrNotExist,
@@ -128,27 +131,37 @@ func (m Mirror) Number() int {
 }
 
 // File returns the mirrors as MirrorsFile holds them, in the list's order. A mirror that prev, the
-// file of the last run, holds keeps its address. A guest's Docker reads the address from that file,
-// so no guest finds another registry at a port that it holds. A new mirror takes the lowest address
-// that no other holds, so that a first run gives the Nth mirror the Nth.
+// file of the last run, holds, live or retired, keeps its address. A guest's Docker reads the address
+// from that file, so no guest finds another registry at a port that it holds. A new mirror takes the
+// lowest address that none holds, so that a first run gives the Nth mirror the Nth. Where none is
+// free, it takes the address retired first.
 func (r Registry) File(prev Mirrors) Mirrors {
 	numbers := make([]int, len(r.Mirrors))
 	taken := map[int]bool{}
 	for i, name := range r.Mirrors {
-		for _, p := range prev.Mirror {
-			if n := p.Number(); p.Upstream == name && n > 0 && !taken[n] {
+		for _, p := range slices.Concat(prev.Mirror, prev.Retired) {
+			if n := p.Number(); numbers[i] == 0 && p.Upstream == name && n > 0 && !taken[n] {
 				numbers[i], taken[n] = n, true
 			}
 		}
 	}
 	var f Mirrors
+	for _, p := range slices.Concat(prev.Retired, prev.Mirror) {
+		if n := p.Number(); n > 0 && !taken[n] && !slices.Contains(r.Mirrors, p.Upstream) {
+			f.Retired, taken[n] = append(f.Retired, p), true
+		}
+	}
 	next := 1
 	for i, name := range r.Mirrors {
-		if numbers[i] == 0 {
-			for taken[next] {
+		for numbers[i] == 0 {
+			switch {
+			case next <= handles.MaxMirrors && taken[next]:
 				next++
+			case next > handles.MaxMirrors && len(f.Retired) > 0:
+				numbers[i], f.Retired = f.Retired[0].Number(), f.Retired[1:]
+			default:
+				numbers[i], taken[next] = next, true
 			}
-			numbers[i], taken[next] = next, true
 		}
 		f.Mirror = append(f.Mirror, Mirror{Upstream: name, Server: Remote(name), Address: "http://" + handles.MirrorAddr(numbers[i])})
 	}

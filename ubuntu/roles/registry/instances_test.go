@@ -229,8 +229,8 @@ func TestInstancesKeepThePortOfAMirrorThatStays(t *testing.T) {
 	}
 }
 
-// A mirror that goes stops before a new one starts, as the new one may take its port. Its data goes
-// before its config, which is what the next run finds it by.
+// A mirror that goes stops before a new one starts, as the new one takes its port where no other is
+// free. Its data goes before its config, which is what the next run finds it by.
 func TestInstancesStopAGoneOneBeforeAStart(t *testing.T) {
 	m, u := threeRunning(t)
 	rs, err := Instances(m, u, values.Registry{Mirrors: []string{"docker.io", "quay.io", "mcr.microsoft.com"}, Mirror: "4GiB"})
@@ -247,7 +247,7 @@ func TestInstancesStopAGoneOneBeforeAStart(t *testing.T) {
 		}
 		last = at
 	}
-	if !strings.Contains(string(m.Files[ConfigFile("quay.io")]), "addr: 127.0.0.1:14402\n") {
+	if !strings.Contains(string(m.Files[ConfigFile("quay.io")]), "addr: 127.0.0.1:14404\n") {
 		t.Errorf("quay.io's config:\n%s", m.Files[ConfigFile("quay.io")])
 	}
 }
