@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"slices"
 	"strings"
 	"testing"
@@ -48,35 +47,11 @@ func execHost(t *testing.T, running int, play func(context.Context, []string, ef
 // what comes back, up to the reply or the fail.
 func execCall(t *testing.T, sock string, req wire.ExecRequest, send ...wire.Frame) []wire.Frame {
 	t.Helper()
-	conn, err := net.DialTimeout("unix", sock, 5*time.Second)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = conn.Close() }()
-	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	payload, err := wire.Call(wire.OpExec, req)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range send {
-		if err := wire.WriteFrame(conn, f.Type, f.Payload); err != nil {
-			t.Fatal(err)
-		}
-	}
-	var got []wire.Frame
-	for {
-		f, err := wire.ReadFrame(conn, wire.MaxReply)
-		if err != nil {
-			return got
-		}
-		got = append(got, f)
-		if f.Type == wire.TypeReply || f.Type == wire.TypeFail {
-			return got
-		}
-	}
+	return call(t, sock, payload, send...)
 }
 
 // streamed joins the payloads of the frames of t.
@@ -128,8 +103,9 @@ func TestExecRelaysStdinAndInEnd(t *testing.T) {
 		_, _ = io.WriteString(spec.Stderr, "e")
 		return 7, nil
 	})
-	set := `incus config set a-1 user.ws.dirs=["/forks/a-1","/tmp","/src"]`
+	set := `incus config set a-1 user.ws.dirs=["/forks/a-1","/tmp","/src"] user.ws.inrepo={"/src":true}`
 	h.m.Results[set] = effecttest.Result{}
+	h.m.Results[gitIn("a-1", "/src", "rev-parse", "--show-toplevel")] = effecttest.Result{Out: []byte("/src\n")}
 	frames := execCall(t, h.sock("a"), wire.ExecRequest{Name: "first", Argv: []string{"cat"}, Dir: "/src"},
 		wire.Frame{Type: wire.TypeIn, Payload: []byte("he")}, wire.Frame{Type: wire.TypeIn, Payload: []byte("llo")},
 		wire.Frame{Type: wire.TypeInEnd})
@@ -176,14 +152,7 @@ func TestExecEndsWhenTheClientCloses(t *testing.T) {
 		close(ended)
 		return -1, ctx.Err()
 	})
-	conn, err := net.Dial("unix", h.sock("a"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	payload, _ := wire.Call(wire.OpExec, wire.ExecRequest{Name: "a-1"})
-	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
-		t.Fatal(err)
-	}
+	conn := openCall(t, h.sock("a"), wire.OpExec, wire.ExecRequest{Name: "a-1"})
 	<-s.execs
 	if n := h.svc.OpenExecs("a-1"); n != 1 {
 		t.Errorf("open execs = %d while the command runs", n)

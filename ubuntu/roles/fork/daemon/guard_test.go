@@ -18,8 +18,11 @@ import (
 var born = time.Unix(1796400000, 0).UTC()
 
 // gitLine is the command line of git in the fork a-2, on the repository at dir.
-func gitLine(dir string, args ...string) string {
-	return "incus exec a-2 -- env LC_ALL=C git -c safe.directory=* -c core.fsmonitor=false --no-optional-locks -C " + dir + " " + strings.Join(args, " ")
+func gitLine(dir string, args ...string) string { return gitIn("a-2", dir, args...) }
+
+// gitIn is the command line of git in the fork name, on the repository at dir.
+func gitIn(name, dir string, args ...string) string {
+	return "incus exec " + name + " -- env LC_ALL=C git -c safe.directory=* -c core.fsmonitor=false --no-optional-locks -C " + dir + " " + strings.Join(args, " ")
 }
 
 // statLine is the command line of stat in a-2 over the paths.
@@ -151,6 +154,21 @@ func TestGuardGoneDirectoryReadsItsRepository(t *testing.T) {
 	g := svc.check(t.Context(), n)
 	if want := []wire.Repo{{Path: "/src", Commits: 2}}; g.Clean || !slices.EqualFunc(g.Repos, want, sameRepo) {
 		t.Errorf("check = %+v, want 2 commits in /src", g)
+	}
+}
+
+// A gone dir whose walk up meets no repository reads clean where its record found it outside git.
+// It reads unchecked where the record found it in a repository, or never read it.
+func TestGuardGoneDirectoryOutsideGitByItsRecord(t *testing.T) {
+	svc, m, n := guardHost(t, "/app")
+	gitExits(m, "/app", gitNoRepo, "fatal: cannot change to '/app': No such file or directory\n")
+	gitExits(m, "/", gitNoRepo, "fatal: not a git repository (or any of the parent directories): .git\n")
+	for _, inRepo := range []map[string]bool{nil, {"/app": true}, {"/app": false}} {
+		n.State.InRepo = inRepo
+		g := svc.check(t.Context(), n)
+		if plain := inRepo["/app"] == false && inRepo != nil; g.Clean != plain || g.Unchecked == plain {
+			t.Errorf("record %v: check = %+v, want clean %v", inRepo, g, plain)
+		}
 	}
 }
 

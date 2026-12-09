@@ -13,6 +13,7 @@ type held struct {
 	name, status, parent, label string
 	id                          int
 	dirs                        []string
+	inRepo                      map[string]bool
 }
 
 // incusList is the output of incus list for the instances.
@@ -33,6 +34,10 @@ func incusList(t *testing.T, all ...held) []byte {
 		if h.dirs != nil {
 			text, _ := json.Marshal(h.dirs)
 			config[KeyDirs] = string(text)
+		}
+		if h.inRepo != nil {
+			text, _ := json.Marshal(h.inRepo)
+			config[KeyInRepo] = string(text)
 		}
 		status := h.status
 		if status == "" {

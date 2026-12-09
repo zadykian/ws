@@ -20,19 +20,7 @@ func semHost(t *testing.T) *host {
 
 // semRun dials sock and asks for a slot of itest. The test's end closes the connection.
 func semRun(t *testing.T, sock string) net.Conn {
-	conn, err := net.DialTimeout("unix", sock, 5*time.Second)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = conn.Close() })
-	payload, err := wire.Call(wire.OpSemRun, wire.SemRunRequest{Name: "itest"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := wire.WriteFrame(conn, wire.TypeRequest, payload); err != nil {
-		t.Fatal(err)
-	}
-	return conn
+	return openCall(t, sock, wire.OpSemRun, wire.SemRunRequest{Name: "itest"})
 }
 
 // next reads the connection's next frame, or fails the test after 5 s.

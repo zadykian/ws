@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 )
 
@@ -33,7 +34,8 @@ func dirsText(dirs []string) int {
 }
 
 // recordDir adds dir to the fork's record, which the guard of its removal reads for repositories.
-// The caller holds the fork's lock, so that two execs lose neither's directory.
+// It notes whether dir sits in one before a command can move it. The caller holds the fork's lock,
+// so that two execs lose neither's directory.
 func (s *Service) recordDir(ctx context.Context, name, dir string) error {
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
@@ -43,16 +45,35 @@ func (s *Service) recordDir(ctx context.Context, name, dir string) error {
 	if !ok {
 		return errNotFound
 	}
-	dirs := withDir(n.State.Dirs, dir)
-	if slices.Equal(dirs, n.State.Dirs) {
+	if dir == "" {
 		return nil
 	}
-	text, err := json.Marshal(dirs)
+	dirs := withDir(n.State.Dirs, dir)
+	inRepo := map[string]bool{}
+	for _, d := range dirs {
+		if in, noted := n.State.InRepo[d]; noted {
+			inRepo[d] = in
+		}
+	}
+	if _, noted := inRepo[dir]; !noted {
+		// A dir that is gone, or that git cannot read, stays unnoted, and the guard reads it as one
+		// that sat in a repository.
+		exit, _, err := s.git(ctx, name, dir, "rev-parse", "--show-toplevel")
+		if err == nil {
+			inRepo[dir] = exit == 0
+		}
+	}
+	if slices.Equal(dirs, n.State.Dirs) && maps.Equal(inRepo, n.State.InRepo) {
+		return nil
+	}
+	dirsText, err := json.Marshal(dirs)
 	if err != nil {
 		return err
 	}
-	if _, err := incus(ctx, s.M, editLimit, "config", "set", name, KeyDirs+"="+string(text)); err != nil {
+	inText, err := json.Marshal(inRepo)
+	if err != nil {
 		return err
 	}
-	return nil
+	_, err = incus(ctx, s.M, editLimit, "config", "set", name, KeyDirs+"="+string(dirsText), KeyInRepo+"="+string(inText))
+	return err
 }

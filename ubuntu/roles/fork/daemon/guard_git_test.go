@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,8 +36,9 @@ func (l *localFork) Stream(ctx context.Context, spec effect.StreamSpec, _ string
 	return 0, err
 }
 
-// The guard reads a real repository. A pushed commit and the work that predates the birth guard
-// nothing. Past the birth an unpushed commit, a changed, a new and a deleted path guard it.
+// The guard reads a real repository. A pushed commit, the work that predates the birth and a gone
+// dir outside git guard nothing. Past the birth an unpushed commit, a changed, a new and a deleted
+// path guard it, and a renamed top leaves it unchecked.
 func TestGuardReflogOnARealRepository(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("stat --printf is GNU's")
@@ -76,7 +78,8 @@ func TestGuardReflogOnARealRepository(t *testing.T) {
 	}
 	svc := service(t, effecttest.NewMachine(), &fakeListen{})
 	svc.M = &localFork{Machine: effecttest.NewMachine(), env: env}
-	n := Node{Name: "a-2", Status: "Running", State: State{Dirs: []string{filepath.Join(repo, "d"), repo, filepath.Join(dir, "none")}}}
+	n := Node{Name: "a-2", Status: "Running", State: State{Dirs: []string{filepath.Join(repo, "d"), repo, filepath.Join(dir, "none")},
+		InRepo: map[string]bool{filepath.Join(repo, "d"): true, repo: true, filepath.Join(dir, "none"): false}}}
 	n.State.Born = time.Now().Add(time.Hour)
 	if g := svc.check(t.Context(), n); !g.Clean || g.Unchecked {
 		t.Errorf("born after the work: %+v, want clean", g)
@@ -88,6 +91,16 @@ func TestGuardReflogOnARealRepository(t *testing.T) {
 	}
 	if got := slices.Sorted(slices.Values(g.Repos[0].Changed)); !slices.Equal(got, []string{"a", "b c", "d/x"}) {
 		t.Errorf("changed = %q, want a, b c and d/x", got)
+	}
+	// A renamed top leaves the dirs gone, and the walk up from them meets no repository.
+	if err := os.Rename(repo, repo+"2"); err != nil {
+		t.Fatal(err)
+	}
+	if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, "gone") {
+		t.Errorf("a renamed top: %+v, want unchecked", g)
+	}
+	if err := os.Rename(repo+"2", repo); err != nil {
+		t.Fatal(err)
 	}
 	// git exits on a broken config as on no repository, so its message alone tells them apart.
 	write(".git/config", "[bad\n")
