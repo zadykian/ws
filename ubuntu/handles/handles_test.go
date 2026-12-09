@@ -152,6 +152,12 @@ func TestForkPortFitsAnInterfaceName(t *testing.T) {
 	}
 }
 
+func TestClaudeVolumeIsTheGuestsName(t *testing.T) {
+	if got := ClaudeVolume("lab"); got != "lab-claude" {
+		t.Errorf("ClaudeVolume(lab) = %q, want lab-claude", got)
+	}
+}
+
 func TestForkFormsMatchTheirBuilders(t *testing.T) {
 	if port := ForkPort(IDBase + 7); !IsForkPort(port) {
 		t.Errorf("ForkPort gives %q, which IsForkPort refuses", port)
