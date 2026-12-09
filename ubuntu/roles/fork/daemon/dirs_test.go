@@ -36,19 +36,26 @@ func TestDirsKeepTheFirstAndCapAt64(t *testing.T) {
 	}
 }
 
-// The record takes a new directory by one write, and a held one by none.
-func TestRecordDirWritesOnlyANewDirectory(t *testing.T) {
+// The record takes a new directory by one write, which notes whether it sits in a repository: one
+// that is gone stays unnoted. A held and noted directory takes no write.
+func TestRecordDirNotesWhereADirectorySits(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Results[listCommand] = effecttest.Result{Out: family(t)}
-	set := `incus config set a-1 user.ws.dirs=["/forks/a-1","/tmp","/src"]`
-	m.Results[set] = effecttest.Result{}
+	m.Results[listCommand] = effecttest.Result{Out: incusList(t, held{name: "a", id: 900001}, held{name: "a-2", id: 900004, parent: "a"})}
+	m.Results[gitLine("/src", "rev-parse", "--show-toplevel")] = effecttest.Result{Out: []byte("/src\n")}
+	gitExits(m, "/tmp", gitNoRepo, "fatal: not a git repository (or any of the parent directories): .git\n")
+	gitExits(m, "/gone", gitNoRepo, "fatal: cannot change to '/gone': No such file or directory\n")
 	svc := service(t, m, &fakeListen{})
-	for _, dir := range []string{"/tmp", "/src"} {
-		if err := svc.recordDir(t.Context(), "a-1", dir); err != nil {
+	for dir, note := range map[string]string{"/src": `{"/src":true}`, "/tmp": `{"/tmp":false}`, "/gone": `{}`} {
+		set := "incus config set a-2 user.ws.dirs=[\"" + dir + "\"] user.ws.inrepo=" + note
+		m.Results[set] = effecttest.Result{}
+		if err := svc.recordDir(t.Context(), "a-2", dir); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if n := slices.Index(m.Calls, "run "+set); n < 0 || slices.ContainsFunc(m.Calls[:n], func(c string) bool { return strings.Contains(c, "config set") }) {
-		t.Errorf("calls = %q, want the one write of /src", m.Calls)
+	m.Calls = nil
+	m.Results[listCommand] = effecttest.Result{Out: incusList(t, held{name: "a", id: 900001},
+		held{name: "a-2", id: 900004, parent: "a", dirs: []string{"/src"}, inRepo: map[string]bool{"/src": true}})}
+	if err := svc.recordDir(t.Context(), "a-2", "/src"); err != nil || len(m.Calls) != 1 {
+		t.Errorf("a noted directory: %v, calls %q, want the list alone", err, m.Calls)
 	}
 }

@@ -128,8 +128,9 @@ func TestExecRelaysStdinAndInEnd(t *testing.T) {
 		_, _ = io.WriteString(spec.Stderr, "e")
 		return 7, nil
 	})
-	set := `incus config set a-1 user.ws.dirs=["/forks/a-1","/tmp","/src"]`
+	set := `incus config set a-1 user.ws.dirs=["/forks/a-1","/tmp","/src"] user.ws.inrepo={"/src":true}`
 	h.m.Results[set] = effecttest.Result{}
+	h.m.Results[gitIn("a-1", "/src", "rev-parse", "--show-toplevel")] = effecttest.Result{Out: []byte("/src\n")}
 	frames := execCall(t, h.sock("a"), wire.ExecRequest{Name: "first", Argv: []string{"cat"}, Dir: "/src"},
 		wire.Frame{Type: wire.TypeIn, Payload: []byte("he")}, wire.Frame{Type: wire.TypeIn, Payload: []byte("llo")},
 		wire.Frame{Type: wire.TypeInEnd})
