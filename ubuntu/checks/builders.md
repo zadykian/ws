@@ -282,4 +282,4 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     `findmnt /var/lib/ws/forks/NAME` shows no mount, and a `git fetch` in the guest from
     `/forks/NAME/root` passes. Check 23 ([forks.md](forks.md)) tries the first two, and reads a file
     by that path in place of the fetch
-    ([A fork's disk in its ancestors](../roles/fork/README.md#a-forks-disk-in-its-ancestors)).
+    ([A fork's disk in its ancestors](../roles/fork/disks.md#a-forks-disk-in-its-ancestors)).

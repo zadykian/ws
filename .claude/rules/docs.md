@@ -17,7 +17,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
   mean by each.
 - A page lives beside the code it describes, as that directory's `README.md`. A second page stands
   beside it, named for its subject, where the cap keeps two apart or no package fits:
-  `zed/projects.md`, `fork/lifecycle.md`, `incus/handles.md`, `incus/private.md`,
+  `zed/projects.md`, `fork/lifecycle.md`, `fork/disks.md`, `incus/handles.md`, `incus/private.md`,
   `incus/storage.md`, `incus/tailnet.md`, `runbook.md` of each side, `ubuntu/checks/forks.md`,
   `macos/checks/ikeward.md`, `macos/checks/rex.md`, `file.md`, `state.md` and `credential.md` of
   `engine/core/kind`, and
