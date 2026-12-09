@@ -15,6 +15,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/ubuntu/handles"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // member is a running fork's share of the host's sets. owned4 takes its address with its port,
@@ -201,14 +202,15 @@ func (t *tables) set(ctx context.Context, next map[string]member, gone, add []me
 	return nil
 }
 
-// memberOf is the fork's member, by the address its NIC holds and its id, and whether it has one.
+// memberOf is the fork's member, by the incus role's source of a fork, which a host's run leaves to
+// the service, and whether it has one.
 func memberOf(i Instance, acls string) (member, bool) {
-	st := ParseState(i.Config)
-	addr, err := netip.ParseAddr(i.ExpandedDevices[nic]["ipv4.address"])
-	if err != nil || st.ID == 0 {
+	source, port, ok := incusrole.ForkSource(i)
+	addr, err := netip.ParseAddr(source)
+	if !ok || err != nil {
 		return member{}, false
 	}
-	return member{addr: addr, port: handles.ForkPort(st.ID), vpn: slices.Contains(strings.Split(acls, ","), handles.VPNACL)}, true
+	return member{addr: addr, port: port, vpn: slices.Contains(strings.Split(acls, ","), handles.VPNACL)}, true
 }
 
 // apply destroys gone, then adds add, in one nft transaction. A destroy of an element that the set
@@ -229,17 +231,17 @@ func (t *tables) apply(ctx context.Context, gone, add []member) error {
 func script(verb string, ms []member, all bool) string {
 	var owned, vpn []string
 	for _, m := range ms {
-		owned = append(owned, fmt.Sprintf("%s . %q", m.addr, m.port))
+		owned = append(owned, incusrole.Element(m.addr.String(), m.port))
 		if m.vpn || all {
 			vpn = append(vpn, m.addr.String())
 		}
 	}
 	var b strings.Builder
 	if len(owned) > 0 {
-		fmt.Fprintf(&b, "%s element bridge ws_sources owned4 { %s }\n", verb, strings.Join(owned, ", "))
+		fmt.Fprintf(&b, "%s element %s { %s }\n", verb, incusrole.Owned4, strings.Join(owned, ", "))
 	}
 	if len(vpn) > 0 {
-		fmt.Fprintf(&b, "%s element ip ws_guest_out vpn4 { %s }\n", verb, strings.Join(vpn, ", "))
+		fmt.Fprintf(&b, "%s element %s { %s }\n", verb, incusrole.VPN4, strings.Join(vpn, ", "))
 	}
 	return b.String()
 }
