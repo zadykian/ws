@@ -71,3 +71,33 @@ func TestACallThatNeedsNoTreeListsNoInstance(t *testing.T) {
 		t.Errorf("sem.run got %v, want granted", f.Type)
 	}
 }
+
+// An operation's bound covers the dispatcher's read of the tree, as the read waits its turn behind a
+// list that may hang.
+func TestABoundCoversTheTreesRead(t *testing.T) {
+	h := newHost(t, family(t), "a")
+	op := Handle("bounded", OnNone, nil, func(*Call, struct{}) (any, error) { return struct{}{}, nil })
+	op.Within = 50 * time.Millisecond
+	h.svc.ops = append(h.svc.ops, op)
+	h.run(t)
+	h.svc.reader.mu.Lock()
+	if h.svc.reader.turn == nil {
+		h.svc.reader.turn = make(chan struct{}, 1)
+	}
+	turn := h.svc.reader.turn
+	h.svc.reader.mu.Unlock()
+	turn <- struct{}{}
+	t.Cleanup(func() { <-turn })
+	conn, err := net.Dial("unix", h.sock("a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(2 * time.Second))
+	if err := wire.WriteFrame(conn, wire.TypeRequest, []byte(`{"op":"bounded"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := wire.ReadFrame(conn, wire.MaxReply); err != nil || f.Type != wire.TypeFail {
+		t.Errorf("a call whose tree waits past its bound got %v, %v, want a fail within its bound", f.Type, err)
+	}
+}
