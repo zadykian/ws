@@ -58,7 +58,7 @@ func waitGranted(ctx context.Context, conn io.Reader, notes io.Writer) error {
 		case wire.TypeGranted:
 			return nil
 		case wire.TypeNote:
-			_, _ = fmt.Fprintf(notes, "sem: %s\n", plain(string(frame.Payload)))
+			_, _ = fmt.Fprintf(notes, "sem: %s\n", wire.Printable(string(frame.Payload)))
 		default:
 			return frameError(frame)
 		}
@@ -80,7 +80,7 @@ func PrintSems(w io.Writer, sems []wire.Semaphore, now time.Time) error {
 	t := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
 	_, _ = fmt.Fprintln(t, "NAME\tCOUNT\tHOLDERS\tWAITERS")
 	for _, s := range sems {
-		_, _ = fmt.Fprintf(t, "%s\t%d\t%s\t%s\n", plain(s.Name), s.Count, callersOf(s.Holders, now), callersOf(s.Waiters, now))
+		_, _ = fmt.Fprintf(t, "%s\t%d\t%s\t%s\n", wire.Printable(s.Name), s.Count, callersOf(s.Holders, now), callersOf(s.Waiters, now))
 	}
 	return t.Flush()
 }
@@ -92,7 +92,7 @@ func callersOf(hs []wire.Holder, now time.Time) string {
 	}
 	out := make([]string, 0, len(hs))
 	for _, h := range hs {
-		out = append(out, fmt.Sprintf("%s (since %s)", plain(h.Caller), ago(now.Sub(h.Since))))
+		out = append(out, fmt.Sprintf("%s (since %s)", wire.Printable(h.Caller), ago(now.Sub(h.Since))))
 	}
 	return strings.Join(out, ", ")
 }
