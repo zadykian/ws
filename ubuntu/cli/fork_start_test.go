@@ -18,8 +18,8 @@ import (
 )
 
 // stopService answers start, list and stop. A stop with no force fails as a command still runs in
-// the fork. It keeps each request that it read. A stop of gone fails as no such fork, as of one
-// that went since a list.
+// the fork. It keeps each request that it read. A start or a stop of gone fails as no such fork, as
+// of one that went since a list.
 type stopService struct {
 	mu    sync.Mutex
 	calls []wire.Request
@@ -40,10 +40,7 @@ func (s *stopService) answer(conn net.Conn, req wire.Request) {
 	switch {
 	case req.Op == wire.OpList:
 		data = wire.ListReply{Forks: s.list}
-	case req.Op == wire.OpStart:
-		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("fork: starting "+args.Name))
-		data = wire.Entry{Name: args.Name, State: "running"}
-	case req.Op == wire.OpStop && args.Name == "gone":
+	case args.Name == "gone":
 		payload, _ := json.Marshal(wire.Fail{Code: "not-found", Exit: 66, Message: "no such fork"})
 		_ = wire.WriteFrame(conn, wire.TypeFail, payload)
 		return
@@ -51,6 +48,9 @@ func (s *stopService) answer(conn net.Conn, req wire.Request) {
 		payload, _ := json.Marshal(wire.Fail{Code: "busy", Exit: wire.ExitRunning, Message: args.Name + " runs 1 commands of fork exec or fork run, which its stop ends"})
 		_ = wire.WriteFrame(conn, wire.TypeFail, payload)
 		return
+	case req.Op == wire.OpStart:
+		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("fork: starting "+args.Name))
+		data = wire.Entry{Name: args.Name, State: "running"}
 	}
 	raw, _ := json.Marshal(data)
 	payload, _ := json.Marshal(wire.Reply{Data: raw})
@@ -143,6 +143,15 @@ func TestForkStartPrintsEachFork(t *testing.T) {
 	out, errs, err := runFork(svc.listen(t), &clitest.Console{}, "", "start", "x", "y")
 	if err != nil || out != "fork: x runs\nfork: y runs\n" || errs != "fork: starting x\nfork: starting y\n" {
 		t.Errorf("fork start = %q, %q, %v", out, errs, err)
+	}
+}
+
+// start goes on past a fork that fails, as stop does, then fails with its code, naming it.
+func TestForkStartGoesPastAFailedFork(t *testing.T) {
+	svc := &stopService{}
+	out, _, err := runFork(svc.listen(t), &clitest.Console{}, "", "start", "x", "gone", "y")
+	if exitOf(err) != 66 || err == nil || !strings.Contains(err.Error(), "no such fork") || !strings.HasPrefix(out, "fork: x runs\nfork: y runs\n") {
+		t.Errorf("fork start x gone y = %q, %v, want x and y started and exit 66", out, err)
 	}
 }
 
