@@ -121,7 +121,7 @@ func TestStartRefusesAForkWithNoBirth(t *testing.T) {
 	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-1"); failIn(err).Code != "halfway" {
 		t.Errorf("StartFork of a half-made a-1 = %v, want halfway", err)
 	}
-	svc.creating.named(900002, "a-1")
+	svc.inFlight.named(900002, "a-1")
 	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-1"); failIn(err).Code != "busy" || failIn(err).Exit != wire.ExitTempFail {
 		t.Errorf("StartFork of a-1 in flight = %v, want busy", err)
 	}

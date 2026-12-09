@@ -40,7 +40,7 @@ const (
 func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) {
 	victim, picked := "", false
 	for try := 0; ; try++ {
-		done := s.creating.ended()
+		done := s.inFlight.ended()
 		tree, err := s.reader.Tree(ctx)
 		if err != nil {
 			return nil, slot{}, err
@@ -63,7 +63,7 @@ func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) 
 // full, or refuses where last is set.
 func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done int) (slot, tryEnd, error) {
 	limits := s.Limits()
-	c := &s.creating
+	c := &s.inFlight
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.done != done {
@@ -102,14 +102,14 @@ func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done in
 
 // ended is the count of creates, removals and starts that ended, which a tree read before it may
 // lack.
-func (c *creates) ended() int {
+func (c *inFlight) ended() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.done
 }
 
 // mark records what a create took: its id, its parent as a source, and its pick.
-func (c *creates) mark(sl slot) {
+func (c *inFlight) mark(sl slot) {
 	if c.ids == nil {
 		c.ids = map[int]bool{}
 	}
@@ -129,7 +129,7 @@ func (c *creates) mark(sl slot) {
 
 // give returns what take took.
 func (s *Service) give(sl slot) {
-	c := &s.creating
+	c := &s.inFlight
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.ids, sl.id)
@@ -143,7 +143,7 @@ func (s *Service) give(sl slot) {
 }
 
 // named records the name the create of id gives, so that a list showing its fork counts it once.
-func (c *creates) named(id int, name string) {
+func (c *inFlight) named(id int, name string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.names == nil {
@@ -154,7 +154,7 @@ func (c *creates) named(id int, name string) {
 
 // total counts the forks listed that no create removes or makes, and each create in flight. Its
 // caller holds c.mu.
-func (c *creates) total(forks []string) int {
+func (c *inFlight) total(forks []string) int {
 	making := map[string]bool{}
 	for _, name := range c.names {
 		making[name] = true
@@ -170,7 +170,7 @@ func (c *creates) total(forks []string) int {
 
 // gone drops the fork from the removals in flight once Incus holds it no more, so that no count
 // takes it away twice.
-func (c *creates) gone(name string) {
+func (c *inFlight) gone(name string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.removing, name)
@@ -179,7 +179,7 @@ func (c *creates) gone(name string) {
 
 // held returns the forks that a removal holds and the parents that a create copies, which neither
 // a create's pick nor a label reaches.
-func (c *creates) held() (removing map[string]bool, sources map[string]int) {
+func (c *inFlight) held() (removing map[string]bool, sources map[string]int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return maps.Clone(c.removing), maps.Clone(c.sources)
@@ -192,7 +192,7 @@ func (s *Service) makeRoom(ctx context.Context, victim string) error {
 	if victim == "" {
 		return nil
 	}
-	unlock := s.execs.locks.Lock(victim)
+	unlock := s.forkLocks.Lock(victim)
 	defer unlock()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
@@ -218,7 +218,7 @@ func (s *Service) makeRoom(ctx context.Context, victim string) error {
 // fork that a removal holds or a create copies, one that holds a fork, one whose create is in
 // flight, and the caller and those above it. Its checks run under no lock.
 func (s *Service) oldestIdle(ctx context.Context, tree *Tree, caller string) string {
-	removing, sources := s.creating.held()
+	removing, sources := s.inFlight.held()
 	above := map[string]bool{caller: true}
 	for _, up := range tree.Ancestors(caller) {
 		above[up] = true

@@ -67,7 +67,7 @@ func TestPruneKeepsAForkStartedOutside(t *testing.T) {
 func TestPruneGoesPastAFailure(t *testing.T) {
 	svc, m := pruneHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true),
 		checked(forkNode("a-2", "a", "Stopped", 900003, 2, ""), true), checked(forkNode("a-3", "a", "Stopped", 900004, 3, ""), true))
-	svc.creating.removing = map[string]bool{"a-2": true}
+	svc.inFlight.removing = map[string]bool{"a-2": true}
 	m.Results["incus delete --force a-3"] = effecttest.Result{Err: errors.New("exit status 1: busy device")}
 	var mu sync.Mutex
 	var journal []string
