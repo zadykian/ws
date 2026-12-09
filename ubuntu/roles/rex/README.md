@@ -108,8 +108,8 @@ A fork plans nothing, as it runs no server of its own ([A fork](#a-fork)).
 own check loads each new text first, and a bad one leaves the live file. `file/rex-init` puts one
 line, `dofile("/etc/ws/rex.lua")`, at the top of root's
 `~/.config/rex/init.lua`, whose other lines are the user's, so a binding of theirs below it wins.
-ws takes the line as held wherever it stands, so it must stay the first. Lower down, the module's
-`ctrl+cmd+n` replaces a binding of theirs above it, and inside a comment the module never loads.
+Its has, `ws ubuntu guest rex loaded`, refuses a file where the line sits below a line of theirs or
+comes twice, and leaves it.
 The module keeps the label of its latest press and has two actions:
 
 - `ws_forked_claude`, "New forked Claude session", on `ctrl+cmd+n`, and by `rex do ws_forked_claude`.

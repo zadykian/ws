@@ -16,7 +16,8 @@ run = { user = "root", command = ["env", "XDG_RUNTIME_DIR=/run/user/0", "rex", "
 
 # ws's Lua module for Rex, whose actions start claude in a fork, and the line that loads it at the
 # top of root's init.lua. The other lines are the user's. Rex's own check loads each new text first,
-# so that a bad one never reaches the server.
+# so that a bad one never reaches the server. has refuses a load line below a line of the user's,
+# whose binds ws's would then override, and leaves the file.
 [file.rex-module]
 path = "/etc/ws/rex.lua"
 source = "files/ws.lua"
@@ -30,6 +31,7 @@ path = "/root/.config/rex/init.lua"
 owner = "root"
 line = 'dofile("/etc/ws/rex.lua")'
 line_at = "top"
+has = ["{{ self }}", "ubuntu", "guest", "rex", "loaded"]
 check = ["rex", "config", "check", "{}"]
 after = "file/rex-module"
 
