@@ -102,8 +102,23 @@ func TestTheConfigReloadsAfterTheLoadLine(t *testing.T) {
 	}
 }
 
-// The module names what its action and its line need. It calls nothing that Rex's Lua raises, and
-// nothing that would reach another machine's Rex where the Mac loads the same text.
+// The re-entry leaves a label where any of its panes runs a program or fails its read, so a press
+// never starts a second claude in a live fork. A pane closed before its line is passed over. A stub
+// trial of the module shows the logic.
+func TestReentryLeavesALiveForksLabel(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, want := range []string{"busy[pane.label] = true", "not busy[label]", "pcall(ws.rexrun, send)"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("module lacks %s", want)
+		}
+	}
+}
+
+// The module names what its actions and its line need, and it calls nothing that Rex's Lua raises.
 func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 	data, err := os.ReadFile(moduleSource)
 	if err != nil {
@@ -125,15 +140,45 @@ func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 	for _, want := range []string{
 		`name = "ws_forked_claude"`, `title = "New forked Claude session"`, `rex.bind("ctrl+cmd+n", "ws_forked_claude")`,
 		`"session.create"`, "initial_input", `"fork:"`, `"com.superlogical.terminal.shell"`, "foreground",
-		`"fork --name "`, `" -- ws ubuntu guest claude session; ws ubuntu guest fork remove "`, "return ws\n",
+		`"fork --name "`, `" -- ws ubuntu guest claude session; ws ubuntu guest fork remove "`, `" && rex block rename shell"`,
+		`name = "ws_reenter_forks"`, `title = "Re-enter the forked sessions"`, `rex.bind("ctrl+cmd+r", "ws_reenter_forks")`,
+		"return ws\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("module lacks %s", want)
 		}
 	}
-	for _, banned := range []string{"io.popen", "os.execute", "rex.exec"} {
+	for _, banned := range []string{"io.popen", "os.execute"} {
 		if strings.Contains(text, banned) {
-			t.Errorf("module holds %s, which Rex raises or sends to the wrong machine", banned)
+			t.Errorf("module holds %s, which Rex raises", banned)
 		}
+	}
+}
+
+// The re-entry reads the panes by Rex's own CLI, session by session, as rex block ls takes one
+// session for JSON: -A is refused.
+func TestModuleReadsPanesByRexsCLI(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, want := range []string{
+		`"/usr/bin/rex"`, `"ls", "--json"`, `"block", "ls", "-s"`, `"process"`, `"send"`, "rex.json.decode",
+		"rex.exec",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("module lacks %s", want)
+		}
+	}
+	// A session that ends during the walk is passed over, so the sessions after it are still read. A
+	// shell that ran exec keeps its pid, so the name in front tells a prompt from a program.
+	for _, want := range []string{`pcall(ws.rexjson, { "block", "ls"`, `foreground.name == "bash"`} {
+		if !strings.Contains(text, want) {
+			t.Errorf("module lacks %s", want)
+		}
+	}
+	if strings.Contains(text, `"-A"`) {
+		t.Error(`module passes "-A", which rex block ls refuses with --json`)
 	}
 }

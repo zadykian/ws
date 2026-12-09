@@ -203,8 +203,8 @@ session `ws-case-93` in `/tmp`. A trap kills the sessions and drops the fork and
   session by it, and its pane is labelled `fork:LABEL`.
 - A fork of `ci` takes the label, and the stand-in runs in it, plain, in `/tmp`, with
   `REX_AUTOSTART=0`, under the fork's hostname.
-- Once the stand-in ends, the fork is gone, the pane says `fork: removed`, and the host's plan
-  exits 0, which holds the reload's stamp.
+- Once the stand-in ends, the fork is gone and the pane says `fork: removed`. The line renames the
+  pane `shell`, so it drops its label. The host's plan exits 0, which holds the reload's stamp.
 
 The case waits up to 15 minutes each for the fork and for its log, and 4 minutes for each other
 step. Unproved until the job runs:
@@ -216,3 +216,27 @@ step. Unproved until the job runs:
 - The pane's typed line, which no trial ran whole.
 
 The job never runs claude, so a real session in a fork is the real hosts' of #1948.
+
+## 94-rex-reenter.sh
+
+`ci` holds a stand-in `claude`, as case 93's, which also opens a transcript and runs the
+SessionStart hook's command, so the fork's record names its id. `rex do ws_forked_claude` starts a
+session, and a trap kills it and drops the fork, the stand-in and the transcripts.
+
+- The stand-in runs in a fork that holds the session's label, plain, in `/root`.
+- Rex's server stops and comes back. The session is listed again, its pane labelled `fork:LABEL`,
+  and the fork is still listed.
+- `rex do ws_reenter_forks` prints the label, and the stand-in runs in the same fork with
+  `--resume ID` and `REX_AUTOSTART=0`. A second press prints `""` and starts nothing within 10
+  seconds.
+- After a second stop, the fork is removed by hand and a press makes a new fork for the label,
+  whose stand-in runs plain.
+- Once that stand-in ends, the fork is gone and the pane drops its label. A press prints `""`, and
+  the host's plan exits 0.
+
+The case waits up to 15 minutes each for the fork and for its log, and 4 minutes for each other
+step. Unproved until the job runs:
+
+- The restore of the pane after `rex server stop` inside `ci`: Rex's trial stopped a server in a
+  container, and the pane's old `incus exec` may leave the first stand-in running.
+- `rex do` with no `-b` making a session whose pane starts in `/root`.
