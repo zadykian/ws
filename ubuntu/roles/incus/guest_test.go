@@ -5,7 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -17,6 +20,29 @@ const (
 // slotted is guest g in the host's slot 1, where it holds its routed address 10.99.1.G.
 func slotted(g values.Guest) values.Guest {
 	return g.WithHostSlot(1)
+}
+
+// launchedDevices launches g, slotted, with the id and the extra handles, on a host that holds no
+// guest. It gives the devices of the YAML that the launch took.
+func launchedDevices(t *testing.T, g values.Guest, id int, extra ...handles.Handle) map[string]map[string]string {
+	t.Helper()
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus launch local:"+guestAlias+" "+g.Name] = effecttest.Result{}
+	changes, err := Guest(m, slotted(g), id, false, guestAlias, extra...).Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("%s: changes = %v, err = %v", g.Name, changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var guest struct {
+		Devices map[string]map[string]string `yaml:"devices"`
+	}
+	if err := yaml.Unmarshal([]byte(m.Inputs[0]), &guest); err != nil {
+		t.Fatal(err)
+	}
+	return guest.Devices
 }
 
 var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8GiB", Disk: "200GiB", Docker: "100GiB"}

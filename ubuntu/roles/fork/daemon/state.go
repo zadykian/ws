@@ -9,7 +9,8 @@ import (
 )
 
 // The keys of an instance's config where the service keeps its state. A fork's truth is on its
-// instance, so a restart or a reboot of the host loses none. A key has one writer.
+// instance, so a restart or a reboot of the host loses none. A key has one writer. KeyID and
+// KeyParent stand for keys of handles, which the incus role reads too, so the block names them all.
 const (
 	// KeyID is the id on the host, as a guest's (handles.IDKey).
 	KeyID = handles.IDKey

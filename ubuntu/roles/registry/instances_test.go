@@ -9,6 +9,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource/resourcetest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -61,7 +62,7 @@ func TestInstancesStartTheCache(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := settle(t, rs), []string{"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile(CacheName), "create directory " + cacheDropInDir + ", owner 0:0, mode 755", "create " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "enable " + Service(CacheName), "start " + Service(CacheName), "create " + values.MirrorsFile}; !slices.Equal(got, want) {
+	if got, want := resourcetest.Settle(t, rs), []string{"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile(CacheName), "create directory " + cacheDropInDir + ", owner 0:0, mode 755", "create " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "enable " + Service(CacheName), "start " + Service(CacheName), "create " + values.MirrorsFile}; !slices.Equal(got, want) {
 		t.Errorf("changes %q, want %q", got, want)
 	}
 }
@@ -72,7 +73,7 @@ func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := settle(t, rs)
+	got := resourcetest.Settle(t, rs)
 	want := []string{
 		"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile("cache"),
 		"create directory " + cacheDropInDir + ", owner 0:0, mode 755", "create " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "enable ws-registry@cache.service", "start ws-registry@cache.service",
@@ -90,7 +91,7 @@ func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := settle(t, rs); len(got) != 0 {
+	if got := resourcetest.Settle(t, rs); len(got) != 0 {
 		t.Errorf("a second run plans %q, want nothing", got)
 	}
 }
@@ -102,7 +103,7 @@ func TestInstancesWriteTheMirrorsFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	settle(t, rs)
+	resourcetest.Settle(t, rs)
 	text := string(m.Files[values.MirrorsFile])
 	if !strings.HasPrefix(text, "# Written by github.com/zadykian/ws") || !strings.Contains(text, `address = 'http://127.0.0.1:14402'`) {
 		t.Errorf("the file is:\n%s", text)
@@ -123,7 +124,7 @@ func TestInstancesRestartAChangedOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := settle(t, rs)
+	got := resourcetest.Settle(t, rs)
 	if !slices.Contains(got, "restart ws-registry@ghcr.io.service") || slices.Contains(got, "restart ws-registry@docker.io.service") {
 		t.Errorf("changes %q, want a restart of ghcr.io's mirror alone", got)
 	}
@@ -148,7 +149,7 @@ func TestInstancesStopAGoneOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := settle(t, rs)
+	got := resourcetest.Settle(t, rs)
 	want := []string{
 		"disable ws-registry@quay.io.service", "stop ws-registry@quay.io.service", "remove " + ConfigFile("quay.io"),
 		"remove " + MirrorsMount + "/quay.io",
@@ -179,7 +180,7 @@ func TestInstancesRestartTheCacheOnAChangedDropIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := settle(t, rs)
+	got := resourcetest.Settle(t, rs)
 	want := []string{"write " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "note the owed restart of " + Service(CacheName), "restart " + Service(CacheName)}
 	if !slices.Equal(got, want) {
 		t.Errorf("changes %q, want %q", got, want)
@@ -194,7 +195,7 @@ func threeRunning(t *testing.T) (*effecttest.Machine, *effecttest.Units) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	settle(t, rs)
+	resourcetest.Settle(t, rs)
 	for _, up := range three.Mirrors {
 		u.States[Service(up)] = effect.UnitState{Enabled: true, Active: true}
 		m.Dirs[MirrorsMount+"/"+up] = 0o700
@@ -214,7 +215,7 @@ func TestInstancesKeepThePortOfAMirrorThatStays(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := settle(t, rs)
+	got := resourcetest.Settle(t, rs)
 	var f values.Mirrors
 	if err := toml.Unmarshal(m.Files[values.MirrorsFile], &f); err != nil || len(f.Mirror) != 2 || f.Mirror[1].Upstream != "mcr.microsoft.com" || f.Mirror[1].Number() != 3 {
 		t.Errorf("the file holds %+v, %v; want mcr.microsoft.com at 3", f, err)
@@ -237,7 +238,7 @@ func TestInstancesStopAGoneOneBeforeAStart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := settle(t, rs)
+	got := resourcetest.Settle(t, rs)
 	order := []string{"stop ws-registry@ghcr.io.service", "remove " + MirrorsMount + "/ghcr.io", "remove " + ConfigFile("ghcr.io"), "start ws-registry@quay.io.service"}
 	last := -1
 	for _, c := range order {
@@ -260,7 +261,7 @@ func TestInstancesFindAGoneOneByItsData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := settle(t, rs)
+	got := resourcetest.Settle(t, rs)
 	if !slices.Contains(got, "remove "+MirrorsMount+"/quay.io") || slices.Contains(got, "remove "+MirrorsMount+"/lost+found") {
 		t.Errorf("changes %q, want the data of quay.io alone removed", got)
 	}

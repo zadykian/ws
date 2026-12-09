@@ -60,7 +60,7 @@ func subtreeOf(ctx context.Context, forks guestForks, held []incus.Instance, nam
 	var sub guestSubtree
 	entries, err := forks.List(ctx)
 	if err != nil {
-		if slices.ContainsFunc(held, func(i incus.Instance) bool { return i.Config[daemon.KeyParent] == name }) {
+		if slices.ContainsFunc(held, func(i incus.Instance) bool { return i.Config[handles.ParentKey] == name }) {
 			return sub, fmt.Errorf("the fork service, which removes the forks of %s first, does not answer, and Incus holds some: %w", name, err)
 		}
 		return sub, nil
@@ -161,7 +161,7 @@ func removeLeft(c *cobra.Command, m effect.Machine, forks guestForks, held []inc
 	if err := sub.remove(c.Context(), forks, name, say); err != nil || !left {
 		return err
 	}
-	if err := incus.RemoveVolume(c.Context(), m, vol); err != nil {
+	if err := incus.DeleteVolume(c.Context(), m, vol); err != nil {
 		return err
 	}
 	say("deleted its claude volume " + vol)
