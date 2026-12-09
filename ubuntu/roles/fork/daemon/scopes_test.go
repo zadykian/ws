@@ -66,9 +66,7 @@ func TestScopeUnitsDiffer(t *testing.T) {
 
 // A fork whose count of scopes fails is not reclaimed, as it may run a command.
 func TestTotalKeepsAForkWhoseBusyFails(t *testing.T) {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), b, forkNode("b-2", "b", "Running", 900005, 4, ""))
+	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), guestB(), forkNode("b-2", "b", "Running", 900005, 4, ""))
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
 	svc.Busy = func(context.Context, Node) (bool, error) { return false, errors.New("no answer") }
 	if _, err := svc.Create(t.Context(), "a", "", ""); err == nil || called(m.Calls, "run incus delete --force b-2") >= 0 {

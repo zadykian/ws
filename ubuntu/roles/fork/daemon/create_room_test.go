@@ -5,24 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
-
-// guestB is the listed guest b, with its id 900009.
-func guestB() Instance {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	return b
-}
-
-// removable gives the machine the removal of each fork.
-func removable(m *copying, names ...string) {
-	for _, n := range names {
-		m.Results["incus delete --force "+n] = effecttest.Result{}
-		m.Results["rm -rf -- /run/ws/guests/"+n] = effecttest.Result{}
-	}
-}
 
 // At the total the checks of a pick run under no lock, so that a slow check holds up no create.
 func TestTotalChecksRunOutsideTheLock(t *testing.T) {
