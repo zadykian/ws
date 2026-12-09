@@ -6,6 +6,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
 // The birth is the create's last write, after every Created hook, so that a fork with none is a
@@ -93,5 +94,38 @@ func TestSweepListsTheVolumesOnce(t *testing.T) {
 	}
 	if lists != 1 || called(m.Calls, "run incus storage volume delete ws a-2-docker") < 0 {
 		t.Errorf("calls = %q, want one list and both volumes deleted", m.Calls)
+	}
+}
+
+// unborn is the fork as Incus lists it once a create of it stopped halfway, before its birth.
+func unborn(name, parent string, id int, label string) Instance {
+	i := forkNode(name, parent, "Stopped", id, 1, label)
+	delete(i.Config, KeyBorn)
+	return i
+}
+
+// A fork whose create stopped halfway, as its undo failed, keeps its label but hands it to no
+// create: its parts' Created hooks may not have run.
+func TestCreateRefusesALabelThatAHalfMadeForkHolds(t *testing.T) {
+	svc, m := createHost(t, roomy, guestA(), unborn("a-1", "a", 900002, "fix"))
+	r, err := svc.Create(t.Context(), "a", "fix", "/src")
+	if f := failIn(err); f.Code != "halfway" || f.Exit != wire.ExitSoftware || !strings.Contains(f.Message, "remove it") || len(m.copies) != 0 {
+		t.Errorf("Create = %+v, %v, copies %q, want a-1 refused as made halfway", r, err, m.copies)
+	}
+}
+
+// A start, as an exec's, refuses a fork whose create stopped halfway, and one whose create is in
+// flight is busy for now.
+func TestStartRefusesAForkWithNoBirth(t *testing.T) {
+	svc, m := createHost(t, roomy, guestA(), unborn("a-1", "a", 900002, ""))
+	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-1"); failIn(err).Code != "halfway" {
+		t.Errorf("StartFork of a half-made a-1 = %v, want halfway", err)
+	}
+	svc.creating.named(900002, "a-1")
+	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-1"); failIn(err).Code != "busy" || failIn(err).Exit != wire.ExitTempFail {
+		t.Errorf("StartFork of a-1 in flight = %v, want busy", err)
+	}
+	if called(m.Calls, "run incus start") >= 0 {
+		t.Errorf("calls = %q, want no start", m.Calls)
 	}
 }

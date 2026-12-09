@@ -46,6 +46,9 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 		if removing, _ := s.creating.held(); removing[child] {
 			return wire.CreateReply{}, fail("busy", wire.ExitTempFail, "%s, which holds that label, is being removed: try again", child)
 		}
+		if n, _ := tree.Node(child); n.State.Born.IsZero() {
+			return wire.CreateReply{}, s.creating.unborn(n)
+		}
 		return wire.CreateReply{Fork: entryOf(tree, child)}, nil
 	}
 	tree, sl, err := s.take(ctx, caller)
@@ -114,6 +117,22 @@ func labelled(tree *Tree, parent, label string) string {
 		}
 	}
 	return ""
+}
+
+// unborn refuses a fork with no birth, whose parts' Created hooks may not have run: its create is
+// in flight, or stopped halfway as its undo failed, which a removal or the service's start mends.
+func (c *creates) unborn(n Node) error {
+	if !n.State.Born.IsZero() {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, making := range c.names {
+		if making == n.Name {
+			return fail("busy", wire.ExitTempFail, "%s is being made: try again", n.Name)
+		}
+	}
+	return fail("halfway", wire.ExitSoftware, "the create of %s stopped halfway: remove it", n.Name)
 }
 
 // stoppedBelow names the caller's stopped forks, which a refusal at the total offers for removal.
