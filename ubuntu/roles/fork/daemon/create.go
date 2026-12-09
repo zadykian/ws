@@ -11,8 +11,9 @@ import (
 )
 
 // creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
-// parent's lock, the ids taken, their count and their parents, and the forks being removed. It counts the creates
-// and removals that ended, and the execs' starts, which count against WS_FORKS running too.
+// parent's lock, the ids taken, their count and their parents, and the forks being removed. It
+// counts the creates, removals and starts that ended, and the starts in flight, which count against
+// WS_FORKS running too.
 type creates struct {
 	mu sync.Mutex
 	// parents holds the lock of each parent's creates, which keeps its numbers and its labels in
@@ -45,6 +46,9 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 		// A removal may fail and keep the fork, so its label is not free until the removal ends.
 		if removing, _ := s.creating.held(); removing[child] {
 			return wire.CreateReply{}, fail("busy", wire.ExitTempFail, "%s, which holds that label, is being removed: try again", child)
+		}
+		if n, _ := tree.Node(child); n.State.Born.IsZero() {
+			return wire.CreateReply{}, s.creating.unborn(n)
 		}
 		return wire.CreateReply{Fork: entryOf(tree, child)}, nil
 	}
@@ -114,6 +118,22 @@ func labelled(tree *Tree, parent, label string) string {
 		}
 	}
 	return ""
+}
+
+// unborn refuses a fork with no birth, whose parts' Created hooks may not have run. Its create is
+// in flight, or stopped halfway as its undo failed, which a removal or the service's start mends.
+func (c *creates) unborn(n Node) error {
+	if !n.State.Born.IsZero() {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, making := range c.names {
+		if making == n.Name {
+			return fail("busy", wire.ExitTempFail, "%s is being made: try again", n.Name)
+		}
+	}
+	return fail("halfway", wire.ExitSoftware, "the create of %s stopped halfway: remove it", n.Name)
 }
 
 // stoppedBelow names the caller's stopped forks, which a refusal at the total offers for removal.

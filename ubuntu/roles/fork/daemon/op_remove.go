@@ -187,15 +187,11 @@ func workOf(name string, g Guard) wire.Work {
 // recheck starts the stopped fork within WS_FORKS running, and stops it, which keeps its answer.
 // The removal holds the fork's start lock.
 func (s *Service) recheck(ctx context.Context, n Node) Guard {
-	tree, err := s.reader.Tree(ctx)
-	if err != nil {
-		return unchecked(s.Now().UTC(), err.Error())
-	}
-	if err := s.takeStart(tree); err != nil {
+	if err := s.takeStart(ctx); err != nil {
 		return unchecked(s.Now().UTC(), "it was stopped outside the service, and its start to check it: "+err.Error())
 	}
 	f := nodeFork(n)
-	err = s.Start(ctx, f)
+	err := s.Start(ctx, f)
 	s.giveStart()
 	// A start that failed past incus start leaves the fork running, outside WS_FORKS running. The
 	// stop outlives the call, as a client that left would leave it running too.
@@ -207,7 +203,8 @@ func (s *Service) recheck(ctx context.Context, n Node) Guard {
 	if err != nil {
 		return unchecked(s.Now().UTC(), "its start and stop to check it: "+err.Error())
 	}
-	if tree, err = s.reader.Tree(ctx); err != nil {
+	tree, err := s.reader.Tree(ctx)
+	if err != nil {
 		return unchecked(s.Now().UTC(), err.Error())
 	}
 	n, _ = tree.Node(n.Name)

@@ -5,24 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
-
-// guestB is the listed guest b, with its id 900009.
-func guestB() Instance {
-	b := guestA()
-	b.Name, b.Config = "b", map[string]string{KeyID: "900009"}
-	return b
-}
-
-// removable gives the machine the removal of each fork.
-func removable(m *copying, names ...string) {
-	for _, n := range names {
-		m.Results["incus delete --force "+n] = effecttest.Result{}
-		m.Results["rm -rf -- /run/ws/guests/"+n] = effecttest.Result{}
-	}
-}
 
 // At the total the checks of a pick run under no lock, so that a slow check holds up no create.
 func TestTotalChecksRunOutsideTheLock(t *testing.T) {
@@ -162,6 +145,23 @@ func TestCreateChecksItsPickAgain(t *testing.T) {
 	svc.Busy = func(context.Context, Node) (bool, error) {
 		asked++
 		return asked > 1, nil
+	}
+	if _, err := svc.Create(t.Context(), "a", "", ""); failIn(err).Code != "total" || called(m.Calls, "run incus delete") >= 0 {
+		t.Errorf("Create = %v, calls %q, want a refusal and a-1 kept", err, m.Calls)
+	}
+}
+
+// An exec may come during the pick's last guard check, which may take minutes, and wait on its
+// start lock. The create then keeps the pick and is refused, so that the exec finds its fork.
+func TestCreateKeepsAPickThatAnExecEnteredDuringItsCheck(t *testing.T) {
+	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
+	removable(m, "a-1")
+	checks := 0
+	svc.Clean = func(context.Context, Node) (bool, error) {
+		if checks++; checks == 2 {
+			t.Cleanup(svc.execs.enter("a-1"))
+		}
+		return true, nil
 	}
 	if _, err := svc.Create(t.Context(), "a", "", ""); failIn(err).Code != "total" || called(m.Calls, "run incus delete") >= 0 {
 		t.Errorf("Create = %v, calls %q, want a refusal and a-1 kept", err, m.Calls)

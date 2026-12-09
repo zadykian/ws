@@ -30,13 +30,13 @@ type tryEnd int
 const (
 	took  tryEnd = iota // it took a slot, or failed
 	full                // the total is reached and it holds no pick
-	stale               // a create or a removal ended since the tree's read
+	stale               // a create, a removal or a start ended since the tree's read
 )
 
 // take checks the limits against a fresh tree and the creates in flight, and takes an id, under
 // the creates' lock. At the total it picks the oldest fork that it may remove, whose checks run
-// outside the lock, and tries again with the pick. A try whose tree a create or a removal made
-// stale since its read tries again too. It returns the tree that it counted.
+// outside the lock, and tries again with the pick. A try whose tree a create, a removal or a start
+// made stale since its read tries again too. It returns the tree that it counted.
 func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) {
 	victim, picked := "", false
 	for try := 0; ; try++ {
@@ -59,7 +59,7 @@ func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) 
 }
 
 // takeWith is one try of take, with victim as the pick, "" for none, over a tree read once done
-// creates and removals had ended. At the total with no pick that another create left free, it ends
+// creates, removals and starts had ended. At the total with no pick that another create left free, it ends
 // full, or refuses where last is set.
 func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done int) (slot, tryEnd, error) {
 	limits := s.Limits()
@@ -76,8 +76,8 @@ func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done in
 	if depth := tree.Depth(caller) + 1; depth > limits.Depth {
 		return slot{}, took, fail("depth", wire.ExitNoPerm, "a fork of %s would be %d levels below its guest, past WS_FORKS depth %d", caller, depth, limits.Depth)
 	}
-	if n := runningForks(tree) + c.pending + c.starting; n >= limits.Running {
-		return slot{}, took, fail("running", wire.ExitTempFail, "%d forks run or are being made, and WS_FORKS running is %d: stop one first", n, limits.Running)
+	if err := c.roomToRun(tree, limits.Running); err != nil {
+		return slot{}, took, err
 	}
 	sl := slot{parent: caller}
 	if n := c.total(tree.Forks()); n >= limits.Total {
@@ -100,7 +100,8 @@ func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done in
 	return sl, took, nil
 }
 
-// ended is the count of creates and removals that ended, which a tree read before it may lack.
+// ended is the count of creates, removals and starts that ended, which a tree read before it may
+// lack.
 func (c *creates) ended() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -201,7 +202,9 @@ func (s *Service) makeRoom(ctx context.Context, victim string) error {
 	if !held {
 		return nil
 	}
-	if s.holds(ctx, s.Busy, n, true) || !s.holds(ctx, s.Clean, n, false) {
+	// Open execs are read after the guard's check, which may take minutes: an exec that came
+	// meanwhile waits on the fork's lock, and would find its fork gone.
+	if s.holds(ctx, s.Busy, n, true) || !s.holds(ctx, s.Clean, n, false) || s.OpenExecs(victim) > 0 {
 		return fail("total", wire.ExitTempFail, "%s, the oldest clean and idle fork, took a command or work as this create picked it: try again", victim)
 	}
 	if err := s.Remove(ctx, nodeFork(n), n.Status == "Running"); err != nil {
