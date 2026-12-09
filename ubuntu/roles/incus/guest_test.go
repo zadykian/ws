@@ -22,8 +22,8 @@ func slotted(g values.Guest) values.Guest {
 	return g.WithHostSlot(1)
 }
 
-// launchedDevices launches g, slotted, as the guest of the id and the extra handles into a host
-// that holds none, and gives the devices of the YAML that the launch took.
+// launchedDevices launches g, slotted, with the id and the extra handles, on a host that holds no
+// guest. It gives the devices of the YAML that the launch took.
 func launchedDevices(t *testing.T, g values.Guest, id int, extra ...handles.Handle) map[string]map[string]string {
 	t.Helper()
 	m := effecttest.NewMachine()
