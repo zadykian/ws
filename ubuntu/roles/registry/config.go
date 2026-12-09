@@ -16,6 +16,15 @@ const ConfigDir = "/etc/ws/registry"
 // ttl is how long a mirror keeps a blob or a manifest that no pull has touched.
 const ttl = "168h"
 
+// health is the check of its storage that each registry's config holds, the mirrors' and the build
+// cache's alike.
+const health = `health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
+`
+
 // ConfigFile is the config of the mirror of upstream.
 func ConfigFile(upstream string) string { return path.Join(ConfigDir, upstream+".yml") }
 
@@ -36,15 +45,10 @@ http:
   addr: %s
   debug:
     addr: %s
-health:
-  storagedriver:
-    enabled: true
-    interval: 10s
-    threshold: 3
-proxy:
+%sproxy:
   remoteurl: %s
   ttl: %s
-`, file.Header("#"), path.Join(MirrorsMount, upstream), handles.MirrorAddr(n), handles.MirrorDebugAddr(n), values.Remote(upstream), ttl)
+`, file.Header("#"), path.Join(MirrorsMount, upstream), handles.MirrorAddr(n), handles.MirrorDebugAddr(n), health, values.Remote(upstream), ttl)
 }
 
 // CacheName is the build cache's instance: its config is ConfigFile(CacheName) and its unit
@@ -66,10 +70,5 @@ http:
   addr: %s
   debug:
     addr: %s
-health:
-  storagedriver:
-    enabled: true
-    interval: 10s
-    threshold: 3
-`, file.Header("#"), CacheMount, handles.CacheAddr, handles.CacheDebugAddr)
+%s`, file.Header("#"), CacheMount, handles.CacheAddr, handles.CacheDebugAddr, health)
 }
