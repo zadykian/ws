@@ -167,3 +167,20 @@ func TestCreateChecksItsPickAgain(t *testing.T) {
 		t.Errorf("Create = %v, calls %q, want a refusal and a-1 kept", err, m.Calls)
 	}
 }
+
+// An exec may come during the pick's last guard check, which may take minutes, and wait on its
+// start lock. The create then keeps the pick and is refused, so that the exec finds its fork.
+func TestCreateKeepsAPickThatAnExecEnteredDuringItsCheck(t *testing.T) {
+	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
+	removable(m, "a-1")
+	checks := 0
+	svc.Clean = func(context.Context, Node) (bool, error) {
+		if checks++; checks == 2 {
+			t.Cleanup(svc.execs.enter("a-1"))
+		}
+		return true, nil
+	}
+	if _, err := svc.Create(t.Context(), "a", "", ""); failIn(err).Code != "total" || called(m.Calls, "run incus delete") >= 0 {
+		t.Errorf("Create = %v, calls %q, want a refusal and a-1 kept", err, m.Calls)
+	}
+}
