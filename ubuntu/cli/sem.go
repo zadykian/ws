@@ -41,13 +41,14 @@ func semRun(p enginecli.Env, socket string) *cobra.Command {
 			if !ok {
 				return errors.New("this machine streams no command")
 			}
-			ctx, stop := enginecli.UntilSignal(c.Context())
+			ctx, running, stop := enginecli.UntilSignalInGroup(c.Context())
 			defer stop()
 			spec := effect.StreamSpec{Stdin: c.InOrStdin(), Stdout: c.OutOrStdout(), Stderr: c.ErrOrStderr()}
 			if term := p.Getenv("TERM"); term != "" {
 				spec.Env = []string{"TERM=" + term}
 			}
 			exit, err := client.Hold(ctx, socket, args[0], c.ErrOrStderr(), func() (int, error) {
+				running()
 				return streams.Stream(ctx, spec, args[1], args[2:]...)
 			})
 			return commandExit(ctx, exit, err)
