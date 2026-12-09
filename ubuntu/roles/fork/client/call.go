@@ -63,6 +63,13 @@ func Call(ctx context.Context, socket, op string, args, out any, notes io.Writer
 	}
 }
 
+// call makes one call of op, as Call does, and returns the reply's data as R.
+func call[R any](ctx context.Context, socket, op string, args any, notes io.Writer) (R, error) {
+	var reply R
+	err := Call(ctx, socket, op, args, &reply, notes)
+	return reply, err
+}
+
 // openCall dials the socket and sends the request of op. The connection closes where ctx ends, until
 // the caller calls stop. The caller closes the connection.
 func openCall(ctx context.Context, socket, op string, args any) (conn net.Conn, stop func() bool, err error) {
