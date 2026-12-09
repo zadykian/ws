@@ -27,6 +27,9 @@ func (s *Service) startHeld(ctx context.Context, note func(string), name string)
 	if err != nil {
 		return err
 	}
+	if err := s.creating.unborn(n); err != nil {
+		return err
+	}
 	if n.Status == "Running" {
 		return nil
 	}

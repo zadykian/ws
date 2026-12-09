@@ -54,8 +54,10 @@ the service writes a new one before the first start. `create` leaves the fork st
 
 A create that fails at any step leaves no instance, volume, directory or listener. Its undo touches
 only an instance of the fork's name that holds the fork's id and parent. The fork's birth,
-`user.ws.born`, is the create's last write. As the service starts, it removes each fork with none,
-whose create a stop or a crash left halfway, and each fork's Docker volume that has no instance.
+`user.ws.born`, is the create's last write. A fork with none refuses a start and the create of its
+label. Where no create of the fork runs, a stop, a crash or a failed undo left it halfway: remove
+it. As the service starts, it removes each such fork, and each fork's Docker volume that has no
+instance.
 
 A label held by one of the caller's own forks returns that fork. A label stands where a name does,
 in every operation: a word that names no fork below the caller is the label of the nearest one
