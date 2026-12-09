@@ -28,8 +28,8 @@ device_is() {
 }
 # boot bounds a call that starts a fork, whose boot and cloud-init take longer than a call.
 boot() { timeout 900 "$@"; }
-# counted holds where ci lists $1 forks.
-counted() { [ "$(guest_fork list | wc -l)" = "$1" ]; }
+# ci_lists holds where ci lists $1 forks.
+ci_lists() { [ "$(guest_fork list | wc -l)" = "$1" ]; }
 # labelled prints the name of ci's fork that holds the label $1, by ci's list.
 labelled() { guest_fork list | awk -v label="$1" '$3 == label { print $1 }'; }
 # drop removes ci's fork of each label, with its subtree and its work, through the service, or by
