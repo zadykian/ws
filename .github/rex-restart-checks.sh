@@ -15,14 +15,8 @@ in_ci() { incus exec ci -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin
 enabled() { [ "$(in_ci systemctl --user -M root@ is-enabled rex.socket)" = enabled ]; }
 # listed holds where rex ls in ci lists the session.
 listed() { in_ci rex ls | awk -v label="$label" '$1 == label { found = 1 } END { exit !found }'; }
-# listening waits up to 2 minutes for root's rex.socket in ci, which lingering starts at boot.
-listening() {
-    for _ in $(seq 60); do
-        in_ci systemctl --user -M root@ is-active --quiet rex.socket && return 0
-        sleep 2
-    done
-    return 1
-}
+# active holds where root's rex.socket in ci is active, which lingering starts at boot.
+active() { in_ci systemctl --user -M root@ is-active --quiet rex.socket; }
 # exit_empty_off holds where the socket's server in ci runs on when it holds no session. grep reads
 # the whole status, as pipefail would fail on a status cut short.
 exit_empty_off() { in_ci rex server status | grep -x 'exit-empty: false' >/dev/null; }
@@ -34,6 +28,6 @@ must "rex ls answers in ci" in_ci rex ls
 must "rex makes a session in ci" in_ci rex new "$label" --cwd /root
 must "rex lists the session" listed
 must "ci restarts" timeout 300 incus restart ci
-must "root's rex.socket listens after ci restarts" listening
+must "root's rex.socket listens within 2 minutes after ci restarts" waits 120 active
 must "rex lists the session after ci restarts" listed
 must "the socket's server answers, which runs on when empty" exit_empty_off
