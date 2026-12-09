@@ -1,0 +1,17 @@
+# ws's Lua module for Rex's app, the guest's file, a link to internal/rexmod/ws.lua. The line that loads it goes at the top
+# of the user's init.lua, so that their own binds below it win. The module is root's, readable by
+# all and replaced whole. ws runs no rex on the Mac: the app reads its config at its start (README.md).
+# has refuses a load line below a line of the user's, or twice, and leaves the file untouched.
+[file.rex-module]
+path = "/etc/ws/rex.lua"
+source = "files/ws.lua"
+ours = true
+mark = "--"
+
+[file.rex-init]
+path = "{{ .Home }}/.config/rex/init.lua"
+owner = "{{ .User }}"
+line = 'dofile("/etc/ws/rex.lua")'
+line_at = "top"
+has = ["{{ self }}", "macos", "rex", "loaded"]
+after = "file/rex-module"

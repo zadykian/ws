@@ -2,6 +2,7 @@ package rex_test
 
 import (
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -19,6 +20,7 @@ const (
 	checkInit    = "rex config check /root/.config/rex/init.lua.ws-check"
 	loadLine     = `dofile("/etc/ws/rex.lua")`
 	oursLine     = "-- Written by github.com/zadykian/ws, whose next run replaces any change made here.\n"
+	loaded       = rolestest.Self + " ubuntu guest rex loaded"
 )
 
 // The module is the role's file, whole, at 0644, and Rex's own check reads it first. A check that
@@ -60,6 +62,7 @@ func TestTheLineGoesAtTheTopOfInit(t *testing.T) {
 	users := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
 	m.Files[rex.Init] = []byte(users)
 	m.Results[checkInit] = effecttest.Result{}
+	m.Results[loaded] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
 	apply(t, us, "file/rex-init")
 	if got, want := string(m.Files[rex.Init]), loadLine+"\n\n"+users; got != want {
 		t.Errorf("init.lua = %q, want %q", got, want)
@@ -67,18 +70,24 @@ func TestTheLineGoesAtTheTopOfInit(t *testing.T) {
 	if !slices.Contains(m.Calls, "root "+checkInit) {
 		t.Errorf("calls %q, want the check", m.Calls)
 	}
+	m.Results[loaded] = effecttest.Result{}
 	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/rex-init")); len(got) != 0 {
 		t.Errorf("second plan = %q, want none", got)
 	}
 }
 
-// The unit holds the load line wherever it stands, below a binding too, so the page asks the user
-// to keep it first.
-func TestALoadLineLowerDownIsHeld(t *testing.T) {
+// A load line below a line of the user's lets ws's binds win over theirs. The has refuses it: the
+// plan fails, and the file stays.
+func TestTheInitRefusesALoadLineBelowTheUsers(t *testing.T) {
 	m, us := units(t)
-	m.Files[rex.Init] = []byte("rex.bind(\"ctrl+cmd+n\", \"mine\")\n" + loadLine + "\n")
-	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/rex-init")); len(got) != 0 {
-		t.Errorf("plan = %q, want none: the page says a line lower down is held", got)
+	text := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n" + loadLine + "\n"
+	m.Files[rex.Init] = []byte(text)
+	m.Results[loaded] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 2").Run()}
+	if p, err := rolestest.Unit(t, us, "file/rex-init").Step.Plan(t.Context()); err == nil {
+		t.Errorf("plan = %v, want the has's refusal", p.Changes)
+	}
+	if got := string(m.Files[rex.Init]); got != text {
+		t.Errorf("init.lua = %q, want it as it was", got)
 	}
 }
 
@@ -155,6 +164,20 @@ func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 	}
 }
 
+// A press in the second of a live session's label does nothing, so the first session's end never
+// removes the fork of a second.
+func TestModuleRefusesASecondPressInOneSecond(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	held, made := strings.Index(text, "if ws.held(label) then"), strings.Index(text, `rex.call("session.create"`)
+	if held < 0 || made < held || !strings.Contains(text, "label == last") {
+		t.Errorf("held check at %d, session.create at %d: want the check first, by the last label", held, made)
+	}
+}
+
 // The re-entry reads the panes by Rex's own CLI, session by session, as rex block ls takes one
 // session for JSON: -A is refused.
 func TestModuleReadsPanesByRexsCLI(t *testing.T) {
@@ -180,5 +203,47 @@ func TestModuleReadsPanesByRexsCLI(t *testing.T) {
 	}
 	if strings.Contains(text, `"-A"`) {
 		t.Error(`module passes "-A", which rex block ls refuses with --json`)
+	}
+}
+
+// The Mac loads this text too, and its Rex is no guest's. The guard refuses a pane whose shell is no
+// root's. The re-entry walks a guest's server by /usr/bin/rex, so only a machine that has that file
+// defines it.
+func TestModuleDefinesReenterOnTheGuestAlone(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	opens := strings.LastIndex(text, "if present then")
+	for _, want := range []string{`name = "ws_reenter_forks"`, `rex.bind("ctrl+cmd+r", "ws_reenter_forks")`} {
+		if at := strings.Index(text, want); opens < 0 || at < opens {
+			t.Errorf("%s sits at %d, want it after the test of /usr/bin/rex at %d", want, at, opens)
+		}
+	}
+	if at := strings.Index(text, `name = "ws_forked_claude"`); at < 0 || at > opens {
+		t.Errorf("ws_forked_claude sits at %d, want it before the test at %d: the Mac has it", at, opens)
+	}
+	// The two are the definition and the call that opens the forked action. The re-entry runs on a
+	// guest alone, whose panes are root's, so it calls none.
+	if strings.Count(text, "ws.guest(") != 2 || !strings.Contains(text, "user_id") {
+		t.Error("the forked action alone calls ws.guest, which reads the shell's user_id")
+	}
+	if n := strings.Count(text, "pcall(rex.block.call"); n != 1 {
+		t.Errorf("the module reads the pane's process at %d sites, want one: ws.process, which a press reads once", n)
+	}
+}
+
+// On the Mac, an action that no pane runs would make its session on the Mac's own server, so the
+// guard refuses it there. A guest's run of it, as by rex do with no -b, passes.
+func TestModuleRefusesOnTheMacAnActionThatNoPaneRuns(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	present, guard := strings.Index(text, "local present = io.open(rexbin)"), strings.Index(text, "function ws.guest(")
+	if present < 0 || guard < present || !strings.Contains(text[guard:], "if process == nil and not present then") {
+		t.Errorf("present at %d, ws.guest at %d: want the guard to refuse a nil process where /usr/bin/rex is absent", present, guard)
 	}
 }
