@@ -201,7 +201,9 @@ func (s *Service) makeRoom(ctx context.Context, victim string) error {
 	if !held {
 		return nil
 	}
-	if s.holds(ctx, s.Busy, n, true) || !s.holds(ctx, s.Clean, n, false) {
+	// Open execs are read after the guard's check, which may take minutes: an exec that came
+	// meanwhile waits on the fork's lock, and would find its fork gone.
+	if s.holds(ctx, s.Busy, n, true) || !s.holds(ctx, s.Clean, n, false) || s.OpenExecs(victim) > 0 {
 		return fail("total", wire.ExitTempFail, "%s, the oldest clean and idle fork, took a command or work as this create picked it: try again", victim)
 	}
 	if err := s.Remove(ctx, nodeFork(n), n.Status == "Running"); err != nil {
