@@ -30,6 +30,10 @@ const (
 // Missing is the exit status of a script whose path is missing.
 const Missing = 3
 
+// Ready reports whether ReadyScript's exit status says that the boot and cloud-init are over. Status
+// 2, cloud-init's recoverable error, is over too. The fork service reads a fork's by it.
+func Ready(status int) bool { return status == 0 || status == 2 }
+
 // A guest's root runs what ws asks of it, so each exec is bounded: one that hangs would stall the
 // guests and the units after it. readyTimeout covers a first boot, cloud-init and its packages.
 var (
@@ -106,16 +110,13 @@ func running(ctx context.Context, m effect.Machine, name string) (bool, error) {
 	return false, nil
 }
 
-// waitReady returns where the guest's boot and cloud-init are over. A cloud-init that ended with a
-// recoverable error, status 2, is over too. A first boot is not, so the plan of a guest's setup
-// waits for it, as a plan before it would read a guest with no network.
+// waitReady returns where the guest's boot and cloud-init are over, as Ready reads them. A first boot
+// is not, so the plan of a guest's setup waits for it, as a plan before it would read a guest with no
+// network.
 func waitReady(ctx context.Context, m effect.Machine, name string) error {
 	_, err := execIn(ctx, m, readyTimeout, name, ReadyScript)
-	if code, ok := exitCode(err); ok && code == 2 {
+	if code, ok := exitCode(err); err == nil || ok && Ready(code) {
 		return nil
 	}
-	if err != nil {
-		return fmt.Errorf("the guest %s is not ready, as cloud-init failed in it: %w", name, fromGuest(err))
-	}
-	return nil
+	return fmt.Errorf("the guest %s is not ready, as cloud-init failed in it: %w", name, fromGuest(err))
 }
