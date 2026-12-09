@@ -18,10 +18,9 @@ const pruneBound = 30 * time.Minute
 // dispatcher reads none.
 func pruneOp() Operation {
 	op := Handle(wire.OpPrune, OnRoot, nil, func(c *Call, _ struct{}) (any, error) {
-		ctx, cancel := context.WithTimeout(c.Ctx, pruneBound)
-		defer cancel()
-		return c.Svc.Prune(ctx)
+		return c.Svc.Prune(c.Ctx)
 	})
+	op.Within = pruneBound
 	op.needsTree = false
 	return op
 }
