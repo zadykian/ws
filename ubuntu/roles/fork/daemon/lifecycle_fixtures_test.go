@@ -129,5 +129,16 @@ func called(calls []string, prefix string) int {
 	return slices.IndexFunc(calls, func(c string) bool { return strings.HasPrefix(c, prefix) })
 }
 
+// callsWith returns the rest of each call that starts with prefix, in order.
+func callsWith(calls []string, prefix string) []string {
+	var out []string
+	for _, c := range calls {
+		if rest, ok := strings.CutPrefix(c, prefix); ok {
+			out = append(out, rest)
+		}
+	}
+	return out
+}
+
 // forkDir is the directory of a-2 under the service's.
 func forkDir(svc *Service) string { return filepath.Join(svc.Dir, "a-2") }

@@ -30,15 +30,7 @@ func removeHost(t *testing.T, forks ...Instance) (*Service, *copying) {
 }
 
 // deletes returns the forks that Incus deleted, in their order.
-func deletes(calls []string) []string {
-	var out []string
-	for _, c := range calls {
-		if name, ok := strings.CutPrefix(c, "run incus delete --force "); ok {
-			out = append(out, name)
-		}
-	}
-	return out
-}
+func deletes(calls []string) []string { return callsWith(calls, "run incus delete --force ") }
 
 // A fork whose stop found work stays, and the refusal names its repository and what it holds.
 func TestRemoveRefusesAGuardedFork(t *testing.T) {
