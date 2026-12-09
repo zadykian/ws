@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"context"
+	"errors"
 	"net/netip"
 	"slices"
 	"strings"
@@ -78,5 +80,26 @@ func TestFreeAddressOfAFullBridge(t *testing.T) {
 	}
 	if got, err := freeAddress(bridge, map[netip.Addr]bool{netip.MustParseAddr("10.100.0.1"): true}); err != nil || got.String() != "10.100.0.2" {
 		t.Errorf("freeAddress = %v, %v, want 10.100.0.2", got, err)
+	}
+}
+
+// A stop frees the address where a part's Stopped before it fails. A start that fails before the
+// fork runs frees what it gave. No stopped fork so holds one that another start counts.
+func TestAFailedStopOrStartFreesTheAddress(t *testing.T) {
+	unset := "run incus config device unset a-2 eth0 ipv4.address"
+	failing := Part{Name: "failing", Stopped: func(context.Context, Fork) error { return errors.New("nft refused") }}
+	svc, m, _ := lifecycleHost(t)
+	svc.Parts = []Part{failing, addressPart(svc)}
+	startResults(t, m, "10.100.0.50")
+	if err := svc.Stop(t.Context(), forkOf); err == nil || called(m.Calls, unset) < 0 {
+		t.Errorf("Stop = %v, calls = %q, want its failure and the address freed", err, m.Calls)
+	}
+	svc, m, _ = lifecycleHost(t)
+	svc.Parts = []Part{addressPart(svc)}
+	startResults(t, m, "")
+	m.Results["incus config device set a-2 eth0 ipv4.address=10.100.0.3"] = effecttest.Result{}
+	m.Results["incus start a-2"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	if err := svc.Start(t.Context(), forkOf); err == nil || called(m.Calls, unset) < called(m.Calls, "run incus start a-2") {
+		t.Errorf("Start = %v, calls = %q, want its failure and the given address freed", err, m.Calls)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/mounttable"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -131,11 +132,9 @@ func (vol volume) mountedOn() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for line := range strings.Lines(string(table)) {
-		before, after, ok := strings.Cut(line, " - ")
-		f, g := strings.Fields(before), strings.Fields(after)
-		if ok && len(f) > 4 && f[4] == VolumeMount && len(g) > 1 {
-			return g[1], nil
+	for _, mnt := range mounttable.Parse(string(table)) {
+		if mnt.Point == VolumeMount {
+			return mnt.Source, nil
 		}
 	}
 	return "", nil
