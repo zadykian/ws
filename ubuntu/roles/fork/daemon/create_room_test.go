@@ -13,7 +13,7 @@ func TestTotalChecksRunOutsideTheLock(t *testing.T) {
 	removable(m, "a-1")
 	svc.Clean = func(context.Context, Node) (bool, error) {
 		if !svc.inFlight.mu.TryLock() {
-			t.Error("Clean ran under the creates' lock")
+			t.Error("Clean ran under inFlight's lock")
 			return false, nil
 		}
 		svc.inFlight.mu.Unlock()
@@ -47,7 +47,7 @@ func TestTwoCreatesAtOnceTakeTwoForks(t *testing.T) {
 		t.Errorf("calls = %q, want a-1 and b-1 removed once each, and two copies", m.Calls)
 	}
 	if c := &svc.inFlight; c.pending != 0 || len(c.removing) != 0 || len(c.sources) != 0 || len(c.ids) != 0 {
-		t.Errorf("creates hold %+v after both ended", c)
+		t.Errorf("inFlight holds %+v after both ended", c)
 	}
 }
 
@@ -96,7 +96,7 @@ func TestCreateKeepsAPickThatGainedAFork(t *testing.T) {
 }
 
 // A create from a fork that another create picked to make room is refused, and copies nothing, as
-// that removal holds no lock of the fork's creates.
+// that removal holds no lock of the fork's children.
 func TestCreateFromAForkBeingRemovedIsRefused(t *testing.T) {
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	svc.inFlight.removing = map[string]bool{"a-1": true}
@@ -136,7 +136,7 @@ func TestTotalAsksBusyBeforeClean(t *testing.T) {
 }
 
 // An exec that enters the pick between its checks and its mark keeps it: the create checks it again
-// under its start lock, and removes none.
+// under the fork's lock, and removes none.
 func TestCreateChecksItsPickAgain(t *testing.T) {
 	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	removable(m, "a-1")
@@ -151,8 +151,8 @@ func TestCreateChecksItsPickAgain(t *testing.T) {
 	}
 }
 
-// An exec may come during the pick's last guard check, which may take minutes, and wait on its
-// start lock. The create then keeps the pick and is refused, so that the exec finds its fork.
+// An exec may come during the pick's last guard check, which may take minutes, and wait on the
+// fork's lock. The create then keeps the pick and is refused, so that the exec finds its fork.
 func TestCreateKeepsAPickThatAnExecEnteredDuringItsCheck(t *testing.T) {
 	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	removable(m, "a-1")

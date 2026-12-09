@@ -107,9 +107,9 @@ func (s *Service) removeAll(ctx context.Context, names []string) ([]string, erro
 	return removed, nil
 }
 
-// lockSubtree takes the creates' lock of the fork and of each fork below it, from the top down. It
-// returns the fork and its subtree level by level, as a tree read under them lists them. A fork that
-// a create made before its lock was taken is taken in the next round.
+// lockSubtree takes the lock of children of the fork and of each fork below it, from the top
+// down. It returns the fork and its subtree level by level, as a tree read under them lists them.
+// A fork that a create made before its lock was taken is taken in the next round.
 func (s *Service) lockSubtree(ctx context.Context, name string) ([]string, func(), error) {
 	var held []func()
 	locked := map[string]bool{}
@@ -185,7 +185,7 @@ func workOf(name string, g Guard) wire.Work {
 }
 
 // recheck starts the stopped fork within WS_FORKS running, and stops it, which keeps its answer.
-// The removal holds the fork's start lock.
+// The removal holds the fork's lock.
 func (s *Service) recheck(ctx context.Context, n Node) Guard {
 	if err := s.takeStart(ctx); err != nil {
 		return unchecked(s.Now().UTC(), "it was stopped outside the service, and its start to check it: "+err.Error())

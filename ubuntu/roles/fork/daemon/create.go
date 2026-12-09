@@ -10,10 +10,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// inFlight is what the creates in flight hold, which no list of Incus shows yet. It holds the ids
-// taken, their count and their parents, and the forks being removed. It
-// counts the creates, removals and starts that ended, and the starts in flight, which count against
-// WS_FORKS running too.
+// inFlight holds the creates, removals and starts in flight, which no list of Incus shows yet. It
+// holds the creates' ids, count, parents and names, the forks being removed, and the starts'
+// count. done counts the three that ended, as a tree read before one ended is stale to a count.
 type inFlight struct {
 	mu       sync.Mutex
 	ids      map[int]bool

@@ -42,7 +42,7 @@ func TestKeyedLockHoldsANameApart(t *testing.T) {
 	}
 }
 
-// A fork's start lock and its creates' lock go once the fork's exec and its removal end. So the
+// A fork's lock and its lock of children go once the fork's exec and its removal end. So the
 // service keeps no lock of a fork that went.
 func TestExecWithRemoveLeavesNoLock(t *testing.T) {
 	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) { return 0, nil })
@@ -54,7 +54,7 @@ func TestExecWithRemoveLeavesNoLock(t *testing.T) {
 	if exitOf(t, frames) != 0 || called(h.m.Calls, "run incus delete --force a-1-1") < 0 {
 		t.Fatalf("frames %q, calls %q, want a-1-1 removed", frames, h.m.Calls)
 	}
-	if starts, creates := h.svc.forkLocks.count(), h.svc.childLocks.count(); starts != 0 || creates != 0 {
-		t.Errorf("%d start locks and %d creates' locks stay", starts, creates)
+	if forks, children := h.svc.forkLocks.count(), h.svc.childLocks.count(); forks != 0 || children != 0 {
+		t.Errorf("%d fork locks and %d child locks stay", forks, children)
 	}
 }
