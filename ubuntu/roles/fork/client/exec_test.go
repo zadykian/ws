@@ -15,10 +15,12 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
-// fakeTerminal is a terminal of 24 rows and 80 columns that counts its raw modes.
+// fakeTerminal is a terminal of 24 rows and 80 columns, or the size of its last resize, that counts
+// its raw modes.
 type fakeTerminal struct {
 	mu             sync.Mutex
 	raws, restores int
+	rows, cols     uint16
 	changes        chan struct{}
 }
 
@@ -34,8 +36,23 @@ func (f *fakeTerminal) Raw() (func() error, error) {
 	}, nil
 }
 
-func (f *fakeTerminal) Size() (uint16, uint16, error)      { return 24, 80, nil }
+func (f *fakeTerminal) Size() (uint16, uint16, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.rows == 0 {
+		return 24, 80, nil
+	}
+	return f.rows, f.cols, nil
+}
+
 func (f *fakeTerminal) Resizes() (<-chan struct{}, func()) { return f.changes, func() {} }
+
+// resize sets the size with no change sent, as one before Resizes subscribed.
+func (f *fakeTerminal) resize(rows, cols uint16) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.rows, f.cols = rows, cols
+}
 
 // execOf reads an exec's request.
 func execOf(t *testing.T, req wire.Request) wire.ExecRequest {
@@ -117,6 +134,30 @@ func TestExecSendsSizeOnResize(t *testing.T) {
 	}
 }
 
+// A resize while a stopped fork boots, before Started, reaches the fork as a Size once it starts.
+func TestExecSendsASizeChangedBeforeStarted(t *testing.T) {
+	term := &fakeTerminal{}
+	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
+		execOf(t, req)
+		term.resize(50, 200)
+		_ = wire.WriteFrame(conn, wire.TypeStarted, nil)
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		if f, err := wire.ReadFrame(conn, wire.MaxData); err != nil || f.Type != wire.TypeSize {
+			t.Errorf("after Started: %v, frame %+v, want a Size", err, f)
+		} else {
+			rows, cols, _ := wire.ParseSize(f.Payload)
+			_ = wire.WriteFrame(conn, wire.TypeOut, fmt.Appendf(nil, "%d %d", rows, cols))
+		}
+		wiretest.Reply(conn, wire.ExecReply{})
+	})
+	var out bytes.Buffer
+	pr, pw := net.Pipe()
+	defer func() { _ = pw.Close() }()
+	if _, err := Run(t.Context(), sock, Exec{Request: wire.ExecRequest{Name: "fix"}, Stdin: pr, Stdout: &out, Terminal: term}); err != nil || out.String() != "50 200" {
+		t.Errorf("%v, out %q, want the size of 50 rows and 200 columns", err, out.String())
+	}
+}
+
 // A fail after Started restores the terminal, and is the service's.
 func TestExecRestoresTheTerminal(t *testing.T) {
 	term := &fakeTerminal{}
@@ -164,5 +205,18 @@ func TestExecRestoresTheTerminalAtEnded(t *testing.T) {
 	exit, err := Run(t.Context(), sock, Exec{Request: wire.ExecRequest{Name: "fix", Remove: true}, Stdin: pr, Terminal: term})
 	if err != nil || exit != 3 || term.raws != 1 || restores() != 1 {
 		t.Errorf("exit %d, %v, raws %d, restores %d", exit, err, term.raws, restores())
+	}
+}
+
+// Check counts a fork's longest name, as fork run checks before the service names the fork. A
+// request at the bound with that name passes, and one a byte past it fails.
+func TestCheckCountsTheLongestName(t *testing.T) {
+	base, _ := wire.Call(wire.OpExec, wire.ExecRequest{Name: strings.Repeat("a", wire.MaxName), Argv: []string{""}})
+	at := strings.Repeat("x", wire.MaxRequest-len(base))
+	if err := (Exec{Request: wire.ExecRequest{Argv: []string{at}}}).Check(); err != nil {
+		t.Errorf("a request at the bound: %v", err)
+	}
+	if err := (Exec{Request: wire.ExecRequest{Argv: []string{at + "x"}}}).Check(); err == nil {
+		t.Error("a request a byte past the bound passed")
 	}
 }

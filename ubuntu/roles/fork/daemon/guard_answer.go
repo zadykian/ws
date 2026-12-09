@@ -2,9 +2,7 @@ package daemon
 
 import (
 	"encoding/json"
-	"strings"
 	"time"
-	"unicode"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
@@ -27,7 +25,7 @@ func unchecked(at time.Time, why string) Guard {
 	if len(why) > maxFault {
 		why = why[:maxFault]
 	}
-	return Guard{At: at, Unchecked: true, Fault: printable(why)}
+	return Guard{At: at, Unchecked: true, Fault: wire.Printable(why)}
 }
 
 // maxGuardText bounds the answer's JSON, which incus config set takes as one argument.
@@ -51,15 +49,4 @@ func fitGuard(g Guard) Guard {
 func guardText(g Guard) int {
 	text, _ := json.Marshal(g)
 	return len(text)
-}
-
-// printable replaces each control character of s with ?. A fork names its own paths, and the
-// host's root reads them on a terminal, where an escape would forge a line.
-func printable(s string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return '?'
-		}
-		return r
-	}, s)
 }

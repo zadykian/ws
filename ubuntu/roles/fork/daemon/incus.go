@@ -48,15 +48,14 @@ func incus(ctx context.Context, m effect.Machine, limit time.Duration, args ...s
 	return out, nil
 }
 
-// waitReady returns once the instance's boot and cloud-init are over, by the incus role's script.
-// cloud-init's first run in a fork gives it its hostname and host keys. A status of 2 is cloud-init's
-// recoverable error, which is over too.
+// waitReady returns once the instance's boot and cloud-init are over, by the incus role's script and
+// its reading. cloud-init's first run in a fork gives it its hostname and host keys.
 func waitReady(ctx context.Context, m effect.Machine, name string) error {
 	exit, errs, err := inFork(ctx, m, readyLimit, nil, name, "sh", "-c", incusrole.ReadyScript)
 	switch {
 	case err != nil:
 		return fmt.Errorf("the fork %s is not ready: %w", name, err)
-	case exit != 0 && exit != 2:
+	case !incusrole.Ready(exit):
 		return fmt.Errorf("the fork %s is not ready, as its boot or cloud-init failed: exit %d: %q", name, exit, bytes.TrimSpace(errs))
 	}
 	return nil

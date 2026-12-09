@@ -54,6 +54,18 @@ func TestPrintListReplacesControlCharacters(t *testing.T) {
 	}
 }
 
+// A request past the bound of a call's first frame fails at the client, as a usage error that names
+// the bound. The service would close the call unread, and the client would see a broken pipe.
+func TestOverlongRequestIsAUsageError(t *testing.T) {
+	sock := wiretest.Serve(t, func(net.Conn, wire.Request) { t.Error("an overlong request reached the service") })
+	word := strings.Repeat("x", 100<<10)
+	_, err := Run(t.Context(), sock, Exec{Request: wire.ExecRequest{Name: "a-1", Argv: []string{word, word, word}}})
+	var e *Error
+	if !errors.As(err, &e) || e.ExitCode() != wire.ExitUsage || !strings.Contains(err.Error(), "262144") {
+		t.Errorf("err = %v, want a usage error that names the bound", err)
+	}
+}
+
 // A missing socket is a fault, whether the guest lost its device or the service stopped: the call names both.
 func TestNoHandleIsAFault(t *testing.T) {
 	_, err := List(t.Context(), filepath.Join(t.TempDir(), "fork.sock"))

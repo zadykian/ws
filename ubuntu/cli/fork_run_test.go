@@ -121,3 +121,16 @@ func TestForkCommandRunsForkRun(t *testing.T) {
 		t.Errorf("%q finds %v, %q, %v", last[2:6], c, rest, err)
 	}
 }
+
+// A command too long for the service's first frame fails as a usage error that names the bound,
+// before a fork is made, so --rm leaves none behind.
+func TestForkRunRefusesAnOverlongCommandBeforeCreate(t *testing.T) {
+	s := &runService{}
+	sock := s.listen(t)
+	e := clitest.Env()
+	word := strings.Repeat("x", 100<<10)
+	status, _, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run", "--rm", "--", word, word, word)
+	if status != wire.ExitUsage || len(s.creates) != 0 || !strings.Contains(errs, "262144") {
+		t.Errorf("status %d, creates %+v, errs %.200q", status, s.creates, errs)
+	}
+}

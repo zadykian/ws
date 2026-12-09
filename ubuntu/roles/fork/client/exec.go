@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"net"
+	"strings"
 	"sync"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -30,12 +32,11 @@ type Exec struct {
 // Run runs e at the service at socket and returns the command's exit code. The terminal is raw from
 // the command's start to its end, and restored on every path. The call ends where ctx does.
 func Run(ctx context.Context, socket string, e Exec) (exit int, err error) {
-	req := e.Request
 	if e.Terminal != nil {
-		req.TTY = true
-		req.Rows, req.Cols, _ = e.Terminal.Size()
+		e.Request.TTY = true
+		e.Request.Rows, e.Request.Cols, _ = e.Terminal.Size()
 	}
-	conn, stop, err := openCall(ctx, socket, wire.OpExec, req)
+	conn, stop, err := openCall(ctx, socket, wire.OpExec, e.Request)
 	if err != nil {
 		return 0, err
 	}
@@ -54,6 +55,18 @@ func Run(ctx context.Context, socket string, e Exec) (exit int, err error) {
 			return s.exit, err
 		}
 	}
+}
+
+// Check refuses e where Run would, as too long, so that fork run makes no fork for it. The fork's
+// name may be unknown yet and the terminal may resize, so it counts the widest of each.
+func (e Exec) Check() error {
+	req := e.Request
+	req.Name = strings.Repeat("x", max(len(req.Name), wire.MaxName))
+	if e.Terminal != nil {
+		req.TTY, req.Rows, req.Cols = true, math.MaxUint16, math.MaxUint16
+	}
+	_, err := request(wire.OpExec, req)
+	return err
 }
 
 // session is an exec in flight: its connection, whose frames go one at a time under wmu, and what
@@ -90,7 +103,7 @@ func (s *session) take(f wire.Frame) (bool, error) {
 		_, err := s.e.Stderr.Write(f.Payload)
 		return false, err
 	case wire.TypeNote:
-		s.note(plain(string(f.Payload)))
+		s.note(wire.Printable(string(f.Payload)))
 		return false, nil
 	case wire.TypeEnded:
 		s.end()
@@ -144,8 +157,14 @@ func (s *session) stdin() {
 	}
 }
 
-// resizes sends the terminal's size as each change comes.
+// resizes sends the terminal's size as each change comes. A resize while the fork booted came before
+// Resizes subscribed, so a size other than the request's goes first.
 func (s *session) resizes(t Terminal, changes <-chan struct{}) {
+	if rows, cols, err := t.Size(); err == nil && (rows != s.e.Request.Rows || cols != s.e.Request.Cols) {
+		if s.send(wire.TypeSize, wire.SizePayload(rows, cols)) != nil {
+			return
+		}
+	}
 	for {
 		select {
 		case <-changes:
