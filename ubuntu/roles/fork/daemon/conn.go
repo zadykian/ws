@@ -93,6 +93,11 @@ func (s *Service) dispatch(ctx context.Context, cancel context.CancelFunc, p *pe
 			cancel()
 		}()
 	}
+	if op.Within > 0 {
+		var end context.CancelFunc
+		ctx, end = context.WithTimeout(ctx, op.Within)
+		defer end()
+	}
 	var tree *Tree
 	if op.needsTree {
 		var err error
