@@ -34,7 +34,7 @@ type Mirrors struct {
 	Mirror []Mirror `toml:"mirror"`
 	// Retired are the mirrors that the list dropped, the first dropped first. Each keeps its number
 	// from a new mirror, as a fork's Docker keeps its parent's file and would send it the pulls.
-	Retired []Mirror `toml:"retired"`
+	Retired []Mirror `toml:"retired,omitempty"`
 }
 
 // ReadMirrors returns MirrorsFile as it stands. A missing file is an error that wraps fs.ErrNotExist,
