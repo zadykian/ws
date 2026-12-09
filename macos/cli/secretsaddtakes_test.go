@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
@@ -63,14 +64,14 @@ func TestSecretsAddNamesTheLabelThatLosesTheSecretsKey(t *testing.T) {
 // A pipe answers for nobody: with no terminal, add asks nothing and refuses.
 func TestSecretsAddAsksAtATerminalAlone(t *testing.T) {
 	p, mac := addFixture(nil)
-	p.Terminal = false
+	p.Console = &clitest.Console{}
 	status, _, stderr := addWs(p, "yes\nyes\n", "lab")
 	if status != 1 || !strings.Contains(stderr, "no terminal") || strings.Contains(stderr, "(yes/no)") ||
 		touchedSecrets(mac) {
 		t.Errorf("the secrets key: status = %d, secrets touched = %v, stderr = %q", status, touchedSecrets(mac), stderr)
 	}
 	p, mac = addFixture(nil)
-	p.Terminal = false
+	p.Console = &clitest.Console{}
 	scannable(mac, "lab")
 	status, _, stderr = addWs(p, "yes\nyes\n", "lab")
 	if _, ok := mac.Machine.Files[knownHosts]; status != 1 || !strings.Contains(stderr, "no terminal") || ok {
