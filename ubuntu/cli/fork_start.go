@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -91,9 +90,8 @@ func stopEach(c *cobra.Command, p enginecli.Env, socket string, names []string, 
 				failed = append(failed, err)
 				continue
 			}
-			_, _ = fmt.Fprintf(c.ErrOrStderr(), "%s. Stop it all the same? (yes/no) [no]: ", e.Fail.Message)
-			if answer, _ := in.ReadString('\n'); strings.TrimSpace(answer) != "yes" {
-				failed = append(failed, fmt.Errorf("not confirmed, so %s runs on", name))
+			if err := askYes(c, in, e.Fail.Message+". Stop it all the same", name+" runs on"); err != nil {
+				failed = append(failed, err)
 				continue
 			}
 			entry, err = client.Stop(c.Context(), socket, wire.StopRequest{Name: name, Force: true})

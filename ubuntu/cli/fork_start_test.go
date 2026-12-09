@@ -98,6 +98,20 @@ func TestForkStopAsksOnATerminal(t *testing.T) {
 	}
 }
 
+// One reader serves each question, so each fork of a stop gets its own answer, and with no answer
+// the fork runs on.
+func TestForkStopAsksOfEachFork(t *testing.T) {
+	svc := &stopService{}
+	out, _, err := runFork(svc.listen(t), &clitest.Console{Terminal: true}, "yes\nyes\n", "stop", "x", "y")
+	if err != nil || out != "fork: x is stopped\nfork: y is stopped\n" {
+		t.Errorf("fork stop x y = %q, %v, want both stopped", out, err)
+	}
+	_, _, err = runFork(svc.listen(t), &clitest.Console{Terminal: true}, "", "stop", "x")
+	if exitOf(err) != wire.ExitRunning || !strings.Contains(err.Error(), "no answer, so x runs on") {
+		t.Errorf("fork stop x with no answer = %v, want exit 4 and x running on", err)
+	}
+}
+
 // Off a terminal stop fails with exit 4, the service's words and --force, as an agent has none.
 func TestForkStopOffATerminalNamesForce(t *testing.T) {
 	svc := &stopService{}
