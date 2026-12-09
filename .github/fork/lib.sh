@@ -16,10 +16,20 @@ host_forks() { call /usr/local/bin/ws ubuntu host forks "$@"; }
 # host_plan runs the host's plan, which exits 0 where nothing is to do. It runs the tree in place,
 # as host-checks.sh does: the tree's build names no release for setup to fetch.
 host_plan() { /usr/local/bin/ws ubuntu host setup --in-place --plan </dev/null; }
-# fork_device is a key of ci's device fork.
-fork_device() { incus config device get ci fork "$1"; }
+# device_is INSTANCE DEVICE KEY VALUE... holds where each key of the instance's device has the
+# value beside it.
+device_is() {
+    local at=$1 device=$2
+    shift 2
+    while [ $# -gt 1 ]; do
+        [ "$(incus config device get "$at" "$device" "$1")" = "$2" ] || return 1
+        shift 2
+    done
+}
 # boot bounds a call that starts a fork, whose boot and cloud-init take longer than a call.
 boot() { timeout 900 "$@"; }
+# counted holds where ci lists $1 forks.
+counted() { [ "$(guest_fork list | wc -l)" = "$1" ]; }
 # labelled prints the name of ci's fork that holds the label $1, by ci's list.
 labelled() { guest_fork list | awk -v label="$1" '$3 == label { print $1 }'; }
 # drop removes ci's fork of each label, with its subtree and its work, through the service, or by

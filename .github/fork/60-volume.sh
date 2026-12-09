@@ -18,13 +18,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# device_key prints the key $2 of the device claude of the instance $1.
-device_key() { incus config device get "$1" claude "$2"; }
-# listed prints the names of the pool's custom volumes.
-listed() { incus storage volume list ws type=custom --format csv --columns n; }
+# gone holds where Incus holds no instance $1.
+gone() { ! incus info "$1" >/dev/null 2>&1; }
+# kept holds where the pool lists the custom volume $1.
+kept() {
+    local out
+    out=$(incus storage volume list ws type=custom --format csv --columns n) && grep -qx -- "$1" <<<"$out"
+}
 
-must "ci's device claude is its volume at /var/lib/ws/claude" bash -c "$(declare -f device_key)
-    [ \"\$(device_key ci source)\" = ci-claude ] && [ \"\$(device_key ci path)\" = /var/lib/ws/claude ]"
+must "ci's device claude is its volume at /var/lib/ws/claude" \
+    device_is ci claude source ci-claude path /var/lib/ws/claude
 must "the volume is shifted" test "$(incus storage volume get ws ci-claude security.shifted)" = true
 snapshot_leaves_out ci-claude "$dataset" "$snapshot"
 must "ci links its transcripts into the volume" test "$(call incus exec ci -- readlink /root/.claude/projects)" = /var/lib/ws/claude/projects
@@ -32,10 +35,9 @@ must "ci links its login into the volume" test \
     "$(call incus exec ci -- readlink /root/.claude/.credentials.json)" = /var/lib/ws/claude/.credentials.json
 must "a fork of ci writes a transcript" boot incus exec ci -- /usr/local/bin/fork --name v1 -- sh -c "echo F > $file"
 name=$(labelled v1)
-must "the fork's device claude is ci's volume" test "$(device_key "$name" source)" = ci-claude
+must "the fork's device claude is ci's volume" device_is "$name" claude source ci-claude
 must "ci reads the file as root's" test "$(call incus exec ci -- sh -c "cat $file && stat -c %u $file" | paste -sd ' ')" = 'F 0'
 must "the service removes the fork" boot incus exec ci -- /usr/local/bin/fork --name v1 --rm -- true
-must "the fork is gone" bash -c "! incus info $name >/dev/null 2>&1"
-must "the volume stays" bash -c "$(declare -f listed)
-    listed | grep -qx ci-claude"
+must "the fork is gone" gone "$name"
+must "the volume stays" kept ci-claude
 must "ci still reads the file" test "$(call incus exec ci -- cat "$file")" = F
