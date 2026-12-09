@@ -48,8 +48,8 @@ func (m *mounts) roots(seen seenRoots, anc Instance) (map[string]bool, error) {
 	}
 	roots := map[string]bool{}
 	for _, l := range lines {
-		if strings.HasPrefix(l.dir, devicePath("")) {
-			roots[l.dir+"\x00"+l.source] = true
+		if strings.HasPrefix(l.Point, devicePath("")) {
+			roots[l.Point+"\x00"+l.Source] = true
 		}
 	}
 	seen[anc.Name] = roots

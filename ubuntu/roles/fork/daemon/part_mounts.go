@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/zadykian/ws/engine/core/mounttable"
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
@@ -256,38 +257,21 @@ func (m *mounts) dataset(ctx context.Context, name string) (string, error) {
 	return m.pool + "/containers/" + name, nil
 }
 
-// mountLine is a line of mountinfo: the mount point, its own options, and the source.
-type mountLine struct {
-	dir, source string
-	options     []string
-}
-
-// mountLines reads a mountinfo file, capped by ReadHomeFile as a guest writes its own. Each line
-// is its ids, root, mount point and options, optional fields up to a lone "-", then the type, the
-// source and the superblock's options.
-func (m *mounts) mountLines(path string) ([]mountLine, error) {
+// mountLines reads a mountinfo file, capped by ReadHomeFile as a guest writes its own.
+func (m *mounts) mountLines(path string) ([]mounttable.Mount, error) {
 	data, _, err := m.s.M.ReadHomeFile(filepath.Dir(path), path)
 	if err != nil {
 		return nil, err
 	}
-	var out []mountLine
-	for line := range strings.Lines(string(data)) {
-		f := strings.Fields(line)
-		sep := slices.Index(f, "-")
-		if sep < 6 || len(f) < sep+3 {
-			continue
-		}
-		out = append(out, mountLine{dir: f[4], source: f[sep+2], options: strings.Split(f[5], ",")})
-	}
-	return out, nil
+	return mounttable.Parse(string(data)), nil
 }
 
 // held reports whether the dataset is mounted at dir, and whether that mount is read-only.
 func (m *mounts) held(dir, dataset string) (held, ro bool, err error) {
 	lines, err := m.mountLines(mountinfo)
 	for _, l := range lines {
-		if l.dir == dir && l.source == dataset {
-			held, ro = true, ro || slices.Contains(l.options, "ro")
+		if l.Point == dir && l.Source == dataset {
+			held, ro = true, ro || slices.Contains(l.Options, "ro")
 		}
 	}
 	return held, ro, err
@@ -296,5 +280,5 @@ func (m *mounts) held(dir, dataset string) (held, ro bool, err error) {
 // mounted reports whether anything is mounted at dir.
 func (m *mounts) mounted(dir string) (bool, error) {
 	lines, err := m.mountLines(mountinfo)
-	return slices.ContainsFunc(lines, func(l mountLine) bool { return l.dir == dir }), err
+	return slices.ContainsFunc(lines, func(l mounttable.Mount) bool { return l.Point == dir }), err
 }

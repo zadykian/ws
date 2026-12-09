@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/mounttable"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/engine/core/resource/file"
@@ -64,12 +64,7 @@ func (s Shared) mounted() (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	for line := range strings.Lines(string(table)) {
-		if f := strings.Fields(line); len(f) > 4 && f[4] == handles.ClaudeDir {
-			return true, nil
-		}
-	}
-	return false, nil
+	return mounttable.Mounted(string(table), handles.ClaudeDir), nil
 }
 
 // plain fails where the volume's entry is a link, or not the directory or the regular file that
