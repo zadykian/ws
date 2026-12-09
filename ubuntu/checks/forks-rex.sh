@@ -75,14 +75,19 @@ kept() {
     }
 }
 
+# records prints the fork's records of claude's conversations, a line each.
+records() { incus exec "$1" -- find /var/lib/ws/claude-sessions -name '*.json' -exec cat {} +; }
+
 # resumed succeeds where the fork runs a claude with --resume and the id of the fork's own record.
-# shellcheck disable=SC2016 # the fork's shell expands it
 resumed() {
-    local id
-    id=$(incus exec "$1" -- sh -c 'sed -n "s/.*\"fork\":\"$1\".*\"id\":\"\([^\"]*\)\".*/\1/p" /var/lib/ws/claude-sessions/*.json' sh "$1" | head -n 1)
+    local out id
+    out=$(records "$1") || return
+    id=$(sed -n "s/.*\"fork\":\"$1\".*\"id\":\"\([^\"]*\)\".*/\1/p" <<<"$out" | head -n 1)
     [ -n "$id" ] && incus exec "$1" -- pgrep -f "[c]laude.* --resume $id" >/dev/null
 }
 
 # recorded_in succeeds where the fork's record of a conversation names the fork.
-# shellcheck disable=SC2016 # the fork's shell expands it
-recorded_in() { incus exec "$1" -- sh -c 'grep -l "\"fork\":\"$1\"" /var/lib/ws/claude-sessions/*.json' sh "$1" >/dev/null; }
+recorded_in() {
+    local out
+    out=$(records "$1") && grep -qF "\"fork\":\"$1\"" <<<"$out"
+}

@@ -154,7 +154,7 @@ STUB
 # A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. A fork's mark is
 # MARK, its marker file's text MARKER, the SHA-256 of its ws FORK_SHA and the address of its NIC
 # ADDR and its ACLs ACLS. Rex enters the labels of REENTERED, makes the session SESSION and lists
-# REX_OUT. A sed of the forks' records reads those in SESSIONS. Where PROCS is set, pgrep matches
+# REX_OUT. A read of the forks' records prints those in SESSIONS. Where PROCS is set, pgrep matches
 # its pattern against the processes that it lists, else it exits as CLAUDE says.
 # Where CLAUDE_FOR is set, pgrep finds a claude on its first CLAUDE_FOR calls and none after, counted
 # in the file CLAUDE_COUNT. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no guest by
@@ -177,10 +177,7 @@ case "$*" in
 *"rex do ws_reenter_forks"*) echo "${REENTERED:-}" ;;
 *"rex do ws_forked_claude"*) echo "${SESSION:-}" ;;
 *"rex actions" | *"rex ls") echo "${REX_OUT:-}" ;;
-*"sed -n"*"claude-sessions"*)
-    shift 5
-    exec sh -c "$(printf '%s' "$1" | sed "s|/var/lib/ws/claude-sessions|${SESSIONS:?}|")" "$2" "$3"
-    ;;
+*"find /var/lib/ws/claude-sessions "*) cat "${SESSIONS:?}"/*.json ;;
 *pgrep*)
     if [ -n "${PROCS:-}" ]; then
         for pat; do :; done
