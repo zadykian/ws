@@ -35,8 +35,10 @@ path = "/etc/systemd/system/docker.slice"
 template = "files/docker.slice.tmpl"
 after = "{{ if eq side "host" }}state/docker-dns{{ else }}file/docker-resolved{{ end }}"
 
-# A guest's containerd keeps its root on the volume of Docker's data, as the page says. A drop-in, as
-# containerd.io's own config file is a conffile of its package. A host's Docker data is its own.
+# A guest's containerd keeps its root on the volume of Docker's data, as the page says. A drop-in,
+# as containerd.io's own config file is a conffile of its package. A host's Docker data is its own.
+# ws's unit, not mise's, owes the restart across a killed run: a lost one leaves the images on the
+# root disk.
 [service.containerd]
 unit = "containerd.service"
 enabled = true
