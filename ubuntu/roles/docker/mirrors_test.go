@@ -1,40 +1,19 @@
 package docker
 
 import (
-	"context"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/engine/core/resource/resourcetest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // twoMirrors is the file that the host pushes: Docker Hub and ghcr.io, at the first two ports.
 const twoMirrors = "[[mirror]]\nupstream = 'docker.io'\nserver = 'https://registry-1.docker.io'\naddress = 'http://127.0.0.1:14401'\n\n" +
 	"[[mirror]]\nupstream = 'ghcr.io'\nserver = 'https://ghcr.io'\naddress = 'http://127.0.0.1:14402'\n"
-
-// settle plans each resource, as a procedure does, applies its changes, and gives their headlines.
-func settle(t *testing.T, rs []resource.Resource) []string {
-	t.Helper()
-	var heads []string
-	for _, r := range rs {
-		changes, err := r.Plan(context.Background())
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, c := range changes {
-			heads = append(heads, step.Headline(c))
-			if err := c.Apply(context.Background()); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	return heads
-}
 
 func machineWithMirrors(text string) *effecttest.Machine {
 	m := effecttest.NewMachine()
@@ -51,7 +30,7 @@ func TestDockerMirrorsWritesHostsTOML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	settle(t, rs)
+	resourcetest.Settle(t, rs)
 	got := string(m.Files["/etc/docker/certs.d/ghcr.io/hosts.toml"])
 	if !file.Ours([]byte(got)) {
 		t.Errorf("the file is not marked as ws's:\n%s", got)
@@ -72,7 +51,7 @@ func TestDockerMirrorsWritesHostsTOML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if heads := settle(t, rs); len(heads) != 0 {
+	if heads := resourcetest.Settle(t, rs); len(heads) != 0 {
 		t.Errorf("a second run plans %q, want nothing", heads)
 	}
 }
@@ -88,7 +67,7 @@ func TestDockerMirrorsRemovesItsOwnGoneFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if heads := settle(t, rs); !slices.Contains(heads, "remove "+CertsDir+"/quay.io/hosts.toml") {
+	if heads := resourcetest.Settle(t, rs); !slices.Contains(heads, "remove "+CertsDir+"/quay.io/hosts.toml") {
 		t.Errorf("changes %q lack the removal", heads)
 	}
 	if _, ok := m.Files[CertsDir+"/quay.io/hosts.toml"]; ok {
@@ -106,7 +85,7 @@ func TestDockerMirrorsLeavesAnotherFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	settle(t, rs)
+	resourcetest.Settle(t, rs)
 	if _, ok := m.Files[CertsDir+"/quay.io/hosts.toml"]; !ok {
 		t.Error("another's file went")
 	}
