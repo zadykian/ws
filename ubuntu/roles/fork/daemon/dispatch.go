@@ -30,7 +30,8 @@ type Call struct {
 type Operation struct {
 	Name  string
 	Scope Scope
-	// Within bounds the operation after its request is read. Zero means no bound.
+	// Within bounds the operation after its request is read, the dispatcher's read of the tree
+	// included. Zero means no bound.
 	Within time.Duration
 	// Streams says that the operation reads its connection past the request. The dispatcher reads
 	// any other's, so that the client's end ends the call.
@@ -69,14 +70,7 @@ func Handle[T any](name string, s Scope, names func(*T) []*string, run func(*Cal
 }
 
 // run checks and runs the operation for the call.
-func (o Operation) run(c *Call, raw json.RawMessage) (any, error) {
-	if o.Within > 0 {
-		var cancel context.CancelFunc
-		c.Ctx, cancel = context.WithTimeout(c.Ctx, o.Within)
-		defer cancel()
-	}
-	return o.serve(c, raw)
-}
+func (o Operation) run(c *Call, raw json.RawMessage) (any, error) { return o.serve(c, raw) }
 
 // find returns the operation called name.
 func find(ops []Operation, name string) (Operation, bool) {
