@@ -49,10 +49,30 @@ case "$*" in
 esac
 STUB
 
+# nft lists a set from NFT_SETS, a file a set named FAMILY-TABLE-SET, so that a probe of the wrong
+# set or table fails. A call it does not know fails.
+cat >"$bin/nft" <<'STUB'
+#!/bin/sh
+[ "$1 $2" = "list set" ] && [ -e "$NFT_SETS/$3-$4-$5" ] || {
+    echo "nft: the stand-in knows no call $*" >&2
+    exit 1
+}
+cat "$NFT_SETS/$3-$4-$5"
+STUB
+
 # ss prints the listing that SS_LISTING holds.
 cat >"$bin/ss" <<'STUB'
 #!/bin/sh
 cat "$SS_LISTING"
+STUB
+
+# curl reaches a mirror's debug server at 127.0.0.1:14501 alone, which prints VARS.
+cat >"$bin/curl" <<'STUB'
+#!/bin/sh
+case "$*" in
+*" http://127.0.0.1:14501/debug/vars") printf '%s\n' "${VARS:-}" ;;
+*) exit 7 ;;
+esac
 STUB
 
 # A guest's ping under a borrowed source has its answer where the table of sources passes it and
@@ -100,6 +120,7 @@ cat >"$bin/systemctl" <<'STUB'
 case "$*" in
 "show -p ControlGroup --value ws-fans.service") echo /ws-fans.slice/ws-fans.service ;;
 "show -p InvocationID --value ws-fans.service") echo 5f0c3e7a9d2b4c1e8f6a0b3d7c9e2f41 ;;
+"show -p InvocationID --value ws-forks.service") echo "${FORKS_RUN:-aaa}" ;;
 "show -p ExecMainExitTimestampMonotonic --value ws-secrets-fetch.service") echo "${FETCH_RAN:-0}" ;;
 "show -p Result --value ws-secrets-fetch.service") echo "${FETCH_RESULT:-success}" ;;
 *) exit 1 ;;
@@ -130,11 +151,50 @@ STUB
 
 # incus pushes a file and runs a guest's script as PUSH and RUN say, and keeps what scan.sh reads in
 # SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
-# A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. ws lists no guest.
+# A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. A fork's mark is
+# MARK, its marker file's text MARKER, the SHA-256 of its ws FORK_SHA and the address of its NIC
+# ADDR and its ACLs ACLS. Rex enters the labels of REENTERED, makes the session SESSION and lists
+# REX_OUT. A sed of the forks' records reads those in SESSIONS. Where PROCS is set, pgrep matches
+# its pattern against the processes that it lists, else it exits as CLAUDE says.
+# Where CLAUDE_FOR is set, pgrep finds a claude on its first CLAUDE_FOR calls and none after, counted
+# in the file CLAUDE_COUNT. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no guest by
+# default. ws-forks.service's invocation is FORKS_RUN. A fork refuses a label that ends in a dash
+# and digits, the shape of a fork's name, as the service does.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
+# A fork's create refuses a label that ends in a dash and digits, as the service does.
+*"fork --name "*-[0-9]" -- "* | *"fork --name "*-[0-9][0-9]" -- "*)
+    echo "the label ends in a dash and digits" >&2
+    exit 64
+    ;;
 "file push"*) exit "${PUSH:-0}" ;;
+*"cat /etc/ws/fork") echo "${MARK:-}" ;;
+*"ws-check-marker") echo "${MARKER:-}" ;;
+*"sha256sum /usr/local/bin/ws") echo "${FORK_SHA:-}  /usr/local/bin/ws" ;;
+*"security.acls") echo "${ACLS:-ws-egress,ws-ingress}" ;;
+*"device get "*" eth0 ipv4.address") echo "${ADDR:-}" ;;
+*"rex do ws_reenter_forks"*) echo "${REENTERED:-}" ;;
+*"rex do ws_forked_claude"*) echo "${SESSION:-}" ;;
+*"rex actions" | *"rex ls") echo "${REX_OUT:-}" ;;
+*"sed -n"*"claude-sessions"*)
+    shift 5
+    exec sh -c "$(printf '%s' "$1" | sed "s|/var/lib/ws/claude-sessions|${SESSIONS:?}|")" "$2" "$3"
+    ;;
+*pgrep*)
+    if [ -n "${PROCS:-}" ]; then
+        for pat; do :; done
+        grep -qE -- "$pat" "$PROCS"
+        exit
+    fi
+    if [ -n "${CLAUDE_FOR:-}" ]; then
+        n=$(cat "$CLAUDE_COUNT" 2>/dev/null || echo 0)
+        echo $((n + 1)) >"$CLAUDE_COUNT"
+        [ "$n" -lt "$CLAUDE_FOR" ]
+        exit
+    fi
+    exit "${CLAUDE:-1}"
+    ;;
 *"-- true") exit "${REACH:-0}" ;;
 *"-- mise "*" ls") echo "${TOOLS:-gh 2.83.1}" && exit "${MISE:-0}" ;;
 *"-- bash /root/ws-scan.sh") cat >"${SCANNED:-/dev/null}" && echo "ok   no value" && exit "${RUN:-0}" ;;
@@ -143,6 +203,10 @@ case "$*" in
 esac
 STUB
 printf '#!/bin/sh\necho 1\n' >"$bin/docker"
-printf '#!/bin/sh\n' >"$bin/ws"
+cat >"$bin/ws" <<'STUB'
+#!/bin/sh
+[ -z "${WS_OUT:-}" ] || printf '%s\n' "$WS_OUT"
+exit "${WS_EXIT:-0}"
+STUB
 
 chmod +x "$bin"/*
