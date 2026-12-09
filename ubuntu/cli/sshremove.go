@@ -27,7 +27,7 @@ func newSSHRemoveCmd(p enginecli.Env) *cobra.Command {
 	yes := c.Flags().Bool("yes", false, "delete without asking")
 	c.RunE = func(c *cobra.Command, args []string) error {
 		name := args[0]
-		if !*yes && !p.Terminal {
+		if !*yes && !p.Console.IsTerminal() {
 			return engine.UsageError{Err: fmt.Errorf("no terminal to ask on: pass --yes to delete %s", name)}
 		}
 		key, hasKey, err := sshFile(p.Machine, name)

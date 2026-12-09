@@ -181,7 +181,7 @@ func TestForksStartStopUseTheRootSocket(t *testing.T) {
 			t.Errorf("forks %q went well, want a refusal", args)
 		}
 	}
-	c := newForksCmd(enginecli.Env{Machine: effecttest.NewMachine()}, sock, nil)
+	c := newForksCmd(enginecli.Env{Machine: effecttest.NewMachine(), Console: &clitest.Console{}}, sock, nil)
 	c.SetArgs([]string{"stop", "a-1"})
 	c.SetOut(&bytes.Buffer{})
 	c.SetErr(&bytes.Buffer{})

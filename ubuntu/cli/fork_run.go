@@ -82,7 +82,7 @@ func execOf(c *cobra.Command, p enginecli.Env, req wire.ExecRequest) client.Exec
 	e := client.Exec{Request: req, Stdin: c.InOrStdin(), Stdout: c.OutOrStdout(), Stderr: c.ErrOrStderr()}
 	// A pseudo-terminal merges stderr into stdout with CRLF line ends, so a redirected stdout gets
 	// the three streams apart, as incus exec decides.
-	if p.Console != nil && p.Console.IsTerminal() && enginecli.IsTerminal(c.OutOrStdout()) {
+	if p.Console.IsTerminal() && enginecli.IsTerminal(c.OutOrStdout()) {
 		e.Terminal = p.Console
 	}
 	return e

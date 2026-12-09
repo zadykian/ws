@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -25,7 +26,12 @@ func (m OSMachine) Stream(ctx context.Context, spec effect.StreamSpec, name stri
 	}
 	cmd.Stdout, cmd.Stderr = spec.Stdout, spec.Stderr
 	var stdin io.WriteCloser
-	if spec.Stdin != nil {
+	switch f, isFile := spec.Stdin.(*os.File); {
+	case isFile:
+		// A copy would read a terminal at once, and its SIGTTIN would stop ws as a background job
+		// where the command reads nothing. A file is the command's own, as a shell's job gets it.
+		cmd.Stdin = f
+	case spec.Stdin != nil:
 		var err error
 		if stdin, err = cmd.StdinPipe(); err != nil {
 			return -1, err

@@ -73,7 +73,7 @@ func addFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	mac := secretstest.New(m, files)
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = mac
-	p.Terminal = true
+	p.Console = &clitest.Console{Terminal: true}
 	return p, mac
 }
 
