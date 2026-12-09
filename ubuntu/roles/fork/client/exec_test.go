@@ -166,3 +166,16 @@ func TestExecRestoresTheTerminalAtEnded(t *testing.T) {
 		t.Errorf("exit %d, %v, raws %d, restores %d", exit, err, term.raws, restores())
 	}
 }
+
+// Check counts a fork's longest name, as fork run checks before the service names the fork: a
+// request at the bound with that name passes, and one a byte past it fails.
+func TestCheckCountsTheLongestName(t *testing.T) {
+	base, _ := wire.Call(wire.OpExec, wire.ExecRequest{Name: strings.Repeat("a", wire.MaxName), Argv: []string{""}})
+	at := strings.Repeat("x", wire.MaxRequest-len(base))
+	if err := (Exec{Request: wire.ExecRequest{Argv: []string{at}}}).Check(); err != nil {
+		t.Errorf("a request at the bound: %v", err)
+	}
+	if err := (Exec{Request: wire.ExecRequest{Argv: []string{at + "x"}}}).Check(); err == nil {
+		t.Error("a request a byte past the bound passed")
+	}
+}

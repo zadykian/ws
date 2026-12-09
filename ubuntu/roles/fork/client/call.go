@@ -22,7 +22,7 @@ var ErrNoHandle = errors.New("no fork handle")
 // ErrNoService is what a call wraps where the socket is there and no service answers.
 var ErrNoService = errors.New("the fork service does not answer")
 
-// Error is a call that the service ended with a fail.
+// Error is a call that the service ended with a fail, or one that the client refused unsent.
 type Error struct{ Fail wire.Fail }
 
 func (e *Error) Error() string { return e.Fail.Message }
@@ -73,7 +73,7 @@ func call[R any](ctx context.Context, socket, op string, args any, notes io.Writ
 // openCall dials the socket and sends the request of op. The connection closes where ctx ends, until
 // the caller calls stop. The caller closes the connection.
 func openCall(ctx context.Context, socket, op string, args any) (conn net.Conn, stop func() bool, err error) {
-	payload, err := wire.Call(op, args)
+	payload, err := request(op, args)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -88,6 +88,20 @@ func openCall(ctx context.Context, socket, op string, args any) (conn net.Conn, 
 		return nil, nil, err
 	}
 	return conn, stop, nil
+}
+
+// request is the payload of op's first frame. The service closes a call unread where that frame is
+// past wire.MaxRequest, which the client would see as a broken pipe, so the client refuses it.
+func request(op string, args any) ([]byte, error) {
+	payload, err := wire.Call(op, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(payload) > wire.MaxRequest {
+		return nil, &Error{Fail: wire.Fail{Code: "bad-request", Exit: wire.ExitUsage, Message: fmt.Sprintf(
+			"the request of %s is %d bytes, over the %d that the fork service reads", op, len(payload), wire.MaxRequest)}}
+	}
+	return payload, nil
 }
 
 // nextFrame reads the service's next frame. Where ctx ended, its error is the one that returns.

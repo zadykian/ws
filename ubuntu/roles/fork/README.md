@@ -181,7 +181,8 @@ one goes, and how the host's ws reaches it.
 A call is one connection: a request frame, any notes, then one reply or one fail. A frame is a type
 byte, a length of 4 bytes, big-endian, and the payload. A frame whose length passes its bound closes
 the connection before a byte of its payload is read. The request is 256 KiB at most, and a reply 4
-MiB. JSON payloads refuse a key that the type lacks. An exec's frames are `0x10` to `0x16`: `In`,
+MiB. The client refuses a longer request with exit 64, and `fork run` does so before it makes the
+fork. JSON payloads refuse a key that the type lacks. An exec's frames are `0x10` to `0x16`: `In`,
 `InEnd` and `Size` from the client, then `Started`, `Out` and `Err` from the service, 32 KiB each at
 most. `Ended` comes before a removal, so that the client gives its terminal back while the fork
 goes. `0x20` to `0x2f` are the semaphores': `0x20`, `Granted`, says that the caller holds a slot. No
