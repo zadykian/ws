@@ -43,15 +43,7 @@ func TestACallEndsWhereItsClientCloses(t *testing.T) {
 // by its own read, and the semaphores answer while Incus's list fails.
 func TestACallThatNeedsNoTreeListsNoInstance(t *testing.T) {
 	h := semHost(t)
-	lists := func() int {
-		n := 0
-		for _, c := range h.m.Calls {
-			if c == "run "+listCommand {
-				n++
-			}
-		}
-		return n
-	}
+	lists := func() int { return listsOf(h) }
 	before := lists()
 	payload, err := wire.Call(wire.OpReload, wire.ReloadRequest{Check: true})
 	if err != nil {
@@ -69,6 +61,46 @@ func TestACallThatNeedsNoTreeListsNoInstance(t *testing.T) {
 	}
 	if f := next(t, semRun(t, h.sock("a"))); f.Type != wire.TypeGranted {
 		t.Errorf("sem.run got %v, want granted", f.Type)
+	}
+}
+
+// listsOf counts the lists of the instances that the host's machine ran.
+func listsOf(h *host) int {
+	n := 0
+	for _, c := range h.m.Calls {
+		if c == "run "+listCommand {
+			n++
+		}
+	}
+	return n
+}
+
+// Create and prune read their own trees, so the dispatcher lists none for them: a refused create
+// lists no instance, and a prune that removes none lists them once.
+func TestCreateAndPruneListOnlyTheirOwn(t *testing.T) {
+	h := newHost(t, family(t), "a")
+	h.svc.Load = limitsOf(Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute})
+	h.run(t)
+	before := listsOf(h)
+	payload, err := wire.Call(wire.OpCreate, wire.CreateRequest{Label: "a-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := failOf(t, call(t, h.sock("a"), payload)); f.Code != "bad-request" {
+		t.Fatalf("create = %+v, want bad-request", f)
+	}
+	if got := listsOf(h) - before; got != 0 {
+		t.Errorf("a refused create listed the instances %d times, want none", got)
+	}
+	before = listsOf(h)
+	if payload, err = wire.Call(wire.OpPrune, struct{}{}); err != nil {
+		t.Fatal(err)
+	}
+	if frames := call(t, h.svc.RootSocket, payload); len(frames) != 1 || frames[0].Type != wire.TypeReply {
+		t.Fatalf("prune = %v", frames)
+	}
+	if got := listsOf(h) - before; got != 1 {
+		t.Errorf("prune listed the instances %d times, want once", got)
 	}
 }
 
