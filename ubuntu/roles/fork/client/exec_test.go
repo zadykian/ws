@@ -208,7 +208,7 @@ func TestExecRestoresTheTerminalAtEnded(t *testing.T) {
 	}
 }
 
-// Check counts a fork's longest name, as fork run checks before the service names the fork: a
+// Check counts a fork's longest name, as fork run checks before the service names the fork. A
 // request at the bound with that name passes, and one a byte past it fails.
 func TestCheckCountsTheLongestName(t *testing.T) {
 	base, _ := wire.Call(wire.OpExec, wire.ExecRequest{Name: strings.Repeat("a", wire.MaxName), Argv: []string{""}})
