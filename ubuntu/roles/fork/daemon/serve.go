@@ -67,11 +67,13 @@ type Service struct {
 	events   follow
 	later    later
 
-	// childLocks holds the lock of each parent's creates, which keeps its numbers and its labels in
-	// order.
+	// childLocks holds each guest's and fork's lock of its children, so that no fork is made below
+	// one that goes. A create holds its parent's, which keeps its numbers and labels in order.
+	// Remove, prune and run --rm hold the fork's and those below it, the idle stop the fork's.
 	childLocks keyedLock
-	// forkLocks holds the lock of each fork's start and its record, so that two execs start it once
-	// and lose neither's directory.
+	// forkLocks holds each fork's lock, so that one change of the fork runs at a time. Its start,
+	// stop and removal take it, as do a create's pick, the idle stop and the push of the host's ws.
+	// An exec takes it to start the fork and record its directory.
 	forkLocks keyedLock
 
 	// addrMu holds a pick of an address until Incus holds it.
