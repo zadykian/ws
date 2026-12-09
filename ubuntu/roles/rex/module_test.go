@@ -206,7 +206,7 @@ func TestModuleDefinesReenterOnTheGuestAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(data)
-	opens := strings.Index(text, "io.open(rexbin)")
+	opens := strings.LastIndex(text, "if present then")
 	for _, want := range []string{`name = "ws_reenter_forks"`, `rex.bind("ctrl+cmd+r", "ws_reenter_forks")`} {
 		if at := strings.Index(text, want); opens < 0 || at < opens {
 			t.Errorf("%s sits at %d, want it after the test of /usr/bin/rex at %d", want, at, opens)
@@ -222,5 +222,19 @@ func TestModuleDefinesReenterOnTheGuestAlone(t *testing.T) {
 	}
 	if n := strings.Count(text, "pcall(rex.block.call"); n != 1 {
 		t.Errorf("the module reads the pane's process at %d sites, want one: ws.process, which a press reads once", n)
+	}
+}
+
+// On the Mac, an action that no pane runs would make its session on the Mac's own server, so the
+// guard refuses it there. A guest's run of it, as by rex do with no -b, passes.
+func TestModuleRefusesOnTheMacAnActionThatNoPaneRuns(t *testing.T) {
+	data, err := os.ReadFile(moduleSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	present, guard := strings.Index(text, "local present = io.open(rexbin)"), strings.Index(text, "function ws.guest(")
+	if present < 0 || guard < present || !strings.Contains(text[guard:], "if process == nil and not present then") {
+		t.Errorf("present at %d, ws.guest at %d: want the guard to refuse a nil process where /usr/bin/rex is absent", present, guard)
 	}
 }

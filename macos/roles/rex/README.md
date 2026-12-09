@@ -33,7 +33,8 @@ changed the module.
 
 - **`ctrl+cmd+n`, "New forked Claude session":** it makes a session on the guest of the pane that
   pressed it, whose shell runs claude in a fork. A pane that is a Mac session is refused, as its
-  shell is not root's: a guest's Rex is root's alone.
+  shell is not root's: a guest's Rex is root's alone. So is a run that no pane makes, as its session
+  would land on the Mac's own server.
 - **No `ctrl+cmd+r`:** the re-entry walks a guest's server by `/usr/bin/rex`, which the Mac lacks,
   so the Mac defines neither it nor its key. In a guest's pane, `rex do ws_reenter_forks` does it.
 
