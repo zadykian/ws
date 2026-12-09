@@ -6,7 +6,9 @@ import (
 	"net"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -48,6 +50,34 @@ func TestSemRunTakesTheCommandAfterTheDash(t *testing.T) {
 	}
 	if got := <-asked; got.Name != "itest" || !slices.Equal(env, []string{"TERM=xterm-256color"}) {
 		t.Errorf("asked %+v, env %q", got, env)
+	}
+}
+
+// Once CMD runs, a terminal's HUP, INT and QUIT reach it as they reach ws. So ws leaves CMD to
+// stop on its own, and TERM alone ends CMD by ws.
+func TestSemRunLeavesTheTerminalsSignalsToTheCommand(t *testing.T) {
+	sock := semService(t, make(chan wire.SemRunRequest, 1))
+	e := clitest.Env()
+	var cut error
+	e.Machine.(*effecttest.Machine).Streamers = map[string]effecttest.Streamer{"make": func(ctx context.Context, _ effect.StreamSpec) (int, error) {
+		for _, sig := range []syscall.Signal{syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT} {
+			_ = syscall.Kill(syscall.Getpid(), sig)
+		}
+		select {
+		case <-ctx.Done():
+			cut = context.Cause(ctx)
+		case <-time.After(200 * time.Millisecond):
+		}
+		_ = syscall.Kill(syscall.Getpid(), syscall.SIGTERM)
+		select {
+		case <-ctx.Done():
+		case <-time.After(5 * time.Second):
+		}
+		return 143, ctx.Err()
+	}}
+	status, _, _ := clitest.Run(e, []*cobra.Command{newSemCmd(e, sock)}, "", "sem", "run", "itest", "--", "make")
+	if cut != nil || status != 143 {
+		t.Errorf("cut by %v, status %d, want TERM alone to end CMD, status 143", cut, status)
 	}
 }
 
