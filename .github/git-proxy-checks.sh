@@ -14,12 +14,6 @@ gitsock=/run/ws/guests/ci/git-proxy-git.sock
 unit=ws-git-proxy@ci
 log=$(mktemp)
 
-exits() {
-    local want=$1 status=0
-    shift
-    "$@" || status=$?
-    [ "$status" = "$want" ]
-}
 connects() {
     setpriv --reuid="$1" --regid="$1" --clear-groups \
         python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])' "$sock"

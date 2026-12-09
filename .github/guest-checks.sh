@@ -73,12 +73,6 @@ forward_policy() {
     [ "$policy" = '-P FORWARD ACCEPT' ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ]
 }
 setup() { "$(dirname "$0")/warnings-check.sh" -- /usr/local/bin/ws ubuntu guest setup --in-place "$@" </dev/null; }
-exits() {
-    local want=$1 status=0
-    shift
-    "$@" || status=$?
-    [ "$status" = "$want" ]
-}
 must "the plan finds nothing due, as a control" exits 0 setup --plan
 iptables -P FORWARD DROP
 must "a policy at drop makes the plan due" exits 2 setup --plan
