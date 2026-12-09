@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource/resourcetest"
 	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -47,15 +48,7 @@ func fork(name, parent, status, id, addr string) Instance {
 
 // applied applies each change and returns the scripts that nft took.
 func applied(t *testing.T, m *effecttest.Machine, o Owned) []string {
-	changes, err := o.Plan(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range changes {
-		if err := c.Apply(t.Context()); err != nil {
-			t.Fatal(err)
-		}
-	}
+	resourcetest.ApplyAll(t, o)
 	return m.Inputs
 }
 
