@@ -85,7 +85,7 @@ func (c push) Apply(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		bounded, cancel := context.WithTimeout(ctx, probeTimeout)
+		bounded, cancel := context.WithTimeout(ctx, pushTimeout)
 		defer cancel()
 		_, err = c.p.M.RunInput(bounded, values.Pushed(data, c.p.After), "incus", inGuest(c.p.Guest, writeScript, c.p.To, c.p.Mode)...)
 		return fromGuest(err)
