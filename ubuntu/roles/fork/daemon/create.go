@@ -10,15 +10,12 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
-// parent's lock, the ids taken, their count and their parents, and the forks being removed. It
+// inFlight is what the creates in flight hold, which no list of Incus shows yet. It holds the ids
+// taken, their count and their parents, and the forks being removed. It
 // counts the creates, removals and starts that ended, and the starts in flight, which count against
 // WS_FORKS running too.
-type creates struct {
-	mu sync.Mutex
-	// parents holds the lock of each parent's creates, which keeps its numbers and its labels in
-	// order.
-	parents  keyedLock
+type inFlight struct {
+	mu       sync.Mutex
 	ids      map[int]bool
 	pending  int
 	done     int
@@ -32,7 +29,7 @@ type creates struct {
 // Create makes a stopped fork of the caller for dir, or returns the caller's fork that holds label
 // and makes none.
 func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.CreateReply, error) {
-	unlock := s.creating.parents.Lock(caller)
+	unlock := s.childLocks.Lock(caller)
 	defer unlock()
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
@@ -44,11 +41,11 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	}
 	if child := labelled(tree, caller, label); child != "" {
 		// A removal may fail and keep the fork, so its label is not free until the removal ends.
-		if removing, _ := s.creating.held(); removing[child] {
+		if removing, _ := s.inFlight.held(); removing[child] {
 			return wire.CreateReply{}, fail("busy", wire.ExitTempFail, "%s, which holds that label, is being removed: try again", child)
 		}
 		if n, _ := tree.Node(child); n.State.Born.IsZero() {
-			return wire.CreateReply{}, s.creating.unborn(n)
+			return wire.CreateReply{}, s.inFlight.unborn(n)
 		}
 		return wire.CreateReply{Fork: entryOf(tree, child)}, nil
 	}
@@ -64,7 +61,7 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	if err != nil {
 		return wire.CreateReply{}, err
 	}
-	s.creating.named(sl.id, name)
+	s.inFlight.named(sl.id, name)
 	f := Fork{Name: name, ID: sl.id, Parent: caller, Label: label, Born: s.Now().UTC(), Dir: dir}
 	if err := s.Copy(ctx, parent, f); err != nil {
 		return wire.CreateReply{}, err
@@ -122,7 +119,7 @@ func labelled(tree *Tree, parent, label string) string {
 
 // unborn refuses a fork with no birth, whose parts' Created hooks may not have run. Its create is
 // in flight, or stopped halfway as its undo failed, which a removal or the service's start mends.
-func (c *creates) unborn(n Node) error {
+func (c *inFlight) unborn(n Node) error {
 	if !n.State.Born.IsZero() {
 		return nil
 	}

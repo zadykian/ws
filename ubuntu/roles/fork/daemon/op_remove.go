@@ -67,7 +67,7 @@ func (s *Service) holdSubtree(ctx context.Context, name string, act func(*Tree, 
 	}
 	defer unlock()
 	for _, n := range names {
-		unlockFork := s.execs.locks.Lock(n)
+		unlockFork := s.forkLocks.Lock(n)
 		defer unlockFork()
 	}
 	tree, err := s.reader.Tree(ctx)
@@ -84,7 +84,7 @@ func (s *Service) holdSubtree(ctx context.Context, name string, act func(*Tree, 
 // and removes them, the deepest first, as the tree reads now. It returns those removed. A check
 // marks none, so that a fork it keeps stays whole to the creates.
 func (s *Service) removeAll(ctx context.Context, names []string) ([]string, error) {
-	release, err := s.creating.hold(names)
+	release, err := s.inFlight.hold(names)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +130,7 @@ func (s *Service) lockSubtree(ctx context.Context, name string) ([]string, func(
 			return names, unlock, nil
 		}
 		for _, n := range fresh {
-			held, locked[n] = append(held, s.creating.parents.Lock(n)), true
+			held, locked[n] = append(held, s.childLocks.Lock(n)), true
 		}
 	}
 	unlock()
@@ -139,7 +139,7 @@ func (s *Service) lockSubtree(ctx context.Context, name string) ([]string, func(
 
 // hold marks the forks as removed, so that no create counts or picks one or returns its label. It
 // refuses a fork that another removal holds.
-func (c *creates) hold(names []string) (release func(), err error) {
+func (c *inFlight) hold(names []string) (release func(), err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if i := slices.IndexFunc(names, func(n string) bool { return c.removing[n] }); i >= 0 {

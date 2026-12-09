@@ -89,7 +89,7 @@ func TestCreateRefusesPastDepth(t *testing.T) {
 // The forks that run and the creates in flight count against WS_FORKS running.
 func TestCreateRefusesPastRunningCountingPending(t *testing.T) {
 	svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
-	svc.creating.pending = 1
+	svc.inFlight.pending = 1
 	_, err := svc.Create(t.Context(), "a", "", "")
 	if f := failIn(err); f.Code != "running" || f.Exit != wire.ExitTempFail || len(m.copies) != 0 {
 		t.Errorf("Create = %v, copies %q, want running refused", err, m.copies)
@@ -185,7 +185,7 @@ func TestTotalSkipsAForkAnotherCreateRemoves(t *testing.T) {
 		forkNode("b-1", "b", "Stopped", 900004, 1, ""), forkNode("b-2", "b", "Stopped", 900005, 2, ""),
 		forkNode("b-3", "b", "Stopped", 900006, 3, ""))
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
-	svc.creating.removing, svc.creating.pending = map[string]bool{"b-1": true}, 1
+	svc.inFlight.removing, svc.inFlight.pending = map[string]bool{"b-1": true}, 1
 	removable(m, "b-2")
 	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
 		t.Fatal(err)

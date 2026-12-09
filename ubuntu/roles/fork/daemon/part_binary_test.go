@@ -257,7 +257,7 @@ func TestDeleteEventsWaitOnNoForksLock(t *testing.T) {
 	svc, m, _ := binaryHost(t, effecttest.Result{Out: []byte("bbb  /usr/local/bin/ws\n")})
 	c := &counting{}
 	svc.Parts = append(svc.Parts, c.part())
-	unlock := svc.execs.locks.Lock("a-1")
+	unlock := svc.forkLocks.Lock("a-1")
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

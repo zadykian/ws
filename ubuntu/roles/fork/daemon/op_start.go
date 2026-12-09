@@ -23,7 +23,7 @@ func startOp() Operation {
 
 // StartFork starts the fork where stopped, under its lock, and returns it as list shows it.
 func (s *Service) StartFork(ctx context.Context, note func(string), name string) (wire.Entry, error) {
-	unlock := s.execs.locks.Lock(name)
+	unlock := s.forkLocks.Lock(name)
 	defer unlock()
 	if err := s.startHeld(ctx, note, name); err != nil {
 		return wire.Entry{}, err
