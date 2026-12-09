@@ -2,6 +2,7 @@ package rex_test
 
 import (
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -19,6 +20,7 @@ const (
 	checkInit    = "rex config check /root/.config/rex/init.lua.ws-check"
 	loadLine     = `dofile("/etc/ws/rex.lua")`
 	oursLine     = "-- Written by github.com/zadykian/ws, whose next run replaces any change made here.\n"
+	loaded       = rolestest.Self + " ubuntu guest rex loaded"
 )
 
 // The module is the role's file, whole, at 0644, and Rex's own check reads it first. A check that
@@ -60,6 +62,7 @@ func TestTheLineGoesAtTheTopOfInit(t *testing.T) {
 	users := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
 	m.Files[rex.Init] = []byte(users)
 	m.Results[checkInit] = effecttest.Result{}
+	m.Results[loaded] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
 	apply(t, us, "file/rex-init")
 	if got, want := string(m.Files[rex.Init]), loadLine+"\n\n"+users; got != want {
 		t.Errorf("init.lua = %q, want %q", got, want)
@@ -67,18 +70,24 @@ func TestTheLineGoesAtTheTopOfInit(t *testing.T) {
 	if !slices.Contains(m.Calls, "root "+checkInit) {
 		t.Errorf("calls %q, want the check", m.Calls)
 	}
+	m.Results[loaded] = effecttest.Result{}
 	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/rex-init")); len(got) != 0 {
 		t.Errorf("second plan = %q, want none", got)
 	}
 }
 
-// The unit holds the load line wherever it stands, below a binding too, so the page asks the user
-// to keep it first.
-func TestALoadLineLowerDownIsHeld(t *testing.T) {
+// A load line below a line of the user's lets ws's binds win over theirs. The has refuses it: the
+// plan fails, and the file stays.
+func TestTheInitRefusesALoadLineBelowTheUsers(t *testing.T) {
 	m, us := units(t)
-	m.Files[rex.Init] = []byte("rex.bind(\"ctrl+cmd+n\", \"mine\")\n" + loadLine + "\n")
-	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/rex-init")); len(got) != 0 {
-		t.Errorf("plan = %q, want none: the page says a line lower down is held", got)
+	text := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n" + loadLine + "\n"
+	m.Files[rex.Init] = []byte(text)
+	m.Results[loaded] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 2").Run()}
+	if p, err := rolestest.Unit(t, us, "file/rex-init").Step.Plan(t.Context()); err == nil {
+		t.Errorf("plan = %v, want the has's refusal", p.Changes)
+	}
+	if got := string(m.Files[rex.Init]); got != text {
+		t.Errorf("init.lua = %q, want it as it was", got)
 	}
 }
 
