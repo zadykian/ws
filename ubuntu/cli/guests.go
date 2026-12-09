@@ -111,7 +111,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			"run of the guests unit would launch it again, so take it out of the list first. The guest's forks go " +
 			"first, by the fork service, and the question names them and those that hold work. A fork that the guest makes " +
 			"after the question goes too, after the guest where it came as its forks went. Once the guest is gone, a " +
-			"rerun removes the forks it left. It leaves the guest's " +
+			"rerun removes the forks it left, then its claude volume. It leaves the guest's " +
 			"values in /etc/ws/guests.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -128,7 +128,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 				return err
 			}
 			if !incus.IsGuest(held, name) {
-				return removeLeft(c, forks, held, name)
+				return removeLeft(c, p.Machine, forks, held, name)
 			}
 			sub, err := subtreeOf(c.Context(), forks, held, name)
 			if err != nil {
