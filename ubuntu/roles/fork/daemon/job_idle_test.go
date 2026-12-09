@@ -52,15 +52,7 @@ func (h *idleHost) sweepAt(t *testing.T, d time.Duration) {
 }
 
 // stops returns the forks that Incus stopped, in their order.
-func stops(calls []string) []string {
-	var out []string
-	for _, c := range calls {
-		if name, ok := strings.CutPrefix(c, "run incus stop "); ok {
-			out = append(out, name)
-		}
-	}
-	return out
-}
+func stops(calls []string) []string { return callsWith(calls, "run incus stop ") }
 
 // The sweep runs four times an idle, between 5 seconds and a minute apart.
 func TestSweepBounds(t *testing.T) {
