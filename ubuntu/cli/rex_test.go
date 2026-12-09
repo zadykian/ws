@@ -23,6 +23,17 @@ func rexDryRun(m *effecttest.Machine, skill, hook string) {
 		`{"kind":"hook","path":"/root/.claude/settings.json","change":"` + hook + `"}]}`)}
 }
 
+func TestRexLoadedExits(t *testing.T) {
+	bind := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
+	for text, want := range map[string]int{`dofile("/etc/ws/rex.lua")` + "\n" + bind: 0, bind: 1, bind + `dofile("/etc/ws/rex.lua")` + "\n": 2} {
+		p, _ := valuesProcess("")
+		status, stdout, stderr := runWs(p, text, "ubuntu", "guest", "rex", "loaded")
+		if status != want || stdout != "" || (want == 2) != strings.Contains(stderr, "line 2 of init.lua") {
+			t.Errorf("%q: status = %d, stdout %q, stderr %q; want %d", text, status, stdout, stderr, want)
+		}
+	}
+}
+
 // --check names what the dry run would change and runs no setup; the command runs it.
 func TestRexSkillCheckNamesTheChangeAndTheCommandRunsIt(t *testing.T) {
 	p, m := valuesProcess("---\n")
