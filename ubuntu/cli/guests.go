@@ -134,7 +134,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			if err != nil {
 				return err
 			}
-			if err := askYes(c, fmt.Sprintf("Delete the guest %s, with its disk, its Docker volume, its claude volume and its snapshots%s", name, sub.question(", and its forks ")), name+" stays"); err != nil {
+			if err := askYes(c, bufio.NewReader(c.InOrStdin()), fmt.Sprintf("Delete the guest %s, with its disk, its Docker volume, its claude volume and its snapshots%s", name, sub.question(", and its forks ")), name+" stays"); err != nil {
 				return err
 			}
 			say := func(line string) { _, _ = fmt.Fprintln(c.OutOrStdout(), line) }
@@ -150,15 +150,18 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			if forkErr != nil {
 				forkErr = fmt.Errorf("the guest %s is deleted, but not each fork it made as its forks went, which ws ubuntu host guests remove %s removes: %w", name, name, forkErr)
 			}
-			// A volume that stays is the last error, as the directory goes on.
-			volErr := incus.RemoveVolume(c.Context(), p.Machine, handles.DockerVolume(name))
-			if volErr == nil {
-				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its Docker volume %s\n", handles.DockerVolume(name))
+			dropVolume := func(vol, what, until string) error {
+				if err := incus.RemoveVolume(c.Context(), p.Machine, vol); err != nil {
+					return fmt.Errorf("the guest %s is deleted, but not its %s: delete it with incus storage volume delete %s %s%s: %w",
+						name, what, incus.PoolName, vol, until, err)
+				}
+				say("deleted its " + what + " " + vol)
+				return nil
 			}
-			claudeErr := incus.RemoveVolume(c.Context(), p.Machine, handles.ClaudeVolume(name))
-			if claudeErr == nil {
-				_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted its claude volume %s\n", handles.ClaudeVolume(name))
-			}
+			// A volume that stays is the last error, as the directory goes on. Forks of the guest may
+			// still name its claude volume.
+			volErr := dropVolume(handles.DockerVolume(name), "Docker volume", "")
+			claudeErr := dropVolume(handles.ClaudeVolume(name), "claude volume", " once its forks are gone")
 			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its key stays, as GitHub knows it.
 			dirErr := sshagent.StopGuest(c.Context(), u, name)
 			if dirErr == nil {
@@ -183,15 +186,6 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			if dirErr != nil {
 				dirErr = fmt.Errorf("the guest %s is deleted, but not its directory %s: %w", name, incus.GuestDir{Name: name}.Path(), dirErr)
 			}
-			if volErr != nil {
-				volErr = fmt.Errorf("the guest %s is deleted, but not its Docker volume: delete it with incus storage volume delete %s %s: %w",
-					name, incus.PoolName, handles.DockerVolume(name), volErr)
-			}
-			if claudeErr != nil {
-				claudeErr = fmt.Errorf("the guest %s is deleted, but not its claude volume, which forks of it may still name: "+
-					"delete it with incus storage volume delete %s %s once they are gone: %w",
-					name, incus.PoolName, handles.ClaudeVolume(name), claudeErr)
-			}
 			if err := errors.Join(forkErr, dirErr, volErr, claudeErr); err != nil {
 				return err
 			}
@@ -201,11 +195,12 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 }
 
 // askYes asks the question and goes on at a yes alone, so that any other answer keeps what is there.
-func askYes(c *cobra.Command, question, stays string) error {
+// It reads from in, which a caller that asks again keeps, as a new reader loses what one buffered.
+func askYes(c *cobra.Command, in *bufio.Reader, question, stays string) error {
 	_, _ = fmt.Fprintf(c.ErrOrStderr(), "%s? (yes/no) [no]: ", question)
-	answer, err := bufio.NewReader(c.InOrStdin()).ReadString('\n')
+	answer, err := in.ReadString('\n')
 	if err != nil && answer == "" {
-		return errors.New("no answer, so nothing changed")
+		return fmt.Errorf("no answer, so %s", stays)
 	}
 	if strings.TrimSpace(answer) != "yes" {
 		return fmt.Errorf("not confirmed, so %s", stays)

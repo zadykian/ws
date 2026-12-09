@@ -3,7 +3,6 @@ package client
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"net"
 	"os"
@@ -15,26 +14,12 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
-// serve answers each call at a fake service by answer, and returns the socket's path.
-func serve(t *testing.T, answer func(net.Conn, wire.Request)) string {
-	return wiretest.Serve(t, answer)
-}
-
-func reply(t *testing.T, conn net.Conn, data any) {
-	t.Helper()
-	raw, _ := json.Marshal(data)
-	payload, _ := json.Marshal(wire.Reply{Data: raw})
-	if err := wire.WriteFrame(conn, wire.TypeReply, payload); err != nil {
-		t.Error(err)
-	}
-}
-
 func TestListPrintsTheSubtree(t *testing.T) {
-	sock := serve(t, func(conn net.Conn, req wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if req.Op != wire.OpList {
 			t.Errorf("op = %q", req.Op)
 		}
-		reply(t, conn, wire.ListReply{Forks: []wire.Entry{
+		wiretest.Reply(conn, wire.ListReply{Forks: []wire.Entry{
 			{Name: "a-1", Parent: "a", Label: "first", State: "running", Dir: "/forks/a-1", Depth: 1},
 			{Name: "a-1-1", Parent: "a-1", State: "stopped", Depth: 2},
 		}})
@@ -79,7 +64,7 @@ func TestNoHandleIsAFault(t *testing.T) {
 
 // A socket that nothing listens at is a service that is down, which is no missing handle.
 func TestADeadServiceIsNotAMissingHandle(t *testing.T) {
-	sock := serve(t, func(net.Conn, wire.Request) {})
+	sock := wiretest.Serve(t, func(net.Conn, wire.Request) {})
 	if err := os.Remove(sock); err != nil {
 		t.Fatal(err)
 	}
@@ -95,9 +80,8 @@ func TestADeadServiceIsNotAMissingHandle(t *testing.T) {
 }
 
 func TestFailCarriesItsExit(t *testing.T) {
-	sock := serve(t, func(conn net.Conn, _ wire.Request) {
-		payload, _ := json.Marshal(wire.Fail{Code: "not-found", Message: "no such fork", Exit: 66})
-		_ = wire.WriteFrame(conn, wire.TypeFail, payload)
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
+		wiretest.Fail(conn, wire.Fail{Code: "not-found", Message: "no such fork", Exit: 66})
 	})
 	_, err := List(t.Context(), sock)
 	var e *Error
@@ -110,7 +94,7 @@ func TestFailCarriesItsExit(t *testing.T) {
 }
 
 func TestNotesGoToTheNotesWriterAndAServiceThatHangsUpIsAnError(t *testing.T) {
-	sock := serve(t, func(conn net.Conn, _ wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("waiting"))
 		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("still waiting"))
 	})
@@ -122,7 +106,7 @@ func TestNotesGoToTheNotesWriterAndAServiceThatHangsUpIsAnError(t *testing.T) {
 }
 
 func TestANoteOfACallHoldsNoControlCharacter(t *testing.T) {
-	sock := serve(t, func(conn net.Conn, _ wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("a\x1b[2Jb"))
 		_ = wire.WriteFrame(conn, wire.TypeReply, []byte("{}"))
 	})
@@ -133,7 +117,7 @@ func TestANoteOfACallHoldsNoControlCharacter(t *testing.T) {
 }
 
 func TestACallEndsWhereItsContextDoes(t *testing.T) {
-	sock := serve(t, func(conn net.Conn, _ wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		buf := make([]byte, 1)
 		_, _ = conn.Read(buf)
 	})
@@ -147,11 +131,11 @@ func TestACallEndsWhereItsContextDoes(t *testing.T) {
 // Create sends the label and the directory, and reads the fork that the service names.
 func TestCreateSendsLabelAndDir(t *testing.T) {
 	var got wire.CreateRequest
-	sock := serve(t, func(conn net.Conn, req wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if req.Op != wire.OpCreate || wire.Decode(req.Args, &got) != nil {
 			t.Errorf("request %+v", req)
 		}
-		reply(t, conn, wire.CreateReply{Fork: wire.Entry{Name: "a-1", Parent: "a", Label: "fix"}, New: true})
+		wiretest.Reply(conn, wire.CreateReply{Fork: wire.Entry{Name: "a-1", Parent: "a", Label: "fix"}, New: true})
 	})
 	r, err := Create(t.Context(), sock, "fix", "/src")
 	if err != nil || r.Fork.Name != "a-1" || !r.New {

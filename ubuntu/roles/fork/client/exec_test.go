@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
 )
 
 // fakeTerminal is a terminal of 24 rows and 80 columns that counts its raw modes.
@@ -48,7 +49,7 @@ func execOf(t *testing.T, req wire.Request) wire.ExecRequest {
 // The client's stdin goes as In frames and one InEnd after Started, Out and Err go to their own
 // streams, and the reply's exit code is Run's.
 func TestExecCopiesStreamsAndExit(t *testing.T) {
-	sock := serve(t, func(conn net.Conn, req wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if args := execOf(t, req); args.TTY || args.Name != "fix" {
 			t.Errorf("request %+v", args)
 		}
@@ -67,7 +68,7 @@ func TestExecCopiesStreamsAndExit(t *testing.T) {
 		}
 		_ = wire.WriteFrame(conn, wire.TypeOut, in)
 		_ = wire.WriteFrame(conn, wire.TypeErr, []byte("e"))
-		reply(t, conn, wire.ExecReply{Exit: 7})
+		wiretest.Reply(conn, wire.ExecReply{Exit: 7})
 	})
 	var out, errs bytes.Buffer
 	big := strings.Repeat("x", 3*wire.MaxData+5)
@@ -81,7 +82,7 @@ func TestExecCopiesStreamsAndExit(t *testing.T) {
 // Size, and the terminal is restored at the reply.
 func TestExecSendsSizeOnResize(t *testing.T) {
 	term := &fakeTerminal{changes: make(chan struct{}, 1)}
-	sock := serve(t, func(conn net.Conn, req wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if args := execOf(t, req); !args.TTY || args.Rows != 24 || args.Cols != 80 {
 			t.Errorf("request %+v", args)
 		}
@@ -105,7 +106,7 @@ func TestExecSendsSizeOnResize(t *testing.T) {
 				break
 			}
 		}
-		reply(t, conn, wire.ExecReply{})
+		wiretest.Reply(conn, wire.ExecReply{})
 	})
 	var out bytes.Buffer
 	pr, pw := net.Pipe()
@@ -119,10 +120,9 @@ func TestExecSendsSizeOnResize(t *testing.T) {
 // A fail after Started restores the terminal, and is the service's.
 func TestExecRestoresTheTerminal(t *testing.T) {
 	term := &fakeTerminal{}
-	sock := serve(t, func(conn net.Conn, _ wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeStarted, nil)
-		payload, _ := json.Marshal(wire.Fail{Code: "gone", Message: "no", Exit: 75})
-		_ = wire.WriteFrame(conn, wire.TypeFail, payload)
+		wiretest.Fail(conn, wire.Fail{Code: "gone", Message: "no", Exit: 75})
 	})
 	pr, pw := net.Pipe()
 	defer func() { _ = pw.Close() }()
@@ -148,7 +148,7 @@ func TestExecRestoresTheTerminalAtEnded(t *testing.T) {
 		defer term.mu.Unlock()
 		return term.restores
 	}
-	sock := serve(t, func(conn net.Conn, _ wire.Request) {
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeStarted, nil)
 		_ = wire.WriteFrame(conn, wire.TypeEnded, nil)
 		for deadline := time.Now().Add(5 * time.Second); restores() == 0 && time.Now().Before(deadline); {
@@ -157,7 +157,7 @@ func TestExecRestoresTheTerminalAtEnded(t *testing.T) {
 		if restores() == 0 {
 			t.Error("the terminal stays raw after Ended")
 		}
-		reply(t, conn, wire.ExecReply{Exit: 3})
+		wiretest.Reply(conn, wire.ExecReply{Exit: 3})
 	})
 	pr, pw := net.Pipe()
 	defer func() { _ = pw.Close() }()
