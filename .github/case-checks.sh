@@ -47,8 +47,15 @@ try() {
 # it again after it sources this file.
 call() { "$@"; }
 
+# empty COMMAND... holds where the command passes and prints nothing. A list that fails prints
+# nothing too, so it fails.
+empty() {
+    local out
+    out=$("$@") && [ -z "$out" ]
+}
+
 # volume_snapshots VOLUME DATASET lists the volume's snapshots by Incus and by ZFS, which print nothing
-# for none. A probe that runs under bash -c needs declare -f volume_snapshots.
+# for none.
 volume_snapshots() {
     incus storage volume snapshot list ws "$1" --format csv || return
     zfs list -H -t snapshot -r "$2" || return
@@ -59,7 +66,6 @@ volume_snapshots() {
 snapshot_leaves_out() {
     must "a snapshot of ci is made" call incus snapshot create ci "$3"
     if [ -n "${4:-}" ]; then must "the snapshot holds the root" zfs list -H "$4@snapshot-$3"; fi
-    must "no snapshot holds the volume" bash -c "$(declare -f volume_snapshots)
-    snapshots=\$(volume_snapshots $1 $2) && [ -z \"\$snapshots\" ]"
+    must "no snapshot holds the volume" empty volume_snapshots "$1" "$2"
     must "the snapshot is deleted" call incus snapshot delete ci "$3"
 }

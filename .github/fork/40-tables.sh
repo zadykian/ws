@@ -19,6 +19,13 @@ lacks() {
     local s
     s=$(nft list set "${@:2}") && ! grep -qwF -- "$1" <<<"$s"
 }
+sets=/run/ws/forks/sets/forks.nft
+# filed and unfiled ELEMENT: whether the service's file holds the element. The first checks that
+# the file is root's alone too.
+filed() { grep -qF -- "$1" "$sets" && [ "$(stat -c '%a %u' "$sets")" = '600 0' ]; }
+unfiled() { ! grep -qF -- "$1" "$sets"; }
+# unanswered FORK SOURCE RESOLVER holds where a connection from the address SOURCE gets no answer.
+unanswered() { ! incus exec "$1" -- nc -z -w 3 -s "$2" "$3" 53; }
 
 trap 'drop t1' EXIT
 
@@ -34,12 +41,11 @@ acls=$(incus config device get ci eth0 security.acls)
 
 must "the fork's port is $port" test "$(incus config device get "$name" eth0 host_name)" = "$port"
 must "owned4 holds the fork's address and port" holds "$element" bridge ws_sources owned4
-must "the service's file holds them, root's alone" bash -c "grep -qF '$element' /run/ws/forks/sets/forks.nft &&
-    [ \"\$(stat -c '%a %u' /run/ws/forks/sets/forks.nft)\" = '600 0' ]"
+must "the service's file holds them, root's alone" filed "$element"
 must "vpn4 does not hold the fork, as ci takes no VPN" lacks "$addr" ip ws_guest_out vpn4
 must "the fork reaches the bridge's resolver from its own address" incus exec "$name" -- nc -z -w 5 "$resolver" 53
 must "the fork takes a second address" incus exec "$name" -- ip address add "$second/24" dev eth0
-must "a connection from the second address gets no answer" bash -c "! incus exec $name -- nc -z -w 3 -s $second $resolver 53"
+must "a connection from the second address gets no answer" unanswered "$name" "$second" "$resolver"
 must "the fork drops the second address" incus exec "$name" -- ip address del "$second/24" dev eth0
 must "the table reloads" systemctl reload incus-sources.service
 must "owned4 keeps the fork after the reload" holds "$element" bridge ws_sources owned4
@@ -53,7 +59,7 @@ must "the reload gives the fork ci's ACLs again" waits 30 ci_acls "$name"
 must "the plan is empty beside the running fork" host_plan
 must "Incus stops the fork alone" call incus stop --force "$name"
 must "owned4 loses the fork at the stop that Incus made" waits 30 lacks "$element" bridge ws_sources owned4
-must "the service's file loses it too" bash -c "! grep -qF '$element' /run/ws/forks/sets/forks.nft"
+must "the service's file loses it too" unfiled "$element"
 # Only the Stopped hooks unset the address, which no reconcile does: so the event's line was read.
 # Their unset follows the tables' drop, so the check waits, and reads the address at each try.
 addressless() { test -z "$(incus config device get "$1" eth0 ipv4.address)"; }

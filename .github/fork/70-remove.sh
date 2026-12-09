@@ -18,6 +18,8 @@ listed() { guest_fork list | awk -v name="$1" '$1 == name { found = 1 } END { ex
 # unlisted says that ci's list lacks the fork $1. It fails where the list fails, which shows no fork
 # too.
 unlisted() { guest_fork list >"$tmp/list" && ! awk -v name="$1" '$1 == name { found = 1 } END { exit !found }' "$tmp/list"; }
+# tree_removed holds where remove --tree of the fork $1 removes its fork $2, then it.
+tree_removed() { [ "$(remove --tree "$1")" = "$(printf 'fork: removed %s\nfork: removed %s' "$2" "$1")" ]; }
 tmp=$(mktemp -d)
 trap 'drop g0 g1 g2 t1; rm -rf "$tmp"' EXIT
 
@@ -32,7 +34,7 @@ g1=$(made g1)
 must "the fork changes a file" in_fork "$g1" 'echo y >new'
 must "remove refuses a fork with a changed file, with exit 3" exits 3 remove "$g1"
 must "the refusal names the repository" grep -q /root/g "$tmp/err"
-must "ci lists the fork still" bash -c "$(declare -f listed guest_fork call); listed $g1"
+must "ci lists the fork still" listed "$g1"
 must "--force removes it" remove --force "$g1"
 
 g2=$(made g2)
@@ -48,5 +50,4 @@ t2=$(guest_fork list | awk -v parent="$t1" '$2 == parent { print $1 }')
 must "ci lists the fork's fork" test -n "$t2"
 must "remove refuses a fork with forks, with exit 3" exits 3 remove "$t1"
 must "the refusal names the fork's fork" grep -q "$t2" "$tmp/err"
-must "--tree removes both, the deepest first" bash -c "$(declare -f remove boot); tmp=$tmp
-    [ \"\$(remove --tree $t1)\" = \"\$(printf 'fork: removed %s\nfork: removed %s' $t2 $t1)\" ]"
+must "--tree removes both, the deepest first" tree_removed "$t1" "$t2"

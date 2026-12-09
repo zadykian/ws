@@ -39,6 +39,11 @@ plan_clean() {
     out=$(host_plan 2>&1) || return 1
     ! grep -q 'is not in WS_INCUS_GUESTS' <<<"$out"
 }
+# named holds where no argument, a fork's name, is empty.
+named() {
+    local n
+    for n; do [ -n "$n" ] || return 1; done
+}
 # unlisted says whether guests list runs and names no fork $1.
 unlisted() {
     local out
@@ -58,7 +63,7 @@ i1=$(made i1 true)
 i2=$(made i2 sh -c 'echo z >>tracked')
 i3=$(made i3 sh -c 'setsid sleep 600 </dev/null >/dev/null 2>&1 & echo ok')
 made3=$SECONDS
-must "ci lists the three forks" bash -c "[ -n '$i1' ] && [ -n '$i2' ] && [ -n '$i3' ]"
+must "ci lists the three forks" named "$i1" "$i2" "$i3"
 must "the clean idle fork goes within 3 minutes" waits 180 absent "$i1"
 must "the idle fork with work stops within 3 minutes" waits 180 is "$i2" STOPPED
 must "fork remove refuses it, with exit 3" exits 3 guest_err remove "$i2"
