@@ -258,13 +258,14 @@ and grants no slot until they fall below it. A name that goes keeps its holders 
 its waiters fail as for a name unknown. A restart of the service drops every lease. Semaphores are
 opt-in: ws takes and enforces none. They hold no weight, as each caller would guess its own.
 
-`ws ubuntu guest sem run` gives CMD ws's streams, stdin through a pipe. HUP, INT, QUIT or TERM ends
-its wait in line. Once CMD runs, TERM to ws sends CMD's own process SIGTERM, not its children, then
-SIGKILL where it still runs 3 seconds later. ws drops the other three then: CMD shares ws's process
-group, where a terminal sends them, so CMD stops on its own. The slot goes once CMD ends. A guest
-has a host, so a missing handle or a service that does not answer fails, and CMD does not run. A
-kill or a crash of ws, or a restart of the service under CMD, frees the slot at once, and CMD runs
-on outside the count. ws warns of such a restart once on stderr.
+`ws ubuntu guest sem run` gives CMD ws's own streams, so a job of a shell stops for the terminal
+only where CMD reads it. HUP, INT, QUIT or TERM ends its wait in line. Once CMD runs, TERM to ws
+sends CMD's own process SIGTERM, not its children, then SIGKILL where it still runs 3 seconds later.
+ws drops the other three then: CMD shares ws's process group, where a terminal sends them, so CMD
+stops on its own. The slot goes once CMD ends. A guest has a host, so a missing handle or a service
+that does not answer fails, and CMD does not run. A kill or a crash of ws, or a restart of the
+service under CMD, frees the slot at once, and CMD runs on outside the count. ws warns of such a
+restart once on stderr.
 
 ## The commands
 

@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -81,6 +83,24 @@ func TestStreamEndsWhileStdinIsOpen(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Error("the stream waited on its open input")
+	}
+}
+
+// A file for stdin reaches the command as itself, with no copy that reads it first. Else ws, in
+// the background of a shell, would stop on the terminal's SIGTTIN while the command reads nothing.
+func TestStreamGivesAFileStdinAsItIs(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "stdin")
+	if err := os.WriteFile(path, []byte("in"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(path) //nolint:gosec // the test's own temporary file
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	exit, out, _, err := stream(t.Context(), effect.StreamSpec{Stdin: f}, "test -f /dev/stdin && cat")
+	if exit != 0 || out != "in" || err != nil {
+		t.Errorf("exit %d, out %q, %v: want the file itself as stdin", exit, out, err)
 	}
 }
 
