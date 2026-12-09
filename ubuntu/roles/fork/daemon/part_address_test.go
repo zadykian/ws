@@ -83,8 +83,8 @@ func TestFreeAddressOfAFullBridge(t *testing.T) {
 	}
 }
 
-// A stop frees the address where a part's Stopped before it fails, and a start that fails before
-// the fork runs frees what it gave, so that no stopped fork holds one that another start counts.
+// A stop frees the address where a part's Stopped before it fails. A start that fails before the
+// fork runs frees what it gave. No stopped fork so holds one that another start counts.
 func TestAFailedStopOrStartFreesTheAddress(t *testing.T) {
 	unset := "run incus config device unset a-2 eth0 ipv4.address"
 	failing := Part{Name: "failing", Stopped: func(context.Context, Fork) error { return errors.New("nft refused") }}
