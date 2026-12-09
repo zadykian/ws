@@ -250,3 +250,31 @@ func TestStopWaitsForAReloadsPush(t *testing.T) {
 		t.Errorf("calls = %q, want the move, then the stop", m.Calls)
 	}
 }
+
+// A delete's reconcile runs off the stream of events, so that a push that waits on a running
+// fork's lock holds up no later event. The deletes of a prune share two reconciles at most.
+func TestDeleteEventsWaitOnNoForksLock(t *testing.T) {
+	svc, m, _ := binaryHost(t, effecttest.Result{Out: []byte("bbb  /usr/local/bin/ws\n")})
+	c := &counting{}
+	svc.Parts = append(svc.Parts, c.part())
+	unlock := svc.execs.locks.Lock("a-1")
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for _, f := range []string{"a-3", "a-4", "a-5"} {
+			svc.event(t.Context(), eventLine("instance-deleted", f))
+		}
+	}()
+	select {
+	case <-done:
+		unlock()
+	case <-time.After(2 * time.Second):
+		unlock()
+		<-done
+		t.Error("the delete's event waits on a-1's lock")
+	}
+	svc.wg.Wait()
+	if _, n := c.seen(); called(m.Calls, "run "+pushLine) < 0 || n < 1 || n > 2 {
+		t.Errorf("calls = %q, reconciled %d times, want a-1's push and one or two reconciles", m.Calls, n)
+	}
+}
