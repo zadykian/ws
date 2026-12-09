@@ -56,3 +56,9 @@ func RemoveVolume(ctx context.Context, m effect.Machine, vol string) error {
 	}
 	return nil
 }
+
+// HasVolume tells whether the pool holds the custom volume vol.
+func HasVolume(ctx context.Context, m effect.Machine, vol string) (bool, error) {
+	out, err := m.Run(ctx, "incus", "storage", "volume", "list", PoolName, "type=custom", "--format", "csv", "--columns", "n")
+	return slices.Contains(strings.Fields(string(out)), vol), err
+}
