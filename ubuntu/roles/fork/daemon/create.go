@@ -11,8 +11,9 @@ import (
 )
 
 // creates is what the creates in flight hold, which no list of Incus shows yet. It holds each
-// parent's lock, the ids taken, their count and their parents, and the forks being removed. It counts the creates
-// and removals that ended, and the execs' starts, which count against WS_FORKS running too.
+// parent's lock, the ids taken, their count and their parents, and the forks being removed. It
+// counts the creates, removals and starts that ended, and the starts in flight, which count against
+// WS_FORKS running too.
 type creates struct {
 	mu sync.Mutex
 	// parents holds the lock of each parent's creates, which keeps its numbers and its labels in
