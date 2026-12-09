@@ -5,8 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"go.yaml.in/yaml/v3"
-
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -50,24 +48,9 @@ func TestClaudeVolumeIsMadeBeforeItsGuest(t *testing.T) {
 }
 
 func TestGuestMountsItsClaudeVolume(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	if err := changes[0].Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	var guest struct {
-		Devices map[string]map[string]string `yaml:"devices"`
-	}
-	if err := yaml.Unmarshal([]byte(m.Inputs[0]), &guest); err != nil {
-		t.Fatal(err)
-	}
+	devices := launchedDevices(t, lab, 900001)
 	want := map[string]string{"type": "disk", "pool": "ws", "source": "lab-claude", "path": "/var/lib/ws/claude"}
-	if got := guest.Devices["claude"]; !maps.Equal(got, want) {
+	if got := devices["claude"]; !maps.Equal(got, want) {
 		t.Errorf("devices.claude = %v, want %v, with no dependent key: a snapshot or a delete leaves the volume out", got, want)
 	}
 }

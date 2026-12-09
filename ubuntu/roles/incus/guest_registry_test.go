@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"go.yaml.in/yaml/v3"
-
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -16,30 +14,15 @@ import (
 // Each registry mirror is a device of the guest. Its port on the guest's loopback leads to the same
 // port on the host's, and its proxy runs as the guest's own id.
 func TestGuestHoldsADeviceAMirror(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(lab), 900002, false, guestAlias, handles.Mirrors(2)...).Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	if err := changes[0].Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	var guest struct {
-		Devices map[string]map[string]string `yaml:"devices"`
-	}
-	if err := yaml.Unmarshal([]byte(m.Inputs[0]), &guest); err != nil {
-		t.Fatal(err)
-	}
+	devices := launchedDevices(t, lab, 900002, handles.Mirrors(2)...)
 	want := map[string]string{
 		"type": "proxy", "bind": "instance", "listen": "tcp:127.0.0.1:14402", "connect": "tcp:127.0.0.1:14402",
 		"security.uid": "900002", "security.gid": "900002",
 	}
-	if got := guest.Devices["registry-mirror-2"]; !maps.Equal(got, want) {
+	if got := devices["registry-mirror-2"]; !maps.Equal(got, want) {
 		t.Errorf("devices.registry-mirror-2 = %v, want %v", got, want)
 	}
-	if _, ok := guest.Devices["registry-mirror-3"]; ok {
+	if _, ok := devices["registry-mirror-3"]; ok {
 		t.Error("a third mirror's device stands, and the list holds two")
 	}
 }
@@ -47,27 +30,12 @@ func TestGuestHoldsADeviceAMirror(t *testing.T) {
 // The build cache is a device of the guest as a mirror is, at port 14400 on both ends, and the
 // proxy runs as the guest's own id.
 func TestGuestHoldsTheCacheDevice(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(lab), 900002, false, guestAlias, handles.RegistryCache).Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	if err := changes[0].Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	var guest struct {
-		Devices map[string]map[string]string `yaml:"devices"`
-	}
-	if err := yaml.Unmarshal([]byte(m.Inputs[0]), &guest); err != nil {
-		t.Fatal(err)
-	}
+	devices := launchedDevices(t, lab, 900002, handles.RegistryCache)
 	want := map[string]string{
 		"type": "proxy", "bind": "instance", "listen": "tcp:127.0.0.1:14400", "connect": "tcp:127.0.0.1:14400",
 		"security.uid": "900002", "security.gid": "900002",
 	}
-	if got := guest.Devices["registry-cache"]; !maps.Equal(got, want) {
+	if got := devices["registry-cache"]; !maps.Equal(got, want) {
 		t.Errorf("devices.registry-cache = %v, want %v", got, want)
 	}
 }
