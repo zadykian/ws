@@ -66,6 +66,7 @@ type Service struct {
 	creating creates
 	execs    execs
 	events   follow
+	later    later
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex
