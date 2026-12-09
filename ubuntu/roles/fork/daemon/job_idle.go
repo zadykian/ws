@@ -111,7 +111,7 @@ const idleActBound = 15 * time.Minute
 
 // idleOut stops or removes the idle fork, where it still sits idle and runs no command. It holds
 // the fork's own locks alone, as a fork with forks of its own is only stopped: their execs and
-// creates go on. Its create lock keeps a child from being made before its removal.
+// creates go on. Its lock of children keeps a child from being made before its removal.
 func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) error {
 	for _, unlock := range []func(){s.childLocks.Lock(name), s.forkLocks.Lock(name)} {
 		defer unlock()

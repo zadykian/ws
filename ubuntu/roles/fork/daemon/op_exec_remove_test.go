@@ -96,7 +96,7 @@ func TestExecRemovalHoldsTheForksCreates(t *testing.T) {
 	}
 }
 
-// The removal holds the fork's start lock and marks it, as fork remove does. So another exec's
+// The removal holds the fork's lock and marks it, as fork remove does. So another exec's
 // start of the fork waits for its end, and a create neither copies it nor counts it meanwhile.
 func TestExecRemovalHoldsTheForksStarts(t *testing.T) {
 	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) { return 0, nil })

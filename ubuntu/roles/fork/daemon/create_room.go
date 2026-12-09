@@ -34,7 +34,7 @@ const (
 )
 
 // take checks the limits against a fresh tree and the creates in flight, and takes an id, under
-// the creates' lock. At the total it picks the oldest fork that it may remove, whose checks run
+// inFlight's lock. At the total it picks the oldest fork that it may remove, whose checks run
 // outside the lock, and tries again with the pick. A try whose tree a create, a removal or a start
 // made stale since its read tries again too. It returns the tree that it counted.
 func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) {
@@ -69,7 +69,7 @@ func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done in
 	if c.done != done {
 		return slot{}, stale, nil
 	}
-	// Another create's pick removes a fork under its start lock alone, not its creates' lock.
+	// Another create's pick removes a fork under forkLocks alone, not childLocks.
 	if c.removing[caller] {
 		return slot{}, took, fail("busy", wire.ExitTempFail, "%s is being removed", caller)
 	}
@@ -186,7 +186,7 @@ func (c *inFlight) held() (removing map[string]bool, sources map[string]int) {
 }
 
 // makeRoom removes the fork victim, where a create at the total picked one. It checks the pick
-// again under the fork's start lock, as an exec or work may have come since. The pick's mark
+// again under the fork's lock, as an exec or work may have come since. The pick's mark
 // refuses each exec after. A pick that another removal took left the room made.
 func (s *Service) makeRoom(ctx context.Context, victim string) error {
 	if victim == "" {
