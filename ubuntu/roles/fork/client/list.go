@@ -42,7 +42,5 @@ func dash(s string) string {
 // Reload asks the service at socket to read the limits again and attach each guest that has a
 // directory. With check it changes nothing.
 func Reload(ctx context.Context, socket string, check bool) (wire.ReloadReply, error) {
-	var reply wire.ReloadReply
-	err := Call(ctx, socket, wire.OpReload, wire.ReloadRequest{Check: check}, &reply, nil)
-	return reply, err
+	return call[wire.ReloadReply](ctx, socket, wire.OpReload, wire.ReloadRequest{Check: check}, nil)
 }
