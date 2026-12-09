@@ -5,8 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"go.yaml.in/yaml/v3"
-
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -19,27 +17,12 @@ const otlpJSON = `"otlp":{"type":"proxy","bind":"instance","listen":"unix:/var/l
 // The guest's collector reaches the host's collector by a socket that only otelcol-contrib opens.
 // Its proxy runs as the guest's id, never as the host's root.
 func TestAGuestsProxyToSigNozRunsAsItsID(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(lab), 900002, false, guestAlias).Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	if err := changes[0].Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	var guest struct {
-		Devices map[string]map[string]string `yaml:"devices"`
-	}
-	if err := yaml.Unmarshal([]byte(m.Inputs[0]), &guest); err != nil {
-		t.Fatal(err)
-	}
+	devices := launchedDevices(t, lab, 900002)
 	want := map[string]string{
 		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/handles/otlp.sock", "connect": "tcp:" + handles.GuestsIntake,
 		"uid": "800", "gid": "800", "mode": "0600", "security.uid": "900002", "security.gid": "900002",
 	}
-	if got := guest.Devices["otlp"]; !maps.Equal(got, want) {
+	if got := devices["otlp"]; !maps.Equal(got, want) {
 		t.Errorf("devices.otlp = %v, want %v", got, want)
 	}
 }
