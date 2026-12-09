@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -153,7 +154,7 @@ func removeLeft(c *cobra.Command, m effect.Machine, forks guestForks, held []inc
 	if left {
 		what = "its claude volume " + vol + sub.question(", and its forks ")
 	}
-	if err := askYes(c, "Remove what the deleted guest "+name+" left: "+what, "what "+name+" left stays"); err != nil {
+	if err := askYes(c, bufio.NewReader(c.InOrStdin()), "Remove what the deleted guest "+name+" left: "+what, "what "+name+" left stays"); err != nil {
 		return err
 	}
 	say := func(line string) { _, _ = fmt.Fprintln(c.OutOrStdout(), line) }
