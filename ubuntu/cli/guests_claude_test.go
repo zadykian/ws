@@ -58,6 +58,15 @@ func TestGuestsRemoveRerunDeletesTheClaudeVolumeLeft(t *testing.T) {
 	if err != nil || out != "deleted its claude volume old-claude\n" || !slices.Contains(m.Calls[first:], "run incus storage volume delete ws old-claude") {
 		t.Errorf("no fork left: out %q, err %v, calls %q, want the volume deleted", out, err, m.Calls[first:])
 	}
+	lists := 0
+	for _, c := range m.Calls[first:] {
+		if strings.Contains(c, "storage volume list") {
+			lists++
+		}
+	}
+	if lists != 1 {
+		t.Errorf("no fork left: the pool's volumes are listed %d times, want once", lists)
+	}
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\n")}
 	if _, _, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n"); err == nil || !strings.Contains(err.Error(), "no guest of ws's named old") {
 		t.Errorf("nothing left: err %v, want no guest", err)
