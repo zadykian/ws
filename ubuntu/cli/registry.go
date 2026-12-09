@@ -44,7 +44,8 @@ func registryInstances(p enginecli.Env, u effect.Units) *cobra.Command {
 			registry.Service("UPSTREAM")+", which restarts where the config changes. A registry that the list lacks has its "+
 			"unit stopped and disabled, then its config and its data removed. It writes "+values.MirrorsFile+" last: each "+
 			"mirror, its upstream's server and its address on a guest's loopback. A first run gives the Nth registry the "+
-			"Nth port. A registry keeps its port while it stays in the list, and a new one takes the lowest free one.",
+			"Nth port. A registry keeps its port while it stays in the list, and a dropped one keeps it from any other, as "+
+			"a fork's Docker may still name it. A new one takes the lowest port that none holds, or else the port dropped first.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
