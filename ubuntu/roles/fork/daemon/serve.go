@@ -62,10 +62,17 @@ type Service struct {
 	ops      []Operation
 	sems     *Semaphores
 	reader   *Reader
-	creating creates
+	inFlight inFlight
 	execs    execs
 	events   follow
 	later    later
+
+	// childLocks holds the lock of each parent's creates, which keeps its numbers and its labels in
+	// order.
+	childLocks keyedLock
+	// forkLocks holds the lock of each fork's start and its record, so that two execs start it once
+	// and lose neither's directory.
+	forkLocks keyedLock
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex

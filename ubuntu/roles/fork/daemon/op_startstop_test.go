@@ -190,7 +190,7 @@ func TestStartCountsAStartThatEndedSinceItsRead(t *testing.T) {
 		a1, a2, a3 := forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 2, ""), forkNode("a-3", "a", "Stopped", 900004, 3, "")
 		svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), a1, a2, a3)
 		m.Results["incus start a-3"] = effecttest.Result{}
-		svc.creating.starting = 1
+		svc.inFlight.starting = 1
 		svc.reader.M = &listingAt{copying: m, turn: turn, during: func() {
 			svc.giveStart()
 			m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), a1, forkNode("a-2", "a", "Running", 900003, 2, ""), a3)}

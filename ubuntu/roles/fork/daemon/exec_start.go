@@ -9,7 +9,7 @@ import (
 
 // ready starts a stopped fork, within WS_FORKS running, and records dir.
 func (s *Service) ready(c *Call, name, dir string) error {
-	unlock := s.execs.locks.Lock(name)
+	unlock := s.forkLocks.Lock(name)
 	defer unlock()
 	if err := s.startHeld(c.Ctx, c.Note, name); err != nil {
 		return err
@@ -27,7 +27,7 @@ func (s *Service) startHeld(ctx context.Context, note func(string), name string)
 	if err != nil {
 		return err
 	}
-	if err := s.creating.unborn(n); err != nil {
+	if err := s.inFlight.unborn(n); err != nil {
 		return err
 	}
 	if n.Status == "Running" {
@@ -64,7 +64,7 @@ func (s *Service) liveNode(ctx context.Context, name string) (Node, *Tree, error
 	if err != nil {
 		return Node{}, nil, err
 	}
-	if removing, _ := s.creating.held(); removing[name] {
+	if removing, _ := s.inFlight.held(); removing[name] {
 		return Node{}, nil, fail("busy", wire.ExitTempFail, "%s is being removed", name)
 	}
 	return n, tree, nil
@@ -74,7 +74,7 @@ func (s *Service) liveNode(ctx context.Context, name string) (Node, *Tree, error
 // starts in flight. A start that ended runs a fork that an older tree shows stopped, so a tree read
 // before one ended is read again, as take does.
 func (s *Service) takeStart(ctx context.Context) error {
-	c := &s.creating
+	c := &s.inFlight
 	for range takeTries {
 		done := c.ended()
 		tree, err := s.reader.Tree(ctx)
@@ -90,7 +90,7 @@ func (s *Service) takeStart(ctx context.Context) error {
 
 // startWith is one try of takeStart, over a tree read once done creates, removals and starts had
 // ended. It counts nothing where the tree is stale.
-func (c *creates) startWith(tree *Tree, done, limit int) (counted bool, err error) {
+func (c *inFlight) startWith(tree *Tree, done, limit int) (counted bool, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.done != done {
@@ -105,7 +105,7 @@ func (c *creates) startWith(tree *Tree, done, limit int) (counted bool, err erro
 
 // roomToRun refuses where the forks that run, and the creates and starts in flight, reach WS_FORKS
 // running. Its caller holds c.mu.
-func (c *creates) roomToRun(tree *Tree, limit int) error {
+func (c *inFlight) roomToRun(tree *Tree, limit int) error {
 	if n := runningForks(tree) + c.pending + c.starting; n >= limit {
 		return fail("running", wire.ExitTempFail, "%d forks run or are being made, and WS_FORKS running is %d: stop one first", n, limit)
 	}
@@ -114,10 +114,10 @@ func (c *creates) roomToRun(tree *Tree, limit int) error {
 
 // giveStart returns what takeStart took, and counts the start as ended.
 func (s *Service) giveStart() {
-	s.creating.mu.Lock()
-	defer s.creating.mu.Unlock()
-	s.creating.starting--
-	s.creating.done++
+	s.inFlight.mu.Lock()
+	defer s.inFlight.mu.Unlock()
+	s.inFlight.starting--
+	s.inFlight.done++
 }
 
 // runningForks counts the forks of the tree that run.

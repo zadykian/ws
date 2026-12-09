@@ -81,7 +81,7 @@ func TestExecRemovalHoldsTheForksCreates(t *testing.T) {
 	began := make(chan string, 1)
 	h.svc.Parts = removing(began)
 	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
-	unlock := h.svc.creating.parents.Lock("a-1-1")
+	unlock := h.svc.childLocks.Lock("a-1-1")
 	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Remove: true})
 	select {
 	case <-began:
@@ -109,7 +109,7 @@ func TestExecRemovalHoldsTheForksStarts(t *testing.T) {
 	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
 	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Remove: true})
 	<-began
-	if removing, _ := h.svc.creating.held(); !removing["a-1-1"] {
+	if removing, _ := h.svc.inFlight.held(); !removing["a-1-1"] {
 		t.Error("the removal of a-1-1 did not mark it")
 	}
 	var readyErr error

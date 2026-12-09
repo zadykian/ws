@@ -242,7 +242,7 @@ func TestIdleStopLeavesTheChildFree(t *testing.T) {
 	h.busy["a-1"], h.busy["a-2"] = nil, nil
 	held := []string{}
 	h.svc.M = &stopping{copying: h.m, fork: "a-3", during: func() {
-		for what, k := range map[string]*keyedLock{"exec": &h.svc.execs.locks, "create": &h.svc.creating.parents} {
+		for what, k := range map[string]*keyedLock{"exec": &h.svc.forkLocks, "create": &h.svc.childLocks} {
 			k.mu.Lock()
 			if k.names["a-3-1"] != nil {
 				held = append(held, what)

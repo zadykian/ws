@@ -12,11 +12,11 @@ func TestTotalChecksRunOutsideTheLock(t *testing.T) {
 	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	removable(m, "a-1")
 	svc.Clean = func(context.Context, Node) (bool, error) {
-		if !svc.creating.mu.TryLock() {
+		if !svc.inFlight.mu.TryLock() {
 			t.Error("Clean ran under the creates' lock")
 			return false, nil
 		}
-		svc.creating.mu.Unlock()
+		svc.inFlight.mu.Unlock()
 		return true, nil
 	}
 	if _, err := svc.Create(t.Context(), "a", "", ""); err != nil {
@@ -46,7 +46,7 @@ func TestTwoCreatesAtOnceTakeTwoForks(t *testing.T) {
 	if strings.Count(all, "incus delete --force a-1") != 1 || strings.Count(all, "incus delete --force b-1") != 1 || len(m.copies) != 2 {
 		t.Errorf("calls = %q, want a-1 and b-1 removed once each, and two copies", m.Calls)
 	}
-	if c := &svc.creating; c.pending != 0 || len(c.removing) != 0 || len(c.sources) != 0 || len(c.ids) != 0 {
+	if c := &svc.inFlight; c.pending != 0 || len(c.removing) != 0 || len(c.sources) != 0 || len(c.ids) != 0 {
 		t.Errorf("creates hold %+v after both ended", c)
 	}
 }
@@ -56,8 +56,8 @@ func TestCreateSkipsTheForksInFlight(t *testing.T) {
 	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), guestB(),
 		forkNode("a-1", "a", "Stopped", 900002, 1, "fix"), forkNode("b-1", "b", "Stopped", 900003, 2, ""))
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
-	svc.creating.removing = map[string]bool{"a-1": true}
-	svc.creating.sources = map[string]int{"b-1": 1}
+	svc.inFlight.removing = map[string]bool{"a-1": true}
+	svc.inFlight.sources = map[string]int{"b-1": 1}
 	_, err := svc.Create(t.Context(), "a", "", "")
 	if f := failIn(err); f.Code != "total" || len(m.copies) != 0 {
 		t.Errorf("Create = %v, copies %q, want the total refused, as no fork is free", err, m.copies)
@@ -68,7 +68,7 @@ func TestCreateSkipsTheForksInFlight(t *testing.T) {
 // the fork, and a new fork would then share its label.
 func TestCreateWithTheLabelOfAForkBeingRemovedIsRefused(t *testing.T) {
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "fix"))
-	svc.creating.removing = map[string]bool{"a-1": true}
+	svc.inFlight.removing = map[string]bool{"a-1": true}
 	if _, err := svc.Create(t.Context(), "a", "fix", ""); failIn(err).Code != "busy" || len(m.copies) != 0 {
 		t.Errorf("Create = %v, copies %q, want busy and none", err, m.copies)
 	}
@@ -99,7 +99,7 @@ func TestCreateKeepsAPickThatGainedAFork(t *testing.T) {
 // that removal holds no lock of the fork's creates.
 func TestCreateFromAForkBeingRemovedIsRefused(t *testing.T) {
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
-	svc.creating.removing = map[string]bool{"a-1": true}
+	svc.inFlight.removing = map[string]bool{"a-1": true}
 	if _, err := svc.Create(t.Context(), "a-1", "", ""); failIn(err).Code != "busy" || len(m.copies) != 0 {
 		t.Errorf("Create = %v, copies %q, want busy and none", err, m.copies)
 	}

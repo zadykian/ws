@@ -125,7 +125,7 @@ func TestRemoveMarksNoneWhileItChecks(t *testing.T) {
 	}
 	marked := true
 	svc.Parts = []Part{{Name: "probe", Starting: func(context.Context, Fork) error {
-		removing, _ := svc.creating.held()
+		removing, _ := svc.inFlight.held()
 		marked = removing["a-1"]
 		return nil
 	}}}
@@ -179,7 +179,7 @@ func TestRemoveOfAForkGoneUnderItsLocks(t *testing.T) {
 // A fork that a removal holds refuses a second removal, an exec's start and a stop.
 func TestRemoveHoldsItsForks(t *testing.T) {
 	svc, _ := removeHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true))
-	svc.creating.removing = map[string]bool{"a-1": true}
+	svc.inFlight.removing = map[string]bool{"a-1": true}
 	if _, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"}); failIn(err).Code != "busy" {
 		t.Errorf("RemoveForks = %v, want busy", err)
 	}
