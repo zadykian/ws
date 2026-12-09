@@ -26,7 +26,7 @@ func checkDir(dir string) error {
 
 // createOp is create: a fork of the caller, which it makes stopped, or the caller's fork that holds
 // the label. A label takes a name's form, as it stands where a name does, but not a fork's, so that
-// no word names two forks.
+// no word names two forks. Create reads its own tree, so the dispatcher reads none.
 func createOp() Operation {
 	op := Handle(wire.OpCreate, OnSelf, nil, func(c *Call, args wire.CreateRequest) (any, error) {
 		if args.Label != "" && !ValidName(args.Label) {
@@ -41,5 +41,6 @@ func createOp() Operation {
 		return c.Svc.Create(c.Ctx, c.Caller.Name, args.Label, args.Dir)
 	})
 	op.Within = createBound
+	op.needsTree = false
 	return op
 }

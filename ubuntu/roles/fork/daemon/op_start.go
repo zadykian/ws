@@ -13,12 +13,12 @@ const startOpBound = 30 * time.Minute
 // startOp is start: a fork below the caller, within WS_FORKS running, which returns once its boot
 // is over. A fork that runs is left alone.
 func startOp() Operation {
-	return Handle(wire.OpStart, OnSubtree, func(a *wire.StartRequest) []*string { return []*string{&a.Name} },
+	op := Handle(wire.OpStart, OnSubtree, func(a *wire.StartRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.StartRequest) (any, error) {
-			ctx, cancel := context.WithTimeout(c.Ctx, startOpBound)
-			defer cancel()
-			return c.Svc.StartFork(ctx, c.Note, args.Name)
+			return c.Svc.StartFork(c.Ctx, c.Note, args.Name)
 		})
+	op.Within = startOpBound
+	return op
 }
 
 // StartFork starts the fork where stopped, under its lock, and returns it as list shows it.

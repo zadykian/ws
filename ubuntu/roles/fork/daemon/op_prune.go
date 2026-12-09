@@ -14,13 +14,15 @@ import (
 // pruneBound bounds a prune: the removals of every fork stopped past keep.
 const pruneBound = 30 * time.Minute
 
-// pruneOp is prune, root's alone, which a daily timer runs.
+// pruneOp is prune, root's alone, which a daily timer runs. Prune reads its own tree, so the
+// dispatcher reads none.
 func pruneOp() Operation {
-	return Handle(wire.OpPrune, OnRoot, nil, func(c *Call, _ struct{}) (any, error) {
-		ctx, cancel := context.WithTimeout(c.Ctx, pruneBound)
-		defer cancel()
-		return c.Svc.Prune(ctx)
+	op := Handle(wire.OpPrune, OnRoot, nil, func(c *Call, _ struct{}) (any, error) {
+		return c.Svc.Prune(c.Ctx)
 	})
+	op.Within = pruneBound
+	op.needsTree = false
+	return op
 }
 
 // Prune removes each fork that the service stopped longer than WS_FORKS keep ago, whose stop found

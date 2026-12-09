@@ -21,12 +21,12 @@ const checkStopBound = guardLimit + stopLimit + 2*editLimit
 // removeOp is remove: a fork below the caller, and with Tree its own forks. The guard refuses a fork
 // with work unless Force, and refuses the whole call, so that it removes none.
 func removeOp() Operation {
-	return Handle(wire.OpRemove, OnSubtree, func(a *wire.RemoveRequest) []*string { return []*string{&a.Name} },
+	op := Handle(wire.OpRemove, OnSubtree, func(a *wire.RemoveRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.RemoveRequest) (any, error) {
-			ctx, cancel := context.WithTimeout(c.Ctx, removeOpBound)
-			defer cancel()
-			return c.Svc.RemoveForks(ctx, args)
+			return c.Svc.RemoveForks(c.Ctx, args)
 		})
+	op.Within = removeOpBound
+	return op
 }
 
 // RemoveForks removes the fork and, with Tree, its subtree, deepest first.
@@ -61,7 +61,7 @@ func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wir
 // exec may have started one before. Each create of the forks waits, and an exec's start of one
 // waits, then finds it gone where act removed it.
 func (s *Service) holdSubtree(ctx context.Context, name string, act func(*Tree, []string) error) error {
-	_, names, unlock, err := s.lockSubtree(ctx, name)
+	names, unlock, err := s.lockSubtree(ctx, name)
 	if err != nil {
 		return err
 	}
@@ -108,9 +108,9 @@ func (s *Service) removeAll(ctx context.Context, names []string) ([]string, erro
 }
 
 // lockSubtree takes the creates' lock of the fork and of each fork below it, from the top down. It
-// returns the tree read under them, with the fork and its subtree level by level. A fork that a
-// create made before its lock was taken is taken in the next round.
-func (s *Service) lockSubtree(ctx context.Context, name string) (*Tree, []string, func(), error) {
+// returns the fork and its subtree level by level, as a tree read under them lists them. A fork that
+// a create made before its lock was taken is taken in the next round.
+func (s *Service) lockSubtree(ctx context.Context, name string) ([]string, func(), error) {
 	var held []func()
 	locked := map[string]bool{}
 	unlock := func() {
@@ -122,19 +122,19 @@ func (s *Service) lockSubtree(ctx context.Context, name string) (*Tree, []string
 		tree, err := s.reader.Tree(ctx)
 		if err != nil {
 			unlock()
-			return nil, nil, nil, err
+			return nil, nil, err
 		}
 		names := append([]string{name}, tree.Subtree(name)...)
 		fresh := slices.DeleteFunc(slices.Clone(names), func(n string) bool { return locked[n] })
 		if len(fresh) == 0 {
-			return tree, names, unlock, nil
+			return names, unlock, nil
 		}
 		for _, n := range fresh {
 			held, locked[n] = append(held, s.creating.parents.Lock(n)), true
 		}
 	}
 	unlock()
-	return nil, nil, nil, fail("busy", wire.ExitTempFail, "the forks below %s kept changing: try again", name)
+	return nil, nil, fail("busy", wire.ExitTempFail, "the forks below %s kept changing: try again", name)
 }
 
 // hold marks the forks as removed, so that no create counts or picks one or returns its label. It
