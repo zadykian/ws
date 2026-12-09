@@ -78,9 +78,16 @@ link to the build cache](../incus/handles.md#the-link-to-the-build-cache)), so a
 the next.
 
 ws sets no cache flag. A project opts in by its own flags, which BuildKit takes under the containerd
-image store: `docker buildx build --cache-to type=registry,ref=127.0.0.1:14400/NAME,mode=max
---cache-from type=registry,ref=127.0.0.1:14400/NAME`. Docker takes a loopback address as insecure,
-so no setting names it.
+image store:
+
+```sh
+docker buildx build --cache-to type=registry,ref=127.0.0.1:14400/NAME,mode=max,ignore-error=true \
+    --cache-from type=registry,ref=127.0.0.1:14400/NAME .
+```
+
+Docker takes a loopback address as insecure, so no setting names it. Without `ignore-error=true`, a
+failed export of the cache fails the build. A wipe stops the registry in the middle of an export,
+and a full dataset refuses one.
 
 - Open to all: any guest or fork pushes and pulls, and the registry holds no credential. A blob is
   by content, so no session overwrites another's. A tag is shared: two sessions that push
@@ -99,6 +106,7 @@ and `ws/registry/mirrors` refers to against its `refquota`. Its `used` would hol
 which is the quota whole. A dataset past 80% has its units stopped, as a registry keeps descriptors
 in memory, and what is below its mount removed, the mount kept. Then the units start, even where
 the removal failed. The builds after a wipe are cold, and a mirror pulls again from its registry.
+A wipe waits for no transfer: a push or a pull in flight through a unit that it stops fails.
 A run by hand wipes only past the mark, as the timer does. It takes the mirrors' units from
 `mirrors.toml`, as setup last wrote it, so an edit of the list changes nothing before setup.
 
