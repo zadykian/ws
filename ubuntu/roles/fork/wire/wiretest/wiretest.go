@@ -3,6 +3,8 @@
 package wiretest
 
 import (
+	"encoding/json"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -48,4 +50,18 @@ func serveOne(conn net.Conn, handle func(net.Conn, wire.Request)) {
 	if wire.Decode(frame.Payload, &req) == nil {
 		handle(conn, req)
 	}
+}
+
+// Reply writes data as the service's reply. A write that fails shows at the client, which then gets
+// no answer, so a fake need not check it.
+func Reply(w io.Writer, data any) {
+	raw, _ := json.Marshal(data)
+	payload, _ := json.Marshal(wire.Reply{Data: raw})
+	_ = wire.WriteFrame(w, wire.TypeReply, payload)
+}
+
+// Fail writes f as the service's failure, as Reply writes a reply.
+func Fail(w io.Writer, f wire.Fail) {
+	payload, _ := json.Marshal(f)
+	_ = wire.WriteFrame(w, wire.TypeFail, payload)
 }
