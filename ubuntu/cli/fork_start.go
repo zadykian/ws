@@ -18,7 +18,8 @@ import (
 
 // startLong is the help of both start commands, which share startForks.
 const startLong = "Starts each fork that is stopped, within WS_FORKS running, and returns once its boot and " +
-	"cloud-init are over. A fork that runs is left alone."
+	"cloud-init are over. A fork that runs is left alone. A fork that fails does not hold back the rest, and ws " +
+	"fails at the end, naming each."
 
 // forceHelp is the help of --force on both stop commands, which share stopForks.
 const forceHelp = "stop the forks whatever commands run there"
@@ -50,16 +51,22 @@ func forkStop(p enginecli.Env, socket string) *cobra.Command {
 	return c
 }
 
-// startForks starts each fork in turn, and prints it.
+// startForks starts each fork in turn, and prints it. It goes on past a failure, as stopEach does,
+// so that one fork does not hold back the rest, and fails at the end, naming each.
 func startForks(c *cobra.Command, socket string, names []string) error {
+	var failed []error
 	for _, name := range names {
 		entry, err := client.Start(c.Context(), socket, name, c.ErrOrStderr())
 		if err != nil {
-			return forkExit(err)
+			failed = append(failed, err)
+			continue
 		}
 		_, _ = fmt.Fprintf(c.OutOrStdout(), "fork: %s runs\n", entry.Name)
 	}
-	return nil
+	if len(failed) == 0 {
+		return nil
+	}
+	return forkExit(errors.Join(failed...))
 }
 
 // stopForks stops each fork named, as stopEach does with no list.
