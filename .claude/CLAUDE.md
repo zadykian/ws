@@ -239,8 +239,10 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
 
 ## Commits
 
-Commits and pull requests follow the
-[atomic-commits](https://github.com/zadykian/toolkit/blob/main/skills/atomic-commits/SKILL.md)
+Commits follow the
+[commits](https://github.com/zadykian/toolkit/blob/main/skills/commits/SKILL.md)
+skill, and pull requests the
+[pull-requests](https://github.com/zadykian/toolkit/blob/main/skills/pull-requests/SKILL.md)
 skill. Commits are signed, as the ruleset on `main` requires.
 
 ## Where else to look
