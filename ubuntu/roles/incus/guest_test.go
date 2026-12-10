@@ -5,7 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -19,7 +22,30 @@ func slotted(g values.Guest) values.Guest {
 	return g.WithHostSlot(1)
 }
 
-var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8GiB", Disk: "200GiB"}
+// launchedDevices launches g, slotted, with the id and the extra handles, on a host that holds no
+// guest. It gives the devices of the YAML that the launch took.
+func launchedDevices(t *testing.T, g values.Guest, id int, extra ...handles.Handle) map[string]map[string]string {
+	t.Helper()
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus launch local:"+guestAlias+" "+g.Name] = effecttest.Result{}
+	changes, err := Guest(m, slotted(g), id, false, guestAlias, extra...).Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("%s: changes = %v, err = %v", g.Name, changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var guest struct {
+		Devices map[string]map[string]string `yaml:"devices"`
+	}
+	if err := yaml.Unmarshal([]byte(m.Inputs[0]), &guest); err != nil {
+		t.Fatal(err)
+	}
+	return guest.Devices
+}
+
+var lab = values.Guest{Name: "lab", Address: "10.100.0.10", CPU: 4, Memory: "8GiB", Disk: "200GiB", Docker: "100GiB"}
 
 // heldGuest is what incus lists for a guest ws made. It holds the declared keys and Incus's own,
 // such as volatile.* and image.*. A first object has another profile than ws's.
@@ -28,7 +54,7 @@ const heldGuest = `[{"name":"other","status":"Running","profiles":["default"]},
 "profiles":["ws"],"expanded_config":{"boot.autostart":"true"},
 "config":{"limits.cpu":"4","limits.memory":"8GiB","user.ws.uid":"900001","cloud-init.network-config":"version: 2\n","image.os":"Ubuntu","volatile.idmap.base":"1000000","volatile.eth0.hwaddr":"00:16:3e:aa:bb:cc"},
 "devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","host_name":"ws-lab","ipv4.address":"10.100.0.10","ipv4.routes":"10.99.1.10/32","security.mac_filtering":"true","security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","security.port_isolation":"true"},
-"root":{"type":"disk","path":"/","pool":"ws","size":"200GiB"},` + otlpJSON + `,` + sshAgentJSON + `,` + gitProxyJSON + `,` + aptCacheJSON + `}}]`
+"root":{"type":"disk","path":"/","pool":"ws","size":"200GiB"},` + otlpJSON + `,` + sshAgentJSON + `,` + gitProxyJSON + `,` + aptCacheJSON + `,` + forkJSON + `,` + dockerJSON + `,` + claudeJSON + `}}]`
 
 func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
 	m := effecttest.NewMachine()
@@ -207,6 +233,7 @@ func TestGuestsMakeTheInstanceOfAGuestInTheHostsSlotWithItsRoutedAddress(t *test
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
+	m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
 	guest := resolvedWith(t, lab, "").WithHostSlot(3)
 	alias, err := Image{M: m}.Alias(t.Context())
 	if err != nil {
@@ -214,7 +241,7 @@ func TestGuestsMakeTheInstanceOfAGuestInTheHostsSlotWithItsRoutedAddress(t *test
 	}
 	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
 	steps, err := Guests(t.Context(), m, []values.Guest{guest}, release, &effecttest.Out{})
-	if err != nil || len(steps) != firstInstance+7 {
+	if err != nil || len(steps) != firstInstance+8 {
 		t.Fatalf("steps = %d, err = %v", len(steps), err)
 	}
 	changes, err := steps[firstInstance].Plan(t.Context())
@@ -237,33 +264,6 @@ func TestGuestsRefuseAGuestThatNoLoadRead(t *testing.T) {
 	_, err := Guests(t.Context(), m, []values.Guest{lab}, release, &effecttest.Out{})
 	if err == nil || !strings.Contains(err.Error(), "not loaded") || len(m.Calls) != 0 {
 		t.Errorf("err = %v, calls = %q, want the guest named as not loaded and no call", err, m.Calls)
-	}
-}
-
-// A guest's GPU switch is its own values': Guests reads it off the resolved guest.
-func TestGuestsGiveTheGPUToAGuestWhoseValuesSetIt(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
-	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	guest := resolvedWith(t, lab, "WS_NVIDIA_GPU: true\n").WithHostSlot(1)
-	alias, err := Image{M: m}.Alias(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
-	steps, err := Guests(t.Context(), m, []values.Guest{guest}, release, &effecttest.Out{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	changes, err := steps[firstInstance].Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	if err := changes[0].Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(m.Inputs[0], "vendorid") {
-		t.Errorf("the guest's YAML lacks the gpu device:\n%s", m.Inputs[0])
 	}
 }
 

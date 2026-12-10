@@ -12,7 +12,7 @@ func TestAPipeIsNoTerminal(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = r.Close(); _ = w.Close() }()
-	if isTerminal(int(r.Fd())) {
+	if (stdinConsole{fd: int(r.Fd())}).IsTerminal() {
 		t.Error("a pipe's read end is a terminal")
 	}
 }
@@ -23,7 +23,7 @@ func TestDevNullIsNoTerminal(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = null.Close() }()
-	if isTerminal(int(null.Fd())) {
+	if (stdinConsole{fd: int(null.Fd())}).IsTerminal() {
 		t.Error("/dev/null is a terminal")
 	}
 }
@@ -34,7 +34,7 @@ func TestAPseudoTerminalIsATerminal(t *testing.T) {
 		t.Skipf("no pseudo-terminal here: %v", err)
 	}
 	defer func() { _ = pty.Close() }()
-	if !isTerminal(int(pty.Fd())) {
+	if !(stdinConsole{fd: int(pty.Fd())}).IsTerminal() {
 		t.Error("a pseudo-terminal is no terminal")
 	}
 }

@@ -1,0 +1,11 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Its timer runs it
+# every 15 minutes: it empties the mirrors' dataset or the build cache's while it passes 80%.
+[Unit]
+Description=Empty a registry's dataset that passes 80% of its quota
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/registry/README.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ws ubuntu host registry wipe
+Nice=19
+IOSchedulingClass=idle

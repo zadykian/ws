@@ -40,6 +40,8 @@ type Machine struct {
 	// After holds what a call leaves: once the command line runs, its entries replace those of
 	// Results, as a command changes what the next one reads.
 	After map[string]map[string]Result
+	// Streamers play the streamed commands, by their command line, ahead of Results.
+	Streamers map[string]Streamer
 	// Starts answers a line that Results lacks by the longest start it holds, as for a command
 	// whose last arguments a test does not know.
 	Starts map[string]Result

@@ -85,8 +85,9 @@ check = ["/usr/sbin/nft", "-c", "-f", "{}"]
 path = "/etc/systemd/system/incus-sources.service"
 source = "files/incus-sources.service"
 
-# Each guest's address and port in the table's set, which the table's file fills as it loads. This
-# mends an element that a hand edit changed. After the table's unit, so that the set is there.
+# Each guest's address and port in the tables' sets, which the table's file fills. This mends an
+# element that a hand edit changed, and leaves a fork's to the fork service. After the table's unit,
+# so that the sets are there.
 [state.incus-owned]
 after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
@@ -110,9 +111,10 @@ backup = true
 when = { side = "host", set = "{{ .Incus.SlotText }}" }
 
 # The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
-# from the image, edited where its keys differ, and started. After the agents' keys and sockets,
-# the git proxies', which the guests' setups reach GitHub by, and the apt cache's, which
-# their apt reaches the archive by. Those wait on the agents' keys.
+# from the image, edited where its keys differ, and started. It runs after the agents' keys and
+# sockets. It runs after the git proxies', which the guests' setups reach GitHub by, and the apt
+# cache's, which their apt reaches the archive by. It runs after the registry's mirrors, whose file
+# each guest gets, and the timer that wipes them. Those wait on the agents' keys.
 [state.incus-guests]
-after = "state/aptcache-guests"
+after = "service/registry-wipe"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# fork: ws ubuntu guest fork run, which runs a command in a fork of this guest.
+exec /usr/local/bin/ws ubuntu guest fork run "$@"

@@ -3,6 +3,8 @@ package cli
 import (
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/cli/clitest"
 )
 
 // held lists the files of ~/.ssh that the machine keeps.
@@ -61,7 +63,7 @@ func TestSSHRemoveAsksForTheNameAgain(t *testing.T) {
 	}{{"k\n", true}, {"k", true}, {" k \n", true}, {"\n", false}, {"yes\n", false}, {"K\n", false}, {"", false}} {
 		answer, deleted := c.answer, c.deleted
 		p, m := sshProcess()
-		p.Terminal = true
+		p.Console = &clitest.Console{Terminal: true}
 		sshPair(t, m, "k")
 		status, _, stderr := runWs(p, answer, "ubuntu", "ssh", "remove", "k")
 		if !strings.Contains(stderr, "Type k to confirm") {

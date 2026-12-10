@@ -25,6 +25,60 @@ What each role of mise's config leans on: `mise.toml`, the server's
 system plugin.
 _Avoid_: skeleton, scaffold
 
+**Fork**:
+A copy-on-write clone of a guest that one agent session works in, kept by the host's fork service
+([fork](ubuntu/roles/fork/README.md)). An Incus instance whose keys `user.ws.*` name its parent. A
+guest lists its forks, and a fork lists its own.
+_Avoid_: branch, snapshot, sandbox
+
+**Ancestor**:
+A fork's parent, and its parent's, up to the listed guest. The service finds a caller's subtree
+by walking down from the caller, and a caller's ancestors by walking up, at most 16 levels.
+
+**Root ancestor**:
+The listed guest above a fork. A fork's sockets of secrets lead to its root ancestor's, as that
+guest's id alone passes that guest's directory ([fork](ubuntu/roles/fork/README.md#a-forks-devices)).
+
+**Label**:
+A fork's `--name`, unique among its parent's own forks. It stands where the fork's name does, and
+a create that names a label held returns that fork.
+_Avoid_: alias, tag
+
+**Fork mark**:
+The file `/etc/ws/fork` that a fork's create leaves in the fork: its own name. A listed guest
+holds none, so a guest's roles tell a fork by it
+([fork](ubuntu/roles/fork/lifecycle.md#the-mark)).
+_Avoid_: flag, marker
+
+**Forked session**:
+A Rex session whose shell runs claude in a fork of its own, by ws's action `ws_forked_claude`. Its
+pane is labelled `fork:` and the session's label, and the fork goes as claude ends. The action
+`ws_reenter_forks` types its line again after a reboot ([rex](ubuntu/roles/rex/README.md#forked-sessions)).
+_Avoid_: remote session
+
+**Guard**:
+What a fork holds that its birth did not, in the repositories that its commands started in:
+commits that no remote holds, and paths changed since its birth. A fork whose guard finds none is
+clean ([The guard](ubuntu/roles/fork/README.md#the-guard)).
+_Avoid_: lock, dirty
+
+**Idle**:
+A running fork where no command of `fork exec` or `fork run` has run for `WS_FORKS` idle, a
+detached one included. The service then stops it, or removes it where clean and holding no
+fork ([Idle forks](ubuntu/roles/fork/lifecycle.md#idle-forks)).
+_Avoid_: inactive, unused
+
+**Semaphore**:
+A name and a count of the host's `WS_SEMAPHORES`, which the fork service holds for every guest and
+fork of the host. A command waits for one of its slots, first come first served
+([Semaphores](ubuntu/roles/fork/README.md#semaphores)).
+_Avoid_: lock, weight
+
+**Lease**:
+A slot of a semaphore, held while the connection that took it stays open. A client's exit, crash
+or kill frees it, as does a restart of the service.
+_Avoid_: lock, token
+
 **Guest**:
 A machine that `ws ubuntu guest setup` sets up: a system container under a host, whose roles hold
 a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`. It takes
@@ -32,8 +86,9 @@ SigNoz from its host.
 _Avoid_: server, node
 
 **Handle**:
-What a host gives a guest to reach a service of the host's. That service holds the secret that
-the guest never does. The handle is a proxy device, whose guest end is a socket in
+What a host gives a guest to reach a service of the host's, as the agent, the git proxy and the
+fork service. That service holds the secret that the guest never does, or the state that it
+keeps for the guest. The handle is a proxy device, whose guest end is a socket in
 `/var/lib/ws/handles` or a port on the guest's loopback
 ([A guest's handles](ubuntu/roles/incus/handles.md)).
 _Avoid_: sidecar, gateway
@@ -60,6 +115,18 @@ _Avoid_: entry
 A resource type that ws writes once in Go, for what mise's own parts lack, such as `file` or
 `deb`. It names no role's word ([kind](engine/core/kind/README.md)).
 _Avoid_: plugin, module
+
+**Mirror**:
+A pull-through proxy of an image registry on a host, one for each registry of `WS_REGISTRY`, which
+a guest's Docker reads by a handle ([registry](ubuntu/roles/registry/README.md)). It holds no
+credential.
+_Avoid_: cache, proxy
+
+**Build cache registry**:
+The one writable registry of a host, on its loopback at port 14400. A guest's build pushes its
+images and BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirror
+([registry](ubuntu/roles/registry/README.md#the-build-cache)).
+_Avoid_: mirror
 
 **Secrets key**:
 A host's age identity, sealed by `systemd-creds` as `/var/lib/ws/secrets-key/secrets-key.cred`,

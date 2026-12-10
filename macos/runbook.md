@@ -165,8 +165,9 @@ verified under the maintainer.
 
 ## Rex
 
-The app keeps its hosts and settings to itself, so no run writes them
-([rex](roles/rex/README.md)). After [Tailscale](#tailscale), with `ssh NAME` working:
+The app keeps its hosts and settings to itself, so no run writes them, but ws's keys, which it reads
+from `~/.config/rex/init.lua` ([rex](roles/rex/README.md#the-keys)). After [Tailscale](#tailscale),
+with `ssh NAME` working:
 
 1. Open `/Applications/Rex.app`. For each guest, choose **Add Remote Host…** and enter
    `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's, add none by
@@ -176,7 +177,8 @@ The app keeps its hosts and settings to itself, so no run writes them
    In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
 3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
    notifications where macOS asks, or in System Settings › Notifications › Rex.
-4. Open a tab on a guest: it must show a shell there.
+4. Open a tab on a guest: it must show a shell there. Press `ctrl+cmd+n` in it: a new session
+   starts claude in a fork. After a run that changed ws's module, quit and open the app first.
 
 ## ikeward
 

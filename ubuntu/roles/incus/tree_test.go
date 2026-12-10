@@ -137,7 +137,7 @@ func TestAChangedOrExtraPathPushesTheWholeTreeAsRoots(t *testing.T) {
 
 func TestAGuestThatHoldsNoTreeOrDoesNotRunIsPushed(t *testing.T) {
 	m := hostTree()
-	m.Results[listKey()] = effecttest.Result{Err: exit(missing)}
+	m.Results[listKey()] = effecttest.Result{Err: exit(Missing)}
 	if changes, err := (Tree{M: m, Guest: "lab", Dir: "/opt/ws"}).Plan(t.Context()); err != nil || len(changes) != 1 {
 		t.Errorf("no tree: changes = %v, err = %v, want the push", changes, err)
 	}

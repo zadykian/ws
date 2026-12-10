@@ -11,19 +11,16 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // GuestsDir holds a guest's own values on the host, in a folder of its name.
 const GuestsDir = "/etc/ws/guests"
 
-// portPrefix starts the host's name for a guest's NIC. The name is 15 bytes at most, so a guest's
-// name takes 12.
-const portPrefix = "ws-"
-
 var (
+	// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
+	// fork's port or of a fork's name, PARENT-N, which handles matches.
 	guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
-	// guestSize is a size that Incus reads as a whole number of binary units.
-	guestSize = regexp.MustCompile(`^[1-9][0-9]*(MiB|GiB|TiB)$`)
 )
 
 // Guest is a guest that the host runs, with the limits that Incus holds it to. Its other values
@@ -37,8 +34,10 @@ type Guest struct {
 	// CPU is the number of cores the guest may use.
 	CPU int `yaml:"cpu"`
 	// Memory is the guest's memory limit, as 8GiB, and Disk its root disk's quota, as 200GiB.
+	// Docker is the size of the volume that holds the guest's Docker data, as 100GiB.
 	Memory string `yaml:"memory"`
 	Disk   string `yaml:"disk"`
+	Docker string `yaml:"docker"`
 
 	// own is the guest's own values, and loadErr the reason they did not read, as LoadHost works
 	// them out. Both are unset on a guest that no load has read.
@@ -107,7 +106,7 @@ func (g Guest) Own() (Values, error) {
 func (g Guest) File() string { return path.Join(GuestsDir, g.Name, "values.yml") }
 
 // Port is the name of the guest's NIC on the host, which the table of sources names.
-func (g Guest) Port() string { return portPrefix + g.Name }
+func (g Guest) Port() string { return handles.PortPrefix + g.Name }
 
 // Read returns the guest's own values, as its file holds them on the host, and the file's bytes.
 // A missing file gives no bytes and the defaults. A file that does not parse fails, naming it.
@@ -156,14 +155,20 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if !guestName.MatchString(g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q is not 1 to 12 lowercase letters, digits and dashes, starting with a letter and not ending in a dash.", g.Name))
 	}
+	if handles.IsForkPort(handles.PortPrefix + g.Name) {
+		problems = append(problems, fmt.Sprintf("name %q is f and digits, the form of a fork's port name on the host.", g.Name))
+	}
+	if handles.IsForkName(g.Name) {
+		problems = append(problems, fmt.Sprintf("name %q ends in a dash and digits, the form of a fork's name, PARENT-N.", g.Name))
+	}
 	if p := g.addressProblem(bridge); p != "" {
 		problems = append(problems, p)
 	}
 	if g.CPU < 1 {
 		problems = append(problems, fmt.Sprintf("cpu is %d, not a number of cores from 1.", g.CPU))
 	}
-	for _, f := range []struct{ field, size string }{{"memory", g.Memory}, {"disk", g.Disk}} {
-		if !guestSize.MatchString(f.size) {
+	for _, f := range []struct{ field, size string }{{"memory", g.Memory}, {"disk", g.Disk}, {"docker", g.Docker}} {
+		if !validSize(f.size) {
 			problems = append(problems, fmt.Sprintf("%s is %q, not a whole number of MiB, GiB or TiB, as 8GiB.", f.field, f.size))
 		}
 	}

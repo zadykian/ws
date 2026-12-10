@@ -36,6 +36,10 @@ it has any:
   archive from the host's mirrors.
 - [`gitproxy`](ubuntu/roles/gitproxy): on a host, a git proxy a guest, which adds the host's tokens to
   the guest's calls to GitHub and git's servers.
+- [`fork`](ubuntu/roles/fork): on a host, the service that serves a guest's forks and keeps their
+  limits, `WS_FORKS`, and the host-wide semaphores, `WS_SEMAPHORES`, with a handle for each guest.
+- [`registry`](ubuntu/roles/registry): on a host, a pull-through mirror of each image registry of
+  `WS_REGISTRY`, which every guest's Docker reads, and a writable registry for their build cache.
 - [`shell`](ubuntu/roles/shell): `/etc/ws/bashrc` and `/etc/ws/profile`, one line of each at the top of
   `~/.bashrc` and `~/.profile`, and a history that keeps no line with a token's shape.
 - [`git`](ubuntu/roles/git): `/etc/ws/gitconfig` and its include in `~/.gitconfig`, and commits
@@ -43,7 +47,8 @@ it has any:
   It sets git's tokens for servers besides GitHub, and clones of repositories.
 - [`rex`](ubuntu/roles/rex): Rex on a guest, from Superlogical's repository, which a pin holds it to,
   and root's server, which its socket starts at the first connection after boot. The server then
-  stays, and keeps its sessions across a reboot. Rex's skill sets claude up.
+  stays, and keeps its sessions across a reboot. A fork runs none of its own. Rex's skill sets
+  claude up. ws's Lua module for Rex gives it an action that starts claude in a fork.
 - [`lazygit`](ubuntu/roles/lazygit): lazygit from Ubuntu's archive, in JetBrains Dark, with the
   repository and its branch in the terminal's title.
 - [`devtools`](ubuntu/roles/devtools): Node, the .NET SDKs, gh, glow, Chromium's libraries, Go,
@@ -53,7 +58,9 @@ it has any:
   pool, bridge, egress ACLs and profile. A table of the guests' sources and ufw's rules, as units. The
   guests of the host's list, from an image with a pinned SHA-256, and `ws ubuntu host guests`.
 - [`claude`](ubuntu/roles/claude): claude, its user settings and telemetry, 90 days of its
-  transcripts and prompt history, plugin marketplaces from a list, and the toolkit's plugins.
+  transcripts and prompt history, plugin marketplaces from a list, and the toolkit's plugins. A
+  guest's forks share its transcripts and login, a fork's sessions resume by one command, and a skill
+  teaches an agent to fork.
 - [`signoz`](ubuntu/roles/signoz): SigNoz in Docker on the host, which keeps the host's and the
   guests' telemetry for 90 days.
 - [`otelcol`](ubuntu/roles/otelcol): the OpenTelemetry Collector on the host, which feeds SigNoz
@@ -77,10 +84,10 @@ the Mac's apps, as mise's casks, pins some in the Dock, opens seven at login and
 settings. Its [`keyboard`](macos/roles/keyboard) makes the built-in keyboard's Caps Lock a Control key, sets the symbolic
 hotkeys and installs the maintainer's keyboard layout. Its [`ikeward`](macos/roles/ikeward) installs
 strongSwan and ikeward, the Mac's way to the VPN's networks, which the user starts by hand. Its
-[`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font. Its
-[`claude`](macos/roles/claude) merges the guest's held keys and choices into claude's settings, adds
-its `readonly` set, and installs the toolkit's plugins. Its [`tailscale`](macos/roles/tailscale)
-installs Tailscale's app, as a cask.
+[`rex`](macos/roles/rex) installs Rex's app, the terminal of a guest's sessions, and the font, and
+loads ws's Lua module in its config. Its [`claude`](macos/roles/claude) merges the guest's held keys
+and choices into claude's settings, adds its `readonly` set, and installs the toolkit's plugins. Its
+[`tailscale`](macos/roles/tailscale) installs Tailscale's app, as a cask.
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md). It runs
 `install.sh` through `sudo`, which installs ws's binary, checked against its SHA-256, and writes the
@@ -128,7 +135,8 @@ Then do what stays by hand, below.
 A host is the machine that runs the guests. `ws ubuntu host setup` sets it up as `ws ubuntu guest
 setup` sets up a guest, on its own run directory, `ubuntu/host`. It runs the roles that hold a
 `mise.host.toml`: `frame`, `base`, `security`, `secrets`, `docker`, `nvidia`, `signoz`, `otelcol`,
-`aptcache`, `fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy` and `tailscale`.
+`aptcache`, `fans`, `cable`, `ikeward`, `incus`, `sshagent`, `gitproxy`, `registry`, `fork` and
+`tailscale`.
 Its values are `/etc/ws/values.yml` too, with its own type: `ws ubuntu host values check` and
 `set`. The installer's first boot runs `ws update`, then `ws ubuntu host setup`
 ([the runbook](ubuntu/runbook.md)).

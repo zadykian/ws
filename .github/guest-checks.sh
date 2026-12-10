@@ -73,12 +73,6 @@ forward_policy() {
     [ "$policy" = '-P FORWARD ACCEPT' ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ]
 }
 setup() { "$(dirname "$0")/warnings-check.sh" -- /usr/local/bin/ws ubuntu guest setup --in-place "$@" </dev/null; }
-exits() {
-    local want=$1 status=0
-    shift
-    "$@" || status=$?
-    [ "$status" = "$want" ]
-}
 must "the plan finds nothing due, as a control" exits 0 setup --plan
 iptables -P FORWARD DROP
 must "a policy at drop makes the plan due" exits 2 setup --plan
@@ -159,6 +153,9 @@ rex_hook_quiet() {
 must "rex skill status names claude's skill and hook current" rex_skill_current
 must "Rex's hook prints nothing outside a pane" rex_hook_quiet
 
+# root's init.lua loads ws's module, and the server lists its action. The host's plan ran the check.
+must "root's Rex config loads ws's module and lists its action" "$(dirname "$0")/rex-config-checks.sh"
+
 # claude's settings are as the bootstrap left them. They hold the developer set's rules, the
 # choices, the days and both caps at nproc (ubuntu/roles/claude/README.md#user-settings).
 must "claude's settings hold the developer set, the choices, the days and the caps" \
@@ -229,6 +226,9 @@ for url in https://github.com/zadykian/ws git@github.com:zadykian/ws; do
         test "$(git ls-remote --get-url "$url")" = http://127.0.0.1:14380/github.com/zadykian/ws
 done
 refused "root's git holds a credential program" git config --get-regexp '^credential[.]'
+
+# Docker takes the containerd image store, and the mirrors that the host pushed.
+must "ci's Docker reads the host's mirrors" "$(dirname "$0")/docker-mirrors-checks.sh"
 
 # The pulls ahead of the runs, as a run of an image not yet pulled warns.
 must "docker pulls the image" docker pull -q "$image"
