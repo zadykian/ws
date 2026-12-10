@@ -1,14 +1,10 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"os/signal"
 	"strings"
-	"syscall"
 
 	"github.com/spf13/cobra"
 
@@ -106,24 +102,13 @@ func releaseArg(version string) (string, error) {
 // runUpdate runs the update until it returns. A signal before the rename cancels it, and leaves
 // this ws unchanged. One after it changes nothing.
 func runUpdate(c *cobra.Command, p Env, tag string) (update.Result, error) {
-	ctx, cancel := context.WithCancelCause(c.Context())
-	defer cancel(nil)
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
-	defer signal.Stop(signals)
-	go func() {
-		select {
-		case s := <-signals:
-			cancel(engine.SignalExit{Sig: s.(syscall.Signal)}) //nolint:forcetypeassert // Notify's signals are syscall.Signal
-		case <-ctx.Done():
-		}
-	}()
+	ctx, stop := UntilSignal(c.Context())
+	defer stop()
 	u := update.Updater{M: p.Machine, URL: p.Releases, File: update.File, Tag: tag,
 		Binary: "ws-" + p.GOOS + "-" + p.GOARCH, PID: p.Pid}
 	r, err := u.Run(ctx)
 	if err != nil {
-		var cut engine.SignalExit
-		if errors.As(context.Cause(ctx), &cut) {
+		if cut, ok := SignalCause(ctx); ok {
 			return r, cut
 		}
 		return r, err

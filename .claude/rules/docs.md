@@ -17,12 +17,13 @@ What each document holds. How to write them is in the `writing` skill and [writi
   mean by each.
 - A page lives beside the code it describes, as that directory's `README.md`. A second page stands
   beside it, named for its subject, where the cap keeps two apart or no package fits:
-  `zed/projects.md`, `incus/handles.md`, `incus/private.md`, `incus/tailnet.md`,
-  `runbook.md` of each side, `macos/checks/ikeward.md`, `macos/checks/rex.md`, `file.md`,
-  `state.md` and `credential.md` of `engine/core/kind`, and
-  `.github/workflows/host.md`, `client-servers.md` and `release.md`. CI's page is
-  `.github/workflows/README.md`, never `.github/README.md`, which GitHub would show in place of
-  the root's.
+  `zed/projects.md`, `fork/lifecycle.md`, `fork/disks.md`, `incus/handles.md`, `incus/private.md`,
+  `incus/storage.md`, `incus/tailnet.md`, `runbook.md` of each side, `ubuntu/checks/forks.md`,
+  `macos/checks/ikeward.md`, `macos/checks/rex.md`, `file.md`, `state.md` and `credential.md` of
+  `engine/core/kind`, and
+  `.github/workflows/host.md`, `host-forks.md`, `host-docker.md`, `host-registry.md`,
+  `client-servers.md` and `release.md`. CI's page is `.github/workflows/README.md`, never
+  `.github/README.md`, which GitHub would show in place of the root's.
 - A role's page is the `README.md` in its directory, `ubuntu/roles/NAME/`: what it sets up
   and the values that change it. It gives the role's caveats too, such as what a run replaces or
   what a dry run shows.
@@ -34,7 +35,7 @@ What each document holds. How to write them is in the `writing` skill and [writi
   [Its values](../../macos/values/README.md) is
   the Mac's values files, [zed](../../macos/roles/zed/README.md) its Zed, and
   [firewall](../../macos/roles/firewall/README.md) its firewall.
-  [Its rex](../../macos/roles/rex/README.md) is its Rex and the font.
+  [Its rex](../../macos/roles/rex/README.md) is its Rex, the font and ws's Lua module.
   [Its tailscale](../../macos/roles/tailscale/README.md) is its Tailscale app.
   [Its ikeward](../../macos/roles/ikeward/README.md) is its strongSwan and ikeward.
   [Its zsh](../../macos/roles/zsh/README.md) is its shell: oh-my-zsh, its plugins and ws's settings.
@@ -53,7 +54,8 @@ What each document holds. How to write them is in the `writing` skill and [writi
   gives their reasons.
 - [The real machine's checks](../../ubuntu/checks/README.md) list what a person runs on a host, its
   guests, the Mac and the LAN, with the scripts beside the page. [builders.md](../../ubuntu/checks/builders.md)
-  holds the open points that the builds left. [The Mac's checks](../../macos/checks/README.md) are
+  holds the open points that the builds left, and [forks.md](../../ubuntu/checks/forks.md) the checks of
+  forks, mirrors and Rex's sessions. [The Mac's checks](../../macos/checks/README.md) are
   the trials of a clean macOS 27, with the scripts beside the page. Those of ikeward's switch are
   on [ikeward.md](../../macos/checks/ikeward.md), and those of Rex's app and its pane on
   [rex.md](../../macos/checks/rex.md).

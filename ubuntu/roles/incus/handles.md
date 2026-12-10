@@ -13,7 +13,8 @@ it as `user.ws.uid`. A guest that holds none takes the lowest n that no instance
 changes one that it holds, so a guest's removal moves no other guest's id. The host's passwd and
 group hold no entry for it: Incus and systemd's tmpfiles take it by number. It sits below root's
 range, which starts at `1000000` ([The ID range](README.md#the-id-range)), so no id that a guest maps
-meets it.
+meets it. A fork's id is of the same range, the highest free one, and so a guest's run never takes
+one that a fork holds.
 
 The run fails before it makes or edits any instance where a guest of ws's holds an id out of
 `900001` to `999999`. So it does where two guests of ws's hold one id. Set it back by hand.
@@ -22,8 +23,8 @@ The run fails before it makes or edits any instance where a guest of ws's holds 
 
 Each guest of ws's has a directory on the host, `/run/ws/guests/NAME`, root's and `0710`, with its
 id as its group. It holds the sockets that one guest alone opens: the agent's `ssh-agent.sock` and the
-git proxy's `git-proxy-gh.sock` and `git-proxy-git.sock`, and the apt cache's `apt-cache.sock`, root's
-and `0666`. A guest's devices
+git proxy's `git-proxy-gh.sock` and `git-proxy-git.sock`, the apt cache's `apt-cache.sock` and the
+fork service's `fork.sock`, root's and `0666`. A guest's devices
 connect as its id, so a guest passes its own directory alone. A socket unit cannot take the id as
 `SocketUser=`, as systemd fails a socket whose id has no record.
 
@@ -146,6 +147,58 @@ not change. The port stays open to any process of the guest, and acng serves Ubu
 alone ([What it serves](../aptcache/README.md#what-it-serves)). A mirror on the LAN in the host's
 sources serves those paths to a guest whose ACLs drop its address, the one narrow pass.
 
+## The link to the fork service
+
+Each guest's device `fork` carries its `fork` command to the host's one service of forks, which
+answers every guest and names its caller by the socket:
+
+| Key | Value |
+| --- | --- |
+| `type`, `bind` | `proxy`, `instance`. |
+| `listen` | `unix:/var/lib/ws/handles/fork.sock`, a socket in the guest. |
+| `connect` | `unix:/run/ws/guests/NAME/fork.sock`, in [the guest's directory](#a-guests-directory). |
+| `uid`, `gid`, `mode` | `0`, `0` and `0600`: the socket is root's alone. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id), which the guest's directory admits, and no other guest's. |
+
+The service makes the host's socket itself, in each guest's directory, as no socket unit can add a
+listener to a service that runs. So the caller is the guest whose directory holds the socket that
+took the connection, never a name in the request. [The fork role](../fork/README.md) says what the
+service answers.
+
+A guest holds a disk device `fork-N` of each fork below it, which the service adds and removes
+([A fork's disk in its ancestors](../fork/disks.md#a-forks-disk-in-its-ancestors)). A host's run
+compares the devices that it declares alone, so it keeps them. It writes the whole map from its
+read, and the fork role's reload mends a device that the service changed since that read.
+
+## The links to the mirrors
+
+Each guest's devices `registry-mirror-N` carry its Docker to the host's
+[mirrors](../registry/README.md#the-mirrors) of the image registries, a device for each registry of
+`WS_REGISTRY`, N being the mirror's number:
+
+| Key | Value |
+| --- | --- |
+| `type`, `bind` | `proxy`, `instance`. |
+| `listen` | `tcp:127.0.0.1:14400+N`, on the guest's loopback, as Docker takes a mirror as a URL. |
+| `connect` | `tcp:127.0.0.1:14400+N`, the mirror's listener on the host's loopback. |
+| `uid`, `gid`, `mode` | None: a port takes none. |
+| `security.uid`, `security.gid` | [The guest's id](#a-guests-id). |
+
+A mirror holds no credential and serves what its registry serves anonymously, so the port is open to
+any process of the guest. The devices come after the fixed handles, and a registry removed from the
+list has its device taken away at the next run of `state/incus-guests`. The host pushes
+`/etc/ws/registry/mirrors.toml` to each guest, with each mirror's address, and a guest's Docker
+reads it as [docker](../docker/README.md) says.
+
+## The link to the build cache
+
+Each guest's device `registry-cache` carries its Docker and its BuildKit to the host's
+[writable registry](../registry/README.md#the-build-cache), which holds the images that a build
+pushes and BuildKit's cache. Its keys are a mirror's, with `127.0.0.1:14400` for `listen` and for
+`connect`, as no mirror holds the number 0. Any process of the guest pushes and pulls there, and
+so does any other guest: the page of the registry says what that means for a tag. A fork's device is
+its parent's, so a fork's build warms its parent's next.
+
 ## The directory of handles
 
 A guest's end of each device is a socket in one directory, `/var/lib/ws/handles`, named as the
@@ -156,6 +209,7 @@ host's end is:
 | `/var/lib/ws/handles/otlp.sock` | `otlp`, [the link to SigNoz](#the-link-to-signoz). |
 | `/var/lib/ws/handles/ssh-agent.sock` | `ssh-agent`, [the link to the agent](#the-link-to-the-agent). |
 | `/var/lib/ws/handles/git-proxy-gh.sock` | `git-proxy-gh`, [the links to the git proxy](#the-links-to-the-git-proxy). |
+| `/var/lib/ws/handles/fork.sock` | `fork`, [the link to the fork service](#the-link-to-the-fork-service). |
 
 [`ubuntu/handles`](../../handles/handles.go) holds the list, which the devices and the image read.
 The checks in shell spell each path out, so a move edits them too. git's port, `127.0.0.1:14380`,

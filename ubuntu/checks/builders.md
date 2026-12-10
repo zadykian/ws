@@ -180,7 +180,8 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
 51. claude's history in a guest: `tail -n 1 /root/.claude/history.jsonl | jq .timestamp` prints
     milliseconds since the epoch, 13 digits. `systemctl status ws-claude-history.service` shows
     its last run passed on that file. claude's own sweep keeps 90 days of transcripts:
-    `find /root/.claude/projects -name '*.jsonl' -mtime +91` prints nothing.
+    `find /root/.claude/projects/ -name '*.jsonl' -mtime +91` prints nothing, with the slash, as
+    `find` follows no link given as its start.
 52. bash's history with ble.sh attached: in a guest's ssh session, run `echo` with a made-up
     `ghp_` and 36 letters, then `history | grep -c ghp_` prints `0`.
 53. strongSwan's journal filter: after `systemctl restart strongswan`, `systemctl show -p
@@ -255,3 +256,30 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     network, such as a phone's, shows the host's link as `direct` in `ws macos servers`, once
     `ssh NAME true` has sent to it. With NAT-PMP, `tailscale netcheck` on the host names
     `NAT-PMP` in its `PortMapping` line.
+
+## The forks and the registry mirrors
+
+74. The fork service: after `ws ubuntu host setup`, `systemctl is-active ws-forks.service` prints
+    `active` and `ws ubuntu host forks list` prints nothing. In a running guest, `ws ubuntu guest
+    fork list` exits 0 with no line. A guest made before the handle `fork` gets its device at the
+    host's next setup: `incus config device show NAME` lists `fork`. CI's `host` job settles it
+    for `ci` alone, which is made with the device ([host-forks.md](../../.github/workflows/host-forks.md)).
+75. The registry mirrors: `systemctl is-active ws-registry@ghcr.io.service` prints `active`, and
+    `zfs get -H -o value refreservation ws/registry/mirrors` prints the size of `WS_REGISTRY`'s
+    `mirror`. A guest made before the mirrors gets their devices at the host's next setup:
+    `incus config device show NAME` lists `registry-mirror-1`. A pull of a ghcr.io or an
+    mcr.microsoft.com image in a guest raises that mirror's hits at `/debug/vars` on its debug port
+    (14501 to 14503). A push to the mirror fails with a 4xx of its own, and a pull passes where the
+    mirror is down. CI's `host` job settles it for `ci`, on the images that the script names, which
+    no run has pulled yet ([host-registry.md](../../.github/workflows/host-registry.md)).
+76. A fork in the host's tables: a fork of the guest of `WS_PRIVATE_NETWORK` is in
+    `nft list set ip ws_guest_out vpn4` while it runs, and reaches a floor through `ikeward0`. Check
+    20 ([forks.md](forks.md)) tries it. A fork that ran comes back at a host's reboot, and the start
+    that Incus made runs its hooks. `owned4` and the service's file hold it, and it reaches the
+    bridge's resolver ([The host's tables](../roles/fork/README.md#the-hosts-tables)).
+77. A fork's disk after a host's reboot: Incus starts a guest that holds a fork before the
+    service runs. Once `ws-forks.service` runs, the guest shows that root at `/forks/NAME`.
+    `findmnt /var/lib/ws/forks/NAME` shows no mount, and a `git fetch` in the guest from
+    `/forks/NAME/root` passes. Check 23 ([forks.md](forks.md)) tries the first two, and reads a file
+    by that path in place of the fetch
+    ([A fork's disk in its ancestors](../roles/fork/disks.md#a-forks-disk-in-its-ancestors)).

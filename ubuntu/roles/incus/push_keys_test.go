@@ -1,9 +1,11 @@
 package incus
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -15,7 +17,7 @@ func keysPush(sum string) (Pushed, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_PRIVATE_NETWORK: true")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-	m.Results[key(inGuest("lab", sumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
+	m.Results[key(inGuest("lab", SumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
 	return Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600",
 		Optional: true, After: "WS_PRIVATE_DNS: 10.20.0.53\n"}, m
 }
@@ -61,5 +63,32 @@ func TestTheVPNsGuestsSetupPushesTheResolver(t *testing.T) {
 				t.Errorf("%s's values push %q after the file, want %q", g.Name, p.After, want[g.Name])
 			}
 		}
+	}
+}
+
+// limited records how long the context of a push through incus exec had left.
+type limited struct {
+	*effecttest.Machine
+	left time.Duration
+}
+
+func (l *limited) RunInput(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+	if deadline, ok := ctx.Deadline(); ok {
+		l.left = time.Until(deadline)
+	}
+	return l.Machine.RunInput(ctx, stdin, name, args...)
+}
+
+// A push with lines after the file is a file's push, so it takes a file's push's limit.
+func TestAPushWithLinesAfterTakesAFilesLimit(t *testing.T) {
+	p, m := keysPush("")
+	m.Results[key(inGuest("lab", writeScript, "/etc/ws/values.yml", "0600"))] = effecttest.Result{}
+	l := &limited{Machine: m}
+	p.M = l
+	if err := (push{p}).Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if l.left < pushTimeout-time.Second || l.left > pushTimeout {
+		t.Errorf("the push had %s left, want %s", l.left, pushTimeout)
 	}
 }

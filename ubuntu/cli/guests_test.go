@@ -14,20 +14,32 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB}\n"
+const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 
-// labPub is the .pub of lab's key on the host, and labPubPush its push to lab, as root's and 0644.
-const (
-	labPub     = "/var/lib/ws/keys/guests/lab/sign.pub"
-	labPubPush = "incus file push --create-dirs --uid 0 --gid 0 --mode 0644 " + labPub + " lab/root/.ssh/ws-sign.pub"
-)
+// labPub is the .pub of lab's key on the host.
+const labPub = "/var/lib/ws/keys/guests/lab/sign.pub"
+
+// pushed lets lab take the host's file from at to, as root's with mode: the push beside to, then
+// the move over it.
+func pushed(m *effecttest.Machine, mode, from, to string) {
+	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode "+mode+" "+from+" lab"+to+".ws-new"] = effecttest.Result{}
+	m.Results["incus exec lab -- mv -f -- "+to+".ws-new "+to] = effecttest.Result{}
+}
+
+// pushedAll lets lab take ws, the .pub of its key and the file of the registry mirrors.
+func pushedAll(m *effecttest.Machine) {
+	pushed(m, "0755", "/usr/local/bin/ws", "/usr/local/bin/ws")
+	pushed(m, "0644", labPub, "/root/.ssh/ws-sign.pub")
+	pushed(m, "0644", values.MirrorsFile, values.MirrorsFile)
+}
 
 // runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
 // output and the error.
 func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"}, &effecttest.Units{})
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"}, &effecttest.Units{}, &fakeForks{})
 	var out bytes.Buffer
 	c.SetArgs(args)
 	c.SetIn(strings.NewReader(stdin))
@@ -44,10 +56,10 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
+	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
-	m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws"] = effecttest.Result{}
-	m.Results[labPubPush] = effecttest.Result{}
-	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{})
+	pushedAll(m)
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, &fakeForks{})
 	c.SetArgs([]string{"setup", "lab"})
 	c.SetOut(&bytes.Buffer{})
 	c.SetErr(&bytes.Buffer{})
@@ -58,7 +70,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 
 func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB}\n")
+	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(
 		`[{"name":"lab","status":"Running","profiles":["ws"]},{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	out, err := runGuests(m, "", "list")
@@ -79,8 +91,12 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
 	}
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
+	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /root/.ssh/ws-sign.pub`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /root/.ssh/ws-sign.pub\n", sha256.Sum256(m.Files[labPub])),
+	}
+	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh `+values.MirrorsFile] = effecttest.Result{
+		Out: fmt.Appendf(nil, "%x  %s\n", sha256.Sum256(m.Files[values.MirrorsFile]), values.MirrorsFile),
 	}
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
 	m.Results[`incus exec lab -- sh -c test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@" sh /usr/local/bin/ws`] = effecttest.Result{}
@@ -105,6 +121,7 @@ func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{}
 	if _, err := runGuests(m, "no\n", "remove", "old"); err == nil || !strings.Contains(err.Error(), "not confirmed") {
 		t.Errorf("a no deletes nothing: %v", err)
 	}
@@ -133,6 +150,9 @@ func removeMachine() *effecttest.Machine {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\nold-claude\n")}
+	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
+	m.Results["incus storage volume delete ws old-claude"] = effecttest.Result{}
 	return m
 }
 
@@ -149,14 +169,7 @@ func (stuckUnits) Stop(context.Context, string) error { return errors.New("busy"
 
 // removeOldWith is removeOld with systemd's units u.
 func removeOldWith(m *effecttest.Machine, u effect.Units, answer string) (string, string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m}, u)
-	var out, errs bytes.Buffer
-	c.SetArgs([]string{"remove", "old"})
-	c.SetIn(strings.NewReader(answer))
-	c.SetOut(&out)
-	c.SetErr(&errs)
-	err := c.Execute()
-	return out.String(), errs.String(), err
+	return removeOldForks(m, u, &fakeForks{}, answer)
 }
 
 func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {

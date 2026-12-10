@@ -10,8 +10,10 @@ names the stack. So the longest two skip a draft's `opened` run and start on `re
 which `lint` skips. `install` and `signoz` start there too above a stack's bottom, and skip it
 where they ran as the pull request opened. A newer push to a pull request cancels the runs of
 the push before it.
-The checks of `host` and of a Mac's servers have pages: [host](host.md) and
-[client-servers](client-servers.md). So have [the gates](../../.tools/README.md).
+The checks have pages. `host` has [host](host.md), its fork cases [host-forks](host-forks.md),
+its Docker volume case [host-docker](host-docker.md) and its registry cases
+[host-registry](host-registry.md). `client` has its Mac's servers in
+[client-servers](client-servers.md). [The gates](../../.tools/README.md) have a page too.
 
 ## The warnings check
 
@@ -139,7 +141,10 @@ a second run must call no sudo, and `/usr/local/bin/ws` must be root:wheel at 75
 unit no line names must fail the plan, and so must a plan from `/opt/ws` with every unit in sync.
 After the first run the firewall must be on and block all incoming ([the Mac's firewall](../../macos/roles/firewall/README.md)).
 Case 29 must find Rex's app in `/Applications` and the font's file in `~/Library/Fonts`, each from
-a cask that mise manages ([rex](../../macos/roles/rex/README.md)).
+a cask that mise manages. It must find `/etc/ws/rex.lua` as the role's file, root's at 644, and the
+line that loads it at the top of `~/.config/rex/init.lua`. Where the cask links `rex` at
+`/opt/homebrew/bin`, `rex config check` must read that file, else a warning says it did not
+([rex](../../macos/roles/rex/README.md#the-keys)).
 The job's server file is made in case 20.
 With `WS_CABLE_SERVICE` empty, `ws macos cable` must print nothing. Set, it must run one
 `networksetup -setmanual`, a stand-in's, through sudo, and then none. It must warn of a disabled

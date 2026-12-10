@@ -8,7 +8,7 @@ units ([The frame](../frame/README.md)):
 | --- | --- |
 | [`mise.guest.toml`](mise.guest.toml) | Docker's apt source, the packages, and the units of every guest. |
 | [`mise.host.toml`](mise.host.toml) | The same for a host, less iptables and the forward policy, with the DNS rule. |
-| [`units.toml.tmpl`](units.toml.tmpl) | The units: the route check, the resolver, the slice, Docker's service, the forward policy, and the check of `docker0`. |
+| [`units.toml.tmpl`](units.toml.tmpl) | The units: the route check, the resolver, the slice, a guest's containerd, Docker's service, the forward policy, the mirrors, and the check of `docker0`. |
 | [`files/`](files) | The templates and files that the units write. |
 
 mise takes Docker's apt key only where its primary fingerprint is the one that the source pins,
@@ -91,14 +91,43 @@ A container sends OTLP to the machine's collector on the bridge address, port 43
 [otelcol](../otelcol/README.md#dockers-containers) holds the socket, the host's rule and the
 variables a container sets.
 
+## Where the data lives
+
+A guest keeps Docker's data on a volume of its own, mounted at `/var/lib/docker`, whose size is the
+guest's `docker` value ([the Docker volume](../incus/storage.md#the-docker-volume)). Docker's
+containerd image store keeps images and snapshots in containerd's root, not in `data-root`. So a
+guest's containerd runs with `--root /var/lib/docker/containerd`, by `service/containerd`'s drop-in,
+`/etc/systemd/system/containerd.service.d/ws.conf`, and Docker starts after it. A host's Docker data
+stays where Docker puts it.
+
 ## Build cache
 
 BuildKit drops build cache that no build has used for 90 days (`WS_DOCKER_BUILD_CACHE_KEEP_DAYS`). It
 collects when Docker starts and after each build, so idle cache goes at the next build or restart.
-As Docker's own policy does, it also drops the least used cache, down to 10% of the disk. It does
+As Docker's own policy does, it also drops the least used cache, down to 10% of the disk, which
+is the volume on a guest. It does
 so while the disk has less than 20% free or the cache takes more than 80% of it.
 `WS_DOCKER_BUILD_CACHE_RESERVED_SPACE`, `WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE` and
 `WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE` set other sizes, in the format of `daemon.json`: `50G`, `50GB`
 or `50GiB`, but not `50Gi`. Cache that an image shares frees no space until the image is removed.
 `dockerd --validate` skips the cache's section, so ws's check of the values refuses a size of
-another format, and an age past 99999 days.
+another format, and an age past 99999 days. A build's cache can go to the host's registry for the
+guests' build cache instead, which a fork reads too ([The build
+cache](../registry/README.md#the-build-cache)).
+
+## The image store and the mirrors
+
+`daemon.json` turns on the containerd image store (`features.containerd-snapshotter`) on both sides.
+Docker reads a registry's settings from `/etc/docker/certs.d/REGISTRY/hosts.toml` for that store
+alone. Images that the older overlay2 store holds stay on disk but hide until a pull brings them
+back.
+
+A guest pulls through the [mirrors](../registry/README.md) of its host.
+`state/docker-mirrors`, after the forward policy, runs `ws ubuntu guest docker mirrors`. It writes a
+`hosts.toml` for each mirror of `/etc/ws/registry/mirrors.toml`, which the host pushes. The mirror's
+address on the guest's loopback is the first host. The registry's own server is the last, so a
+mirror that fails costs a pull its fallback and no more. The mirror takes `pull` and `resolve`,
+never a push. Docker reads the file on each pull, so no restart follows. A `hosts.toml` for
+`docker.io` replaces `registry-mirrors`, so that key stays unset. ws removes the file of a mirror
+that the list lacks where it wrote the file, and leaves any other. A private image never enters a
+mirror, as Docker asks its registry for it. The host's own Docker pulls direct.

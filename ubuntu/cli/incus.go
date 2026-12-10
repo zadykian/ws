@@ -8,7 +8,9 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
+	"github.com/zadykian/ws/ubuntu/roles/registry"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -26,19 +28,23 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 			"It creates incusbr0 where it is missing, and edits the keys that ws declares where they differ: its "+
 				"subnet, its DHCP's resolvers, NAT and no IPv6. It leaves an ACL that an earlier ws put there to guests, which removes it.",
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
-		incusObject(p, "profile", "make the profile that each guest takes",
-			"It creates the profile ws where it is missing, and edits the keys and devices that ws declares where "+
-				"they differ: unprivileged, nesting, an isolated NIC on the bridge with the ACLs, and the disk on the pool.",
-			func(values.Incus) resource.Resource { return incus.Profile(p.Machine) }),
+		procedure("profile", "make the profiles that each guest and each fork take",
+			"It creates the profiles ws and ws-fork where they are missing, and edits the keys and devices that ws declares "+
+				"where they differ: unprivileged, nesting, an isolated NIC on the bridge with the ACLs, and the disk on the pool. "+
+				"A fork's holds no autostart and no snapshot.",
+			func(context.Context, effect.Out) ([]resource.Resource, error) {
+				return []resource.Resource{incus.Profile(p.Machine), incus.ForkProfile(p.Machine)}, nil
+			}),
 		incusObject(p, "image", "import the image that the guests launch from",
 			"It downloads Ubuntu's root tarball of the pinned release, checked against its SHA-256, writes the "+
 				"metadata with the cloud-init seed's templates, and imports both under an alias that names the release "+
 				"and the metadata. Where Incus holds the alias, it does nothing.",
 			func(values.Incus) resource.Resource { return incus.Image{M: p.Machine} }),
-		incusObject(p, "owned", "fill the table of sources with each guest's address",
-			"It reads the set owned4 of the table ws_sources, and adds the address and port of each guest of "+
-				"WS_INCUS_GUESTS that it lacks, and deletes an element that no guest holds. A reload of the table "+
-				"empties the set, so each run fills it again.",
+		incusObject(p, "owned", "fill the host's sets with each guest's address",
+			"It reads the sets owned4 of ws_sources and vpn4 of ws_guest_out, then the instances. It adds the address "+
+				"and port of each guest of WS_INCUS_GUESTS that owned4 lacks, and the address of the guest of "+
+				"WS_PRIVATE_NETWORK that vpn4 lacks. It destroys an element that none holds. It leaves each element whose "+
+				"address a fork's NIC holds, which the fork service adds and destroys.",
 			func(v values.Incus) resource.Resource { return incus.Owned{M: p.Machine, Guests: v.Guests} }),
 		incusGuests(p))
 }
@@ -83,7 +89,7 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 			"and runs systemd-tmpfiles --create where one is missing or holds another mode or owner.\n\n"+
 			"It reads each guest from incus, launches the one that is missing from the image, and edits the keys "+
 			"that ws declares where they differ: its limits, its id on the host, its NIC at its address and its disk's "+
-			"quota. A guest that holds no id takes the lowest free one from 900001, and keeps it. It starts "+
+			"quota, its handles, the build cache's device and a device for each mirror of WS_REGISTRY. A guest that holds no id takes the lowest free one from 900001, and keeps it. It starts "+
 			"a guest that is stopped. A guest of ws's that the list lacks gets a warning, and is never deleted.\n\n"+
 			"It fails before it makes or edits any instance where a guest's own values name no slot from 1 to 15, "+
 			"where a guest that Incus holds was made at another slot, or where a guest of ws's holds an id out of range "+
@@ -98,8 +104,26 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return nil, err
 			}
-			return incus.Guests(ctx, p.Machine, v.Incus.Guests, p.Version, out)
+			links, err := registryHandles(p.Machine, v.Registry)
+			if err != nil {
+				return nil, err
+			}
+			return incus.Guests(ctx, p.Machine, v.Incus.Guests, p.Version, out, links...)
 		})
+}
+
+// registryHandles returns the handle of the build cache, then of each mirror of reg at the port that
+// the mirror's unit holds.
+func registryHandles(m effect.Machine, reg values.Registry) ([]handles.Handle, error) {
+	_, numbers, err := registry.Ports(m, reg)
+	if err != nil {
+		return nil, err
+	}
+	hs := []handles.Handle{handles.RegistryCache}
+	for _, n := range numbers {
+		hs = append(hs, handles.Mirror(n))
+	}
+	return hs, nil
 }
 
 // incusObject returns a command of incus's that settles the object that obj gives for the host's

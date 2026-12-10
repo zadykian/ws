@@ -47,6 +47,9 @@ values', or 10%, 80% and 20% of Docker's disk in whole GiB plus one, as BuildKit
   "dns": [
     {{ json .Docker.BridgeIP }}
   ],
+  "features": {
+    "containerd-snapshotter": true
+  },
   "ip": {{ json .Docker.PublishIP }},
   "ip-forward-no-drop": true,
   "live-restore": true,

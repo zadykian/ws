@@ -1,20 +1,28 @@
 # claude
 
 The `claude` role sets claude up from `mise bootstrap`. Its `mise.guest.toml` installs curl, which
-fetches claude's installer, and names the five units of its `units.toml.tmpl`. They run one after
+fetches claude's installer, and names the seven units of its `units.toml.tmpl`. They run one after
 another, in this order, after rustup:
 
 - `state/claude-install`: claude, from its native installer, in `~/.local/bin`, as root
   ([The install](#the-install)).
-- `state/claude-settings`, `-telemetry` and `-plugins`: the commands
-  `ws ubuntu guest claude settings`, `telemetry` and `plugins`, as root, each with `--check` as its
-  check, which fails where the command would change something.
+- `state/claude-settings`, `-telemetry`, `-share` and `-plugins`: the commands
+  `ws ubuntu guest claude settings`, `telemetry`, `share` and `plugins`, as root, each with
+  `--check` as its check, which fails where the command would change something. `share` links the
+  transcripts and the login into the tree's volume ([Shared with the forks](#shared-with-the-forks)).
+  `-settings` adds the hook that records a fork's conversations too ([Sessions in a
+  fork](#sessions-in-a-fork)). `-plugins` runs after `file/claude-skill-fork`, the skill that
+  teaches an agent to fork ([The fork skill](#the-fork-skill)).
 - `service/claude-history`: the timer `ws-claude-history.timer` and its service, which run
   `ws ubuntu guest claude history` daily ([What claude keeps](#what-claude-keeps)).
 
 claude runs in a pane of the rex role's server. After a reboot that pane comes back as a shell,
-and `claude --continue`, typed there by hand, takes the session up again: ws restores no program
-([A reboot](../rex/README.md#a-reboot)).
+and ws restores no program ([A reboot](../rex/README.md#a-reboot)). In a fork, `ws ubuntu guest
+claude session` takes the fork's own session up again ([Sessions in a fork](#sessions-in-a-fork)),
+and `rex do ws_reenter_forks` does it in each forked session's pane ([Forked
+sessions](../rex/README.md#forked-sessions)). On a listed guest, `claude --continue` does, and it
+may take the conversation that a fork wrote last in the directory, as the tree shares its
+transcripts.
 
 ## The install
 
@@ -103,12 +111,14 @@ the role removes still applies where the shell exports it.
 
 ## What claude keeps
 
-A prompt typed or pasted into a session may hold a token, and claude keeps it on disk: in the
-session's transcript under `~/.claude/projects`, and in `~/.claude/history.jsonl`, the prompts'
-recall. mise's merge holds `cleanupPeriodDays`, a top-level key of `~/.claude/settings.json`, at
-[the days](../../../internal/claudecfg/README.md#the-days). claude's sweep then deletes a
-transcript past them, and `claude --continue` resumes a session of that time. So a token typed or
-pasted into a prompt stays on disk up to those days, in its transcript and in the recall.
+A prompt typed or pasted into a session may hold a token, and claude keeps it on disk. One copy is
+the session's transcript under `~/.claude/projects`, a link to the tree's volume. The other is
+`~/.claude/history.jsonl`, the prompts' recall. mise's merge holds `cleanupPeriodDays`, a top-level
+key of `~/.claude/settings.json`, at [the days](../../../internal/claudecfg/README.md#the-days).
+claude's sweep then deletes a transcript past them, and `claude --continue` resumes a session of
+that time. So a token typed or pasted into a prompt stays on disk up to those days, in its
+transcript and in the recall. The transcripts sit on the volume, and the sweep runs in each copy of
+the guest.
 
 claude's sweep trims `history.jsonl` under its HIPAA configuration alone, and keeps it otherwise
 until deleted. So `ws-claude-history.timer` runs `ws ubuntu guest claude history` daily, and at the
@@ -121,6 +131,93 @@ rename leaves the recall, and stays in its transcript.
 
 `CLAUDE_CODE_SKIP_PROMPT_HISTORY` would keep both out, but it stops the transcripts too, which
 `claude --continue` resumes.
+
+## Shared with the forks
+
+A fork clones its parent's home, so what claude writes there would stay in the fork and go with it.
+That is a session's transcript, the memory it adds, and a login that one copy refreshes. The guest
+and each fork of it mount one volume instead, `NAME-claude`, at `/var/lib/ws/claude`
+([the volume](../incus/storage.md#the-claude-volume)), and `ws ubuntu guest claude share` links two
+paths into it:
+
+- `~/.claude/projects` to `/var/lib/ws/claude/projects`. Memory and transcripts are the tree's, so
+  `claude --resume ID` opens a fork's session from its parent. An empty directory there gives way to
+  the link, and a directory that holds files fails the unit naming its path: move them, or remove
+  them, and run again.
+- `~/.claude/.credentials.json` to `/var/lib/ws/claude/.credentials.json`. A login file that stands
+  there from before the link moves onto the volume where it holds none. Where both hold one, as
+  after a refresh that replaced the link, the unit fails naming both.
+
+Settings and plugins stay each copy's own, so one session's change reaches no other. ws sets no
+`CLAUDE_CONFIG_DIR`, which would move them too, and no `CLAUDE_CODE_OAUTH_TOKEN`, a secret in the
+env that a guest takes none of. A fork inherits both links by its clone. The unit fails where the
+volume is not mounted: the host's run of the guests adds it. As each fork's root writes the volume,
+the unit fails too where its `projects` or its login is a link, or no directory or regular file.
+That check holds for a run alone: the guest's links follow what a fork leaves there later.
+
+## Sessions in a fork
+
+A guest and its forks share one tree of transcripts, so `claude --continue` in a fork may open
+the conversation that another fork wrote last in the directory. So a fork keeps its own record of
+the conversation its claude holds in each directory, and a command that reads it resumes that one.
+
+- `ws ubuntu guest claude settings` adds to the user settings a `SessionStart` hook, one group
+  with no matcher, that runs `ws ubuntu guest claude record`. It sits beside Rex's group and
+  keeps it, and keeps any other.
+- `record` reads the hook's input. Where the fork's mark, `/etc/ws/fork`, is there, it writes the
+  session's id and the directory that claude started in, `CLAUDE_PROJECT_DIR`, to
+  `/var/lib/ws/claude-sessions/HASH.json`, a file a directory, root's at 0600. The input's `cwd`
+  follows a `cd`, and stands only where the variable is unset. A start, a resume, a clear or a
+  compaction each write it, so a `/clear` moves the record to the new conversation. Where the
+  mark is missing, on a listed guest, it writes nothing.
+- The record stays outside the volume that the tree shares: each fork has its own. A fork of a fork
+  starts with its parent's file there, and its `fork` key names the parent, so the fork counts it as
+  none.
+- `record` prints nothing on stdout, which claude gives the model, and exits 0 on a fault.
+  It refuses an id that is no UUID, a relative directory and an input past 64 KiB.
+- `ws ubuntu guest claude session [-- ARG...]` replaces itself by claude in the directory it
+  runs in, so the pty and the exit code are claude's. In a fork whose record holds the
+  directory's id and whose transcript is in some project of `~/.claude/projects`, it runs
+  `claude --resume ID ARG...`, else `claude ARG...`. A `--resume`, `-r`, `--continue`, `-c` or
+  `--session-id` of yours, in either form, stands and adds no id. A `-p` resumes too.
+- In a fork it sets `REX_AUTOSTART=0` for claude: a `rex` that claude runs starts no server there.
+  A fork's own login shell keeps Rex's autostart.
+- A record whose transcript is gone, swept after `cleanupPeriodDays`, is named on stderr, and
+  claude starts anew. Its first hook then writes the new id over the record.
+- On a listed guest it runs claude plain and the hook records nothing.
+- claude holds back every hook of a folder until its trust dialog is accepted, so a session that
+  starts in an untrusted directory records nothing until then.
+- One claude a directory a fork: two that resume one id share one transcript, and one may lose
+  messages. Any other claude of the fork in the directory, as one run by `-p`, moves the record
+  too, and the next `session` resumes that conversation.
+
+## The fork skill
+
+`file/claude-skill-fork` writes `~/.claude/skills/fork/SKILL.md` from the role's `skill-fork.md`.
+claude offers a personal skill to the model by its description, and a fork inherits the file by
+its clone. The skill says when to fork and how:
+
+- A command that may break the machine runs by `fork --rm -- CMD`. The fork goes as CMD ends, and
+  its output and exit code come back.
+- A builder that needs its own ports or Docker takes a brief from a file, by
+  `fork --name N -- bash -lc 'claude -p --permission-mode auto' < BRIEF`. The child pushes its branch
+  and prints a report, and its transcript joins the tree's store. The call runs in the background,
+  as a call that waits is bounded and a client that closes ends the command. A fork's disk is read
+  by `git fetch` alone, as any other git command there runs the repository's config as root. It
+  fetches from the repository's common git directory, as a worktree's `.git` names an absolute
+  path, which reads this machine's own repository. The login shell puts `claude` on the `PATH`,
+  which an exec's own lacks. The skill names `fork`'s other commands and `ws ubuntu guest sem run`
+  for a heavy suite ([fork](../fork/README.md#running-in-a-fork)).
+- Work that edits files alone is no case for a fork. A session's own fork walls it, and on a listed
+  guest the edits land on the guest's own tree, as the session's do.
+- It names `depth`, and the exit codes that `fork` gives at a cap.
+
+The agent decides: no hook starts a fork, as claude has none on a workflow's start and a subagent
+runs in its parent's process. A workflow runs whole where its session runs. `--permission-mode auto`
+is the one mode that runs unattended, as `claude -p` denies what would ask, and claude refuses
+bypass mode as root. The skill is the role's file, no plugin of a marketplace, as it speaks of ws's
+command, which a guest alone holds. The file starts with its frontmatter, which claude reads from
+line 1 alone, so ws's mark is a line of the YAML.
 
 ## Plugin marketplaces
 

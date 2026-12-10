@@ -40,22 +40,22 @@ install -m 600 "$keys/key.pub" /root/.ssh/authorized_keys
 
 # Incus's pool is a sparse file on a loop device, as the runner has no spare partition. ZFS makes the
 # pool on the device itself, which ws's values name as a host's installer leaves a partition. Its
-# size passes the guest's quota, which the pool reserves whole.
+# size passes the guest's quotas, disk and Docker's volume, and the registries', which the pool
+# reserves whole. It leaves room outside them for the snapshot of ci that its Docker case takes.
 pool_file=/mnt/ws-pool.img
-truncate -s 32G "$pool_file"
+truncate -s 48G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
 # zram's device is small, as a trial swaps little, and waagent's swap file goes for it. ClickHouse's
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' >/etc/ws/values.yml
 # One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
 # guest's roles, Docker's and devtools' among them, so it takes most of the runner.
-printf '%s\n' 'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB}' >>/etc/ws/values.yml
-chmod 600 /etc/ws/values.yml
 install -d -m 700 /etc/ws/guests/ci
-printf '%s\n' --- >/etc/ws/guests/ci/values.yml
-chmod 600 /etc/ws/guests/ci/values.yml
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
+    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_SEMAPHORES: {ci1: 1}' 'WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}' \
+    'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB, docker: 8GiB}' | install -m 600 /dev/stdin /etc/ws/values.yml
+install -m 600 /dev/stdin /etc/ws/guests/ci/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
 # start, systemd takes a stamp from before the boot as a run missed at the boot, and adds the
@@ -100,7 +100,6 @@ chmod -R go-w /opt/ws
 chmod go-w /opt /usr/share
 check=$(dirname "$0")/warnings-check.sh
 setup() { "$check" -- "$(dirname "$0")/bootstrap.sh" --in-place "$@" </dev/null; }
-exits() { if "${@:2}"; then [ "$1" = 0 ]; else [ $? = "$1" ]; fi; }
 # The host's plan holds each guest's, so a plan of 0 holds ci's too. The forced setup of ci runs
 # its bootstrap a second time, on claude's settings edited by hand, and must leave a plan of 0.
 must "the plan before the first run has changes to make" exits 2 setup --plan
@@ -297,4 +296,4 @@ must "ci's agent lists its key in the guest" bash -c \
 must "ci holds the host's .pub of its key" bash -c "incus exec ci -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/ci/sign.pub"
 must "the image made the guest's directory of handles" incus exec ci -- test -d /var/lib/ws/handles
 must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^ci[[:space:]]+10.100.0.10[[:space:]]+Running'"
-must "the host's apt cache serves ci" "$(dirname "$0")/apt-cache-checks.sh"
+"$(dirname "$0")/ci-services-checks.sh" "$image"

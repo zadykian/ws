@@ -7,12 +7,13 @@ import (
 	"fmt"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // PoolName is the one storage pool that the guests take their disks from.
-const PoolName = "ws"
+const PoolName = handles.Pool
 
 // poolKind is incus storage, whose keys that an edit takes are description and config.
 var poolKind = object.Kind{

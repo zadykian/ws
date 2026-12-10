@@ -6,18 +6,30 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// Instance is what incus list prints of an instance that ws reads.
+// Instance is what incus list prints of an instance that ws and the fork service read.
 type Instance struct {
 	Name     string            `json:"name"`
 	Status   string            `json:"status"`
 	Profiles []string          `json:"profiles"`
 	Config   map[string]string `json:"config"`
+	// Devices are its own, which a fork's copy and its mounts change.
+	Devices map[string]map[string]string `json:"devices"`
+	// ExpandedDevices are its devices with its profiles', as a fork's NIC and its address.
+	ExpandedDevices map[string]map[string]string `json:"expanded_devices"`
+	// LastUsed is the time of its last start, whoever made it.
+	LastUsed time.Time `json:"last_used_at"`
+	// State holds the PID on the host of a running instance's init.
+	State struct {
+		PID int `json:"pid"`
+	} `json:"state"`
 }
 
 // Instances lists every instance that Incus holds.
@@ -34,10 +46,14 @@ func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
 }
 
 // Strays are the guests of ws that Incus holds and the list lacks: instances that take the
-// profile ws and carry another name than the list's. ws deletes none, and reports them.
+// profile ws and carry another name than the list's. ws deletes none, and reports them. A fork,
+// which names its parent, is the fork service's, whatever its profiles.
 func Strays(all []Instance, guests []values.Guest) []string {
 	var names []string
 	for _, i := range all {
+		if _, fork := i.Config[handles.ParentKey]; fork {
+			continue
+		}
 		if slices.Contains(i.Profiles, ProfileName) && !slices.ContainsFunc(guests, func(g values.Guest) bool { return g.Name == i.Name }) {
 			names = append(names, i.Name)
 		}

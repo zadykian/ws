@@ -15,25 +15,31 @@ import (
 const wsInGuest = "/usr/local/bin/ws"
 
 // A script that runs in a guest by sh -c, with its path as $1. Each exits 3 where the path is
-// missing, which no other failure of the command uses.
+// missing, which no other failure of the command uses. The fork service runs the exported ones in
+// a fork too.
 const (
-	// sumScript prints the SHA-256 of a file.
-	sumScript = `test -e "$1" || exit 3; sha256sum -- "$1"`
+	// SumScript prints the SHA-256 of a file.
+	SumScript = `test -e "$1" || exit 3; sha256sum -- "$1"`
 	// planScript plans the guest's own setup, with the flags after the path of ws.
 	planScript = `test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@"`
-	// readyScript waits for the boot to end, then for cloud-init, whose seed names the guest, makes
-	// its host keys and writes its netplan. Its status is cloud-init's.
-	readyScript = `systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null`
+	// ReadyScript waits for the boot to end, then for cloud-init, which gives a guest or a fork its
+	// name and host keys, and a guest its netplan. Its status is cloud-init's.
+	ReadyScript = `systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null`
 )
 
-// missing is the exit status of a script whose path is missing.
-const missing = 3
+// Missing is the exit status of a script whose path is missing.
+const Missing = 3
+
+// Ready reports whether ReadyScript's exit status says that the boot and cloud-init are over. Status
+// 2, cloud-init's recoverable error, is over too. The fork service reads a fork's by it.
+func Ready(status int) bool { return status == 0 || status == 2 }
 
 // A guest's root runs what ws asks of it, so each exec is bounded: one that hangs would stall the
 // guests and the units after it. readyTimeout covers a first boot, cloud-init and its packages.
 var (
 	readyTimeout = 15 * time.Minute
 	probeTimeout = time.Minute
+	pushTimeout  = 2 * time.Minute
 	planTimeout  = 15 * time.Minute
 	setupTimeout = time.Hour
 )
@@ -104,16 +110,13 @@ func running(ctx context.Context, m effect.Machine, name string) (bool, error) {
 	return false, nil
 }
 
-// waitReady returns where the guest's boot and cloud-init are over. A cloud-init that ended with a
-// recoverable error, status 2, is over too. A first boot is not, so the plan of a guest's setup
-// waits for it, as a plan before it would read a guest with no network.
+// waitReady returns where the guest's boot and cloud-init are over, as Ready reads them. A first boot
+// is not, so the plan of a guest's setup waits for it, as a plan before it would read a guest with no
+// network.
 func waitReady(ctx context.Context, m effect.Machine, name string) error {
-	_, err := execIn(ctx, m, readyTimeout, name, readyScript)
-	if code, ok := exitCode(err); ok && code == 2 {
+	_, err := execIn(ctx, m, readyTimeout, name, ReadyScript)
+	if code, ok := exitCode(err); err == nil || ok && Ready(code) {
 		return nil
 	}
-	if err != nil {
-		return fmt.Errorf("the guest %s is not ready, as cloud-init failed in it: %w", name, fromGuest(err))
-	}
-	return nil
+	return fmt.Errorf("the guest %s is not ready, as cloud-init failed in it: %w", name, fromGuest(err))
 }

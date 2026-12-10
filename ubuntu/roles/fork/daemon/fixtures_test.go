@@ -1,0 +1,69 @@
+package daemon
+
+import (
+	"encoding/json"
+	"strconv"
+	"testing"
+)
+
+const listCommand = "incus list --format json"
+
+// held is an instance as incus lists it: a guest holds an id, a fork a parent too.
+type held struct {
+	name, status, parent, label string
+	id                          int
+	dirs                        []string
+	inRepo                      map[string]bool
+}
+
+// incusList is the output of incus list for the instances.
+func incusList(t *testing.T, all ...held) []byte {
+	t.Helper()
+	var out []Instance
+	for _, h := range all {
+		config := map[string]string{}
+		if h.id != 0 {
+			config[KeyID] = strconv.Itoa(h.id)
+		}
+		if h.parent != "" {
+			config[KeyParent], config[KeyBorn] = h.parent, "2026-12-01T10:00:00Z"
+		}
+		if h.label != "" {
+			config[KeyLabel] = h.label
+		}
+		if h.dirs != nil {
+			text, _ := json.Marshal(h.dirs)
+			config[KeyDirs] = string(text)
+		}
+		if h.inRepo != nil {
+			text, _ := json.Marshal(h.inRepo)
+			config[KeyInRepo] = string(text)
+		}
+		status := h.status
+		if status == "" {
+			status = "Running"
+		}
+		out = append(out, Instance{Name: h.name, Status: status, Profiles: []string{"ws"}, Config: config})
+	}
+	return instanceList(t, out...)
+}
+
+// family is two guests, each with forks: a holds a-1, which holds a-1-1, and a-2; b holds b-1.
+func family(t *testing.T) []byte {
+	return incusList(t,
+		held{name: "a", id: 900001}, held{name: "b", id: 900002},
+		held{name: "a-1", id: 900003, parent: "a", label: "first", dirs: []string{"/forks/a-1", "/tmp"}},
+		held{name: "a-2", id: 900004, parent: "a", status: "Stopped"},
+		held{name: "a-1-1", id: 900005, parent: "a-1"},
+		held{name: "b-1", id: 900006, parent: "b"})
+}
+
+// treeOf builds the tree of an incus list.
+func treeOf(t *testing.T, list []byte) *Tree {
+	t.Helper()
+	var all []Instance
+	if err := json.Unmarshal(list, &all); err != nil {
+		t.Fatal(err)
+	}
+	return NewTree(all)
+}

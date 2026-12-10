@@ -51,6 +51,18 @@ func TestRexSkillRunsAfterClaudesSettings(t *testing.T) {
 	}
 }
 
+// The links into the tree's volume stand in ~/.claude, which the telemetry's write makes.
+func TestClaudeShareRunsAfterTelemetry(t *testing.T) {
+	beforeOn(t, "guest", "state/claude-telemetry", "state/claude-share")
+	beforeOn(t, "guest", "state/claude-share", "state/claude-plugins")
+}
+
+// The unit runs after the share, so that the home it writes into is the one the links stand in.
+func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
+	beforeOn(t, "guest", "state/claude-share", "file/claude-skill-fork")
+	beforeOn(t, "guest", "file/claude-skill-fork", "state/claude-plugins")
+}
+
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The
 // host's collector starts after SigNoz's sync, so its chain holds it. A guest loads no unit of
 // SigNoz's, and its chain holds the .deb alone.
@@ -106,6 +118,13 @@ func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
 	before(t, "file/aptcache-socket", "file/aptcache-service")
 	before(t, "file/aptcache-service", "state/aptcache-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
+}
+
+// The fork service's sockets are in the guests' directories, which incus's guests unit makes, and
+// the unit that syncs the listeners runs after the service.
+func TestForkRunsAfterIncusGuests(t *testing.T) {
+	before(t, "state/incus-guests", "service/fork")
+	before(t, "service/fork", "state/fork-sync")
 }
 
 // The hosts file names the guests before they launch. cloud-init's template takes it first, so a

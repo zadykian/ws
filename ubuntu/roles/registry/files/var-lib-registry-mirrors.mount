@@ -1,0 +1,16 @@
+[Unit]
+Description=The registries' mirrors, on their ZFS dataset
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/registry/README.md
+DefaultDependencies=no
+After=incus.service
+Wants=incus.service
+Before=umount.target
+Conflicts=umount.target
+
+[Mount]
+What=ws/registry/mirrors
+Where=/var/lib/registry/mirrors
+Type=zfs
+
+[Install]
+WantedBy=multi-user.target

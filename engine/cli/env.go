@@ -21,8 +21,9 @@ type Env struct {
 	// secrets task sets each secret input, empty where it has no value.
 	LookupEnv func(string) (string, bool)
 	Euid      int
-	// Terminal tells whether standard input is a terminal, where a command may ask a question.
-	Terminal bool
+	// Console is standard input's terminal, if any: a command may ask a question on one, and a
+	// command run elsewhere takes it raw.
+	Console Console
 	// Pid names the copy that ws update checks beside the file it replaces.
 	Pid  int
 	GOOS string
@@ -42,12 +43,13 @@ type Env struct {
 func NewEnv() Env {
 	info, ok := debug.ReadBuildInfo()
 	pwd, _ := os.Getwd()
+	console := stdinConsole{fd: int(os.Stdin.Fd())}
 	return Env{
 		Machine:   local.OSMachine{},
 		Getenv:    os.Getenv,
 		LookupEnv: os.LookupEnv,
 		Euid:      os.Geteuid(),
-		Terminal:  isTerminal(int(os.Stdin.Fd())),
+		Console:   console,
 		Pid:       os.Getpid(),
 		GOOS:      runtime.GOOS,
 		GOARCH:    runtime.GOARCH,

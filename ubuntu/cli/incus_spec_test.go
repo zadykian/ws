@@ -89,7 +89,7 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 		{"acl", "network acl list", []string{"network acl create ws-egress", "network acl create ws-egress-vpn"}},
 		{"ingress", "network acl list", []string{"network acl create ws-ingress"}},
 		{"bridge", "network list", []string{"network create incusbr0 --type bridge"}},
-		{"profile", "profile list", []string{"profile create ws"}},
+		{"profile", "profile list", []string{"profile create ws", "profile create ws-fork"}},
 	} {
 		m := effecttest.NewMachine()
 		m.Results["incus "+tc.list+" --format json"] = effecttest.Result{Out: []byte("[]")}
@@ -272,7 +272,7 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 
 func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
 	if err := runIncus(m, "ingress"); err != nil || len(m.Inputs) != 1 {
@@ -287,7 +287,7 @@ func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
 // host's list alone.
 func TestIncusIngressReadsNoGuestFile(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NO_SUCH_KEY: 1\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}

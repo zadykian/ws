@@ -1,6 +1,6 @@
 // Package claude is the claude role's procedures, which no kind holds: claude's user settings,
-// telemetry, and its plugins with their marketplaces. Commands of ws run them for the role's
-// units. See ubuntu/roles/claude/README.md.
+// telemetry, and its plugins with their marketplaces. It links claude's files into the tree's
+// volume too. Commands of ws run them for the role's units. See ubuntu/roles/claude/README.md.
 package claude
 
 import (
@@ -36,11 +36,13 @@ func userCLI(m effect.Machine, user account.User) claudecfg.CLI {
 // developer's machine.
 const PermissionSet = "developer"
 
-// SettingsParts adds to claude's user settings what they lack of PermissionSet's rules. mise's
-// merge holds the days and the caps, and adds the choices, before ws's units run.
+// SettingsParts adds to claude's user settings what they lack of PermissionSet's rules, and the
+// hook that records a fork's conversations. mise's merge holds the days and the caps, and adds the
+// choices, before ws's units run.
 func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{
-		claudecfg.UserSettings{File: userFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet},
+		claudecfg.UserSettings{File: userFile(m, a.User), Files: claudecfg.Files, Permissions: PermissionSet,
+			Keys: RecordHook},
 	}
 }
 
@@ -49,6 +51,11 @@ func SettingsParts(_ values.Values, a account.Account, m effect.Machine, _ effec
 // credentials.
 func TelemetryParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
 	return []resource.Resource{Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv}}
+}
+
+// SharedParts links claude's transcripts, memory and login into the volume of the guest's tree.
+func SharedParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+	return []resource.Resource{Shared{M: m, Account: a}}
 }
 
 // PluginsParts installs and enables the toolkit's plugins for root, from its marketplace, and adds

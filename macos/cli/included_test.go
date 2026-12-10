@@ -32,6 +32,21 @@ func TestSSHIncludedSaysByItsStatus(t *testing.T) {
 	}
 }
 
+func TestRexLoadedSaysByItsStatus(t *testing.T) {
+	bind := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
+	for text, want := range map[string]int{
+		"dofile(\"/etc/ws/rex.lua\")\n\n" + bind: 0,
+		bind:                                     1,
+		bind + "dofile(\"/etc/ws/rex.lua\")\n":   2,
+	} {
+		p := fakeProcess()
+		status, _, stderr := clitest.Run(p, []*cobra.Command{Command(p)}, text, "macos", "rex", "loaded")
+		if status != want || (want == 2) != strings.Contains(stderr, "line 2 of init.lua") {
+			t.Errorf("%q: status = %d, stderr = %q; want %d", text, status, stderr, want)
+		}
+	}
+}
+
 func TestGitIncludedSaysByItsStatus(t *testing.T) {
 	p := fakeProcess()
 	m := effecttest.NewMachine()
