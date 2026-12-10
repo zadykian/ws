@@ -37,7 +37,7 @@ first. Its image lets others write `/opt` and `/usr/share` too, where mise would
 As on a new machine, the build's `ws ubuntu host setup --in-place` installs the pinned mise and
 runs the bootstrap on the tree in place ([bootstrap.sh](../bootstrap.sh)). The tree's
 `locked = true` has mise install each tool as the lock holds it. The build names no release, so
-`ci` takes the host's tree with ws and its values, and its setup runs in place
+`ci` takes the host's tree with ws, mise and its values, and its setup runs in place
 ([A guest's setup](../../ubuntu/roles/incus/README.md)).
 
 ## The runs

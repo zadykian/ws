@@ -43,6 +43,7 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	}
 	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
+	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	pushedAll(m)
 	pushed(m, "0600", "/etc/ws/guests/lab/values.yml", "/etc/ws/values.yml")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")

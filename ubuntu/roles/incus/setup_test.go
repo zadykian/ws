@@ -13,6 +13,8 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // exit is a command's error with the exit status that ws reads.
@@ -25,6 +27,27 @@ const runningLab = `[{"name":"lab","status":"Running","profiles":["ws"]}]`
 
 // key is the command line of incus as the fake machine keys it.
 func key(args []string) string { return "incus " + strings.Join(args, " ") }
+
+// A guest takes the host's mise, at ws's pin, before its setup, which then downloads none.
+func TestAGuestsSetupTakesTheHostsMiseFirst(t *testing.T) {
+	push, run := -1, -1
+	for i, s := range SetUp(effecttest.NewMachine(), values.Guest{Name: "lab"}, release, false, &effecttest.Out{}) {
+		switch s := s.(type) {
+		case Pushed:
+			if s.To == setup.MisePath {
+				push = i
+				if want := (Pushed{M: s.M, Guest: "lab", From: setup.MisePath, To: setup.MisePath, Mode: "0755"}); s != want {
+					t.Errorf("push = %+v, want %+v", s, want)
+				}
+			}
+		case Setup:
+			run = i
+		}
+	}
+	if push < 0 || run < push {
+		t.Errorf("mise's push at %d and the setup at %d, want the push first", push, run)
+	}
+}
 
 func TestAFileThatTheGuestHoldsAlikeIsNotPushed(t *testing.T) {
 	m := effecttest.NewMachine()

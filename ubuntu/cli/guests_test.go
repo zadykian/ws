@@ -29,9 +29,10 @@ func pushed(m *effecttest.Machine, mode, from, to string) {
 	m.Results["incus exec lab -- mv -f -- "+to+".ws-new "+to] = effecttest.Result{}
 }
 
-// pushedAll lets lab take ws, the .pub of its key and the file of the registry mirrors.
+// pushedAll lets lab take ws, mise, the .pub of its key and the file of the registry mirrors.
 func pushedAll(m *effecttest.Machine) {
 	pushed(m, "0755", "/usr/local/bin/ws", "/usr/local/bin/ws")
+	pushed(m, "0755", "/usr/local/bin/mise", "/usr/local/bin/mise")
 	pushed(m, "0644", labPub, "/root/.ssh/ws-sign.pub")
 	pushed(m, "0644", values.MirrorsFile, values.MirrorsFile)
 }
@@ -55,6 +56,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
+	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
@@ -84,11 +86,15 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
-	// lab runs and is in sync: it holds the host's ws, and its own plan finds no change. So only a
-	// forced setup runs its setup.
+	m.Files["/usr/local/bin/mise"] = []byte("mise")
+	// lab runs and is in sync: it holds the host's ws and mise, and its own plan finds no change. So
+	// only a forced setup runs its setup.
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
+	}
+	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/mise`] = effecttest.Result{
+		Out: fmt.Appendf(nil, "%x  /usr/local/bin/mise\n", sha256.Sum256([]byte("mise"))),
 	}
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")

@@ -258,10 +258,11 @@ snapshots, the quotas and that volume are in [the storage page](storage.md).
 
 ## A guest's setup
 
-After its start, `state/incus-guests` sets each guest up. It pushes `/usr/local/bin/ws`, and the
-guest's own values to `/etc/ws/values.yml` where the host holds a file, root's and mode 600. Then
-it pushes the `.pub` of the guest's signing key to `/root/.ssh/ws-sign.pub`, root's and 644 ([The
-link to the agent](handles.md#the-link-to-the-agent)). The file of the mirrors goes to the same
+After its start, `state/incus-guests` sets each guest up. It pushes `/usr/local/bin/ws` and
+`/usr/local/bin/mise`, which the host's setup holds at ws's pin, so the guest's setup downloads no
+mise. The guest's own values go to `/etc/ws/values.yml` where the host holds a file, root's and
+mode 600. Then it pushes the `.pub` of the guest's signing key to `/root/.ssh/ws-sign.pub`, root's
+and 644 ([The link to the agent](handles.md#the-link-to-the-agent)). The file of the mirrors goes to the same
 path as the host's. Each goes where the SHA-256 of the guest's copy differs. A push writes beside
 that copy, then moves over it, so a command in the guest never reads half a file. It then waits
 for the boot and for cloud-init, and asks the guest's own `ws ubuntu guest setup --plan`. Its exit
