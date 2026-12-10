@@ -4,6 +4,7 @@ package archive
 import (
 	"archive/tar"
 	"bufio"
+	"bytes"
 	"compress/gzip"
 	"errors"
 	"fmt"
@@ -13,28 +14,27 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/klauspost/compress/zstd"
 )
 
-// gzipMagic starts every gzip stream.
-var gzipMagic = []byte{0x1f, 0x8b}
+// gzipMagic starts every gzip stream, and zstdMagic every zstd frame.
+var (
+	gzipMagic = []byte{0x1f, 0x8b}
+	zstdMagic = []byte{0x28, 0xb5, 0x2f, 0xfd}
+)
 
-// Extract extracts a tar archive, gzip-compressed or plain, into root. It drops the first strip
-// components of each name, such as the one directory that a release tarball holds, and skips an
-// entry that has no more. It writes through root alone, so no entry leaves it, and refuses a link
+// Extract extracts a tar archive, gzip- or zstd-compressed or plain, into root. It drops the first
+// strip components of each name, such as the one directory that a release tarball holds, and skips
+// an entry that has no more. It writes through root alone, so no entry leaves it, and refuses a link
 // that leads out of it. It handles directories, files, symlinks and hard links, and fails on any
 // other entry.
 func Extract(r io.Reader, root *os.Root, strip int) error {
-	br := bufio.NewReader(r)
-	if head, err := br.Peek(len(gzipMagic)); err == nil && string(head) == string(gzipMagic) {
-		zr, err := gzip.NewReader(br)
-		if err != nil {
-			return err
-		}
-		defer func() { _ = zr.Close() }() // a read only stream
-		r = zr
-	} else {
-		r = br
+	r, done, err := decompressed(r)
+	if err != nil {
+		return err
 	}
+	defer done()
 	tr := tar.NewReader(r)
 	for {
 		hdr, err := tr.Next()
@@ -48,6 +48,28 @@ func Extract(r io.Reader, root *os.Root, strip int) error {
 			return fmt.Errorf("%s: %w", hdr.Name, err)
 		}
 	}
+}
+
+// decompressed returns the tar stream of r: through gzip or zstd where r starts with the magic of
+// either, else r unchanged. done frees the decoder.
+func decompressed(r io.Reader) (tarStream io.Reader, done func(), err error) {
+	br := bufio.NewReader(r)
+	head, _ := br.Peek(len(zstdMagic)) // a short stream is plain, and tar's read fails it
+	switch {
+	case bytes.HasPrefix(head, gzipMagic):
+		zr, err := gzip.NewReader(br)
+		if err != nil {
+			return nil, nil, err
+		}
+		return zr, func() { _ = zr.Close() }, nil // a read only stream
+	case bytes.HasPrefix(head, zstdMagic):
+		zr, err := zstd.NewReader(br)
+		if err != nil {
+			return nil, nil, err
+		}
+		return zr, zr.Close, nil
+	}
+	return br, func() {}, nil
 }
 
 // stripped returns the name without its first strip components, and whether any are left.
