@@ -25,7 +25,7 @@ with the server, and loads no file of the server's.
   change it, or a directory on its way, `/opt` and `/usr/local/share` included. A
   `[bootstrap.plugins]` entry would install the plugin again on every run, with a warning. A
   plugin that mise does not load drops every unit with mise's warning alone, as no hook runs.
-- `/usr/local/bin/mise` is the pinned mise, checked by its SHA-256.
+- `/usr/local/bin/mise` is the pinned mise, from the release's `.tar.zst` checked by its SHA-256.
 - `/etc/mise/miserc.toml` names the env `macos` as the set `ws`, which loads `mise.macos.toml` and the
   fragments. `/etc/mise/config.toml` trusts the tree, so that a run by hand needs no `mise trust`.
 - mise runs as the user, and the plugin runs `/usr/local/bin/ws`. The Mac's `ws unit` refuses
