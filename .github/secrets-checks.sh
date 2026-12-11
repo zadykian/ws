@@ -70,7 +70,7 @@ must "the run leaves nothing to do" task --plan
 
 # mise's setting locked comes from the tree's mise.toml. MISE_LOCKED=0 turns it off, and the task
 # then refuses before it touches the clone.
-refusal "a run with locked off is refused" 'ws ubuntu host setup --secrets' MISE_LOCKED=0
+refusal "a run with locked off is refused" 'unset MISE_LOCKED' MISE_LOCKED=0
 touch /var/lib/ws/secrets/fnox.local.toml
 refusal "a file of the clone's own is refused" 'holds changes of its own'
 rm /var/lib/ws/secrets/fnox.local.toml

@@ -87,7 +87,7 @@ func TestTaskRefusesARunWhereMisesLockedSettingIsNotTrue(t *testing.T) {
 		f := newFixture(t)
 		f.env["FAKE_LOCKED"] = answer
 		code, out := f.run()
-		f.refused(code, out, runLine)
+		f.refused(code, out, "unset MISE_LOCKED")
 		if _, err := os.Lstat(f.clone()); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("a run with locked %q made the clone: %v", answer, err)
 		}
