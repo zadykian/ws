@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs the host job's fork cases in order (.github/workflows/host-forks.md#the-fork-cases). Each
+# Runs the host job's fork cases in order (.github/workflows/README.md#the-fork-cases). Each
 # takes the host as the one before left it. The first that fails stops the rest, and prints the
 # service's journal since the case began, as the service names a failure of its own there alone.
 set -euo pipefail

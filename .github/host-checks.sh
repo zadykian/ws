@@ -1,7 +1,7 @@
 #!/bin/bash
-# The host job's cases on the host (.github/workflows/host.md), as root, with .tools/install-build's
-# ws in /usr/local/bin and the tree in /opt/ws. A must case fails the job, and a try case, which
-# waits on a service outside the runner, warns alone (case-checks.sh).
+# The host job's cases on the host, as root (.github/workflows/README.md#the-host-job). Its ws is
+# .tools/install-build's, in /usr/local/bin, and its tree is /opt/ws. A must case fails the job,
+# and a try case, which waits on a service outside the runner, warns alone (case-checks.sh).
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a

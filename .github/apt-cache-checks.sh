@@ -1,6 +1,6 @@
 #!/bin/bash
 # The host job's cases of the host's apt cache, as root on the host, after its first setup
-# (.github/workflows/host.md).
+# (.github/workflows/README.md#the-host-job).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

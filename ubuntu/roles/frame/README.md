@@ -134,4 +134,4 @@ run fail where mise's plan lacks a unit of the specs.
 
 - [kind](../../../engine/core/kind/README.md): the units and their kinds.
 - [The Mac's frame](../../../macos/roles/frame/README.md): the same frame on the Mac.
-- [The host job](../../../.github/workflows/host.md): CI's runs of both sides.
+- [The host job](../../../.github/workflows/README.md#the-host-job): CI's runs of both sides.

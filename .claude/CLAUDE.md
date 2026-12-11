@@ -59,7 +59,7 @@ LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//'
 Each rule links where the repository gives its reason: a doc, a comment or a CI job.
 
 - `mise bootstrap`, each `setup` and `install.sh` set up the machine that runs them. CI runs them
-  on its runners ([The host job](../.github/workflows/host.md)).
+  on its runners ([The host job](../.github/workflows/README.md#the-host-job)).
 - A second run changes nothing. CI's `host` job fails where `ws ubuntu host setup --plan` does not
   exit 0 after a run ([host-checks.sh](../.github/host-checks.sh)). `client` fails on the same of
   `ws macos setup --plan`, and on a sudo in its second run

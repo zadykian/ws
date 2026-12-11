@@ -1,7 +1,7 @@
 #!/bin/bash
 # The host job's cases of the secrets task's refusals and plan, as root on the host
-# (.github/workflows/host.md). secrets-key-checks.sh runs them with its work and seed. Output goes to
-# the work's out for its leak check, and a new value to its values.
+# (.github/workflows/README.md#the-host-job). secrets-key-checks.sh runs them with its work and
+# seed. Output goes to the work's out for its leak check, and a new value to its values.
 set -euo pipefail
 
 work=$1

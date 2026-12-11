@@ -72,5 +72,5 @@ with no static lease on the router. It announces its addresses alone, and no ser
 
 - [devtools](../devtools/README.md) and [tailscale](../tailscale/README.md): the other origins
   that unattended-upgrades installs.
-- [The host job](../../../.github/workflows/host.md): CI's checks of the move to the PPA's git.
+- [The host job](../../../.github/workflows/README.md#the-host-job): CI's checks of the move to the PPA's git.
 - [The frame](../frame/README.md): how a role's mise files and units run.
