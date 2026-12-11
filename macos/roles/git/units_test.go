@@ -17,7 +17,8 @@ import (
 // misesGh is where mise installs the tree's gh.
 const misesGh = "/Users/v/.local/share/mise/installs/gh/2.104.0/gh_2.104.0_macOS_arm64/bin/gh"
 
-// The run state's lines of gh: its check, which runs as the user, and its command, which runs as root.
+// The run state's lines of gh: its check, which runs as the user, and its command, which runs as
+// root.
 const (
 	ghCheck = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c cmp -s \"$1\" " +
 		"/usr/local/bin/gh && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/gh)\" = 0:0:755 ] sh " + misesGh
@@ -65,7 +66,6 @@ func apply(t *testing.T, units []kind.Unit) {
 	}
 }
 
-// exitOne is the error of a command that exits 1.
 func exitOne() error {
 	return exec.Command("sh", "-c", "exit 1").Run()
 }
