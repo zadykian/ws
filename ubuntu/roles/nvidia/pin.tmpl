@@ -4,5 +4,5 @@ Package: nvidia-utils-595-server libnvidia-compute-595-server nvidia-kernel-comm
 Pin: version {{ . }}-*
 Pin-Priority: 1001
 {{- else -}}
-{{ fail "WS_NVIDIA_GPU is on, but the kernel loads no nvidia module: the host's GPU must be set up and its reboot done first" }}
+{{ fail "WS_NVIDIA_GPU is on, but the kernel loads no nvidia module: set up the host's GPU, then reboot the host" }}
 {{- end }}
