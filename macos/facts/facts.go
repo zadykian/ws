@@ -71,7 +71,7 @@ type Server struct {
 }
 
 // Read reads the facts from the environment and the values' files. It reads
-// each server's file in servers/ of WS_VALUES or /etc/ws. A refusal of one, or a config that ssh
+// each server's file in WS_SERVERS or /etc/ws/servers. A refusal of one, or a config that ssh
 // refuses, fails the read, and mise stops before a change. A Mac with no server yet reads none.
 func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd string) (Mac, error) {
 	f := Mac{User: getenv("USER"), Home: getenv("HOME")}
@@ -79,7 +79,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 		return Mac{}, fmt.Errorf("USER %q and HOME %q name no user: run it from the user's own shell", f.User, f.Home)
 	}
 	f.VM = vm.Present(ctx, m)
-	fleet := values.ReadFleet(m, values.Dir(getenv, pwd))
+	fleet := values.ReadFleet(m, values.ServersDir(getenv, pwd))
 	var err error
 	if f.Servers, err = serversOf(fleet); err != nil {
 		return Mac{}, err
@@ -94,7 +94,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	return f, nil
 }
 
-// Servers reads each server's file in servers/ of dir, by name. It runs the whole check of the
+// Servers reads each server's file in dir, the servers' directory, by name. It runs the whole check of the
 // values: a bad value, a bad name or a clash between two servers fails it, naming each server it
 // refuses. A Mac with no server yet has none.
 func Servers(m effect.Machine, dir string) ([]Server, error) {
@@ -122,7 +122,7 @@ func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
 		h := sshcfg.Host{Name: s.Name, Fallback: s.Name + ".local", Port: 22}
 		if s.Target == "cloud" {
 			h.Fallback = s.Remote
-			h.Port, _ = strconv.Atoi(s.RemotePort)
+			h.Port, _ = strconv.Atoi(s.RemoteSSHPort)
 		}
 		if n, ok := tailnet.Host(s.Name); ok {
 			h.Tailnet = n.Addr

@@ -10,19 +10,19 @@ func TestPairs(t *testing.T) {
 		return Text("WS_IKEWARD_DNS", dns, "WS_IKEWARD_DOMAINS", domains, "WS_IKEWARD_FLOORS", floors)
 	}
 	tests := []struct{ name, text, want string }{
-		{"port alone", Text("WS_REMOTE_PORT", "22"), "WS_REMOTE_PORT needs WS_REMOTE"},
-		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_PORT"},
-		{"cloud ok", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b", "WS_REMOTE_PORT", "22"), ""},
+		{"port alone", Text("WS_REMOTE_SSH_PORT", "22"), "WS_REMOTE_SSH_PORT needs WS_REMOTE"},
+		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_SSH_PORT"},
+		{"cloud ok", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b", "WS_REMOTE_SSH_PORT", "22"), ""},
 		{"cloud with a cable", Text(
 			"WS_TARGET", "cloud",
 			"WS_REMOTE", "a.b",
-			"WS_REMOTE_PORT", "22",
+			"WS_REMOTE_SSH_PORT", "22",
 			"WS_CABLE_INTERFACE", "en1",
 		), "has another target's key: WS_CABLE_INTERFACE (macos"},
 		{"lan with a remote", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b"),
 			"has another target's key: WS_REMOTE (macos"},
-		{"lan with a remote and its port", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b", "WS_REMOTE_PORT", "22"),
-			"has another target's key: WS_REMOTE WS_REMOTE_PORT (macos"},
+		{"lan with a remote and its port", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b", "WS_REMOTE_SSH_PORT", "22"),
+			"has another target's key: WS_REMOTE WS_REMOTE_SSH_PORT (macos"},
 		{"ikeward set", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
 			"WS_IKEWARD_FLOORS", "10.20.0.0/16"), ""},
 		{"ikeward dns alone", Text("WS_IKEWARD_DNS", "10.20.0.53"),

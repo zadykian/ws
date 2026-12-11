@@ -31,9 +31,9 @@ The rules a change to the ws CLI keeps, each with its check or its reason
   ([the departure](../../macos/roles/ikeward/README.md#root-runs-the-users-files)).
 - No cgo: ws builds with `CGO_ENABLED=0`, and the race detector's cgo is the tests' alone
   ([Makefile](../../Makefile)).
-- `ws macos remove NAME` changes nothing on the server itself. A failure before the Mac's files
-  are taken away keeps the server whole
-  ([The secrets](../../macos/roles/secrets/README.md#ws-macos-remove)).
+- `ws macos servers remove NAME` changes nothing on the server itself. A failure before the Mac's
+  files are taken away keeps the server whole
+  ([The secrets](../../macos/roles/secrets/README.md#ws-macos-servers-remove)).
 - `ws macos secrets` changes the secrets' repository by a pull request from a temporary clone,
   never a push to `main`. A value, an age identity's secret or the backup's line never enters an
   argument, a file or an error

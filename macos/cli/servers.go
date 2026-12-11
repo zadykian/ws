@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"path"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -13,10 +12,16 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// newServersCmd returns ws macos servers.
+// newServersCmd returns ws macos servers, the group that lists and removes the Mac's servers.
 func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
+	return enginecli.Group("servers", "list and remove the Mac's servers",
+		newServersListCmd(p, server), newRemoveCmd(p, server))
+}
+
+// newServersListCmd returns ws macos servers list.
+func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
-		Use:   "servers",
+		Use:   "list",
 		Short: "list the Mac's servers with their target, slot and tailnet link",
 		Long: "It lists each server of servers/: its target, its slot, and its link on the tailnet, which is " +
 			"offline, direct or relayed. A server whose file ws refuses shows - and its errors " +
@@ -25,15 +30,15 @@ func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {
-				return errors.New("servers lists every server: leave out --server")
+				return errors.New("servers list lists every server: leave out --server")
 			}
-			dir := values.Dir(p.Getenv, p.Pwd)
+			dir := values.ServersDir(p.Getenv, p.Pwd)
 			fleet := values.ReadFleet(p.Machine, dir)
 			if fleet.NamesErr != nil {
 				return fleet.NamesErr
 			}
 			if len(fleet.Servers) == 0 {
-				return fmt.Errorf("no server in %s: write NAME/values.yml there, as macos/README.md says", path.Join(dir, "servers"))
+				return fmt.Errorf("no server in %s: write NAME/values.yml there, as macos/README.md says", dir)
 			}
 			var refused []error
 			tailnet := tailscale.Read(c.Context(), p.Machine)

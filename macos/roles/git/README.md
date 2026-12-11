@@ -17,7 +17,7 @@ guest's, whose author is the App's bot, which the Mac's config lacks.
   email in `git verify-commit`. It comes after `state.ssh-sign-key` ([ssh on the
   Mac](../ssh/README.md#the-keys)), and reads the key's `.pub` as the user by the spec's
   `ssh_pub`. Before the `.pub` exists it holds the header alone.
-- `file.git-keygen` writes `/etc/ws/ssh-keygen`, 755.
+- `file.git-keygen` writes `/etc/ws/agent-ssh-keygen`, 755.
 - `state.gh` copies gh into `/usr/local/bin`, root's and 755.
 
 The files in `/etc/ws` are root's and 644, as on ws, bar the script's 755. A unit writes them
@@ -39,7 +39,7 @@ tool.
 
 git signs with `~/.ssh/ws-sign`, the key that seward makes ([The keys](../ssh/README.md#the-keys)),
 and names its `.pub`, `~/.ssh/ws-sign.pub`, as `user.signingkey`. No value names it, and the facts
-read none: the key comes after them, from a unit. git then signs through `/etc/ws/ssh-keygen`,
+read none: the key comes after them, from a unit. git then signs through `/etc/ws/agent-ssh-keygen`,
 which gives `ssh-keygen` seward's agent, `~/.ssh/seward.sock`, so that a terminal, an editor and
 other apps sign alike, whatever `SSH_AUTH_SOCK` names. On a real Mac the key never leaves the
 Secure Enclave, and signs only while the Mac is unlocked. A virtual machine holds the key as a

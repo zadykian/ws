@@ -225,8 +225,9 @@ the host serves, and the VPN's guest the one whose values hold `WS_IKEWARD_VIA_H
     linux-x64,linux-arm64`, then `git diff --exit-code ubuntu/host/mise/mise.host.lock` exits 0.
 67. `ws macos secrets add HOST` against a host before its first setup says to run
     `ws ubuntu host setup` there first, and against a host that is down gives ssh's failure.
-    `ws macos remove HOST` with the host down prints its `By hand:` line and changes no secret. A
-    remove of a host that answers drops its secrets key and its deploy key on the secrets' repository.
+    `ws macos servers remove HOST` with the host down prints its `By hand:` line and changes no
+    secret. A remove of a host that answers drops its secrets key and its deploy key on the secrets'
+    repository.
 68. The VPN's guest: `ufw status` holds no route rule out `ikeward0`. In the guest, `resolvectl
     domain` shows `~.` on eth0, and `networkctl status eth0` names `10-netplan-eth0.network`. Check
     16 passes with `ws-egress-vpn`'s prefixes.
@@ -253,7 +254,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_IKEWARD_VIA_H
 ## The router's port
 
 73. The runbook's two ways for a home router ran on no router. With either, the Mac on another
-    network, such as a phone's, shows the host's link as `direct` in `ws macos servers`, once
+    network, such as a phone's, shows the host's link as `direct` in `ws macos servers list`, once
     `ssh NAME true` has sent to it. With NAT-PMP, `tailscale netcheck` on the host names
     `NAT-PMP` in its `PortMapping` line.
 

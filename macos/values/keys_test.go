@@ -35,7 +35,7 @@ func TestKeys(t *testing.T) {
 		{"WS_SLOT", "-1", false},
 		{"WS_SLOT", "+1", false},
 		{"WS_REMOTE", "vm.example.com", true},
-		{"WS_REMOTE_PORT", "22", true},
+		{"WS_REMOTE_SSH_PORT", "22", true},
 		{"WS_IKEWARD_DNS", "10.20.0.53", true},
 		{"WS_IKEWARD_DNS", "10.20.0.53/32", false},
 		{"WS_IKEWARD_DNS", "corp.test", false},

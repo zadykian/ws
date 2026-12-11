@@ -120,7 +120,7 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 		if err := setup.CheckInstalled(c.Context(), p.Machine, p.Version); err != nil {
 			return err
 		}
-		if err := values.Check(p.Machine, values.Dir(p.Getenv, p.Pwd)); err != nil {
+		if err := values.Check(p.Machine, values.ServersDir(p.Getenv, p.Pwd)); err != nil {
 			return err
 		}
 		term := effect.NewTerminal(c.ErrOrStderr())

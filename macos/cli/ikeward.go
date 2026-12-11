@@ -113,7 +113,7 @@ func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun 
 // ikewardServer returns the server that server names, or else the one whose file holds ikeward's
 // keys, with its values. It refuses a server whose values are refused or hold no keys.
 func ikewardServer(p enginecli.Env, server string) (values.Server, error) {
-	dir := values.Dir(p.Getenv, p.Pwd)
+	dir := values.ServersDir(p.Getenv, p.Pwd)
 	fleet := values.ReadFleet(p.Machine, dir)
 	name := server
 	if name == "" {

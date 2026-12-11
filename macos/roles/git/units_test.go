@@ -32,7 +32,7 @@ func macUnits(t *testing.T, m *effecttest.Machine, texts git.Texts) []kind.Unit 
 	fsys := fstest.MapFS{"ssh/units.toml.tmpl": &fstest.MapFile{Data: []byte(
 		"[state.ssh-sign-key.run]\nuser = \"v\"\ncreates = [\"/\"]\ncommand = [\"true\"]\n")}}
 	for _, name := range []string{"units.toml.tmpl", "files/gitconfig.tmpl", "files/allowed_signers.tmpl",
-		"files/ssh-keygen.tmpl"} {
+		"files/agent-ssh-keygen.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -89,7 +89,7 @@ func TestGitUnitsWriteTheFilesAndTheInclude(t *testing.T) {
 	apply(t, units)
 	signers := file.Header("#") + "\nme@zadykian.dev " + signingKey + "\n"
 	for path, want := range map[string]string{"/etc/ws/gitconfig": texts.Config, "/etc/ws/allowed_signers": signers,
-		"/etc/ws/ssh-keygen": texts.Keygen, "/Users/v/.gitconfig": "[include]\n\tpath = /etc/ws/gitconfig\n"} {
+		"/etc/ws/agent-ssh-keygen": texts.Keygen, "/Users/v/.gitconfig": "[include]\n\tpath = /etc/ws/gitconfig\n"} {
 		if got := string(m.Files[path]); got != want {
 			t.Errorf("%s = %q, want %q", path, got, want)
 		}
@@ -128,8 +128,8 @@ func TestGitKeygenIsExecutable(t *testing.T) {
 	m.Results["/ws macos git included"] = effecttest.Result{}
 	m.Results[ghCheck] = effecttest.Result{}
 	apply(t, macUnits(t, m, git.Texts{Config: "[gpg]\n", Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n"}))
-	if m.Modes["/etc/ws/ssh-keygen"]&0o777 != 0o755 {
-		t.Errorf("the script's mode = %v, want 0755", m.Modes["/etc/ws/ssh-keygen"])
+	if m.Modes["/etc/ws/agent-ssh-keygen"]&0o777 != 0o755 {
+		t.Errorf("the script's mode = %v, want 0755", m.Modes["/etc/ws/agent-ssh-keygen"])
 	}
 }
 

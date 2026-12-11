@@ -17,12 +17,12 @@ Four cases of the `client` job work on a second server:
   Lab`, a bad name, must stop it too. `--server ws` must go on as with one server. The case's trap
   removes lab's directory.
 - `client/90-clash.sh` makes the files `lab` and `box`, which clash with ws's or each other's. The
-  bootstrap's plan must refuse each with its reason, and name `ws macos remove lab` beside it. Lab
-  gets a LAN host's `WS_REMOTE` too, which the plan must refuse.
+  bootstrap's plan must refuse each with its reason, and name `ws macos servers remove lab` beside
+  it. Lab gets a LAN host's `WS_REMOTE` too, which the plan must refuse.
 - `client/92-second.sh` gives lab its file, at slot 1. `mise -C /opt/ws/macos bootstrap` must then
-  give lab a host of its own in ssh's file, and leave ws's. `ws macos servers` must list both, each
-  `offline` as the runner holds no tailnet. The plan after lab's first bootstrap and the plan after
-  the second must each exit 0. A second bootstrap must call no sudo.
+  give lab a host of its own in ssh's file, and leave ws's. `ws macos servers list` must list both,
+  each `offline` as the runner holds no tailnet. The plan after lab's first bootstrap and the plan
+  after the second must each exit 0. A second bootstrap must call no sudo.
 - `client/94-remove.sh` runs `remove lab`: its files, host and `known_hosts` line must go, and
   ws's stay. The runner has no fnox key file. So remove must print a line that names lab's secrets key
   and deploy key to drop by hand, before it asks lab by ssh. lab holds no keys of ikeward, so

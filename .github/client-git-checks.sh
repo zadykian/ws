@@ -7,7 +7,7 @@
 #
 # shellcheck disable=SC2154 # tmp, restores and the functions are 56-keys.sh's
 gitconfig=/etc/ws/gitconfig
-keygen=/etc/ws/ssh-keygen
+keygen=/etc/ws/agent-ssh-keygen
 signers=/etc/ws/allowed_signers
 tab=$(printf '\t')
 

@@ -65,7 +65,7 @@ func removeFixture() (enginecli.Env, *effecttest.Machine) {
 
 func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 	p, m := removeFixture()
-	status, stdout, stderr := runWs(p, "macos", "remove", "lab")
+	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if !strings.HasPrefix(stdout, "removed lab\n") {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want removed lab first", status, stdout, stderr)
 	}
@@ -84,7 +84,7 @@ func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 func TestRemoveKeepsTheServerWhereTheHostCannotBeForgotten(t *testing.T) {
 	p, m := removeFixture()
 	m.Results["ssh-keygen -R lab"] = effecttest.Result{Err: errors.New("exit 1")}
-	status, stdout, stderr := runWs(p, "macos", "remove", "lab")
+	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status == 0 || !strings.Contains(stderr, "cannot drop lab from /h/.ssh/known_hosts") {
 		t.Errorf("status = %d, stderr = %q; want the host's failure", status, stderr)
 	}
@@ -103,7 +103,7 @@ func TestRemoveLeavesAKnownHostsThatIsALink(t *testing.T) {
 	p, m := removeFixture()
 	m.Links["/h/.ssh/known_hosts"] = "/d/known_hosts"
 	m.Files["/d/known_hosts"] = []byte("lab ssh-ed25519 BBBB\n")
-	_, stdout, _ := runWs(p, "macos", "remove", "lab")
+	_, stdout, _ := runWs(p, "macos", "servers", "remove", "lab")
 	if want := "By hand: /h/.ssh/known_hosts is a link to /d/known_hosts: delete the lines of lab there\nremoved lab\n"; !strings.HasPrefix(stdout, want) {
 		t.Errorf("stdout = %q, want it to start with %q", stdout, want)
 	}
@@ -115,7 +115,7 @@ func TestRemoveLeavesAKnownHostsThatIsALink(t *testing.T) {
 func TestRemoveWithNoKnownHostsHasNoKeyToDrop(t *testing.T) {
 	p, m := removeFixture()
 	delete(m.Files, "/h/.ssh/known_hosts")
-	if _, stdout, _ := runWs(p, "macos", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
+	if _, stdout, _ := runWs(p, "macos", "servers", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
 		t.Errorf("stdout = %q; want removed lab", stdout)
 	}
 }
@@ -124,13 +124,13 @@ func TestRemoveWithNoKnownHostsHasNoKeyToDrop(t *testing.T) {
 // its failure says to run it again.
 func TestRemoveRunsTheBootstrap(t *testing.T) {
 	p, _ := removeFixture()
-	status, _, stderr := runWs(p, "macos", "remove", "lab")
+	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run it again to take lab's host off") {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
 	p, m := removeFixture()
 	m.Results[bootstrapLine] = effecttest.Result{}
-	if status, _, stderr := runWs(p, "macos", "remove", "lab"); status != 0 || !slices.Contains(m.Calls, "run mise -C /opt/ws/macos bootstrap --yes") {
+	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 || !slices.Contains(m.Calls, "run mise -C /opt/ws/macos bootstrap --yes") {
 		t.Errorf("status = %d, stderr = %q, calls %q; want 0, the bootstrap run", status, stderr, m.Calls)
 	}
 }
@@ -139,8 +139,8 @@ func TestRemoveRefusesWhereAServerThatStaysHasABadFile(t *testing.T) {
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/abc/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
 	m.Dirs["/etc/ws/servers/abc"] = 0o755
-	status, _, stderr := runWs(p, "macos", "remove", "lab")
-	if want := ": fix its file, or ws macos remove abc"; status != 1 || !strings.Contains(stderr, "server abc: ") ||
+	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
+	if want := ": fix its file, or ws macos servers remove abc"; status != 1 || !strings.Contains(stderr, "server abc: ") ||
 		!strings.Contains(stderr, want) {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
@@ -156,8 +156,8 @@ func TestRemoveRefusesWhereAServerThatStaysHasABadFile(t *testing.T) {
 func TestRemoveHintsAtNoRemovalThatItRefuses(t *testing.T) {
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
-	status, _, stderr := runWs(p, "macos", "remove", "lab")
-	if !strings.HasSuffix(strings.TrimSpace(stderr), ": fix its file, or ws macos remove ws") || status != 1 ||
+	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
+	if !strings.HasSuffix(strings.TrimSpace(stderr), ": fix its file, or ws macos servers remove ws") || status != 1 ||
 		!strings.Contains(stderr, "server ws: ") {
 		t.Errorf("status = %d, stderr = %q; want 1, ws's refusal and the hint to fix or remove it", status, stderr)
 	}
@@ -171,7 +171,7 @@ func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
 		m.Dirs["/etc/ws/servers/"+name] = 0o755
 	}
-	status, _, stderr := runWs(p, "macos", "remove", "lab")
+	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 1 || !strings.Contains(stderr, "server abc: ") || strings.Contains(stderr, "server def: ") {
 		t.Errorf("status = %d, stderr = %q; want 1 and abc's refusal alone", status, stderr)
 	}
@@ -181,7 +181,7 @@ func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
 func TestRemoveTakesAServerWhoseOwnFileIsRefused(t *testing.T) {
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
-	if _, stdout, stderr := runWs(p, "macos", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
+	if _, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
 		t.Errorf("stdout = %q, stderr = %q; want removed lab", stdout, stderr)
 	}
 }
@@ -191,7 +191,7 @@ func TestRemoveRefusesABadNameInServers(t *testing.T) {
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/Abc/values.yml"] = []byte(values.Text("WS_SLOT", "2"))
 	m.Dirs["/etc/ws/servers/Abc"] = 0o755
-	status, _, stderr := runWs(p, "macos", "remove", "lab")
+	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 1 || strings.Count(stderr, "not a server's name") != 1 || strings.Contains(stderr, "server ws") {
 		t.Errorf("status = %d, stderr = %q; want 1 and one refusal of the name alone", status, stderr)
 	}
@@ -202,7 +202,7 @@ func TestRemoveRefusesABadNameInServers(t *testing.T) {
 func TestRemoveTakesAServerThatClashesWithOneThatStays(t *testing.T) {
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
-	if _, stdout, stderr := runWs(p, "macos", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
+	if _, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
 		t.Errorf("stdout = %q, stderr = %q; want removed lab", stdout, stderr)
 	}
 }
@@ -215,7 +215,7 @@ func TestRemoveNamesTheCableOfTheGoneServer(t *testing.T) {
 		"WS_CABLE_INTERFACE", "eth1",
 		"WS_CABLE_SERVICE", "USB 10/100/1000 LAN",
 	))
-	_, stdout, _ := runWs(p, "macos", "remove", "lab")
+	_, stdout, _ := runWs(p, "macos", "servers", "remove", "lab")
 	if want := "By hand: the cable's service USB 10/100/1000 LAN keeps 10.77.0.2"; !strings.Contains(stdout, want) {
 		t.Errorf("stdout = %q; want it to hold %q", stdout, want)
 	}

@@ -116,7 +116,7 @@ func (h HostKeys) land(ctx context.Context, e edited, server, what string, label
 	}
 	_, err := e.clone.Land(ctx, h.Out, Change{Topic: "remove-" + strings.Join(labels, "-"),
 		Title: "chore: remove the " + what + " of " + values.List(labels),
-		Body:  "Removed by ws macos remove " + server + ".", Files: e.changed})
+		Body:  "Removed by ws macos servers remove " + server + ".", Files: e.changed})
 	return err
 }
 

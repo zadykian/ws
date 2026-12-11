@@ -10,7 +10,7 @@ import (
 // loadNamed returns the values of the server called name, as a command for one server reads them.
 func loadNamed(m effect.Machine, name string) (Conf, error) { return ReadFleet(m, dirPath).Load(name) }
 
-const dirPath = "/h/.config/ws"
+const dirPath = "/h/.config/ws/servers"
 
 func TestServerPathIsBelowTheDirectory(t *testing.T) {
 	if got, want := ServerPath(dirPath, "box"), "/h/.config/ws/servers/box/values.yml"; got != want {
@@ -24,13 +24,13 @@ func TestLoadReadsTheServersFile(t *testing.T) {
 	m.Files[server] = []byte(Text(
 		"WS_TARGET", "cloud",
 		"WS_REMOTE", "r.example",
-		"WS_REMOTE_PORT", "22",
+		"WS_REMOTE_SSH_PORT", "22",
 	))
 	c, err := loadNamed(m, FirstServer)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Target != "cloud" || c.Remote != "r.example" || c.RemotePort != "22" {
+	if c.Target != "cloud" || c.Remote != "r.example" || c.RemoteSSHPort != "22" {
 		t.Errorf("Load = %+v", c)
 	}
 }

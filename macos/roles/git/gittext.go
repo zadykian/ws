@@ -30,7 +30,7 @@ func wrapper(home string) string {
 }
 
 // keygen is the script that gives ssh-keygen seward's agent, which git signs through.
-const keygen = etcws.Dir + "/ssh-keygen"
+const keygen = etcws.Dir + "/agent-ssh-keygen"
 
 // Gh is the gh that git's credential command runs: the copy that git's unit keeps of mise's, in
 // /usr/local/bin, which every shell's PATH holds.

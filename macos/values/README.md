@@ -26,7 +26,7 @@ The file is YAML, `KEY: value` lines, one a line. The key is at the line's start
 right after it, and the value fits the line, in quotes where YAML needs them. Comments and blank
 lines stay. ws reads that form alone. A quoted key, a space before
 the colon, a flow map, a value wrapped over lines and a `---` marker are refused, with their line.
-`WS_VALUES` names the directory that holds `servers/`, `/etc/ws` if unset. Each key's
+`WS_SERVERS` names the servers' directory, `/etc/ws/servers` if unset. Each key's
 meaning is in [The servers' values](../README.md#the-servers-values).
 
 ## The check
@@ -35,12 +35,12 @@ meaning is in [The servers' values](../README.md#the-servers-values).
 missing key with its file, then exits 1. Where all pass, it prints one line. The frame's bootstrap
 runs it first ([The check of the values](../roles/frame/README.md#the-check-of-the-values)).
 
-The check, the facts, `ws macos servers`, `remove`, `secrets add`, `values print` and setup ask one
-read of every server's file. It works the clashes out once, and gives each server
-as accepted or refused, with its refusal. The check, the facts, setup and `remove` refuse on a bad
-server's file, `remove NAME` on any but NAME's. `values print` refuses its server for its own file,
-for a clash with another's good file. It never refuses for another's. `secrets add` refuses for
-the server's own file alone.
+The check, the facts, `ws macos servers list`, `servers remove`, `secrets add`, `values print` and
+setup ask one read of every server's file. It works the clashes out once, and gives each server as
+accepted or refused, with its refusal. The check, the facts, setup and `servers remove` refuse on a
+bad server's file, `servers remove NAME` on any but NAME's. `values print` refuses its server for
+its own file, for a clash with another's good file. It never refuses for another's. `secrets add`
+refuses for the server's own file alone.
 
 ## The server's name
 
@@ -86,16 +86,16 @@ takes what another's takes. Each refuses until one changes, in its own file's wo
 - `WS_CABLE_SERVICE`: a cable the other names. Leave it empty in all but one server's file: the
   cable reaches that server alone ([the cable](../README.md#the-cable)).
 - `WS_SLOT`: the other's slot, as each host's guests are the subnet of its slot.
-- `WS_REMOTE_PORT`: the other's, behind the same `WS_REMOTE`, in any case, as the router forwards a
-  port to one server.
+- `WS_REMOTE_SSH_PORT`: the other's, behind the same `WS_REMOTE`, in any case, as the router
+  forwards a port to one server.
 
 A file of another server that is refused fails the frame's check of the values first, then each
 unit that reads the servers' files, in a plan too. The error names the server and
-`ws macos remove NAME`.
+`ws macos servers remove NAME`.
 
 ## The servers
 
-`ws macos servers` lists each server by name, with its target, slot and tailnet link, as the
+`ws macos servers list` lists each server by name, with its target, slot and tailnet link, as the
 user:
 
 ```text
@@ -112,10 +112,10 @@ A server whose file ws refuses shows `-` for its target and slot. Its errors fol
 exit code 1. A bad name in `servers/` is refused first and alone, with no row. The command takes
 no `--server`.
 
-`ws macos remove NAME` takes a server off the Mac, as the user. It refuses the Mac's last
-server, as the bootstrap takes a Mac with none for a stray `WS_VALUES`. It
+`ws macos servers remove NAME` takes a server off the Mac, as the user. It refuses the Mac's last
+server, as the bootstrap takes a Mac with none for a stray `WS_SERVERS`. It
 takes no `--server`: the argument is the consent. It first takes NAME's host key out of the
-secrets ([The secrets](../roles/secrets/README.md#ws-macos-remove)), and stops with the
+secrets ([The secrets](../roles/secrets/README.md#ws-macos-servers-remove)), and stops with the
 server whole where that fails. `--skip-secrets` leaves the secrets, and prints the key to drop by
 hand. Where NAME's file holds ikeward's keys, it then takes ikeward's profile off, and stops so too
 where that fails ([The uninstall](../roles/ikeward/README.md#the-uninstall)). In a file that ws
@@ -135,7 +135,7 @@ cable's service keeps `10.77.0.2`. The server itself is not changed.
 the Mac's display, if any:
 
 - ssh reaches the machine at `NAME.local` ([ssh's hosts](../roles/ssh/README.md#sshs-hosts)). It
-  has no `WS_REMOTE` or `WS_REMOTE_PORT`: they are refused.
+  has no `WS_REMOTE` or `WS_REMOTE_SSH_PORT`: they are refused.
 - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE` set up the cable
   ([The cable](../README.md#the-cable)).
 
@@ -146,17 +146,17 @@ guests, as a machine on the LAN is ([The steps by hand](../../ubuntu/runbook.md#
 
 - The VM's root takes the Mac's key, and the VM holds no user but root: `disable_root: false` and
   `users: []` in its cloud-config, or `userdel -r` of the provider's user.
-- `WS_REMOTE` is the VM's name or address, and `WS_REMOTE_PORT` its SSH port. The target needs
+- `WS_REMOTE` is the VM's name or address, and `WS_REMOTE_SSH_PORT` its SSH port. The target needs
   both, and ssh's fallback is that name and port.
-- The provider's firewall must let in TCP `WS_REMOTE_PORT`.
+- The provider's firewall must let in TCP `WS_REMOTE_SSH_PORT`.
 - It has no cable: `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE` are refused.
 
 ## A move to another target
 
 To move the server's file to another target, set `WS_TARGET`, and remove every key of ws's ways:
-`WS_REMOTE`, `WS_REMOTE_PORT`, `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`. An old way would lead to
-the old machine still. The bootstrap refuses a key of another target's ways: `WS_REMOTE` and
-`WS_REMOTE_PORT` off a cloud VM, and `WS_CABLE_SERVICE` or `WS_CABLE_INTERFACE` on one. Then name
-the new target's ways. A new machine offers another host key, so run `ssh-keygen -R NAME` first,
-NAME the server's name. Then run the bootstrap on ws, as [its runbook](../../ubuntu/runbook.md)
-says, and `ws macos setup` again.
+`WS_REMOTE`, `WS_REMOTE_SSH_PORT`, `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`. An old way would
+lead to the old machine still. The bootstrap refuses a key of another target's ways: `WS_REMOTE`
+and `WS_REMOTE_SSH_PORT` off a cloud VM, and `WS_CABLE_SERVICE` or `WS_CABLE_INTERFACE` on one.
+Then name the new target's ways. A new machine offers another host key, so run
+`ssh-keygen -R NAME` first, NAME the server's name. Then run the bootstrap on ws, as
+[its runbook](../../ubuntu/runbook.md) says, and `ws macos setup` again.

@@ -36,5 +36,5 @@ func newCableCmd(p enginecli.Env) *cobra.Command {
 
 // serversOf reads each server's values, checked as the units' facts are.
 func serversOf(p enginecli.Env) ([]facts.Server, error) {
-	return facts.Servers(p.Machine, values.Dir(p.Getenv, p.Pwd))
+	return facts.Servers(p.Machine, values.ServersDir(p.Getenv, p.Pwd))
 }
