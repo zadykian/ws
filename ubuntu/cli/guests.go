@@ -79,10 +79,9 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "setup NAME",
 		Short: "push ws and the guest's values to a guest, and run its setup",
-		Long: "It pushes the host's ws and the guest's own values, /etc/ws/guests/NAME/values.yml where it exists, " +
-			"then runs ws ubuntu guest setup in the guest, whether its own plan finds a change or not. " +
-			"Where the host's ws names no release, it pushes the host's tree in /opt/ws too, where the guest's " +
-			"differs, and the setup runs it with --in-place. The guest must run.",
+		Long: "It pushes the host's ws and the guest's own values, then runs ws ubuntu guest setup there, " +
+			"whether its plan finds a change or not. Where the host's ws names no release, the host's tree in " +
+			"/opt/ws goes too, and the setup runs with --in-place. The guest must run.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			g, err := declared(p, args[0])
@@ -101,15 +100,9 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "delete a guest with its disk, its Docker and claude volumes and its snapshots, after asking",
-		Long: "It deletes the instance of a guest of ws's, which takes the profile ws, after it asks. The disk, " +
-			"its Docker volume, its claude volume, with claude's transcripts, memory and login, and the snapshots go with it. So do its agent's, its git proxy's and its apt cache's sockets, stopped and disabled, and the guest's directory of " +
-			"sockets on the host, with its line of " +
-			"tmpfiles's config. It refuses a guest that WS_INCUS_GUESTS still names, as the next " +
-			"run of the guests unit would launch it again, so take it out of the list first. The guest's forks go " +
-			"first, by the fork service, and the question names them and those that hold work. A fork that the guest makes " +
-			"after the question goes too, after the guest where it came as its forks went. Once the guest is gone, a " +
-			"rerun removes the forks it left, then its claude volume. It leaves the guest's " +
-			"values in /etc/ws/guests.",
+		Long: "Take the guest out of WS_INCUS_GUESTS first, as the next run would launch it again. The question " +
+			"names its forks, and those that hold work, which go first. Its disk, its Docker and claude volumes, " +
+			"with claude's transcripts and login, and its snapshots go for good, and its values in /etc/ws/guests stay.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			name := args[0]
