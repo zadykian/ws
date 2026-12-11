@@ -136,7 +136,7 @@ local list, and a staged secret where gitleaks is installed.
 from the secret `FORBIDDEN_WORDS`, and an issue's title and body. It fails on an empty secret, and
 `main` requires it.
 
-- It skips a pull request from a fork, and an issue that neither the owner nor `zadykian[bot]`
+- It skips a pull request from a fork, and an issue that neither the owner nor `ws-author[bot]`
   opened. A skipped job passes the required check.
 - Its log names where a word is, such as `body line N`, never the word, a path or a ref's name.
 

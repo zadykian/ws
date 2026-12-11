@@ -89,7 +89,7 @@ func TestACommitHasTheBotAsAuthorAndTheMaintainerAsCommitter(t *testing.T) {
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "identity")
 	got := r.git("log", "-1", "--format=%an <%ae>|%cn <%ce>")
-	if want := "zadykian[bot] <zadykian[bot]@users.noreply.github.com>|zadykian <me@zadykian.dev>\n"; got != want {
+	if want := "ws-author[bot] <366059182+ws-author[bot]@users.noreply.github.com>|zadykian <me@zadykian.dev>\n"; got != want {
 		t.Errorf("author|committer = %q, want %q", got, want)
 	}
 }

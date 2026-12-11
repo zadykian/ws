@@ -16,9 +16,10 @@ type Commits struct{ Author, Committer Identity }
 // Maintainer is the maintainer's own account.
 func Maintainer() Identity { return Identity{Name: "zadykian", Email: "me@zadykian.dev"} }
 
-// Bot is the GitHub App's bot, which GitHub links to the App.
+// Bot is the GitHub App's bot, which GitHub links to the App. Its address starts with the bot's
+// user ID, which GitHub links by, so a rename of the App leaves its commits linked.
 func Bot() Identity {
-	return Identity{Name: "zadykian[bot]", Email: "zadykian[bot]@users.noreply.github.com"}
+	return Identity{Name: "ws-author[bot]", Email: "366059182+ws-author[bot]@users.noreply.github.com"}
 }
 
 // Mac is who the Mac's commits name: the maintainer, as author and committer.

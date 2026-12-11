@@ -64,7 +64,7 @@ A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `ins
 
 Secrets are never in this repository. These stay by hand:
 
-- the GitHub App `zadykian`: install it on `@zadykian`'s account, on the repositories a guest may
+- the GitHub App `ws-author`: install it on `@zadykian`'s account, on the repositories a guest may
   reach and never on the secrets' repository. Set its private key as `WS_GITHUB_APP_PRIVATE_KEY`
   ([The secrets](macos/runbook.md#the-secrets));
 - each guest's signing key, in `@zadykian`'s settings on GitHub

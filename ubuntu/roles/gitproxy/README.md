@@ -42,7 +42,7 @@ the guest can open git's port, so git's socket takes git's routes alone.
 
 ### The App's token
 
-The git proxy mints an installation token of the GitHub App `zadykian` from the App's key, the
+The git proxy mints an installation token of the GitHub App `ws-author` from the App's key, the
 host's secret input `WS_GITHUB_APP_PRIVATE_KEY`. The token stays in memory, never on disk or in the
 journal.
 

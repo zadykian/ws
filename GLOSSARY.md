@@ -136,12 +136,12 @@ so GitHub verifies the commit
 _Avoid_: committer address, bot address
 
 **App's bot**:
-`zadykian[bot]`, the GitHub App's bot, each commit's author on ws. The Mac's config sets none
+`ws-author[bot]`, the GitHub App's bot, each commit's author on ws. The Mac's config sets none
 ([Signing](ubuntu/roles/git/README.md#signing)).
 _Avoid_: machine account
 
 **GitHub App**:
-The GitHub App `zadykian`, whose installation tokens ws's git and gh act by. Its private key is
+The GitHub App `ws-author`, whose installation tokens ws's git and gh act by. Its private key is
 the secret input `WS_GITHUB_APP_PRIVATE_KEY`, from which the host's git proxy mints a token
 ([gh](ubuntu/roles/devtools/README.md#gh)).
 _Avoid_: service account

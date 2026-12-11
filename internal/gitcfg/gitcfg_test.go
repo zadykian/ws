@@ -36,7 +36,7 @@ func TestSettingsIsTheSharedText(t *testing.T) {
 
 func TestEachSideNamesItsAuthorAndCommitter(t *testing.T) {
 	maintainer := gitcfg.Identity{Name: "zadykian", Email: "me@zadykian.dev"}
-	bot := gitcfg.Identity{Name: "zadykian[bot]", Email: "zadykian[bot]@users.noreply.github.com"}
+	bot := gitcfg.Identity{Name: "ws-author[bot]", Email: "366059182+ws-author[bot]@users.noreply.github.com"}
 	if got := gitcfg.Maintainer(); got != maintainer {
 		t.Errorf("Maintainer = %v, want %v", got, maintainer)
 	}
@@ -53,7 +53,7 @@ func TestEachSideNamesItsAuthorAndCommitter(t *testing.T) {
 	if want := "[user]\n\tname = \"zadykian\"\n\temail = me@zadykian.dev\n"; !strings.HasPrefix(got, want) {
 		t.Errorf("Settings of a guest = %q, want it to open with %q", got, want)
 	}
-	if want := "[author]\n\tname = \"zadykian[bot]\"\n\temail = zadykian[bot]@users.noreply.github.com\n"; !strings.Contains(got, want) {
+	if want := "[author]\n\tname = \"ws-author[bot]\"\n\temail = 366059182+ws-author[bot]@users.noreply.github.com\n"; !strings.Contains(got, want) {
 		t.Errorf("Settings of a guest = %q, want the bot as author: %q", got, want)
 	}
 }
