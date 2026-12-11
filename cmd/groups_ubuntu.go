@@ -11,10 +11,8 @@ import (
 	ubuntucli "github.com/zadykian/ws/ubuntu/cli"
 )
 
-// groups returns the command groups that exist on this system: ws ubuntu, ws unit and ws update, on
-// Linux. ws update ends in the setup of the machine's side, and runs as root.
-// It runs as root, which ws unit write checks, so the machine's root commands go without sudo: a
-// container has none.
+// groups returns Linux's command groups. ws runs as root there, which ws unit write checks, so
+// the machine's root commands go without sudo: a container has none.
 func groups(p cli.Env) []*cobra.Command {
 	p.Machine = serverMachine()
 	return []*cobra.Command{ubuntuCmd(p), unitCmd(p), cli.Update(p, true, ubuntucli.UpdateSetups())}

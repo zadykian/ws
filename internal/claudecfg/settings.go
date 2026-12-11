@@ -65,7 +65,6 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 	return []resource.Change{WriteFile{f, data, report(f.Path(), missing, added)}}, nil
 }
 
-// report names the keys added.
 func report(path string, created bool, added []string) string {
 	if created {
 		return "create " + path + " with: " + strings.Join(added, ", ")

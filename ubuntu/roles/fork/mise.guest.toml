@@ -1,5 +1,4 @@
-# fork's lines for every guest: nc, which a ProxyCommand runs in a fork to
-# reach its sshd.
+# fork's lines for every guest: nc, which a ProxyCommand runs in a fork to reach its sshd.
 [bootstrap.packages]
 "apt:netcat-openbsd" = "latest"
 

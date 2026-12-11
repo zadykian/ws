@@ -73,13 +73,14 @@ autoinstall:
     # host's.
     runcmd:
       # Root has each of the account's keys, and a host takes the Mac's alone. So this keeps the
-      # line of WS_SECURITY_MAC_KEY's fingerprint, by a file beside it and a rename. Where none
-      # matches, nothing changes, and the setup's guard names the keys. write_files ran before.
+      # line of the fingerprint WS_SECURITY_MAC_KEY_FINGERPRINT holds, by a file beside it and a
+      # rename. Where none matches, nothing changes, and the setup's guard names the keys.
+      # write_files ran before.
       - - sh
         - -ec
         - |
           values=/etc/ws/values.yml keys=/root/.ssh/authorized_keys
-          print=$(sed -n 's/^WS_SECURITY_MAC_KEY:[[:space:]]*//p' "$values" |
+          print=$(sed -n 's/^WS_SECURITY_MAC_KEY_FINGERPRINT:[[:space:]]*//p' "$values" |
               sed 's/[[:space:]#].*//' | tr -d "\"'")
           [ -n "$print" ] || exit 0
           umask 077

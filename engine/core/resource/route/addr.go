@@ -10,25 +10,25 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
-// Addr stops the run where Iface lacks the address Want, with its prefix length. The run cannot
+// Addr stops the run where Interface lacks the address Want, with its prefix length. The run cannot
 // move an interface's address, so it plans a change that fails with Hint. A missing interface
 // holds no address.
 type Addr struct {
-	Iface string
-	Want  netip.Prefix
-	Hint  string
+	Interface string
+	Want      netip.Prefix
+	Hint      string
 	// Held returns the interface's IPv4 addresses; nil reads the machine's, by Addrs.
 	Held func(iface string) ([]netip.Prefix, error)
 }
 
-// moves is the address that Iface would have to take.
+// moves is the address that Interface would have to take.
 type moves struct {
 	a     Addr
 	holds string
 }
 
 func (c moves) String() string {
-	return fmt.Sprintf("%s holds %s, not %s", c.a.Iface, c.holds, c.a.Want)
+	return fmt.Sprintf("%s holds %s, not %s", c.a.Interface, c.holds, c.a.Want)
 }
 
 // Apply fails: the run cannot move the address.
@@ -40,7 +40,7 @@ func (a Addr) Plan(context.Context) ([]resource.Change, error) {
 	if held == nil {
 		held = Addrs
 	}
-	got, err := held(a.Iface)
+	got, err := held(a.Interface)
 	if err != nil {
 		return nil, err
 	}

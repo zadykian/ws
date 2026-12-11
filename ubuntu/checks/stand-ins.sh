@@ -155,16 +155,16 @@ STUB
 # MARK, its marker file's text MARKER, the SHA-256 of its ws FORK_SHA and the address of its NIC
 # ADDR and its ACLs ACLS. Rex enters the labels of REENTERED, makes the session SESSION and lists
 # REX_OUT. A read of the forks' records prints those in SESSIONS. Where PROCS is set, pgrep matches
-# its pattern against the processes that it lists, else it exits as CLAUDE says.
-# Where CLAUDE_FOR is set, pgrep finds a claude on its first CLAUDE_FOR calls and none after, counted
-# in the file CLAUDE_COUNT. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no guest by
+# its pattern against the processes that it lists, else it exits as CLAUDE says. Where CLAUDE_FOR is
+# set, pgrep finds a claude on its first CLAUDE_FOR calls and none after, counted in the file
+# CLAUDE_COUNT. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no guest by
 # default. ws-forks.service's invocation is FORKS_RUN. A fork refuses a label that ends in a dash
 # and digits, the shape of a fork's name, as the service does.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
 # A fork's create refuses a label that ends in a dash and digits, as the service does.
-*"fork --name "*-[0-9]" -- "* | *"fork --name "*-[0-9][0-9]" -- "*)
+*"fork --label "*-[0-9]" -- "* | *"fork --label "*-[0-9][0-9]" -- "*)
     echo "the label ends in a dash and digits" >&2
     exit 64
     ;;

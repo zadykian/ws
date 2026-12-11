@@ -31,7 +31,8 @@ func TestAStartThatShowsNoRootTakesTheDeviceAgain(t *testing.T) {
 	}
 }
 
-// An instance that shows the root of each fork below it keeps its devices, and the host mounts none.
+// An instance that shows the root of each fork below it keeps its devices, and the host mounts
+// none.
 func TestAStartThatShowsTheRootsKeepsTheDevices(t *testing.T) {
 	all := tree3()[:3]
 	all[0].Devices["fork-7"] = shown("a-2")

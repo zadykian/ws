@@ -41,7 +41,8 @@ func (m OSMachine) Stream(ctx context.Context, spec effect.StreamSpec, name stri
 		return -1, commandError(cmd, err)
 	}
 	if stdin != nil {
-		// Wait waits for no read of Stdin, which a caller's stream may hold up past the command's end.
+		// Wait waits for no read of Stdin, which a caller's stream may hold up past the command's
+		// end.
 		go func() {
 			_, _ = io.Copy(stdin, spec.Stdin)
 			_ = stdin.Close()

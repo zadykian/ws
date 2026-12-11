@@ -45,8 +45,8 @@ func TestLocale(t *testing.T) {
 		m.Results["locale -a"] = effecttest.Result{Out: []byte(tt.avail)}
 		m.Results["locale-gen"] = effecttest.Result{}
 		g := resource.Group{Title: "Locale", Parts: []resource.Resource{Locale{M: m, Name: "en_US.UTF-8"}}}
-		// The fake's `locale -a` stays unchanged after locale-gen, so a run that generates fails its
-		// check that the second plan is empty.
+		// The fake's `locale -a` stays unchanged after locale-gen, so a run that generates fails
+		// its check that the second plan is empty.
 		_, err := step.Run(t.Context(), []step.Step{g}, &effecttest.Out{}, false)
 		if (err != nil) != tt.generates {
 			t.Errorf("%s: err = %v, want an error: %v", tt.name, err, tt.generates)

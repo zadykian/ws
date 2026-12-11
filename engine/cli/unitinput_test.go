@@ -31,7 +31,7 @@ func TestUnitReadTakesAnInputOfTheRun(t *testing.T) {
 		{map[string]string{"MISE_TASK_NAME": "other", "IN": "new"}, "file/a\tin-sync\n"},
 	} {
 		e, m := unitEnv(t, specs)
-		c.env["WS_UNITS"] = e.Getenv("WS_UNITS")
+		c.env["WS_ROLES"] = e.Getenv("WS_ROLES")
 		e = clitest.WithEnv(e, c.env)
 		m.Files["/etc/env"], m.Files["/etc/a"] = []byte("IN=old\n"), []byte("old\n")
 		side := cli.UnitSide{

@@ -24,16 +24,16 @@ const killGrace = 3 * time.Second
 
 // OSMachine is the Machine of the machine that ws runs on.
 type OSMachine struct {
-	// Sudo is the command that runs another as root. Nil means sudo; empty, for root itself, runs it bare.
+	// Sudo is the command that runs another as root. Nil means sudo; empty, for root itself, runs
+	// it bare.
 	Sudo []string
 	// Owner is the uid:gid that root files get. Empty means 0:0; tests set their own.
 	Owner string
 	// Stderr takes what RunShown, PassInput and Pass pass on. Nil means os.Stderr.
 	Stderr io.Writer
 	// Stdin is what Pass gives a command to read. Nil means os.Stdin, where sudo can ask for a
-	// password. With any Stdin, git and ssh get
-	// offTerminal, as they ask at /dev/tty, past their standard input, and a command's context ends
-	// it by SIGTERM before a kill.
+	// password. With any Stdin, git and ssh get offTerminal, as they ask at /dev/tty, past their
+	// standard input, and a command's context ends it by SIGTERM before a kill.
 	Stdin io.Reader
 	// UserReads reads root's files and their owner and mode as ws's own user, never through sudo,
 	// so that a read asks no password. A file the user may not read fails the read. The Mac's
@@ -177,9 +177,9 @@ func (m OSMachine) argv(root bool, name string, args []string) []string {
 	return append([]string{name}, args...)
 }
 
-// offTerminal makes git and ssh fail where they would ask, as a clone's ssh does of an unknown host.
-// An askpass that fails gives ssh an empty answer. A GIT_SSH_COMMAND with BatchMode would do the same,
-// but would replace a core.sshCommand.
+// offTerminal makes git and ssh fail where they would ask, as a clone's ssh does of an unknown
+// host. An askpass that fails gives ssh an empty answer. A GIT_SSH_COMMAND with BatchMode would do
+// the same, but would replace a core.sshCommand.
 var offTerminal = []string{"GIT_TERMINAL_PROMPT=0", "SSH_ASKPASS=false", "SSH_ASKPASS_REQUIRE=force"}
 
 // repoVars name a repository to git, as git rev-parse --local-env-vars lists them. A git before
@@ -205,8 +205,8 @@ func (m OSMachine) command(ctx context.Context, argv []string) *exec.Cmd {
 	cmd.Env = m.environ()
 	if m.Stdin != nil {
 		cmd.Env = withEnv(cmd.Env, offTerminal)
-		// A raw terminal sends the command's group no Ctrl-C, so ctx's end is all that reaches it. A
-		// kill would end sudo and leave its child, whose hold on a pipe holds up Wait.
+		// A raw terminal sends the command's group no Ctrl-C, so ctx's end is all that reaches it.
+		// A kill would end sudo and leave its child, whose hold on a pipe holds up Wait.
 		cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 		cmd.WaitDelay = killGrace
 	}

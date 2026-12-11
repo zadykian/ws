@@ -18,8 +18,8 @@ const removeOpBound = 30 * time.Minute
 // their stamps.
 const checkStopBound = guardLimit + stopLimit + 2*editLimit
 
-// removeOp is remove: a fork below the caller, and with Tree its own forks. The guard refuses a fork
-// with work unless Force, and refuses the whole call, so that it removes none.
+// removeOp is remove: a fork below the caller, and with Tree its own forks. The guard refuses a
+// fork with work unless Force, and refuses the whole call, so that it removes none.
 func removeOp() Operation {
 	op := Handle(wire.OpRemove, OnSubtree, func(a *wire.RemoveRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.RemoveRequest) (any, error) {
@@ -211,8 +211,8 @@ func (s *Service) recheck(ctx context.Context, n Node) Guard {
 	return kept(n.State)
 }
 
-// DescribeWork names each fork's work on one line: its repositories, their commits and their first
-// changed paths, or why the guard could not check it. guests remove's question shows it too.
+// DescribeWork names each fork's work on one line, or why the guard could not check it. guests
+// remove's question shows it too.
 func DescribeWork(work []wire.Work) string {
 	var forks []string
 	for _, w := range work {

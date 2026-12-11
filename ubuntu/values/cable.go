@@ -5,18 +5,16 @@ import (
 	"strings"
 )
 
-// check refuses a port that the role's netplan file could not hold, where a port is set. The file
-// quotes the port in YAML's double quotes. So check refuses each byte that would need an escape
-// there, with the others that JSON escapes. Without a port, nothing is checked, as the role writes
-// no file.
+// check refuses an interface's name that the role's netplan file could not hold. The file quotes it
+// in YAML's double quotes, so a byte that would need an escape there, or that JSON escapes, fails.
 func (c Cable) check() error {
-	if c.Port == "" {
+	if c.Interface == "" {
 		return nil
 	}
-	if strings.ContainsFunc(c.Port, func(r rune) bool {
+	if strings.ContainsFunc(c.Interface, func(r rune) bool {
 		return r <= ' ' || r == 0x7f || strings.ContainsRune("/\"\\<>&", r)
 	}) {
-		return fmt.Errorf("WS_CABLE_PORT %q is not an interface's name", c.Port)
+		return fmt.Errorf("WS_CABLE_INTERFACE %q is not an interface's name", c.Interface)
 	}
 	return nil
 }

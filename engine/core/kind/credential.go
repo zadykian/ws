@@ -33,7 +33,8 @@ func SealKey(m effect.Machine) string {
 // as SealedDir/NAME, NAME the unit's own.
 type credentialSpec struct {
 	base
-	// Envvar names the input, a variable that the side hides, as envvar's NAME does.
+	// Envvar names the input, a variable that the side hides, as envvar's NAME does. A credential
+	// takes it.
 	Envvar string `toml:"envvar"`
 	// Hint ends the error of a credential that does not open: the steps of its reset.
 	Hint string `toml:"hint"`

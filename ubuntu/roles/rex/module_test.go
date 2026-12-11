@@ -149,7 +149,7 @@ func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 	for _, want := range []string{
 		`name = "ws_forked_claude"`, `title = "New forked Claude session"`, `rex.bind("ctrl+cmd+n", "ws_forked_claude")`,
 		`"session.create"`, "initial_input", `"fork:"`, `"com.superlogical.terminal.shell"`, "foreground",
-		`"fork --name "`, `" -- ws ubuntu guest claude session; ws ubuntu guest fork remove "`, `" && rex block rename shell"`,
+		`"fork --label "`, `" -- ws ubuntu guest claude session; ws ubuntu guest fork remove "`, `" && rex block rename shell"`,
 		`name = "ws_reenter_forks"`, `title = "Re-enter the forked sessions"`, `rex.bind("ctrl+cmd+r", "ws_reenter_forks")`,
 		"return ws\n",
 	} {

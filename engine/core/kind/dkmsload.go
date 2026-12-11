@@ -15,10 +15,9 @@ import (
 // read as an option.
 var modprobeName = regexp.MustCompile(`^[a-z0-9_][a-z0-9_-]*$`)
 
-// dkmsModules unloads the modules that hold a dkms unit's device, and loads its own. With Secure
-// Boot on, the kernel refuses a module that DKMS built until DKMS's key is enrolled, by hand at the
-// console. The run says so and goes on. A refusal is marked in /run, which the reboot that enrolls
-// the key clears, so that the runs between plan no load.
+// dkmsModules unloads the modules that hold a dkms unit's device, and loads its own. A refusal
+// under Secure Boot is marked in /run, which the reboot that enrolls the key clears, so that the
+// runs between plan no load.
 type dkmsModules struct {
 	m      effect.Machine
 	out    effect.Out

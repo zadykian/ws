@@ -33,10 +33,10 @@ type Unit struct {
 	// Disabled stops the unit from starting at boot, and leaves it running. It excludes Enabled.
 	Disabled bool
 	Run      Run
-	// Reload makes a watched change reload a running unit, not restart it, as a reload handler does.
+	// Reload makes a watched change reload a running unit, not restart it.
 	Reload bool
-	// Watch restarts a running unit where any of these resources has a change to make, as a
-	// handler does. They come before the unit in the group.
+	// Watch restarts a running unit where any of these resources has a change to make. They come
+	// before the unit in the group.
 	Watch []resource.Resource
 }
 

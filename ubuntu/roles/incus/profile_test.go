@@ -102,7 +102,7 @@ func TestAProfileThatLostItsIsolationIsEdited(t *testing.T) {
 }
 
 // A guest's /dev/incus answers with its instance's config and devices, which no code of ws's
-// reads. A profile made before the key is edited, and Incus takes /dev/incus from a running guest.
+// reads. A profile that lacks the key is edited, and Incus takes /dev/incus from a running guest.
 func TestAProfileThatLeavesTheGuestAPIOnIsEdited(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[profileList] = effecttest.Result{Out: []byte(`[{"name":"ws","description":"` + profileDescription + `",

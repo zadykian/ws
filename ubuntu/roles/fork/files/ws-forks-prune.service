@@ -1,5 +1,4 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. Its timer runs
-# it daily: it removes the forks stopped past WS_FORKS keep that hold no work.
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
 [Unit]
 Description=Remove the forks stopped past WS_FORKS keep that hold no work
 After=ws-forks.service

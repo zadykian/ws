@@ -39,9 +39,8 @@ func hasUserInfo(repo string) bool {
 }
 
 // Clones clones each repository whose dest is missing, once: a clone is never pulled or reset, as
-// once made it belongs to the user. It runs git clone, not a module that asks the server where dest
-// is missing, so that a dry run lists each missing dest offline. It runs as the user, whose
-// ~/.gitconfig includes /etc/ws/gitconfig, which gives the tokens, in the user's home.
+// once made it belongs to the user. A dry run lists each missing dest offline. It runs as the user,
+// in the user's home, whose ~/.gitconfig includes /etc/ws/gitconfig and its routes.
 type Clones struct {
 	M      effect.Machine
 	A      account.Account

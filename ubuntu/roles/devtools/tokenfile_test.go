@@ -9,7 +9,7 @@ import (
 	"github.com/zadykian/ws/engine/core/step"
 )
 
-// tokenFile is the file of gh's token that mise wrote, which no input fills now.
+// tokenFile is the file of gh's token that mise wrote.
 const tokenFile = "/etc/ws/gh-token" //nolint:gosec // G101: a file's path, no credential
 
 // The run removes the file that ws wrote, and a second run plans nothing.

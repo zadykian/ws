@@ -19,7 +19,6 @@ type Console interface {
 	Resizes() (changes <-chan struct{}, stop func())
 }
 
-// stdinConsole is the Console of the standard input's file descriptor.
 type stdinConsole struct{ fd int }
 
 func (c stdinConsole) IsTerminal() bool { return term.IsTerminal(c.fd) }

@@ -19,14 +19,15 @@ import (
 )
 
 // The release of Ubuntu's cloud images that ws pins, by its version and its date. A newer release
-// is a new pin: its SHA-256 for each architecture, in image.go, and this date.
+// is a new pin: this date, and imageSHA256's sum for each architecture.
 const (
 	imageVersion = "26.04"
 	imageRelease = "20261108"
 )
 
 // imageFiles holds the templates of the image's metadata. The image holds no host key, no name of
-// its own and an empty netplan, so they write cloud-init's seed, which makes them on the first boot.
+// its own and an empty netplan, so they write cloud-init's seed, which makes them on the first
+// boot.
 //
 //go:embed files/image
 var imageFiles embed.FS

@@ -18,7 +18,7 @@ func semsOf(counts map[string]int) *Semaphores {
 	return s
 }
 
-// enter puts caller in the line of name, which WS_SEMAPHORES holds.
+// enter puts caller in the line of name, which WS_FORKS_SEMAPHORES holds.
 func enter(t *testing.T, s *Semaphores, name, caller string) *Lease {
 	l, err := s.Enter(name, caller)
 	if err != nil {
@@ -34,7 +34,6 @@ func holds(s *Semaphores, l *Lease) bool {
 	return s.Wait(ctx, l, func(string) {}) == nil
 }
 
-// callers returns the callers of the leases that holders or waiters list.
 func callers(hs []wire.Holder) []string {
 	out := []string{}
 	for _, h := range hs {

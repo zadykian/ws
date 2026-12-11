@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	// AuthFile is the file that holds acng's admin password. acng reads every *.conf of its
-	// directory in order, so this one follows the package's security.conf.
+	// AuthFile holds acng's admin password. acng reads each *.conf of its directory in order,
+	// and this name sorts after the package's security.conf.
 	AuthFile = "/etc/apt-cacher-ng/zzz_ws_auth.conf"
 	// Group is the group of the package's user, which reads AuthFile.
 	Group = "apt-cacher-ng"
@@ -28,9 +28,9 @@ const (
 	authHeader = "# Written by github.com/zadykian/ws, which keeps the password it drew here.\n"
 )
 
-// Password is the step that writes AuthFile once, with the password of acng's admin. No one logs in
-// with it: it shuts a client out of the report page, which expires and deletes the store, and the
-// daily expiry reads it. The step draws it on the machine. Only root and acng's group read it.
+// Password writes AuthFile once, with a password for acng's admin that it draws on the machine. No
+// one logs in with it: it shuts a client out of the report page, which can expire and delete the
+// store, and the daily expiry reads it.
 func Password(m effect.Machine, u effect.Units) resource.Group {
 	return resource.Group{Title: "apt-cacher-ng password", Parts: []resource.Resource{password{m, u}}}
 }
@@ -40,7 +40,6 @@ type password struct {
 	u effect.Units
 }
 
-// gid reads the group's id, which the package's postinst makes.
 func (p password) gid(ctx context.Context) (int, error) {
 	out, err := p.m.Run(ctx, "getent", "group", Group)
 	if err != nil {
@@ -71,7 +70,6 @@ func (c generate) Apply(context.Context) error {
 	return c.m.WriteAtomic(AuthFile, []byte(conf), effect.Attrs{UID: 0, GID: c.gid, Mode: 0o640})
 }
 
-// restart restarts acng, which reads AuthFile as it starts.
 type restart struct{ password }
 
 func (restart) String() string { return "restart " + Service + ", for the admin's password" }

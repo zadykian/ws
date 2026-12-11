@@ -18,7 +18,7 @@ const (
 )
 
 // Mirrors returns the cache's backends, each ending in a slash. They are the http mirrors of
-// SourcesFile, those of its mirror+file: sources, then Ubuntu's own for arch, Go's name of it. No
+// SourcesFile, those of its mirror+file: sources, then Ubuntu's own for arch, as Go names it. No
 // https mirror is among them, as apt asks no probe for one. The list is never empty: acng fails on
 // an empty one.
 func Mirrors(m effect.Machine, arch string) ([]string, error) {
@@ -66,7 +66,7 @@ func Mirrors(m effect.Machine, arch string) ([]string, error) {
 }
 
 // uriWords returns the words of the URIs field of each enabled stanza of a deb822 file that holds
-// binary packages, with the field's continuation lines, in their order. A blank line ends a stanza.
+// binary packages, with the field's continuation lines, in their order.
 func uriWords(deb822 string) []string {
 	var words []string
 	var uris []string

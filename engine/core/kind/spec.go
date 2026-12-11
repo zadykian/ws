@@ -14,12 +14,12 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
-// base holds the fields that every kind takes. Each kind embeds it, and Load alone reads it, so
-// that a field shared by all kinds is a field here and a line in Load.
+// base holds the fields that every kind takes. Each kind embeds it, and Load alone reads it.
 type base struct {
-	// After names the one unit, KIND/NAME, that this one waits on.
+	// After names the one unit, KIND/NAME, that this one waits on. An after that no spec holds,
+	// or a loop, fails the load.
 	After string `toml:"after"`
-	// When is the machine's facts that the unit needs; without them it plans nothing.
+	// When is the machine's facts that the unit needs; without them it plans nothing, and says why.
 	When when `toml:"when"`
 }
 

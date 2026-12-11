@@ -65,7 +65,8 @@ func TestHomeLinesRefusesALinkOnTheWay(t *testing.T) {
 	}
 }
 
-// linkHidden is a machine whose Stat misses the link at a path, as a link swapped in after the check.
+// linkHidden is a machine whose Stat misses the link at a path, as a link swapped in after the
+// check.
 type linkHidden struct {
 	*effecttest.Machine
 	at string

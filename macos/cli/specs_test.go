@@ -66,7 +66,7 @@ func macSpecNames(t *testing.T, f facts.Mac) []string {
 }
 
 // TestMacSpecsMatchMiseLines holds the Mac's lines and its specs together, as ws unit read
-// --whole checks on a Mac. A Mac with no server and one with two give the same units, as the
+// --whole-plan checks on a Mac. A Mac with no server and one with two give the same units, as the
 // lines do not follow the servers: a unit's spec loops over them within it.
 func TestMacSpecsMatchMiseLines(t *testing.T) {
 	want := macSpecNames(t, twoServerFacts())

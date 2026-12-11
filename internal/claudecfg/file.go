@@ -19,7 +19,7 @@ type File struct {
 	Pass func(ctx context.Context, stdin []byte, name string, args ...string) error
 }
 
-// Path is the file's path.
+// Path is the settings file's path.
 func (f File) Path() string { return f.Home + "/.claude/settings.json" }
 
 // Read returns the file's data, and whether the file is missing, which gives no data. It refuses a
@@ -48,15 +48,15 @@ type WriteFile struct {
 func (c WriteFile) String() string { return c.Report }
 
 // Apply writes through a link, as into a clone of dotfiles. A new file gets claude's mode, and an
-// existing one keeps its own. A missing ~/.claude is made at 0755.
+// existing one keeps its own. A missing ~/.claude is made.
 func (c WriteFile) Apply(ctx context.Context) error {
 	cmd := WriteCommand(c.F.Path(), len(c.Data))
 	return c.F.Pass(ctx, c.Data, cmd[0], cmd[1:]...)
 }
 
-// writeScript writes its stdin to a temp file beside the file that $1 names, then moves it over
-// where it took all $2 bytes. So a write cut short, or an input that ends early, leaves the old
-// file whole. It takes no flag of GNU's alone: the Mac runs it.
+// writeScript replaces the file that $1 names once its stdin gave all $2 bytes. A write cut short,
+// or an input that ends early, leaves the old file whole. It takes no flag of GNU's alone: the Mac
+// runs it.
 const writeScript = `umask 022
 f=$1 n=0
 while [ -L "$f" ]; do

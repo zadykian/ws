@@ -10,8 +10,8 @@ purged = "package"          # removed with its settings
 http = "http://127.0.0.1:PORT/"  # answers 200, waited for 30 times, 2 s apart
 ufw = { comment = "ws: NAME", rules = [{ action = "allow", proto = "udp", to_port = "53", dir = "in" }] }
 ufw = { comment = "ws: NAME", rules = [{ action = "allow", interface = "IN0", out = "OUT0", from = "CIDR" }] }
-routes = { pool = "CIDR", net = "CIDR", dev = "docker0", hint = "…" }  # refuses an overlap
-addr = { iface = "docker0", want = "CIDR", hint = "…" }                # refuses a missing address
+routes = { pool = "CIDR", net = "CIDR", interface = "docker0", hint = "…" }  # refuses an overlap
+addr = { interface = "docker0", want = "CIDR", hint = "…" }            # refuses a missing address
 run = { user = "USER", command = ["cmd"], creates = ["/path"] }        # or check = ["cmd"]
 run = { user = "root", command = ["cmd"], check = ["cmd"], prints = "masked" }
 reboot = { module = "name", package = "name", hint = "…" }             # notes a reboot that is due
@@ -26,8 +26,8 @@ swap = { size_mib = 1024, hint = "…" }                                 # /dev/
   routes what comes in on `interface` from `from` out by `out`, with `action` and no other field.
   `out = "any"` lets it out by any interface.
 - `routes` fails where a route of the moment overlaps `pool`, but for an on-link route of the main
-  table, or `net` on a device other than `dev`. `addr` fails where `iface` lacks `want`. Each error
-  ends with `hint`, as the run cannot mend either.
+  table, or `net` on a device other than `interface`. `addr` fails where `interface` lacks `want`.
+  Each error ends with `hint`, as the run cannot mend either.
 - `run` runs its command as `user`, with the system's `PATH`. On Linux `user` is root alone, which
   a spec of the server's names, and the command gets root's `HOME` in ws's env, without the
   caller's `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS`. No run reads root's session, and

@@ -28,13 +28,13 @@ var partFields = map[string]struct {
 	"absent":            {"absent = true\n", "absent service"},
 	"line":              {"line = \"x\"\n", "line"},
 	"has":               {"has = [\"/bin/true\"]\n", "line service"},
-	"ours":              {"ours = true\n", "absent service"},
+	"require_mark":      {"require_mark = true\n", "absent service"},
 	"backup":            {"backup = true\n", "service"},
 	"absent_when_empty": {"absent_when_empty = true\n", "service"},
 	"link":              {"link = \"/opt/x\"\n", "link"},
 	"line_at":           {"line_at = \"end\"\n", "line service"},
-	"mark":              {"ours = true\nmark = \"//\"\n", "absent service"},
-	"keep_foreign":      {"ours = true\nkeep_foreign = true\n", "absent service"},
+	"comment_sign":      {"require_mark = true\ncomment_sign = \"//\"\n", "absent service"},
+	"keep_foreign":      {"require_mark = true\nkeep_foreign = true\n", "absent service"},
 	"seed":              {"seed = true\n", "service"},
 }
 

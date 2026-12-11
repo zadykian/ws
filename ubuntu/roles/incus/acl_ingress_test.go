@@ -42,8 +42,8 @@ func TestAnIngressACLWithNoGuestsHoldsNoRule(t *testing.T) {
 	}
 }
 
-// A guest in the host's slot takes the tailnet's allow to both its addresses, and the host's allow to
-// its ssh.
+// A guest in the host's slot takes the tailnet's allow to both its addresses, and the host's allow
+// to its ssh.
 func TestAGuestInTheHostsSlotIsReachedByTheTailnetAndTheHostsSSH(t *testing.T) {
 	body := ingressBody(t, values.Incus{BridgeAddress: "10.100.0.1/24", Guests: []values.Guest{inSlot("lab", 10, 2)}})
 	for _, want := range []string{"source: 100.64.0.0/10", "source: 10.100.0.1\n", "destination: 10.100.0.10,10.99.2.10\n", "protocol: tcp", "destination_port: \"22\""} {

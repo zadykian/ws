@@ -10,19 +10,16 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// newCableCmd returns ws ubuntu host cable: the commands that the cable role's units run, on the
-// service manager's units u.
 func newCableCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("cable", "the cable role's check and reload, which its units run", newCableCheckCmd(p, u),
 		newCableReloadCmd(p, u))
 }
 
-// newCableCheckCmd returns ws ubuntu host cable check.
 func newCableCheckCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check [FILE]",
 		Short: "refuse a cable's port that is an uplink, and a netplan FILE that would not set it up alone",
-		Long: "It reads the values of " + hostVars + ". With no WS_CABLE_PORT there is no cable, and it passes. " +
+		Long: "It reads the values of " + hostVars + ". With no WS_CABLE_INTERFACE there is no cable, and it passes. " +
 			"It fails where the port is missing, carries a default route or holds a lease from DHCP, or where " +
 			"networkd does not run.\n\nWith FILE, the cable's new netplan file, it also merges " +
 			"FILE with netplan's other files in a scratch root, and fails where netplan refuses them or would hand " +
@@ -43,7 +40,6 @@ func newCableCheckCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	}
 }
 
-// newCableReloadCmd returns ws ubuntu host cable reload.
 func newCableReloadCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "reload",

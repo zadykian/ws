@@ -12,14 +12,13 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// checkLink refuses what a link cannot take. A link has no content, mode or group of its own, so
-// only its path, its target, after and when mean anything. Root owns it, as the account could
-// point a link of its own anywhere.
+// checkLink refuses what a link cannot take: it has no content, mode or group of its own. Root owns
+// it, as an account could point a link of its own anywhere.
 func (f filePart) checkLink() error {
 	switch {
 	case f.Template != "" || f.Source != "" || f.Absent || f.Line != "" || len(f.Has) > 0 ||
 		f.Secret || len(f.Check) > 0 || f.Mode != 0 || f.Group != "" ||
-		f.Ours || f.Backup || f.AbsentWhenEmpty || f.Seed:
+		f.RequireMark || f.Backup || f.AbsentWhenEmpty || f.Seed:
 		return errors.New("a link takes a path, a target, after and when alone")
 	case f.Owner != "" && f.Owner != "root":
 		return errors.New("a link is root's")
@@ -29,7 +28,7 @@ func (f filePart) checkLink() error {
 	return nil
 }
 
-// linked is the link's resources: its missing parents, root's at 0755, then the link itself.
+// linked is the link's resources: its missing parents, then the link itself.
 func (f filePart) linked(e Env) built {
 	link := file.Link{M: e.M, Path: f.Path, Target: f.Link}
 	return built{file: link, all: append(parents(e.M, f.Path), link),

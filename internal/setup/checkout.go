@@ -27,10 +27,9 @@ func ReleaseTag(version string) (string, error) {
 	return version, nil
 }
 
-// Checkout is the tree in Dir, at Tag of Repo and clean. A first run makes Dir an empty repository
-// and fetches into it, as a later run does. A change to the tree, and a file git does not track,
-// such as a trial's mise.local.toml that would load over the tag's tree, go. It plans nothing where the
-// tree is at the tag and clean. With InPlace it plans nothing: the tree runs as it stands.
+// Checkout is the tree in Dir, at Tag of Repo and clean. A run removes a change to the tree and an
+// untracked file: a trial's mise.local.toml would load over the tag's tree.
+// With InPlace it plans nothing: the tree runs as it stands.
 type Checkout struct {
 	M       effect.Machine
 	Dir     string
@@ -53,8 +52,8 @@ func (c checkOut) String() string {
 
 func (checkOut) Kind() step.ChangeKind { return step.Install }
 
-// Apply makes the repository where none stands. It fetches the tag, moves the tree to it and
-// cleans the tree. A step that fails leaves the tree for the next run, which fetches again.
+// Apply brings the tree to the tag. A step that fails leaves the tree for the next run, which
+// fetches again.
 func (c checkOut) Apply(ctx context.Context) error {
 	t := c.c
 	if c.fresh {
@@ -75,8 +74,8 @@ func (c checkOut) Apply(ctx context.Context) error {
 	return nil
 }
 
-// Plan reads the tree, and plans the checkout where the tree is missing, not at the tag or not
-// clean. A path that is no checkout fails, which the tree's owner removes by hand.
+// Plan plans the checkout where the tree is missing, not at the tag or not clean. A path that is
+// no checkout fails, which the tree's owner removes by hand.
 func (t Checkout) Plan(ctx context.Context) ([]resource.Change, error) {
 	if t.InPlace {
 		return nil, nil

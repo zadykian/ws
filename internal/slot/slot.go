@@ -1,6 +1,5 @@
-// Package slot gives the subnet of a host's slot, WS_SLOT. Slot N's subnet is 10.99.N.0/24, and it
-// holds the host's guests' addresses, each at its own last byte. The Mac's side and the server's
-// both read it.
+// Package slot gives the subnet of a host's slot, WS_SLOT, which holds the host's guests'
+// addresses. The Mac's side and the server's both read it.
 package slot
 
 import (

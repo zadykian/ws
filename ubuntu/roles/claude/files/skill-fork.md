@@ -29,7 +29,7 @@ Write the brief to a file: the goal, the files, the branch to push and the repor
 child sees nothing of this session. Then run it, with the brief as its input:
 
 ```sh
-fork --name N -- bash -lc 'claude -p --permission-mode auto' < BRIEF
+fork --label N -- bash -lc 'claude -p --permission-mode auto' < BRIEF
 ```
 
 Run it in the background, as a call that waits is bounded and `fork` ends its command where its
@@ -41,9 +41,9 @@ worktree's path there reads this machine's repository, as its `.git` names an ab
 other git command in a repository there: it runs that repository's config as root, which the child
 may have planted. Diff in a repository of your own.
 
-- `--name N` finds the fork again: the same command runs there, with its Docker and builds kept.
+- `--label N` finds the fork again: the same command runs there, with its Docker and builds kept.
 - `ws ubuntu guest fork list` shows the forks. `ws ubuntu guest fork exec N -- CMD` runs CMD in one,
-  in root's home. `fork --name N -- CMD` runs it in the current directory.
+  in root's home. `fork --label N -- CMD` runs it in the current directory.
 - `ws ubuntu guest fork remove N` removes a fork. It refuses one that holds work no remote has, and
   `--force` takes it.
 - A heavy suite, which many forks run at once, takes a host-wide slot:

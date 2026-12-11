@@ -50,7 +50,7 @@ func existing(dropped string) []byte {
 
 func TestAMissingEgressACLDropsThePrivateRangesAndAllowsTheRest(t *testing.T) {
 	body := created(t, privateAddrs)
-	// The ranges of the old outbound table, and Azure's platform address.
+	// The private, link-local, multicast and broadcast ranges, and Azure's platform address.
 	for _, r := range []string{"10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4", "255.255.255.255/32", "168.63.129.16/32"} {
 		if !strings.Contains(body, r) {
 			t.Errorf("the ACL lacks %s:\n%s", r, body)

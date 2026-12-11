@@ -17,7 +17,8 @@ import (
 
 var _ effect.Streams = local.OSMachine{}
 
-// stream runs the script under sh with stdin, and returns its exit code and what reached each stream.
+// stream runs the script under sh with stdin, and returns its exit code and what reached each
+// stream.
 func stream(ctx context.Context, spec effect.StreamSpec, script string) (int, string, string, error) {
 	var out, errs bytes.Buffer
 	spec.Stdout, spec.Stderr = &out, &errs

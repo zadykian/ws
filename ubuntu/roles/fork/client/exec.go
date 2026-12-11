@@ -83,7 +83,6 @@ type session struct {
 	ended   bool
 }
 
-// orDiscard is w, or a writer that drops its bytes where w is nil.
 func orDiscard(w io.Writer) io.Writer {
 	if w == nil {
 		return io.Discard
@@ -138,7 +137,6 @@ func (s *session) started() error {
 	return nil
 }
 
-// stdin sends the client's standard input as In frames, and InEnd at its end.
 func (s *session) stdin() {
 	if s.e.Stdin == nil {
 		_ = s.send(wire.TypeInEnd, nil)
@@ -157,8 +155,8 @@ func (s *session) stdin() {
 	}
 }
 
-// resizes sends the terminal's size as each change comes. A resize while the fork booted came before
-// Resizes subscribed, so a size other than the request's goes first.
+// resizes sends the terminal's size as each change comes. A resize while the fork booted came
+// before Resizes subscribed, so a size other than the request's goes first.
 func (s *session) resizes(t Terminal, changes <-chan struct{}) {
 	if rows, cols, err := t.Size(); err == nil && (rows != s.e.Request.Rows || cols != s.e.Request.Cols) {
 		if s.send(wire.TypeSize, wire.SizePayload(rows, cols)) != nil {

@@ -10,7 +10,7 @@ it made, whose labels start with `ws-check-`.
 ## What they need
 
 - The host and two guests, set up as the page says, with `ws-forks.service` active. One guest holds
-  `WS_PRIVATE_NETWORK`, the VPN's. One holds the GPU, as check 2 needs.
+  `WS_IKEWARD_VIA_HOST`, the VPN's. One holds the GPU, as check 2 needs.
 - No fork on the host as check 19 starts, as its bounds count every guest's forks. It removes
   those that a run of its own left.
 - Rex's app on the Mac, signed in to a guest, for the keys that stay by hand.
@@ -36,7 +36,7 @@ With the defaults, 19 would make 32 forks. Check 27 sets `idle: 5m` instead, and
 
 - Where: the host, `forks.sh 19 guest=NAME`, with the trial values. NAME is a guest sized as the home
   server's.
-- It checks: the service's `running` forks of NAME start together, each by `fork --name` with a
+- It checks: the service's `running` forks of NAME start together, each by `fork --label` with a
   `docker run -d` in it. Each is `running` in the host's list, holds its own name in `/etc/ws/fork`,
   has an inactive `rex.socket` and runs its container. A tenth of the host's memory stays available.
   The line gives each fork's memory and root's `used`, and the pool's space. Then one more fork

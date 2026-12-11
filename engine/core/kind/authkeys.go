@@ -55,10 +55,9 @@ func isCommand(opt string) bool {
 	return strings.EqualFold(name, "command")
 }
 
-// keyOptions reads a line of authorized_keys as sshd does. The options come before the key type and
-// are split by commas. A value may be quoted, with a quote escaped by a backslash inside it. A line
-// that starts with a key type has none. key is the rest of the line. It reports false for a line
-// that holds no key after its options, or whose quote is not closed.
+// keyOptions reads a line of authorized_keys as sshd does: its options before the key type, and
+// the rest of the line as key. It reports false for a line that holds no key after its options, or
+// whose quote is not closed.
 func keyOptions(line string) (opts []string, key string, valid bool) {
 	if isKey(line) {
 		return nil, line, true

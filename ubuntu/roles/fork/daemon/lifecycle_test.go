@@ -129,7 +129,8 @@ func TestCreateUnreservesTheRootBeforeItsQuota(t *testing.T) {
 	}
 }
 
-// A parent whose root holds no size gives its fork none: the copy names no root, and no quota follows.
+// A parent whose root holds no size gives its fork none: the copy names no root, and no quota
+// follows.
 func TestCreateLeavesARootWithNoSizeAlone(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)

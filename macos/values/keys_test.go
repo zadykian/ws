@@ -47,8 +47,8 @@ func TestKeys(t *testing.T) {
 		{"WS_IKEWARD_FLOORS", "10.20.0.1/16", false},
 		{"WS_IKEWARD_FLOORS", "10.99.4.0/24", false},
 		{"WS_IKEWARD_FLOORS", "10.77.0.0/30", false},
-		{"WS_CABLE_PORT", "enp5s0", true},
-		{"WS_CABLE_PORT", "-enp5s0", false},
+		{"WS_CABLE_INTERFACE", "enp5s0", true},
+		{"WS_CABLE_INTERFACE", "-enp5s0", false},
 		{"WS_CABLE_SERVICE", "USB 10/100/1G/2.5G LAN", true},
 		{"WS_CABLE_SERVICE", "*Ethernet", false},
 	}

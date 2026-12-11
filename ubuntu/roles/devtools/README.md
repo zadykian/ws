@@ -16,7 +16,7 @@ the servers' paths for Zed's and Fresh's tests.
 which it keeps only where its fingerprint is the one `mise.guest.toml` pins. A key whose
 fingerprint differs fails the run. mise never removes a source or a package. A source that a
 vendor's own instructions added, such as NodeSource's setup script, leaves a file that conflicts
-with ours: remove it by hand.
+with require_mark: remove it by hand.
 
 - Node comes from NodeSource's `node_24.x`, and the package follows that repository's latest.
 - glow comes from Charm's repository, and gh from GitHub CLI's. Its key file holds two

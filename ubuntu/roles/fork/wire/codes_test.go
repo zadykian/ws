@@ -2,8 +2,8 @@ package wire
 
 import "testing"
 
-// The exits are the sysexits.h values that scripts and the help rely on, and the not-found code is the
-// string that the client matches.
+// The exits are the sysexits.h values that scripts and the help rely on, and the not-found code is
+// the string that the client matches.
 func TestExitCodesKeepTheirValues(t *testing.T) {
 	got := map[string]int{"guarded": ExitGuarded, "running": ExitRunning, "usage": ExitUsage, "no input": ExitNoInput,
 		"software": ExitSoftware, "temp fail": ExitTempFail, "no perm": ExitNoPerm}

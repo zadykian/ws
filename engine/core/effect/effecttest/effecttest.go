@@ -7,8 +7,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// Out records what is said, one entry per call, as "say: ...", "raw: ...", "warn: ...", "diff: NAME" or
-// "by hand: ...".
+// Out records what is said, one entry per call, as "say: ...", "raw: ...", "warn: ...", "diff:
+// NAME" or "by hand: ...".
 type Out struct {
 	Lines []string
 }

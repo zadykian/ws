@@ -14,12 +14,12 @@ of_ci() {
         [ "$(incus config get "$1" user.ws.label)" = c1 ]
 }
 
-must "a labelled fork of ci runs true" boot incus exec ci -- /usr/local/bin/fork --name c1 -- true
+must "a labelled fork of ci runs true" boot incus exec ci -- /usr/local/bin/fork --label c1 -- true
 name=$(labelled c1)
 id=$(incus config get "$name" user.ws.uid)
 must "the fork is ci-N, ci's, and holds the label" of_ci "$name"
 must "the fork's id is above ci's" test "$id" -gt 900001
-must "the label again runs true" boot incus exec ci -- /usr/local/bin/fork --name c1 -- true
+must "the label again runs true" boot incus exec ci -- /usr/local/bin/fork --label c1 -- true
 must "the label again makes no fork" ci_lists 1
 must "the fork's device fork connects to its own directory as its id" \
     device_is "$name" fork connect "unix:/run/ws/guests/$name/fork.sock" security.uid "$id"

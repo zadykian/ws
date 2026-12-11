@@ -12,8 +12,8 @@ done. The installer installs avahi, so the host answers at `HOSTNAME.local` from
 The secrets come after it, by `ws macos secrets add HOST` on the Mac.
 
 1. Fill the file's host name, root's hash, from `mkpasswd -m sha-512`, and the values, as a `|`
-   block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY`, the Mac key's fingerprint,
-   as `ssh-keygen -lf` of its `.pub` prints it on the Mac ([SSH](roles/security/README.md#ssh)).
+   block of `/etc/ws/values.yml`'s text. It holds `WS_SECURITY_MAC_KEY_FINGERPRINT`, as
+   `ssh-keygen -lf` of the Mac key's `.pub` prints it ([SSH](roles/security/README.md#ssh)).
 2. Copy it as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
 3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone.
    Leave the pool's partition unformatted, with no filesystem, and note its
@@ -39,8 +39,8 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
    refuses a login. ssh-import-id skips a key that is there, so delete those lines first. Then run
    `ssh-import-id gh:LOGIN` as root, by `sudo -H` from the user, which imports the GitHub account's
    keys into root's file ([SSH](roles/security/README.md#ssh)). ws copies no key from another file.
-   Keep the Mac's line alone, delete each other, and set `WS_SECURITY_MAC_KEY` to the Mac key's
-   fingerprint in step 4.
+   Keep the Mac's line alone, delete each other, and set `WS_SECURITY_MAC_KEY_FINGERPRINT` to the
+   Mac key's fingerprint in step 4.
 2. A cloud VM holds no user but root. Its provider's user takes sudo with no password, so that
    user's key is root's too, and the guard never reads it. Give the cloud-config
    `disable_root: false` and `users: []` where the provider takes one. Otherwise, once root logs
@@ -51,9 +51,9 @@ without the file. Either is a host, bare metal or a cloud VM, and runs its guest
    ports ([The host's firewall](roles/security/README.md#the-hosts-firewall)). Oracle's Ubuntu
    image is the exception: its rules of its own in `/etc/iptables` reject ahead of ufw's chains.
    Remove those rules before the setup, or take another image.
-4. Write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY` and each value
-   that differs from its default ([the values](../README.md#running-it-again)). A cloud VM's pool
-   takes an attached volume whole: set `WS_INCUS_POOL_SOURCE` to its `/dev/disk/by-id/ID`
+4. Write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY_FINGERPRINT` and each
+   value that differs from its default ([the values](../README.md#running-it-again)). A cloud VM's
+   pool takes an attached volume whole: set `WS_INCUS_POOL_SOURCE` to its `/dev/disk/by-id/ID`
    ([incus](roles/incus/README.md#the-objects)).
 5. Run `install.sh` as root, by the three lines of
    [Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It installs ws
@@ -81,8 +81,8 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
    ([gitproxy](roles/gitproxy/README.md)). `ws ubuntu host guests list` shows each guest's state.
 5. To take a guest away, take it out of the list, then run `ws ubuntu host guests remove NAME`,
    which asks first. Run `ws macos remove NAME` on the Mac where it knows the guest as a server.
-6. The host's fork service answers a guest's forks, which `WS_FORKS` bounds, and its semaphores,
-   which `WS_SEMAPHORES` sizes ([fork](roles/fork/README.md)). `ws ubuntu host forks list` shows them.
+6. The host's fork service, which `ws ubuntu host forks list` shows, answers a guest's forks and
+   semaphores, which `WS_FORKS` and `WS_FORKS_SEMAPHORES` size ([fork](roles/fork/README.md)).
 7. The host runs a mirror of each registry of `WS_REGISTRY`, which a guest's Docker pulls through,
    and a registry for the guests' build cache ([registry](roles/registry/README.md)).
 

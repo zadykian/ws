@@ -1,14 +1,11 @@
-# The docker role's units, a Go template over /etc/ws/values.yml. mise adds Docker's repository and
-# packages first. These set up the daemon and its resolver, each behind the one before.
 {{- $bridge := printf "%s/%d" .Docker.BridgeIP .Docker.BridgePrefixLength }}
 
 # Docker avoids no route but the main table's on-link ones, so a VPN's route into its networks is
 # refused before daemon.json takes the pool. The routes are those of the moment: a VPN that is
 # down has none.
 [state.docker-routes]
-routes = { pool = "{{ .Docker.AddressPool }}", net = "{{ $bridge }}", dev = "docker0", hint = "Set WS_DOCKER_ADDRESS_POOL and WS_DOCKER_BRIDGE_IP clear of them. A moved pool serves the networks created afterwards, as by docker compose down and up. docker0 takes a moved bridge as Docker starts with no container running, as after a reboot" }
+routes = { pool = "{{ .Docker.AddressPool }}", net = "{{ $bridge }}", interface = "docker0", hint = "Set WS_DOCKER_ADDRESS_POOL and WS_DOCKER_BRIDGE_IP clear of them. A moved pool serves the networks created afterwards, as by docker compose down and up. docker0 takes a moved bridge as Docker starts with no container running, as after a reboot" }
 
-# Containers resolve names through the host's resolver, on the default bridge's address.
 [file.docker-resolved]
 path = "/etc/systemd/resolved.conf.d/docker.conf"
 template = "files/resolved.conf.tmpl"
@@ -28,8 +25,8 @@ rules = [
   { action = "allow", proto = "any", to = "{{ .Docker.BridgeIP }}", to_port = "53", from = "0.0.0.0/0", from_port = "any", dir = "in", interface = "br-+" },
 ]
 
-# The limits are over dockerd and its containers together: the values', or half the RAM and the
-# CPUs. docker.service's drop-in puts dockerd in the slice, so a change here waits for its restart.
+# The limits are over dockerd and its containers together. docker.service's drop-in puts dockerd in
+# the slice, so a change here waits for its restart.
 [file.docker-slice]
 path = "/etc/systemd/system/docker.slice"
 template = "files/docker.slice.tmpl"
@@ -69,7 +66,7 @@ check = ["dockerd", "--validate", "--config-file", "{}"]
 
 # docker0 takes a moved address only as dockerd starts with no container running.
 [state.docker-bridge]
-addr = { iface = "docker0", want = "{{ $bridge }}", hint = "Docker moves it only as it starts with no container running, and until then lookups to a moved address get no answers. Reboot, or stop every container and restart Docker, then run the bootstrap again, as the server's runbook writes it" }
+addr = { interface = "docker0", want = "{{ $bridge }}", hint = "Docker moves it only as it starts with no container running, and until then lookups to a moved address get no answers. Reboot, or stop every container and restart Docker, then run the bootstrap again, as the server's runbook writes it" }
 after = "service/docker"
 
 # A first run starts Docker with forwarding off, so Docker turns it on and sets the FORWARD policy

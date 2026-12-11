@@ -8,10 +8,10 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-func TestOursRefusesAFileByHandInADryRunToo(t *testing.T) {
+func TestRequireMarkRefusesAFileByHandInADryRunToo(t *testing.T) {
 	e, m, _, _ := testEnv()
 	m.Files["/etc/a.env"] = []byte("TOKEN=by-hand\n")
-	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nsource = \"a\"\nsecret = true\nours = true\n", map[string]string{"a": oursMark + "\nTOKEN=new\n"})
+	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nsource = \"a\"\nsecret = true\nrequire_mark = true\n", map[string]string{"a": defaultMark + "\nTOKEN=new\n"})
 	_, err := units[0].Step.Plan(t.Context())
 	if err == nil || !strings.Contains(err.Error(), "/etc/a.env lacks the line '# Written by github.com/zadykian/ws' at its top") {
 		t.Fatalf("plan = %v, want the file by hand refused", err)
@@ -24,23 +24,23 @@ func TestOursRefusesAFileByHandInADryRunToo(t *testing.T) {
 	}
 }
 
-func TestOursTakesAMissingFile(t *testing.T) {
+func TestRequireMarkTakesAMissingFile(t *testing.T) {
 	e, m, _, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
-	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nsource = \"a\"\nours = true\n", map[string]string{"a": oursMark + "\nA=1\n"})
+	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nsource = \"a\"\nrequire_mark = true\n", map[string]string{"a": defaultMark + "\nA=1\n"})
 	if err := run(t, e, units); err != nil {
 		t.Fatal(err)
 	}
-	m.Files["/etc/a.env"] = []byte(oursMark + ", from an older run.\nA=0\n")
+	m.Files["/etc/a.env"] = []byte(defaultMark + ", from an older run.\nA=0\n")
 	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"write /etc/a.env"}) {
 		t.Errorf("plan = %q, want ws's own file replaced", got)
 	}
 }
 
-func TestOursKeepsAFileByHandFromRemoval(t *testing.T) {
+func TestRequireMarkKeepsAFileByHandFromRemoval(t *testing.T) {
 	e, m, _, _ := testEnv()
 	m.Files["/etc/a.env"] = []byte("A=1\n")
-	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nabsent = true\nours = true\n", nil)
+	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nabsent = true\nrequire_mark = true\n", nil)
 	if err := run(t, e, units); err == nil || string(m.Files["/etc/a.env"]) != "A=1\n" {
 		t.Errorf("run = %v, file %q; want the file by hand refused and kept", err, m.Files["/etc/a.env"])
 	}
@@ -98,8 +98,8 @@ func TestBackupRefusesSecretAbsentOrLine(t *testing.T) {
 	}
 }
 
-// An account's file where the account is root's names root, and below root's home it refuses a link on
-// the way as another account's does. A file of root's that names root lies anywhere.
+// An account's file where the account is root's names root, and below root's home it refuses a link
+// on the way as another account's does. A file of root's that names root lies anywhere.
 func TestFileNamingRootRefusesALinkInRootsHome(t *testing.T) {
 	e, m, _, _ := testEnv()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}

@@ -56,6 +56,6 @@ var keys = []key{
 		"IPv4 networks split by blanks, as 10.20.0.0/16, each clear of " + keptNames},
 	{"WS_CABLE_SERVICE", func(c *Conf) *string { return &c.CableService }, check.CableService,
 		"a network service as networksetup -listallnetworkservices prints it, no * first"},
-	{"WS_CABLE_PORT", func(c *Conf) *string { return &c.CablePort }, check.CablePort,
+	{"WS_CABLE_INTERFACE", func(c *Conf) *string { return &c.CablePort }, check.CablePort,
 		"a port of ws's, as enp5s0: up to 15 letters, digits and ._-, no - first"},
 }

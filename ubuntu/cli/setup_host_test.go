@@ -37,7 +37,8 @@ func runHostSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (statu
 	return clitest.Run(p, []*cobra.Command{group}, "", append([]string{"ubuntu", "host", "setup"}, args...)...)
 }
 
-// The host's setup ends by its secrets key's recipient and fingerprint, which the Mac's add compares.
+// The host's setup ends by its secrets key's recipient and fingerprint, which the Mac's add
+// compares.
 func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
@@ -74,7 +75,8 @@ func TestHostSetupRunsTheTaskWhereTheClonesStandsOrBySecrets(t *testing.T) {
 	}
 }
 
-// A run that ended well without the secrets key's recipient fails, as the Mac would add no host by it.
+// A run that ended well without the secrets key's recipient fails, as the Mac would add no host by
+// it.
 func TestHostSetupFailsWithoutTheSecretsKeysRecipient(t *testing.T) {
 	for name, text := range map[string][]byte{"missing": nil, "garbled": []byte("ssh-ed25519 AAAA\n")} {
 		rel := setupRelease(miseBody)
@@ -129,7 +131,8 @@ func TestHostSetupRefusesAUser(t *testing.T) {
 	leftNothing(t, m, false)
 }
 
-// A host's plan fetches the secrets' clone, which --plan's line says, and a guest's changes nothing.
+// A host's plan fetches the secrets' clone, which --plan's line says, and a guest's changes
+// nothing.
 func TestSetupsPlanSaysWhatItChanges(t *testing.T) {
 	for _, c := range []struct {
 		side setupSide

@@ -22,7 +22,6 @@ func TestGitComesFromThePPAByItsPinnedKey(t *testing.T) {
 	}
 }
 
-// testGitComesFromThePPAByItsPinnedKey is TestGitComesFromThePPAByItsPinnedKey for the mise file named file.
 func testGitComesFromThePPAByItsPinnedKey(t *testing.T, file string) {
 	text, err := os.ReadFile(file) //nolint:gosec // a mise file of the role, named by the test
 	if err != nil {
@@ -65,7 +64,6 @@ func TestUpgradesAllowThePPAsOrigin(t *testing.T) {
 	}
 }
 
-// testUpgradesAllowThePPAsOrigin is TestUpgradesAllowThePPAsOrigin for the mise file named file.
 func testUpgradesAllowThePPAsOrigin(t *testing.T, file string) {
 	text, err := os.ReadFile(file) //nolint:gosec // a mise file of the role, named by the test
 	if err != nil {

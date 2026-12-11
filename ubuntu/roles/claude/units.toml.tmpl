@@ -1,12 +1,9 @@
-# claude's units, one after another from its install, so that each later one finds claude there.
-# The installer runs without the secret inputs. The rest are commands of ws, each with --check as
-# its check. README.md says what each sets up.
+# claude's units run one after another from its install, so that each later one finds claude there.
 
-# claude, from its native installer, where missing: it updates itself. The whole script comes before
-# any of it runs, so a failed fetch runs none. The installer refuses root where SUDO_USER is set, so
-# the unit says that root is meant. It warns where PATH lacks ~/.local/bin, which the unit puts
-# first. After rustup, which comes after git's tokens by its name: a private marketplace's host
-# may need them.
+# claude installs only where missing, as it updates itself. The whole script comes before any of it
+# runs, so a failed fetch runs none. The installer refuses root where SUDO_USER is set, so the unit
+# says that root is meant. It warns where PATH lacks ~/.local/bin, which the unit puts first. After
+# rustup, which comes after git's routes by its name: a private marketplace's host may need them.
 [state.claude-install]
 after = "state/devtools-rustup"
 run = { user = "root", path = ["/root/.local/bin"], creates = ["/root/.local/bin/claude"], command = ["sh", "-c", 'script=$(curl -fsSL --retry 3 "$1") && printf "%s\n" "$script" | env "$2" "$3"', "sh", "https://claude.ai/install.sh", "CLAUDE_INSTALL_ALLOW_SUDO=1", "bash"] }
@@ -33,14 +30,13 @@ path = "/root/.claude/skills/fork/SKILL.md"
 owner = "root"
 source = "files/skill-fork.md"
 
-# The toolkit's marketplace and plugins, for root and every project of root's, then the marketplaces
-# of WS_CLAUDE_MARKETPLACES: the last of claude's units that writes its settings.
+# The last of claude's units that writes its settings.
 [state.claude-plugins]
 after = "file/claude-skill-fork"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "plugins"], check = ["{{ self }}", "ubuntu", "guest", "claude", "plugins", "--check"] }
 
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older
-# than the transcripts, by its command of ws's. A change of either file restarts the timer once.
+# than the transcripts.
 [service.claude-history]
 unit = "ws-claude-history.timer"
 enabled = true

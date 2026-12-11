@@ -8,8 +8,8 @@
 login_key = "root"
 home = "/root"
 {{- if eq side "host" }}
-fingerprint = "{{ .Security.MacKey }}"
-hint = "Set WS_SECURITY_MAC_KEY in /etc/ws/values.yml to the Mac key's fingerprint, as ssh-keygen -l prints it"
+fingerprint = "{{ .Security.MacKeyFingerprint }}"
+hint = "Set WS_SECURITY_MAC_KEY_FINGERPRINT in /etc/ws/values.yml to the Mac key's fingerprint, as ssh-keygen -l prints it"
 {{- end }}
 
 # SSH by key alone. sshd -G parses the drop-in alone before it goes in place, as sshd -t needs a

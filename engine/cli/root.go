@@ -88,7 +88,6 @@ func Execute(ctx context.Context, root *cobra.Command, args []string, stdin io.R
 	return 1
 }
 
-// printLines prints each line of err on w, after the path of the command that returned it.
 func printLines(w io.Writer, path string, err error) {
 	for line := range strings.SplitSeq(err.Error(), "\n") {
 		_, _ = fmt.Fprintf(w, "%s: %s\n", path, line)

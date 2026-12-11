@@ -23,7 +23,6 @@ func TestFrameRoundTrip(t *testing.T) {
 	}
 }
 
-// counting counts the bytes that a reader gives.
 type counting struct {
 	r io.Reader
 	n int
@@ -35,7 +34,6 @@ func (c *counting) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// A frame's claimed length is checked against its bound before any of its payload is read.
 func TestReadFrameRefusesALongFrameBeforeReading(t *testing.T) {
 	var buf bytes.Buffer
 	if err := WriteFrame(&buf, TypeRequest, bytes.Repeat([]byte("x"), 1000)); err != nil {

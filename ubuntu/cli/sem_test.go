@@ -92,9 +92,9 @@ func TestSemRunWithoutACommandIsAUsageError(t *testing.T) {
 	}
 }
 
-// A name that WS_SEMAPHORES lacks exits 70, and CMD never runs.
+// A name that WS_FORKS_SEMAPHORES lacks exits 70, and CMD never runs.
 func TestSemRunUnknownExitsWithTheFailsCode(t *testing.T) {
-	sock := forkServer(t, wire.TypeFail, wire.Fail{Code: "sem-unknown", Message: `WS_SEMAPHORES names no semaphore "itset"`, Exit: 70})
+	sock := forkServer(t, wire.TypeFail, wire.Fail{Code: "sem-unknown", Message: `WS_FORKS_SEMAPHORES names no semaphore "itset"`, Exit: 70})
 	e := clitest.Env()
 	status, _, errs := clitest.Run(e, []*cobra.Command{newSemCmd(e, sock)}, "", "sem", "run", "itset", "--", "make")
 	if calls := e.Machine.(*effecttest.Machine).Calls; status != 70 || !strings.Contains(errs, "itset") || len(calls) != 0 {

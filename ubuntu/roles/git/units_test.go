@@ -17,7 +17,7 @@ import (
 func TestGitUnits(t *testing.T) {
 	_, e := machine(t)
 	want := []string{"file/git-config", "file/git-include", "file/git-key-gone", "file/git-keygen", "file/git-signers",
-		"file/git-tokens-gone", "guard/git-check", "state/git-clones", "state/git-tokens"}
+		"file/git-tokens-gone", "guard/git-check", "state/git-clones", "state/git-routes"}
 	got := kind.Names(units(t, e))
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
@@ -60,8 +60,8 @@ func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 			t.Errorf("gitconfig = %q, want %q", got, want)
 		}
 	}
-	if !strings.HasPrefix(got, file.Header("#")) || !strings.HasSuffix(got, "\tpath = /etc/ws/tokens.gitconfig\n") {
-		t.Errorf("gitconfig = %q, want the header and the tokens' include", got)
+	if !strings.HasPrefix(got, file.Header("#")) || !strings.HasSuffix(got, "\tpath = /etc/ws/routes.gitconfig\n") {
+		t.Errorf("gitconfig = %q, want the header and the routes' include", got)
 	}
 }
 
@@ -103,7 +103,7 @@ func TestGitIncludeRefusedLeavesTheFile(t *testing.T) {
 	}
 }
 
-// A failed check stops the include, the tokens and the clones, but not the signing's units, which
+// A failed check stops the include, the routes and the clones, but not the signing's units, which
 // run before it.
 func TestGitCheckStopsAllButSigning(t *testing.T) {
 	m, e := machine(t)
@@ -123,7 +123,7 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 		t.Fatal("write = nil, want the check's failure")
 	}
 	for _, c := range m.Calls {
-		if strings.Contains(c, "git included") || strings.Contains(c, "git tokens") || strings.Contains(c, "git clones") {
+		if strings.Contains(c, "git included") || strings.Contains(c, "git routes") || strings.Contains(c, "git clones") {
 			t.Errorf("call %q after a failed check", c)
 		}
 	}
@@ -136,7 +136,7 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 	}
 }
 
-// The host's agent holds the key, so a guest's own key of old goes, and the .pub, which the host
+// The host's agent holds the key, so a guest's own key goes, and the .pub, which the host
 // pushed, stays.
 func TestGitKeyGoneRemovesTheGuestsOwnKey(t *testing.T) {
 	m, e := machine(t)
@@ -222,16 +222,16 @@ func TestGitSignersTrustTheKey(t *testing.T) {
 	}
 }
 
-func TestGitTokensAndClonesRunAsRoot(t *testing.T) {
+func TestGitRoutesAndClonesRunAsRoot(t *testing.T) {
 	m, e := machine(t)
-	for _, name := range []string{"tokens", "clones"} {
+	for _, name := range []string{"routes", "clones"} {
 		line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " + self +
 			" ubuntu guest git " + name
 		m.Results[line+" --check"] = effecttest.Result{Err: errors.New("exit status 1")}
 		m.Results[line] = effecttest.Result{}
 	}
-	us := units(t, e, "guard/git-check", "state/git-tokens", "state/git-clones")
-	if got, want := kind.Names(us), []string{"guard/git-check", "state/git-tokens", "state/git-clones"}; !slices.Equal(got, want) {
+	us := units(t, e, "guard/git-check", "state/git-routes", "state/git-clones")
+	if got, want := kind.Names(us), []string{"guard/git-check", "state/git-routes", "state/git-clones"}; !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}
 	for _, u := range us[1:] {
@@ -245,7 +245,7 @@ func TestGitTokensAndClonesRunAsRoot(t *testing.T) {
 			ran = append(ran, c[strings.LastIndex(c, " ")+1:])
 		}
 	}
-	if !slices.Equal(ran, []string{"tokens", "clones"}) {
-		t.Errorf("ran %q, want the tokens and the clones as root; calls %q", ran, m.Calls)
+	if !slices.Equal(ran, []string{"routes", "clones"}) {
+		t.Errorf("ran %q, want the routes and the clones as root; calls %q", ran, m.Calls)
 	}
 }

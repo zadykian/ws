@@ -1,9 +1,10 @@
 # cable
 
-The `cable` role sets up the host's end of a cable to the Mac, `10.77.0.1/30` on the port
-`WS_CABLE_PORT` names, from a netplan file. The role is three units of [its spec](units.toml.tmpl), whose
-lines sit in `mise.host.toml` ([The frame](../frame/README.md)). Its checks stay Go, as
-`ws ubuntu host cable check` and `ws ubuntu host cable reload`, which the units run.
+The `cable` role sets up the host's end of a cable to the Mac, `10.77.0.1/30` on the interface
+`WS_CABLE_INTERFACE` names, from a netplan file. The role is three units of
+[its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` ([The frame](../frame/README.md)).
+Its checks stay Go, as `ws ubuntu host cable check` and `ws ubuntu host cable reload`, which the
+units run.
 
 | Unit | What it does |
 | --- | --- |
@@ -19,7 +20,7 @@ server, as `ip link` names it:
 
 ```yaml
 ---
-WS_CABLE_PORT: enp5s0
+WS_CABLE_INTERFACE: enp5s0
 ```
 
 The file lives outside ws, so a new release keeps it. Every run reads it,

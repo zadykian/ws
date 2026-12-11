@@ -10,9 +10,7 @@ import (
 )
 
 // Host is every key of a host's file. A role that runs on the guest and the host reads the same
-// section by the same name, so a section is the guest's. Fans, Cable, Ikeward, Signoz, Incus,
-// Forks, Registry and Semaphores are the host's own: the roles that read them run on the host
-// alone. Security holds a host's own keys of a role that runs on both.
+// section by the same name, the guest's. Each other section is the host's own.
 type Host struct {
 	Base    Base    `yaml:",inline"`
 	Docker  Docker  `yaml:",inline"`
@@ -23,12 +21,12 @@ type Host struct {
 	Security Security `yaml:",inline"`
 	Signoz   Signoz   `yaml:",inline"`
 	Incus    Incus    `yaml:",inline"`
-	// Forks is the fork service's bounds (roles/fork), a table of its own.
+	// Forks is the fork service's bounds.
 	Forks Forks `yaml:"WS_FORKS"`
-	// Registry is the pull-through mirrors of the registries (roles/registry), a table of its own.
+	// Registry is the pull-through mirrors of the registries.
 	Registry Registry `yaml:"WS_REGISTRY"`
-	// Semaphores is the counts of the fork service's semaphores (roles/fork), a table of its own.
-	Semaphores Semaphores `yaml:"WS_SEMAPHORES"`
+	// Semaphores is the counts of the fork service's semaphores.
+	Semaphores Semaphores `yaml:"WS_FORKS_SEMAPHORES"`
 }
 
 // DefaultHost returns each key's default value, the guest's for a section it shares.
@@ -69,8 +67,8 @@ func decodeHost(data []byte) (Host, error) {
 	return h, nil
 }
 
-// ReadHost reads the host's values at path on m and parses them (ParseHost). A file that does not
-// exist gives DefaultHost. It resolves no guest from its own values.
+// ReadHost reads the host's values at path on m as ParseHost does. A file that does not exist gives
+// DefaultHost. It resolves no guest from its own values.
 func ReadHost(m effect.Machine, path string) (Host, error) {
 	data, err := m.ReadFile(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -86,7 +84,7 @@ func ReadHost(m effect.Machine, path string) (Host, error) {
 // LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
 // file that does not exist gives DefaultHost. A guest's file that does not read fails nothing here:
 // the guest holds the reason, and Own gives it. What the guests' files ask of the VPN and the host
-// cannot give fails the load (privateCheck).
+// cannot give fails the load.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
@@ -99,7 +97,7 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	if err := h.privateCheck(); err != nil {
 		return Host{}, err
 	}
-	if at := slices.IndexFunc(h.Incus.Guests, Guest.Private); at >= 0 {
+	if at := slices.IndexFunc(h.Incus.Guests, Guest.ViaHost); at >= 0 {
 		keys, err := h.privateKeys()
 		if err != nil {
 			return Host{}, err

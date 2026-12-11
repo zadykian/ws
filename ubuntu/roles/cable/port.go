@@ -11,11 +11,10 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/cable/internal/netplan"
 )
 
-// readPort reads the port and the default routes, refuses an uplink, and returns the port as
-// netplan's match sees it. ip's default_ipv4 would name the interface of the route to one address.
-// A VPN's 0.0.0.0/1 and 128.0.0.0/1 take that route from the uplink. So each table's default
-// routes name the uplink, whatever a VPN adds. The file turns DHCP off on the port: on an uplink, that
-// would cut the machine off. A VPN that takes the default route still leaves the uplink its lease.
+// readPort returns the port as netplan's match sees it, and refuses an uplink. The file turns DHCP
+// off on the port, which on an uplink would cut the machine off. It reads the default routes of
+// every table, as a VPN's two /1 routes take the route to one address from the uplink. A VPN that
+// takes the default route still leaves the uplink its lease.
 func readPort(ctx context.Context, m effect.Machine, name string) (netplan.Port, error) {
 	var routes []Route
 	for _, family := range []string{"-4", "-6"} {
@@ -37,7 +36,7 @@ func readPort(ctx context.Context, m effect.Machine, name string) (netplan.Port,
 		return netplan.Port{}, err
 	}
 	if len(problems) > 0 {
-		return netplan.Port{}, fmt.Errorf("WS_CABLE_PORT names the port of the Mac's cable, not an uplink, yet %s", strings.Join(problems, " and "))
+		return netplan.Port{}, fmt.Errorf("WS_CABLE_INTERFACE names the interface of the Mac's cable, not an uplink, yet %s", strings.Join(problems, " and "))
 	}
 	// networkd's Driver= reads udev's ID_NET_DRIVER. A module fact lacks a driver built into the
 	// kernel, as virtio_net may be.
@@ -56,7 +55,6 @@ func readPort(ctx context.Context, m effect.Machine, name string) (netplan.Port,
 	return netplan.Port{Name: name, Altnames: link.Altnames, MAC: mac, Driver: strings.TrimSpace(string(driver))}, nil
 }
 
-// readJSON runs a command and reads its standard output as JSON.
 func readJSON(ctx context.Context, m effect.Machine, into any, name string, args ...string) error {
 	out, err := m.Run(ctx, name, args...)
 	if err != nil {

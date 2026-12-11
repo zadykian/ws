@@ -82,7 +82,6 @@ func (c installTree) Apply(ctx context.Context) error {
 	return nil
 }
 
-// markerText is the marker's content for the URLs: a line each.
 func markerText(urls []string) string {
 	return strings.Join(urls, "\n") + "\n"
 }

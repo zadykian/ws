@@ -17,7 +17,7 @@ func TestSemaphoresDefaultEmpty(t *testing.T) {
 }
 
 func TestSemaphoresFromTheFile(t *testing.T) {
-	h, err := ParseHost([]byte("WS_SEMAPHORES: {itest: 2, build-go: 4}\n"))
+	h, err := ParseHost([]byte("WS_FORKS_SEMAPHORES: {itest: 2, build-go: 4}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,8 +38,8 @@ func TestSemaphoresRefuse(t *testing.T) {
 		"{1a: 1}":           `"1a"`,
 		"{" + long + ": 1}": long,
 	} {
-		if _, err := ParseHost([]byte("WS_SEMAPHORES: " + in + "\n")); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("WS_SEMAPHORES %s = %v, want it to say %q", in, err, want)
+		if _, err := ParseHost([]byte("WS_FORKS_SEMAPHORES: " + in + "\n")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("WS_FORKS_SEMAPHORES %s = %v, want it to say %q", in, err, want)
 		}
 	}
 }

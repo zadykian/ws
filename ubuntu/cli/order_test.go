@@ -35,10 +35,10 @@ func TestOtelcolRunsAfterSignoz(t *testing.T) {
 	before(t, "deb/otelcol", "service/otelcol")
 }
 
-// claude's units follow rustup by their after, and git's tokens, which a marketplace's host may
+// claude's units follow rustup by their after, and git's routes, which a marketplace's host may
 // need, by their names: a unit names one unit in its after.
-func TestClaudeRunsAfterGitsTokens(t *testing.T) {
-	for _, first := range []string{"state/devtools-rustup", "state/git-tokens"} {
+func TestClaudeRunsAfterGitsRoutes(t *testing.T) {
+	for _, first := range []string{"state/devtools-rustup", "state/git-routes"} {
 		beforeOn(t, "guest", first, "state/claude-install", "state/claude-plugins")
 	}
 }
@@ -109,9 +109,9 @@ func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
 	}
 }
 
-// A guest's socket for the cache starts after the agents' keys. Their unit makes /run/ws/guests 0755,
-// and a socket that came first would make it 0700 and shut each guest's proxy out. The guests'
-// sockets are ahead of incus's guests, whose apt calls them.
+// A guest's socket for the cache starts after the agents' keys. Their unit makes /run/ws/guests
+// 0755, and a socket that came first would make it 0700 and shut each guest's proxy out. The
+// guests' sockets are ahead of incus's guests, whose apt calls them.
 func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/ssh-agent-keys", "state/aptcache-auth", "file/aptcache-socket", "state/aptcache-guests")
 	before(t, "state/aptcache-auth", "file/aptcache-socket")

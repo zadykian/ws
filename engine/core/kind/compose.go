@@ -25,12 +25,15 @@ const composeSums = "/var/lib/ws/compose"
 // projectName is a compose project's name as compose takes it.
 var projectName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 
-// composeSpec is a unit of the kind compose: a project of Docker Compose, up on the system's daemon,
-// whose compose.yaml and other files sit in Dir. A file that something else writes there, such as
-// mise, recreates the containers at the next run, which they would not see otherwise.
+// composeSpec is a unit of the kind compose: a project of Docker Compose, up on the system's
+// daemon, whose compose.yaml and other files sit in Dir. A file that something else writes there,
+// such as mise, recreates the containers at the next run, which they would not see otherwise.
 type composeSpec struct {
 	base
-	Dir     string `toml:"dir"`
+	// Dir holds compose.yaml and the files it reads, at a clean absolute path below /. A file
+	// below it that differs, comes or goes recreates every container.
+	Dir string `toml:"dir"`
+	// Project is the project's name: lowercase letters, digits, '_' and '-'.
 	Project string `toml:"project"`
 }
 
@@ -54,7 +57,6 @@ type composeProject struct {
 	project string
 }
 
-// sumPath is the project's file in composeSums.
 func (p composeProject) sumPath() string { return path.Join(composeSums, p.project) }
 
 // composeUp is the up of a project, which recreates every container where force is set.
@@ -72,7 +74,6 @@ func (c composeUp) String() string {
 
 func (composeUp) Kind() step.ChangeKind { return step.Restart }
 
-// args is compose's command line of the up.
 func (c composeUp) args() []string {
 	args := []string{"compose", "--project-directory", c.p.dir, "--project-name", c.p.project,
 		"up", "--detach", "--quiet-pull", "--remove-orphans"}
@@ -83,7 +84,8 @@ func (c composeUp) args() []string {
 }
 
 // Apply sums the files, ups the project, and keeps the sum once the up succeeds. A failed up keeps
-// the old sum, so that the next run recreates again: the old containers may still run the old files.
+// the old sum, so that the next run recreates again: the old containers may still run the old
+// files.
 func (c composeUp) Apply(ctx context.Context) error {
 	sum, err := projectSum(c.p.m, c.p.dir)
 	if err != nil {
@@ -131,9 +133,9 @@ func (p composeProject) Plan(ctx context.Context) ([]resource.Change, error) {
 	return nil, nil
 }
 
-// projectSum returns the SHA-256, in hex, of the files below dir. It covers each regular file's path
-// and content, read as root, as a password's file may be root's alone. It covers each link's path and
-// target, unfollowed. An empty directory counts for nothing.
+// projectSum returns the SHA-256, in hex, of the files below dir. It covers each regular file's
+// path and content, read as root, as a password's file may be root's alone. It covers each link's
+// path and target, unfollowed. An empty directory counts for nothing.
 func projectSum(m effect.Machine, dir string) (string, error) {
 	h := sha256.New()
 	if err := sumBelow(m, h, dir, "."); err != nil {

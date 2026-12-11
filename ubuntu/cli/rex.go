@@ -14,7 +14,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/rex"
 )
 
-// newRexCmd returns ws ubuntu guest rex: the procedures that the rex role's units run, and its has.
 func newRexCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("rex", "the rex role's procedures, which its units run",
 		procedure("skill", "have rex skill setup write Rex's skill and hook for claude where it would change them",
@@ -34,7 +33,6 @@ func newRexCmd(p enginecli.Env) *cobra.Command {
 			}), newRexLoadedCmd())
 }
 
-// newRexLoadedCmd returns ws ubuntu guest rex loaded.
 func newRexLoadedCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "loaded",

@@ -47,7 +47,6 @@ func mountsPart(s *Service) Part {
 		Drift: m.drift}
 }
 
-// mountDir is the directory of the fork's mount on the host.
 func mountDir(name string) string { return filepath.Join(forksDir, name) }
 
 // created drops the devices of the parent's forks that the copy took, so a fork sees none of its
@@ -80,7 +79,8 @@ func (m *mounts) created(ctx context.Context, f Fork) error {
 }
 
 // removing takes the fork's device from each instance that holds it, as an ancestor's bind keeps
-// the dataset busy. Then it takes a mount that stayed, and the directory. A failed device keeps both.
+// the dataset busy. Then it takes a mount that stayed, and the directory. A failed device keeps
+// both.
 func (m *mounts) removing(ctx context.Context, f Fork) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -152,7 +152,7 @@ func (m *mounts) reconcile(ctx context.Context) error {
 // instance binds a disk's source as it takes the device, so give adds the fork's devices. The
 // mount then goes, as Incus's next mount of the volume would take it down. One that Incus took
 // down meanwhile, as at the fork's own start, may leave a bind of the empty rootfs. So give runs
-// again over a new mount, its again true, up to three times.
+// again over a new mount, its again true, a bounded number of times.
 func (m *mounts) during(ctx context.Context, name string, give func(again bool) error) error {
 	for try := range 3 {
 		if err := m.mount(ctx, name); err != nil {
@@ -277,7 +277,6 @@ func (m *mounts) held(dir, dataset string) (held, ro bool, err error) {
 	return held, ro, err
 }
 
-// mounted reports whether anything is mounted at dir.
 func (m *mounts) mounted(dir string) (bool, error) {
 	lines, err := m.mountLines(mountinfo)
 	return slices.ContainsFunc(lines, func(l mounttable.Mount) bool { return l.Point == dir }), err

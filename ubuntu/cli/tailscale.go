@@ -13,7 +13,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// newTailscaleCmd returns ws ubuntu host tailscale: the commands that the tailscale role's units run.
 func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("tailscale", "the tailscale role's command, which its unit runs",
 		procedure("up", "join the host to the tailnet by the OAuth client's secret, and keep its settings",

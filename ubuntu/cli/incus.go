@@ -14,8 +14,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// newIncusCmd returns ws ubuntu host incus: the commands that the incus role's units run, one for
-// each object that ws makes in Incus.
 func newIncusCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("incus", "the incus role's objects, which its units make",
 		incusACL(p),
@@ -43,20 +41,18 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 		incusObject(p, "owned", "fill the host's sets with each guest's address",
 			"It reads the sets owned4 of ws_sources and vpn4 of ws_guest_out, then the instances. It adds the address "+
 				"and port of each guest of WS_INCUS_GUESTS that owned4 lacks, and the address of the guest of "+
-				"WS_PRIVATE_NETWORK that vpn4 lacks. It destroys an element that none holds. It leaves each element whose "+
+				"WS_IKEWARD_VIA_HOST that vpn4 lacks. It destroys an element that none holds. It leaves each element whose "+
 				"address a fork's NIC holds, which the fork service adds and destroys.",
 			func(v values.Incus) resource.Resource { return incus.Owned{M: p.Machine, Guests: v.Guests} }),
 		incusGuests(p))
 }
 
-// incusACL returns ws ubuntu host incus acl: the two egress ACLs. Each guest takes the first, and
-// the guest of WS_PRIVATE_NETWORK the second, which leaves the host's floors out of its drop.
 func incusACL(p enginecli.Env) *cobra.Command {
 	return procedure("acl", "make the egress ACLs of the guests",
 		"It reads each ACL from incus, and creates it where it is missing, or edits its description and its egress "+
 			"rules where they differ. ws-egress drops the private ranges, Azure's platform address and the host's global "+
 			"addresses outside the ranges, which ip lists, and allows the rest. ws-egress-vpn, which the guest of "+
-			"WS_PRIVATE_NETWORK takes, drops the same less the ranges of WS_IKEWARD_FLOORS.",
+			"WS_IKEWARD_VIA_HOST takes, drops the same less the ranges of WS_IKEWARD_FLOORS.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
@@ -66,7 +62,6 @@ func incusACL(p enginecli.Env) *cobra.Command {
 		})
 }
 
-// incusIngress returns ws ubuntu host incus ingress: the ACL of what reaches the guests.
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
 		"It reads the ACL from incus, and creates it where it is missing, or edits its ingress rules where they "+
@@ -81,8 +76,6 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 		})
 }
 
-// incusGuests returns ws ubuntu host incus guests. It launches or edits each guest of the host's
-// list, starts a stopped one, and sets each up.
 func incusGuests(p enginecli.Env) *cobra.Command {
 	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
 		"It first writes /etc/tmpfiles.d/ws-guests.conf, a directory of sockets a guest of ws's under /run/ws/guests, "+
@@ -112,8 +105,8 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 		})
 }
 
-// registryHandles returns the handle of the build cache, then of each mirror of reg at the port that
-// the mirror's unit holds.
+// registryHandles returns the handle of the build cache, then of each mirror of reg at the port
+// that the mirror's unit holds.
 func registryHandles(m effect.Machine, reg values.Registry) ([]handles.Handle, error) {
 	_, numbers, err := registry.Ports(m, reg)
 	if err != nil {

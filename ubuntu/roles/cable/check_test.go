@@ -13,7 +13,7 @@ import (
 const newFile = "/etc/netplan/60-cable.yaml.ws-check"
 
 // cableOf is the cable on the port enp5s0, at the fixed address.
-var cableOf = values.Cable{Port: "enp5s0"}
+var cableOf = values.Cable{Interface: "enp5s0"}
 
 func TestCableCheckRefusesTheUplink(t *testing.T) {
 	for name, tc := range map[string]struct {
@@ -72,7 +72,7 @@ func TestCableCheckWithoutAPortOrItsInterface(t *testing.T) {
 	if err := Check(t.Context(), m, u, values.Cable{}, ""); err != nil || len(m.Calls) > 0 {
 		t.Errorf("no port: check = %v, calls %q; want none", err, m.Calls)
 	}
-	if err := Check(t.Context(), m, u, values.Cable{Port: "enp9s0"}, ""); err == nil ||
+	if err := Check(t.Context(), m, u, values.Cable{Interface: "enp9s0"}, ""); err == nil ||
 		!strings.Contains(err.Error(), "this machine has no interface enp9s0") {
 		t.Errorf("no interface: check = %v, want the port named", err)
 	}

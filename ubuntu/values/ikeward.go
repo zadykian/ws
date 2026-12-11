@@ -8,12 +8,10 @@ import (
 	"unicode"
 )
 
-// check refuses the values the ikeward role cannot use, where a profile is set. The profile's path
-// names the files that install writes. The role's units quote it in TOML's double quotes, so check
-// refuses a quote, a backslash and a control character, which would end the string or break it.
-// ikeward install refuses to run without the resolver and a domain, and its error names its flags,
-// not these keys. A floor must be an IPv4 range. Without a profile, nothing is checked, as the
-// role is off.
+// check refuses, where a profile is set, the values the ikeward role cannot use. The role's units
+// quote the profile's path in TOML's double quotes, which a quote, a backslash or a control
+// character would end or break. ikeward install refuses to run without the resolver and a domain,
+// but its error names its flags, not these keys.
 func (v Ikeward) check() error {
 	if v.Profile == "" {
 		return nil

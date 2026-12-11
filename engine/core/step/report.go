@@ -6,7 +6,8 @@ import (
 	"strings"
 )
 
-// Pending is a Change as data: a Change holds what it applies with, and a read keeps its text alone.
+// Pending is a Change as data: a Change holds what it applies with, and a read keeps its text
+// alone.
 type Pending struct {
 	Text string
 }
@@ -55,7 +56,8 @@ func Read(ctx context.Context, steps []Step) ([]Report, error) {
 		}
 		if e.Kind == Failed {
 			pending[e.Step] = true // what waits on a failed step can't be read either
-			// settle names the step and says "planning" of a plan that failed, which wraps its error.
+			// settle names the step and says "planning" of a plan that failed, which wraps its
+			// error.
 			if r.Err = errors.Unwrap(e.Err); r.Err == nil {
 				r.Err = e.Err
 			}

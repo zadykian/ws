@@ -8,7 +8,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 # made makes ci's fork of the label $1 for /root/g, and prints its name.
-made() { boot incus exec ci -- /usr/local/bin/fork --name "$1" --dir /root/g -- true >/dev/null 2>&1 && labelled "$1"; }
+made() { boot incus exec ci -- /usr/local/bin/fork --label "$1" --dir /root/g -- true >/dev/null 2>&1 && labelled "$1"; }
 # in_fork runs a shell line in /root/g of the fork $1.
 in_fork() { boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork exec "$1" -- sh -c "cd /root/g && $2"; }
 # remove runs fork remove in ci with the arguments, and keeps its stderr in $tmp/err.
@@ -45,7 +45,7 @@ must "--force removes it" remove --force "$g2"
 
 t1=$(made t1)
 must "the fork makes a fork of its own" boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork exec "$t1" -- \
-    /usr/local/bin/fork --name t2 -- true
+    /usr/local/bin/fork --label t2 -- true
 t2=$(guest_fork list | awk -v parent="$t1" '$2 == parent { print $1 }')
 must "ci lists the fork's fork" test -n "$t2"
 must "remove refuses a fork with forks, with exit 3" exits 3 remove "$t1"

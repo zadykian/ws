@@ -22,14 +22,13 @@ import (
 // credentialName is the form of a credential's name, a file of the service's own directory.
 var credentialName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
-// newSSHAgentCmd returns ws ubuntu host ssh-agent: the sshagent role's commands. listeners gives the sockets
-// that systemd passes, by activation's in a real run.
+// newSSHAgentCmd returns ws ubuntu host ssh-agent: the sshagent role's commands. listeners gives
+// the sockets that systemd passes, by activation's in a real run.
 func newSSHAgentCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
 	return enginecli.Group("ssh-agent", "the sshagent role's commands: the ssh agents of the host's keys",
 		sshAgentKeys(p, u), sshAgentServe(p, listeners))
 }
 
-// sshAgentKeys returns ws ubuntu host ssh-agent keys, which the unit state/ssh-agent-keys runs.
 func sshAgentKeys(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("keys", "make the host's keys and start each guest's agent",
 		"It makes the host's key, "+sshagent.HostKey().Dir+"/deploy, and each guest's of WS_INCUS_GUESTS, "+

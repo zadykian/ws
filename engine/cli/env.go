@@ -12,8 +12,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/local"
 )
 
-// Env is what the commands take from the process they run in. NewEnv builds it from os, and the
-// tests build it from fakes. The streams and the context come from cobra.
+// Env is what the commands take from the process they run in, but the streams and the context,
+// which come from cobra.
 type Env struct {
 	Machine effect.Machine
 	Getenv  func(string) string
@@ -28,12 +28,9 @@ type Env struct {
 	Pid  int
 	GOOS string
 	// GOARCH names a release's binary for this machine, with GOOS.
-	GOARCH string
-	// Pwd is the directory a relative WS_VALUES is taken from.
-	Pwd string
-	// Version is this ws's version, as ws version prints it.
-	Version string
-	// Releases is the address of ws's releases, WS_RELEASES_URL or GitHub's.
+	GOARCH   string
+	Pwd      string
+	Version  string
 	Releases string
 	// Self returns the file this ws runs from, which the kinds name as {{ self }}.
 	Self func() (string, error)
@@ -60,7 +57,7 @@ func NewEnv() Env {
 	}
 }
 
-// releasesURL returns WS_RELEASES_URL, or GitHub's page of ws's releases, as install.sh does.
+// releasesURL defaults as install.sh does, so that both take the same releases.
 func releasesURL(getenv func(string) string) string {
 	return cmp.Or(getenv("WS_RELEASES_URL"), "https://github.com/zadykian/ws/releases")
 }
@@ -76,7 +73,6 @@ func (p Env) TaskEnv(task string) func(string) (string, bool) {
 	return p.LookupEnv
 }
 
-// runningFile returns the file this ws runs from, the file a symbolic link leads to.
 func runningFile() (string, error) {
 	file, err := os.Executable()
 	if err != nil {

@@ -34,7 +34,6 @@ type Units interface {
 	DaemonReload(ctx context.Context) error
 }
 
-// unitTypes are the suffixes of the unit types that systemd knows.
 var unitTypes = []string{".service", ".socket", ".device", ".mount", ".automount", ".swap", ".target", ".path", ".timer", ".slice", ".scope"}
 
 // CheckUnitName fails where the name has no unit type's suffix. systemd's D-Bus API takes full

@@ -91,7 +91,7 @@ const labOwned = `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99
 // A fork's elements are the fork service's, by its own rule for vpn4. The host's run leaves each
 // whose address a fork's NIC holds, running or not, and destroys one whose address none holds.
 func TestOwnedLeavesTheForksElementsToTheService(t *testing.T) {
-	lab := resolvedWith(t, values.Guest{Name: "lab", Address: "10.100.0.10"}, "WS_PRIVATE_NETWORK: true\n").WithHostSlot(1)
+	lab := resolvedWith(t, values.Guest{Name: "lab", Address: "10.100.0.10"}, "WS_IKEWARD_VIA_HOST: true\n").WithHostSlot(1)
 	m := ownedMachine(t, `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.10","ws-lab"]},{"concat":["10.100.0.11","ws-build"]},{"concat":["10.100.0.20","ws-f7"]},{"concat":["10.100.0.23","ws-f10"]},{"concat":["10.100.0.50","ws-gone"]}]}}]}`,
 		`{"nftables":[{"set":{"name":"vpn4","elem":["10.100.0.22","10.100.0.99"]}}]}`,
 		Instance{Name: "lab", Status: "Running"}, fork("lab-1", "lab", "Running", "900007", "10.100.0.20"),

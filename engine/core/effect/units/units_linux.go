@@ -12,7 +12,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// OSUnits is the effect.Units of the machine that ws runs on, over systemd's D-Bus on the system bus.
+// OSUnits is the effect.Units of the machine that ws runs on, over systemd's D-Bus on the system
+// bus.
 type OSUnits struct{}
 
 // enabledFileStates are the states of a unit file that boot starts it in, or needs no enabling in.

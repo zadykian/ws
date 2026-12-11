@@ -12,7 +12,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/secrets"
 )
 
-// newSecretsKeyCmd returns ws ubuntu host secrets key: the secrets role's commands on a host.
 func newSecretsKeyCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("secrets-key", "the secrets role's commands: the age identity that opens the guests' secrets",
 		procedure("make", "make the secrets key, the host's age identity, once",

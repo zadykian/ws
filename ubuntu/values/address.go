@@ -12,9 +12,8 @@ import (
 // (RFC 3021), and a /32 is one host's alone.
 const longestBroadcastPrefix = 30
 
-// AddressProblems returns why value is not an IPv4 address of a host with its prefix length, as
-// 10.100.0.1/24. The list is empty for such an address. A subnet of more than two addresses keeps its
-// first and its last for itself and its broadcast, so neither is a host's.
+// AddressProblems returns why value is not a host's IPv4 address with its prefix length, as
+// 10.100.0.1/24, or nothing for a host's address.
 func AddressProblems(value string) []string {
 	address, prefix, found := strings.Cut(value, "/")
 	if !found || !digits(prefix) {
@@ -52,8 +51,8 @@ func broadcast(subnet netip.Prefix) netip.Addr {
 	return netip.AddrFrom4(last)
 }
 
-// isHost reports whether ip is a host's address in subnet: a network keeps its first and last
-// addresses for itself and its broadcast where it has more than two.
+// isHost reports whether ip is a host's address in subnet, neither the subnet's own nor its
+// broadcast.
 func isHost(ip netip.Addr, subnet netip.Prefix) bool {
 	if !subnet.Contains(ip) {
 		return false

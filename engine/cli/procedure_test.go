@@ -28,7 +28,6 @@ func (n noted) Apply(context.Context) error {
 	return nil
 }
 
-// fixedPlan is a resource whose plan is its changes.
 type fixedPlan []resource.Change
 
 func (p fixedPlan) Plan(context.Context) ([]resource.Change, error) { return p, nil }
@@ -57,7 +56,6 @@ func TestSettleAppliesInOrder(t *testing.T) {
 	}
 }
 
-// runProcedure runs a procedure of the resources rs, with args, and returns its status and output.
 func runProcedure(rs []resource.Resource, args ...string) (status int, stdout, stderr string) {
 	c := cli.Procedure("part", "settle the part", "It settles the part.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) { return rs, nil })

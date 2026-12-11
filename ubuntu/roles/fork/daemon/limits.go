@@ -11,7 +11,7 @@ import (
 )
 
 // Limits are the service's bounds, which ws ubuntu host forks reload reads again. The daemon never
-// imports the values: the command turns WS_FORKS and WS_SEMAPHORES into these.
+// imports the values: the command turns WS_FORKS and WS_FORKS_SEMAPHORES into these.
 type Limits struct {
 	// Running and Total are the most forks that run at once and that exist, Depth the most levels of
 	// forks below a listed guest. A Running of 0 refuses each new fork.

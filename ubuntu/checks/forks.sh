@@ -3,11 +3,11 @@
 #
 #   forks.sh CHECK... guest=NAME [count=N]
 #
-# CHECK is a check's number on the page. 19 makes as many forks of the guest at once as WS_FORKS lets
-# run, each with a container up, and tries the caps. Set WS_FORKS by hand first, as the page says.
-# 21 is the GPU in a fork beside its parent's use of it. 26 is a full pool: count forks (4 by
-# default) write till the pool refuses one. It prints a line a check, ok or FAIL, and exits 1 where
-# any fails. A trap removes the forks of its checks, whose labels start with ws-check-NN.
+# CHECK is a check's number on the page. 19 makes as many forks of the guest at once as WS_FORKS
+# lets run, each with a container up, and tries the caps. Set WS_FORKS by hand first, as the page
+# says. 21 is the GPU in a fork beside its parent's use of it. 26 is a full pool: count forks write
+# till the pool refuses one. It prints a line a check, ok or FAIL, and exits 1 where any fails. A
+# trap removes the forks of its checks, whose labels start with ws-check-NN.
 set -uo pipefail
 
 fails=0
@@ -22,7 +22,7 @@ work=
 # shellcheck source=ubuntu/checks/forks-pool.sh
 . "$here/forks-pool.sh"
 
-# bounds_of prints running, total and depth from the line of reload: the bounds that the service holds.
+# bounds_of prints running, total and depth from the line of reload, the service's bounds.
 bounds_of() {
     local got
     got=$(printf '%s\n' "$1" | sed -n 's/.*holds running \([0-9][0-9]*\), total \([0-9][0-9]*\), depth \([0-9][0-9]*\).*/\1 \2 \3/p')
@@ -69,7 +69,7 @@ started() {
     }
 }
 
-# each_fork checks one fork of the sixteen: its start, its list line, its mark, Rex and its container.
+# each_fork checks a fork of the sixteen: its start, list line, mark, Rex and container.
 each_fork() {
     local g=$1 label=$2 n
     check "19 $label's start passed" started "${label##*-f}"
@@ -179,7 +179,7 @@ alone() {
 }
 
 # nested runs, in the fork of the label, a fork of its own of the label, and in that another.
-nested() { forkrun 900 "$1" "$2" "$ws" ubuntu guest fork run --name "$3" -- "${@:4}"; }
+nested() { forkrun 900 "$1" "$2" "$ws" ubuntu guest fork run --label "$3" -- "${@:4}"; }
 
 # nest19 tries a fork of a running fork of check 19, and one below depth. An empty label would make
 # a new fork of the guest, which no sweep finds.
@@ -191,7 +191,7 @@ nest19() {
         return
     }
     check "19 a fork of a fork passes" nested "$1" "$parent" ws-check-19-d2 true
-    check "19 a fork below depth exits 77" refused 77 nested "$1" "$parent" ws-check-19-d2 "$ws" ubuntu guest fork run --name ws-check-19-d3 -- true
+    check "19 a fork below depth exits 77" refused 77 nested "$1" "$parent" ws-check-19-d2 "$ws" ubuntu guest fork run --label ws-check-19-d3 -- true
 }
 
 check19() {

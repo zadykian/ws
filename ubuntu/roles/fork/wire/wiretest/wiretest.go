@@ -14,8 +14,8 @@ import (
 )
 
 // Serve listens at a socket in a short directory, as a unix socket's path is short, and returns its
-// path. Each connection gets a goroutine that reads its request frame and calls handle with the
-// request, then closes the connection. A frame that does not read as a request gets no handle.
+// path. It calls handle with each connection's request, then closes the connection. A frame that
+// does not read as a request gets no handle.
 func Serve(t *testing.T, handle func(net.Conn, wire.Request)) string {
 	dir, err := os.MkdirTemp("", "fk")
 	if err != nil {

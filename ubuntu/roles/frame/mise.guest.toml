@@ -1,3 +1,2 @@
-# The frame's lines for every server.
 [bootstrap.packages]
 "ws:file/ws-values" = "in-sync"

@@ -1,5 +1,5 @@
 // Package daemon is ws's git proxy of a guest's calls to GitHub and git's servers: ws ubuntu host
-// git-proxy serve. It adds the host's tokens to a guest's call, and passes each call it routes.
+// gitproxy serve. It adds the host's tokens to a guest's call, and passes each call it routes.
 package daemon
 
 import (
@@ -19,8 +19,7 @@ import (
 var ErrDenied = errors.New("a loopback or private address, which the git proxy never dials")
 
 // Denied are the ranges that the git proxy never dials, as its unit's IPAddressDeny= lists them.
-// They are values.PrivateRanges, loopback and this network, and IPv6's private, link-local and
-// multicast ranges. Each IPv4 range counts again as NAT64 embeds it under nat64.
+// Each IPv4 range counts again as NAT64 embeds it under nat64.
 //
 // The IPv4-compatible and 6to4 ranges go whole, as both are deprecated and GitHub uses neither.
 // A NAT64 range goes by its embedded ranges alone, so that a host behind NAT64 still reaches
