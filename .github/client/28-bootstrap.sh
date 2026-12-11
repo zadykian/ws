@@ -5,7 +5,7 @@
 # must exit 0, and a second run must call sudo not once, as a run that changes nothing asks no
 # password.
 # A spec whose unit no line names, and that has a change, must fail the plan, which ws unit read
-# --whole sees. One in sync passes, as mise reads again without the lines in sync. A plan from
+# --whole-plan sees. One in sync passes, as mise reads again without the lines in sync. A plan from
 # /opt/ws, which loads no role, must fail too, with every unit in sync, by the frame's line at the
 # root, and name the run directory. The first run turns the firewall on and has it block all incoming
 # (macos/roles/firewall/README.md): both states must read as on.

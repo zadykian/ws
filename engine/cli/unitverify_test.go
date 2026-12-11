@@ -13,7 +13,7 @@ import (
 )
 
 // miseStatus is the command that ws unit verify reads mise's packages by.
-const miseStatus = "env WS_UNIT_READ=names mise bootstrap packages status --json"
+const miseStatus = "env WS_UNIT_NAMES_ONLY=1 mise bootstrap packages status --json"
 
 // verifyEnv runs ws unit verify on specs, with a sample of mise's status in testdata. mise printed
 // that sample for the units file/a and file/b and an apt package.
@@ -26,7 +26,7 @@ func verifyEnv(t *testing.T, specs string) (status int, stdout, stderr, runDir s
 	e.Euid = 1000
 	m.Results[miseStatus] = effecttest.Result{Out: sample}
 	status, stdout, stderr = runUnit(e, "verify")
-	return status, stdout, stderr, filepath.Dir(e.Getenv("WS_UNITS"))
+	return status, stdout, stderr, filepath.Dir(e.Getenv("WS_ROLES"))
 }
 
 func TestVerifyPassesWithEveryUnit(t *testing.T) {
@@ -51,7 +51,7 @@ func TestVerifyFailsWithoutTheWsManager(t *testing.T) {
 	} {
 		e, m := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
 		m.Results[miseStatus] = effecttest.Result{Out: []byte(out)}
-		runDir := filepath.Dir(e.Getenv("WS_UNITS"))
+		runDir := filepath.Dir(e.Getenv("WS_ROLES"))
 		if status, _, stderr := runUnit(e, "verify"); status != 1 || !strings.Contains(stderr, "no ws plugin loaded") ||
 			!strings.Contains(stderr, "or run mise in "+runDir) {
 			t.Errorf("%s: status = %d, stderr = %q", name, status, stderr)
