@@ -68,7 +68,8 @@ func TestAuthorityOfAnOrphan(t *testing.T) {
 	if err := tree.Authorize(Caller{Name: "a"}, OnSubtree, []string{"lost-1"}); !errors.Is(err, errNotFound) {
 		t.Errorf("a guest reaches an orphan: %v", err)
 	}
-	// A caller that no instance holds, as a guest does between its removal and the reload, has no forks.
+	// A caller that no instance holds, as a guest does between its removal and the reload, has no
+	// forks.
 	if err := tree.Authorize(Caller{Name: "lost"}, OnSubtree, []string{"lost-1"}); !errors.Is(err, errNotFound) {
 		t.Errorf("a name that no instance holds reaches an orphan: %v", err)
 	}

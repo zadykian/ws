@@ -23,7 +23,8 @@ const (
 
 // follow is what the service brought each fork to, a start or a stop, so that Incus's event of the
 // service's own runs no hook twice. doing counts its starts and stops in flight, and held an
-// event's hooks in flight, so that neither runs beside the other. New sets its pauses to the consts.
+// event's hooks in flight, so that neither runs beside the other. New sets its pauses to the
+// consts.
 type follow struct {
 	mu                  sync.Mutex
 	own                 map[string]bool

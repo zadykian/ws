@@ -26,7 +26,8 @@ func startExec(t *testing.T, h *host, req wire.ExecRequest) net.Conn {
 	return openCall(t, h.sock("a"), wire.OpExec, req)
 }
 
-// A restart of the service ends the stream of fork run --rm, and the fork stays, as every fork does.
+// A restart of the service ends the stream of fork run --rm, and the fork stays, as every fork
+// does.
 func TestExecWithRemoveKeepsTheForkAtARestart(t *testing.T) {
 	h, s := execHost(t, 8, func(ctx context.Context, _ []string, _ effect.StreamSpec) (int, error) {
 		<-ctx.Done()
@@ -131,8 +132,8 @@ func TestExecRemovalHoldsTheForksStarts(t *testing.T) {
 	}
 }
 
-// fork run --rm keeps the fork while another exec's command runs in it, as ssh's nc does through the
-// ProxyCommand, and the client hears why.
+// fork run --rm keeps the fork while another exec's command runs in it, as ssh's nc does through
+// the ProxyCommand, and the client hears why.
 func TestExecWithRemoveKeepsAForkThatRunsAnotherCommand(t *testing.T) {
 	h, s := execHost(t, 8, func(ctx context.Context, argv []string, _ effect.StreamSpec) (int, error) {
 		if argv[len(argv)-1] == "nc" {

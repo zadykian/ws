@@ -120,7 +120,6 @@ func (s *Service) giveStart() {
 	s.inFlight.done++
 }
 
-// runningForks counts the forks of the tree that run.
 func runningForks(tree *Tree) int {
 	running := 0
 	for _, name := range tree.Forks() {

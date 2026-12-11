@@ -22,7 +22,6 @@ var KernelModules = []string{
 	"xt_addrtype",
 }
 
-// profileKind is incus profile, whose edit takes the description, the config and the devices.
 var profileKind = object.Kind{
 	Noun:   "profile",
 	List:   []string{"profile", "list"},
@@ -32,9 +31,9 @@ var profileKind = object.Kind{
 }
 
 // Profile is what each guest takes: unprivileged, with its own range of IDs, nesting for the
-// Docker it runs, and no /dev/incus, whose answers hold the instance's config. Its NIC joins the bridge with a MAC filter and port isolation, so a guest sends
-// from its own MAC alone and reaches no other guest at layer 2. Its disk is on the pool. It holds no
-// proxy: each guest's runs as that guest's id (otlpDevice).
+// Docker it runs, and no /dev/incus, whose answers hold the instance's config. Its NIC's MAC filter
+// and port isolation let a guest send from its own MAC alone and reach no other guest at layer 2.
+// It holds no proxy: each guest's runs as that guest's id (otlpDevice).
 func Profile(m effect.Machine) object.Object {
 	config := profileConfig()
 	config["boot.autostart"] = "true"

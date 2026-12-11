@@ -8,7 +8,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// volumeList is the command that reads the pool's custom volumes.
 const volumeList = "incus storage volume list ws type=custom --format json"
 
 const heldVolume = `[{"name":"lab-docker","type":"custom","description":"ws's Docker data of lab","config":{"size":"100GiB","volatile.uuid":"a1"}}]`

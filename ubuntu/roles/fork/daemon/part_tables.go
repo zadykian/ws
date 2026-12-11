@@ -79,8 +79,8 @@ func (t *tables) bring(ctx context.Context, f Fork) error {
 	return t.set(ctx, next, gone, []member{m})
 }
 
-// align sets the fork's NIC's ACLs to its root guest's, which Incus takes on a running NIC too, and
-// returns the root's. A fork with no root has none.
+// align sets the fork's NIC's ACLs to its root guest's, which Incus takes on a running NIC too,
+// and returns the root's. A fork with no root has none.
 func (t *tables) align(ctx context.Context, all []Instance, name string) (string, error) {
 	tree := NewTree(all)
 	root, ok := tree.Root(name)
@@ -123,9 +123,9 @@ func (t *tables) drop(ctx context.Context, f Fork) error {
 	return t.set(ctx, next, []member{m}, nil)
 }
 
-// reconcile adds the members of each running fork, and of one that the service is starting. Its NIC
-// takes its root's ACLs first, as a host's run may have moved the VPN. It destroys those of a fork
-// that runs no more, whose stop it missed, and writes the file whole.
+// reconcile adds the members of each running fork, and of one that the service is starting. Its
+// NIC takes its root's ACLs first, as a host's run may have moved the VPN. It destroys those of a
+// fork that runs no more, whose stop it missed, and writes the file whole.
 func (t *tables) reconcile(ctx context.Context) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -202,8 +202,8 @@ func (t *tables) set(ctx context.Context, next map[string]member, gone, add []me
 	return nil
 }
 
-// memberOf is the fork's member, by the incus role's source of a fork, which a host's run leaves to
-// the service, and whether it has one.
+// memberOf is the fork's member, by the incus role's source of a fork, which a host's run leaves
+// to the service, and whether it has one.
 func memberOf(i Instance, acls string) (member, bool) {
 	source, port, ok := incusrole.ForkSource(i)
 	addr, err := netip.ParseAddr(source)
@@ -258,7 +258,6 @@ func (t *tables) write(running map[string]member) error {
 	return t.s.M.WriteAtomic(handles.ForkSets, []byte(head+script("add", sorted(running), false)), effect.Attrs{Mode: 0o600})
 }
 
-// sorted returns the members by their forks' names.
 func sorted(ms map[string]member) []member {
 	var out []member
 	for _, name := range slices.Sorted(maps.Keys(ms)) {

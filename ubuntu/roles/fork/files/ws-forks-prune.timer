@@ -1,5 +1,4 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. Persistent runs
-# a day that the machine was off through at its next boot.
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
 [Unit]
 Description=Remove the forks stopped past WS_FORKS keep daily
 

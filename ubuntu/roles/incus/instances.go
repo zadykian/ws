@@ -61,8 +61,8 @@ func Strays(all []Instance, guests []values.Guest) []string {
 	return names
 }
 
-// Running starts a guest that is stopped, as a reboot or a crash leaves it. A guest that Incus lacks
-// is the instance's to create, and one that runs is left alone.
+// Running starts a guest that is stopped, as a reboot or a crash leaves it. A guest that Incus
+// lacks is the instance's to create, and one that runs is left alone.
 type Running struct {
 	M    effect.Machine
 	Name string

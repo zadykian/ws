@@ -104,8 +104,8 @@ func TestCreateAndPruneListOnlyTheirOwn(t *testing.T) {
 	}
 }
 
-// An operation's bound covers the dispatcher's read of the tree, as the read waits its turn behind a
-// list that may hang.
+// An operation's bound covers the dispatcher's read of the tree, as the read waits its turn behind
+// a list that may hang.
 func TestABoundCoversTheTreesRead(t *testing.T) {
 	h := newHost(t, family(t), "a")
 	op := Handle("bounded", OnNone, nil, func(*Call, struct{}) (any, error) { return struct{}{}, nil })

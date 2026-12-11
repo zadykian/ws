@@ -100,7 +100,8 @@ func TestMountIsReadFromMountinfo(t *testing.T) {
 	}
 }
 
-// A mount that stayed read-write, as where the service stopped between the two, takes the bind alone.
+// A mount that stayed read-write, as where the service stopped between the two, takes the bind
+// alone.
 func TestARwMountTakesTheBindAlone(t *testing.T) {
 	m, part := mountsHost(t)
 	m.Files[mountinfo] = []byte(mountLineOf("a-2", "rw,relatime"))

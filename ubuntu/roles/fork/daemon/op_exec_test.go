@@ -65,7 +65,6 @@ func streamed(frames []wire.Frame, t wire.Type) string {
 	return b.String()
 }
 
-// exitOf reads the exit code of an exec's reply.
 func exitOf(t *testing.T, frames []wire.Frame) int {
 	t.Helper()
 	last := frames[len(frames)-1]
@@ -94,8 +93,9 @@ func TestExecArgv(t *testing.T) {
 	}
 }
 
-// The command's standard input comes from In frames up to InEnd, its two output streams go back apart,
-// and its exit code is the reply's. The directory goes to the fork's record before the command.
+// The command's standard input comes from In frames up to InEnd, its two output streams go back
+// apart, and its exit code is the reply's. The directory goes to the fork's record before the
+// command.
 func TestExecRelaysStdinAndInEnd(t *testing.T) {
 	h, s := execHost(t, 8, func(_ context.Context, _ []string, spec effect.StreamSpec) (int, error) {
 		in, _ := io.ReadAll(spec.Stdin)

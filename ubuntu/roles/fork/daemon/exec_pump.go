@@ -107,8 +107,8 @@ func (p *pump) gone() bool { return p.ended.Load() }
 // then fails, and the reader goes on to the client's end.
 func (p *pump) close() { _ = p.in.CloseWithError(io.ErrClosedPipe) }
 
-// frames writes a command's bytes as frames of t, MaxData each at most. A frame that the client does
-// not take ends the command.
+// frames writes a command's bytes as frames of t, MaxData each at most. A frame that the client
+// does not take ends the command.
 type frames struct {
 	c *Call
 	t wire.Type

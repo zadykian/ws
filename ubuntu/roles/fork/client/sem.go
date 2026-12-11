@@ -74,8 +74,8 @@ func SemList(ctx context.Context, socket string) ([]wire.Semaphore, error) {
 	return reply.Semaphores, nil
 }
 
-// PrintSems writes the semaphores to w under a header: the name, the count, the holders and the
-// waiters, each caller with how long it held or waited by now. A dash stands for none.
+// PrintSems writes the semaphores to w under a header, each caller with how long it held or waited
+// by now.
 func PrintSems(w io.Writer, sems []wire.Semaphore, now time.Time) error {
 	t := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
 	_, _ = fmt.Fprintln(t, "NAME\tCOUNT\tHOLDERS\tWAITERS")
@@ -85,7 +85,6 @@ func PrintSems(w io.Writer, sems []wire.Semaphore, now time.Time) error {
 	return t.Flush()
 }
 
-// callersOf names each caller with its time, as "ci (since 12m)", or a dash for none.
 func callersOf(hs []wire.Holder, now time.Time) string {
 	if len(hs) == 0 {
 		return "-"
@@ -97,8 +96,8 @@ func callersOf(hs []wire.Holder, now time.Time) string {
 	return strings.Join(out, ", ")
 }
 
-// ago is a span in whole seconds, minutes or hours, and in days from two days on: 1d would hide up
-// to 23 hours of a span under two days.
+// ago counts in days from two days on alone, as 1d would hide up to 23 hours of a span under two
+// days.
 func ago(d time.Duration) string {
 	switch {
 	case d < time.Minute:

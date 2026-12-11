@@ -10,8 +10,8 @@ import (
 // The bounds of a fork's record of directories: incus config set takes the record as one argument,
 // which Linux caps at 128 KiB.
 const (
-	maxDirs     = 64
-	maxDirsText = 64 << 10
+	maxDirs        = 64
+	maxDirsJSONLen = 64 << 10
 )
 
 // withDir returns dirs with a new dir added at the end. Past the bounds, the oldest after the first
@@ -21,14 +21,13 @@ func withDir(dirs []string, dir string) []string {
 		return dirs
 	}
 	out := append(slices.Clone(dirs), dir)
-	for len(out) > 1 && (len(out) > maxDirs || dirsText(out) > maxDirsText) {
+	for len(out) > 1 && (len(out) > maxDirs || dirsJSONLen(out) > maxDirsJSONLen) {
 		out = slices.Delete(out, 1, 2)
 	}
 	return out
 }
 
-// dirsText is the length of the record's JSON.
-func dirsText(dirs []string) int {
+func dirsJSONLen(dirs []string) int {
 	text, _ := json.Marshal(dirs)
 	return len(text)
 }

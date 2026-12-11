@@ -28,13 +28,13 @@ func unchecked(at time.Time, why string) Guard {
 	return Guard{At: at, Unchecked: true, Fault: wire.Printable(why)}
 }
 
-// maxGuardText bounds the answer's JSON, which incus config set takes as one argument.
-const maxGuardText = 32 << 10
+// maxGuardJSONLen bounds the answer's JSON, which incus config set takes as one argument.
+const maxGuardJSONLen = 32 << 10
 
 // fitGuard drops the answer's paths, then its repositories, the last first, until its JSON fits in
-// maxGuardText. What it drops leaves the answer unclean.
+// maxGuardJSONLen. What it drops leaves the answer unclean.
 func fitGuard(g Guard) Guard {
-	for guardText(g) > maxGuardText && len(g.Repos) > 0 {
+	for guardJSONLen(g) > maxGuardJSONLen && len(g.Repos) > 0 {
 		last := &g.Repos[len(g.Repos)-1]
 		if len(last.Changed) > 0 {
 			last.Changed = last.Changed[:len(last.Changed)-1]
@@ -45,8 +45,7 @@ func fitGuard(g Guard) Guard {
 	return g
 }
 
-// guardText is the length of the answer's JSON.
-func guardText(g Guard) int {
+func guardJSONLen(g Guard) int {
 	text, _ := json.Marshal(g)
 	return len(text)
 }

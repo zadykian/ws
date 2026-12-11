@@ -8,8 +8,7 @@ import (
 	"io"
 )
 
-// MaxName bounds an instance's name, a guest's or a fork's, as a hostname's label: 63 characters at
-// most.
+// MaxName bounds an instance's name, a guest's or a fork's, as a hostname's label.
 const MaxName = 63
 
 // Request is a call's first frame: the operation, and its arguments as that operation's own type.

@@ -1,9 +1,6 @@
-# The incus role's units. mise adds Zabbly's repository, the packages and the ID range first. Each
-# unit makes one object in Incus by a command of ws's, whose --check fails where a change is due.
-# README.md says what each holds. The order is the ACLs, the pool, the bridge, the profile, ufw's
-# rules and the image, then the table of sources, the set that it holds, and the guests. The
-# profile names the ACLs, the bridge and the pool. A guest launches from the image, and its
-# address goes in the set before it runs.
+# The incus role's units, after mise's packages. Each unit makes one object in Incus by a command of
+# ws's, whose --check fails where a change is due. The profile names the ACLs, the bridge and the
+# pool. A guest launches from the image, and its address goes in the set before it runs.
 
 # The egress ACLs: the private ranges, a provider's addresses and the host's own dropped, the rest
 # allowed. ws-egress-vpn, of the guest of WS_IKEWARD_VIA_HOST, leaves the floors out of its drop.
@@ -30,11 +27,11 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "brid
 after = "state/incus-bridge"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "profile"], check = ["{{ self }}", "ubuntu", "host", "incus", "profile", "--check"] }
 
-# ufw lets the guests' DHCP in, routes what the guests send, which the egress ACL narrows, and routes
-# the tailnet's packets to the guests, which the ingress ACL narrows. DNS
-# to the host stays shut: the bridge hands out other resolvers. UDP 67 comes in from any address,
-# as a guest asks before it holds one. A host's alone: a guest holds no filter. It stands in the
-# chain that leads to the guests, as a guest's first boot fails where its DHCP gets no answer.
+# ufw lets the guests' DHCP in, routes what the guests send, which the egress ACL narrows, and
+# routes the tailnet's packets to the guests, which the ingress ACL narrows. DNS to the host stays
+# shut: the bridge hands out other resolvers. UDP 67 comes in from any address, as a guest asks
+# before it holds one. A host's alone: a guest holds no filter. It stands in the chain that leads to
+# the guests, as a guest's first boot fails where its DHCP gets no answer.
 [state.incus-ufw]
 after = "state/incus-profile"
 when = { side = "host" }
@@ -55,9 +52,10 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "imag
 
 # The table of guest sources, in nftables' bridge family, and the table of the guests' way out. The
 # tables in force, with their hook chains, are compared with the tables that the file loads in a
-# network namespace of its own. So a table flushed by hand, or a hook that is lost, reloads. The set's elements are no part of that, as the
-# next unit mends them. The file holds them, so a load fills them, and a guest's change reloads.
-# -s leaves out the counters' values, and -t the set's elements. A host's alone, as it filters.
+# network namespace of its own. So a table flushed by hand, or a hook that is lost, reloads. The
+# set's elements are no part of that, as the next unit mends them. The file holds them, so a load
+# fills them, and a guest's change reloads. -s leaves out the counters' values, and -t the set's
+# elements. A host's alone, as it filters.
 [service.incus-sources]
 unit = "incus-sources.service"
 enabled = true

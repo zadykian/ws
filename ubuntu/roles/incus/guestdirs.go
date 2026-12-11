@@ -31,7 +31,7 @@ type GuestDir struct {
 	ID   int
 }
 
-// Path is the directory's path.
+// Path is the directory on the host.
 func (d GuestDir) Path() string { return path.Join(handles.GuestsDir, d.Name) }
 
 // line is the directory's line of DirsConf. A d line sets the mode and the group of a directory

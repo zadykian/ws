@@ -42,7 +42,8 @@ func (c *idleClock) keepOnly(running []string) {
 	maps.DeleteFunc(c.last, func(name string, _ time.Time) bool { return !slices.Contains(running, name) })
 }
 
-// past reports whether the fork sat idle longer than idle at now. A fork new to the clock starts it.
+// past reports whether the fork sat idle longer than idle at now. A fork new to the clock starts
+// it.
 func (c *idleClock) past(name string, now time.Time, idle time.Duration) bool {
 	if last, ok := c.since(name); ok {
 		return now.Sub(last) > idle
@@ -51,7 +52,7 @@ func (c *idleClock) past(name string, now time.Time, idle time.Duration) bool {
 	return false
 }
 
-// sweepEvery is how often the sweep runs: four times an idle, between 5 seconds and a minute apart.
+// sweepEvery is how often the sweep runs, a few times an idle.
 func sweepEvery(idle time.Duration) time.Duration {
 	return min(max(idle/4, 5*time.Second), time.Minute)
 }
@@ -68,8 +69,9 @@ func (s *Service) watchIdle(ctx context.Context) {
 	}
 }
 
-// sweep stops each fork that ran no command for WS_FORKS idle, the deepest first. A clean fork with
-// no forks of its own goes, as its stop would keep nothing. A fork that fails leaves the rest to it.
+// sweep stops each fork that ran no command for WS_FORKS idle, the deepest first. A clean fork
+// with no forks of its own goes, as its stop would keep nothing. A fork that fails leaves the rest
+// to it.
 func (s *Service) sweep(ctx context.Context) {
 	idle := s.Limits().Idle
 	if idle <= 0 {
