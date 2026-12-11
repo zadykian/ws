@@ -116,8 +116,8 @@ func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 		return nil, err
 	}
 	if home != k.user.Home {
-		return nil, fmt.Errorf("home %s is not %s's home, %s, as the system's accounts give it: "+
-			"name that home, or none", k.user.Home, k.user.Name, home)
+		return nil, fmt.Errorf("home %s is not %s's home, %s: name that home, or none",
+			k.user.Home, k.user.Name, home)
 	}
 	file := path.Join(k.user.Home, ".ssh/authorized_keys")
 	keys, err := k.user.ReadHome(k.m, ".ssh/authorized_keys")
@@ -127,8 +127,8 @@ func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	lines := readKeys(keys)
 	ok := slices.ContainsFunc(lines, keyLine.login)
 	if !ok && slices.ContainsFunc(lines, func(l keyLine) bool { return l.forced }) {
-		return nil, fmt.Errorf("%s holds only keys behind a forced command, which refuses the login, so SSH by key "+
-			"alone would let no one in: delete those lines, then import the account's keys", file)
+		return nil, fmt.Errorf("%s holds only keys behind a forced command, so SSH by key alone would let no one "+
+			"in: delete those lines, then import the account's keys", file)
 	}
 	if !ok {
 		return nil, fmt.Errorf("%s holds no key, so SSH by key alone would let no one in: put the account's keys there first", file)
@@ -152,13 +152,12 @@ func (k keyCheck) alone(file string, lines []keyLine) error {
 	for _, l := range lines {
 		switch {
 		case l.key == "":
-			return joinHint(fmt.Errorf("line %d of %s holds no key that the guard can read, so it cannot tell "+
-				"whose key sshd may take there: delete that line, so that the key of %s alone lets a login in",
-				l.line, file, *k.print), k.hint)
+			return joinHint(fmt.Errorf("line %d of %s holds no key that the guard can read: delete that line",
+				l.line, file), k.hint)
 		case l.forced:
 		case fingerprintOf(l.key) != *k.print:
 			return joinHint(fmt.Errorf("line %d of %s lets a login in by a key of another fingerprint than %s: "+
-				"delete that line, so that the key of %s alone lets a login in", l.line, file, *k.print, *k.print), k.hint)
+				"delete that line", l.line, file, *k.print), k.hint)
 		}
 	}
 	return nil
