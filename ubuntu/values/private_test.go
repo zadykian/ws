@@ -53,10 +53,10 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 		"a floor over the cable":   {floors("[10.20.0.0/16, 10.77.0.0/29]"), privateLab, plainBuild, "the cable's subnet"},
 		"a floor over the tailnet": {floors("[10.20.0.0/16, 100.64.0.0/10]"), privateLab, plainBuild, "the tailnet's range"},
 		"a resolver outside":       {floors("[10.30.0.0/16]"), privateLab, plainBuild, "WS_IKEWARD_DNS 10.20.0.53 lies in no range"},
-		"the resolver in the own file": {vpnHost, privateLab + "WS_PRIVATE_DNS: 10.20.0.53\n", plainBuild,
-			"/etc/ws/guests/lab/values.yml holds WS_PRIVATE_DNS"},
-		"the domains in the own file": {vpnHost, plainBuild, "WS_PRIVATE_DOMAINS: [example.internal]\n",
-			"/etc/ws/guests/build/values.yml holds WS_PRIVATE_DNS or WS_PRIVATE_DOMAINS"},
+		"the resolver in the own file": {vpnHost, privateLab + "WS_IKEWARD_DNS: 10.20.0.53\n", plainBuild,
+			"/etc/ws/guests/lab/values.yml holds WS_IKEWARD_DNS"},
+		"the domains in the own file": {vpnHost, plainBuild, "WS_IKEWARD_DOMAINS: [example.internal]\n",
+			"/etc/ws/guests/build/values.yml holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS"},
 	} {
 		err := loadErr(tc.host, map[string]string{"lab": tc.lab, "build": tc.build})
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -67,15 +67,15 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 
 // The copy that the host pushes holds the resolver and the domains, which the guest's load takes.
 func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
-	v, err := Parse([]byte(privateLab + "WS_PRIVATE_DNS: 10.20.0.53\nWS_PRIVATE_DOMAINS: [example.internal, corp.example]\n"))
-	if err != nil || !v.Ikeward.Private || v.Ikeward.PrivateDNS != "10.20.0.53" ||
-		strings.Join(v.Ikeward.PrivateDomains, ",") != "example.internal,corp.example" {
+	v, err := Parse([]byte(privateLab + "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"))
+	if err != nil || !v.Ikeward.Private || v.Ikeward.DNS != "10.20.0.53" ||
+		strings.Join(v.Ikeward.Domains, ",") != "example.internal,corp.example" {
 		t.Errorf("Parse = %+v, %v", v.Ikeward, err)
 	}
 	for in, want := range map[string]string{
-		"WS_PRIVATE_DNS: example.internal\n":      "WS_PRIVATE_DNS",
-		"WS_PRIVATE_DOMAINS: [\"a b\"]\n":         "no domain's name",
-		"WS_PRIVATE_DOMAINS: [\"a\\nDNS=1.1\"]\n": "no domain's name",
+		"WS_IKEWARD_DNS: example.internal\n":      "WS_IKEWARD_DNS",
+		"WS_IKEWARD_DOMAINS: [\"a b\"]\n":         "no domain's name",
+		"WS_IKEWARD_DOMAINS: [\"a\\nDNS=1.1\"]\n": "no domain's name",
 	} {
 		if _, err := Parse([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Parse(%q) = %v, want %q", in, err, want)
@@ -103,11 +103,11 @@ func TestTheVPNsGuestsCopyTakesTheHostsResolver(t *testing.T) {
 		t.Errorf("build's keys = %q, want none", keys)
 	}
 	keys := lab.PushedKeys()
-	if want := "WS_PRIVATE_DNS: 10.20.0.53\nWS_PRIVATE_DOMAINS: [example.internal, corp.example]\n"; keys != want {
+	if want := "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"; keys != want {
 		t.Errorf("lab's keys = %q, want %q", keys, want)
 	}
 	v, err := Parse(Pushed([]byte("---\n"+strings.TrimSuffix(privateLab, "\n")), lab.PushedKeys()))
-	if err != nil || v.Ikeward.PrivateDNS != "10.20.0.53" || len(v.Ikeward.PrivateDomains) != 2 || !v.Ikeward.Private {
+	if err != nil || v.Ikeward.DNS != "10.20.0.53" || len(v.Ikeward.Domains) != 2 || !v.Ikeward.Private {
 		t.Errorf("the copy parses to %+v, %v", v.Ikeward, err)
 	}
 	if got := string(Pushed([]byte("A: 1"), "")); got != "A: 1" {
@@ -125,7 +125,7 @@ func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
 		v, err := Parse(Pushed([]byte(own), lab.PushedKeys()))
-		if err != nil || v.Ikeward.PrivateDNS != "10.20.0.53" || strings.Join(v.Ikeward.PrivateDomains, ",") != "example.internal" ||
+		if err != nil || v.Ikeward.DNS != "10.20.0.53" || strings.Join(v.Ikeward.Domains, ",") != "example.internal" ||
 			!v.Ikeward.Private || !v.Nvidia.GPU {
 			t.Errorf("%s: the copy parses to %+v, %v", name, v.Ikeward, err)
 		}

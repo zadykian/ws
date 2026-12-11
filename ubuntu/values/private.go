@@ -2,7 +2,6 @@ package values
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"net/netip"
 	"regexp"
@@ -23,14 +22,14 @@ var domainName = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[
 // check refuses a resolver or a domain that the guest's drop-in of resolved could not hold. The
 // host writes both, from its own values.
 func (v IkewardGuest) check() error {
-	if v.PrivateDNS != "" {
-		if ip, err := netip.ParseAddr(v.PrivateDNS); err != nil || !ip.Is4() {
-			return fmt.Errorf("WS_PRIVATE_DNS %q is not an IPv4 address", v.PrivateDNS)
+	if v.DNS != "" {
+		if ip, err := netip.ParseAddr(v.DNS); err != nil || !ip.Is4() {
+			return fmt.Errorf("WS_IKEWARD_DNS %q is not an IPv4 address", v.DNS)
 		}
 	}
-	for _, d := range v.PrivateDomains {
+	for _, d := range v.Domains {
 		if !domainName.MatchString(d) {
-			return fmt.Errorf("WS_PRIVATE_DOMAINS holds %q, which is no domain's name", d)
+			return fmt.Errorf("WS_IKEWARD_DOMAINS holds %q, which is no domain's name", d)
 		}
 	}
 	return nil
@@ -101,8 +100,8 @@ func (h Host) privateCheck() error {
 // privateCheck refuses the keys that the guest's own file holds and the host writes.
 func (g Guest) privateCheck() error {
 	own := g.own.Ikeward
-	if own.PrivateDNS != "" || len(own.PrivateDomains) > 0 {
-		return fmt.Errorf("%s holds WS_PRIVATE_DNS or WS_PRIVATE_DOMAINS, which the host writes into the guest's copy alone: take them out", g.File())
+	if own.DNS != "" || len(own.Domains) > 0 {
+		return fmt.Errorf("%s holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS, which the host writes into the guest's copy alone: take them out", g.File())
 	}
 	return nil
 }
@@ -138,18 +137,15 @@ func (h Host) privateHostCheck(name string) error {
 	if err != nil || !slices.ContainsFunc(floors, func(f netip.Prefix) bool { return f.Contains(dns) }) {
 		return fmt.Errorf("WS_IKEWARD_DNS %s lies in no range of WS_IKEWARD_FLOORS: %s could not reach the resolver", h.Ikeward.DNS, name)
 	}
-	if err := (IkewardGuest{PrivateDomains: h.Ikeward.Domains}).check(); err != nil {
-		return errors.New(strings.Replace(err.Error(), "WS_PRIVATE_DOMAINS", "WS_IKEWARD_DOMAINS", 1))
-	}
-	return nil
+	return IkewardGuest{Domains: h.Ikeward.Domains}.check()
 }
 
 // privateKeys are the host's resolver and domains, as the keys that the guest of
 // WS_PRIVATE_NETWORK reads from its copy of its own file.
 func (h Host) privateKeys() ([]byte, error) {
 	return yaml.Marshal(struct {
-		DNS     string   `yaml:"WS_PRIVATE_DNS"`
-		Domains []string `yaml:"WS_PRIVATE_DOMAINS,flow,omitempty"`
+		DNS     string   `yaml:"WS_IKEWARD_DNS"`
+		Domains []string `yaml:"WS_IKEWARD_DOMAINS,flow,omitempty"`
 	}{h.Ikeward.DNS, h.Ikeward.Domains})
 }
 

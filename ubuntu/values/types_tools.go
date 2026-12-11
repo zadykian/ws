@@ -38,10 +38,10 @@ type IkewardGuest struct {
 	// Private is WS_PRIVATE_NETWORK: the guest reaches the VPN's networks, its floors, through the
 	// host. One guest of a host at most takes it.
 	Private bool `yaml:"WS_PRIVATE_NETWORK"`
-	// PrivateDNS and PrivateDomains are the host's WS_IKEWARD_DNS and WS_IKEWARD_DOMAINS, which the
-	// host adds to that guest's pushed values for its resolver.
-	PrivateDNS     string   `yaml:"WS_PRIVATE_DNS"`
-	PrivateDomains []string `yaml:"WS_PRIVATE_DOMAINS"`
+	// DNS and Domains are the host's own values of the same keys, which the host adds to that
+	// guest's pushed values for its resolver.
+	DNS     string   `yaml:"WS_IKEWARD_DNS"`
+	Domains []string `yaml:"WS_IKEWARD_DOMAINS"`
 }
 
 // Cable is roles/cable's keys.
