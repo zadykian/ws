@@ -51,7 +51,7 @@ func TestLoadRefusesASlotThatAnotherServerHolds(t *testing.T) {
 	m.Files[server] = []byte(Text("WS_SLOT", "1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
 	_, err := loadNamed(m, "ws")
-	if want := server + ": WS_SLOT=1 is server lab's slot too"; err == nil || !strings.HasPrefix(err.Error(), want) {
+	if want := server + ": WS_SLOT=1 is server lab's too"; err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("err = %v, want %q first", err, want)
 	}
 }

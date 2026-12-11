@@ -35,11 +35,11 @@ refused() {
 
 server box 'WS_SLOT: 2' 'WS_CABLE_SERVICE: Box'
 server lab 'WS_SLOT: 1' 'WS_CABLE_SERVICE: Lab'
-refused "WS_CABLE_SERVICE names a cable, as server box's does" lab
+refused "WS_CABLE_SERVICE is server box's too" lab
 
 sudo rm -rf "$conf/servers/box"
 server lab 'WS_SLOT: 0'
-refused "WS_SLOT=0 is server ws's slot too" lab
+refused "WS_SLOT=0 is server ws's too" lab
 
 # Two cloud VMs behind one WS_REMOTE take one router port each.
 server box 'WS_SLOT: 2' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_SSH_PORT: 22022'
@@ -48,4 +48,4 @@ refused "WS_REMOTE_SSH_PORT=22022 is server box's too, behind WS_REMOTE localhos
 
 # A LAN host has no router port.
 server lab 'WS_SLOT: 1' 'WS_REMOTE: localhost'
-refused "has another target's key: WS_REMOTE" lab
+refused "takes no WS_REMOTE: drop them" lab
