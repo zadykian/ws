@@ -1,8 +1,6 @@
 #!/bin/bash
-# The host job's cases of ci's Docker volume, as root on the host, after ci runs
-# (.github/workflows/host-docker.md). They check the volume's device, its reservation and its mount,
-# that Docker runs a container whose image lands on it, and that a snapshot of ci leaves it out.
-# Usage: docker-volume-checks.sh IMAGE
+# The host job's cases of ci's Docker volume, as root on the host after ci runs
+# (.github/workflows/host-docker.md). Usage: docker-volume-checks.sh IMAGE.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Prints the autoinstall file of a release: ubuntu/autoinstall.yaml with its blanks VERSION
-# and SHA256 filled, and `#cloud-config` as its first line. The installer's NoCloud source needs
-# that line, and yamllint refuses it in the tree. VERSION is the release's tag, and SHA256 the
-# SHA-256 of the release's install.sh. The maintainer's blanks stay. Usage: autoinstall.sh TAG SUM
+# Prints the autoinstall file of a release: ubuntu/autoinstall.yaml with its blanks VERSION and
+# SHA256 filled, and `#cloud-config` as its first line. The installer's NoCloud source needs that
+# line, and yamllint refuses it in the tree. The maintainer's blanks stay.
+# Usage: autoinstall.sh TAG SUM, SUM the SHA-256 of the release's install.sh.
 set -euo pipefail
 
 usage() {

@@ -1,9 +1,6 @@
 #!/bin/bash
-# The host job's check that Docker's containers reach the collector, on the host and in its guest
-# ci. It runs as root after setup, with the cases' image as $1. A container sends an empty OTLP/gRPC export to the bridge
-# address, which the collector takes through otelcol-docker.socket and answers with grpc-status 0.
-# The control sends to OTLP/HTTP's port, where no socket listens, and is refused.
-# ubuntu/roles/otelcol/README.md#docker's-containers
+# The host job's check that Docker's containers reach the collector, on the host and in ci, as root
+# after setup (ubuntu/roles/otelcol/README.md#dockers-containers). Usage: otlp-checks.sh IMAGE.
 set -euo pipefail
 
 image=$1

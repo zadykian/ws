@@ -1,9 +1,6 @@
 #!/bin/bash
-# What a failed host job leaves to read of its guest ci. Run as root on the runner, after a case
-# failed. It prints cloud-init's state and log, and what the guest holds and reaches of the
-# network. Then the rules around the guest: its NIC's ACLs, Incus's tables and ufw's. Last come
-# what the guest's own plan still holds due, and its failed services. A command may fail, as the
-# guest may not exist, so the script goes on past one and exits 0.
+# What a failed host job leaves to read of its guest ci, run as root on the runner. A command may
+# fail, as the guest may not exist, so the script goes on past one and exits 0.
 set -u
 
 show() {

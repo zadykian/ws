@@ -1,7 +1,6 @@
 #!/bin/bash
 # The host job's cases of the host's slot, as root on the host after ci's cloud-init
-# (.github/workflows/host.md). The host's WS_SLOT is 2, and ci holds 10.99.2.10 in it, as its
-# address on the bridge ends in .10. The host names it ci.HOSTNAME (ubuntu/roles/incus/tailnet.md).
+# (ubuntu/roles/incus/tailnet.md).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

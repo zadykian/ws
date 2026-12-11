@@ -1,7 +1,6 @@
 #!/bin/bash
-# The host job's cases of Docker's image store in ci, run in ci by guest-checks.sh
-# (.github/workflows/host.md). Docker takes the containerd image store, which reads the hosts.toml
-# of each mirror that the host pushed (ubuntu/roles/docker/README.md#the-image-store-and-the-mirrors).
+# The host job's cases of Docker's image store, run in ci by guest-checks.sh
+# (ubuntu/roles/docker/README.md#the-image-store-and-the-mirrors).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
