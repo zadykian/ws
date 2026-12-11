@@ -16,7 +16,7 @@ import (
 // Check refuses what the role's units would act on: a clone that checkClones refuses, and a servers
 // file that readRoutes refuses. It returns the notes of what in the account's files shadows
 // ws's settings, which name settings and sections, never a value. ws ubuntu guest git check runs
-// it, through the role's guard, before the tokens and the clones.
+// it, through the role's guard, before the routes and the clones.
 func Check(ctx context.Context, m effect.Machine, a account.Account, v values.Values) ([]string, error) {
 	if err := checkClones(v.Git.Clones); err != nil {
 		return nil, err
