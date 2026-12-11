@@ -136,7 +136,7 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 	}
 }
 
-// The host's agent holds the key, so a guest's own key of old goes, and the .pub, which the host
+// The host's agent holds the key, so a guest's own key goes, and the .pub, which the host
 // pushed, stays.
 func TestGitKeyGoneRemovesTheGuestsOwnKey(t *testing.T) {
 	m, e := machine(t)

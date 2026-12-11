@@ -79,7 +79,7 @@ func newGitRepo(t *testing.T) gitRepo {
 	return r
 }
 
-// skipBelowHooks skips a test that needs the hooks of git's config, which came in git 2.54.
+// skipBelowHooks skips a test that needs the hooks of git's config, which need git 2.54.
 func skipBelowHooks(t *testing.T) {
 	out, err := exec.CommandContext(t.Context(), "git", "version").Output()
 	if err != nil {
