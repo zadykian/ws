@@ -46,8 +46,8 @@ type IkewardGuest struct {
 
 // Cable is roles/cable's keys.
 type Cable struct {
-	// Port is the cable's port. Empty, the role sets up no cable.
-	Port string `yaml:"WS_CABLE_PORT"`
+	// Interface is the cable's interface on the server. Empty, the role sets up no cable.
+	Interface string `yaml:"WS_CABLE_INTERFACE"`
 }
 
 // Security is roles/security's keys of a host's own.

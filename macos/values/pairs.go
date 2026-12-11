@@ -34,7 +34,7 @@ func foreign(c Conf) []string {
 		away = append(away, "WS_CABLE_SERVICE")
 	}
 	if c.Target != "lan" && c.CablePort != "" {
-		away = append(away, "WS_CABLE_PORT")
+		away = append(away, "WS_CABLE_INTERFACE")
 	}
 	return away
 }

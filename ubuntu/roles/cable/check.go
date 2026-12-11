@@ -18,15 +18,15 @@ import (
 // the port with it alone. The file is read as root, and no message quotes it. With no port, there is no
 // cable, and nothing to refuse.
 func Check(ctx context.Context, m effect.Machine, u effect.Units, c values.Cable, file string) error {
-	if c.Port == "" {
+	if c.Interface == "" {
 		return nil
 	}
-	if _, err := m.Stat("/sys/class/net/" + c.Port); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("this machine has no interface %s: WS_CABLE_PORT names the port of the Mac's cable, as ip link lists it", c.Port)
+	if _, err := m.Stat("/sys/class/net/" + c.Interface); errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("this machine has no interface %s: WS_CABLE_INTERFACE names the interface of the Mac's cable, as ip link lists it", c.Interface)
 	} else if err != nil {
 		return err
 	}
-	port, err := readPort(ctx, m, c.Port)
+	port, err := readPort(ctx, m, c.Interface)
 	if err != nil {
 		return err
 	}

@@ -22,7 +22,7 @@ func newCableCheckCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check [FILE]",
 		Short: "refuse a cable's port that is an uplink, and a netplan FILE that would not set it up alone",
-		Long: "It reads the values of " + hostVars + ". With no WS_CABLE_PORT there is no cable, and it passes. " +
+		Long: "It reads the values of " + hostVars + ". With no WS_CABLE_INTERFACE there is no cable, and it passes. " +
 			"It fails where the port is missing, carries a default route or holds a lease from DHCP, or where " +
 			"networkd does not run.\n\nWith FILE, the cable's new netplan file, it also merges " +
 			"FILE with netplan's other files in a scratch root, and fails where netplan refuses them or would hand " +

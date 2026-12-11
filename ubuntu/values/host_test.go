@@ -42,7 +42,7 @@ func TestParseHostChecksTheSectionsItHolds(t *testing.T) {
 	for in, want := range map[string]string{
 		"WS_BASE_SWAPPINESS: 400\n":               "WS_BASE_SWAPPINESS is 400",
 		"WS_DOCKER_BUILD_CACHE_KEEP_DAYS: -1\n":   "WS_DOCKER_BUILD_CACHE_KEEP_DAYS is -1",
-		"WS_CABLE_PORT: a/b\n":                    "WS_CABLE_PORT",
+		"WS_CABLE_INTERFACE: a/b\n":               "WS_CABLE_INTERFACE",
 		"WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE: x": "WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE",
 	} {
 		if _, err := ParseHost([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {

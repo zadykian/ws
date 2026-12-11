@@ -136,7 +136,8 @@ the Mac's display, if any:
 
 - ssh reaches the machine at `NAME.local` ([ssh's hosts](../roles/ssh/README.md#sshs-hosts)). It
   has no `WS_REMOTE` or `WS_REMOTE_PORT`: they are refused.
-- `WS_CABLE_SERVICE` and `WS_CABLE_PORT` set up the cable ([The cable](../README.md#the-cable)).
+- `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE` set up the cable
+  ([The cable](../README.md#the-cable)).
 
 ## A cloud VM
 
@@ -148,14 +149,14 @@ guests, as a machine on the LAN is ([The steps by hand](../../ubuntu/runbook.md#
 - `WS_REMOTE` is the VM's name or address, and `WS_REMOTE_PORT` its SSH port. The target needs
   both, and ssh's fallback is that name and port.
 - The provider's firewall must let in TCP `WS_REMOTE_PORT`.
-- It has no cable: `WS_CABLE_SERVICE` and `WS_CABLE_PORT` are refused.
+- It has no cable: `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE` are refused.
 
 ## A move to another target
 
 To move the server's file to another target, set `WS_TARGET`, and remove every key of ws's ways:
-`WS_REMOTE`, `WS_REMOTE_PORT`, `WS_CABLE_SERVICE` and `WS_CABLE_PORT`. An old way would lead to
+`WS_REMOTE`, `WS_REMOTE_PORT`, `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`. An old way would lead to
 the old machine still. The bootstrap refuses a key of another target's ways: `WS_REMOTE` and
-`WS_REMOTE_PORT` off a cloud VM, and `WS_CABLE_SERVICE` or `WS_CABLE_PORT` on one. Then name the
-new target's ways. A new machine offers another host key, so run `ssh-keygen -R NAME` first, NAME
-the server's name. Then run the bootstrap on ws, as [its runbook](../../ubuntu/runbook.md) says,
-and `ws macos setup` again.
+`WS_REMOTE_PORT` off a cloud VM, and `WS_CABLE_SERVICE` or `WS_CABLE_INTERFACE` on one. Then name
+the new target's ways. A new machine offers another host key, so run `ssh-keygen -R NAME` first,
+NAME the server's name. Then run the bootstrap on ws, as [its runbook](../../ubuntu/runbook.md)
+says, and `ws macos setup` again.
