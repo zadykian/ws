@@ -148,7 +148,6 @@ func (s staleAgent) Plan(ctx context.Context) ([]resource.Change, error) {
 	return []resource.Change{restart{u: s.u, service: s.service, why: "whose binary " + exe.Link + " is not " + want}}, nil
 }
 
-// restart restarts an agent's service.
 type restart struct {
 	u       effect.Units
 	service string
