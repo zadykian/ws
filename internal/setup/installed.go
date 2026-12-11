@@ -16,8 +16,7 @@ import (
 func CheckInstalled(ctx context.Context, m effect.Machine, version string) error {
 	fix := "install this build there, as .tools/install-build does"
 	if check.Release(version) {
-		fix = "run ws update --version " + strings.TrimPrefix(version, "v") +
-			", which installs this release there and runs its setup"
+		fix = "run ws update --version " + strings.TrimPrefix(version, "v")
 	}
 	out, err := m.Run(ctx, update.File, "version")
 	if err != nil {

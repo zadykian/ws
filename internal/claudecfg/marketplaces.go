@@ -36,12 +36,11 @@ func (mk Marketplace) check(listed []Listed) error {
 		if l.Name != mk.Name || noRef(l.Source()) == noRef(mk.Source) {
 			continue
 		}
-		fix := "Remove it first"
+		fix := "run claude plugin marketplace remove " + mk.Name
 		if mk.Key != "" {
-			fix = "Give that source in " + mk.Key + ", or remove it first"
+			fix = "give that source in " + mk.Key + ", or " + fix
 		}
-		return fmt.Errorf("claude lists the marketplace %s from %s, not %s. %s, with claude plugin marketplace remove %s",
-			mk.Name, l.Source(), mk.Source, fix, mk.Name)
+		return fmt.Errorf("claude lists the marketplace %s from %s, not %s: %s", mk.Name, l.Source(), mk.Source, fix)
 	}
 	return nil
 }
@@ -91,7 +90,7 @@ func (c addMarketplace) Apply(ctx context.Context) error {
 	if name != c.mk.Name {
 		err := fmt.Errorf("the marketplace from %s names itself %s, not %s", c.mk.Source, cmp.Or(name, "nothing"), c.mk.Name)
 		if c.mk.Key != "" && name != "" {
-			err = fmt.Errorf("%w. claude has added it as %s: give that name in %s", err, name, c.mk.Key)
+			err = fmt.Errorf("%w: give that name in %s", err, c.mk.Key)
 		}
 		return err
 	}

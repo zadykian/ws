@@ -52,12 +52,12 @@ end
 -- a guest alone: on the Mac, its session would land on the Mac's own server.
 function ws.guest(process)
     if process == nil and not present then
-        error("run this in a guest's session: on the Mac, an action that no pane runs has no guest")
+        error("on the Mac, an action that no pane runs has no guest: run it in a guest's session")
     end
     local child = process and process.child
     local uid = type(child) == "table" and tonumber(child.user_id)
     if uid and uid ~= 0 then
-        error("run this in a guest's session: this pane's shell is not root's")
+        error("this pane's shell is not root's: run it in a guest's session")
     end
 end
 
