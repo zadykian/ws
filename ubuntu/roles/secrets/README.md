@@ -104,7 +104,7 @@ ws ubuntu host setup --secrets --plan
   a task drops it ([The host job](../../../.github/workflows/host.md)).
 - A run that exits 0 with no arguments writes its commit to `/var/lib/ws/secrets-key/ran`. With
   `WS_SECRETS_IF_MOVED=1`, the task stops after the fetch where the clone's `HEAD` is that commit.
-- `WS_SECRETS_PREFIX`, for the tests alone, stands for `/` in front of the machine's paths. The
+- `WS_SECRETS_TEST_ROOT`, for the tests alone, stands for `/` in front of the machine's paths. The
   task runs as root with no sudo, and takes the variable as it stands.
 
 A run of the bootstrap without the task loads no `secrets` env, and leaves what that env's inputs
