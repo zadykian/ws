@@ -16,9 +16,8 @@ import (
 )
 
 // startLong is the help of both start commands, which share startForks.
-const startLong = "Starts each fork that is stopped, within WS_FORKS running, and returns once its boot and " +
-	"cloud-init are over. A fork that runs is left alone. A fork that fails does not hold back the rest, and ws " +
-	"fails at the end, naming each."
+const startLong = "It starts each stopped fork, within WS_FORKS running, and returns once its boot and " +
+	"cloud-init are over. A fork that fails holds back no other, and ws fails at the end, naming each."
 
 // forceHelp is the help of --force on both stop commands, which share stopForks.
 const forceHelp = "stop the forks whatever commands run there"
@@ -38,9 +37,9 @@ func forkStop(p enginecli.Env, socket string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "stop NAME... [--force]",
 		Short: "stop forks below this guest, by their names or their labels",
-		Long: "Stops each fork that runs. A fork where a command of fork exec or fork run still runs, a " +
-			"detached one too, is not stopped: on a terminal ws asks first, and off one it goes on to the next fork, then fails with exit " + strconv.Itoa(wire.ExitRunning) + ". " +
-			"--force stops it all the same, which ends its commands.",
+		Long: "It stops no fork where a command of fork exec or fork run still runs: it asks first on a " +
+			"terminal, and else exits " + strconv.Itoa(wire.ExitRunning) + " after the rest. --force stops it all " +
+			"the same, and ends its commands.",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error { return stopForks(c, p, socket, args, force) },
 	}

@@ -57,11 +57,9 @@ func hostGuests(p enginecli.Env) (values.Host, []string, error) {
 
 func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("credentials", "load the credentials in each guest's git proxy",
-		"It writes the drop-in by which each git proxy loads "+gitproxy.GitHubAppKey+", and the one of the guest of "+
-			"WS_IKEWARD_VIA_HOST, which loads "+gitproxy.GitTokens+" and allows WS_IKEWARD_FLOORS. Another guest's "+
-			"such drop-in goes. It reloads systemd where one changed, and restarts a running git proxy that "+
-			"started before its credential, its drop-in, its unit or ws's binary last changed, or that holds "+
-			"a credential gone from the store.",
+		"Each guest's git proxy loads "+gitproxy.GitHubAppKey+", and the guest of WS_IKEWARD_VIA_HOST's loads "+
+			gitproxy.GitTokens+" too and reaches WS_IKEWARD_FLOORS. It restarts a running git proxy that started "+
+			"before its credential, its unit or ws's binary last changed.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			v, guests, err := hostGuests(p)
 			if err != nil {
@@ -74,9 +72,8 @@ func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 
 func gitProxyServers(p enginecli.Env) *cobra.Command {
 	return procedure("servers", "name git's other servers for the guests, with no token",
-		"In the run of the secrets task, it writes "+values.GitServersFile+" from "+git.TokensVar+": each server's "+
-			"URL, the key of its route on git's loopback, and its username. An empty "+git.TokensVar+" removes it, "+
-			"and another run keeps it.",
+		"In the run of the secrets task, it writes "+values.GitServersFile+" from "+git.TokensVar+", with no "+
+			"token. An empty "+git.TokensVar+" removes the file, and another run keeps it.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			tokens, held := p.TaskEnv(secretsTask)(git.TokensVar)
 			return gitproxy.Servers(p.Machine, tokens, held)
@@ -100,15 +97,11 @@ func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 	return &cobra.Command{
 		Use:   "serve GUEST",
 		Short: "forward GUEST's calls to GitHub, with the host's tokens, on the two sockets that systemd passes",
-		Long: "It serves the two sockets that systemd passes, until SIGTERM: the first takes gh's calls, the second git's " +
-			"loopback, whose port any process of the guest may open. On the first, a call to api.github.com, github.com, " +
-			"gist.github.com or uploads.github.com gets an installation token of the GitHub App that the key of the credential " + githubAppKeyCredential +
-			" signs for, from $CREDENTIALS_DIRECTORY, and a guest's own Authorization is dropped. codeload.github.com, any host under " +
-			"githubusercontent.com and the stores of Actions' results get no token, and another Host gets 403. On " +
-			"git's loopback, /github.com/ and /gist.github.com/ lead to GitHub, and /KEY/ to the server of " +
-			gitTokensCredential + " that the key names. Each call goes over TLS, never to a loopback or private " +
-			"address but one of " + gitProxyAllowVar + "'s ranges. The journal gets a line a call, with no header, body " +
-			"or query.",
+		Long: "On gh's socket, a call to GitHub's API and web hosts gets an installation token of the GitHub " +
+			"App, and a guest's own Authorization is dropped. On git's loopback, /github.com/ and /gist.github.com/ " +
+			"lead to GitHub, and /KEY/ to the server of " + gitTokensCredential + " that KEY names. Each call goes " +
+			"over TLS, never to a private address outside " + gitProxyAllowVar + ", and its journal line holds no " +
+			"header, body or query.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			cfg, allow, err := gitProxyConfig(p, args[0])

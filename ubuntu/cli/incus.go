@@ -19,40 +19,36 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 		incusACL(p),
 		incusIngress(p),
 		incusObject(p, "pool", "make Incus's ZFS pool on the device of WS_INCUS_POOL_SOURCE",
-			"It reads the pool from incus, and creates it where it is missing, from the keys that ws declares, on a "+
-				"partition or a whole disk. It fails where the pool was made on another device, as Incus never moves a pool.",
+			"It creates the pool, on a partition or a whole disk, where Incus holds none. It fails where the pool "+
+				"was made on another device, as Incus never moves a pool.",
 			func(v values.Incus) resource.Resource { return incus.Pool(p.Machine, v) }),
 		incusObject(p, "bridge", "make the guests' bridge",
-			"It creates incusbr0 where it is missing, and edits the keys that ws declares where they differ: its "+
-				"subnet, its DHCP's resolvers, NAT and no IPv6. It leaves an ACL that an earlier ws put there to guests, which removes it.",
+			"It edits only the keys that ws declares: its subnet, its DHCP's resolvers, NAT and no IPv6.",
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
 		procedure("profile", "make the profiles that each guest and each fork take",
-			"It creates the profiles ws and ws-fork where they are missing, and edits the keys and devices that ws declares "+
-				"where they differ: unprivileged, nesting, an isolated NIC on the bridge with the ACLs, and the disk on the pool. "+
+			"It creates the profiles ws and ws-fork, and edits the keys and devices that ws declares. Each gives "+
+				"an unprivileged, nested guest an isolated NIC on the bridge with the ACLs, and the disk on the pool. "+
 				"A fork's holds no autostart and no snapshot.",
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
 				return []resource.Resource{incus.Profile(p.Machine), incus.ForkProfile(p.Machine)}, nil
 			}),
 		incusObject(p, "image", "import the image that the guests launch from",
-			"It downloads Ubuntu's root tarball of the pinned release, checked against its SHA-256, writes the "+
-				"metadata with the cloud-init seed's templates, and imports both under an alias that names the release "+
-				"and the metadata. Where Incus holds the alias, it does nothing.",
+			"It downloads Ubuntu's root tarball of the pinned release, checked against its SHA-256, and imports it "+
+				"under an alias that names the release. Where Incus holds the alias, it does nothing.",
 			func(values.Incus) resource.Resource { return incus.Image{M: p.Machine} }),
 		incusObject(p, "owned", "fill the host's sets with each guest's address",
-			"It reads the sets owned4 of ws_sources and vpn4 of ws_guest_out, then the instances. It adds the address "+
-				"and port of each guest of WS_INCUS_GUESTS that owned4 lacks, and the address of the guest of "+
-				"WS_IKEWARD_VIA_HOST that vpn4 lacks. It destroys an element that none holds. It leaves each element whose "+
-				"address a fork's NIC holds, which the fork service adds and destroys.",
+			"It fills owned4 of ws_sources with each guest's address and port, and vpn4 of ws_guest_out with the "+
+				"address of the guest of WS_IKEWARD_VIA_HOST. It destroys an element that none holds, and leaves each "+
+				"fork's address to the fork service.",
 			func(v values.Incus) resource.Resource { return incus.Owned{M: p.Machine, Guests: v.Guests} }),
 		incusGuests(p))
 }
 
 func incusACL(p enginecli.Env) *cobra.Command {
 	return procedure("acl", "make the egress ACLs of the guests",
-		"It reads each ACL from incus, and creates it where it is missing, or edits its description and its egress "+
-			"rules where they differ. ws-egress drops the private ranges, Azure's platform address and the host's global "+
-			"addresses outside the ranges, which ip lists, and allows the rest. ws-egress-vpn, which the guest of "+
-			"WS_IKEWARD_VIA_HOST takes, drops the same less the ranges of WS_IKEWARD_FLOORS.",
+		"ws-egress drops the private ranges, Azure's platform address and the host's global addresses, and "+
+			"allows the rest. ws-egress-vpn, which the guest of WS_IKEWARD_VIA_HOST takes, drops the same less the "+
+			"ranges of WS_IKEWARD_FLOORS.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
@@ -64,9 +60,8 @@ func incusACL(p enginecli.Env) *cobra.Command {
 
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
-		"It reads the ACL from incus, and creates it where it is missing, or edits its ingress rules where they "+
-			"differ. It allows the tailnet's range to reach each guest's address and its address in WS_SLOT's "+
-			"subnet, and the host to reach its TCP 22. Each NIC drops the rest.",
+		"It lets the tailnet's range reach each guest's address and its address in WS_SLOT's subnet, and the "+
+			"host reach its TCP 22. Each NIC drops the rest.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
@@ -78,20 +73,9 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 
 func incusGuests(p enginecli.Env) *cobra.Command {
 	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
-		"It first writes /etc/tmpfiles.d/ws-guests.conf, a directory of sockets a guest of ws's under /run/ws/guests, "+
-			"and runs systemd-tmpfiles --create where one is missing or holds another mode or owner.\n\n"+
-			"It reads each guest from incus, launches the one that is missing from the image, and edits the keys "+
-			"that ws declares where they differ: its limits, its id on the host, its NIC at its address and its disk's "+
-			"quota, its handles, the build cache's device and a device for each mirror of WS_REGISTRY. A guest that holds no id takes the lowest free one from 900001, and keeps it. It starts "+
-			"a guest that is stopped. A guest of ws's that the list lacks gets a warning, and is never deleted.\n\n"+
-			"It fails before it makes or edits any instance where a guest's own values name no slot from 1 to 15, "+
-			"where a guest that Incus holds was made at another slot, or where a guest of ws's holds an id out of range "+
-			"or another's.\n\n"+
-			"It then pushes the host's ws and the guest's own values into each guest where they differ, and runs "+
-			"the guest's ws ubuntu guest setup where the guest's own plan finds a change, for up to an hour. "+
-			"Where the host's ws names no release, the host's tree in /opt/ws goes too, and the guest's setup runs "+
-			"it with --in-place.\n\n"+
-			"Last it takes any ACL off the bridge, as each guest's NIC holds its own by then.",
+		"Each guest's routed address is in the host's WS_SLOT, and a guest keeps the slot and id that its "+
+			"launch gave it. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
+			"remove deletes it. Each guest's setup runs where its own plan finds a change, for up to an hour.",
 		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {

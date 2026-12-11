@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/ubuntu/roles/docker"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func newDockerCmd(p enginecli.Env) *cobra.Command {
@@ -18,10 +17,9 @@ func newDockerCmd(p enginecli.Env) *cobra.Command {
 
 func dockerMirrors(p enginecli.Env) *cobra.Command {
 	return procedure("mirrors", "name the host's mirrors in Docker's registry settings",
-		"It writes "+docker.HostsFile("UPSTREAM")+" for each mirror of "+values.MirrorsFile+", which the host pushes: the "+
-			"mirror's address on this guest's loopback first, then the upstream's own server, where the mirror fails. It removes "+
-			"the file of a mirror that the list lacks, where ws wrote it. A file that ws did not write stays. Docker reads it on "+
-			"each pull, so no restart follows.",
+		"It names each mirror that the host pushes, on this guest's loopback, before the upstream's own "+
+			"server, which takes over where the mirror fails. A file that ws did not write stays. Docker reads "+
+			"the files on each pull, so no restart follows.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			return docker.Mirrors(p.Machine)
 		})

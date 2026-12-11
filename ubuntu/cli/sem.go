@@ -24,11 +24,9 @@ func semRun(p enginecli.Env, socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "run NAME -- CMD...",
 		Short: "run a command while it holds a slot of a semaphore of the host's WS_FORKS_SEMAPHORES",
-		Long: "Waits in line for a slot of NAME, first come first served, then runs CMD here with ws's " +
-			"streams, and exits with CMD's code. The slot is held while ws runs, and freed as it exits, " +
-			"crashes or is killed. A name that WS_FORKS_SEMAPHORES lacks exits " + strconv.Itoa(wire.ExitSoftware) + ", and a missing handle or a " +
-			"service that does not answer fails: CMD runs in neither case. A command that holds NAME " +
-			"and asks for it again waits on itself.",
+		Long: "It waits in line for a slot of NAME, first come first served, then runs CMD and exits with its " +
+			"code. A NAME that WS_FORKS_SEMAPHORES lacks exits " + strconv.Itoa(wire.ExitSoftware) + ", and CMD " +
+			"never runs. A command that holds NAME and asks for it again waits on itself.",
 		Args: func(c *cobra.Command, args []string) error {
 			if c.ArgsLenAtDash() != 1 || len(args) < 2 {
 				return errors.New("it takes NAME, then -- and the command")
