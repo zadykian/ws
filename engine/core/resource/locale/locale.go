@@ -30,7 +30,7 @@ func (l Locale) parts() resource.Joined {
 	}
 }
 
-// generated is a locale that locale-gen has made, as community.general.locale_gen kept it.
+// generated is a locale that locale-gen has made.
 type generated Locale
 
 type generate struct{ g generated }
@@ -42,9 +42,8 @@ func (c generate) Apply(ctx context.Context) error {
 	return err
 }
 
-// Plan checks the name against the locales glibc can generate, as the module did, and plans
-// nothing where `locale -a` lists the locale. Else it enables the line in /etc/locale.gen and
-// plans locale-gen.
+// Plan checks the name against the locales glibc can generate, and plans nothing where
+// `locale -a` lists the locale. Else it enables the line in /etc/locale.gen and plans locale-gen.
 func (g generated) Plan(ctx context.Context) ([]resource.Change, error) {
 	supported, err := g.M.ReadFile(supportedFile)
 	if err != nil {

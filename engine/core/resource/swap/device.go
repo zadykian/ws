@@ -9,7 +9,7 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/systemd"
 )
 
-// resetTries and resetPause bound the wait for the kernel to take a reset: 5 s in all.
+// resetTries and resetPause bound the wait for the kernel to take a reset.
 const (
 	resetTries = 50
 	resetPause = 100 * time.Millisecond

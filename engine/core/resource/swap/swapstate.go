@@ -22,7 +22,6 @@ type swapState struct {
 	DiskBytes int64
 }
 
-// read reads the swap's state from the machine.
 func read(m effect.Machine, size *int) (swapState, error) {
 	swaps, err := m.ReadFile("/proc/swaps")
 	if err != nil {
