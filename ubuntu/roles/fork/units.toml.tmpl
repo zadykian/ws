@@ -24,7 +24,7 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forks", "relo
 when = { side = "host" }
 
 # A stopped fork stays until WS_FORKS keep has passed, so a timer removes it daily, where its stop
-# found it clean. A change of either file restarts the timer once.
+# found it clean.
 [service.fork-prune]
 unit = "ws-forks-prune.timer"
 enabled = true
