@@ -13,7 +13,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/systemd"
 )
 
-// socketsWants is the directory of links to the sockets that boot starts.
 const socketsWants = "/etc/systemd/system/sockets.target.wants"
 
 const socketPrefix = "ws-apt-cache@"
@@ -21,7 +20,7 @@ const socketPrefix = "ws-apt-cache@"
 // guestName is the form of a guest's name, as values checks it.
 var guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]*[a-z0-9])?$`)
 
-// GuestSocket is the unit of the guest name's socket, and GuestProxy its proxy's.
+// GuestSocket is the unit of the guest name's socket.
 func GuestSocket(name string) string { return socketPrefix + name + ".socket" }
 
 // GuestProxy is the unit of the guest name's proxy to acng.
@@ -45,8 +44,8 @@ func Guests(m effect.Machine, u effect.Units, guests []string) ([]resource.Resou
 	return rs, nil
 }
 
-// StopGuest disables and stops the guest name's socket and its proxy, as before its directory of
-// sockets goes.
+// StopGuest disables and stops the guest name's socket and its proxy. Call it before the guest's
+// directory of sockets goes.
 func StopGuest(ctx context.Context, u effect.Units, name string) error {
 	if err := u.Disable(ctx, GuestSocket(name)); err != nil {
 		return err
