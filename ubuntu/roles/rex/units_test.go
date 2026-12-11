@@ -34,7 +34,6 @@ func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
 	return m, us
 }
 
-// apply plans the unit of the name and applies its changes.
 func apply(t *testing.T, us []kind.Unit, name string) {
 	u := rolestest.Unit(t, us, name)
 	if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err != nil {
