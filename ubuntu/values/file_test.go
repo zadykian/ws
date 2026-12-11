@@ -69,6 +69,7 @@ func TestYAMLNamesEveryKey(t *testing.T) {
 	v := Default()
 	size := 1
 	v.Base.SwapSizeMiB = &size
+	v.Review = &Review{}
 	whole, err := yaml.Marshal(v)
 	if err != nil {
 		t.Fatal(err)
@@ -77,8 +78,8 @@ func TestYAMLNamesEveryKey(t *testing.T) {
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("the file names %q, want %q", got, want)
 	}
-	if !strings.HasPrefix(text, "---\n") || !strings.Contains(text, "\nWS_BASE_SWAP_SIZE_MIB: null\n") {
-		t.Errorf("the file lacks its start or an unset swap size:\n%s", text)
+	if !strings.HasPrefix(text, "---\n") || !strings.Contains(text, "\nWS_BASE_SWAP_SIZE_MIB: null\n") || !strings.Contains(text, "\nWS_REVIEW: null\n") {
+		t.Errorf("the file lacks its start, an unset swap size or an unset review:\n%s", text)
 	}
 }
 

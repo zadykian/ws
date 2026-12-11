@@ -67,6 +67,8 @@ Secrets are never in this repository. These stay by hand:
 - the GitHub App `ws-author`: install it on `@zadykian`'s account, on the repositories a guest may
   reach and never on the secrets' repository. Set its private key as `WS_GITHUB_APP_PRIVATE_KEY`
   ([The secrets](macos/runbook.md#the-secrets));
+- the reviewer App `ws-review`, its key and its guest
+  ([The reviewer](ubuntu/runbook.md#the-reviewer));
 - each guest's signing key, in `@zadykian`'s settings on GitHub
   ([A guest's signing key](ubuntu/runbook.md#a-guests-signing-key));
 - claude's login on each guest ([claude](macos/runbook.md#claude));

@@ -24,6 +24,8 @@ type Values struct {
 	Git     Git          `yaml:",inline"`
 	Nvidia  Nvidia       `yaml:",inline"`
 	Zed     Zed          `yaml:",inline"`
+	// Review makes the guest the reviewer's, whose forks run the review rounds. Nil, no round runs here.
+	Review *Review `yaml:"WS_REVIEW,omitempty"`
 }
 
 // Parse returns the values that data gives over Default, or Default for empty data. It refuses a
@@ -41,6 +43,9 @@ func Parse(data []byte) (Values, error) {
 		return Values{}, err
 	}
 	if err := v.Ikeward.check(); err != nil {
+		return Values{}, err
+	}
+	if err := v.Review.check(); err != nil {
 		return Values{}, err
 	}
 	return v, nil

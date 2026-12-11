@@ -24,7 +24,14 @@ func started(m *effecttest.Machine, u *effecttest.Units, guest string, files []s
 }
 
 func credentials(t *testing.T, m *effecttest.Machine, u *effecttest.Units, private string, floors ...netip.Prefix) []string {
-	rs, err := Credentials(m, u, []string{"ci", "lab"}, private, floors)
+	return guestCredentials(t, m, u, private, "", floors...)
+}
+
+// guestCredentials settles the drop-ins of ci and lab, with private the VPN's guest and review the
+// reviewer's.
+func guestCredentials(t *testing.T, m *effecttest.Machine, u *effecttest.Units, private, review string, floors ...netip.Prefix) []string {
+	t.Helper()
+	rs, err := Credentials(m, u, []string{"ci", "lab"}, private, review, floors)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,14 +48,14 @@ func TestCredentialsWritesTheDropIns(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	m.Dirs[unitsDir+"/ws-git-proxy@old.service.d"] = 0o755
-	m.Files[privateDropIn("old")] = []byte("x")
+	m.Files[instanceDropIn("old", privateConf)] = []byte("x")
 	got := credentials(t, m, u, "lab", netip.MustParsePrefix("10.20.0.0/16"))
-	for _, want := range []string{"create " + everyDropIn, "create " + privateDropIn("lab"), "remove " + privateDropIn("old"), "reload systemd's unit files"} {
+	for _, want := range []string{"create " + everyDropIn, "create " + instanceDropIn("lab", privateConf), "remove " + instanceDropIn("old", privateConf), "reload systemd's unit files"} {
 		if !slices.ContainsFunc(got, func(l string) bool { return strings.HasPrefix(l, want) }) {
 			t.Errorf("plan %q lacks %q", got, want)
 		}
 	}
-	every, lab := string(m.Files[everyDropIn]), string(m.Files[privateDropIn("lab")])
+	every, lab := string(m.Files[everyDropIn]), string(m.Files[instanceDropIn("lab", privateConf)])
 	if !strings.Contains(every, "LoadCredentialEncrypted=ws-github-app-private-key\n") || strings.Contains(every, GitTokens) {
 		t.Errorf("every instance's drop-in %q", every)
 	}
@@ -57,14 +64,14 @@ func TestCredentialsWritesTheDropIns(t *testing.T) {
 			t.Errorf("lab's drop-in %q lacks %q", lab, want)
 		}
 	}
-	if _, ok := m.Files[privateDropIn("ci")]; ok {
+	if _, ok := m.Files[instanceDropIn("ci", privateConf)]; ok {
 		t.Error("ci holds the private drop-in")
 	}
 	if got := credentials(t, m, u, "lab", netip.MustParsePrefix("10.20.0.0/16")); len(got) != 0 {
 		t.Errorf("second plan %q, want nothing", got)
 	}
 	m.Dirs[unitsDir+"/ws-git-proxy@lab.service.d"] = 0o755
-	if got := credentials(t, m, u, ""); !slices.Contains(got, "remove "+privateDropIn("lab")) {
+	if got := credentials(t, m, u, ""); !slices.Contains(got, "remove "+instanceDropIn("lab", privateConf)) {
 		t.Errorf("plan with no private guest %q, want lab's drop-in removed", got)
 	}
 }
@@ -75,7 +82,7 @@ func TestCredentialsMakeADropInsDirectoryBeforeIt(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	got := credentials(t, m, u, "lab")
-	for _, p := range []string{everyDropIn, privateDropIn("lab")} {
+	for _, p := range []string{everyDropIn, instanceDropIn("lab", privateConf)} {
 		dir := slices.IndexFunc(got, func(l string) bool { return strings.HasPrefix(l, "create directory "+path.Dir(p)+",") })
 		at := slices.IndexFunc(got, func(l string) bool { return strings.HasPrefix(l, "create "+p) })
 		if dir < 0 || at < dir {
@@ -94,7 +101,7 @@ func TestCredentialsRestartsAStaleGitProxy(t *testing.T) {
 	files := func(private bool) []string {
 		fs := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit}
 		if private {
-			fs = append(fs, privateDropIn("lab"), credstore+"/"+GitTokens)
+			fs = append(fs, instanceDropIn("lab", privateConf), credstore+"/"+GitTokens)
 		}
 		return fs
 	}
@@ -123,7 +130,7 @@ func TestCredentialsRestartsAGitProxyOfAGoneCredential(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	credentials(t, m, u, "lab")
-	files := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit, privateDropIn("lab")}
+	files := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit, instanceDropIn("lab", privateConf)}
 	started(m, u, "ci", files[:4], "900\n900\n900\n900\n")
 	started(m, u, "lab", files, "900\n900\n900\n900\n900\n")
 	restarts := func() []string {
@@ -153,5 +160,94 @@ func TestCredentialsRestartsOnAChangedUnit(t *testing.T) {
 	credentials(t, m, u, "")
 	if !slices.Contains(u.Calls, "restart ws-git-proxy@ci.service") {
 		t.Errorf("calls %q lack ci's restart", u.Calls)
+	}
+}
+
+// The reviewer guest's instance loads the reviewer App's key and mints by it. The drop-in moves
+// with WS_REVIEW, beside the VPN's guest's, and a second run plans nothing.
+func TestCredentialsGiveTheReviewerItsApp(t *testing.T) {
+	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
+	m.Dirs[unitsDir] = 0o755
+	got := guestCredentials(t, m, u, "ci", "lab")
+	if !slices.ContainsFunc(got, func(l string) bool { return strings.HasPrefix(l, "create "+instanceDropIn("lab", reviewConf)) }) {
+		t.Errorf("plan %q lacks lab's reviewer drop-in", got)
+	}
+	want := "[Service]\nLoadCredentialEncrypted=ws-github-review-app-private-key\nEnvironment=WS_GIT_PROXY_APP=review\n"
+	if lab := string(m.Files[instanceDropIn("lab", reviewConf)]); !strings.HasSuffix(lab, want) {
+		t.Errorf("lab's reviewer drop-in %q, want it to end in %q", lab, want)
+	}
+	for _, p := range []string{instanceDropIn("ci", reviewConf), instanceDropIn("lab", privateConf)} {
+		if _, ok := m.Files[p]; ok {
+			t.Errorf("%s is there", p)
+		}
+	}
+	if _, ok := m.Files[instanceDropIn("ci", privateConf)]; !ok {
+		t.Error("ci lost the VPN's drop-in")
+	}
+	if got := guestCredentials(t, m, u, "ci", "lab"); len(got) != 0 {
+		t.Errorf("second plan %q, want nothing", got)
+	}
+	got = guestCredentials(t, m, u, "ci", "ci")
+	for _, want := range []string{"create " + instanceDropIn("ci", reviewConf), "remove " + instanceDropIn("lab", reviewConf)} {
+		if !slices.ContainsFunc(got, func(l string) bool { return strings.HasPrefix(l, want) }) {
+			t.Errorf("plan with ci the reviewer %q lacks %q", got, want)
+		}
+	}
+	if _, ok := m.Files[instanceDropIn("ci", privateConf)]; !ok {
+		t.Error("ci the reviewer lost the VPN's drop-in")
+	}
+	if got := guestCredentials(t, m, u, "ci", ""); !slices.Contains(got, "remove "+instanceDropIn("ci", reviewConf)) {
+		t.Errorf("plan with no reviewer %q, want ci's drop-in removed", got)
+	}
+}
+
+// The reviewer's git proxy restarts where its key changed or went since it started, and no other
+// guest's does.
+func TestCredentialsRestartTheReviewerOnItsKey(t *testing.T) {
+	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
+	m.Dirs[unitsDir] = 0o755
+	guestCredentials(t, m, u, "", "lab")
+	every := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit}
+	started(m, u, "ci", every, "900\n900\n900\n900\n")
+	started(m, u, "lab", append(slices.Clone(every), instanceDropIn("lab", reviewConf), credstore+"/"+ReviewAppKey), "900\n900\n900\n900\n900\n1001\n")
+	restarts := func() []string {
+		var all []string
+		for _, l := range guestCredentials(t, m, u, "", "lab") {
+			if strings.HasPrefix(l, "restart ") {
+				all = append(all, l)
+			}
+		}
+		return all
+	}
+	if got, want := restarts(), []string{"restart ws-git-proxy@lab.service, as " + credstore + "/ws-github-review-app-private-key changed since it started"}; !slices.Equal(got, want) {
+		t.Errorf("restarts %q, want %q", got, want)
+	}
+	delete(m.Files, credstore+"/"+ReviewAppKey)
+	m.Results["stat -L -c %Y "+strings.Join(append(slices.Clone(every), instanceDropIn("lab", reviewConf)), " ")] = effecttest.Result{Out: []byte("900\n900\n900\n900\n900\n")}
+	if got := restarts(); len(got) != 0 {
+		t.Errorf("restarts %q of a reviewer that holds no key, want none", got)
+	}
+	m.Files[runCredentials+"/"+Service("lab")+"/"+ReviewAppKey] = []byte("x")
+	if got, want := restarts(), []string{"restart ws-git-proxy@lab.service, as " + credstore + "/ws-github-review-app-private-key went since it started"}; !slices.Equal(got, want) {
+		t.Errorf("restarts %q, want %q", got, want)
+	}
+}
+
+// A move of WS_REVIEW restarts the git proxy whose drop-in moved, and no other guest's.
+func TestCredentialsRestartOnlyTheGuestWhoseDropInMoved(t *testing.T) {
+	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
+	m.Dirs[unitsDir] = 0o755
+	guestCredentials(t, m, u, "", "lab")
+	every := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit}
+	started(m, u, "ci", every, "900\n900\n900\n900\n")
+	started(m, u, "lab", every, "900\n900\n900\n900\n")
+	var restarts []string
+	for _, l := range guestCredentials(t, m, u, "", "") {
+		if strings.HasPrefix(l, "restart ") {
+			restarts = append(restarts, l)
+		}
+	}
+	if want := []string{"restart ws-git-proxy@lab.service, as a drop-in since it started"}; !slices.Equal(restarts, want) {
+		t.Errorf("restarts %q, want %q", restarts, want)
 	}
 }
