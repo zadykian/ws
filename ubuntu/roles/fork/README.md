@@ -68,6 +68,8 @@ one by the operation `review` with `OWNER/REPO#N`:
 
 A pull request runs one round at a time. The calls that come while one runs join one round that
 waits for it, which answers at once where the first posted a review at the same head.
+The reviewer guest removes the forks of merged and closed pull requests
+([The cleanup](../review/README.md#the-cleanup)).
 
 ### The host's maintenance
 
