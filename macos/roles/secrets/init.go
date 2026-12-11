@@ -122,7 +122,7 @@ func (i Init) Run(ctx context.Context) error {
 	url, err := c.Land(ctx, i.Out, ch)
 	if err == nil && url == "" {
 		// fnox wrote the inputs elsewhere, so the repository would lack them.
-		return fmt.Errorf("fnox set left %s of %s as it was, so nothing landed: %s stay undeclared", SharedFile,
+		return fmt.Errorf("fnox set left %s of %s unchanged, so nothing landed: %s stay undeclared", SharedFile,
 			repo.Slug(), strings.Join(added, ", "))
 	}
 	return err

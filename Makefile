@@ -80,7 +80,7 @@ sizecheck:
 	.tools/sizecheck $(FILES)
 
 # Vale would read a file other than Markdown whole, so .tools/vale-comments mirrors its comments as
-# Markdown for Vale.
+# Markdown for Vale, and the texts of Go's errors too.
 vale:
 	@set -ef; files=$$(.tools/files md $(FILES)); \
 		[ -z "$$files" ] || .tools/run vale --config=.tools/lint/vale.ini $$files; \

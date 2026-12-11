@@ -39,7 +39,7 @@ func (s *Service) StopFork(ctx context.Context, args wire.StopRequest) (wire.Ent
 	if !args.Force {
 		scopes, err := s.ActiveScopes(ctx, args.Name)
 		if err != nil {
-			return wire.Entry{}, fmt.Errorf("count the commands of %s: %w. --force stops it all the same", args.Name, err)
+			return wire.Entry{}, fmt.Errorf("count the commands of %s: %w. Pass --force to stop it all the same", args.Name, err)
 		}
 		if running := max(scopes, s.OpenExecs(args.Name)); running > 0 {
 			return wire.Entry{}, fail("busy", wire.ExitRunning, "%s runs %d commands of fork exec or fork run, which its stop ends", args.Name, running)

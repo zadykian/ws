@@ -1,9 +1,11 @@
 // Command vale-comments runs Vale on the comments of the files written here, as Vale reads a
-// source file whole, code and strings included, or not at all:
+// source file whole, code and strings included, or not at all. It reads the text of each
+// errors.New and fmt.Errorf outside the tests too:
 //
 //	go run ./.tools/vale-comments [PATHSPEC...]
 //
 // It checks each file that git lists for the PATHSPECs, or every file, with .tools/lint/vale.ini.
+// It fails an error's text over a sentence, its fix aside, as ws.ErrorSentences.
 // It prints each alert at its source, as FILE:LINE:COL CHECK MESSAGE. It exits with 1 where it
 // prints one, and with 2 where it fails, though go run exits with 1 for both. Run it from the
 // repository's root.

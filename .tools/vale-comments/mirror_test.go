@@ -36,7 +36,7 @@ var é = "// not a comment" // trailing
 /* a block
 of two lines */
 `
-	m, err := goMirror([]byte(src))
+	m, err := goMirror([]byte(src), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func Valid() {}
 // é is a name too.
 var é = 1
 `
-	m, err := goMirror([]byte(src))
+	m, err := goMirror([]byte(src), true)
 	if err != nil {
 		t.Fatal(err)
 	}
