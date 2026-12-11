@@ -141,7 +141,7 @@ func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 		}
 		last := ip.As4()[3]
 		if other, taken := lasts[last]; taken {
-			return fmt.Errorf("WS_INCUS_GUESTS: %s and %s both end in .%d, which is their one address in the host's slot", other, g.Name, last)
+			return fmt.Errorf("WS_INCUS_GUESTS: %s and %s both end in .%d, so they share one address in the host's slot", other, g.Name, last)
 		}
 		names[g.Name], addrs[ip], lasts[last] = true, true, g.Name
 	}

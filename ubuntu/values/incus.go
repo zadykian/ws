@@ -113,7 +113,7 @@ func (i Incus) check() error {
 	}
 	bridge := parsed.Masked()
 	if !inPrivateRanges(bridge) {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s is outside the private ranges, which the guests' ACL drops: a guest would reach the host", i.BridgeAddress)
+		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s is outside the private ranges", i.BridgeAddress)
 	}
 	if bridge.Overlaps(slot.Range) {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the hosts' slots", i.BridgeAddress, slot.Range)
@@ -122,7 +122,7 @@ func (i Incus) check() error {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the cable's subnet", i.BridgeAddress, cablenet.Net)
 	}
 	if len(i.BridgeDNS) == 0 {
-		return errors.New("WS_INCUS_BRIDGE_DNS is empty: the guests need a resolver, as 9.9.9.9")
+		return errors.New("WS_INCUS_BRIDGE_DNS is empty: name a resolver, as 9.9.9.9")
 	}
 	seen := map[netip.Addr]bool{}
 	for _, s := range i.BridgeDNS {
@@ -135,17 +135,17 @@ func (i Incus) check() error {
 		}
 		seen[ip] = true
 		if IsPrivate(ip) {
-			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s, a private address: the egress ACL drops it, so no guest could resolve", s)
+			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds the private address %s, which the guests' egress ACL drops: name a public resolver", s)
 		}
 		if slices.Contains(PlatformAddresses, netip.PrefixFrom(ip, 32).String()) {
-			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s, a provider's address: the egress ACL drops it, so no guest could resolve", s)
+			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds the provider's address %s, which the guests' egress ACL drops: name another resolver", s)
 		}
 	}
 	if err := guestsCheck(i.Guests, parsed); err != nil {
 		return err
 	}
 	if i.Slot == nil && len(i.Guests) > 0 {
-		return errors.New("WS_SLOT is unset: a host with guests needs its slot, as 2, for the guests' addresses in 10.99.2.0/24")
+		return errors.New("WS_SLOT is unset, and a host with guests needs it: set it, as 2")
 	}
 	return nil
 }
