@@ -19,10 +19,10 @@ func runWs(p enginecli.Env, args ...string) (status int, stdout, stderr string) 
 }
 
 func oneServer(m *effecttest.Machine) {
-	writeConfs(m, values.Text("WS_SLOT", "0"))
+	writeWsValues(m, values.Text("WS_SLOT", "0"))
 }
 
-func writeConfs(m *effecttest.Machine, server string) {
+func writeWsValues(m *effecttest.Machine, server string) {
 	m.Files["/etc/ws/servers/ws/values.yml"] = []byte(server)
 	m.Dirs["/etc/ws/servers"], m.Dirs["/etc/ws/servers/ws"] = 0o755, 0o755
 }
