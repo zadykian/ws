@@ -84,6 +84,9 @@ caller, marked `!`, bumps y, and any other bumps z.
    that fails a job publishes nothing, and the ruleset keeps the tag: fix the branch, and tag the
    next patch version.
 
+`publish` checks the release's files and notes for the words of the secret `FORBIDDEN_WORDS`, as
+ws is public. It fails where one holds a word, and on an empty secret.
+
 A pre-release is a tag `vX.Y.Z-rc.N`, N from 1, on a commit of a `feat/` branch. It lets you try
 the branch before it lands on `main`.
 

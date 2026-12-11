@@ -54,8 +54,8 @@ fails stops the rest. A new case takes the number after the case whose state it 
 
 [registry-checks.sh](../registry-checks.sh) and
 [registry-cache-checks.sh](../registry-cache-checks.sh) run after the fork cases, for the registry
-mirrors and the build cache's registry. The mirrors' case empties their mount last, as no later case
-reads them.
+mirrors and the build cache's registry. The build cache's case empties the mirrors' mount last, as
+no later case reads them.
 
 ### The Docker volume case
 
@@ -71,6 +71,8 @@ fails the first setup. A push to `main` saves them, and a pull request saves non
 - A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
 - A cached package is trusted by its name and size alone. A damaged one fails `ci`'s apt with a
   hash mismatch on each run: delete the `host-apt-` entry in the repository's caches.
+- apt's lists stay out of the entry, as apt trusts a list it finds on disk, even a stale one. So a
+  503 on a source's index still fails the job.
 - A restore that matches no key prints a `::notice::` that names the prefix.
 
 ## The Mac
