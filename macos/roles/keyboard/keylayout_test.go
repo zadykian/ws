@@ -65,7 +65,8 @@ func readLayout(t *testing.T, name string) keylayout {
 
 // TestTheLayoutsHoldWhatTheirKeysReach keeps each keylayout to what its keys reach. Each key map
 // set is a layout's or another set's base, and each action a key's. Each state, the terminators'
-// too, is one that an action goes to. maxout, the most UTF-16 units a key types, is the longest output.
+// too, is one that an action goes to. maxout, the most UTF-16 units a key types, is the longest
+// output.
 func TestTheLayoutsHoldWhatTheirKeysReach(t *testing.T) {
 	for _, name := range []string{"ENG", "RUS"} {
 		k := readLayout(t, name)
