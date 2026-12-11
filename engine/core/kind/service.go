@@ -17,21 +17,33 @@ import (
 var runs = map[string]systemd.Run{"": systemd.Leave, "running": systemd.Running, "stopped": systemd.Stopped,
 	"triggered": systemd.Triggered}
 
-// serviceSpec is a unit of the kind service: a systemd unit that ws owns, enabled, and running,
-// stopped or triggered. Its files, File, are written in order before it, and those that go are
-// removed after the rest. A change to any of them
-// gives one restart, or one reload with Reload, owed to the next run where this one fails.
-// Live and Configured compare what is in force with what the files load (drift). A service whose
-// files all go is gone: it stops and is disabled before they do.
+// serviceSpec is a unit of the kind service: a systemd unit that ws owns, and the files that one
+// restart covers. A change to any of them gives one restart, owed to the next run where this one
+// fails. Two files of one service in two file units would restart it twice.
 type serviceSpec struct {
 	base
-	Unit       string     `toml:"unit"`
-	Enabled    bool       `toml:"enabled"`
-	Run        string     `toml:"run"`
-	Reload     bool       `toml:"reload"`
-	Live       []string   `toml:"live"`
-	Configured []string   `toml:"configured"`
-	File       []filePart `toml:"file"`
+	// Unit is the systemd unit's name.
+	Unit string `toml:"unit"`
+	// Enabled makes Unit start at boot.
+	Enabled bool `toml:"enabled"`
+	// Run is "running", "stopped" or "triggered", or "" to leave the unit as found.
+	Run string `toml:"run"`
+	// Reload reloads Unit in place of a restart.
+	Reload bool `toml:"reload"`
+	// Live is a command, run as root, that prints what the service runs with now. Where its output
+	// is not Configured's, or nothing runs, the unit restarts, as after a run cut short before the
+	// restart, or a change by hand. It goes with configured, and compares nothing until each file
+	// of the unit exists.
+	Live []string `toml:"live"`
+	// Configured is a command, run as root, that prints what the service's files would load. A
+	// command that fails counts as a difference. It goes with live.
+	Configured []string `toml:"configured"`
+	// File are the service's files, written in order before the unit, each with a file's own
+	// fields but no line or link. One that goes, by absent or absent_when_empty, is removed after
+	// the rest, so that a file never names one already gone. Where all go, the service is gone. It
+	// stops and is disabled first, while its unit file still names its ExecStop. It takes no
+	// enabled then, and run "stopped" or "" alone.
+	File []filePart `toml:"file"`
 }
 
 func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.Resource, error), error) {

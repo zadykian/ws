@@ -44,11 +44,9 @@ func (c runCommand) Apply(ctx context.Context) error {
 	return err
 }
 
-// exec runs a command line as root, with its PATH (pathEnv). With pass set, it passes the output
-// to ws's standard error, and otherwise returns it, for a check's prints. Linux
-// calls the machine in ws's own env, less the names the machine hides (handTo). It drops the caller's
-// session too: no run reads root's session, and dotnet fails on a missing runtime directory. macOS
-// has no systemd and no such session (macExec).
+// exec runs a command line as root, with its PATH. With pass set, it passes the output to ws's
+// standard error, and otherwise returns it, for a check's prints. On Linux it drops the caller's
+// session: no run reads root's session, and dotnet fails on a missing runtime directory.
 func (r runAs) exec(ctx context.Context, pass bool, line []string) ([]byte, error) {
 	if r.sys == MacOS {
 		return r.macExec(ctx, pass, line)
@@ -63,9 +61,7 @@ func (r runAs) exec(ctx context.Context, pass bool, line []string) ([]byte, erro
 }
 
 // macExec runs a command line on the Mac, where ws runs as the user and sudo alone switches. A
-// check, run with pass unset, runs as ws's own user, as a read must ask no password. A check of
-// root's paths reads what the Mac keeps readable by all. A command runs as ws's user with no sudo,
-// as root through sudo, or as another user through root's sudo.
+// check, run with pass unset, runs as ws's own user, as a read must ask no password.
 func (r runAs) macExec(ctx context.Context, pass bool, line []string) ([]byte, error) {
 	argv := slices.Concat([]string{"env"}, []string{r.pathEnv()}, line)
 	root := false

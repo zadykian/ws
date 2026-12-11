@@ -12,10 +12,8 @@ import (
 )
 
 // drift finds what is in force other than what a service's files load, as after a run cut short
-// before the restart, or a change by hand. Nothing else would restart the service then. live
-// and configured are two commands, run as root, whose outputs match where the two agree. A load that
-// fails, or nothing in force, counts as a difference: the restart shows which. A file not yet
-// written has nothing to load, and its write is a change of its own.
+// before the restart, or a change by hand. Nothing else would restart the service then. A file
+// not yet written has nothing to load, and its write is a change of its own.
 type drift struct {
 	m          effect.Machine
 	live       []string
