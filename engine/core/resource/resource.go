@@ -17,9 +17,8 @@ type Change interface {
 	Apply(ctx context.Context) error
 }
 
-// Forced is a Change that Group.Apply still applies after another change failed, as a handler runs
-// after a failed task. A restart that a watched change calls for is not planned again, since the
-// next run finds the watched file right.
+// Forced is a Change that Group.Apply still applies after another change failed. A restart that a
+// watched change calls for is not planned again, since the next run finds the watched file right.
 type Forced interface {
 	Forced() bool
 }

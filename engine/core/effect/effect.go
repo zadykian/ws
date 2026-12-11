@@ -19,9 +19,8 @@ var ErrNotRegular = errors.New("not a regular file")
 // ErrTooLarge is what a read of a home file wraps where it holds more than HomeFileMax bytes.
 var ErrTooLarge = errors.New("too large")
 
-// HomeFileMax is the most that ReadHomeFile reads: 1 MiB, far above any home file ws reads, so that
-// a file that grows never fills ws's memory. On the server root owns the home, /root, and on the Mac
-// the user does.
+// HomeFileMax is the most that ReadHomeFile reads, far above any home file ws reads, so that a file
+// that grows never fills ws's memory.
 const HomeFileMax = 1 << 20
 
 // Out tells the maintainer what ws does.
@@ -90,8 +89,8 @@ type Machine interface {
 	// SHA-256 of the body, in hex, is sum. It sets the owner and mode of a.
 	Download(ctx context.Context, url, path, sum string, a Attrs) error
 	// Unpack makes dir at 0755 where missing, and unpacks the tar archive, gzip- or zstd-compressed
-	// or plain, into it, less the first strip components of each name. It refuses an entry or a link
-	// that leaves dir, and writes as ws's own user: the server is root.
+	// or plain, into it, less the first strip components of each name. It refuses an entry or a
+	// link that leaves dir, and writes as ws's own user: the server is root.
 	Unpack(ctx context.Context, archive, dir string, strip int) error
 	// Chown sets the owner of the file a link points to, through sudo as WriteAtomic's, where the
 	// file or the owner is another's.

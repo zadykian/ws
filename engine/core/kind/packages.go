@@ -18,14 +18,18 @@ import (
 // apt-get. It ends in no dash, which apt-get's install reads as a removal of the name before it.
 var aptName = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]*[a-z0-9+.](=[A-Za-z0-9.+~:*-]*[A-Za-z0-9.+~:*])?$`)
 
-// packagesSpec is a unit of the kind packages: apt's packages whose names its template gives, one
-// or more a line. mise's own apt takes a fixed list; this kind's list follows the machine, as the
-// template fills when the unit plans. Recommends follow apt's default.
+// packagesSpec is a unit of the kind packages: apt's packages whose names its template gives.
+// mise's own apt takes a fixed list; this kind's list follows the machine, as the template fills
+// when the unit plans. apt-get updates its lists, then installs what dpkg lacks.
 type packagesSpec struct {
 	base
+	// Template names the template that gives the names, at white space: NAME=VERSION pins one,
+	// and * is a glob. A word that is no package's name fails the plan. A template that gives no
+	// name plans nothing.
 	Template string `toml:"template"`
 	// Simulate checks that apt finds each name, and installs none. It tries a role's names on a
-	// machine that has no use for them, so that CI fails where the archive drops one.
+	// machine that has no use for them, so that CI fails where the archive drops one. It reads
+	// apt's lists as an earlier apt-get update left them.
 	Simulate bool `toml:"simulate"`
 }
 

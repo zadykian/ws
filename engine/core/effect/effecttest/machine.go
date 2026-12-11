@@ -120,7 +120,6 @@ func (m *Machine) RootAttrs(path string) (effect.Attrs, error) {
 	return m.rootAttrs(path)
 }
 
-// rootAttrs is RootAttrs under the lock.
 func (m *Machine) rootAttrs(path string) (effect.Attrs, error) {
 	a, ok := m.Root[path]
 	if !ok {

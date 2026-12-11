@@ -10,8 +10,8 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// planThenLink plans each part on a home with no link, then puts a link at ~/.config, as the user may
-// between Plan and Apply. It returns the changes and the number of calls made so far.
+// planThenLink plans each part on a home with no link, then puts a link at ~/.config, as the user
+// may between Plan and Apply. It returns the changes and the number of calls made so far.
 func planThenLink(t *testing.T, m *effecttest.Machine, parts ...resource.Resource) ([]resource.Change, int) {
 	var all []resource.Change
 	for _, p := range parts {

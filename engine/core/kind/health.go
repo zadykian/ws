@@ -10,7 +10,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
-// healthTries and healthWait bound an http state's wait: 30 tries, 2 seconds apart.
 const (
 	healthTries = 30
 	healthWait  = 2 * time.Second

@@ -1,6 +1,6 @@
-// Package kind holds ws's kinds: resource types written once. A role's spec names their units,
-// KIND/NAME. A unit is a step.Step built on the resource packages, so that a run of units plans,
-// applies and plans again as the step package runs any step. No role's word sits in a kind.
+// Package kind holds ws's kinds, the resource types whose units a role's spec names, KIND/NAME. A
+// unit is a step.Step, so that a run of units plans, applies and plans again as any step does. No
+// role's word sits in a kind.
 package kind
 
 import (
@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/engine/core/step"
 )
 
-// specFile is a role's spec, in the role's own directory one level below the root of the specs.
+// specFile is a role's spec, in the role's own directory.
 const specFile = "units.toml.tmpl"
 
 // unitName is a unit's name within its kind: a plain word, as a tool's package name holds it.
@@ -31,8 +31,7 @@ var kindsOn = map[string][]System{
 	"guard": {Linux}, "compose": {Linux}, "credential": {Linux},
 }
 
-// Env is what a kind builds its units on: the machine, systemd's units, the lines, the side's
-// values and its operating system. The values fill the specs and their templates.
+// Env is what a kind builds its units on. Its values fill the specs and their templates.
 type Env struct {
 	M      effect.Machine
 	U      effect.Units
@@ -48,8 +47,8 @@ type Env struct {
 	// User is the account that ws runs as on the Mac, where a run state's command of that user
 	// needs no sudo. Empty on the server, which runs as root.
 	User string
-	// Hidden names the variables of the run's env that M drops from every command, as they may
-	// hold a secret's value. A run state, a guard or a has whose program is Self gets them (handTo).
+	// Hidden names the variables of the run's env that M drops from every command, as they may hold
+	// a secret's value. A run state, a guard or a has whose program is Self gets them (handTo).
 	// They are mise's inputs, which envvar reads from the run's env.
 	Hidden []string
 	// LookupEnv reads the run's env, and tells a variable set but empty from one the run never set.
@@ -68,10 +67,9 @@ type UnknownUnit struct{ Name string }
 
 func (u *UnknownUnit) Error() string { return fmt.Sprintf("no unit %q", u.Name) }
 
-// Load reads each role's spec, DIR/units.toml.tmpl of specs, fills it with e.Data, and returns its
-// units in the order they run. The kinds check their fields here, and make their resources as each
-// unit plans, where its when holds. A unit in two specs, an after that no spec holds, or a loop,
-// fails the load.
+// Load reads each role's spec, fills it with e.Data, and returns its units in the order they run.
+// The kinds check their fields here, and a unit makes its resources as it plans, where its when
+// holds. A unit in two specs, an after that no spec holds, or a loop, fails the load.
 func Load(e Env, specs fs.FS) ([]Unit, error) {
 	files, err := fs.Glob(specs, "*/"+specFile)
 	if err != nil {

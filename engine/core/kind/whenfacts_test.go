@@ -8,7 +8,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// The facts beside the board's and the GPU's: interface, exists, set, container and tpm.
+// The facts beside the board's and the GPU's.
 
 func TestExistsHoldsWhereThePathIs(t *testing.T) {
 	m := effecttest.NewMachine()

@@ -26,9 +26,9 @@ var (
 
 // Extract extracts a tar archive, gzip- or zstd-compressed or plain, into root. It drops the first
 // strip components of each name, such as the one directory that a release tarball holds, and skips
-// an entry that has no more. It writes through root alone, so no entry leaves it, and refuses a link
-// that leads out of it. It handles directories, files, symlinks and hard links, and fails on any
-// other entry.
+// an entry that has no more. It writes through root alone, so no entry leaves it, and refuses a
+// link that leads out of it. It handles directories, files, symlinks and hard links, and fails on
+// any other entry.
 func Extract(r io.Reader, root *os.Root, strip int) error {
 	r, done, err := decompressed(r)
 	if err != nil {

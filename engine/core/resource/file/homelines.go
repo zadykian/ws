@@ -29,9 +29,9 @@ func (e linesError) Error() string { return e.text }
 func (e linesError) Unwrap() error { return e.kind }
 
 // HomeLines is ws's lines in a file of the account's home that holds other text too. A run adds
-// them once, at the top or the end, and keeps the old file, read and written as root as File is. The
-// user owns the home, so root refuses a link at the file or on the way, even where the file holds
-// the lines, unless Follow is set.
+// them once, at the top or the end, and keeps the old file, read and written as root as File is.
+// The user owns the home, so root refuses a link at the file or on the way, even where the file
+// holds the lines, unless Follow is set.
 type HomeLines struct {
 	M    effect.Machine
 	Path string
@@ -39,7 +39,8 @@ type HomeLines struct {
 	Lines string
 	// Shown is Lines on one line, as the remedy quotes it.
 	Shown string
-	// Top puts Lines, a blank line and the text. Else the text, a newline if it lacks one, and Lines.
+	// Top puts Lines, a blank line and the text. Else the text, a newline if it lacks one, and
+	// Lines.
 	Top bool
 	// Mode is the mode of a new file.
 	Mode fs.FileMode
@@ -208,8 +209,8 @@ func (w homeWrite) String() string { return fmt.Sprintf("%s %s\n%s", w.why, w.f.
 // Title names the file, which the first line of ws's lines in a diff leaves out.
 func (w homeWrite) Title() string { return fmt.Sprintf("%s %s", w.why, w.f.Path) }
 
-// Excerpt is the diff of what ws adds to a file it keeps the text of. Such a file is the user's, and
-// the lines beside ws's may hold a secret.
+// Excerpt is the diff of what ws adds to a file it keeps the text of. Such a file is the user's,
+// and the lines beside ws's may hold a secret.
 func (w homeWrite) Excerpt() string {
 	return effect.DiffAs(w.f.Path, w.f.Path, nil, bytes.Replace(w.f.Content, w.before, nil, 1))
 }

@@ -17,7 +17,8 @@ import (
 // is set. Then it gives the file its owner and mode and renames it over the target.
 const rootWrite = `umask 077 && cat >"$1" && chown "$2" "$1" && chmod "$3" "$1" && mv -f "$1" "$4"`
 
-// rootStat prints "uid:gid mode" of a file, or "missing". GNU's stat comes first: BSD's -f prints a file system's data under GNU.
+// rootStat prints "uid:gid mode" of a file, or "missing". GNU's stat comes first, as BSD's -f
+// prints a file system's data under GNU.
 const rootStat = `[ -e "$1" ] || { echo missing; exit 0; }
 stat -c '%u:%g %a' "$1" 2>/dev/null || stat -f '%u:%g %Lp' "$1"`
 

@@ -12,12 +12,10 @@ import (
 // acme is the board's maker that the tests' specs want, and 0x1234 their GPU's vendor.
 const acme = "Acme Ltd."
 
-// withBoard gives the machine a board of the maker.
 func withBoard(m *effecttest.Machine, maker string) {
 	m.Files[boardVendorFile] = []byte(maker + "\n")
 }
 
-// withPCIDevice gives the machine one PCI device of the class and the vendor.
 func withPCIDevice(m *effecttest.Machine, class, vendor string) {
 	dev := pciDevices + "/0000:01:00.0"
 	m.Dirs[pciDevices], m.Dirs[dev] = 0o755, 0o755

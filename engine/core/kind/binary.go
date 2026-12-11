@@ -11,19 +11,24 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/fetch"
 )
 
-// binarySpec is a unit of the kind binary: a release's file, root's at Path. Its version and the
-// SHA-256 of each architecture's file are pinned, the architecture as dpkg names it. The key "all"
-// is for a file that every architecture shares. {version} and {arch} in URL stand for those. A
-// download makes the file only where its sum matches, and again where the file holds another.
+// binarySpec is a unit of the kind binary: a release's program, with no package around it. A
+// download makes the file only where its sum matches, so a wrong sum leaves none, and the file is
+// made again where it holds another content.
 type binarySpec struct {
 	base
-	Version string            `toml:"version"`
-	URL     string            `toml:"url"`
-	SHA256  map[string]string `toml:"sha256"`
+	// Version is the pinned version.
+	Version string `toml:"version"`
+	// URL is the file's https URL, {version} and {arch} standing for Version and the
+	// architecture.
+	URL string `toml:"url"`
+	// SHA256 is the file's SHA-256 by dpkg's architecture, or under "all" for one file that every
+	// architecture shares.
+	SHA256 map[string]string `toml:"sha256"`
 	// ArchNames spells an architecture as the release's assets do, dpkg's name to theirs, where
 	// they differ: amd64 = "x86_64". An architecture left out keeps dpkg's name.
 	ArchNames map[string]string `toml:"arch_names"`
-	Path      string            `toml:"path"`
+	// Path is the file, root's, at a clean absolute path.
+	Path string `toml:"path"`
 	// Mode is the file's permission bits, 0o755 where unset.
 	Mode uint32 `toml:"mode"`
 }

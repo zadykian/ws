@@ -43,7 +43,7 @@ func (m *Machine) Run(_ context.Context, name string, args ...string) ([]byte, e
 	return m.run("run", name, args)
 }
 
-// RunInput records the command as Run's, and its input in Inputs, and returns its result from the table.
+// RunInput records the command as Run's, and its input in Inputs, and returns its result.
 func (m *Machine) RunInput(_ context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 	m.mu.Lock()
 	m.Inputs = append(m.Inputs, string(stdin))
@@ -160,7 +160,7 @@ func (m *Machine) mkdirs(args []string) {
 	}
 }
 
-// Stat describes a directory, a link or a file of the maps. A file's mode is 0644 unless Modes has it.
+// Stat describes a directory, a link or a file of the maps, a file at 0644 unless Modes has it.
 func (m *Machine) Stat(path string) (effect.Info, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -189,7 +189,7 @@ func (m *Machine) Stat(path string) (effect.Info, error) {
 	return effect.Info{}, &fs.PathError{Op: "stat", Path: path, Err: fs.ErrNotExist}
 }
 
-// ownerOf is the owner that RootAttrs reports: Owners, else Root's, else root. The caller holds the lock.
+// ownerOf is the owner that RootAttrs reports: Owners, else Root's, else root, under the lock.
 func (m *Machine) ownerOf(path string) (uid, gid int) {
 	if o, ok := m.Owners[path]; ok {
 		return o[0], o[1]

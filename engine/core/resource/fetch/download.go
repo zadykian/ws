@@ -37,8 +37,8 @@ func (c fetch) String() string { return fmt.Sprintf("download %s to %s", c.d.URL
 
 func (fetch) Kind() step.ChangeKind { return step.Write }
 
-// downloadTries and retryWait are the fetch's: five tries, ten seconds apart, as a server can fail
-// for a moment. A test shortens the wait.
+// downloadTries and retryWait space the fetch's tries, as a server can fail for a moment. A test
+// shortens the wait.
 const downloadTries = 5
 
 var retryWait = 10 * time.Second

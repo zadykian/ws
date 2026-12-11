@@ -14,19 +14,27 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/ufw"
 )
 
-// ufwRule is one rule of a ufw state, in ufw.Rule's fields. An address or a port left out is any.
-// With Out, the rule routes (ufw.Route): what comes in on Interface from From may go out by Out, or
-// by any interface where Out is "any" (ufw.RouteIn).
+// ufwRule is one rule of a ufw state, in ufw.Rule's fields.
 type ufwRule struct {
-	Action    string `toml:"action"`
-	Proto     string `toml:"proto"`
-	To        string `toml:"to"`
-	ToPort    string `toml:"to_port"`
-	From      string `toml:"from"`
-	FromPort  string `toml:"from_port"`
-	Dir       string `toml:"dir"`
+	// Action is what ufw does with the rule's packets, as "allow".
+	Action string `toml:"action"`
+	// Proto is the rule's protocol.
+	Proto string `toml:"proto"`
+	// To is the address that the packets go to, any where unset.
+	To string `toml:"to"`
+	// ToPort is the port that they go to, any where unset.
+	ToPort string `toml:"to_port"`
+	// From is the address that they come from, any where unset.
+	From string `toml:"from"`
+	// FromPort is the port that they come from, any where unset.
+	FromPort string `toml:"from_port"`
+	// Dir is the packets' direction, "in" or "out".
+	Dir string `toml:"dir"`
+	// Interface is the interface that the packets come in on. A route rule takes it.
 	Interface string `toml:"interface"`
-	Out       string `toml:"out"`
+	// Out makes the rule route: what comes in on Interface from From may go out by Out, or by any
+	// interface where Out is "any". A route rule takes action, interface, out and from alone.
+	Out string `toml:"out"`
 }
 
 // rule returns the rule of ufw's that r gives, with the state's comment.
@@ -50,11 +58,16 @@ func (r ufwRule) rule(comment string) (ufw.Rule, error) {
 }
 
 // ufwState is the ufw rules that carry Comment, which the state owns: those in Rules are added,
-// and the others deleted. Owns narrows the rules it owns by their fields (ufwowns.go).
+// and the others deleted.
 type ufwState struct {
-	Comment string            `toml:"comment"`
-	Owns    map[string]string `toml:"owns"`
-	Rules   []ufwRule         `toml:"rules"`
+	// Comment marks the rules of the state.
+	Comment string `toml:"comment"`
+	// Owns narrows the rules of Comment that the state owns to those whose fields, by their keys
+	// in a rule, hold these values, "any" standing for any address. A rule made by hand with the
+	// comment, in another shape, then stays.
+	Owns map[string]string `toml:"owns"`
+	// Rules are the rules that the state adds.
+	Rules []ufwRule `toml:"rules"`
 }
 
 func (s ufwState) resource(e Env) (resource.Resource, error) {
@@ -80,12 +93,17 @@ func (s ufwState) resource(e Env) (resource.Resource, error) {
 }
 
 // routesState refuses a route that Pool or Net would overlap, before a program takes them
-// (route.Clear). Net is a network that Interface alone routes, and Hint says how to clear an overlap.
+// (route.Clear).
 type routesState struct {
-	Pool      string `toml:"pool"`
-	Net       string `toml:"net"`
+	// Pool is a network, in CIDR form, that no route of the moment may overlap, but for an on-link
+	// route of the main table.
+	Pool string `toml:"pool"`
+	// Net is a network, in CIDR form, that Interface alone may route.
+	Net string `toml:"net"`
+	// Interface is the network interface that routes Net. A routes state takes it.
 	Interface string `toml:"interface"`
-	Hint      string `toml:"hint"`
+	// Hint ends the refusal: how to clear the overlap, as the run cannot.
+	Hint string `toml:"hint"`
 }
 
 func (s routesState) resource(e Env) (resource.Resource, error) {
@@ -105,9 +123,12 @@ func (s routesState) resource(e Env) (resource.Resource, error) {
 
 // addrState refuses an interface that lacks an address, which the run cannot move (route.Addr).
 type addrState struct {
+	// Interface is the network interface that must hold Want. An addr state takes it.
 	Interface string `toml:"interface"`
-	Want      string `toml:"want"`
-	Hint      string `toml:"hint"`
+	// Want is the address, with its prefix length, that Interface must hold.
+	Want string `toml:"want"`
+	// Hint ends the refusal: how to give Interface its address, as the run cannot.
+	Hint string `toml:"hint"`
 }
 
 func (s addrState) resource(_ Env) (resource.Resource, error) {
@@ -121,18 +142,27 @@ func (s addrState) resource(_ Env) (resource.Resource, error) {
 	return route.Addr{Interface: s.Interface, Want: want, Hint: s.Hint}, nil
 }
 
-// runState runs Command as User where something is to do: where a path of Creates is missing, or
-// where Check, run as User too, exits other than 0. It takes exactly one of the two. A procedure
-// that stays a command of ws runs through it, with that command's own check. On Linux User is root
-// alone, and the run gets no session's env. macOS has no systemd. There Check runs as ws's own
-// user, whatever User, so that a read asks no password (run.go). With Prints, the check holds
-// where its output is Prints, whatever its exit status, as systemctl is-enabled exits 1 on masked.
+// runState runs Command as User where something is to do. A procedure that stays a command of ws
+// runs through it, with that command's own check.
 type runState struct {
-	User    string   `toml:"user"`
+	// User is the account that Command runs as. On Linux it takes root alone, and the command gets
+	// root's HOME without the caller's session. No run reads root's session, and dotnet fails on a
+	// missing runtime directory. On macOS the command runs as the user bare, as root by sudo, or as
+	// another user by root's sudo.
+	User string `toml:"user"`
+	// Command is the argv to run. One whose program is not ws's own, as self names it, gets no
+	// variable that the side hides. So an installer, which runs code the run fetched, finds no
+	// token there to log or pass on.
 	Command []string `toml:"command"`
+	// Creates runs Command where a path of these is missing. A run takes exactly one of creates
+	// and check.
 	Creates []string `toml:"creates"`
-	Check   []string `toml:"check"`
-	Prints  string   `toml:"prints"`
+	// Check runs Command where it exits other than 0, run as User too. On macOS it runs as ws's
+	// own user, whatever User, so that a read asks no password (run.go).
+	Check []string `toml:"check"`
+	// Prints makes Check hold where its output, white space at its ends aside, is Prints, whatever
+	// its exit status, as systemctl is-enabled exits 1 on a masked unit. It goes with check.
+	Prints string `toml:"prints"`
 	// Path holds directories that the command and its check find before the system's PATH. An
 	// installer that puts its tool in one warns where PATH lacks it.
 	Path []string `toml:"path"`

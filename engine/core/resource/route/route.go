@@ -20,9 +20,9 @@ const shortestPrefix = 8
 
 // Clear stops the run on a route that a program's networks would overlap, such as one a VPN keeps
 // in a table of its own. Pool is the range that the program takes its networks from. A route into
-// it counts, but for an on-link route of the main table, which the program avoids. Net is a
-// network that Interface alone routes: a route into it on another device counts. Hint says how to clear
-// an overlap. The routes are those of the moment, and a VPN that is down has none.
+// it counts, but for an on-link route of the main table, which the program avoids. Net is a network
+// that Interface alone routes: a route into it on another device counts. Hint says how to clear an
+// overlap. The routes are those of the moment, and a VPN that is down has none.
 type Clear struct {
 	M         effect.Machine
 	Pool, Net netip.Prefix

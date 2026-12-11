@@ -88,7 +88,6 @@ func TestFileRefusalOwesTheRestart(t *testing.T) {
 	}
 }
 
-// failingRestart is systemd whose restarts fail.
 type failingRestart struct{ *effecttest.Units }
 
 func (failingRestart) Restart(context.Context, string) error { return errors.New("boom") }

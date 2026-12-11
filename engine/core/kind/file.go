@@ -19,37 +19,53 @@ import (
 
 // filePart is a file's own fields: a file unit's, and those of a part of a service unit.
 type filePart struct {
+	// Path is the file's clean absolute path. A missing parent of a file of root's is made, root's
+	// at 0755; an account's file makes its parents the account's.
 	Path string `toml:"path"`
-	// Mode is the file's permission bits, 0o644 where unset.
+	// Mode is the file's permission bits, 0o644 where unset. On macOS a file of root's is readable
+	// by all, as the Mac's units read root's paths as the user, so that a run asks no password.
 	Mode uint32 `toml:"mode"`
-	// Owner owns the file, root by default. Another owner's file lies below that account's home,
-	// as root writes it there through the account, which refuses a link on the way. A file that
-	// names root lies anywhere, and below root's home it refuses a link on the way too.
+	// Owner owns the file, root where unset. Another owner's file lies below the home that the
+	// system gives that account, and a link on the way is refused. So is one below root's home.
 	Owner string `toml:"owner"`
 	// Group gives a file of root's this group of /etc/group, as a service that reads the file runs
-	// in it. The group must exist as the unit plans.
-	Group    string `toml:"group"`
+	// in it. The unit reads the group as it plans, so that a package that mise installs may bring
+	// it. A missing group fails the plan.
+	Group string `toml:"group"`
+	// Template names the file's template in the role's directory, filled as the unit plans.
 	Template string `toml:"template"`
-	Source   string `toml:"source"`
+	// Source names a file in the role's directory, copied unchanged. A file takes a template or a
+	// source.
+	Source string `toml:"source"`
 	// Check is a command that refuses a bad file, {} standing for the new file's path. The new file
-	// is written beside the live one and moved over it once the check passes.
+	// is written beside the live one and moves over it once the check passes, so a refusal leaves
+	// the live file, and a service its restart owed.
 	Check []string `toml:"check"`
-	// Secret keeps the content out of the diff.
+	// Secret keeps the content out of the diff, and a refused check's output out of its error, as
+	// either may quote the content.
 	Secret bool `toml:"secret"`
-	// Absent removes the file, and takes no content.
+	// Absent removes the file. It takes a path, an owner and require_mark alone.
 	Absent bool `toml:"absent"`
-	// Line goes at the top or the end of the owner's file, which keeps its other text (fileline.go).
+	// Line keeps one line of ws's in the owner's file below a home, root's too, and the file keeps
+	// its other text. The old file is kept as PATH.TIME~ first, and a missing one is made with the
+	// line alone. It takes owner, mode, line_at, check, has, after and when alone, and no service.
 	Line string `toml:"line"`
-	// Has is a command that says whether the file's text, on its standard input, holds Line.
+	// Has is a command that says by its exit, 0 or 1, whether the file's text on its standard
+	// input holds Line. Without it, a line of the file equal to Line, spaces aside, holds it, and a
+	// Line of more than one line needs it. Any other exit fails the plan.
 	Has []string `toml:"has"`
-	// RequireMark refuses to replace or remove a file there that lacks ws's mark at its top
-	// (fileguard.go). The mark follows the comment sign that fileByHand's CommentSign gives.
+	// RequireMark refuses to replace or remove a file there whose first line lacks ws's mark, so
+	// that a file by hand is never lost. A dry run's plan refuses it too. The error names the path
+	// alone, as the file may hold a secret.
 	RequireMark bool `toml:"require_mark"`
 	// Backup keeps the old file beside the new one, as PATH.PID.TIME~, where the content changes.
 	Backup bool `toml:"backup"`
-	// AbsentWhenEmpty removes the file where its template gives white space alone.
+	// AbsentWhenEmpty removes the file where its template gives white space alone. It goes with
+	// template.
 	AbsentWhenEmpty bool `toml:"absent_when_empty"`
-	// Link makes the path a link to this target, root's, in place of a file (filelink.go).
+	// Link makes the path a link of root's to this target, in place of a file. A link to another
+	// target is pointed again, and a file there replaced, but a directory there fails the run. It
+	// takes after and when alone, and no service.
 	Link string `toml:"link"`
 	fileByHand
 }
@@ -85,8 +101,7 @@ func (f filePart) check(dir fs.FS) error {
 	return err
 }
 
-// checkService refuses a line and a link where a service watches the file: a line's file is its
-// owner's, and a link has no content to change. A file of the file kind and one of a service take it.
+// checkService refuses the fields that a file a service watches cannot take.
 func (f filePart) checkService() error {
 	switch {
 	case f.Line != "":
@@ -97,7 +112,6 @@ func (f filePart) checkService() error {
 	return nil
 }
 
-// content is the file's text: its template filled as it plans, or its source unchanged.
 func (f filePart) content(ctx context.Context, e Env, dir fs.FS) ([]byte, error) {
 	if f.Template == "" {
 		return fs.ReadFile(dir, f.Source)
@@ -115,10 +129,8 @@ type built struct {
 	gone bool
 }
 
-// resources makes the file's resources as its unit plans. A missing directory above a file of
-// root's is made, root's at 0755, and an existing one left alone. An account's file makes its own
-// parents, the account's. systemd reads its units again where a file in /etc/systemd/system
-// changes. A link is root's, as are its parents.
+// resources makes the file's resources as its unit plans, in the order they apply. A file in
+// /etc/systemd/system adds systemd's reload of its units.
 func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error) {
 	if f.Link != "" {
 		return f.linked(e), nil
@@ -127,9 +139,8 @@ func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error
 	if err != nil {
 		return built{}, err
 	}
-	// A line is the owner's file below a home, root's too, as a line goes in a file of the home. A
-	// file whose spec names root lies in root's home where its path is below it, so a link on the
-	// way is refused there too. An account's file names root where the account is root's.
+	// A line, and a file of root's below root's home, are reached through the home, so that a link
+	// on the way is refused there too.
 	if owner.Home == "" && (f.Line != "" || f.Owner == "root") {
 		var home string
 		if home, err = e.System.home(ctx, e.M, "root"); err != nil {
@@ -177,8 +188,7 @@ func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error
 	return b, nil
 }
 
-// written is the file with its content, checked before it replaces the live one where it has a
-// check that this machine can run.
+// written is the file with its content, behind its check where it has one.
 func (f filePart) written(e Env, owner account.Account, rel string, content []byte) (resource.Resource, error) {
 	mode := fs.FileMode(f.Mode)
 	if mode == 0 {
@@ -217,17 +227,18 @@ func (f filePart) checker() func(p string) (string, []string) {
 	}
 }
 
-// fileSpec is a unit of the kind file: one file, and the services that read it. Where the file
-// changes, Service restarts, or reloads with Reload, and a run that fails first leaves the restart
-// owed to the next. A file's restart sits in its own unit, as a service unit applied after it would
-// find no change to watch.
+// fileSpec is a unit of the kind file: one file, and the service that reads it. A file's restart
+// sits in its own unit, as a service unit applied after it would find no change to watch.
 type fileSpec struct {
 	base
 	filePart
+	// Service is a systemd unit that restarts where the file changes. The restart is noted as owed
+	// before the change, so that a run that fails first leaves it to the next run.
 	Service string `toml:"service"`
-	// Enabled makes Service start at boot.
+	// Enabled makes Service start at boot. It goes with service.
 	Enabled bool `toml:"enabled"`
-	Reload  bool `toml:"reload"`
+	// Reload reloads Service in place of a restart. It goes with service.
+	Reload bool `toml:"reload"`
 }
 
 func (s fileSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.Resource, error), error) {
