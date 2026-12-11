@@ -4,10 +4,9 @@
 {{- end -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# It starts from SigNoz's config for a collector on a VM, with every port on loopback. It adds the
-# journal, and on a host node_exporter's temperatures and its guests' data, and leaves the
-# per-process metrics out. Where a host's claude.env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT,
-# claude's metrics, its own and its guests', go there too.
+# It starts from SigNoz's config for a collector on a VM, with every port on loopback. Where a
+# host's claude.env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT, claude's metrics, its own and its
+# guests', go there too.
 
 extensions:
   health_check:

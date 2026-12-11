@@ -10,7 +10,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// pipelines returns the config's pipelines by name.
 func pipelines(parsed map[string]any) map[string]map[string]any {
 	all, _ := parsed["service"].(map[string]any)["pipelines"].(map[string]any)
 	got := map[string]map[string]any{}

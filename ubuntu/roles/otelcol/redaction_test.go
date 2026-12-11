@@ -119,7 +119,6 @@ func TestRedactionMasksTokenShapes(t *testing.T) {
 	}
 }
 
-// processor returns the config's redaction processor.
 func processor(t *testing.T, parsed map[string]any) map[string]any {
 	all, _ := parsed["processors"].(map[string]any)
 	p, ok := all[redaction].(map[string]any)

@@ -16,8 +16,6 @@ const (
 	dockerService = "/etc/systemd/system/otelcol-docker.service"
 )
 
-// Docker's containers reach the collector through a socket on the bridge address, which passes
-// each connection to the receiver on loopback.
 func TestDockerSocketProxiesTheBridgeToTheReceiver(t *testing.T) {
 	m, e := machine(t, "")
 	v, err := values.Parse([]byte("WS_DOCKER_BRIDGE_IP: 172.18.0.1\n"))

@@ -1,6 +1,3 @@
-# otelcol's lines for every host: node_exporter and its service, whose arguments go in before its
-# package, and the units of units.toml.tmpl. The package starts node_exporter with the arguments it
-# finds, and without them it would serve every collector on every address.
 [bootstrap.packages]
 "apt:prometheus-node-exporter" = "latest"
 "ws:deb/otelcol" = "in-sync"
@@ -14,8 +11,9 @@ state = "running"
 enabled = true
 on_change = "restart"
 
-# The file is one of the package's conffiles, and dpkg keeps the one it finds. A change of the
-# arguments restarts the service.
+# One of the package's conffiles, which dpkg keeps where it finds one. The package starts
+# node_exporter with the arguments it finds: without them it would serve every collector on every
+# address.
 [bootstrap.files."/etc/default/prometheus-node-exporter"]
 source = "files/prometheus-node-exporter"
 phase = "pre-packages"
