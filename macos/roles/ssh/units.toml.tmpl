@@ -1,5 +1,5 @@
-# ssh's units. /etc/ws/ssh_config holds a Host for each host, at its tailnet address or its fallback, and ~/.ssh/config
-# includes it at its top. README.md says why each stands.
+# ssh's units. /etc/ws/ssh_config holds a Host for each host, at its tailnet address or its
+# fallback, and ~/.ssh/config includes it at its top. README.md says why each stands.
 
 # ~/.ssh, the user's: 0700 where missing, as ssh-keygen and ssh make it. One that is there loses
 # the write bits of its group and of others, as seward makes no key where another user may write.
@@ -52,9 +52,9 @@ user = "{{ .User }}"
 creates = ["{{ .Home }}/.ssh/ws-sign", "{{ .Home }}/.ssh/ws-sign.pub"]
 command = ["/usr/local/bin/seward", "keygen", "ws-sign"{{ if .VM }}, "--store", "file"{{ end }}]
 
-# The servers' hosts, root's and readable by all (facts.SSH), which offer the login key through
-# seward's agent. The facts checked the text as ssh reads it whole, with ~/.ssh/config; ssh checks
-# the new file alone once more before it goes in.
+# The servers' hosts, which offer the login key through seward's agent. The facts checked the text
+# as ssh reads it whole, with ~/.ssh/config; ssh checks the new file alone once more before it goes
+# in.
 [file.ssh-config]
 after = "state/ssh-auth-key"
 path = "/etc/ws/ssh_config"
