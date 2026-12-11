@@ -23,7 +23,7 @@ go = "1.27.3"
 mode = "0700"
 
 # gpg-agent's settings, written where none is and the user's after. The status shows a missing
-# file, and the plan shows none (README.md).
+# file, and the plan shows none (../frame/README.md#roots-paths).
 [dotfiles."~/.gnupg/gpg-agent.conf"]
 source = "files/gpg-agent.conf"
 mode = "copy"
