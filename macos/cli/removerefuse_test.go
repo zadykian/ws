@@ -23,7 +23,7 @@ func TestRemoveRefusesTheLastServerAndAWrongName(t *testing.T) {
 				delete(m.Files, "/etc/ws/servers/lab/values.yml")
 				delete(m.Dirs, "/etc/ws/servers/lab")
 			}
-			status, _, stderr := runWs(p, "macos", "remove", tc.arg)
+			status, _, stderr := runWs(p, "macos", "servers", "remove", tc.arg)
 			if status != 1 || !strings.Contains(stderr, tc.want) || strings.Contains(stderr, "--server") {
 				t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, tc.want)
 			}
@@ -38,7 +38,7 @@ func TestRemoveRefusesTheLastServerAndAWrongName(t *testing.T) {
 
 func TestRemoveRefusesAServerFlag(t *testing.T) {
 	p, _ := removeFixture()
-	status, _, stderr := runWs(p, "macos", "--server", "ws", "remove", "lab")
+	status, _, stderr := runWs(p, "macos", "--server", "ws", "servers", "remove", "lab")
 	if status != 1 || !strings.Contains(stderr, "remove takes the server's name alone") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}

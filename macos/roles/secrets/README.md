@@ -3,7 +3,8 @@
 The Mac keeps ws's secrets in fnox, in the private secrets repository. It encrypts them to the
 YubiKey 5C Nano, to a backup key and to each host's secrets key, which opens its guests' values.
 This role installs the tools that do it. `ws macos secrets init` sets the repository up,
-`ws macos secrets add HOST` adds a host to it, and `ws macos remove NAME` takes a server's key out.
+`ws macos secrets add HOST` adds a host to it, and `ws macos servers remove NAME` takes a server's
+key out.
 
 ## The tools
 
@@ -237,9 +238,9 @@ A step that is done changes nothing, so a run that fails runs again whole. gh's 
 deploy keys, and needs admin on the repository. Where that login is revoked, GitHub deletes every
 deploy key it added. Each host's fetch then fails until add runs again for it.
 
-## ws macos remove
+## ws macos servers remove
 
-`ws macos remove NAME` ([The Mac's values](../../values/README.md)) takes the server's key
+`ws macos servers remove NAME` ([The Mac's values](../../values/README.md)) takes the server's key
 out of the secrets first. A removed server then opens no value that changes after it
 ([After remove](#after-remove)). A host's key is the label of its
 hostname. remove reads it by `ssh NAME hostname`, with no prompt and ten seconds to connect, so

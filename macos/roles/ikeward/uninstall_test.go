@@ -51,8 +51,8 @@ func TestUninstallStopsAtAFailedStepAndNamesItsCommand(t *testing.T) {
 	for _, line := range []string{offLine, uninstallLine} {
 		m := installed()
 		m.Results[line] = effecttest.Result{Err: exit(1)}
-		err := switcher(m, nil).Uninstall(context.Background(), "ws macos remove lab")
-		if err == nil || !strings.Contains(err.Error(), "run ws macos remove lab again") ||
+		err := switcher(m, nil).Uninstall(context.Background(), "ws macos servers remove lab")
+		if err == nil || !strings.Contains(err.Error(), "run ws macos servers remove lab again") ||
 			strings.Contains(err.Error(), "ikeward off again") {
 			t.Errorf("%s fails: err = %v, want one that names remove again alone", line, err)
 		}

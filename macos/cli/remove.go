@@ -18,7 +18,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// newRemoveCmd returns ws macos remove.
+// newRemoveCmd returns ws macos servers remove.
 func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	var skip bool
 	c := &cobra.Command{
@@ -105,7 +105,7 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		sw := ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}
 		// A Ctrl-C would kill sudo mid-step and leave ikeward running, as for on: ikeward gets it
 		// from the terminal and ends by itself.
-		if err := sw.Uninstall(context.WithoutCancel(c.Context()), "ws macos remove "+name); err != nil {
+		if err := sw.Uninstall(context.WithoutCancel(c.Context()), "ws macos servers remove "+name); err != nil {
 			return fmt.Errorf("%s stays on the Mac: %w", name, err)
 		}
 	} else if !whole {

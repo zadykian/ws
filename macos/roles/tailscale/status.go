@@ -23,7 +23,7 @@ const (
 	Direct
 )
 
-// String names the link as ws macos servers prints it.
+// String names the link as ws macos servers list prints it.
 func (l Link) String() string {
 	return [...]string{"offline", "relayed", "direct"}[l]
 }

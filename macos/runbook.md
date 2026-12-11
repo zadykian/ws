@@ -115,8 +115,8 @@ VM holds no user but root: its cloud-config takes `disable_root: false` and `use
 `userdel -r` takes the provider's user ([The steps by hand](../ubuntu/runbook.md#the-steps-by-hand)).
 Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest takes
 `ssh GUEST.NAME` through its host, and its first login asks to trust its key. Where a new machine
-reuses the name, drop the old key with `ssh-keygen -R GUEST.NAME`, as `ws macos remove NAME` drops
-NAME's own alone and leaves its guests' lines.
+reuses the name, drop the old key with `ssh-keygen -R GUEST.NAME`, as
+`ws macos servers remove NAME` drops NAME's own alone and leaves its guests' lines.
 
 ## ws on ws
 

@@ -35,12 +35,12 @@ meaning is in [The servers' values](../README.md#the-servers-values).
 missing key with its file, then exits 1. Where all pass, it prints one line. The frame's bootstrap
 runs it first ([The check of the values](../roles/frame/README.md#the-check-of-the-values)).
 
-The check, the facts, `ws macos servers`, `remove`, `secrets add`, `values print` and setup ask one
-read of every server's file. It works the clashes out once, and gives each server
-as accepted or refused, with its refusal. The check, the facts, setup and `remove` refuse on a bad
-server's file, `remove NAME` on any but NAME's. `values print` refuses its server for its own file,
-for a clash with another's good file. It never refuses for another's. `secrets add` refuses for
-the server's own file alone.
+The check, the facts, `ws macos servers list`, `servers remove`, `secrets add`, `values print` and
+setup ask one read of every server's file. It works the clashes out once, and gives each server as
+accepted or refused, with its refusal. The check, the facts, setup and `servers remove` refuse on a
+bad server's file, `servers remove NAME` on any but NAME's. `values print` refuses its server for
+its own file, for a clash with another's good file. It never refuses for another's. `secrets add`
+refuses for the server's own file alone.
 
 ## The server's name
 
@@ -91,11 +91,11 @@ takes what another's takes. Each refuses until one changes, in its own file's wo
 
 A file of another server that is refused fails the frame's check of the values first, then each
 unit that reads the servers' files, in a plan too. The error names the server and
-`ws macos remove NAME`.
+`ws macos servers remove NAME`.
 
 ## The servers
 
-`ws macos servers` lists each server by name, with its target, slot and tailnet link, as the
+`ws macos servers list` lists each server by name, with its target, slot and tailnet link, as the
 user:
 
 ```text
@@ -112,10 +112,10 @@ A server whose file ws refuses shows `-` for its target and slot. Its errors fol
 exit code 1. A bad name in `servers/` is refused first and alone, with no row. The command takes
 no `--server`.
 
-`ws macos remove NAME` takes a server off the Mac, as the user. It refuses the Mac's last
+`ws macos servers remove NAME` takes a server off the Mac, as the user. It refuses the Mac's last
 server, as the bootstrap takes a Mac with none for a stray `WS_SERVERS`. It
 takes no `--server`: the argument is the consent. It first takes NAME's host key out of the
-secrets ([The secrets](../roles/secrets/README.md#ws-macos-remove)), and stops with the
+secrets ([The secrets](../roles/secrets/README.md#ws-macos-servers-remove)), and stops with the
 server whole where that fails. `--skip-secrets` leaves the secrets, and prints the key to drop by
 hand. Where NAME's file holds ikeward's keys, it then takes ikeward's profile off, and stops so too
 where that fails ([The uninstall](../roles/ikeward/README.md#the-uninstall)). In a file that ws

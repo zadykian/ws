@@ -41,7 +41,7 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
 		tailnet.Peer{HostName: "ws", Online: true, CurAddr: "198.51.100.7:41641"})}
 	return m, func(args ...string) (int, string, string) {
-		return runWs(p, append([]string{"macos", "servers"}, args...)...)
+		return runWs(p, append([]string{"macos", "servers", "list"}, args...)...)
 	}
 }
 
@@ -100,7 +100,7 @@ func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 func TestServersRefusesAServerFlag(t *testing.T) {
 	_, run := serversFixture()
 	status, stdout, stderr := run("--server", "ws")
-	if want := "ws macos servers: servers lists every server: leave out --server\n"; status != 1 || stdout != "" || stderr != want {
+	if want := "ws macos servers list: servers list lists every server: leave out --server\n"; status != 1 || stdout != "" || stderr != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
 	}
 }
@@ -119,7 +119,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 
 func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
-	status, _, stderr := runWs(p, "macos", "servers")
+	status, _, stderr := runWs(p, "macos", "servers", "list")
 	if status != 1 || !strings.Contains(stderr, "no server in /e/servers: write NAME/values.yml there, as macos/README.md says") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}

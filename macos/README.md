@@ -73,11 +73,12 @@ steps are those of the server's setup, which `internal/setup` holds, with the Ma
 
 `ws macos setup --plan` shows what setup and the units would change. It plans mise's bootstrap in
 both envs, then runs `mise -E ws,apps bootstrap status --missing --json`, which covers the
-preferences, the Dock, the login items and the dotfiles that the plan leaves out. Its exit 1 is a difference,
-which has a report in JSON, or an error, which has none, so setup tells them apart and exits 2 for
-the difference. `ws macos servers` shows each server's link on the tailnet. A cable's service that
-is disabled, which no run turns on, draws a warning from `ws macos cable` and its `--check` alone: a
-bootstrap shows no check's output. No unit reads a private key: the key's unit looks for the file alone.
+preferences, the Dock, the login items and the dotfiles that the plan leaves out. Its exit 1 is a
+difference, which has a report in JSON, or an error, which has none, so setup tells them apart and
+exits 2 for the difference. `ws macos servers list` shows each server's link on the tailnet. A
+cable's service that is disabled, which no run turns on, draws a warning from `ws macos cable` and
+its `--check` alone: a bootstrap shows no check's output. No unit reads a private key: the key's
+unit looks for the file alone.
 
 ## The servers' values
 
@@ -86,7 +87,7 @@ server, which the script reads without running it. `/etc/ws/servers/ws/values.ym
 of ws, root's, written through sudo. A `WS_SERVERS` directory outside `/etc/ws` is the
 user's. [The server's file](values/README.md#the-servers-file) shows one.
 `--server NAME` picks the server that a `ws macos` command acts on, and may be left out
-where there is one ([The server's name](values/README.md#the-servers-name)). `remove`,
+where there is one ([The server's name](values/README.md#the-servers-name)). `servers remove`,
 `secrets add` and `secrets init` refuse it: remove and add take the server's name as their
 argument, and the secrets repository serves every server.
 

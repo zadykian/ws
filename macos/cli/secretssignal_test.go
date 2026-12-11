@@ -39,7 +39,7 @@ func TestRemoveRemovesTheCloneOnASignal(t *testing.T) {
 		p, mac := removeSecretsFixture(heldBy(labRecipient))
 		mac.Results[checksLine] = effecttest.Result{Out: []byte(pending)}
 		p.Machine = &signaled{Mac: mac, sig: sig, at: checksLine}
-		status, _, stderr := runWs(p, "macos", "remove", "lab")
+		status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 		if status != 1 || !strings.Contains(stderr, "stopped waiting for the checks") ||
 			!strings.Contains(stderr, "lab stays on the Mac") {
 			t.Errorf("remove on %v: status = %d, stderr = %q", sig, status, stderr)

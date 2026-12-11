@@ -41,8 +41,8 @@ the Mac, and replies to its own packets pass.
 
 ## The hosts' nodes
 
-`Read` runs `status --json` as the user, and `Host(NAME)` gives the node of the ws host NAME for
-ssh ([ssh's hosts](../ssh/README.md)) and `ws macos servers`. A node counts where its hostname is
+`Read` runs `status --json` as the user, and `Host(NAME)` gives the node of the ws host NAME for ssh
+([ssh's hosts](../ssh/README.md)) and `ws macos servers list`. A node counts where its hostname is
 NAME in any case and its tags hold `tag:ws-host`, so that a member's own device called `ws` is none.
 Of two online ones it takes the lower address. Of two offline ones it takes the one seen last, by
 `LastSeen`, and then the lower address. So ssh's file keeps the text of the host's newest node while
@@ -51,5 +51,5 @@ and one with none is the oldest. The address is the node's first IPv4 one. The l
 `direct` where the app sends by a direct path now, and else `relayed`: a peer with no packet yet
 reads so, as its first ones go by the relay. Any failure to read, as no app, no login, no answer or
 no JSON, gives no node, and stops no setup: ssh's fallback stands alone. On a VM, `Read` runs no
-command line and gives no node, as each run of `ws unit` or `ws macos servers` would wait out the
-deadline. The facts and `servers` then show the fallback and `offline`.
+command line and gives no node, as each run of `ws unit` or `ws macos servers list` would wait out
+the deadline. The facts and `servers list` then show the fallback and `offline`.
