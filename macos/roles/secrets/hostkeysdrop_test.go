@@ -17,8 +17,8 @@ func dropHost(mac *secretstest.Mac, hostname string) (out string, err error) {
 	return buf.String(), err
 }
 
-// A host's label goes whatever key it holds, as a changed secrets key matches no key. Its deploy key goes by
-// the title: another's stays.
+// A host's label goes whatever key it holds, as a changed secrets key matches no key. Its deploy
+// key goes by the title: another's stays.
 func TestDropHostTakesTheLabelAndTheDeployKeyOfItsTitle(t *testing.T) {
 	mac := addMac(holding(olderRecipient), "")
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true},
@@ -61,8 +61,8 @@ func TestDropHostRefusesALabelOfNoHost(t *testing.T) {
 	}
 }
 
-// lab comes back as ws-b. ws-a's older secrets key, whose agent's key went, is a stray; ws-b's new pair
-// is none.
+// lab comes back as ws-b. ws-a's older secrets key, whose agent's key went, is a stray; ws-b's new
+// pair is none.
 func TestAddListsAKeyOfNoDeployKey(t *testing.T) {
 	mac := addMac(holding(olderRecipient), "")
 	_, byHand, err := add(mac, "ws-b")

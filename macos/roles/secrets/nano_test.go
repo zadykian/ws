@@ -88,7 +88,6 @@ const generateLine = secrets.Plugin + " --generate --name ws-secrets --pin-polic
 // age-plugin-yubikey prints after each YubiKey it reads.
 const emptyKey = "\n"
 
-// listing is a Mac whose YubiKey lists out.
 func listing(out string) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte(out)}

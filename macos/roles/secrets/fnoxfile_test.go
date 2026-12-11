@@ -21,7 +21,7 @@ const (
 	hostRecipient = "age1seckeywsaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
 )
 
-// fnoxWrote is fnox.toml as fnox leaves it once fnox set has added two values and #1330 a host.
+// fnoxWrote is fnox.toml as fnox leaves it once fnox set has added two values and an add a host.
 const fnoxWrote = `root = true
 if_missing = "error"
 

@@ -77,7 +77,7 @@ func writeFiles(ctx context.Context, m effect.Machine, dir string, f Files, name
 }
 
 // hostnameForm is one DNS label, which serves unchanged as a profile, a file's name, a label and a
-// deploy key's title. #1327's task on the server checks the same.
+// deploy key's title. The host's secrets task checks the same.
 var hostnameForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
 // CheckHostname refuses a hostname that names no profile: one that is not a DNS label, or that a

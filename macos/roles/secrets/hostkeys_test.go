@@ -15,7 +15,6 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// labKnown is the known_hosts line of lab.
 const labKnown = "lab " + labKey + "\n"
 
 const (
@@ -46,7 +45,8 @@ backup = "age1qbackup"
 S1 = { provider = "age", value = "` + sealed + `" }
 `
 
-// profileText is ws-a's file, holding a value, with recipients that follow the nano's and the backup's.
+// profileText is ws-a's file, holding a value, with recipients that follow the nano's and the
+// backup's.
 const profileText = `[providers.host]
 type = "age"
 
@@ -70,7 +70,8 @@ func holding(key string, more ...string) map[string]string {
 
 func sprintf(format, arg string) string { return strings.Replace(format, "%s", arg, 1) }
 
-// addMac is a Mac whose known_hosts holds the lines of known, and whose secrets repository holds files.
+// addMac is a Mac whose known_hosts holds the lines of known, and whose secrets repository holds
+// files.
 func addMac(files map[string]string, known string) *secretstest.Mac {
 	m := effecttest.NewMachine()
 	m.Files["/h/.ssh/known_hosts"] = []byte(known)
@@ -86,7 +87,8 @@ func hostKeysOn(mac *secretstest.Mac, out io.Writer) secrets.HostKeys {
 // labSecretsKey is what lab's setup leaves: its secrets key and its agent's deploy key.
 var labSecretsKey = secrets.Key{Recipient: hostRecipient, DeployKey: labDeploy}
 
-// add runs the add of labSecretsKey as hostname on mac, and gives what it said and its lines by hand.
+// add runs the add of labSecretsKey as hostname on mac, and gives what it said and its lines by
+// hand.
 func add(mac *secretstest.Mac, hostname string) (out string, byHand []string, err error) {
 	var buf bytes.Buffer
 	h := hostKeysOn(mac, &buf)
@@ -161,7 +163,8 @@ func TestAddReplacesARebuiltHostsSecretsKeyAndDeployKey(t *testing.T) {
 	}
 }
 
-// The user compares a secrets key that the label lacks, before the Nano's touch; a no changes nothing.
+// The user compares a secrets key that the label lacks, before the Nano's touch; a no changes
+// nothing.
 func TestAddAsksBeforeANewSecretsKeyGoesIn(t *testing.T) {
 	for _, answer := range []error{nil, errNo} {
 		mac := addMac(map[string]string{secrets.SharedFile: sprintf(startText, "")}, labKnown)
@@ -180,8 +183,8 @@ func TestAddAsksBeforeANewSecretsKeyGoesIn(t *testing.T) {
 	}
 }
 
-// lab comes back as ws-b with labKey. ws-a's olderKey stays in the secrets, which known_hosts no
-// longer holds, and the other key is in known_hosts, so that it stays out of the list.
+// lab comes back as ws-b with labKey. ws-a's olderKey stays in the secrets, which known_hosts
+// lacks, and the other key is in known_hosts, so that it stays out of the list.
 func TestAddListsTheKeysThatKnownHostsLacks(t *testing.T) {
 	mac := addMac(holding(olderKey, "ws-c = \""+otherKey+"\""), "ws "+otherKey+"\n"+labKnown)
 	mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderKey, ReadOnly: true},

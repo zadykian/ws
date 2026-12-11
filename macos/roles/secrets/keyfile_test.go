@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// keyFile is fnox's key file under the home /h.
 const keyFile = "/h/.config/fnox/age.txt"
 
 func TestKeyFileFollowsFnox(t *testing.T) {
@@ -46,7 +45,8 @@ func TestKeepStubAddsItOnce(t *testing.T) {
 	if got := string(m.Files[keyFile]); got != want || m.Modes[keyFile] != 0o600 {
 		t.Errorf("the key file is %q, %o, want %q, 600", got, m.Modes[keyFile], want)
 	}
-	// A pending file renamed over the old one, as ws's own user's: a failed write keeps the user's key.
+	// A pending file renamed over the old one, as ws's own user's: a failed write keeps the user's
+	// key.
 	if !slices.Contains(m.Calls, "atomic "+keyFile+" 600") || m.Owners[keyFile] != [2]int{-1, -1} {
 		t.Errorf("KeepStub wrote the key file in place, or as another's: %q, owner %v", m.Calls, m.Owners[keyFile])
 	}

@@ -11,11 +11,10 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// errNo is the user's no.
 var errNo = errors.New("no")
 
-// addAnswering runs the add of labSecretsKey as ws-a on mac, whose Confirm gives answer, and gives what
-// Confirm was shown each time it asked, and Add's error.
+// addAnswering runs the add of labSecretsKey as ws-a on mac, whose Confirm gives answer, and gives
+// what Confirm was shown each time it asked, and Add's error.
 func addAnswering(t *testing.T, mac *secretstest.Mac, answer error) ([]secrets.Taking, error) {
 	var asked []secrets.Taking
 	h := hostKeysOn(mac, io.Discard)
