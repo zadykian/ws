@@ -12,8 +12,6 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// config and wrapper are the role's files, as the mise config reads them.
-//
 //go:embed files/config.yml
 var config []byte
 
@@ -93,7 +91,6 @@ func TestTheThemeHoldsOneColourAKey(t *testing.T) {
 	}
 }
 
-// The pager is delta, which the package git-delta installs beside lazygit.
 func TestThePagerIsDeltaFromItsPackage(t *testing.T) {
 	pagers, _ := leaves(t)["git.pagers"].([]any)
 	if len(pagers) != 1 {

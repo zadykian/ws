@@ -1,5 +1,5 @@
-// Package rex is the rex role's procedure that no kind holds: Rex's skill and its hook for claude.
-// A command of ws runs it for the role's unit. See ubuntu/roles/rex/README.md.
+// Package rex reloads root's Rex config, and writes Rex's skill and its hook for claude. See
+// ubuntu/roles/rex/README.md.
 package rex
 
 import (

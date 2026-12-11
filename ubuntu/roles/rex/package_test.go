@@ -11,7 +11,6 @@ import (
 // rexPrint is the primary fingerprint of Superlogical's package signing key.
 const rexPrint = "E28636AC71905C6DDE40C1EDFAA6B80F641307A7"
 
-// pinPath is the file of apt's preferences that holds rex to Superlogical's origin.
 const pinPath = "/etc/apt/preferences.d/rex"
 
 // pin is ws's header over the records of Rex's installer: Superlogical's rex at 1001, any other
@@ -49,7 +48,6 @@ type guest struct {
 	} `toml:"bootstrap"`
 }
 
-// readGuest reads the role's mise file of the guest.
 func readGuest(t *testing.T) guest {
 	text, err := os.ReadFile("mise.guest.toml")
 	if err != nil {

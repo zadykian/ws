@@ -86,7 +86,6 @@ func TestTaskRefusesAnotherOrigin(t *testing.T) {
 	f.refused(code, out, "another repository")
 }
 
-// write writes a file of the clone's.
 func (f *fixture) write(name, text string) {
 	if err := os.WriteFile(filepath.Join(f.clone(), name), []byte(text), 0o600); err != nil {
 		f.t.Fatal(err)

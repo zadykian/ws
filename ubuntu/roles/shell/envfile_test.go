@@ -7,7 +7,7 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// envFile is the file of the shell's secret inputs that mise wrote, which no input fills now.
+// envFile is a file that no input fills.
 const envFile = "/etc/ws/env"
 
 // The run removes the file that ws wrote, and a second run plans nothing.

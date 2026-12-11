@@ -1,4 +1,3 @@
-# The units of zed: the user's settings and the open-file limit. They run after mise's own parts.
 [bootstrap.packages]
 "ws:file/zed-nofile" = "in-sync"
 "ws:file/zed-settings" = "in-sync"

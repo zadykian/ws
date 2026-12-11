@@ -1,5 +1,5 @@
-# agent's lines for every host: ssh-tpm-agent and tpm2-tools, whose tpm-udev makes the group tss
-# on each, then the role's units. mise's packages take no when, so a host with no TPM has both.
+# tpm2-tools' tpm-udev makes the group tss. mise's packages take no when, so a host with no TPM has
+# both.
 [bootstrap.packages]
 "apt:ssh-tpm-agent" = "latest"
 "apt:tpm2-tools" = "latest"

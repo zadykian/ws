@@ -20,7 +20,7 @@ const (
 	keyParams = "?ephemeral=false&preauthorized=true"
 )
 
-// runDir is where the key's file goes for one run: in /run, where only root may enter.
+// runDir is root's alone.
 const runDir = "/run/ws-tailscale"
 
 // keyFile is the key's file, which `tailscale up --auth-key=file:` reads.

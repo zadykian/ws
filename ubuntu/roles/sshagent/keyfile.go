@@ -24,7 +24,7 @@ const pubMode fs.FileMode = 0o644
 const reset = "a TPM turned on, off or cleared, or a new board, needs the reset of ubuntu/runbook.md#the-keys-reset"
 
 // keyFile is one key, made once in the form f, and a .pub alone is replaced. A key of the other
-// form fails: a new key would no longer match GitHub's and the secrets' copies, with no word.
+// form fails: a new key would not match GitHub's and the secrets' copies, with no word.
 type keyFile struct {
 	m        effect.Machine
 	u        effect.Units
@@ -206,7 +206,6 @@ func (c writePub) Apply(ctx context.Context) error {
 	return r.writePub(pub)
 }
 
-// setAttrs sets a file's owner and mode.
 type setAttrs struct {
 	m    effect.Machine
 	path string
