@@ -11,10 +11,10 @@ const sealedSpec = "[file.a]\npath = \"/etc/a.env\"\nmode = 0o600\ntemplate = \"
 
 // envSpec is a secret env file of root's that goes where its template fills to white space.
 const envSpec = "[file.env]\npath = \"/etc/ws/env\"\nmode = 0o640\ntemplate = \"env.tmpl\"\nsecret = true\n" +
-	"ours = true\nabsent_when_empty = true\n"
+	"require_mark = true\nabsent_when_empty = true\n"
 
 // envTemplate writes A of /etc/ws/inputs, under ws's mark, where the file sets it.
-const envTemplate = `{{ with envvar "/etc/ws/inputs" "A" }}` + oursMark + "\nexport A={{ . }}{{ end }}\n"
+const envTemplate = `{{ with envvar "/etc/ws/inputs" "A" }}` + defaultMark + "\nexport A={{ . }}{{ end }}\n"
 
 func TestSecretTemplateFillsWithTheFactsAlone(t *testing.T) {
 	e, m, _, _ := testEnv()
@@ -43,7 +43,7 @@ func TestSecretTemplateFillsWithTheFactsAlone(t *testing.T) {
 func TestAbsentWhenEmptyRemovesTheFile(t *testing.T) {
 	e, m, _, _ := testEnv()
 	m.Files["/etc/ws/inputs"] = []byte("B=1\n")
-	m.Files["/etc/ws/env"] = []byte(oursMark + "\nexport A=hunter2\n")
+	m.Files["/etc/ws/env"] = []byte(defaultMark + "\nexport A=hunter2\n")
 	units := loadOne(t, e, envSpec, map[string]string{"env.tmpl": envTemplate})
 	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"remove /etc/ws/env"}) {
 		t.Errorf("plan = %q, want the removal", got)

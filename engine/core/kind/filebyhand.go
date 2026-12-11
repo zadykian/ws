@@ -20,11 +20,11 @@ type fileByHand struct {
 	// LineAt puts Line at the file's "top", the default, or at its "end", where a format reads its
 	// last setting last.
 	LineAt string `toml:"line_at"`
-	// CommentSign is the comment sign before ws's mark, for ours: "#" where unset, "//" for JSON with
-	// comments.
+	// CommentSign is the comment sign before ws's mark, for require_mark: "#" where unset, "//"
+	// for JSON with comments.
 	CommentSign string `toml:"comment_sign"`
-	// KeepForeign leaves a file that lacks the mark, with a warning, where ours would fail the plan:
-	// the user may keep a file of their own there.
+	// KeepForeign leaves a file that lacks the mark, with a warning, where require_mark would fail
+	// the plan: the user may keep a file of their own there.
 	KeepForeign bool `toml:"keep_foreign"`
 	// Seed writes the file where nothing is there, and never reads it after. Its owner's tool
 	// writes it from then on, as Zed writes its settings.json from its UI.
@@ -38,26 +38,26 @@ func (f filePart) checkByHand() error {
 		return errors.New("line_at goes with line")
 	case f.LineAt != "" && f.LineAt != "top" && f.LineAt != "end":
 		return fmt.Errorf("line_at %q is top or end", f.LineAt)
-	case (f.CommentSign != "" || f.KeepForeign) && !f.Ours:
-		return errors.New("comment_sign and keep_foreign go with ours")
+	case (f.CommentSign != "" || f.KeepForeign) && !f.RequireMark:
+		return errors.New("comment_sign and keep_foreign go with require_mark")
 	case f.CommentSign != "" && strings.ContainsAny(f.CommentSign, " \t\r\n"):
 		return fmt.Errorf("comment_sign %q takes no white space", f.CommentSign)
-	case f.Seed && (f.Line != "" || f.Absent || f.AbsentWhenEmpty || f.Backup || f.Ours || len(f.Check) > 0):
-		return errors.New("seed takes a file that ws writes once: no line, absent, absent_when_empty, backup, ours or check")
+	case f.Seed && (f.Line != "" || f.Absent || f.AbsentWhenEmpty || f.Backup || f.RequireMark || len(f.Check) > 0):
+		return errors.New("seed takes a file that ws writes once: no line, absent, absent_when_empty, backup, require_mark or check")
 	}
 	return nil
 }
 
-// guarded returns the file's resource behind its guards. ours reads the file's first line before
-// a write or a removal, and seed looks for the file alone.
+// guarded returns the file's resource behind its guards. require_mark reads the file's first line
+// before a write or a removal, and seed looks for the file alone.
 func (f filePart) guarded(e Env, owner account.Account, r resource.Resource) resource.Resource {
 	switch {
 	case f.Seed:
 		return seed{m: e.M, path: f.Path, file: r}
-	case !f.Ours:
+	case !f.RequireMark:
 		return r
 	}
-	return ours{m: e.M, out: e.Out, path: f.Path, mark: cmp.Or(f.CommentSign, "#") + " " + file.Mark,
+	return requireMark{m: e.M, out: e.Out, path: f.Path, mark: cmp.Or(f.CommentSign, "#") + " " + file.Mark,
 		home: owner.User, keep: f.KeepForeign, file: r}
 }
 

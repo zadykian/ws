@@ -15,14 +15,14 @@ service = "x.service"       # restarted where the file changes
 enabled = false             # service starts at boot
 reload = false              # reload service, not restart it
 secret = false              # keep the content out of the diff and out of a refusal's error
-absent = false              # remove the file; takes a path, an owner and ours alone
+absent = false              # remove the file; takes a path, an owner and require_mark alone
 line = ". /etc/x"           # or a line at the top of the owner's file, which keeps its own text
 line_at = "top"             # or "end", where the line goes
 has = ["cmd"]               # says whether the file, on stdin, holds the line: 0 yes, 1 no
 backup = false              # keep the old file beside the new one, as PATH.PID.TIME~
-ours = false                # refuse a file there without ws's '# Written by' line at its top
-comment_sign = "#"          # the comment sign before ws's mark, for ours: "//" for JSON
-keep_foreign = false        # with ours, leave a file without the mark, and warn
+require_mark = false        # refuse a file there without ws's '# Written by' line at its top
+comment_sign = "#"          # the comment sign before ws's mark, for require_mark: "//" for JSON
+keep_foreign = false        # with require_mark, leave a file without the mark, and warn
 seed = false                # write the file where nothing is there, and never read it after
 absent_when_empty = false   # remove the file where its template gives white space alone
 link = "/abs/target"        # or a link to the target, root's, in place of a file
@@ -60,12 +60,12 @@ after = "KIND/NAME"
   are made as a file's. A link to another target is pointed again, and a file or a link in its
   place is replaced, but a directory there fails the run.
 - A file with a `service`, and a file of a service unit, take no `line` and no `link`.
-- With `ours`, a file whose first line lacks `# Written by github.com/zadykian/ws` fails the
-  plan, a dry run's too, before a write or a removal. A file by hand is never lost, and the error
-  names its path alone. `comment_sign` sets the sign before those words. An account's file is
-  read below its home through no link.
+- With `require_mark`, a file whose first line lacks `# Written by github.com/zadykian/ws` fails
+  the plan, a dry run's too, before a write or a removal. A file by hand is never lost, and the
+  error names its path alone. `comment_sign` sets the sign before those words. An account's file
+  is read below its home through no link.
 - With `keep_foreign`, such a file is left, as the user's own, and the plan warns and changes
   nothing. Once the user removes it, the next run writes ws's.
 - A `seed` file is written where nothing is at its path, a link included, and left to its owner
   after, as a tool writes it from its UI. It takes no `line`, `absent`, `absent_when_empty`,
-  `backup`, `ours` or `check`.
+  `backup`, `require_mark` or `check`.

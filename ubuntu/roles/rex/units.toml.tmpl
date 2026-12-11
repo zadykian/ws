@@ -21,7 +21,7 @@ run = { user = "root", command = ["env", "XDG_RUNTIME_DIR=/run/user/0", "rex", "
 [file.rex-module]
 path = "/etc/ws/rex.lua"
 source = "files/ws.lua"
-ours = true
+require_mark = true
 comment_sign = "--"
 check = ["rex", "config", "check", "{}"]
 after = "state/rex-server"
@@ -46,13 +46,13 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "rex", "confi
 [file.rex-fork-socket]
 path = "/root/.config/systemd/user/rex.socket.d/ws-fork.conf"
 source = "files/fork.conf"
-ours = true
+require_mark = true
 after = "state/rex-server"
 
 [file.rex-fork-service]
 path = "/root/.config/systemd/user/rex.service.d/ws-fork.conf"
 source = "files/fork.conf"
-ours = true
+require_mark = true
 after = "state/rex-server"
 
 # Rex's skill and its hook for a session's start, after claude's last unit that writes its
