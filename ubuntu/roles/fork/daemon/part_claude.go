@@ -24,8 +24,7 @@ func claudePart(s *Service) Part {
 			}
 			guest, _ := tree.Node(root)
 			if _, held := guest.Devices[handles.ClaudeDevice]; !held {
-				return fmt.Errorf("the guest %s holds no device %s, so its forks share no claude files: "+
-					"run ws ubuntu host setup, which adds it", root, handles.ClaudeDevice)
+				return fmt.Errorf("the guest %s holds no device %s: run ws ubuntu host setup", root, handles.ClaudeDevice)
 			}
 			plan.Set(handles.ClaudeDevice, "source", handles.ClaudeVolume(root))
 			return nil
