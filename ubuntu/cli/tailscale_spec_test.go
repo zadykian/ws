@@ -31,8 +31,8 @@ func TestTailscaleRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-// tailscaled's port is a named rule of mise's firewall, and the table holds that rule alone. The role
-// sets no scalar, as a more local one would win over security's: backend, the defaults, state,
+// tailscaled's port is a named rule of mise's firewall, and the table holds that rule alone. The
+// role sets no scalar, as a more local one would win over security's: backend, the defaults, state,
 // exclusive (ufw reset) or allow_lockout.
 func TestTailscaleRuleOpensItsPortAlone(t *testing.T) {
 	text, err := os.ReadFile(rolesDir + "/tailscale/mise.host.toml")

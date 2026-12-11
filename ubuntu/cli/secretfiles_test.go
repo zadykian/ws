@@ -29,8 +29,8 @@ type secretsKeyFile struct {
 	} `toml:"bootstrap"`
 }
 
-// secretsKeyFiles returns each role's mise.secrets.toml, by the role's name. It decodes each strictly,
-// so a key outside the form, such as a file of mise's, fails the test.
+// secretsKeyFiles returns each role's mise.secrets.toml, by the role's name. It decodes each
+// strictly, so a key outside the form, such as a file of mise's, fails the test.
 func secretsKeyFiles(t *testing.T) map[string]secretsKeyFile {
 	paths, err := filepath.Glob(rolesDir + "/*/mise.secrets.toml")
 	if err != nil {
@@ -75,7 +75,8 @@ func TestSecretInputsTakeOneForm(t *testing.T) {
 	}
 }
 
-// The machine drops each input from a command that is not ws's, by the list: the host's secret inputs.
+// The machine drops each input from a command that is not ws's, by the list: the host's secret
+// inputs.
 func TestSecretInputsAreTheHiddenList(t *testing.T) {
 	var got []string
 	for _, f := range secretsKeyFiles(t) {

@@ -13,7 +13,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// forkRun returns ws ubuntu guest fork run, which /usr/local/bin/fork runs.
 func forkRun(p enginecli.Env, socket string) *cobra.Command {
 	var label, dir string
 	var remove bool
@@ -54,7 +53,6 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 	return c
 }
 
-// forkExec returns ws ubuntu guest fork exec, which runs a command in any fork below the guest.
 func forkExec(p enginecli.Env, socket string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "exec NAME [-- CMD...]",

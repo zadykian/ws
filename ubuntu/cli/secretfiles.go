@@ -9,13 +9,11 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/tailscale"
 )
 
-// secretInputs names each of mise's secret inputs that a role's mise.secrets.toml declares, for the
-// host. An input's name is its variable's too, which the host's secrets task's fnox sets in the
-// run's env. The server's machine (SecretInputs, kind.Env.Hidden) drops each from the env of every
-// command but ws's own. An installer the run fetches then finds no value in its env to log or pass
-// on. As root, it may still read ws's own env in /proc, and mise's.
-// TestSecretInputsAreTheHiddenList holds the list to the files, and so the names that ws reads,
-// gitproxy's, git's, ikeward's and tailscale's, to theirs.
+// secretInputs names each of mise's secret inputs that a role's mise.secrets.toml declares for the
+// host, as TestSecretInputsAreTheHiddenList holds it. An input's name is its variable's, which the
+// host's secrets task sets in the run's env. The server's machine drops each from the env of every
+// command but ws's own. An installer that the run fetches finds no value to log or pass on. As
+// root, it may still read ws's own env in /proc, and mise's.
 var secretInputs = []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", gitproxy.AppKeyVar, git.TokensVar,
 	ikewardinstall.P12Var, ikewardinstall.SswanVar, ikewardinstall.PasswordVar, tailscale.AuthKeyVar}
 

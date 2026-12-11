@@ -14,7 +14,6 @@ func newForkCmd(p enginecli.Env, socket string) *cobra.Command {
 		forkStart(socket), forkStop(p, socket))
 }
 
-// forkList returns ws ubuntu guest fork list.
 func forkList(socket string) *cobra.Command {
 	return listCmd(socket, "list this guest's forks and theirs: the name, parent, label, state and first directory",
 		"One line a fork below this guest, by depth and name, with a dash where a field is empty. A fork "+

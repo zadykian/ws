@@ -23,7 +23,6 @@ const startLong = "Starts each fork that is stopped, within WS_FORKS running, an
 // forceHelp is the help of --force on both stop commands, which share stopForks.
 const forceHelp = "stop the forks whatever commands run there"
 
-// forkStart returns ws ubuntu guest fork start.
 func forkStart(socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "start NAME...",
@@ -34,7 +33,6 @@ func forkStart(socket string) *cobra.Command {
 	}
 }
 
-// forkStop returns ws ubuntu guest fork stop.
 func forkStop(p enginecli.Env, socket string) *cobra.Command {
 	var force bool
 	c := &cobra.Command{
@@ -76,8 +74,8 @@ func stopForks(c *cobra.Command, p enginecli.Env, socket string, names []string,
 // stopEach stops each fork in turn, and prints it. Where a command still runs in one, it asks on a
 // terminal before it stops the fork all the same. Off one it goes on past the fork, as an agent has
 // no terminal, and past any other failure too. It fails once at the end, naming each failure: with
-// wire.ExitRunning where each was a refusal, else with the first other one's code. A fork of a list that went
-// since counts as stopped, as a sweep or a removal may take it meanwhile.
+// wire.ExitRunning where each was a refusal, else with the first other one's code. A fork of a list
+// that went since counts as stopped, as a sweep or a removal may take it meanwhile.
 func stopEach(c *cobra.Command, p enginecli.Env, socket string, names []string, force, listed bool) error {
 	in := bufio.NewReader(c.InOrStdin())
 	var failed []error

@@ -10,7 +10,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// forkRemove returns ws ubuntu guest fork remove.
 func forkRemove(socket string) *cobra.Command {
 	var req wire.RemoveRequest
 	c := &cobra.Command{

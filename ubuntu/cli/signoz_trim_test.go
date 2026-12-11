@@ -8,7 +8,8 @@ import (
 
 const clickhouseExec = "docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "
 
-// trimProcess returns a machine whose ClickHouse runs and holds a day older than today's, and today's.
+// trimProcess returns a machine whose ClickHouse runs and holds a day older than today's, and
+// today's.
 func trimProcess() func(args ...string) (int, string) {
 	env := rootProcess()
 	m := env.Machine.(*effecttest.Machine)

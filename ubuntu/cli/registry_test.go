@@ -25,8 +25,8 @@ func TestRegistryIsTheHostsAlone(t *testing.T) {
 	}
 }
 
-// The binary comes after the apt cache's sockets, then the datasets and their mounts, all before the
-// guests, whose setup reads the mirrors.
+// The binary comes after the apt cache's sockets, then the datasets and their mounts, all before
+// the guests, whose setup reads the mirrors.
 func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/aptcache-guests", "tree/registry")
 	before(t, "tree/registry", "state/registry-datasets")
