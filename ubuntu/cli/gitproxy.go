@@ -35,8 +35,8 @@ const (
 	gitProxyAllowVar       = gitproxy.Allow
 )
 
-// newGitProxyCmd returns ws ubuntu host git-proxy: the gitproxy role's commands. listeners gives the
-// sockets that systemd passes, by activation's in a real run.
+// newGitProxyCmd returns ws ubuntu host git-proxy: the gitproxy role's commands. listeners gives
+// the sockets that systemd passes, by activation's in a real run.
 func newGitProxyCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
 	return enginecli.Group("git-proxy", "the gitproxy role's commands: the guests' way to GitHub, with the host's tokens",
 		gitProxyGuests(p, u), gitProxyCredentials(p, u), gitProxyServers(p), gitProxyServe(p, listeners))
@@ -55,7 +55,6 @@ func hostGuests(p enginecli.Env) (values.Host, []string, error) {
 	return v, guests, nil
 }
 
-// gitProxyCredentials returns ws ubuntu host git-proxy credentials, which state/git-proxy-credentials runs.
 func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("credentials", "load the credentials in each guest's git proxy",
 		"It writes the drop-in by which each git proxy loads "+gitproxy.GitHubAppKey+", and the one of the guest of "+
@@ -73,7 +72,6 @@ func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 		})
 }
 
-// gitProxyServers returns ws ubuntu host git-proxy servers, which state/git-proxy-servers runs.
 func gitProxyServers(p enginecli.Env) *cobra.Command {
 	return procedure("servers", "name git's other servers for the guests, with no token",
 		"In the run of the secrets task, it writes "+values.GitServersFile+" from "+git.TokensVar+": each server's "+
@@ -85,7 +83,6 @@ func gitProxyServers(p enginecli.Env) *cobra.Command {
 		})
 }
 
-// gitProxyGuests returns ws ubuntu host git-proxy guests, which the unit state/git-proxy-guests runs.
 func gitProxyGuests(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("guests", "start each guest's git proxy's socket",
 		"It enables and starts "+gitproxy.Socket("GUEST")+" for each guest of WS_INCUS_GUESTS, in the guest's directory "+
@@ -99,7 +96,6 @@ func gitProxyGuests(p enginecli.Env, u effect.Units) *cobra.Command {
 		})
 }
 
-// gitProxyServe returns ws ubuntu host git-proxy serve, the service ws-git-proxy@GUEST.
 func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve GUEST",
@@ -136,8 +132,8 @@ func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 	}
 }
 
-// gitProxyConfig reads the guest's tokens from the service's credentials, and the ranges it may dial
-// from gitProxyAllowVar. A missing credential leaves its part empty. No error holds a value.
+// gitProxyConfig reads the guest's tokens from the service's credentials, and the ranges it may
+// dial from gitProxyAllowVar. A missing credential leaves its part empty. No error holds a value.
 func gitProxyConfig(p enginecli.Env, guest string) (gitproxydaemon.Config, []netip.Prefix, error) {
 	cfg := gitproxydaemon.Config{Guest: guest}
 	if !gitproxy.GuestName.MatchString(guest) {

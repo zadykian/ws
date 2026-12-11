@@ -13,7 +13,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
-// newSSHRemoveCmd returns ws ubuntu ssh remove.
 func newSSHRemoveCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",

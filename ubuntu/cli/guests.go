@@ -20,8 +20,8 @@ import (
 )
 
 // newGuestsCmd returns ws ubuntu host guests: what the maintainer does with a guest by hand, past
-// what the incus role's units make from the list.
-// forks is the host's fork service, which removes a guest's forks before it, and drops its listener.
+// what the incus role's units make from the list. forks is the host's fork service, which removes a
+// guest's forks before it, and drops its listener.
 func newGuestsCmd(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Command {
 	return enginecli.Group("guests", "list, set up and remove the guests of WS_INCUS_GUESTS",
 		guestsList(p), guestsSetup(p), guestsRemove(p, u, forks))
@@ -41,7 +41,6 @@ func declared(p enginecli.Env, name string) (values.Guest, error) {
 	return values.Guest{}, fmt.Errorf("WS_INCUS_GUESTS in %s names no guest %s", hostVars, name)
 }
 
-// guestsList returns ws ubuntu host guests list.
 func guestsList(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
@@ -76,7 +75,6 @@ func guestsList(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// guestsSetup returns ws ubuntu host guests setup.
 func guestsSetup(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "setup NAME",
@@ -99,7 +97,6 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// guestsRemove returns ws ubuntu host guests remove.
 func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
@@ -145,7 +142,8 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 				return err
 			}
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "deleted the guest %s\n", name)
-			// A fork that the guest made as its forks went would outlive it, and a guest of its name would take it.
+			// A fork that the guest made as its forks went would outlive it, and a guest of its name would
+			// take it.
 			forkErr := sub.remove(c.Context(), forks, name, say)
 			if forkErr != nil {
 				forkErr = fmt.Errorf("the guest %s is deleted, but not each fork it made as its forks went, which ws ubuntu host guests remove %s removes: %w", name, name, forkErr)
@@ -162,7 +160,8 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			// still name its claude volume.
 			volErr := dropVolume(handles.DockerVolume(name), "Docker volume", "")
 			claudeErr := dropVolume(handles.ClaudeVolume(name), "claude volume", " once its forks are gone")
-			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its key stays, as GitHub knows it.
+			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its
+			// key stays, as GitHub knows it.
 			dirErr := sshagent.StopGuest(c.Context(), u, name)
 			if dirErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its agent's socket ws-ssh-agent@%s.socket\n", name)
@@ -194,8 +193,9 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 	}
 }
 
-// askYes asks the question and goes on at a yes alone, so that any other answer keeps what is there.
-// It reads from in, which a caller that asks again keeps, as a new reader loses what one buffered.
+// askYes asks the question and goes on at a yes alone, so that any other answer keeps what is
+// there. It reads from in, which a caller that asks again keeps, as a new reader loses what one
+// buffered.
 func askYes(c *cobra.Command, in *bufio.Reader, question, stays string) error {
 	_, _ = fmt.Fprintf(c.ErrOrStderr(), "%s? (yes/no) [no]: ", question)
 	answer, err := in.ReadString('\n')

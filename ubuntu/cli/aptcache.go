@@ -14,7 +14,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/aptcache"
 )
 
-// newAptCacheCmd returns ws ubuntu host apt-cache: the aptcache role's commands.
 func newAptCacheCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	mirrors := &cobra.Command{
 		Use:   "mirrors",

@@ -208,7 +208,8 @@ func TestGuestsRemoveFailsWhereTheDirectoryStays(t *testing.T) {
 	}
 }
 
-// The host's values load with one bad guest file: only the strict list refuses it, so remove still runs.
+// The host's values load with one bad guest file: only the strict list refuses it, so remove still
+// runs.
 func TestGuestsRemoveRunsWhereAListedGuestHoldsABadFile(t *testing.T) {
 	m := removeMachine()
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NOPE: 1\n")

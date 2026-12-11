@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/sshagent"
 )
 
-// newTPMCmd returns ws ubuntu host tpm: the checks of the host's TPM.
 func newTPMCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("tpm", "the checks of the host's TPM", &cobra.Command{
 		Use:   "lockout",

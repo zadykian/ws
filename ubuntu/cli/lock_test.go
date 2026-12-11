@@ -51,8 +51,8 @@ func pinnedTools(t *testing.T, side string) map[string]string {
 }
 
 // Each side's lock holds each tool that a role of the side pins, at its version, and no other. So
-// the tree's locked = true installs every pin, and a tool's removal takes its entry too. Each role's
-// own test checks its tools' sums.
+// the tree's locked = true installs every pin, and a tool's removal takes its entry too. Each
+// role's own test checks its tools' sums.
 func TestSideLocksHoldEachPinnedTool(t *testing.T) {
 	for side, path := range sideLocks {
 		text, err := os.ReadFile(path) //nolint:gosec // a lock of the tree

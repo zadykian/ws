@@ -132,7 +132,8 @@ func sshLine(ctx context.Context, m effect.Machine, name, agentSocket string) (s
 	return strings.Join([]string{name, public.Type(), ssh.FingerprintSHA256(public), store}, "\t"), nil
 }
 
-// errNoHostAgent is a machine with no host's agent, as a host is: the reason of a file alone stands.
+// errNoHostAgent is a machine with no host's agent, as a host is: the reason of a file alone
+// stands.
 var errNoHostAgent = errors.New("no host's agent")
 
 // inHostAgent returns nil where the agent at socket lists key. Its other errors extend the reason

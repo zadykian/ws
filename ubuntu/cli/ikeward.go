@@ -21,7 +21,6 @@ func newIkewardCmd(p enginecli.Env, tries int, pause time.Duration) *cobra.Comma
 		newIkewardCheckCmd(p), newIkewardInstallCmd(p), newIkewardWaitCmd(p, tries, pause))
 }
 
-// newIkewardCheckCmd returns ws ubuntu host ikeward check.
 func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
@@ -58,7 +57,6 @@ func ikewardReady(p enginecli.Env, out effect.Out) (ikeward.Install, error) {
 	return i, i.Ready()
 }
 
-// newIkewardInstallCmd returns ws ubuntu host ikeward install.
 func newIkewardInstallCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "install",
@@ -86,7 +84,6 @@ func newIkewardInstallCmd(p enginecli.Env) *cobra.Command {
 	return c
 }
 
-// newIkewardWaitCmd returns ws ubuntu host ikeward wait.
 func newIkewardWaitCmd(p enginecli.Env, tries int, pause time.Duration) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "wait",

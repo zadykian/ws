@@ -20,10 +20,9 @@ import (
 // osRelease names the machine's system, which the server's units are written for.
 const osRelease = "/etc/os-release"
 
-// unitsDir is the root of the specs, a units.toml.tmpl in each role's directory, in the checkout
-// that ws ubuntu SIDE setup makes at /opt/ws. runDir is where mise runs for the guest, and
-// hostRunDir for the host: each holds the link to the roles, its lock and its tasks. The host pins
-// fnox, which opens its secrets by its secrets key.
+// unitsDir is the root of the specs, in the checkout that ws ubuntu SIDE setup makes. runDir is
+// where mise runs for the guest, and hostRunDir for the host: each holds the link to the roles, its
+// lock and its tasks.
 const (
 	unitsDir   = "/opt/ws/ubuntu/roles"
 	runDir     = "/opt/ws/ubuntu/guest"

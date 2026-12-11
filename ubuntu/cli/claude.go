@@ -16,10 +16,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// claudeReadme is the page that each of claude's commands points to.
 const claudeReadme = "ubuntu/roles/claude/README.md"
 
-// newClaudeCmd returns ws ubuntu guest claude: the procedures that the claude role's units run.
 func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("claude", "the claude role's procedures, which its units run",
 		claudeProcedure(p, u, "settings", "add to claude's user settings the rules they lack of the role's set",
@@ -47,7 +45,8 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 }
 
 // claudeRecord returns the command that claude's SessionStart hook runs. It prints nothing on
-// stdout, which claude would pass to the model, and exits 0 on a fault, which only its stderr tells.
+// stdout, which claude would pass to the model, and exits 0 on a fault, which only its stderr
+// tells.
 func claudeRecord(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "record",
@@ -67,14 +66,12 @@ func claudeRecord(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// claudeProcedure returns a command of claude's that the role's run state runs, as root and after
-// the one before.
 func claudeProcedure(p enginecli.Env, u effect.Units, use, short, long string, proc claude.Procedure) *cobra.Command {
 	return claudeCommand(p, u, use, short, long+" The claude role's run state runs it as root.", proc)
 }
 
 // claudeCommand returns a command of claude's that settles the parts of proc, for root and the
-// values of /etc/ws/values.yml.
+// guest's values.
 func claudeCommand(p enginecli.Env, u effect.Units, use, short, long string, proc claude.Procedure) *cobra.Command {
 	return procedure(use, short, long, func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
 		v, err := values.Load(p.Machine, guestVars)

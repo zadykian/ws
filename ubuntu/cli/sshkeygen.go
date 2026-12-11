@@ -17,7 +17,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
-// newSSHKeygenCmd returns ws ubuntu ssh keygen.
 func newSSHKeygenCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "keygen NAME",

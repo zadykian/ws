@@ -83,7 +83,6 @@ func checkValues(m effect.Machine, side valuesSide) error {
 	return nil
 }
 
-// runValuesSet writes key in the file, by setServerValue.
 func runValuesSet(c *cobra.Command, p enginecli.Env, side valuesSide, key, value string) error {
 	if p.Euid != 0 {
 		return errors.New("run it as root")

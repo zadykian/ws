@@ -73,7 +73,8 @@ func TestClaudeSettingsWritesRootsFile(t *testing.T) {
 	}
 }
 
-// plugins' check lists the toolkit's plugins as root, names the one claude lacks, and installs none.
+// plugins' check lists the toolkit's plugins as root, names the one claude lacks, and installs
+// none.
 func TestClaudePluginsCheckNamesAPluginMissing(t *testing.T) {
 	m, ws := claudeProcess("---\n")
 	toolkitOn(m, "", toolkitPlugins[:4]...)
