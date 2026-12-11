@@ -46,7 +46,7 @@ banner() { [ "$(in_fork "$1" nc -w 2 127.0.0.1 22 </dev/null | head -c 4)" = SSH
 
 must "ci holds the directory of the fork's command" call incus exec ci -- mkdir -p /root/e
 must "a command of a new fork starts in its directory" test \
-    "$(boot incus exec -T ci -- /usr/local/bin/fork --name e1 --dir /root/e -- pwd 2>/dev/null)" = /root/e
+    "$(boot incus exec -T ci -- /usr/local/bin/fork --label e1 --dir /root/e -- pwd 2>/dev/null)" = /root/e
 name=$(labelled e1)
 must "ci lists the fork with its label" test -n "$name"
 must "a command with no terminal keeps stdout and stderr apart" apart "$name"

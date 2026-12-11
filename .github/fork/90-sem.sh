@@ -1,7 +1,7 @@
 #!/bin/bash
-# The fork cases of the semaphores, whose WS_SEMAPHORES holds ci1, a slot of 1. A holder in ci keeps
-# a fork of ci waiting, and the holder's kill frees the slot for the fork. A trap kills what the
-# case started and removes the fork.
+# The fork cases of the semaphores, whose WS_FORKS_SEMAPHORES holds ci1, a slot of 1. A holder in ci
+# keeps a fork of ci waiting, and the holder's kill frees the slot for the fork. A trap kills what
+# the case started and removes the fork.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -37,7 +37,7 @@ must "its command does not run" call incus exec ci -- test ! -e /root/sem-x
 
 # s1 boots before the holder starts: a boot that outlasts the holder's sleep would free ci1 before
 # the fork asks for it.
-must "ci makes its fork s1" boot incus exec ci -- /usr/local/bin/fork --name s1 -- true
+must "ci makes its fork s1" boot incus exec ci -- /usr/local/bin/fork --label s1 -- true
 name=$(labelled s1)
 must "ci lists its fork s1" test -n "$name"
 

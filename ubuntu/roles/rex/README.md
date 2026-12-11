@@ -115,7 +115,7 @@ The module keeps the label of its latest press and has two actions:
 - `ws_forked_claude`, "New forked Claude session", on `ctrl+cmd+n`, and by `rex do ws_forked_claude`.
   It makes a session named `s` and UTC's date as `YYMMDDhhmmss`, such as `s261206143015`, whose
   pane, labelled `fork:` and that name, starts in the directory of the pane that ran it, or `/root`.
-  Rex types into the pane's shell `fork --name LABEL -- ws ubuntu guest claude session`, then
+  Rex types into the pane's shell `fork --label LABEL -- ws ubuntu guest claude session`, then
   `ws ubuntu guest fork remove LABEL`. A press in the second of a live session's label does nothing,
   and shows no error: one session owns one fork.
 - claude runs in the fork LABEL, and the fork goes as claude ends. The guard keeps a fork that
@@ -128,7 +128,7 @@ The module keeps the label of its latest press and has two actions:
 - `ws_reenter_forks`, "Re-enter the forked sessions", by `rex do ws_reenter_forks` in a guest's
   pane. The module binds `ctrl+cmd+r` to it, but the Mac's app presses its own config's keys, which
   lack it. In each pane labelled `fork:LABEL` that shows its shell, it types the same line
-  again. `fork --name LABEL` takes the fork, starts a stopped one, or makes one where none holds
+  again. `fork --label LABEL` takes the fork, starts a stopped one, or makes one where none holds
   that label, and `claude session` resumes the fork's conversation of the directory
   ([Sessions in a fork](../claude/README.md#sessions-in-a-fork)). A fork that is gone starts claude
   anew, and its transcript stays in the shared tree for `claude --resume` by hand. A label is left

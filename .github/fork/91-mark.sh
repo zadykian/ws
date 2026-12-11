@@ -61,13 +61,13 @@ drop_ins() {
 }
 # start starts the fork $1 below ci, which waits for its boot.
 start() { boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork start "$1" >/dev/null; }
-made() { boot incus exec ci -- /usr/local/bin/fork --name m1 -- true >/dev/null; }
+made() { boot incus exec ci -- /usr/local/bin/fork --label m1 -- true >/dev/null; }
 must "ci makes its fork m1" made
 m1=$(labelled m1)
 must "ci lists m1" test -n "$m1"
 must "m1 runs" start "$m1"
 must "m1 makes a fork m2" boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork exec "$m1" -- \
-    /usr/local/bin/fork --name m2 -- true
+    /usr/local/bin/fork --label m2 -- true
 m2=$(guest_fork list | awk -v parent="$m1" '$2 == parent { print $1 }')
 must "ci lists m2 below m1" test -n "$m2"
 must "m2 runs" start "$m2"

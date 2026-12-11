@@ -59,11 +59,11 @@ func TestForkRunCreatesThenExecs(t *testing.T) {
 	s := &runService{}
 	sock := s.listen(t)
 	e := clitest.WithEnv(clitest.Env(), map[string]string{"TERM": "xterm-256color", "HOME": "/root"})
-	status, out, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run", "--name", "fix", "--dir", "src", "--rm", "--", "make", "--name", "x")
-	if status != 0 || out != `["make","--name","x"]` || errs != "fork: made lab-1\n" {
+	status, out, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run", "--label", "fix", "--dir", "src", "--rm", "--", "make", "--label", "x")
+	if status != 0 || out != `["make","--label","x"]` || errs != "fork: made lab-1\n" {
 		t.Fatalf("status %d, out %q, errs %q", status, out, errs)
 	}
-	want := wire.ExecRequest{Name: "lab-1", Argv: []string{"make", "--name", "x"}, Dir: "/p/src", Term: "xterm-256color", Remove: true}
+	want := wire.ExecRequest{Name: "lab-1", Argv: []string{"make", "--label", "x"}, Dir: "/p/src", Term: "xterm-256color", Remove: true}
 	if len(s.creates) != 1 || s.creates[0] != (wire.CreateRequest{Label: "fix", Dir: "/p/src"}) || len(s.execs) != 1 || !reflect.DeepEqual(s.execs[0], want) {
 		t.Errorf("creates %+v, execs %+v", s.creates, s.execs)
 	}

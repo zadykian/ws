@@ -10,7 +10,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// semHost is a service whose WS_SEMAPHORES holds itest, a slot of 1, for the guests a and b.
+// semHost is a service whose WS_FORKS_SEMAPHORES holds itest, a slot of 1, for the guests a and b.
 func semHost(t *testing.T) *host {
 	h := newHost(t, family(t), "a", "b")
 	h.svc.Load = limitsOf(Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute, Keep: time.Hour, Semaphores: map[string]int{"itest": 1}})

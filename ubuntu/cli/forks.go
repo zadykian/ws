@@ -28,9 +28,9 @@ func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobr
 		forksStart(socket), forksStop(p, socket))
 }
 
-// forksLimits returns the loader of the service's limits: WS_FORKS and WS_SEMAPHORES in the host's
-// values, with the bridge and the listed guests' addresses, which no fork takes. It reads the file
-// alone, as the guests' own files are no concern of the forks.
+// forksLimits returns the loader of the service's limits: WS_FORKS and WS_FORKS_SEMAPHORES in the
+// host's values, with the bridge and the listed guests' addresses, which no fork takes. It reads
+// the file alone, as the guests' own files are no concern of the forks.
 func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
 	return func(context.Context) (daemon.Limits, error) {
 		h, err := values.ReadHost(p.Machine, hostVars)
@@ -59,7 +59,7 @@ func forksServe(p enginecli.Env, listen daemon.ListenFunc) *cobra.Command {
 		Short: "answer the guests' requests of forks, on the socket that each guest's directory holds",
 		Long: "It listens by itself at " + daemon.RootSocket + " for the host's root, and at fork.sock in each " +
 			"guest's directory, " + "which the guest's id alone passes, and it names a caller by that socket. It reads " +
-			"the bounds of WS_FORKS, the counts of WS_SEMAPHORES and the instances of Incus at its start, and again at reload, until " +
+			"the bounds of WS_FORKS, the counts of WS_FORKS_SEMAPHORES and the instances of Incus at its start, and again at reload, until " +
 			"SIGTERM. Its log goes to stderr, the journal's.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -93,8 +93,8 @@ func forksReload(p enginecli.Env, socket string) *cobra.Command {
 	var check bool
 	c := &cobra.Command{
 		Use:   "reload",
-		Short: "read WS_FORKS and WS_SEMAPHORES again, and listen for each guest that has a directory",
-		Long: "It asks the running service to read WS_FORKS, WS_SEMAPHORES, the bridge and the guests' addresses again, and to listen at fork.sock in the directory " +
+		Short: "read WS_FORKS and WS_FORKS_SEMAPHORES again, and listen for each guest that has a directory",
+		Long: "It asks the running service to read WS_FORKS, WS_FORKS_SEMAPHORES, the bridge and the guests' addresses again, and to listen at fork.sock in the directory " +
 			"of each guest that holds an id and a directory. With --check it changes nothing, and exits 1 where " +
 			"a guest has no listener, a fork's device is out of line, the service does not answer, or it holds other bounds or counts than the file's.",
 		Args: cobra.NoArgs,
@@ -117,7 +117,7 @@ func forksReload(p enginecli.Env, socket string) *cobra.Command {
 }
 
 // checkForks fails where a guest has no listener, or a fork's device is out of line. It fails too
-// where the service holds other bounds or counts than WS_FORKS and WS_SEMAPHORES, or another
+// where the service holds other bounds or counts than WS_FORKS and WS_FORKS_SEMAPHORES, or another
 // bridge or guests' addresses than the file's.
 func checkForks(p enginecli.Env, reply wire.ReloadReply) error {
 	if len(reply.Missing) > 0 {

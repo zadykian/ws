@@ -40,7 +40,7 @@ The listed guest above a fork. A fork's sockets of secrets lead to its root ance
 guest's id alone passes that guest's directory ([fork](ubuntu/roles/fork/README.md#a-forks-devices)).
 
 **Label**:
-A fork's `--name`, unique among its parent's own forks. It stands where the fork's name does, and
+A fork's `--label`, unique among its parent's own forks. It stands where the fork's name does, and
 a create that names a label held returns that fork.
 _Avoid_: alias, tag
 
@@ -69,8 +69,8 @@ fork ([Idle forks](ubuntu/roles/fork/lifecycle.md#idle-forks)).
 _Avoid_: inactive, unused
 
 **Semaphore**:
-A name and a count of the host's `WS_SEMAPHORES`, which the fork service holds for every guest and
-fork of the host. A command waits for one of its slots, first come first served
+A name and a count of the host's `WS_FORKS_SEMAPHORES`, which the fork service holds for every guest
+and fork of the host. A command waits for one of its slots, first come first served
 ([Semaphores](ubuntu/roles/fork/README.md#semaphores)).
 _Avoid_: lock, weight
 

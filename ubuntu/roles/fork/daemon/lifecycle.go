@@ -17,7 +17,7 @@ type Fork struct {
 	Name   string
 	ID     int
 	Parent string
-	// Label is its --name, Born the time of its create, and Dir the directory that the create names.
+	// Label is its --label, Born the time of its create, and Dir the directory that the create names.
 	Label string
 	Born  time.Time
 	Dir   string

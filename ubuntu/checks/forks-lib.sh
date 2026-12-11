@@ -23,7 +23,7 @@ list() { "$ws" ubuntu host guests list | awk -F'\t' 'NF == 3'; }
 forkrun() {
     local seconds=$1 g=$2 label=$3
     shift 3
-    timeout "$seconds" incus exec "$g" -- env -i HOME=/root PATH="$path" fork --name "$label" -- "$@"
+    timeout "$seconds" incus exec "$g" -- env -i HOME=/root PATH="$path" fork --label "$label" -- "$@"
 }
 
 # forks_list prints the host's list: name, parent, label, state and directory a line.

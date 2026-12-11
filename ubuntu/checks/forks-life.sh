@@ -103,7 +103,7 @@ make_sessions() {
         second=$(session "$g") && printf '%s\n' "$second" "$nest" >>"$state/$check_no" || return 1
     waits 900 listed_as "$g" "$first" running && waits 900 listed_as "$g" "$second" running &&
         waits 180 recorded_in "$(name_of "$g" "$first")" && waits 180 recorded_in "$(name_of "$g" "$second")" &&
-        forkrun 900 "$g" "$run" "$ws" ubuntu guest fork run --name "$nest" -- true
+        forkrun 900 "$g" "$run" "$ws" ubuntu guest fork run --label "$nest" -- true
 }
 
 # prepared reads the state file into g, run, stop, and for 23 the two sessions' labels, first and
