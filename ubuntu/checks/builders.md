@@ -193,8 +193,8 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     launch it anew, as [handles.md](../roles/incus/handles.md) says. After the host's setup,
     `incus list` shows every guest `Running`.
 56. The Mac's key: after the installer's first boot, `ssh-keygen -lf /root/.ssh/authorized_keys`
-    prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY`. No guest holds
-    `/dev/incus`: `incus exec NAME -- test ! -e /dev/incus`. `apt-config dump | grep
+    prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY_FINGERPRINT`. No guest
+    holds `/dev/incus`: `incus exec NAME -- test ! -e /dev/incus`. `apt-config dump | grep
     Automatic-Reboot` prints `"true"`.
 57. A guest that took the host's tree, from a build that names no release, has no checkout, so a
     release's setup fails there until `/opt/ws` goes: `incus exec NAME -- rm -rf /opt/ws`, then
