@@ -1,9 +1,9 @@
 # claude
 
 The `claude` role sets claude up for root on every guest. It sets claude's permissions and its
-telemetry to the host's collector, and adds the toolkit's plugins and a skill on when to fork.
-A guest and its forks share one tree of transcripts and one login, so the guest can resume a
-session that a fork started.
+telemetry to the host's collector, and adds the toolkit's plugins and a skill on when to fork. The
+reviewer guest gets the reviewer's skill too. A guest and its forks share one tree of transcripts
+and one login, so the guest can resume a session that a fork started.
 
 ## Use
 
@@ -115,6 +115,21 @@ fork, and so does a builder that needs its own ports or Docker
 ([Running in a fork](../fork/README.md#running-in-a-fork)). The agent decides: no hook starts a
 fork, as claude has none on a workflow's start, and a subagent runs in its parent's process. The
 skill is ws's file, no marketplace's, as it names commands that a guest alone holds.
+
+### The review-round skill
+
+The reviewer guest, whose own values take `WS_REVIEW`, holds a second skill, `review-round`: the
+rules of the reviewer [R] for one round of a pull request. A round's session in a fork of that
+guest runs it, and no other guest holds it.
+
+- [R] posts each finding it proves, lows included, as a thread of one review. It resolves the
+  threads whose fix or reason holds, and approves once none is open.
+- It tags `@zadykian` in a thread past the replies that `WS_REVIEW`'s `exchanges` allows, and
+  once on the pull request on its last round. It never asks for changes, pushes or merges.
+- claude starts it by its name alone, never by its own choice, so an author's session never
+  takes it.
+- A guest that drops `WS_REVIEW` keeps the file, as a unit that its `when` turns off removes
+  nothing ([kind](../../../engine/core/kind/README.md)).
 
 ## See also
 

@@ -2,6 +2,7 @@
 [bootstrap.packages]
 "apt:curl" = "latest"
 "ws:file/claude-skill-fork" = "in-sync"
+"ws:file/claude-skill-review-round" = "in-sync"
 "ws:service/claude-history" = "in-sync"
 "ws:state/claude-install" = "in-sync"
 "ws:state/claude-plugins" = "in-sync"
