@@ -80,11 +80,14 @@ sizecheck:
 	.tools/sizecheck $(FILES)
 
 # Vale would read a file other than Markdown whole, so .tools/vale-comments mirrors its comments as
-# Markdown for Vale.
+# Markdown for Vale, and the texts of Go's errors too. .tools/vale-help reads each command's help
+# from the tree that ws builds, as some help is built at run time. It runs where FILES is empty or
+# holds a Go file.
 vale:
 	@set -ef; files=$$(.tools/files md $(FILES)); \
 		[ -z "$$files" ] || .tools/run vale --config=.tools/lint/vale.ini $$files; \
-		go=$$(.tools/run -path go); "$$go" run ./.tools/vale-comments $(FILES)
+		go=$$(.tools/run -path go); "$$go" run ./.tools/vale-comments $(FILES); \
+		[ -n "$(strip $(FILES))" ] && [ -z "$$(.tools/files go $(FILES))" ] || "$$go" run ./.tools/vale-help
 
 lychee:
 	@set -ef; files=$$(.tools/files md $(FILES)); [ -z "$$files" ] || \

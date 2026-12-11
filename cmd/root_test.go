@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/spf13/cobra"
 
@@ -20,13 +22,66 @@ func runGroups(p cli.Env, args ...string) (status int, stdout, stderr string) {
 }
 
 func TestEveryCommandSetsArgs(t *testing.T) {
-	p := fakeProcess()
-	for _, group := range []*cobra.Command{cli.Root(p), macosCmd(p), ubuntuCmd(p), unitCmd(p)} {
-		cli.Walk(group, func(c *cobra.Command) {
+	for _, root := range Roots(fakeProcess()) {
+		cli.Walk(root, func(c *cobra.Command) {
 			if c.Args == nil {
 				t.Errorf("%s: Args is nil", c.CommandPath())
 			}
 		})
+	}
+}
+
+// TestEveryHelpKeepsItsCaps holds the writing policy's caps of a command's help: a short help of
+// one line, and a long help of 3 sentences at most. It caps the text and keeps no copy of it, as
+// a copy would change with each edit of the help.
+func TestEveryHelpKeepsItsCaps(t *testing.T) {
+	for _, root := range Roots(fakeProcess()) {
+		cli.Walk(root, func(c *cobra.Command) {
+			if short := strings.TrimSpace(c.Short); short == "" || strings.Contains(short, "\n") {
+				t.Errorf("%s: short help %q is not one line", c.CommandPath(), c.Short)
+			}
+			if n := sentences(c.Long); n > 3 {
+				t.Errorf("%s: long help has %d sentences, over 3", c.CommandPath(), n)
+			}
+		})
+	}
+}
+
+// sentences counts the sentences of text: each ends at a period, a question mark or an
+// exclamation mark before a space or the end, outside a code span. A last one may end in none.
+func sentences(text string) int {
+	n, open, words := 0, false, false
+	runes := []rune(strings.TrimSpace(text))
+	for i, r := range runes {
+		switch {
+		case r == '`':
+			open = !open
+		case open:
+		case strings.ContainsRune(".?!", r) && (i+1 == len(runes) || unicode.IsSpace(runes[i+1])):
+			n, words = n+1, false
+			continue
+		}
+		if !unicode.IsSpace(r) {
+			words = true
+		}
+	}
+	if words {
+		n++
+	}
+	return n
+}
+
+func TestSentencesEndAtAStopOutsideCode(t *testing.T) {
+	for text, want := range map[string]int{
+		"":                                  0,
+		"Run it.":                           1,
+		"Run it. Then confirm":              2,
+		"Is it set? Run `ws a. b`. Done!\n": 3,
+		"Read /etc/ws/values.yml first.":    1,
+	} {
+		if got := sentences(text); got != want {
+			t.Errorf("sentences(%q) = %d, want %d", text, got, want)
+		}
 	}
 }
 

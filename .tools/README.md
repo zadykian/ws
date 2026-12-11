@@ -3,7 +3,7 @@
 `make lint` is the one gate of ws. CI's `lint` job runs it, and so does the lint plugin as Claude
 ends its turn ([Claude's hooks](../.github/workflows/README.md#claudes-hooks)). Run it before a
 push. Any finding fails it, warnings included. `.tools/` holds what the gates need beyond their
-linters: the pins, the lists of files, the size cap and Vale's reader of comments.
+linters: the pins, the lists of files, the size cap and Vale's readers of comments and help.
 
 ## Use
 
@@ -38,6 +38,11 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
 
 - `vale` reads the comments of every file but Markdown through `.tools/vale-comments`. Of `#`
   comments and Lua's `--`, it reads full lines alone, so a comment after code escapes it.
+- `vale` reads the text of each `errors.New` and `fmt.Errorf` outside the tests, and fails one over
+  a sentence. It counts no sentence that names a flag or starts with run, set or pass, as the fix,
+  and none that a verb such as `%s` alone fills at run time. An error built otherwise escapes it.
+- `vale` reads each command's help through `.tools/vale-help`, from the tree that ws builds, but
+  only where `FILES` is empty or holds a Go file.
 - `tombi` reads no role's spec, as `units.toml.tmpl` ends in `.tmpl`. ws's strict load checks a
   spec once rendered.
 - `sizecheck` caps no data file, such as TOML, JSON or a conf file, and none that nobody writes
