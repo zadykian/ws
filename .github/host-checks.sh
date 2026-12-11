@@ -17,7 +17,8 @@ export HOME=/root DEBIAN_FRONTEND=noninteractive
 
 # The image's Docker and its sources are not ws's: ws installs its own. The purge leaves docker0.
 # apt refuses one repository signed by two keys, and mise adds each with its own key. So the
-# image's sources of Docker and of the git-core PPA go.
+# image's sources of Docker and of the git-core PPA go. The image put plugins in Docker's directory
+# past dpkg, which would keep the directory on the purge and warn.
 rm -rf /usr/libexec/docker/cli-plugins
 apt-get purge -y docker-ce docker-ce-cli containerd.io
 rm -rf /etc/docker /var/lib/docker /var/lib/containerd
@@ -46,6 +47,7 @@ install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 # One guest, ci. It runs the guest's roles, Docker's and devtools' among them, so it takes most of
 # the runner.
+# WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a value read.
 install -d -m 700 /etc/ws/guests/ci
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
     'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' 'WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}' \
