@@ -92,9 +92,10 @@ argument, and the secrets repository serves every server.
 
 `WS_SLOT` is the host's slot. `WS_REMOTE` and `WS_REMOTE_PORT` are a cloud VM's name and SSH port,
 which a LAN host leaves out.
-`WS_CABLE_SERVICE` names the network service of the display's adapter, and `WS_CABLE_PORT` ws's port
-of the cable: [The cable](#the-cable). ssh offers ws seward's `~/.ssh/ws-auth.pub`, and git signs
-with its `~/.ssh/ws-sign.pub`: [ssh's hosts](#sshs-hosts), [git on the Mac](roles/git/README.md).
+`WS_CABLE_SERVICE` names the network service of the display's adapter, and `WS_CABLE_INTERFACE`
+ws's interface of the cable: [The cable](#the-cable). ssh offers ws seward's `~/.ssh/ws-auth.pub`,
+and git signs with its `~/.ssh/ws-sign.pub`: [ssh's hosts](#sshs-hosts),
+[git on the Mac](roles/git/README.md).
 The bootstrap makes `/etc/ws` through sudo, at mode 755, for git's files and ssh's hosts.
 
 ssh logs in to every server as root, so no key names a user. A key with an empty value, as

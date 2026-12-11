@@ -200,7 +200,7 @@ To change the keys later, run `off`, then `install`, then `on`: install refuses 
 Skip it on a cloud host.
 
 1. Dock the Mac. At ws, list the wired ports with their carrier: `ip -br link` and `ip -br addr`.
-2. Set `WS_CABLE_PORT` at ws, and `WS_CABLE_SERVICE` on the Mac. `networksetup
+2. Set `WS_CABLE_INTERFACE` at ws, and `WS_CABLE_SERVICE` on the Mac. `networksetup
    -listallnetworkservices` lists the services, and the cable's has a `169.254` address.
 3. Run the server's bootstrap at ws, as [its runbook](../ubuntu/runbook.md) says, then
    `ws macos setup`.

@@ -212,7 +212,7 @@ func TestRemoveNamesTheCableOfTheGoneServer(t *testing.T) {
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text(
 		"WS_SLOT", "1",
 		"WS_TARGET", "lan",
-		"WS_CABLE_PORT", "eth1",
+		"WS_CABLE_INTERFACE", "eth1",
 		"WS_CABLE_SERVICE", "USB 10/100/1000 LAN",
 	))
 	_, stdout, _ := runWs(p, "macos", "remove", "lab")

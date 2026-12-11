@@ -1,5 +1,5 @@
-# cable's lines for every host. Without WS_CABLE_PORT the file goes, and without its interface the
-# guard and the file are off.
+# cable's lines for every host. Without WS_CABLE_INTERFACE the file goes, and without its interface
+# the guard and the file are off.
 [bootstrap.packages]
 "ws:file/cable" = "in-sync"
 "ws:guard/cable" = "in-sync"
