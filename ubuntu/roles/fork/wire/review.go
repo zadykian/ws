@@ -1,0 +1,36 @@
+package wire
+
+import (
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// prForm is a pull request as OWNER/REPO#N, in the forms that GitHub gives an owner and a repo.
+var prForm = regexp.MustCompile(`^([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})#([1-9][0-9]{0,9})$`)
+
+// PR is a pull request on GitHub.
+type PR struct {
+	Owner, Repo string
+	Number      int
+}
+
+// ParsePR reads OWNER/REPO#N. The repo is a path's word in a fork, so . and .. are refused.
+func ParsePR(s string) (PR, error) {
+	m := prForm.FindStringSubmatch(s)
+	if m == nil || m[2] == "." || m[2] == ".." {
+		return PR{}, fmt.Errorf("%q is not a pull request as OWNER/REPO#N", Printable(s))
+	}
+	n, err := strconv.Atoi(m[3])
+	if err != nil {
+		return PR{}, fmt.Errorf("%q is not a pull request as OWNER/REPO#N: %w", Printable(s), err)
+	}
+	return PR{Owner: m[1], Repo: m[2], Number: n}, nil
+}
+
+// String is the pull request as OWNER/REPO#N.
+func (p PR) String() string { return p.Owner + "/" + p.Repo + "#" + strconv.Itoa(p.Number) }
+
+// Key is the pull request in lower case, as GitHub's names take no case: a flight's and a label's.
+func (p PR) Key() string { return strings.ToLower(p.String()) }
