@@ -6,7 +6,6 @@ import (
 	"errors"
 )
 
-// member is a key of a JSON object and its value.
 type member struct {
 	key   string
 	value jsontext.Value
@@ -157,7 +156,6 @@ func addEntries(dec *jsontext.Decoder, enc *jsontext.Encoder, want jsontext.Valu
 	return []string{name}, enc.WriteToken(jsontext.EndArray)
 }
 
-// members reads a JSON object's members in their order.
 func members(v jsontext.Value) ([]member, error) {
 	dec := jsontext.NewDecoder(bytes.NewReader(v))
 	if _, err := dec.ReadToken(); err != nil {
@@ -179,7 +177,6 @@ func members(v jsontext.Value) ([]member, error) {
 	return out, nil
 }
 
-// elements reads a JSON array's entries in their order.
 func elements(v jsontext.Value) ([]jsontext.Value, error) {
 	dec := jsontext.NewDecoder(bytes.NewReader(v))
 	if _, err := dec.ReadToken(); err != nil {
