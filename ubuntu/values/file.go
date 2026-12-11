@@ -9,10 +9,10 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// YAML is the whole file for v: every key of Values, a table too, at its value in v and in the
-// order of Values. The bootstrap writes it where a machine has none, so that each default is there
-// to read and to edit. A list of plain values takes one line, the form that Set writes, and an
-// unset pointer is null, as yaml would leave out a key that omitempty marks.
+// YAML is the whole file for v: every key, a table too, at its value in v and in the order of
+// Values. The bootstrap writes it where a machine has none, so that each default is there to read
+// and to edit. A list of plain values takes one line, the form that Set writes, and an unset
+// pointer is null, where yaml would leave out a key that omitempty marks.
 func (v Values) YAML() (string, error) { return yamlOf(v) }
 
 // yamlOf is the whole file for v, a values type, as YAML gives it.

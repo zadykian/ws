@@ -14,7 +14,7 @@ import (
 )
 
 // Registry is the host's WS_REGISTRY: the pull-through mirrors of image registries that every
-// guest's Docker reads, and the writable registry for the guests' build cache (roles/registry).
+// guest's Docker reads, and the writable registry for the guests' build cache.
 type Registry struct {
 	// Mirrors are the registries to mirror, each a DNS name, as ghcr.io. An empty list runs none.
 	Mirrors []string `yaml:"mirrors"`
@@ -37,8 +37,8 @@ type Mirrors struct {
 	Retired []Mirror `toml:"retired,omitempty"`
 }
 
-// ReadMirrors returns MirrorsFile as it stands. A missing file is an error that wraps fs.ErrNotExist,
-// so that each reader says what a missing file means to it.
+// ReadMirrors returns MirrorsFile as it stands. A missing file is an error that wraps
+// fs.ErrNotExist, so that each reader says what a missing file means to it.
 func ReadMirrors(m effect.Machine) (Mirrors, error) {
 	var got Mirrors
 	data, err := m.ReadFile(MirrorsFile)
@@ -52,7 +52,7 @@ func ReadMirrors(m effect.Machine) (Mirrors, error) {
 }
 
 // Mirror is a mirror of MirrorsFile. It holds its upstream's name and the upstream's server, which
-// a guest falls back to. It holds its address on the guest's loopback too, as http://127.0.0.1:14401.
+// a guest falls back to. It holds its address on the guest's loopback too.
 type Mirror struct {
 	Upstream string `toml:"upstream"`
 	Server   string `toml:"server"`
@@ -68,8 +68,7 @@ var (
 // dockerHub is the name that Docker's client gives Docker Hub, whose registry is another host.
 const dockerHub = "docker.io"
 
-// defaultRegistry is what a host runs with where its file names none. It mirrors the three
-// registries that images come from most, and gives the mirrors and the cache 100 GiB each.
+// defaultRegistry mirrors the registries that images come from most.
 func defaultRegistry() Registry {
 	return Registry{Mirrors: []string{dockerHub, "ghcr.io", "mcr.microsoft.com"}, Mirror: "100GiB", Cache: "100GiB"}
 }

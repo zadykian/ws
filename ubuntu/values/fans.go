@@ -19,9 +19,8 @@ type Fans struct {
 	Interval float64 `yaml:"WS_FANS_INTERVAL"`
 }
 
-// JSON returns the text of /etc/ws/fans.json, which ws ubuntu host fans reads, without its last
-// newline. The daemon's own check runs first, so that a config the daemon would refuse fails
-// the plan and never replaces a good one.
+// JSON returns the daemon's config, without its last newline, or the daemon's own error where it
+// would refuse the config. So such a config fails the plan and never replaces a good one.
 func (f Fans) JSON() (string, error) {
 	c := daemon.Config{Interval: f.Interval, Step: f.Step, Sensors: f.Sensors, Curves: f.Curves, Controls: f.Controls}
 	if err := c.Check(); err != nil {
