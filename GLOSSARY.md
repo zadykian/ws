@@ -16,7 +16,7 @@ _Avoid_: mirror, proxy
 
 **Probe**:
 apt's `Proxy-Auto-Detect` script, which names the cache for Ubuntu's archive where it answers, else
-`DIRECT` ([aptcache](ubuntu/roles/aptcache/README.md#the-probe)).
+`DIRECT` ([aptcache](ubuntu/roles/aptcache/README.md#limits)).
 
 **Frame**:
 What each role of mise's config leans on: the config that every role shares, the plugin
@@ -43,7 +43,7 @@ _Avoid_: alias, tag
 **Fork mark**:
 The file `/etc/ws/fork` that a fork's create leaves in the fork: its own name. A listed guest
 holds none, so a guest's roles tell a fork by it
-([fork](ubuntu/roles/fork/lifecycle.md#the-mark)).
+([fork](ubuntu/roles/fork/README.md#the-mark)).
 _Avoid_: flag, marker
 
 **Forked session**:
@@ -60,7 +60,7 @@ _Avoid_: lock, dirty
 **Idle**:
 A running fork where no command of `fork exec` or `fork run` has run for `WS_FORKS` idle, a
 detached one included. The service then stops it, or removes it where clean and holding no
-fork ([Idle forks](ubuntu/roles/fork/lifecycle.md#idle-forks)).
+fork ([Idle forks](ubuntu/roles/fork/README.md#idle-forks)).
 _Avoid_: inactive, unused
 
 **Semaphore**:
@@ -84,7 +84,7 @@ _Avoid_: server, node
 What a host gives a guest to reach a service of the host's, as the agent, the git proxy and the
 fork service. That service holds the secret that the guest never does, or the state that it
 keeps for the guest. The handle is a proxy device, whose guest end is a socket or a port on the
-guest's loopback ([A guest's handles](ubuntu/roles/incus/handles.md)).
+guest's loopback ([A guest's handles](ubuntu/roles/incus/README.md#the-handles)).
 _Avoid_: sidecar, gateway
 
 **Home file**:

@@ -55,7 +55,7 @@ A cloud VM takes these steps, as does a server whose installer ran without the f
    `/etc/ws/guests/NAME/values.yml`, root's and mode 600.
 2. Run `ws ubuntu host setup`, which launches and sets up each new guest. Check that the host's
    `/etc/hosts` still names it `NAME.HOSTNAME` after the first reboot
-   ([tailnet](roles/incus/tailnet.md#the-guests-names)).
+   ([tailnet](roles/incus/README.md#the-guests-names)).
 3. Put each new guest's signing key on GitHub ([A guest's signing key](#a-guests-signing-key)).
 4. Run `ws ubuntu host guests list` to see each guest's state.
 5. To take a guest away, take it out of `WS_INCUS_GUESTS`, then run

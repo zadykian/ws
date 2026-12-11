@@ -190,7 +190,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_IKEWARD_VIA_H
 54. A guest's first run after the landing removes `/etc/ws/env`, `/etc/ws/gh-token` and
     `claude.env`, check 15. gh's `hosts.yml` then holds the placeholder `ws-git-proxy` alone.
 55. A guest made before its image held `/var/lib/ws/handles` fails to start on its new devices:
-    launch it anew, as [handles.md](../roles/incus/handles.md) says. After the host's setup,
+    launch it anew, as [incus](../roles/incus/README.md#the-directory-of-handles) says. After the host's setup,
     `incus list` shows every guest `Running`.
 56. The Mac's key: after the installer's first boot, `ssh-keygen -lf /root/.ssh/authorized_keys`
     prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY_FINGERPRINT`. No guest
@@ -283,4 +283,4 @@ the host serves, and the VPN's guest the one whose values hold `WS_IKEWARD_VIA_H
     `findmnt /var/lib/ws/forks/NAME` shows no mount, and a `git fetch` in the guest from
     `/forks/NAME/root` passes. Check 23 ([forks.md](forks.md)) tries the first two, and reads a file
     by that path in place of the fetch
-    ([A fork's disk in its ancestors](../roles/fork/disks.md#a-forks-disk-in-its-ancestors)).
+    ([A fork's disk in its ancestors](../roles/fork/README.md#a-forks-disk-in-its-ancestors)).
