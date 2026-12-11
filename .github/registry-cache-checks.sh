@@ -1,6 +1,7 @@
 #!/bin/bash
 # The host job's cases of the build cache's registry, as root on the host after the mirrors' cases
-# (.github/workflows/host-registry.md). ci pushes BuildKit's cache to its device and reads it back.
+# (.github/workflows/README.md#the-registry-cases). ci pushes BuildKit's cache to its device and
+# reads it back.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

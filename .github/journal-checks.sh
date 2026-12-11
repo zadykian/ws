@@ -1,6 +1,6 @@
 #!/bin/bash
 # The host job's cases of the journal, as root on the host and in the guest ci
-# (.github/workflows/host.md). Usage: journal-checks.sh UNIT...
+# (.github/workflows/README.md#the-host-job). Usage: journal-checks.sh UNIT...
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

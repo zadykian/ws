@@ -1,6 +1,6 @@
 // Package handles lists what a host gives each guest: a way to a service of the host's, which
 // holds the secret that the guest never does. The roles, the checks and the pages that name a
-// handle read this list (ubuntu/roles/incus/handles.md).
+// handle read this list (ubuntu/roles/incus/README.md#the-handles).
 package handles
 
 import (
@@ -181,7 +181,7 @@ func (h Handle) Connect(guestDir string) string {
 	return "unix:" + path.Join(guestDir, h.HostFile)
 }
 
-// Proxy builds the instance's proxy device of the handle (handles.md). guestDir is the guest's own
+// Proxy builds the instance's proxy device of the handle. guestDir is the guest's own
 // directory on the host, and id the guest's id. Its proxy runs as that id, never as the host's
 // root. A socket in the guest has its owner and its mode.
 func (h Handle) Proxy(guestDir string, id int) map[string]any {

@@ -49,8 +49,8 @@ spec:
         postgres:16.15@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54
   # A guest holds no filter, and Foundry publishes the UI's 8080 and the ingester's
   # 4317 and 4318 on every address. Only the UI and OTLP/gRPC are published, on loopback; each
-  # test fails the forge once Foundry publishes other ports there. The root user's password comes
-  # from root.env.
+  # test fails the forge once Foundry publishes other ports there. The UI takes 3301, SigNoz's port
+  # before 8080, which dev servers often take. The root user's password comes from root.env.
   patches:
     - target: deployment/compose.yaml
       operations:

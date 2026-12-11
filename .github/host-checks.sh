@@ -1,7 +1,7 @@
 #!/bin/bash
-# The host job's cases on the host (.github/workflows/host.md), as root, with .tools/install-build's
-# ws in /usr/local/bin and the tree in /opt/ws. A must case fails the job, and a try case, which
-# waits on a service outside the runner, warns alone (case-checks.sh).
+# The host job's cases on the host, as root (.github/workflows/README.md#the-host-job). Its ws is
+# .tools/install-build's, in /usr/local/bin, and its tree is /opt/ws. A must case fails the job,
+# and a try case, which waits on a service outside the runner, warns alone (case-checks.sh).
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -279,7 +279,7 @@ must "ci's agent keeps its key after the refusal" lists "$dir/ssh-agent.sock" "$
 must "ci's agent holds 64 MiB, no swap and 20 lines a burst" test "$(systemctl show -p MemoryMax,MemorySwapMax,LogRateLimitBurst \
     ws-ssh-agent@ci.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
 # ci reaches its agent by its device ssh-agent, as its id, and holds the .pub that the host pushed
-# (ubuntu/roles/incus/handles.md#the-link-to-the-agent).
+# (ubuntu/roles/incus/README.md#the-link-to-the-agent).
 ssh_agent_device() { incus config device get ci ssh-agent "$1"; }
 must "ci's device ssh-agent connects to its own directory as its id" bash -c "$(declare -f ssh_agent_device)
     [ \"\$(ssh_agent_device connect)\" = unix:$dir/ssh-agent.sock ] &&

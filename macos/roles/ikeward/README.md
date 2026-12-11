@@ -1,134 +1,60 @@
 # ikeward on the Mac
 
-ikeward is the Mac's way to the networks of ikeward's VPN, from a server's profile. This role
-installs what ikeward needs, strongSwan and ikeward's own binary. It sets nothing up and starts
-nothing. `ws macos ikeward install` and `on` do that, by hand, `status` looks at it, and
-`uninstall` takes it off.
+ikeward is the Mac's way to the networks of a server's IKEv2 VPN, from that server's profile. This
+role installs strongSwan and ikeward's binary, and starts nothing. The commands of
+`ws macos ikeward` set the VPN up and switch it, by hand.
 
-## strongSwan
+## Use
 
-[`mise.macos.toml`](mise.macos.toml) names `"brew:strongswan" = "latest"`, as mise's formula. Homebrew
-keeps the current bottle alone, so the pin takes the latest. mise checks the bottle against the
-SHA-256 of Homebrew's API at run time, and ws pins none, as for the other
-[formulae](../devtools/README.md#the-formulae). The formula is outside the SHA-256 rule.
+### The install
 
-## ikeward
+1. Write [the VPN's keys](../../values/README.md#the-vpns-keys) in the server's file.
+2. Run `ws macos setup`, which installs strongSwan and ikeward.
+3. Plug the Nano in, and run `ws macos ikeward install` as yourself. It decrypts the profile from
+   the server's secrets, with three touches of the Nano, and installs it.
 
-mise pins `"github:zadykian/ikeward"` by its version, from the release's `ikeward-darwin-arm64`.
-[`mise.macos.lock`](../../mise/mise.macos.lock) holds its URL and SHA-256 for macOS on arm64, so the
-bootstrap, which runs locked, downloads from that URL alone and checks the file. The pin names mise's
-`github` backend, as fnox's does ([the tools](../secrets/README.md#the-tools)), not the `http`
-backend, and no kind of ws's. To move it on, change the pin and lock it again, by `MISE_ENV=macos
-MISE_LOCKED=0 mise -C macos lock --platform macos-arm64` in a copy of the tree. Under the tree's
-setting `locked`, `mise lock` leaves a new pin out.
+### The switch
 
-The server's ikeward is pinned apart, in [its unit](../../../ubuntu/roles/ikeward/units.toml.tmpl),
-and a release for the Mac changes nothing there. A fix of the Mac's side is a new tag, and a new
-pin here.
+- Run `ws macos ikeward on` and `ws macos ikeward off`.
+- Where the VPN seems silent, run `ws macos ikeward status`: nothing of ws watches it.
+- After a change of `WS_IKEWARD_FLOORS`, run `off`, then `install`, then `on`.
 
-## The unit
+### The uninstall
 
-mise installs ikeward for the tree alone. [`state.ikeward`](units.toml.tmpl) copies it to
-`/usr/local/sbin/ikeward`, root:wheel and 0755:
+Run `ws macos ikeward uninstall`, which turns the VPN off and takes the profile off the Mac. Where
+it fails, run it again. The binary and strongSwan stay, as setup installs them.
 
-- It makes `/usr/local/sbin` where a clean Mac lacks it, and keeps it root:wheel and 0755, so that
-  the user cannot swap the binary there.
-- The copy goes in under a temporary name first, and one there that differs is replaced.
-- The check runs as the user, with `cmp` and `stat` of the directory and the file, so a bootstrap
-  that changes nothing asks no password. Where mise has no ikeward, the unit alone fails.
-- The role reads no value, and no secret.
+### A new release of ikeward
 
-`/usr/local/sbin` is on no `PATH`, as `/etc/paths` lists `/usr/local/bin` and not it. So a shell
-finds no `ikeward`, and the pages and the runbook name `/usr/local/sbin/ikeward` in full. ws runs
-it by sudo, by that path.
+1. Change the pin in [`mise.macos.toml`](mise.macos.toml).
+2. In a copy of the tree, lock it:
+   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`. Under the tree's
+   setting `locked`, `mise lock` leaves a new pin out.
 
-## The install
+The server pins its own ikeward, so a release for the Mac changes nothing there.
 
-The profile is in a server's secrets, which the Mac decrypts by a touch of the Nano, so no unit can
-read it. A person runs `ws macos ikeward install` once, as the user, for the server whose file holds
-[the VPN's keys](../../values/README.md#the-vpns-keys), or the one `--server` names:
+## Limits
 
-1. It stops where `/usr/local/sbin/ikeward` or strongSwan's swanctl is missing, and names
-   `ws macos setup`, which installs both. Else ikeward's install would fail after the three touches.
-   swanctl is `/opt/homebrew/opt/strongswan/bin/swanctl`, where ikeward runs it.
-2. Where `/etc/ikeward` holds a profile, it runs `sudo /usr/local/sbin/ikeward status`, and goes
-   on where the VPN is off, 5. Otherwise it stops, before the secrets,
-   and names `ws macos ikeward off`. With no profile it asks no status.
-3. In a temporary clone of the secrets, it reads `WS_IKEWARD_P12`, the `.p12` in base64,
-   `WS_IKEWARD_SSWAN` and `WS_IKEWARD_PASSWORD` under the server's hostname, by `fnox get`
-   ([A server's value](../secrets/README.md#a-servers-value)): three touches of the Nano.
-4. As root, it removes a `/var/run/ws-ikeward` left over, makes it again, 0700, and writes
-   `NAME.p12` and `NAME.sswan` there, root's and 0600. NAME is the server's name on the Mac, as
-   ikeward names its files by it.
-5. It runs `sudo /usr/local/sbin/ikeward install`, with the keys' `--dns`, `--domain` and `--floor`,
-   and the password on its standard input alone.
-6. It removes the directory, whatever install returns, and after a Ctrl-C too.
+- The binary is `/usr/local/sbin/ikeward`, in a directory of root's that the user cannot write, as
+  root runs it. No `PATH` holds it, so name it in full.
+- While the Mac's VPN is on, the server that holds the keys, and its guests, may lose the floors,
+  as the two VPNs share the profile's address. Turn the Mac's VPN off where the server's is needed.
+- macOS's VPN switch in the menu bar knows nothing of strongSwan.
+- `install --dry-run` still decrypts, asks sudo and writes the profile's files: it reaches
+  ikeward's own dry run.
+- A crash in the install leaves root's two files of the profile in `/var/run`, on disk on macOS,
+  until the next install. The password is never on disk.
+- strongSwan takes the latest bottle, outside the SHA-256 rule
+  ([The formulae](../devtools/README.md#the-formulae)).
 
-Not an install while on: ikeward's install then starts charon again, and drops each floor that the
-values no longer name.
+### Root runs the user's files
 
-`--dry-run` asks no status, as ikeward's dry run changes nothing, and reaches ikeward's install
-alone: ws still decrypts, asks sudo and writes the files. So it refuses a missing tool all the same.
-`/var/run` is on disk on macOS, so a crash leaves root's two files until the next install removes
-them. The password is never on disk. CI's Mac has no Nano and no secrets, so no case of CI runs the
-command, and a real Mac's trial does.
+ikeward starts Homebrew's charon, and runs swanctl, as root. Their files are the user's, under
+`/opt/homebrew`, as Homebrew refuses root. A process of the user's that replaces one can become root
+at the next `install` or `on`. The copy of mise's ikeward into `/usr/local/sbin` is such a path too.
+This breaks the rule that root runs no file of the user's: a person's command alone runs them.
 
-## The switch
+## See also
 
-A person runs `ws macos ikeward on` and `off` as the user, and each calls sudo for its steps. Neither
-reads a value:
-
-1. It runs `sudo /usr/local/sbin/ikeward status`. On 0 the VPN is on: it changes nothing. On 5 it
-   goes on. Any other status reads as failing, with that status, as the
-   VPN may be on with a check that fails. It names `off`, then `on`, or `install` where
-   `/etc/ikeward` is missing, as ikeward then holds no profile.
-2. It runs `sudo /usr/local/sbin/ikeward on`.
-3. Where ikeward's `on` fails, it runs `sudo /usr/local/sbin/ikeward off`, after a Ctrl-C too, and
-   fails with the error. A failed `on` names `install` too, for a change of the floors since then.
-
-`off` reads no values. It runs `sudo /usr/local/sbin/ikeward off`, which removes the floors, and may
-run again from any state that `on` leaves. Where it fails, it names itself. A change to
-`WS_IKEWARD_FLOORS` takes `off`, then `install`, then `on`, as `on` sets the floors that install
-gave ikeward. No check compares them, as ws reads no file of ikeward's.
-
-CI's Mac runs `on`, `off`, `status` and `uninstall` against a stand-in of ikeward, which logs its
-calls ([The Mac](../../../.github/workflows/README.md#the-mac)). A real Mac's trial runs them
-against ikeward.
-
-The VPN of the server that holds the keys shares one address with the Mac's: the profile's
-certificate. While the Mac's VPN is on, the server and its guest may lose the floors, and the Mac's
-pings go silent. `on` checks nothing of the server's, so a person turns the Mac's VPN off where the
-server's own is needed.
-
-## The status
-
-`ws macos ikeward status` reads, as the user, and changes nothing. It prints ikeward's own, by
-`sudo /usr/local/sbin/ikeward status`: its files and its socket are root's. It exits 0 where
-ikeward's status gives on, and 5 where off. Any other status reads as failing, with that status,
-and exits 1: the VPN may be on with a check that fails. It names `off`, then `on`, or `install`
-where `/etc/ikeward` is missing.
-
-Nothing of ws runs while the VPN is on. So a person runs `status` to look, where the VPN seems
-silent. Not macOS's switch in the menu bar, which knows nothing of strongSwan. Not a watcher.
-
-## The uninstall
-
-`ws macos ikeward uninstall` takes the profile off the Mac, as the user. It reads no values:
-
-1. Where `/etc/ikeward` and `/var/db/ikeward` are both missing, ikeward holds no profile: it
-   changes nothing, and calls no sudo. ikeward's uninstall removes the first before the second, so
-   one alone is a failed uninstall, to run again.
-2. It runs [`off`](#the-switch).
-3. `sudo /usr/local/sbin/ikeward uninstall` removes ikeward's files.
-
-It stops at a failed step, and names itself to run again. The role's binary and strongSwan stay,
-as setup installs them.
-
-## Root runs the user's files
-
-ikeward starts Homebrew's charon, and runs swanctl, as root. Their files and libraries are the
-user's, under `/opt/homebrew`, as Homebrew refuses root. A process of the user's that replaces one
-can become root at the next `install` or `on`. The copy is such a path too: root copies mise's
-ikeward, the user's file, with no SHA-256 check at that time, as mise checked it at install. This
-breaks the rule that root runs no file of the user's. A person's command runs the binary, by
-sudo. Setup asks sudo for the copy where it differs, and a converged run changes nothing.
+- [The Mac's checks](../../checks/README.md): trials 12 to 14 try the switch on a real Mac.
+- [ikeward](https://github.com/zadykian/ikeward).

@@ -1,6 +1,6 @@
 #!/bin/bash
 # The host job's cases of the host's apt cache, as root on the host, after its first setup
-# (.github/workflows/host.md).
+# (.github/workflows/README.md#the-host-job).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
@@ -30,7 +30,7 @@ must "ci's apt cache socket listens, open to all and root's" bash -c \
 must "ci's packages came through the cache" grep -Eq \
     '\|O\|[0-9]+\|127\.0\.0\.1\|uburep/pool/universe/l/lazygit/lazygit_[^|]+\.deb$' "$log"
 # ci reaches its git proxy by gh's socket and git's port, devices that connect as its id
-# (ubuntu/roles/incus/handles.md#the-links-to-the-git-proxy). Only gh's socket takes an owner.
+# (ubuntu/roles/incus/README.md#the-links-to-the-git-proxy). Only gh's socket takes an owner.
 must "ci's device git-proxy-gh connects as its id, its socket root's at 0600" test "$(forward_device git-proxy-gh)" = \
     "unix:/var/lib/ws/handles/git-proxy-gh.sock,unix:$dir/git-proxy-gh.sock,900001,900001,0,0,0600,"
 must "ci's device git-proxy-git listens on git's port and connects as its id" test "$(forward_device git-proxy-git)" = \

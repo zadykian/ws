@@ -1,6 +1,6 @@
 #!/bin/bash
 # The host job's cases of ci's Docker volume, as root on the host after ci runs
-# (.github/workflows/host-docker.md). Usage: docker-volume-checks.sh IMAGE.
+# (.github/workflows/README.md#the-docker-volume-case). Usage: docker-volume-checks.sh IMAGE.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

@@ -1,6 +1,7 @@
 #!/bin/bash
-# The host job's cases of what the host serves ci (.github/workflows/host.md), as root on the host
-# once ci runs. Usage: ci-services-checks.sh IMAGE, the image that host-checks.sh pulls.
+# The host job's cases of what the host serves ci (.github/workflows/README.md#the-host-job), as
+# root on the host once ci runs. Usage: ci-services-checks.sh IMAGE, the image that host-checks.sh
+# pulls.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
