@@ -1,8 +1,7 @@
 #!/bin/bash
 # Written by github.com/zadykian/ws, whose next run replaces any change made here. apt runs this as
-# _apt for each http URI. It names the host's cache where the URI is Ubuntu's archive or a backend
-# of the host's, and the cache answers. Else it names DIRECT, so that apt never waits on a missing
-# cache.
+# _apt for each http URI. It names DIRECT unless the URI is Ubuntu's archive and the host's cache
+# answers, so that apt never waits on a missing cache.
 uri=$1
 backends=/etc/apt-cacher-ng/backends_ubuntu
 ours() {

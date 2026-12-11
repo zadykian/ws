@@ -1,7 +1,6 @@
-# aptcache's lines for every host: apt-cacher-ng, which serves Ubuntu's archive on the host's
-# loopback, and the cron that expires its store daily. ws's config and the backends go in before the
-# package: its postinst then starts acng on them, never on the package's own, which listens on every
-# address. dpkg keeps the config, as 90ws-apt passes --force-confold (the frame).
+# cron runs acng's daily expiry. ws's config and the backends go in before the package: its
+# postinst then starts acng on them, never on the package's own, which listens on every address.
+# dpkg keeps the config, as the frame's 90ws-apt passes --force-confold.
 [bootstrap.packages]
 "apt:apt-cacher-ng" = "latest"
 "apt:cron" = "latest"
@@ -23,8 +22,7 @@ mode = "0644"
 notify = ["apt-cacher-ng"]
 
 # The mirrors come from apt's sources, as the postinst reads deb lines alone and none stand in a
-# deb822 file. A changed source changes the file once, and restarts acng once. A run without
-# /usr/local/bin/ws fails here, as the frame's checks do.
+# deb822 file. A changed source changes the file once, and restarts acng once.
 [bootstrap.files."/etc/apt-cacher-ng/backends_ubuntu"]
 template = true
 content = '''{{ exec(command="[ -x /usr/local/bin/ws ] || { echo '/usr/local/bin/ws is missing: install.sh writes it' >&2; exit 1; }; /usr/local/bin/ws ubuntu host apt-cache mirrors") }}
@@ -35,8 +33,8 @@ group = "root"
 mode = "0644"
 notify = ["apt-cacher-ng"]
 
-# The probe and the apt file that names it, the same two files as in mise.guest.toml. The host's
-# apt goes through acng from its next run; its first run finds no listener and fetches DIRECT.
+# The same two files as in mise.guest.toml. The host's apt goes through acng from its next run:
+# its first run finds no listener and fetches DIRECT.
 [bootstrap.files."/usr/local/sbin/ws-apt-cache-detect"]
 source = "files/ws-apt-cache-detect"
 phase = "pre-packages"
