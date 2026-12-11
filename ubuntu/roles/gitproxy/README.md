@@ -25,7 +25,7 @@ answers its routes with 404.
 ### The sockets
 
 Each guest has its own git proxy, at two sockets in the guest's directory of sockets, which admits
-that guest alone ([A guest's directory](../incus/handles.md#a-guests-directory)). Any process of
+that guest alone ([A guest's directory](../incus/README.md#a-guests-directory)). Any process of
 the guest can open git's port, so git's socket takes git's routes alone.
 
 ### The git proxy
@@ -61,5 +61,5 @@ journal.
 ## See also
 
 - `ws ubuntu host gitproxy --help`: the commands that the role's units run.
-- [The links to the git proxy](../incus/handles.md#the-links-to-the-git-proxy): the guest's side.
+- [The links to the git proxy](../incus/README.md#the-links-to-the-git-proxy): the guest's side.
 - [The credentials](../secrets/README.md#the-credentials): how the host seals the tokens.

@@ -63,7 +63,7 @@ instance once: `service/registry` compares what each runs with the tree's binary
 server and its address, as `http://127.0.0.1:14401`. It holds no credential. `state/incus-guests`
 runs after `state/registry-instances`, pushes the file to every guest and fails where the host lacks
 it. Each guest holds a device for each mirror ([The links to the
-mirrors](../incus/handles.md#the-links-to-the-mirrors)).
+mirrors](../incus/README.md#the-links-to-the-mirrors)).
 
 ## The build cache
 
@@ -74,7 +74,7 @@ and its config `/etc/ws/registry/cache.yml`, with deletes off. Its drop-in
 [ws-registry-cache.conf](files/ws-registry-cache.conf) resets the unit's write path to the cache's
 mount. It denies every address but the loopback's, so a push never reaches the mirrors' data. Every
 guest and fork holds a device `registry-cache` that leads its own loopback port 14400 there ([The
-link to the build cache](../incus/handles.md#the-link-to-the-build-cache)), so a build in one warms
+link to the build cache](../incus/README.md#the-link-to-the-build-cache)), so a build in one warms
 the next.
 
 ws sets no cache flag. A project opts in by its own flags, which BuildKit takes under the containerd

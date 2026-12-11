@@ -90,7 +90,7 @@ lines.
 
 A fork clones its parent's home, so a transcript, a memory or a refreshed login would stay in the
 fork. Instead the guest and its forks share one volume
-([the volume](../incus/storage.md#the-claude-volume)), and the role links
+([the volume](../incus/README.md#the-claude-volume)), and the role links
 `~/.claude/projects` and the login into it.
 
 - Settings and plugins stay each copy's own, so one session's change reaches no other.

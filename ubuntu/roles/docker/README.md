@@ -50,7 +50,7 @@ unless a rule allows it, and the host's route rules count on that.
 ### Where the data lives
 
 A guest keeps Docker's data on a volume of its own, its containerd's root included, as the image
-store keeps images there ([the Docker volume](../incus/storage.md#the-docker-volume)). A host's
+store keeps images there ([the Docker volume](../incus/README.md#the-docker-volume)). A host's
 Docker data stays where Docker puts it.
 
 ### The image store and the mirrors

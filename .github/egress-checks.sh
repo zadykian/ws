@@ -1,7 +1,7 @@
 #!/bin/bash
 # The host job's cases of what the guest ci may reach, as root on the host after ci's cloud-init
 # (.github/workflows/host.md). A probe that must fail is paired with one that opens, as a drop proves
-# nothing where nothing listens (ubuntu/roles/incus/README.md#the-bridge).
+# nothing where nothing listens (ubuntu/roles/incus/README.md#the-bridges-filters).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

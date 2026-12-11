@@ -93,7 +93,7 @@ not the bridge, past ufw. It checks the pool, bridge, ACLs, profile, image and t
 Once `ci`'s cloud-init is done, [egress-checks.sh](../egress-checks.sh) tries what it reaches, and
 [slot-checks.sh](../slot-checks.sh) its address in slot 2. `ci` opens `github.com` on 22 and 443,
 but not the host's own address on 22. A drop proves nothing where nothing listens, so each probe
-that must fail has an open one ([The bridge](../../ubuntu/roles/incus/README.md#the-bridge)).
+that must fail has an open one ([The bridge](../../ubuntu/roles/incus/README.md#the-bridges-filters)).
 
 `ci` runs, with its NIC's port, its addresses in the table of sources and a quota of 24 GiB reserved
 in the pool. It has no `/dev/incus`, and its cloud-init is done. It holds the first id, 900001, as
@@ -134,11 +134,11 @@ and 20 journal lines a burst ([sshagent](../../ubuntu/roles/sshagent/README.md))
 `tpm2-tools` are installed.
 `ci`'s device `ssh-agent` connects to its directory's `agent.sock` as its id, and `ssh-add -L` in `ci`
 on `/var/lib/ws/handles/ssh-agent.sock` gives the same `.pub`, which `ci`'s `/root/.ssh/ws-sign.pub`
-holds too ([The link to the agent](../../ubuntu/roles/incus/handles.md#the-link-to-the-agent)).
+holds too ([The link to the agent](../../ubuntu/roles/incus/README.md#the-link-to-the-agent)).
 `ci`'s devices `git-proxy-gh` and `git-proxy-git` connect to its directory's `git-proxy-gh.sock` and
 `git-proxy-git.sock` as its id.
 gh's listens at `/var/lib/ws/handles/git-proxy-gh.sock`, root's at 0600, and git's on `127.0.0.1:14380`
-([The links to the git proxy](../../ubuntu/roles/incus/handles.md#the-links-to-the-git-proxy)).
+([The links to the git proxy](../../ubuntu/roles/incus/README.md#the-links-to-the-git-proxy)).
 [apt-cache-checks.sh](../apt-cache-checks.sh) checks the host's apt cache
 ([aptcache](../../ubuntu/roles/aptcache/README.md)). acng listens on `127.0.0.1:3142` alone. The
 host's probe, run as `_apt`, names the cache for its first backend and prints `DIRECT` for

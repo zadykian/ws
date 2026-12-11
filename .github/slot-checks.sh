@@ -1,6 +1,6 @@
 #!/bin/bash
 # The host job's cases of the host's slot, as root on the host after ci's cloud-init
-# (ubuntu/roles/incus/tailnet.md).
+# (ubuntu/roles/incus/README.md#the-hosts-slot).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

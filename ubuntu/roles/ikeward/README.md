@@ -55,7 +55,7 @@ WS_IKEWARD_VIA_HOST: true # this guest reaches the floors through the host
 The host writes its `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` into the copy of the file that it
 pushes to that guest. The guest sends the domains' names to the VPN's resolver, and every other
 name out eth0. The incus role gives the rest of that guest
-([The VPN's guest](../incus/private.md)).
+([The VPN's guest](../incus/README.md#the-vpns-guest)).
 
 ## Limits
 

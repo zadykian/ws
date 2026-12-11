@@ -279,7 +279,7 @@ must "ci's agent keeps its key after the refusal" lists "$dir/ssh-agent.sock" "$
 must "ci's agent holds 64 MiB, no swap and 20 lines a burst" test "$(systemctl show -p MemoryMax,MemorySwapMax,LogRateLimitBurst \
     ws-ssh-agent@ci.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
 # ci reaches its agent by its device ssh-agent, as its id, and holds the .pub that the host pushed
-# (ubuntu/roles/incus/handles.md#the-link-to-the-agent).
+# (ubuntu/roles/incus/README.md#the-link-to-the-agent).
 ssh_agent_device() { incus config device get ci ssh-agent "$1"; }
 must "ci's device ssh-agent connects to its own directory as its id" bash -c "$(declare -f ssh_agent_device)
     [ \"\$(ssh_agent_device connect)\" = unix:$dir/ssh-agent.sock ] &&

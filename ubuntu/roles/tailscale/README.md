@@ -79,11 +79,11 @@ a call that omits a setting that the node holds.
 ## The routes
 
 A host with `WS_SLOT` advertises its slot's `10.99.H.0/24` to the tailnet, and a device of the
-tailnet reaches a guest at its address in it ([the guests' addresses](../incus/tailnet.md)). The
+tailnet reaches a guest at its address in it ([the guests' addresses](../incus/README.md#the-hosts-slot)). The
 role keeps the route and the rest of the node's side:
 
 - The node masquerades nothing, and a packet's path through the host is
-  [the incus role's](../incus/tailnet.md#what-reaches-it).
+  [the incus role's](../incus/README.md#what-reaches-it).
 - The policy approves the route by itself, for the range of every slot. A host that advertised
   before the policy held the approval waits for the console's click, or advertises again.
 - The host forwards IPv4, which Incus's bridge turns on. tailscaled sets no sysctl.

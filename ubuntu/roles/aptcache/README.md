@@ -23,6 +23,6 @@ the host, and gains no path but to Ubuntu's archive.
 ## See also
 
 - `ws ubuntu host apt-cache --help`: the commands that the role's units run.
-- [The link to the cache](../incus/handles.md#the-link-to-the-cache): the device by which a guest
+- [The link to the cache](../incus/README.md#the-link-to-the-cache): the device by which a guest
   reaches acng.
 - [The frame](../frame/README.md): how a role's mise files and units run.
