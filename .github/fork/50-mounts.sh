@@ -1,8 +1,6 @@
 #!/bin/bash
-# The fork cases of a fork's disk in its ancestors. ci runs a fork m1 that commits on a branch, and
-# m1 a fork of its own. ci fetches the branch from /forks/NAME while m1 runs, once it stops and
-# after a restart of the service. m1, started again, sees its fork's root again. A second fork of
-# ci sees none of them. The host keeps no mount of a root. A trap removes the forks.
+# The fork cases of a fork's disk in its ancestors, which see its root while it runs, once it stops,
+# and after the service's restart.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

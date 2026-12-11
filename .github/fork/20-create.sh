@@ -1,7 +1,5 @@
 #!/bin/bash
-# The fork cases of create. ci makes a labelled fork by fork run, which runs true there. The host
-# then checks what the copy made: the fork's keys, devices, directory, volumes and profile, and in
-# the fork its name, machine-id, signing and empty Docker. A trap removes the fork.
+# The fork cases of create: ci makes a labelled fork, and the host checks what the copy made.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
