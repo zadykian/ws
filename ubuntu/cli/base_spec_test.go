@@ -88,9 +88,9 @@ func TestBaseSwapTakesTheValuesSize(t *testing.T) {
 	}
 	spec := template.Must(template.New("units.toml.tmpl").Parse(string(text)))
 	for yml, want := range map[string]string{
-		"WS_BASE_SWAP_SIZE_MB: 64\n": "swap = { size_mib = 64, hint = ",
-		"WS_BASE_SWAP_SIZE_MB: 0\n":  "swap = { size_mib = 0, hint = ",
-		"":                           "swap = { hint = ",
+		"WS_BASE_SWAP_SIZE_MIB: 64\n": "swap = { size_mib = 64, hint = ",
+		"WS_BASE_SWAP_SIZE_MIB: 0\n":  "swap = { size_mib = 0, hint = ",
+		"":                            "swap = { hint = ",
 	} {
 		v, err := values.Parse([]byte(yml))
 		if err != nil {

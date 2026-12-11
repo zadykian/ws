@@ -52,7 +52,7 @@ source = "files/journald-syslog.conf"
 # The one swap, on zram, so that no swapped page reaches a disk. A container shares its host's
 # kernel, and so its swap: a host alone runs the unit, and one in a container skips it.
 [state.base-swap]
-swap = { {{ with .Base.SwapSizeMB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_BASE_SWAP_SIZE_MB to 0 or more" }
+swap = { {{ with .Base.SwapSizeMiB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_BASE_SWAP_SIZE_MIB to 0 or more" }
 when = { side = "host", container = "!yes" }
 
 # Azure's waagent makes /mnt/swapfile again at each boot where its config turns its swap on, as

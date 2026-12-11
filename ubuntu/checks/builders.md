@@ -174,7 +174,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
 49. apport and cores: `systemctl is-enabled apport.service` prints `masked`. After a reboot,
     `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`, as no unit
     writes them after `systemd-sysctl`.
-50. zram: change `WS_BASE_SWAP_SIZE_MB` and run the setup, and `zramctl` shows the new size with
+50. zram: change `WS_BASE_SWAP_SIZE_MIB` and run the setup, and `zramctl` shows the new size with
     `/dev/zram0` the one swap. At `0`, after a reboot, there is no `/dev/zram0`, as ws's file
     with no `[zram0]` stands over the package's. On Azure, check 13 after a reboot.
 51. claude's history in a guest: `tail -n 1 /root/.claude/history.jsonl | jq .timestamp` prints

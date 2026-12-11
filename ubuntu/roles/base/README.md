@@ -15,9 +15,9 @@ mise config and a spec of ws's units ([The frame](../frame/README.md)):
 | [`units.toml.tmpl`](units.toml.tmpl) | The units: the locale, the time zone, unattended upgrades, a host's reboot and apt's timers, journald, the swap, the swappiness and the cores. |
 | [`files/`](files) | The files that the units write, the allowance of the PPA's origin and avahi's config. |
 
-The values are `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MB` and `WS_BASE_SWAPPINESS`
-of the values file ([the README](../../../README.md#running-it-again)). The packages are mise's
-lines, so another list is a change to `mise.guest.toml` and `mise.host.toml`.
+The values are `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MIB` and
+`WS_BASE_SWAPPINESS` of the values file ([the README](../../../README.md#running-it-again)). The
+packages are mise's lines, so another list is a change to `mise.guest.toml` and `mise.host.toml`.
 
 ## Git
 
@@ -83,7 +83,7 @@ them.
 
 A swapped page holds a process's memory, secrets included, so no page reaches a disk. The one swap
 is zram, which keeps its pages compressed in memory, and none past a reboot. It needs no key, as an
-encrypted swap file would. `WS_BASE_SWAP_SIZE_MB` sets another size in MiB, and 0 none. zram takes
+encrypted swap file would. `WS_BASE_SWAP_SIZE_MIB` sets another size in MiB, and 0 none. zram takes
 memory only as pages fill it, so its size may match the RAM's. The values refuse a negative size.
 
 Ubuntu's `systemd-zram-generator` makes the device. Its file, `/etc/systemd/zram-generator.conf`,

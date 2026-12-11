@@ -22,7 +22,7 @@ func TestKeysHoldEachKindAndNoTable(t *testing.T) {
 		kinds[k.Name] = k.Kind
 	}
 	for name, want := range map[string]Kind{
-		"WS_BASE_TIMEZONE": Text, "WS_BASE_SWAPPINESS": Number, "WS_BASE_SWAP_SIZE_MB": Number,
+		"WS_BASE_TIMEZONE": Text, "WS_BASE_SWAPPINESS": Number, "WS_BASE_SWAP_SIZE_MIB": Number,
 		"WS_IKEWARD_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU": Switch,
 	} {
 		if got, ok := kinds[name]; !ok || got != want {
@@ -65,15 +65,15 @@ func TestTextGivesTheValueAsALine(t *testing.T) {
 	}
 	for name, want := range map[string]string{
 		"WS_IKEWARD_DOMAINS": "a.example, b.example",
-		"WS_BASE_SWAPPINESS": "10", "WS_BASE_SWAP_SIZE_MB": "", "WS_DOCKER_CPU_QUOTA": "",
+		"WS_BASE_SWAPPINESS": "10", "WS_BASE_SWAP_SIZE_MIB": "", "WS_DOCKER_CPU_QUOTA": "",
 	} {
 		if got := v.Text(keyOf(t, name)); got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
 	}
 	size := 0
-	v.Base.SwapSizeMB = &size
-	if got := v.Text(keyOf(t, "WS_BASE_SWAP_SIZE_MB")); got != "0" {
+	v.Base.SwapSizeMiB = &size
+	if got := v.Text(keyOf(t, "WS_BASE_SWAP_SIZE_MIB")); got != "0" {
 		t.Errorf("a swap of 0 reads %q", got)
 	}
 }
