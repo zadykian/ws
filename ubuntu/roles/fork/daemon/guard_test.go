@@ -193,8 +193,8 @@ func TestGuardFitsItsBound(t *testing.T) {
 	for range 4 {
 		g.Repos = append(g.Repos, wire.Repo{Path: long, Changed: []string{long, long, long, long, long, long, long, long}})
 	}
-	if got := fitGuard(g); guardText(got) > maxGuardText || got.Clean || len(got.Repos) == 0 {
-		t.Errorf("fit = %d bytes, %d repositories, want at most %d", guardText(got), len(got.Repos), maxGuardText)
+	if got := fitGuard(g); guardJSONLen(got) > maxGuardJSONLen || got.Clean || len(got.Repos) == 0 {
+		t.Errorf("fit = %d bytes, %d repositories, want at most %d", guardJSONLen(got), len(got.Repos), maxGuardJSONLen)
 	}
 }
 
