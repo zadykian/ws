@@ -40,7 +40,7 @@ when = { side = "host", set = "{{ $profile }}" }
 
 # The wait for the VPN, about 2 minutes, where ikeward status fails: a later unit may need it. A run
 # without the secrets installs no VPN, so it waits for none, as wait --check says.
-[state.ikeward-status]
+[state.ikeward-wait]
 after = "state/ikeward-install"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "wait"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "wait", "--check"] }
 when = { side = "host", set = "{{ $profile }}" }

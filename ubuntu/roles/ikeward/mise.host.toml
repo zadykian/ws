@@ -5,4 +5,4 @@
 "ws:file/ikeward-journal" = "in-sync"
 "ws:guard/ikeward" = "in-sync"
 "ws:state/ikeward-install" = "in-sync"
-"ws:state/ikeward-status" = "in-sync"
+"ws:state/ikeward-wait" = "in-sync"

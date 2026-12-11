@@ -5,7 +5,7 @@ agent. A guest's root signs while the guest runs, but holds no copy to take else
 holds one key of its own too, the deploy key that fetches the secrets. The role is the units of
 [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml`
 ([The frame](../frame/README.md)). Its Go is in this directory, and its commands are
-`ws ubuntu host ssh-agent` and `ws ubuntu host tpm`.
+`ws ubuntu host sshagent` and `ws ubuntu host tpm`.
 
 The fact `tpm` picks the form of every key: in the TPM where `/dev/tpmrm0` is there, and sealed by
 the host's key where not ([when](../../../engine/core/kind/README.md#the-specs)). A guest sees the
@@ -13,23 +13,23 @@ same socket and a P-256 `.pub` in both, so it cannot tell them apart.
 
 | Unit | What it does |
 | --- | --- |
-| `file/ssh-agent-socket` | Writes `ws-ssh-agent@.socket`, a socket a guest. |
-| `file/ssh-agent-service-tpm` | With a TPM: writes `ws-ssh-agent@.service`, which runs `ssh-tpm-agent`. |
-| `file/ssh-agent-service-key` | With none: writes `ws-ssh-agent@.service`, which runs [ws's agent](#wss-agent). |
-| `service/ssh-agent-host-tpm`, `service/ssh-agent-host-key` | Write the host's own agent's socket and service, by the same fact, and keep the socket enabled and running. |
-| `guard/tpm-lockout` | With a TPM: says [the runbook's step](../../runbook.md#the-tpms-lockout) where its lockoutAuth is unset. |
-| `state/ssh-agent-keys` | Makes [the keys](#the-keys) and starts [the sockets](#the-sockets). |
+| `file/sshagent-socket` | Writes `ws-ssh-agent@.socket`, a socket a guest. |
+| `file/sshagent-service-tpm` | With a TPM: writes `ws-ssh-agent@.service`, which runs `ssh-tpm-agent`. |
+| `file/sshagent-service-key` | With none: writes `ws-ssh-agent@.service`, which runs [ws's agent](#wss-agent). |
+| `service/sshagent-host-tpm`, `service/sshagent-host-key` | Write the host's own agent's socket and service, by the same fact, and keep the socket enabled and running. |
+| `guard/sshagent-lockout` | With a TPM: says [the runbook's step](../../runbook.md#the-tpms-lockout) where its lockoutAuth is unset. |
+| `state/sshagent-keys` | Makes [the keys](#the-keys) and starts [the sockets](#the-sockets). |
 
 mise installs `ssh-tpm-agent` and `tpm2-tools` from Ubuntu's archive on every host, as its packages
 take no `when`. apt checks the archive's signature. tpm2-tools pulls tpm-udev, which makes the
 group `tss` and gives it `/dev/tpmrm0`.
 
-The units run after incus's `state/incus-owned`, and incus's `state/incus-guests` runs after `state/ssh-agent-keys`.
+The units run after incus's `state/incus-owned`, and incus's `state/incus-guests` runs after `state/sshagent-keys`.
 So each guest's socket is there before the guest starts.
 
 ## The keys
 
-`ws ubuntu host ssh-agent keys`, the unit `state/ssh-agent-keys`, makes each key once:
+`ws ubuntu host sshagent keys`, the unit `state/sshagent-keys`, makes each key once:
 
 | Key | Its agent |
 | --- | --- |
@@ -69,7 +69,7 @@ starts it at the first connection.
 - **With none:** [ws's agent](#wss-agent), whose seal systemd opens by `LoadCredentialEncrypted=`.
   The credential's ID is the seal's name, which systemd checks.
 
-`state/ssh-agent-keys` first makes `/run/ws` and `/run/ws/guests` `0755`: a socket that made them would
+`state/sshagent-keys` first makes `/run/ws` and `/run/ws/guests` `0755`: a socket that made them would
 leave them `0700`, shut to the guest's id until a reboot. It then enables and starts the host's
 socket and each guest's. A guest gone from
 `WS_INCUS_GUESTS` has its socket stopped and disabled, and its key kept: a guest launched anew under
@@ -83,7 +83,7 @@ host's restarts with its socket, as the files are its unit's.
 
 ## ws's agent
 
-On a host with no TPM, `ws ubuntu host ssh-agent serve NAME` serves a key that the host's key seals.
+On a host with no TPM, `ws ubuntu host sshagent serve NAME` serves a key that the host's key seals.
 systemd opens the seal by `LoadCredentialEncrypted=`, and gives the service the key as the file
 NAME of `$CREDENTIALS_DIRECTORY`. The command parses it, takes the one socket that systemd passes,
 and answers each connection there until SIGTERM. `--comment` names the key in the agent's list,
@@ -121,7 +121,7 @@ its socket starts it again at the next connection. The swap's 0 keeps the cap of
 
 ## The TPM's lockout
 
-`ws ubuntu host tpm lockout`, the guard `guard/tpm-lockout`, reads `lockoutAuthSet` under
+`ws ubuntu host tpm lockout`, the guard `guard/sshagent-lockout`, reads `lockoutAuthSet` under
 `TPM2_PT_PERMANENT` of `tpm2_getcap properties-variable`. Where 0, any root may clear the TPM,
 and every key in it with it. There, or where the read fails, the guard says the runbook's step and
 passes, as a host's first run comes before the step.

@@ -85,7 +85,7 @@ is in.
 To sign with another key, set it there.
 
 The host pushes the `.pub` before the guest's setup, and its plan, read it. A host that lacks the
-`.pub` fails the guest's setup, naming `state/ssh-agent-keys`.
+`.pub` fails the guest's setup, naming `state/sshagent-keys`.
 
 ## The co-author trailer
 

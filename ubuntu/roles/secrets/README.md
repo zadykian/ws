@@ -42,7 +42,7 @@ written again where it differs. One that does not open fails the run and stays, 
 would no longer open what the Mac sealed to the old recipient. A TPM turned on, off or cleared, or a
 new board, needs [the keys' reset](../../runbook.md#the-keys-reset).
 
-The unit `state/secrets-key` runs `ws ubuntu host secrets-key make` after `state/ssh-agent-keys`. Then
+The unit `state/secrets-key` runs `ws ubuntu host secrets-key make` after `state/sshagent-keys`. Then
 `service/secrets-key-tmpfs` mounts `/run/ws/secretskey`, a tmpfs of `0700`, `noswap` and 16M, by
 `run-ws-secretskey.mount`.
 
@@ -104,7 +104,7 @@ ws ubuntu host setup --secrets --plan
   a task drops it ([The host job](../../../.github/workflows/host.md)).
 - A run that exits 0 with no arguments writes its commit to `/var/lib/ws/secrets-key/ran`. With
   `WS_SECRETS_IF_MOVED=1`, the task stops after the fetch where the clone's `HEAD` is that commit.
-- `WS_SECRETS_PREFIX`, for the tests alone, stands for `/` in front of the machine's paths. The
+- `WS_SECRETS_TEST_ROOT`, for the tests alone, stands for `/` in front of the machine's paths. The
   task runs as root with no sudo, and takes the variable as it stands.
 
 A run of the bootstrap without the task loads no `secrets` env, and leaves what that env's inputs

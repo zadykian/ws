@@ -116,7 +116,7 @@ func newFixture(t *testing.T) *fixture {
 	f.push("fnox.ws-a.toml", "[providers.host]\ntype = \"age\"\n")
 	f.env = map[string]string{
 		"PATH": bin + ":/usr/bin:/bin", "HOME": filepath.Join(root, "home"), "TMPDIR": filepath.Join(root, "tmp"),
-		"WS_SECRETS_REPO": f.origin, "WS_SECRETS_PREFIX": f.prefix, "FAKE_LOG": f.logs, "FAKE_SIDE": side,
+		"WS_SECRETS_REPO": f.origin, "WS_SECRETS_TEST_ROOT": f.prefix, "FAKE_LOG": f.logs, "FAKE_SIDE": side,
 	}
 	return f
 }

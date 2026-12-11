@@ -189,11 +189,11 @@ manager. Then pass it on stdin, never as an argument, which `ps` would show:
 ssh HOST 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
 ```
 
-The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value too.
+The run's `guard/sshagent-lockout` then says nothing. A TPM's clear takes the value too.
 
 ### The keys' reset
 
-After a TPM is turned on, off or cleared, or the host has a new board, `state/ssh-agent-keys` fails
+After a TPM is turned on, off or cleared, or the host has a new board, `state/sshagent-keys` fails
 on a key of the other form, or a key no longer opens. The secrets key and a credential that no
 longer open fail too. Then make every key anew:
 

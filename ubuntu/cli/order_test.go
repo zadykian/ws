@@ -113,7 +113,7 @@ func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
 // 0755, and a socket that came first would make it 0700 and shut each guest's proxy out. The
 // guests' sockets are ahead of incus's guests, whose apt calls them.
 func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
-	before(t, "state/ssh-agent-keys", "state/aptcache-auth", "file/aptcache-socket", "state/aptcache-guests")
+	before(t, "state/sshagent-keys", "state/aptcache-auth", "file/aptcache-socket", "state/aptcache-guests")
 	before(t, "state/aptcache-auth", "file/aptcache-socket")
 	before(t, "file/aptcache-socket", "file/aptcache-service")
 	before(t, "file/aptcache-service", "state/aptcache-guests")

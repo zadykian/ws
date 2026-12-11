@@ -88,7 +88,7 @@ dials `127.0.0.1` alone.
 
 `file/aptcache-socket` and `file/aptcache-service` write the two units. `state/aptcache-guests`,
 `ws ubuntu host apt-cache guests`, enables and starts each guest's socket of `WS_INCUS_GUESTS`, and
-stops and disables the socket of a guest that the list lacks. It runs after `state/ssh-agent-keys`,
+stops and disables the socket of a guest that the list lacks. It runs after `state/sshagent-keys`,
 which makes `/run/ws/guests` `0755`, and before `state/incus-guests`. `guests remove` stops the
 socket before it takes the guest's directory. The guest's apt reaches acng from its next call, as
 its probe is there already, and a guest without the device goes `DIRECT`.
