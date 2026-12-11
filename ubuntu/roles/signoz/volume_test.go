@@ -120,7 +120,7 @@ func TestTheWantedSizeIsWholeBlockGroups(t *testing.T) {
 func TestARootThatWouldKeepUnderATenthFreeRefusesTheImage(t *testing.T) {
 	m := host(20)
 	_, err := plan(t, m, volumeOf(15, 100))
-	if err == nil || !strings.Contains(err.Error(), "a volume of 10.0 GiB at most fits") {
+	if err == nil || !strings.Contains(err.Error(), "the volume fits it at 10.0 GiB at most") {
 		t.Errorf("err = %v, want the most that fits", err)
 	}
 	if _, err := plan(t, m, volumeOf(10, 100)); err != nil {

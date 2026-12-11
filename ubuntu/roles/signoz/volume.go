@@ -73,9 +73,8 @@ func (vol volume) Plan(ctx context.Context) ([]resource.Change, error) {
 	case err != nil:
 		return nil, err
 	case have > wanted:
-		return nil, fmt.Errorf("the image %s is %s, over the %s that WS_SIGNOZ_STORAGE_CAP_GIB and "+
-			"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT give: ws never shrinks it, as it may hold more than fits. "+
-			"Shrink it by hand (ubuntu/runbook.md#signozs-volume), or set the values back", VolumeImage, size(have), size(wanted))
+		return nil, fmt.Errorf("the image %s is %s, over its cap of %s: shrink it by hand (ubuntu/runbook.md#signozs-volume), "+
+			"or raise WS_SIGNOZ_STORAGE_CAP_GIB or WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT", VolumeImage, size(have), size(wanted))
 	case have < wanted:
 		if err := root.fits(wanted-have, have); err != nil {
 			return nil, err
