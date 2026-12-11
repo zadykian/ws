@@ -29,7 +29,7 @@ unanswered() { ! incus exec "$1" -- nc -z -w 3 -s "$2" "$3" 53; }
 
 trap 'drop t1' EXIT
 
-must "a labelled fork of ci runs true" boot incus exec ci -- /usr/local/bin/fork --name t1 -- true
+must "a labelled fork of ci runs true" boot incus exec ci -- /usr/local/bin/fork --label t1 -- true
 name=$(labelled t1)
 port=ws-f$(($(incus config get "$name" user.ws.uid) - 900000))
 addr=$(incus config device get "$name" eth0 ipv4.address)

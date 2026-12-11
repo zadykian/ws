@@ -200,14 +200,15 @@ its clone. The skill says when to fork and how:
 - A command that may break the machine runs by `fork --rm -- CMD`. The fork goes as CMD ends, and
   its output and exit code come back.
 - A builder that needs its own ports or Docker takes a brief from a file, by
-  `fork --name N -- bash -lc 'claude -p --permission-mode auto' < BRIEF`. The child pushes its branch
-  and prints a report, and its transcript joins the tree's store. The call runs in the background,
-  as a call that waits is bounded and a client that closes ends the command. A fork's disk is read
-  by `git fetch` alone, as any other git command there runs the repository's config as root. It
-  fetches from the repository's common git directory, as a worktree's `.git` names an absolute
-  path, which reads this machine's own repository. The login shell puts `claude` on the `PATH`,
-  which an exec's own lacks. The skill names `fork`'s other commands and `ws ubuntu guest sem run`
-  for a heavy suite ([fork](../fork/README.md#running-in-a-fork)).
+  `fork --label N -- bash -lc 'claude -p --permission-mode auto' < BRIEF`.
+  The child pushes its branch and prints a report, and its transcript joins the tree's store. The
+  call runs in the background, as a call that waits is bounded and a client that closes ends the
+  command. A fork's disk is read by `git fetch` alone, as any other git command there runs the
+  repository's config as root. It fetches from the repository's common git directory, as a
+  worktree's `.git` names an absolute path, which reads this machine's own repository. The login
+  shell puts `claude` on the `PATH`, which an exec's own lacks. The skill names `fork`'s other
+  commands and `ws ubuntu guest sem run` for a heavy suite
+  ([fork](../fork/README.md#running-in-a-fork)).
 - Work that edits files alone is no case for a fork. A session's own fork walls it, and on a listed
   guest the edits land on the guest's own tree, as the session's do.
 - It names `depth`, and the exit codes that `fork` gives at a cap.

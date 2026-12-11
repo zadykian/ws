@@ -146,9 +146,9 @@ exec's command, which a note names. Each stays where the service stops.
 ### Running in a fork
 
 `fork`, on a guest's `PATH`, is `fork run`, as an agent's shell loads no alias. A session's pane
-runs `fork --name N -- CMD`, and ws names no tool and no branch. `fork run` passes the directory
+runs `fork --label N -- CMD`, and ws names no tool and no branch. `fork run` passes the directory
 that ws runs in where `--dir` is empty, and root's login shell, `bash -l`, runs where CMD is
-missing. `--rm` removes the fork once CMD ends, with no question. A fork that `--name` takes goes
+missing. `--rm` removes the fork once CMD ends, with no question. A fork that `--label` takes goes
 too. ws prints `fork: made NAME` on stderr where it makes one. `fork exec` starts in root's home.
 The exit code is CMD's, and 128 and the signal's number where a signal ends ws.
 The [claude role's skill](../claude/README.md#the-fork-skill) teaches an agent these commands.
@@ -249,7 +249,7 @@ restart once on stderr.
 | `ws ubuntu host forks start NAME...`, `stop {NAME... \| --all} [--force]` | Starts forks of any guest, or stops them, by their names ([Start and stop](lifecycle.md#start-and-stop)). |
 | `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, a fork's device is out of line, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
-| `ws ubuntu guest fork run [--name N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
+| `ws ubuntu guest fork run [--label N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |
 | `ws ubuntu guest fork remove NAME [--force] [--tree]` | Removes a fork below the guest, by its name or its label, where it holds no work. |
 | `ws ubuntu guest fork start NAME...`, `stop NAME... [--force]` | Starts forks below the guest, or stops them, by their names or their labels. |

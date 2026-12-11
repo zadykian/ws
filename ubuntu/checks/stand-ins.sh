@@ -164,7 +164,7 @@ cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
 # A fork's create refuses a label that ends in a dash and digits, as the service does.
-*"fork --name "*-[0-9]" -- "* | *"fork --name "*-[0-9][0-9]" -- "*)
+*"fork --label "*-[0-9]" -- "* | *"fork --label "*-[0-9][0-9]" -- "*)
     echo "the label ends in a dash and digits" >&2
     exit 64
     ;;

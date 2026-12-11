@@ -179,7 +179,7 @@ alone() {
 }
 
 # nested runs, in the fork of the label, a fork of its own of the label, and in that another.
-nested() { forkrun 900 "$1" "$2" "$ws" ubuntu guest fork run --name "$3" -- "${@:4}"; }
+nested() { forkrun 900 "$1" "$2" "$ws" ubuntu guest fork run --label "$3" -- "${@:4}"; }
 
 # nest19 tries a fork of a running fork of check 19, and one below depth. An empty label would make
 # a new fork of the guest, which no sweep finds.
@@ -191,7 +191,7 @@ nest19() {
         return
     }
     check "19 a fork of a fork passes" nested "$1" "$parent" ws-check-19-d2 true
-    check "19 a fork below depth exits 77" refused 77 nested "$1" "$parent" ws-check-19-d2 "$ws" ubuntu guest fork run --name ws-check-19-d3 -- true
+    check "19 a fork below depth exits 77" refused 77 nested "$1" "$parent" ws-check-19-d2 "$ws" ubuntu guest fork run --label ws-check-19-d3 -- true
 }
 
 check19() {

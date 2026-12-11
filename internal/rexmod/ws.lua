@@ -24,7 +24,7 @@ end
 -- line is what a new session's shell runs. The removal fails for a fork that the guard keeps, or one
 -- never made, so its pane keeps the label for the re-entry to take again.
 function ws.line(label)
-    return "fork --name "
+    return "fork --label "
         .. label
         .. " -- ws ubuntu guest claude session; ws ubuntu guest fork remove "
         .. label

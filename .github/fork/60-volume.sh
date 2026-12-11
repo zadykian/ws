@@ -33,11 +33,11 @@ snapshot_leaves_out ci-claude "$dataset" "$snapshot"
 must "ci links its transcripts into the volume" test "$(call incus exec ci -- readlink /root/.claude/projects)" = /var/lib/ws/claude/projects
 must "ci links its login into the volume" test \
     "$(call incus exec ci -- readlink /root/.claude/.credentials.json)" = /var/lib/ws/claude/.credentials.json
-must "a fork of ci writes a transcript" boot incus exec ci -- /usr/local/bin/fork --name v1 -- sh -c "echo F > $file"
+must "a fork of ci writes a transcript" boot incus exec ci -- /usr/local/bin/fork --label v1 -- sh -c "echo F > $file"
 name=$(labelled v1)
 must "the fork's device claude is ci's volume" device_is "$name" claude source ci-claude
 must "ci reads the file as root's" test "$(call incus exec ci -- sh -c "cat $file && stat -c %u $file" | paste -sd ' ')" = 'F 0'
-must "the service removes the fork" boot incus exec ci -- /usr/local/bin/fork --name v1 --rm -- true
+must "the service removes the fork" boot incus exec ci -- /usr/local/bin/fork --label v1 --rm -- true
 must "the fork is gone" gone "$name"
 must "the volume stays" kept ci-claude
 must "ci still reads the file" test "$(call incus exec ci -- cat "$file")" = F

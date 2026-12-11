@@ -16,7 +16,7 @@ const (
 	KeyID = handles.IDKey
 	// KeyParent is the name of the instance that a fork was made from. A listed guest has none.
 	KeyParent = handles.ParentKey
-	// KeyLabel is the --name of a fork, unique among its parent's forks.
+	// KeyLabel is the --label of a fork, unique among its parent's forks.
 	KeyLabel = "user.ws.label"
 	// KeySeq is the last number given to a child, which never goes back.
 	KeySeq = "user.ws.seq"

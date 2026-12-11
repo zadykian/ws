@@ -17,7 +17,7 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 	var label, dir string
 	var remove bool
 	c := &cobra.Command{
-		Use:   "run [--name LABEL] [--dir DIR] [--rm] [-- CMD...]",
+		Use:   "run [--label LABEL] [--dir DIR] [--rm] [-- CMD...]",
 		Short: "run a command in a fork of this guest: the one that holds the label, or a new one",
 		Long: "Makes a fork of this guest for the directory, or takes the one of its forks that holds the label, " +
 			"starts it, and runs CMD there as root, in the directory: a login shell where CMD is missing. A " +
@@ -47,7 +47,7 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 		},
 	}
 	c.Flags().SetInterspersed(false)
-	c.Flags().StringVar(&label, "name", "", "the fork's label: the guest's fork that holds it runs CMD, or a new one takes it")
+	c.Flags().StringVar(&label, "label", "", "the fork's label: the guest's fork that holds it runs CMD, or a new one takes it")
 	c.Flags().StringVar(&dir, "dir", "", "the directory CMD starts in, recorded on the fork: this one where it is empty")
 	c.Flags().BoolVar(&remove, "rm", false, "remove the fork once CMD ends, whatever it holds")
 	return c
