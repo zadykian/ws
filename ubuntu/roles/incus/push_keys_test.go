@@ -15,14 +15,14 @@ import (
 // sums to sum.
 func keysPush(sum string) (Pushed, *effecttest.Machine) {
 	m := effecttest.NewMachine()
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_PRIVATE_NETWORK: true")
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_IKEWARD_VIA_HOST: true")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[key(inGuest("lab", SumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
 	return Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600",
 		Optional: true, After: "WS_IKEWARD_DNS: 10.20.0.53\n"}, m
 }
 
-const withKeys = "WS_PRIVATE_NETWORK: true\nWS_IKEWARD_DNS: 10.20.0.53\n"
+const withKeys = "WS_IKEWARD_VIA_HOST: true\nWS_IKEWARD_DNS: 10.20.0.53\n"
 
 // The guest's copy is the file with the keys after it, which the guest compares and the push
 // writes whole through incus exec.
@@ -31,7 +31,7 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("a copy that holds the keys: changes = %v, err = %v, want none", changes, err)
 	}
-	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_PRIVATE_NETWORK: true"))))
+	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_IKEWARD_VIA_HOST: true"))))
 	m.Results[key(inGuest("lab", writeScript, "/etc/ws/values.yml", "0600"))] = effecttest.Result{}
 	changes, err := p.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
@@ -45,13 +45,13 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 	}
 }
 
-// The setup of the guest of WS_PRIVATE_NETWORK pushes its values with the host's resolver after
+// The setup of the guest of WS_IKEWARD_VIA_HOST pushes its values with the host's resolver after
 // them, and another guest's as they are.
 func TestTheVPNsGuestsSetupPushesTheResolver(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests + "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\n" +
 		"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n")
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_PRIVATE_NETWORK: true\n")
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_IKEWARD_VIA_HOST: true\n")
 	h, err := values.LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {
 		t.Fatal(err)

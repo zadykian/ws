@@ -24,12 +24,12 @@ func vpnGuestUnits(t *testing.T, m effect.Machine, u *effecttest.Units, text str
 	return loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: selfPath})
 }
 
-// The guest of WS_PRIVATE_NETWORK routes the VPN's domains alone to its resolver, and resolved
+// The guest of WS_IKEWARD_VIA_HOST routes the VPN's domains alone to its resolver, and resolved
 // restarts. The file goes once the host's copy holds no resolver.
 func TestTheVPNsGuestRoutesItsDomainsToTheVPNsResolver(t *testing.T) {
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"systemd-resolved.service": {Active: true}}}
-	copyOf := "WS_PRIVATE_NETWORK: true\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"
+	copyOf := "WS_IKEWARD_VIA_HOST: true\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"
 	applyUnit(t, vpnGuestUnits(t, m, u, copyOf), "file/ikeward-resolved")
 	want := "# Written by github.com/zadykian/ws, whose next run replaces any change made here. The VPN's names\n" +
 		"# go to the VPN's resolver, which the host routes out ikeward0. Each domain is a route alone, and\n" +
@@ -55,7 +55,7 @@ func TestTheVPNsGuestRoutesItsDomainsToTheVPNsResolver(t *testing.T) {
 func TestTheVPNsGuestKeepsEveryOtherNameOnItsOwnResolvers(t *testing.T) {
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"systemd-networkd.service": {Active: true}}}
-	copyOf := "WS_PRIVATE_NETWORK: true\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n"
+	copyOf := "WS_IKEWARD_VIA_HOST: true\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n"
 	applyUnit(t, vpnGuestUnits(t, m, u, copyOf), "file/ikeward-link")
 	if got := string(m.Files[vpnLink]); !strings.HasSuffix(got, "[Network]\nDomains=~.\n") {
 		t.Errorf("%s holds\n%s\nwant a route-only . for eth0", vpnLink, got)

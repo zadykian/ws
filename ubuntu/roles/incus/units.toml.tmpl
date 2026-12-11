@@ -6,7 +6,7 @@
 # address goes in the set before it runs.
 
 # The egress ACLs: the private ranges, a provider's addresses and the host's own dropped, the rest
-# allowed. ws-egress-vpn, of the guest of WS_PRIVATE_NETWORK, leaves the floors out of its drop.
+# allowed. ws-egress-vpn, of the guest of WS_IKEWARD_VIA_HOST, leaves the floors out of its drop.
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 

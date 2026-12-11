@@ -41,8 +41,8 @@ func guestOut(t *testing.T, host string, guests map[string]string) []string {
 	return chainRules(out, "    chain forward {\n")
 }
 
-// The guest of WS_PRIVATE_NETWORK, by the set vpn4, passes out ikeward0 ahead of the drop. A packet
-// from the bridge to a floor drops, whichever guest is private, and with none. A NIC keeps
+// The guest of WS_IKEWARD_VIA_HOST, by the set vpn4, passes out ikeward0 ahead of the drop. A
+// packet from the bridge to a floor drops, whichever guest is private, and with none. A NIC keeps
 // ws-egress-vpn until state/incus-guests, long after the table reloads.
 func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 	const acceptVPN4 = `oifname "ikeward0" iifname "incusbr0" ip saddr @vpn4 accept`
@@ -54,7 +54,7 @@ func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 	} {
 		guests := map[string]string{}
 		if private != "" {
-			guests[private] = "WS_PRIVATE_NETWORK: true\n"
+			guests[private] = "WS_IKEWARD_VIA_HOST: true\n"
 		}
 		want = append(append([]string{"type filter hook forward priority -300; policy accept;", dockerDrop}, want...),
 			`oifname "ikeward0" drop`)
@@ -80,7 +80,7 @@ func TestTableWithNoPrivateGuestHoldsAnEmptyVPNSet(t *testing.T) {
 	for private, want := range map[string]string{"lab": "elements = { 10.100.0.10 }", "build": "elements = { 10.100.0.11 }", "": ""} {
 		guests := map[string]string{}
 		if private != "" {
-			guests[private] += "WS_PRIVATE_NETWORK: true\n"
+			guests[private] += "WS_IKEWARD_VIA_HOST: true\n"
 		}
 		_, set, _ := strings.Cut(guestOutTable(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", guests), "set vpn4 {\n")
 		set, _, _ = strings.Cut(set, "\n    }\n")

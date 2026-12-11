@@ -110,7 +110,7 @@ username = 'token'
 
 A guest's git reaches the server at `http://127.0.0.1:14380/KEY/`. An empty `WS_GIT_TOKENS`
 removes the file, and a run without the task keeps it. The host pushes the file to the guest of
-`WS_PRIVATE_NETWORK` alone, at the same path, before
+`WS_IKEWARD_VIA_HOST` alone, at the same path, before
 [its setup](../incus/README.md#a-guests-setup). Once the host's file goes, the guest's copy stays,
 and the git proxy answers its routes with 404.
 
