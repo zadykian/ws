@@ -114,9 +114,9 @@ func TestServerPathsAreTheLinks(t *testing.T) {
 // lockEntry is a tool's entry in mise's lock: its version, and the platforms' tables beside it.
 type lockEntry map[string]any
 
-// The lock holds each tool at its version, under the tree's locked = true. A download's entry holds its url
-// and SHA-256 for both platforms; the servers' sums are those ws pinned in Go before mise. The lock
-// holds other roles' tools too, so the sides' TestSideLocksHoldEachPinnedTool counts them.
+// The lock holds each tool at its version, under the tree's locked = true. A download's entry holds
+// its url and SHA-256 for both platforms. The lock holds other roles' tools too, so the sides'
+// TestSideLocksHoldEachPinnedTool counts them.
 func TestDevtoolsLockHoldsEachTool(t *testing.T) {
 	text, err := os.ReadFile("../../guest/mise/mise.guest.lock")
 	if err != nil {
