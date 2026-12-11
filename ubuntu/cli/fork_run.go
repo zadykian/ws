@@ -19,11 +19,9 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "run [--label LABEL] [--dir DIR] [--rm] [-- CMD...]",
 		Short: "run a command in a fork of this guest: the one that holds the label, or a new one",
-		Long: "Makes a fork of this guest for the directory, or takes the one of its forks that holds the label, " +
-			"starts it, and runs CMD there as root, in the directory: a login shell where CMD is missing. A " +
-			"terminal on stdin and stdout gets one pseudo-terminal, else the three streams stay apart. TERM " +
-			"alone of the env passes, and the exit code is CMD's. --rm removes the fork once CMD ends, with " +
-			"no question.",
+		Long: "It runs CMD as root in the directory, in the guest's fork that holds the label, or else in a new " +
+			"one; a login shell runs without CMD. Only TERM passes of the env, and the exit code is CMD's. --rm " +
+			"removes the fork once CMD ends, with no question, whatever it holds.",
 		Args: cobra.ArbitraryArgs,
 		RunE: func(c *cobra.Command, args []string) error {
 			at := dir
@@ -47,8 +45,8 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 		},
 	}
 	c.Flags().SetInterspersed(false)
-	c.Flags().StringVar(&label, "label", "", "the fork's label: the guest's fork that holds it runs CMD, or a new one takes it")
-	c.Flags().StringVar(&dir, "dir", "", "the directory CMD starts in, recorded on the fork: this one where it is empty")
+	c.Flags().StringVar(&label, "label", "", "the label of the fork that runs CMD")
+	c.Flags().StringVar(&dir, "dir", "", "the directory CMD starts in, recorded on the fork")
 	c.Flags().BoolVar(&remove, "rm", false, "remove the fork once CMD ends, whatever it holds")
 	return c
 }
@@ -57,9 +55,8 @@ func forkExec(p enginecli.Env, socket string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "exec NAME [-- CMD...]",
 		Short: "run a command in a fork below this guest, by its name or its label",
-		Long: "Starts the fork where it is stopped, and runs CMD there as root, in root's home: a login shell " +
-			"where CMD is missing. A terminal on stdin and stdout gets one pseudo-terminal, else the three " +
-			"streams stay apart. TERM alone of the env passes, and the exit code is CMD's.",
+		Long: "It starts the fork where stopped, and runs CMD as root in root's home, or a login shell " +
+			"without CMD. Only TERM passes of the env, and the exit code is CMD's.",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// Flags end at NAME, so pflag keeps the -- that follows it as a word of CMD.

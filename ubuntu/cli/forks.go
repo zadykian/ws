@@ -57,10 +57,9 @@ func forksServe(p enginecli.Env, listen daemon.ListenFunc) *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve",
 		Short: "answer the guests' requests of forks, on the socket that each guest's directory holds",
-		Long: "It listens by itself at " + daemon.RootSocket + " for the host's root, and at fork.sock in each " +
-			"guest's directory, " + "which the guest's id alone passes, and it names a caller by that socket. It reads " +
-			"the bounds of WS_FORKS, the counts of WS_FORKS_SEMAPHORES and the instances of Incus at its start, and again at reload, until " +
-			"SIGTERM. Its log goes to stderr, the journal's.",
+		Long: "It listens at " + daemon.RootSocket + " for the host's root, and at fork.sock in each guest's " +
+			"directory, which names its caller. It reads WS_FORKS, WS_FORKS_SEMAPHORES and Incus's instances " +
+			"at its start and at each reload, until SIGTERM.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			svc := daemon.New(p.Machine, listen, forksLimits(p))
@@ -85,8 +84,8 @@ func notifyReady(log func(string)) {
 
 func forksList(socket string) *cobra.Command {
 	return listCmd(socket, "list every fork of every guest: its name, parent, label, state and first directory",
-		"One line a fork, by depth and name, with a dash where a field is empty. The host's root sees each "+
-			"fork, an orphan too, whose parent is gone, where a guest sees its own subtree.")
+		"A dash marks an empty field. The host's root sees each fork, an orphan whose parent is gone too, "+
+			"where a guest sees its own subtree.")
 }
 
 func forksReload(p enginecli.Env, socket string) *cobra.Command {
@@ -94,9 +93,9 @@ func forksReload(p enginecli.Env, socket string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "reload",
 		Short: "read WS_FORKS and WS_FORKS_SEMAPHORES again, and listen for each guest that has a directory",
-		Long: "It asks the running service to read WS_FORKS, WS_FORKS_SEMAPHORES, the bridge and the guests' addresses again, and to listen at fork.sock in the directory " +
-			"of each guest that holds an id and a directory. With --check it changes nothing, and exits 1 where " +
-			"a guest has no listener, a fork's device is out of line, the service does not answer, or it holds other bounds or counts than the file's.",
+		Long: "It asks the running service to read WS_FORKS, WS_FORKS_SEMAPHORES, the bridge and the guests' " +
+			"addresses again, and to listen for each guest that holds an id and a directory. With --check it " +
+			"changes nothing, and exits 1 where the service is out of line with the values or does not answer.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			reply, err := client.Reload(c.Context(), socket, check)
@@ -112,7 +111,7 @@ func forksReload(p enginecli.Env, socket string) *cobra.Command {
 			return nil
 		},
 	}
-	c.Flags().BoolVar(&check, "check", false, "change nothing, and exit 1 where a guest has no listener, a device is out of line or the service differs from the file")
+	c.Flags().BoolVar(&check, "check", false, "change nothing, and exit 1 where the service is out of line")
 	return c
 }
 

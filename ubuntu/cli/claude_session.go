@@ -16,11 +16,9 @@ func claudeSession(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "session [-- ARG...]",
 		Short: "start claude here, or resume this fork's conversation of the directory",
-		Long: "It replaces itself by claude in this directory, with ARG... In a fork whose record holds the " +
-			"directory's conversation it runs `claude --resume ID ARG...`, and else `claude ARG...`; a " +
-			"--resume, -r, --continue, -c or --session-id of yours stands. In a fork it sets REX_AUTOSTART=0 " +
-			"too. On a listed guest it runs claude plain. The pty and the exit code are claude's (" +
-			claudeReadme + "#sessions-in-a-fork).",
+		Long: "In a fork whose record holds this directory's conversation, it runs claude --resume ID ARG..., " +
+			"and else claude ARG... A --resume, -r, --continue, -c or --session-id of yours stands. The exit " +
+			"code is claude's.",
 		Args: cobra.ArbitraryArgs,
 		RunE: func(c *cobra.Command, args []string) error {
 			dir, err := filepath.EvalSymlinks(p.Pwd)

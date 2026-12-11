@@ -29,10 +29,9 @@ func forksStop(p enginecli.Env, socket string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "stop {NAME... | --all} [--force]",
 		Short: "stop forks of any guest, by their names, or every fork that runs",
-		Long: "Stops each fork named, or with --all each fork that runs, the deepest first, as before a " +
-			"host's maintenance. A fork where a command of fork exec or fork run still runs is not stopped: " +
-			"on a terminal ws asks first, and off one it goes on to the next fork, then fails with exit " + strconv.Itoa(wire.ExitRunning) +
-			". --force stops it all the same.",
+		Long: "With --all it stops each fork that runs, the deepest first, as before a host's maintenance. It " +
+			"stops no fork where a command of fork exec or fork run still runs: it asks first on a terminal, and " +
+			"else exits " + strconv.Itoa(wire.ExitRunning) + " after the rest. --force stops it all the same.",
 		Args: func(_ *cobra.Command, args []string) error {
 			if all == (len(args) > 0) {
 				return errors.New("name the forks to stop, or pass --all, and not both")
