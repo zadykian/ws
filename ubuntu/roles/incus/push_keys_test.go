@@ -19,10 +19,10 @@ func keysPush(sum string) (Pushed, *effecttest.Machine) {
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[key(inGuest("lab", SumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
 	return Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600",
-		Optional: true, After: "WS_PRIVATE_DNS: 10.20.0.53\n"}, m
+		Optional: true, After: "WS_IKEWARD_DNS: 10.20.0.53\n"}, m
 }
 
-const withKeys = "WS_PRIVATE_NETWORK: true\nWS_PRIVATE_DNS: 10.20.0.53\n"
+const withKeys = "WS_PRIVATE_NETWORK: true\nWS_IKEWARD_DNS: 10.20.0.53\n"
 
 // The guest's copy is the file with the keys after it, which the guest compares and the push
 // writes whole through incus exec.
@@ -56,7 +56,7 @@ func TestTheVPNsGuestsSetupPushesTheResolver(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"lab": "WS_PRIVATE_DNS: 10.20.0.53\nWS_PRIVATE_DOMAINS: [example.internal]\n", "build": ""}
+	want := map[string]string{"lab": "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n", "build": ""}
 	for _, g := range h.Incus.Guests {
 		for _, s := range SetUp(m, g, release, false, &effecttest.Out{}) {
 			if p, ok := s.(Pushed); ok && p.To == guestValuesPath && p.After != want[g.Name] {
