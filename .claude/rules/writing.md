@@ -25,3 +25,5 @@ its fix aside.
   plan or a container does there where that differs.
 - How a role works goes in its comments, and what it sets up in its README. How to run the
   bootstrap goes in the root README and the runbooks.
+- A command's help is checked as ws builds it: `TestEveryHelpKeepsItsCaps` in `cmd` holds its
+  caps, and `make vale` runs Vale on it.
