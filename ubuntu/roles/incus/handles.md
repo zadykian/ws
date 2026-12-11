@@ -43,7 +43,7 @@ sets it. `guests remove` stops and disables the
 socket before it takes the directory.
 
 The [gitproxy](../gitproxy/README.md#the-sockets) role's `ws-git-proxy@NAME.socket` listens at
-`git-proxy-gh.sock` and `git-proxy-git.sock`. Its unit `state/git-proxy-guests` starts it before
+`git-proxy-gh.sock` and `git-proxy-git.sock`. Its unit `state/gitproxy-guests` starts it before
 `state/incus-guests`, as the agent's, so a guest's setup reaches GitHub through it. `guests remove`
 stops and disables it too.
 

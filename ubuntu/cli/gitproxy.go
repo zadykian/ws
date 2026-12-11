@@ -35,10 +35,10 @@ const (
 	gitProxyAllowVar       = gitproxy.Allow
 )
 
-// newGitProxyCmd returns ws ubuntu host git-proxy: the gitproxy role's commands. listeners gives
+// newGitProxyCmd returns ws ubuntu host gitproxy: the gitproxy role's commands. listeners gives
 // the sockets that systemd passes, by activation's in a real run.
 func newGitProxyCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
-	return enginecli.Group("git-proxy", "the gitproxy role's commands: the guests' way to GitHub, with the host's tokens",
+	return enginecli.Group("gitproxy", "the gitproxy role's commands: the guests' way to GitHub, with the host's tokens",
 		gitProxyGuests(p, u), gitProxyCredentials(p, u), gitProxyServers(p), gitProxyServe(p, listeners))
 }
 
