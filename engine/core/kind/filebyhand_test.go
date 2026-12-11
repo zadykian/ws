@@ -60,7 +60,7 @@ func TestLineAtRefusesAnotherPlace(t *testing.T) {
 // zedSpec is a file of u's that ws writes whole, ours by a JSON comment's mark, with the extra
 // fields.
 func zedSpec(extra string) string {
-	return "[file.z]\npath = \"/home/u/.config/zed/keymap.json\"\nowner = \"u\"\nsource = \"k\"\nours = true\nmark = \"//\"\n" + extra
+	return "[file.z]\npath = \"/home/u/.config/zed/keymap.json\"\nowner = \"u\"\nsource = \"k\"\nours = true\ncomment_sign = \"//\"\n" + extra
 }
 
 // zedKeymap is the file's source, which starts with ws's mark after a JSON comment's sign.
@@ -96,10 +96,10 @@ func TestOursMarkTakesItsSign(t *testing.T) {
 		t.Errorf("plan = %v, want a mark after another sign refused", err)
 	}
 	for spec, want := range map[string]string{
-		"[file.a]\npath = \"/a\"\nsource = \"k\"\nmark = \"//\"\n":                    "mark and keep_foreign go with ours",
-		"[file.a]\npath = \"/a\"\nsource = \"k\"\nkeep_foreign = true\n":              "mark and keep_foreign go with ours",
-		"[file.a]\npath = \"/a\"\nsource = \"k\"\nours = true\nmark = \"// x\"\n":     "is a comment sign, with no white space",
-		"[file.a]\npath = \"/home/u/.x\"\nowner = \"u\"\nline = \"x\"\nours = true\n": "a line takes owner",
+		"[file.a]\npath = \"/a\"\nsource = \"k\"\ncomment_sign = \"//\"\n":                "comment_sign and keep_foreign go with ours",
+		"[file.a]\npath = \"/a\"\nsource = \"k\"\nkeep_foreign = true\n":                  "comment_sign and keep_foreign go with ours",
+		"[file.a]\npath = \"/a\"\nsource = \"k\"\nours = true\ncomment_sign = \"// x\"\n": "takes no white space",
+		"[file.a]\npath = \"/home/u/.x\"\nowner = \"u\"\nline = \"x\"\nours = true\n":     "a line takes owner",
 	} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": spec, "r/k": ""}))
 		if err == nil || !strings.Contains(err.Error(), want) {

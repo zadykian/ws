@@ -43,7 +43,7 @@ type filePart struct {
 	// Has is a command that says whether the file's text, on its standard input, holds Line.
 	Has []string `toml:"has"`
 	// Ours refuses to replace or remove a file there that lacks ws's mark at its top (fileguard.go).
-	// The mark follows the comment sign that fileByHand's Mark gives.
+	// The mark follows the comment sign that fileByHand's CommentSign gives.
 	Ours bool `toml:"ours"`
 	// Backup keeps the old file beside the new one, as PATH.PID.TIME~, where the content changes.
 	Backup bool `toml:"backup"`

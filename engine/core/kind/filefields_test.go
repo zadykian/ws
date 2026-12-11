@@ -33,7 +33,7 @@ var partFields = map[string]struct {
 	"absent_when_empty": {"absent_when_empty = true\n", "service"},
 	"link":              {"link = \"/opt/x\"\n", "link"},
 	"line_at":           {"line_at = \"end\"\n", "line service"},
-	"mark":              {"ours = true\nmark = \"//\"\n", "absent service"},
+	"comment_sign":      {"ours = true\ncomment_sign = \"//\"\n", "absent service"},
 	"keep_foreign":      {"ours = true\nkeep_foreign = true\n", "absent service"},
 	"seed":              {"seed = true\n", "service"},
 }
