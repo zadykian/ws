@@ -1,7 +1,5 @@
 #!/bin/bash
-# A second server, lab, at slot 1. mise bootstrap must give ssh a host of its own for lab, and ws's
-# stays. ws macos servers list must list both.
-# A second bootstrap must call sudo not once, and setup's plan with both servers must exit 0.
+# A second server, lab, beside ws.
 
 set -eo pipefail
 # shellcheck source=.github/client-conf.sh

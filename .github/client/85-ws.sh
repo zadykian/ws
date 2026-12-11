@@ -1,6 +1,5 @@
 #!/bin/bash
-# The build of ws that .tools/install-build put in /usr/local/bin, from this clone, with the Go
-# that .tools/run pins. The binary must run and refuse an unknown command with status 2.
+# The tree's build of ws in /usr/local/bin.
 
 set -eo pipefail
 

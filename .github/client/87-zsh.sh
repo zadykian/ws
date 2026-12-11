@@ -1,7 +1,6 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) wrote macos/roles/zsh/files/zshrc as /etc/ws/zshrc, and added
-# the line that sources it to ~/.zshrc. It cloned oh-my-zsh and its plugins at their pins, which an
-# interactive zsh loads. That zsh prints the resets before each prompt, as prompt below checks.
+# The zshrc and oh-my-zsh that an interactive zsh loads, and the resets it prints before each
+# prompt.
 
 set -eo pipefail
 

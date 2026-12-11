@@ -1,10 +1,5 @@
 #!/bin/bash
-# ws macos servers remove lab drops the second server from the Mac. Its directory, ssh host and
-# known_hosts entry go, and ws's stay. remove runs mise bootstrap, as setup runs it. The bootstrap
-# takes lab's host out of /etc/ws/ssh_config. The runner has no fnox key file, so remove leaves
-# lab's secrets key and deploy key to the user, and asks lab for no hostname. lab holds no keys of
-# ikeward, so remove leaves ikeward alone. remove refuses a name with no file, and the Mac's last
-# server. Then the plan exits 0.
+# The second server's removal: its files and ssh host go, and ws's stay.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

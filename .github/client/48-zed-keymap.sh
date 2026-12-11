@@ -1,9 +1,7 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) wrote Zed's keymap.json as macos/roles/zed/files/keymap.json,
-# whole. A file without ws's mark at its top is left, and its unit's read warns. mise runs that read
-# for its plan and shows none of its warnings, so ws unit read shows it here. The file then goes,
-# and the next bootstrap must write ws's back: a foreign keymap.json left behind would make every
-# later read warn. The plan after it must then exit 0, as a run that changes nothing.
+# A keymap.json without ws's mark at its top is left, and its unit's read warns. mise runs that read
+# for its plan and shows none of its warnings, so ws unit read shows it here. The next bootstrap
+# must write ws's back: a foreign keymap.json left behind would make every later read warn.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

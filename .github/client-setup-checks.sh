@@ -1,9 +1,6 @@
 #!/bin/sh
-# The client job's checks of ws macos cable, which the cable's unit runs. They use the job's
-# server file. case 80 runs it, from the repository's root. By then mise bootstrap
-# has set up the Mac (.github/workflows/ci.yml). As it runs the cable's command, sudo included,
-# and edits the job's server file, it stops without the job's WS_BIN. It puts the file back as it exits,
-# on a signal too. Each failure prints an ::error:: line, and any fails the script at its end.
+# The client job's checks of ws macos cable, on the job's server file, which it puts back as it
+# exits, on a signal too. It runs the cable's command, sudo included, so it stops without WS_BIN.
 
 set -eu
 if [ -z "${WS_BIN-}" ]; then

@@ -1,8 +1,5 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) merged claude's held keys and choices into the user's
-# ~/.claude/settings.json. It ran macos/roles/claude's unit, with no claude on the runner. The file
-# must pass the shared case with the readonly set and hw.ncpu, and hold none of developer's rules.
-# The plans after setup show that a second run changes nothing.
+# claude's held keys and choices, merged into ~/.claude/settings.json with no claude on the runner.
 
 set -eo pipefail
 

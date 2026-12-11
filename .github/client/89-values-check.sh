@@ -1,7 +1,6 @@
 #!/bin/bash
-# The frame's check of the values. A WS_REMOTE_SSH_PORT in the LAN host's file needs a WS_REMOTE.
-# The plan of mise bootstrap must fail and name the key and its file, as ws macos values check does.
-# The key goes with the case, even on a failure, and the plan must pass again.
+# The frame's check of the values must fail the plan of mise bootstrap, and name the key and its
+# file, as ws macos values check does.
 
 set -eo pipefail
 # shellcheck source=.github/client-conf.sh

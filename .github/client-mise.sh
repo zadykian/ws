@@ -1,15 +1,13 @@
 # shellcheck shell=bash
-# The cases of the client job that run mise bootstrap source this file, and never run it. It sets up
-# the Mac as the runbook does, by ws macos setup on the tree in /opt/ws as it stands. Setup installs
-# mise by its SHA-256, writes the miserc and the trust, links the plugin and runs the bootstrap.
-# ws is the build that .tools/install-build put in /usr/local/bin, which the job's step runs.
+# The client cases that run mise bootstrap source this file. It sets up the Mac as the runbook does,
+# by ws macos setup on the tree in /opt/ws as it stands.
 
 # client_trace holds the sudo that counts its calls.
 client_trace=$RUNNER_TEMP/ws-trace
 
-# client_tree puts this commit's tree in /opt/ws, under /opt and /usr/local/share at root's 755, as
-# on a Mac. setup's guard refuses a directory that others may change. It drops the role apps, whose
-# casks each job would download, and desktop's wallpaper, which a runner with no screen cannot read.
+# client_tree puts this commit's tree in /opt/ws, root's as on a Mac, as setup's guard refuses a
+# directory that others may change. It drops the role apps, whose casks each job would download, and
+# desktop's wallpaper, which a runner with no screen cannot read.
 client_tree() {
     sudo mkdir -p /opt /usr/local/share
     sudo chown root:wheel /opt /usr/local/share
