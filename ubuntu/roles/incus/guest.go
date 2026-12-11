@@ -166,8 +166,8 @@ func refuseChangedSlots(held []Instance, guests []values.Guest) error {
 			}
 			have, ok := seedAddress(inst.Config[seedKey])
 			if want := g.RoutedAddress(); ok && have != want {
-				return fmt.Errorf("the guest %s holds %s, not WS_SLOT's %s: set the old WS_SLOT again, "+
-					"or run ws ubuntu host guests remove %s under it",
+				return fmt.Errorf("guest %s holds %s, not WS_SLOT's %s: set the old WS_SLOT, "+
+					"or take the guest out of WS_INCUS_GUESTS, run ws ubuntu host guests remove %s and list it again",
 					g.Name, have, want, g.Name)
 			}
 		}
