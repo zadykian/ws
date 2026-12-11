@@ -16,8 +16,9 @@ The invariants a change to a role keeps, each with its check or its reason. The 
   role: it holds what the roles' tests share. A role's units run in the order of their `after`
   ([The order](../../ubuntu/roles/frame/README.md#the-order)).
 - A role holds its mise files by env: `mise.guest.toml` for every guest, `mise.host.toml` for
-  the host, and under `secrets` alone `mise.secrets.toml`. It holds no plain `mise.toml`, which
-  every env would load ([specs_test.go](../../ubuntu/cli/specs_test.go)).
+  the host, and `mise.secrets.toml` for the env `secrets`, which the host's secrets task adds. It
+  holds no plain `mise.toml`, which every env would load
+  ([specs_test.go](../../ubuntu/cli/specs_test.go)).
 - Each unit of a spec is a line `"ws:KIND/NAME" = "in-sync"` of the mise file of the side that runs
   it, never of `mise.secrets.toml`: `TestSpecsMatchMiseLines` fails on a line missing or extra.
 - A path is one role's: where two roles' mise files declare it, mise keeps the later fragment's by
@@ -38,7 +39,8 @@ The invariants a change to a role keeps, each with its check or its reason. The 
 - A version is pinned in the package of the role that installs it. SigNoz's images are pinned in
   `ubuntu/roles/signoz/casting.yaml`, as its compose files are forged from it.
 - A restart or a reload that a watched change calls for is `resource.Forced`. It runs after a
-  failed change too, as the next run finds the file right and plans none
+  failed change too, as the next run finds the file right and plans none. It waits, owed, where a
+  watched change itself did not apply, such as a file that its check refused
   ([unit.go](../../engine/core/resource/systemd/unit.go)).
 
 ## Runs
