@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/internal/ikewardinstall"
 )
 
-// statusOff is the exit status of ikeward's status where the VPN is off.
 const statusOff = 5
 
 // Switch turns ikeward's VPN on and off, as the user, by sudo.
