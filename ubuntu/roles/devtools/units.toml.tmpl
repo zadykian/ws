@@ -117,8 +117,8 @@ mode = 0o600
 secret = true
 source = "files/gh-hosts.yml"
 
-# A guest holds no file of gh's token. ours stops the run at a file there by hand, so that its
-# value moves into the secrets first.
+# A guest holds no file of gh's token. require_mark stops the run at a file there by hand, so
+# that its value moves into the secrets first.
 [file.devtools-gh-token]
 path = "/etc/ws/gh-token"
 absent = true

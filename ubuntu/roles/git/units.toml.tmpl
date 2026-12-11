@@ -28,8 +28,8 @@ has = ["{{ self }}", "ubuntu", "guest", "git", "included"]
 path = "/root/.ssh/ws-sign"
 absent = true
 
-# The host's git proxy holds git's tokens: a guest holds no file of them. ours stops the run at a
-# file there by hand, so that its value moves into the secrets first.
+# The host's git proxy holds git's tokens: a guest holds no file of them. require_mark stops the
+# run at a file there by hand, so that its value moves into the secrets first.
 [file.git-tokens-gone]
 path = "/etc/ws/git-tokens.toml"
 absent = true

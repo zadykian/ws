@@ -10,8 +10,8 @@ path = "/root/.profile"
 owner = "root"
 line = ". /etc/ws/profile"
 
-# No input fills /etc/ws/env. ours stops the run at a file there by hand, so that its value moves
-# into the secrets first.
+# No input fills /etc/ws/env. require_mark stops the run at a file there by hand, so that its
+# value moves into the secrets first.
 [file.shell-env]
 path = "/etc/ws/env"
 absent = true
