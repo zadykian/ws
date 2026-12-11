@@ -1,5 +1,4 @@
-# tailscale's lines for a host: Tailscale's repository, its package and upgrades, its daemon and its
-# port, then the unit of its spec. A guest runs no tailscaled, so the role has no mise.guest.toml.
+# A guest runs no tailscaled, so the role has no mise.guest.toml.
 
 # Tailscale's repository, as its install page for Ubuntu gives it. mise takes the key only where its
 # primary fingerprint is this one, so that a changed key fails the run rather than being trusted
