@@ -79,9 +79,8 @@ func refusedWhole(err error, user, home string) error {
 		return fmt.Errorf("ssh refuses /etc/ws/ssh_config, which ~/.ssh/config also reads, as %s: "+
 			"remove that Include, and run mise -C /opt/ws/macos bootstrap again", e)
 	case strings.Contains(e, "Bad configuration option"):
-		return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s; "+
-			"its IgnoreUnknown, read first, carries only ~/.ssh/config's own "+
-			"patterns, so one for a file it includes must be there too", e)
+		return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s: "+
+			"put the IgnoreUnknown that a file it includes needs in ~/.ssh/config too", e)
 	}
 	return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s", e)
 }
