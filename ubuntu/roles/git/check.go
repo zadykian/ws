@@ -1,6 +1,5 @@
-// Package git is the git role's procedures, which ws ubuntu guest git runs for the role's units.
-// They are the check, the test of the include, the check of a push, the routes and the clones. See
-// ubuntu/roles/git/README.md.
+// Package git holds the git role's procedures, which ws ubuntu guest git runs for the role's
+// units. See ubuntu/roles/git/README.md.
 package git
 
 import (
@@ -15,8 +14,7 @@ import (
 
 // Check refuses what the role's units would act on: a clone that checkClones refuses, and a servers
 // file that readRoutes refuses. It returns the notes of what in the account's files shadows
-// ws's settings, which name settings and sections, never a value. ws ubuntu guest git check runs
-// it, through the role's guard, before the routes and the clones.
+// ws's settings, which name settings and sections, never a value.
 func Check(ctx context.Context, m effect.Machine, a account.Account, v values.Values) ([]string, error) {
 	if err := checkClones(v.Git.Clones); err != nil {
 		return nil, err
