@@ -28,7 +28,7 @@ func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {
-				return errors.New("servers list lists every server: leave out --server")
+				return errors.New("servers list takes no --server")
 			}
 			dir := values.ServersDir(p.Getenv, p.Pwd)
 			fleet := values.ReadFleet(p.Machine, dir)

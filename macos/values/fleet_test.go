@@ -28,7 +28,7 @@ func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 		}
 	}
 	box, _ := f.Server("box")
-	if want := "WS_SLOT=1 is server lab's slot too"; box.Err == nil || !strings.Contains(box.Err.Error(), want) ||
+	if want := "WS_SLOT=1 is server lab's too"; box.Err == nil || !strings.Contains(box.Err.Error(), want) ||
 		!strings.HasPrefix(box.Err.Error(), box.File+": ") {
 		t.Errorf("box's refusal = %v, want %q in box's file's words", box.Err, want)
 	}

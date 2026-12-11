@@ -43,7 +43,7 @@ func TestValuesCheckRefusesAServerFlag(t *testing.T) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": ""})
 	p.Machine = m
 	status, stdout, stderr := runWs(p, "macos", "--server", "ws", "values", "check")
-	if want := "values check checks every server: leave out --server\n"; status != 1 || stdout != "" || !strings.HasSuffix(stderr, want) {
+	if want := "values check takes no --server\n"; status != 1 || stdout != "" || !strings.HasSuffix(stderr, want) {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, none, an error ending %q", status, stdout, stderr, want)
 	}
 }

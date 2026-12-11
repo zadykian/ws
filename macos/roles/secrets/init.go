@@ -58,8 +58,7 @@ func (i Init) Run(ctx context.Context) error {
 	}
 	for _, tool := range []string{fnoxBin, Plugin} {
 		if _, err := i.M.Stat(tool); err != nil {
-			return fmt.Errorf("no %s: run ws macos setup first, which puts fnox and "+
-				"age-plugin-yubikey in /usr/local/bin", tool)
+			return fmt.Errorf("no %s: run ws macos setup first", tool)
 		}
 	}
 	keyFile, err := KeyFile(i.Getenv)
@@ -199,7 +198,7 @@ func declare(ctx context.Context, c *Clone, inputs, secrets []string) ([]string,
 func (i Init) showBackup(ctx context.Context, backup *age.X25519Identity) error {
 	_, _ = fmt.Fprintf(i.Out, "\nThe backup key opens every value where the Nano is lost. ws prints its secret line "+
 		"this once and writes it nowhere: keep it on paper or in a password manager.\n\n%s\n\n"+
-		"Press Enter once it is kept.\n", backup)
+		"Press Enter once it is kept, to land the change, or Ctrl-C to stop with nothing landed.\n", backup)
 	// The read stays blocked past ctx's end, until the process ends.
 	answered := make(chan error, 1)
 	go func() {
@@ -213,8 +212,8 @@ func (i Init) showBackup(ctx context.Context, backup *age.X25519Identity) error 
 		err = ctx.Err()
 	}
 	if err != nil {
-		return errors.New("init stopped before the push, with no answer that the backup's line is kept: " +
-			"nothing landed, and the next run makes a new backup")
+		return errors.New("init stopped before the backup's line was kept: nothing landed, and the next " +
+			"run makes a new backup")
 	}
 	return nil
 }

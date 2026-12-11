@@ -1,7 +1,5 @@
 package values
 
-import "strings"
-
 // pairs checks the keys that go together, as Parse read them, and returns the first refusal. Each
 // key passed its own check, so that a network and an address parse.
 func pairs(c Conf) []Error {
@@ -14,8 +12,7 @@ func pairs(c Conf) []Error {
 		return refuse("WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_SSH_PORT")
 	}
 	if away := foreign(c); len(away) > 0 {
-		return refuse("WS_TARGET=" + c.Target + " has another target's key: " +
-			strings.Join(away, " ") + " (macos/values/README.md)")
+		return refuse("WS_TARGET=" + c.Target + " takes no " + List(away) + ": drop them")
 	}
 	return ikewardPairs(c)
 }

@@ -19,8 +19,7 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) {
 		p, mac := removeSecretsFixture(heldBy(labRecipient))
 		mac.Results[removeHostnameLine] = res
 		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
-		want := "removed lab\nBy hand: ssh gave no hostname of lab, as it is down or known_hosts holds no key of " +
-			"it: where add ran for it, drop the secrets key and deploy key of its hostname from the secrets' " +
+		want := "removed lab\nBy hand: ssh gave no hostname of lab: where add ran for it, drop the secrets key and deploy key of its hostname from the secrets' " +
 			"recipients and deploy keys\n"
 		if status != 0 || stdout != want {
 			t.Errorf("%+v: status = %d, stdout = %q, stderr = %q; want 0 and %q", res, status, stdout, stderr, want)

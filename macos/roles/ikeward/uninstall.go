@@ -25,8 +25,7 @@ func (s Switch) Uninstall(ctx context.Context, again string) error {
 		return err
 	}
 	if !left {
-		_, err := fmt.Fprintf(s.Out, "ikeward holds no profile, as %s and %s are missing: uninstall changes nothing\n",
-			ConfDir, RecordsDir)
+		_, err := fmt.Fprintln(s.Out, "ikeward holds no profile: uninstall changes nothing")
 		return err
 	}
 	if err := s.off(ctx, again); err != nil {

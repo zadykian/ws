@@ -42,7 +42,7 @@ func newClaudeCmd(p enginecli.Env) *cobra.Command {
 func claudeHome(p enginecli.Env) (string, error) {
 	home := p.Getenv("HOME")
 	if home == "" {
-		return "", errors.New("HOME is not set: claude's settings have no place")
+		return "", errors.New("HOME is not set")
 	}
 	return home, nil
 }

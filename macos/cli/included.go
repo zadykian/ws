@@ -22,8 +22,8 @@ func newSSHIncludedCmd() *cobra.Command {
 		func(_ *cobra.Command, text []byte) (bool, error) {
 			place, line := sshcfg.IncludeAt(string(text), sshcfg.File)
 			if place == sshcfg.Below {
-				return false, fmt.Errorf("line %d of ~/.ssh/config is the Include of %s, below other settings, "+
-					"which ssh would take first: move it to the top", line, sshcfg.File)
+				return false, fmt.Errorf("line %d of ~/.ssh/config, the Include of %s, comes below other settings: "+
+					"move it to the top", line, sshcfg.File)
 			}
 			return place == sshcfg.First, nil
 		})

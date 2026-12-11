@@ -184,6 +184,6 @@ logged
 # A router outside the cable's /30, an uplink's, stops ws macos cable before any -setmanual.
 printf '%s\n' 'DHCP Configuration' 'IP address: 192.0.2.10' 'Router: 192.0.2.1' \
     >"$tmp/info-ws_stand_in_no_op"
-stops 'ws macos cable: networksetup -getinfo "ws stand-in no-op" shows Router: 192.0.2.1, so the'
+stops "ws macos cable: networksetup -getinfo \"ws stand-in no-op\" shows Router: 192.0.2.1, another network's"
 logged
 exit "$fail"

@@ -66,7 +66,7 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 // runSecretsAdd adds the host key of the server called name to the secrets, and runs them there.
 func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address string, port int) error {
 	if p.Euid == 0 {
-		return errors.New("run it as yourself, not root: the Nano, fnox's key file and gh's login are yours")
+		return errors.New("run it as yourself, not root")
 	}
 	if server != "" {
 		return errors.New("add takes the server's name alone")
@@ -84,8 +84,7 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 		return err
 	}
 	if _, err := p.Machine.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("no fnox key file %s: run ws macos secrets init first, which keeps the Nano's "+
-			"stub there", keyFile)
+		return fmt.Errorf("no fnox key file %s: run ws macos secrets init first", keyFile)
 	} else if err != nil {
 		return fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
 	}
@@ -171,7 +170,7 @@ func addFlags(name, address string, port int) []string {
 func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	ctx, m, home, name := c.Context(), p.Machine, p.Getenv("HOME"), r.name
 	if home == "" {
-		return errors.New("HOME is not set: known_hosts has no place")
+		return errors.New("HOME is not set")
 	}
 	if key, err := secrets.HostKey(ctx, m, home, name); err != nil || key != "" {
 		return err
@@ -190,6 +189,7 @@ func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	}
 	q := fmt.Sprintf("%s holds no host key of %s. The server at %s:%d offers the key\n\n    %s\n\n"+
 		"At the server's console, ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub prints its own.\n"+
+		"yes records the key, and any other answer changes nothing.\n"+
 		"Does the console print the same fingerprint?", secrets.KnownHosts(home), name, host, port, fingerprint)
 	what := "the host key of " + name
 	if err := ask(ctx, c, p.Console.IsTerminal(), q, what, what+" is not the console's"); err != nil {
@@ -269,8 +269,8 @@ func hostnameOf(ctx context.Context, m effect.Machine, r reach) (string, error) 
 	name := r.name
 	out, err := m.Run(ctx, "ssh", r.command("hostname")...)
 	if err != nil {
-		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: where ssh names another host key, as "+
-			"after a rebuild, drop the old one by ssh-keygen -R %s, then run add again", name, err, r.ssh)
+		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: where ssh refuses a changed host key, "+
+			"run ssh-keygen -R %s, then add again", name, err, r.ssh)
 	}
 	hostname := strings.TrimSpace(string(out))
 	if err := secrets.CheckHostname(hostname); err != nil {
