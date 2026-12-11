@@ -43,9 +43,8 @@ func pure() template.FuncMap {
 	}
 }
 
-// facts returns pure's funcs and those that read the machine. A template fills with them as its
-// unit plans, when an account or a file that an earlier unit makes is there. A new func is a key
-// here.
+// facts returns pure's funcs and those that read the machine, for a template that fills as its
+// unit plans, after the units before it ran. A new func is a key here.
 func facts(ctx context.Context, e Env) template.FuncMap {
 	fm := pure()
 	// envvar reads the run's input of a variable, or else the variable in an env file that root
@@ -130,7 +129,8 @@ func memMiB(m effect.Machine) (int, error) {
 	return 0, errors.New("/proc/meminfo has no MemTotal")
 }
 
-// cpus counts the lines of /proc/cpuinfo that start a processor, as amd64 and arm64 both write them.
+// cpus counts the lines of /proc/cpuinfo that start a processor, as amd64 and arm64 both write
+// them.
 func cpus(m effect.Machine) (int, error) {
 	data, err := m.ReadFile("/proc/cpuinfo")
 	if err != nil {
@@ -168,8 +168,7 @@ func fsBytes(ctx context.Context, m effect.Machine, paths []string) (int, error)
 	return 0, fmt.Errorf("none of %q exists", paths)
 }
 
-// rootFile reads path as root, for a file in a directory that root alone may read. Its text,
-// trimmed of white space, goes into a template, and a missing file gives "".
+// rootFile reads path as root, trimmed of white space, or "" where the file is missing.
 func rootFile(m effect.Machine, path string) (string, error) {
 	text, err := m.ReadRootFile(path)
 	if errors.Is(err, fs.ErrNotExist) {

@@ -16,21 +16,28 @@ import (
 )
 
 // guardSpec is a unit of the kind guard: a check that plans nothing. It fails where a unit after it
-// would lock the machine out, or would act on what a role refuses. It takes LoginKey with Home, and
-// Fingerprint with its Hint where one key alone may log in, or Command.
+// would lock the machine out, or would act on what a role refuses. A unit that would close a login
+// waits on it by its after.
 type guardSpec struct {
 	base
 	// LoginKey is a user who must hold a key that sshd takes, in Home/.ssh/authorized_keys, before
-	// SSH by key alone.
+	// SSH by key alone. A key behind a command= option does not count, as cloud-init's lines for
+	// root. It goes with home, and takes no command.
 	LoginKey string `toml:"login_key"`
-	Home     string `toml:"home"`
+	// Home is LoginKey's home, a clean absolute path below /, read through no link. The plan fails
+	// on every machine where the system gives the user another home, as the file kind writes below
+	// that one.
+	Home string `toml:"home"`
 	// Fingerprint is the one key that may let a login in, by its SHA-256 as ssh-keygen -l prints
-	// it. Set and empty, it fails the plan, as a value left unset keeps no key. Hint ends its
-	// refusals.
+	// it. Set and empty, it fails the plan, as a value left unset keeps no key. So does a line that
+	// it cannot read. It goes with login_key.
 	Fingerprint *string `toml:"fingerprint"`
-	Hint        string  `toml:"hint"`
+	// Hint ends the refusals of Fingerprint. It goes with fingerprint.
+	Hint string `toml:"hint"`
 	// Command is a role's own check, run as root on every machine, containers too: an argv whose
-	// program is an absolute path. Its exit 0 passes, and any other fails the plan.
+	// program is an absolute path. Exit 0 passes and says each line of its output once a run; any
+	// other fails the plan with its error and output. One of self gets the variables that the side
+	// hides. It takes no login_key or home.
 	Command []string `toml:"command"`
 }
 
@@ -79,8 +86,7 @@ func InContainer(m effect.Machine) bool {
 // TPMDevice is the kernel's resource manager of the TPM, which many processes share at once.
 const TPMDevice = "/dev/tpmrm0"
 
-// HasTPM reports whether the machine has a TPM 2.0 that its processes may share: the device of
-// the kernel's resource manager is there.
+// HasTPM reports whether the machine has a TPM 2.0 that its processes may share.
 func HasTPM(m effect.Machine) bool {
 	_, err := m.Stat(TPMDevice)
 	return err == nil
@@ -90,7 +96,8 @@ func HasTPM(m effect.Machine) bool {
 var fingerprintForm = regexp.MustCompile(`^SHA256:[A-Za-z0-9+/]{43}$`)
 
 // keyCheck fails where SSH by key alone would let the user in by no key, or, with print, by a key
-// of another fingerprint. With passwords off, sshd takes only the keys in the user's authorized_keys.
+// of another fingerprint. With passwords off, sshd takes only the keys in the user's
+// authorized_keys.
 type keyCheck struct {
 	m     effect.Machine
 	sys   System
@@ -99,12 +106,10 @@ type keyCheck struct {
 	hint  string
 }
 
-// Plan fails where the home is not the user's in the system's accounts, on every machine. sshd reads
-// the keys there, and the units of the user's files write there. It fails where authorized_keys, or
-// a directory above it, is a link: the user owns the home and root reads the file. It also fails
-// where the file is missing, holds no key that lets a login in, or is one sshd won't use, on every
-// machine. A key behind a forced command does not count. With print, it fails where print is empty,
-// a key that lets a login in has another fingerprint, or a line holds no key it can read.
+// Plan fails, on every machine, where the home is not the user's in the system's accounts. sshd
+// reads the keys there, and the units of the user's files write there. It fails where
+// authorized_keys, or a directory above it, is a link, as the user owns the home and root reads
+// the file.
 func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	home, err := k.sys.home(ctx, k.m, k.user.Name)
 	if err != nil {

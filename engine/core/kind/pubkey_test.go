@@ -10,7 +10,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// renderPub renders ssh_pub of user and path on m.
 func renderPub(t *testing.T, m *effecttest.Machine, user, path string) (string, error) {
 	dir := fstest.MapFS{"t.tmpl": {Data: []byte(`{{ ssh_pub "` + user + `" "` + path + `" }}`)}}
 	got, err := render(t.Context(), Env{M: m}, dir, "t.tmpl")

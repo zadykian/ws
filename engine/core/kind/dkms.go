@@ -30,21 +30,29 @@ type dkmsSpec struct {
 	base
 	// Module is DKMS's name of the source, as its dkms.conf gives it.
 	Module string `toml:"module"`
-	// Version is DKMS's version of the pin. The source unpacks as /usr/src/MODULE-VERSION.
+	// Version is DKMS's version of the pin. The source unpacks whole as /usr/src/MODULE-VERSION,
+	// so a new version is a new tree.
 	Version string `toml:"version"`
-	URL     string `toml:"url"`
-	SHA256  string `toml:"sha256"`
+	// URL is the source tarball's https URL.
+	URL string `toml:"url"`
+	// SHA256 is the tarball's SHA-256 in lowercase hex. The tarball waits in the cache, checked
+	// against it.
+	SHA256 string `toml:"sha256"`
 	// Strip drops that many leading parts of each name as the tarball unpacks, as a host's tarball
-	// of a commit holds one directory.
+	// of a commit holds one directory. It takes 0 or more.
 	Strip int `toml:"strip"`
 	// Conf is a source of the spec's own, written as the tree's dkms.conf with {version} standing
-	// for Version, so that the pin is one place. A tree whose own dkms.conf fits needs none.
+	// for Version, so that the pin is in one place. A tree whose own dkms.conf fits needs none.
 	Conf string `toml:"conf"`
-	// Load is the module that loads once DKMS has built it.
+	// Load is the module that modprobe loads once DKMS has built it. With Secure Boot on, the
+	// kernel refuses it until DKMS's key is enrolled at the console. The run says so and goes on,
+	// and no run tries again until the next reboot.
 	Load string `toml:"load"`
-	// Unload are the modules unloaded first, as another driver of the same device.
+	// Unload are the modules that the kernel holds, unloaded before Load, as another driver of the
+	// same device. It goes with load.
 	Unload []string `toml:"unload"`
-	// Hint follows the line that says the kernel refused Load: what to do, and what holds until then.
+	// Hint follows the line that says the kernel refused Load: what to do, and what holds until
+	// then. It goes with load.
 	Hint string `toml:"hint"`
 }
 
