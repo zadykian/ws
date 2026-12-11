@@ -42,6 +42,9 @@ const (
 // newlines. The secrets role seals it as GitHubAppKey.
 const AppKeyVar = "WS_GITHUB_APP_PRIVATE_KEY"
 
+// ReviewAppKeyVar is the host's secret input that holds the reviewer App's private key, whole.
+const ReviewAppKeyVar = "WS_GITHUB_REVIEW_APP_PRIVATE_KEY"
+
 // Allow is the variable of the private guest's drop-in that names the ranges its git proxy dials
 // though private: the VPN's floors.
 const Allow = "WS_GIT_PROXY_ALLOW"
