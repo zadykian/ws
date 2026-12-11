@@ -10,7 +10,7 @@ import (
 )
 
 // Type is a frame's first byte. The core types are 0x00 to 0x0f. 0x10 to 0x1f are the exec's
-// streams and 0x20 to 0x2f the semaphores', each range in a file of its own.
+// streams and 0x20 to 0x2f the semaphores'.
 type Type uint8
 
 // The core frames. A call is one connection: a Request, then any Note, then one Reply or one Fail.
