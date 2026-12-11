@@ -41,7 +41,6 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	return units
 }
 
-// exitOne is the error of a command that exits 1.
 func exitOne() error {
 	return exec.Command("sh", "-c", "exit 1").Run()
 }
