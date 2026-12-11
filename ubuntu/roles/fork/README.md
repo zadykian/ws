@@ -52,6 +52,23 @@ stopped forks below the caller.
 Semaphores are opt-in: ws takes and enforces none. A count holds no weight, as each caller would
 guess its own.
 
+### Review rounds
+
+A guest that takes `WS_REVIEW` in its own `values.yml` is the reviewer guest, and the service runs
+the rounds of [R] in its forks ([review](../review/README.md)). Any other guest or fork asks for
+one by the operation `review` with `OWNER/REPO#N`:
+
+1. The service refuses a pull request that does not read (64), and a host with no reviewer or
+   no claude token (69). It refuses the host's root, the reviewer and its forks (77).
+2. A round waits in line for one of `WS_REVIEW`'s `parallel` places.
+3. It runs `ws ubuntu guest review run OWNER/REPO#N` in the pull request's fork of the reviewer,
+   labelled `r-REPO-N-HASH`, made where missing.
+4. The reply holds the command's exit code and its output, cut at 512 KiB. Its standard error
+   comes as notes.
+
+A pull request runs one round at a time. The calls that come while one runs join one round that
+waits for it, which answers at once where the first posted a review at the same head.
+
 ### The host's maintenance
 
 Run `ws ubuntu host forks stop --all` before the host's maintenance. It stops every fork that
@@ -123,6 +140,13 @@ does. So `main` reads `/forks/main-3` and `/forks/main-3-1`.
   starts. A push that fails leaves the fork its old `ws`, and the journal names the step.
 - The host and its guests run one build: the service's protocol holds no promise across versions.
 
+### The claude token
+
+The rounds run claude by the token of `claude setup-token`, the host's input
+`WS_REVIEW_CLAUDE_TOKEN`, which the secrets role seals. The service decrypts it at each round, so
+a new token needs no restart, which would cut every guest's streams. It reaches the fork command
+on its standard input alone, and no file of a guest holds it.
+
 ### The service
 
 - A restart of the service cuts each connection, and a client dials once.
@@ -131,6 +155,8 @@ does. So `main` reads `/forks/main-3` and `/forks/main-3-1`.
 - A semaphore is not reentrant: a holder of a name of count 1 that asks for it again waits on
   itself.
 - Where a guest's `fork` device is gone, `fork` says so, and the host's next setup restores it.
+- A review round runs past its client: one that leaves ends its call alone. A restart of the
+  service ends the round, and the next call runs it again.
 
 ## See also
 

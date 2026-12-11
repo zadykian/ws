@@ -10,6 +10,9 @@ const (
 	ExitUsage = 64
 	// ExitNoInput is the exit code of a name that the caller may not reach.
 	ExitNoInput = 66
+	// ExitUnavailable is the exit code of a review that the host takes none of: no guest takes
+	// WS_REVIEW, or the host holds no claude token.
+	ExitUnavailable = 69
 	// ExitSoftware is the exit code of a fault in the service or its operation.
 	ExitSoftware = 70
 	// ExitTempFail is the exit code of a create or a start that a limit refuses for now.
