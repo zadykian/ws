@@ -70,7 +70,7 @@ func TestSemRunRunsAfterGrantAndExitsWithItsCode(t *testing.T) {
 	}
 }
 
-// A name that WS_SEMAPHORES lacks fails with its exit code, and the command never runs.
+// A name that WS_FORKS_SEMAPHORES lacks fails with its exit code, and the command never runs.
 func TestSemRunUnknownRunsNothing(t *testing.T) {
 	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		wiretest.Fail(conn, wire.Fail{Code: "sem-unknown", Message: "no such semaphore", Exit: 70})

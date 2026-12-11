@@ -12,9 +12,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// Semaphores are the counts of WS_SEMAPHORES, with each name's holders and its line of waiters,
-// for every caller of the host. A slot goes to the first in line, and a caller that holds a name
-// and asks again waits behind itself.
+// Semaphores are the counts of WS_FORKS_SEMAPHORES, with each name's holders and its line of
+// waiters, for every caller of the host. A slot goes to the first in line, and a caller that holds
+// a name and asks again waits behind itself.
 type Semaphores struct {
 	Now func() time.Time
 
@@ -50,15 +50,15 @@ func newSemaphores(now func() time.Time) *Semaphores {
 	return &Semaphores{Now: now, byName: map[string]*semaphore{}}
 }
 
-// errSemUnknown is the fail of a name that WS_SEMAPHORES lacks: the command does not run, so that a
-// name mistyped never runs past every count.
+// errSemUnknown is the fail of a name that WS_FORKS_SEMAPHORES lacks: the command does not run, so
+// that a name mistyped never runs past every count.
 func errSemUnknown(name string) error {
-	return fail("sem-unknown", wire.ExitSoftware, "WS_SEMAPHORES names no semaphore %q, so the command did not run", name)
+	return fail("sem-unknown", wire.ExitSoftware, "WS_FORKS_SEMAPHORES names no semaphore %q, so the command did not run", name)
 }
 
-// SetCounts takes the counts of a read of WS_SEMAPHORES, for the leases taken after it. A lowered
-// count keeps its holders and grants no slot until they fall below it. A name that counts lacks
-// keeps its holders, and its waiters fail as for a name unknown.
+// SetCounts takes the counts of a read of WS_FORKS_SEMAPHORES, for the leases taken after it. A
+// lowered count keeps its holders and grants no slot until they fall below it. A name that counts
+// lacks keeps its holders, and its waiters fail as for a name unknown.
 func (s *Semaphores) SetCounts(counts map[string]int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -153,8 +153,8 @@ func (l *Lease) Release() {
 	sem.wake()
 }
 
-// List returns each name of WS_SEMAPHORES, by name, with its holders and its waiters. A name that a
-// reload dropped is no longer listed, though its holders run on.
+// List returns each name of WS_FORKS_SEMAPHORES, by name, with its holders and its waiters. A name
+// that a reload dropped is no longer listed, though its holders run on.
 func (s *Semaphores) List() []wire.Semaphore {
 	s.mu.Lock()
 	defer s.mu.Unlock()
