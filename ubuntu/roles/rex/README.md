@@ -76,7 +76,7 @@ On a listed guest, `claude --continue` takes a conversation up again.
 A fork clones root's Rex units, so each would start a server of its own that no app shows.
 `file/rex-fork-socket` and `file/rex-fork-service` write `ws-fork.conf` into the `.d` directories
 of root's two units, after the server's install. It holds `ConditionPathExists=!/etc/ws/fork`,
-[the fork's mark](../fork/lifecycle.md#the-mark), so root's systemd skips both units in a fork
+[the fork's mark](../fork/README.md#the-mark), so root's systemd skips both units in a fork
 alone. A skipped unit is inactive, with no failed state, and `rex.socket`, the one unit that
 install enables, still says `enabled`. A guest holds no mark, so it reads the drop-ins at its next
 start and runs its server as before.
@@ -122,7 +122,7 @@ The module keeps the label of its latest press and has two actions:
   holds work ([The guard](../fork/README.md#the-guard)): `fork remove` exits 3, and the fork stays,
   stopped by the idle sweep. It reads the repository of the start directory alone. A pane closed
   before claude ends hangs up its shell, which never runs the removal. The idle sweep stops the
-  fork, or removes a clean one that holds no fork ([Idle forks](../fork/lifecycle.md#idle-forks)).
+  fork, or removes a clean one that holds no fork ([Idle forks](../fork/README.md#idle-forks)).
 - Where `fork` fails, as at a cap or with no fork service, it prints why in the pane, and claude
   never ran. The pane stays a shell. A plain session stays in the guest.
 - `ws_reenter_forks`, "Re-enter the forked sessions", by `rex do ws_reenter_forks` in a guest's

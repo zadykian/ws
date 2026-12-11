@@ -43,7 +43,7 @@ _Avoid_: alias, tag
 **Fork mark**:
 The file `/etc/ws/fork` that a fork's create leaves in the fork: its own name. A listed guest
 holds none, so a guest's roles tell a fork by it
-([fork](ubuntu/roles/fork/lifecycle.md#the-mark)).
+([fork](ubuntu/roles/fork/README.md#the-mark)).
 _Avoid_: flag, marker
 
 **Forked session**:
@@ -60,7 +60,7 @@ _Avoid_: lock, dirty
 **Idle**:
 A running fork where no command of `fork exec` or `fork run` has run for `WS_FORKS` idle, a
 detached one included. The service then stops it, or removes it where clean and holding no
-fork ([Idle forks](ubuntu/roles/fork/lifecycle.md#idle-forks)).
+fork ([Idle forks](ubuntu/roles/fork/README.md#idle-forks)).
 _Avoid_: inactive, unused
 
 **Semaphore**:
