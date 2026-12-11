@@ -1,196 +1,96 @@
 # fresh
 
-The `fresh` role sets up the Fresh editor from `mise bootstrap`. Its `mise.guest.toml` writes a
-wrapper that has Fresh load the user's config alone. Its `units.toml.tmpl` holds the units: the
-`.deb` of a pinned release, and the config and the theme of root. Fresh runs in a terminal, and its
-config is a plain file.
+The `fresh` role sets up the Fresh editor for root on every guest: a pinned release, its config
+with the language servers and Zed's keys, and Zed's theme. Fresh runs in a terminal, so it serves
+where Zed cannot reach, as from an iPad.
 
-## The install
+## Use
 
-- The unit `deb/fresh` plans from the pin in `units.toml.tmpl`: a version and, for amd64 and arm64,
-  a SHA-256. Where `dpkg-query` lists another version, it fetches `fresh-editor_VERSION_ARCH.deb`
-  from the project's GitHub release into `/var/cache/ws/` and checks the file against the SHA-256.
-  Before dpkg reads it, it checks the file's own name and version against the pin. It removes the
-  file once the package installs. A dry run on a new machine shows the install.
-- Where `dpkg-query` lists the pinned version as installed, the unit only removes a leftover file.
-  A second run changes nothing.
-- Any other architecture fails the unit.
-- The wrapper lands at `/usr/local/bin/fresh` after mise's packages and before the units, so on a
-  first run before the `.deb`. It runs nothing before a call, which does no harm.
+### Trust each project
 
-The release's `.deb` needs `libc6` 2.30 and `libgcc-s1` 4.2 alone. So it installs on a guest of
-any host, bare metal or a cloud VM. The testing `.deb` lacks the grammars
-for JS, TS and Templ, and needs `libc6` 2.39.
+Fresh opens a folder with a project marker as Restricted, with every server off.
 
-The role needs no other role and no secret.
+1. Open the repository in Fresh.
+2. Press T, then Enter. Fresh keeps the answer for the repository.
 
-## The config
+No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
 
-The unit `file/fresh-config` writes `~/.config/fresh/config.json` for root, from the plain file
-`files/config.json`, which names the language servers by their paths under `/root`. A
-run replaces a change made to it by hand and keeps the old file beside the new one, as
-[zed](../zed/README.md) does for its settings.
-`gotest` holds the file to checks in `ubuntu/roles/fresh`: a config that does not parse makes
-Fresh load its defaults and exit 0.
+### A new version
 
-- Updates, telemetry and the session daemon are off: `check_for_updates`, `self_update` and
-  `auto_attach` are false. Fresh reads a missing key as its default, so the file writes each.
-- The ruler, visible whitespace and auto-save match Zed's
-  `macos/roles/zed/files/global_settings.json`, and a test holds them equal.
-- A `//` comment in the file gives the reason for a quirk, and a block at its end lists the
-  keys left out. Fresh skips the comments.
-- The file starts with a comment that says ws wrote it. Fresh reads JSONC.
-- `~/.config/fresh` stays the user's, as Fresh writes `tsconfig.json` and `types/` there.
-- The unit fails where `~/.config`, the directory or `config.json` is a link. The user owns
-  `~/.config`, and a link would send ws's root to whatever it names.
-
-## The servers
-
-`lsp` in `config.json` names the language servers, each by the
-path that `devtools.ServerPaths` gives it for the user's home.
-
-- Fresh takes a list of servers for a language, so dockerfile has two.
-- Each entry starts at once (`auto_start`), with its arguments and options, set in the file.
-- Fresh has no docker-compose language. ws adds one on the yaml grammar for `compose.yaml`,
-  `compose.yml`, `docker-compose.yaml`, `docker-compose.yml` and the globs of the file. The server
-  sees a compose file by Fresh's key, the extension, mapped to `dockercompose`.
-- Ansible has no entry: no pattern tells a playbook from YAML, and `.yml` playbooks stay YAML.
-- Fresh's csharp plugin answers Roslyn's restore request for csharp-ls alone. Roslyn starts and
-  initialises, but project load and navigation are unverified.
-
-The role needs no server installed to succeed, as it only names paths. The `devtools` role
-installs them, so a machine wanting both holds both roles.
-
-## Trust each project
-
-Fresh opens a folder with a project marker as Restricted, with every server off. Press T, then
-Enter, once per repository. Fresh stores the answer in
-`~/.local/share/fresh/workspaces/PATH/trust.json`, and a linked worktree inherits it. No key sets
-it, so ws cannot. A folder with no marker is trusted at once.
-
-## A new version
-
-1. Change `version`, the tag in `url` and both sums in `units.toml.tmpl`. Check the `.deb`'s `Depends`.
+1. Change `version`, the tag in `url` and both sums in `units.toml.tmpl`. Check the `.deb`'s
+   `Depends`.
 2. From the tag's source, take every name of `define_action_str_mapping!` in
    `crates/fresh-editor/src/input/keybindings.rs`, and the handler names of `registerCommand` at
    the top level of `plugins/`, leaving out `plugins/examples`.
-3. Write them to `ubuntu/roles/fresh/files/actions.txt`, under its first line with the new
-   version. `TestTheActionListNamesThePinnedVersion` fails until then, and
-   `TestEveryBindingNamesAnActionOfFresh` names any target that is gone.
-4. Leave out `unbind`, a config word, and the plugin commands made at run time: 65 of those in
-   0.5.7.
+3. Write them to `files/actions.txt`, under its first line with the new version. Leave out
+   `unbind`, a config word, and the plugin commands made at run time.
+4. Run `go test ./ubuntu/roles/fresh/`, which fails until the list names the version, and names
+   any binding whose action is gone.
 
-A name with no action loads with no error, so the list is the only check of a target.
+A name with no action loads with no error, so the list is the only check of a binding.
 
-## The theme
+## Limits
 
-The unit `file/fresh-theme` writes `~/.config/fresh/themes/jetbrains-dark.json`, and `config.json`
-names it by its `name`, `JetBrains Dark`, which Zed's `theme.dark` names too. The values are Zed's,
-from `artemevsevev/zed-theme-jetbrains` at `4385ff2c112e693716badf22e8fb348bede26f93`, Apache-2.0,
-by Artem Evsevev. Only the dark theme is used.
+### The wrapper
 
-Rules a change keeps:
+`fresh` on the `PATH` is ws's wrapper, which has Fresh load the user's config alone. Without it, a
+project's own config would merge over the user's, and a cloned repository could name a language
+server's command. So a project's own config never applies, and `/usr/bin/fresh` run directly
+skips this guard.
 
-- The file is strict JSON with no header. A comment makes Fresh fall back to its default theme.
-- Colours are `[r, g, b]` alone. A hex string renders white with no error.
-- No alpha. Two search colours are blended on #1e1f22.
+### The config
 
-Limits:
+- A run replaces a change made by hand to the config, and keeps the old file beside the new one.
+- A config that does not parse makes Fresh load its defaults, with updates and telemetry on. The
+  role's tests hold the file to its rules.
+- The run fails where `~/.config`, Fresh's directory or its config is a link, as the user owns
+  them.
+- Ansible has no server: no pattern tells a playbook from YAML, so `.yml` playbooks stay YAML.
+- Roslyn starts, but its project load and navigation in Fresh are unproven.
+- Fresh lacks a debugger, a git panel and a task runner.
 
-- Eleven syntax colours serve fourteen categories, with `syntax.constant` at #2aacb8.
-- Property, attribute, doc comment, tag, `type.builtin` and the active line number have no place.
-- `rainbow_brackets` is off, as the theme has no place for those colours. `after_eof_bg` is named,
-  and the ruler is #393b40.
+### The keys
 
-## The wrapper
+The config's map holds the Alt and F keys that Zed has too. Every Ctrl key is Fresh's default,
+and no binding is a Cmd key's, as Termius keeps Cmd for itself. A comment beside a
+binding gives the reason for its quirk, and the block at the file's end the reason for each key
+left out.
 
-`mise.guest.toml` writes `/usr/local/bin/fresh`, mode 0755, from `files/fresh`. It comes before the
-`.deb`'s `/usr/bin/fresh` on every `PATH` of Ubuntu's.
+- With focus in the explorer or a panel, Fresh passes on only its UI actions, so the map's other
+  keys do nothing there.
+- An Alt or F key with no action of Fresh's keeps Fresh's default, such as alt+f in the editor.
+- The shell keys are `noop` in Fresh's terminal, so the shell gets them. Leave the terminal by
+  ctrl+space, ctrl+], F9 or alt+o.
+- Fresh asks the terminal for kitty's keys, so that a Shift+Ctrl key keeps its Shift.
+  [The trial in Rex's pane](../../../macos/checks/README.md#the-trial-in-rexs-pane) checks that they
+  reach it.
 
-It passes `--config "$HOME/.config/fresh/config.json"` ahead of the arguments where that file
-exists, and ends in `exec /usr/bin/fresh "$@"`. Fresh then reads the user's config alone. Without
-it, a project's `.fresh/config.json` merges over it, or a legacy `config.json` in the working
-directory. A cloned repository could name a language server's command. A `config.json` that does
-not parse drops the user's config for Fresh's defaults, with updates and telemetry on. The cost is
-that a project's own config no longer applies, and `/usr/bin/fresh` run directly skips the wrapper
-and this protection.
+### The theme
 
-## The keys
+The theme is JetBrains Dark, as Zed's `theme.dark`. Its values are Zed's, from
+`artemevsevev/zed-theme-jetbrains` at `4385ff2c112e693716badf22e8fb348bede26f93`, Apache-2.0, by
+Artem Evsevev. Fresh renders it with fewer colours than Zed's:
 
-The file `config.json` is the source of the keys, in the map `ws`, which inherits
-`default` ([the config](#the-config)). A `//` comment gives the reason for a quirk beside its
-binding. The block at the file's end gives the reason for each key left out, such as an action
-that Fresh lacks. Tests hold the file to its rules.
+- Eleven syntax colours serve fourteen categories. Property, attribute, doc comment, tag,
+  `type.builtin` and the active line number have no colour of their own.
+- `rainbow_brackets` is off, as the theme has no colours for it.
 
-- The map holds the Alt and F keys that Zed has too, and four guards in the terminal
-  ([The shell keys](#the-shell-keys)).
-- Every Ctrl key is Fresh's default, and no binding is a Cmd key's: Termius keeps Cmd for itself.
-- Fresh asks the terminal for kitty's keys, so that a Shift+Ctrl key arrives with its Shift.
-  Without them, ctrl+shift+z would arrive as ctrl+z and undo. [The trial in Rex's
-  pane](../../../macos/checks/README.md#the-trial-in-rexs-pane) checks that they reach it.
+A change to the theme file keeps to Fresh's format, which fails with no error:
 
-### Contexts
-
-- Global and Code bind in `normal` alone. A global binding loses to the default map's
-  `normal`. Fresh's `normal` passes only its UI actions on to the explorer and the panels
-  ([Other limits](#other-limits)).
-- Tree and Panel bind in `file_explorer`, and Terminal in `terminal`.
-- F4 and alt+4 close the git log in `mode:git-log`, the mode of its plugin, as Zed's close its git
-  graph. A map's binding there comes before the plugin's own.
-
-### Strokes
-
-A stroke is spelt as Fresh spells it, and a chord that arrives in more than one form gets a binding
-for each.
-
-- A stroke with Shift and a sign gets two forms, as one terminal sends the sign without Shift, and
-  another the key with Shift.
-- alt+shift+space arrives as alt+space, so a map that binds one binds both.
-- A terminal may send ctrl+backspace as ctrl+h. Fresh's default map binds both to
-  `delete_word_backward`, so either way it deletes a word.
-- The map binds neither ctrl+h nor ctrl+backspace: a binding of either in a map warns at each
-  start.
-
-### The shell keys
-
-18 keys are `noop` in `terminal`, so the shell in Fresh's terminal gets them. A `noop` there
-ends Fresh's lookup, so no other binding can take the key. The default map would fire each:
-
-- ctrl+q quits Fresh, and alt+w closes the tab;
-- alt+e, alt+f, alt+g, alt+h, alt+s, alt+x and alt+v open a menu;
-- ctrl+p, ctrl+; and ctrl+' open Quick Open: these three and ctrl+q are the four guards;
-- alt+r, alt+j, alt+/, alt+[, alt+] and alt+` do the editor's work.
-
-The map's own alt+left and alt+right switch tabs over the shell, as Zed's do in its terminal.
-Fresh's own ways out stay: ctrl+space and ctrl+] (`terminal_escape`), F9 (keyboard capture) and
-alt+o (the dock's focus).
-
-### Other limits
-
-- Fresh lacks a debugger, a git panel and a task runner. The maintainer accepted it.
-- An Alt or F key with no Fresh action keeps Fresh's default, such as alt+f, `menu_open`, in the
-  editor.
-- Fresh's `normal` passes on only its UI actions: menus, quick open, splits, tabs, the terminal's
-  and the explorer's toggles. With focus in the explorer or a panel, the map's other keys do
-  nothing.
-- A folder with a project marker opens Restricted, with every server off
-  ([Trust each project](#trust-each-project)).
-- `.yml` playbooks stay YAML, with no Ansible server.
+- The file is strict JSON, with no header: a comment makes Fresh fall back to its default theme.
+- A colour is `[r, g, b]` alone, with no alpha: a hex string renders white.
 
 ### Unproven
 
-What stays unproven until the maintainer's trial on the Mac:
+The maintainer's trial on the Mac has yet to prove these:
 
-- Rex's app, with Option as Alt, and Rex's server on the guest between it and Fresh: the keys were
-  modelled on another terminal, on a US layout. [The trial in Rex's
-  pane](../../../macos/checks/README.md#the-trial-in-rexs-pane) is the maintainer's.
-- That Rex's app keeps Cmd for its own keys, so that no Cmd key reaches Fresh: the trial presses
-  one.
-- macOS and the ssh leg between the app and the guest.
-- The arm64 binary: its hash matched, and it never ran.
-- gopls with Fresh, and Roslyn past initialise: diagnostics and navigation.
-- Termius on the iPad, whose Alt keys need its "Use Option as meta key".
-- Fresh's terminal keys, known by source alone: the 18 `noop` keys reach the shell, and
-  ctrl+space, ctrl+], F9 and alt+o leave the terminal. Also `self_update` at run time.
-- Italic modifiers in the theme.
-- Press T per repository, and confirm that a worktree inherits it.
+- the keys through Rex's app and server, and Termius's Alt keys;
+- the terminal's keys, and the theme's italics;
+- the arm64 binary, and gopls with Fresh;
+- a worktree's trust.
+
+## See also
+
+- [zed](../zed/README.md): the editor whose keys, ruler and theme Fresh shares.
+- [devtools](../devtools/README.md): the language servers that the config names.
+- [The trial in Rex's pane](../../../macos/checks/README.md#the-trial-in-rexs-pane): the keys' trial.
