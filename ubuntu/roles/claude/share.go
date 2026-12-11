@@ -37,7 +37,7 @@ func (s Shared) Plan(ctx context.Context) ([]resource.Change, error) {
 		return nil, err
 	}
 	if !mounted {
-		return nil, fmt.Errorf("%s holds no mount: the host's run of the guests adds the volume that is mounted there", handles.ClaudeDir)
+		return nil, fmt.Errorf("%s holds no mount: run ws ubuntu host setup on the host", handles.ClaudeDir)
 	}
 	if err := errors.Join(s.plain(projectsDir, true), s.plain(loginFile, false)); err != nil {
 		return nil, err
@@ -83,7 +83,7 @@ func (s Shared) plain(name string, dir bool) error {
 		kind, ok = "directory", info.Mode.IsDir()
 	}
 	if info.Link != "" || !ok {
-		return fmt.Errorf("%s is a link or no %s, as a fork of the tree may leave it: remove it, then run again", path, kind)
+		return fmt.Errorf("%s is a link or no %s: remove it, then run again", path, kind)
 	}
 	return nil
 }
@@ -100,7 +100,7 @@ func (s Shared) projects(ctx context.Context) ([]resource.Change, error) {
 	case err != nil:
 		return nil, err
 	case !info.Mode.IsDir():
-		return nil, fmt.Errorf("%s is a file: it must be a link to %s, or a directory with none of claude's transcripts", path, target)
+		return nil, fmt.Errorf("%s is a file, not a link to %s or a directory: move it away, then run again", path, target)
 	}
 	names, err := s.M.ReadDir(path)
 	if err != nil {

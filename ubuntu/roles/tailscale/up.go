@@ -58,7 +58,7 @@ func (u Up) check() error {
 // Plan reads the node. It returns one change where the node is not joined or holds other settings.
 func (u Up) Plan(ctx context.Context) ([]resource.Change, error) {
 	if u.AuthKey == "" {
-		u.Out.Say("tailscale up: the run holds no auth key, so the node stays as it is")
+		u.Out.Say("tailscale up: the run holds no auth key, so the node stays unchanged")
 		return nil, nil
 	}
 	if err := u.check(); err != nil {

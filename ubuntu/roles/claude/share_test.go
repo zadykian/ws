@@ -127,8 +127,8 @@ func TestShareRefusesALinkOrAnotherKindOnTheVolume(t *testing.T) {
 func TestShareFailsWithoutTheVolume(t *testing.T) {
 	m := sharedMachine()
 	m.Files[mountinfo] = []byte(rootMount)
-	if _, err := planShared(m); err == nil || !strings.Contains(err.Error(), "the host's run") {
-		t.Errorf("err = %v, want the host's run named", err)
+	if _, err := planShared(m); err == nil || !strings.Contains(err.Error(), "ws ubuntu host setup") {
+		t.Errorf("err = %v, want the host's setup named", err)
 	}
 }
 
