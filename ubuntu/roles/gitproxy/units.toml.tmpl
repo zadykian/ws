@@ -3,32 +3,32 @@
 
 # The git proxy's socket and service, an instance a guest, before incus's guests, whose setup clones
 # through it. The socket makes the guest's directory, as the agent's does, and incus's line sets it.
-[file.git-proxy-socket]
+[file.gitproxy-socket]
 after = "credential/ws-git-tokens"
 path = "/etc/systemd/system/ws-git-proxy@.socket"
 source = "files/ws-git-proxy@.socket"
 when = { side = "host" }
 
-[file.git-proxy-service]
-after = "file/git-proxy-socket"
+[file.gitproxy-service]
+after = "file/gitproxy-socket"
 path = "/etc/systemd/system/ws-git-proxy@.service"
 source = "files/ws-git-proxy@.service"
 when = { side = "host" }
 
 # Each guest's socket started, and a gone guest's stopped.
-[state.git-proxy-guests]
-after = "file/git-proxy-service"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "git-proxy", "guests"], check = ["{{ self }}", "ubuntu", "host", "git-proxy", "guests", "--check"] }
+[state.gitproxy-guests]
+after = "file/gitproxy-service"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "guests"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "guests", "--check"] }
 when = { side = "host" }
 
 # The drop-ins that load the secrets role's credentials, and a restart where one changed.
-[state.git-proxy-credentials]
-after = "state/git-proxy-guests"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "git-proxy", "credentials"], check = ["{{ self }}", "ubuntu", "host", "git-proxy", "credentials", "--check"] }
+[state.gitproxy-credentials]
+after = "state/gitproxy-guests"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "credentials"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "credentials", "--check"] }
 when = { side = "host" }
 
 # git's other servers for the guests, by URL, key and username, in the secrets task's run.
-[state.git-proxy-servers]
-after = "state/git-proxy-credentials"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "git-proxy", "servers"], check = ["{{ self }}", "ubuntu", "host", "git-proxy", "servers", "--check"] }
+[state.gitproxy-servers]
+after = "state/gitproxy-credentials"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "servers"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "servers", "--check"] }
 when = { side = "host" }

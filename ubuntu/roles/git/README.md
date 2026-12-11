@@ -16,7 +16,7 @@ The `git` role sets git up from `mise bootstrap`. Its `mise.guest.toml` installs
   that trusts the host's key ([Signing](#signing)).
 - `file/git-tokens-gone`: the tokens' file of a guest's own secrets task of old removed
   ([Git credentials](#git-credentials)).
-- `state/git-tokens` and `state/git-clones`: `ws ubuntu guest git tokens` and `clones`, each with
+- `state/git-routes` and `state/git-clones`: `ws ubuntu guest git routes` and `clones`, each with
   `--check` as its check ([Git credentials](#git-credentials), [Clones](#clones)).
 
 The guard's notes, the warnings below, show in `ws ubuntu guest git check` and in
@@ -216,7 +216,7 @@ git's tokens for servers besides GitHub are the host's secret input `WS_GIT_TOKE
 git proxy of the guest of `WS_IKEWARD_VIA_HOST` alone adds
 ([Git's other servers](../gitproxy/README.md#gits-other-servers)). The host pushes that guest
 `/etc/ws/git-proxy/git-servers.toml`, which names each server's URL and key, never a token.
-`state/git-tokens` writes `/etc/ws/tokens.gitconfig`, root's and 644, which `/etc/ws/gitconfig`
+`state/git-routes` writes `/etc/ws/routes.gitconfig`, root's and 644, which `/etc/ws/gitconfig`
 includes. It leads each URL to the git proxy's route of its key:
 
 ```ini

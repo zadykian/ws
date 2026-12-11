@@ -52,16 +52,16 @@ func TestGitCheckRefusesATokenInAClone(t *testing.T) {
 	}
 }
 
-func TestGitTokensWithoutTheFileChangeNothing(t *testing.T) {
+func TestGitRoutesWithoutTheFileChangeNothing(t *testing.T) {
 	p, m := valuesProcess("---\n")
-	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "git", "tokens", "--check"); status != 0 || stderr != "" {
+	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "git", "routes", "--check"); status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr %q", status, stderr)
 	}
-	if status, _, _ := runWs(p, "", "ubuntu", "guest", "git", "tokens"); status != 0 {
-		t.Errorf("tokens: status = %d", status)
+	if status, _, _ := runWs(p, "", "ubuntu", "guest", "git", "routes"); status != 0 {
+		t.Errorf("routes: status = %d", status)
 	}
-	if _, ok := m.Files["/etc/ws/tokens.gitconfig"]; ok {
-		t.Error("tokens wrote tokens.gitconfig without " + values.GitServersFile)
+	if _, ok := m.Files["/etc/ws/routes.gitconfig"]; ok {
+		t.Error("routes wrote routes.gitconfig without " + values.GitServersFile)
 	}
 }
 
@@ -84,11 +84,11 @@ func TestGitHasNoCredentialProgramAndNoTokensInput(t *testing.T) {
 	}
 	input := "[\"https://git.example.test\"]\ntoken = \"x\"\n"
 	p = clitest.WithEnv(p, map[string]string{"MISE_TASK_NAME": "secrets", "WS_GIT_TOKENS": input})
-	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "git", "tokens"); status != 0 || stderr != "" {
-		t.Errorf("tokens in the secrets task: status = %d, stderr %q", status, stderr)
+	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "git", "routes"); status != 0 || stderr != "" {
+		t.Errorf("routes in the secrets task: status = %d, stderr %q", status, stderr)
 	}
-	if _, ok := m.Files["/etc/ws/tokens.gitconfig"]; ok {
-		t.Error("tokens wrote tokens.gitconfig from the input")
+	if _, ok := m.Files["/etc/ws/routes.gitconfig"]; ok {
+		t.Error("routes wrote routes.gitconfig from the input")
 	}
 }
 

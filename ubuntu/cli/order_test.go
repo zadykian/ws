@@ -35,10 +35,10 @@ func TestOtelcolRunsAfterSignoz(t *testing.T) {
 	before(t, "deb/otelcol", "service/otelcol")
 }
 
-// claude's units follow rustup by their after, and git's tokens, which a marketplace's host may
+// claude's units follow rustup by their after, and git's routes, which a marketplace's host may
 // need, by their names: a unit names one unit in its after.
-func TestClaudeRunsAfterGitsTokens(t *testing.T) {
-	for _, first := range []string{"state/devtools-rustup", "state/git-tokens"} {
+func TestClaudeRunsAfterGitsRoutes(t *testing.T) {
+	for _, first := range []string{"state/devtools-rustup", "state/git-routes"} {
 		beforeOn(t, "guest", first, "state/claude-install", "state/claude-plugins")
 	}
 }

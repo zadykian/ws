@@ -11,4 +11,4 @@
 "ws:file/git-tokens-gone" = "in-sync"
 "ws:guard/git-check" = "in-sync"
 "ws:state/git-clones" = "in-sync"
-"ws:state/git-tokens" = "in-sync"
+"ws:state/git-routes" = "in-sync"

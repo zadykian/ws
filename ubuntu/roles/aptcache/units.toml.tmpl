@@ -6,7 +6,7 @@
 # proxy's units, the last that come before the agents' and incus's, so that the guests' units
 # below keep one chain.
 [state.aptcache-auth]
-after = "state/git-proxy-servers"
+after = "state/gitproxy-servers"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "apt-cache", "auth"], check = ["{{ self }}", "ubuntu", "host", "apt-cache", "auth", "--check"] }
 when = { side = "host" }
 
