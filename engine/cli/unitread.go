@@ -12,7 +12,6 @@ import (
 	"github.com/zadykian/ws/engine/core/step"
 )
 
-// unitRead returns ws unit read.
 func unitRead(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "read UNIT...",
@@ -58,7 +57,10 @@ func unitRead(p Env, ss sides) *cobra.Command {
 			_, err = fmt.Fprint(c.OutOrStdout(), sb.String())
 			return err
 		}
-		missing := lacking(*wholePlan, r.all, names)
+		var missing []string
+		if *wholePlan {
+			missing = lacking(r.all, names)
+		}
 		units, err := r.closure(append(slices.Clone(names), missing...))
 		if err != nil {
 			return err
@@ -72,6 +74,8 @@ func unitRead(p Env, ss sides) *cobra.Command {
 			state[rep.Step] = unitState(rep)
 		}
 		var due []string
+		// mise reads the lines again before it installs, without those in sync, so a lacking unit
+		// in sync passes.
 		for _, u := range missing {
 			if state[u] != InSync {
 				due = append(due, manager+":"+u)
@@ -93,9 +97,8 @@ func unitRead(p Env, ss sides) *cobra.Command {
 	return c
 }
 
-// unreadEach prints each unit as unread, with no spec loaded and no unit planned. This read is
-// what ws unit verify asks of mise, for the names alone. A plan that meets it shows a change on
-// each unit, so no plan exits 0 on it.
+// unreadEach prints each unit as unread, not in sync, so that a plan that meets it shows a change
+// on each unit and never exits 0.
 func unreadEach(c *cobra.Command, names []string) error {
 	var sb strings.Builder
 	for _, name := range names {
@@ -105,7 +108,6 @@ func unreadEach(c *cobra.Command, names []string) error {
 	return err
 }
 
-// failEach prints each unit as failing with why, which is a read that cannot load any unit.
 func failEach(c *cobra.Command, names []string, why error) error {
 	var sb strings.Builder
 	for _, name := range names {
@@ -127,15 +129,10 @@ func sameDir(a, b string) bool {
 	return resolve(a) == resolve(b)
 }
 
-// lacking returns each unit of all that names lacks where wholePlan says that names are every
-// line of mise's plan. mise plans the lines alone, so a line gone from a role's file is a unit that
-// no run sets up. The plugin's read hook passes --whole-plan, so that every plan and run fails on
-// it, with no call of mise from within mise's own read. mise reads the lines once more before it
-// installs, with those in sync left out, so the read fails on a lacking unit with a change alone.
-func lacking(wholePlan bool, all []kind.Unit, names []string) []string {
-	if !wholePlan {
-		return nil
-	}
+// lacking returns each unit of all that names lacks. With names every line of mise's plan, such a
+// unit is one that no run sets up, as mise plans the lines alone. The check sits in the read, as a
+// call of mise from within mise's read would call the hook again.
+func lacking(all []kind.Unit, names []string) []string {
 	var missing []string
 	for _, u := range kind.Names(all) {
 		if !slices.Contains(names, u) {
@@ -165,7 +162,6 @@ func unitState(r step.Report) string {
 	return line
 }
 
-// unitWrite returns ws unit write.
 func unitWrite(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "write UNIT...",

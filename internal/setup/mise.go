@@ -1,6 +1,5 @@
 // Package setup holds the first steps of setting a machine up, which the server and the Mac
-// share. They are mise at the release ws pins, and the files in /etc/mise that name the machine's
-// side and trust ws's tree. Each step is a resource, so that a plan reports it before any write.
+// share. Each step is a resource, so that a plan reports it before any write.
 package setup
 
 import (
@@ -50,11 +49,9 @@ func (r MiseRelease) URL(target string) string {
 	return fmt.Sprintf("https://github.com/jdx/mise/releases/download/v%s/mise-v%s-%s.tar.zst", r.Version, r.Version, target)
 }
 
-// MiseBinary is mise at MisePath, at the version of its Release. Where mise --version names that
-// version, it plans the removal of what a run cut short left beside it alone. Else it plans the
-// download of the release's .tar.zst for Target, checked against the SHA-256 that the release
-// holds. Then it plans the move of the archive's binary into place, as a first run and a drift of
-// the pin both need.
+// MiseBinary is mise at MisePath, at the version of its Release. Its download is checked against
+// the SHA-256 that the release holds. At that version, it plans only the removal of what a run cut
+// short left beside it.
 type MiseBinary struct {
 	M       effect.Machine
 	Release MiseRelease
@@ -62,7 +59,7 @@ type MiseBinary struct {
 	Target string
 }
 
-// Plan reads mise's version, and plans the download and the install where it differs.
+// Plan plans the download and the install where mise's version differs.
 func (b MiseBinary) Plan(ctx context.Context) ([]resource.Change, error) {
 	sum, ok := b.Release.Sums[b.Target]
 	if !ok {
@@ -96,8 +93,6 @@ func (installMise) String() string {
 
 func (installMise) Kind() step.ChangeKind { return step.Install }
 
-// Apply unpacks the archive into a fresh miseStaging, moves its bin/mise over MisePath as root's at
-// 0755, and removes miseStaging and the archive.
 func (c installMise) Apply(ctx context.Context) error {
 	if _, err := c.m.RunRoot(ctx, "rm", "-rf", "--", miseStaging); err != nil {
 		return err

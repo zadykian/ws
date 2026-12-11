@@ -49,7 +49,6 @@ func TestConsoleRawRestores(t *testing.T) {
 	}
 }
 
-// A writer is a terminal only as a file on one: a pipe and a buffer are none.
 func TestIsTerminalTakesAFileOnOne(t *testing.T) {
 	pty, err := os.OpenFile("/dev/ptmx", os.O_RDWR|syscall.O_NOCTTY, 0)
 	if err != nil {

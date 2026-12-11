@@ -11,7 +11,6 @@ import (
 // HeaderTimeout is how long a server may stay silent before a request fails.
 const HeaderTimeout = 30 * time.Second
 
-// maxRedirects is the most redirects a request follows.
 const maxRedirects = 10
 
 // Transport is Go's default, which takes a proxy from the environment, but gives up on a server
@@ -24,7 +23,7 @@ func newTransport(header time.Duration) *http.Transport {
 	return t
 }
 
-// CheckRedirect refuses a redirect that is not HTTPS, and stops after ten.
+// CheckRedirect refuses a redirect that is not HTTPS, and one past maxRedirects.
 func CheckRedirect(req *http.Request, via []*http.Request) error {
 	if req.URL.Scheme != "https" {
 		return fmt.Errorf("redirected to %s, which is not HTTPS", req.URL)

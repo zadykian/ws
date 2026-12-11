@@ -63,7 +63,7 @@ trusted_config_paths = [%q]
 }
 
 // SystemMise returns the system directory of mise, made if missing, and its two files for the
-// side's env, root's and readable by all.
+// side's env.
 func SystemMise(m effect.Machine, env string) []resource.Resource {
 	return []resource.Resource{
 		file.Dir{M: m, Path: path.Dir(MisercPath), Mode: 0o755, CreateOnly: true},

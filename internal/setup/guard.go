@@ -23,7 +23,7 @@ type Guard struct {
 	// Dir is the tree, which need not exist yet.
 	Dir string
 	// Above holds the directories above the tree and the plugin. One that is missing passes, as a
-	// Mac may lack it: setup makes it root's, at 755, before it writes below.
+	// Mac may lack it: setup makes it root's before it writes below.
 	Above []string
 	// Owner is the uid that owns the tree and the directories above it: root's.
 	Owner int
@@ -64,7 +64,6 @@ func (g Guard) Plan(context.Context) ([]resource.Change, error) {
 	return nil, g.holds()
 }
 
-// holds fails where the tree lacks the file that Holds names.
 func (g Guard) holds() error {
 	if g.Holds == "" {
 		return nil

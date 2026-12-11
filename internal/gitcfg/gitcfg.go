@@ -39,9 +39,8 @@ type Inputs struct {
 	Key, Gh, Program string
 }
 
-// Settings returns the sections of who's committer, its author where that differs, signing,
-// fetch and gh's credentials, with tabs. The name and the paths go in quotes. The email and gh's
-// command stay bare, as gh auth setup-git writes them.
+// Settings returns the config text for who's commits, their signing and gh's credentials. The
+// email and gh's command stay bare, as gh auth setup-git writes them.
 func Settings(who Commits, in Inputs) string {
 	var b strings.Builder
 	id := who.Committer

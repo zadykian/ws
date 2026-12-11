@@ -1,4 +1,4 @@
-// Command ws sets up the Mac that works on the server.
+// Command ws sets up the server and the Mac that works on it.
 package main
 
 import (

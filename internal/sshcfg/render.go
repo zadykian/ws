@@ -40,9 +40,9 @@ type Inputs struct {
 	IdentityAgent string
 }
 
-// Config returns /etc/ws/ssh_config. A host has a Match that sets its tailnet address where port
-// 22 answers within a second. Then comes its Host at the fallback, then a Host for its guests,
-// which ssh reaches through it. ssh keeps the first value of a setting, so the Match comes first.
+// Config returns File's text. ssh reaches a host at its tailnet address where port 22 answers
+// within a second, and else at its fallback. It reaches a host's guests through the host. ssh keeps
+// the first value of a setting, so a host's Match comes before its Host.
 func Config(in Inputs) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, `%s
