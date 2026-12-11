@@ -17,14 +17,12 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// unitsDir holds the units' files and, in multi-user.target.wants, a link to each that boot starts.
 const (
 	unitsDir  = "/etc/systemd/system"
 	instances = "ws-registry@"
 )
 
-// cacheDropIn is the build cache's drop-in, which narrows its unit to its own dataset and the
-// loopback. Instances write it beside the cache's config, so that its unit restarts once on either.
+// cacheDropIn goes beside the cache's config, so that its unit restarts once on either.
 //
 //go:embed files/ws-registry-cache.conf
 var cacheDropIn []byte
@@ -32,11 +30,10 @@ var cacheDropIn []byte
 // Service is the unit of the registry that name gives: a mirror's upstream, or CacheName.
 func Service(name string) string { return instances + name + ".service" }
 
-// Instances are the build cache's config, drop-in and unit, then each mirror's, enabled and running, which
-// restart where the config changes. A mirror that the list lacks has its unit stopped and disabled,
-// then its data and its config removed. That comes before any start, as a new mirror takes a dropped
-// one's port where no other is free.
-// The file that names the mirrors for the guests comes last, so that a guest never reads a mirror
+// Instances returns the registries' configs and units, each enabled, running and restarted where
+// its config changes, and the file that names the mirrors for the guests. A mirror that the list
+// lacks goes, unit, data and config, before any start, as a new mirror takes a dropped one's port
+// where no other is free. The file for the guests comes last, so that a guest never reads a mirror
 // that does not run. The parts are one resource, whose plan reads them all before one is applied,
 // so that a changed config is still due as its unit plans.
 func Instances(m effect.Machine, u effect.Units, reg values.Registry) ([]resource.Resource, error) {

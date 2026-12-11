@@ -13,7 +13,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// cacheDropInDir holds the build cache's drop-in.
 const cacheDropInDir = unitsDir + "/ws-registry@cache.service.d"
 
 var twoMirrors = values.Registry{Mirrors: []string{"docker.io", "ghcr.io"}, Mirror: "4GiB"}
