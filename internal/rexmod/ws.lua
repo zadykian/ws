@@ -14,16 +14,15 @@ end
 -- last is the label of the session that the latest press made.
 local last = nil
 
--- label is a session's name, new at each second: s and the date as YYMMDDhhmmss.
+-- label is a session's name, new at each second.
 function ws.label()
     -- UTC, as the end of summer time repeats an hour of local time, and with it a label. The Mac
     -- and a guest may keep other zones, and UTC names a second alike on both.
     return os.date("!s%y%m%d%H%M%S")
 end
 
--- line is what a new session's shell runs: claude in the fork named label, then the fork's removal
--- and the pane's rename to a shell. The removal fails for a fork that the guard keeps, or one never
--- made, so its pane keeps the label for the re-entry to take again.
+-- line is what a new session's shell runs. The removal fails for a fork that the guard keeps, or one
+-- never made, so its pane keeps the label for the re-entry to take again.
 function ws.line(label)
     return "fork --name "
         .. label
