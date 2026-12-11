@@ -13,7 +13,8 @@ check files take `FILES`, as in `make vale FILES=README.md`:
   shell script, found by extension or shebang;
 - `yamllint`: `yamllint --strict`, as `lint/yamllint.yml` sets it, on the YAML files it finds
   itself;
-- `sizecheck`: 300 lines a file, for Markdown, YAML, shell, Go and Lua;
+- `sizecheck`: 300 lines a file, for Markdown, YAML, shell, Go and Lua, and 200 for
+  `.claude/CLAUDE.md` and the files of `.claude/rules/`;
 - `vale`: Vale's three rules (`lint/vale.ini`): sentences of 30 words or fewer, no wordy phrases
   and no needless variants. It checks the Markdown files, and the comments of every other file written
   here. Vale would read such a file's code too. So `.tools/vale-comments` gives Vale the
