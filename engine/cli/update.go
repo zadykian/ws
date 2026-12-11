@@ -64,7 +64,7 @@ func Update(p Env, root bool, s Setups) *cobra.Command {
 			if root {
 				return errors.New("run it as root")
 			}
-			return errors.New("run it as your user, not root: it asks sudo for what needs root")
+			return errors.New("run it as your user, not root")
 		}
 		r, err := runUpdate(c, p, tag)
 		if err != nil {

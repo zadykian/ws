@@ -17,8 +17,8 @@ func TestCheckInstalled(t *testing.T) {
 	}{
 		"the same release":   {"v1.2.3", effecttest.Result{Out: []byte("v1.2.3\n")}, ""},
 		"the same build":     {"devel", effecttest.Result{Out: []byte("devel\n")}, ""},
-		"another release":    {"v1.2.3", effecttest.Result{Out: []byte("v1.2.2\n")}, "is v1.2.2: run ws update --version 1.2.3,"},
-		"an rc":              {"v1.2.3-rc.1", effecttest.Result{Out: []byte("v1.2.2\n")}, "ws update --version 1.2.3-rc.1,"},
+		"another release":    {"v1.2.3", effecttest.Result{Out: []byte("v1.2.2\n")}, "is v1.2.2: run ws update --version 1.2.3"},
+		"an rc":              {"v1.2.3-rc.1", effecttest.Result{Out: []byte("v1.2.2\n")}, "ws update --version 1.2.3-rc.1"},
 		"a file that fails":  {"v1.2.3", effecttest.Result{Err: errors.New("exec format error")}, "does not run: exec format error"},
 		"a trial's build":    {"devel", effecttest.Result{Out: []byte("v1.2.3\n")}, "install this build there"},
 		"a pseudo-version's": {"v1.2.4-0.20261101000000-abcdef123456", effecttest.Result{Out: []byte("devel\n")}, "is devel: install"},
