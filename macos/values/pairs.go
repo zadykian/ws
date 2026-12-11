@@ -7,11 +7,11 @@ import "strings"
 func pairs(c Conf) []Error {
 	refuse := func(msg string) []Error { return []Error{{0, msg}} }
 	switch {
-	case c.RemotePort != "" && c.Remote == "":
-		return refuse("WS_REMOTE_PORT needs WS_REMOTE")
+	case c.RemoteSSHPort != "" && c.Remote == "":
+		return refuse("WS_REMOTE_SSH_PORT needs WS_REMOTE")
 	// A cloud VM is reached at its name or address alone.
-	case c.Target == "cloud" && c.RemotePort == "":
-		return refuse("WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_PORT")
+	case c.Target == "cloud" && c.RemoteSSHPort == "":
+		return refuse("WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_SSH_PORT")
 	}
 	if away := foreign(c); len(away) > 0 {
 		return refuse("WS_TARGET=" + c.Target + " has another target's key: " +
@@ -27,8 +27,8 @@ func foreign(c Conf) []string {
 	if c.Target != "cloud" && c.Remote != "" {
 		away = append(away, "WS_REMOTE")
 	}
-	if c.Target != "cloud" && c.RemotePort != "" {
-		away = append(away, "WS_REMOTE_PORT")
+	if c.Target != "cloud" && c.RemoteSSHPort != "" {
+		away = append(away, "WS_REMOTE_SSH_PORT")
 	}
 	if c.Target != "lan" && c.CableService != "" {
 		away = append(away, "WS_CABLE_SERVICE")

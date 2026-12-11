@@ -19,8 +19,8 @@ func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 	for name, tc := range map[string]struct{ own, theirs, want string }{
 		"same slot":            {Text("WS_SLOT", "1"), Text("WS_SLOT", "1"), "WS_SLOT=1 is server lab's slot too: each server takes its own"},
 		"no line is 0":         {Text("WS_TARGET", "lan"), Text("WS_SLOT", "0"), "WS_SLOT=0 is server lab's slot too: each server takes its own"},
-		"same port":            {Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_PORT", "22022"), "WS_REMOTE_PORT=22022 is server lab's too, behind WS_REMOTE r.example: the router forwards a port to one server"},
-		"same in another case": {Text("WS_TARGET", "cloud", "WS_REMOTE", "R.Example", "WS_REMOTE_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_PORT", "22022"), "WS_REMOTE_PORT=22022 is server lab's too, behind WS_REMOTE R.Example: the router forwards a port to one server"},
+		"same port":            {Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE r.example: the router forwards a port to one server"},
+		"same in another case": {Text("WS_TARGET", "cloud", "WS_REMOTE", "R.Example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE R.Example: the router forwards a port to one server"},
 		"second cable":         {Text("WS_CABLE_SERVICE", "USB LAN"), Text("WS_CABLE_SERVICE", "Thunderbolt Ethernet"), "WS_CABLE_SERVICE names a cable, as server lab's does: the cable reaches one server"},
 	} {
 		got := clashes(parse(t, tc.own), sibling(tc.theirs))
@@ -35,7 +35,7 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 	cloud := Text(
 		"WS_SLOT", "1",
 		"WS_TARGET", "cloud",
-		"WS_REMOTE_PORT", "22",
+		"WS_REMOTE_SSH_PORT", "22",
 		"WS_REMOTE", "198.51.100.7",
 	)
 	// Each second server holds its placed slot and port: two machines on the LAN and two cloud VMs.
@@ -43,7 +43,7 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 	cloud2 := Text(
 		"WS_SLOT", "4",
 		"WS_TARGET", "cloud",
-		"WS_REMOTE_PORT", "22",
+		"WS_REMOTE_SSH_PORT", "22",
 		"WS_REMOTE", "198.51.100.8",
 	)
 	for _, pair := range [][2]string{{lan, cloud}, {lan, lan2}, {cloud, cloud2}} {
@@ -90,8 +90,8 @@ func parse(t *testing.T, keys string) Conf {
 }
 
 func TestClashesAllowTwoCloudHostsBehindOneRemoteAtTwoPorts(t *testing.T) {
-	a := Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_PORT", "22022", "WS_SLOT", "1")
-	b := Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_PORT", "22023")
+	a := Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1")
+	b := Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22023")
 	if got := clashes(parse(t, a), sibling(b)); len(got) != 0 {
 		t.Errorf("clashes = %+v, want none", got)
 	}

@@ -11,7 +11,7 @@ import (
 // Conf is values.yml's settings, each key's value as the file gives it, with the default of a key
 // that has no line or an empty value.
 type Conf struct {
-	Target, Slot, Remote, RemotePort          string
+	Target, Slot, Remote, RemoteSSHPort       string
 	CableService, CablePort                   string
 	IkewardDNS, IkewardDomains, IkewardFloors string
 }
@@ -34,7 +34,7 @@ type key struct {
 // keptNames names the networks that the cable and the slots keep, for the form of WS_IKEWARD_FLOORS.
 var keptNames = cablenet.Net.String() + " and " + slot.Range.String()
 
-// port is the form of WS_REMOTE_PORT.
+// port is the form of WS_REMOTE_SSH_PORT.
 const port = "a port, 1 to 65535"
 
 // keys is values.yml's keys in the order of the file's docs, with their checks.
@@ -46,7 +46,7 @@ var keys = []key{
 		"a number from 0 to " + strconv.Itoa(slot.Last)},
 	{"WS_REMOTE", func(c *Conf) *string { return &c.Remote }, check.Name,
 		"a host name or an IPv4 address"},
-	{"WS_REMOTE_PORT", func(c *Conf) *string { return &c.RemotePort }, check.Port, port},
+	{"WS_REMOTE_SSH_PORT", func(c *Conf) *string { return &c.RemoteSSHPort }, check.Port, port},
 	{"WS_IKEWARD_DNS", func(c *Conf) *string { return &c.IkewardDNS }, check.IPv4,
 		"the VPN's resolver, a global unicast IPv4 address inside WS_IKEWARD_FLOORS"},
 	{"WS_IKEWARD_DOMAINS", func(c *Conf) *string { return &c.IkewardDomains }, check.Domains,

@@ -42,7 +42,7 @@ func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 
 // TestFleetLeavesARefusedFileOutOfTheClashes: a bad file takes no slot from a good one.
 func TestFleetLeavesARefusedFileOutOfTheClashes(t *testing.T) {
-	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "1"), "lab": Text("WS_SLOT", "1", "WS_REMOTE_PORT", "0")})
+	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "1"), "lab": Text("WS_SLOT", "1", "WS_REMOTE_SSH_PORT", "0")})
 	if ws, _ := f.Server("ws"); ws.Err != nil {
 		t.Errorf("ws is refused: %v", ws.Err)
 	}
@@ -75,7 +75,7 @@ func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
 
 func TestFleetLoadRefusesAServersBadFile(t *testing.T) {
 	m := machineWith("ws")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_PORT", "22"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22"))
 	c, err := ReadFleet(m, dirPath).Load("ws")
 	if err != nil || c.Target != "cloud" {
 		t.Errorf("Load = %+v, %v", c, err)

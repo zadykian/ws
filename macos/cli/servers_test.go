@@ -35,7 +35,7 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 		"WS_TARGET", "cloud",
 		"WS_SLOT", "1",
 		"WS_REMOTE", "192.0.2.9",
-		"WS_REMOTE_PORT", "22",
+		"WS_REMOTE_SSH_PORT", "22",
 	))
 	withServerDirs(m)
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(

@@ -85,8 +85,8 @@ pattern `*.NAME` for its guests. Per host the file has three blocks:
   ([Tailscale](../tailscale/README.md#the-hosts-nodes)). They write no such block where it lists
   no node of the host, as on a Mac with no login or in CI.
 - `Host NAME` sets the fallback: `NAME.local` on port 22 for a machine on the LAN, which the host
-  announces by mDNS, and a cloud VM's `WS_REMOTE` at `WS_REMOTE_PORT`. It logs in as root with the
-  key below, and checks the host key under its name (`HostKeyAlias`).
+  announces by mDNS, and a cloud VM's `WS_REMOTE` at `WS_REMOTE_SSH_PORT`. It logs in as root with
+  the key below, and checks the host key under its name (`HostKeyAlias`).
 - `Host *.NAME` reaches a guest through its host: `ProxyJump NAME`, as root, with the same key.
   The host resolves `GUEST.NAME` in its own `/etc/hosts`, so a new guest or a fork needs no step on
   the Mac. Its first login asks to trust its key, filed

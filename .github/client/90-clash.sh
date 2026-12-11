@@ -45,9 +45,9 @@ server lab 'WS_SLOT: 0'
 refused "WS_SLOT=0 is server ws's slot too" lab
 
 # Two cloud VMs behind one WS_REMOTE take one router port each.
-server box 'WS_SLOT: 2' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22022'
-server lab 'WS_SLOT: 1' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22022'
-refused "WS_REMOTE_PORT=22022 is server box's too, behind WS_REMOTE localhost" lab
+server box 'WS_SLOT: 2' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_SSH_PORT: 22022'
+server lab 'WS_SLOT: 1' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_SSH_PORT: 22022'
+refused "WS_REMOTE_SSH_PORT=22022 is server box's too, behind WS_REMOTE localhost" lab
 
 # A LAN host has no router port.
 server lab 'WS_SLOT: 1' 'WS_REMOTE: localhost'

@@ -9,7 +9,7 @@ cloud VM's `WS_REMOTE`. The sessions of `ssh ws` and
 Zed stay open as the Mac moves between the cable, the LAN and elsewhere, with a pause of a few seconds
 ([Zed](../ubuntu/roles/zed/README.md#when-the-connection-drops)). To reach ws by hand, give ssh
 a direct way: `ssh -o HostName=ADDRESS -o Port=PORT ws`, as sshd takes a login on every interface.
-A cloud VM's `WS_REMOTE_PORT` and the router's forward stay for that and for setup.
+A cloud VM's `WS_REMOTE_SSH_PORT` and the router's forward stay for that and for setup.
 
 The Mac's side is mise's config and ws's units, as the server's is, which `go test` checks on each
 pull request. It runs as the user, with sudo where it needs root. mise clones oh-my-zsh and its
@@ -90,8 +90,8 @@ where there is one ([The server's name](values/README.md#the-servers-name)). `re
 `secrets add` and `secrets init` refuse it: remove and add take the server's name as their
 argument, and the secrets repository serves every server.
 
-`WS_SLOT` is the host's slot. `WS_REMOTE` and `WS_REMOTE_PORT` are a cloud VM's name and SSH port,
-which a LAN host leaves out.
+`WS_SLOT` is the host's slot. `WS_REMOTE` and `WS_REMOTE_SSH_PORT` are a cloud VM's name and SSH
+port, which a LAN host leaves out.
 `WS_CABLE_SERVICE` names the network service of the display's adapter, and `WS_CABLE_INTERFACE`
 ws's interface of the cable: [The cable](#the-cable). ssh offers ws seward's `~/.ssh/ws-auth.pub`,
 and git signs with its `~/.ssh/ws-sign.pub`: [ssh's hosts](#sshs-hosts),

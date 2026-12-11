@@ -41,7 +41,7 @@ func mac(servers map[string]string) *effecttest.Machine {
 func TestReadListsEachServer(t *testing.T) {
 	m := mac(map[string]string{
 		"ws":  values.Text("WS_SLOT", "0"),
-		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_REMOTE", "198.51.100.7", "WS_REMOTE_PORT", "22"),
+		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_REMOTE", "198.51.100.7", "WS_REMOTE_SSH_PORT", "22"),
 	})
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil {
@@ -153,7 +153,7 @@ func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
 }
 
 func TestSSHFactsReachACloudVMAtItsRemoteAndPort(t *testing.T) {
-	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_PORT", "2222")})
+	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_SSH_PORT", "2222")})
 	f, err := Read(t.Context(), m, env, "/p")
 	if want := "Host box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
 		t.Errorf("read = %q, %v; want %q", f.SSH.Config, err, want)

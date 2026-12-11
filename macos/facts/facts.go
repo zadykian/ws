@@ -122,7 +122,7 @@ func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
 		h := sshcfg.Host{Name: s.Name, Fallback: s.Name + ".local", Port: 22}
 		if s.Target == "cloud" {
 			h.Fallback = s.Remote
-			h.Port, _ = strconv.Atoi(s.RemotePort)
+			h.Port, _ = strconv.Atoi(s.RemoteSSHPort)
 		}
 		if n, ok := tailnet.Host(s.Name); ok {
 			h.Tailnet = n.Addr

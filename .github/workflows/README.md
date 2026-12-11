@@ -153,7 +153,7 @@ It must stop too on a `-setmanual` that fails or changes nothing, and name what 
 ([client-setup-checks.sh](../client-setup-checks.sh)).
 The cases of the keys run mise's bootstrap and read the files it writes
 ([56-keys.sh](../client/56-keys.sh)). A refusal must fail the bootstrap and its plan with its
-reason, and change no file. A `WS_REMOTE_PORT` added to the LAN host's file must fail the plan.
+reason, and change no file. A `WS_REMOTE_SSH_PORT` added to the LAN host's file must fail the plan.
 It names the key and its file, as the frame's check of the values does
 ([89-values-check.sh](../client/89-values-check.sh)). `ssh -G` must give `ws` seward's login key
 `~/.ssh/ws-auth.pub` and its socket `~/.ssh/seward.sock` alone, by three lines in `/etc/ws/ssh_config`

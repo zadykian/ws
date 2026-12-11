@@ -22,7 +22,7 @@ file](values/README.md#the-servers-file)). The files' check refuses a clash.
 
 1. Pick a slot, 0 to 15, that no server has: `WS_SLOT`.
 2. Set the rest that differs from its default: `WS_TARGET`, and for a cloud VM `WS_REMOTE` and
-   `WS_REMOTE_PORT`, a port that no other VM behind the same `WS_REMOTE` takes.
+   `WS_REMOTE_SSH_PORT`, a port that no other VM behind the same `WS_REMOTE` takes.
 
 A guest of a host has no file on the Mac: the Mac reaches it through its host.
 
