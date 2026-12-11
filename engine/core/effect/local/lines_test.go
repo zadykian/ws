@@ -12,8 +12,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/local"
 )
 
-// passLines runs the script under sh, takes the lines that start with "event ", and returns those it
-// took and what reached Stderr.
+// passLines runs the script under sh, takes the lines that start with "event ", and returns those
+// it took and what reached Stderr.
 func passLines(ctx context.Context, stdin, script string) ([]string, string, error) {
 	var shown bytes.Buffer
 	var taken []string

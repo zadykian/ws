@@ -37,7 +37,6 @@ func (m OSMachine) Unpack(ctx context.Context, file, dir string, strip int) erro
 	return nil
 }
 
-// extractInto makes dir where missing, and extracts the archive file into it.
 func extractInto(file, dir string, strip int) error {
 	f, err := os.Open(file) //nolint:gosec // the step names the archive
 	if err != nil {
