@@ -8,8 +8,8 @@ import (
 	"github.com/zadykian/ws/internal/ikewardinstall"
 )
 
-// runDir is where the profile's files go for one run: in /run, where only root may enter. They keep
-// their names, which name the files that install writes.
+// runDir is root's alone. The profile's files keep their names there, as install names its own
+// files by them.
 const runDir = "/run/ikeward-profile"
 
 // Profile is the VPN's client profile, as the run's env gives it: the two files ikeward reads, and
@@ -19,8 +19,8 @@ type Profile struct {
 	Password   string
 }
 
-// InRun reports whether the run's env, by lookup, sets either file's variable. A run of the
-// secrets task sets them, from ikeward's mise.secrets.toml. A run without them leaves the VPN alone.
+// InRun reports whether the run's env, by lookup, sets either file's variable, as a run of the
+// secrets task does.
 func InRun(lookup func(string) (string, bool)) bool {
 	_, p12Set := lookup(ikewardinstall.P12Var)
 	_, sswanSet := lookup(ikewardinstall.SswanVar)
@@ -43,21 +43,18 @@ func ProfileFrom(lookup func(string) (string, bool)) (p Profile, set bool, err e
 	return p, true, nil
 }
 
-// profile is the profile's files, and the names they are written under.
 type profile struct {
 	m     effect.Machine
 	name  string // the profile's path less the extension
 	files Profile
 }
 
-// present reports whether the run gives both files.
 func (p profile) present() bool { return len(p.files.P12) > 0 && len(p.files.Sswan) > 0 }
 
-// base is the path of the written files, less the extension.
 func (p profile) base() string { return path.Join(runDir, path.Base(p.name)) }
 
 // with writes the files, with no output of their names or bytes, and runs f. It removes them
-// whether f fails or not, even those a run killed before left in the directory.
+// whether f fails or not, with those a killed run left.
 func (p profile) with(ctx context.Context, f func() error) error {
 	name := path.Base(p.name)
 	files := []effect.SecretFile{{Name: name + ".p12", Data: p.files.P12}, {Name: name + ".sswan", Data: p.files.Sswan}}
