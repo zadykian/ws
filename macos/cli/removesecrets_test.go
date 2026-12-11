@@ -93,7 +93,7 @@ func TestRemoveOutOfReachOfTheSecretsSaysHowToGoOn(t *testing.T) {
 	p, mac := removeSecretsFixture(heldBy(labRecipient))
 	mac.Results[secrets.GH+" api repos/o/n --jq .private"] = effecttest.Result{Err: errors.New("exit status 1")}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	for _, part := range []string{"by git, gh and the Nano", "--skip-secrets", "lab stays on the Mac: run remove again"} {
+	for _, part := range []string{"mend it, or run remove --skip-secrets", "drop lab's key by hand", "lab stays on the Mac: run remove again"} {
 		if status != 1 || !strings.Contains(stderr, part) {
 			t.Errorf("remove offline: status = %d, stderr = %q; want 1 and %q", status, stderr, part)
 		}

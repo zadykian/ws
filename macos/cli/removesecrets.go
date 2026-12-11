@@ -18,7 +18,7 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool) (byH
 	ctx, m := c.Context(), p.Machine
 	home := p.Getenv("HOME")
 	if home == "" {
-		return "", errors.New("HOME is not set: known_hosts has no place")
+		return "", errors.New("HOME is not set")
 	}
 	what := "the secrets key and deploy key of " + name + "'s hostname"
 	if skip {
@@ -38,13 +38,11 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool) (byH
 	keys := secrets.HostKeys{M: m, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile}
 	hostname := hostnameOfHost(c, p, name)
 	if hostname == "" {
-		return fmt.Sprintf("By hand: ssh gave no hostname of %s, as it is down or known_hosts holds no key of it: where add "+
-			"ran for it, drop the secrets key and deploy key of its hostname from the secrets' recipients and deploy keys",
-			name), nil
+		return fmt.Sprintf("By hand: ssh gave no hostname of %s: where add ran for it, drop the secrets key "+
+			"and deploy key of its hostname from the secrets' recipients and deploy keys", name), nil
 	}
 	if err := keys.DropHost(ctx, name, hostname); err != nil {
-		return "", fmt.Errorf("%w: remove drops %s's key from the secrets by git, gh and the Nano, or leaves "+
-			"it to you by --skip-secrets", err, name)
+		return "", fmt.Errorf("%w: mend it, or run remove --skip-secrets and drop %s's key by hand", err, name)
 	}
 	return "", nil
 }

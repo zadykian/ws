@@ -14,7 +14,7 @@ func TestSetupRefusesRoot(t *testing.T) {
 	p, m := setupProcess(rel)
 	p.Euid = 0
 	status, stderr := runSetup(p, rel)
-	if status != 1 || !strings.Contains(stderr, "ws macos setup: run it as your user, not root") {
+	if status != 1 || !strings.Contains(stderr, "ws macos setup: run it as yourself, not root") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 	leftNothing(t, m)

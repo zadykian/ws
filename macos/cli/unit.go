@@ -25,7 +25,7 @@ func unitSide(p enginecli.Env) enginecli.UnitSide {
 		Values: func(ctx context.Context, m effect.Machine) (any, error) {
 			if p.Euid == 0 {
 				// As root, a unit's file of the home would be root's, and its read would ask nothing.
-				return nil, errors.New("run it as yourself, not root: it asks sudo where it needs root")
+				return nil, errors.New("run it as yourself, not root")
 			}
 			f, err := facts.Read(ctx, m, p.Getenv, p.Pwd)
 			if err != nil {

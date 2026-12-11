@@ -90,10 +90,10 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 	plan := c.Flags().Bool("plan", false, "plan setup's steps, and mise's where none is due: exit 2 where a change is due, and change nothing")
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if p.Euid == 0 {
-			return errors.New("run it as your user, not root: it asks sudo for what root's paths need")
+			return errors.New("run it as yourself, not root")
 		}
 		if *server != "" {
-			return errors.New("setup takes no --server: it sets the Mac up for every server")
+			return errors.New("setup takes no --server")
 		}
 		if err := macOnARM(c.Context(), p.Machine); err != nil {
 			return err

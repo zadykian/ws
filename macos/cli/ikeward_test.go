@@ -137,11 +137,11 @@ func TestIkewardInstallRefusesAndSaysWhatToDo(t *testing.T) {
 		"a server named without keys": {set: func(p enginecli.Env, mac *secretstest.Mac) enginecli.Env {
 			mac.Machine.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "1"))
 			return p
-		}, args: []string{"--server", "lab"}, reads: "leave --server out"},
+		}, args: []string{"--server", "lab"}, reads: "or leave out --server"},
 		"no fnox key file": {set: func(p enginecli.Env, mac *secretstest.Mac) enginecli.Env {
 			delete(mac.Machine.Files, fnoxKeyFile)
 			return p
-		}, reads: "run ws macos secrets init first"},
+		}, reads: "run ws macos secrets init, then ws macos secrets add lab"},
 		"an empty input": {set: func(p enginecli.Env, mac *secretstest.Mac) enginecli.Env {
 			mac.Results[fnoxGet(mac, "WS_IKEWARD_SSWAN")] = effecttest.Result{Out: []byte("\n")}
 			return p

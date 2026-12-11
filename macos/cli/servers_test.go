@@ -101,7 +101,7 @@ func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 func TestServersRefusesAServerFlag(t *testing.T) {
 	_, run := serversFixture()
 	status, stdout, stderr := run("--server", "ws")
-	if want := "ws macos servers list: servers list lists every server: leave out --server\n"; status != 1 || stdout != "" || stderr != want {
+	if want := "ws macos servers list: servers list takes no --server\n"; status != 1 || stdout != "" || stderr != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
 	}
 }

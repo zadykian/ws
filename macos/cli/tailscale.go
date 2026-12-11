@@ -22,7 +22,7 @@ func newTailscaleSetCmd(p enginecli.Env) *cobra.Command {
 			"the login is by hand. It sets --accept-routes and --accept-dns=false where either differs.",
 		func(_ context.Context, _ effect.Out) ([]resource.Resource, error) {
 			if p.Euid == 0 {
-				return nil, errors.New("run it as yourself, not root: the app's command line is the user's")
+				return nil, errors.New("run it as yourself, not root")
 			}
 			return []resource.Resource{tailscale.App{M: p.Machine}}, nil
 		})

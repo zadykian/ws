@@ -23,7 +23,7 @@ func newValuesCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {
-				return errors.New("values check checks every server: leave out --server")
+				return errors.New("values check takes no --server")
 			}
 			if err := values.Check(p.Machine, values.ServersDir(p.Getenv, p.Pwd)); err != nil {
 				return err

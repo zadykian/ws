@@ -60,7 +60,7 @@ ssh-keygen -F ws >/dev/null || gone "known_hosts lost ws"
 [ "$(ws macos servers list | awk 'NR > 1 { print $1 }')" = ws ] || gone "ws macos servers lists more than ws"
 [ "$fail" = 0 ] || exit 1
 
-fails "ws is the Mac's one server: with none, the bootstrap takes the Mac for a stray WS_SERVERS, so remove leaves it" ws
+fails "ws is the Mac's one server, which remove leaves" ws
 client_bootstrap plan --detailed-exitcode || {
     echo "::error::the plan with ws alone exited $?, not 0"
     exit 1

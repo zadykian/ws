@@ -60,8 +60,7 @@ func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 
 func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun bool) error {
 	if p.Euid == 0 {
-		return errors.New("run it as yourself, not root: the Nano, fnox's key file and gh's login are yours, " +
-			"and it asks sudo where it needs root")
+		return errors.New("run it as yourself, not root")
 	}
 	ctx, m, home := c.Context(), p.Machine, p.Getenv("HOME")
 	s, err := ikewardServer(p, server)
@@ -79,8 +78,8 @@ func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun 
 		return err
 	}
 	if _, err := m.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("no fnox key file %s: run ws macos secrets init first, which keeps the Nano's stub there, "+
-			"and ws macos secrets add %s", keyFile, s.Name)
+		return fmt.Errorf("no fnox key file %s: run ws macos secrets init, then ws macos secrets add %s",
+			keyFile, s.Name)
 	} else if err != nil {
 		return fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
 	}
@@ -129,8 +128,8 @@ func ikewardServer(p enginecli.Env, server string) (values.Server, error) {
 		case 1:
 			name = held[0]
 		default:
-			return values.Server{}, fmt.Errorf("%s each hold %s, which one server alone may: drop them from all "+
-				"but one", values.List(held), ikewardKeys)
+			return values.Server{}, fmt.Errorf("%s each hold %s: drop them from all but one",
+				values.List(held), ikewardKeys)
 		}
 	}
 	if err := knownServer(fleet, dir, name); err != nil {
@@ -141,8 +140,8 @@ func ikewardServer(p enginecli.Env, server string) (values.Server, error) {
 		return values.Server{}, err
 	}
 	if conf.IkewardDNS == "" {
-		return values.Server{}, fmt.Errorf("%s holds no %s: set them there, or leave --server out to take the "+
-			"server that holds them", values.ServerPath(dir, name), ikewardKeys)
+		return values.Server{}, fmt.Errorf("%s holds no %s: set them there, or leave out --server",
+			values.ServerPath(dir, name), ikewardKeys)
 	}
 	s, _ := fleet.Server(name)
 	return s, nil

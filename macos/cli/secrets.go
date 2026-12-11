@@ -30,10 +30,10 @@ func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid == 0 {
-				return errors.New("run it as yourself, not root: the Nano, fnox's key file and gh's login are yours")
+				return errors.New("run it as yourself, not root")
 			}
 			if *server != "" {
-				return errors.New("init takes no --server: the secrets repository serves every server")
+				return errors.New("init takes no --server")
 			}
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that init still removes its clone.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)

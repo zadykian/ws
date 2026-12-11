@@ -32,10 +32,10 @@ func newSSHListCmd(p enginecli.Env) *cobra.Command {
 // returns only where seward cannot start. seward's keys and agent are the user's, so root is refused.
 func execSeward(p enginecli.Env, argv []string) error {
 	if p.Euid == 0 {
-		return errors.New("run it as your user, not root: seward's keys and its agent are the user's")
+		return errors.New("run it as yourself, not root")
 	}
 	if err := p.Machine.Exec(sewardPath, argv, nil); err != nil {
-		return fmt.Errorf("cannot run %s (%w): ws macos setup installs seward", sewardPath, err)
+		return fmt.Errorf("cannot run %s: %w: run ws macos setup", sewardPath, err)
 	}
 	return nil
 }
