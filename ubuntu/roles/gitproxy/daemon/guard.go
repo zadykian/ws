@@ -1,5 +1,5 @@
 // Package daemon is ws's git proxy of a guest's calls to GitHub and git's servers: ws ubuntu host
-// git-proxy serve. It adds the host's tokens to a guest's call, and passes each call it routes.
+// gitproxy serve. It adds the host's tokens to a guest's call, and passes each call it routes.
 package daemon
 
 import (

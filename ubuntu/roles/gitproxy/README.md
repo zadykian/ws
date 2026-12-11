@@ -4,15 +4,15 @@ The `gitproxy` role gives each guest its way to GitHub, and to git's other serve
 host's tokens. A guest's gh and git hold no token: each call goes to the host's git proxy, which
 adds the token and passes the call on. The role is the units of [its spec](units.toml.tmpl), whose
 lines sit in `mise.host.toml` ([The frame](../frame/README.md)). Its Go is in this directory and
-[daemon](daemon), and its commands are `ws ubuntu host git-proxy`.
+[daemon](daemon), and its commands are `ws ubuntu host gitproxy`.
 
 | Unit | What it does |
 | --- | --- |
-| `file/git-proxy-socket` | Writes `ws-git-proxy@.socket`, a socket a guest. |
-| `file/git-proxy-service` | Writes `ws-git-proxy@.service`, which runs `ws ubuntu host git-proxy serve GUEST`. |
-| `state/git-proxy-guests` | Starts [the sockets](#the-sockets). |
-| `state/git-proxy-credentials` | Writes the drop-ins of [the credentials](#the-credentials). |
-| `state/git-proxy-servers` | Writes [git's other servers](#gits-other-servers). |
+| `file/gitproxy-socket` | Writes `ws-git-proxy@.socket`, a socket a guest. |
+| `file/gitproxy-service` | Writes `ws-git-proxy@.service`, which runs `ws ubuntu host gitproxy serve GUEST`. |
+| `state/gitproxy-guests` | Starts [the sockets](#the-sockets). |
+| `state/gitproxy-credentials` | Writes the drop-ins of [the credentials](#the-credentials). |
+| `state/gitproxy-servers` | Writes [git's other servers](#gits-other-servers). |
 
 The units wait on the secrets role's `credential/ws-git-tokens`, which seals the credentials, and
 incus's `state/incus-guests` waits on them: a guest's setup clones through its git proxy. The
@@ -29,13 +29,13 @@ devices of incus's, gh's socket and git's port on its loopback
 ([The links to the git proxy](../incus/handles.md#the-links-to-the-git-proxy)). Any process of the
 guest opens the port, so it has a socket of its own, which takes git's routes alone.
 
-`ws ubuntu host git-proxy guests`, the unit `state/git-proxy-guests`, enables and starts each
+`ws ubuntu host gitproxy guests`, the unit `state/gitproxy-guests`, enables and starts each
 socket of `WS_INCUS_GUESTS`. A guest gone from the list has its socket stopped and disabled, and its
 git proxy stopped. `ws ubuntu host guests remove` does the same before the guest's directory goes.
 
 ## The git proxy
 
-`ws ubuntu host git-proxy serve GUEST` takes the two sockets that systemd passes, in the order of
+`ws ubuntu host gitproxy serve GUEST` takes the two sockets that systemd passes, in the order of
 the socket unit, and serves HTTP on them until SIGTERM. It routes a call by its Host, on
 `git-proxy-gh.sock` as the first three lines say, and on `git-proxy-git.sock` by the fourth alone:
 
@@ -66,7 +66,7 @@ error. It holds no header, body or query, so no token.
 
 ## The credentials
 
-`ws ubuntu host git-proxy credentials`, the unit `state/git-proxy-credentials`, writes the
+`ws ubuntu host gitproxy credentials`, the unit `state/gitproxy-credentials`, writes the
 drop-ins by which systemd gives the git proxy its tokens ([The credentials](../secrets/README.md#the-credentials)):
 
 | Drop-in | Lines |
@@ -97,7 +97,7 @@ An empty credential leaves the git proxy with no App, and its calls go with no t
 
 ## Git's other servers
 
-`ws ubuntu host git-proxy servers`, the unit `state/git-proxy-servers`, writes
+`ws ubuntu host gitproxy servers`, the unit `state/gitproxy-servers`, writes
 `/etc/ws/git-proxy/git-servers.toml`, root's and `0644`, in the secrets task's run alone. It names
 each server of `WS_GIT_TOKENS`, with no token:
 
