@@ -2,7 +2,7 @@
 
 `mise bootstrap` keeps the display on while the Mac is on power, and stops the App Store's updates,
 by two units of the role `power`. Each sets one fact, as a `state` unit that runs a command
-([The state kind](../../../engine/core/kind/state.md)). The check runs as the user, and the
+([The state kind](../../../engine/core/kind/state.go)). The check runs as the user, and the
 command as root through sudo, so a run that changes nothing asks no password.
 
 ## state/power-display

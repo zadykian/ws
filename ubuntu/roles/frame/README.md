@@ -105,7 +105,7 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 - The name is the input's, its variable's and fnox's, and one role declares it. A run with the env
   needs each input set, empty where a host has no value.
 - A `credential` unit seals each input for the host's services
-  ([credential](../../../engine/core/kind/credential.md)). Its `envvar` takes the input from the
+  ([credential](../../../engine/core/kind/credential.go)). Its `envvar` takes the input from the
   run's env in the secrets task's run alone, so that the plan shows what the run changes
   ([The specs](../../../engine/core/kind/README.md#the-specs)). A run without the env keeps the
   credential.
@@ -120,7 +120,7 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 - No command that ws starts gets an input in its env: the server's machine drops each from every
   one, `systemd-creds`, apt and an installer among them. A kind hands them to a command of ws's
   own alone, which reads them from its env
-  ([run](../../../engine/core/kind/state.md)). A command that needs a value takes it on its
+  ([run](../../../engine/core/kind/state.go)). A command that needs a value takes it on its
   standard input or from a file of root's. The commands that ws runs for claude and git start
   from a cleared env, with `HOME` and `PATH` alone. What mise itself runs, as its apt packages and
   their maintainer scripts, starts under fnox's exec and keeps every input.
@@ -155,7 +155,7 @@ that path, and fail where the file is missing.
 ## The values file
 
 The unit `file/ws-values` writes `/etc/ws/values.yml` where nothing is at the path, a link
-included, as a `seed` file ([file](../../../engine/core/kind/file.md)). The file, root's at
+included, as a `seed` file ([file](../../../engine/core/kind/file.go)). The file, root's at
 600, goes in whole under that mode. `Values.YAML` gives its text from the struct, so that a role's
 new key needs no second list. It names each key of `values.Values` on a guest, and of `values.Host`
 on a host, a table too, at the value a missing file gives. A key that a

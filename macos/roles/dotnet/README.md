@@ -5,7 +5,7 @@ The `dotnet` role installs .NET's SDKs 10.0.404 and 11.0.100 on the Mac, as the 
 
 `tree/dotnet` unpacks Microsoft's tarballs for Apple silicon into `/usr/local/share/dotnet`, root's,
 side by side. Each is checked against the SHA-256 that the unit pins, and a new pin replaces the
-directory whole ([tree](../../../engine/core/kind/README.md#tree)). The tarballs wait in
+directory whole ([tree](../../../engine/core/kind/tree.go)). The tarballs wait in
 `/Library/Caches/ws` until the install. A tool's own program looks for .NET in that directory on
 macOS, with no `DOTNET_ROOT`.
 

@@ -84,7 +84,7 @@ hold the client's key, and run `ws ubuntu host setup --secrets`.
   the release's `ikeward.sha256` gives it. It downloads the binary for the architecture that dpkg
   names into `/usr/local/sbin/ikeward`, where ikeward's `install.sh` would put it, checked against
   the pin, so a wrong sum leaves no file. A new pin replaces it
-  ([binary](../../../engine/core/kind/README.md#binary)).
+  ([binary](../../../engine/core/kind/binary.go)).
 - `ikeward install` writes the two files, which the run's env gives, under their names, into
   `/run/ikeward-profile`, which only root may enter. It removes them once `install` has run, whether
   it failed or not. Where the run's secrets hold no profile, it fails, as the guard does.

@@ -29,7 +29,7 @@ with require_mark: remove it by hand.
 `tree/devtools-dotnet` unpacks Microsoft's tarballs of the SDKs 10.0.404 and 11.0.100 into
 `/usr/local/share/dotnet`, side by side. Ubuntu's archive holds 10.0.1xx alone, and no .NET 11.
 Each tarball is checked against the SHA-256 that the unit pins for its architecture, and a new pin
-replaces the directory whole ([tree](../../../engine/core/kind/README.md#tree)).
+replaces the directory whole ([tree](../../../engine/core/kind/tree.go)).
 
 - `/usr/local/bin/dotnet` links the root's `dotnet`. `/etc/dotnet/install_location` names the
   root for a tool's own program, such as roslyn-language-server's, which else looks in
