@@ -1,10 +1,6 @@
-# base's lines for every host: git's source and its upgrades, avahi's config, the packages every
-# machine gets, the role's units, and avahi's directory and service. The units of the cores and of
-# waagent's swap run on a host alone.
-
-# Ubuntu 26.04 ships git 2.53, and the hooks that git's config holds came in 2.54. The git-core PPA
-# gives a newer git. mise takes the PPA's key only where its primary fingerprint is this one,
-# Launchpad's. A changed key then fails the run rather than being trusted unseen.
+# Ubuntu 26.04 ships git 2.53, and the hooks that git's config holds need 2.54: the git-core PPA
+# gives a newer git. mise takes the PPA's key only where its primary fingerprint is Launchpad's, so
+# a changed key fails the run.
 [bootstrap.apt.sources.git-core]
 ppa = "git-core/ppa"
 fingerprint = "F911 AB18 4317 630C 5997 0973 E363 C90F 8F1B 6217"
@@ -17,7 +13,7 @@ group = "root"
 mode = "0644"
 
 # avahi's file and its directory go in before the package: its postinst then starts avahi on them,
-# never on the stock file. dpkg keeps the file, as 90ws-apt passes --force-confold (the frame).
+# never on the stock file. dpkg keeps the file, as the frame's 90ws-apt passes --force-confold.
 [bootstrap.files."/etc/avahi/avahi-daemon.conf"]
 source = "files/avahi-daemon.conf"
 phase = "pre-packages"

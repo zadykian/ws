@@ -1,15 +1,12 @@
-# The base role's units, a Go template over /etc/ws/values.yml. mise installs the packages first,
-# the locales and unattended-upgrades among them.
+# mise installs the packages first, the locales and unattended-upgrades among them.
 
-# The system's locale, generated where locale -a lacks it, and the time zone.
 [state.base-locale]
 locale = { name = "{{ .Base.Locale }}", hint = "Set WS_BASE_LOCALE to one it lists, such as en_US.UTF-8" }
 
 [state.base-timezone]
 timezone = { name = "{{ .Base.Timezone }}", hint = "Set WS_BASE_TIMEZONE to another" }
 
-# Unattended upgrades, as the package sets them when its question is answered yes, then apt's
-# daily timers and the check that finishes an upgrade at shutdown, each kept running.
+# Unattended upgrades, as the package sets them where its question is answered yes.
 [file.base-upgrades]
 path = "/etc/apt/apt.conf.d/20auto-upgrades"
 source = "files/20auto-upgrades"
@@ -39,8 +36,8 @@ enabled = true
 run = "running"
 after = "file/base-upgrades"
 
-# journald forwards nothing to rsyslog, and restarts once where the file changes, as it reads its
-# config as it starts. The journal holds each line still, and rotates it out by its size.
+# journald reads its config as it starts. The journal still holds each line, and rotates it out by
+# its size.
 [service.base-journald]
 unit = "systemd-journald.service"
 run = "running"
@@ -63,9 +60,8 @@ run = { user = "root", command = ["sed", "-i", "-e", "$a ResourceDisk.EnableSwap
 when = { side = "host", exists = "/etc/waagent.conf" }
 after = "state/base-swap"
 
-# The swappiness at boot, on every machine. systemd-sysctl puts it in force where the kernel's
-# differs from the file's, as after a change: it applies every file of sysctl.d, as boot does. In
-# a container vm.swappiness is the host's, so a host alone runs that unit.
+# systemd-sysctl's restart applies every file of sysctl.d, as boot does. In a container
+# vm.swappiness is the host's, so a host alone restarts it.
 [file.base-swappiness]
 path = "/etc/sysctl.d/99-swappiness.conf"
 template = "files/99-swappiness.conf.tmpl"
