@@ -1,5 +1,3 @@
-# nvidia's lines for every guest, a container, which takes the userspace alone where WS_NVIDIA_GPU
-# is on. Without NVIDIA's GPU, the archive's check alone does anything.
 [bootstrap.packages]
 "ws:packages/nvidia-archive" = "in-sync"
 "ws:packages/nvidia-userspace" = "in-sync"
