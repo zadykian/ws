@@ -12,8 +12,7 @@ import (
 
 // CheckInstalled refuses where update.File, the ws that the units, the plugin and the frame's
 // checks run, does not print version, this ws's. Setup readies the tree for this ws, and a ws of
-// another version would read it. The error names the fix: ws update for a release, which installs
-// it there and runs its setup, or an install of this build for a trial's.
+// another version would read it.
 func CheckInstalled(ctx context.Context, m effect.Machine, version string) error {
 	fix := "install this build there, as .tools/install-build does"
 	if check.Release(version) {

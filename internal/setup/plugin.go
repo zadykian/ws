@@ -18,7 +18,7 @@ const (
 )
 
 // Plugin returns the resources that link the tree's plugin into pluginDir, which mise loads as a
-// system plugin. mise's two directories are made owner's and 755, whatever was there. A
+// system plugin. mise's two directories are made the owner's, whatever was there. A
 // [bootstrap.plugins] entry would install the plugin again on every run, with a warning.
 func Plugin(m effect.Machine, tree, pluginDir string, owner int) []resource.Resource {
 	return []resource.Resource{
