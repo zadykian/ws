@@ -239,14 +239,14 @@ func TestUnitSetsSelf(t *testing.T) {
 	}
 }
 
-func TestUnitReadWholeNamesALackingLine(t *testing.T) {
+func TestUnitReadWholePlanNamesALackingLine(t *testing.T) {
 	e, m := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", "") + fileUnit("b", "/etc/b", "") + fileUnit("c", "/etc/c", ""),
 		"r/a":               "1\n", "r/b": "2\n", "r/c": "3\n",
 	})
 	// The run directory is the specs' parent, which the failure names too.
 	hint := ", or run mise in " + filepath.Dir(e.Getenv("WS_UNITS")) + "\n"
-	status, stdout, stderr := runUnit(e, "read", "--whole", "file/a")
+	status, stdout, stderr := runUnit(e, "read", "--whole-plan", "file/a")
 	want := "file/a\tfails: mise's plan lacks ws:file/b, ws:file/c: add each to [bootstrap.packages]" + hint
 	if status != 0 || stdout != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
@@ -255,23 +255,23 @@ func TestUnitReadWholeNamesALackingLine(t *testing.T) {
 	if status, _, stderr := runUnit(e, "write", "file/b"); status != 0 || string(m.Files["/etc/b"]) != "2\n" {
 		t.Fatalf("write b: status = %d, stderr = %q", status, stderr)
 	}
-	status, stdout, _ = runUnit(e, "read", "--whole", "file/a")
+	status, stdout, _ = runUnit(e, "read", "--whole-plan", "file/a")
 	if want := "file/a\tfails: mise's plan lacks ws:file/c: add each to [bootstrap.packages]" + hint; status != 0 || stdout != want {
 		t.Errorf("with b in sync: status = %d, stdout = %q; want %q", status, stdout, want)
 	}
-	if status, stdout, _ := runUnit(e, "read", "--whole", "file/c", "file/b", "file/a"); status != 0 ||
+	if status, stdout, _ := runUnit(e, "read", "--whole-plan", "file/c", "file/b", "file/a"); status != 0 ||
 		strings.Contains(stdout, "fails") || strings.Count(stdout, "\n") != 3 {
 		t.Errorf("every line: status = %d, stdout = %q; want three states, none failed", status, stdout)
 	}
 	if status, stdout, _ := runUnit(e, "read", "file/a"); status != 0 || strings.Contains(stdout, "fails") {
-		t.Errorf("without --whole: status = %d, stdout = %q; want the unit read alone", status, stdout)
+		t.Errorf("without --whole-plan: status = %d, stdout = %q; want the unit read alone", status, stdout)
 	}
 	// Outside the run directory mise loads none of the specs' lines, so each line fails, in sync too.
 	runDir := e.Pwd
 	e.Pwd = e.Getenv("WS_UNITS")
 	want = "file/c\tfails: mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n" +
 		"file/b\tfails: mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
-	if status, stdout, _ := runUnit(e, "read", "--whole", "file/c", "file/b"); status != 0 || stdout != want {
+	if status, stdout, _ := runUnit(e, "read", "--whole-plan", "file/c", "file/b"); status != 0 || stdout != want {
 		t.Errorf("outside the run directory: status = %d, stdout = %q; want %q", status, stdout, want)
 	}
 }

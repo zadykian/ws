@@ -77,7 +77,7 @@ func (r unitRun) runDir() string {
 }
 
 // outsideRun returns why a run of mise in pwd loads none of the specs' lines but the root's, or ""
-// in the run directory. read --whole and verify both fail with it, before they ask mise.
+// in the run directory. read --whole-plan and verify both fail with it, before they ask mise.
 func (r unitRun) outsideRun(pwd string) string {
 	if sameDir(pwd, r.runDir()) {
 		return ""

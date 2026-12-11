@@ -91,9 +91,9 @@ line, [the check against a silent skip](#the-check-against-a-silent-skip).
 ## The check against a silent skip
 
 A line gone from a role's `mise.macos.toml` is a unit that no run sets up, with no error. The read
-hook gets every line of mise's plan, and runs `ws unit read --whole`. Where the specs hold a unit
-that the lines lack, and it has a change, each unit fails and names it, and so does every plan and
-run. mise reads the lines again before it installs, without those in sync, so a lacking unit in
+hook gets every line of mise's plan, and runs `ws unit read --whole-plan`. Where the specs hold a
+unit that the lines lack, and it has a change, each unit fails and names it, and so does every plan
+and run. mise reads the lines again before it installs, without those in sync, so a lacking unit in
 sync passes. mise calls the hook for a line alone, so the frame's own line keeps it called. That
 line sits in the root's `mise.macos.toml`, not in the role. A run from `/opt/ws` loads no role, but
 still calls the hook. Outside the run directory, `/opt/ws/macos`, the read fails every

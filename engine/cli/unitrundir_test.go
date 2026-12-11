@@ -28,7 +28,7 @@ func runUnitAt(e cli.Env, runDir string, args ...string) (status int, stdout, st
 	return clitest.Run(e, []*cobra.Command{cli.Unit(e, side)}, "", append([]string{"unit"}, args...)...)
 }
 
-func TestUnitReadWholeRunsInTheDirectoryTheSideNames(t *testing.T) {
+func TestUnitReadWholePlanRunsInTheDirectoryTheSideNames(t *testing.T) {
 	e, _ := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n",
 	})
@@ -36,11 +36,11 @@ func TestUnitReadWholeRunsInTheDirectoryTheSideNames(t *testing.T) {
 	runDir := filepath.Join(filepath.Dir(filepath.Dir(e.Getenv("WS_UNITS"))), "guest")
 	e.Pwd = filepath.Dir(e.Getenv("WS_UNITS"))
 	want := "file/a\tfails: mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
-	if status, stdout, _ := runUnitAt(e, runDir, "read", "--whole", "file/a"); status != 0 || stdout != want {
+	if status, stdout, _ := runUnitAt(e, runDir, "read", "--whole-plan", "file/a"); status != 0 || stdout != want {
 		t.Errorf("in the specs' parent: status = %d, stdout = %q; want %q", status, stdout, want)
 	}
 	e.Pwd = runDir
-	if status, stdout, _ := runUnitAt(e, runDir, "read", "--whole", "file/a"); status != 0 || strings.Contains(stdout, "fails") {
+	if status, stdout, _ := runUnitAt(e, runDir, "read", "--whole-plan", "file/a"); status != 0 || strings.Contains(stdout, "fails") {
 		t.Errorf("in the run directory: status = %d, stdout = %q; want the unit read", status, stdout)
 	}
 }

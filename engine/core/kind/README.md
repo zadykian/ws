@@ -248,13 +248,14 @@ it, by the TPM where the fact `tpm` holds. Its keys and rules are on [its own pa
 unit is a package, `"ws:KIND/NAME" = "in-sync"` under `[bootstrap.packages]`.
 
 mise calls it through [`plugins/ws`](../../../plugins/ws), which holds no check of its own. Each
-hook runs one `ws unit read --whole` or `ws unit write`, with every unit the hook gets, and finds
-ws at `/usr/local/bin/ws`, which is there before any run. The write hook runs `ws unit verify` first.
+hook runs one `ws unit read --whole-plan` or `ws unit write`, with every unit the hook gets, and
+finds ws at `/usr/local/bin/ws`, which is there before any run. The write hook runs `ws unit
+verify` first.
 
 | Command | What it does |
 | --- | --- |
 | `ws unit list [--toml]` | Prints each unit in the order units run, or as a line of `[bootstrap.packages]`. |
-| `ws unit read [--whole] UNIT...` | Plans the units and those they wait on, and prints `NAME`, a tab, and a state. |
+| `ws unit read [--whole-plan] UNIT...` | Plans the units and those they wait on, and prints `NAME`, a tab, and a state. |
 | `ws unit write UNIT... [--dry-run]` | Plans, applies and plans again, in the units' order. |
 | `ws unit verify` | Fails where mise's plan lacks a unit of the specs. Its mise runs with `WS_UNIT_READ=names`, so `read` prints each unit `unread`, unplanned. |
 
@@ -274,13 +275,13 @@ ws at `/usr/local/bin/ws`, which is there before any run. The write hook runs `w
   reads `mise bootstrap packages status --json`, and fails where the `ws` manager is missing or not
   available, or lacks a unit of the specs, or runs outside the run directory. With every unit
   there, it prints one line that never changes, for a file whose template runs it.
-- **--whole.** The read hook gets every line of mise's plan, and passes `--whole`. Where the specs
-  hold a unit that the lines lack, and it has a change, each unit reads `fails: mise's plan lacks
-  ws:KIND/NAME`, so the hook fails every plan and run. A lacking unit in sync passes: mise reads
-  the lines again before it installs, and leaves out those in sync. Where ws runs outside the
-  run directory, each unit fails, in sync too. It calls no mise, as a check inside mise's own read
-  would call the hook again.
-- **The run directory.** The failures of `verify` and `--whole` name the side's run directory,
+- **--whole-plan.** The read hook gets every line of mise's plan, and passes `--whole-plan`. Where
+  the specs hold a unit that the lines lack, and it has a change, each unit reads `fails: mise's
+  plan lacks ws:KIND/NAME`, so the hook fails every plan and run. A lacking unit in sync passes:
+  mise reads the lines again before it installs, and leaves out those in sync. Where ws runs
+  outside the run directory, each unit fails, in sync too. It calls no mise, as a check inside
+  mise's own read would call the hook again.
+- **The run directory.** The failures of `verify` and `--whole-plan` name the side's run directory,
   the specs' parent where it names none, as `run mise in /opt/ws/ubuntu/guest`
   ([The check](../../../ubuntu/roles/frame/README.md#the-check-against-a-silent-skip)).
 - **The sides.** Ubuntu's `ws unit` serves two, the guest and the host, which share the specs'

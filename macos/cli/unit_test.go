@@ -84,11 +84,11 @@ func TestMacUnitRunsTheUsersCommandBare(t *testing.T) {
 	}
 }
 
-// TestMacReadWholeNamesTheRunDirectory reads as the hook does with the frame's line alone, the
+// TestMacReadWholePlanNamesTheRunDirectory reads as the hook does with the frame's line alone, the
 // root's. In the run directory a unit of the specs with a change fails the read, which names that
 // directory, and none fails once each is in sync. A run from /opt/ws loads that line alone, so
 // there the read fails with every unit in sync too.
-func TestMacReadWholeNamesTheRunDirectory(t *testing.T) {
+func TestMacReadWholePlanNamesTheRunDirectory(t *testing.T) {
 	spec := strings.ReplaceAll(runOfTheUser, "mine", "a") +
 		"[state.b.run]\nuser = \"{{ .User }}\"\ncommand = [\"true\"]\ncheck = [\"test\", \"-e\", \"/b\"]\n"
 	p, m := macUnitEnv(t, spec)
@@ -97,17 +97,17 @@ func TestMacReadWholeNamesTheRunDirectory(t *testing.T) {
 	m.Results[asUser+"test -e /b"] = effecttest.Result{Err: errors.New("exit status 1")}
 	want := "state/a\tfails: mise's plan lacks ws:state/b: add each to [bootstrap.packages], or run mise in " +
 		filepath.Dir(p.Getenv("WS_UNITS")) + "\n"
-	if status, stdout, stderr := runUnit(p, "read", "--whole", "state/a"); status != 0 || stdout != want {
+	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != want {
 		t.Errorf("with b's change: status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
 	}
 	m.Results[asUser+"test -e /b"] = effecttest.Result{}
-	if status, stdout, stderr := runUnit(p, "read", "--whole", "state/a"); status != 0 || stdout != "state/a\tin-sync\n" {
+	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != "state/a\tin-sync\n" {
 		t.Errorf("with b in sync: status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
 	}
 	runDir := p.Pwd
 	p.Pwd = filepath.Dir(runDir)
 	want = "state/a\tfails: mise runs in " + p.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
-	if status, stdout, stderr := runUnit(p, "read", "--whole", "state/a"); status != 0 || stdout != want {
+	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != want {
 		t.Errorf("from the root: status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
 	}
 }
