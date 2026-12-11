@@ -31,7 +31,8 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) {
 	}
 }
 
-// A host that rebuilt its secrets key since add still has its label and deploy key dropped, by hostname.
+// A host that rebuilt its secrets key since add still has its label and deploy key dropped, by
+// hostname.
 func TestRemoveOfAHostDropsItsLabelWhateverSecretsKeyItHolds(t *testing.T) {
 	p, mac := removeSecretsFixture(heldBy(olderRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}

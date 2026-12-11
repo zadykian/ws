@@ -49,9 +49,9 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool) (byH
 	return "", nil
 }
 
-// hostnameOfHost is the hostname that the host name gives by ssh, empty where ssh cannot reach it
-// within ten seconds or without a prompt, or the answer names no profile. BatchMode leaves a host
-// that known_hosts does not hold unasked, as the answer picks the label to drop.
+// hostnameOfHost is the hostname that the host name gives by ssh: empty where ssh cannot reach it
+// without a prompt, or where the answer names no profile. BatchMode leaves a host that known_hosts
+// does not hold unasked, as the answer picks the label to drop.
 func hostnameOfHost(c *cobra.Command, p enginecli.Env, name string) string {
 	out, err := p.Machine.Run(c.Context(), "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", name, "hostname")
 	hostname := strings.TrimSpace(string(out))

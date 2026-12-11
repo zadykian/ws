@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// newValuesCmd returns ws macos values.
 func newValuesCmd(p enginecli.Env, server *string) *cobra.Command {
 	var lines bool
 	c := &cobra.Command{
@@ -24,8 +23,7 @@ func newValuesCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("values", "check and print the Mac's values", c, newValuesCheckCmd(p, server))
 }
 
-// runValuesPrint prints the settings of a server of DIR, or of the directory that the environment
-// names.
+// runValuesPrint prints the settings of a server in args' DIR, else in the servers' directory.
 func runValuesPrint(c *cobra.Command, p enginecli.Env, server *string, args []string, lines bool) error {
 	dir := values.ServersDir(p.Getenv, p.Pwd)
 	if len(args) == 1 {

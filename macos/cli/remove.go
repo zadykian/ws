@@ -18,7 +18,6 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// newRemoveCmd returns ws macos servers remove.
 func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	var skip bool
 	c := &cobra.Command{

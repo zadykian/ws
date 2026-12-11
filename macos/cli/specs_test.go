@@ -16,9 +16,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// The paths below are from this package's directory. The roles are its sibling macos, unitsDir in
-// the checkout. The side's conf.d and lock are its sibling mise's, and the tree's root is three
-// levels up.
+// The paths below are from this package's directory.
 const (
 	macRolesDir = "../roles"
 	macTreeRoot = "../.."
@@ -43,7 +41,6 @@ func macMiseFiles(t *testing.T) []string {
 	return files
 }
 
-// macFacts are the facts of a Mac with the servers given.
 func macFacts(servers ...facts.Server) facts.Mac {
 	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers}
 }
@@ -54,7 +51,6 @@ func twoServerFacts() facts.Mac {
 		facts.Server{Name: "ws", Conf: values.Conf{Slot: "0"}})
 }
 
-// macSpecNames returns the names of the units that the Mac's specs give for f.
 func macSpecNames(t *testing.T, f facts.Mac) []string {
 	e := kind.Env{M: effecttest.NewMachine(), Out: &effecttest.Out{}, Data: f, System: kind.MacOS,
 		Self: "/Users/v/.local/share/mise/installs/http-ws/0.12.0/ws", User: f.User}
@@ -192,7 +188,6 @@ type macHomeConfig struct {
 	Dotfiles map[string]any `toml:"dotfiles"`
 }
 
-// macHomeParts reads those parts of the mise file f.
 func macHomeParts(t *testing.T, f string) macHomeConfig {
 	text, err := os.ReadFile(f) //nolint:gosec // a file of the tree, found by the test
 	if err != nil {
@@ -235,10 +230,9 @@ func TestAMergeKeepsTheUsersFile(t *testing.T) {
 	}
 }
 
-// TestMacLockHoldsEachTool keeps macos/mise/mise.macos.lock beside the Mac's tools. The
-// bootstrap runs with the tree's setting locked. That refuses a tool that the lock lacks, and
-// installs one by its url and checksum alone, so that no tool goes in unchecked. An entry that no role pins, as
-// after a change of a tool's backend, is stale.
+// TestMacLockHoldsEachTool keeps macos/mise/mise.macos.lock beside the Mac's tools. The bootstrap
+// runs with the tree's setting locked: it refuses a tool that the lock lacks, and installs one by
+// its url and checksum alone. So no tool goes in unchecked. An entry that no role pins is stale.
 func TestMacLockHoldsEachTool(t *testing.T) {
 	text, err := os.ReadFile(macLock)
 	if err != nil {
