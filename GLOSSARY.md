@@ -16,7 +16,7 @@ _Avoid_: mirror, proxy
 
 **Probe**:
 apt's `Proxy-Auto-Detect` script, which names the cache for Ubuntu's archive where it answers, else
-`DIRECT` ([aptcache](ubuntu/roles/aptcache/README.md#the-probe)).
+`DIRECT` ([aptcache](ubuntu/roles/aptcache/README.md#limits)).
 
 **Frame**:
 What each role of mise's config leans on: the config that every role shares, the plugin

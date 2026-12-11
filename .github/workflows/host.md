@@ -208,7 +208,7 @@ the internet. A guest holds no filter, so the cases hold no table. Then:
   ([Shell](../../ubuntu/roles/shell/README.md)).
 - `ci`'s probe names the cache for Ubuntu's archive. Through it `InRelease` gets 200 as the
   control, `deb.debian.org` and the host's bridge get 403, a CONNECT is refused, and the expiry
-  page gets 401 ([What it serves](../../ubuntu/roles/aptcache/README.md#what-it-serves)).
+  page gets 401 ([aptcache](../../ubuntu/roles/aptcache/README.md#limits)).
 
 ## The secrets key
 

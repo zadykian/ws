@@ -47,7 +47,7 @@ The [gitproxy](../gitproxy/README.md#the-sockets) role's `ws-git-proxy@NAME.sock
 `state/incus-guests`, as the agent's, so a guest's setup reaches GitHub through it. `guests remove`
 stops and disables it too.
 
-The [aptcache](../aptcache/README.md#the-guests) role's `ws-apt-cache@NAME.socket` listens at
+The [aptcache](../aptcache/README.md#limits) role's `ws-apt-cache@NAME.socket` listens at
 `apt-cache.sock`. Its unit `state/aptcache-guests` starts it before `state/incus-guests`, after
 `state/sshagent-keys`, and `guests remove` stops and disables it too.
 
@@ -140,11 +140,11 @@ Each guest's device `apt-cache` carries its apt to the host's apt cache,
 | `uid`, `gid`, `mode` | None: a port takes none. |
 | `security.uid`, `security.gid` | [The guest's id](#a-guests-id). |
 
-The guest's probe, which [aptcache](../aptcache/README.md#the-probe) writes, finds the port and
+The guest's probe, which [aptcache](../aptcache/README.md#limits) writes, finds the port and
 names it as apt's proxy for Ubuntu's archive. Where no device is there, it prints `DIRECT`. Incus
 adds the device to a guest that runs, at the next run of `state/incus-guests`, and the image does
 not change. The port stays open to any process of the guest, and acng serves Ubuntu's archive
-alone ([What it serves](../aptcache/README.md#what-it-serves)). A mirror on the LAN in the host's
+alone ([aptcache](../aptcache/README.md#limits)). A mirror on the LAN in the host's
 sources serves those paths to a guest whose ACLs drop its address, the one narrow pass.
 
 ## The link to the fork service

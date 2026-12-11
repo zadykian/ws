@@ -16,7 +16,7 @@ mise writes the source as `/etc/apt/sources.list.d/mise-rex.sources`, with the k
 writes it. mise takes the key, the binary keyring that the installer fetches, only where its primary
 fingerprint is `E286 36AC 7190 5C6D DE40 C1ED FAA6 B80F 6413 07A7`, "Superlogical Package Signing":
 a changed key fails the run. Its signing subkey expires on 2028-09-17. An HTTPS source never
-passes through the host's apt cache ([aptcache](../aptcache/README.md#what-it-serves)).
+passes through the host's apt cache ([aptcache](../aptcache/README.md#limits)).
 
 ws runs no installer of Superlogical's, a script piped to root's shell, nor a `.deb` pinned by its
 SHA-256, which would hold each release back until ws changes. apt checks the repository's signature
