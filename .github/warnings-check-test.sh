@@ -1,7 +1,6 @@
 #!/bin/bash
-# Tries warnings-check.sh on logs of lines that CI's runs printed. It must pass the clean ones,
-# with mise's colors and with names that hold a word. It must fail the warnings, and name each.
-# CI's lint job runs it.
+# Tries warnings-check.sh on logs of lines that CI's runs printed. It must pass the clean ones, with
+# mise's colors and with names that hold a word, and fail the warnings, naming each.
 set -euo pipefail
 
 check=$(cd "$(dirname "$0")" && pwd)/warnings-check.sh
@@ -42,7 +41,8 @@ mv: cannot move '/etc/resolv.conf': Permission denied
 dpkg-statoverride: warning: --update given but /var/log/chrony does not exist
 EOF
 
-# expect NAME STATUS LOG... runs the check on the LOGs joined, and wants STATUS. The lines it names must be $want's, each once and in their order.
+# expect NAME STATUS LOG... runs the check on the LOGs joined, and wants STATUS. The lines it names
+# must be $want's, each once and in their order.
 expect() {
     local name=$1 status=$2 got=0 out
     shift 2
