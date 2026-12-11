@@ -11,7 +11,6 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// valuesCheckFile is the frame's file that runs the values check, in the user's home.
 const valuesCheckFile = "~/Library/Caches/ws-values.checked"
 
 // valuesCheckPart reads the frame's file of the values check from the Mac's root config.
@@ -141,8 +140,8 @@ func TestWsBinaryUnitKeepsTheFileWithNoCopy(t *testing.T) {
 	}
 }
 
-// TestWsBinaryUnitFailsWithNoFile runs the command where /usr/local/bin/ws is missing: it fails
-// before any change and names install.sh.
+// TestWsBinaryUnitFailsWithNoFile checks that the unit fails before any change, and names
+// install.sh.
 func TestWsBinaryUnitFailsWithNoFile(t *testing.T) {
 	command, _, _ := wsBinaryUnit(t)
 	missing := filepath.Join(t.TempDir(), "ws")

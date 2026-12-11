@@ -7,9 +7,10 @@ import (
 )
 
 // Taking is what an add does to the secrets, which Confirm shows before fnox and before any deploy
-// key changes. A host answers ssh's hostname with any name it likes, and its secrets key's recipient is
-// public. So an add may take another host's label, which opens that host's profile. It may take
-// another label's secrets key too. A rebuilt host's add and a renamed host's rightly do so.
+// key changes. A host answers ssh's hostname with any name it likes, and its secrets key's
+// recipient is public. So an add may take another host's label, which opens that host's profile. It
+// may take another label's secrets key too. A rebuilt host's add and a renamed host's rightly do
+// so.
 type Taking struct {
 	// Label is the hostname, which the secrets key goes under.
 	Label string
@@ -18,7 +19,8 @@ type Taking struct {
 	// New tells that fnox.toml's label does not hold the secrets key yet: nothing but the line at the
 	// host's console proves it the host's.
 	New bool
-	// SecretsKeys are the recipients that leave a label, its older secrets key or this one under another.
+	// SecretsKeys are the recipients that leave a label, its older secrets key or this one under
+	// another.
 	SecretsKeys []Leaving
 	// DeployKeys are the deploy keys that go and that are not the host's own under its title:
 	// another key titled Label, or the host's key under another title.

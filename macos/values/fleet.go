@@ -40,8 +40,8 @@ type Fleet struct {
 	Servers []Server
 }
 
-// ReadFleet reads each server's file below dir, once, and works out each clash between servers.
-// It returns no error: each refusal sits in the field of the file that it names.
+// ReadFleet reads each server's file in dir, the servers' directory, once, and works out each clash
+// between servers. It returns no error: each refusal sits in the field of the file that it names.
 func ReadFleet(m effect.Machine, dir string) Fleet {
 	var f Fleet
 	var names []string
@@ -64,7 +64,8 @@ func ReadFleet(m effect.Machine, dir string) Fleet {
 }
 
 // clash sets each server's refusal: its file's, else what it takes that another server whose file
-// is accepted takes too ([clashes]). Both servers refuse, so no order of servers decides which does.
+// is accepted takes too ([clashes]). Both servers refuse, so no order of servers decides which
+// does.
 func (f Fleet) clash() Fleet {
 	var accepted []Sibling
 	for _, s := range f.Servers {

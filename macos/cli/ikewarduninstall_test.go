@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/macos/roles/ikeward"
 )
 
-// ikewardUninstall is ikeward's uninstall, as the fake keys it.
 const ikewardUninstall = "/usr/local/sbin/ikeward uninstall"
 
 // withProfile has ikeward's profile installed on m, and its uninstall passing.

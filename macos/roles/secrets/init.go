@@ -175,9 +175,9 @@ func (i Init) start(c *Clone, slot Slot) (*age.X25519Identity, error) {
 	return backup, nil
 }
 
-// declare declares each input that the secrets lack, in fnox.toml, as an empty value. A server's run
-// then finds each one that mise asks for, and fails on a key that opens none. It returns the names
-// it declared.
+// declare declares each input that the secrets lack, in fnox.toml, as an empty value. A server's
+// run then finds each one that mise asks for, and fails on a key that opens none. It returns the
+// names it declared.
 func declare(ctx context.Context, c *Clone, inputs, secrets []string) ([]string, error) {
 	var added []string
 	for _, name := range inputs {

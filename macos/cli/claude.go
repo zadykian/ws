@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/macos/roles/claude"
 )
 
-// newClaudeCmd returns ws macos claude, whose commands claude's units run.
 func newClaudeCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("claude", "the commands of claude's units", enginecli.Procedure("settings",
 		"add to claude's user settings the rules they lack of the set "+claude.PermissionSet,
@@ -40,7 +39,6 @@ func newClaudeCmd(p enginecli.Env) *cobra.Command {
 			}))
 }
 
-// claudeHome is the user's home, which holds claude's settings.
 func claudeHome(p enginecli.Env) (string, error) {
 	home := p.Getenv("HOME")
 	if home == "" {

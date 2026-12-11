@@ -8,7 +8,7 @@ type Error struct {
 	Msg  string
 }
 
-// In prints the error as the message of the file named file.
+// In returns the error as a message on the file named file.
 func (e Error) In(file string) string {
 	if e.Line == 0 {
 		return fmt.Sprintf("%s: %s", file, e.Msg)

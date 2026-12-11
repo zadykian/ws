@@ -87,7 +87,8 @@ func TestServersShowsOfflineWhereTheAppCannotSay(t *testing.T) {
 	}
 }
 
-// A VM's app has no extension allowed, so its command line would give no answer for its whole deadline.
+// A VM's app has no extension allowed, so its command line would give no answer for its whole
+// deadline.
 func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 	m, run := serversFixture()
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
@@ -125,7 +126,7 @@ func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
 	}
 }
 
-// TestServersRefusesABadNameAlone checks that a bad name in servers/ is refused with no row.
+// A bad name in servers/ is refused with no row.
 func TestServersRefusesABadNameAlone(t *testing.T) {
 	m, run := serversFixture()
 	m.Files["/e/servers/Lab/values.yml"] = []byte(values.Text("WS_SLOT", "2"))

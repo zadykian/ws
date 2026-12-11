@@ -132,7 +132,8 @@ func TestDefaultsKeepTheirTypes(t *testing.T) {
 }
 
 // TestScreenSaverIdleTimeIsThisHosts holds the screen saver's delay in the current host's domain,
-// where macOS keeps it, as an integer. mise writes that scope by an entry with host = "current" alone.
+// where macOS keeps it, as an integer. mise writes that scope by an entry with host = "current"
+// alone.
 func TestScreenSaverIdleTimeIsThisHosts(t *testing.T) {
 	entries := load(t).Bootstrap.Settings.Macos.DefaultsEntries
 	if len(entries) != 1 {

@@ -91,7 +91,6 @@ func addDeployKey(ctx context.Context, m effect.Machine, gh, slug, title, key st
 	return nil
 }
 
-// deleteDeployKey deletes the deploy key id of the repository slug.
 func deleteDeployKey(ctx context.Context, m effect.Machine, gh, slug string, id int64) error {
 	if _, err := m.Run(ctx, gh, "api", "-X", "DELETE", "repos/"+slug+"/keys/"+strconv.FormatInt(id, 10)); err != nil {
 		return fmt.Errorf("cannot delete the deploy key %d of %s by gh: %w", id, slug, err)

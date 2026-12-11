@@ -46,7 +46,6 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	return units
 }
 
-// exitOne is the error of a command that exits 1.
 func exitOne() error {
 	return exec.Command("sh", "-c", "exit 1").Run()
 }
@@ -59,7 +58,8 @@ func TestPowerUnitsChangeBothThroughSudoWhereTheChecksFail(t *testing.T) {
 	for _, r := range []string{displayRun, storeRun} {
 		m.Results[r] = effecttest.Result{}
 	}
-	// The checks keep failing, as the fake machine changes nothing, so each unit plans and applies once.
+	// The checks keep failing, as the fake machine changes nothing, so each unit plans and applies
+	// once.
 	for _, u := range macUnits(t, m) {
 		p, err := u.Step.Plan(t.Context())
 		if err == nil {

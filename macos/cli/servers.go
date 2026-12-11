@@ -12,13 +12,11 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// newServersCmd returns ws macos servers, the group that lists and removes the Mac's servers.
 func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("servers", "list and remove the Mac's servers",
 		newServersListCmd(p, server), newRemoveCmd(p, server))
 }
 
-// newServersListCmd returns ws macos servers list.
 func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",

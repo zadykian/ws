@@ -87,7 +87,8 @@ func TestReadWithoutServers(t *testing.T) {
 // statusLine is the app's command line for the status, as the test machine keys it.
 var statusLine = tsclitest.Line("status", "--json")
 
-// tailnetOf gives the app's status with one tagged node of each name, at an address from 100.64.0.7 on.
+// tailnetOf gives the app's status with one tagged node of each name, at an address from 100.64.0.7
+// on.
 func tailnetOf(m *effecttest.Machine, names ...string) {
 	s := tailnet.Status{BackendState: tailnet.Running, Peer: map[string]tailnet.Peer{}}
 	for i, n := range names {

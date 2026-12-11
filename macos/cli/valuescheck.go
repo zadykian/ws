@@ -14,7 +14,6 @@ import (
 // run with no ws yet, so the next plan finds the file unchanged.
 const valuesChecked = "ws values: checked"
 
-// newValuesCheckCmd returns ws macos values check.
 func newValuesCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",

@@ -17,9 +17,10 @@ var hostKeyForm = regexp.MustCompile(`^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$`)
 // errNotSetUp stops a change to a repository that init has not set up.
 var errNotSetUp = errors.New("the secrets repository is not set up: run ws macos secrets init")
 
-// setHostKey makes key, a host's secrets key, the recipient of hostname's label in fnox.toml and in its
-// profile. The profile is made where missing, with fnox.toml's Nano and backup. It takes key from any
-// other label first, as for a new hostname. changed lists the files it changed, fnox.toml first, then by name.
+// setHostKey makes key, a host's secrets key, the recipient of hostname's label in fnox.toml and in
+// its profile. The profile is made where missing, with fnox.toml's Nano and backup. It takes key
+// from any other label first, as for a new hostname. changed lists the files it changed, fnox.toml
+// first, then by name.
 func setHostKey(f Files, hostname, key string) (out Files, changed []string, err error) {
 	if err := CheckHostname(hostname); err != nil {
 		return nil, nil, err
@@ -72,8 +73,8 @@ func setHostKey(f Files, hostname, key string) (out Files, changed []string, err
 }
 
 // dropLabel takes the label hostname from every table of recipients, whatever key it holds, so that
-// a secrets key that the host changed since add is out too. A file stays with its values. changed lists
-// the files it changed, as setHostKey's does.
+// a secrets key that the host changed since add is out too. A file stays with its values. changed
+// lists the files it changed, as setHostKey's does.
 func dropLabel(f Files, hostname string) (out Files, changed []string, err error) {
 	if err := CheckHostname(hostname); err != nil {
 		return nil, nil, err

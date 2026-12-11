@@ -163,8 +163,6 @@ func TestRemoveHintsAtNoRemovalThatItRefuses(t *testing.T) {
 	}
 }
 
-// TestRemoveNamesTheFirstServerThatStaysAndIsRefused checks that the refusal names one server, the
-// first, as the guard did before the one read.
 func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
 	p, m := removeFixture()
 	for _, name := range []string{"abc", "def"} {
@@ -177,7 +175,6 @@ func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
 	}
 }
 
-// TestRemoveTakesAServerWhoseOwnFileIsRefused checks that remove is the way out of a bad file.
 func TestRemoveTakesAServerWhoseOwnFileIsRefused(t *testing.T) {
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
@@ -186,7 +183,6 @@ func TestRemoveTakesAServerWhoseOwnFileIsRefused(t *testing.T) {
 	}
 }
 
-// TestRemoveRefusesABadNameInServers checks that a bad name in servers/ is refused alone.
 func TestRemoveRefusesABadNameInServers(t *testing.T) {
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/Abc/values.yml"] = []byte(values.Text("WS_SLOT", "2"))
@@ -197,8 +193,8 @@ func TestRemoveRefusesABadNameInServers(t *testing.T) {
 	}
 }
 
-// TestRemoveTakesAServerThatClashesWithOneThatStays checks that a clash with the gone server's file does
-// not stop its removal, which is the way out of the clash.
+// TestRemoveTakesAServerThatClashesWithOneThatStays checks that a clash with the gone server's file
+// stops no removal, as remove is the way out of the clash.
 func TestRemoveTakesAServerThatClashesWithOneThatStays(t *testing.T) {
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "0"))

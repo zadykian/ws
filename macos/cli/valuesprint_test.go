@@ -9,7 +9,8 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// withServerDirs makes a directory of each server file that m holds, as a machine's directory listing needs.
+// withServerDirs makes a directory of each server file that m holds, as a machine's directory
+// listing needs.
 func withServerDirs(m *effecttest.Machine) *effecttest.Machine {
 	for f := range m.Files {
 		if dir := path.Dir(f); path.Base(f) == "values.yml" {

@@ -8,8 +8,8 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// lab comes back as ws-b, and ws-a's olderKey, a guest's, stays in the secrets, which known_hosts no
-// longer holds. The cli prints the one line last, after the run's output.
+// lab comes back as ws-b, and ws-a's olderKey, a guest's, stays in the secrets, which known_hosts
+// lacks. The cli prints the one line last, after the run's output.
 func TestSecretsAddListsTheKeysThatKnownHostsLacks(t *testing.T) {
 	p, mac := addFixture(heldBy(olderKey))
 	mac.Results[hostnameLine] = effecttest.Result{Out: []byte("ws-b\n")}

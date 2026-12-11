@@ -11,13 +11,11 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// newSecretsCmd returns ws macos secrets, the commands of the secrets repository.
 func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",
 		newSecretsInitCmd(p, server), newSecretsAddCmd(p, server))
 }
 
-// newSecretsInitCmd returns ws macos secrets init.
 func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "init",

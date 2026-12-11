@@ -1,5 +1,5 @@
-// Package values reads each server's values.yml, in /etc/ws/servers, as YAML without running it. Parse
-// and Lines take a file's text; ReadFleet reaches the files through a machine.
+// Package values reads each server's values.yml as YAML, without running it. Parse and Lines take
+// a file's text; ReadFleet reaches the files through a machine.
 package values
 
 import "fmt"
@@ -42,7 +42,6 @@ func Lines(text string) (Conf, []Error) {
 	return c, errs
 }
 
-// lookup finds the key named name.
 func lookup(name string) (key, bool) {
 	for _, k := range keys {
 		if k.name == name {
@@ -62,7 +61,7 @@ func (c Conf) Value(name string) string {
 	return *k.field(&c)
 }
 
-// defaults sets the keys with a default other than empty to it (the target and the slot).
+// defaults sets each key whose default is not empty to its default.
 func (c *Conf) defaults() {
 	if c.Target == "" {
 		c.Target = "lan"

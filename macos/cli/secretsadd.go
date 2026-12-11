@@ -20,11 +20,10 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// hostSecretsRun runs the host's own ws, as root, in its setup with the secrets. Its task fetches
-// the secrets repository on a first run, then seals the guests' values under the host's secrets key.
+// hostSecretsRun runs the host's setup with the secrets, which seals the guests' values under the
+// host's new key.
 var hostSecretsRun = []string{"/usr/local/bin/ws", "ubuntu", "host", "setup", "--secrets"}
 
-// newSecretsAddCmd returns ws macos secrets add.
 func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	var address string
 	var port int
@@ -128,7 +127,6 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 	return err
 }
 
-// knownServer refuses a name that is no server of the Mac's.
 func knownServer(fleet values.Fleet, dir, name string) error {
 	if !values.IsName(name) {
 		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)

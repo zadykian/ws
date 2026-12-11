@@ -9,7 +9,6 @@ import (
 // Part is the cable as one resource, which ws macos cable plans and applies.
 func (c Cable) Part() resource.Resource { return cablePart{c} }
 
-// cablePart plans the service's setting.
 type cablePart struct{ c Cable }
 
 // Plan returns the change, which applies itself.

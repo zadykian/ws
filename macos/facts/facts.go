@@ -70,9 +70,9 @@ type Server struct {
 	values.Conf
 }
 
-// Read reads the facts from the environment and the values' files. It reads
-// each server's file in WS_SERVERS or /etc/ws/servers. A refusal of one, or a config that ssh
-// refuses, fails the read, and mise stops before a change. A Mac with no server yet reads none.
+// Read reads the facts from the environment and from each server's file. A refusal of one, or a
+// config that ssh refuses, fails the read, and mise stops before a change. A Mac with no server yet
+// reads none.
 func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd string) (Mac, error) {
 	f := Mac{User: getenv("USER"), Home: getenv("HOME")}
 	if f.User == "" || !path.IsAbs(f.Home) {
@@ -94,9 +94,9 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	return f, nil
 }
 
-// Servers reads each server's file in dir, the servers' directory, by name. It runs the whole check of the
-// values: a bad value, a bad name or a clash between two servers fails it, naming each server it
-// refuses. A Mac with no server yet has none.
+// Servers reads each server's file in dir, the servers' directory, by name. It runs the whole check
+// of the values: a bad value, a bad name or a clash between two servers fails it, naming each server
+// it refuses. A Mac with no server yet has none.
 func Servers(m effect.Machine, dir string) ([]Server, error) {
 	return serversOf(values.ReadFleet(m, dir))
 }

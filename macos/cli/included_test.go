@@ -10,7 +10,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// runIncluded runs ws macos ROLE included with text on stdin.
 func runIncluded(role, text string) (status int, stderr string) {
 	p := fakeProcess()
 	status, _, stderr = clitest.Run(p, []*cobra.Command{Command(p)}, text, "macos", role, "included")

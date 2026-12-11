@@ -20,8 +20,8 @@ type HostKeys struct {
 	Out io.Writer
 	// KeyFile is fnox's age key file, whose stub the Nano's PIN and touch open.
 	KeyFile string
-	// Confirm shows what Add takes where that is due: a secrets key that the label lacks, to compare, or
-	// what other labels lose. Its error stops Add, and nothing changes. nil asks nothing.
+	// Confirm shows what Add takes where that is due: a secrets key that the label lacks, to compare,
+	// or what other labels lose. Its error stops Add, and nothing changes. nil asks nothing.
 	Confirm func(context.Context, Taking) error
 }
 
@@ -34,10 +34,10 @@ type edited struct {
 	changed []string
 }
 
-// Add makes k's secrets key hostname's recipient and its deploy key the read-only one titled hostname,
-// and lands a change where one is due. It lists the deploy keys before the Nano's touch, and runs
-// Confirm before fnox and before any deploy key changes. server is the Mac's name. byHand lists
-// the secrets' stray keys.
+// Add makes k's secrets key hostname's recipient and its deploy key the read-only one titled
+// hostname, and lands a change where one is due. It lists the deploy keys before the Nano's touch,
+// and runs Confirm before fnox and before any deploy key changes. server is the Mac's name. byHand
+// lists the secrets' stray keys.
 func (h HostKeys) Add(ctx context.Context, server, hostname string, k Key) (byHand []string, err error) {
 	known, err := knownKeys(h.M, h.Getenv("HOME"))
 	if err != nil {
@@ -96,8 +96,8 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Key) (byHa
 }
 
 // DropHost takes the label hostname out of the recipients in the secrets and lands the change. Then
-// it deletes the deploy key titled hostname. It goes by the label, not by the host's secrets key now.
-// So a changed key, or a rerun after the change landed, leaves none behind.
+// it deletes the deploy key titled hostname. It goes by the label, not by the host's secrets key
+// now. So a changed key, or a rerun after the change landed, leaves none behind.
 func (h HostKeys) DropHost(ctx context.Context, server, hostname string) error {
 	drop := func(f Files, _ []DeployKey) (Files, []string, error) { return dropLabel(f, hostname) }
 	return h.change(ctx, drop, func(e edited) error {
