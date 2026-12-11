@@ -84,7 +84,7 @@ func ReadHost(m effect.Machine, path string) (Host, error) {
 // LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
 // file that does not exist gives DefaultHost. A guest's file that does not read fails nothing here:
 // the guest holds the reason, and Own gives it. What the guests' files ask of the VPN and the host
-// cannot give fails the load.
+// cannot give fails the load, as does WS_REVIEW in two guests.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
@@ -95,6 +95,9 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 		h.Incus.Guests[i] = g.WithHostSlot(hostSlot).Load(m)
 	}
 	if err := h.privateCheck(); err != nil {
+		return Host{}, err
+	}
+	if err := h.reviewCheck(); err != nil {
 		return Host{}, err
 	}
 	if at := slices.IndexFunc(h.Incus.Guests, Guest.ViaHost); at >= 0 {
