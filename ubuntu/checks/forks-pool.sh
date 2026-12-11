@@ -1,8 +1,8 @@
 # shellcheck shell=bash disable=SC2154 # forks.sh sets count and work.
 # Check 26 of forks.sh (ubuntu/checks/forks.md): forks fill the pool, and a guest still writes.
 
-# pool_refused succeeds where a write's error says that the pool is full. A fork's own quota may stop
-# it first, which proves nothing of the pool.
+# pool_refused succeeds where a write's error says that the pool is full. A fork's own quota may
+# stop it first, which proves nothing of the pool.
 pool_refused() {
     case $1 in
     *"No space left on device"*) ;;
@@ -29,7 +29,8 @@ written() {
     incus exec "$1" -- sh -c 'trap "rm -f /root/ws-check-26" EXIT; dd if=/dev/urandom of=/root/ws-check-26 bs=1M count=1024 status=none'
 }
 
-# pool_back succeeds where the pool's free bytes are those of before, less 2 GiB, within two minutes.
+# pool_back succeeds where the pool's free bytes are those of before, less 2 GiB, within two
+# minutes.
 pool_back() {
     local want=$(($1 - 2147483648)) free _
     for _ in $(seq 40); do

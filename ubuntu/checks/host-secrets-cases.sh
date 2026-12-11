@@ -1,6 +1,6 @@
 # shellcheck shell=bash disable=SC2154 # checks-test.sh sets tmp and dir.
-# The cases of host-secrets.sh's checks and of scan.sh. checks-test.sh sources the file, with expect, the
-# stand-ins and the wrappers.
+# The cases of host-secrets.sh's checks and of scan.sh. checks-test.sh sources the file, with
+# expect, the stand-ins and the wrappers.
 
 # A credential's header names its key by the ID that systemd's source gives it, after Base64.
 sealed() { { printf '%b' "$(printf '%s' "$1" | sed 's/../\\x&/g')" && head -c 48 /dev/zero; } | base64 >"$tmp/$2"; }
@@ -20,7 +20,7 @@ expect "a key in the TPM is not sealed" fail host_secrets key_form "$tmp/keys" s
 : >"$tmp/keys/sign.cred"
 expect "a key of both forms" fail host_secrets key_form "$tmp/keys" sign .tpm
 
-# A guest holds no secret of old, where incus finds none of its files.
+# A guest holds none of the secrets' files, where incus finds none of them.
 expect "a fetch that never ran" fail host_secrets fetched
 FETCH_RAN=7375761 expect "a fetch that ran and passed" ok host_secrets fetched
 FETCH_RAN=7375761 FETCH_RESULT=exit-code expect "a fetch that failed" fail host_secrets fetched

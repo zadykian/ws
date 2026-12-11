@@ -88,7 +88,7 @@ marked() {
 # rex_idle succeeds where root's Rex socket in the fork is inactive, as its mark keeps it.
 rex_idle() { [ "$(incus exec "$1" -- systemctl --user -M root@ is-active rex.socket 2>/dev/null)" = inactive ]; }
 
-# waits runs the command every 3 seconds until it passes, for at most SECONDS.
+# waits runs the command until it passes, for at most SECONDS.
 waits() {
     local seconds=$1 _
     shift
