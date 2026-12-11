@@ -73,7 +73,7 @@ func (o requireMark) Plan(ctx context.Context) ([]resource.Change, error) {
 			"and the next run writes ws's", o.path, o.mark)
 		return nil, nil
 	default:
-		return nil, fmt.Errorf("%s lacks the line '%s' at its top, so it was written by hand: move what it holds "+
+		return nil, fmt.Errorf("%s lacks the line '%s' at its top, so ws did not write it: move what it holds "+
 			"to where ws reads it, remove the file, then run ws again", o.path, o.mark)
 	}
 	return o.file.Plan(ctx)

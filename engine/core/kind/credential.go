@@ -91,7 +91,7 @@ func (r credential) Plan(ctx context.Context) ([]resource.Change, error) {
 	defer clear(plain)
 	if err != nil {
 		// A new seal over it would hide what changed: a TPM gone would give a host's key alone.
-		return nil, fmt.Errorf("the credential %s does not open, and stays as it is: %w%s", r.path(), err, r.hintText())
+		return nil, fmt.Errorf("the credential %s does not open, and stays: %w%s", r.path(), err, r.hintText())
 	}
 	if !bytes.Equal(plain, []byte(value)) {
 		return []resource.Change{sealCredential{r: r, value: value, key: SealKey(r.e.M)}}, nil
