@@ -24,8 +24,8 @@ func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "fail where the run's secrets hold no profile for WS_IKEWARD_PROFILE",
-		Long: "In the run of the host's secrets task, it fails where WS_IKEWARD_PROFILE is empty, or where a " +
-			"file of the profile is empty, as install would. Another run passes.",
+		Long: "It fails where WS_IKEWARD_PROFILE is empty, and in the run of the host's secrets task where a " +
+			"file of the profile is empty, as install would.",
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			_, err := ikewardReady(p, nil)

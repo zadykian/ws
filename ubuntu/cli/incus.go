@@ -73,8 +73,8 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 
 func incusGuests(p enginecli.Env) *cobra.Command {
 	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
-		"Each guest's own values name its slot, from 1 to 15, and a guest keeps the slot and id of its "+
-			"birth. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
+		"Each guest's routed address is in the host's WS_SLOT, and a guest keeps the slot and id that its "+
+			"launch gave it. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
 			"remove deletes it. Each guest's setup runs where its own plan finds a change, for up to an hour.",
 		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
