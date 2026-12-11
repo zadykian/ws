@@ -1,8 +1,6 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) installed Rex's app and the font as mise's casks, by the role
-# rex. The runner holds neither before it (10-runner.sh). It also wrote ws's Lua module,
-# /etc/ws/rex.lua, and put the line that loads it at the top of ~/.config/rex/init.lua. The app's
-# hosts and settings are the runbook's steps, so no other file of the app's is read here.
+# Rex's app and font come as mise's casks. The app's hosts and settings are the runbook's steps, so
+# no other file of the app's is read here.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

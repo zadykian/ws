@@ -94,7 +94,6 @@ A1 = { provider = "host", value = "` + sealed + `" }
 `}
 }
 
-// addWs runs ws macos secrets add with stdin.
 func addWs(p enginecli.Env, stdin string, args ...string) (status int, stdout, stderr string) {
 	return clitest.Run(p, []*cobra.Command{Command(p)}, stdin,
 		append([]string{"macos", "secrets", "add"}, args...)...)
@@ -105,7 +104,6 @@ func callAt(calls []string, part string) int {
 	return slices.IndexFunc(calls, func(c string) bool { return strings.Contains(c, part) })
 }
 
-// cloned says whether the calls cloned the secrets repository.
 func cloned(calls []string) bool { return callAt(calls, " git clone ") >= 0 }
 
 func TestSecretsAddLandsTheSecretsBeforeTheRun(t *testing.T) {
@@ -225,7 +223,7 @@ func TestSecretsAddRefuses(t *testing.T) {
 		{"a label's hostname", "one label", nil, func(_ *enginecli.Env, m *secretstest.Mac) {
 			m.Results[hostnameLine] = effecttest.Result{Out: []byte("nano\n")}
 		}},
-		{"a host key that ssh refuses", "drop the old one by ssh-keygen -R lab", nil,
+		{"a host key that ssh refuses", "run ssh-keygen -R lab, then add again", nil,
 			func(_ *enginecli.Env, m *secretstest.Mac) {
 				m.Results[hostnameLine] = effecttest.Result{Err: errors.New("exit status 255")}
 			}},

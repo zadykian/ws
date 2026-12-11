@@ -1,5 +1,5 @@
-// Package rex is the rex role's procedure that no kind holds: Rex's skill and its hook for claude.
-// A command of ws runs it for the role's unit. See ubuntu/roles/rex/README.md.
+// Package rex reloads root's Rex config, and writes Rex's skill and its hook for claude. See
+// ubuntu/roles/rex/README.md.
 package rex
 
 import (
@@ -64,8 +64,7 @@ func (s Skill) Plan(ctx context.Context) ([]resource.Change, error) {
 		switch st.Change {
 		case "unchanged":
 		case "conflict":
-			return nil, fmt.Errorf("%s is a skill that Rex did not write, which rex skill setup leaves: remove it, "+
-				"and the next run writes Rex's", st.Path)
+			return nil, fmt.Errorf("%s is a skill that Rex did not write: remove it, and the next run writes Rex's", st.Path)
 		default:
 			due = append(due, st.Kind+" "+st.Change)
 		}

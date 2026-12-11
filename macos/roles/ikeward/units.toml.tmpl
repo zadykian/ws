@@ -1,9 +1,8 @@
 # ikeward's unit: the binary that mise installs for the tree, copied to root's, on no PATH.
 # README.md says why it stands in /usr/local/sbin.
 
-# The copy makes /usr/local/sbin where a clean Mac lacks it, and keeps it root:wheel and 0755. It
-# goes in under a temporary name first, as fnox's does. With no ikeward of mise's this unit alone
-# fails. The check runs as the user.
+# The copy makes /usr/local/sbin where a clean Mac lacks it. With no ikeward of mise's this unit
+# alone fails. The check runs as the user.
 [state.ikeward.run]
 user = "root"
 command = [

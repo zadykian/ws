@@ -21,7 +21,7 @@ func (reload) String() string { return "reload systemd's unit files" }
 
 func (reload) Kind() step.ChangeKind { return step.Restart }
 
-// Forced makes a failed run still reload, as a handler does.
+// Forced makes a run that failed still reload.
 func (reload) Forced() bool { return true }
 
 func (c reload) Apply(ctx context.Context) error { return c.u.DaemonReload(ctx) }

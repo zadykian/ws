@@ -83,7 +83,7 @@ func TestAnotherProfilesInstanceWithABadIDIsNoGuestsConcern(t *testing.T) {
 	}
 }
 
-// A guest made before ids were kept gets one by an edit, which keeps its other keys.
+// A held guest with no id gets one by an edit, which keeps its other keys.
 func TestGuestsGiveAHeldGuestWithNoIDOneByAnEdit(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}

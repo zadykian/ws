@@ -36,9 +36,9 @@ func (e TypeError) Error() string {
 	return "holds a key of type " + e.Type + ", which ws's OpenSSH lacks"
 }
 
-// ParsePub returns the key of a .pub's text: one line that is not blank, of one of the seven types
-// of ws's OpenSSH, with a base64 data. A private key, a text of two keys, a certificate or a type
-// that ws lacks fails, with ErrNotAKey, ErrCertificate or a TypeError.
+// ParsePub returns the key of a .pub's text: one line that is not blank, in a key type that ws's
+// OpenSSH takes, with base64 data. A private key, a text of two keys, a certificate or a type that
+// ws lacks fails, with ErrNotAKey, ErrCertificate or a TypeError.
 func ParsePub(text string) (PublicKey, error) {
 	var fields []string
 	lines := 0

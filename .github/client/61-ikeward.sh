@@ -1,8 +1,6 @@
 #!/bin/bash
-# ikeward's role that mise bootstrap (28-bootstrap.sh) set up: strongSwan is Homebrew's, and
-# /usr/local/sbin/ikeward must be mise's. It and its directory must be root's and 0755. A stand-in
-# in its place, a copy that differs, must give way to mise's at the next bootstrap, whose plan then
-# changes nothing.
+# ikeward's binary must be mise's, and a stand-in in its place must give way to mise's at the next
+# bootstrap.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

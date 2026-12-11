@@ -29,7 +29,7 @@ const (
 	KeyName  = "ws-secrets-key"
 	credMode = fs.FileMode(0o600)
 	pubMode  = fs.FileMode(0o644)
-	// Reset is the runbook's step after a secrets key that no longer opens, which a run never replaces.
+	// Reset is the runbook's step for a secrets key that fails to open, which a run never replaces.
 	Reset = "a TPM turned on, off or cleared, or a new board, needs the reset of ubuntu/runbook.md#the-keys-reset"
 )
 
@@ -43,8 +43,8 @@ func Key(m effect.Machine) []resource.Resource {
 	}
 }
 
-// secrets key is the identity. One that stands but does not open fails: a new one would no longer
-// open the secrets that the Mac sealed to the old recipient.
+// secretsKey is the identity, made once. One that stands but does not open fails: a new one would
+// not open the secrets that the Mac sealed to the old recipient.
 type secretsKey struct{ m effect.Machine }
 
 func (r secretsKey) Plan(ctx context.Context) ([]resource.Change, error) {

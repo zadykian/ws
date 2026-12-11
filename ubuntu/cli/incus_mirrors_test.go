@@ -8,8 +8,8 @@ import (
 )
 
 // A guest's device of a mirror follows the port that the mirror's unit holds. The file of the last
-// run says it, and the mirror's place in the list does not. A new mirror takes no dropped one's port.
-// The build cache's device comes first.
+// run says it, and the mirror's place in the list does not. A new mirror takes no dropped one's
+// port. The build cache's device comes first.
 func TestRegistryHandlesFollowTheLastRunsPorts(t *testing.T) {
 	m := effecttest.NewMachine()
 	three := values.Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}

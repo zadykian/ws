@@ -1,6 +1,5 @@
-# aptcache's lines for a guest: the probe that sends apt's Ubuntu archive through the host's cache,
-# and the apt file that names it. The probe prints DIRECT until the guest's device exists, so a
-# guest that lacks the link fetches as before. The same two files stand in the host's spec.
+# The probe prints DIRECT until the guest's device exists, so a guest that lacks the link fetches
+# from the archive. mise.host.toml holds the same two files: change both.
 [bootstrap.files."/usr/local/sbin/ws-apt-cache-detect"]
 source = "files/ws-apt-cache-detect"
 phase = "pre-packages"

@@ -51,9 +51,9 @@ fans_nvidia() {
     [ -n "$pids" ] && ps -o comm= -p "$pids" | grep -qx nvidia-smi
 }
 
-# fans_problems prints each sensor or fan whose last line in ws-fans' log, since the unit started, is
-# a problem. The daemon logs a problem once, as it begins, and "back" as it ends, so an old line can
-# still stand. A log with no start line proves nothing, and fails.
+# fans_problems prints each sensor or fan whose last line in ws-fans' log, since the unit started,
+# is a problem. The daemon logs a problem once, as it begins, and "back" as it ends, so an old line
+# can still stand. A log with no start line proves nothing, and fails.
 fans_problems() {
     local id log
     id=$(systemctl show -p InvocationID --value ws-fans.service)
@@ -109,8 +109,8 @@ check7() {
     check "7 the bridge is up" bash -c "ip -br link show incusbr0 | grep -q ' UP '"
 }
 
-# allowed prints each allow rule of ufw's that no role of ws's opens. The roles open SSH, Tailscale's
-# port, DHCP on the bridge, and Docker's networks to the resolver and OTLP.
+# allowed prints each allow rule of ufw's that no role of ws's opens. The roles open SSH,
+# Tailscale's port, DHCP on the bridge, and Docker's networks to the resolver and OTLP.
 allowed() {
     ufw show added | grep -E '^ufw (allow|route allow)' |
         grep -vE 'ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|41641/udp)' |
@@ -127,8 +127,8 @@ stray_rules() {
 }
 
 # public_listeners prints each socket that listens on every address or on the uplink's. It leaves
-# out SSH, the DHCP client, tailscaled's UDP port, 41641, and avahi's UDP sockets, which answer
-# mDNS. A socket on a bridge's address, as Incus's dnsmasq or the collector's, is the bridge's alone.
+# out SSH, the DHCP client, tailscaled's UDP port and avahi's UDP sockets, which answer mDNS. A
+# socket on a bridge's address, as Incus's dnsmasq or the collector's, is the bridge's alone.
 public_listeners() {
     local uplink
     uplink=$(ip -4 route show default | awk '{ print $5; exit }')
@@ -152,7 +152,8 @@ check8() {
 }
 
 # no_ikeward fails where the guest holds ikeward's binary or its link, or runs strongSwan: the VPN
-# is the host's alone. A guest that runs no command fails it, as each probe passes where incus fails.
+# is the host's alone. A guest that runs no command fails it, as each probe passes where incus
+# fails.
 no_ikeward() {
     local probe
     incus exec "$1" -- true >/dev/null 2>&1 || {

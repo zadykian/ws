@@ -44,7 +44,8 @@ func TestWallpaperIsSetAsTheUserWhereTheCheckFails(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[check] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
 	m.Results[set] = effecttest.Result{}
-	// The check keeps failing, as the fake machine changes nothing, so the unit plans and applies once.
+	// The check keeps failing, as the fake machine changes nothing, so the unit plans and applies
+	// once.
 	for _, u := range macUnits(t, m) {
 		p, err := u.Step.Plan(t.Context())
 		if err == nil {

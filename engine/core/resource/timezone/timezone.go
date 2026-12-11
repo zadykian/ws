@@ -56,7 +56,7 @@ func (z zoneLink) Plan(ctx context.Context) ([]resource.Change, error) {
 	return file.Link{M: z.M, Path: "/etc/localtime", Target: target}.Plan(ctx)
 }
 
-// legacyZone is /etc/timezone. tzdata no longer uses it, but a machine installed with it may keep
+// legacyZone is /etc/timezone. tzdata does not read it, but a machine installed with it may keep
 // it, and some readers, such as older JVMs and Python's tzlocal, check it before the link.
 type legacyZone Zone
 

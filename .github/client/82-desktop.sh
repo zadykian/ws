@@ -1,7 +1,6 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) wrote macos/roles/desktop's preferences, which later plans call
-# in sync. This case reads some back with their types, as defaults read-type prints them, the
-# current host's screen saver delay among them. The Dock and Finder run on: mise restarts neither.
+# Some of desktop's preferences, read back with their types. The Dock and Finder run on: mise
+# restarts neither.
 
 set -eo pipefail
 

@@ -1,6 +1,5 @@
-# The Python tool of `make lint`, yamllint, pinned. lint-requirements.txt, beside this file, pins
-# every package it pulls in, with the SHA-256 of each of its files on PyPI, and make installs from
-# it. uv writes it from this file. To change a pin, change it here, then run, with uv:
+# uv writes lint-requirements.txt from this file, with each package that it pulls in pinned by the
+# SHA-256 of its files on PyPI. To change a pin, change it here, then run, with uv:
 #
 #     uv pip compile --universal --python-version 3.12 --generate-hashes \
 #         --custom-compile-command 'uv pip compile, as .github/lint-requirements.in says' \

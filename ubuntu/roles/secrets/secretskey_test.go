@@ -106,7 +106,7 @@ func TestSecretsKeyWritesItsRecipientBack(t *testing.T) {
 }
 
 // A secrets key that stands but does not open fails, names the reset and makes nothing. A new one would
-// no longer open what the Mac sealed to the old recipient.
+// not open what the Mac sealed to the old recipient.
 func TestSecretsKeyThatDoesNotOpenFailsAndMakesNothing(t *testing.T) {
 	for name, res := range map[string]effecttest.Result{
 		"refused": {Err: errors.New("the seal does not open")},

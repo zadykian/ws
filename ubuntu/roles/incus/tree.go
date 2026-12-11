@@ -116,7 +116,7 @@ func (t Tree) Plan(ctx context.Context) ([]resource.Change, error) {
 func (t Tree) host(ctx context.Context) (map[string]treeEntry, error) {
 	out, err := t.M.Run(ctx, "git", "-C", t.Dir, "ls-files", "-z", "-co", "--exclude-standard", "--exclude=mise.local.toml")
 	if err != nil {
-		return nil, fmt.Errorf("the host's tree %s is no checkout that git lists, so the guest %s cannot take it: %w", t.Dir, t.Guest, err)
+		return nil, fmt.Errorf("the host's tree %s is no checkout, so the guest %s cannot take it: %w", t.Dir, t.Guest, err)
 	}
 	tree := map[string]treeEntry{}
 	for p := range strings.SplitSeq(string(out), "\x00") {

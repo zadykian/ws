@@ -48,13 +48,13 @@ func setupRelease(body string) setup.MiseRelease {
 // setupProcess returns the process of a user on a Mac on arm64 with the command line tools, good
 // values and no tree yet, which serves miseBody. The process is of ws v1.2.3, as is the installed ws.
 func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
-	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": "", "HOME": "/h"})
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "", "HOME": "/h"})
 	m := effecttest.NewMachine()
 	p.Machine = m
 	for _, dir := range []string{"/", "/usr", "/usr/local", "/usr/local/bin", "/usr/local/share", "/opt"} {
 		m.Dirs[dir] = 0o755
 	}
-	writeConfs(m, values.Text("WS_SLOT", "0"))
+	writeWsValues(m, values.Text("WS_SLOT", "0"))
 	m.Results["uname -sm"] = effecttest.Result{Out: []byte("Darwin arm64\n")}
 	m.Results[toolsLine] = effecttest.Result{Out: []byte("/Library/Developer/CommandLineTools\n")}
 	m.Results["git --version"] = effecttest.Result{Out: []byte("git version 2.50.0\n")}

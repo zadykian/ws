@@ -1,17 +1,13 @@
-# signoz's units, a host's alone: the password, ClickHouse's volume, the Compose project and the
-# sync, in that order, after mise's files. Each guest sends to SigNoz through the host's
-# collector. The project runs on the system's daemon, which docker's units set up. This chain is a
-# root that sorts after state/docker-routes, so service/docker runs before it:
-# TestSignozRunsAfterDocker holds that. otelcol's units hang below the sync.
+# The project runs on the system's daemon. The chain's first unit names no after: as a root, it
+# sorts after state/docker-routes, so service/docker runs before it, as TestSignozRunsAfterDocker
+# holds.
 
-# root.env, drawn once and read by root alone. Its check repairs the owner and mode of one there.
 [state.signoz-password.run]
 user = "root"
 command = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "password"]
 check = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "password", "--check"]
 
-# ClickHouse's volume: an ext4 image of a fixed size, which its mount unit mounts from boot. The
-# state makes or grows the image, and the service mounts it, before the project starts.
+# ClickHouse's volume: an ext4 image of a fixed size.
 [state.signoz-volume]
 after = "state/signoz-password"
 
@@ -37,8 +33,8 @@ dir = "/opt/signoz"
 project = "signoz"
 after = "service/signoz-volume"
 
-# The wait for SigNoz's API, then its retention and dashboards, which go in before the collector
-# sends: a retention applies only to data that comes in after it.
+# SigNoz's retention and dashboards go in before the collector sends: a retention applies only to
+# data that comes in after it.
 [state.signoz-sync]
 after = "compose/signoz"
 

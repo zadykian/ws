@@ -10,24 +10,19 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// newCableCmd returns ws ubuntu host cable: the commands that the cable role's units run, on the
-// service manager's units u.
 func newCableCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("cable", "the cable role's check and reload, which its units run", newCableCheckCmd(p, u),
 		newCableReloadCmd(p, u))
 }
 
-// newCableCheckCmd returns ws ubuntu host cable check.
 func newCableCheckCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check [FILE]",
 		Short: "refuse a cable's port that is an uplink, and a netplan FILE that would not set it up alone",
-		Long: "It reads the values of " + hostVars + ". With no WS_CABLE_PORT there is no cable, and it passes. " +
-			"It fails where the port is missing, carries a default route or holds a lease from DHCP, or where " +
-			"networkd does not run.\n\nWith FILE, the cable's new netplan file, it also merges " +
-			"FILE with netplan's other files in a scratch root, and fails where netplan refuses them or would hand " +
-			"the port to another entry. It reads FILE as root, and no message quotes it. The cable role's guard " +
-			"runs it, and its file's check with the new file.",
+		Long: "With no WS_CABLE_INTERFACE it passes, as there is no cable. It fails where the port is missing, " +
+			"carries a default route or holds a DHCP lease, or where networkd does not run. With FILE, the " +
+			"cable's new netplan file, it fails too where netplan refuses it with the others or would hand the port " +
+			"to another entry.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			v, err := values.LoadHost(p.Machine, hostVars)
@@ -43,19 +38,13 @@ func newCableCheckCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	}
 }
 
-// newCableReloadCmd returns ws ubuntu host cable reload.
 func newCableReloadCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "reload",
 		Short: "put netplan's files in force where the cable's file changed since the last reload",
-		Long: "/var/lib/ws/cable-in-force holds the SHA-256 of the cable's file that the last reload put in force. Where " +
-			"the file's differs, as where it is new, changed or gone, netplan generate writes networkd's files and " +
-			"networkctl reload sets up each link whose file changed; then the mark takes the file's SHA-256, or goes " +
-			"with the file. A failed reload leaves the mark, so the reload stays due. Another netplan file's change " +
-			"never makes it due. Before a reload it checks the live cable file " +
-			"as cable check FILE does, so that another netplan file that takes the port never goes in force with " +
-			"it.\n\n--check fails where a reload is due, and changes nothing. The cable role's run state runs it, " +
-			"after the cable's file.",
+		Long: "It reloads netplan where the cable's file changed since the last reload, as where the file is new " +
+			"or gone. Another netplan file's change never makes it due, and a failed reload stays due. Before a " +
+			"reload it checks the cable's file as cable check FILE does, so that no other file takes the port.",
 		Args: cobra.NoArgs,
 	}
 	check := c.Flags().Bool("check", false, "fail where a reload is due, and change nothing")

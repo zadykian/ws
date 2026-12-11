@@ -1,6 +1,5 @@
-# security's lines for every guest: the packages, fail2ban's service and jail, then the role's
-# units. A guest holds no filter, so no ufw and no table of ws's. nftables brings nft, which
-# fail2ban's ban action, nftables, runs; its own service stays off, as the package leaves it.
+# A guest holds no filter, so no ufw and no table of ws's. nftables brings nft, which fail2ban's ban
+# action runs; its own service stays off, as the package leaves it.
 [bootstrap.packages]
 "apt:openssh-server" = "latest"
 "apt:fail2ban" = "latest"
@@ -14,8 +13,6 @@ state = "running"
 enabled = true
 on_change = "reload"
 
-# fail2ban bans an address for an hour after 5 failed logins over SSH in 10 minutes. A change
-# reloads fail2ban.
 [bootstrap.files."/etc/fail2ban/jail.d/sshd.local"]
 source = "files/sshd.local"
 owner = "root"

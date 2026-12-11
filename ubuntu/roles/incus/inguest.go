@@ -30,8 +30,8 @@ const (
 // Missing is the exit status of a script whose path is missing.
 const Missing = 3
 
-// Ready reports whether ReadyScript's exit status says that the boot and cloud-init are over. Status
-// 2, cloud-init's recoverable error, is over too. The fork service reads a fork's by it.
+// Ready reports whether ReadyScript's exit status says that the boot and cloud-init are over.
+// Status 2, cloud-init's recoverable error, is over too. The fork service reads a fork's by it.
 func Ready(status int) bool { return status == 0 || status == 2 }
 
 // A guest's root runs what ws asks of it, so each exec is bounded: one that hangs would stall the
@@ -76,7 +76,7 @@ func execIn(ctx context.Context, m effect.Machine, limit time.Duration, name, sc
 	defer cancel()
 	out, err := m.Run(bounded, "incus", inGuest(name, script, args...)...)
 	if err != nil && ctx.Err() == nil && bounded.Err() != nil {
-		return out, fmt.Errorf("the guest %s did not answer in %s, so ws stopped waiting: %w", name, limit, err)
+		return out, fmt.Errorf("the guest %s did not answer in %s: %w", name, limit, err)
 	}
 	return out, err
 }
@@ -87,7 +87,6 @@ func inGuest(name, script string, args ...string) []string {
 	return append([]string{"exec", name, "--", "sh", "-c", script, "sh"}, args...)
 }
 
-// exitCode returns the exit status of a command's error, where it has one.
 func exitCode(err error) (int, bool) {
 	var exit interface{ ExitCode() int }
 	if errors.As(err, &exit) {
@@ -110,13 +109,13 @@ func running(ctx context.Context, m effect.Machine, name string) (bool, error) {
 	return false, nil
 }
 
-// waitReady returns where the guest's boot and cloud-init are over, as Ready reads them. A first boot
-// is not, so the plan of a guest's setup waits for it, as a plan before it would read a guest with no
-// network.
+// waitReady returns where the guest's boot and cloud-init are over, as Ready reads them. A first
+// boot is not, so the plan of a guest's setup waits for it, as a plan before it would read a guest
+// with no network.
 func waitReady(ctx context.Context, m effect.Machine, name string) error {
 	_, err := execIn(ctx, m, readyTimeout, name, ReadyScript)
 	if code, ok := exitCode(err); err == nil || ok && Ready(code) {
 		return nil
 	}
-	return fmt.Errorf("the guest %s is not ready, as cloud-init failed in it: %w", name, fromGuest(err))
+	return fmt.Errorf("cloud-init failed in the guest %s: %w", name, fromGuest(err))
 }

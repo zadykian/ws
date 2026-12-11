@@ -30,7 +30,7 @@ func (s setManual) Apply(ctx context.Context) error {
 	}
 	if other := cableOther(string(info)); other != "" {
 		return fmt.Errorf("networksetup -getinfo %q shows %s after %v: set it by hand in System "+
-			"Settings › Network, as macos/README.md's The cable says, or empty WS_CABLE_SERVICE in the server's values.yml",
+			"Settings › Network, or empty WS_CABLE_SERVICE in the server's values.yml",
 			s.c.Conf.CableService, other, s.Line())
 	}
 	return nil

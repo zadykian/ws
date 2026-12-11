@@ -20,14 +20,20 @@ type finding struct {
 	line, col            int
 }
 
-// findings maps each alert of Vale's JSON output to its source, in the order of file, line and
-// column. mirrors holds each mirror by its path.
+// findings maps each alert of Vale's JSON output to its source, and adds the errors' texts over
+// one sentence, in the order of file, line and column. mirrors holds each mirror by its path.
 func findings(out []byte, mirrors map[string]*mirror) ([]finding, error) {
 	alerts := map[string][]alert{}
 	if err := json.Unmarshal(out, &alerts); err != nil {
 		return nil, fmt.Errorf("vale's output: %w", err)
 	}
 	var found []finding
+	for _, m := range mirrors {
+		for _, f := range m.long {
+			f.file = m.file
+			found = append(found, f)
+		}
+	}
 	for path, list := range alerts {
 		for _, a := range list {
 			m := mirrors[path]

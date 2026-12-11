@@ -31,14 +31,11 @@ func guestKind(alias string) object.Kind {
 	}
 }
 
-// Guest is the instance of the guest g. It holds the profile ws, its limits, its id on the host,
-// its NIC with its address in the host's slot as a route, and its disk. It mounts its Docker volume
-// and its claude volume. Its links reach SigNoz, the agent of its key, its git proxy to GitHub, the
-// host's apt cache and the fork service. Each of extra, the host's build cache and registry mirrors,
-// adds one, and a mirror device that extra lacks is removed. Where gpu is on, it holds the host's
-// NVIDIA card too. Each device is whole, as a device of an instance replaces the profile's. The
-// seed, its network-config and its vendor-data, is a key of the create alone. An instance with no
-// profile ws is no guest of ws's.
+// Guest is the instance of the guest g, with its id on the host and its address in the host's slot
+// as a route. Each of extra, the host's build cache and registry mirrors, adds a device, and a
+// mirror device that extra lacks is removed. Each device is whole, as a device of an instance
+// replaces the profile's. The seed is a key of the create alone. An instance with no profile ws is
+// no guest of ws's.
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
 	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu),
 		handles.DockerDevice: dockerDevice(handles.DockerVolume(g.Name)), handles.ClaudeDevice: claudeDevice(handles.ClaudeVolume(g.Name))}
@@ -62,7 +59,7 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(g), vendorKey: vendorData}},
 		Check: func(have map[string]any) error {
 			if profiles, _ := have["profiles"].([]any); !slices.Contains(profiles, any(ProfileName)) {
-				return fmt.Errorf("it takes no profile %s: it is no guest of ws's, and ws never turns an instance into one", ProfileName)
+				return fmt.Errorf("lacks the profile %s of ws's guests: remove or rename the instance", ProfileName)
 			}
 			return nil
 		},
@@ -85,7 +82,7 @@ const nvidiaVendor = "10de"
 
 // gpuDevice gives a guest NVIDIA's card, which several guests may hold at once, time-sliced and
 // with no memory isolation between them. Incus passes /dev/nvidia* as they exist when the guest
-// starts, and the role nvidia waits for them. With the switch off the device is nil, which removes it.
+// starts, and the role nvidia waits for them. Off, the device is nil, which removes it.
 func gpuDevice(on bool) any {
 	if !on {
 		return nil
@@ -93,13 +90,12 @@ func gpuDevice(on bool) any {
 	return map[string]any{"type": "gpu", "vendorid": nvidiaVendor}
 }
 
-// nicKeys are the NIC's own keys: its port's name and its address, and its address in the host's
-// slot as a route. Incus then sends that address to this NIC, which is where the tailnet's route
-// for the guest delivers. The guest of WS_PRIVATE_NETWORK takes the egress ACL that leaves the
-// VPN's floors out of its drop.
+// nicKeys are the NIC's own keys. Its address in the host's slot is a route, so Incus sends that
+// address to this NIC, where the tailnet's route for the guest delivers. The guest of
+// WS_IKEWARD_VIA_HOST takes the egress ACL that leaves the VPN's floors out of its drop.
 func nicKeys(g values.Guest) map[string]any {
 	keys := map[string]any{"host_name": g.Port(), "ipv4.address": g.Address, "ipv4.routes": g.RoutedAddress() + "/32"}
-	if g.Private() {
+	if g.ViaHost() {
 		keys["security.acls"] = VPNACLName + "," + IngressACLName
 	}
 	return keys
@@ -144,7 +140,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	}
 	strays := Strays(held, guests)
 	for _, name := range strays {
-		out.Warn("the guest %s is not in WS_INCUS_GUESTS: ws deletes none, so remove it by hand with ws ubuntu host guests remove %s", name, name)
+		out.Warn("the guest %s is not in WS_INCUS_GUESTS, so it stays: remove it by ws ubuntu host guests remove %s", name, name)
 	}
 	dirs := strayDirs(held, strays)
 	for i, g := range guests {
@@ -170,10 +166,8 @@ func refuseChangedSlots(held []Instance, guests []values.Guest) error {
 			}
 			have, ok := seedAddress(inst.Config[seedKey])
 			if want := g.RoutedAddress(); ok && have != want {
-				return fmt.Errorf("the guest %s holds %s from its seed and its host's slot gives %s: "+
-					"set the host's old WS_SLOT again, or take the guest out of WS_INCUS_GUESTS, "+
-					"run ws ubuntu host guests remove %s with the old slot still set, "+
-					"then set the new slot and list it again",
+				return fmt.Errorf("guest %s holds %s, not WS_SLOT's %s: set the old WS_SLOT, "+
+					"or take the guest out of WS_INCUS_GUESTS, run ws ubuntu host guests remove %s and list it again",
 					g.Name, have, want, g.Name)
 			}
 		}
@@ -181,7 +175,7 @@ func refuseChangedSlots(held []Instance, guests []values.Guest) error {
 	return nil
 }
 
-// seedAddress reads the slot address off a guest's network-config, and reports whether it holds one.
+// seedAddress reads the slot address off a guest's network-config, and whether it holds one.
 func seedAddress(seed string) (string, bool) {
 	var cfg struct {
 		Ethernets map[string]struct {
@@ -206,18 +200,18 @@ const guestValuesPath = "/etc/ws/values.yml"
 // holds. sshAgentKeysUnit makes the .pub on the host, before any guest's launch.
 const (
 	signPub          = "/root/.ssh/ws-sign.pub"
-	sshAgentKeysUnit = "state/ssh-agent-keys"
+	sshAgentKeysUnit = "state/sshagent-keys"
 	registryUnit     = "state/registry-instances"
 )
 
 // SetUp returns the resources that set a running guest up. It pushes ws's binary and the host's
 // mise, the guest's own values and the .pub of its signing key, then runs the guest's setup. The
-// host's setup put mise at ws's pin, so the guest's setup downloads none. The values file is the
-// guest's own on the host, and is pushed where the host holds one, the VPN's resolver after it
-// for the guest of WS_PRIVATE_NETWORK. That guest gets the host's file of git's servers too, where
-// the host holds one. Every guest gets the file that names the registry mirrors. The .pub is the host's, which never lacks it. Where version, the host's ws's, names no release, the guest has no tag to check
-// out. So the host's tree goes too, and the guest runs it in place. The setup is due where the
-// guest's own plan is, or always with force. What the setup prints goes to out.
+// host's setup put mise at ws's pin, so the guest's setup downloads none. The values file is pushed
+// where the host holds one, the VPN's resolver after it for the guest of WS_IKEWARD_VIA_HOST. That
+// guest gets the host's file of git's servers too, where the host holds one. Every guest gets the
+// file that names the registry mirrors. Where version, the host's ws's, names no release, the guest
+// has no tag to check out. So the host's tree goes too, and the guest runs it in place. The setup
+// is due where the guest's own plan is, or always with force. What the setup prints goes to out.
 func SetUp(m effect.Machine, g values.Guest, version string, force bool, out effect.Out) []resource.Resource {
 	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},
@@ -227,7 +221,7 @@ func SetUp(m effect.Machine, g values.Guest, version string, force bool, out eff
 			MadeBy: sshAgentKeysUnit},
 	}
 	steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.MirrorsFile, To: values.MirrorsFile, Mode: "0644", MadeBy: registryUnit})
-	if g.Private() {
+	if g.ViaHost() {
 		steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.GitServersFile, To: values.GitServersFile, Mode: "0644",
 			Optional: true})
 	}

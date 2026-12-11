@@ -21,9 +21,13 @@ var moduleName = regexp.MustCompile(`^[a-z0-9_]+$`)
 // boot alone, as a driver that a running display holds. While the module's version in force is not
 // the package's, each run says so, with Hint after. It plans nothing.
 type rebootState struct {
-	Module  string `toml:"module"`
+	// Module is the kernel module, as /sys/module lists it, whose version in force must be the
+	// package's upstream version, without the epoch or the revision.
+	Module string `toml:"module"`
+	// Package is the package that ships Module. A package not installed says nothing.
 	Package string `toml:"package"`
-	Hint    string `toml:"hint"`
+	// Hint follows the line that says a reboot is due.
+	Hint string `toml:"hint"`
 }
 
 func (s rebootState) resource(e Env) (resource.Resource, error) {

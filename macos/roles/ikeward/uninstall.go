@@ -17,16 +17,15 @@ const ConfDir = "/etc/ikeward"
 const RecordsDir = "/var/db/ikeward"
 
 // Uninstall takes ikeward's profile off the Mac. Off goes first, so that the uninstall meets a VPN
-// that is off. Where ConfDir and RecordsDir are both missing, nothing is
-// installed, and it calls no sudo. Its errors name again, the command that runs it all again.
+// that is off. Where ConfDir and RecordsDir are both missing, nothing is installed, and it calls no
+// sudo. Its errors name again, the command that runs it all again.
 func (s Switch) Uninstall(ctx context.Context, again string) error {
 	left, err := Installed(s.M)
 	if err != nil {
 		return err
 	}
 	if !left {
-		_, err := fmt.Fprintf(s.Out, "ikeward holds no profile, as %s and %s are missing: uninstall changes nothing\n",
-			ConfDir, RecordsDir)
+		_, err := fmt.Fprintln(s.Out, "ikeward holds no profile: uninstall changes nothing")
 		return err
 	}
 	if err := s.off(ctx, again); err != nil {

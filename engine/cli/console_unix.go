@@ -8,7 +8,6 @@ import (
 	"syscall"
 )
 
-// Resizes is SIGWINCH, which the kernel sends as the terminal's size changes.
 func (stdinConsole) Resizes() (<-chan struct{}, func()) {
 	sig := make(chan os.Signal, 1)
 	changes := make(chan struct{}, 1)

@@ -1,27 +1,18 @@
 # shell
 
-The `shell` role sets up bash from `mise bootstrap`. Its `mise.guest.toml` installs
-bash-completion and ble.sh, and writes ws's lines for bash to two files in `/etc/ws`, root's and
-644. Its `units.toml.tmpl` puts one line of each at the top of the user's file, and removes
-`/etc/ws/env` ([No secrets](#no-secrets)):
+The `shell` role sets up bash with bash-completion and ble.sh. ws's lines for bash sit in
+`/etc/ws/bashrc` and `/etc/ws/profile`, which a line at the top of `~/.bashrc` and `~/.profile`
+sources. Those two files stay yours, as `~/.zshrc` does on the Mac.
 
-- `/etc/ws/bashrc`, from `files/bashrc`, which `~/.bashrc` sources with `. /etc/ws/bashrc`. Its own
-  guard of a shell that is not interactive comes first, then `HISTIGNORE`
-  ([The history](#the-history)), ble.sh and bash-completion. The guard returns from that file alone,
-  so `~/.bashrc` goes on to its own.
-- `/etc/ws/profile`, which `~/.profile` sources with `. /etc/ws/profile`. It sets `PATH` for the
-  tools that ws's roles install, and sources rustup's env file.
+## Use
 
-`~/.bashrc` and `~/.profile` stay the user's, as `~/.zshrc` does on the Mac. The units
-`file/shell-bashrc-line` and `file/shell-profile-line` put the lines at the top, not at the end.
-Stock's guard returns first in a shell that is not interactive, and `~/.profile` runs `~/.bashrc`
-before its end. A missing file is made with the line alone. Before it adds the line, the run keeps
-the old file beside it as `PATH.TIME~`. A file that has the line stays untouched, so a second run
-changes nothing. A user's settings go in those two files, below the line.
+Put your own settings in `~/.bashrc` and `~/.profile`, below ws's line. A run adds the line to a
+file that lacks it, and keeps the old file beside the new one. It leaves a file that holds the line
+untouched.
 
 A `~/.profile` that the run makes holds the line alone, so it does not run `~/.bashrc`, as stock's
-file does. On an account made without `/etc/skel`, a login shell then reads no `/etc/ws/bashrc`, and
-so no ble.sh. To have it, add stock's lines that run `~/.bashrc` to that `~/.profile`:
+file does. On an account made without `/etc/skel`, a login shell then reads no ble.sh. To have it,
+add stock's lines to that `~/.profile`:
 
 ```sh
 if [ -n "$BASH_VERSION" ] && [ -f "$HOME/.bashrc" ]; then
@@ -29,28 +20,28 @@ if [ -n "$BASH_VERSION" ] && [ -f "$HOME/.bashrc" ]; then
 fi
 ```
 
-A link at one of the user's files, or at a directory between the home and it, fails its unit
-alone ([Links under the home](../security/README.md#links-under-the-home)).
+## Limits
 
-## The history
+- A link at one of your files, or at a directory on the way to it, fails its unit alone
+  ([Links under the home](../security/README.md#links-under-the-home)).
 
-A token typed or pasted on a command line would stay in `~/.bash_history`, and ble.sh would
-suggest it again. So `HISTIGNORE` keeps out each line that holds a token's shape, the same shapes
-as the collector masks ([otelcol](../otelcol/README.md#the-tokens-shapes)): `ghp_`, `gho_`,
-`ghu_`, `ghs_`, `ghr_`, `github_pat_`, `sk-ant-`, `AGE-SECRET-KEY-` and `PRIVATE KEY`. ble.sh
-0.4.0 checks each line against the same list before it adds it. bash tests a command's first line
-alone, so a prompt hook drops the entries that a heredoc's body or a quoted string's later lines
-added. A test feeds an interactive bash such lines, those included, and finds none in its history
-file. A line that `~/.bash_history` held before stays there until removed by hand.
+### The history
 
-## No secrets
+A line that holds a token's shape stays out of `~/.bash_history`, so ble.sh never suggests it
+again. The shapes are the collector's ([otelcol](../otelcol/README.md#the-tokens-shapes)). A line
+that the history held before stays there until you remove it by hand.
 
-The shell exports no secret, so no process of a session inherits one. A role's secret input reaches
-its own service alone, as the remote collector's endpoint reaches the collector
-([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)). Zed captures the
-login shell's environment and sends it in ssh's arguments, so keep secrets out of it
+### No secrets
+
+The shell exports no secret, so no process of a session inherits one. A role's secret input
+reaches its own service alone
+([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)).
+Zed sends the login shell's environment in ssh's arguments, so keep secrets out of it
 ([Secrets in ssh's arguments](../zed/README.md#secrets-in-sshs-arguments)).
 
-The unit `file/shell-env` removes `/etc/ws/env`, which mise wrote from that endpoint. A file there
-without ws's header at its top stops the run, which keeps it: move its value into the secrets, then
-remove it. A shell started before the run keeps the variable until it ends.
+A run removes `/etc/ws/env`. It stops at such a file that ws did not write, and keeps it: move its
+value into the secrets, then remove the file.
+
+## See also
+
+- [The Mac's zsh](../../../macos/roles/zsh/README.md), ws's shell on the Mac.

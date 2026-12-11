@@ -38,7 +38,7 @@ func TestGHSocketIsThatOfTheGitProxy(t *testing.T) {
 }
 
 // gh counts as logged in by a placeholder, which the git proxy drops for the host's token. It
-// writes over a token of old, root's alone, and a second run changes nothing.
+// writes over a token, root's alone, and a second run changes nothing.
 func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 	m, e := machine(t)
 	m.Dirs["/root/.config"], m.Dirs["/root/.config/gh"] = 0o755, 0o755

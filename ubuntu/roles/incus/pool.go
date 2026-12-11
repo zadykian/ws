@@ -15,7 +15,6 @@ import (
 // PoolName is the one storage pool that the guests take their disks from.
 const PoolName = handles.Pool
 
-// poolKind is incus storage, whose keys that an edit takes are description and config.
 var poolKind = object.Kind{
 	Noun:   "storage pool",
 	List:   []string{"storage", "list"},
@@ -26,10 +25,10 @@ var poolKind = object.Kind{
 
 // Pool is the ZFS pool on the device of WS_INCUS_POOL_SOURCE, a partition or a whole disk, as a
 // cloud VM's attached volume. Incus never moves a pool, and ZFS's create wipes the device, so a
-// pool on another device is refused, not remade. A host that holds its pool needs no value. Its volumes count a quota by refquota, so that the
-// snapshots stay out of a guest's disk quota. They reserve it too, so that no guest's snapshots
-// take another's space. A restore of an older snapshot drops the newer ones, as ZFS restores the
-// latest alone.
+// pool on another device is refused, not remade. A host that holds its pool needs no value. Its
+// volumes count a quota by refquota, so that the snapshots stay out of a guest's disk quota. They
+// reserve it too, so that no guest's snapshots take another's space. A restore of an older snapshot
+// drops the newer ones, as ZFS restores the latest alone.
 func Pool(m effect.Machine, v values.Incus) object.Object {
 	return object.Object{
 		M: m, Kind: poolKind, Name: PoolName, Args: []string{"zfs"},
@@ -40,7 +39,7 @@ func Pool(m effect.Machine, v values.Incus) object.Object {
 		First: map[string]any{"config": map[string]any{"source": v.PoolSource}},
 		OnCreate: func() error {
 			if v.PoolSource == "" {
-				return errors.New("WS_INCUS_POOL_SOURCE names no device: set it in /etc/ws/values.yml to the partition or the whole disk that the pool takes, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID")
+				return errors.New("WS_INCUS_POOL_SOURCE is empty: set it to the pool's partition or disk, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID")
 			}
 			return nil
 		},
@@ -61,7 +60,7 @@ func sameDevice(have map[string]any, want string) error {
 		got, _ = config["source"].(string)
 	}
 	if got != want {
-		return fmt.Errorf("it was made on %q, and WS_INCUS_POOL_SOURCE is %q: Incus never moves a pool, so destroy it by hand, or set the key back", got, want)
+		return fmt.Errorf("the pool sits on %q, not %q, and Incus moves no pool: set WS_INCUS_POOL_SOURCE back, or destroy the pool by hand", got, want)
 	}
 	return nil
 }

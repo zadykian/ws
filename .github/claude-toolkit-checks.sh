@@ -1,7 +1,6 @@
 #!/bin/bash
-# The toolkit's case on either side, run as the user of the claude it names. claude lists the
-# toolkit's marketplace from its repository, at any ref, and each plugin on at user scope
-# (internal/claudecfg/README.md#the-toolkit). Run as `claude-toolkit-checks.sh CLAUDE`.
+# The toolkit's case on either side, run as the user of the claude it names
+# (internal/claudecfg/README.md#the-toolkit). Usage: claude-toolkit-checks.sh CLAUDE.
 set -euo pipefail
 
 claude=$1

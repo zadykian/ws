@@ -28,7 +28,7 @@ type Pushed struct {
 	// MadeBy names the host's unit that makes From, which a missing file's error names.
 	MadeBy string
 	// After are lines that the guest's copy holds after From's, as the host's resolver in the
-	// values of the guest of WS_PRIVATE_NETWORK. A push with none copies From unchanged.
+	// values of the guest of WS_IKEWARD_VIA_HOST. A push with none copies From unchanged.
 	After string
 }
 
@@ -101,7 +101,7 @@ func (c push) Apply(ctx context.Context) error {
 func PushWhole(ctx context.Context, m effect.Machine, name, from, to, mode string) error {
 	streams, ok := m.(effect.Streams)
 	if !ok {
-		return errors.New("the machine streams no command, as the move in the instance takes")
+		return errors.New("the machine streams no command")
 	}
 	beside := to + ".ws-new"
 	if _, err := m.Run(ctx, "incus", "file", "push", "--create-dirs", "--uid", "0", "--gid", "0", "--mode", mode,

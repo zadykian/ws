@@ -15,12 +15,11 @@ import (
 const installArgs = binary + " install --p12 " + runDir + "/vpnclient.p12 --sswan " + runDir +
 	"/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal --floor=10.20.0.0/16"
 
-// good are the values of a host with a VPN, which the values' check takes.
+// good are a host's values with a VPN, which the values' check takes.
 func good() values.Ikeward {
 	return values.Ikeward{Profile: "/root/vpn/vpnclient", DNS: "10.20.0.53", Domains: []string{"example.internal"}}
 }
 
-// exitError is the error of a command that exits with code.
 func exitError(t *testing.T, code string) error {
 	_, err := exec.Command("sh", "-c", "exit "+code).Output() //nolint:gosec // a test runs a shell that exits
 	if err == nil {
@@ -98,14 +97,14 @@ func TestInstallShowsIkewardsErrorAndLeavesNoFiles(t *testing.T) {
 	}
 }
 
-// A run without the secrets key env sets none of the profile's variables: the VPN stays untouched.
+// A run without the secrets env sets none of the profile's variables.
 func TestPlanWithoutSecretsKeepsTheVPN(t *testing.T) {
 	m := effecttest.NewMachine()
 	i := installOf(m)
 	i.Profile, i.InRun = Profile{}, false
 	out := i.Out.(*effecttest.Out)
 	if changes, err := i.Plan(t.Context()); err != nil || len(changes) != 0 || len(out.Lines) != 1 ||
-		!strings.Contains(out.Lines[0], "the VPN stays as it is") {
+		!strings.Contains(out.Lines[0], "the VPN stays unchanged") {
 		t.Errorf("plan = %v, %v, said %q; want nothing and the reason", changes, err, out.Lines)
 	}
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, binary) }) || len(m.Inputs) != 0 {
@@ -121,8 +120,8 @@ func TestReadyWithoutTheRunsSecrets(t *testing.T) {
 	}
 }
 
-// A run with the secrets whose host has no profile sets its variables empty: the guard stops it,
-// naming the variables alone.
+// A run with the secrets whose host has no profile sets its variables empty: the error names the
+// variables alone.
 func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
 	for _, p := range []Profile{{}, {P12: []byte("p12")}, {Sswan: []byte("sswan"), Password: "hunter2"}} {
 		i := installOf(effecttest.NewMachine())

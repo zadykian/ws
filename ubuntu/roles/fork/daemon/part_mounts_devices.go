@@ -15,14 +15,15 @@ import (
 // fork never takes it, and a device of another kind takes another prefix.
 const devicePrefix = "fork-"
 
-// deviceName is the device of the fork whose id is id, fork-N with N its id less IDBase.
+// deviceName is the device of the fork whose id is id.
 func deviceName(id int) string { return devicePrefix + strconv.Itoa(id-handles.IDBase) }
 
 // devicePath is where an ancestor sees the fork's root.
 func devicePath(name string) string { return "/forks/" + name }
 
 // deviceKeys are the keys of the fork's device in an ancestor: the root of its mount, read-only,
-// its ids shifted to the ancestor's. The fork's Docker volume is another dataset, which it leaves out.
+// its ids shifted to the ancestor's. The fork's Docker volume is another dataset, which it leaves
+// out.
 func deviceKeys(name string) map[string]string {
 	return map[string]string{"type": "disk", "source": filepath.Join(mountDir(name), rootfs),
 		"path": devicePath(name), "readonly": "true", "shift": "true"}
@@ -39,7 +40,6 @@ func forkDevices(devices map[string]map[string]string) []string {
 	return out
 }
 
-// instancesByName indexes the instances by their names.
 func instancesByName(all []Instance) map[string]Instance {
 	out := make(map[string]Instance, len(all))
 	for _, i := range all {
@@ -75,7 +75,6 @@ func (m *mounts) add(ctx context.Context, anc Instance, name string, id int) err
 	return err
 }
 
-// detach removes the device dev from the instance.
 func (m *mounts) detach(ctx context.Context, instance, dev string) error {
 	_, err := incus(ctx, m.s.M, editLimit, "config", "device", "remove", instance, dev)
 	return err

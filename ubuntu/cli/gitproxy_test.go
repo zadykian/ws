@@ -47,7 +47,7 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
-// runGitProxyServe runs ws ubuntu host git-proxy serve ARGS on m with env, and listeners as the
+// runGitProxyServe runs ws ubuntu host gitproxy serve ARGS on m with env, and listeners as the
 // sockets that systemd passed, until ctx ends. Its standard error goes to stderr.
 func runGitProxyServe(ctx context.Context, m *effecttest.Machine, env map[string]string, stderr io.Writer,
 	listeners func() ([]net.Listener, error), args ...string) error {
@@ -244,9 +244,9 @@ func TestTheGitProxyDenyIsTheDialersOwn(t *testing.T) {
 // The git proxies stand, with their credentials and servers, before the guests' setups, which clone
 // through them, and after the agents' keys, whose `/run/ws/guests` they need.
 func TestTheGitProxiesComeBeforeTheGuests(t *testing.T) {
-	before(t, "state/ssh-agent-keys", "credential/ws-git-tokens", "file/git-proxy-socket")
-	before(t, "credential/ws-git-tokens", "file/git-proxy-socket", "file/git-proxy-service", "state/git-proxy-guests")
-	before(t, "state/git-proxy-guests", "state/git-proxy-credentials", "state/git-proxy-servers", "state/incus-guests")
+	before(t, "state/sshagent-keys", "credential/ws-git-tokens", "file/gitproxy-socket")
+	before(t, "credential/ws-git-tokens", "file/gitproxy-socket", "file/gitproxy-service", "state/gitproxy-guests")
+	before(t, "state/gitproxy-guests", "state/gitproxy-credentials", "state/gitproxy-servers", "state/incus-guests")
 }
 
 // servers writes git-servers.toml in the secrets task's run alone, with no token.

@@ -217,7 +217,6 @@ func hasOwnTest(name string) bool {
 	return slices.Contains([]string{"state/seward", "state/ssh-auth-key", "state/ssh-dir", "state/ssh-sign-key"}, name)
 }
 
-// unitNamed returns the unit called name.
 func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {
 	for _, u := range units {
 		if u.Name == name {

@@ -8,15 +8,13 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/client"
 )
 
-// forksPrune returns ws ubuntu host forks prune, which the daily timer ws-forks-prune runs.
 func forksPrune(socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "prune",
 		Short: "remove the forks stopped past WS_FORKS keep that hold no work",
-		Long: "Removes each fork that the service stopped longer than WS_FORKS keep ago, whose stop found it " +
-			"clean and that holds no fork, and prints it. It starts no fork: one with work, or that ran " +
-			"outside the service, stays, and a line names it and why. A stop checks before the shutdown, " +
-			"and sees no later write.",
+		Long: "It removes each fork that the service stopped longer than WS_FORKS keep ago, that its stop " +
+			"found clean and that holds no fork. It starts no fork: one with work, or that ran outside the " +
+			"service, stays, and a line names it and why. A stop checks before the shutdown, and sees no later write.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			reply, err := client.Prune(c.Context(), socket)

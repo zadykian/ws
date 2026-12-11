@@ -18,7 +18,6 @@ func newProfile(m *effecttest.Machine) profile {
 	return profile{m: m, name: "/root/vpn/vpnclient", files: Profile{P12: []byte("p12"), Sswan: []byte("sswan")}}
 }
 
-// lookupOf looks a variable up in env, as the run's env would.
 func lookupOf(env map[string]string) func(string) (string, bool) {
 	return func(k string) (string, bool) {
 		v, ok := env[k]

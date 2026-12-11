@@ -18,7 +18,7 @@ import (
 // runOfTheUser is a spec whose run state is the Mac's user's, with a check that passes.
 const runOfTheUser = "[state.mine.run]\nuser = \"{{ .User }}\"\ncommand = [\"true\"]\ncheck = [\"test\", \"-d\", \"{{ .Home }}\"]\n"
 
-// macUnitEnv returns the user v's Env, whose WS_UNITS holds the spec, and its machine, with no
+// macUnitEnv returns the user v's Env, whose WS_ROLES holds the spec, and its machine, with no
 // server and a file key.
 func macUnitEnv(t *testing.T, spec string) (enginecli.Env, *effecttest.Machine) {
 	dir := t.TempDir()
@@ -29,13 +29,12 @@ func macUnitEnv(t *testing.T, spec string) (enginecli.Env, *effecttest.Machine) 
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
-	p := withEnv(fakeProcess(), map[string]string{"WS_UNITS": dir, "USER": "v", "HOME": "/Users/v"})
+	p := withEnv(fakeProcess(), map[string]string{"WS_ROLES": dir, "USER": "v", "HOME": "/Users/v"})
 	// ws runs in the specs' parent, as the plugin's hooks do in mise's run directory.
 	p.Machine, p.Pwd = m, filepath.Dir(dir)
 	return p, m
 }
 
-// runUnit runs ws unit, the Mac's, with args.
 func runUnit(p enginecli.Env, args ...string) (status int, stdout, stderr string) {
 	return clitest.Run(p, []*cobra.Command{UnitCmd(p)}, "", append([]string{"unit"}, args...)...)
 }
@@ -47,7 +46,7 @@ func TestMacUnitSide(t *testing.T) {
 	}
 	p, _ := macUnitEnv(t, runOfTheUser)
 	if status, stdout, stderr := runUnit(p, "list", "--toml"); status != 0 || stdout != "\"ws:state/mine\" = \"in-sync\"\n" {
-		t.Errorf("list: status = %d, stdout = %q, stderr = %q; want the spec of WS_UNITS", status, stdout, stderr)
+		t.Errorf("list: status = %d, stdout = %q, stderr = %q; want the spec of WS_ROLES", status, stdout, stderr)
 	}
 }
 
@@ -84,11 +83,11 @@ func TestMacUnitRunsTheUsersCommandBare(t *testing.T) {
 	}
 }
 
-// TestMacReadWholeNamesTheRunDirectory reads as the hook does with the frame's line alone, the
+// TestMacReadWholePlanNamesTheRunDirectory reads as the hook does with the frame's line alone, the
 // root's. In the run directory a unit of the specs with a change fails the read, which names that
 // directory, and none fails once each is in sync. A run from /opt/ws loads that line alone, so
 // there the read fails with every unit in sync too.
-func TestMacReadWholeNamesTheRunDirectory(t *testing.T) {
+func TestMacReadWholePlanNamesTheRunDirectory(t *testing.T) {
 	spec := strings.ReplaceAll(runOfTheUser, "mine", "a") +
 		"[state.b.run]\nuser = \"{{ .User }}\"\ncommand = [\"true\"]\ncheck = [\"test\", \"-e\", \"/b\"]\n"
 	p, m := macUnitEnv(t, spec)
@@ -96,18 +95,18 @@ func TestMacReadWholeNamesTheRunDirectory(t *testing.T) {
 	m.Results[asUser+"test -d /Users/v"] = effecttest.Result{}
 	m.Results[asUser+"test -e /b"] = effecttest.Result{Err: errors.New("exit status 1")}
 	want := "state/a\tfails: mise's plan lacks ws:state/b: add each to [bootstrap.packages], or run mise in " +
-		filepath.Dir(p.Getenv("WS_UNITS")) + "\n"
-	if status, stdout, stderr := runUnit(p, "read", "--whole", "state/a"); status != 0 || stdout != want {
+		filepath.Dir(p.Getenv("WS_ROLES")) + "\n"
+	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != want {
 		t.Errorf("with b's change: status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
 	}
 	m.Results[asUser+"test -e /b"] = effecttest.Result{}
-	if status, stdout, stderr := runUnit(p, "read", "--whole", "state/a"); status != 0 || stdout != "state/a\tin-sync\n" {
+	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != "state/a\tin-sync\n" {
 		t.Errorf("with b in sync: status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
 	}
 	runDir := p.Pwd
 	p.Pwd = filepath.Dir(runDir)
 	want = "state/a\tfails: mise runs in " + p.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
-	if status, stdout, stderr := runUnit(p, "read", "--whole", "state/a"); status != 0 || stdout != want {
+	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != want {
 		t.Errorf("from the root: status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
 	}
 }

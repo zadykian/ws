@@ -33,10 +33,9 @@ const (
 	stale               // a create, a removal or a start ended since the tree's read
 )
 
-// take checks the limits against a fresh tree and the creates in flight, and takes an id, under
-// inFlight's lock. At the total it picks the oldest fork that it may remove, whose checks run
-// outside the lock, and tries again with the pick. A try whose tree a create, a removal or a start
-// made stale since its read tries again too. It returns the tree that it counted.
+// take checks the limits against a fresh tree and the creates in flight, and takes an id. At the
+// total it picks the oldest fork that it may remove, whose checks run outside inFlight's lock. It
+// returns the tree that it counted.
 func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) {
 	victim, picked := "", false
 	for try := 0; ; try++ {
@@ -59,8 +58,8 @@ func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) 
 }
 
 // takeWith is one try of take, with victim as the pick, "" for none, over a tree read once done
-// creates, removals and starts had ended. At the total with no pick that another create left free, it ends
-// full, or refuses where last is set.
+// creates, removals and starts had ended. At the total with no pick that another create left free,
+// it ends full, or refuses where last is set.
 func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done int) (slot, tryEnd, error) {
 	limits := s.Limits()
 	c := &s.inFlight
@@ -108,7 +107,7 @@ func (c *inFlight) ended() int {
 	return c.done
 }
 
-// mark records what a create took: its id, its parent as a source, and its pick.
+// mark records what a create took.
 func (c *inFlight) mark(sl slot) {
 	if c.ids == nil {
 		c.ids = map[int]bool{}

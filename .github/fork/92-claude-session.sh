@@ -1,7 +1,5 @@
 #!/bin/bash
-# The fork cases of claude's session command, over a stand-in claude that no login or network is
-# needed for. The stand-in prints its directory, REX_AUTOSTART and arguments, opens a transcript and
-# runs the SessionStart hook's command as claude does. A trap drops the fork c92 and what ci holds.
+# The fork cases of claude's session command, over a stand-in claude that needs no login or network.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -21,7 +19,7 @@ trap gone EXIT
 # keeps the stand-in's line in $tmp/out and the command's stderr in $tmp/err.
 session() {
     local -a at=(/usr/local/bin/ws ubuntu guest claude session)
-    [ "$1" = fork ] && at=(/usr/local/bin/fork --name c92 -- "${at[@]}")
+    [ "$1" = fork ] && at=(/usr/local/bin/fork --label c92 -- "${at[@]}")
     boot incus exec ci --cwd /root/p92 -- "${at[@]}" >"$tmp/out" 2>"$tmp/err"
 }
 # line holds where the stand-in's line has the field $1 with the value $2.

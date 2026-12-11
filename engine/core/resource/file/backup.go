@@ -10,7 +10,7 @@ import (
 )
 
 // backupName names the copy of a file that Backup keeps: the path, the process and the time, then
-// a tilde, as Ansible's backup does. A variable, so that a test fixes it.
+// a tilde. A variable, so that a test fixes it.
 var backupName = func(path string) string {
 	return fmt.Sprintf("%s.%d.%s~", path, os.Getpid(), time.Now().Format("2006-01-02@15:04:05"))
 }

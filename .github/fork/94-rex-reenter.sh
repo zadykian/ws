@@ -1,8 +1,6 @@
 #!/bin/bash
-# The fork case of ws's re-entry action. A forked session's Rex server stops, and the restart brings
-# its pane back as a shell. rex do types the line again: the stand-in claude resumes in the same
-# fork, a second press changes nothing, and a fork that is gone is made again. A trap kills the
-# session and drops the fork, the stand-in and its transcripts.
+# The fork case of ws's re-entry action, once a forked session's Rex server stops and its restart
+# brings the pane back as a shell.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -23,8 +21,7 @@ gone() {
 }
 trap gone EXIT
 
-# waits polls every 2 seconds. The fork's start and its log each wait as long as boot does, 900
-# seconds, and each other step 240.
+# waits polls every 2 seconds. The fork's start and its log each wait as long as boot does.
 WAITS_STEP=2
 # restored holds where the session is listed again, its pane labelled fork:LABEL.
 restored() {

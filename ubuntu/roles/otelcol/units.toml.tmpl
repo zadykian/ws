@@ -1,13 +1,9 @@
-# The collector's units, for a service that needs the .deb that a unit brings: node_exporter is the
-# host's alone, and mise's (mise.host.toml). The service owns the collector's four files, so that a
-# change of any of them, or of two together, restarts it once.
+# The service owns the collector's four files, so that a change of any of them, or of two together,
+# restarts it once.
 
 # The package starts the collector with its own config, on every address: it stays off until the
-# service below sets it up. On a host it waits on signoz's sync, so that SigNoz keeps what the
-# collector sends for its retention. A retention applies only to data that comes in after it. A
-# guest loads no spec of signoz's. The host's files take the endpoint from its secret input, by
-# envvar, as its collector alone sends claude's metrics on. A run without the task reads claude.env
-# itself, so it keeps what the last run with the task wrote. A guest's file is empty.
+# service below sets it up. On a host it waits on signoz's sync, as a retention applies only to
+# data that comes in after it.
 [deb.otelcol]
 package = "otelcol-contrib"
 version = "0.162.0"
@@ -36,12 +32,12 @@ source = "files/claude.conf"
 path = "/etc/systemd/system/otelcol-contrib.service.d/tokens.conf"
 source = "files/tokens.conf"
 
-# The remote collector's endpoint, from the host's input. The file is there where the input is set.
-# The check refuses a value that is no http(s)://HOST:PORT with a port from 1 to 65535. It refuses
-# one that leads back to either receiver too, the machine's or the guests', as claude's metrics
-# would go round without end. The first pattern is the form, the second the loop on the machine's
-# own addresses.
-# The other two are the bridge address, which the socket below leads to the receiver from.
+# The remote collector's endpoint, from the host's input. A run without the secrets task reads the
+# file itself, so it keeps what the last run with the task wrote.
+# The check takes an http(s)://HOST:PORT alone. It refuses one that leads back to either receiver,
+# the machine's or the guests', as claude's metrics would go round without end. The second pattern
+# is the loop on the machine's own addresses, the other two the bridge address, which the socket
+# below leads to the receiver from.
 [[service.otelcol.file]]
 path = "/etc/otelcol-contrib/claude.env"
 template = "files/claude.env.tmpl"
@@ -74,8 +70,7 @@ check = [
 ]
 
 # Docker's containers send OTLP/gRPC to the bridge address, which the collector does not listen on:
-# it could not bind before docker0 has the address, and would stop. The socket binds it with
-# FreeBind, and systemd-socket-proxyd passes each connection to the receiver on loopback.
+# it could not bind before docker0 has the address, and would stop.
 [service.otelcol-docker]
 unit = "otelcol-docker.socket"
 enabled = true

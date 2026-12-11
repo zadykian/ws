@@ -16,8 +16,7 @@ import (
 // role's run units call.
 func newSignozCmd(p enginecli.Env) *cobra.Command {
 	password := signozSteps(p, "password", "write SigNoz's root password to "+signoz.Dir+"/root.env, once",
-		"It draws the password where root.env is missing, and keeps the one there, whatever it holds, "+
-			"with root's owner and mode 600.",
+		"It draws the password where root.env is missing, and keeps the one there, whatever it holds.",
 		func(m effect.Machine, _ effect.Out) ([]step.Step, error) {
 			return []step.Step{signoz.Password(m)}, nil
 		})
@@ -30,18 +29,17 @@ func newSignozCmd(p enginecli.Env) *cobra.Command {
 		})
 	volume := signozSteps(p, "volume", "make the ext4 image that holds ClickHouse's data, or grow it",
 		"It makes the image of the smaller of WS_SIGNOZ_STORAGE_CAP_GIB and "+
-			"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT of the root, whose blocks it takes at once, with an ext4 on "+
-			"it. It grows a smaller image, online where it is mounted, and refuses a larger one: shrinking "+
-			"is by hand, as the runbook says.",
+			"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT of the root, and takes its blocks at once. It grows a smaller "+
+			"image, online where mounted, and refuses a larger one: shrinking is by hand, as the runbook says.",
 		func(m effect.Machine, _ effect.Out) ([]step.Step, error) {
 			v, err := values.LoadHost(m, hostVars)
 			return signoz.Volume(v.Signoz, m), err
 		})
 	var markBytes int64
 	trim := signozSteps(p, "trim", "drop the oldest days of telemetry while it passes the volume's mark",
-		"It reads how full ClickHouse's volume is and, while it passes the mark, which is 80% to 90% of "+
-			"the volume's size, drops the oldest day from every table that holds one, never today's. "+
-			"It fails where today's data and the tables it never drops alone pass the mark.",
+		"While ClickHouse's volume passes the mark, 80% to 90% of its size, it drops the oldest day from every "+
+			"table that holds one, never today's. It fails where today's data and the tables it never drops "+
+			"alone pass the mark.",
 		func(m effect.Machine, _ effect.Out) ([]step.Step, error) {
 			return signoz.Trim(m, markBytes), nil
 		})

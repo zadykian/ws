@@ -45,7 +45,6 @@ func (f *fakeListen) listen(path string, mode fs.FileMode) (net.Listener, error)
 	return l, nil
 }
 
-// isClosed reports whether the listener at path was closed.
 func (f *fakeListen) isClosed(path string) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -134,7 +133,8 @@ func TestReconcileNamesAGuestWithNoDirectory(t *testing.T) {
 	}
 }
 
-// A stale socket of a service that died is replaced, a file that is no socket is not, and the mode is set.
+// A stale socket of a service that died is replaced, a file that is no socket is not, and the mode
+// is set.
 func TestListenUnixReplacesAStaleSocketAndSetsItsMode(t *testing.T) {
 	dir, err := os.MkdirTemp("", "fk")
 	if err != nil {
@@ -171,7 +171,8 @@ func TestListenUnixReplacesAStaleSocketAndSetsItsMode(t *testing.T) {
 	}
 }
 
-// A listener whose socket went with its guest's directory is named by a check and bound again by a run.
+// A listener whose socket went with its guest's directory is named by a check and bound again by a
+// run.
 func TestReconcileBindsAgainWhereTheSocketIsGone(t *testing.T) {
 	m, f := effecttest.NewMachine(), &fakeListen{gone: map[string]bool{}}
 	m.Dirs["/run/ws/guests/a"] = 0o710

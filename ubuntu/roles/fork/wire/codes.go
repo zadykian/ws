@@ -1,7 +1,7 @@
 package wire
 
-// The exit codes of a fail, as sysexits.h gives them, but ExitGuarded and ExitRunning, which are the
-// service's own. The client and the help name them here, so that no side holds a copy.
+// The exit codes of a fail, as sysexits.h gives them, but ExitGuarded and ExitRunning, which are
+// the service's own. The client and the help name them here, so that no side holds a copy.
 const (
 	// ExitGuarded is the exit code of a removal that the guard or the fork's own forks refuse, which
 	// a flag overrides.

@@ -43,7 +43,8 @@ type SensorConfig struct {
 	Max     []string `json:"max,omitempty" yaml:"max,omitempty"`
 }
 
-// CurveConfig is a graph of speed by temperature. Each point is [°C, %].
+// CurveConfig is a graph of speed by temperature, which Curve follows. Each point is [°C, %],
+// Hysteresis is in °C and Response in seconds.
 type CurveConfig struct {
 	Name       string       `json:"name" yaml:"name,omitempty"`
 	Sensor     string       `json:"sensor" yaml:"sensor,omitempty"`

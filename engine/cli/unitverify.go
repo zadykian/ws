@@ -18,10 +18,9 @@ const manager = "ws"
 
 // NamesOnly is the variable that makes ws unit read print each unit as unread, with no plan. ws unit
 // verify sets it for mise's read, which needs the names alone.
-const NamesOnly = "WS_UNIT_READ"
+const NamesOnly = "WS_UNIT_NAMES_ONLY"
 
-// miseStatus is what mise bootstrap packages status --json prints: each package manager by name,
-// whether mise loaded it, and the packages that the config asks of it.
+// miseStatus is the JSON that mise bootstrap packages status --json prints.
 type miseStatus map[string]struct {
 	Available bool `json:"available"`
 	Packages  []struct {
@@ -29,17 +28,12 @@ type miseStatus map[string]struct {
 	} `json:"packages"`
 }
 
-// unitVerify returns ws unit verify.
 func unitVerify(p Env, ss sides) *cobra.Command {
 	return &cobra.Command{
 		Use:   "verify",
 		Short: "fail where mise's plan lacks a unit of the specs",
-		Long: "It reads mise's packages, by mise bootstrap packages status --json, and fails where the ws " +
-			"plugin is not loaded or a unit of the specs is not among its packages: mise drops a refused " +
-			"plugin's units with no error. It fails too where ws runs outside the side's run directory, " +
-			"which mise must run in. It reads the names alone: it sets " + NamesOnly + "=names for mise's read, " +
-			"which ws unit read answers with no plan. It changes nothing. Where each unit is there, it prints a line " +
-			"that does not change.",
+		Long: "mise drops a refused plugin's units with no error, so verify fails where its plan lacks the " +
+			"plugin or a unit of the specs. It changes nothing.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			s, err := ss.pick(p.Pwd)
@@ -56,7 +50,7 @@ func unitVerify(p Env, ss sides) *cobra.Command {
 			}
 			// The variable reaches the plugin's hook through mise, so that the hook reads names alone:
 			// the check needs no unit's state.
-			text, err := p.Machine.Run(c.Context(), "env", NamesOnly+"=names",
+			text, err := p.Machine.Run(c.Context(), "env", NamesOnly+"=1",
 				"mise", "bootstrap", "packages", "status", "--json")
 			if notFound(err) {
 				return errors.New("mise is not on PATH")
@@ -96,7 +90,7 @@ func unplanned(status []byte, units []string, runDir string) ([]string, error) {
 	ws, ok := st[manager]
 	if !ok || !ws.Available {
 		return nil, fmt.Errorf("mise has no %s plugin loaded: link /opt/ws/plugins/%s, root's alone, where "+
-			"mise finds a system plugin, as setup does, or run mise in %s", manager, manager, runDir)
+			"mise finds a system plugin, or run mise in %s", manager, manager, runDir)
 	}
 	planned := map[string]bool{}
 	for _, pkg := range ws.Packages {

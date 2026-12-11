@@ -26,8 +26,8 @@ func TestConfigSharesTheSettingsUnderItsHeader(t *testing.T) {
 	if strings.Contains(got, "program") {
 		t.Errorf("config names a program with none given:\n%s", got)
 	}
-	in.Program = "/etc/ws/ssh-keygen"
-	if got := config(in); !strings.Contains(got, "\tprogram = \"/etc/ws/ssh-keygen\"\n") {
+	in.Program = "/etc/ws/agent-ssh-keygen"
+	if got := config(in); !strings.Contains(got, "\tprogram = \"/etc/ws/agent-ssh-keygen\"\n") {
 		t.Errorf("config lacks the program:\n%s", got)
 	}
 }
@@ -45,7 +45,7 @@ func TestWrapperSetsSewardsSocket(t *testing.T) {
 // The texts name seward's signing key and the wrapper that holds its agent, for any user.
 func TestTextsSignWithSewardsKeyThroughTheWrapper(t *testing.T) {
 	texts := TextsOf("/Users/v")
-	for _, want := range []string{"\tsigningkey = \"/Users/v/.ssh/ws-sign.pub\"\n", "\tprogram = \"/etc/ws/ssh-keygen\"\n"} {
+	for _, want := range []string{"\tsigningkey = \"/Users/v/.ssh/ws-sign.pub\"\n", "\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
 		if !strings.Contains(texts.Config, want) {
 			t.Errorf("config lacks %q:\n%s", want, texts.Config)
 		}

@@ -14,18 +14,17 @@ end
 -- last is the label of the session that the latest press made.
 local last = nil
 
--- label is a session's name, new at each second: s and the date as YYMMDDhhmmss.
+-- label is a session's name, new at each second.
 function ws.label()
     -- UTC, as the end of summer time repeats an hour of local time, and with it a label. The Mac
     -- and a guest may keep other zones, and UTC names a second alike on both.
     return os.date("!s%y%m%d%H%M%S")
 end
 
--- line is what a new session's shell runs: claude in the fork named label, then the fork's removal
--- and the pane's rename to a shell. The removal fails for a fork that the guard keeps, or one never
--- made, so its pane keeps the label for the re-entry to take again.
+-- line is what a new session's shell runs. The fork's removal fails for a fork that the guard
+-- keeps, or one never made, so its pane keeps the label for the re-entry to take again.
 function ws.line(label)
-    return "fork --name "
+    return "fork --label "
         .. label
         .. " -- ws ubuntu guest claude session; ws ubuntu guest fork remove "
         .. label
@@ -53,12 +52,12 @@ end
 -- a guest alone: on the Mac, its session would land on the Mac's own server.
 function ws.guest(process)
     if process == nil and not present then
-        error("run this in a guest's session: on the Mac, an action that no pane runs has no guest")
+        error("on the Mac, an action that no pane runs has no guest: run it in a guest's session")
     end
     local child = process and process.child
     local uid = type(child) == "table" and tonumber(child.user_id)
     if uid and uid ~= 0 then
-        error("run this in a guest's session: this pane's shell is not root's")
+        error("this pane's shell is not root's: run it in a guest's session")
     end
 end
 

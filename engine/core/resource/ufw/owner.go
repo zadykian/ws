@@ -14,8 +14,9 @@ import (
 // UserRules is the file where ufw keeps the rules given to it.
 const UserRules = "/etc/ufw/user.rules"
 
-// Rules is a resource.Resource of the rules a role owns, those with Comment. Those in Want are added
-// where missing, and the others deleted, as ufw keeps a rule until then, a former address's too.
+// Rules is a resource.Resource of the rules a role owns, those with Comment. Those in Want are
+// added where missing, and the others deleted, as ufw keeps a rule until then, a former address's
+// too.
 type Rules struct {
 	M       effect.Machine
 	Comment string

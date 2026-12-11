@@ -44,7 +44,7 @@ func TestToolkitPlansTheOtherMarketplacesLast(t *testing.T) {
 func TestMarketplacesRefuseAnotherSource(t *testing.T) {
 	_, tk := withAcme(`,{"name":"acme","repo":"o/r","ref":"v1"}`)
 	_, err := tk.Plan(t.Context())
-	if err == nil || !strings.Contains(err.Error(), "from o/r#v1, not "+acmeSource+". Give that source in WS_CLAUDE_MARKETPLACES") {
+	if err == nil || !strings.Contains(err.Error(), "from o/r#v1, not "+acmeSource+": give that source in WS_CLAUDE_MARKETPLACES") {
 		t.Errorf("plan: %v; want the other source and the key named", err)
 	}
 }
@@ -54,7 +54,7 @@ func TestMarketplacesRefuseAnotherSource(t *testing.T) {
 func TestMarketplaceAddChecksItsNameAndSource(t *testing.T) {
 	for name, tc := range map[string]struct{ out, after, fail string }{
 		"named":       {"cloning\n{\"marketplace\":\"acme\"}\n", `,{"name":"acme","url":"` + acmeSource + `"}`, ""},
-		"other name":  {"{\"marketplace\":\"other\"}\n", "", "added it as other: give that name in WS_CLAUDE_MARKETPLACES"},
+		"other name":  {"{\"marketplace\":\"other\"}\n", "", "names itself other, not acme: give that name in WS_CLAUDE_MARKETPLACES"},
 		"listed anew": {"{\"marketplace\":\"acme\"}\n", `,{"name":"acme","path":"/abs/plugins"}`, "from /abs/plugins, not " + acmeSource},
 	} {
 		m, tk := withAcme("")

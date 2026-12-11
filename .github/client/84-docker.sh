@@ -1,7 +1,6 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) poured macos/roles/docker's formulae and seeded
-# ~/.docker/config.json, which names the plugins' directory and the Keychain. The runner starts no
-# machine: colima start stays by hand, so the cases ask the command line alone.
+# docker's formulae and config. colima start stays by hand, so the runner starts no machine, and the
+# case asks the command line alone.
 
 set -eo pipefail
 

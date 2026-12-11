@@ -33,7 +33,8 @@ func SealKey(m effect.Machine) string {
 // as SealedDir/NAME, NAME the unit's own.
 type credentialSpec struct {
 	base
-	// Envvar names the input, a variable that the side hides, as envvar's NAME does.
+	// Envvar names the input, a variable that the side hides, as envvar's NAME does. A credential
+	// takes it.
 	Envvar string `toml:"envvar"`
 	// Hint ends the error of a credential that does not open: the steps of its reset.
 	Hint string `toml:"hint"`
@@ -90,7 +91,7 @@ func (r credential) Plan(ctx context.Context) ([]resource.Change, error) {
 	defer clear(plain)
 	if err != nil {
 		// A new seal over it would hide what changed: a TPM gone would give a host's key alone.
-		return nil, fmt.Errorf("the credential %s does not open, and stays as it is: %w%s", r.path(), err, r.hintText())
+		return nil, fmt.Errorf("the credential %s does not open, and stays: %w%s", r.path(), err, r.hintText())
 	}
 	if !bytes.Equal(plain, []byte(value)) {
 		return []resource.Change{sealCredential{r: r, value: value, key: SealKey(r.e.M)}}, nil

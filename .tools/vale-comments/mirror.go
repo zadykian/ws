@@ -17,12 +17,14 @@ type origin struct{ line, col int }
 
 // A mirror is a file's comments as Markdown, a line for each comment line, with its origin. A
 // blank line ends a comment, so that Vale reads two comments as two paragraphs. file is the
-// source's path, and texts counts the lines that hold text.
+// source's path, texts counts the lines that hold text, and long holds the findings of the
+// errors' texts over one sentence.
 type mirror struct {
 	file  string
 	lines []string
 	from  []origin
 	texts int
+	long  []finding
 }
 
 // newMirror starts with a blank line, lest a first comment of dashes start front matter.
@@ -86,8 +88,9 @@ func text(body string, directive *regexp.Regexp, marker string) (string, int, bo
 	return rest, skip + len(body) - len(rest), true
 }
 
-// goMirror mirrors a Go file's comments, as go/parser finds them, trailing ones included.
-func goMirror(src []byte) (*mirror, error) {
+// goMirror mirrors a Go file's comments, as go/parser finds them, trailing ones included, and
+// where errs holds, the text of each errors.New and fmt.Errorf call.
+func goMirror(src []byte, errs bool) (*mirror, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "", src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
@@ -112,6 +115,19 @@ func goMirror(src []byte) (*mirror, error) {
 			}
 			m.add(body, origin{p.Line, col + 2 + skip})
 		}
+	}
+	if errs {
+		ast.Inspect(f, func(n ast.Node) bool {
+			if call, ok := n.(*ast.CallExpr); ok {
+				if parts := errorParts(call); parts != nil {
+					m.addError(fset, lines, parts)
+					if long, ok := errorFinding(fset, lines, parts); ok {
+						m.long = append(m.long, long)
+					}
+				}
+			}
+			return true
+		})
 	}
 	return m, nil
 }
@@ -185,18 +201,18 @@ func lineMirror(src []byte, marker string, directive *regexp.Regexp) *mirror {
 	return m
 }
 
-// unchecked matches Markdown, which Vale reads itself, and property lists. It matches a file not
-// written here too: foundryctl's, Vale's styles, the toolkit's, pip-compile's, Go's, npm's, a license.
+// unchecked matches Markdown, which Vale reads itself, property lists, and the files not written
+// here.
 var unchecked = regexp.MustCompile(`^(?:\.tools/lint/vale/styles/|ubuntu/roles/signoz/(?:deployment/|casting\.yaml\.lock$)|` +
 	`\.github/(?:ISSUE_TEMPLATE/|lint-requirements\.txt$)|go\.sum$)|(?:^|/)(?:LICENSE|package-lock\.json)$|\.(?:md|plist)$`)
 
 // mirrorOf mirrors the file's comments by its kind: Go's, JSONC's, go.mod's and Lua's, else those
-// of #.
+// of #. A Go file but a test's gives its errors' texts too.
 func mirrorOf(file string, src []byte) (*mirror, error) {
 	base := path.Base(file)
 	switch {
 	case strings.HasSuffix(base, ".go"):
-		return goMirror(src)
+		return goMirror(src, !strings.HasSuffix(base, "_test.go"))
 	case strings.HasSuffix(base, ".json"), strings.HasSuffix(base, ".json.tmpl"), base == "go.mod":
 		return lineMirror(src, "//", nil), nil
 	case strings.HasSuffix(base, ".lua"):

@@ -12,11 +12,10 @@ import (
 // composeFile is the file of a project's directory that compose reads, of the names it looks for.
 const composeFile = "compose.yaml"
 
-// keepRunning returns the services of a project's compose.yaml that keep running, sorted: those
-// whose restart policy is always or unless-stopped. The others run once, and compose runs them again
-// at each up. It reads the file as compose's model, which resolves what plain YAML would leave, such
-// as the anchors and the short forms. It resolves no environment, as a file that an env_file names
-// may not exist yet, and fills no variable, as each would be blank and warn.
+// keepRunning returns the services of a project's compose.yaml whose restart policy is always or
+// unless-stopped, sorted. It reads the file as compose's model, which resolves the anchors and the
+// short forms. It resolves no environment, as a file that an env_file names may not exist yet, and
+// fills no variable, as each would be blank and warn.
 func keepRunning(ctx context.Context, project string, compose []byte) ([]string, error) {
 	p, err := loader.LoadWithContext(ctx, types.ConfigDetails{
 		WorkingDir:  "/",

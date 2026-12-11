@@ -1,5 +1,5 @@
-# zsh's hook, a file of root's, as a unit of ws's, and the line of ~/.zshrc that sources it as mise's
-# edit. oh-my-zsh and two plugins are mise's clones, each at a full commit and with no depth.
+# zsh's hook, a file of root's, as a unit of ws's, and the line of ~/.zshrc that sources it as
+# mise's edit. oh-my-zsh and two plugins are mise's clones, each at a full commit and with no depth.
 [bootstrap.packages]
 "ws:file/zsh-rc" = "in-sync"
 

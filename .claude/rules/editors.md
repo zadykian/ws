@@ -8,11 +8,9 @@ paths:
 
 # editors
 
-Zed and Fresh each have a plain file for their settings and keys: `macos/roles/zed/files/` and
-`ubuntu/roles/zed/files/settings.json` for Zed, and
-`ubuntu/roles/fresh/files/config.json` for Fresh. No code renders them. The Mac's
-`settings.json.tmpl` beside them is Zed's seed of `settings.json`, its servers alone, and shares
-nothing.
+Zed's files, on the Mac and on a guest, and Fresh's `config.json` are plain files that no code
+renders. The Mac's `settings.json.tmpl` is Zed's seed of `settings.json`, its servers alone, and
+shares nothing.
 
 A change to a shared value or an Alt or F key goes to both files. Where one file keeps a key out,
 its block of keys left out, at the file's end, records why.
@@ -21,9 +19,7 @@ They share:
 
 - the theme, the ruler and auto-save;
 - the language servers' arguments;
-- the Alt and F keys. The Cmd and Ctrl keys are each editor's own. Zed's stay its macOS
-  defaults, but for Cmd+T, its new terminal. Fresh's stay its defaults, but for four guards in its
-  terminal. No Cmd key reaches Fresh, so it has no Cmd+T.
+- the Alt and F keys. The Cmd and Ctrl keys are each editor's own, and no Cmd key reaches Fresh.
 
 lazygit's `ubuntu/roles/lazygit/files/config.yml` takes the theme's colours too, each beside
 the Zed key it comes from, so a change of theme goes to it as well

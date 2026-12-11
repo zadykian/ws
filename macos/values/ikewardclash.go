@@ -11,7 +11,7 @@ func ikewardClashes(c Conf, o Sibling) []Error {
 	var errs []Error
 	if c.ikewardSet() && o.Conf.ikewardSet() {
 		errs = append(errs, Error{Msg: fmt.Sprintf(
-			"WS_IKEWARD_DNS names a VPN, as server %s's does: ikeward serves one server's profile", o.Name)})
+			"WS_IKEWARD_DNS is server %s's too: set the ikeward keys for one server alone", o.Name)})
 	}
 	return errs
 }

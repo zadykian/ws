@@ -14,7 +14,7 @@ import (
 
 // ikewardUnits are ikeward's five units, a host's alone.
 var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-journal", "state/ikeward-install",
-	"state/ikeward-status"}
+	"state/ikeward-wait"}
 
 // The VPN is a host's: a guest loads none of its units.
 func TestIkewardRunsOnTheHostAlone(t *testing.T) {
@@ -87,7 +87,7 @@ func TestIkewardOrder(t *testing.T) {
 		{"guard/ikeward", "binary/ikeward"},
 		{"binary/ikeward", "file/ikeward-journal"},
 		{"file/ikeward-journal", "state/ikeward-install"},
-		{"state/ikeward-install", "state/ikeward-status"},
+		{"state/ikeward-install", "state/ikeward-wait"},
 	} {
 		if at(pair[0]) < 0 || at(pair[0]) > at(pair[1]) {
 			t.Errorf("%s runs at %d, after %s at %d", pair[0], at(pair[0]), pair[1], at(pair[1]))

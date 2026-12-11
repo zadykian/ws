@@ -1,7 +1,5 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) installed macos/roles/devtools' tools. Go comes by the lock under
-# the user's mise data directory, which /usr/local/go links to. The formulae are on a login
-# shell's PATH by /etc/paths.d/ws. The bootstrap seeded gpg-agent.conf, in a ~/.gnupg at 0700.
+# devtools' tools, as a login shell finds them.
 
 set -eo pipefail
 

@@ -20,7 +20,6 @@ const (
 	offLine    = "/usr/local/sbin/ikeward off"
 )
 
-// exit is the error of a command that exits with its status.
 type exit int
 
 func (e exit) Error() string { return fmt.Sprintf("exit status %d", int(e)) }

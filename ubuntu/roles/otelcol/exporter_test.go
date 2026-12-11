@@ -13,7 +13,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// exporter returns the config's exporter of that name, empty where it has none.
 func exporter(config map[string]any, name string) map[string]any {
 	all, _ := config["exporters"].(map[string]any)
 	got, _ := all[name].(map[string]any)

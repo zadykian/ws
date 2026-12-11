@@ -9,13 +9,13 @@ import (
 
 func TestCablePortRefusesWhatJSONEscapes(t *testing.T) {
 	for _, port := range []string{"../x", "a b", "a\tb", "a\"b", `a\b`, "a<b", "a>b", "a&b", "a\x01b", "a\x7fb"} {
-		err := Cable{Port: port}.check()
+		err := Cable{Interface: port}.check()
 		if err == nil || !strings.Contains(err.Error(), "is not an interface's name") {
 			t.Errorf("port %q: check = %v, want a refusal", port, err)
 		}
 	}
 	for _, port := range []string{"enp5s0", "enx00e04c680001", "eth0.10", "wan-1_a"} {
-		if err := (Cable{Port: port}).check(); err != nil {
+		if err := (Cable{Interface: port}).check(); err != nil {
 			t.Errorf("port %q: check = %v, want none", port, err)
 		}
 	}
@@ -28,14 +28,14 @@ func TestEmptyCablePortChecksNothing(t *testing.T) {
 }
 
 func TestParseHostRefusesABadCable(t *testing.T) {
-	if _, err := ParseHost([]byte("WS_CABLE_PORT: a b\n")); err == nil || !strings.Contains(err.Error(), `WS_CABLE_PORT "a b" is not an interface's name`) {
+	if _, err := ParseHost([]byte("WS_CABLE_INTERFACE: a b\n")); err == nil || !strings.Contains(err.Error(), `WS_CABLE_INTERFACE "a b" is not an interface's name`) {
 		t.Errorf("ParseHost = %v, want the port refused", err)
 	}
 }
 
 // The cable's /30 is fixed for both sides, so no key sets the server's end.
 func TestParseHostKnowsNoCableAddress(t *testing.T) {
-	_, err := ParseHost([]byte("WS_CABLE_PORT: enp5s0\nWS_CABLE_ADDRESS: 10.77.0.1/30\n"))
+	_, err := ParseHost([]byte("WS_CABLE_INTERFACE: enp5s0\nWS_CABLE_ADDRESS: 10.77.0.1/30\n"))
 	if err == nil || !strings.Contains(err.Error(), "WS_CABLE_ADDRESS") {
 		t.Errorf("ParseHost = %v, want the key refused", err)
 	}
@@ -48,7 +48,7 @@ func TestCableAddressIsTheServersEnd(t *testing.T) {
 }
 
 func TestSetRefusesABadCablePort(t *testing.T) {
-	if _, err := SetHost([]byte("---\n"), "WS_CABLE_PORT", "a&b"); err == nil || !strings.Contains(err.Error(), "is not an interface's name") {
+	if _, err := SetHost([]byte("---\n"), "WS_CABLE_INTERFACE", "a&b"); err == nil || !strings.Contains(err.Error(), "is not an interface's name") {
 		t.Errorf("SetHost = %v, want the port refused", err)
 	}
 }

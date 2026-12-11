@@ -2,14 +2,6 @@
 # The install job's cases of the autoinstall file. Run it from the repository's root, where
 # cloud-init and python3 are installed: CI runs it in an Ubuntu 26.04 container, whose cloud-init
 # is the installer's. It changes nothing outside a temporary directory.
-#
-# autoinstall.sh fills a release's blanks and refuses a bad tag or SUM. The file it prints must
-# keep the maintainer's blanks alone. Its two layers must pass `cloud-init schema`. They are the
-# whole file, as NoCloud reads it, and its user-data, which the installed machine's cloud-init
-# reads. It installs avahi-daemon. Each command of its late-commands must parse as shell. The one that fetches install.sh
-# runs against a curl that serves the file only to a request that follows redirects, as GitHub's
-# release address needs. The first boot's line that keeps the Mac's key comes before the setup,
-# and keeps the value's line alone of two made-up keys.
 
 set -euo pipefail
 
@@ -69,7 +61,7 @@ if "avahi-daemon" not in doc.get("packages", []):
     sys.exit("::error::the file installs no avahi-daemon")
 # The line that keeps the Mac's key, sh -ec SCRIPT, must run before the host's setup.
 runcmd = doc["user-data"]["runcmd"]
-keep = [n for n, argv in enumerate(runcmd) if "WS_SECURITY_MAC_KEY" in argv[-1]]
+keep = [n for n, argv in enumerate(runcmd) if "WS_SECURITY_MAC_KEY_FINGERPRINT" in argv[-1]]
 setup = runcmd.index(["env", "HOME=/root", "ws", "ubuntu", "host", "setup"])
 if len(keep) != 1 or keep[0] > setup or runcmd[keep[0]][:2] != ["sh", "-ec"]:
     sys.exit("::error::not one sh -ec line keeps the Mac's key before the setup")
@@ -115,16 +107,16 @@ done
 mac_line=$(cat "$tmp/mac.pub")
 printf '%s\n' "# the account's keys" "$(cat "$tmp/other.pub")" "no-pty $mac_line" >"$tmp/authorized_keys"
 cp "$tmp/authorized_keys" "$tmp/all_keys"
-printf '%s\n' --- "WS_SECURITY_MAC_KEY: '$(ssh-keygen -lf "$tmp/mac.pub" | cut -d ' ' -f 2)'" >"$tmp/values.yml"
+printf '%s\n' --- "WS_SECURITY_MAC_KEY_FINGERPRINT: '$(ssh-keygen -lf "$tmp/mac.pub" | cut -d ' ' -f 2)'" >"$tmp/values.yml"
 sh -e "$tmp/keep.sh" || fail "the line that keeps the Mac's key fails"
 [ "$(cat "$tmp/authorized_keys")" = "no-pty $mac_line" ] || fail "the first boot keeps another line than the Mac's"
 # A tab and a comment after the value are no part of it.
 cp "$tmp/all_keys" "$tmp/authorized_keys"
-printf '%s\n' --- "WS_SECURITY_MAC_KEY: $(ssh-keygen -lf "$tmp/mac.pub" | cut -d ' ' -f 2)$(printf '\t')# the Mac" >"$tmp/values.yml"
+printf '%s\n' --- "WS_SECURITY_MAC_KEY_FINGERPRINT: $(ssh-keygen -lf "$tmp/mac.pub" | cut -d ' ' -f 2)$(printf '\t')# the Mac" >"$tmp/values.yml"
 sh -e "$tmp/keep.sh" || fail "the line that keeps the Mac's key fails on a value with a comment"
 [ "$(cat "$tmp/authorized_keys")" = "no-pty $mac_line" ] || fail "the first boot keeps another line than the Mac's, for a value with a comment"
 cp "$tmp/all_keys" "$tmp/authorized_keys"
-printf '%s\n' --- "WS_SECURITY_MAC_KEY: SHA256:$(printf '%043d' 0)" >"$tmp/values.yml"
+printf '%s\n' --- "WS_SECURITY_MAC_KEY_FINGERPRINT: SHA256:$(printf '%043d' 0)" >"$tmp/values.yml"
 sh -e "$tmp/keep.sh" || fail "the line that keeps the Mac's key fails on a value that no line has"
 cmp -s "$tmp/all_keys" "$tmp/authorized_keys" || fail "the first boot changed root's keys, though no line has the value"
 [ ! -e "$tmp/authorized_keys.ws" ] || fail "the first boot left its file beside root's keys"

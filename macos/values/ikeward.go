@@ -39,16 +39,17 @@ func ikewardPairs(c Conf) []Error {
 	// ikeward's settings check takes a global unicast resolver alone, after the Nano's touches.
 	if !netip.MustParseAddr(c.IkewardDNS).IsGlobalUnicast() {
 		return []Error{{0, "WS_IKEWARD_DNS=" + c.IkewardDNS + " is no global unicast address, which ikeward " +
-			"refuses: give the VPN's resolver, not a loopback, link-local, multicast or broadcast one, nor 0.0.0.0"}}
+			"refuses: give the VPN's resolver"}}
 	}
 	if !inFloor(c.IkewardDNS, c.IkewardFloors) {
 		return []Error{{0, "WS_IKEWARD_DNS=" + c.IkewardDNS + " is in no floor of WS_IKEWARD_FLOORS: " +
-			"ikeward routes a resolver inside a floor alone"}}
+			"give a resolver inside a floor"}}
 	}
 	return nil
 }
 
-// ikewardMinBits is the shortest prefix of a floor that ikeward's install takes, its routing.MinBits.
+// ikewardMinBits is the shortest prefix of a floor that ikeward's install takes, its
+// routing.MinBits.
 const ikewardMinBits = 8
 
 // floorRefusal says why ikeward's install on macOS refuses floor, or nothing where it takes it. It
@@ -57,12 +58,13 @@ const ikewardMinBits = 8
 func floorRefusal(floor netip.Prefix) string {
 	switch {
 	case floor.Bits() < ikewardMinBits:
-		return fmt.Sprintf("wider than /%d, which ikeward refuses: it would take the VPN server's own traffic",
+		// A wider floor would take the VPN server's own traffic.
+		return fmt.Sprintf("wider than /%d, which ikeward refuses: give a /%d or narrower", ikewardMinBits,
 			ikewardMinBits)
 	case floor.Bits() == 32:
 		wider := netip.PrefixFrom(floor.Addr(), 31).Masked()
-		return "a /32, which ikeward refuses on macOS: a grant's route would replace it: give its /31, " +
-			wider.String()
+		// A grant's route would replace a /32 on macOS.
+		return "a /32, which ikeward refuses on macOS: give its /31, " + wider.String()
 	}
 	return ""
 }

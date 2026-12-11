@@ -24,8 +24,8 @@ const (
 	readyLimit  = 15 * time.Minute
 )
 
-// pushText writes text as root's file of mode 0444 at path, a fork's file by the stopped
-// instance's name, bounded by editLimit.
+// pushText writes text as root's read-only file at path, a fork's file by the stopped instance's
+// name.
 func pushText(ctx context.Context, m effect.Machine, path, text string) error {
 	bounded, cancel := context.WithTimeout(ctx, editLimit)
 	defer cancel()
@@ -37,7 +37,6 @@ func pushText(ctx context.Context, m effect.Machine, path, text string) error {
 // Instance is an instance as the incus role reads incus list's output.
 type Instance = incusrole.Instance
 
-// incus runs incus with args, bounded by limit.
 func incus(ctx context.Context, m effect.Machine, limit time.Duration, args ...string) ([]byte, error) {
 	bounded, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
@@ -48,15 +47,15 @@ func incus(ctx context.Context, m effect.Machine, limit time.Duration, args ...s
 	return out, nil
 }
 
-// waitReady returns once the instance's boot and cloud-init are over, by the incus role's script and
-// its reading. cloud-init's first run in a fork gives it its hostname and host keys.
+// waitReady returns once the instance's boot and cloud-init are over. cloud-init's first run in a
+// fork gives it its hostname and host keys.
 func waitReady(ctx context.Context, m effect.Machine, name string) error {
 	exit, errs, err := inFork(ctx, m, readyLimit, nil, name, "sh", "-c", incusrole.ReadyScript)
 	switch {
 	case err != nil:
 		return fmt.Errorf("the fork %s is not ready: %w", name, err)
 	case !incusrole.Ready(exit):
-		return fmt.Errorf("the fork %s is not ready, as its boot or cloud-init failed: exit %d: %q", name, exit, bytes.TrimSpace(errs))
+		return fmt.Errorf("the boot or cloud-init of the fork %s failed: exit %d: %q", name, exit, bytes.TrimSpace(errs))
 	}
 	return nil
 }

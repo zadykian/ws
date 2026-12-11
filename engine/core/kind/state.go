@@ -36,19 +36,28 @@ type state interface {
 // field here, of a type that implements state, tagged with its key.
 type stateSpec struct {
 	base
-	// Linger is a user whose systemd starts at boot.
-	Linger lingerState  `toml:"linger"`
-	Purged purgedState  `toml:"purged"`
-	HTTP   httpState    `toml:"http"`
-	UFW    *ufwState    `toml:"ufw"`
+	// Linger is a user whose systemd starts at boot, and runs.
+	Linger lingerState `toml:"linger"`
+	// Purged is a package removed with its settings.
+	Purged purgedState `toml:"purged"`
+	// HTTP is a URL that must answer 200, waited for as its service comes up.
+	HTTP httpState `toml:"http"`
+	// UFW is ufw's rules of one comment.
+	UFW *ufwState `toml:"ufw"`
+	// Routes refuses a route that a network ws takes would overlap.
 	Routes *routesState `toml:"routes"`
-	Addr   *addrState   `toml:"addr"`
-	Run    *runState    `toml:"run"`
+	// Addr refuses an interface that lacks an address.
+	Addr *addrState `toml:"addr"`
+	// Run runs a command where something is to do. macOS takes this state alone.
+	Run *runState `toml:"run"`
+	// Reboot says that a reboot is due for a package's module.
 	Reboot *rebootState `toml:"reboot"`
-	// Locale, Timezone and Swap are the system's, in systemstates.go.
-	Locale   *localeState   `toml:"locale"`
+	// Locale is the system's locale.
+	Locale *localeState `toml:"locale"`
+	// Timezone is the system's time zone.
 	Timezone *timezoneState `toml:"timezone"`
-	Swap     *swapState     `toml:"swap"`
+	// Swap is the system's one swap.
+	Swap *swapState `toml:"swap"`
 }
 
 // stateKeys are the keys of stateSpec's states, in their order.

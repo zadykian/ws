@@ -1,94 +1,51 @@
 # lazygit
 
-The `lazygit` role sets up lazygit from `mise bootstrap`. Its `mise.guest.toml` installs lazygit
-from Ubuntu's archive and a wrapper that puts the repository and its branch in the terminal's
-title. The unit `lazygit-config` of its `units.toml.tmpl` writes a config in JetBrains Dark.
+The `lazygit` role sets up lazygit on a guest, from Ubuntu's archive, with delta for its diffs. A
+wrapper names the repository and its branch in the terminal's title, and a config gives it the
+theme of Zed and Fresh.
 
-## The install
+## Use
 
-`mise.guest.toml` installs the package `lazygit`, 0.57.0 in the universe of Ubuntu 26.04. apt
-checks it, and updates it with the archive. It installs `git-delta`, delta 0.18.2, from the
-universe too, for lazygit's diffs.
+Run `lazygit` in a repository. Settings of your own go in `~/.lazygit.yml`, which lazygit loads
+over ws's config in each repository under the home.
 
-The role needs no other role and no secret.
+### The title
 
-## The title
+The title reads `NAME: BRANCH`, such as `ws: main`, and follows lazygit to another branch or
+repository. A linked worktree shows its main tree's name, and a detached HEAD its short hash. A
+pane of Rex's app shows it, and so does Zed's terminal toolbar, but not Zed's tab
+([the trial](../../../macos/checks/README.md#the-trial-in-rexs-pane)).
 
-lazygit sets no title of its own, so a tab keeps the shell's, `user@host: dir`, while it runs.
-mise writes `/usr/local/bin/lazygit`, mode 0755, from `files/lazygit`, after the packages. It comes
-before the package's `/usr/bin/lazygit` on every `PATH` of Ubuntu's.
+### The config
 
-- The title reads `NAME: BRANCH`, such as `ws: main`. A linked worktree shows its main tree's name,
-  and a detached HEAD its short hash.
-- Each second, the wrapper reads lazygit's directory and its HEAD. So the title follows a checkout,
-  and a move to another repository through lazygit's recent repositories.
-- It writes the title as OSC 2, which the pane of Rex's app shows
-  ([the trial](../../../macos/checks/rex.md#the-trial-in-rexs-pane)).
-- The terminal's stack keeps the shell's title, and gets it back within a second of lazygit's end.
-  Where a terminal lacks the stack, the shell's next prompt sets its own title in an `xterm`
-  terminal, as Ubuntu's `~/.bashrc` does.
-- Where stdin or stdout is not a terminal, the wrapper runs lazygit and sets nothing.
+- `e` and lazygit's other edits open Fresh in lazygit's terminal, at the line where lazygit names
+  one.
+- A copy, and a link that lazygit would open in a browser, go to the Mac's clipboard by OSC 52.
+  lazygit shows no note of a copied link.
 
-Where the title shows:
+### The theme
 
-- A pane of Rex's app on a guest.
-- Zed's terminal toolbar, as [the Mac's settings](../../../macos/roles/zed/README.md) show it. Zed's tab
-  takes no title.
-
-The watcher writes to the terminal while lazygit draws. Where a frame of lazygit's
-takes more than one write, the title may land inside it and leave stray characters until those
-cells change.
-
-## The config
-
-The unit `lazygit-config` writes `~/.config/lazygit/config.yml` for root, from
-`files/config.yml`. A run replaces a change made to it by hand, and keeps the old file beside the
-new one, as `config.yml.PID.TIME~`.
-
-- Settings of your own go in `~/.lazygit.yml`. lazygit loads it over the config in each repository
-  under the home, and a repository's `.git/lazygit.yml` after it.
-- lazygit reads no config from a repository's work tree, so a clone cannot name a command for it.
-- A commit runs the hooks of `.githooks`, which check the local list's words and secrets. lazygit
-  passes `--no-verify` on `w`, and on a summary that starts with `skipHookPrefix`, `WIP` by
-  default. So the config empties the prefix and leaves `w` unbound.
-- `overrideGpg` signs a commit in place. Without it, lazygit leaves its screen for each commit,
-  amend or rebase, as git signs each one, and ws's key asks for no passphrase.
-- `e` and lazygit's other edits open Fresh, through [its wrapper](../fresh/README.md#the-wrapper), in
-  lazygit's terminal, at the line where lazygit names one. lazygit comes back when Fresh ends, with
-  no Enter to press, unless the command failed.
-- A copy goes to the Mac's clipboard by OSC 52, which the config writes to the terminal, and
-  [the trial](../../../macos/checks/rex.md#the-trial-in-rexs-pane) checks through Rex's pane.
-- A link that lazygit would open in a browser, such as a new pull request's, is copied the same
-  way, as ws has no browser. lazygit shows no note of it.
-- `update.method` is `never`, as apt updates lazygit.
-- No random tip shows in the command log, and no popup at start. So after apt updates lazygit, a
-  version's breaking changes are in its release notes alone.
-- The unit fails where `~/.config`, the directory or `config.yml` is a link. The user owns
-  `~/.config`, and a link would send ws's root to whatever it names.
-
-lazygit loads a key it lacks, or a value of another kind, with no error. So
-`TestTheConfigMeetsLazygitsSchema` holds the config to the schema of 0.57.0, which `make gotest`
-downloads ([The gates](../../../.tools/README.md)).
-
-## The theme
-
-The theme is JetBrains Dark, which Zed's `theme.dark` and [Fresh's theme](../fresh/README.md#the-theme)
-name. Each colour is Zed's, from the same commit of `artemevsevev/zed-theme-jetbrains`, and the Zed
-key it comes from is beside it in `config.yml`. A change of theme goes to all three
+The theme is JetBrains Dark, as Zed and [Fresh](../fresh/README.md#the-theme) take it: each colour
+in `config.yml` names the Zed key it comes from. A change of theme goes to all three
 ([editors](../../../.claude/rules/editors.md)).
 
-- lazygit's 12 theme keys each take one colour, as `#rrggbb`.
-- No alpha: the search border takes Zed's match colour opaque.
-- Icons come from Nerd Fonts v3, which JetBrainsMono Nerd Font Mono carries in Rex's app and Zed.
-  Termius's own fonts carry them too, by its release notes. A font without them shows a box.
-- Borders have square corners, as JetBrains draws its panels, where lazygit rounds them.
-- The background is the terminal's, as lazygit has no key for it.
-- delta draws diffs on the backgrounds of Zed's diff hunks, and words on Zed's word colours. Its
-  syntax colours are its default theme's.
-- The graph and staged files take the terminal's palette, as git colours them.
-
-## A new version
+### A new version
 
 1. In `.tools/run`, give `lazygit-schema` the new version, and the SHA-256 of the new tag's
    `schema/config.json`.
-2. `make gotest` names each key or value of the config that the new schema refuses.
+2. Run `make gotest`, which names each key or value of the config that the new schema refuses.
+
+## Limits
+
+- A run replaces ws's config, `~/.config/lazygit/config.yml`, and keeps the old one beside it.
+- A commit always runs the hooks of `.githooks`: `w` is unbound, and no summary prefix skips them.
+- lazygit shows no tip and no note at its start. So a version's breaking changes are in its release
+  notes alone, after apt updates it.
+- The title may leave stray characters where it lands inside a frame that lazygit draws, until
+  those cells change. Where a terminal keeps no stack of titles, the shell's next prompt sets its
+  own.
+- A font without Nerd Fonts v3's icons shows a box for each.
+
+## See also
+
+- [Fresh](../fresh/README.md), the editor that lazygit opens, and the [git](../git/README.md) role.

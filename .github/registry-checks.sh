@@ -1,8 +1,6 @@
 #!/bin/bash
 # The host job's cases of the registry mirrors, as root on the host after ci's setup
-# (.github/workflows/host-registry.md). They check each mirror's data, ci's devices and its file of
-# mirrors. A second pull in ci must come from its mirror, a pull must pass where the mirror is down,
-# and a mirror must answer a write with a client error. guest-checks.sh checks the guest's end.
+# (.github/workflows/README.md#the-registry-cases).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

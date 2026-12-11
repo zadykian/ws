@@ -1,6 +1,5 @@
 #!/bin/sh
-# Tries words-check.sh on a throwaway repository, with stand-in words: a commit for each case, and
-# the title and body. It needs no secret. CI's lint job runs it.
+# Tries words-check.sh on a throwaway repository, with stand-in words. It needs no secret.
 
 set -eu
 

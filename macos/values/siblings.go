@@ -10,7 +10,7 @@ type Sibling struct {
 
 // BadFileHint is the way out of a server's file that ws refuses: fixing it, or removing the server.
 func BadFileHint(name string) string {
-	return "fix its file, or ws macos remove " + name
+	return "fix its file, or ws macos servers remove " + name
 }
 
 // RefuseSibling words the refusal of the server called name, whose file is unreadable or refused

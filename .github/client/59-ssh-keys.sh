@@ -1,7 +1,6 @@
 #!/bin/bash
-# ws macos ssh keygen, list and remove, which hand the call to seward (57-seward.sh): a scratch key
-# made with --store file must show in list with that store. remove must refuse with no terminal and
-# no --yes, and with --yes delete both files. A bad name must exit 2.
+# ws macos ssh keygen, list and remove, which hand the call to seward, on a scratch key in the file
+# store.
 
 set -eo pipefail
 
@@ -14,7 +13,6 @@ error() {
 
 name=ws-case-59
 key=$HOME/.ssh/$name
-# The case's own key goes at its end, a failure included.
 trap 'ws macos ssh remove "$name" --yes >/dev/null 2>&1 || true' EXIT
 
 ws macos ssh keygen "$name" --store file || error "ws macos ssh keygen $name --store file exited $?"

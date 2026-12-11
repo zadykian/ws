@@ -7,8 +7,7 @@ import (
 	"github.com/zadykian/ws/internal/etcws"
 )
 
-// Path is the file of ws's git settings on both sides, root's and 644, that ~/.gitconfig includes
-// at its top.
+// Path is the file of ws's git settings on both sides, which ~/.gitconfig includes at its top.
 const Path = etcws.Dir + "/gitconfig"
 
 // Include is the lines at the top of ~/.gitconfig, so that the file's own settings win.

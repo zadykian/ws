@@ -72,7 +72,6 @@ func Handle[T any](name string, s Scope, names func(*T) []*string, run func(*Cal
 // run checks and runs the operation for the call.
 func (o Operation) run(c *Call, raw json.RawMessage) (any, error) { return o.serve(c, raw) }
 
-// find returns the operation called name.
 func find(ops []Operation, name string) (Operation, bool) {
 	for _, o := range ops {
 		if o.Name == name {

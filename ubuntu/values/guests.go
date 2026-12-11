@@ -45,7 +45,7 @@ type Guest struct {
 	loadErr error
 	// hostSlot is the host's slot, which holds the guest's routed address, as LoadHost sets it.
 	hostSlot slot.Slot
-	// pushed are the keys that the host adds to the guest's copy of its own file (PushedKeys).
+	// pushed are the keys that the host adds to the guest's copy of its own file.
 	pushed string
 }
 
@@ -59,8 +59,7 @@ func (g Guest) Sources() []Source {
 	return []Source{{g.Address, g.Port()}, {g.RoutedAddress(), g.Port()}}
 }
 
-// WithHostSlot returns the guest in the host's slot. LoadHost calls it before the guest's own
-// values load.
+// WithHostSlot returns the guest in the host's slot.
 func (g Guest) WithHostSlot(s slot.Slot) Guest {
 	g.hostSlot = s
 	return g
@@ -125,8 +124,8 @@ func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 	return data, v, nil
 }
 
-// guestsCheck refuses a list that no guest could run by: each guest's fields, and no name, address
-// or last byte of an address twice. bridge is the bridge's address with its prefix length, whose subnet the guests share.
+// guestsCheck refuses a list that no guest could run by: a guest's bad field, or a name, an address
+// or an address's last byte twice. bridge is the bridge's address with its prefix length.
 func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 	names, addrs, lasts := map[string]bool{}, map[netip.Addr]bool{}, map[byte]string{}
 	for i, g := range guests {
@@ -142,7 +141,7 @@ func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 		}
 		last := ip.As4()[3]
 		if other, taken := lasts[last]; taken {
-			return fmt.Errorf("WS_INCUS_GUESTS: %s and %s both end in .%d, which is their one address in the host's slot", other, g.Name, last)
+			return fmt.Errorf("WS_INCUS_GUESTS: %s and %s both end in .%d, so they share one address in the host's slot", other, g.Name, last)
 		}
 		names[g.Name], addrs[ip], lasts[last] = true, true, g.Name
 	}
@@ -186,8 +185,7 @@ func (g Guest) label() string {
 	return g.Name + ": "
 }
 
-// addressProblem says why the address is no guest's on the bridge, or returns nothing. The bridge
-// holds the first address, and the broadcast and the network's own are no host's.
+// addressProblem says why the address is no guest's on the bridge, or returns nothing.
 func (g Guest) addressProblem(bridge netip.Prefix) string {
 	ip, err := netip.ParseAddr(g.Address)
 	switch {

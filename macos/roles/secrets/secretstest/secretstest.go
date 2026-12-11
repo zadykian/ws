@@ -22,16 +22,16 @@ const (
 	Head = "abc123"
 )
 
-// Plain is what every fnox call in the clone prints: a value in the clear, which a test looks for in
-// what ws prints and runs. ws leaves fnox's output to the terminal, or gives FnoxGet's to its
+// Plain is what every fnox call in the clone prints: a value in the clear, which a test looks for
+// in what ws prints and runs. ws leaves fnox's output to the terminal, or gives FnoxGet's to its
 // caller alone, so Plain reaches neither.
 const Plain = "S1=the-plain-value-of-S1"
 
 // Mac is a Mac whose tree names o/n and whose gh reads it as private. Its clone holds the files
-// that New starts it with, and the checks' workflow. gh lists Keys as the deploy keys, and adds
-// and deletes any. Every git call in the clone passes, and every fnox call prints Plain, and fails
-// where FnoxErr is set. Both checks pass, and the merge passes. A line that the test sets in Results
-// beforehand answers as the test set it.
+// that New starts it with, and the checks' workflow. gh lists Keys as the deploy keys, and adds and
+// deletes any. Every git call in the clone passes, and every fnox call prints Plain, and fails
+// where FnoxErr is set. Both checks pass, and the merge passes. A line that the test sets in
+// Results beforehand answers as the test set it.
 type Mac struct {
 	*effecttest.Machine
 	// Base is the directory that mktemp names, and Dir the clone in it.
@@ -121,7 +121,8 @@ func (f *Mac) Files() map[string]string {
 	return files
 }
 
-// answer sets the result of a line of the clone, fnox, or gh's deploy keys, where the test set none.
+// answer sets the result of a line of the clone, fnox, or gh's deploy keys, where the test set
+// none.
 func (f *Mac) answer(name string, args []string) {
 	line := strings.Join(append([]string{name}, args...), " ")
 	if _, set := f.Results[line]; set && !f.ours[line] {

@@ -17,7 +17,7 @@ import (
 )
 
 // ACLName is the egress ACL that each guest's NIC carries, and VPNACLName the one of the guest of
-// WS_PRIVATE_NETWORK.
+// WS_IKEWARD_VIA_HOST.
 const (
 	ACLName    = "ws-egress"
 	VPNACLName = handles.VPNACL
@@ -25,12 +25,12 @@ const (
 
 const (
 	aclDescription    = "ws: a guest reaches the internet, and none of the private ranges"
-	vpnACLDescription = "ws: the guest of WS_PRIVATE_NETWORK reaches the internet and the VPN's floors, and no other private range"
+	vpnACLDescription = "ws: the guest of WS_IKEWARD_VIA_HOST reaches the internet and the VPN's floors, and no other private range"
 	dropDescription   = "the private ranges, a provider's addresses and the host's own"
 	allowDescription  = "the rest, which is the internet"
 )
 
-// aclKind is incus network acl, whose edit takes these keys of an ACL (howto/network_acls).
+// aclKind is incus network acl (howto/network_acls).
 var aclKind = object.Kind{
 	Noun:   "network ACL",
 	List:   []string{"network", "acl", "list"},

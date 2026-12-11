@@ -39,8 +39,8 @@ type Key struct {
 	place []int
 }
 
-// Keys lists the keys that a line holds, in the order of Values. They come from its fields, so that a
-// role's new key needs no second list.
+// Keys lists the keys that a line holds, in the order of Values. They come from its fields, so that
+// a role's new key needs no second list.
 func Keys() []Key { return keysOf(reflect.TypeFor[Values]()) }
 
 // keysOf lists the keys of a values type that a line holds.
@@ -147,8 +147,8 @@ func textOf(v any, k Key) string {
 	return fmt.Sprint(field.Interface())
 }
 
-// line is the key's line of the file at value. yaml writes it, so that a value that reads as another
-// type is quoted. The roles' shell readers take a value bare or quoted.
+// line is the key's line of the file at value. yaml writes it, so that a value that reads as
+// another type is quoted. The roles' shell readers take a value bare or quoted.
 func (k Key) line(value string) (string, error) {
 	var out any = value
 	var err error

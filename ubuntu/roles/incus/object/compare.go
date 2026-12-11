@@ -107,7 +107,6 @@ func merge(base, over map[string]any) map[string]any {
 	return out
 }
 
-// pick returns the entries of m under keys.
 func pick(m map[string]any, keys []string) map[string]any {
 	out := map[string]any{}
 	for _, k := range keys {

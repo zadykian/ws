@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/internal/ikewardinstall"
 )
 
-// statusOff is the exit status of ikeward's status where the VPN is off.
 const statusOff = 5
 
 // Switch turns ikeward's VPN on and off, as the user, by sudo.
@@ -33,9 +32,10 @@ func (s Switch) On(ctx context.Context) error {
 	}
 	// A Ctrl-C ends exec's sudo by a kill and leaves ikeward running, which the way back would race.
 	// So ikeward's on ends by itself: it gets the Ctrl-C too, from the terminal.
+	// ikeward's on sets the floors that its install gave it: a new WS_IKEWARD_FLOORS needs an install.
 	if err := s.M.Pass(context.WithoutCancel(ctx), true, ikewardinstall.Binary, "on"); err != nil {
 		return s.back(ctx, fmt.Errorf("ikeward on: %w: where WS_IKEWARD_FLOORS changed since the install, run ws "+
-			"macos ikeward install, then on, as on sets the floors that install gave ikeward", err))
+			"macos ikeward install, then on", err))
 	}
 	return nil
 }

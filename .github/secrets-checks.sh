@@ -1,7 +1,7 @@
 #!/bin/bash
-# The host job's cases of the secrets task's refusals and plan, as root on the host. secrets-key-checks
-# runs them with its work and seed (.github/workflows/host.md). Each refusal keeps the clone
-# and the credential. Output goes to the work's out for its leak check, a new value to its values.
+# The host job's cases of the secrets task's refusals and plan, as root on the host
+# (.github/workflows/README.md#the-host-job). secrets-key-checks.sh runs them with its work and
+# seed. Output goes to the work's out for its leak check, and a new value to its values.
 set -euo pipefail
 
 work=$1
@@ -70,7 +70,7 @@ must "the run leaves nothing to do" task --plan
 
 # mise's setting locked comes from the tree's mise.toml. MISE_LOCKED=0 turns it off, and the task
 # then refuses before it touches the clone.
-refusal "a run with locked off is refused" 'ws ubuntu host setup --secrets' MISE_LOCKED=0
+refusal "a run with locked off is refused" 'unset MISE_LOCKED' MISE_LOCKED=0
 touch /var/lib/ws/secrets/fnox.local.toml
 refusal "a file of the clone's own is refused" 'holds changes of its own'
 rm /var/lib/ws/secrets/fnox.local.toml

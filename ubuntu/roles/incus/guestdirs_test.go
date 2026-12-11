@@ -13,7 +13,8 @@ import (
 // directories' file, the directories and the guest's Docker and claude volumes.
 const firstInstance = 4
 
-// The file holds a line a guest of ws's, a stray too, as a stray keeps its sockets until its removal.
+// The file holds a line a guest of ws's, a stray too, as a stray keeps its sockets until its
+// removal.
 func TestGuestsWriteTheTmpfilesLineOfEachGuest(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}

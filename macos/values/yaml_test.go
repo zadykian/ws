@@ -13,34 +13,34 @@ func TestEntries(t *testing.T) {
 	}{
 		{name: "empty"},
 		{name: "comments", text: "# a\n\n  # b\n"},
-		{"pairs", "WS_REMOTE_PORT: ada\nWS_SLOT: 3\nWS_CABLE_SERVICE: \"10.88.0.0/24\"\n", []entry{
-			{key: "WS_REMOTE_PORT", value: "ada", line: 1},
+		{"pairs", "WS_REMOTE_SSH_PORT: ada\nWS_SLOT: 3\nWS_CABLE_SERVICE: \"10.88.0.0/24\"\n", []entry{
+			{key: "WS_REMOTE_SSH_PORT", value: "ada", line: 1},
 			{key: "WS_SLOT", value: "3", line: 2},
 			{key: "WS_CABLE_SERVICE", value: "10.88.0.0/24", line: 3},
 		}, nil},
 		{"blank in a bare value", "# c\nWS_CABLE_SERVICE: USB LAN\n", []entry{
 			{key: "WS_CABLE_SERVICE", value: "USB LAN", line: 2},
 		}, nil},
-		{"empty values", "WS_REMOTE_PORT:\nWS_TARGET: \"\"\nWS_CABLE_SERVICE: ~\nWS_REMOTE: null\n", []entry{
-			{key: "WS_REMOTE_PORT", line: 1}, {key: "WS_TARGET", line: 2},
+		{"empty values", "WS_REMOTE_SSH_PORT:\nWS_TARGET: \"\"\nWS_CABLE_SERVICE: ~\nWS_REMOTE: null\n", []entry{
+			{key: "WS_REMOTE_SSH_PORT", line: 1}, {key: "WS_TARGET", line: 2},
 			{key: "WS_CABLE_SERVICE", line: 3}, {key: "WS_REMOTE", line: 4},
 		}, nil},
-		{"quoted null is text", "WS_REMOTE_PORT: \"null\"\n", []entry{{key: "WS_REMOTE_PORT", value: "null", line: 1}}, nil},
-		{"key twice", "WS_REMOTE_PORT: a\nWS_SLOT: 1\nWS_REMOTE_PORT: b\n", []entry{
-			{key: "WS_REMOTE_PORT", value: "a", line: 1}, {key: "WS_SLOT", value: "1", line: 2},
-			{key: "WS_REMOTE_PORT", err: "WS_REMOTE_PORT is set already, on line 1", line: 3},
+		{"quoted null is text", "WS_REMOTE_SSH_PORT: \"null\"\n", []entry{{key: "WS_REMOTE_SSH_PORT", value: "null", line: 1}}, nil},
+		{"key twice", "WS_REMOTE_SSH_PORT: a\nWS_SLOT: 1\nWS_REMOTE_SSH_PORT: b\n", []entry{
+			{key: "WS_REMOTE_SSH_PORT", value: "a", line: 1}, {key: "WS_SLOT", value: "1", line: 2},
+			{key: "WS_REMOTE_SSH_PORT", err: "WS_REMOTE_SSH_PORT is set already, on line 1", line: 3},
 		}, nil},
-		{"a list", "WS_REMOTE_PORT: [a]\n", []entry{
-			{key: "WS_REMOTE_PORT", err: "WS_REMOTE_PORT takes one value, not a list or a table", line: 1},
+		{"a list", "WS_REMOTE_SSH_PORT: [a]\n", []entry{
+			{key: "WS_REMOTE_SSH_PORT", err: "WS_REMOTE_SSH_PORT takes one value, not a list or a table", line: 1},
 		}, nil},
-		{"a table", "WS_REMOTE_PORT: {a: b}\n", []entry{
-			{key: "WS_REMOTE_PORT", err: "WS_REMOTE_PORT takes one value, not a list or a table", line: 1},
+		{"a table", "WS_REMOTE_SSH_PORT: {a: b}\n", []entry{
+			{key: "WS_REMOTE_SSH_PORT", err: "WS_REMOTE_SSH_PORT takes one value, not a list or a table", line: 1},
 		}, nil},
-		{"a list file", "- WS_REMOTE_PORT\n", nil, []Error{{1, oneLine}}},
-		{"a scalar file", "WS_REMOTE_PORT\n", nil, []Error{{1, oneLine}}},
-		{"syntax", "WS_REMOTE_PORT: a\nWS_SLOT: \"1\n", nil, []Error{{2, "not YAML: found unexpected end of stream"}}},
-		{"a flow list open", "WS_SLOT: 1\nWS_REMOTE_PORT: [a\n", nil, []Error{{2, "not YAML: did not find expected ',' or ']'"}}},
-		{"two values", "WS_REMOTE_PORT: a: b\n", nil, []Error{{1, "not YAML: mapping values are not allowed in this context"}}},
+		{"a list file", "- WS_REMOTE_SSH_PORT\n", nil, []Error{{1, oneLine}}},
+		{"a scalar file", "WS_REMOTE_SSH_PORT\n", nil, []Error{{1, oneLine}}},
+		{"syntax", "WS_REMOTE_SSH_PORT: a\nWS_SLOT: \"1\n", nil, []Error{{2, "not YAML: found unexpected end of stream"}}},
+		{"a flow list open", "WS_SLOT: 1\nWS_REMOTE_SSH_PORT: [a\n", nil, []Error{{2, "not YAML: did not find expected ',' or ']'"}}},
+		{"two values", "WS_REMOTE_SSH_PORT: a: b\n", nil, []Error{{1, "not YAML: mapping values are not allowed in this context"}}},
 	}
 	for _, tt := range tests {
 		got, errs := entries(tt.text)
@@ -55,20 +55,20 @@ func TestEntriesRefuseWhatTheWritersCannotEdit(t *testing.T) {
 		text string
 		line int
 	}{
-		"a key in quotes":  {"WS_REMOTE_PORT: a\n\"WS_SLOT\": 1\n", 2},
-		"a space":          {"WS_REMOTE_PORT: a\nWS_SLOT : 1\n", 2},
-		"a flow map":       {"WS_REMOTE_PORT: a\n{WS_SLOT: 1}\n", 2},
-		"a question mark":  {"? WS_REMOTE_PORT\n: a\n", 1},
-		"a BOM":            {"\ufeffWS_REMOTE_PORT: a\n", 1},
-		"a wrapped value":  {"WS_REMOTE_PORT: a\n  b\n", 2},
-		"a value below":    {"WS_REMOTE_PORT:\n  a\n", 2},
-		"a folded value":   {"WS_REMOTE_PORT: >-\n  a\n  b\n", 1},
-		"a literal value":  {"WS_REMOTE_PORT: |\n  a\n", 1},
-		"a quoted wrap":    {"WS_REMOTE_PORT: 'a\n  b'\n", 1},
-		"a document start": {"---\nWS_REMOTE_PORT: a\n", 1},
-		"a second doc":     {"WS_REMOTE_PORT: a\n---\nWS_SLOT: 1\n", 2},
-		"a document end":   {"WS_REMOTE_PORT: a\n...\n", 2},
-		"an indented key":  {"WS_REMOTE_PORT: a\n  WS_SLOT: 1\n", 2},
+		"a key in quotes":  {"WS_REMOTE_SSH_PORT: a\n\"WS_SLOT\": 1\n", 2},
+		"a space":          {"WS_REMOTE_SSH_PORT: a\nWS_SLOT : 1\n", 2},
+		"a flow map":       {"WS_REMOTE_SSH_PORT: a\n{WS_SLOT: 1}\n", 2},
+		"a question mark":  {"? WS_REMOTE_SSH_PORT\n: a\n", 1},
+		"a BOM":            {"\ufeffWS_REMOTE_SSH_PORT: a\n", 1},
+		"a wrapped value":  {"WS_REMOTE_SSH_PORT: a\n  b\n", 2},
+		"a value below":    {"WS_REMOTE_SSH_PORT:\n  a\n", 2},
+		"a folded value":   {"WS_REMOTE_SSH_PORT: >-\n  a\n  b\n", 1},
+		"a literal value":  {"WS_REMOTE_SSH_PORT: |\n  a\n", 1},
+		"a quoted wrap":    {"WS_REMOTE_SSH_PORT: 'a\n  b'\n", 1},
+		"a document start": {"---\nWS_REMOTE_SSH_PORT: a\n", 1},
+		"a second doc":     {"WS_REMOTE_SSH_PORT: a\n---\nWS_SLOT: 1\n", 2},
+		"a document end":   {"WS_REMOTE_SSH_PORT: a\n...\n", 2},
+		"an indented key":  {"WS_REMOTE_SSH_PORT: a\n  WS_SLOT: 1\n", 2},
 	} {
 		got, errs := entries(tc.text)
 		if len(errs) != 1 || errs[0].Line != tc.line || got != nil {

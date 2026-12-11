@@ -26,10 +26,9 @@ type Values struct {
 	Zed     Zed          `yaml:",inline"`
 }
 
-// Parse returns the values that data gives over Default. It refuses a key that no role knows, a key
-// twice, a second YAML document, and a build cache value that dockerd cannot read. It refuses a
-// swap size or a swappiness that the kernel cannot take. It refuses a resolver or a domain of the VPN's that resolved cannot take. Empty data gives
-// Default.
+// Parse returns the values that data gives over Default, or Default for empty data. It refuses a
+// key that no role knows, a key twice, a second YAML document, and a value that its role cannot
+// take.
 func Parse(data []byte) (Values, error) {
 	v, err := decode(data)
 	if err != nil {
@@ -71,7 +70,7 @@ func decodeOne(data []byte, out any) error {
 	case err != nil:
 		return err
 	}
-	return errors.New("the file holds a second YAML document after the first: the values are one mapping, in one document")
+	return errors.New("the file holds a second YAML document: keep the values in one")
 }
 
 // Load reads the values at path on m. A file that does not exist gives Default.

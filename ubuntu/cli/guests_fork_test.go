@@ -179,7 +179,7 @@ func TestGuestsRemoveRefusesWhereTheServiceIsDown(t *testing.T) {
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},` +
 		`{"name":"old-1","status":"Stopped","profiles":["ws-fork"],"config":{"user.ws.parent":"old"}}]`)}
 	_, _, err := removeOldForks(m, &effecttest.Units{}, &fakeForks{listErr: errors.New("down")}, "yes\n")
-	if err == nil || !strings.Contains(err.Error(), "removes the forks of old first, does not answer") || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "run incus delete") }) {
+	if err == nil || !strings.Contains(err.Error(), "forks of old stay in Incus, and the fork service that removes them does not answer") || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "run incus delete") }) {
 		t.Errorf("err %v, calls %q, want a refusal and no delete", err, m.Calls)
 	}
 }

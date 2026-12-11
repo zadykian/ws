@@ -6,12 +6,12 @@ import (
 	"github.com/zadykian/ws/internal/etcws"
 )
 
-// Dir returns the directory that holds servers/, from WS_VALUES, a path from / as a unit's command
-// gets it, else /etc/ws, root's.
-func Dir(getenv func(string) string, pwd string) string {
-	switch dir := getenv("WS_VALUES"); {
+// ServersDir returns the servers' directory, which holds a directory a server: WS_SERVERS, a path
+// from / as a unit's command gets it, else /etc/ws/servers, root's.
+func ServersDir(getenv func(string) string, pwd string) string {
+	switch dir := getenv("WS_SERVERS"); {
 	case dir == "":
-		return etcws.Dir
+		return etcws.Dir + "/servers"
 	case strings.HasPrefix(dir, "/"):
 		return dir
 	default:

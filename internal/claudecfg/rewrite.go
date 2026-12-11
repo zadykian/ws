@@ -8,12 +8,10 @@ import (
 	"io"
 )
 
-// errNotSettings is the error of a file that is not a JSON object.
 var errNotSettings = errors.New("is not a JSON object")
 
-// rewrite returns what body writes from data, a JSON object that body reads whole. It writes as
-// claude does: two spaces, a member a line, non-ASCII unescaped, a newline at the end. Empty data
-// holds no settings yet.
+// rewrite returns what body writes from data, a JSON object that body reads whole, in the format
+// claude writes. Empty data holds no settings yet.
 func rewrite(data []byte, body func(*jsontext.Decoder, *jsontext.Encoder) error) ([]byte, error) {
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 {

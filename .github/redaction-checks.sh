@@ -1,9 +1,7 @@
 #!/bin/bash
-# The host job's check that the collectors mask a token's shape on its way to the host's SigNoz, a
-# guest's and the host's own. It runs on the host as root after setup, with the guest's name as $1.
-# From each side, it sends a span and logs with made-up GitHub tokens to the collector's OTLP/HTTP
-# port, and journal lines, one with a colour's escape. It then reads each from the host's ClickHouse.
-# ubuntu/roles/otelcol/README.md#the-tokens-shapes
+# The host job's check that the collectors, a guest's and the host's own, mask a token's shape
+# (ubuntu/roles/otelcol/README.md#the-tokens-shapes). Run it on the host as root after setup.
+# Usage: redaction-checks.sh GUEST.
 set -euo pipefail
 
 guest=$1

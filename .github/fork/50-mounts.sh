@@ -1,8 +1,6 @@
 #!/bin/bash
-# The fork cases of a fork's disk in its ancestors. ci runs a fork m1 that commits on a branch, and
-# m1 a fork of its own. ci fetches the branch from /forks/NAME while m1 runs, once it stops and
-# after a restart of the service. m1, started again, sees its fork's root again. A second fork of
-# ci sees none of them. The host keeps no mount of a root. A trap removes the forks.
+# The fork cases of a fork's disk in its ancestors, which see its root while it runs, once it stops,
+# and after the service's restart.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -38,12 +36,12 @@ cleared() {
 }
 # sees waits in the fork $1 for the root of the fork $2. Its exec starts a stopped fork first.
 sees() {
-    boot incus exec ci -- /usr/local/bin/fork --name "$1" -- bash -c \
+    boot incus exec ci -- /usr/local/bin/fork --label "$1" -- bash -c \
         "$(declare -f waits); waits 120 test -d /forks/$2/root"
 }
 trap 'drop m1 m2' EXIT
 
-must "a fork m1 of ci commits on the branch m1" boot incus exec ci -- /usr/local/bin/fork --name m1 -- bash -c \
+must "a fork m1 of ci commits on the branch m1" boot incus exec ci -- /usr/local/bin/fork --label m1 -- bash -c \
     'git init -q -b m1 /root/m1 && git -C /root/m1 -c user.name=m1 -c user.email=m1@ci commit -q --no-gpg-sign --allow-empty -m m1'
 a=$(labelled m1)
 must "the host keeps no mount of m1's root" unmounted "$a"
@@ -52,14 +50,14 @@ must "ci fetches m1's branch while m1 runs" fetched "$a"
 # bash's test asks the kernel, which refuses a write to a read-only mount. Ubuntu 26.04's
 # /usr/bin/test reads the mode bits alone, and so holds -w for root.
 must "ci writes nothing in m1's root" call incus exec ci -- bash -c "test ! -w /forks/$a"
-must "m1 makes a fork of its own" boot incus exec "$a" -- /usr/local/bin/fork --name m11 -- true
+must "m1 makes a fork of its own" boot incus exec "$a" -- /usr/local/bin/fork --label m11 -- true
 a1=$(child "$a")
 ids=$(for f in "$a" "$a1"; do echo "fork-$(($(incus config get "$f" user.ws.uid) - 900000))"; done)
 must "ci sees m1's fork" call incus exec ci -- test -d "/forks/$a1/root"
 must "m1 sees its fork" call incus exec "$a" -- test -d "/forks/$a1/root"
 # shellcheck disable=SC2016 # the fork's shell expands the glob
 must "m1's fork sees no fork's root" call incus exec "$a1" -- bash -c 'for d in /forks/*/root; do [ ! -e "$d" ] || exit 1; done'
-must "a second fork m2 of ci runs true" boot incus exec ci -- /usr/local/bin/fork --name m2 -- true
+must "a second fork m2 of ci runs true" boot incus exec ci -- /usr/local/bin/fork --label m2 -- true
 must "m2 sees nothing of its sibling m1" call incus exec "$(labelled m2)" -- test ! -e "/forks/$a/root"
 # Its copy of ci took the devices of m1 and its fork, which bind an empty directory where kept.
 must "m2 holds no device of m1 or its fork" none "$ids" incus config device list "$(labelled m2)"

@@ -10,7 +10,8 @@ import (
 	"github.com/zadykian/ws/macos/roles/ssh"
 )
 
-// textMachine answers the checks of Text for the host ws, with ssh happy: it reads ws and a guest of ws.
+// textMachine answers the checks of Text for the host ws, with ssh happy: it reads ws and a guest
+// of ws.
 func textMachine() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Results["mktemp -d"] = effecttest.Result{Out: []byte("/tmp/x\n")}

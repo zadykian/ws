@@ -21,11 +21,11 @@ type userConfig struct {
 	IncludeLine int
 }
 
-// validate stops where ssh refuses the new /etc/ws/ssh_config, alone or as ssh will read it after the
-// run. It checks the new file first, then ~/.ssh/config, then the system's file. ~/.ssh/config's
-// Include of /etc/ws/ssh_config is left out, as it would read the file that the run replaces. It writes
-// its files in a directory of its own, and removes it. ssh -G asks for no terminal by -T: with no
-// command and no terminal on stdin, ssh prints that it gives none.
+// validate stops where ssh refuses the new /etc/ws/ssh_config, alone or as ssh will read it after
+// the run. It checks the new file first, then ~/.ssh/config, then the system's file.
+// ~/.ssh/config's Include of /etc/ws/ssh_config is left out, as it would read the file that the run
+// replaces. It writes its files in a directory of its own, and removes it. ssh -G asks for no
+// terminal by -T: with no command and no terminal on stdin, ssh prints that it gives none.
 func validate(ctx context.Context, m effect.Machine, home string, u userConfig, hosts []sshcfg.Host, text []byte) error {
 	out, err := m.Run(ctx, "mktemp", "-d")
 	if err != nil {
@@ -79,16 +79,15 @@ func refusedWhole(err error, user, home string) error {
 		return fmt.Errorf("ssh refuses /etc/ws/ssh_config, which ~/.ssh/config also reads, as %s: "+
 			"remove that Include, and run mise -C /opt/ws/macos bootstrap again", e)
 	case strings.Contains(e, "Bad configuration option"):
-		return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s; "+
-			"its IgnoreUnknown, read first, carries only ~/.ssh/config's own "+
-			"patterns, so one for a file it includes must be there too", e)
+		return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s: "+
+			"put the IgnoreUnknown that a file it includes needs in ~/.ssh/config too", e)
 	}
 	return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s", e)
 }
 
-// probe reads h and one guest of h by ssh -G in the config file, and checks each against h's blocks.
-// refused words a failure of ssh. ssh -G runs the Match's nc, so it reads h at the address that now
-// answers.
+// probe reads h and one guest of h by ssh -G in the config file, and checks each against h's
+// blocks. refused words a failure of ssh. ssh -G runs the Match's nc, so it reads h at the address
+// that now answers.
 func probe(ctx context.Context, m effect.Machine, config string, h sshcfg.Host, refused func(error) error) error {
 	for _, name := range []string{h.Name, "probe." + h.Name} {
 		out, err := m.Run(ctx, "ssh", "-T", "-G", "-F", config, name)
@@ -104,7 +103,7 @@ func probe(ctx context.Context, m effect.Machine, config string, h sshcfg.Host, 
 
 // readsAs checks the output of ssh -G for name against h's blocks. Host h reads at its tailnet
 // address on port 22 or at its fallback and port, never at another, and a guest of h reads through
-// h. Both log in as root. A key that ssh does not print is not checked, as before.
+// h. Both log in as root. A key that ssh does not print is not checked.
 func readsAs(h sshcfg.Host, name string, out []byte) error {
 	got := map[string]string{}
 	for _, l := range strings.Split(string(out), "\n") {

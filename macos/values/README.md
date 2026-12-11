@@ -1,161 +1,90 @@
 # The Mac's values
 
-A server of the Mac's is a host: a machine on the LAN or a cloud VM, the two targets that the
-server's file's `WS_TARGET` names. Each target sets which of ws's ways the file names, their
-defaults, and what a few units do. A guest, a container under a host, has no file on the Mac: the
-Mac reaches it through its host.
+Each of the Mac's servers is a host, a machine on the LAN or a cloud VM, with a values file on the
+Mac. The file names the Mac's ways to the server and the networks of the server's VPN. A guest has
+no file: the Mac reaches it through its host.
 
-## The server's file
+## Use
 
-Each server has a file, root's, `/etc/ws/servers/NAME/values.yml`. The Mac has no values file of its
-own. The file of ws, the first server:
+### The server's file
 
-```sh
-sudo mkdir -p /etc/ws/servers/ws
-```
+1. Make the server's directory, root's, NAME the server's name:
 
-```yaml
-WS_SLOT: 0
-WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
-WS_IKEWARD_DNS: 10.30.0.53
-WS_IKEWARD_DOMAINS: corp.example lab.corp.example
-WS_IKEWARD_FLOORS: 10.30.0.0/16 192.0.2.0/24
-```
+   ```sh
+   sudo mkdir -p /etc/ws/servers/ws
+   ```
 
-The file is YAML, `KEY: value` lines, one a line. The key is at the line's start with its colon
-right after it, and the value fits the line, in quotes where YAML needs them. Comments and blank
-lines stay. ws reads that form alone. A quoted key, a space before
-the colon, a flow map, a value wrapped over lines and a `---` marker are refused, with their line.
-`WS_VALUES` names the directory that holds `servers/`, `/etc/ws` if unset. Each key's
-meaning is in [The servers' values](../README.md#the-servers-values).
+2. Write its `values.yml`, as for ws, the first server:
 
-## The check
+   ```yaml
+   WS_SLOT: 0
+   WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
+   WS_IKEWARD_DNS: 10.30.0.53
+   WS_IKEWARD_DOMAINS: corp.example lab.corp.example
+   WS_IKEWARD_FLOORS: 10.30.0.0/16 192.0.2.0/24
+   ```
 
-`ws macos values check` reads each server's file, and names each bad or
-missing key with its file, then exits 1. Where all pass, it prints one line. The frame's bootstrap
-runs it first ([The check of the values](../roles/frame/README.md#the-check-of-the-values)).
+   - `WS_TARGET`: `lan`, a machine on the router's LAN, or `cloud`, a VM at a provider.
+   - `WS_SLOT`: the host's slot. Give each server the smallest slot that no other holds.
+   - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, and its SSH port.
+   - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN
+     ([The cable](../README.md#the-cable)).
+   - `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS`:
+     [the VPN's keys](#the-vpns-keys).
 
-The check, the facts, `ws macos servers`, `remove`, `secrets add`, `values print` and setup ask one
-read of every server's file. It works the clashes out once, and gives each server
-as accepted or refused, with its refusal. The check, the facts, setup and `remove` refuse on a bad
-server's file, `remove NAME` on any but NAME's. `values print` refuses its server for its own file,
-for a clash with another's good file. It never refuses for another's. `secrets add` refuses for
-the server's own file alone.
+3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
+   plan run it first too.
 
-## The server's name
+`WS_SERVERS` names another directory for the files, the user's.
 
-`--server NAME` picks the server, and its file is `servers/NAME/values.yml`. A name is a lower-case
-letter, then up to 11 lower-case letters, digits and `-`, other than `direct`, `first`, `key` and
-`local`. With one server, the flag may be left out. With none, it stops and says to write
-`servers/NAME/values.yml`. A name that no file holds sets up a new server, beside the others. With
-several and no flag, it refuses and lists them. `WS_SLOT`, from 0 to 15, is the server's
-slot. A file with no `WS_SLOT` holds slot 0. Give each server the smallest slot that no other
-holds, as the check refuses a clash. A directory of a bad name that holds a server's `values.yml`
-is refused too. Where another server's file names a `WS_CABLE_SERVICE`, leave a server's own
-empty.
+### A cloud VM
 
-## The VPN's keys
+1. Have the VM's root take the Mac's key, with no user but root: `disable_root: false` and
+   `users: []` in its cloud-config, or `userdel -r` of the provider's user.
+2. Let TCP `WS_REMOTE_SSH_PORT` in at the provider's firewall.
+3. Set the VM up as [the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand) says.
 
-`WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` name the networks that ikeward
-takes on the Mac, from the profile of the server whose file holds them. No command sets them.
+### The VPN's keys
 
-- `WS_IKEWARD_DNS` is the VPN's resolver, a global unicast IPv4 address, as ikeward's install
-  refuses a loopback, link-local, multicast or broadcast one, and `0.0.0.0`.
-- `WS_IKEWARD_DOMAINS` are the domains whose names go to it, split by blanks, each once and in
-  lower case.
-- `WS_IKEWARD_FLOORS` are the networks that ikeward holds while on,
-  split by blanks, each once. Each is clear of the cable's network and the slots', and the
-  resolver lies in one. A floor takes every range the VPN grants, as ikeward routes a grant
-  inside a floor alone. Each is a /8 to a /31, as ikeward's install refuses the rest, and the
-  values' read refuses them before the Nano's touches. A network wider than /8 would take the VPN
-  server's own traffic. A /32 has no halves in macOS's one table, so a grant's route would replace
-  it: give its /31. The read refuses no floor for a server's own addresses. While the VPN is on,
-  a floor takes each address inside it that no narrower route leads to. So a floor over a
-  server that the Mac reaches by an address, or over a `WS_REMOTE` given as an address, cuts that
-  path to the server until `off`.
+The three keys name the networks that ikeward takes on the Mac, from the profile of the server
+whose file holds them. They come together, each on one line.
 
-The three come together, each on one line: a YAML list is refused, and a value of blanks alone
-counts as none. The keys are a server's, never the Mac's.
+- `WS_IKEWARD_DNS`: the VPN's resolver, an address inside a floor.
+- `WS_IKEWARD_DOMAINS`: the domains whose names go to that resolver, split by blanks.
+- `WS_IKEWARD_FLOORS`: the networks that ikeward holds while on, split by blanks, each a /8 to a
+  /31. A floor must take every range that the VPN grants, as ikeward routes a grant inside a floor
+  alone. For one address, give its /31: macOS's one table would let a grant's route replace a /32.
 
-## What two servers may not share
+### A move to another target
 
-`mise -C /opt/ws/macos bootstrap` reads every server's file, and refuses a server whose file
-takes what another's takes. Each refuses until one changes, in its own file's words:
+1. Set `WS_TARGET`, remove the keys of the old target's ways, and name the new one's.
+2. Run `ssh-keygen -R NAME`, as the new machine offers another host key.
+3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
+4. Run `ws macos setup`.
 
-- `WS_IKEWARD_DNS`: a VPN of its own, as ikeward serves the profile of one server.
-- `WS_CABLE_SERVICE`: a cable the other names. Leave it empty in all but one server's file: the
-  cable reaches that server alone ([the cable](../README.md#the-cable)).
-- `WS_SLOT`: the other's slot, as each host's guests are the subnet of its slot.
-- `WS_REMOTE_PORT`: the other's, behind the same `WS_REMOTE`, in any case, as the router forwards a
-  port to one server.
+### A server's removal
 
-A file of another server that is refused fails the frame's check of the values first, then each
-unit that reads the servers' files, in a plan too. The error names the server and
-`ws macos remove NAME`.
+Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails, run
+it again to end the removal. Where NAME held the cable, give the service DHCP again by hand
+([The cable](../README.md#the-cable)). Then make anew what the host opened
+([After remove](../roles/secrets/README.md#after-remove)).
 
-## The servers
+## Limits
 
-`ws macos servers` lists each server by name, with its target, slot and tailnet link, as the
-user:
+- ws reads one form of YAML: `KEY: value` on a line. A quoted key, a space before the colon, a flow
+  map, a value wrapped over lines and a `---` marker are refused. A key with an empty value counts
+  as missing.
+- Two servers may not share:
+  - `WS_IKEWARD_DNS`, as ikeward serves the profile of one server;
+  - `WS_CABLE_SERVICE`, as the cable reaches one server;
+  - `WS_SLOT`, as each host's guests are the subnet of its slot;
+  - `WS_REMOTE_SSH_PORT` behind one `WS_REMOTE`, as the router forwards a port to one server.
 
-```text
-NAME  TARGET  SLOT  TAILNET
-lab   cloud   1     offline
-ws    lan     0     direct
-```
+  A refused file fails every unit's read, and its error names `ws macos servers remove NAME`.
+- A floor wider than /8 would take the VPN server's own traffic. While the VPN is on, a floor over
+  a server's address cuts the Mac's path to that server.
 
-The link is that of the node of the ws host NAME on the tailnet
-([The hosts' nodes](../roles/tailscale/README.md#the-hosts-nodes)). The app sends to a `direct`
-node by a direct path, and to a `relayed` one by a relay. A host reads `offline` where its node
-is offline, the tailnet lists none, or the app cannot say.
-A server whose file ws refuses shows `-` for its target and slot. Its errors follow the rows, with
-exit code 1. A bad name in `servers/` is refused first and alone, with no row. The command takes
-no `--server`.
+## See also
 
-`ws macos remove NAME` takes a server off the Mac, as the user. It refuses the Mac's last
-server, as the bootstrap takes a Mac with none for a stray `WS_VALUES`. It
-takes no `--server`: the argument is the consent. It first takes NAME's host key out of the
-secrets ([The secrets](../roles/secrets/README.md#ws-macos-remove)), and stops with the
-server whole where that fails. `--skip-secrets` leaves the secrets, and prints the key to drop by
-hand. Where NAME's file holds ikeward's keys, it then takes ikeward's profile off, and stops so too
-where that fails ([The uninstall](../roles/ikeward/README.md#the-uninstall)). In a file that ws
-refuses, a line that passes and names one of the keys counts. A refused line may have held them.
-So where the file is unread or holds a refused line, and ikeward holds a profile, remove prints
-`ws macos ikeward uninstall` as a line to do by hand. It then deletes `servers/NAME` and NAME's
-entry in `known_hosts`, and runs `mise -C /opt/ws/macos bootstrap`, whose units take
-NAME's host away. A server that stays and whose file ws refuses, NAME's clashes
-aside, stops it before it deletes anything, as those units would fail. A bad name in `servers/`
-stops it first and alone. Where the bootstrap fails,
-run it again to end the removal. Where NAME held the cable, it prints a line to do by hand: the
-cable's service keeps `10.77.0.2`. The server itself is not changed.
-
-## A machine on the LAN
-
-`WS_TARGET=lan`, the default, is a machine at home, on the router's LAN, with a cable to
-the Mac's display, if any:
-
-- ssh reaches the machine at `NAME.local` ([ssh's hosts](../roles/ssh/README.md#sshs-hosts)). It
-  has no `WS_REMOTE` or `WS_REMOTE_PORT`: they are refused.
-- `WS_CABLE_SERVICE` and `WS_CABLE_PORT` set up the cable ([The cable](../README.md#the-cable)).
-
-## A cloud VM
-
-`WS_TARGET=cloud` is a VM at a provider, reached through the internet alone, and a host with its
-guests, as a machine on the LAN is ([The steps by hand](../../ubuntu/runbook.md#the-steps-by-hand)):
-
-- The VM's root takes the Mac's key, and the VM holds no user but root: `disable_root: false` and
-  `users: []` in its cloud-config, or `userdel -r` of the provider's user.
-- `WS_REMOTE` is the VM's name or address, and `WS_REMOTE_PORT` its SSH port. The target needs
-  both, and ssh's fallback is that name and port.
-- The provider's firewall must let in TCP `WS_REMOTE_PORT`.
-- It has no cable: `WS_CABLE_SERVICE` and `WS_CABLE_PORT` are refused.
-
-## A move to another target
-
-To move the server's file to another target, set `WS_TARGET`, and remove every key of ws's ways:
-`WS_REMOTE`, `WS_REMOTE_PORT`, `WS_CABLE_SERVICE` and `WS_CABLE_PORT`. An old way would lead to
-the old machine still. The bootstrap refuses a key of another target's ways: `WS_REMOTE` and
-`WS_REMOTE_PORT` off a cloud VM, and `WS_CABLE_SERVICE` or `WS_CABLE_PORT` on one. Then name the
-new target's ways. A new machine offers another host key, so run `ssh-keygen -R NAME` first, NAME
-the server's name. Then run the bootstrap on ws, as [its runbook](../../ubuntu/runbook.md) says,
-and `ws macos setup` again.
+- [The Mac](../README.md).
+- [ikeward on the Mac](../roles/ikeward/README.md).

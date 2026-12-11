@@ -25,8 +25,8 @@ func TestRegistryIsTheHostsAlone(t *testing.T) {
 	}
 }
 
-// The binary comes after the apt cache's sockets, then the datasets and their mounts, all before the
-// guests, whose setup reads the mirrors.
+// The binary comes after the apt cache's sockets, then the datasets and their mounts, all before
+// the guests, whose setup reads the mirrors.
 func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/aptcache-guests", "tree/registry")
 	before(t, "tree/registry", "state/registry-datasets")
@@ -97,9 +97,9 @@ func TestRegistryWipeUnderTheMarkChangesNothing(t *testing.T) {
 // are part of it. One that runs the tree's binary plans nothing.
 func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
 	const (
-		inForce = `sh -c exe=$(for u in $(systemctl list-units --plain --no-legend --state=active 'ws-registry@*.service' | cut -d' ' -f1); do readlink /proc/$(systemctl show -P MainPID $u)/exe; done | sort -u); [ -n "$exe" ] || exe=$(readlink -f /usr/local/lib/ws/registry/registry); echo "$exe"`
-		loads   = "readlink -f /usr/local/lib/ws/registry/registry"
-		binary  = "/usr/local/lib/ws/registry/registry"
+		live       = `sh -c exe=$(for u in $(systemctl list-units --plain --no-legend --state=active 'ws-registry@*.service' | cut -d' ' -f1); do readlink /proc/$(systemctl show -P MainPID $u)/exe; done | sort -u); [ -n "$exe" ] || exe=$(readlink -f /usr/local/lib/ws/registry/registry); echo "$exe"`
+		configured = "readlink -f /usr/local/lib/ws/registry/registry"
+		binary     = "/usr/local/lib/ws/registry/registry"
 	)
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	m.Dirs["/etc"], m.Dirs["/etc/systemd"], m.Dirs["/etc/systemd/system"] = 0o755, 0o755, 0o755
@@ -118,12 +118,12 @@ func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
 	if err != nil || !u.States["ws-registry.target"].Active {
 		t.Fatalf("first run = %v, target %+v; want it running", err, u.States["ws-registry.target"])
 	}
-	m.Results[loads] = effecttest.Result{Out: []byte(binary + "\n")}
-	m.Results[inForce] = effecttest.Result{Out: []byte(binary + "\n")}
+	m.Results[configured] = effecttest.Result{Out: []byte(binary + "\n")}
+	m.Results[live] = effecttest.Result{Out: []byte(binary + "\n")}
 	if got, err := planned(t, steps, "service/registry"); err != nil || got != nil {
 		t.Errorf("second plan = %q, %v; want none", got, err)
 	}
-	m.Results[inForce] = effecttest.Result{Out: []byte(binary + " (deleted)\n")}
+	m.Results[live] = effecttest.Result{Out: []byte(binary + " (deleted)\n")}
 	if got, err := planned(t, steps, "service/registry"); err != nil || !slices.Contains(got, "restart ws-registry.target") {
 		t.Errorf("plan on a new binary = %q, %v; want a restart of the target", got, err)
 	}

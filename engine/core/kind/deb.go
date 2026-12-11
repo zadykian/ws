@@ -14,15 +14,19 @@ import (
 )
 
 // debSpec is a unit of the kind deb: a .deb pinned by its version and by the SHA-256 of each
-// architecture's file, as dpkg names the architecture. {version} and {arch} in URL stand for
-// those. The file waits in fetch.CacheDir, checked against its sum, and its own package and version
-// are checked before dpkg sees it.
+// architecture's file. Where dpkg lists the pinned version, it plans nothing.
 type debSpec struct {
 	base
-	Package string            `toml:"package"`
-	Version string            `toml:"version"`
-	URL     string            `toml:"url"`
-	SHA256  map[string]string `toml:"sha256"`
+	// Package is the package's name. The file's own must match it before apt-get installs it.
+	Package string `toml:"package"`
+	// Version is the pinned version, which the file's own must match too.
+	Version string `toml:"version"`
+	// URL is the file's https URL, {version} and {arch} standing for Version and dpkg's
+	// architecture.
+	URL string `toml:"url"`
+	// SHA256 is the file's SHA-256 by dpkg's architecture. The file waits in fetch.CacheDir,
+	// checked against it.
+	SHA256 map[string]string `toml:"sha256"`
 	// Stop is a service that the package starts, kept stopped and disabled where it installs, for
 	// a later unit to set up first.
 	Stop string `toml:"stop"`

@@ -62,7 +62,7 @@ func childNames(t *testing.T, m OSMachine, absent ...string) map[string][]string
 }
 
 // TestNoChildSeesAHiddenName pins the machine's drop: every way of starting a command leaves out
-// the names it hides, and git's variables, as before.
+// the names it hides, and git's variables.
 func TestNoChildSeesAHiddenName(t *testing.T) {
 	t.Setenv(hiddenA, "made-up-a")
 	t.Setenv(hiddenB, "made-up-b")

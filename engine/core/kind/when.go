@@ -40,7 +40,7 @@ type fact struct {
 	always bool
 }
 
-// whenFacts are the facts that a when may name. A new fact is one entry here, its reader below.
+// whenFacts are the facts that a when may name. A new fact is one entry here.
 var whenFacts = map[string]fact{
 	"board_vendor": {holds: boardVendor},
 	// A container shares its host's kernel, so a unit that sets the kernel's state wants "!yes".
@@ -92,8 +92,7 @@ func (w when) check() error {
 
 // gate makes the unit's parts only where every key holds, and says why where one does not. It
 // reads the facts as the unit plans, so that a fact can follow an earlier unit. An empty want
-// holds on no machine, so that a value left empty turns the unit off. Its line names the empty
-// want, and comes before any fact is read, as no fact of the machine is the cause.
+// holds on no machine, so that a value left empty turns the unit off, before any fact is read.
 func (w when) gate(e Env, unit string, parts func(context.Context) ([]resource.Resource, error)) func(context.Context) ([]resource.Resource, error) {
 	if len(w) == 0 {
 		return parts
@@ -128,7 +127,6 @@ func (w when) gate(e Env, unit string, parts func(context.Context) ([]resource.R
 	}
 }
 
-// boardVendorFile is where DMI gives the board's maker.
 const boardVendorFile = "/sys/class/dmi/id/board_vendor"
 
 // boardVendor holds where DMI names the board's maker want.
@@ -143,7 +141,6 @@ func boardVendor(_ context.Context, e Env, want string) (bool, error) {
 	return strings.TrimSpace(string(text)) == want, nil
 }
 
-// pciDevices holds a directory per PCI device, with its class and vendor.
 const pciDevices = "/sys/bus/pci/devices"
 
 // gpuVendor holds where a PCI display device, of class 0x03, has the vendor id want, as sysfs
@@ -172,7 +169,6 @@ func gpuVendor(_ context.Context, e Env, want string) (bool, error) {
 	return false, nil
 }
 
-// netDevices holds an entry per network interface of the machine's namespace.
 const netDevices = "/sys/class/net"
 
 // netInterface holds where the machine has the network interface want, of any state.
@@ -184,7 +180,6 @@ func netInterface(_ context.Context, e Env, want string) (bool, error) {
 	return err == nil, err
 }
 
-// pathExists holds where the machine has the path want.
 func pathExists(_ context.Context, e Env, want string) (bool, error) {
 	_, err := e.M.Stat(want)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -198,7 +193,6 @@ func containerFact(_ context.Context, e Env, _ string) (bool, error) {
 	return InContainer(e.M), nil
 }
 
-// tpmFact holds where the machine has a TPM that HasTPM finds.
 func tpmFact(_ context.Context, e Env, _ string) (bool, error) {
 	return HasTPM(e.M), nil
 }
@@ -206,5 +200,4 @@ func tpmFact(_ context.Context, e Env, _ string) (bool, error) {
 // anyWant holds for any want: the fact set's, which only an empty want turns off.
 func anyWant(context.Context, Env, string) (bool, error) { return true, nil }
 
-// sideFact holds where the side that ws unit serves is want.
 func sideFact(_ context.Context, e Env, want string) (bool, error) { return e.Side == want, nil }

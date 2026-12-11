@@ -31,8 +31,8 @@ func TestDirsKeepTheFirstAndCapAt64(t *testing.T) {
 	for i := range 40 {
 		dirs = withDir(dirs, long(i))
 	}
-	if dirsText(dirs) > maxDirsText || dirs[0] != long(0) || dirs[len(dirs)-1] != long(39) {
-		t.Errorf("%d directories in %d bytes", len(dirs), dirsText(dirs))
+	if dirsJSONLen(dirs) > maxDirsJSONLen || dirs[0] != long(0) || dirs[len(dirs)-1] != long(39) {
+		t.Errorf("%d directories in %d bytes", len(dirs), dirsJSONLen(dirs))
 	}
 }
 

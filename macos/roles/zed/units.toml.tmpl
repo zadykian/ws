@@ -4,16 +4,16 @@
 path = "{{ .Home }}/.config/zed/global_settings.json"
 owner = "{{ .User }}"
 source = "files/global_settings.json"
-ours = true
-mark = "//"
+require_mark = true
+comment_sign = "//"
 keep_foreign = true
 
 [file.zed-keymap]
 path = "{{ .Home }}/.config/zed/keymap.json"
 owner = "{{ .User }}"
 source = "files/keymap.json"
-ours = true
-mark = "//"
+require_mark = true
+comment_sign = "//"
 keep_foreign = true
 
 # Zed's own settings.json, which its UI writes and merges over global_settings.json. It holds a

@@ -1,9 +1,7 @@
 #!/bin/bash
 # The host job's cases of the secrets key and the secrets task, as root on the host
-# (.github/workflows/host.md). A bare repository on disk stands in for GitHub's, and the secrets key's
-# recipient opens the host's profile. Its values are an App's key made here, git's tokens for a
-# server that resolves nowhere, and claude's endpoint of a host that resolves nowhere too. Each is
-# masked, and no output of the task's holds one.
+# (.github/workflows/README.md#the-host-job). A bare repository on disk stands in for GitHub's. Its
+# values are made up, each masked, and no output of the task's may hold one.
 set -euo pipefail
 
 export HOME=/root

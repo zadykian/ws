@@ -3,18 +3,10 @@
 # ws update writes /usr/local/bin/ws as root, which each case replaces. So it runs on GitHub's
 # runner, or on a spare machine where WS_SPARE_MACHINE is 1, and never on a server.
 #
-# Only the ws under test is real. Each is a build of this tree. A tag in a copy of the tree stamps
-# it as a release, and none makes it a trial's. serve-releases serves stubs as the releases. A stub
-# is a shell script that prints its tag as ws version, and records a call of ubuntu guest setup. That
-# is all that ws update runs of the new ws. A real setup is the trial's to run (#1385). A setup
-# writes /etc/mise/miserc.toml, which names the side that ws update runs the setup of. So the
-# script writes it as a setup would, except in case 7, which runs on a machine with none.
-#
-#     v0.2.0, v0.4.0-rc.1  stubs, served; v0.2.0 is the latest
-#     v0.5.0               a stub that its ws.sha256 does not fit
-#     builds               real, never served: v0.1.0, v0.3.0, v0.4.0-rc.1 and a trial's, at no tag
-#
-# An update leaves a stub, which runs no update, so each case installs a build again.
+# Only the ws under test is real, a build of this tree. serve-releases serves stubs as the releases,
+# which record a call of ubuntu guest setup: that is all that ws update runs of the new ws. A real
+# setup is the trial's to run (#1385). An update leaves a stub, which runs no update, so each case
+# installs a build again.
 
 set -euo pipefail
 

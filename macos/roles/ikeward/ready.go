@@ -15,13 +15,12 @@ const Swanctl = "/opt/homebrew/opt/strongswan/bin/swanctl"
 
 // Ready refuses an install where setup left out ikeward or strongSwan, and while the VPN is not
 // off, before the secrets are read. An install while on drops each floor that the new settings
-// lack. A dry run reads the secrets too, so it needs the
-// tools. It changes nothing, so it asks no status.
+// lack. A dry run reads the secrets too, so it needs the tools. It changes nothing, so it asks no
+// status.
 func (i Install) Ready(ctx context.Context) error {
 	for _, tool := range []string{ikewardinstall.Binary, Swanctl} {
 		if _, err := i.M.Stat(tool); errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("%s is missing, so ikeward's install would fail after the three touches: run ws "+
-				"macos setup, which installs ikeward and strongSwan", tool)
+			return fmt.Errorf("%s is missing: run ws macos setup", tool)
 		} else if err != nil {
 			return fmt.Errorf("cannot stat %s: %w", tool, err)
 		}
@@ -41,8 +40,7 @@ func (i Install) Ready(ctx context.Context) error {
 	}
 	switch code := exitOf(err); code {
 	case 0:
-		return errors.New("ikeward's VPN is on, so its install would start charon again and drop each floor " +
-			"that the values no longer name: run ws macos ikeward off, then install, then on")
+		return errors.New("ikeward's VPN is on: run ws macos ikeward off, then install, then on")
 	case statusOff:
 	default:
 		_, _ = i.Out.Write(out)

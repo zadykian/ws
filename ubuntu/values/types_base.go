@@ -2,13 +2,13 @@ package values
 
 // Base is roles/base's keys.
 type Base struct {
-	// Locale is the system locale.
+	// Locale is the system locale, as en_US.UTF-8.
 	Locale string `yaml:"WS_BASE_LOCALE"`
-	// Timezone is the system's time zone.
+	// Timezone is the system's time zone, as Etc/UTC.
 	Timezone string `yaml:"WS_BASE_TIMEZONE"`
-	// SwapSizeMB is the zram device's size in MiB, and 0 is none. Nil, unset, is the RAM rounded up
+	// SwapSizeMiB is the zram device's size in MiB, and 0 is none. Nil, unset, is the RAM rounded up
 	// to a whole GiB.
-	SwapSizeMB *int `yaml:"WS_BASE_SWAP_SIZE_MB,omitempty"`
+	SwapSizeMiB *int `yaml:"WS_BASE_SWAP_SIZE_MIB,omitempty"`
 	// Swappiness is vm.swappiness.
 	Swappiness int `yaml:"WS_BASE_SWAPPINESS"`
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
-# The host job's cases of root's Rex server in the guest ci, as root on the host. They run last, as
-# the cases before count on a ci that never restarted (.github/workflows/host.md). A session made in
-# ci is listed again after ci restarts (ubuntu/roles/rex/README.md#a-reboot).
+# The host job's cases of root's Rex server in ci, as root on the host
+# (ubuntu/roles/rex/README.md#a-reboot). They run last, as the cases before count on a ci that never
+# restarted.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

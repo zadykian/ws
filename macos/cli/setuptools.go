@@ -27,7 +27,6 @@ func (installTools) String() string { return "install the command line tools" }
 
 func (installTools) Kind() step.ChangeKind { return step.Install }
 
-// Plan finds the tools by xcode-select -p, which fails where there are none.
 func (t commandLineTools) Plan(ctx context.Context) ([]resource.Change, error) {
 	if _, err := t.M.Run(ctx, "xcode-select", "-p"); err == nil {
 		return nil, nil

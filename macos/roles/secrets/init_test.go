@@ -73,7 +73,6 @@ func newBackup(t *testing.T) *age.X25519Identity {
 	return backup
 }
 
-// count is the number of calls that start with prefix.
 func count(calls []string, prefix string) int {
 	n := 0
 	for _, c := range calls {
@@ -157,7 +156,6 @@ func TestInitRemovesTheCloneWhereTheLandingFails(t *testing.T) {
 	}
 }
 
-// errString is err's text, or "" for none.
 func errString(err error) string {
 	if err == nil {
 		return ""

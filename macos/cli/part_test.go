@@ -19,7 +19,7 @@ func partEnv(m *effecttest.Machine) func(args ...string) (int, string, string) {
 
 func TestCableLeavesAMacWithNoCable(t *testing.T) {
 	m := effecttest.NewMachine()
-	writeConfs(m, values.Text("WS_SLOT", "0"))
+	writeWsValues(m, values.Text("WS_SLOT", "0"))
 	if status, stdout, stderr := partEnv(m)("cable", "--check"); status != 0 || stdout != "" {
 		t.Errorf("cable --check: status = %d, stdout = %q, stderr = %q; want 0", status, stdout, stderr)
 	}
@@ -32,7 +32,7 @@ func TestCableLeavesAMacWithNoCable(t *testing.T) {
 
 func TestCableReadsTheServersService(t *testing.T) {
 	m := effecttest.NewMachine()
-	writeConfs(m, values.Text("WS_SLOT", "0", "WS_CABLE_SERVICE", "Dock"))
+	writeWsValues(m, values.Text("WS_SLOT", "0", "WS_CABLE_SERVICE", "Dock"))
 	// networksetup is macOS's: where PATH lacks it, the read names it.
 	if status, _, stderr := partEnv(m)("cable", "--check"); status != 1 || !strings.Contains(stderr, "networksetup") {
 		t.Errorf("cable --check: status = %d, stderr = %q; want 1, networksetup asked for", status, stderr)

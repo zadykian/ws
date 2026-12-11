@@ -1,9 +1,6 @@
 #!/bin/bash
 # The host job's cases of the journal, as root on the host and in the guest ci
-# (.github/workflows/host.md). journald forwards nothing to rsyslog, and drops each UNIT's lines
-# with a token's shape. Run as
-#
-#   journal-checks.sh UNIT...
+# (.github/workflows/README.md#the-host-job). Usage: journal-checks.sh UNIT...
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

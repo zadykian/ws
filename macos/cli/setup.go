@@ -18,7 +18,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/engine/core/update"
 	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -34,11 +33,9 @@ const (
 	appsEnvs = "ws,apps"
 )
 
-// macosRoles is where mise's bootstrap runs: the Mac's roles, in the tree.
 var macosRoles = path.Join(setup.TreeDir, "macos")
 
-// macDirs are the directories that setup writes below, which a Mac may lack. Setup makes each
-// one that lacks, root's, at 755, in order.
+// macDirs are the directories that setup writes below, which a Mac may lack.
 var macDirs = []string{"/usr/local", "/usr/local/bin", "/usr/local/share", "/opt"}
 
 // aboveTree lists the directories above the tree and mise's system plugin, which mise ignores the
@@ -59,7 +56,6 @@ type setupConfig struct {
 	Enter func() error
 }
 
-// liveSetup is the config of a run on the Mac.
 func liveSetup() setupConfig {
 	return setupConfig{Mise: setup.PinnedMise, Repo: setup.Repo, Poll: 3 * time.Second, Enter: func() error {
 		syscall.Umask(0o022)
@@ -67,40 +63,24 @@ func liveSetup() setupConfig {
 	}}
 }
 
-// newSetupCmd returns ws macos setup, which sets the Mac up as its user, and asks sudo for the
-// writes that root's paths need. It installs the command line tools and mise at the release that ws
-// pins. It checks the tree of this ws's release out behind the guard, links the plugin and runs
-// mise's bootstrap.
 func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "setup",
 		Short: "set the Mac up, as its user",
-		Long: "It refuses root, a system but macOS on arm64, and bad values, before any write. It refuses a tree " +
-			"or a directory above it that others may write. It installs the command line tools where " +
-			"xcode-select -p finds none: Apple's dialog opens, and setup waits until the tools stand, which " +
-			"Ctrl-C stops. It installs mise at the version ws pins, checked against its SHA-256, where mise " +
-			"--version differs, and writes " + setup.MisercPath + " and " + setup.ConfigPath + ". It checks this ws's " +
-			"release tag out in " + setup.TreeDir + ", cleans the tree, links its plugin into mise's, and runs mise's " +
-			"bootstrap in the Mac's roles, then the env apps' bootstrap, which installs the apps. " +
-			"It asks sudo for what root's paths need, and for no more where a run changes nothing, which a second run does.\n\n" +
-			"A ws that names no release tag, devel included, is refused: pass --in-place to run the tree " +
-			"in " + setup.TreeDir + " as it stands, after the guard. So is a ws of another version than " +
-			update.File + ", which the units run, or one where that file is missing, --in-place included: " +
-			"ws update --version installs a release there.\n\n" +
-			"--plan plans these steps, and mise's bootstrap where none of them is due, by its plan and then " +
-			"its status, which covers the preferences, the Dock and the login items that the plan leaves " +
-			"out. Where the command line tools are due, it plans no more, as git needs them. It exits 0 " +
-			"where nothing would change and 2 where something would.",
+		Long: "Run it as your user, by the ws that ws update installed: another version is refused, and a " +
+			"build that names no release needs --in-place. Where the command line tools are missing, Apple's " +
+			"dialog opens, and setup waits until they stand. It asks sudo for root's paths, and asks none " +
+			"where a run changes nothing.",
 		Args: cobra.NoArgs,
 	}
 	inPlace := c.Flags().Bool("in-place", false, "run the tree in "+setup.TreeDir+" as it stands, after the guard")
-	plan := c.Flags().Bool("plan", false, "plan setup's steps, and mise's where none is due: exit 2 where a change is due, and change nothing")
+	plan := c.Flags().Bool("plan", false, "plan the steps and change nothing: exit 2 where a change is due")
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if p.Euid == 0 {
-			return errors.New("run it as your user, not root: it asks sudo for what root's paths need")
+			return errors.New("run it as yourself, not root")
 		}
 		if *server != "" {
-			return errors.New("setup takes no --server: it sets the Mac up for every server")
+			return errors.New("setup takes no --server")
 		}
 		if err := macOnARM(c.Context(), p.Machine); err != nil {
 			return err
@@ -120,7 +100,7 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 		if err := setup.CheckInstalled(c.Context(), p.Machine, p.Version); err != nil {
 			return err
 		}
-		if err := values.Check(p.Machine, values.Dir(p.Getenv, p.Pwd)); err != nil {
+		if err := values.Check(p.Machine, values.ServersDir(p.Getenv, p.Pwd)); err != nil {
 			return err
 		}
 		term := effect.NewTerminal(c.ErrOrStderr())

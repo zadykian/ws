@@ -30,8 +30,9 @@ func DecodeP12(text string) ([]byte, error) {
 }
 
 // Args are install's arguments, for the profile's files at base, less the extension, and the
-// remote network's values. --probe stays ikeward's default, the first domain. The password goes
-// on standard input, never here.
+// remote network's values. --probe stays ikeward's default, the first domain. --mobileconfig is
+// left out: ikeward reads it only where neither file holds the CA, and ikev2setup.sh puts the CA
+// in the .p12. The password goes on standard input, never here.
 func Args(base, dns string, domains, floors []string) []string {
 	args := []string{"install", "--p12", base + ".p12", "--sswan", base + ".sswan", "--dns", dns}
 	for _, d := range domains {

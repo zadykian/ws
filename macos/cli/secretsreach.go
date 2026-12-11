@@ -63,7 +63,7 @@ func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]by
 	out, err := m.Run(ctx, "ssh", r.command("cat", file)...)
 	var ee *exec.ExitError
 	if errors.As(err, &ee) && ee.ExitCode() == 1 {
-		return nil, fmt.Errorf("%s holds no %s: run ws ubuntu host setup there first, which makes it", r.name, file)
+		return nil, fmt.Errorf("%s holds no %s: run ws ubuntu host setup there first", r.name, file)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("cannot read %s of %s by ssh: %w", file, r.name, err)
@@ -78,9 +78,10 @@ func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]by
 func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name string, t secrets.Taking) error {
 	what := "the secrets key of " + name
 	if t.New {
-		q := fmt.Sprintf("The label %s of the secrets does not hold this secrets key of %s yet. %s reads\n\n"+
+		q := fmt.Sprintf("The label %s of the secrets lacks this secrets key of %s:\n\n"+
 			"    secrets key: %s %s\n\nAt the host's console, ws ubuntu host setup prints its own as its last line.\n"+
-			"Does the console print the same fingerprint?", t.Label, name, agekey.SecretsKeyPub, t.Key.Recipient,
+			"yes adds the key, and any other answer changes nothing.\n"+
+			"Does the console print the same fingerprint?", t.Label, name, t.Key.Recipient,
 			agekey.Fingerprint(t.Key.Recipient))
 		if err := ask(ctx, c, terminal, q, what, what+" is not the console's"); err != nil {
 			return err
@@ -110,8 +111,8 @@ func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name strin
 	}
 	slices.Sort(losers)
 	who := values.List(slices.Compact(losers))
-	_, _ = fmt.Fprintf(&q, "\nA rebuilt host's older secrets key and deploy key go so, and so do a renamed host's.\n"+
-		"May %s lose them?", who)
+	_, _ = fmt.Fprintf(&q, "\nA rebuilt or renamed host's older keys go so.\n"+
+		"yes takes them, and any other answer changes nothing.\nMay %s lose them?", who)
 	return ask(ctx, c, terminal, q.String(), what, who+" keep what they hold")
 }
 

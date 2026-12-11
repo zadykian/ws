@@ -6,8 +6,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// versionOf returns the version that Go stamped into the build: the tag, or a pseudo-version with
-// the commit and +dirty. It returns "devel" where there is no build info or Go stamped (devel).
 func versionOf(info *debug.BuildInfo, ok bool) string {
 	if !ok || info.Main.Version == "" || info.Main.Version == "(devel)" {
 		return "devel"
@@ -15,7 +13,7 @@ func versionOf(info *debug.BuildInfo, ok bool) string {
 	return info.Main.Version
 }
 
-// Version returns ws version, which prints this binary's version.
+// Version returns ws version.
 func Version(p Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",

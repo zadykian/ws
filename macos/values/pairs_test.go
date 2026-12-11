@@ -10,19 +10,19 @@ func TestPairs(t *testing.T) {
 		return Text("WS_IKEWARD_DNS", dns, "WS_IKEWARD_DOMAINS", domains, "WS_IKEWARD_FLOORS", floors)
 	}
 	tests := []struct{ name, text, want string }{
-		{"port alone", Text("WS_REMOTE_PORT", "22"), "WS_REMOTE_PORT needs WS_REMOTE"},
-		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_PORT"},
-		{"cloud ok", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b", "WS_REMOTE_PORT", "22"), ""},
+		{"port alone", Text("WS_REMOTE_SSH_PORT", "22"), "WS_REMOTE_SSH_PORT needs WS_REMOTE"},
+		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_SSH_PORT"},
+		{"cloud ok", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b", "WS_REMOTE_SSH_PORT", "22"), ""},
 		{"cloud with a cable", Text(
 			"WS_TARGET", "cloud",
 			"WS_REMOTE", "a.b",
-			"WS_REMOTE_PORT", "22",
-			"WS_CABLE_PORT", "en1",
-		), "has another target's key: WS_CABLE_PORT (macos"},
+			"WS_REMOTE_SSH_PORT", "22",
+			"WS_CABLE_INTERFACE", "en1",
+		), "WS_TARGET=cloud takes no WS_CABLE_INTERFACE: drop them"},
 		{"lan with a remote", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b"),
-			"has another target's key: WS_REMOTE (macos"},
-		{"lan with a remote and its port", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b", "WS_REMOTE_PORT", "22"),
-			"has another target's key: WS_REMOTE WS_REMOTE_PORT (macos"},
+			"WS_TARGET=lan takes no WS_REMOTE: drop them"},
+		{"lan with a remote and its port", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b", "WS_REMOTE_SSH_PORT", "22"),
+			"WS_TARGET=lan takes no WS_REMOTE and WS_REMOTE_SSH_PORT: drop them"},
 		{"ikeward set", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
 			"WS_IKEWARD_FLOORS", "10.20.0.0/16"), ""},
 		{"ikeward dns alone", Text("WS_IKEWARD_DNS", "10.20.0.53"),
@@ -35,10 +35,10 @@ func TestPairs(t *testing.T) {
 			"WS_IKEWARD_FLOORS", "10.20.0.0/16 10.40.0.0/16"), "WS_IKEWARD_DNS=10.30.0.53 is in no floor of WS_IKEWARD_FLOORS"},
 		{"ikeward floor a /32", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
 			"WS_IKEWARD_FLOORS", "10.20.0.0/16 10.40.0.1/32"), "WS_IKEWARD_FLOORS's 10.40.0.1/32 is a /32, " +
-			"which ikeward refuses on macOS: a grant's route would replace it: give its /31, 10.40.0.0/31"},
+			"which ikeward refuses on macOS: give its /31, 10.40.0.0/31"},
 		{"ikeward floor wider than ikeward's bound", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS",
 			"corp.test", "WS_IKEWARD_FLOORS", "10.20.0.0/16 172.0.0.0/7"), "WS_IKEWARD_FLOORS's 172.0.0.0/7 is " +
-			"wider than /8, which ikeward refuses: it would take the VPN server's own traffic"},
+			"wider than /8, which ikeward refuses: give a /8 or narrower"},
 		{"ikeward floor at ikeward's bound", Text("WS_IKEWARD_DNS", "11.0.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
 			"WS_IKEWARD_FLOORS", "11.0.0.0/8 10.40.0.0/31"), ""},
 		{"ikeward floor twice", ikeward("10.20.0.53", "corp.test", "10.20.0.0/16 10.40.0.0/16 10.20.0.0/16"),

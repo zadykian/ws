@@ -11,7 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/step"
 )
 
-// machine returns a machine whose package has made the group, with the id 108.
+// machine returns a machine whose package has made acng's group.
 func machine() (*effecttest.Machine, *effecttest.Units) {
 	m := effecttest.NewMachine()
 	m.Results["getent group "+Group] = effecttest.Result{Out: []byte(Group + ":x:108:\n")}

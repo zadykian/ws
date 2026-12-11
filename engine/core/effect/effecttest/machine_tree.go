@@ -11,8 +11,7 @@ import (
 // tree handles three commands that the table holds no result for, and reports whether it did.
 // Root's "rm -rf -- PATH" drops PATH and everything under it. "mv -T -- FROM TO", or "mv -- FROM
 // TO" where TO is gone, moves FROM and everything under it to TO. "mv -f -- FROM TO" renames the
-// file FROM over TO, whose own entries go.
-// The caller holds the lock.
+// file FROM over TO, whose own entries go. The caller holds the lock.
 func (m *Machine) tree(name string, args []string) bool {
 	paths := slices.DeleteFunc(slices.Clone(args), func(a string) bool { return strings.HasPrefix(a, "-") })
 	switch {

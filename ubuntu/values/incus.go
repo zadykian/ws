@@ -15,8 +15,8 @@ import (
 
 // Incus is roles/incus's keys, which a host reads alone.
 type Incus struct {
-	// Slot is the host's slot, 0 to 15: the host advertises its /24, 10.99.H.0/24, to the tailnet,
-	// and each guest holds an address in it. A host with guests needs it. Nil is unset.
+	// Slot is the host's slot: the host advertises its /24 to the tailnet, and each guest holds an
+	// address in it. A host with guests needs it.
 	Slot *int `yaml:"WS_SLOT,omitempty"`
 	// PoolSource is the device that the ZFS pool takes whole: a partition, as
 	// /dev/disk/by-partuuid/ID, or a whole disk, as /dev/disk/by-id/ID. Empty, ws makes no pool, and
@@ -30,17 +30,17 @@ type Incus struct {
 	Guests []Guest `yaml:"WS_INCUS_GUESTS"`
 }
 
-// PrivateRanges are the IPv4 destinations that a guest never reaches: the private and shared
-// ranges, link-local, multicast and the limited broadcast. The egress ACL drops them, and the host's
-// global addresses outside them, as a cloud VM's public one, so that no guest reaches its services.
+// PrivateRanges are the IPv4 destinations that a guest never reaches. The egress ACL drops them,
+// and the host's global addresses outside them, as a cloud VM's public one, so that no guest
+// reaches the host's services.
 var PrivateRanges = []string{
 	"10.0.0.0/8", tailnet.Range.String(), "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4",
 	"255.255.255.255/32",
 }
 
-// PlatformAddresses are a provider's own addresses outside PrivateRanges, which the egress ACL drops
-// too: Azure's, which serves its agent and DNS. waagent lets root's packets alone reach it, but a
-// guest's forwarded packet never meets that rule.
+// PlatformAddresses are a provider's own addresses outside PrivateRanges, which the egress ACL
+// drops too: Azure's, which serves its agent and DNS. waagent lets root's packets alone reach it,
+// but a guest's forwarded packet never meets that rule.
 var PlatformAddresses = []string{"168.63.129.16/32"}
 
 // inPrivateRanges reports whether the whole of subnet lies in one of PrivateRanges.
@@ -60,7 +60,8 @@ func (i Incus) BridgeSubnet() string {
 	return netip.MustParsePrefix(i.BridgeAddress).Masked().String()
 }
 
-// Sources are the addresses that the guests may send from, each with its port, in the guests' order.
+// Sources are the addresses that the guests may send from, each with its port, in the guests'
+// order.
 func (i Incus) Sources() []Source {
 	var sources []Source
 	for _, g := range i.Guests {
@@ -89,8 +90,6 @@ func (i Incus) SlotText() string {
 // guest's subnet may overlap.
 func (Incus) SlotRange() string { return slot.Range.String() }
 
-// defaultIncus is what a host runs with where its file names none: a bridge at 10.100.0.1/24, and
-// public resolvers.
 func defaultIncus() Incus {
 	return Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
 }
@@ -114,7 +113,7 @@ func (i Incus) check() error {
 	}
 	bridge := parsed.Masked()
 	if !inPrivateRanges(bridge) {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s is outside the private ranges, which the guests' ACL drops: a guest would reach the host", i.BridgeAddress)
+		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s is outside the private ranges", i.BridgeAddress)
 	}
 	if bridge.Overlaps(slot.Range) {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the hosts' slots", i.BridgeAddress, slot.Range)
@@ -123,7 +122,7 @@ func (i Incus) check() error {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the cable's subnet", i.BridgeAddress, cablenet.Net)
 	}
 	if len(i.BridgeDNS) == 0 {
-		return errors.New("WS_INCUS_BRIDGE_DNS is empty: the guests need a resolver, as 9.9.9.9")
+		return errors.New("WS_INCUS_BRIDGE_DNS is empty: name a resolver, as 9.9.9.9")
 	}
 	seen := map[netip.Addr]bool{}
 	for _, s := range i.BridgeDNS {
@@ -136,17 +135,17 @@ func (i Incus) check() error {
 		}
 		seen[ip] = true
 		if IsPrivate(ip) {
-			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s, a private address: the egress ACL drops it, so no guest could resolve", s)
+			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds the private address %s, which the guests' egress ACL drops: name a public resolver", s)
 		}
 		if slices.Contains(PlatformAddresses, netip.PrefixFrom(ip, 32).String()) {
-			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds %s, a provider's address: the egress ACL drops it, so no guest could resolve", s)
+			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds the provider's address %s, which the guests' egress ACL drops: name another resolver", s)
 		}
 	}
 	if err := guestsCheck(i.Guests, parsed); err != nil {
 		return err
 	}
 	if i.Slot == nil && len(i.Guests) > 0 {
-		return errors.New("WS_SLOT is unset: a host with guests needs its slot, as 2, for the guests' addresses in 10.99.2.0/24")
+		return errors.New("WS_SLOT is unset, and a host with guests needs it: set it, as 2")
 	}
 	return nil
 }

@@ -34,7 +34,7 @@ func (c Cable) program() (string, error) {
 	}
 	program, err := look("networksetup")
 	if err != nil {
-		return "", fmt.Errorf("cannot find networksetup: put /usr/sbin, where macOS keeps it, on PATH")
+		return "", fmt.Errorf("cannot find networksetup: put /usr/sbin on PATH")
 	}
 	return program, nil
 }
@@ -71,9 +71,8 @@ func (c Cable) plan(ctx context.Context) (step.Plan, error) {
 		return step.Plan{}, nil
 	}
 	if router := uplinkRouter(string(info)); router != "" {
-		return step.Plan{}, fmt.Errorf("networksetup -getinfo %q shows Router: %s, so the service routes "+
-			"to another network: WS_CABLE_SERVICE in the server's values.yml must name the display's adapter's service",
-			service, router)
+		return step.Plan{}, fmt.Errorf("networksetup -getinfo %q shows Router: %s, another network's: set "+
+			"WS_CABLE_SERVICE in the server's values.yml to the display's adapter's service", service, router)
 	}
 	return step.Plan{Changes: []step.Change{setManual{c, resource.Command{
 		M: c.M, Root: true, Name: program, Args: []string{"-setmanual", service, cablenet.Mac().String(), cablenet.Mask()},

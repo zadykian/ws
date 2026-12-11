@@ -1,5 +1,4 @@
-# incus's part for the host: Zabbly's repository, its packages, the ID range, and the units of its
-# spec. Only a host runs guests, so the role has no mise.guest.toml.
+# incus's part for the host. Only a host runs guests, so the role has no mise.guest.toml.
 
 # Incus's LTS repository, as Zabbly's README gives it. mise takes the key only where its primary
 # fingerprint is this one, so that a changed key fails the run rather than being trusted unseen.

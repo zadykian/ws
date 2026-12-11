@@ -12,7 +12,6 @@ import (
 // BridgeName is the bridge that the guests' NICs join.
 const BridgeName = "incusbr0"
 
-// bridgeKind is incus network, whose edit takes the description and the config of a network.
 var bridgeKind = object.Kind{
 	Noun:   "network",
 	List:   []string{"network", "list"},
@@ -21,10 +20,10 @@ var bridgeKind = object.Kind{
 	Keys:   []string{"description", "config"},
 }
 
-// Bridge is the managed bridge incusbr0: NATed, with no IPv6, and its DHCP handing out the
-// resolvers of WS_INCUS_BRIDGE_DNS, not the host's. It holds no ACL of ws's: each guest's NIC holds
-// its own (BridgeACLsOff). A drop in the network's chain would end a packet that the NIC's ACL
-// allows. A name that another network holds is refused, as an edit would turn it into the guests'.
+// Bridge is the managed bridge of the guests, whose DHCP hands out the resolvers of
+// WS_INCUS_BRIDGE_DNS, not the host's. It holds no ACL of ws's: each guest's NIC holds its own
+// (BridgeACLsOff). A drop in the network's chain would end a packet that the NIC's ACL allows. A
+// name that another network holds is refused, as an edit would turn it into the guests'.
 func Bridge(m effect.Machine, v values.Incus) object.Object {
 	return object.Object{
 		M: m, Kind: bridgeKind, Name: BridgeName, Args: []string{"--type", "bridge"},
@@ -39,7 +38,7 @@ func Bridge(m effect.Machine, v values.Incus) object.Object {
 		},
 		Check: func(have map[string]any) error {
 			if have["managed"] != true || have["type"] != "bridge" {
-				return errors.New("is not a managed bridge: ws never turns another network into the guests'")
+				return errors.New("is no managed bridge: remove the network by hand")
 			}
 			return nil
 		},

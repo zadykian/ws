@@ -27,11 +27,11 @@ func KeyFile(getenv func(string) string) (string, error) {
 			continue
 		}
 		if !filepath.IsAbs(dir) {
-			return "", fmt.Errorf("%s is %s, not an absolute path: fnox's key file has no place", s.name, dir)
+			return "", fmt.Errorf("%s is %s, not an absolute path", s.name, dir)
 		}
 		return filepath.Join(dir, s.below), nil
 	}
-	return "", errors.New("HOME is not set: fnox's key file has no place")
+	return "", errors.New("HOME is not set")
 }
 
 // KeepStub appends the Nano's identity file, stub, to fnox's key file, where its stub line is not
@@ -77,7 +77,7 @@ func KeepStub(m effect.Machine, file, stub string) (bool, error) {
 	return true, nil
 }
 
-// makeDirs makes dir and each parent of it that is missing, 0700, from the top down.
+// makeDirs makes dir and each parent of it that is missing, 0700.
 func makeDirs(m effect.Machine, dir string) error {
 	var missing []string
 	for d := dir; ; d = filepath.Dir(d) {

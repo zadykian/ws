@@ -10,8 +10,11 @@
   "terminal": {
     "dock": "right",
     "font_family": "JetBrainsMono Nerd Font Mono",
+    // Gives the Alt keys in the terminal, at the cost of Option's special characters
     "option_as_meta": true,
+    // With it on, Zed types a venv's activation line into every new tab
     "detect_venv": "off",
+    // Shows the title that a program sets, such as lazygit's, as Zed's tab takes none
     "toolbar": { "breadcrumbs": true }
   },
   "base_keymap": "Zed",
@@ -27,6 +30,7 @@
     "make": true,
     "ansible": true,
     "html": true,
+    // Its latest release attaches a Compose server to every YAML file
     "docker-compose": false
   },
   "languages": {
@@ -43,6 +47,7 @@
       "docker-compose.*.yaml",
       "docker-compose.*.yml"
     ],
+    // A comment in a .json file, as in ws's, is no error
     "JSONC": ["*.json"]
   }
 }

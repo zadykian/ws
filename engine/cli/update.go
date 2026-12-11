@@ -42,16 +42,11 @@ func Update(p Env, root bool, s Setups) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "update",
 		Short: "update ws to a release, then run the setup of this system",
-		Long: "Downloads the latest release's ws for this system, or the one that --version names, " +
-			"checks it against the release's ws.sha256 and that it runs and prints the release, then " +
-			"renames it over " + update.File + ". A signal before the rename leaves the old ws. Then it " +
-			"runs the setup of that ws that this machine's side has, " + strings.Join(s.Names, " or ") +
-			none + ".\n\n" +
-			"The release of " + update.File + " counts, as the units run that file, whichever ws runs " +
-			"the update. Where that file is the release already, nothing is downloaded: only its setup " +
-			"runs. The latest release is refused where that file is a later release, and --version " +
-			"names the older one. A ws that is no release, such as a trial's build, or one that is " +
-			"missing or does not run, is older than any release, so that an update ends the trial.",
+		Long: "It brings " + update.File + ", whichever ws runs it, to the latest release or the one that " +
+			"--version names, and keeps a file of that release already. Without --version, it refuses a latest " +
+			"release older than the file, and counts a ws of no release, such as a trial's build, as older " +
+			"than any. Then it runs the setup of this machine's side, " +
+			strings.Join(s.Names, " or ") + none + ".",
 		Args: cobra.NoArgs,
 	}
 	version := c.Flags().String("version", "", "the release to install, X.Y.Z or X.Y.Z-rc.N, in place of the latest")
@@ -64,7 +59,7 @@ func Update(p Env, root bool, s Setups) *cobra.Command {
 			if root {
 				return errors.New("run it as root")
 			}
-			return errors.New("run it as your user, not root: it asks sudo for what needs root")
+			return errors.New("run it as your user, not root")
 		}
 		r, err := runUpdate(c, p, tag)
 		if err != nil {
@@ -86,8 +81,6 @@ func Update(p Env, root bool, s Setups) *cobra.Command {
 	return c
 }
 
-// releaseArg returns the tag that --version names: X.Y.Z or X.Y.Z-rc.N, with or without the v, or
-// empty where none is given.
 func releaseArg(version string) (string, error) {
 	if version == "" {
 		return "", nil
@@ -99,8 +92,8 @@ func releaseArg(version string) (string, error) {
 	return tag, nil
 }
 
-// runUpdate runs the update until it returns. A signal before the rename cancels it, and leaves
-// this ws unchanged. One after it changes nothing.
+// runUpdate returns the signal as its error where one cancels the update. Before the rename it
+// leaves this ws unchanged.
 func runUpdate(c *cobra.Command, p Env, tag string) (update.Result, error) {
 	ctx, stop := UntilSignal(c.Context())
 	defer stop()
@@ -116,8 +109,8 @@ func runUpdate(c *cobra.Command, p Env, tag string) (update.Result, error) {
 	return r, nil
 }
 
-// setupAfter replaces this process with ws ARGS of the ws that the update leaves, the file that the
-// units run.
+// setupAfter replaces this process with the setup of the ws that the update leaves, as the units
+// run that file.
 func setupAfter(p Env, r update.Result, args []string) error {
 	return p.Machine.Exec(r.File, args, nil)
 }

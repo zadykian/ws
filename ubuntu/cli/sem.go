@@ -20,16 +20,13 @@ func newSemCmd(p enginecli.Env, socket string) *cobra.Command {
 	return enginecli.Group("sem", "the host's semaphores, which bound the heaviest tasks of every guest and fork", semList(socket), semRun(p, socket))
 }
 
-// semRun returns ws ubuntu guest sem run.
 func semRun(p enginecli.Env, socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "run NAME -- CMD...",
-		Short: "run a command while it holds a slot of a semaphore of the host's WS_SEMAPHORES",
-		Long: "Waits in line for a slot of NAME, first come first served, then runs CMD here with ws's " +
-			"streams, and exits with CMD's code. The slot is held while ws runs, and freed as it exits, " +
-			"crashes or is killed. A name that WS_SEMAPHORES lacks exits " + strconv.Itoa(wire.ExitSoftware) + ", and a missing handle or a " +
-			"service that does not answer fails: CMD runs in neither case. A command that holds NAME " +
-			"and asks for it again waits on itself.",
+		Short: "run a command while it holds a slot of a semaphore of the host's WS_FORKS_SEMAPHORES",
+		Long: "It waits in line for a slot of NAME, first come first served, then runs CMD and exits with its " +
+			"code. A NAME that WS_FORKS_SEMAPHORES lacks exits " + strconv.Itoa(wire.ExitSoftware) + ", and CMD " +
+			"never runs. A command that holds NAME and asks for it again waits on itself.",
 		Args: func(c *cobra.Command, args []string) error {
 			if c.ArgsLenAtDash() != 1 || len(args) < 2 {
 				return errors.New("it takes NAME, then -- and the command")
@@ -56,12 +53,11 @@ func semRun(p enginecli.Env, socket string) *cobra.Command {
 	}
 }
 
-// semList returns ws ubuntu guest sem list.
 func semList(socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "list each semaphore of the host: its count, holders and waiters",
-		Long: "One line a semaphore of WS_SEMAPHORES, by name, under a header. The semaphores are the host's, " +
+		Long: "One line a semaphore of WS_FORKS_SEMAPHORES, by name, under a header. The semaphores are the host's, " +
 			"so the list names the holders and waiters of every guest and fork, each with how long it " +
 			"held or waited.",
 		Args: cobra.NoArgs,

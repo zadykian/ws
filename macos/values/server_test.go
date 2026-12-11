@@ -10,7 +10,7 @@ import (
 // loadNamed returns the values of the server called name, as a command for one server reads them.
 func loadNamed(m effect.Machine, name string) (Conf, error) { return ReadFleet(m, dirPath).Load(name) }
 
-const dirPath = "/h/.config/ws"
+const dirPath = "/h/.config/ws/servers"
 
 func TestServerPathIsBelowTheDirectory(t *testing.T) {
 	if got, want := ServerPath(dirPath, "box"), "/h/.config/ws/servers/box/values.yml"; got != want {
@@ -24,13 +24,13 @@ func TestLoadReadsTheServersFile(t *testing.T) {
 	m.Files[server] = []byte(Text(
 		"WS_TARGET", "cloud",
 		"WS_REMOTE", "r.example",
-		"WS_REMOTE_PORT", "22",
+		"WS_REMOTE_SSH_PORT", "22",
 	))
 	c, err := loadNamed(m, FirstServer)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Target != "cloud" || c.Remote != "r.example" || c.RemotePort != "22" {
+	if c.Target != "cloud" || c.Remote != "r.example" || c.RemoteSSHPort != "22" {
 		t.Errorf("Load = %+v", c)
 	}
 }
@@ -51,7 +51,7 @@ func TestLoadRefusesASlotThatAnotherServerHolds(t *testing.T) {
 	m.Files[server] = []byte(Text("WS_SLOT", "1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
 	_, err := loadNamed(m, "ws")
-	if want := server + ": WS_SLOT=1 is server lab's slot too"; err == nil || !strings.HasPrefix(err.Error(), want) {
+	if want := server + ": WS_SLOT=1 is server lab's too"; err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("err = %v, want %q first", err, want)
 	}
 }

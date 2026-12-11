@@ -10,7 +10,7 @@ import (
 )
 
 // goneService is a service whose two files go: its unit file and a script.
-const goneService = "[service.a]\nunit = \"a.service\"\nrun = \"stopped\"\nin_force = [\"show\"]\nloads = [\"load\"]\n" +
+const goneService = "[service.a]\nunit = \"a.service\"\nrun = \"stopped\"\nlive = [\"show\"]\nconfigured = [\"load\"]\n" +
 	"[[service.a.file]]\npath = \"/usr/local/lib/a/a.sh\"\nabsent = true\n" +
 	"[[service.a.file]]\npath = \"/etc/systemd/system/a.service\"\nabsent = true\n"
 

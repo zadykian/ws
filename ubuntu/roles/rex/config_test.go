@@ -51,7 +51,6 @@ func configPlan(t *testing.T, m *effecttest.Machine) ([]string, error) {
 	return got, err
 }
 
-// apply applies what the plan names.
 func applyConfig(t *testing.T, m *effecttest.Machine) error {
 	changes, err := rex.Config{M: m, User: account.User{Name: "root", Home: "/root"}}.Plan(t.Context())
 	if err != nil {

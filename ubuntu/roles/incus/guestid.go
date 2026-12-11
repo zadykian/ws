@@ -30,11 +30,11 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 			continue
 		}
 		if !valid {
-			return nil, fmt.Errorf("the guest %s holds %s %q, not a number from %d to %d: ws never changes it, so set it back by hand",
+			return nil, fmt.Errorf("the guest %s holds %s %q, not a number from %d to %d: set it back by hand",
 				inst.Name, handles.IDKey, text, handles.IDBase+1, handles.IDTop-1)
 		}
 		if other, ok := owner[id]; ok {
-			return nil, fmt.Errorf("the guests %s and %s both hold %s %d, so each would pass as the other on the host: set one back by hand",
+			return nil, fmt.Errorf("the guests %s and %s both hold %s %d: set one back by hand",
 				other, inst.Name, handles.IDKey, id)
 		}
 		owner[id], have[inst.Name] = inst.Name, id

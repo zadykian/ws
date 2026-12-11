@@ -1,9 +1,7 @@
 # shellcheck shell=sh
-# The cases of the client job write and read a conf, the directory that WS_VALUES
-# names, through these functions. A conf in /etc/ws is root's, and they write it through sudo. A
-# server's file is YAML, a KEY: value a line, and a case writes each value as the file holds it, in
-# quotes where YAML needs them. They source this file and never run it. A conf's layout lives here
-# alone: each server's keys are in CONF/servers/NAME/values.yml.
+# The client cases source this file, and write and read a conf through its functions. A server's
+# file is YAML, and a case writes each value as the file holds it, in quotes where YAML needs them.
+# A conf's layout lives here alone.
 
 # conf_server names the server whose file a conf holds for the functions. A case sets it to another
 # name, and sets it back, where it works on a second server.

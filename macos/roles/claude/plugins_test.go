@@ -13,8 +13,8 @@ import (
 // it runs, and with no CLAUDE_CONFIG_DIR.
 const inHome = `sh -c cd "$1" && shift && exec "$@" sh /Users/v env -u CLAUDE_CONFIG_DIR /opt/homebrew/bin/claude plugin `
 
-// Without claude, which the apps' run installs after ws's units, the unit has nothing to do and runs
-// nothing. The apps' run sets the plugins up.
+// Without claude, which the apps' run installs after ws's units, the unit has nothing to do and
+// runs nothing. The apps' run sets the plugins up.
 func TestPluginsWaitForClaude(t *testing.T) {
 	m := effecttest.NewMachine()
 	changes, err := claude.Plugins(m, "/Users/v").Plan(t.Context())

@@ -1,6 +1,5 @@
-# The line that sources each of ws's bash files, at the top of the account's file, which stays the
-# account's. Stock's guard of a shell that is not interactive returns first, and ~/.profile runs
-# ~/.bashrc before its end. The line uses `.`, not `source`, as sh reads ~/.profile too.
+# The line goes at the top: stock's guard of a shell that is not interactive returns first, and
+# ~/.profile runs ~/.bashrc before its end. It uses `.`, not `source`, as sh reads ~/.profile too.
 [file.shell-bashrc-line]
 path = "/root/.bashrc"
 owner = "root"
@@ -11,9 +10,9 @@ path = "/root/.profile"
 owner = "root"
 line = ". /etc/ws/profile"
 
-# The file that mise wrote from the shell's secret input, which otelcol's input took over. ours
-# stops the run at a file there by hand, so that its value is moved into the secrets first.
+# No input fills /etc/ws/env. require_mark stops the run at a file there by hand, so that its
+# value moves into the secrets first.
 [file.shell-env]
 path = "/etc/ws/env"
 absent = true
-ours = true
+require_mark = true

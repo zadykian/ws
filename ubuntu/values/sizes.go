@@ -24,7 +24,6 @@ func sizeBytes(size string) (int64, bool) {
 	return n << shift, true
 }
 
-// validSize reports whether size is a size of that form.
 func validSize(size string) bool {
 	_, ok := sizeBytes(size)
 	return ok

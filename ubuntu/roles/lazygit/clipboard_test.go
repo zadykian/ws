@@ -20,8 +20,7 @@ func command(t *testing.T, key, placeholder, text string) string {
 	return strings.ReplaceAll(v, placeholder, `"`+quoted+`"`)
 }
 
-// A copy goes to the terminal as OSC 52, whatever the text holds, and writes nothing else. A file
-// stands for the terminal.
+// A copy goes to the terminal as OSC 52, whatever the text holds, and writes nothing else.
 func TestACopyIsOSC52ToTheTerminal(t *testing.T) {
 	tty := filepath.Join(t.TempDir(), "tty")
 	text := "a \"b\" $c `d` \\e\nf"

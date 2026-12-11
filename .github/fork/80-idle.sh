@@ -1,7 +1,6 @@
 #!/bin/bash
 # The fork cases of the idle sweep, of start and stop, and of the host's ws in a fork. ci's forks
-# run with WS_FORKS idle and keep at a minute. A clean idle fork goes, one with work stops, and a
-# detached process keeps one up. A trap removes the forks and restores the values.
+# run with WS_FORKS idle and keep at a minute.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -19,7 +18,7 @@ trap 'drop i1 i2 i3 i4; restore || true; rm -rf "$tmp"' EXIT
 
 # made makes ci's fork of the label $1 for /root/guard, runs the rest there, and prints its name.
 # What the fork prints goes to the log, so a failed create shows why.
-made() { boot incus exec ci -- /usr/local/bin/fork --name "$1" --dir /root/guard -- "${@:2}" >&2 && labelled "$1"; }
+made() { boot incus exec ci -- /usr/local/bin/fork --label "$1" --dir /root/guard -- "${@:2}" >&2 && labelled "$1"; }
 # state prints the instance's state, RUNNING or STOPPED, or nothing where Incus holds none.
 state() { incus list "^$1\$" --format csv --columns s; }
 is() { [ "$(state "$1")" = "$2" ]; }

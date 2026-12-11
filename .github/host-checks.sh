@@ -1,12 +1,7 @@
 #!/bin/bash
-# The host job's cases on the host, as root on a runner that booted (.github/workflows/host.md).
-# They check the host's setup and its guest ci's on a booted machine. It runs twice, and the second
-# changes nothing. Fans stay off where the board is not theirs. ufw holds SSH, Tailscale's port and
-# Docker's rules for its resolver and the collector, sshd takes keys alone, and a container resolves
-# a name and sends OTLP. Incus holds its objects, on a pool on a loop device, and ci runs, set up by
-# the tree's build. Run as `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and
-# the tree in /opt/ws. A must case fails the job, and a try case, which waits on a service outside
-# the runner, warns alone (case-checks.sh). guest-checks.sh then runs in ci.
+# The host job's cases on the host, as root (.github/workflows/README.md#the-host-job). Its ws is
+# .tools/install-build's, in /usr/local/bin, and its tree is /opt/ws. A must case fails the job,
+# and a try case, which waits on a service outside the runner, warns alone (case-checks.sh).
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -22,7 +17,8 @@ export HOME=/root DEBIAN_FRONTEND=noninteractive
 
 # The image's Docker and its sources are not ws's: ws installs its own. The purge leaves docker0.
 # apt refuses one repository signed by two keys, and mise adds each with its own key. So the
-# image's sources of Docker and of the git-core PPA go.
+# image's sources of Docker and of the git-core PPA go. The image put plugins in Docker's directory
+# past dpkg, which would keep the directory on the purge and warn.
 rm -rf /usr/libexec/docker/cli-plugins
 apt-get purge -y docker-ce docker-ce-cli containerd.io
 rm -rf /etc/docker /var/lib/docker /var/lib/containerd
@@ -49,11 +45,12 @@ loop=$(losetup --find --show "$pool_file")
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
-# One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
-# guest's roles, Docker's and devtools' among them, so it takes most of the runner.
+# One guest, ci. It runs the guest's roles, Docker's and devtools' among them, so it takes most of
+# the runner.
+# WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a value read.
 install -d -m 700 /etc/ws/guests/ci
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
-    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_SEMAPHORES: {ci1: 1}' 'WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}' \
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
+    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' 'WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}' \
     'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB, docker: 8GiB}' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/ci/values.yml <<<---
 
@@ -115,7 +112,7 @@ must "the first setup leaves nothing to do" setup --plan
 must "the second setup runs" setup
 must "the second setup leaves nothing to do" setup --plan
 must "the verify's mise reads the units' names alone" bash -c \
-    "env WS_UNIT_READ=names mise -C /opt/ws/ubuntu/host bootstrap packages status --json | jq -e '.ws.packages | length > 0 and all(.installed_version | startswith(\"unread\"))' >/dev/null"
+    "env WS_UNIT_NAMES_ONLY=1 mise -C /opt/ws/ubuntu/host bootstrap packages status --json | jq -e '.ws.packages | length > 0 and all(.installed_version | startswith(\"unread\"))' >/dev/null"
 # A guest's plan sees mise's merge by mise's status alone. Days of 7 and a dropped choice in ci's
 # claude settings make it due, and the forced setup restores both (internal/claudecfg/README.md).
 # shellcheck disable=SC2016 # ci's sh expands the script's variables, not this one
@@ -132,7 +129,7 @@ must "no fans config" test ! -e /etc/ws/fans.json
 must "no fans driver" bash -c "! (dkms status 2>/dev/null | grep -q nct6687)"
 # Nor has it a TPM, so the TPM's lockout guard is off, and the first run said so.
 must "the runner has no TPM, so the lockout guard is off" bash -c \
-    "test ! -e /dev/tpmrm0 && grep -qF 'guard/tpm-lockout: off on this machine' '$log'"
+    "test ! -e /dev/tpmrm0 && grep -qF 'guard/sshagent-lockout: off on this machine' '$log'"
 
 must "apt reboots the host after an upgrade that asks for it" \
     bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
@@ -196,7 +193,7 @@ must "ufw lets the guests' DHCP in on the bridge" \
     bash -c "ufw show added | grep -qE 'allow in on incusbr0 .*port 67'"
 must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
 
-# The guest ci, which the runs made and set up by the build and the tree that they pushed.
+# The guest ci.
 must "the guest is launched and runs" bash -c "incus list ci --format csv -c s | grep -qx RUNNING"
 must "a crash in the guest leaves no core" incus exec ci -- bash -c "$(declare -f no_core); no_core"
 must "the guest's root volume holds its quota as refquota and refreservation" \
@@ -248,7 +245,7 @@ must "a token from ci or the host reaches SigNoz masked" "$(dirname "$0")/redact
 must "the host's journal keeps the collector's tokens out" "$(dirname "$0")/journal-checks.sh" otelcol-contrib.service
 must "the guest holds its own values, as the host pushed them" \
     bash -c "incus exec ci -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/ci/values.yml"
-# ci takes no WS_PRIVATE_NETWORK, so its copy holds no resolver of the VPN, and it writes neither
+# ci takes no WS_IKEWARD_VIA_HOST, so its copy holds no resolver of the VPN, and it writes neither
 # the resolver's file nor eth0's route for every other name.
 must "the guest holds no resolver of the VPN" bash -c \
     "! incus exec ci -- sh -c 'test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || test -e /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf'"
@@ -284,7 +281,7 @@ must "ci's agent keeps its key after the refusal" lists "$dir/ssh-agent.sock" "$
 must "ci's agent holds 64 MiB, no swap and 20 lines a burst" test "$(systemctl show -p MemoryMax,MemorySwapMax,LogRateLimitBurst \
     ws-ssh-agent@ci.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
 # ci reaches its agent by its device ssh-agent, as its id, and holds the .pub that the host pushed
-# (ubuntu/roles/incus/handles.md#the-link-to-the-agent).
+# (ubuntu/roles/incus/README.md#the-link-to-the-agent).
 ssh_agent_device() { incus config device get ci ssh-agent "$1"; }
 must "ci's device ssh-agent connects to its own directory as its id" bash -c "$(declare -f ssh_agent_device)
     [ \"\$(ssh_agent_device connect)\" = unix:$dir/ssh-agent.sock ] &&

@@ -13,19 +13,13 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// binary is where the role's binary unit puts ikeward, and where its services, the routing's and
-// strongSwan run it.
 const binary = ikewardinstall.Binary
 
-// exitChanged is what ikeward install --exit-code exits with where install would change anything,
-// and 0 where not.
+// exitChanged is ikeward install --exit-code's exit where install would change anything.
 const exitChanged = 4
 
-// Install runs ikeward install from the profile of the run's env, where its dry run says it would
-// change anything. A change is to install a package, write or remove a file, or take a step. So a
-// new version, a new value or a file of ikeward's edited by hand has it run again. So has an
-// install cut short, or a unit of ikeward's found stopped. In a run without the secrets, it says
-// so and plans nothing. InRun is ProfileFrom's set.
+// Install runs ikeward install from the profile of the run's env, where its dry run finds a change.
+// In a run without the secrets, it says so and plans nothing. InRun is ProfileFrom's set.
 type Install struct {
 	M       effect.Machine
 	Out     effect.Out
@@ -34,9 +28,8 @@ type Install struct {
 	InRun   bool
 }
 
-// Ready fails where the run gives the secrets but not both of the profile's files, which install
-// reads. A run without them leaves the VPN alone, so it passes. The error names the profile's
-// path and the variables, and holds no value.
+// Ready fails where the run gives the secrets but not both of the profile's files. A run without
+// the secrets passes. The error names the profile and the variables, and holds no value.
 func (i Install) Ready() error {
 	if i.Values.Profile == "" || !i.InRun || i.profile().present() {
 		return nil
@@ -49,13 +42,12 @@ func (i Install) profile() profile {
 	return profile{m: i.M, name: i.Values.Profile, files: i.Profile}
 }
 
-// args are install's arguments, from the profile's files and the remote network's values.
 func (i Install) args(p profile) []string {
 	return ikewardinstall.Args(p.base(), i.Values.DNS, i.Values.Domains, i.Values.Floors)
 }
 
-// run runs install with the flags, on the password. It returns install's exit code with its output,
-// and an error for any other failure, which shows ikeward's error: it holds no key and no password.
+// run runs install with the flags, the password on its input. It returns 0 or exitChanged with
+// install's output, and an error for any other exit. ikeward's error holds no key and no password.
 func (i Install) run(ctx context.Context, p profile, flags ...string) (int, string, error) {
 	out, err := i.M.RunInput(ctx, []byte(i.Profile.Password), binary,
 		append(i.args(p), append(flags, "--exit-code")...)...)
@@ -86,10 +78,10 @@ func (c installNow) Apply(ctx context.Context) error {
 	})
 }
 
-// Plan asks install what it would change, on the files of the run.
+// Plan plans install where its dry run finds a change.
 func (i Install) Plan(ctx context.Context) ([]resource.Change, error) {
 	if !i.InRun {
-		i.Out.Say("ikeward install: the run holds no secrets, so the VPN stays as it is")
+		i.Out.Say("ikeward install: the run holds no secrets, so the VPN stays unchanged")
 		return nil, nil
 	}
 	if err := i.Ready(); err != nil {

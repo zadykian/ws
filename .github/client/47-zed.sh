@@ -1,8 +1,6 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) installed Zed as mise's cask. It wrote Zed's
-# global_settings.json, macos/roles/zed/files's whole, and the seed settings.json where none was.
-# The next leaves that one byte for byte, with no change in its plan. devtools' /etc/paths.d/ws
-# puts the cask's zed on a login shell's PATH, where it names the app that it opens.
+# mise bootstrap writes Zed's seed settings.json only where none was, and leaves it after, with no
+# change in its plan.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
@@ -30,7 +28,8 @@ cmp -s "$dir/global_settings.json" macos/roles/zed/files/global_settings.json ||
         echo '::error::global_settings.json is not macos/roles/zed/files/global_settings.json'
         fail=1
     }
-tail -n +2 "$dir/global_settings.json" | jq -e . >/dev/null ||
+# Zed reads the file as JSONC: jq parses it once its comment lines, the header among them, are out.
+grep -v '^[[:space:]]*//' "$dir/global_settings.json" | jq -e . >/dev/null ||
     {
         echo '::error::global_settings.json does not parse'
         fail=1

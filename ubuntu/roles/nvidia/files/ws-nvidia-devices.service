@@ -1,11 +1,10 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# Incus gives a guest the NVIDIA device nodes that exist as it starts. At boot, udev's coldplug
-# loads the module and the driver's rules make the nodes. So this waits for udev's queue, then for
-# the nodes, up to a minute each. It never fails, so a missing card never keeps Incus down.
+# Incus gives a guest the NVIDIA device nodes that exist as it starts, and udev's coldplug at boot
+# loads the module that makes them. The wait never fails, so a missing card never keeps Incus down.
 [Unit]
 Description=Wait for NVIDIA's device nodes before Incus starts a guest
-Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/nvidia/README.md#the-device-nodes
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/nvidia/README.md#limits
 
 [Service]
 Type=oneshot

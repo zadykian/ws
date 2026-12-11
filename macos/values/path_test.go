@@ -2,10 +2,10 @@ package values
 
 import "testing"
 
-func TestDir(t *testing.T) {
-	for dir, want := range map[string]string{"": "/etc/ws", "/x/ws": "/x/ws", "ws": "/w/ws"} {
-		if got := Dir(func(k string) string { return map[string]string{"HOME": "/h", "WS_VALUES": dir}[k] }, "/w"); got != want {
-			t.Errorf("WS_VALUES=%q: Dir = %q, want %q", dir, got, want)
+func TestServersDir(t *testing.T) {
+	for dir, want := range map[string]string{"": "/etc/ws/servers", "/x/ws": "/x/ws", "ws": "/w/ws"} {
+		if got := ServersDir(func(k string) string { return map[string]string{"HOME": "/h", "WS_SERVERS": dir}[k] }, "/w"); got != want {
+			t.Errorf("WS_SERVERS=%q: ServersDir = %q, want %q", dir, got, want)
 		}
 	}
 }

@@ -107,7 +107,6 @@ func TestZedSettingsNameTheToolPathsUnderRootsHome(t *testing.T) {
 	}
 }
 
-// A link on the way is refused.
 func TestZedUnitsRefuseALink(t *testing.T) {
 	m, us := loadUnits(t, "")
 	m.Links["/root/.config/zed"] = "/srv/target"

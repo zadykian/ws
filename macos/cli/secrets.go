@@ -11,31 +11,25 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// newSecretsCmd returns ws macos secrets, the commands of the secrets repository.
 func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",
 		newSecretsInitCmd(p, server), newSecretsAddCmd(p, server))
 }
 
-// newSecretsInitCmd returns ws macos secrets init.
 func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "init",
 		Short: "set the secrets repository up with the Nano and a backup key",
-		Long: "It reads the repository from WS_SECRETS_REPO in /opt/ws/mise.toml, and clones it. It takes the age " +
-			"identity that the YubiKey Nano holds, or makes one, which asks for its PIN and a touch, and keeps its " +
-			"stub in fnox's key file. Where fnox.toml is missing, it makes a backup key, starts fnox.toml with both " +
-			"recipients, and prints the backup's secret line once. It declares each input of /opt/ws's server " +
-			"roles that fnox.toml lacks, empty. It lands the change by a pull request once its checks pass, and " +
-			"opens none where nothing changed. It stops where a pull request of an earlier run is still open. Run " +
-			"it again once /opt/ws holds a release that declares a new input.",
+		Long: "Have the YubiKey Nano at hand: making its age identity asks its PIN and a touch. Where " +
+			"fnox.toml is missing, it makes a backup key and prints its secret line once: keep that line safe. " +
+			"Run it again once a release of ws declares a new input, which it adds by a pull request.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid == 0 {
-				return errors.New("run it as yourself, not root: the Nano, fnox's key file and gh's login are yours")
+				return errors.New("run it as yourself, not root")
 			}
 			if *server != "" {
-				return errors.New("init takes no --server: the secrets repository serves every server")
+				return errors.New("init takes no --server")
 			}
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that init still removes its clone.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)

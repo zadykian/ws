@@ -13,8 +13,7 @@ import (
 )
 
 // installOptions make apt-get wait for dpkg's lock. They keep the configuration file a machine
-// already has where a package ships one, as Ansible's apt module did: a file ws wrote before the
-// package came stays.
+// already has where a package ships one, so that a file ws wrote before the package came stays.
 var installOptions = []string{"-o", "DPkg::Lock::Timeout=600",
 	"-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"}
 
@@ -23,8 +22,8 @@ const updateTries = 60
 
 // Packages installs system packages, without recommends. Group it after the keyrings and
 // .sources files that name their repositories. A new machine's apt timers hold apt's locks at
-// first. apt-get update has no option to wait, so it tries again for 10 minutes, and apt-get
-// install waits as long for dpkg's.
+// first. apt-get update has no option to wait, so it tries again, and apt-get install waits for
+// dpkg's lock.
 type Packages struct {
 	M     effect.Machine
 	Out   effect.Out

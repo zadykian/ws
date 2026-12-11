@@ -1,12 +1,8 @@
 #!/bin/bash
-# install.sh on macOS, as a Mac runs it through sudo. serve-releases serves this clone's build of
-# ws as a release, with its ws.sha256, as install-checks.sh serves its stubs. install.sh refuses a
-# ws that prints another version than its release, and Go stamps the tag of HEAD as ws version. So
-# the release is the one that the job's build prints, as on a tag. On a pull request it prints
-# none. The case then tags HEAD v0.2.0 in the clone for its build. At its end it puts the job's
-# build back, so that the cases after it run as before. ws is removed first, so that the run writes
-# it. The file must be root:wheel and 755, as root runs it. The last line
-# must name ws macos setup, and no download may stay.
+# install.sh on macOS through sudo, as a Mac runs it, from a release of this clone's build.
+# install.sh refuses a ws that prints another version than its release, and Go stamps HEAD's tag as
+# ws version. So on a pull request, whose build prints none, the case tags HEAD and builds again.
+# It puts the job's build back at its end, so that the cases after it run as before.
 
 set -eo pipefail
 

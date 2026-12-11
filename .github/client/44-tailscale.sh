@@ -1,8 +1,7 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) installed Tailscale's app as a mise cask. The runner has no
-# approved system extension and no login. So the unit state/tailscale is off there, by the fact
-# .VM, and the facts read no status. The app's command line gives no answer there. So ws must end
-# its run at the deadline. With none, the first run of ws unit held the job to its end.
+# The runner has no approved system extension and no login, so state/tailscale is off by the fact
+# .VM, and the app's command line gives no answer. So ws must end its run at the deadline: with
+# none, the first run of ws unit held the job to its end.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

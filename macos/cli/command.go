@@ -1,5 +1,4 @@
-// Package cli is the Mac's side of ws: its commands under ws macos, which its roles' units
-// and the user run.
+// Package cli holds ws macos, the Mac's commands, which its roles' units and the user run.
 package cli
 
 import (
@@ -8,12 +7,12 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 )
 
-// Command returns ws macos, the commands that a Mac's units and its user run.
+// Command returns ws macos.
 func Command(p enginecli.Env) *cobra.Command {
 	var server string
 	g := enginecli.Group("macos", "the commands for a Mac",
 		newValuesCmd(p, &server),
-		newServersCmd(p, &server), newRemoveCmd(p, &server), newCableCmd(p), newSSHCmd(p), newGitCmd(p), newRexCmd(),
+		newServersCmd(p, &server), newCableCmd(p), newSSHCmd(p), newGitCmd(p), newRexCmd(),
 		newClaudeCmd(p),
 		newSecretsCmd(p, &server), newIkewardCmd(p, &server), newTailscaleCmd(p), newSetupCmd(p, &server, liveSetup()))
 	g.PersistentFlags().StringVar(&server, "server", "", "the server to act on, which may be left out where there is one")

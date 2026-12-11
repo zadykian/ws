@@ -7,8 +7,8 @@
 unit = "ws-forks.service"
 enabled = true
 run = "running"
-in_force = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID ws-forks.service)/exe"]
-loads = ["readlink", "-f", "/usr/local/bin/ws"]
+live = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID ws-forks.service)/exe"]
+configured = ["readlink", "-f", "/usr/local/bin/ws"]
 after = "state/incus-guests"
 when = { side = "host" }
 
@@ -16,15 +16,15 @@ when = { side = "host" }
 path = "/etc/systemd/system/ws-forks.service"
 source = "files/ws-forks.service"
 
-# The service holds WS_FORKS, WS_SEMAPHORES and a listener for each guest of the list, which it
-# reads again here.
+# The service holds WS_FORKS, WS_FORKS_SEMAPHORES and a listener for each guest of the list, which
+# it reads again here.
 [state.fork-sync]
 after = "service/fork"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "forks", "reload"], check = ["{{ self }}", "ubuntu", "host", "forks", "reload", "--check"] }
 when = { side = "host" }
 
 # A stopped fork stays until WS_FORKS keep has passed, so a timer removes it daily, where its stop
-# found it clean. A change of either file restarts the timer once.
+# found it clean.
 [service.fork-prune]
 unit = "ws-forks-prune.timer"
 enabled = true

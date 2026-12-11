@@ -25,8 +25,7 @@ func settle(rs []resource.Resource) ([]string, error) {
 	return got, g.Apply(context.Background(), p)
 }
 
-// Each guest's socket is enabled and started; a gone guest's socket and proxy stop, and a
-// second run plans nothing.
+// A second run of Guests plans nothing.
 func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Dirs[socketsWants] = 0o755

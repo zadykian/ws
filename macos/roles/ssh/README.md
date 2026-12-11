@@ -1,148 +1,71 @@
 # ssh on the Mac
 
-`mise -C /opt/ws/macos bootstrap` sets up ssh's hosts on the Mac by [ssh's units](units.toml.tmpl): one host
-for each host, through the tailnet ([The Mac](../../README.md)), and one for its guests. The facts
-build the text from the servers' files and the app's status, and check it, before any unit runs
-([The facts](../../facts/README.md)). A refusal there stops the whole bootstrap, and changes nothing.
+The `ssh` role gives the Mac one ssh host for each server, through the tailnet where it answers, and
+one pattern for the server's guests. It logs in by seward's key, from the Secure Enclave, through
+seward's agent. A bootstrap checks the hosts' text as ssh reads it before any unit runs, and a
+refusal there stops the whole bootstrap and changes nothing.
 
-## seward
+## Use
 
-[`mise.macos.toml`](mise.macos.toml) pins seward 0.1.0, the Mac's ssh agent and keys' tool, by mise's
-`github:` backend. [`mise.macos.lock`](../../mise/mise.macos.lock) holds its release's URL and SHA-256 for
-macOS on arm64, and the bootstrap runs locked, so mise refuses a seward that the lock lacks.
-mise installs it for the tree alone, on no shell's `PATH`, so `state.seward` copies it to
-`/usr/local/bin/seward`, which `/etc/paths` puts on every shell's. Each copy goes in under a
-temporary name first, and one there that differs is replaced. Where mise has no seward, that
-unit alone fails. To move seward on, change the pin, lock it again and change `WS_SEWARD_VERSION`
-in the service below. A test holds the two versions equal.
+### seward
 
-### The agent
+seward is the Mac's ssh agent and keys' tool. To move it on, change its pin in
+[`mise.macos.toml`](mise.macos.toml), lock it again, and change `WS_SEWARD_VERSION` in the service
+there, which a test holds equal. The new version changes the agent's plist, so mise restarts the
+agent.
 
-`[bootstrap.services.seward]` runs `/usr/local/bin/seward agent` as mise's user service: a
-LaunchAgent, `~/Library/LaunchAgents/dev.mise.seward.plist`, loaded in the user's login session.
-`requires_tools` starts it after ws's units, which copy seward. The agent answers on
-`~/.ssh/seward.sock` and logs to the unified log: `log stream --predicate 'subsystem == "seward"'`
-reads it. Setup needs the user logged in at the console, as `launchctl bootstrap gui/UID` loads
-the agent into that session alone.
-
-mise restarts a user service where its plist changed or its job stopped, and renders no template
-there. So the service's `environment` holds `WS_SEWARD_VERSION`, which a new pin changes: the
-plist differs, and the run that sees the new pin restarts the agent. With an agent started by hand
-on the socket, the service's own exits 1, and the default `restart` starts another every 10 s:
-stop the one by hand first.
+The agent runs as mise's user service, in the user's login session. Setup needs the user logged in
+at the console. To read its log, run `log stream --predicate 'subsystem == "seward"'`.
 
 ### The keys
 
-`state.ssh-auth-key` and `state.ssh-sign-key` run `/usr/local/bin/seward keygen ws-auth` and
-`ws-sign` as the user, after `state.seward`. They run in the user's own session and never as root,
-as a key that root's session made fails to sign in the user's. Each makes `~/.ssh/NAME` and `NAME.pub`.
-`creates` names both files, so a lost `.pub` comes back, as keygen writes it again from the key.
-With the `.pub` alone, keygen exits 1 and the unit fails: run `seward remove NAME`.
+Setup makes two keys by seward, `ws-auth` for the logins and `ws-sign` for git. It makes them in
+the user's own session, as a key that root's session made fails to sign in the user's. On a real
+Mac the keys live in the Secure Enclave, and a Mac with none fails there. A virtual machine holds
+them as files.
 
-On a real Mac the keys are in the Secure Enclave, and a Mac with none fails the unit. The fact `.VM`
-([The facts](../../facts/README.md)) is true on a virtual machine, which has no Secure Enclave, and
-both units add `--store file` there: its keys are files, as CI's runner holds them.
+Where a `.pub` is left alone, run `seward remove NAME`, and the next run makes the key again.
 
-## The keys' commands
+### The keys' commands
 
-`ws macos ssh keygen NAME`, `list` and `remove NAME` hand the call to `/usr/local/bin/seward`, which
-owns the keys in `~/.ssh` ([seward](#seward)). Each replaces ws with seward, so its lines, its
-terminal and its exit status are seward's. Each refuses root, as the keys and the agent are the
-user's. Where seward cannot start, as before setup copies it, the command exits 1 and names setup.
-ws checks NAME by [the rule of a key's name](../../../internal/sshkey/sshkey.go) first: a bad name
-exits 2 and runs nothing.
+`ws macos ssh keygen NAME`, `list` and `remove NAME` hand the call to seward, so their output and
+exit status are seward's. Each refuses root, as the keys and the agent are the user's.
 
-- `keygen` makes `~/.ssh/NAME` and `NAME.pub`. `--store enclave|file` goes to seward as given: seward
-  owns its values and its default, `enclave`, which keeps the key in the Secure Enclave and fails
-  where the Mac has none. `file` keeps it in the file, as on a virtual machine.
-- `list` prints a line for each key: `NAME`, `TYPE`, `FINGERPRINT` and `STORE`, tab-separated.
-- `remove` asks on the terminal before it deletes the key and its `.pub`. `--yes` skips the
-  question, which a run with no terminal must pass.
+### ssh's hosts
 
-## The units
+1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's fallback
+   alone, and a run after the login its tailnet address
+   ([The node](../tailscale/README.md#the-node)).
+2. At the first login, compare ws's host key with the one that
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints on ws's console.
+3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
+   it. Only the fallback `NAME.local` and a direct way need it.
+4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name, as remove clears the host's line
+   alone.
 
-- `state.seward` copies seward to `/usr/local/bin/seward`, root:wheel and 755. The check runs as
-  the user, so a bootstrap that changes nothing asks for no password.
-- `state.ssh-auth-key` and `state.ssh-sign-key` make `~/.ssh/ws-auth` and `ws-sign` by seward
-  ([The keys](#the-keys)).
-- `services.seward` runs seward's agent as mise's own user service, no unit of ws's
-  ([The agent](#the-agent)).
-- `file.ssh-config` writes `/etc/ws/ssh_config`, root's and 644, from the facts' text. ssh reads
-  the new file alone once more before it goes in.
-- `state.ssh-dir` makes `~/.ssh`, the user's and 0700, where missing, as ssh makes it. One that
-  is there loses the write bits of its group and of others, before the keys' units run. seward
-  makes no key in a directory that another user may write to.
-- `file.ssh-include` puts `Include /etc/ws/ssh_config` first in `~/.ssh/config`, the user's and 600.
+A host's fallback is `NAME.local` for a machine on the LAN, and a cloud VM's `WS_REMOTE` at
+`WS_REMOTE_SSH_PORT`. A guest goes through its host, so a new guest or a fork needs no step on the
+Mac.
 
-## ssh's hosts
+## Limits
 
-`/etc/ws/ssh_config` holds a host for each server of `servers/`, named as the server is, and a
-pattern `*.NAME` for its guests. Per host the file has three blocks:
+- ws's Include goes first in `~/.ssh/config`, as ssh keeps the first value it reads for each key.
+  Where the line sits below other settings, or `~/.ssh/config` is a link that lacks it, the unit
+  stops: put the line at the top of the file.
+- The bootstrap stops where a `Host` or `Match` of `~/.ssh/config`'s own names a server, as its
+  `IdentityFile` would add a key to ws's: remove it.
+- ssh offers ws one key alone, `ws-auth`, as a key made for another use would go to GitHub unasked.
+  Until the agent runs, `ssh NAME` finds no key.
+- ws's file carries the patterns of every `IgnoreUnknown` in `~/.ssh/config`, as ssh keeps the first
+  it reads. Run the bootstrap again after a change to those. ws reads no file that
+  `~/.ssh/config` includes.
+- seward makes no key in a `~/.ssh` that another user may write to, so the unit takes those write
+  bits away.
+- A name `local` is no server's, as its pattern would take each `NAME.local`.
+- A session ends after 120 s without word from the server.
 
-- `Match originalhost NAME exec "nc -z -G 1 ADDRESS 22"` sets `HostName ADDRESS` where the host's
-  port 22 answers at its tailnet address within a second. ssh keeps the first value of a setting,
-  so this block comes first. The facts read ADDRESS from the app's `status --json`
-  ([Tailscale](../tailscale/README.md#the-hosts-nodes)). They write no such block where it lists
-  no node of the host, as on a Mac with no login or in CI.
-- `Host NAME` sets the fallback: `NAME.local` on port 22 for a machine on the LAN, which the host
-  announces by mDNS, and a cloud VM's `WS_REMOTE` at `WS_REMOTE_PORT`. It logs in as root with the
-  key below, and checks the host key under its name (`HostKeyAlias`).
-- `Host *.NAME` reaches a guest through its host: `ProxyJump NAME`, as root, with the same key.
-  The host resolves `GUEST.NAME` in its own `/etc/hosts`, so a new guest or a fork needs no step on
-  the Mac. Its first login asks to trust its key, filed
-  under `GUEST.NAME` as typed, as ssh gives `HostKeyAlias` no tokens. A name that a new machine
-  reuses needs `ssh-keygen -R GUEST.NAME`, as `ws macos remove` clears the host's line alone.
+## See also
 
-A server whose `values.yml` fails to load stops the bootstrap. A session ends after 120 s without
-word from the server. The tailnet's address needs the Mac's login. The second `ws macos setup`
-follows it ([The runbook](../../runbook.md#tailscale)): the first run writes the fallback alone,
-and a run after the login writes the address, with one sudo each. The text so follows the
-tailnet: where the app is off or the host's node is gone, the next run writes the fallback again.
-A name `local` is no server's, as a pattern `*.local` would take each `NAME.local`.
-
-ssh offers ws one key alone (`IdentitiesOnly`): seward's `~/.ssh/ws-auth.pub`, through its agent,
-`IdentityAgent ~/.ssh/seward.sock`. ssh asks the agent for the key that the `.pub` names, so no
-private key is read. No value names the key, and the facts read none: `state.ssh-auth-key` makes
-it ([The keys](#the-keys)), and the file goes in after that unit. ws picks no other key, as a key
-made for another use would go to GitHub unasked. Until the agent runs, `ssh NAME` finds no key.
-
-The Include goes first in `~/.ssh/config`, as ssh keeps the first value it reads for each key. So
-neither the file's own settings nor those of other files override ws's. Where the line is missing,
-the unit adds it at the top and keeps the old file as `~/.ssh/config.TIME~`. Where the line sits
-below other settings, the unit stops and leaves the file alone. The line also counts in quotes, or
-as the first of several paths. Where `~/.ssh/config` is a link that lacks the line, as a dotfiles
-manager makes it, the unit stops: add the line to the file it points to. A `~/.ssh/config.d/ws`
-and its `Include` stay as they are. The bootstrap stops where a `Host` or `Match` of
-`~/.ssh/config`'s own names a server, whose settings would come after those of
-`/etc/ws/ssh_config`: remove it, as its `IdentityFile` would add a key to ws's.
-
-ssh keeps the first `IgnoreUnknown` it reads too. `/etc/ws/ssh_config` gives one for `UseKeychain`,
-which only Apple's ssh knows and a user's file may set. So it carries that, and the patterns of
-every `IgnoreUnknown` in `~/.ssh/config`. Run the bootstrap again after a change to those. A
-pattern in a file that `~/.ssh/config` includes must be in `~/.ssh/config` too, as ws reads no
-other file.
-
-The facts have `ssh -G`, for each host and a guest of it, read the new text alone. Then they read
-it first, `~/.ssh/config` next, without its own Include of the old file, and the system's file
-last. Where ssh refuses either, or reads a host at another address, port or user than its blocks
-set, or a guest through another jump, the bootstrap stops. `ssh -G` runs the Match's `nc`, so it
-reads the host at the address that answers now. The system's file goes through an Include there,
-so its relative Includes resolve under `~/.ssh`. Each block ends at `ServerAliveInterval`: ssh
-runs no command of the Mac's as it connects.
-
-Through the forward, ws takes logins from the internet: by key alone, as everywhere, with fail2ban
-banning the address of the network the Mac is on after 5 failed ones. Over the tailnet, ws sees
-the Mac as its tailnet address. Failed logins over it ban that address, which shuts `ssh ws` out for
-an hour. `ssh -o HostName=ADDRESS -o Port=PORT ws` comes from another address, and from there
-`fail2ban-client set sshd unbanip ADDRESS` lifts the ban.
-
-A guest holds no filter, so the Mac's firewall alone keeps ws from opening a connection to the Mac
-over the cable, the LAN or the tailnet ([The firewall](../firewall/README.md)).
-
-The first login asks whether to trust ws's host key: compare its fingerprint with the one
-`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints on ws's console. On the cable and the LAN,
-macOS asks once whether Rex, Zed or another app may find devices on the local
-network: allow it. Only the fallback `NAME.local` and a direct way need it. ssh run from Terminal
-needs no such grant, and neither does a host at its tailnet address, which Tailscale's utun carries
-and which is no local network. macOS lets daemons that run as root reach one anyway (Apple's
-TN3179).
+- [git on the Mac](../git/README.md): the signing key.
+- [Tailscale on the Mac](../tailscale/README.md): the hosts' nodes.
+- [The firewall](../firewall/README.md): no server opens a connection to the Mac.

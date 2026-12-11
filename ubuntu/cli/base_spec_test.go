@@ -23,9 +23,9 @@ import (
 
 const (
 	swappinessFile = "/etc/sysctl.d/99-swappiness.conf"
-	// inForce and loads are the commands of service/base-sysctl's drift, as the fake keys them.
-	inForce = "cat /proc/sys/vm/swappiness"
-	loads   = `awk -F  *= * $1 == "vm.swappiness" { print $2 } ` + swappinessFile
+	// live and configured are the commands of service/base-sysctl's drift, as the fake keys them.
+	live       = "cat /proc/sys/vm/swappiness"
+	configured = `awk -F  *= * $1 == "vm.swappiness" { print $2 } ` + swappinessFile
 )
 
 // baseUnits loads the specs of side for its default values on m and u, and returns their units in
@@ -88,9 +88,9 @@ func TestBaseSwapTakesTheValuesSize(t *testing.T) {
 	}
 	spec := template.Must(template.New("units.toml.tmpl").Parse(string(text)))
 	for yml, want := range map[string]string{
-		"WS_BASE_SWAP_SIZE_MB: 64\n": "swap = { size_mib = 64, hint = ",
-		"WS_BASE_SWAP_SIZE_MB: 0\n":  "swap = { size_mib = 0, hint = ",
-		"":                           "swap = { hint = ",
+		"WS_BASE_SWAP_SIZE_MIB: 64\n": "swap = { size_mib = 64, hint = ",
+		"WS_BASE_SWAP_SIZE_MIB: 0\n":  "swap = { size_mib = 0, hint = ",
+		"":                            "swap = { hint = ",
 	} {
 		v, err := values.Parse([]byte(yml))
 		if err != nil {
@@ -114,8 +114,8 @@ func TestBaseSysctlRestartsOnDrift(t *testing.T) {
 		m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{
 			"systemd-sysctl.service": {Active: true},
 		}}
-		m.Results[inForce] = effecttest.Result{Out: []byte(tc.now)}
-		m.Results[loads] = effecttest.Result{Out: []byte("10\n")}
+		m.Results[live] = effecttest.Result{Out: []byte(tc.now)}
+		m.Results[configured] = effecttest.Result{Out: []byte("10\n")}
 		units, _ := baseUnits(t, "host", m, u)
 		applyUnit(t, units, "file/base-swappiness")
 		applyUnit(t, units, "service/base-sysctl")

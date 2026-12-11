@@ -1,5 +1,5 @@
-# git's lines for every guest: git, and ssh-keygen, which signs commits by the host's agent. The
-# security role's sshd brings it too. Then the role's units. gh comes from devtools.
+# openssh-client gives ssh-keygen, which signs commits by the host's agent. The security role's
+# sshd brings it too.
 [bootstrap.packages]
 "apt:git" = "latest"
 "apt:openssh-client" = "latest"
@@ -11,4 +11,4 @@
 "ws:file/git-tokens-gone" = "in-sync"
 "ws:guard/git-check" = "in-sync"
 "ws:state/git-clones" = "in-sync"
-"ws:state/git-tokens" = "in-sync"
+"ws:state/git-routes" = "in-sync"

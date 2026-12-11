@@ -1,7 +1,7 @@
 # ws's zsh settings, and the hook that turns off, at each prompt, the modes that a dropped ssh
-# leaves on (macos/roles/zsh/README.md). The file is root's and readable by all, replaced whole,
-# and starts with ws's mark, so that ours refuses a file there that ws did not write.
+# leaves on (README.md). The file starts with ws's mark, so that require_mark refuses a file there
+# that ws did not write.
 [file.zsh-rc]
 path = "/etc/ws/zshrc"
 source = "files/zshrc"
-ours = true
+require_mark = true

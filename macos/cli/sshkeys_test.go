@@ -13,7 +13,6 @@ type failingExec struct{ *effecttest.Machine }
 
 func (failingExec) Exec(string, []string, []string) error { return errors.New("not found") }
 
-// execs returns the exec calls of m.
 func execs(m *effecttest.Machine) []string {
 	var got []string
 	for _, call := range m.Calls {

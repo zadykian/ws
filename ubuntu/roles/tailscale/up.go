@@ -20,7 +20,7 @@ const (
 	keyParams = "?ephemeral=false&preauthorized=true"
 )
 
-// runDir is where the key's file goes for one run: in /run, where only root may enter.
+// runDir is root's alone.
 const runDir = "/run/ws-tailscale"
 
 // keyFile is the key's file, which `tailscale up --auth-key=file:` reads.
@@ -58,7 +58,7 @@ func (u Up) check() error {
 // Plan reads the node. It returns one change where the node is not joined or holds other settings.
 func (u Up) Plan(ctx context.Context) ([]resource.Change, error) {
 	if u.AuthKey == "" {
-		u.Out.Say("tailscale up: the run holds no auth key, so the node stays as it is")
+		u.Out.Say("tailscale up: the run holds no auth key, so the node stays unchanged")
 		return nil, nil
 	}
 	if err := u.check(); err != nil {

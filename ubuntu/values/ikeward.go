@@ -8,19 +8,16 @@ import (
 	"unicode"
 )
 
-// check refuses the values the ikeward role cannot use, where a profile is set. The profile's path
-// names the files that install writes. The role's units quote it in TOML's double quotes, so check
-// refuses a quote, a backslash and a control character, which would end the string or break it.
-// ikeward install refuses to run without the resolver and a domain, and its error names its flags,
-// not these keys. A floor must be an IPv4 range. Without a profile, nothing is checked, as the
-// role is off.
+// check refuses, where a profile is set, the values the ikeward role cannot use. The role's units
+// quote the profile's path in TOML's double quotes, which a quote, a backslash or a control
+// character would end or break. ikeward install refuses to run without the resolver and a domain,
+// but its error names its flags, not these keys.
 func (v Ikeward) check() error {
 	if v.Profile == "" {
 		return nil
 	}
 	if strings.ContainsFunc(v.Profile, func(r rune) bool { return r == '"' || r == '\\' || unicode.IsControl(r) }) {
-		return fmt.Errorf("WS_IKEWARD_PROFILE %q holds a quote, a backslash or a control character, "+
-			"which no profile's path takes", v.Profile)
+		return fmt.Errorf("WS_IKEWARD_PROFILE %q holds a quote, a backslash or a control character", v.Profile)
 	}
 	if !path.IsAbs(v.Profile) {
 		return fmt.Errorf("WS_IKEWARD_PROFILE is %s, which is not an absolute path", v.Profile)

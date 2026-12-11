@@ -16,7 +16,7 @@ func clashes(c Conf, others []Sibling) []Error {
 		errs = append(errs, ikewardClashes(c, o)...)
 		if c.CableService != "" && o.Conf.CableService != "" {
 			errs = append(errs, Error{Msg: fmt.Sprintf(
-				"WS_CABLE_SERVICE names a cable, as server %s's does: the cable reaches one server", o.Name)})
+				"WS_CABLE_SERVICE is server %s's too: set it for one server alone", o.Name)})
 		}
 	}
 	return errs
@@ -28,18 +28,18 @@ func slotClashes(c Conf, o Sibling) []Error {
 	if c.HostSlot() != o.Conf.HostSlot() {
 		return nil
 	}
-	return []Error{{Msg: fmt.Sprintf("WS_SLOT=%d is server %s's slot too: each server takes its own",
+	return []Error{{Msg: fmt.Sprintf("WS_SLOT=%d is server %s's too: give each server its own",
 		c.HostSlot(), o.Name)}}
 }
 
 // portClashes returns a refusal where c's router port is o's too, behind the same WS_REMOTE,
 // whatever its case: a name on the internet has none.
 func portClashes(c Conf, o Sibling) []Error {
-	if c.Remote == "" || c.RemotePort == "" || !strings.EqualFold(c.Remote, o.Conf.Remote) ||
-		c.RemotePort != o.Conf.RemotePort {
+	if c.Remote == "" || c.RemoteSSHPort == "" || !strings.EqualFold(c.Remote, o.Conf.Remote) ||
+		c.RemoteSSHPort != o.Conf.RemoteSSHPort {
 		return nil
 	}
 	return []Error{{Msg: fmt.Sprintf(
-		"WS_REMOTE_PORT=%s is server %s's too, behind WS_REMOTE %s: the router forwards a port to one server",
-		c.RemotePort, o.Name, c.Remote)}}
+		"WS_REMOTE_SSH_PORT=%s is server %s's too, behind WS_REMOTE %s: give each server its own",
+		c.RemoteSSHPort, o.Name, c.Remote)}}
 }

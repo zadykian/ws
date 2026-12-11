@@ -35,7 +35,6 @@ func removeDevice(instance string, id int) string {
 	return fmt.Sprintf("run incus config device remove %s fork-%d", instance, id-handles.IDBase)
 }
 
-// devicesOf returns the device calls, in order.
 func devicesOf(calls []string) []string {
 	var out []string
 	for _, c := range calls {

@@ -42,7 +42,7 @@ func TestParseHostChecksTheSectionsItHolds(t *testing.T) {
 	for in, want := range map[string]string{
 		"WS_BASE_SWAPPINESS: 400\n":               "WS_BASE_SWAPPINESS is 400",
 		"WS_DOCKER_BUILD_CACHE_KEEP_DAYS: -1\n":   "WS_DOCKER_BUILD_CACHE_KEEP_DAYS is -1",
-		"WS_CABLE_PORT: a/b\n":                    "WS_CABLE_PORT",
+		"WS_CABLE_INTERFACE: a/b\n":               "WS_CABLE_INTERFACE",
 		"WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE: x": "WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE",
 	} {
 		if _, err := ParseHost([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {
@@ -54,25 +54,25 @@ func TestParseHostChecksTheSectionsItHolds(t *testing.T) {
 // madeUpPrint is a fingerprint of no real key, of the form that ssh-keygen -l prints.
 const madeUpPrint = "SHA256:fiFJzFdXdvmJqqdl3S+P5K5/DWDLMZy5Ef6q1NqQyDw"
 
-// WS_SECURITY_MAC_KEY is the Mac key's fingerprint, as ssh-keygen -l prints it. Empty, it passes
-// here, and the host's lockout guard refuses it.
+// WS_SECURITY_MAC_KEY_FINGERPRINT is the Mac key's fingerprint, as ssh-keygen -l prints it. Empty,
+// it passes here, and the host's lockout guard refuses it.
 func TestParseHostTakesTheMacKeysFingerprint(t *testing.T) {
-	h, err := ParseHost([]byte("WS_SECURITY_MAC_KEY: " + madeUpPrint + "\n"))
-	if err != nil || h.Security.MacKey != madeUpPrint {
-		t.Errorf("ParseHost = %q, %v, want %s", h.Security.MacKey, err, madeUpPrint)
+	h, err := ParseHost([]byte("WS_SECURITY_MAC_KEY_FINGERPRINT: " + madeUpPrint + "\n"))
+	if err != nil || h.Security.MacKeyFingerprint != madeUpPrint {
+		t.Errorf("ParseHost = %q, %v, want %s", h.Security.MacKeyFingerprint, err, madeUpPrint)
 	}
-	if h, err := ParseHost(nil); err != nil || h.Security.MacKey != "" {
-		t.Errorf("ParseHost(nil) = %q, %v, want it empty", h.Security.MacKey, err)
+	if h, err := ParseHost(nil); err != nil || h.Security.MacKeyFingerprint != "" {
+		t.Errorf("ParseHost(nil) = %q, %v, want it empty", h.Security.MacKeyFingerprint, err)
 	}
 	for _, value := range []string{
 		"MD5:16:27:ac:a5:76:28:2d:36:63:1b:56:4d:eb:df:a6:48", madeUpPrint[:len(madeUpPrint)-1], madeUpPrint + "=",
 		"ssh-ed25519 AAAA", strings.ToLower(madeUpPrint),
 	} {
-		if _, err := ParseHost([]byte("WS_SECURITY_MAC_KEY: '" + value + "'\n")); err == nil || !strings.Contains(err.Error(), "WS_SECURITY_MAC_KEY") {
+		if _, err := ParseHost([]byte("WS_SECURITY_MAC_KEY_FINGERPRINT: '" + value + "'\n")); err == nil || !strings.Contains(err.Error(), "WS_SECURITY_MAC_KEY_FINGERPRINT") {
 			t.Errorf("ParseHost of %q = %v, want it refused", value, err)
 		}
 	}
-	if _, err := Parse([]byte("WS_SECURITY_MAC_KEY: " + madeUpPrint + "\n")); err == nil {
-		t.Error("a guest's file takes WS_SECURITY_MAC_KEY, want it refused as the host's own")
+	if _, err := Parse([]byte("WS_SECURITY_MAC_KEY_FINGERPRINT: " + madeUpPrint + "\n")); err == nil {
+		t.Error("a guest's file takes WS_SECURITY_MAC_KEY_FINGERPRINT, want it refused as the host's own")
 	}
 }

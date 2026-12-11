@@ -18,7 +18,7 @@ func clearOf(routes string) (route.Clear, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	m.Results[ipRoutes] = effecttest.Result{Out: []byte(routes)}
 	return route.Clear{M: m, Pool: netip.MustParsePrefix("10.1.0.0/16"), Net: netip.MustParsePrefix("172.17.0.1/16"),
-		Dev: "docker0", Hint: "Move the pool."}, m
+		Interface: "docker0", Hint: "Move the pool."}, m
 }
 
 func TestClearRefusesAnOverlap(t *testing.T) {
@@ -59,7 +59,7 @@ func TestClearFailsWithoutTheRoutes(t *testing.T) {
 
 // addr is the check that docker0 holds 172.17.0.1/16, where docker0 holds the addresses held.
 func addr(held ...string) route.Addr {
-	return route.Addr{Iface: "docker0", Want: netip.MustParsePrefix("172.17.0.1/16"), Hint: "Reboot.",
+	return route.Addr{Interface: "docker0", Want: netip.MustParsePrefix("172.17.0.1/16"), Hint: "Reboot.",
 		Held: func(iface string) ([]netip.Prefix, error) {
 			if iface != "docker0" {
 				return nil, errors.New("another interface")

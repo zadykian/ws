@@ -2,10 +2,10 @@ package daemon
 
 import "github.com/zadykian/ws/ubuntu/roles/fork/wire"
 
-// semRunOp is sem.run: a slot of a semaphore, held while the caller's connection is open. The lease
-// is the connection, so a client's exit, crash or kill frees the slot, as does the service's stop.
-// The dispatcher reads the connection, and a read that returns ends the call. It reads no tree, so
-// a slow Incus holds up no slot.
+// semRunOp is sem.run: a slot of a semaphore, held while the caller's connection is open. The
+// lease is the connection, so a client's exit, crash or kill frees the slot, as does the service's
+// stop. The dispatcher reads the connection, and a read that returns ends the call. It reads no
+// tree, so a slow Incus holds up no slot.
 func semRunOp() Operation {
 	op := Handle(wire.OpSemRun, OnNone, nil, func(c *Call, args wire.SemRunRequest) (any, error) {
 		lease, err := c.Svc.sems.Enter(args.Name, c.Caller.label())

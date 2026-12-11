@@ -48,8 +48,6 @@ func write(t *testing.T, u kind.Unit) error {
 	return err
 }
 
-// Root owns the file, and a second write changes nothing. A config of root's own stays
-// beside the new one.
 func TestLazygitConfigIsRootsAndKeepsACopy(t *testing.T) {
 	m, u, config := configUnit(t)
 	m.Dirs[home+"/.config"], m.Owners[home+"/.config"] = 0o755, [2]int{}
@@ -90,7 +88,6 @@ func TestLazygitConfigMakesItsDirectory(t *testing.T) {
 	}
 }
 
-// A link on the way is refused.
 func TestLazygitConfigRefusesALink(t *testing.T) {
 	m, u, _ := configUnit(t)
 	m.Links[home+"/.config"] = "/srv/target"

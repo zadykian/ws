@@ -67,8 +67,8 @@ func (s *Service) hostSum(ctx context.Context) (string, error) {
 	return sum, nil
 }
 
-// pushBinary pushes the host's ws into the fork where the fork's differs from host, its SHA-256. The
-// incus role's push writes it whole, as it does a guest's.
+// pushBinary pushes the host's ws into the fork where the fork's differs from host, its SHA-256.
+// The incus role's push writes it whole, as it does a guest's.
 func (s *Service) pushBinary(ctx context.Context, name, host string) error {
 	out := &capped{max: outputCap}
 	exit, errs, err := inFork(ctx, s.M, pushLimit, out, name, "sh", "-c", incusrole.SumScript, "sh", update.File)

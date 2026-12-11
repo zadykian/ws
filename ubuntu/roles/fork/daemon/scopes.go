@@ -47,8 +47,8 @@ func (s *Service) OpenExecs(fork string) int {
 	return s.execs.open[fork]
 }
 
-// ActiveScopes counts the live scopes of execs in the running fork, a line each of systemctl's
-// list. A scope lives while a process of it does, and goes once none is left.
+// ActiveScopes counts the live scopes of execs in the running fork. A scope lives while a process
+// of it does, and goes once none is left.
 func (s *Service) ActiveScopes(ctx context.Context, fork string) (int, error) {
 	out := &capped{max: outputCap}
 	exit, errs, err := inFork(ctx, s.M, scopeLimit, out, fork, "systemctl", "list-units", "--type=scope",

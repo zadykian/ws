@@ -1,9 +1,8 @@
-// Package object reads, compares and writes the objects that Incus keeps: an ACL, a pool, a network
-// and a profile, and later the guests. ws declares the keys it cares for, and Incus fills the rest,
-// such as volatile.* keys. So ws's YAML never equals a whole object, and an edit that replaced one
-// could drop those. A missing object is created from the declared keys. A differing one is edited
-// by patching them into what Incus holds. Both send YAML on the standard input of incus. Incus has
-// no dry run, so the comparison is the plan.
+// Package object reads, compares and writes the objects that Incus keeps, such as an ACL, a pool or
+// an instance. ws declares the keys it cares for, and Incus fills the rest, such as volatile.*
+// keys. So ws's YAML never equals a whole object, and an edit that replaced one could drop those. A
+// missing object is created from the declared keys. A differing one is edited by patching them into
+// what Incus holds. Incus has no dry run, so the comparison is the plan.
 package object
 
 import (
@@ -176,7 +175,8 @@ type edit struct {
 // maxNamed bounds the keys that a change's first line names.
 const maxNamed = 4
 
-// String names the keys that differ on its first line, and shows the object's YAML before and after.
+// String names the keys that differ on its first line, and shows the object's YAML before and
+// after.
 func (c edit) String() string {
 	named := c.keys
 	if len(named) > maxNamed {

@@ -32,7 +32,6 @@ func (k mark) owed() (bool, error) {
 	return err == nil, err
 }
 
-// settle removes the mark.
 func (k mark) settle(ctx context.Context) error {
 	_, err := k.m.RunRoot(ctx, "rm", "-f", "--", k.path())
 	return err

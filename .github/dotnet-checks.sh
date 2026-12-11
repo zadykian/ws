@@ -1,8 +1,6 @@
 #!/bin/bash
-# The host job's check of devtools' .NET, run as root in its guest ci after setup. dotnet is ws's link, before
-# the image's own on PATH, and lists the SDKs of devtools' tree alone. roslyn-language-server's own
-# program finds that .NET by /etc/dotnet/install_location, with no DOTNET_ROOT. With no flag, it
-# asks for --stdio.
+# The host job's check of devtools' .NET, run as root in ci after setup. roslyn-language-server's
+# own program must find that .NET with no DOTNET_ROOT.
 set -euo pipefail
 
 sdks=$(dotnet --list-sdks | cut -d ' ' -f 1 | tr '\n' ' ')

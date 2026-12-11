@@ -15,8 +15,8 @@ const createBound = 30 * time.Minute
 // maxDir is the longest directory that a create keeps, as Linux's PATH_MAX.
 const maxDir = 4096
 
-// checkDir refuses a directory that is not an absolute path of maxDir bytes at most, empty for none.
-// Create and exec both check by it, so that the two take the same directories.
+// checkDir refuses a directory that is not an absolute path of maxDir bytes at most, empty for
+// none. Create and exec both check by it, so that the two take the same directories.
 func checkDir(dir string) error {
 	if dir != "" && (!filepath.IsAbs(dir) || strings.ContainsRune(dir, 0) || len(dir) > maxDir) {
 		return fail("bad-request", wire.ExitUsage, "the directory is not an absolute path of %d bytes at most", maxDir)

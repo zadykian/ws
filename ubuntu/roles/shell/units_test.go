@@ -48,7 +48,6 @@ func write(t *testing.T, e kind.Env, us []kind.Unit) error {
 	return err
 }
 
-// changes returns the headlines of the unit's plan.
 func changes(t *testing.T, u kind.Unit) []string {
 	p, err := u.Step.Plan(t.Context())
 	if err != nil {
@@ -61,7 +60,6 @@ func changes(t *testing.T, u kind.Unit) []string {
 	return got
 }
 
-// The lines go at the top of root's files.
 func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
 	m, e := machine(t)
 	m.Files["/root/.bashrc"] = []byte("# stock\n")

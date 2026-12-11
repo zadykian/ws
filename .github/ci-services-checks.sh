@@ -1,7 +1,7 @@
 #!/bin/bash
-# The host job's cases of what the host serves ci (.github/workflows/host.md). They run as root on
-# the host once ci runs. They cover the apt cache, Docker's volume, the fork service and the
-# registry mirrors. host-checks.sh runs this last, with the image that it pulls as the argument.
+# The host job's cases of what the host serves ci (.github/workflows/README.md#the-host-job), as
+# root on the host once ci runs. Usage: ci-services-checks.sh IMAGE, the image that host-checks.sh
+# pulls.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

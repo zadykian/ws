@@ -70,8 +70,8 @@ func call[R any](ctx context.Context, socket, op string, args any, notes io.Writ
 	return reply, err
 }
 
-// openCall dials the socket and sends the request of op. The connection closes where ctx ends, until
-// the caller calls stop. The caller closes the connection.
+// openCall dials the socket and sends the request of op. The connection closes where ctx ends,
+// until the caller calls stop. The caller closes the connection.
 func openCall(ctx context.Context, socket, op string, args any) (conn net.Conn, stop func() bool, err error) {
 	payload, err := request(op, args)
 	if err != nil {
@@ -120,7 +120,7 @@ func nextFrame(ctx context.Context, conn io.Reader) (wire.Frame, error) {
 // does not know.
 func frameError(f wire.Frame) error {
 	if f.Type != wire.TypeFail {
-		return fmt.Errorf("the fork service sent a frame of type %d, which this ws does not know: the host and the guest run two builds", f.Type)
+		return fmt.Errorf("the fork service sent a frame of type %d, which this ws does not know, as the host runs another build", f.Type)
 	}
 	var fail wire.Fail
 	if err := wire.Decode(f.Payload, &fail); err != nil {
@@ -135,14 +135,13 @@ func dial(ctx context.Context, socket string) (net.Conn, error) {
 	conn, err := (&net.Dialer{}).DialContext(ctx, "unix", socket)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return nil, fmt.Errorf("%w: %s is missing: ws-forks.service is stopped, or the guest lost its device fork, so set the host up again", ErrNoHandle, socket)
+		return nil, fmt.Errorf("%w: %s is missing: ws-forks.service is stopped, or the guest lost its device fork: run ws ubuntu host setup", ErrNoHandle, socket)
 	case errors.Is(err, syscall.ECONNREFUSED):
-		return nil, fmt.Errorf("%w: nothing listens at %s: ws-forks.service is down on the host, or the guest's proxy to it is", ErrNoService, socket)
+		return nil, fmt.Errorf("%w: nothing listens at %s: the host's ws-forks.service or the guest's proxy to it stopped", ErrNoService, socket)
 	}
 	return conn, err
 }
 
-// decodeReply reads a reply's data into out.
 func decodeReply(payload []byte, out any) error {
 	var r wire.Reply
 	if err := wire.Decode(payload, &r); err != nil {
@@ -152,7 +151,7 @@ func decodeReply(payload []byte, out any) error {
 		return nil
 	}
 	if err := wire.Decode(r.Data, out); err != nil {
-		return fmt.Errorf("the fork service's reply does not read, as the host and the guest run two builds: %w", err)
+		return fmt.Errorf("the fork service's reply does not read, as the host runs another build: %w", err)
 	}
 	return nil
 }
