@@ -45,8 +45,8 @@ var (
 // SigNoz, so setup refuses a guest's on a machine outside a container.
 func (s setupSide) env(m effect.Machine) (string, error) {
 	if s.container && !kind.InContainer(m) {
-		return "", errors.New("this machine is no container, and a guest runs in one under a host: " +
-			"set the machine up as a host, by ws ubuntu host setup")
+		return "", errors.New("this machine is no container, and a guest runs in one: " +
+			"run ws ubuntu host setup to set it up as a host")
 	}
 	return s.name, nil
 }
