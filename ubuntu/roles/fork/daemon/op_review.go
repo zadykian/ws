@@ -73,5 +73,5 @@ func roundLabel(pr wire.PR) string {
 	for _, b := range sum[:4] {
 		h = append(h, 'a'+b>>4, 'a'+b&0xf)
 	}
-	return "r-" + slug + "-" + strconv.Itoa(pr.Number) + "-" + string(h)
+	return wire.RoundPrefix + slug + "-" + strconv.Itoa(pr.Number) + "-" + string(h)
 }

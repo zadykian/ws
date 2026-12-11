@@ -11,6 +11,10 @@ import (
 // request's fork of the reviewer guest. A guest or a fork calls it, but the reviewer's own.
 const OpReview = "review"
 
+// RoundPrefix starts the label of each fork that review makes, so that the reviewer guest's
+// cleanup tells a round's fork from another.
+const RoundPrefix = "r-"
+
 // ReviewRequest is review's argument: the pull request as OWNER/REPO#N.
 type ReviewRequest struct {
 	PR string `json:"pr"`

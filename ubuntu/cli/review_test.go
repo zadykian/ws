@@ -15,7 +15,7 @@ import (
 // hidden, as the fork service alone runs it.
 func TestReviewRunExitsWithTheRoundsCode(t *testing.T) {
 	for arg, want := range map[string]string{"acme/ws": "not a pull request", "acme/..#1": "not a pull request", "acme/ws#7": "this is no fork"} {
-		c := newReviewCmd(enginecli.Env{Machine: effecttest.NewMachine()})
+		c := newReviewCmd(enginecli.Env{Machine: effecttest.NewMachine()}, "")
 		var errs bytes.Buffer
 		c.SetArgs([]string{"run", arg})
 		c.SetIn(strings.NewReader("made-up-token\n"))
@@ -27,7 +27,7 @@ func TestReviewRunExitsWithTheRoundsCode(t *testing.T) {
 			t.Errorf("run %s: %v, %q, want exit 64 and %q", arg, err, errs.String(), want)
 		}
 	}
-	if run, _, err := newReviewCmd(enginecli.Env{}).Find([]string{"run"}); err != nil || !run.Hidden {
+	if run, _, err := newReviewCmd(enginecli.Env{}, "").Find([]string{"run"}); err != nil || !run.Hidden {
 		t.Errorf("review run is not hidden: %v", err)
 	}
 }

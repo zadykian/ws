@@ -1,0 +1,12 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+[Unit]
+Description=Remove the reviewer guest's forks of merged and closed pull requests
+ConditionPathExists=!/etc/ws/fork
+
+[Service]
+Type=oneshot
+# gh reads its login below HOME, which systemd sets for no service of root.
+Environment=HOME=/root
+ExecStart=/usr/local/bin/ws ubuntu guest review prune
+Nice=19
+IOSchedulingClass=idle

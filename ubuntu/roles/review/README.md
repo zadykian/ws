@@ -3,7 +3,8 @@
 The `review` role runs the rounds of the reviewer [R], the GitHub App `ws-review`, on a pull
 request of the author's bot `ws-author[bot]` or of `@zadykian`. Each round runs in the pull
 request's own fork of the [reviewer guest](../../../GLOSSARY.md), made by the host's fork service.
-So a pull request's code never runs in the guest itself. The role sets up no unit yet.
+So a pull request's code never runs in the guest itself. The role's one unit, in that guest
+alone, is the timer of [the cleanup](#the-cleanup).
 
 ## Use
 
@@ -52,6 +53,22 @@ state between rounds, so a fork holds nothing that its removal loses:
 | 65 | A pull request that GitHub does not show, is closed, or is by another author |
 | 75 | claude's usage limit: the error names its reset |
 
+### The cleanup
+
+The timer `ws-review-prune.timer` runs `ws ubuntu guest review prune` in the reviewer guest every
+10 minutes, and its service runs nothing in a fork. The command removes the forks of rounds whose
+pull request is merged or closed:
+
+1. It lists the guest's own forks whose label the operation `review` gave.
+2. It reads each one's pull request from the fork's root, `/forks/NAME`. A fork that holds none
+   took no round, and the fork role's [idle removal](../fork/README.md#idle-forks) takes it.
+3. It asks GitHub for the pull requests' states in one query.
+4. It removes each merged or closed one's fork with its own forks, whatever work they hold, as
+   `fork remove --force --tree` does. GitHub and the shared claude volume hold a round's state.
+
+A fork that the fork service holds busy stays for the next run. A failed removal goes on to the
+next fork, and fails the command.
+
 ## Limits
 
 - A try is bounded by an hour, its git and its reads of GitHub as well as claude. The second
@@ -61,6 +78,11 @@ state between rounds, so a fork holds nothing that its removal loses:
 - claude takes the token by its env alone, and runs the user's settings alone. A pull request's
   own `.claude/settings.json` and `.mcp.json` load no hook and no server.
 - The base's name comes from GitHub, so git takes only a branch's name there.
+- A guest that drops `WS_REVIEW` keeps the timer, as a unit whose `when` fails plans nothing. Its
+  cleanup goes on removing the forks of rounds that it still holds, then finds none.
+- The cleanup reads a fork's pull request from a file that the fork's code can write. So it
+  refuses a link there and a file that does not read, and asks GitHub of the pull request by the
+  query's variables alone. A fork that names another pull request can only have itself removed.
 
 ## See also
 
