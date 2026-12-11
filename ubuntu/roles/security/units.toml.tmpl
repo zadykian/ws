@@ -1,6 +1,5 @@
-# The security role's units. mise installs the packages and sets up fail2ban first. The lockout
-# guard comes before the unit that could close a login. sshd's waits on it, and a guard fails before
-# a change, never after.
+# The guard comes before the unit that could close a login, as a guard fails before a change, never
+# after.
 
 # root must hold a key that sshd takes, in /root, before SSH by key alone. A host keeps its guests'
 # secrets, so the Mac's key alone logs in there, and another device's key goes into a guest.
@@ -12,10 +11,9 @@ fingerprint = "{{ .Security.MacKeyFingerprint }}"
 hint = "Set WS_SECURITY_MAC_KEY_FINGERPRINT in /etc/ws/values.yml to the Mac key's fingerprint, as ssh-keygen -l prints it"
 {{- end }}
 
-# SSH by key alone. sshd -G parses the drop-in alone before it goes in place, as sshd -t needs a
-# /run/sshd that exists only once ssh.service has started since boot. A refused drop-in leaves the
-# live one. ssh reloads in this unit where the drop-in changed, so a later failure leaves no sshd
-# that takes passwords. ssh.socket starts sshd at the first login; before that, the unit starts it.
+# The check is sshd -G, as sshd -t needs a /run/sshd that exists only once ssh.service has started
+# since boot. ssh reloads in this unit, so a later failure leaves no sshd that takes passwords.
+# ssh.socket starts sshd at the first login; before that, the unit starts it.
 [service.security-sshd]
 unit = "ssh.service"
 run = "running"

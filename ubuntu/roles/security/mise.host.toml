@@ -1,6 +1,5 @@
-# security's lines for every host: the packages, the services of fail2ban and ufw, fail2ban's jail,
-# the firewall, then the role's units. nftables brings nft, which fail2ban's ban action, nftables,
-# runs; its own service stays off, as the package leaves it.
+# nftables brings nft, which fail2ban's ban action runs; its own service stays off, as the package
+# leaves it.
 [bootstrap.packages]
 "apt:openssh-server" = "latest"
 "apt:ufw" = "latest"
@@ -20,8 +19,6 @@ on_change = "reload"
 state = "running"
 enabled = true
 
-# fail2ban bans an address for an hour after 5 failed logins over SSH in 10 minutes. A change
-# reloads fail2ban.
 [bootstrap.files."/etc/fail2ban/jail.d/sshd.local"]
 source = "files/sshd.local"
 owner = "root"
@@ -29,10 +26,9 @@ group = "root"
 mode = "0644"
 notify = ["fail2ban"]
 
-# SSH in on port 22, then incoming denied and outgoing allowed by default, and ufw enabled. mise's
-# rules carry the comment mise:NAME, so the rules of the units, docker's among them, stay theirs.
-# No CI job logs in over SSH, so cli's TestFirewallLetsSSHIn guards this table and the rule ssh;
-# the order they apply in is mise's.
+# mise's rules carry the comment mise:NAME, so the rules of the units, docker's among them, stay
+# theirs. No CI job logs in over SSH, so cli's TestFirewallLetsSSHIn guards this table and the rule
+# ssh; the order they apply in is mise's.
 [bootstrap.linux.firewall]
 backend = "ufw"
 default_incoming = "deny"
