@@ -30,9 +30,9 @@ func testKeyPEM() []byte {
 	return pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(testKey())})
 }
 
-// testApp parses testKey's PEM, with a clock of its own.
+// testApp parses testKey's PEM as the App ws-author's, with a clock of its own.
 func testApp(now func() time.Time) *App {
-	a, err := ParseApp(testKeyPEM())
+	a, err := ParseApp(AppClientID, testKeyPEM())
 	if err != nil {
 		panic(err)
 	}

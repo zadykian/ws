@@ -23,16 +23,19 @@ import (
 // runCredentials/UNIT as the service starts, and passes one it misses by.
 const (
 	GitHubAppKey   = "ws-github-app-private-key"
+	ReviewAppKey   = "ws-github-review-app-private-key"
 	GitTokens      = "ws-git-tokens"            //nolint:gosec // G101: a credential's name, no value
 	credstore      = "/etc/credstore.encrypted" //nolint:gosec // G101: a directory's path, no value
 	runCredentials = "/run/credentials"         //nolint:gosec // G101: a directory's path, no value
 	binary         = "/usr/local/bin/ws"
 )
 
-// The drop-ins: every instance's, and the one of the guest that reaches the VPN.
+// The drop-ins: every instance's, the one of the guest that reaches the VPN, and the reviewer
+// guest's.
 const (
 	everyDropIn    = unitsDir + "/ws-git-proxy@.service.d/" + GitHubAppKey + ".conf"
 	privateConf    = GitTokens + ".conf"
+	reviewConf     = ReviewAppKey + ".conf"
 	instancePrefix = "ws-git-proxy@"
 	dropInSuffix   = ".service.d"
 	serviceUnit    = unitsDir + "/ws-git-proxy@.service"
@@ -45,52 +48,79 @@ const AppKeyVar = "WS_GITHUB_APP_PRIVATE_KEY"
 // ReviewAppKeyVar is the host's secret input that holds the reviewer App's private key, whole.
 const ReviewAppKeyVar = "WS_GITHUB_REVIEW_APP_PRIVATE_KEY"
 
+// AppVar is the variable of the reviewer guest's drop-in that has its git proxy mint as the
+// reviewer App, by its key alone. Its presence, not the key's, decides: every instance loads the
+// author App's key, so a reviewer with an empty input would act as the author.
+const (
+	AppVar    = "WS_GIT_PROXY_APP"
+	ReviewApp = "review"
+)
+
 // Allow is the variable of the private guest's drop-in that names the ranges its git proxy dials
 // though private: the VPN's floors.
 const Allow = "WS_GIT_PROXY_ALLOW"
 
 // Credentials are the drop-ins that load the credentials. A reload of systemd follows where one
 // changes, and a restart of each running git proxy that started before its files last changed.
-// private is the guest that reaches the VPN, or empty. floors are the ranges it dials there.
-func Credentials(m effect.Machine, u effect.Units, guests []string, private string, floors []netip.Prefix) ([]resource.Resource, error) {
+// private is the guest that reaches the VPN, or empty. floors are the ranges it dials there. review
+// is the guest of WS_REVIEW, or empty.
+func Credentials(m effect.Machine, u effect.Units, guests []string, private, review string, floors []netip.Prefix) ([]resource.Resource, error) {
 	header := file.Header("#") + "\n[Service]\n"
 	var dirs, drops []resource.Resource
+	// Each guest's git proxy watches every instance's drop-in and its own instance's alone.
+	owned := map[string][]resource.Resource{}
 	// dropIn lists a drop-in after its directory, which no unit file of systemd's makes.
-	dropIn := func(p, lines string) {
+	dropIn := func(guest, p, lines string) {
 		dirs = append(dirs, file.Dir{M: m, Path: path.Dir(p), Mode: 0o755, CreateOnly: true})
-		drops = append(drops, file.File{M: m, Path: p, Mode: 0o644, Content: []byte(header + lines)})
+		r := file.File{M: m, Path: p, Mode: 0o644, Content: []byte(header + lines)}
+		drops, owned[guest] = append(drops, r), append(owned[guest], r)
 	}
-	dropIn(everyDropIn, "LoadCredentialEncrypted="+GitHubAppKey+"\n")
+	dropIn("", everyDropIn, "LoadCredentialEncrypted="+GitHubAppKey+"\n")
 	if private != "" {
-		dropIn(privateDropIn(private), privateLines(floors))
+		dropIn(private, instanceDropIn(private, privateConf), privateLines(floors))
+	}
+	if review != "" {
+		dropIn(review, instanceDropIn(review, reviewConf), "LoadCredentialEncrypted="+ReviewAppKey+"\nEnvironment="+AppVar+"="+ReviewApp+"\n")
 	}
 	held, err := m.ReadDir(unitsDir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
+	// Each instance's drop-in stays in its guest's directory alone, so one moves with its key.
+	owners := []struct{ conf, guest string }{{privateConf, private}, {reviewConf, review}}
 	for _, d := range held {
 		name, ok := strings.CutPrefix(d, instancePrefix)
 		if !ok {
 			continue
 		}
-		if name, ok = strings.CutSuffix(name, dropInSuffix); ok && name != "" && name != private {
-			drops = append(drops, file.Absent{M: m, Path: privateDropIn(name)})
+		if name, ok = strings.CutSuffix(name, dropInSuffix); !ok || name == "" {
+			continue
+		}
+		for _, o := range owners {
+			if name != o.guest {
+				r := file.Absent{M: m, Path: instanceDropIn(name, o.conf)}
+				drops, owned[name] = append(drops, r), append(owned[name], r)
+			}
 		}
 	}
 	rs := append(slices.Concat(dirs, drops), systemd.DaemonReload{U: u, Watch: drops})
 	for _, g := range guests {
 		watched := []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, serviceUnit}
 		if g == private {
-			watched = append(watched, privateDropIn(g), credstore+"/"+GitTokens)
+			watched = append(watched, instanceDropIn(g, privateConf), credstore+"/"+GitTokens)
 		}
-		rs = append(rs, staleGitProxy{m: m, u: u, service: Service(g), files: watched, watch: drops})
+		if g == review {
+			watched = append(watched, instanceDropIn(g, reviewConf), credstore+"/"+ReviewAppKey)
+		}
+		watch := slices.Concat(owned[""], owned[g])
+		rs = append(rs, staleGitProxy{m: m, u: u, service: Service(g), files: watched, watch: watch})
 	}
 	return rs, nil
 }
 
-// privateDropIn is the drop-in of the guest name's instance that only the VPN's guest holds.
-func privateDropIn(name string) string {
-	return unitsDir + "/" + instancePrefix + name + dropInSuffix + "/" + privateConf
+// instanceDropIn is the drop-in conf of the guest name's instance, which one guest alone holds.
+func instanceDropIn(name, conf string) string {
+	return unitsDir + "/" + instancePrefix + name + dropInSuffix + "/" + conf
 }
 
 // privateLines load git's other tokens and let the git proxy reach the floors, by systemd's filter

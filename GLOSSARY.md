@@ -141,10 +141,17 @@ _Avoid_: committer address, bot address
 _Avoid_: machine account
 
 **GitHub App**:
-The GitHub App `ws-author`, whose installation tokens ws's git and gh act by. Its private key is
-the secret input `WS_GITHUB_APP_PRIVATE_KEY`, from which the host's git proxy mints a token
-([gh](ubuntu/roles/devtools/README.md#gh)).
+The GitHub App `ws-author`, whose installation tokens ws's git and gh act by in every guest but
+the reviewer's. Its private key is the secret input `WS_GITHUB_APP_PRIVATE_KEY`, from which the
+host's git proxy mints a token ([gh](ubuntu/roles/devtools/README.md#gh)).
 _Avoid_: service account
+
+**Reviewer guest**:
+The guest whose own values on the host take `WS_REVIEW`, one of a host at most. Its git proxy
+mints the tokens of the reviewer App `ws-review`, from the secret input
+`WS_GITHUB_REVIEW_APP_PRIVATE_KEY`
+([gitproxy](ubuntu/roles/gitproxy/README.md#the-reviewers-token)).
+_Avoid_: review VM
 
 **Pinned file**:
 A file of a release that ws fetches at the version a role pins, for the machine's architecture as
