@@ -1,236 +1,231 @@
 # zed
 
-The `zed` role sets up Zed's server on ws from `mise bootstrap`. Zed itself runs on the Mac, which
-opens ws over ssh. Its `units.toml.tmpl` holds the units: `file/zed-settings`, the settings that
-Zed's server reads, and `file/zed-nofile`, the open-file limit that the server needs.
-The Mac's side is [Zed on the Mac](../../../macos/roles/zed/README.md).
+The `zed` role sets up Zed's server on ws, for the Zed that runs on the Mac and opens ws over ssh
+([Zed on the Mac](../../../macos/roles/zed/README.md)). The Mac keeps the UI and unsaved changes.
+ws keeps the files, git, language servers, debug adapters, terminals and tasks, all as root. The
+role writes the settings that Zed's server reads, which name each language server by path, and the
+open-file limit that the server needs.
 
-`~/.config/zed/settings.json` is root's. A run replaces a change made to it by hand
-and keeps the old file beside the new one, as `PATH.PID.TIME~`. A link on the way is refused. The
-key `WS_ZED_NOFILE` of `/etc/ws/values.yml` sets the limit, 65536 by default.
+## Use
 
-## What runs where
+Open each project from Remote Projects, at its root. A project that the agent panel opens starts no
+extension's server, gopls aside (zed#59871).
 
-- The Mac has the UI, highlighting and unsaved changes.
-- ws has the files, git, language servers, debug adapters, terminals and tasks, all as root.
-- `~/.zed_server` on ws holds the server, one binary per Mac version, which Zed cleans.
-- `~/.local/share/zed/` holds `languages`, `remote_extensions`, `server_state` and `logs`.
-  `remote_extensions` holds the Mac's extensions that declare a server, with their downloads in
-  `work/`.
+ws's settings stand above the Mac's `settings.json`, which Zed forwards, and below a project's
+`.zed/settings.json`. A path in them makes Zed skip its download and add no arguments. A program
+that the Mac's `settings.json` sets would run on ws too (zed#65548), and fail there where ws lacks
+it.
 
-The settings layers, lowest first:
+`WS_ZED_NOFILE` of `/etc/ws/values.yml` sets the open-file limit, 65536 by default.
 
-1. Zed's defaults and its extensions.
-2. The global file, which never reaches ws.
-3. The user file: the Mac's `settings.json`, as Zed forwards it.
-4. ws's `~/.config/zed/settings.json`.
-5. A project's `.zed/settings.json`.
+### Trust each project
 
-ws's file names the language servers by path. Its source is the plain file
-`ubuntu/roles/zed/files/settings.json`, whose paths lie under `/root`.
-A path makes Zed skip every download and add no arguments. The file sets no `terminal` key, so a
-terminal is Zed's own ([Terminals](#terminals)). A program set in the Mac's
-`settings.json` would run on ws too (zed#65548), and fail there if ws lacks it.
-
-## Zed's downloads, outside the SHA-256 rule
-
-- Zed's server, about 39 MB. ws's own curl fetches it from Zed's release server for each Mac
-  version, with no checksum from Zed.
-- The extensions, the servers they download other than those below, and `delve-shim-dap`. Zed
-  fetches the shim's latest release from GitHub when the server first needs it, so pinning Delve
-  does not remove it.
-- Zed's own JSON, CSS and YAML servers, and Prettier, which Zed fetches at their latest. The
-  pinned `vscode-langservers-extracted` also ships the JSON and CSS servers. Linking their bins
-  onto PATH would serve Zed's adapters, which ws does not do.
-- Zed's Node is not on the list. It uses ws's Node 24 from PATH ([devtools](../devtools/README.md)), and
-  downloads its own only where it finds no Node 22 or newer.
-
-A pin of Zed's server gains nothing, so `upload_binary_over_ssh` stays off. Zed replaces and cleans
-the server, and the Mac's Zed updates itself about twice a week. A pin would need the Mac's Zed
-pinned too, with auto-update off and a checked download in the Mac's steps, and a commit as often.
-ws has the internet, so the download works.
-
-The gopls, Delve and Roslyn that ws pins are not on the list ([devtools](../devtools/README.md)). Nor are
-postgres-language-server and docker-language-server, which `devtools` checks against a SHA-256.
-Nor are the npm servers, which `devtools` checks against the sha512 `integrity` of a lockfile.
-
-## The Go and C# servers
-
-gopls, Delve and Roslyn are the pinned ones of the `devtools` role. The settings name them by path,
-with Roslyn's `--telemetryLevel off`. From 5.13.0-1.26514.10 its default is `all` (roslyn#86066).
-
-Roslyn takes the first of these as its solution:
-
-1. `dotnet.defaultSolution` in the root's `.vscode/settings.json` (csharp#100).
-2. The one `.sln` or `.slnx` at the root of the folder opened in Zed.
-3. Every `.csproj` below it, 500 at most, with `test` and `tests` dropped first.
-
-A `.sln` beside a `.slnx` count as two, which falls to the third. .NET 10's `dotnet new sln`
-writes `.slnx`.
-
-The C# extension types `.csproj`, `.props`, `.targets` and `.slnx`, and offers Restore and Build
-tasks for projects and solutions. `.sln` opens as plain text.
-
-For Go, the shim and `dlv` run on ws, and the Mac forwards the debug port over ssh. The sshd
-drop-in restricts no forwarding. Root's debugger attaches to any process, past Yama's
-`ptrace_scope`, which stops a user's attach to a process that is not its child.
-
-Zed has no C# debugger (csharp#12), no Razor (csharp#41) and no C# test runnables.
-
-There is no msbuild-lsp yet. Its v0.7.0 of 2026-07-24 is the latest release, and fails on SDKs from
-10.0.400 and the 11.0 previews, where MSBuild references `NuGet.Frameworks` itself. The fix
-(msbuild-project-tools-server#145) is on master, unreleased. When a release has it, pin its
-`language-server.zip` by SHA-256, as otelcol's `.deb` is, name it in
-`lsp.msbuild-project-tools.binary`, and add `msbuild-lsp` to the Mac's extensions.
-
-## JSON with comments
-
-ws's file and the Mac's read every `.json` file as JSONC. So the JSON server takes a comment in one
-with no error 521, "Comments are not permitted in JSON". Zed names the language to the server,
-which allows comments in JSONC alone. A trailing comma in such a file warns, where JSON fails it.
-
-The `*.json` glob replaces Zed's own list for JSONC, and matches every file on it. Prettier's
-`jsonc` parser adds trailing commas, so `trailingComma` is `none`, and a formatted `package.json`
-stays JSON. A project that installs its own Prettier ignores the option, and its config governs.
-
-## Secrets in ssh's arguments
-
-Zed captures each project's environment with the login shell,
-`bash -l -i -c 'cd DIR; zed --printenv'`. ws's shell exports no secret
-([No secrets](../shell/README.md#no-secrets)), so the capture holds only what the account's own
-files or a project's tools export.
-
-A Zed terminal or task on the Mac then goes out as `ssh -t ws "cd DIR && exec env 'NAME=VALUE' ...
-PROGRAM"`. The values are arguments of the Mac's `ssh`, visible to `ps` there while the terminal
-lives, and a failed command may reach `Zed.log`. Language servers and git stay on ws.
-
-- Export no secret from `~/.bashrc` or `~/.profile`. The page documents this and filters nothing.
-- Nothing above the interactive guard of `/etc/ws/bashrc` may print: Zed's proxy speaks over an
-  ssh whose bash reads `~/.bashrc` non-interactively. `bash -lic 'echo ok'` must print `ok` alone.
-- The values in ssh's arguments are not reported upstream yet.
-
-## Open each project from Remote Projects
-
-A project that the agent panel opens starts no extension's server, gopls aside (zed#59871). The
-issue carries the `stale` label, so it may close with no fix: check before dropping this advice.
-
-## Trust each project
-
-Zed starts no language server for a worktree until you trust it, whatever a `binary.path` says. It
-applies no `.zed/settings.json` of that worktree either. Trust it when Zed asks, once for each
-worktree.
+Zed starts no language server for a worktree until you trust it, whatever a `binary.path` says, and
+applies none of its `.zed/settings.json`. Trust it when Zed asks, once for each worktree.
 
 - No per-host setting marks ws as trusted (zed#66313). The answer is stored for the ssh user, the
   host and the path, and trusting a folder covers its subfolders.
 - `session.trust_all_worktrees` skips the check for every project, local ones too. ws sets none.
-  Whether the Mac's value reaches ws's server is untested.
-- Check trust first when a server never starts. ws's newest
-  `~/.local/share/zed/logs/server-*.log` says `Waiting for worktree ... to be trusted`.
+- Where a server never starts, check trust first: ws's newest `~/.local/share/zed/logs/server-*.log`
+  says `Waiting for worktree ... to be trusted`.
 
-## The open-file limit
+### A project's settings
 
-The unit `file/zed-nofile` writes `/etc/security/limits.d/ws-zed.conf`, root's, from
-`files/limits.conf.tmpl`. It gives root a soft limit of `WS_ZED_NOFILE` open files. A unit
-writes it, not mise, as its text reads the values: ws's have defaults, and mise's read of
-`values.yml` fails the whole run where the file is missing.
+A project commits `.zed/settings.json` at its root. Its arrays replace the lower layers', and its
+objects merge key by key.
 
-sshd's logins start at 1024 on Ubuntu 26.04, and past it Zed's server busy-loops at high CPU while
-its reconnect proxies never exit (zed#62995). Zed raises the limit in its GUI alone.
+#### A SQL Server project
 
-- The file names the user, as limits.conf(5) says a `*` line does not apply to root.
-- A new ssh login gets the limit through `pam_limits`. A running server keeps 1024 until it
-  restarts, which closing the project or quitting Zed does.
-- `ssh ws 'ulimit -Sn'` prints `WS_ZED_NOFILE` in a new login.
+Zed's SQL language serves PostgreSQL. A T-SQL project turns that server off and formats with
+sql-formatter, which `devtools` links onto PATH:
 
-## Terminals
+```jsonc
+{
+  "languages": {
+    "SQL": {
+      "language_servers": ["!postgres-language-server", "..."],
+      "formatter": { "external": { "command": "sql-formatter", "arguments": ["--language", "tsql"] } }
+    }
+  }
+}
+```
 
-A Zed terminal on ws is Zed's own, with its environment, the project's own included, its
-scrollback and its search. Its shell ends with the connection
-([When the connection drops](#when-the-connection-drops)). Work that must outlive a reconnect runs
-in a pane of Rex's app, whose server on the guest keeps its sessions ([rex](../rex/README.md)).
+- sql-formatter reads `.sql-formatter.json` from the worktree's root upward, never from a
+  subdirectory. A dialect for one directory needs a nested `.zed/settings.json`.
+- SQL Server gets highlighting and sql-formatter alone. No registry extension runs a T-SQL server
+  (`zed-extensions/sql#2`). sqls's driver change (sqls#218) is in no release, and its formatter
+  breaks T-SQL (sqls#93).
+- Highlighting breaks on `[bracketed]` names (`DerekStride/tree-sitter-sql#320`), `$$` bodies
+  (`DerekStride/tree-sitter-sql#236`) and `TIMESTAMPTZ(3)` (zed#64060).
 
-- A title that a program sets shows in the toolbar of [the Mac's settings](../../../macos/roles/zed/README.md).
-- Keep `terminal.detect_venv` `off`, as [the Mac's settings](../../../macos/roles/zed/README.md) do.
+#### An Ansible project
 
-## When the connection drops
+The project's own virtualenv holds `ansible-core` and `ansible-lint`, as ws installs neither. Adapt
+`site.yml` to the project's playbooks, add a glob for each other directory of Ansible files, such
+as `host_vars`, and set its own collections and venv:
 
-Zed's heartbeat pings 5 s after the last message from ws, waits 5 s, and gives up after 5 misses:
-about 50 s after ws's last message. An idle session has no ping, so ssh's `ServerAliveInterval 30`
-ends it after 120 s. A reconnect makes 3 attempts back to back, and v1.26 waits up to 30 s in each.
-Terminal output is no traffic to the heartbeat.
+```jsonc
+// Zed's settings for an Ansible project, which Zed on the Mac and its server on ws both read.
+{
+  "file_types": {
+    // Zed matches a glob against the path from the worktree's own name, so each path glob starts with **/.
+    "Ansible": [
+      "site.yml",
+      "**/group_vars/*.yml",
+      "**/roles/*/defaults/*.yml",
+      "**/roles/*/handlers/*.yml",
+      "**/roles/*/meta/*.yml",
+      "**/roles/*/tasks/*.yml",
+      "**/roles/*/vars/*.yml"
+    ],
+    // Zed's YAML language has no suffix for these two files.
+    "YAML": [".ansible-lint", ".yamllint"]
+  },
+  "lsp": {
+    // The Ansible extension's key is "ansible", not the "ansible-language-server" of Zed's docs.
+    "ansible": {
+      // The project's collections, at its requirements' pins. ALS runs ansible from the
+      // workspace folder, against which ansible resolves this relative path.
+      "binary": { "env": { "ANSIBLE_COLLECTIONS_PATH": "collections" } },
+      "settings": {
+        // The project's venv, with ansible-core and ansible-lint. ALS puts its bin first on PATH,
+        // so "ansible" and "ansible-lint" resolve there.
+        "python": { "interpreterPath": "${workspaceFolder}/.venv/bin/python" }
+      }
+    }
+  },
+  // A manual format of a YAML file runs Prettier, which breaks {{ }} (zed#46632).
+  "languages": { "YAML": { "prettier": { "allowed": false } } }
+}
+```
 
-What survives depends on the kind of reconnect:
+- No `*.j2`, as ALS would lint the templates. The `jinja2` extension beside `ansible` would define
+  "Jinja2" twice.
+- Without the collections path, ansible-lint passes but loads no collection's plugin, and nothing
+  shows.
+- Zed replaces `${workspaceFolder}` in `python.interpreterPath` alone.
+- Where the Mac's `settings.json` sets `file_types.YAML`, this file's array wins.
 
-- An automatic reconnect gives the old daemon a new proxy. Language servers, buffers and unsaved
-  edits stay, and the tabs resync. Tasks, debug sessions and agent threads are lost, and so are
-  the terminal tabs, with their shells (zed#20589, zed#65338).
-- A manual Reconnect, a quit or an update of Zed starts a new daemon, which kills the old one.
-  Unsaved edits stay on the Mac. Tabs are often lost (zed#51697), the project panel collapses
-  (zed#56049), and a multi-root project may return with one folder (zed#41708).
-- Zed updates itself about twice a week, and each update costs a new daemon.
-- A move between networks costs a pause of a few seconds, not a reconnect, while `ws` is at its
-  tailnet address. A session opened over the fallback `ws.local` drops when the Mac leaves home.
+To check it, copy the block to `settings.json`, and check that it parses once its full-line
+comments are off, with no duplicate key:
 
-### The daemon
+```sh
+grep -v '^ *//' settings.json | jq -e . >/dev/null
+grep -v '^ *//' settings.json | python3 -I -c 'import json,sys; json.load(sys.stdin, object_pairs_hook=lambda p: len({k for k, _ in p}) < len(p) and sys.exit("duplicate key") or dict(p))'
+```
 
-- It exits 10 min after its last proxy detaches. No setting changes that.
-- It outlives a dropped ssh. sshd gives the proxy a session of its own, so no SIGHUP comes. Never
-  set logind's `KillUserProcesses`: a user other than root would lose the daemon at every
-  disconnect.
-- It serves one proxy at a time. While ws holds the old connection, the old proxy stays attached,
-  and the new proxy's attempts all time out. This stale proxy is suspected from the source and from
-  zed#59394, and not reproduced. It ends when ws next sends on the old connection and the Mac
-  answers with a reset. A manual Reconnect gets through.
-
-### Sleep
-
-ws keeps a connection with nothing unacknowledged for 2 h 11 min (`tcp_keepalive_time` 7200 s and
-9 probes 75 s apart). With unacknowledged data it gives up 15.5 to 16.5 min after its first send
-that the Mac never acknowledged. Output in a terminal counts as traffic.
-
-- A sleep of up to 2 h 11 min while ws is silent loses nothing, a terminal with no output included.
-- With traffic, a sleep under 15.5 min usually loses nothing. If proxy traffic armed the heartbeat,
-  Zed reconnects first, at 50 s, onto the old daemon.
-- From 15.5 to 25.5 min, ws has aborted the connection and the daemon's timer has started. The
-  automatic reconnect lands on the old daemon.
-- Past 25.5 min, the daemon is gone: a manual Reconnect, with a server restart.
-- This is read from the source and the kernel's defaults, and untested.
-
-### What to run
-
-| Symptom | Remedy |
-| --- | --- |
-| An extension's server never starts for an open buffer (zed#60923) | `editor: restart language server` |
-| All servers gone after a manual Reconnect (zed#60328) | `workspace: reload`, or close and reopen the project |
-| Tabs lost | Reopen the files |
-| An agent's read or grep never ends (zed#65338) | Stop the turn and send it again |
-| The Disconnected overlay | Reconnect, at the cost of a new daemon |
-| `ssh ws` fails at once for an hour | fail2ban banned the Mac's address: [lift the ban](../../../macos/README.md#limits) |
-
-Neither command has a default key. Release builds register `remote_debug::SimulateDisconnect`,
-`SimulateTimeout` and `SimulateTimeoutExhausted` in a remote project's workspace. They reproduce
-each path above except the stale proxy.
-
-### What stays unchanged
-
-- Keep `ServerAliveInterval 30`: a lower value brings forward the reconnect that kills terminals.
-- Set no `ConnectTimeout` or Zed `connection_timeout`: each attempt would wait less than 17 s.
-- Add no `ControlMaster` for `ws`, and no sshd `ClientAlive*`: every probe is data, and a sleeping
-  Mac would lose its session at about 15 min. A drop-in with `ClientAliveInterval 15` and
-  `ClientAliveCountMax 60` helps only if the stale proxy is confirmed.
-- Raise `MaxSessions` to 32 only if the eleventh terminal or task is refused. Every terminal, task,
-  debug adapter, agent and proxy of every project shares the default 10.
+In Zed, `site.yml` and `roles/NAME/tasks/main.yml` then say Ansible in the status bar, and
+`.ansible-lint` says YAML. `dev: open language server logs` lists `ansible`.
 
 ## Limits
 
-A project's own `.zed/settings.json` is in [zed-projects](projects.md).
-
+- ws's `~/.config/zed/settings.json` is root's. A run replaces a change made to it by hand, and
+  keeps the old file beside the new one, as `PATH.PID.TIME~`.
 - The project panel may not refresh when files change on ws (zed#29242).
 - There is no `zed FILE` from ws's terminal (zed#56057), and files outside the project cannot be
   opened (zed#39695).
 - Files added outside the editor may need a restart of the language server (csharp#104).
 - gopls stays dead after a workspace load error, such as inconsistent vendoring (zed#54704).
 - Delve's "Rerun session" fails with a broken pipe (zed#62389).
-- After a reconnect that starts a new server, language servers may never start (zed#60923). Run
-  `editor: restart language server`. If all vanish, run `workspace: reload` (zed#60328, untested).
-  [When the connection drops](#when-the-connection-drops) says more.
+- ALS drops its lint results after an edit (zed#55730): reopen the file. A restored buffer may open
+  as YAML (zed#59487). yaml-language-server indents by 3 (zed#54043).
+- Make's recipe lines get run buttons that fail (zed#12688, `caius/zed-make#30`).
+- ALS 26.6.0 end to end in Zed, and `session.trust_all_worktrees` from the Mac, are untested.
+
+### The Go and C# servers
+
+- Roslyn runs with `--telemetryLevel off`, as its default is `all` from 5.13.0-1.26514.10
+  (roslyn#86066).
+- Roslyn's solution is `dotnet.defaultSolution` of the root's `.vscode/settings.json` (csharp#100),
+  or the one `.sln` or `.slnx` at the root. Else it loads every `.csproj` below, 500 at most,
+  `test` and `tests` dropped first. A `.sln` beside a `.slnx` counts as two.
+- `.sln` opens as plain text. Zed has no C# debugger (csharp#12), no Razor (csharp#41) and no C#
+  test runnables.
+- msbuild-lsp's v0.7.0 fails on SDKs from 10.0.400, and the fix (msbuild-project-tools-server#145)
+  is unreleased. When a release has it, pin its `language-server.zip` by SHA-256, name it in
+  `lsp.msbuild-project-tools.binary`, and add `msbuild-lsp` to the Mac's extensions.
+- Go's debug port goes to the Mac over ssh. Root's debugger attaches to any process, past Yama's
+  `ptrace_scope`.
+
+### Zed's downloads, outside the SHA-256 rule
+
+- Zed's server, about 39 MB, which ws's curl fetches from Zed's release server for each Mac
+  version, with no checksum from Zed. A pin would need the Mac's Zed pinned too, with its
+  auto-update off, so `upload_binary_over_ssh` stays off.
+- The extensions, and the servers they download. So is `delve-shim-dap`, whose latest release Zed
+  fetches from GitHub, the pinned Delve aside.
+- Zed's own JSON, CSS and YAML servers, and Prettier, at their latest.
+- Zed takes ws's Node from PATH, and downloads its own only where it finds no Node 22 or newer.
+
+### JSON with comments
+
+ws's settings and the Mac's read every `.json` file as JSONC, so the JSON server takes a comment
+in one with no error 521. A trailing comma in such a file warns, where JSON fails it. Prettier's
+`jsonc` parser adds trailing commas, so `trailingComma` is `none`, and a formatted `package.json`
+stays JSON. A project that installs its own Prettier ignores the option.
+
+### Secrets in ssh's arguments
+
+Zed captures each project's environment by the login shell, so export no secret from `~/.bashrc`
+or `~/.profile` ([No secrets](../shell/README.md#no-secrets)). A terminal or task goes out as
+`ssh -t ws "cd DIR && exec env 'NAME=VALUE' ... PROGRAM"`. Its values are arguments of the Mac's
+`ssh`, which `ps` shows there while it lives, and a failed command may reach `Zed.log`. ws filters
+nothing.
+
+Nothing above the interactive guard of `/etc/ws/bashrc` may print, as Zed's proxy speaks over an
+ssh whose bash reads `~/.bashrc`. `bash -lic 'echo ok'` must print `ok` alone.
+
+### The open-file limit
+
+sshd's logins start at 1024, past which Zed's server busy-loops while its reconnect proxies never
+exit (zed#62995). A running server keeps its old limit until it restarts, which closing the project
+or quitting Zed does. `ssh ws 'ulimit -Sn'` prints the limit.
+
+### Terminals
+
+A Zed terminal on ws is Zed's own, with the project's environment, and its shell ends with the
+connection. Work that must outlive a reconnect runs in a pane of [Rex's](../rex/README.md) app.
+Keep `terminal.detect_venv` `off`, as the Mac's settings do.
+
+### When the connection drops
+
+Zed gives up about 50 s after ws's last message, and ssh's `ServerAliveInterval 30` ends an idle
+session after 120 s. A reconnect makes 3 attempts, each up to 30 s. Terminal output is no traffic
+to the heartbeat.
+
+- An automatic reconnect keeps the language servers, buffers and unsaved edits. Tasks, debug
+  sessions, agent threads and terminals are lost (zed#20589, zed#65338).
+- A manual Reconnect, a quit or an update of Zed, about twice a week, starts a new daemon. Unsaved
+  edits stay on the Mac. Tabs are often lost (zed#51697), the project panel collapses (zed#56049),
+  and a multi-root project may return with one folder (zed#41708).
+- A move between networks costs a pause, not a reconnect, at the tailnet's address. A session
+  opened over `ws.local` drops when the Mac leaves home.
+- The daemon exits 10 min after its last proxy detaches, and outlives a dropped ssh. Never set
+  logind's `KillUserProcesses`, which would end it.
+- The daemon serves one proxy at a time. A stale proxy, suspected from zed#59394 and never
+  reproduced, holds it until ws next sends: a manual Reconnect gets through.
+- A sleep while ws is silent loses nothing up to 2 h 11 min. With unacknowledged data, ws aborts
+  after about 16 min, and the daemon is gone after about 26: then a manual Reconnect. Those times
+  are read from the source and the kernel's defaults, and untested.
+
+| Symptom | Remedy |
+| --- | --- |
+| An extension's server never starts for an open buffer (zed#60923) | `editor: restart language server` |
+| All servers gone after a manual Reconnect (zed#60328) | `workspace: reload`, or close and reopen the project |
+| An agent's read or grep never ends (zed#65338) | Stop the turn and send it again |
+| `ssh ws` fails at once for an hour | fail2ban banned the Mac: [lift the ban](../../../macos/README.md#limits) |
+
+`remote_debug::SimulateDisconnect`, `SimulateTimeout` and `SimulateTimeoutExhausted` reproduce
+each path but the stale proxy. Keep ssh's settings as they are:
+
+- `ServerAliveInterval 30`: a lower value brings forward the reconnect that kills terminals.
+- No `ConnectTimeout` or Zed `connection_timeout`: each attempt would wait less than 17 s.
+- No `ControlMaster` for `ws`, and no sshd `ClientAlive*`: each probe is data, and a sleeping Mac
+  would lose its session at about 15 min.
+- `MaxSessions` stays 10, shared by every terminal, task, adapter, agent and proxy. Raise it to 32
+  only if the eleventh is refused.
+
+## See also
+
+- [Zed on the Mac](../../../macos/roles/zed/README.md), and [devtools](../devtools/README.md),
+  which installs the servers.
