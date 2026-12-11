@@ -14,7 +14,9 @@ import (
 const sentencesCheck = "ws.ErrorSentences"
 
 // errorParts returns the operands that + joins into the text of an errors.New or fmt.Errorf call.
-// It returns nil for another call, and for a text with no string literal.
+// It returns nil for another call, and for a text with no string literal. The check reads no
+// errors.New(strings.Join(...)), no template's fail and no Errorf of another package, such as
+// the fans' missing.Errorf.
 func errorParts(call *ast.CallExpr) []ast.Expr {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok || len(call.Args) == 0 {
@@ -103,27 +105,29 @@ var (
 	sentenceEnd = regexp.MustCompile(`(?:^|[^.\s])[.!?](?:\s+|$)`)
 	// verb matches a verb of fmt, such as %s or %-8.2f, which fills a text at run time.
 	verb = regexp.MustCompile(`%[-+# 0-9.*\[\]]*[a-zA-Z%]`)
-	// fix matches the sentence that fixes an error: one that runs, sets or passes something, or
-	// names a flag.
-	fix = regexp.MustCompile(`^(?i:run|set|pass)\b|(?:^|\s)--[a-z]`)
+	// fix matches the sentence that fixes an error: one that runs, sets or passes something.
+	fix = regexp.MustCompile(`^(?i:run|set|pass)\b`)
 )
 
-// sentences counts the sentences of an error's text but those that a verb alone fills at run time
-// and its fix.
+// sentences counts an error's sentences. It skips those that a verb alone fills at run time, so a
+// hint passed through %s counts none, and the last of the rest where fix matches it. A line break
+// ends no sentence.
 func sentences(text string) int {
-	n := 0
+	var kept []string
 	start := 0
 	ends := sentenceEnd.FindAllStringIndex(text, -1)
 	ends = append(ends, []int{len(text), len(text)})
 	for _, end := range ends {
 		s := strings.TrimSpace(text[start:min(end[0]+1, len(text))])
 		start = end[1]
-		if strings.Trim(verb.ReplaceAllString(s, ""), " \t\n.,;:!?") == "" || fix.MatchString(s) {
-			continue
+		if strings.Trim(verb.ReplaceAllString(s, ""), " \t\n.,;:!?") != "" {
+			kept = append(kept, s)
 		}
-		n++
 	}
-	return n
+	if len(kept) > 1 && fix.MatchString(kept[len(kept)-1]) {
+		return len(kept) - 1
+	}
+	return len(kept)
 }
 
 // errorFinding returns the finding of an error's text over one sentence, at its first literal, or
