@@ -21,9 +21,9 @@ has = ["{{ self }}", "macos", "git", "included"]
 # git's gpg.ssh.program: ssh-keygen with seward's agent, which holds the signing key. A terminal and
 # an IDE then sign alike, whatever agent the app that runs git has.
 [file.git-keygen]
-path = "/etc/ws/ssh-keygen"
+path = "/etc/ws/agent-ssh-keygen"
 mode = 0o755
-template = "files/ssh-keygen.tmpl"
+template = "files/agent-ssh-keygen.tmpl"
 
 # The file that trusts the signing key for git's email, in git verify-commit, root's and 644. It
 # reads the key's .pub once the user's unit has made it.

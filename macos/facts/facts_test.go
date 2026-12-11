@@ -182,7 +182,7 @@ func TestGitFactsSignWithSewardsKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"!/usr/local/bin/gh auth git-credential", "\tsigningkey = \"/Users/v/.ssh/ws-sign.pub\"\n",
-		"\tprogram = \"/etc/ws/ssh-keygen\"\n"} {
+		"\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
 		if !strings.Contains(f.Git.Config, want) {
 			t.Errorf("gitconfig lacks %q:\n%s", want, f.Git.Config)
 		}

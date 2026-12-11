@@ -44,7 +44,7 @@ boots() {
 
 # files prints the SHA-256 of the files that ssh's and git's units write, a line each.
 files() {
-    for each in /etc/ws/ssh_config /etc/ws/gitconfig /etc/ws/allowed_signers /etc/ws/ssh-keygen \
+    for each in /etc/ws/ssh_config /etc/ws/gitconfig /etc/ws/allowed_signers /etc/ws/agent-ssh-keygen \
         ~/.ssh/config ~/.gitconfig; do
         sum=none
         [ ! -e "$each" ] || sum=$(shasum -a 256 <"$each")

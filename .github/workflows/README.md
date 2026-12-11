@@ -160,7 +160,7 @@ It names the key and its file, as the frame's check of the values does
 with no file key's, as the runner runs no sshd
 ([client-identity-checks.sh](../client-identity-checks.sh)). `/usr/local/bin/gh` must be mise's gh, root's
 and 0755, in place of one there, and a bootstrap that changes nothing must call no sudo. Git must
-name seward's `ws-sign` as its signing key and `/etc/ws/ssh-keygen`, root's and 0755, as its
+name seward's `ws-sign` as its signing key and `/etc/ws/agent-ssh-keygen`, root's and 0755, as its
 program, and the allowed signers must trust the key's `.pub`. It must sign a commit and `git
 verify-commit` it, whatever `SSH_AUTH_SOCK` names, with gh as GitHub's credential command. A
 `~/.gitconfig` must get the include of `/etc/ws/gitconfig` at its top, once, and keep its own lines,
