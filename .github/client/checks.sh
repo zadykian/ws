@@ -1,7 +1,6 @@
 #!/bin/sh
-# Runs the client job's cases, NN-*.sh beside it, in order, each in a group of the log, from the
-# repository's root. Each takes the runner as the one before left it, so the first that fails
-# stops the rest. The cases are bash, with pipefail, which their scripts set.
+# Runs the client job's cases in order, each in a group of the log. Each takes the runner as the one
+# before left it, so the first that fails stops the rest.
 
 set -u
 

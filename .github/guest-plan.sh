@@ -1,13 +1,7 @@
 #!/bin/sh
-# The host job's three plans that must fail in its guest ci, as root, on the tree in /opt/ws. A plan
-# from /opt/ws, which loads no role, must fail and name the guest's run directory. Then a bad value in
-# /etc/ws/values.yml must fail the plan before any write, naming its key, and the file goes back.
-# mise's plan asks ws for its units' state before it renders a file, so ws unit read refuses the
-# value there. Its rule is that of ws ubuntu guest values check, which /etc/ws/values.checked runs.
-# Then the check against a silent skip must fail the plan where mise's config lacks a unit. This
-# drops the frame's line of file/ws-values, and puts the file back after. ws unit verify names the
-# unit, or the plugin that mise no longer loads where the line was the last of ws's. mise's plan
-# exits 2 where a part or a unit would change, and 1 where it cannot tell.
+# The host job's plans that must fail in its guest ci, as root, on the tree in /opt/ws. mise's plan
+# asks ws for its units' state before it renders a file, so ws unit read refuses a bad value there.
+# mise's plan exits 2 where a part or a unit would change, and 1 where it cannot tell.
 set -eu
 
 out=$(mise -C /opt/ws bootstrap plan </dev/null 2>&1) && status=0 || status=$?

@@ -1,9 +1,7 @@
 #!/bin/bash
-# The host job's check of ClickHouse's volume. It shows where the data sits, and that the volume
-# grows under a running ClickHouse and refuses a lower size. It shows that a full volume stops
-# the inserts alone. It runs on the host as root after setup, and leaves the volume and the values
-# at 3 GiB, as a volume never shrinks.
-# ubuntu/roles/signoz/README.md#the-volume
+# The host job's check of ClickHouse's volume (ubuntu/roles/signoz/README.md#the-volume). Run it on
+# the host as root after setup. It leaves the volume and the values at 3 GiB, as a volume never
+# shrinks.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

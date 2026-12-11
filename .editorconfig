@@ -1,4 +1,3 @@
-# The files' encoding, line ends and indents, for editors that read it.
 root = true
 
 [*]

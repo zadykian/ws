@@ -1,9 +1,7 @@
 #!/bin/bash
-# The host job's cases in its guest ci, as root, after the host's runs set ci up
-# (.github/workflows/host.md). They check what the guest's setup wrote, Docker's forward policy and
-# its published ports. Each case that expects a refusal has a control, as a broken setup refuses
-# everything. Run as `incus exec ci -- bash /opt/ws/.github/guest-checks.sh`, with the ws and the
-# tree that the host pushed.
+# The host job's cases in its guest ci (.github/workflows/host.md), as root, with the ws and the
+# tree that the host pushed. Each case that expects a refusal has a control, as a broken setup
+# refuses everything.
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -114,9 +112,8 @@ must "git is 2.54 or above, from the git-core PPA" git_from_ppa
 
 must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
     "$(dirname "$0")/dotnet-checks.sh"
-
-# What the runs wrote, which needs no container. The plans that must fail, from /opt/ws and with a
-# unit's line dropped. The values file, which the host pushed and compares with its own.
+# What the runs wrote, which needs no container. The values file, which the host pushed and compares
+# with its own.
 must "the plans that must fail do" "$(dirname "$0")/guest-plan.sh"
 must "the values file is root's at 600" test "$(stat -c '%u:%g %a' /etc/ws/values.yml)" = '0:0 600'
 
@@ -156,8 +153,7 @@ must "Rex's hook prints nothing outside a pane" rex_hook_quiet
 # root's init.lua loads ws's module, and the server lists its action. The host's plan ran the check.
 must "root's Rex config loads ws's module and lists its action" "$(dirname "$0")/rex-config-checks.sh"
 
-# claude's settings are as the bootstrap left them. They hold the developer set's rules, the
-# choices, the days and both caps at nproc (ubuntu/roles/claude/README.md#user-settings).
+# claude's settings are as the bootstrap left them (ubuntu/roles/claude/README.md#user-settings).
 must "claude's settings hold the developer set, the choices, the days and the caps" \
     "$(dirname "$0")/claude-settings-checks.sh" developer "$(nproc)"
 
@@ -166,10 +162,8 @@ must "claude's settings hold the developer set, the choices, the days and the ca
 must "claude lists the toolkit and its plugins on at user scope" \
     "$(dirname "$0")/claude-toolkit-checks.sh" /root/.local/bin/claude
 
-# An empty commit, made in a new repository, has git sign by the host's agent and verify, and
-# carries the one trailer that ws's hook adds. It reads the pushed .pub, ~/.gitconfig's include
-# of /etc/ws/gitconfig, and /etc/ws/allowed_signers as git reads them. The file's text alone cannot
-# tell that git opens a path, or runs the hook.
+# An empty commit in a new repository must be signed by the host's agent, verify, and carry the one
+# trailer of ws's hook. The file's text alone cannot tell that git opens a path, or runs the hook.
 signed_commit() {
     local repo status trailers
     repo=$(mktemp -d)

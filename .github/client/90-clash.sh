@@ -1,9 +1,6 @@
 #!/bin/bash
-# Two servers' files that clash are refused. With a second and a third server beside ws, each pair
-# below clashes in one key: the cable, a slot or a port.
-# mise bootstrap's plan must fail with the refusal of lab's file, which names the way out. A clash
-# fails every unit's read, so mise stops before a change. The files go with the case, even on a
-# failure.
+# Two servers' files that clash are refused. A clash fails every unit's read, so mise stops before a
+# change.
 
 set -eo pipefail
 # shellcheck source=.github/client-conf.sh

@@ -1,7 +1,6 @@
 #!/bin/bash
 # The fork cases of the idle sweep, of start and stop, and of the host's ws in a fork. ci's forks
-# run with WS_FORKS idle and keep at a minute. A clean idle fork goes, one with work stops, and a
-# detached process keeps one up. A trap removes the forks and restores the values.
+# run with WS_FORKS idle and keep at a minute.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

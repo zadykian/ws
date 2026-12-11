@@ -1,8 +1,5 @@
-# The gates of `make lint`, the one gate, which CI's lint job runs, the lint plugin through
-# lint-tree, and the maintainer before a push. Any finding fails a gate, warnings included; make -k
-# lint runs every gate past a failure.
-# Each gate is a target of its own, and those that check files take FILES, every file of their kind
-# when FILES is empty: make vale FILES=README.md.
+# Any finding fails a gate, warnings included: make -k lint runs every gate past a failure. The
+# gates that check files take FILES, every file of their kind where FILES is empty.
 FILES =
 # The ref the branch starts from: lint-tree's gitleaks scans the commits after it, up to HEAD.
 BASE = origin/main
@@ -13,9 +10,6 @@ LOG_OPTS =
 # .github/lint-requirements.txt cover.
 PYTHON = python3
 
-# yamllint, the one Python tool, at the pins and SHA-256 sums of .github/lint-requirements.txt. It
-# is installed again where a file it comes from is newer. .tools/run downloads the other tools into
-# .cache/tools.
 VENV = .cache/venv
 PIP_STAMP = $(VENV)/.installed
 
@@ -59,8 +53,7 @@ $(PIP_STAMP): .github/lint-requirements.in .github/lint-requirements.txt
 		--only-binary :all: -r .github/lint-requirements.txt
 	touch $@
 
-# ShellCheck and shfmt on the shell scripts, found by extension or shebang (.tools/files). -x
-# follows a script's source directives to the files outside FILES, so that a script checked alone
+# -x follows a script's source directives to the files outside FILES, so that a script checked alone
 # sees what it sources.
 shell:
 	@set -ef; files=$$(.tools/files sh $(FILES)); [ -z "$$files" ] || { \
@@ -71,37 +64,32 @@ yamllint: $(PIP_STAMP)
 	@set -ef; if [ -z "$(FILES)" ]; then files=.; else files=$$(.tools/files yaml $(FILES)); fi; \
 		[ -z "$$files" ] || $(VENV)/bin/yamllint --strict -c .tools/lint/yamllint.yml $$files
 
-# tombi's format check (.tools/lint/tombi.toml) on the TOML files, which leave out the roles' specs:
-# they end in .tmpl. tombi takes no flag for its config. It reads the first one from the
-# directory it runs in, upward. So it runs in .tools/lint, on each file by its full path.
-# --offline and the config's lack of a schema keep it off the network.
+# The roles' specs end in .tmpl, so tombi reads none of them. tombi takes no flag for its config,
+# and reads the first one from the directory it runs in, upward. So it runs in .tools/lint, on each
+# file by its full path. --offline and the config's lack of a schema keep it off the network.
 tombi:
 	@set -ef; files=$$(.tools/files toml $(FILES)); [ -z "$$files" ] || { set --; \
 		for f in $$files; do case $$f in /*) ;; *) f="$(CURDIR)/$$f" ;; esac; \
 		set -- "$$@" "$$f"; done; cd .tools/lint && ../run tombi format --offline --check --diff "$$@"; }
 
-# StyLua's check (.tools/lint/stylua.toml) on the Lua files.
 stylua:
 	@set -ef; files=$$(.tools/files lua $(FILES)); [ -z "$$files" ] || \
 		.tools/run stylua --check --config-path .tools/lint/stylua.toml $$files
 
-# The size cap: 300 lines a file.
 sizecheck:
 	.tools/sizecheck $(FILES)
 
-# Vale (.tools/lint/vale.ini) on the Markdown files git lists, new ones included. Vale would read
-# any other file whole, so .tools/vale-comments mirrors its comments as Markdown for Vale.
+# Vale would read a file other than Markdown whole, so .tools/vale-comments mirrors its comments as
+# Markdown for Vale.
 vale:
 	@set -ef; files=$$(.tools/files md $(FILES)); \
 		[ -z "$$files" ] || .tools/run vale --config=.tools/lint/vale.ini $$files; \
 		go=$$(.tools/run -path go); "$$go" run ./.tools/vale-comments $(FILES)
 
-# Links to files and their headings in the Markdown files.
 lychee:
 	@set -ef; files=$$(.tools/files md $(FILES)); [ -z "$$files" ] || \
 		.tools/run lychee --offline --include-fragments --no-progress $$files
 
-# rumdl (.tools/lint/rumdl.toml) on the Markdown files.
 rumdl:
 	@set -ef; files=$$(.tools/files md $(FILES)); [ -z "$$files" ] || \
 		.tools/run rumdl check --config .tools/lint/rumdl.toml $$files
@@ -116,13 +104,11 @@ actionlint:
 zizmor:
 	.tools/run zizmor $(if $(GH_TOKEN),,--offline) .
 
-# The commits of LOG_OPTS. --redact keeps a secret it finds out of the log, which is public.
+# --redact keeps a secret it finds out of the log, which is public.
 gitleaks:
 	.tools/run gitleaks git --no-banner --redact --verbose \
 		$(if $(LOG_OPTS),--log-opts='$(LOG_OPTS)') .
 
-# The Go gates run at the root, the module, with the Go that .tools/run pins first on the PATH.
-# gofmt fails where it lists a file.
 gofmt:
 	@set -ef; go=$$(.tools/run -path go); out=$$(git ls-files -z "*.go" | xargs -0 "$${go%/go}/gofmt" -l); \
 		[ -z "$$out" ] || { echo "$$out"; echo "gofmt lists these files"; exit 1; }
@@ -144,8 +130,8 @@ gotest:
 	@set -ef; go=$$(.tools/run -path go); schema=$$(.tools/run -path lazygit-schema); \
 		LAZYGIT_SCHEMA=$$schema CGO_ENABLED=1 "$$go" test -race -count=1 ./... $(TOOLS_GO)
 
-# The checks' own tests, which CI's lint job ran in a step of its own. They are shell and run whole,
-# whatever FILES holds, so that an edit to a check or to its test runs them.
+# The checks' own tests are shell and run whole, whatever FILES holds, so that an edit to a check or
+# to its test runs them.
 checks:
 	sh .github/words-check-test.sh
 	.github/warnings-check-test.sh
@@ -155,9 +141,8 @@ checks:
 	macos/checks/checks-test.sh
 
 # The gates of each file of FILES, by its kind, as the lint plugin runs them after Claude edits a
-# file (.github/workflows/README.md). A workflow takes actionlint and zizmor too. Every file takes
-# vale, which reads the comments alone of a file other than Markdown. A file of no kind passes, as
-# each gate passes over the files not of its kind.
+# file (.github/workflows/README.md). A file of no kind passes, as each gate passes over the files
+# not of its kind.
 lint-file:
 	@status=0; for file in $(FILES); do \
 		case $$file in \

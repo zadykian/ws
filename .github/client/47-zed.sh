@@ -1,8 +1,6 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) installed Zed as mise's cask. It wrote Zed's
-# global_settings.json, macos/roles/zed/files's whole, and the seed settings.json where none was.
-# The next leaves that one byte for byte, with no change in its plan. devtools' /etc/paths.d/ws
-# puts the cask's zed on a login shell's PATH, where it names the app that it opens.
+# mise bootstrap writes Zed's seed settings.json only where none was, and leaves it after, with no
+# change in its plan.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

@@ -1,9 +1,6 @@
 #!/bin/bash
-# ikeward's commands against a stand-in of /usr/local/sbin/ikeward, as CI has no VPN, no profile and
-# no Nano, so no install runs. The stand-in logs each call and exits as the case tells it. on must
-# run ikeward's on, and off where that fails. status must report the VPN, and uninstall run off
-# before ikeward's own. The binary goes back with the case, even on a failure, so that
-# 96-converged.sh finds mise's copy.
+# ikeward's commands against a stand-in of its binary, as CI has no VPN, no profile and no Nano. The
+# binary goes back even on a failure, so that the last case finds mise's copy.
 
 set -eo pipefail
 

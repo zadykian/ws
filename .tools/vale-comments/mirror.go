@@ -185,8 +185,8 @@ func lineMirror(src []byte, marker string, directive *regexp.Regexp) *mirror {
 	return m
 }
 
-// unchecked matches Markdown, which Vale reads itself, and property lists. It matches a file not
-// written here too: foundryctl's, Vale's styles, the toolkit's, pip-compile's, Go's, npm's, a license.
+// unchecked matches Markdown, which Vale reads itself, property lists, and the files not written
+// here.
 var unchecked = regexp.MustCompile(`^(?:\.tools/lint/vale/styles/|ubuntu/roles/signoz/(?:deployment/|casting\.yaml\.lock$)|` +
 	`\.github/(?:ISSUE_TEMPLATE/|lint-requirements\.txt$)|go\.sum$)|(?:^|/)(?:LICENSE|package-lock\.json)$|\.(?:md|plist)$`)
 

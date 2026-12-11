@@ -8,17 +8,10 @@
 #
 # Without pipefail, a curl that fails pipes nothing into sh, which exits 0 having done nothing.
 #
-# It picks ws's file for linux-amd64, linux-arm64 or darwin-arm64 from a release, and downloads it
-# beside /usr/local/bin/ws. It checks the file against that release's ws.sha256 and runs it as
-# ws version. Only then it renames it to /usr/local/bin/ws, uid 0, gid 0 and 0755: the one ws of
-# a machine.
-# A refusal leaves the old ws and no file behind. The release is the latest, or the one
-# WS_VERSION names (X.Y.Z, with or without the v). A pre-release, X.Y.Z-rc.N, installs only where
-# WS_VERSION names it. It makes /usr/local and /usr/local/bin, root's and 755, where they are
-# missing. It refuses one that anyone but root may write, as launchd would refuse ws below it.
-# It does not chown, as an old Homebrew in /usr/local would lose its writes. Its last line names
-# the next command, which sets the machine up and checks the system. That is ws ubuntu guest setup on
-# a Linux guest, ws ubuntu host setup on a Linux host, or ws macos setup on a Mac.
+# The release is the latest, or the one WS_VERSION names (X.Y.Z, with or without the v). A
+# pre-release, X.Y.Z-rc.N, installs only where WS_VERSION names it. It checks ws against the
+# release's ws.sha256 before it replaces the machine's ws, and a refusal leaves the old ws and no
+# file behind. Its last line names the next command, which sets the machine up.
 # It runs in any POSIX sh, and needs curl and sha256sum, or shasum on a Mac.
 #
 # WS_RELEASES_URL stands in for https://github.com/zadykian/ws/releases, for the tests.
@@ -30,12 +23,10 @@ set -eu
 # The directory of the one ws, and its name there.
 bin_dir=/usr/local/bin
 
-# say prints a message of the installer's.
 say() {
     printf 'install.sh: %s\n' "$*" >&2
 }
 
-# die prints a message of the installer's and exits with status 1.
 die() {
     say "$*"
     exit 1

@@ -1,7 +1,6 @@
 #!/bin/bash
-# The fork cases of the service's first part. It runs and holds ci's end as the handle says. A guest
-# and the host list no fork. A frame past the bound closes the connection. The service restarts
-# last, and its restart waits for the ready signal, so ci reaches it again.
+# The fork cases of the service's first part. The service restarts last, and its restart waits for
+# the ready signal, so ci reaches it again.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

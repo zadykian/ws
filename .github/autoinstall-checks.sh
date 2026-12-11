@@ -2,14 +2,6 @@
 # The install job's cases of the autoinstall file. Run it from the repository's root, where
 # cloud-init and python3 are installed: CI runs it in an Ubuntu 26.04 container, whose cloud-init
 # is the installer's. It changes nothing outside a temporary directory.
-#
-# autoinstall.sh fills a release's blanks and refuses a bad tag or SUM. The file it prints must
-# keep the maintainer's blanks alone. Its two layers must pass `cloud-init schema`. They are the
-# whole file, as NoCloud reads it, and its user-data, which the installed machine's cloud-init
-# reads. It installs avahi-daemon. Each command of its late-commands must parse as shell. The one that fetches install.sh
-# runs against a curl that serves the file only to a request that follows redirects, as GitHub's
-# release address needs. The first boot's line that keeps the Mac's key comes before the setup,
-# and keeps the value's line alone of two made-up keys.
 
 set -euo pipefail
 

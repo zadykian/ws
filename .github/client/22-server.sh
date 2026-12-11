@@ -1,7 +1,5 @@
 #!/bin/bash
-# --server names one of several servers. With a second server's file beside ws's, ws macos
-# values print must refuse to pick one. It must refuse a name with no file or of a bad form. With
-# --server ws it must go on as with one server. The second file goes with the case, even on a failure.
+# With a second server's file beside ws's, ws macos values print must ask for --server.
 
 set -eo pipefail
 # shellcheck source=.github/client-conf.sh

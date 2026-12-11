@@ -1,18 +1,14 @@
 name: words
 
-# The run's title is its number, as a pull request's or an issue's title would show in the list.
+# The run's title is its number: the list of runs would show a pull request's or an issue's title.
 run-name: words ${{ github.event.pull_request.number || github.event.issue.number }}
 
-# Checks a pull request and an issue for the words of the local list, as the hooks check a commit.
-# It reads each commit's added lines, file names and message, the branch's name, and the title and
-# body. The list is the secret FORBIDDEN_WORDS. The log says where a word is and never what, as
-# .github/words-check.sh does. No step has the text in its env, which the runner prints.
+# The log says where a word of the local list is, never what. No step has the text in its env,
+# which the runner prints.
 #
-# It runs on a pull request from a branch of this repository and on an issue the owner or the bot
-# of the owner's App zadykian opened. A stranger's text, another App's too, is not checked: the
-# run's public result would show whether a guessed word is listed. A skipped job passes a
-# required check. The trigger is pull_request, never pull_request_target, which would run with the
-# secret on a stranger's code.
+# It skips a stranger's pull request or issue, another App's too: the run's public result would
+# show whether a guessed word is listed. A skipped job passes a required check. The trigger is
+# pull_request, never pull_request_target, which would run with the secret on a stranger's code.
 
 on:
   pull_request:
@@ -36,8 +32,8 @@ jobs:
       contents: read
     steps:
       # No actions/checkout, which prints each branch's name and the head commit's subject. The
-      # fetch is by SHA, so a base that a restack left on no branch still comes. The fetch is whole,
-      # as a shallow one would end the range at its boundary and skip commits.
+      # fetch is by SHA, so a base that a restack left on no branch still comes. A shallow fetch
+      # would end the range at its boundary and skip commits.
       - name: The code
         run: |
           fetch() {

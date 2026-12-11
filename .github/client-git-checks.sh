@@ -1,9 +1,6 @@
 # shellcheck shell=bash
-# The client job's checks of mise bootstrap's units of git. They read /etc/ws/gitconfig, its allowed
-# signers, the wrapper that gives ssh-keygen seward's agent, the include in ~/.gitconfig and mise's gh
-# in /usr/local/bin. 56-keys.sh sources them after ws's key's, so that they run with its functions.
-# Git signs with seward's ~/.ssh/ws-sign. The runner's ~/.gitconfig goes
-# aside, and comes back as the case exits, on a signal too, with the job's files.
+# The client job's checks of mise bootstrap's units of git, which 56-keys.sh sources after ws's
+# key's. The runner's ~/.gitconfig goes aside, and comes back as the case exits, on a signal too.
 #
 # shellcheck disable=SC2154 # tmp, restores and the functions are 56-keys.sh's
 gitconfig=/etc/ws/gitconfig
@@ -25,8 +22,7 @@ restores="$restores git_restore"
     error "mise bootstrap did not include /etc/ws/gitconfig at the top of ~/.gitconfig"
 rm -f ~/.gitconfig ~/.gitconfig.*~
 
-# signed makes a commit in a new repository. Git must sign it with the key as ws's name and
-# email, in internal/gitcfg. It must verify it with the allowed signers, which name the email.
+# signed makes a commit in a new repository, which git must sign and verify.
 signed() {
     rm -rf "$tmp/repo"
     git init -q "$tmp/repo"

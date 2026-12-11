@@ -1,9 +1,7 @@
 #!/bin/bash
-# seward, which mise bootstrap (28-bootstrap.sh) copied into /usr/local/bin: it must be mise's,
-# root's and 0755, at its pin, which --version prints. Its agent must run that copy as mise's user
-# service, answer on its socket, and restart where a new pin changes the plist. The runner is a
-# virtual machine, so ws-auth and ws-sign must be the user's own files in the file store, and the
-# agent must list both.
+# seward as mise bootstrap copied it: its agent must run that copy as mise's user service, and
+# restart where a new pin changes the plist. The runner is a virtual machine, so the keys are the
+# user's own files in the file store.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
@@ -93,8 +91,7 @@ version=$(plutil -extract EnvironmentVariables.WS_SEWARD_VERSION raw "$plist") |
 runs_copy "$second" || error "the restarted agent's pid $second does not run /usr/local/bin/seward"
 serves || error "ssh-add -L on $sock exits 2 after the restart"
 
-# keys checks each key. seward list must name it with the store file, which the fact .VM chose on
-# this runner. The user must own its files, at 600 and 644, and the agent's socket must list it.
+# keys checks each key in the file store, which the fact .VM chose on this runner.
 keys() {
     local name file mode body list agent
     list=$(/usr/local/bin/seward list) || error "seward list exits $?"

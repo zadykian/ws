@@ -1,7 +1,5 @@
 #!/bin/bash
-# Make /usr/local root's, as on a Mac.
-# Where the runner's image gave /usr/local or its bin to its user, they become root's, as on a Mac
-# with Homebrew in /opt/homebrew. Their contents stay as they are.
+# Make /usr/local and its bin root's, as on a Mac with Homebrew in /opt/homebrew.
 
 set -eo pipefail
 

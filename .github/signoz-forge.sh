@@ -1,7 +1,5 @@
 #!/bin/bash
-# The signoz job's steps (.github/workflows/ci.yml). It installs foundryctl, the release FOUNDRY
-# for Linux on amd64, checked against FOUNDRY_SHA256. Then it forges the casting again, into an
-# empty directory, and compares what it forged with the role's files.
+# The signoz job's steps (.github/workflows/ci.yml), with FOUNDRY and FOUNDRY_SHA256 set.
 
 set -e
 

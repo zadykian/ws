@@ -1,7 +1,5 @@
 #!/bin/bash
-# The fork cases of claude's session command, over a stand-in claude that no login or network is
-# needed for. The stand-in prints its directory, REX_AUTOSTART and arguments, opens a transcript and
-# runs the SessionStart hook's command as claude does. A trap drops the fork c92 and what ci holds.
+# The fork cases of claude's session command, over a stand-in claude that needs no login or network.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

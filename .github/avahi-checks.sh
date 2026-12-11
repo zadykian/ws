@@ -1,7 +1,6 @@
 #!/bin/bash
-# The host job's cases of avahi, which host-checks.sh runs once the bridge exists. avahi runs on
-# ws's file, joins mDNS's group on the uplink and not on the guests' bridge, and ufw's stock rules
-# pass UDP 5353 to the groups. ubuntu/roles/base/README.md#the-hosts-name
+# The host job's cases of avahi, which host-checks.sh runs once the bridge exists
+# (ubuntu/roles/base/README.md#the-hosts-name).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

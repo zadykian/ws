@@ -1,7 +1,6 @@
 #!/bin/bash
-# The fork cases of the mark that a create leaves, and of Rex's units that it keeps off. ci makes
-# the fork m1, and m1 makes m2. Each holds /etc/ws/fork with its own name, and m1 runs no Rex server,
-# as ci's keeps running. A trap removes m1 with its fork.
+# The fork cases of the mark that a create leaves, and of Rex's units that it keeps off. A fork runs
+# no Rex server, as ci's keeps running.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

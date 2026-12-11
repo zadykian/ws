@@ -1,7 +1,7 @@
 #!/bin/bash
-# Takes from the runner's image what setup makes on a clean Mac, so that cases 83 and 88 read its
+# Take from the runner's image what setup makes on a clean Mac, so that the cases read setup's
 # work. Homebrew's gnupg goes, its dependencies kept, for mise to pour. The display's timer on power
-# becomes 10, for power's unit to set to 0.
+# becomes 10, so that the 0 a later case reads is the power unit's.
 
 set -eo pipefail
 
