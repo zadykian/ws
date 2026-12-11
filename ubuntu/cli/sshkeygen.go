@@ -21,10 +21,9 @@ func newSSHKeygenCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "keygen NAME",
 		Short: "make root's ed25519 key NAME, with no passphrase, or its .pub where the key alone is there",
-		Long: "It makes /root/.ssh/NAME at 0600 and NAME.pub at 0644, and /root/.ssh at 0700 where it is missing. " +
-			"Where the key is there and its .pub is not, it writes the .pub again by ssh-keygen -y and exits 0. " +
-			"Where both are there, it changes nothing and exits 1. So it does where the .pub alone is there: run " +
-			"remove first. It refuses a link at either file or at /root/.ssh.",
+		Long: "Where the key is there and its .pub is not, it writes the .pub again and exits 0. Where both " +
+			"are there, or the .pub alone, it changes nothing and exits 1: run remove first. It refuses a link at " +
+			"either file or at /root/.ssh.",
 		Args: sshNameArg,
 		RunE: func(c *cobra.Command, args []string) error {
 			out, flush := sshOut(c)

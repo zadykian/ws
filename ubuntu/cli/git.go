@@ -37,11 +37,9 @@ func newGitCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "refuse git's clones and servers that the role would act on, and note what shadows ws's settings",
-		Long: "It reads the values of " + guestVars + " and " + values.GitServersFile + ", where there is one. It fails where an " +
-			"entry of WS_GIT_CLONES holds a user name or a token in its URL, or where the servers file is refused " +
-			"(ubuntu/roles/git/README.md#git-credentials). No message quotes a token or a repository.\n\nIt prints a warning on stdout for each setting of ~/.gitconfig that shadows " +
-			"/etc/ws/gitconfig's, by its name, never its value. The git role's guard runs it, before the routes " +
-			"and the clones.",
+		Long: "It fails where an entry of WS_GIT_CLONES holds a user name or a token in its URL, or where " +
+			values.GitServersFile + " is refused. No message quotes a token or a repository. It warns of each " +
+			"setting of ~/.gitconfig that shadows /etc/ws/gitconfig's, by its name, never its value.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			v, a, err := gitInputs(c.Context(), p.Machine)
@@ -61,11 +59,9 @@ func newGitIncludedCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "included",
 		Short: "say by the exit status whether the git config on stdin includes /etc/ws/gitconfig at its top",
-		Long: "It reads the text of ~/.gitconfig on its standard input, as git does. It exits 0 where the text " +
-			"includes /etc/ws/gitconfig once, at its top, and 1 where it lacks the include. It exits 2 with the " +
-			"reason where the include sits below the file's own settings or comes twice, which it would then " +
-			"override, or where git cannot read the text. The git role's unit of the include runs it, and " +
-			"refuses the file on 2.",
+		Long: "It exits 0 where the text includes /etc/ws/gitconfig once, at its top, and 1 where it lacks the " +
+			"include. It exits 2 where the include sits below the file's own settings or comes twice, which it " +
+			"would then override, or where git cannot read the text.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			text, err := io.ReadAll(c.InOrStdin())
@@ -99,10 +95,8 @@ func newGitCommitMsgCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "commit-msg FILE",
 		Short: "add the maintainer's co-author trailer to the commit message in FILE, once",
-		Long: "It is git's commit-msg hook, which /etc/ws/gitconfig names: git gives it the file of the " +
-			"message. It adds the trailer to a message that lacks it, and none to an empty one, so that git " +
-			"aborts the commit. Under GIT_EDITOR=:, which git sets where it opens no editor, a comment line " +
-			"is text (ubuntu/roles/git/README.md#the-co-author-trailer).",
+		Long: "git runs it as the commit-msg hook that /etc/ws/gitconfig names. It adds no trailer to an " +
+			"empty message, so that git aborts the commit. Under GIT_EDITOR=:, a comment line counts as text.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			return git.CommitMsg(c.Context(), p.Machine, args[0], p.Getenv("GIT_EDITOR") == ":")
@@ -114,12 +108,10 @@ func newGitPrePushCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "pre-push REMOTE URL",
 		Short: "refuse a push whose new commits lack a good signature or the maintainer's trailer",
-		Long: "It is git's pre-push hook, which /etc/ws/gitconfig names: git gives it the remote and its URL, " +
-			"which it ignores, and the pushed refs on its standard input. For each ref it checks the commits " +
-			"that no remote-tracking ref holds. It exits 1, and names each refused commit by its short hash " +
-			"and the rule it breaks, never a key, where a signature is not good, its signer is not the " +
-			"committer's email, or the trailer is missing from a commit of another author than the " +
-			"maintainer (ubuntu/roles/git/README.md#the-push-check).",
+		Long: "git runs it as the pre-push hook that /etc/ws/gitconfig names, on the commits that no " +
+			"remote-tracking ref holds. It refuses a commit whose signature is not good or not the committer's, " +
+			"or that lacks the trailer where another author than the maintainer wrote it. It exits 1, and names " +
+			"each refused commit by its short hash and its rule, never a key.",
 		Args: cobra.ExactArgs(2),
 		RunE: func(c *cobra.Command, _ []string) error {
 			return git.PrePush(c.Context(), p.Machine, c.InOrStdin())
@@ -129,10 +121,8 @@ func newGitPrePushCmd(p enginecli.Env) *cobra.Command {
 
 func newGitRoutesCmd(p enginecli.Env) *cobra.Command {
 	return gitProcedure(p, "routes", "lead git's other servers of "+values.GitServersFile+" to the host's git proxy",
-		"Each server of "+values.GitServersFile+", which the host pushes to the guest of WS_IKEWARD_VIA_HOST, gets "+
-			"a url.insteadOf to the git proxy's route of its key in /etc/ws/routes.gitconfig, which names no token "+
-			"(ubuntu/roles/git/README.md#git-credentials). Without the file, routes.gitconfig goes. The git role's "+
-			"run state runs it, after the role's check.",
+		"Each server of "+values.GitServersFile+" gets a url.insteadOf to the host's git proxy, which names "+
+			"no token. Without the file, the routes go.",
 		func(_ values.Values, a account.Account) resource.Resource {
 			return git.Routes{M: p.Machine, A: a}
 		})
@@ -140,8 +130,7 @@ func newGitRoutesCmd(p enginecli.Env) *cobra.Command {
 
 func newGitClonesCmd(p enginecli.Env) *cobra.Command {
 	return gitProcedure(p, "clones", "clone each repository of WS_GIT_CLONES whose dest is missing, as root",
-		"A clone is made once and never pulled (ubuntu/roles/git/README.md#clones). The git role's run "+
-			"state runs it, after the routes.",
+		"A clone is made once and never pulled.",
 		func(v values.Values, a account.Account) resource.Resource {
 			return git.Clones{M: p.Machine, A: a, Clones: v.Git.Clones}
 		})

@@ -101,7 +101,7 @@ func TestRemoveUninstallsIkewardWhereTheFileIsRefusedButItsKeysPass(t *testing.T
 		keysToRemove(m)
 		m.Files["/etc/ws/servers/lab/values.yml"] = []byte(text)
 		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
-		if status != 0 || callAt(m.Calls, "root "+ikewardUninstall) < 0 || strings.Contains(stdout, "By hand: ikeward") {
+		if status != 0 || callAt(m.Calls, "root "+ikewardUninstall) < 0 || strings.Contains(stdout, "By hand: remove could not read") {
 			t.Errorf("%s: status = %d, stdout = %q, stderr = %q, calls = %q; want ikeward's uninstall", name, status,
 				stdout, stderr, m.Calls)
 		}
@@ -111,7 +111,7 @@ func TestRemoveUninstallsIkewardWhereTheFileIsRefusedButItsKeysPass(t *testing.T
 // A refused line may hide the keys, so remove leaves the uninstall by hand where ikeward holds a
 // profile, and says nothing where it holds none.
 func TestRemoveLeavesIkewardByHandWhereARefusedLineMayHoldItsKeys(t *testing.T) {
-	const byHand = "By hand: ikeward holds a profile, and remove cannot tell whether lab's file held its keys"
+	const byHand = "By hand: remove could not read whether lab's file held ikeward's keys"
 	for name, text := range map[string]string{
 		"a resolver of no address": values.Text("WS_SLOT", "1", "WS_IKEWARD_DNS", "corp"),
 		"not YAML":                 "WS_SLOT: [1\n",

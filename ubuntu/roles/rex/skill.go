@@ -64,8 +64,7 @@ func (s Skill) Plan(ctx context.Context) ([]resource.Change, error) {
 		switch st.Change {
 		case "unchanged":
 		case "conflict":
-			return nil, fmt.Errorf("%s is a skill that Rex did not write, which rex skill setup leaves: remove it, "+
-				"and the next run writes Rex's", st.Path)
+			return nil, fmt.Errorf("%s is a skill that Rex did not write: remove it, and the next run writes Rex's", st.Path)
 		default:
 			due = append(due, st.Kind+" "+st.Change)
 		}

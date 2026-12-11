@@ -10,9 +10,8 @@ func newSSHRemoveCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "delete the key NAME and its .pub by seward, which asks first",
-		Long: "It checks NAME by ws's rule, then runs seward remove, which asks on the terminal before it " +
-			"deletes ~/.ssh/NAME and NAME.pub. --yes skips the question. With no terminal and no --yes, seward " +
-			"refuses. seward's exit status is the command's.",
+		Long: "NAME must pass ws's rule for a key's name. seward asks at the terminal before it deletes, and " +
+			"refuses with no terminal and no --yes. seward's exit status is the command's.",
 		Args: sshNameArg,
 	}
 	yes := c.Flags().Bool("yes", false, "delete without asking")

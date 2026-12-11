@@ -124,8 +124,8 @@ func (s swapState) guard() error {
 			continue
 		}
 		if back += a.UsedKiB; back*2 > s.AvailKiB {
-			return fmt.Errorf("swapping off %s brings back %d MiB in all, and memory has %d MiB available. "+
-				"It needs twice what comes back: free memory, then run again", a.Path, back/1024, s.AvailKiB/1024)
+			return fmt.Errorf("swapping off %s brings back %d MiB in all, and memory has %d MiB available, "+
+				"less than twice that: free memory, then run again", a.Path, back/1024, s.AvailKiB/1024)
 		}
 	}
 	return nil

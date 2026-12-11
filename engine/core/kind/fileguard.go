@@ -40,7 +40,7 @@ func (f filePart) checkGuards() error {
 func (f filePart) readableOn(sys System) error {
 	root := f.Owner == "" || f.Owner == "root"
 	if sys == MacOS && root && !f.Absent && f.Mode != 0 && f.Mode&0o004 == 0 {
-		return fmt.Errorf("mode %o: a file of root's on the Mac is readable by all, so that a read asks no password", f.Mode)
+		return fmt.Errorf("mode %o: a file of root's on the Mac takes a mode readable by all", f.Mode)
 	}
 	return nil
 }

@@ -91,8 +91,8 @@ func NanoIdentity(ctx context.Context, m effect.Machine, out io.Writer, want str
 			"the Nano that made it", want)
 	}
 	if len(slots) == 0 {
-		_, _ = fmt.Fprintln(out, "the YubiKey holds no age identity: age-plugin-yubikey makes one, "+
-			"which asks for the Nano's PIN and a touch")
+		_, _ = fmt.Fprintln(out, "the YubiKey holds no age identity: making one, which asks for the Nano's "+
+			"PIN and a touch")
 		// Pass sends generate's output to ws's stderr, so a second list reads the new identity.
 		if err := m.Pass(ctx, false, Plugin, "--generate", "--name", "ws-secrets", "--pin-policy", "once",
 			"--touch-policy", "always"); err != nil {

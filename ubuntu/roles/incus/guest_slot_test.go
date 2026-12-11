@@ -37,7 +37,7 @@ func TestGuestsRefuseAHeldGuestWhoseHostSlotChangedBeforeAnyInstance(t *testing.
 	if err == nil {
 		t.Fatal("err = nil, want the refusal of lab's changed slot")
 	}
-	for _, want := range []string{"lab", "10.99.1.10", "10.99.2.10", "the host's old WS_SLOT", "out of WS_INCUS_GUESTS", "guests remove lab", "old slot still set"} {
+	for _, want := range []string{"lab", "10.99.1.10", "10.99.2.10", "the old WS_SLOT", "guests remove lab"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %q, lacks %q", err, want)
 		}

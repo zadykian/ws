@@ -31,19 +31,10 @@ func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "install",
 		Short: "install ikeward's profile from the secrets of the server that holds ikeward's keys",
-		Long: "It takes the server whose file holds " + ikewardKeys + ", or the one --server names. It refuses " +
-			"where " + ikewardinstall.Binary + " or strongSwan's " + ikeward.Swanctl + " is missing, and names ws " +
-			"macos setup, which installs them. Where " +
-			ikeward.ConfDir + " holds a profile, it runs sudo " + ikewardinstall.Binary + " status, and refuses " +
-			"unless the VPN is off: run ws macos ikeward off, then install, then on. In a temporary " +
-			"clone of the secrets repository, it reads that server's " + ikewardinstall.P12Var + ", " +
-			ikewardinstall.SswanVar + " and " + ikewardinstall.PasswordVar + " by fnox get, under its hostname: " +
-			"three touches of the Nano, which asks its PIN and a touch for each. As root, it makes " + ikeward.RunDir + " anew, " +
-			"0700, and writes the .p12 and the .sswan there, named by the server's name on the Mac. It runs " +
-			ikewardinstall.Binary + " install with the keys' --dns, --domain and --floor, and the password on its " +
-			"standard input alone. It removes the directory whatever install returns. --dry-run refuses a missing " +
-			"tool too, as it reads the secrets, but asks no status, and reaches ikeward's install alone, which " +
-			"then changes nothing.",
+		Long: "Run ws macos setup first, and ws macos ikeward off where a profile is installed, then ws " +
+			"macos ikeward on after. It takes the server whose file holds " + ikewardKeys + ", or the one " +
+			"--server names. The Nano asks its PIN and a touch for each of the three keys it reads from the " +
+			"secrets.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that install still removes its files.
@@ -53,15 +44,13 @@ func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 			return runIkewardInstall(c, p, *server, dryRun)
 		},
 	}
-	c.Flags().BoolVar(&dryRun, "dry-run", false, "have ikeward's install change nothing; ws still decrypts, asks sudo "+
-		"and writes the files")
+	c.Flags().BoolVar(&dryRun, "dry-run", false, "have ikeward's install change nothing, though ws reads the secrets")
 	return c
 }
 
 func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun bool) error {
 	if p.Euid == 0 {
-		return errors.New("run it as yourself, not root: the Nano, fnox's key file and gh's login are yours, " +
-			"and it asks sudo where it needs root")
+		return errors.New("run it as yourself, not root")
 	}
 	ctx, m, home := c.Context(), p.Machine, p.Getenv("HOME")
 	s, err := ikewardServer(p, server)
@@ -79,8 +68,8 @@ func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun 
 		return err
 	}
 	if _, err := m.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("no fnox key file %s: run ws macos secrets init first, which keeps the Nano's stub there, "+
-			"and ws macos secrets add %s", keyFile, s.Name)
+		return fmt.Errorf("no fnox key file %s: run ws macos secrets init, then ws macos secrets add %s",
+			keyFile, s.Name)
 	} else if err != nil {
 		return fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
 	}
@@ -129,8 +118,8 @@ func ikewardServer(p enginecli.Env, server string) (values.Server, error) {
 		case 1:
 			name = held[0]
 		default:
-			return values.Server{}, fmt.Errorf("%s each hold %s, which one server alone may: drop them from all "+
-				"but one", values.List(held), ikewardKeys)
+			return values.Server{}, fmt.Errorf("%s each hold %s: drop them from all but one",
+				values.List(held), ikewardKeys)
 		}
 	}
 	if err := knownServer(fleet, dir, name); err != nil {
@@ -141,8 +130,8 @@ func ikewardServer(p enginecli.Env, server string) (values.Server, error) {
 		return values.Server{}, err
 	}
 	if conf.IkewardDNS == "" {
-		return values.Server{}, fmt.Errorf("%s holds no %s: set them there, or leave --server out to take the "+
-			"server that holds them", values.ServerPath(dir, name), ikewardKeys)
+		return values.Server{}, fmt.Errorf("%s holds no %s: set them there, or leave out --server",
+			values.ServerPath(dir, name), ikewardKeys)
 	}
 	s, _ := fleet.Server(name)
 	return s, nil

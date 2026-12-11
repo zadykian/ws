@@ -17,11 +17,11 @@ func sibling(keys string) []Sibling {
 
 func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 	for name, tc := range map[string]struct{ own, theirs, want string }{
-		"same slot":            {Text("WS_SLOT", "1"), Text("WS_SLOT", "1"), "WS_SLOT=1 is server lab's slot too: each server takes its own"},
-		"no line is 0":         {Text("WS_TARGET", "lan"), Text("WS_SLOT", "0"), "WS_SLOT=0 is server lab's slot too: each server takes its own"},
-		"same port":            {Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE r.example: the router forwards a port to one server"},
-		"same in another case": {Text("WS_TARGET", "cloud", "WS_REMOTE", "R.Example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE R.Example: the router forwards a port to one server"},
-		"second cable":         {Text("WS_CABLE_SERVICE", "USB LAN"), Text("WS_CABLE_SERVICE", "Thunderbolt Ethernet"), "WS_CABLE_SERVICE names a cable, as server lab's does: the cable reaches one server"},
+		"same slot":            {Text("WS_SLOT", "1"), Text("WS_SLOT", "1"), "WS_SLOT=1 is server lab's too: give each server its own"},
+		"no line is 0":         {Text("WS_TARGET", "lan"), Text("WS_SLOT", "0"), "WS_SLOT=0 is server lab's too: give each server its own"},
+		"same port":            {Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE r.example: give each server its own"},
+		"same in another case": {Text("WS_TARGET", "cloud", "WS_REMOTE", "R.Example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE R.Example: give each server its own"},
+		"second cable":         {Text("WS_CABLE_SERVICE", "USB LAN"), Text("WS_CABLE_SERVICE", "Thunderbolt Ethernet"), "WS_CABLE_SERVICE is server lab's too: set it for one server alone"},
 	} {
 		got := clashes(parse(t, tc.own), sibling(tc.theirs))
 		if len(got) != 1 || !strings.Contains(got[0].Msg, tc.want) {
@@ -62,7 +62,7 @@ func vpn(dns, domains string) string {
 
 func TestClashesRefuseTwoVPNs(t *testing.T) {
 	got := clashes(parse(t, vpn("10.20.0.53", "a.test")), sibling(vpn("10.30.0.53", "b.test")))
-	want := "WS_IKEWARD_DNS names a VPN, as server lab's does: ikeward serves one server's profile"
+	want := "WS_IKEWARD_DNS is server lab's too: set the ikeward keys for one server alone"
 	if len(got) != 1 || !strings.Contains(got[0].Msg, want) {
 		t.Errorf("clashes = %+v, want %q", got, want)
 	}

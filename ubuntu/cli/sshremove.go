@@ -17,10 +17,9 @@ func newSSHRemoveCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "delete root's key NAME and its .pub, after the name is typed again",
-		Long: "It deletes whichever of /root/.ssh/NAME and NAME.pub exist, once the name is typed again. --yes " +
-			"skips the question. With no terminal and no --yes it refuses as a wrong call, and exits 2. It exits " +
-			"1 where neither file exists, where NAME exists and is no OpenSSH private key, or where a link " +
-			"stands at a file or at /root/.ssh. Then it deletes nothing.",
+		Long: "With no terminal and no --yes it refuses, and exits 2. It exits 1 and deletes nothing where " +
+			"neither file exists, where NAME is no OpenSSH private key, or where a link stands at a file or at " +
+			"/root/.ssh.",
 		Args: sshNameArg,
 	}
 	yes := c.Flags().Bool("yes", false, "delete without asking")

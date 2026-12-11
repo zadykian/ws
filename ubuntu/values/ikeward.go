@@ -17,8 +17,7 @@ func (v Ikeward) check() error {
 		return nil
 	}
 	if strings.ContainsFunc(v.Profile, func(r rune) bool { return r == '"' || r == '\\' || unicode.IsControl(r) }) {
-		return fmt.Errorf("WS_IKEWARD_PROFILE %q holds a quote, a backslash or a control character, "+
-			"which no profile's path takes", v.Profile)
+		return fmt.Errorf("WS_IKEWARD_PROFILE %q holds a quote, a backslash or a control character", v.Profile)
 	}
 	if !path.IsAbs(v.Profile) {
 		return fmt.Errorf("WS_IKEWARD_PROFILE is %s, which is not an absolute path", v.Profile)

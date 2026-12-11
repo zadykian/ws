@@ -15,7 +15,6 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -30,25 +29,10 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "add NAME",
 		Short: "add a host's secrets key to the secrets, and run the host's setup with them there",
-		Long: "NAME is a host, a cloud VM too: a guest has no file here, as its host keeps its secrets. ssh's link to " +
-			"the host rests on its ed25519 host key in known_hosts. Where known_hosts holds none, add scans the " +
-			"host, prints the key's fingerprint, and records the key once you say that the host's console prints " +
-			"the same. Over that link it reads the host's hostname, its secrets key's recipient from " +
-			agekey.SecretsKeyPub + " and its agent's deploy key from " + secrets.DeployPub + ", which the host's " +
-			"setup makes: run ws ubuntu host setup there first. In a temporary clone of the secrets repository, " +
-			"it makes the secrets key the hostname's recipient in fnox.toml and in fnox.HOSTNAME.toml, and encrypts " +
-			"their values again, which asks for the Nano's PIN and a touch. Where the hostname's label does not " +
-			"hold that secrets key yet, it first prints the label and the secrets key's line, which the host's setup prints " +
-			"last, to compare at the console. Where the label holds another secrets key, or another label holds this " +
-			"one, it names each label, the secrets key's fingerprint and the new values its host opens no more, and each " +
-			"deploy key that goes, and changes them once you say yes. It asks at a terminal alone, and refuses " +
-			"elsewhere. It keeps the deploy key as the repository's read-only deploy key, titled with the " +
-			"hostname, and lands the change by a pull request once its checks pass. It then runs ws ubuntu host setup " +
-			"--secrets on the host over ssh -t, which fetches the secrets and seals the guests' values. --address " +
-			"and --port reach the host where the Mac's ssh config names none yet. Last, it prints each key of the secrets " +
-			"that ties to no host: an ed25519 key that known_hosts lacks, a secrets key of no deploy key, or a deploy " +
-			"key of no secrets key, to drop by hand where no server holds it now. " +
-			"Each step changes nothing where it is done, so run it again where one fails.",
+		Long: "Run ws ubuntu host setup on the host first, and run add at a terminal with the Nano at hand. " +
+			"Compare at the host's console the fingerprint of its ssh host key, where known_hosts lacks it, " +
+			"and the line of its secrets key that setup prints last. Where the hostname's label holds " +
+			"another secrets key, add names what the old key loses and each deploy key that goes, and asks first.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that add still removes its clone.
@@ -59,14 +43,14 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&address, "address", "", "the server's address, where the Mac's ssh config names none yet")
-	c.Flags().IntVar(&port, "port", 0, "the server's ssh port at --address, where it is not 22")
+	c.Flags().IntVar(&port, "port", 0, "the server's ssh port at --address, where other than 22")
 	return c
 }
 
 // runSecretsAdd adds the host key of the server called name to the secrets, and runs them there.
 func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address string, port int) error {
 	if p.Euid == 0 {
-		return errors.New("run it as yourself, not root: the Nano, fnox's key file and gh's login are yours")
+		return errors.New("run it as yourself, not root")
 	}
 	if server != "" {
 		return errors.New("add takes the server's name alone")
@@ -84,8 +68,7 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 		return err
 	}
 	if _, err := p.Machine.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("no fnox key file %s: run ws macos secrets init first, which keeps the Nano's "+
-			"stub there", keyFile)
+		return fmt.Errorf("no fnox key file %s: run ws macos secrets init first", keyFile)
 	} else if err != nil {
 		return fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
 	}
@@ -171,7 +154,7 @@ func addFlags(name, address string, port int) []string {
 func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	ctx, m, home, name := c.Context(), p.Machine, p.Getenv("HOME"), r.name
 	if home == "" {
-		return errors.New("HOME is not set: known_hosts has no place")
+		return errors.New("HOME is not set")
 	}
 	if key, err := secrets.HostKey(ctx, m, home, name); err != nil || key != "" {
 		return err
@@ -190,6 +173,7 @@ func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	}
 	q := fmt.Sprintf("%s holds no host key of %s. The server at %s:%d offers the key\n\n    %s\n\n"+
 		"At the server's console, ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub prints its own.\n"+
+		"yes records the key, and any other answer changes nothing.\n"+
 		"Does the console print the same fingerprint?", secrets.KnownHosts(home), name, host, port, fingerprint)
 	what := "the host key of " + name
 	if err := ask(ctx, c, p.Console.IsTerminal(), q, what, what+" is not the console's"); err != nil {
@@ -269,8 +253,8 @@ func hostnameOf(ctx context.Context, m effect.Machine, r reach) (string, error) 
 	name := r.name
 	out, err := m.Run(ctx, "ssh", r.command("hostname")...)
 	if err != nil {
-		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: where ssh names another host key, as "+
-			"after a rebuild, drop the old one by ssh-keygen -R %s, then run add again", name, err, r.ssh)
+		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: where ssh refuses a changed host key, "+
+			"run ssh-keygen -R %s, then add again", name, err, r.ssh)
 	}
 	hostname := strings.TrimSpace(string(out))
 	if err := secrets.CheckHostname(hostname); err != nil {

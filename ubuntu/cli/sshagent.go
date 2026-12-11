@@ -31,13 +31,9 @@ func newSSHAgentCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Lis
 
 func sshAgentKeys(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("keys", "make the host's keys and start each guest's agent",
-		"It makes the host's key, "+sshagent.HostKey().Dir+"/deploy, and each guest's of WS_INCUS_GUESTS, "+
-			values.SSHAgentKeyDir+"/guests/GUEST/sign, once: in the TPM where /dev/tpmrm0 is there, else sealed by "+
-			"the host's key. A .pub alone is replaced, and a key of the other form fails, as its reset is the "+
-			"runbook's. It sets each directory root:tss 0750, a .tpm 0640, a .cred 0600 and a .pub 0644.\n\n"+
-			"It enables and starts ws-ssh-agent-host.socket and each guest's ws-ssh-agent@GUEST.socket, and stops and "+
-			"disables the socket of a guest that the list lacks, whose key stays. A new key restarts its agent "+
-			"where it runs, and so does a binary replaced under a running agent.",
+		"It makes the host's key and each guest's of WS_INCUS_GUESTS once, in the TPM where there is one, else "+
+			"sealed by the host's key. A key of the other form fails, as its reset is the runbook's. A guest that "+
+			"the list lacks has its agent stopped, and its key stays.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
@@ -57,9 +53,9 @@ func sshAgentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 	c := &cobra.Command{
 		Use:   "serve NAME",
 		Short: "serve the key of the credential NAME by an ssh agent on the socket that systemd passes",
-		Long: "It reads the private key from the file NAME of $CREDENTIALS_DIRECTORY, which systemd opens from the " +
-			"seal by LoadCredentialEncrypted=, and serves it on the one socket that systemd passes, until SIGTERM. " +
-			"It lists the key and signs with it, and refuses to add, remove, lock or unlock a key.",
+		Long: "It serves the key of the credential NAME, which systemd opens from its seal, on the socket that " +
+			"systemd passes, until SIGTERM. It lists the key and signs with it, and refuses to add, remove, lock " +
+			"or unlock a key.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			name := args[0]
@@ -68,7 +64,7 @@ func sshAgentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 			}
 			dir := p.Getenv("CREDENTIALS_DIRECTORY")
 			if dir == "" {
-				return errors.New("no CREDENTIALS_DIRECTORY: systemd gives it to a service with LoadCredentialEncrypted=")
+				return errors.New("no CREDENTIALS_DIRECTORY: run it from its service unit")
 			}
 			key, err := p.Machine.ReadFile(path.Join(dir, name))
 			if err != nil {

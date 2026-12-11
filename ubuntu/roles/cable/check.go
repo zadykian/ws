@@ -22,7 +22,7 @@ func Check(ctx context.Context, m effect.Machine, u effect.Units, c values.Cable
 		return nil
 	}
 	if _, err := m.Stat("/sys/class/net/" + c.Interface); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("this machine has no interface %s: WS_CABLE_INTERFACE names the interface of the Mac's cable, as ip link lists it", c.Interface)
+		return fmt.Errorf("this machine has no interface %s: set WS_CABLE_INTERFACE to the interface of the Mac's cable, as ip link lists it", c.Interface)
 	} else if err != nil {
 		return err
 	}
@@ -53,7 +53,7 @@ func networkdRuns(ctx context.Context, u effect.Units) error {
 		return err
 	}
 	if !state.Active {
-		return errors.New("systemd-networkd is not running, so nothing would set up the cable: ws expects netplan to render with networkd, as on Ubuntu Server, not with NetworkManager, as on Ubuntu Desktop")
+		return errors.New("systemd-networkd is not running, so nothing sets the cable up: run Ubuntu Server, whose netplan renders with networkd")
 	}
 	return nil
 }

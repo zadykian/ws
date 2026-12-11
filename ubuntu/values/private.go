@@ -94,14 +94,14 @@ func (h Host) privateCheck() error {
 	case 1:
 		return h.privateHostCheck(private[0])
 	}
-	return fmt.Errorf("WS_IKEWARD_VIA_HOST is on in %s: one guest of a host reaches the VPN", strings.Join(private, " and "))
+	return fmt.Errorf("WS_IKEWARD_VIA_HOST is on in %s: keep it on in one guest alone", strings.Join(private, " and "))
 }
 
 // privateCheck refuses the keys that the guest's own file holds and the host writes.
 func (g Guest) privateCheck() error {
 	own := g.own.Ikeward
 	if own.DNS != "" || len(own.Domains) > 0 {
-		return fmt.Errorf("%s holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS, which the host writes into the guest's copy alone: take them out", g.File())
+		return fmt.Errorf("%s holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS, which the host writes: take them out", g.File())
 	}
 	return nil
 }
@@ -112,9 +112,9 @@ func (h Host) privateHostCheck(name string) error {
 	floors := h.Ikeward.FloorPrefixes()
 	switch {
 	case h.Ikeward.Profile == "":
-		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, and the host has no WS_IKEWARD_PROFILE: it runs no VPN to reach", name)
+		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, but the host has no WS_IKEWARD_PROFILE: set one, or turn the key off", name)
 	case len(floors) == 0:
-		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, and WS_IKEWARD_FLOORS is empty: the floors are the ranges it reaches", name)
+		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, but WS_IKEWARD_FLOORS is empty: list the ranges it reaches through the VPN", name)
 	}
 	own := []struct {
 		what string
@@ -128,13 +128,13 @@ func (h Host) privateHostCheck(name string) error {
 	for _, f := range floors {
 		for _, o := range own {
 			if f.Overlaps(o.net) {
-				return fmt.Errorf("WS_IKEWARD_FLOORS holds %s, which overlaps %s, %s: a guest would reach it through the VPN", f, o.what, o.net)
+				return fmt.Errorf("WS_IKEWARD_FLOORS holds %s, which overlaps %s, %s", f, o.what, o.net)
 			}
 		}
 	}
 	dns, err := netip.ParseAddr(h.Ikeward.DNS)
 	if err != nil || !slices.ContainsFunc(floors, func(f netip.Prefix) bool { return f.Contains(dns) }) {
-		return fmt.Errorf("WS_IKEWARD_DNS %s lies in no range of WS_IKEWARD_FLOORS: %s could not reach the resolver", h.Ikeward.DNS, name)
+		return fmt.Errorf("WS_IKEWARD_DNS %s lies in no range of WS_IKEWARD_FLOORS: add a range that holds it", h.Ikeward.DNS)
 	}
 	return IkewardGuest{Domains: h.Ikeward.Domains}.check()
 }

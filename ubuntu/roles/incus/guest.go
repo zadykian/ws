@@ -59,7 +59,7 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(g), vendorKey: vendorData}},
 		Check: func(have map[string]any) error {
 			if profiles, _ := have["profiles"].([]any); !slices.Contains(profiles, any(ProfileName)) {
-				return fmt.Errorf("it takes no profile %s: it is no guest of ws's, and ws never turns an instance into one", ProfileName)
+				return fmt.Errorf("lacks the profile %s of ws's guests: remove or rename the instance", ProfileName)
 			}
 			return nil
 		},
@@ -140,7 +140,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	}
 	strays := Strays(held, guests)
 	for _, name := range strays {
-		out.Warn("the guest %s is not in WS_INCUS_GUESTS: ws deletes none, so remove it by hand with ws ubuntu host guests remove %s", name, name)
+		out.Warn("the guest %s is not in WS_INCUS_GUESTS, so it stays: remove it by ws ubuntu host guests remove %s", name, name)
 	}
 	dirs := strayDirs(held, strays)
 	for i, g := range guests {
@@ -166,10 +166,8 @@ func refuseChangedSlots(held []Instance, guests []values.Guest) error {
 			}
 			have, ok := seedAddress(inst.Config[seedKey])
 			if want := g.RoutedAddress(); ok && have != want {
-				return fmt.Errorf("the guest %s holds %s from its seed and its host's slot gives %s: "+
-					"set the host's old WS_SLOT again, or take the guest out of WS_INCUS_GUESTS, "+
-					"run ws ubuntu host guests remove %s with the old slot still set, "+
-					"then set the new slot and list it again",
+				return fmt.Errorf("the guest %s holds %s, not WS_SLOT's %s: set the old WS_SLOT again, "+
+					"or run ws ubuntu host guests remove %s under it",
 					g.Name, have, want, g.Name)
 			}
 		}

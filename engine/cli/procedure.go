@@ -22,8 +22,7 @@ var ErrDue = errors.New("to do")
 // and runs it with --check as its check. Its lines go to stderr, which the run state passes on as
 // it runs and drops as it checks.
 func Procedure(use, short, long string, rs func(context.Context, effect.Out) ([]resource.Resource, error)) *cobra.Command {
-	c := &cobra.Command{Use: use, Short: short, Long: long + "\n\n--check fails where a change is due, and changes nothing.",
-		Args: cobra.NoArgs}
+	c := &cobra.Command{Use: use, Short: short, Long: long, Args: cobra.NoArgs}
 	check := c.Flags().Bool("check", false, "fail where a change is due, and change nothing")
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		term := effect.NewTerminal(c.ErrOrStderr())

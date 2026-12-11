@@ -61,7 +61,7 @@ func subtreeOf(ctx context.Context, forks guestForks, held []incus.Instance, nam
 	entries, err := forks.List(ctx)
 	if err != nil {
 		if slices.ContainsFunc(held, func(i incus.Instance) bool { return i.Config[handles.ParentKey] == name }) {
-			return sub, fmt.Errorf("the fork service, which removes the forks of %s first, does not answer, and Incus holds some: %w", name, err)
+			return sub, fmt.Errorf("forks of %s stay in Incus, and the fork service that removes them does not answer: %w", name, err)
 		}
 		return sub, nil
 	}

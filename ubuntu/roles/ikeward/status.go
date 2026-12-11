@@ -51,7 +51,7 @@ func (s Status) Plan(ctx context.Context) ([]resource.Change, error) {
 		return nil, nil
 	}
 	if !s.InRun {
-		s.Out.Say("ikeward status: fails, and the run holds no secrets to install the VPN, so it waits for none")
+		s.Out.Say("ikeward status: the VPN is down, and the run holds no secrets to install it, so it waits for none")
 		return nil, nil
 	}
 	return []resource.Change{awaitVPN{s}}, nil

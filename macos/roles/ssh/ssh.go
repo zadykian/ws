@@ -24,8 +24,8 @@ func guestPattern(h sshcfg.Host) string { return "*." + h.Name }
 // counted in ~/.ssh/config as it stands.
 func ownHost(text string, hosts []sshcfg.Host) error {
 	if own := sshcfg.OwnHosts(text, names(hosts)...); len(own) > 0 {
-		return fmt.Errorf("line %d of ~/.ssh/config, %s, sets its own values for %s: remove it, as "+
-			"/etc/ws/ssh_config holds each host's", own[0].Line, own[0].Text, own[0].Names)
+		return fmt.Errorf("line %d of ~/.ssh/config, %s, sets its own values for %s: remove it",
+			own[0].Line, own[0].Text, own[0].Names)
 	}
 	return nil
 }

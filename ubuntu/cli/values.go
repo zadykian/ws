@@ -46,9 +46,8 @@ func newValuesCmd(p enginecli.Env, side valuesSide) *cobra.Command {
 	return enginecli.Group("values", "check and edit the machine's values", newValuesCheckCmd(p, side), &cobra.Command{
 		Use:   "set KEY VALUE",
 		Short: "write one key of " + side.file,
-		Long: "An empty VALUE takes the key's line out, which gives its default back. A list's VALUE is split by " +
-			"commas. A table stays the file's to edit by hand.\n\n" +
-			"The next mise bootstrap takes the key.",
+		Long: "An empty VALUE takes the key's line out, which gives its default back. A list's VALUE is split " +
+			"by commas, and a table stays the file's to edit by hand. The next mise bootstrap takes the key.",
 		Args: cobra.ExactArgs(2),
 		RunE: func(c *cobra.Command, args []string) error { return runValuesSet(c, p, side, args[0], args[1]) },
 	})
@@ -59,10 +58,8 @@ func newValuesCheckCmd(p enginecli.Env, side valuesSide) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "refuse a bad value of " + side.file,
-		Long: "It loads " + side.file + " as each command does, and prints " + valuesChecked + ". A missing file " +
-			"passes, with the defaults. A bad value fails, naming its key and its rule. The frame's " +
-			"/etc/ws/values.checked runs it as mise renders the config, so that a bad value stops a plan " +
-			"or a run before any write.",
+		Long: "A missing file passes, with the defaults, and a bad value fails, naming its key and its rule. " +
+			"mise runs it as it renders the config, so that a bad value stops a plan or a run before any write.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if err := checkValues(p.Machine, side); err != nil {

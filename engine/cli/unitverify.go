@@ -32,12 +32,8 @@ func unitVerify(p Env, ss sides) *cobra.Command {
 	return &cobra.Command{
 		Use:   "verify",
 		Short: "fail where mise's plan lacks a unit of the specs",
-		Long: "It reads mise's packages, by mise bootstrap packages status --json, and fails where the ws " +
-			"plugin is not loaded or a unit of the specs is not among its packages: mise drops a refused " +
-			"plugin's units with no error. It fails too where ws runs outside the side's run directory, " +
-			"which mise must run in. It reads the names alone: it sets " + NamesOnly + "=1 for mise's read, " +
-			"which ws unit read answers with no plan. It changes nothing. Where each unit is there, it prints a line " +
-			"that does not change.",
+		Long: "mise drops a refused plugin's units with no error, so verify fails where its plan lacks the " +
+			"plugin or a unit of the specs. It changes nothing.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			s, err := ss.pick(p.Pwd)
@@ -94,7 +90,7 @@ func unplanned(status []byte, units []string, runDir string) ([]string, error) {
 	ws, ok := st[manager]
 	if !ok || !ws.Available {
 		return nil, fmt.Errorf("mise has no %s plugin loaded: link /opt/ws/plugins/%s, root's alone, where "+
-			"mise finds a system plugin, as setup does, or run mise in %s", manager, manager, runDir)
+			"mise finds a system plugin, or run mise in %s", manager, manager, runDir)
 	}
 	planned := map[string]bool{}
 	for _, pkg := range ws.Packages {

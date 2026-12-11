@@ -23,18 +23,17 @@ type App struct{ M effect.Machine }
 // --accept-routes off. It fails where the app is missing, not running or logged out.
 func (a App) Plan(ctx context.Context) ([]resource.Change, error) {
 	if info, err := a.M.Stat(tscli.CLI); errors.Is(err, fs.ErrNotExist) || (err == nil && info.Mode&0o111 == 0) {
-		return nil, fmt.Errorf("%s is missing: ws macos setup installs Tailscale's app", tscli.CLI)
+		return nil, fmt.Errorf("%s is missing: run ws macos setup", tscli.CLI)
 	} else if err != nil {
 		return nil, err
 	}
 	s, err := tscli.Status(ctx, a.M)
 	if err != nil {
-		return nil, fmt.Errorf("%w: open Tailscale from Applications, allow its extension and log in, as the "+
-			"runbook's Tailscale section says", err)
+		return nil, fmt.Errorf("%w: log in to Tailscale's app, as the runbook's Tailscale section says", err)
 	}
 	if s.BackendState != tailnet.Running {
-		return nil, fmt.Errorf("the node is %s, not Running: log in by hand, as the runbook's Tailscale "+
-			"section says, then run ws macos setup again", s.BackendState)
+		return nil, fmt.Errorf("the node is %s, not Running: log in as the runbook's Tailscale section "+
+			"says, then run ws macos setup again", s.BackendState)
 	}
 	p, err := tscli.ReadPrefs(ctx, a.M)
 	if err != nil {

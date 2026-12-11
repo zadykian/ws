@@ -274,7 +274,7 @@ func (s *Service) heldAs(ctx context.Context, f Fork) (bool, error) {
 		return false, nil
 	}
 	if st := ParseState(all[i].Config); st.ID != f.ID || st.Parent != f.Parent {
-		return false, fmt.Errorf("the instance %s is not the fork that ws made, so ws removes nothing of it", f.Name)
+		return false, fmt.Errorf("the instance %s is no fork that ws made, so it stays", f.Name)
 	}
 	return true, nil
 }

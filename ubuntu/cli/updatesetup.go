@@ -22,8 +22,8 @@ func UpdateSetups() enginecli.Setups {
 				return nil, err
 			}
 			if len(envs) != 1 || (envs[0] != "guest" && envs[0] != "host") {
-				return nil, fmt.Errorf("%s names the envs %v, and ws update knows guest or host alone: "+
-					"the side's setup, %s, writes it again", setup.MisercPath, envs, strings.Join(names, " or "))
+				return nil, fmt.Errorf("%s names the envs %v, not guest or host alone: "+
+					"run %s to write it again", setup.MisercPath, envs, strings.Join(names, " or "))
 			}
 			return []string{"ubuntu", envs[0], "setup"}, nil
 		},

@@ -3,7 +3,7 @@
 # The host's own names, and a name GUEST.HOST for each guest, at its address in the host's slot.
 # So an ssh jump through the host, as `ssh GUEST.HOST`, finds the guest.
 {{- $host := root_file "/etc/hostname" }}
-{{- if not $host }}{{ fail "/etc/hostname is empty: the guests' names need the host's" }}{{ end }}
+{{- if not $host }}{{ fail "/etc/hostname is empty: set the host's name with hostnamectl" }}{{ end }}
 127.0.0.1 localhost
 127.0.1.1 {{ $host }}
 {{- range $guest := .Incus.Guests }}

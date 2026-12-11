@@ -19,7 +19,6 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/fetch"
-	"github.com/zadykian/ws/engine/core/update"
 	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/internal/setup"
 )
@@ -45,8 +44,8 @@ var (
 // SigNoz, so setup refuses a guest's on a machine outside a container.
 func (s setupSide) env(m effect.Machine) (string, error) {
 	if s.container && !kind.InContainer(m) {
-		return "", errors.New("this machine is no container, and a guest runs in one under a host: " +
-			"set the machine up as a host, by ws ubuntu host setup")
+		return "", errors.New("this machine is no container, and a guest runs in one: " +
+			"run ws ubuntu host setup to set it up as a host")
 	}
 	return s.name, nil
 }
@@ -87,24 +86,15 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 	c := &cobra.Command{
 		Use:   "setup",
 		Short: "set the " + side.name + " up, as root",
-		Long: "It refuses a user but root, a system but Ubuntu 26.04, and a tree or a directory above it " +
-			"that others may write, before any write. It installs mise at the version ws pins, checked " +
-			"against its SHA-256, where mise --version differs, and writes " + setup.MisercPath + " and " +
-			setup.ConfigPath + ". It checks this ws's release tag out in " + setup.TreeDir + ", cleans the tree, " +
-			"links its plugin into mise's, and runs mise's bootstrap in the " + side.name + "'s roles. " +
-			"A second run changes nothing.\n\n" + secretsKeyHelp(side) +
-			"A ws that names no release tag, devel included, is refused: pass --in-place to run the tree " +
-			"in " + setup.TreeDir + " as it stands, after the guard. So is a ws of another version than " +
-			update.File + ", which the units run, or one where that file is missing, --in-place included: " +
-			"ws update --version installs a release there.\n\n" +
-			planHelp(side) + "It exits 0 where nothing would change and 2 where something would.",
+		Long: "Run it by the ws that ws update installed: another version is refused, and a build that names " +
+			"no release needs --in-place. A second run changes nothing." + secretsKeyHelp(side),
 		Args: cobra.NoArgs,
 	}
 	inPlace := c.Flags().Bool("in-place", false, "run the tree in "+setup.TreeDir+" as it stands, after the guard")
 	plan := c.Flags().Bool("plan", false, planFlag(side))
 	secrets := new(bool)
 	if side.secretsKey {
-		secrets = c.Flags().Bool("secrets", false, "run the task secrets, which clones the secrets on its first run")
+		secrets = c.Flags().Bool("secrets", false, "run the task secrets, which clones them, as setup does once they stand")
 	}
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if p.Euid != 0 {
@@ -159,33 +149,21 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 	return c
 }
 
-// secretsKeyHelp is the help of --secrets and of the line that a side with a secrets key ends by.
+// secretsKeyHelp is the help of the line that a side with a secrets key ends by.
 func secretsKeyHelp(side setupSide) string {
 	if !side.secretsKey {
 		return ""
 	}
-	return "--secrets runs the task secrets in its place, which clones the secrets on its first run and " +
-		"runs the bootstrap under them. Without it, setup runs the task where " + cloneDir + " stands.\n\n" +
-		"Its last line is the secrets key's recipient, from " + agekey.SecretsKeyPub + ", and its fingerprint, " +
-		"which ws macos secrets add HOST shows to compare.\n\n"
-}
-
-// planHelp is the help of --plan.
-func planHelp(side setupSide) string {
-	if !side.secretsKey {
-		return "--plan plans these steps, and mise's bootstrap where none of them is due. "
-	}
-	return "--plan plans these steps, and mise's bootstrap, or the task where setup would run it, where " +
-		"none of them is due. The task fetches the secrets first, and the plan changes nothing else. "
+	return " Its last line is the secrets key's recipient and fingerprint, which ws macos secrets add HOST " +
+		"shows to compare."
 }
 
 // planFlag is the line of --plan. A host's plan runs the task, which fetches the secrets' clone.
 func planFlag(side setupSide) string {
-	line := "plan setup's steps, and mise's where none is due: exit 2 where a change is due, and change nothing"
 	if side.secretsKey {
-		return line + " but the secrets' clone"
+		return "plan the steps: exit 2 where a change is due, and change nothing but the secrets' clone"
 	}
-	return line
+	return "plan the steps: exit 2 where a change is due, and change nothing"
 }
 
 // printSecretsKey prints the secrets key's recipient and its fingerprint. The bootstrap made the

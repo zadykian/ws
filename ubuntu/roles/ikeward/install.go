@@ -81,7 +81,7 @@ func (c installNow) Apply(ctx context.Context) error {
 // Plan plans install where its dry run finds a change.
 func (i Install) Plan(ctx context.Context) ([]resource.Change, error) {
 	if !i.InRun {
-		i.Out.Say("ikeward install: the run holds no secrets, so the VPN stays as it is")
+		i.Out.Say("ikeward install: the run holds no secrets, so the VPN stays unchanged")
 		return nil, nil
 	}
 	if err := i.Ready(); err != nil {

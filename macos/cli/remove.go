@@ -23,21 +23,9 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
-		Long: "It first takes NAME's key out of the secrets repository by git and gh: a host's secrets key, under " +
-			"the hostname that ssh asks the host for, without a prompt. " +
-			"It goes from the recipients of fnox.toml and of every profile file, whose values it encrypts " +
-			"again with the Nano, by a pull request, and from the repository's deploy keys, a host's by its " +
-			"hostname. Where that fails, nothing else changes. Where it reads no hostname or key of NAME, " +
-			"where this Mac has no fnox key, or with --skip-secrets, as where the secrets are out of " +
-			"reach, it leaves them and prints what to do there by hand. Where NAME's file holds " +
-			ikewardKeys + ", it then takes ikeward's profile off as ws macos ikeward uninstall does, --skip-secrets " +
-			"or not: where that fails, nothing else changes. In a file that ws refuses, a line that passes and " +
-			"names one of them counts. Where the file or a line of it is refused, and ikeward holds a profile, " +
-			"remove cannot tell, and prints ws macos ikeward uninstall to run by hand. It then deletes " +
-			"servers/NAME and NAME's entry in known_hosts, and leaves the server as it is. " +
-			"mise's bootstrap then takes its host off. It refuses the Mac's last server, as " +
-			"the bootstrap takes a Mac with none for a stray WS_SERVERS, and takes no --server: " +
-			"the argument is the consent.",
+		Long: "It takes NAME's key out of the secrets, which asks the Nano, and ikeward's profile where " +
+			"NAME's file names its keys. Then it deletes the Mac's files of NAME, and changes nothing on the " +
+			"server itself. The argument is the consent: it asks nothing, and refuses the Mac's last server.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that remove still removes its clone.
@@ -55,7 +43,7 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 // where skip is false.
 func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool) error {
 	if p.Euid == 0 {
-		return errors.New("run it as yourself, not root: it asks sudo where it needs root")
+		return errors.New("run it as yourself, not root")
 	}
 	if server != "" {
 		return errors.New("remove takes the server's name alone")
@@ -72,8 +60,9 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	if !slices.Contains(names, name) {
 		return fmt.Errorf("no server named %s in %s, which holds %s", name, dir, values.List(names))
 	}
+	// With no server left, the bootstrap would take the Mac for a stray WS_SERVERS.
 	if len(names) == 1 {
-		return fmt.Errorf("%s is the Mac's one server: with none, the bootstrap takes the Mac for a stray WS_SERVERS, so remove leaves it", name)
+		return fmt.Errorf("%s is the Mac's one server, which remove leaves", name)
 	}
 	// The units below skip a server whose file ws refuses, so such a file stops the removal before
 	// it starts. NAME's own file is out of the count: a clash with it ends with the removal.
@@ -134,9 +123,8 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		_, _ = fmt.Fprintln(c.OutOrStdout(), byHand)
 	}
 	if unsure {
-		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: ikeward holds a profile, and remove cannot tell whether %s's "+
-			"file held its keys, as the file or a line of it was refused: where the profile was %s's, run ws macos "+
-			"ikeward uninstall\n", name, name)
+		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: remove could not read whether %s's file held ikeward's keys: where "+
+			"ikeward's profile is %s's, run ws macos ikeward uninstall\n", name, name)
 	}
 	if cable != "" {
 		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: the cable's service %s keeps 10.77.0.2: name it in another server's "+

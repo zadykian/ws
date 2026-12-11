@@ -33,7 +33,7 @@ func Hosts(m values.Mirror) []byte {
 func Mirrors(m effect.Machine) ([]resource.Resource, error) {
 	mirrors, err := values.ReadMirrors(m)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("the guest lacks %s, which the host's setup pushes: run ws ubuntu host setup", values.MirrorsFile)
+		return nil, fmt.Errorf("the guest lacks %s: run ws ubuntu host setup on the host", values.MirrorsFile)
 	}
 	if err != nil {
 		return nil, err

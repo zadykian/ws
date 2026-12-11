@@ -55,7 +55,7 @@ func waitReady(ctx context.Context, m effect.Machine, name string) error {
 	case err != nil:
 		return fmt.Errorf("the fork %s is not ready: %w", name, err)
 	case !incusrole.Ready(exit):
-		return fmt.Errorf("the fork %s is not ready, as its boot or cloud-init failed: exit %d: %q", name, exit, bytes.TrimSpace(errs))
+		return fmt.Errorf("the boot or cloud-init of the fork %s failed: exit %d: %q", name, exit, bytes.TrimSpace(errs))
 	}
 	return nil
 }

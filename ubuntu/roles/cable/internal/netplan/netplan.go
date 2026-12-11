@@ -43,15 +43,15 @@ func Problems(generated, got Result, root string, port Port) []string {
 		renderer = s.Network.Renderer
 	}
 	if renderer != "networkd" {
-		problems = append(problems, fmt.Sprintf("netplan hands %s to %s, not networkd, which the role sets up the cable with.", name, renderer))
+		problems = append(problems, fmt.Sprintf("netplan hands %s to %s: set its renderer to networkd.", name, renderer))
 	}
 	match, _ := entry["match"].(map[string]any)
 	_, hasMatch := entry["match"]
 	switch {
 	case !fits(match, port):
-		problems = append(problems, fmt.Sprintf("netplan's entry %s has a match: that %s doesn't fit, so the cable would go to another interface.", name, name))
+		problems = append(problems, fmt.Sprintf("netplan's entry %s has a match: that %s doesn't fit.", name, name))
 	case hasMatch && !alone(match):
-		problems = append(problems, fmt.Sprintf("netplan's entry %s has a match: that may fit other interfaces too, whose DHCP the cable would turn off: match %s's MAC address, or a name without a glob.", name, name))
+		problems = append(problems, fmt.Sprintf("netplan's entry %s has a match: that may fit other interfaces too: match %s's MAC address, or a name without a glob.", name, name))
 	}
 	for _, other := range sortedKeys(s.Network.Ethernets) {
 		if other == name {

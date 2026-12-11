@@ -101,13 +101,14 @@ func (f filePart) check(dir fs.FS) error {
 	return err
 }
 
-// checkService refuses the fields that a file a service watches cannot take.
+// checkService refuses the fields that a file a service watches cannot take. A line's file is its
+// owner's, and a link has no content to change.
 func (f filePart) checkService() error {
 	switch {
 	case f.Line != "":
-		return errors.New("a line takes no service, as the file is its owner's")
+		return errors.New("a line takes no service")
 	case f.Link != "":
-		return errors.New("a link takes no service, as it has no content to change")
+		return errors.New("a link takes no service")
 	}
 	return nil
 }

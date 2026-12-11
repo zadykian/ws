@@ -51,7 +51,7 @@ func TestCheckRefusesWhatTwoServersShare(t *testing.T) {
 	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
 	err := Check(m, dirPath)
-	if want := "is server lab's slot too"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "is server lab's too"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("Check = %v, want %q", err, want)
 	}
 }

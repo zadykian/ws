@@ -74,7 +74,7 @@ func (c run) Apply(ctx context.Context) error {
 	}
 	err := lines.PassLines(bounded, nil, show, "incus", args...)
 	if err != nil && ctx.Err() == nil && bounded.Err() != nil {
-		err = fmt.Errorf("the guest %s did not end its setup in %s, so ws stopped waiting: %w", c.s.Name, setupTimeout, err)
+		err = fmt.Errorf("the guest %s did not end its setup in %s: %w", c.s.Name, setupTimeout, err)
 	}
 	return fromGuest(err)
 }
