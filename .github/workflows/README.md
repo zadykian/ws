@@ -164,6 +164,8 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
   has no screen. It holds no tailnet, no VPN profile and no YubiKey, and cannot approve Tailscale's
   extension. [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
+- `host` makes no reviewer guest and holds no claude token, so no review round runs in its fork
+  cases.
 
 [lint]: https://github.com/zadykian/toolkit/blob/main/docs/lint.md#the-hooks
 [vouch]: https://github.com/zadykian/toolkit/blob/main/docs/lint.md#the-vouch-rule
