@@ -29,7 +29,7 @@ const InSync = "in-sync"
 type UnitSide struct {
 	// Name is the side's name, which a unit's side fact names. Empty is a machine with one side.
 	Name string
-	// Dir is the root of the side's specs, DIR/ROLE/units.toml.tmpl, where WS_ROLES names none.
+	// Dir holds the side's roles, where WS_ROLES names none.
 	Dir string
 	// RoleFile is the file that a role holds where the side runs it, as mise.host.toml: the side's
 	// specs are those of the roles that hold it. Empty is every role.
@@ -37,7 +37,6 @@ type UnitSide struct {
 	// RunDir is the directory mise runs in, which holds the side's conf.d link, lock and tasks.
 	// Empty is the parent of Dir. It tells the sides of one ws unit apart, so each names its own.
 	RunDir string
-	// Values loads the side's values.
 	Values func(ctx context.Context, m effect.Machine) (any, error)
 	// Units is the service manager's units.
 	Units effect.Units
@@ -60,8 +59,7 @@ type UnitSide struct {
 	Task string
 }
 
-// unitRun is one call of ws unit. It holds the units of the specs in run order, ws's lines, which go
-// to stderr, the specs' directory and the directory mise runs in.
+// unitRun is one call of ws unit, over the units of the side's specs in run order.
 type unitRun struct {
 	all  []kind.Unit
 	term *effect.Terminal
@@ -77,7 +75,7 @@ func (r unitRun) runDir() string {
 }
 
 // outsideRun returns why a run of mise in pwd loads none of the specs' lines but the root's, or ""
-// in the run directory. read --whole-plan and verify both fail with it, before they ask mise.
+// in the run directory.
 func (r unitRun) outsideRun(pwd string) string {
 	if sameDir(pwd, r.runDir()) {
 		return ""
@@ -113,7 +111,6 @@ func Unit(p Env, first UnitSide, more ...UnitSide) *cobra.Command {
 		unitList(p, ss), unitRead(p, ss), unitWrite(p, ss), unitVerify(p, ss))
 }
 
-// unitList returns ws unit list.
 func unitList(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "list",
@@ -146,9 +143,8 @@ func unitList(p Env, ss sides) *cobra.Command {
 	return c
 }
 
-// loadUnits loads the side's values and every unit of its specs, which name this ws by self. A spec
-// that fails to load fails the command with status 1, as the specs and the values are the
-// machine's, not the command line's.
+// loadUnits loads the side's values and the units of its specs. A spec that fails to load exits 1,
+// not 2, as the specs and the values are the machine's, not the command line's.
 func loadUnits(c *cobra.Command, p Env, s UnitSide) (unitRun, error) {
 	term := effect.NewTerminal(c.ErrOrStderr())
 	r := unitRun{term: term, out: engine.Lines{Out: term, Prog: c.CommandPath(), Seen: map[string]bool{}}}
@@ -221,7 +217,6 @@ type sideRoles struct {
 	file string
 }
 
-// ReadDir lists the root without the roles that lack the side's file.
 func (r sideRoles) ReadDir(name string) ([]fs.DirEntry, error) {
 	entries, err := fs.ReadDir(r.FS, name)
 	if err != nil || name != "." {

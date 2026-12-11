@@ -86,8 +86,6 @@ func Update(p Env, root bool, s Setups) *cobra.Command {
 	return c
 }
 
-// releaseArg returns the tag that --version names: X.Y.Z or X.Y.Z-rc.N, with or without the v, or
-// empty where none is given.
 func releaseArg(version string) (string, error) {
 	if version == "" {
 		return "", nil
@@ -99,8 +97,8 @@ func releaseArg(version string) (string, error) {
 	return tag, nil
 }
 
-// runUpdate runs the update until it returns. A signal before the rename cancels it, and leaves
-// this ws unchanged. One after it changes nothing.
+// runUpdate returns the signal as its error where one cancels the update. Before the rename it
+// leaves this ws unchanged.
 func runUpdate(c *cobra.Command, p Env, tag string) (update.Result, error) {
 	ctx, stop := UntilSignal(c.Context())
 	defer stop()
@@ -116,8 +114,8 @@ func runUpdate(c *cobra.Command, p Env, tag string) (update.Result, error) {
 	return r, nil
 }
 
-// setupAfter replaces this process with ws ARGS of the ws that the update leaves, the file that the
-// units run.
+// setupAfter replaces this process with the setup of the ws that the update leaves, as the units
+// run that file.
 func setupAfter(p Env, r update.Result, args []string) error {
 	return p.Machine.Exec(r.File, args, nil)
 }

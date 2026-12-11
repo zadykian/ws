@@ -36,8 +36,6 @@ func unitEnv(t *testing.T, specs map[string]string) (cli.Env, *effecttest.Machin
 	return e, m
 }
 
-// runUnit runs ws unit with args on a side of fixed values, and returns the status, stdout and
-// stderr.
 func runUnit(e cli.Env, args ...string) (status int, stdout, stderr string) {
 	return runUnitAt(e, "", args...)
 }

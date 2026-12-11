@@ -20,8 +20,7 @@ const manager = "ws"
 // verify sets it for mise's read, which needs the names alone.
 const NamesOnly = "WS_UNIT_NAMES_ONLY"
 
-// miseStatus is what mise bootstrap packages status --json prints: each package manager by name,
-// whether mise loaded it, and the packages that the config asks of it.
+// miseStatus is the JSON that mise bootstrap packages status --json prints.
 type miseStatus map[string]struct {
 	Available bool `json:"available"`
 	Packages  []struct {
@@ -29,7 +28,6 @@ type miseStatus map[string]struct {
 	} `json:"packages"`
 }
 
-// unitVerify returns ws unit verify.
 func unitVerify(p Env, ss sides) *cobra.Command {
 	return &cobra.Command{
 		Use:   "verify",
