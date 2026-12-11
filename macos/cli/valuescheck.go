@@ -18,8 +18,8 @@ func newValuesCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "check each server's values.yml, and name each bad or missing key",
-		Long: "It reads each server's values.yml in $WS_SERVERS, else in /etc/ws/servers. It exits 1, and " +
-			"names each bad or missing key with its file.",
+		Long: "It reads each server's values.yml in $WS_SERVERS, else in /etc/ws/servers. It exits 1 where a key " +
+			"is bad or missing, and names each with its file; else it prints one line.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {
