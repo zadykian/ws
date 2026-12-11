@@ -16,7 +16,8 @@ func ran(m *effecttest.Machine, line string) bool {
 	return slices.Contains(m.Calls, "run "+line)
 }
 
-// A guest's secrets are its host's: its setup takes no --secrets, and a clone of old runs no task.
+// A guest's secrets are its host's: its setup takes no --secrets, and a clone left on it runs no
+// task.
 func TestGuestSetupRefusesSecretsAsAnUnknownFlag(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)

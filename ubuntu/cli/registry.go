@@ -15,12 +15,10 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// newRegistryCmd returns ws ubuntu host registry: the registry role's commands.
 func newRegistryCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("registry", "the registry role's commands: the mirrors of the image registries and the build cache's registry", registryDatasets(p), registryInstances(p, u), registryWipe(p, u))
 }
 
-// registryDatasets returns ws ubuntu host registry datasets, which state/registry-datasets runs.
 func registryDatasets(p enginecli.Env) *cobra.Command {
 	return procedure("datasets", "make the datasets that hold the mirrors and the build cache, or set their sizes",
 		"It makes "+handles.Pool+"/"+registry.Parent+", which holds no files, "+handles.Pool+"/"+registry.Mirrors+
@@ -36,7 +34,6 @@ func registryDatasets(p enginecli.Env) *cobra.Command {
 		})
 }
 
-// registryInstances returns ws ubuntu host registry instances, which state/registry-instances runs.
 func registryInstances(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("instances", "run the build cache's registry and a mirror for each registry of WS_REGISTRY, and name the mirrors for the guests",
 		"It writes "+registry.ConfigFile(registry.CacheName)+" and enables and starts "+registry.Service(registry.CacheName)+
@@ -55,7 +52,6 @@ func registryInstances(p enginecli.Env, u effect.Units) *cobra.Command {
 		})
 }
 
-// registryWipe returns ws ubuntu host registry wipe, which ws-registry-wipe.service runs.
 func registryWipe(p enginecli.Env, u effect.Units) *cobra.Command {
 	return &cobra.Command{
 		Use:   "wipe",

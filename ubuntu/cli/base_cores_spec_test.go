@@ -52,7 +52,8 @@ func TestBaseCoresFilesAreTodays(t *testing.T) {
 	}
 }
 
-// apport's stop writes core and 0 back, so its mask runs before the restart that writes ws's values.
+// apport's stop writes core and 0 back, so its mask runs before the restart that writes ws's
+// values.
 func TestBaseApportMaskedBeforeTheCores(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[apportCheck] = effecttest.Result{Out: []byte("enabled\n")}

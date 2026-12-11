@@ -15,8 +15,7 @@ import (
 	"github.com/zadykian/ws/internal/tailnet"
 )
 
-// domainName is a name that resolved's Domains= takes after its ~: labels of letters, digits and
-// dashes, split by dots.
+// domainName is a name that resolved's Domains= takes after its ~.
 var domainName = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.?$`)
 
 // check refuses a resolver or a domain that the guest's drop-in of resolved could not hold. The
@@ -50,7 +49,8 @@ func (v Ikeward) FloorPrefixes() []netip.Prefix {
 	return floors
 }
 
-// floorsCheck refuses a floor that is no IPv4 range, as the guests' ACL, routes and table name each.
+// floorsCheck refuses a floor that is no IPv4 range, as the guests' ACL, routes and table name
+// each.
 func (v Ikeward) floorsCheck() error {
 	for _, f := range v.Floors {
 		if p, err := netip.ParsePrefix(f); err != nil || !p.Addr().Is4() {
@@ -106,9 +106,8 @@ func (g Guest) privateCheck() error {
 	return nil
 }
 
-// privateHostCheck refuses a host that cannot give the guest name the VPN's networks. It needs a
-// profile and a floor, no floor over the guests' own nets or the tailnet's, and a resolver that a
-// floor holds. A floor over the tailnet would drop a guest's replies to a tailnet device.
+// privateHostCheck refuses a host that cannot give the guest name the VPN's networks. A floor over
+// the tailnet would drop a guest's replies to a tailnet device.
 func (h Host) privateHostCheck(name string) error {
 	floors := h.Ikeward.FloorPrefixes()
 	switch {
@@ -150,13 +149,13 @@ func (h Host) privateKeys() ([]byte, error) {
 }
 
 // PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. The
-// guest of WS_IKEWARD_VIA_HOST takes the VPN's resolver and domains, and another guest none.
-// privateCheck refuses both keys in the own file, so neither stands twice.
+// guest of WS_IKEWARD_VIA_HOST takes the VPN's resolver and domains, and another guest none. The
+// host's load refuses both keys in the own file, so neither stands twice.
 func (g Guest) PushedKeys() string { return g.pushed }
 
 // Pushed is the guest's copy of its own file: the file's mapping with keys at its end. It goes
-// through the mapping, not the text, as keys written after a flow mapping or a document's end
-// would fall outside it. A file that holds no mapping goes unchanged, for the guest's load to judge.
+// through the mapping, not the text, as keys written after a flow mapping or a document's end would
+// fall outside it. A file that holds no mapping goes unchanged, for the guest's load to judge.
 func Pushed(own []byte, keys string) []byte {
 	var doc, add yaml.Node
 	if len(keys) == 0 || decodeOne(own, &doc) != nil || yaml.Unmarshal([]byte(keys), &add) != nil ||

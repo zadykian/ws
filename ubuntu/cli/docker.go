@@ -12,12 +12,10 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// newDockerCmd returns ws ubuntu guest docker: the docker role's commands.
 func newDockerCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("docker", "the docker role's commands: Docker's pulls through the host's mirrors", dockerMirrors(p))
 }
 
-// dockerMirrors returns ws ubuntu guest docker mirrors, which state/docker-mirrors runs.
 func dockerMirrors(p enginecli.Env) *cobra.Command {
 	return procedure("mirrors", "name the host's mirrors in Docker's registry settings",
 		"It writes "+docker.HostsFile("UPSTREAM")+" for each mirror of "+values.MirrorsFile+", which the host pushes: the "+

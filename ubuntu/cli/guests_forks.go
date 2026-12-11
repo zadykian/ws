@@ -83,8 +83,8 @@ func subtreeOf(ctx context.Context, forks guestForks, held []incus.Instance, nam
 	return sub, nil
 }
 
-// question is the subtree's part of the question that remove asks, after lead, or "" for a guest with
-// no fork.
+// question is the subtree's part of the question that remove asks, after lead, or "" for a guest
+// with no fork.
 func (sub guestSubtree) question(lead string) string {
 	if len(sub.all) == 0 {
 		return ""
@@ -98,8 +98,8 @@ func (sub guestSubtree) question(lead string) string {
 
 // remove removes each fork of the guest name with its subtree, whatever work it holds, as the
 // person said yes to them all. It lists them anew, as the guest runs on and may have made one since
-// the list that the question named. A fork that went meanwhile is no fault, and one that fails stops
-// no other, as after the guest each one that stays waits for a rerun.
+// the list that the question named. A fork that went meanwhile is no fault, and one that fails
+// stops no other, as after the guest each one that stays waits for a rerun.
 func (sub guestSubtree) remove(ctx context.Context, forks guestForks, name string, say func(string)) error {
 	if !sub.listed {
 		return nil

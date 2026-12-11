@@ -26,8 +26,8 @@ func setupRelease(body string) setup.MiseRelease {
 // treeRepo is where the tests' setup fetches the tree from.
 const treeRepo = "https://example.org/ws"
 
-// setupProcess returns a root process on an Ubuntu 26.04 container on amd64 that serves miseBody and
-// has no tree yet. The process is of ws v1.2.3, as is the installed ws.
+// setupProcess returns a root process on an Ubuntu 26.04 container on amd64 that serves miseBody
+// and has no tree yet. The process is of ws v1.2.3, as is the installed ws.
 func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	p := fakeProcess()
 	m := effecttest.NewMachine()
@@ -129,7 +129,7 @@ func TestSetupRefusesAMachineOutsideAContainer(t *testing.T) {
 	}
 }
 
-// The mode's key is unknown now: setup refuses it as any other, before any write.
+// setup refuses WS_SELF_CONTAINED as any unknown key, before any write.
 func TestSetupRefusesTheSelfContainedKey(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)

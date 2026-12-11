@@ -81,9 +81,8 @@ func liveSetup() setupConfig {
 	}}
 }
 
-// newSetupCmd returns ws ubuntu SIDE setup, which sets the server up as root. It checks the system and
-// installs mise at the release that ws pins. It checks the tree of this ws's release out behind
-// the guard, links the plugin and runs mise's bootstrap.
+// newSetupCmd returns ws ubuntu SIDE setup, which sets the server up as root by mise's bootstrap,
+// from the tree of this ws's release.
 func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "setup",
@@ -189,8 +188,8 @@ func planFlag(side setupSide) string {
 	return line
 }
 
-// printSecretsKey prints the secrets key's recipient and its fingerprint. The bootstrap made the file, so a
-// run that ended well and finds none, or another form, fails.
+// printSecretsKey prints the secrets key's recipient and its fingerprint. The bootstrap made the
+// file, so a run that ended well and finds none, or another form, fails.
 func printSecretsKey(m effect.Machine, w io.Writer) error {
 	text, err := m.ReadFile(agekey.SecretsKeyPub)
 	if err != nil {
@@ -256,9 +255,9 @@ func setupSteps(ctx context.Context, m effect.Machine, cfg setupConfig, env, tag
 }
 
 // planSetup says each change that setup's steps would make, and exits 2 where there is one. Where
-// there is none, it asks mise's bootstrap, or the host's task secrets where setup would run it, for its
-// plan, whose exit 2 is setup's. A guest's then asks the status, which shows its dotfiles. The tree
-// and mise are there to plan by only once the steps have run.
+// there is none, it asks mise's bootstrap, or the host's task secrets where setup would run it, for
+// its plan, whose exit 2 is setup's. A guest's then asks the status, which shows its dotfiles. The
+// tree and mise are there to plan by only once the steps have run.
 func planSetup(ctx context.Context, m effect.Machine, out effect.Out, side setupSide, steps []resource.Resource, secrets bool) error {
 	due, err := setup.PlanSteps(ctx, out, steps)
 	if err != nil {

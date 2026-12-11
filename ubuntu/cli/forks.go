@@ -53,7 +53,6 @@ func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
 	}
 }
 
-// forksServe returns ws ubuntu host forks serve, the service ws-forks.service runs.
 func forksServe(p enginecli.Env, listen daemon.ListenFunc) *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve",
@@ -84,14 +83,12 @@ func notifyReady(log func(string)) {
 	}
 }
 
-// forksList returns ws ubuntu host forks list: every fork on the host.
 func forksList(socket string) *cobra.Command {
 	return listCmd(socket, "list every fork of every guest: its name, parent, label, state and first directory",
 		"One line a fork, by depth and name, with a dash where a field is empty. The host's root sees each "+
 			"fork, an orphan too, whose parent is gone, where a guest sees its own subtree.")
 }
 
-// forksReload returns ws ubuntu host forks reload, which the unit state/fork-sync runs.
 func forksReload(p enginecli.Env, socket string) *cobra.Command {
 	var check bool
 	c := &cobra.Command{

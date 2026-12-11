@@ -33,7 +33,8 @@ func exitCode(t *testing.T, code string) error {
 	return err
 }
 
-// ikewardProfile is the env of the secrets task's run, as the task's fnox sets the profile's inputs.
+// ikewardProfile is the env of the secrets task's run, as the task's fnox sets the profile's
+// inputs.
 var ikewardProfile = map[string]string{"MISE_TASK_NAME": secretsTask,
 	ikewardinstall.P12Var: base64.StdEncoding.EncodeToString([]byte("p12")), ikewardinstall.SswanVar: "sswan", ikewardinstall.PasswordVar: ikewardPassword}
 
@@ -124,7 +125,8 @@ func TestIkewardCheckNeedsTheProfile(t *testing.T) {
 	}
 }
 
-// A run without the secrets key env leaves the VPN alone: install plans nothing and runs no ikeward.
+// A run without the secrets key env leaves the VPN alone: install plans nothing and runs no
+// ikeward.
 func TestIkewardInstallWithoutTheSecretsKeepsTheVPN(t *testing.T) {
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, nil, "install", "--check")
@@ -178,7 +180,8 @@ func TestIkewardWaitCheckWantsTheSecrets(t *testing.T) {
 }
 
 // ikeward reads the profile's inputs in the secrets task's run alone, as the git proxy reads its
-// own. A shell's stale values in another run leave the VPN unchanged, and the check and the wait pass.
+// own. A shell's stale values in another run leave the VPN unchanged, and the check and the wait
+// pass.
 func TestIkewardOutsideTheTaskKeepsTheVPN(t *testing.T) {
 	for _, task := range []string{"", "bootstrap"} {
 		for _, inputs := range []map[string]string{ikewardProfile, ikewardNoProfile} {

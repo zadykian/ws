@@ -8,7 +8,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/client"
 )
 
-// forksPrune returns ws ubuntu host forks prune, which the daily timer ws-forks-prune runs.
 func forksPrune(socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "prune",

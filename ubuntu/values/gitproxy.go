@@ -5,12 +5,10 @@ import (
 	"strings"
 )
 
-// notKey matches each run of characters other than letters, digits, ., _ and -.
 var notKey = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-// GitServerKey returns the key that names a git server's URL, a table of WS_GIT_TOKENS: the URL
-// without its scheme, each run of other characters as _. A shell takes it as is. git's credential
-// program takes it, and the host's git proxy routes /KEY/ by it.
+// GitServerKey returns the key of a git server's URL in WS_GIT_TOKENS, which a shell takes as is.
+// The key is the URL without its scheme, with one _ for each run of characters that notKey matches.
 func GitServerKey(url string) string {
 	return notKey.ReplaceAllString(strings.TrimPrefix(url, "https://"), "_")
 }

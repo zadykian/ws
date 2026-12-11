@@ -83,18 +83,17 @@ func span(lines []string, name string) (start, end int) {
 		return len(lines), len(lines)
 	}
 	end = start + 1
-	for end < len(lines) && (spare(lines[end]) || strings.HasPrefix(lines[end], "- ") ||
+	for end < len(lines) && (blankOrComment(lines[end]) || strings.HasPrefix(lines[end], "- ") ||
 		strings.HasPrefix(lines[end], " ") || strings.HasPrefix(lines[end], "\t")) {
 		end++
 	}
-	for end > start+1 && spare(lines[end-1]) {
+	for end > start+1 && blankOrComment(lines[end-1]) {
 		end--
 	}
 	return start, end
 }
 
-// spare says that a line is blank, or a comment.
-func spare(line string) bool {
+func blankOrComment(line string) bool {
 	line = strings.TrimSpace(line)
 	return line == "" || strings.HasPrefix(line, "#")
 }

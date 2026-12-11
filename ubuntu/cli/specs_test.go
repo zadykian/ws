@@ -27,7 +27,8 @@ const (
 )
 
 // roleFiles are the mise files a role may hold, each loaded by its env. A plain mise.toml would
-// load in every env. mise.secrets.toml loads under the env secrets, which the host's secrets task adds.
+// load in every env. mise.secrets.toml loads under the env secrets, which the host's secrets task
+// adds.
 var roleFiles = []string{"mise.guest.toml", "mise.host.toml", "mise.secrets.toml"}
 
 // specNames returns the names of the units that the roles' specs give the side for v, the side's
@@ -144,9 +145,9 @@ func turnable(t reflect.Type, at []int) [][]int {
 }
 
 // TestUnitsFollowNoValue holds the units of the specs to the same set on every machine of a side.
-// mise's lines name each unit for every machine of the side. A unit that a value takes out of a spec would have
-// a line on a machine where ws unit read refuses it. Such a unit stays, and its when turns it off.
-// Each bool is negated, and each string emptied or set, one at a time.
+// mise's lines name each unit for every machine of the side. A unit that a value takes out of a
+// spec would have a line on a machine where ws unit read refuses it. Such a unit stays, and its
+// when turns it off. Each bool is negated, and each string emptied or set, one at a time.
 func TestUnitsFollowNoValue(t *testing.T) {
 	for side, base := range sideValues(t) {
 		t.Run(side, func(t *testing.T) { unitsFollowNoValue(t, side, base) })

@@ -16,7 +16,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// newGitCmd returns ws ubuntu guest git: the procedures that the git role's units run.
 func newGitCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("git", "the git role's checks and procedures, which its units run",
 		newGitCheckCmd(p), newGitIncludedCmd(p), newGitCommitMsgCmd(p), newGitPrePushCmd(p), newGitTokensCmd(p),
@@ -34,7 +33,6 @@ func gitInputs(ctx context.Context, m effect.Machine) (values.Values, account.Ac
 	return v, a, err
 }
 
-// newGitCheckCmd returns ws ubuntu guest git check.
 func newGitCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
@@ -59,7 +57,6 @@ func newGitCheckCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// newGitIncludedCmd returns ws ubuntu guest git included.
 func newGitIncludedCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "included",
@@ -98,7 +95,6 @@ func gitProcedure(p enginecli.Env, use, short, long string, rs func(values.Value
 	})
 }
 
-// newGitCommitMsgCmd returns ws ubuntu guest git commit-msg.
 func newGitCommitMsgCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "commit-msg FILE",
@@ -114,7 +110,6 @@ func newGitCommitMsgCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// newGitPrePushCmd returns ws ubuntu guest git pre-push.
 func newGitPrePushCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "pre-push REMOTE URL",
@@ -132,7 +127,6 @@ func newGitPrePushCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// newGitTokensCmd returns ws ubuntu guest git tokens.
 func newGitTokensCmd(p enginecli.Env) *cobra.Command {
 	return gitProcedure(p, "tokens", "lead git's other servers of "+values.GitServersFile+" to the host's git proxy",
 		"Each server of "+values.GitServersFile+", which the host pushes to the guest of WS_IKEWARD_VIA_HOST, gets "+
@@ -144,7 +138,6 @@ func newGitTokensCmd(p enginecli.Env) *cobra.Command {
 		})
 }
 
-// newGitClonesCmd returns ws ubuntu guest git clones.
 func newGitClonesCmd(p enginecli.Env) *cobra.Command {
 	return gitProcedure(p, "clones", "clone each repository of WS_GIT_CLONES whose dest is missing, as root",
 		"A clone is made once and never pulled (ubuntu/roles/git/README.md#clones). The git role's run "+

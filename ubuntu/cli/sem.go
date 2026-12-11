@@ -20,7 +20,6 @@ func newSemCmd(p enginecli.Env, socket string) *cobra.Command {
 	return enginecli.Group("sem", "the host's semaphores, which bound the heaviest tasks of every guest and fork", semList(socket), semRun(p, socket))
 }
 
-// semRun returns ws ubuntu guest sem run.
 func semRun(p enginecli.Env, socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "run NAME -- CMD...",
@@ -56,7 +55,6 @@ func semRun(p enginecli.Env, socket string) *cobra.Command {
 	}
 }
 
-// semList returns ws ubuntu guest sem list.
 func semList(socket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
