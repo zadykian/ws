@@ -7,9 +7,9 @@
 # CHECK is a check's number on the page. 1 is Docker and a compose stack. 2 is CUDA in two guests. 3
 # is what a guest's root cannot reach. 9 is a container's OTLP in SigNoz. 11 is leases, names, host
 # keys and secrets. It acts on each guest of the host's list, or on those that guest=NAME names.
-# MAC_LAN is the Mac's address on the home LAN. MAC_CABLE is its end of the cable. It pushes
-# guest.sh to each guest, runs it and removes it. It prints a line a check, ok or FAIL, and exits 1
-# where any fails.
+# MAC_LAN is the Mac's address on the home LAN. MAC_CABLE is its end of the cable, 10.77.0.2 unless
+# given. It pushes guest.sh to each guest, runs it and removes it. It prints a line a check, ok or
+# FAIL, and exits 1 where any fails.
 set -uo pipefail
 
 fails=0

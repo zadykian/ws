@@ -5,9 +5,9 @@
 #
 # CHECK is a check's number on the page. 19 makes as many forks of the guest at once as WS_FORKS
 # lets run, each with a container up, and tries the caps. Set WS_FORKS by hand first, as the page
-# says. 21 is the GPU in a fork beside its parent's use of it. 26 is a full pool: count forks write
-# till the pool refuses one. It prints a line a check, ok or FAIL, and exits 1 where any fails. A
-# trap removes the forks of its checks, whose labels start with ws-check-NN.
+# says. 21 is the GPU in a fork beside its parent's use of it. 26 is a full pool: count forks, 4
+# unless given, write till the pool refuses one. It prints a line a check, ok or FAIL, and exits 1
+# where any fails. A trap removes the forks of its checks, whose labels start with ws-check-NN.
 set -uo pipefail
 
 fails=0

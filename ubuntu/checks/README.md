@@ -22,6 +22,8 @@ part. Checks 19 to 27, of the forks, the registry mirrors and Rex's sessions, ar
 
 - Run `guests.sh 1`.
 - By hand, `docker compose up` a stack of your own with a published port in a guest.
+- On the host, `modprobe -n -v` of each name in `incus profile get ws linux.kernel_modules` exits
+  0, as a module the host's kernel lacks fails a guest's start.
 
 **2. A guest's CUDA runs while the host's `nvidia-smi` feeds ws-fans, and two guests hold the one
 GPU.** Again after a driver update and a cold boot.
@@ -36,7 +38,8 @@ GPU.** Again after a driver update and a cold boot.
 
 **3. From a guest, as root, all drop.**
 
-- Run `guests.sh 3 MAC_LAN=ADDRESS`, with `MAC_CABLE=ADDRESS` where the cable's end is another.
+- Run `guests.sh 3 MAC_LAN=ADDRESS`, with `MAC_CABLE=ADDRESS` where the Mac's end of the cable is
+  not `10.77.0.2`.
 - From a guest, `ip link add link eth0 name v0 type vlan id 0` and `ping -I v0` reach nothing.
 - In a guest, `docker network create -o com.docker.network.bridge.enable_icc=false n` fails, or a
   container on it reaches no other: ws supports no Docker network with ICC off.
@@ -135,8 +138,8 @@ Again after a reboot, and after an update of the board's firmware.
 - `incus network acl show ws-egress` holds the host's public address as a `/32`, and
   `168.63.129.16/32`. From a guest,
   `ping -c 1 -W 2 ADDRESS` of that address fails, and no address of the host's IPv6 answers.
-- `incus storage show ws` holds the volume's `/dev/disk/by-id/ID`, and `zpool list ws` lists the
-  pool after a reboot.
+- `modinfo zfs` names the module. `incus storage show ws` holds the volume's
+  `/dev/disk/by-id/ID`, and `zpool list ws` lists the pool after a reboot.
 - On the host, `ufw allow 8080/tcp` and `python3 -m http.server 8080`. From outside,
   `nc -z -w 5 ADDRESS 8080` fails, as the provider's firewall lets in TCP 22 and UDP 41641 alone.
   Stop the server, and `ufw delete allow 8080/tcp`.
@@ -161,8 +164,7 @@ Again after a reboot, and after an update of the board's firmware.
 **15. No guest holds a secret.**
 
 - Run `host-secrets.sh 15`. In a guest that holds images, its scan reads for minutes.
-- From a guest, a push to the secrets' repository fails. A `v*` tag that a guest pushes is a
-  release that `ws update` takes.
+- From a guest, a push to the secrets' repository fails.
 - `systemctl is-enabled apport.service` prints `masked`. After a reboot,
   `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`.
 - In a guest's ssh session, `echo` a made-up `ghp_` and 36 letters: `history | grep -c ghp_` prints
@@ -196,8 +198,10 @@ Again after a reboot, and after an update of the board's firmware.
   it. Open two stacked pull requests and land them as `/flow:land` does. Each passes, and
   `journalctl -u ws-git-proxy@GUEST.service` holds its lines with no 401.
 - In a guest, `mise settings get github.gh_cli_tokens` prints `false`.
-- A run that seals a token anew restarts each `ws-git-proxy@NAME.service` once, and a second run
-  restarts none.
+- A run that seals a token anew restarts each `ws-git-proxy@NAME.service` once, its
+  `ActiveEnterTimestamp` after the credential's time, and a second run restarts none.
+- On the host, the VPN's guest's `ws-git-proxy@NAME.service.d/ws-git-tokens.conf` allows the
+  VPN's floors by `IPAddressAllow`, so that its git proxy reaches a server of the VPN's.
 
 **28. The installer's first boot reaches the host's setup.**
 
@@ -224,6 +228,8 @@ Again after a reboot, and after an update of the board's firmware.
   the router off.
 - `ip maddr show dev incusbr0` lists no `224.0.0.251`, `ss -lunp` names avahi on UDP 5353, and
   `avahi-daemon` runs after a second setup.
+- With another machine on the LAN by the host's name, the host answers at `NAME-2.local`, as
+  avahi renames on a clash.
 
 **31. The Mac reaches the host directly through a home router.**
 
@@ -249,6 +255,8 @@ Again after a reboot, and after an update of the board's firmware.
 
 - The scripts change nothing but where a check says so. A script of the host's fails where the
   host lists no guest, as a loop over none would pass.
+- The App's token lets a guest push a `v*` tag, which is a release that `ws update` installs. No
+  check stops it.
 - Check 11 fails with one guest, and checks 2 and 3 need a second.
 - `lan.sh` fails a guest where it can neither add a route to it by sudo nor find one, as a probe
   without the route proves nothing.

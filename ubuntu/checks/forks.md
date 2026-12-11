@@ -74,15 +74,16 @@ WS_FORKS: {running: 16, total: 17, depth: 2}
 
 **26. A full pool fails a fork's write, and a guest's write passes.**
 
-- On the cloud VM of check 13, run `forks.sh 26 guest=NAME [count=N]`. The writes take minutes on
-  a small pool.
+- On the cloud VM of check 13, run `forks.sh 26 guest=NAME [count=N]`, where `count` is 4 unless
+  given. The writes take minutes on a small pool.
 - A line of `Disk quota exceeded` means a fork's own quota filled first: raise `count`.
 
 **27. The idle stop of a forked Rex session keeps its fork, and a key enters its pane again.**
 
 - Set `idle: 5m` in `WS_FORKS`, and run `ws ubuntu host forks reload`.
 - In Rex's app on NAME, press `ctrl+cmd+n`, and ask claude to commit a file in the directory's
-  repository.
+  repository. The guard keeps a fork that holds work, and the pane's line removes one that holds
+  none.
 - On the host, run `forks-life.sh 27 run guest=NAME label=LABEL`, LABEL the pane's label less
   `fork:`.
 - Open the app: the pane shows the resumed conversation. Record: whether it holds the question.
