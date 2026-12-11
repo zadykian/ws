@@ -10,7 +10,7 @@ So a pull request's code never runs in the guest itself. The role sets up no uni
 ### A round
 
 The host's fork service runs `ws ubuntu guest review run OWNER/REPO#N` in the pull request's
-fork ([fork](../fork/README.md)), with the claude token of
+fork ([Review rounds](../fork/README.md#review-rounds)), with the claude token of
 `WS_REVIEW_CLAUDE_TOKEN` as its standard input's first line. The command:
 
 1. Refuses a call outside a fork of the guest that takes `WS_REVIEW`, and a fork that took
@@ -64,6 +64,6 @@ state between rounds, so a fork holds nothing that its removal loses:
 
 ## See also
 
-- [fork](../fork/README.md): the operation that runs a round, its line and its
+- [fork](../fork/README.md#review-rounds): the operation that runs a round, its line and its
   token.
 - [gitproxy](../gitproxy/README.md#the-reviewers-token): the reviewer App's tokens.

@@ -7,6 +7,22 @@ import (
 	"strings"
 )
 
+// OpReview is the operation that runs a round of the reviewer [R] on a pull request, in the pull
+// request's fork of the reviewer guest. A guest or a fork calls it, but the reviewer's own.
+const OpReview = "review"
+
+// ReviewRequest is review's argument: the pull request as OWNER/REPO#N.
+type ReviewRequest struct {
+	PR string `json:"pr"`
+}
+
+// ReviewReply is review's reply: the round's exit code and its output, which the fork command
+// printed for [A].
+type ReviewReply struct {
+	Exit int    `json:"exit"`
+	Out  string `json:"out"`
+}
+
 // prForm is a pull request as OWNER/REPO#N, in the forms that GitHub gives an owner and a repo.
 var prForm = regexp.MustCompile(`^([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})#([1-9][0-9]{0,9})$`)
 

@@ -146,7 +146,10 @@ steps once:
 4. Add the guest `review` as [The guests of a host](#the-guests-of-a-host) does, with
    `WS_REVIEW: {}` in `/etc/ws/guests/review/values.yml`, or its knobs: `parallel`, `rounds` and
    `exchanges`, 5, 5 and 2 by default. One guest of a host at most takes the key.
-5. Run `ws ubuntu host setup --secrets`.
+5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token as
+   `WS_REVIEW_CLAUDE_TOKEN` in the secrets' repository, by the same steps. The fork service gives
+   it to each round, and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).
+6. Run `ws ubuntu host setup --secrets`.
 
 ### The TPM's lockout
 
