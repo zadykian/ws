@@ -35,8 +35,8 @@ func IsName(s string) bool {
 	return true
 }
 
-// Servers returns the names of the servers in dir, the servers' directory: its directories that hold
-// a values.yml, in order. A directory with a file and a bad name is refused.
+// Servers returns the names of the servers in dir, the servers' directory: its directories that
+// hold a values.yml, in order. A directory with a file and a bad name is refused.
 func Servers(m effect.Machine, dir string) ([]string, error) {
 	entries, err := m.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -65,9 +65,9 @@ func Servers(m effect.Machine, dir string) ([]string, error) {
 	return names, nil
 }
 
-// Pick returns the name of the server to act on: the one that flag names, or the only one where flag
-// is empty. It refuses a flag of a bad form or with no file, and no flag where there are none or
-// several.
+// Pick returns the name of the server to act on: the one that flag names, or the only one where
+// flag is empty. It refuses a flag of a bad form or with no file, and no flag where there are none
+// or several.
 func Pick(m effect.Machine, dir, flag string) (string, error) {
 	if flag != "" && !IsName(flag) {
 		return "", fmt.Errorf("--server %s is not a server's name: %s", flag, NameForm)

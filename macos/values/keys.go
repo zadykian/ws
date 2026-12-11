@@ -31,7 +31,8 @@ type key struct {
 	form  string
 }
 
-// keptNames names the networks that the cable and the slots keep, for the form of WS_IKEWARD_FLOORS.
+// keptNames names the networks that the cable and the slots keep, for the form of
+// WS_IKEWARD_FLOORS.
 var keptNames = cablenet.Net.String() + " and " + slot.Range.String()
 
 // port is the form of WS_REMOTE_SSH_PORT.

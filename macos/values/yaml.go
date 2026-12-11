@@ -16,7 +16,7 @@ type entry struct {
 }
 
 // keyLine is the form of a line that holds a key: a plain key at the line's start, with its colon
-// right after it. The reader and every finder of a key share it, as the writers edit that form alone.
+// right after it.
 var keyLine = regexp.MustCompile(`^([A-Za-z0-9_][A-Za-z0-9_.-]*):(?:[ \t\r\n]|$)`)
 
 // lineKey returns the key that the line holds, and whether it holds one.
@@ -36,10 +36,9 @@ var syntaxLine = regexp.MustCompile(`^yaml: (?:line \d+: )?(.*)$`)
 
 // entries reads the text as one KEY: value pair a line, in the order of the file, with blank lines
 // and comments between. A line of any other form comes back as the one error, with its line. Those
-// forms are a quoted key, a space before the colon, a flow map, `? KEY`, a BOM, a value wrapped over
-// lines, and a --- or ... marker. The pairs are those that replace and Keep find, by
-// lineKey. A key given twice, or a value that is no scalar, comes back as the entry's err: the
-// caller checks the key first.
+// forms are a quoted key, a space before the colon, a flow map, `? KEY`, a BOM, a value wrapped
+// over lines, and a --- or ... marker. A key given twice, or a value that is no scalar, comes back
+// as the entry's err: the caller checks the key first.
 func entries(text string) ([]entry, []Error) {
 	var out []entry
 	seen := map[string]int{}
