@@ -37,8 +37,8 @@ func (c *copying) Run(ctx context.Context, name string, args ...string) ([]byte,
 }
 
 // devices are an instance's own devices, as the incus role gives a guest: its NIC, its disk, its
-// GPU, its Docker and claude volumes and a proxy a handle. dir is the directory its sockets lead to, and id
-// the id that its proxies run as.
+// GPU, its Docker and claude volumes and a proxy a handle. dir is the directory its sockets lead
+// to, and id the id that its proxies run as.
 func devices(name, dir string, id int, addr string) map[string]map[string]string {
 	out := map[string]map[string]string{
 		"eth0":               {"type": "nic", "network": "incusbr0", "host_name": "ws-" + name, "ipv4.address": addr, "ipv4.routes": "10.99.0.1/32"},
@@ -133,7 +133,6 @@ func copyResults(t *testing.T, m *copying) {
 	mountResults(m.Machine, "a-2", 900007, "a")
 }
 
-// nodeOf is the tree's node of the instance.
 func nodeOf(i Instance) Node {
 	return Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config), Devices: i.Devices}
 }

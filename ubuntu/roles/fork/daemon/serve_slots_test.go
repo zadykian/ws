@@ -10,7 +10,7 @@ import (
 )
 
 // A loaded runner may close a connection over the caps late, so a close gets a long wait and an
-// open a short one. Both stay under the service's first-frame wait, 10 seconds.
+// open a short one. Both stay under the service's first-frame wait.
 const (
 	stays  = 300 * time.Millisecond
 	closes = 5 * time.Second

@@ -16,7 +16,7 @@ import (
 const (
 	seedKey   = "cloud-init.network-config"
 	vendorKey = "cloud-init.vendor-data"
-	// forkSeed is DHCP on eth0 alone: a fork has no address in the host's slot, which the parent's holds.
+	// forkSeed takes DHCP alone: a fork has no address in the host's slot, which the parent's holds.
 	forkSeed = "version: 2\nethernets:\n  eth0:\n    dhcp4: true\n"
 	// forkVendor runs nothing: the parent's would import the account's keys from GitHub again at
 	// each fork's first boot, and the fork holds them already.
@@ -24,8 +24,8 @@ const (
 )
 
 // identityPart gives a fork its own keys, seed, sockets and machine-id. Its fork device leads to
-// its own directory as its id, and its tcp devices take its id. Its other sockets stay as the copy
-// took them: its root ancestor's, as that one's id, which alone passes that one's directory.
+// its own directory as its id, and its tcp devices take its id. Its other sockets stay as the
+// copy took them: its root ancestor's, as that one's id, which alone passes that one's directory.
 func identityPart(s *Service) Part {
 	return Part{
 		Name: "identity",

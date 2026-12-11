@@ -34,7 +34,6 @@ func holds(s *Semaphores, l *Lease) bool {
 	return s.Wait(ctx, l, func(string) {}) == nil
 }
 
-// callers returns the callers of the leases that holders or waiters list.
 func callers(hs []wire.Holder) []string {
 	out := []string{}
 	for _, h := range hs {

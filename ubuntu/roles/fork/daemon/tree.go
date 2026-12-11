@@ -61,8 +61,8 @@ func (t *Tree) Node(name string) (Node, bool) {
 	return n, ok
 }
 
-// Subtree returns the forks strictly below name, level by level and by name within a level. A name
-// that no instance holds, or that holds no fork, has none.
+// Subtree returns the forks strictly below name, level by level and by name within a level. A
+// name that no instance holds, or that holds no fork, has none.
 func (t *Tree) Subtree(name string) []string {
 	if _, held := t.nodes[name]; !held {
 		return nil
@@ -120,8 +120,8 @@ func (t *Tree) Forks() []string {
 	return forks
 }
 
-// Depth counts the parents above name that the tree holds: a listed guest is 0. A fork whose parent
-// is missing counts up to that gap.
+// Depth counts the parents above name that the tree holds: a listed guest is 0. A fork whose
+// parent is missing counts up to that gap.
 func (t *Tree) Depth(name string) int { return len(t.Ancestors(name)) }
 
 // Top returns the listed guest above name, or the highest instance above it that the tree holds.
@@ -133,8 +133,8 @@ func (t *Tree) Top(name string) string {
 }
 
 // Reader lists the tree from Incus for each read, so that a read sees each write before it. One
-// list runs at a time, so that a burst of reads does not load incusd. A read that waited takes the
-// tree of a list that started after it asked.
+// list runs at a time, so that a burst of reads does not load incusd. A read that waited takes
+// the tree of a list that started after it asked.
 type Reader struct {
 	M effect.Machine
 

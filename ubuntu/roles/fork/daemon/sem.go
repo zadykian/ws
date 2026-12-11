@@ -199,7 +199,6 @@ func (s *Semaphores) place(l *Lease) string {
 	return line
 }
 
-// holdersOf returns the leases as the wire shows them.
 func holdersOf(leases []*Lease) []wire.Holder {
 	out := []wire.Holder{}
 	for _, l := range leases {

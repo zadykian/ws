@@ -13,8 +13,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// A request that names another guest still runs as the listener's caller. List over a's socket shows
-// a's forks, whatever the request says, and a field that names a caller is refused.
+// A request that names another guest still runs as the listener's caller. List over a's socket
+// shows a's forks, whatever the request says, and a field that names a caller is refused.
 func TestCallerIsTheListenerNotTheRequest(t *testing.T) {
 	h := newHost(t, family(t), "a", "b")
 	h.run(t)
@@ -71,8 +71,8 @@ func TestUnknownOperationFails(t *testing.T) {
 	}
 }
 
-// A connection that sends no request within the wait is closed, and one that claims a frame over the
-// bound is closed with no answer.
+// A connection that sends no request within the wait is closed, and one that claims a frame over
+// the bound is closed with no answer.
 func TestFirstFrameTimesOut(t *testing.T) {
 	h := newHost(t, family(t), "a")
 	h.svc.FirstFrame = 100 * time.Millisecond
@@ -269,7 +269,8 @@ func TestReadyIsCalledOnceTheGuestsListen(t *testing.T) {
 	}
 }
 
-// A reload that reaches its reconcile after the service stopped attaches nothing, which nothing would close.
+// A reload that reaches its reconcile after the service stopped attaches nothing, which nothing
+// would close.
 func TestReloadAfterStopAttachesNothing(t *testing.T) {
 	h := newHost(t, family(t), "a")
 	h.run(t)

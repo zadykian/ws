@@ -23,13 +23,14 @@ var termForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$`)
 // loginShell is the command of an exec that names none.
 var loginShell = []string{"bash", "-l"}
 
-// maxWord is the longest word of a command that Linux execs: its MAX_ARG_STRLEN, 128 KiB, counts the
-// NUL. A request may carry a longer one, which would fail only after Started.
+// maxWord is the longest word of a command that Linux execs: its MAX_ARG_STRLEN counts the NUL. A
+// request may carry a longer one, which would fail only after Started.
 const maxWord = 128<<10 - 1
 
 // execOp is exec: a command in a fork below the caller, which starts first where stopped. The
-// command's exit code is the reply's, whatever the removal that the request asks. A fork whose start
-// was refused or failed stays, as it may hold work, and so does each fork as the service stops.
+// command's exit code is the reply's, whatever the removal that the request asks. A fork whose
+// start was refused or failed stays, as it may hold work, and so does each fork as the service
+// stops.
 func execOp() Operation {
 	op := Handle(wire.OpExec, OnSubtree, func(a *wire.ExecRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.ExecRequest) (any, error) {
@@ -69,8 +70,8 @@ func checkExec(args wire.ExecRequest) error {
 	return nil
 }
 
-// exec readies the fork, says Started, and streams the command. It returns the command's exit code,
-// and whether the fork was readied for it, as a client gone before Started leaves it running.
+// exec readies the fork, says Started, and streams the command. It returns the command's exit
+// code, and whether the fork was readied for it, as a client gone before Started leaves it running.
 func (s *Service) exec(c *Call, args wire.ExecRequest) (int, bool, error) {
 	if err := s.ready(c, args.Name, args.Dir); err != nil {
 		return 0, false, err
@@ -100,9 +101,9 @@ func (s *Service) exec(c *Call, args wire.ExecRequest) (int, bool, error) {
 	return exit, true, nil
 }
 
-// execArgv is incus exec's arguments: the command as root, in the directory, in a scope of its own.
-// systemd-run execs the command in the scope, so its exit code is the command's, and the scope holds
-// what the command leaves running.
+// execArgv is incus exec's arguments: the command as root, in the directory, in a scope of its
+// own. systemd-run execs the command in the scope, so its exit code is the command's, and the scope
+// holds what the command leaves running.
 func execArgv(args wire.ExecRequest, unit string) []string {
 	dir := cmp.Or(args.Dir, "/root")
 	out := []string{"exec", args.Name, "--cwd", dir}
@@ -121,9 +122,10 @@ func execArgv(args wire.ExecRequest, unit string) []string {
 	return append(out, args.Argv...)
 }
 
-// removeAfter removes the fork once its command ended, past the client's end, as fork run --rm asks.
-// It holds the fork as fork remove does, so that no create, exec or stop of it runs beside it. A
-// removal that fails leaves the command's exit code, and says why on the client's standard error.
+// removeAfter removes the fork once its command ended, past the client's end, as fork run --rm
+// asks. It holds the fork as fork remove does, so that no create, exec or stop of it runs beside
+// it. A removal that fails leaves the command's exit code, and says why on the client's standard
+// error.
 func (s *Service) removeAfter(c *Call, name string) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Ctx), removeBound)
 	defer cancel()

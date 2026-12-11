@@ -14,7 +14,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// born is the birth of the fork that the guard's tests check, a Unix second that git and stat print.
+// born is the birth of the fork that the guard's tests check, a Unix second that git and stat
+// print.
 var born = time.Unix(1796400000, 0).UTC()
 
 // gitLine is the command line of git in the fork a-2, on the repository at dir.
@@ -197,7 +198,6 @@ func TestGuardFitsItsBound(t *testing.T) {
 	}
 }
 
-// sameRepo compares two repositories' answers.
 func sameRepo(a, b wire.Repo) bool {
 	return a.Path == b.Path && a.Commits == b.Commits && slices.Equal(a.Changed, b.Changed)
 }

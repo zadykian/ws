@@ -10,7 +10,8 @@ import (
 
 // The keys of an instance's config where the service keeps its state. A fork's truth is on its
 // instance, so a restart or a reboot of the host loses none. A key has one writer. KeyID and
-// KeyParent stand for keys of handles, which the incus role reads too, so the block names them all.
+// KeyParent stand for keys of handles, which the incus role reads too, so the block names them
+// all.
 const (
 	// KeyID is the id on the host, as a guest's (handles.IDKey).
 	KeyID = handles.IDKey
@@ -22,7 +23,7 @@ const (
 	KeySeq = "user.ws.seq"
 	// KeyBorn is the time of the create, as RFC 3339.
 	KeyBorn = "user.ws.born"
-	// KeyDirs is a JSON list of the directories that a command started in, 64 at most.
+	// KeyDirs is a JSON list of the directories that a command started in.
 	KeyDirs = "user.ws.dirs"
 	// KeyInRepo is a JSON object of the recorded directories that the record found standing: true
 	// where one sat in a repository. The guard reads a gone directory by it.
@@ -34,8 +35,8 @@ const (
 	KeyGuard = "user.ws.guard"
 )
 
-// State is what the service reads of an instance's keys. A key that does not read leaves its field
-// zero: only the service writes them.
+// State is what the service reads of an instance's keys. A key that does not read leaves its
+// field zero: only the service writes them.
 type State struct {
 	ID     int
 	Parent string

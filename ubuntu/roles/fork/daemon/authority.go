@@ -8,7 +8,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// fail returns a Fail of the code, with its message and its exit code.
 func fail(code string, exit int, format string, a ...any) wire.Fail {
 	return wire.Fail{Code: code, Message: fmt.Sprintf(format, a...), Exit: exit}
 }
@@ -40,7 +39,7 @@ const (
 	OnRoot
 )
 
-// nameForm is an instance's name: a guest's or a fork's, 63 characters at most.
+// nameForm is an instance's name: a guest's or a fork's.
 var nameForm = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
 // ValidName reports whether name takes an instance's form. A guest's word that fails it reaches no

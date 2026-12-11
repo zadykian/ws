@@ -12,9 +12,9 @@ import (
 // nic is the device of an instance's port on the bridge.
 const nic = "eth0"
 
-// addressPart names a fork's port ws-fN at the copy, as one with its parent's name cannot start
-// beside it. It drops the parent's address and its route in the host's slot. It gives the fork a
-// free address of the bridge at each start, and frees it at each stop: the default bridge has 253.
+// addressPart names a fork's port at the copy, as one with its parent's name cannot start beside
+// it. It drops the parent's address and its route in the host's slot. It gives the fork a free
+// address of the bridge at each start, and frees it at each stop.
 func addressPart(s *Service) Part {
 	return Part{
 		Name: "address",

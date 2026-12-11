@@ -35,7 +35,8 @@ func (s *Service) stamp(ctx context.Context, name, key string) error {
 }
 
 // keep checks the running fork and writes the answer to it. A fork that the check or the write
-// fails keeps no clean answer, so it reads as unchecked; the stop goes on, and the journal says why.
+// fails keeps no clean answer, so it reads as unchecked; the stop goes on, and the journal says
+// why.
 func (s *Service) keep(ctx context.Context, name string) {
 	g := unchecked(s.Now().UTC(), "the fork is gone from Incus")
 	if tree, err := s.reader.Tree(ctx); err != nil {
@@ -55,10 +56,8 @@ func (s *Service) keep(ctx context.Context, name string) {
 // removalKey marks a context of a removal, whose stop keeps no answer.
 type removalKey struct{}
 
-// inRemoval returns ctx marked as a removal's.
 func inRemoval(ctx context.Context) context.Context {
 	return context.WithValue(ctx, removalKey{}, true)
 }
 
-// inRemovalOf reports whether ctx is a removal's.
 func inRemovalOf(ctx context.Context) bool { return ctx.Value(removalKey{}) != nil }

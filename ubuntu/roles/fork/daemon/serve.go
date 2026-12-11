@@ -20,7 +20,8 @@ const RootSocket = "/run/ws/forks-root.sock"
 const (
 	// firstFrameWait is how long a connection has to send its request.
 	firstFrameWait = 10 * time.Second
-	// writeWait is how long a reply has to be taken, so that a client that reads nothing frees its slot.
+	// writeWait is how long a reply has to be taken, so that a client that reads nothing frees its
+	// slot.
 	writeWait = 30 * time.Second
 	// perListener and perService bound the open connections of one guest's subtree, and of all.
 	perListener = 64
@@ -118,8 +119,7 @@ func (s *Service) Limits() Limits {
 }
 
 // Run serves until ctx ends, then closes each listener, which removes its socket, and each
-// connection. It reads the limits and the instances first, and listens on the host's own socket and
-// on each guest's.
+// connection. It listens on the host's own socket and on each guest's.
 func (s *Service) Run(ctx context.Context) error {
 	limits, err := s.Load(ctx)
 	if err != nil {
@@ -170,8 +170,9 @@ func (s *Service) stop() {
 	s.wg.Wait()
 }
 
-// Reload reads the limits again, unless check is set, and attaches each guest that has a directory
-// and no listener. It returns the limits, the listeners held, and the names that lack one.
+// Reload reads the limits again, unless check is set, and attaches each guest that has a
+// directory and no listener. It returns the limits, the listeners held, and the names that lack
+// one.
 func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, error) {
 	if !check {
 		limits, err := s.Load(ctx)

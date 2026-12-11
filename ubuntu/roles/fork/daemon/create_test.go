@@ -238,7 +238,7 @@ func TestCreateRepliesWithTheNewFork(t *testing.T) {
 	}
 }
 
-// failOf returns the fail that err carries, or a zero one.
+// failIn returns the fail that err carries, or a zero one.
 func failIn(err error) wire.Fail {
 	var f wire.Fail
 	errors.As(err, &f)

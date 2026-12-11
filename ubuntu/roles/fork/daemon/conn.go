@@ -12,8 +12,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// handle runs one call on conn, as caller, and closes it. A connection that sends no request in time,
-// or one that is too long or cut, is closed with no answer. The call ends where the client closes.
+// handle runs one call on conn, as caller, and closes it. A connection that sends no request in
+// time, or one that is too long or cut, is closed with no answer. The call ends where the client
+// closes.
 func (s *Service) handle(conn net.Conn, caller Caller) {
 	defer func() { _ = conn.Close() }()
 	ctx, cancel := context.WithCancel(s.base)
@@ -46,7 +47,8 @@ func (s *Service) handle(conn net.Conn, caller Caller) {
 	_ = p.send(wire.TypeFail, payload)
 }
 
-// peer writes a call's frames, one at a time, as an exec's streams and its notes share the connection.
+// peer writes a call's frames, one at a time, as an exec's streams and its notes share the
+// connection.
 type peer struct {
 	mu   sync.Mutex
 	conn net.Conn
@@ -58,8 +60,8 @@ type peer struct {
 // operation may run longer than it before its reply.
 func (p *peer) send(t wire.Type, payload []byte) error { return p.write(t, payload, p.wait) }
 
-// stream writes a frame of a command's bytes, which the client takes as it reads them. A pipe of the
-// client's may hold them while its reader waits.
+// stream writes a frame of a command's bytes, which the client takes as it reads them. A pipe of
+// the client's may hold them while its reader waits.
 func (p *peer) stream(t wire.Type, payload []byte) error { return p.write(t, payload, 0) }
 
 func (p *peer) write(t wire.Type, payload []byte, wait time.Duration) error {
@@ -74,7 +76,8 @@ func (p *peer) write(t wire.Type, payload []byte, wait time.Duration) error {
 }
 
 // dispatch decodes the request and runs its operation, and returns the reply's data. Where the
-// operation does not read the connection itself, a read that ends, as the client closes, ends the call.
+// operation does not read the connection itself, a read that ends, as the client closes, ends the
+// call.
 func (s *Service) dispatch(ctx context.Context, cancel context.CancelFunc, p *peer, caller Caller, frame wire.Frame) (json.RawMessage, error) {
 	if frame.Type != wire.TypeRequest {
 		return nil, fail("bad-request", wire.ExitUsage, "the first frame is no request")
