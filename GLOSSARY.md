@@ -136,7 +136,8 @@ so GitHub verifies the commit
 _Avoid_: committer address, bot address
 
 **App's bot**:
-`ws-author[bot]`, the GitHub App's bot, each commit's author on ws. The Mac's config sets none
+`ws-author[bot]`, the GitHub App's bot, each commit's author on ws. The reviewer guest's author
+is the reviewer App's bot, `ws-review[bot]`. The Mac's config sets none
 ([Signing](ubuntu/roles/git/README.md#signing)).
 _Avoid_: machine account
 

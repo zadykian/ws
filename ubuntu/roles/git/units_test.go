@@ -12,6 +12,7 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/gitcfg"
 	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func TestGitUnits(t *testing.T) {
@@ -62,6 +63,33 @@ func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 	}
 	if !strings.HasPrefix(got, file.Header("#")) || !strings.HasSuffix(got, "\tpath = /etc/ws/routes.gitconfig\n") {
 		t.Errorf("gitconfig = %q, want the header and the routes' include", got)
+	}
+}
+
+// The reviewer guest's commits name the reviewer App's bot as author; the rest of its file is
+// every guest's.
+func TestGitConfigOfTheReviewerGuestNamesItsBot(t *testing.T) {
+	m, e := machine(t)
+	v, err := values.Parse([]byte("WS_REVIEW: {}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Data = v
+	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
+		t.Fatal(err)
+	}
+	guest, err := os.ReadFile("testdata/gitconfig")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Program: "/etc/ws/agent-ssh-keygen"}
+	author, reviewer := gitcfg.Settings(gitcfg.Guest(), in), gitcfg.Settings(gitcfg.Reviewer(), in)
+	if !strings.Contains(string(guest), author) {
+		t.Fatalf("testdata/gitconfig lacks gitcfg's settings of a guest")
+	}
+	got := string(m.Files["/etc/ws/gitconfig"])
+	if want := strings.Replace(string(guest), author, reviewer, 1); got != want {
+		t.Errorf("gitconfig = %q, want every guest's file with the reviewer as author: %q", got, want)
 	}
 }
 

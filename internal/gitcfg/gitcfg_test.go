@@ -58,6 +58,24 @@ func TestEachSideNamesItsAuthorAndCommitter(t *testing.T) {
 	}
 }
 
+func TestTheReviewerGuestNamesTheReviewersBot(t *testing.T) {
+	maintainer := gitcfg.Identity{Name: "zadykian", Email: "me@zadykian.dev"}
+	bot := gitcfg.Identity{Name: "ws-review[bot]", Email: "367934234+ws-review[bot]@users.noreply.github.com"}
+	if got := gitcfg.ReviewBot(); got != bot {
+		t.Errorf("ReviewBot = %v, want %v", got, bot)
+	}
+	if got, want := gitcfg.Reviewer(), (gitcfg.Commits{Author: bot, Committer: maintainer}); got != want {
+		t.Errorf("Reviewer = %v, want %v", got, want)
+	}
+	got := gitcfg.Settings(gitcfg.Reviewer(), gitcfg.Inputs{Key: "/h/k.pub"})
+	if want := "[user]\n\tname = \"zadykian\"\n\temail = me@zadykian.dev\n"; !strings.HasPrefix(got, want) {
+		t.Errorf("Settings of the reviewer guest = %q, want it to open with %q", got, want)
+	}
+	if want := "[author]\n\tname = \"ws-review[bot]\"\n\temail = 367934234+ws-review[bot]@users.noreply.github.com\n"; !strings.Contains(got, want) {
+		t.Errorf("Settings of the reviewer guest = %q, want the reviewer's bot as author: %q", got, want)
+	}
+}
+
 func TestSettingsHoldNoAuthorWhereTheCommitterIsIt(t *testing.T) {
 	if got := gitcfg.Settings(gitcfg.Mac(), gitcfg.Inputs{Key: "/h/k.pub"}); strings.Contains(got, "[author]") {
 		t.Errorf("Settings of the Mac holds an author section:\n%s", got)

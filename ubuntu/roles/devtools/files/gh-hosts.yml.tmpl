@@ -1,11 +1,13 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 # gh's login with no token: ws-git-proxy stands in for one, which the host's git proxy drops for its
 # own (ubuntu/roles/devtools/README.md#gh).
+{{- /* The reviewer guest's git proxy answers gh with the reviewer App's token. */}}
+{{- $user := "ws-author[bot]" }}{{ if .Review }}{{ $user = "ws-review[bot]" }}{{ end }}
 ---
 github.com:
     users:
-        ws-author[bot]:
+        {{ $user }}:
             oauth_token: ws-git-proxy
     git_protocol: https
     oauth_token: ws-git-proxy
-    user: ws-author[bot]
+    user: {{ $user }}

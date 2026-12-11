@@ -54,7 +54,9 @@ tries again.
 - The role does not register the key with GitHub
   ([The signing key](../devtools/README.md#the-signing-key)). To revoke it, follow
   [A guest's signing key](../../runbook.md#a-guests-signing-key).
-- A commit's author is the App's bot, `ws-author[bot]`, and its committer the maintainer.
+- A commit's author is the App's bot, `ws-author[bot]`, and its committer the maintainer. The
+  reviewer guest's author is the reviewer App's bot, `ws-review[bot]`, as its git proxy acts as
+  that App ([The reviewer's token](../gitproxy/README.md#the-reviewers-token)).
 - `git verify-commit` trusts the host's key alone. It fails on a commit that another key signed,
   an older machine's say, though GitHub verifies it by the account's keys.
 - A guest holds no ssh key for GitHub
