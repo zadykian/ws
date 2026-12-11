@@ -164,9 +164,9 @@ func TestRegistryFileReplacesAnAddressThatIsNoMirrors(t *testing.T) {
 	}
 }
 
-// A dropped mirror's number stays taken, as a fork's Docker keeps the file of its parent's last setup.
-// A new mirror at that port would take the fork's pulls of the dropped one. A mirror listed again
-// takes its number back.
+// A dropped mirror's number stays taken, as a fork's Docker keeps the file of its parent's last
+// setup. A new mirror at that port would take the fork's pulls of the dropped one. A mirror listed
+// again takes its number back.
 func TestRegistryFileKeepsTheNumberOfADroppedMirror(t *testing.T) {
 	prev, _ := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
 	f, numbers := Registry{Mirrors: []string{"ghcr.io", "mcr.microsoft.com", "quay.io"}}.File(prev)

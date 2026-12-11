@@ -33,7 +33,7 @@ func loadedHost(t *testing.T, hostFile string, files map[string]string) Host {
 	return h
 }
 
-// The tunnel's keys are gone, on each side: a file that holds one fails as any unknown key does.
+// A WS_TUNNEL_* key fails on each side, as any unknown key does.
 func TestATunnelKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
 	for _, key := range []string{"WS_TUNNEL_ADDRESS: 10.99.1.1/24\n", "WS_TUNNEL_PORT: 51820\n", "WS_TUNNEL_PEERS: []\n"} {
 		if _, err := Parse([]byte(key)); err == nil || !strings.Contains(err.Error(), "field "+strings.SplitN(key, ":", 2)[0]+" not found") {

@@ -19,8 +19,8 @@ func TestHostKeysAreTheGuestsByName(t *testing.T) {
 	}
 }
 
-// The host's own keys are those of the roles that run on the host alone, fans, cable and Incus.
-func TestHostKeysHoldFansAndTheCablesPort(t *testing.T) {
+// The host's own keys are those of the roles that run on the host alone.
+func TestHostKeysHoldFansAndTheCablesInterface(t *testing.T) {
 	kinds := map[string]Kind{}
 	for _, k := range HostKeys() {
 		kinds[k.Name] = k.Kind

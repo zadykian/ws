@@ -21,7 +21,7 @@ type Nvidia struct {
 	GPU bool `yaml:"WS_NVIDIA_GPU"`
 }
 
-// Ikeward is roles/ikeward's keys, a host's own: no guest holds or reaches the VPN.
+// Ikeward is roles/ikeward's keys, a host's own: no guest runs the VPN.
 type Ikeward struct {
 	// Profile is the IKEv2 profile's .p12 file. Empty, the role does nothing.
 	Profile string `yaml:"WS_IKEWARD_PROFILE"`
@@ -35,8 +35,8 @@ type Ikeward struct {
 // IkewardGuest is a guest's keys of the VPN. The host reads the switch from the
 // guest's own file, and writes the resolver and the domains into the copy that it pushes.
 type IkewardGuest struct {
-	// ViaHost is WS_IKEWARD_VIA_HOST: the guest reaches the VPN's networks, its floors, through the
-	// host. One guest of a host at most takes it.
+	// ViaHost has the guest reach the VPN's networks, its floors, through the host. One guest of a
+	// host at most takes it.
 	ViaHost bool `yaml:"WS_IKEWARD_VIA_HOST"`
 	// DNS and Domains are the host's own values of the same keys, which the host adds to that
 	// guest's pushed values for its resolver.
@@ -57,7 +57,7 @@ type Security struct {
 	MacKeyFingerprint string `yaml:"WS_SECURITY_MAC_KEY_FINGERPRINT"`
 }
 
-// Address is the server's address on the cable, fixed with the Mac's end: 10.77.0.1/30.
+// Address is the server's address on the cable, fixed, as the Mac's end is.
 func (Cable) Address() netip.Prefix {
 	return cablenet.ServerPrefix()
 }

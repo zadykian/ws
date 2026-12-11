@@ -16,8 +16,7 @@ var sizeFormat = regexp.MustCompile(`^[0-9]+(\.[0-9]+)? ?([kKmMgGtTpP]([iI]?[bB]
 
 // check refuses a build cache's age or size that dockerd cannot read. It would pass the validation
 // of daemon.json, then stop dockerd as it restarts, and Docker would stay down until the file is
-// fixed. A negative age would be read as 0, which leaves the age out. An empty size passes: the
-// template fills a share of the disk.
+// fixed. A negative age would be read as 0, which leaves the age out.
 func (d Docker) check() error {
 	if d.BuildCacheKeepDays < 0 || d.BuildCacheKeepDays > maxKeepDays {
 		return fmt.Errorf("WS_DOCKER_BUILD_CACHE_KEEP_DAYS is %d: it takes a whole number of days up to %d, or 0 for no age limit",

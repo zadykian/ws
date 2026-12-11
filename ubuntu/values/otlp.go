@@ -6,8 +6,8 @@ import "github.com/zadykian/ws/ubuntu/handles"
 // process there: Docker publishes a port and no socket.
 const SignozIntake = "127.0.0.1:14317"
 
-// SSHAgentKeyDir is where a host keeps the keys that its agents serve: guests/GUEST/sign for each
-// guest and host/deploy for its own. Each is in the TPM or sealed by the host's key.
+// SSHAgentKeyDir holds the keys that a host's agents serve, each in the TPM or sealed by the host's
+// key.
 const SSHAgentKeyDir = "/var/lib/ws/keys"
 
 // OTLPEndpoint is a guest's exporter endpoint of the collector's config: the socket that its

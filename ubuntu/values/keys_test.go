@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// keyOf returns the key of that name.
 func keyOf(t *testing.T, name string) Key {
 	keys := Keys()
 	at := slices.IndexFunc(keys, func(k Key) bool { return k.Name == name })
@@ -105,7 +104,6 @@ func TestLineKeepsALongValueOnOneLine(t *testing.T) {
 	}
 }
 
-// No key is a switch yet: a role's next one is a bool, which the kind takes whatever its name.
 func TestSwitchTakesTrueOrFalse(t *testing.T) {
 	k := Key{Name: "WS_SWITCH", Kind: Switch}
 	for value, want := range map[string]string{"true": "WS_SWITCH: true\n", "false": "WS_SWITCH: false\n"} {

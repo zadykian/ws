@@ -1,6 +1,6 @@
 package values
 
-// Default returns each key's default value, with the machine's size left empty (see each key).
+// Default returns each key's default value, with the values that follow the machine's size empty.
 func Default() Values {
 	return Values{
 		Base: Base{Locale: "en_US.UTF-8", Timezone: "Etc/UTC", Swappiness: 10},

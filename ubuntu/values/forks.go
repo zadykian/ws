@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// Forks is the host's WS_FORKS: the bounds of the fork service (roles/fork). A fork is a
-// copy-on-write clone of a guest that one agent session works in.
+// Forks is the host's WS_FORKS: the bounds of the fork service. A fork is a copy-on-write clone of
+// a guest that one agent session works in.
 type Forks struct {
 	// Running is the most forks that run at once, Total the most that exist, and Depth the most
 	// levels of forks below a listed guest. A Running of 0 refuses each new fork.
@@ -23,7 +23,6 @@ type Forks struct {
 // Span is a length of time in whole minutes, hours or days, as 60m, 12h or 14d.
 type Span string
 
-// spanFormat is a whole number above 0 and one unit.
 var spanFormat = regexp.MustCompile(`^([1-9][0-9]*)(m|h|d)$`)
 
 // maxDepth is the deepest chain of forks that WS_FORKS may allow.
