@@ -1,5 +1,4 @@
-// Package etcws names ws's one directory, /etc/ws, root's and 755 on both sides. Its resources
-// make the directory and a file in it, root's and 644.
+// Package etcws names ws's one directory, /etc/ws, on both sides, and makes it and its files.
 package etcws
 
 import (
