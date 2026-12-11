@@ -1,7 +1,7 @@
 #!/bin/bash
-# The fork cases of the semaphores, whose WS_SEMAPHORES holds ci1, a slot of 1. A holder in ci keeps
-# a fork of ci waiting, and the holder's kill frees the slot for the fork. A trap kills what the
-# case started and removes the fork.
+# The fork cases of the semaphores, whose WS_FORKS_SEMAPHORES holds ci1, a slot of 1. A holder in ci
+# keeps a fork of ci waiting, and the holder's kill frees the slot for the fork. A trap kills what
+# the case started and removes the fork.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

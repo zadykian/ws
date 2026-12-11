@@ -68,8 +68,8 @@ WS_INCUS_GUESTS:
 	}
 }
 
-// The service's limits are WS_FORKS and WS_SEMAPHORES in the host's file, and their defaults where
-// the file is missing.
+// The service's limits are WS_FORKS and WS_FORKS_SEMAPHORES in the host's file, and their defaults
+// where the file is missing.
 func TestForksServeUsesTheValues(t *testing.T) {
 	m := effecttest.NewMachine()
 	load := forksLimits(enginecli.Env{Machine: m})
@@ -79,7 +79,7 @@ func TestForksServeUsesTheValues(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("defaults = %+v, %v, want %+v", got, err, want)
 	}
-	m.Files[hostVars] = []byte("WS_FORKS: {running: 2, total: 5, depth: 2, idle: 30m, keep: 2d}\nWS_SEMAPHORES: {itest: 2}\n")
+	m.Files[hostVars] = []byte("WS_FORKS: {running: 2, total: 5, depth: 2, idle: 30m, keep: 2d}\nWS_FORKS_SEMAPHORES: {itest: 2}\n")
 	got, err = load(t.Context())
 	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour, Bridge: bridge, Semaphores: map[string]int{"itest": 2}}
 	if err != nil || !reflect.DeepEqual(got, want) {
@@ -134,7 +134,8 @@ func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
 }
 
 // The unit's check fails where the service holds other bounds or addresses than the file's. A
-// changed WS_FORKS, WS_SEMAPHORES, bridge or guest's address reaches the service by the unit's run.
+// changed WS_FORKS, WS_FORKS_SEMAPHORES, bridge or guest's address reaches the service by the
+// unit's run.
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
 		Bridge: netip.MustParsePrefix("10.100.0.1/24")}.Wire()

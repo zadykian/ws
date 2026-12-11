@@ -7,7 +7,7 @@ the first that fails stops the rest, and prints the service's journal since it b
 [lib.sh](../fork/lib.sh) bounds each call by 60 seconds, and
 one that starts a fork by 15 minutes, as its boot waits for cloud-init. The
 runner's values hold `WS_FORKS` with `running: 4`, `total: 16` and `depth: 2`, so that a default
-cannot pass for a value that was read, and `WS_SEMAPHORES` with `ci1`, a slot of 1.
+cannot pass for a value that was read, and `WS_FORKS_SEMAPHORES` with `ci1`, a slot of 1.
 
 ## 10-list.sh
 

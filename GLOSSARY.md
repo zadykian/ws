@@ -69,8 +69,8 @@ fork ([Idle forks](ubuntu/roles/fork/lifecycle.md#idle-forks)).
 _Avoid_: inactive, unused
 
 **Semaphore**:
-A name and a count of the host's `WS_SEMAPHORES`, which the fork service holds for every guest and
-fork of the host. A command waits for one of its slots, first come first served
+A name and a count of the host's `WS_FORKS_SEMAPHORES`, which the fork service holds for every guest
+and fork of the host. A command waits for one of its slots, first come first served
 ([Semaphores](ubuntu/roles/fork/README.md#semaphores)).
 _Avoid_: lock, weight
 

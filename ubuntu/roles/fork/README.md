@@ -11,7 +11,7 @@ units of [its spec](units.toml.tmpl), whose lines sit in `mise.host.toml` and `m
 | --- | --- |
 | `service/fork` | Writes `ws-forks.service`, enables and starts it, after `state/incus-guests`. |
 | `service/fork-prune` | Writes `ws-forks-prune.timer` and its service, which run `ws ubuntu host forks prune` daily. |
-| `state/fork-sync` | Reads `WS_FORKS` and `WS_SEMAPHORES` again, and listens for each guest that has a directory. |
+| `state/fork-sync` | Reads `WS_FORKS` and `WS_FORKS_SEMAPHORES` again, and listens for each guest that has a directory. |
 
 ## The service
 
@@ -211,10 +211,10 @@ lacks, or a value past its bound, fails the load.
 ## Semaphores
 
 With forks, many sessions may start their heaviest tasks at once. The host's values name counting
-semaphores, which the service holds for every guest and fork of the host, as `WS_SEMAPHORES`:
+semaphores, which the service holds for every guest and fork of the host, as `WS_FORKS_SEMAPHORES`:
 
 ```yaml
-WS_SEMAPHORES: {itest: 2, build: 4}
+WS_FORKS_SEMAPHORES: {itest: 2, build: 4}
 ```
 
 A name is up to 32 lower-case letters, digits and dashes, a letter first, and a count is 1 to 1024.
@@ -222,8 +222,9 @@ The map is empty by default. `sem.run` asks for a slot of a name, and its caller
 first come first served. While it waits, notes name the holders and count the waiters ahead. **The
 lease is the connection:** the slot is held while the connection is open, so a client's exit, crash
 or kill frees it, as does a fork's stop. A semaphore is not reentrant: a holder of a name of count 1
-that asks for it again waits on itself. A name that `WS_SEMAPHORES` lacks fails with `sem-unknown`,
-exit 70, and holds nothing. Each lease takes one of the 64 connections of a guest's subtree.
+that asks for it again waits on itself. A name that `WS_FORKS_SEMAPHORES` lacks fails with
+`sem-unknown`, exit 70, and holds nothing. Each lease takes one of the 64 connections of a guest's
+subtree.
 
 `reload` reads the counts again, for the leases taken after it. A lowered count keeps its holders,
 and grants no slot until they fall below it. A name that goes keeps its holders until they end, and
@@ -247,7 +248,7 @@ restart once on stderr.
 | `ws ubuntu host forks list` | Every fork of every guest, orphans too. |
 | `ws ubuntu host forks prune` | Removes the forks stopped past `WS_FORKS` keep that hold no work. |
 | `ws ubuntu host forks start NAME...`, `stop {NAME... \| --all} [--force]` | Starts forks of any guest, or stops them, by their names ([Start and stop](lifecycle.md#start-and-stop)). |
-| `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, a fork's device is out of line, or the bounds or addresses differ. |
+| `ws ubuntu host forks reload` | Reads `WS_FORKS`, `WS_FORKS_SEMAPHORES`, the bridge's address and the guests' addresses and directories again. `--check` changes nothing and exits 1 where a guest has no listener, its socket is gone, a fork's device is out of line, or the bounds or addresses differ. |
 | `ws ubuntu guest fork list` | The guest's own forks and theirs. |
 | `ws ubuntu guest fork run [--label N] [--dir D] [--rm] [-- CMD...]` | Makes a fork of the guest for D, or takes its fork labelled N, and runs CMD there. |
 | `ws ubuntu guest fork exec NAME [-- CMD...]` | Runs CMD in a fork below the guest, by its name or its label. |

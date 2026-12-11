@@ -26,7 +26,7 @@ type Host struct {
 	// Registry is the pull-through mirrors of the registries.
 	Registry Registry `yaml:"WS_REGISTRY"`
 	// Semaphores is the counts of the fork service's semaphores.
-	Semaphores Semaphores `yaml:"WS_SEMAPHORES"`
+	Semaphores Semaphores `yaml:"WS_FORKS_SEMAPHORES"`
 }
 
 // DefaultHost returns each key's default value, the guest's for a section it shares.
