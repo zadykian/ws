@@ -1,4 +1,4 @@
-# claude's lines for every server: curl, which fetches claude's installer; then the role's units.
+# curl fetches claude's installer.
 [bootstrap.packages]
 "apt:curl" = "latest"
 "ws:file/claude-skill-fork" = "in-sync"
@@ -9,9 +9,8 @@
 "ws:state/claude-share" = "in-sync"
 "ws:state/claude-telemetry" = "in-sync"
 
-# claude's settings, root's, by mise's merge: cleanupPeriodDays and the caps on agents held at
-# the cores, then each choice the file lacks. ws's unit adds the permission set after
-# (internal/claudecfg/README.md#the-merge).
+# mise's merge holds the keys of held.json, and adds each key of choices.json that the file lacks.
+# ws's unit adds the permission set after (internal/claudecfg/README.md#the-merge).
 [dotfiles."~/.claude/settings.json/held"]
 source = "../../../internal/claudecfg/files/settings/held.json"
 template = "tera"

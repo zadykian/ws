@@ -53,7 +53,7 @@ func (t Telemetry) report(edit claudecfg.EnvEdit, created bool) string {
 	return text
 }
 
-// Plan edits the settings in memory, and plans a write where env differs.
+// Plan plans a write where env differs from the file's keys.
 func (t Telemetry) Plan(_ context.Context) ([]resource.Change, error) {
 	data, missing, err := t.file().Read()
 	if err != nil {

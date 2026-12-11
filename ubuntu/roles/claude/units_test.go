@@ -61,7 +61,6 @@ func units(t *testing.T, e kind.Env) []kind.Unit {
 	})
 }
 
-// unit returns claude's unit of the name.
 func unit(t *testing.T, e kind.Env, name string) kind.Unit {
 	us := units(t, e)
 	i := slices.IndexFunc(us, func(u kind.Unit) bool { return u.Name == name })
@@ -84,7 +83,6 @@ func changes(t *testing.T, u kind.Unit) []string {
 	return got
 }
 
-// apply plans the unit and applies its changes.
 func apply(t *testing.T, u kind.Unit) {
 	p, err := u.Step.Plan(t.Context())
 	if err != nil {
