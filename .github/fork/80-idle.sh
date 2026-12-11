@@ -19,7 +19,7 @@ trap 'drop i1 i2 i3 i4; restore || true; rm -rf "$tmp"' EXIT
 
 # made makes ci's fork of the label $1 for /root/guard, runs the rest there, and prints its name.
 # What the fork prints goes to the log, so a failed create shows why.
-made() { boot incus exec ci -- /usr/local/bin/fork --name "$1" --dir /root/guard -- "${@:2}" >&2 && labelled "$1"; }
+made() { boot incus exec ci -- /usr/local/bin/fork --label "$1" --dir /root/guard -- "${@:2}" >&2 && labelled "$1"; }
 # state prints the instance's state, RUNNING or STOPPED, or nothing where Incus holds none.
 state() { incus list "^$1\$" --format csv --columns s; }
 is() { [ "$(state "$1")" = "$2" ]; }

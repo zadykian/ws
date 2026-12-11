@@ -21,7 +21,7 @@ trap gone EXIT
 # keeps the stand-in's line in $tmp/out and the command's stderr in $tmp/err.
 session() {
     local -a at=(/usr/local/bin/ws ubuntu guest claude session)
-    [ "$1" = fork ] && at=(/usr/local/bin/fork --name c92 -- "${at[@]}")
+    [ "$1" = fork ] && at=(/usr/local/bin/fork --label c92 -- "${at[@]}")
     boot incus exec ci --cwd /root/p92 -- "${at[@]}" >"$tmp/out" 2>"$tmp/err"
 }
 # line holds where the stand-in's line has the field $1 with the value $2.

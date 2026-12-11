@@ -8,7 +8,7 @@ type Entry struct {
 	Name string `json:"name"`
 	// Parent is the name of the instance that the fork was made from.
 	Parent string `json:"parent"`
-	// Label is the fork's --name among its parent's forks, empty where it has none.
+	// Label is the fork's --label among its parent's forks, empty where it has none.
 	Label string `json:"label,omitempty"`
 	// State is the instance's state in lower case, as running or stopped.
 	State string `json:"state"`

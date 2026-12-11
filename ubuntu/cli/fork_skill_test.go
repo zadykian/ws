@@ -24,7 +24,7 @@ func TestForkSkillNamesTheForkCommands(t *testing.T) {
 		path, says string
 		flags      []string
 	}{
-		{"ws ubuntu guest fork run", "fork --name N --", []string{"name", "rm"}},
+		{"ws ubuntu guest fork run", "fork --label N --", []string{"label", "rm"}},
 		{"ws ubuntu guest fork list", "ws ubuntu guest fork list", nil},
 		{"ws ubuntu guest fork exec", "ws ubuntu guest fork exec N --", nil},
 		{"ws ubuntu guest fork remove", "ws ubuntu guest fork remove N", []string{"force"}},

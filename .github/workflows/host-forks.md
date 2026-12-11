@@ -29,7 +29,7 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 
 ## 20-create.sh
 
-`ci` runs `fork --name c1 -- true`, and a trap removes the fork by `fork remove`, or by Incus.
+`ci` runs `fork --label c1 -- true`, and a trap removes the fork by `fork remove`, or by Incus.
 
 - The fork is `ci-N`, its parent `ci`, its label `c1`, its id above `ci`'s. The label again makes
   none.
@@ -42,7 +42,7 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 
 ## 30-exec.sh
 
-`ci` runs `fork --name e1`, then `fork exec` on that fork. A trap removes it.
+`ci` runs `fork --label e1`, then `fork exec` on that fork. A trap removes it.
 
 - `pwd` prints the directory of `--dir`, and `ci` lists the label.
 - With no terminal, the fork's stdin is none, and stdout and stderr stay apart. On one, `tty`
@@ -56,7 +56,7 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 
 ## 40-tables.sh
 
-`ci` runs `fork --name t1 -- true`, and a trap removes the fork.
+`ci` runs `fork --label t1 -- true`, and a trap removes the fork.
 
 - The fork's port is `ws-fN`. `owned4` and `/run/ws/forks/sets/forks.nft` hold its address and
   port, the file at `0600` and root's. `vpn4` does not hold it, as `ci` takes no VPN.
@@ -74,14 +74,14 @@ with a VPN, and a start that Incus makes alone for a host's reboot.
 
 ## 50-mounts.sh
 
-`ci` runs `fork --name m1`, whose command commits on a branch `m1` in a new repository, and `m1`
+`ci` runs `fork --label m1`, whose command commits on a branch `m1` in a new repository, and `m1`
 makes a fork of its own (#1941). A trap removes the forks.
 
 - The host keeps `m1`'s directory, `/var/lib/ws/forks/NAME`, and no mount there. In `ci`,
   `/forks/NAME/root` is root's, and a write under `/forks/NAME` fails.
 - `ci` fetches the branch from `/forks/NAME/root/m1` while `m1` runs, after `fork stop` (#1943), and
   after `systemctl restart ws-forks`.
-- `m1`, started again by `fork --name m1`, sees its fork's root again, and the host keeps no mount
+- `m1`, started again by `fork --label m1`, sees its fork's root again, and the host keeps no mount
   of it.
 - `ci` and `m1` both see `m1`'s fork. That fork sees no fork's root, and nor does a second fork of
   `ci`.
@@ -93,7 +93,7 @@ builders' checks](../../ubuntu/checks/builders.md) list it.
 
 ## 60-volume.sh
 
-`ci` runs `fork --name v1`, whose command writes a file under `/root/.claude/projects`. A trap
+`ci` runs `fork --label v1`, whose command writes a file under `/root/.claude/projects`. A trap
 removes the snapshot, the fork and the file.
 
 - `ci`'s device `claude` is the volume `ci-claude` at `/var/lib/ws/claude`. The volume is
@@ -107,7 +107,7 @@ removes the snapshot, the fork and the file.
 ## 70-remove.sh
 
 `ci` holds `/root/g`, a repository with a commit and a dirty file, and makes forks for it by
-`fork --name`. Each runs `fork remove`, and a trap removes what stays.
+`fork --label`. Each runs `fork remove`, and a trap removes what stays.
 
 - A fork with its parent's dirt and commit alone goes, and `ci` lists it no more.
 - A fork that changed a file, and one that made a commit, stay with exit 3, and the refusal names
@@ -122,7 +122,7 @@ through `incus exec`. The prune's removal is [80-idle.sh](#80-idlesh)'s.
 ## 80-idle.sh
 
 `ci` holds `/root/guard`, a repository with a tracked file. The case sets `WS_FORKS` idle and keep
-to a minute, makes three forks for it by `fork --name`, and waits on each change for 3 minutes at
+to a minute, makes three forks for it by `fork --label`, and waits on each change for 3 minutes at
 most. A trap removes the forks and puts the values back.
 
 - `i1`, clean, goes within 3 minutes. `i2`, whose command changed the tracked file, stops, and
@@ -139,7 +139,7 @@ the guests' image. So are a move over a `ws` that runs, and that the waits fit t
 
 ## 90-sem.sh
 
-`ci` makes its fork, `fork --name s1`, then holds `ci1` by `sem run`, and the fork asks for it too.
+`ci` makes its fork, `fork --label s1`, then holds `ci1` by `sem run`, and the fork asks for it too.
 The fork boots first, as a boot that outlasted the holder would free `ci1` too soon. A trap kills
 what the case started and removes the fork.
 
@@ -157,7 +157,7 @@ of the service drops every lease and `sem run` warns, nor that standard input re
 
 ## 91-mark.sh
 
-`ci` makes `m1` by `fork --name`, and `m1` makes `m2`. A trap removes `m1` with its fork.
+`ci` makes `m1` by `fork --label`, and `m1` makes `m2`. A trap removes `m1` with its fork.
 
 - `m1` and `m2` each hold `/etc/ws/fork` with their own name, `444 root root`. `ci` holds none.
 - In `m1`, once root's manager has started its units, `rex.socket` is inactive by its condition,
@@ -182,7 +182,7 @@ and runs the hook's command with the hook's input, as claude does. A trap drops 
 what `ci` holds.
 
 - `ci`'s `settings.json` holds the record hook and Rex's.
-- `fork --name c92 -- ws ubuntu guest claude session`, from `/root/p92`, runs the stand-in plain
+- `fork --label c92 -- ws ubuntu guest claude session`, from `/root/p92`, runs the stand-in plain
   in that directory with `REX_AUTOSTART=0`. The fork's record holds the id, the directory and the
   fork's name, and `ci` holds no `claude-sessions`.
 - The second run in the fork is `--resume ID`, and the record keeps the id.

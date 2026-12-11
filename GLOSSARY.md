@@ -40,7 +40,7 @@ The listed guest above a fork. A fork's sockets of secrets lead to its root ance
 guest's id alone passes that guest's directory ([fork](ubuntu/roles/fork/README.md#a-forks-devices)).
 
 **Label**:
-A fork's `--name`, unique among its parent's own forks. It stands where the fork's name does, and
+A fork's `--label`, unique among its parent's own forks. It stands where the fork's name does, and
 a create that names a label held returns that fork.
 _Avoid_: alias, tag
 
