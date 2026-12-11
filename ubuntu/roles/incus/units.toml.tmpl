@@ -63,8 +63,8 @@ unit = "incus-sources.service"
 enabled = true
 run = "running"
 reload = true
-in_force = ["sh", "-c", "nft -s -t list table bridge ws_sources && nft -s -t list table ip ws_guest_out"]
-loads = [
+live = ["sh", "-c", "nft -s -t list table bridge ws_sources && nft -s -t list table ip ws_guest_out"]
+configured = [
     "unshare",
     "--net",
     "sh",

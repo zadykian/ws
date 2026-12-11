@@ -63,11 +63,11 @@ func TestServicePartTakesAnOwner(t *testing.T) {
 }
 
 func TestServiceRestartsOnDrift(t *testing.T) {
-	const spec = "[service.a]\nunit = \"a.service\"\nrun = \"running\"\nin_force = [\"show\"]\nloads = [\"load\", \"/etc/a.conf\"]\n" +
+	const spec = "[service.a]\nunit = \"a.service\"\nrun = \"running\"\nlive = [\"show\"]\nconfigured = [\"load\", \"/etc/a.conf\"]\n" +
 		"[[service.a.file]]\npath = \"/etc/a.conf\"\nsource = \"a\"\n"
 	for _, c := range []struct {
-		inForce string
-		want    []string
+		live string
+		want []string
 	}{
 		{"same", nil},
 		{"other", []string{"restart: what show prints is not what the files load", "note the owed restart of a.service", "restart a.service"}},
@@ -77,13 +77,13 @@ func TestServiceRestartsOnDrift(t *testing.T) {
 		m.Files["/etc/a.conf"] = []byte("x")
 		u.States = map[string]effect.UnitState{"a.service": {Active: true}}
 		m.Results["load /etc/a.conf"] = effecttest.Result{Out: []byte("same")}
-		m.Results["show"] = effecttest.Result{Out: []byte(c.inForce)}
+		m.Results["show"] = effecttest.Result{Out: []byte(c.live)}
 		units := loadOne(t, e, spec, map[string]string{"a": "x"})
 		got := headlines(t, units[0].Step)
 		slices.Sort(got)
 		slices.Sort(c.want)
 		if !slices.Equal(got, c.want) {
-			t.Errorf("in force %q: plan = %q, want %q", c.inForce, got, c.want)
+			t.Errorf("live %q: plan = %q, want %q", c.live, got, c.want)
 		}
 		// The drift stays until the restart, which must not wait for it.
 		p, err := units[0].Step.Plan(t.Context())
@@ -91,7 +91,7 @@ func TestServiceRestartsOnDrift(t *testing.T) {
 			err = units[0].Step.Apply(t.Context(), p)
 		}
 		if restarted := slices.Contains(u.Calls, "restart a.service"); err != nil || restarted != (c.want != nil) {
-			t.Errorf("in force %q: apply = %v, calls %q; want a restart %t", c.inForce, err, u.Calls, c.want != nil)
+			t.Errorf("live %q: apply = %v, calls %q; want a restart %t", c.live, err, u.Calls, c.want != nil)
 		}
 	}
 }
@@ -101,7 +101,7 @@ func TestServiceRefusesFieldsNoPlanTakes(t *testing.T) {
 	for spec, want := range map[string]string{
 		"unit = \"a\"\n":                                            "type's suffix",
 		"unit = \"a.service\"\nrun = \"up\"\n":                      `run "up" is none of`,
-		"unit = \"a.service\"\nin_force = [\"show\"]\n":             "in_force goes with loads",
+		"unit = \"a.service\"\nlive = [\"show\"]\n":                 "live goes with configured",
 		"unit = \"a.service\"\n[[service.a.file]]\npath = \"/a\"\n": "file 1: a file takes a template or a source",
 		"unit = \"a.service\"\n[[service.a.file]]\npath = \"/a\"\nsource = \"f\"\nservice = \"b.service\"\n": "service.a.file.service",
 		"unit = \"a.service\"\n[[service.a.file]]\npath = \"/a\"\nsource = \"f\"\nafter = \"file/b\"\n":      "service.a.file.after",

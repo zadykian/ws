@@ -21,17 +21,17 @@ var runs = map[string]systemd.Run{"": systemd.Leave, "running": systemd.Running,
 // stopped or triggered. Its files, File, are written in order before it, and those that go are
 // removed after the rest. A change to any of them
 // gives one restart, or one reload with Reload, owed to the next run where this one fails.
-// InForce and Loads compare what is in force with what the files load (drift). A service whose
+// Live and Configured compare what is in force with what the files load (drift). A service whose
 // files all go is gone: it stops and is disabled before they do.
 type serviceSpec struct {
 	base
-	Unit    string     `toml:"unit"`
-	Enabled bool       `toml:"enabled"`
-	Run     string     `toml:"run"`
-	Reload  bool       `toml:"reload"`
-	InForce []string   `toml:"in_force"`
-	Loads   []string   `toml:"loads"`
-	File    []filePart `toml:"file"`
+	Unit       string     `toml:"unit"`
+	Enabled    bool       `toml:"enabled"`
+	Run        string     `toml:"run"`
+	Reload     bool       `toml:"reload"`
+	Live       []string   `toml:"live"`
+	Configured []string   `toml:"configured"`
+	File       []filePart `toml:"file"`
 }
 
 func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.Resource, error), error) {
@@ -42,8 +42,8 @@ func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.
 	if !ok {
 		return nil, fmt.Errorf(`run %q is none of "running", "stopped", "triggered" and ""`, s.Run)
 	}
-	if (len(s.InForce) == 0) != (len(s.Loads) == 0) {
-		return nil, errors.New("in_force goes with loads")
+	if (len(s.Live) == 0) != (len(s.Configured) == 0) {
+		return nil, errors.New("live goes with configured")
 	}
 	gone := s.gone()
 	if gone && (s.Enabled || run != systemd.Leave && run != systemd.Stopped) {
@@ -85,8 +85,8 @@ func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.
 			unit := systemd.Unit{M: e.M, U: e.U, Name: s.Unit, Disabled: true, Run: systemd.Stopped}
 			return append([]resource.Resource{unit}, all...), nil
 		}
-		if len(s.InForce) > 0 {
-			d := drift{m: e.M, inForce: s.InForce, loads: s.Loads, files: paths}
+		if len(s.Live) > 0 {
+			d := drift{m: e.M, live: s.Live, configured: s.Configured, files: paths}
 			all, watch = append(all, d), append(watch, d)
 		}
 		return append(all, systemd.Unit{M: e.M, U: e.U, Name: s.Unit, Enabled: s.Enabled, Run: run,
