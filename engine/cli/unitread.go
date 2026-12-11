@@ -57,7 +57,10 @@ func unitRead(p Env, ss sides) *cobra.Command {
 			_, err = fmt.Fprint(c.OutOrStdout(), sb.String())
 			return err
 		}
-		missing := lacking(*wholePlan, r.all, names)
+		var missing []string
+		if *wholePlan {
+			missing = lacking(r.all, names)
+		}
 		units, err := r.closure(append(slices.Clone(names), missing...))
 		if err != nil {
 			return err
@@ -126,14 +129,10 @@ func sameDir(a, b string) bool {
 	return resolve(a) == resolve(b)
 }
 
-// lacking returns each unit of all that names lacks, where wholePlan says that names are every
-// line of mise's plan. mise plans the lines alone, so a unit that no line names is one that no run
-// sets up. The check sits in the read, as a call of mise from within mise's read would call the
-// hook again.
-func lacking(wholePlan bool, all []kind.Unit, names []string) []string {
-	if !wholePlan {
-		return nil
-	}
+// lacking returns each unit of all that names lacks. With names every line of mise's plan, such a
+// unit is one that no run sets up, as mise plans the lines alone. The check sits in the read, as a
+// call of mise from within mise's read would call the hook again.
+func lacking(all []kind.Unit, names []string) []string {
 	var missing []string
 	for _, u := range kind.Names(all) {
 		if !slices.Contains(names, u) {
