@@ -15,7 +15,7 @@ import (
 // unitValues stand in for a side's values in the specs and their templates.
 type unitValues struct{ User string }
 
-// unitEnv returns a root's Env whose WS_UNITS holds the specs, by their paths below it, and the
+// unitEnv returns a root's Env whose WS_ROLES holds the specs, by their paths below it, and the
 // fake machine that the units run on, with /etc.
 func unitEnv(t *testing.T, specs map[string]string) (cli.Env, *effecttest.Machine) {
 	dir := t.TempDir()
@@ -30,7 +30,7 @@ func unitEnv(t *testing.T, specs map[string]string) (cli.Env, *effecttest.Machin
 	}
 	m := effecttest.NewMachine()
 	m.Dirs["/etc"] = 0o755
-	e := clitest.WithEnv(clitest.Env(), map[string]string{"WS_UNITS": dir})
+	e := clitest.WithEnv(clitest.Env(), map[string]string{"WS_ROLES": dir})
 	// ws runs in the specs' parent, as the plugin's hooks do in mise's run directory.
 	e.Machine, e.Euid, e.Pwd = m, 0, filepath.Dir(dir)
 	return e, m
@@ -76,7 +76,7 @@ func TestUnitListWithoutSpecs(t *testing.T) {
 	if status, stdout, stderr := runUnit(e, "list"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("an empty root: status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
 	}
-	e = clitest.WithEnv(e, map[string]string{"WS_UNITS": filepath.Join(t.TempDir(), "gone")})
+	e = clitest.WithEnv(e, map[string]string{"WS_ROLES": filepath.Join(t.TempDir(), "gone")})
 	if status, _, stderr := runUnit(e, "list"); status != 1 || !strings.Contains(stderr, "the specs:") {
 		t.Errorf("a missing root: status = %d, stderr = %q", status, stderr)
 	}
@@ -245,7 +245,7 @@ func TestUnitReadWholePlanNamesALackingLine(t *testing.T) {
 		"r/a":               "1\n", "r/b": "2\n", "r/c": "3\n",
 	})
 	// The run directory is the specs' parent, which the failure names too.
-	hint := ", or run mise in " + filepath.Dir(e.Getenv("WS_UNITS")) + "\n"
+	hint := ", or run mise in " + filepath.Dir(e.Getenv("WS_ROLES")) + "\n"
 	status, stdout, stderr := runUnit(e, "read", "--whole-plan", "file/a")
 	want := "file/a\tfails: mise's plan lacks ws:file/b, ws:file/c: add each to [bootstrap.packages]" + hint
 	if status != 0 || stdout != want {
@@ -268,7 +268,7 @@ func TestUnitReadWholePlanNamesALackingLine(t *testing.T) {
 	}
 	// Outside the run directory mise loads none of the specs' lines, so each line fails, in sync too.
 	runDir := e.Pwd
-	e.Pwd = e.Getenv("WS_UNITS")
+	e.Pwd = e.Getenv("WS_ROLES")
 	want = "file/c\tfails: mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n" +
 		"file/b\tfails: mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
 	if status, stdout, _ := runUnit(e, "read", "--whole-plan", "file/c", "file/b"); status != 0 || stdout != want {

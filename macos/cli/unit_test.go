@@ -18,7 +18,7 @@ import (
 // runOfTheUser is a spec whose run state is the Mac's user's, with a check that passes.
 const runOfTheUser = "[state.mine.run]\nuser = \"{{ .User }}\"\ncommand = [\"true\"]\ncheck = [\"test\", \"-d\", \"{{ .Home }}\"]\n"
 
-// macUnitEnv returns the user v's Env, whose WS_UNITS holds the spec, and its machine, with no
+// macUnitEnv returns the user v's Env, whose WS_ROLES holds the spec, and its machine, with no
 // server and a file key.
 func macUnitEnv(t *testing.T, spec string) (enginecli.Env, *effecttest.Machine) {
 	dir := t.TempDir()
@@ -29,7 +29,7 @@ func macUnitEnv(t *testing.T, spec string) (enginecli.Env, *effecttest.Machine) 
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
-	p := withEnv(fakeProcess(), map[string]string{"WS_UNITS": dir, "USER": "v", "HOME": "/Users/v"})
+	p := withEnv(fakeProcess(), map[string]string{"WS_ROLES": dir, "USER": "v", "HOME": "/Users/v"})
 	// ws runs in the specs' parent, as the plugin's hooks do in mise's run directory.
 	p.Machine, p.Pwd = m, filepath.Dir(dir)
 	return p, m
@@ -47,7 +47,7 @@ func TestMacUnitSide(t *testing.T) {
 	}
 	p, _ := macUnitEnv(t, runOfTheUser)
 	if status, stdout, stderr := runUnit(p, "list", "--toml"); status != 0 || stdout != "\"ws:state/mine\" = \"in-sync\"\n" {
-		t.Errorf("list: status = %d, stdout = %q, stderr = %q; want the spec of WS_UNITS", status, stdout, stderr)
+		t.Errorf("list: status = %d, stdout = %q, stderr = %q; want the spec of WS_ROLES", status, stdout, stderr)
 	}
 }
 
@@ -96,7 +96,7 @@ func TestMacReadWholePlanNamesTheRunDirectory(t *testing.T) {
 	m.Results[asUser+"test -d /Users/v"] = effecttest.Result{}
 	m.Results[asUser+"test -e /b"] = effecttest.Result{Err: errors.New("exit status 1")}
 	want := "state/a\tfails: mise's plan lacks ws:state/b: add each to [bootstrap.packages], or run mise in " +
-		filepath.Dir(p.Getenv("WS_UNITS")) + "\n"
+		filepath.Dir(p.Getenv("WS_ROLES")) + "\n"
 	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != want {
 		t.Errorf("with b's change: status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
 	}

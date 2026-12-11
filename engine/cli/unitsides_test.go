@@ -23,7 +23,7 @@ func twoSides(t *testing.T, in string, specs map[string]string) (cli.Env, []cli.
 	e, _ := unitEnv(t, specs)
 	var sides []cli.UnitSide
 	for _, name := range []string{"guest", "host"} {
-		dir := filepath.Join(filepath.Dir(e.Getenv("WS_UNITS")), name)
+		dir := filepath.Join(filepath.Dir(e.Getenv("WS_ROLES")), name)
 		sides = append(sides, cli.UnitSide{
 			Dir: "/nowhere", RunDir: dir, Units: &effecttest.Units{}, Root: true,
 			Values: func(context.Context, effect.Machine) (any, error) { return sideValues{Side: name}, nil },

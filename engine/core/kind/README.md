@@ -268,7 +268,7 @@ verify` first.
   with changes is skipped, and the write exits 1. `--dry-run` applies nothing and prints each
   change, file diffs included. The last line names the units that changed. A unit whose `when`
   does not hold changes nothing: alone, it ends `changed: none`.
-- **Where it reads.** The specs sit below `$WS_UNITS`, else below the side's own directory: the
+- **Where it reads.** The specs sit below `$WS_ROLES`, else below the side's own directory: the
   server's is `/opt/ws/ubuntu/roles`, in the checkout that `ws ubuntu guest setup` makes at `/opt/ws`.
   The values are the side's file, `/etc/ws/values.yml` on the server.
 - **verify.** mise drops the units of a plugin that it refuses, with a warning and exit 0. `verify`

@@ -29,7 +29,7 @@ const InSync = "in-sync"
 type UnitSide struct {
 	// Name is the side's name, which a unit's side fact names. Empty is a machine with one side.
 	Name string
-	// Dir is the root of the side's specs, DIR/ROLE/units.toml.tmpl, where WS_UNITS names none.
+	// Dir is the root of the side's specs, DIR/ROLE/units.toml.tmpl, where WS_ROLES names none.
 	Dir string
 	// RoleFile is the file that a role holds where the side runs it, as mise.host.toml: the side's
 	// specs are those of the roles that hold it. Empty is every role.
@@ -118,7 +118,7 @@ func unitList(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "list",
 		Short: "print each unit, KIND/NAME, in the order the units run",
-		Long: "The specs are each units.toml.tmpl one level below WS_UNITS, or below " + ss[0].Dir + " where it is " +
+		Long: "The specs are each units.toml.tmpl one level below WS_ROLES, or below " + ss[0].Dir + " where it is " +
 			"unset. --toml prints each unit as a line of mise's [bootstrap.packages].",
 		Args: cobra.NoArgs,
 	}
@@ -156,7 +156,7 @@ func loadUnits(c *cobra.Command, p Env, s UnitSide) (unitRun, error) {
 	if err != nil {
 		return r, err
 	}
-	dir := cmp.Or(p.Getenv("WS_UNITS"), s.Dir)
+	dir := cmp.Or(p.Getenv("WS_ROLES"), s.Dir)
 	if !filepath.IsAbs(dir) {
 		dir = filepath.Join(p.Pwd, dir)
 	}
