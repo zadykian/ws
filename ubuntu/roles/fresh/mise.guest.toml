@@ -1,4 +1,3 @@
-# The units of fresh: its .deb and the user's config and theme. They run after mise's own parts.
 [bootstrap.packages]
 "ws:deb/fresh" = "in-sync"
 "ws:file/fresh-config" = "in-sync"

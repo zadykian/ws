@@ -60,7 +60,6 @@ func withoutComments(data []byte) []byte {
 	return out.Bytes()
 }
 
-// configFile reads the config.
 func configFile(t *testing.T) []byte {
 	data, err := os.ReadFile("files/config.json")
 	if err != nil {
