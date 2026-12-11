@@ -14,8 +14,8 @@ func newValuesCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "print [DIR]",
 		Short: "print the checked settings of a server's values.yml as shell assignments",
-		Long: "It reads NAME/values.yml in DIR, else in $WS_SERVERS, else in /etc/ws/servers, of the server that " +
-			"--server names, and prints the checked settings as shell assignments, or the errors of a file it refuses.",
+		Long: "It reads NAME/values.yml in DIR, else in $WS_SERVERS, else in /etc/ws/servers, of the server " +
+			"that --server names.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error { return runValuesPrint(c, p, server, args, lines) },
 	}

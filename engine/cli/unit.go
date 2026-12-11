@@ -115,8 +115,8 @@ func unitList(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "list",
 		Short: "print each unit, KIND/NAME, in the order the units run",
-		Long: "The specs are each units.toml.tmpl one level below WS_ROLES, or below " + ss[0].Dir + " where it is " +
-			"unset. --toml prints each unit as a line of mise's [bootstrap.packages].",
+		Long: "The specs are each units.toml.tmpl one level below WS_ROLES, or below " + ss[0].Dir +
+			" without it.",
 		Args: cobra.NoArgs,
 	}
 	asTOML := c.Flags().Bool("toml", false, "print the units as lines of mise's [bootstrap.packages]")

@@ -36,10 +36,9 @@ func newCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve-releases DIR PORT [PORT_FILE]",
 		Short: "serve a release layout as GitHub does",
-		Long: "DIR holds download/TAG/FILE and latest, a file with the tag that /latest answers with: the\n" +
-			"redirect GitHub gives, to /tag/TAG. A case changes the latest release by writing latest. PORT\n" +
-			"is the port on loopback, or 0 for the one the system picks. The port goes to PORT_FILE, if\n" +
-			"given, once the server listens.",
+		Long: "DIR holds download/TAG/FILE, and latest, the tag that /latest redirects to: write it to " +
+			"change the latest release. PORT is on loopback, 0 for a free one, and the port goes to PORT_FILE " +
+			"once the server listens.",
 		Args:          cobra.RangeArgs(2, 3),
 		SilenceErrors: true,
 		SilenceUsage:  true,

@@ -18,7 +18,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/engine/core/update"
 	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -68,26 +67,14 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 	c := &cobra.Command{
 		Use:   "setup",
 		Short: "set the Mac up, as its user",
-		Long: "It refuses root, a system but macOS on arm64, and bad values, before any write. It refuses a tree " +
-			"or a directory above it that others may write. It installs the command line tools where " +
-			"xcode-select -p finds none: Apple's dialog opens, and setup waits until the tools stand, which " +
-			"Ctrl-C stops. It installs mise at the version ws pins, checked against its SHA-256, where mise " +
-			"--version differs, and writes " + setup.MisercPath + " and " + setup.ConfigPath + ". It checks this ws's " +
-			"release tag out in " + setup.TreeDir + ", cleans the tree, links its plugin into mise's, and runs mise's " +
-			"bootstrap in the Mac's roles, then the env apps' bootstrap, which installs the apps. " +
-			"It asks sudo for what root's paths need, and for no more where a run changes nothing, which a second run does.\n\n" +
-			"A ws that names no release tag, devel included, is refused: pass --in-place to run the tree " +
-			"in " + setup.TreeDir + " as it stands, after the guard. So is a ws of another version than " +
-			update.File + ", which the units run, or one where that file is missing, --in-place included: " +
-			"ws update --version installs a release there.\n\n" +
-			"--plan plans these steps, and mise's bootstrap where none of them is due, by its plan and then " +
-			"its status, which covers the preferences, the Dock and the login items that the plan leaves " +
-			"out. Where the command line tools are due, it plans no more, as git needs them. It exits 0 " +
-			"where nothing would change and 2 where something would.",
+		Long: "Run it as your user, by the ws that ws update installed: another version is refused, and a " +
+			"build that names no release needs --in-place. Where the command line tools are missing, Apple's " +
+			"dialog opens, and setup waits until they stand. It asks sudo for root's paths, and asks none " +
+			"where a run changes nothing.",
 		Args: cobra.NoArgs,
 	}
 	inPlace := c.Flags().Bool("in-place", false, "run the tree in "+setup.TreeDir+" as it stands, after the guard")
-	plan := c.Flags().Bool("plan", false, "plan setup's steps, and mise's where none is due: exit 2 where a change is due, and change nothing")
+	plan := c.Flags().Bool("plan", false, "plan the steps and change nothing: exit 2 where a change is due")
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if p.Euid == 0 {
 			return errors.New("run it as yourself, not root")

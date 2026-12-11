@@ -14,10 +14,8 @@ import (
 func newClaudeCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("claude", "the commands of claude's units", enginecli.Procedure("settings",
 		"add to claude's user settings the rules they lack of the set "+claude.PermissionSet,
-		"It adds to ~/.claude/settings.json the rules of the permission set "+claude.PermissionSet+", and keeps each "+
-			"value already there. mise's merge holds the days and the caps on agents, and adds the choices, as on a guest. "+
-			"It runs as the user, and needs no claude. --check names each key it would add by its path, never a value "+
-			"of the file's (macos/roles/claude/README.md).",
+		"It keeps each value already in ~/.claude/settings.json, and needs no claude. --check names each key it "+
+			"would add, never a value of the file's.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			home, err := claudeHome(p)
 			if err != nil {
@@ -26,10 +24,7 @@ func newClaudeCmd(p enginecli.Env) *cobra.Command {
 			return []resource.Resource{claude.Settings(p.Machine, home)}, nil
 		}),
 		enginecli.Procedure("plugins", "install and enable the toolkit's plugins that claude lacks",
-			"It adds the toolkit's marketplace where claude lists none of its name, and installs at user scope each plugin "+
-				"that claude does not list as enabled there, as a guest's role does. It runs as the user, by "+claude.Bin+
-				", and does nothing where claude is missing. --check names each change and installs nothing "+
-				"(macos/roles/claude/README.md).",
+			"It installs at user scope, and does nothing where claude is missing.",
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
 				home, err := claudeHome(p)
 				if err != nil {

@@ -16,15 +16,9 @@ func unitRead(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "read UNIT...",
 		Short: "print each unit's state: " + InSync + ", or the first change that write would make",
-		Long: "It plans each UNIT and the units it waits on, and applies nothing. It prints a line per UNIT " +
-			"on stdout, in the order given: the unit, a tab and its state. The state is " + InSync + "; the " +
-			"headline of its first change, with \" (+N more)\" for the rest; \"after UNIT\" where it waits " +
-			"on a unit with changes; or \"fails: \" and why its plan failed. A failed plan stops no other " +
-			"unit's read. --whole-plan takes the UNITs for every line of mise's plan, as the plugin passes them: " +
-			"where the specs hold a unit they lack that is not " + InSync + ", each UNIT fails and names it, " +
-			"and each fails where ws runs outside the side's run directory, which mise must run in. " +
-			"ws's own lines go to stderr. Where " + NamesOnly + " is 1, it plans nothing and prints each UNIT " +
-			"as unread: ws unit verify sets it for mise's read, which needs the names alone.",
+		Long: "It plans each UNIT and the units it waits on, and applies nothing. Its line for each UNIT " +
+			"on stdout gives a state: " + InSync + ", its first change, \"after UNIT\" behind a unit with " +
+			"changes, or \"fails: \" and why.",
 		Args: cobra.MinimumNArgs(1),
 	}
 	wholePlan := c.Flags().Bool("whole-plan", false, "fail each UNIT where they lack a unit of the specs with a change")
@@ -166,11 +160,9 @@ func unitWrite(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "write UNIT...",
 		Short: "apply the units, in the order they run",
-		Long: "It plans, applies and plans again each UNIT, in the order the units run whatever the order " +
-			"given. A unit that a UNIT waits on and that is not named is planned and left out. A UNIT " +
-			"behind one with changes is skipped, and fails the write. --dry-run applies nothing and " +
-			"prints each change, file diffs included. ws's lines go to stderr, and the last one names " +
-			"the units that changed.",
+		Long: "The UNITs run in the order of the specs, whatever the order given. A unit that a UNIT waits " +
+			"on is left out unless named, and each UNIT behind a unit that still has changes is skipped " +
+			"and fails the write.",
 		Args: cobra.MinimumNArgs(1),
 	}
 	dry := c.Flags().Bool("dry-run", false, "plan the units and apply none")
