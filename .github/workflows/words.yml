@@ -25,7 +25,7 @@ permissions: {}
 jobs:
   words:
     # yamllint disable-line rule:line-length
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'issues' && (github.event.issue.user.login == github.repository_owner || github.event.issue.user.login == 'zadykian[bot]'))
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'issues' && (github.event.issue.user.login == github.repository_owner || github.event.issue.user.login == 'ws-author[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -10,8 +10,8 @@
 # The author is the App's bot, which GitHub links to the App. The committer above is the
 # maintainer, whose account holds the signing key that GitHub verifies a commit by.
 [author]
-	name = "zadykian[bot]"
-	email = zadykian[bot]@users.noreply.github.com
+	name = "ws-author[bot]"
+	email = 366059182+ws-author[bot]@users.noreply.github.com
 [gpg]
 	format = ssh
 [gpg "ssh"]

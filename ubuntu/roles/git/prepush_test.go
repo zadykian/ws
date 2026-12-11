@@ -15,7 +15,7 @@ import (
 const (
 	macMail  = "me@zadykian.dev"
 	wsMail   = macMail // ws commits as the maintainer too, with a key of its own
-	botMail  = "zadykian[bot]@users.noreply.github.com"
+	botMail  = "366059182+ws-author[bot]@users.noreply.github.com"
 	coAuthor = "\n\nCo-authored-by: zadykian <me@zadykian.dev>"
 	zeros    = "0000000000000000000000000000000000000000"
 )

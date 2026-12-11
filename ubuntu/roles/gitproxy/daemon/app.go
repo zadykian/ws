@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-// AppClientID is the client ID of the GitHub App zadykian, the issuer of its JWTs. It names the App
+// AppClientID is the client ID of the GitHub App ws-author, the issuer of its JWTs. It names the App
 // and is no secret.
 const AppClientID = "Iv23liHASZhbmjysUNK4"
 

@@ -70,7 +70,7 @@ them.
 ### gh
 
 - gh holds no token. The host's [git proxy](../gitproxy/README.md#the-git-proxy) adds an
-  installation token of the GitHub App `zadykian` to each call
+  installation token of the GitHub App `ws-author` to each call
   ([The App's token](../gitproxy/README.md#the-apps-token)).
 - A guest reaches the repositories that the App's installation names, bound by the App's
   permissions and GitHub's rulesets alone. The secrets' repository is none of them, and no guest
