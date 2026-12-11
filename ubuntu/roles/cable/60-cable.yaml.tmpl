@@ -8,7 +8,7 @@
 network:
   version: 2
   ethernets:
-    "{{ .Cable.Port }}":
+    "{{ .Cable.Interface }}":
       dhcp4: false
       dhcp6: false
       addresses: ["{{ .Cable.Address }}"]

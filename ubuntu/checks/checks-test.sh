@@ -232,13 +232,13 @@ MISE=1 expect "a guest whose mise fails" fail guest_side no_fnox g1
 # shellcheck source=ubuntu/checks/host-secrets-cases.sh
 . "$here/host-secrets-cases.sh"
 
-# The VPN's guest is the one whose values hold WS_PRIVATE_NETWORK: true.
+# The VPN's guest is the one whose values hold WS_IKEWARD_VIA_HOST: true.
 mkdir -p "$tmp/guests/lab" "$tmp/guests/build"
-printf 'WS_PRIVATE_NETWORK: true\n' >"$tmp/guests/lab/values.yml"
-printf 'WS_PRIVATE_NETWORK: false\n' >"$tmp/guests/build/values.yml"
+printf 'WS_IKEWARD_VIA_HOST: true\n' >"$tmp/guests/lab/values.yml"
+printf 'WS_IKEWARD_VIA_HOST: false\n' >"$tmp/guests/build/values.yml"
 vpn_guest() { [ "$(private_guest "$tmp/guests")" = lab ]; }
 expect "the VPN's guest is lab alone" ok reach vpn_guest
-printf 'WS_PRIVATE_NETWORK: True # the VPN\n' >"$tmp/guests/lab/values.yml"
+printf 'WS_IKEWARD_VIA_HOST: True # the VPN\n' >"$tmp/guests/lab/values.yml"
 expect "the VPN's guest, as YAML reads a bool" ok reach vpn_guest
 
 # The git proxy's journal: a line a call, and no token's shape.

@@ -169,12 +169,12 @@ as root on the host. A cloud VM is a host too, set up by the runbook's steps by 
 ## The secrets on the host
 
 These are the open points of the build that moved a guest's secrets to its host. A guest is one
-the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWORK`.
+the host serves, and the VPN's guest the one whose values hold `WS_IKEWARD_VIA_HOST`.
 
 49. apport and cores: `systemctl is-enabled apport.service` prints `masked`. After a reboot,
     `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`, as no unit
     writes them after `systemd-sysctl`.
-50. zram: change `WS_BASE_SWAP_SIZE_MB` and run the setup, and `zramctl` shows the new size with
+50. zram: change `WS_BASE_SWAP_SIZE_MIB` and run the setup, and `zramctl` shows the new size with
     `/dev/zram0` the one swap. At `0`, after a reboot, there is no `/dev/zram0`, as ws's file
     with no `[zram0]` stands over the package's. On Azure, check 13 after a reboot.
 51. claude's history in a guest: `tail -n 1 /root/.claude/history.jsonl | jq .timestamp` prints
@@ -193,8 +193,8 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     launch it anew, as [handles.md](../roles/incus/handles.md) says. After the host's setup,
     `incus list` shows every guest `Running`.
 56. The Mac's key: after the installer's first boot, `ssh-keygen -lf /root/.ssh/authorized_keys`
-    prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY`. No guest holds
-    `/dev/incus`: `incus exec NAME -- test ! -e /dev/incus`. `apt-config dump | grep
+    prints one line, whose fingerprint is the value `WS_SECURITY_MAC_KEY_FINGERPRINT`. No guest
+    holds `/dev/incus`: `incus exec NAME -- test ! -e /dev/incus`. `apt-config dump | grep
     Automatic-Reboot` prints `"true"`.
 57. A guest that took the host's tree, from a build that names no release, has no checkout, so a
     release's setup fails there until `/opt/ws` goes: `incus exec NAME -- rm -rf /opt/ws`, then
@@ -272,7 +272,7 @@ the host serves, and the VPN's guest the one whose values hold `WS_PRIVATE_NETWO
     (14501 to 14503). A push to the mirror fails with a 4xx of its own, and a pull passes where the
     mirror is down. CI's `host` job settles it for `ci`, on the images that the script names, which
     no run has pulled yet ([host-registry.md](../../.github/workflows/host-registry.md)).
-76. A fork in the host's tables: a fork of the guest of `WS_PRIVATE_NETWORK` is in
+76. A fork in the host's tables: a fork of the guest of `WS_IKEWARD_VIA_HOST` is in
     `nft list set ip ws_guest_out vpn4` while it runs, and reaches a floor through `ikeward0`. Check
     20 ([forks.md](forks.md)) tries it. A fork that ran comes back at a host's reboot, and the start
     that Incus made runs its hooks. `owned4` and the service's file hold it, and it reaches the

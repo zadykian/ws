@@ -52,7 +52,7 @@ mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 # One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
 # guest's roles, Docker's and devtools' among them, so it takes most of the runner.
 install -d -m 700 /etc/ws/guests/ci
-printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
+printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
     'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_SEMAPHORES: {ci1: 1}' 'WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}' \
     'WS_INCUS_GUESTS:' '  - {name: ci, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB, docker: 8GiB}' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/ci/values.yml <<<---
@@ -248,7 +248,7 @@ must "a token from ci or the host reaches SigNoz masked" "$(dirname "$0")/redact
 must "the host's journal keeps the collector's tokens out" "$(dirname "$0")/journal-checks.sh" otelcol-contrib.service
 must "the guest holds its own values, as the host pushed them" \
     bash -c "incus exec ci -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/ci/values.yml"
-# ci takes no WS_PRIVATE_NETWORK, so its copy holds no resolver of the VPN, and it writes neither
+# ci takes no WS_IKEWARD_VIA_HOST, so its copy holds no resolver of the VPN, and it writes neither
 # the resolver's file nor eth0's route for every other name.
 must "the guest holds no resolver of the VPN" bash -c \
     "! incus exec ci -- sh -c 'test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || test -e /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf'"

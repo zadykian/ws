@@ -22,8 +22,8 @@ func TestKeysHoldEachKindAndNoTable(t *testing.T) {
 		kinds[k.Name] = k.Kind
 	}
 	for name, want := range map[string]Kind{
-		"WS_BASE_TIMEZONE": Text, "WS_BASE_SWAPPINESS": Number, "WS_BASE_SWAP_SIZE_MB": Number,
-		"WS_PRIVATE_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU": Switch,
+		"WS_BASE_TIMEZONE": Text, "WS_BASE_SWAPPINESS": Number, "WS_BASE_SWAP_SIZE_MIB": Number,
+		"WS_IKEWARD_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU": Switch,
 	} {
 		if got, ok := kinds[name]; !ok || got != want {
 			t.Errorf("%s: kind = %v, %t, want %v", name, got, ok, want)
@@ -43,7 +43,7 @@ func TestCheckRefusesWhatTheKindCantTake(t *testing.T) {
 		{"WS_BASE_SWAPPINESS", "ten", "a whole number"},
 		{"WS_BASE_SWAPPINESS", "1.5", "a whole number"},
 		{"WS_BASE_TIMEZONE", "a\nb", "one line"},
-		{"WS_PRIVATE_DOMAINS", "a\rb", "one line"},
+		{"WS_IKEWARD_DOMAINS", "a\rb", "one line"},
 		{"WS_BASE_SWAPPINESS", "20", ""},
 		{"WS_BASE_SWAPPINESS", "", ""},
 		{"WS_BASE_TIMEZONE", "Asia/Tbilisi", ""},
@@ -59,21 +59,21 @@ func TestCheckRefusesWhatTheKindCantTake(t *testing.T) {
 }
 
 func TestTextGivesTheValueAsALine(t *testing.T) {
-	v, err := Parse([]byte("WS_PRIVATE_DOMAINS: [a.example, b.example]\n"))
+	v, err := Parse([]byte("WS_IKEWARD_DOMAINS: [a.example, b.example]\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]string{
-		"WS_PRIVATE_DOMAINS": "a.example, b.example",
-		"WS_BASE_SWAPPINESS": "10", "WS_BASE_SWAP_SIZE_MB": "", "WS_DOCKER_CPU_QUOTA": "",
+		"WS_IKEWARD_DOMAINS": "a.example, b.example",
+		"WS_BASE_SWAPPINESS": "10", "WS_BASE_SWAP_SIZE_MIB": "", "WS_DOCKER_CPU_QUOTA": "",
 	} {
 		if got := v.Text(keyOf(t, name)); got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
 	}
 	size := 0
-	v.Base.SwapSizeMB = &size
-	if got := v.Text(keyOf(t, "WS_BASE_SWAP_SIZE_MB")); got != "0" {
+	v.Base.SwapSizeMiB = &size
+	if got := v.Text(keyOf(t, "WS_BASE_SWAP_SIZE_MIB")); got != "0" {
 		t.Errorf("a swap of 0 reads %q", got)
 	}
 }
@@ -84,8 +84,8 @@ func TestLineQuotesWhatReadsAsAnotherType(t *testing.T) {
 	}{
 		{"WS_DOCKER_MEMORY_SWAP_MAX", "0", "WS_DOCKER_MEMORY_SWAP_MAX: \"0\"\n"},
 		{"WS_BASE_TIMEZONE", "a #b", "WS_BASE_TIMEZONE: 'a #b'\n"},
-		{"WS_PRIVATE_DOMAINS", ",", "WS_PRIVATE_DOMAINS: []\n"},
-		{"WS_PRIVATE_DOMAINS", "a.example , b.example", "WS_PRIVATE_DOMAINS: [a.example, b.example]\n"},
+		{"WS_IKEWARD_DOMAINS", ",", "WS_IKEWARD_DOMAINS: []\n"},
+		{"WS_IKEWARD_DOMAINS", "a.example , b.example", "WS_IKEWARD_DOMAINS: [a.example, b.example]\n"},
 		{"WS_BASE_SWAPPINESS", "20", "WS_BASE_SWAPPINESS: 20\n"},
 	} {
 		if got, err := keyOf(t, tc.key).line(tc.value); err != nil || got != tc.want {

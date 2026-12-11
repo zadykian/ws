@@ -1,22 +1,22 @@
-# cable's units: the Mac's cable on the port that WS_CABLE_PORT names, in its fixed /30. README.md
-# says why each check stands. Without the port the file goes; a host without the interface, as a
-# cloud VM, keeps its netplan files as they are.
+# cable's units: the Mac's cable on the interface that WS_CABLE_INTERFACE names, in its fixed /30.
+# README.md says why each check stands. Without the interface the file goes; a host without the
+# interface, as a cloud VM, keeps its netplan files as they are.
 
 # Refuses a port that is an uplink, and a networkd that does not run, before the file changes.
 [guard.cable]
 command = ["{{ self }}", "ubuntu", "host", "cable", "check"]
-when = { interface = "{{ .Cable.Port }}" }
+when = { interface = "{{ .Cable.Interface }}" }
 
 # The cable's netplan file. Its check merges it with netplan's other files in a scratch root, so a
 # file that would hand the port to another entry never goes live.
 [file.cable]
 after = "guard/cable"
 path = "/etc/netplan/60-cable.yaml"
-{{ if .Cable.Port -}}
+{{ if .Cable.Interface -}}
 mode = 0o600
 template = "60-cable.yaml.tmpl"
 check = ["{{ self }}", "ubuntu", "host", "cable", "check", "{}"]
-when = { interface = "{{ .Cable.Port }}" }
+when = { interface = "{{ .Cable.Interface }}" }
 {{- else -}}
 absent = true
 {{- end }}

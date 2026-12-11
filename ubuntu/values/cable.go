@@ -10,13 +10,13 @@ import (
 // there, with the others that JSON escapes. Without a port, nothing is checked, as the role writes
 // no file.
 func (c Cable) check() error {
-	if c.Port == "" {
+	if c.Interface == "" {
 		return nil
 	}
-	if strings.ContainsFunc(c.Port, func(r rune) bool {
+	if strings.ContainsFunc(c.Interface, func(r rune) bool {
 		return r <= ' ' || r == 0x7f || strings.ContainsRune("/\"\\<>&", r)
 	}) {
-		return fmt.Errorf("WS_CABLE_PORT %q is not an interface's name", c.Port)
+		return fmt.Errorf("WS_CABLE_INTERFACE %q is not an interface's name", c.Interface)
 	}
 	return nil
 }

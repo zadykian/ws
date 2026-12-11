@@ -110,8 +110,9 @@ account's keys, and leave password login off. ws sets the server up for root. Ro
 the GitHub account alone: the installer imports them into its own user's home, and ws copies no key
 from another account's file. So log in as the installer's user, by key, and run `sudo -H
 ssh-import-id gh:LOGIN` ([the runbook](ubuntu/runbook.md#the-steps-by-hand)). A host then keeps
-the Mac's key alone, in root's file and the installer's user's, and `WS_SECURITY_MAC_KEY` holds its
-fingerprint ([SSH](ubuntu/roles/security/README.md#ssh)).
+the Mac's key alone, in root's file and the installer's user's, and
+`WS_SECURITY_MAC_KEY_FINGERPRINT` holds its fingerprint
+([SSH](ubuntu/roles/security/README.md#ssh)).
 
 A cloud VM's default user holds the provider's keys, which must be the account's. cloud-init has
 put the same keys in root's `authorized_keys` behind a forced command that refuses a login, and
@@ -122,11 +123,12 @@ in, where `WS_TARGET=cloud`. Its pool takes an attached volume whole, and its pr
 lets in SSH and UDP 41641 for Tailscale. An image with Docker holds Docker's apt source, which apt
 refuses beside mise's: remove it first ([docker](ubuntu/roles/docker/README.md)).
 
-Then write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY` and each value that
-differs from its default ([the values](#running-it-again)). Run `install.sh` as root, by the three
-lines of [Install](.github/workflows/release.md#install), which fail where curl does. It installs ws
-alone. Then run `ws ubuntu host setup` as root, which installs mise and runs its bootstrap, which
-sets each role up and launches the guests ([The guests of a host](ubuntu/runbook.md#the-guests-of-a-host)).
+Then write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY_FINGERPRINT` and
+each value that differs from its default ([the values](#running-it-again)). Run `install.sh` as
+root, by the three lines of [Install](.github/workflows/release.md#install), which fail where curl
+does. It installs ws alone. Then run `ws ubuntu host setup` as root, which installs mise and runs
+its bootstrap, which sets each role up and launches the guests
+([The guests of a host](ubuntu/runbook.md#the-guests-of-a-host)).
 
 Then do what stays by hand, below.
 
@@ -202,8 +204,8 @@ maintainer, with the App's bot as their author. These stay manual:
   maintainer's `me@zadykian.dev` ([The signing key](ubuntu/roles/devtools/README.md#the-signing-key));
 - another device's SSH key in a guest, as a host takes the Mac's alone: `ssh-import-id gh:LOGIN`,
   run as root there ([SSH](ubuntu/roles/security/README.md#ssh));
-- a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and `WS_SECURITY_MAC_KEY`,
-  together;
+- a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and
+  `WS_SECURITY_MAC_KEY_FINGERPRINT`, together;
 - the tailnet's policy, the OAuth client and its secret in the host's fnox profile, as in
   [The tailnet](ubuntu/runbook.md#the-tailnet);
 - ikeward's VPN profile, in the host's fnox profile, `fnox.HOSTNAME.toml`, and the `ikeward`

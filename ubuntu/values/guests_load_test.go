@@ -48,7 +48,7 @@ func TestATunnelKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
 // The load holds a bad guest file as the guest's reason, so that the roles that need no values of
 // the guest's run with it. Own names the file, and another guest keeps its own values.
 func TestTheLoadKeepsAGuestWithABadFileAndOwnNamesIt(t *testing.T) {
-	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": "WS_PRIVATE_NETWORK: false\n"})
+	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": "WS_IKEWARD_VIA_HOST: false\n"})
 	if len(h.Incus.Guests) != 2 {
 		t.Fatalf("guests = %+v, want both", h.Incus.Guests)
 	}

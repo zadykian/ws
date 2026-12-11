@@ -16,8 +16,8 @@ import (
 )
 
 // Owned mends the sets of the host's tables. owned4 holds each guest's addresses and port, and vpn4
-// the address of the guest of WS_PRIVATE_NETWORK. A fork's elements are the fork service's alone. So
-// this leaves each at a fork's address, in owned4 at its port too, and takes out any other. The
+// the address of the guest of WS_IKEWARD_VIA_HOST. A fork's elements are the fork service's alone.
+// So this leaves each at a fork's address, in owned4 at its port too, and takes out any other. The
 // table's file fills the sets as it loads, so this finds a hand edit. A table that is not loaded
 // fails the run, as the unit of the table comes first.
 type Owned struct {
@@ -141,7 +141,7 @@ func (o Owned) wanted() map[HostSet][]string {
 		for _, src := range g.Sources() {
 			want[Owned4] = append(want[Owned4], Element(src.Address, src.Port))
 		}
-		if g.Private() {
+		if g.ViaHost() {
 			want[VPN4] = append(want[VPN4], g.Address)
 		}
 	}

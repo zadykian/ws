@@ -76,10 +76,10 @@ func sumOf(m effect.Machine) (string, error) {
 // cableHolds runs Check on the live cable file, where the port's interface and the file exist: the
 // file unit is off without the interface, and absent without a port.
 func (r Reload) cableHolds(ctx context.Context) error {
-	if r.Cable.Port == "" {
+	if r.Cable.Interface == "" {
 		return nil
 	}
-	for _, path := range []string{"/sys/class/net/" + r.Cable.Port, netplan.Path} {
+	for _, path := range []string{"/sys/class/net/" + r.Cable.Interface, netplan.Path} {
 		if _, err := r.M.Stat(path); errors.Is(err, fs.ErrNotExist) {
 			return nil
 		} else if err != nil {

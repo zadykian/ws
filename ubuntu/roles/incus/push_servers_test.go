@@ -7,13 +7,13 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// The guest of WS_PRIVATE_NETWORK gets the host's file of git's servers before its setup, which
+// The guest of WS_IKEWARD_VIA_HOST gets the host's file of git's servers before its setup, which
 // writes git's routes from it. Another guest's git reaches no such server, so it gets none.
 func TestTheVPNsGuestAloneGetsGitsServers(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests + "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\n" +
 		"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n")
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_PRIVATE_NETWORK: true\n")
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_IKEWARD_VIA_HOST: true\n")
 	h, err := values.LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {
 		t.Fatal(err)
@@ -36,8 +36,8 @@ func TestTheVPNsGuestAloneGetsGitsServers(t *testing.T) {
 				setup = i
 			}
 		}
-		if g.Private() != (pushed >= 0 && pushed < setup) {
-			t.Errorf("%s: servers' push at %d, setup at %d; private %v", g.Name, pushed, setup, g.Private())
+		if g.ViaHost() != (pushed >= 0 && pushed < setup) {
+			t.Errorf("%s: servers' push at %d, setup at %d; private %v", g.Name, pushed, setup, g.ViaHost())
 		}
 	}
 }

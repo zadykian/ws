@@ -9,15 +9,15 @@ checks both sides ([Incus](../../ubuntu/roles/incus/README.md)).
 
 The runner's image may hold a package that ws forgot to install. A host from Ubuntu's image lacks
 it, so the trial on that image finds it. The job sets the runner up as it would a host that root
-alone logs in to: root's `authorized_keys` holds a key, which `WS_SECURITY_MAC_KEY` names, and no
-user is made. The runner's own Docker is purged first, as ws installs its own. Its apt source goes
-too, as apt refuses a repository that two sources name with different keys, and mise adds its own.
-So do the plugins that the image put in Docker's directory past dpkg, which would keep it and warn.
-The image's source of the git-core PPA goes too, as ws adds the PPA with its own key. Then apt's
-lists are fetched anew. apt's daily timers lose the stamps of their runs at the image's build, as a
-new machine's have none before their first start. With them, systemd takes a run as missed at the
-boot. Each of the bootstrap's reloads draws the run's random delay again, and one soon falls in the
-past: an upgrade then holds dpkg's lock under the bootstrap.
+alone logs in to: root's `authorized_keys` holds a key, which `WS_SECURITY_MAC_KEY_FINGERPRINT`
+names, and no user is made. The runner's own Docker is purged first, as ws installs its own. Its apt
+source goes too, as apt refuses a repository that two sources name with different keys, and mise
+adds its own. So do the plugins that the image put in Docker's directory past dpkg, which would keep
+it and warn. The image's source of the git-core PPA goes too, as ws adds the PPA with its own key.
+Then apt's lists are fetched anew. apt's daily timers lose the stamps of their runs at the image's
+build, as a new machine's have none before their first start. With them, systemd takes a run as
+missed at the boot. Each of the bootstrap's reloads draws the run's random delay again, and one soon
+falls in the past: an upgrade then holds dpkg's lock under the bootstrap.
 
 The runner's `/etc/ws/values.yml` sets a zram device of 64 MiB, which base makes and swaps to in
 place of waagent's swap file. Incus's pool is a sparse file of 48 GiB on a loop device, which
@@ -83,10 +83,10 @@ masked, and a crash must leave no core, on the host and `ci`. zram must be the o
 on, with incoming denied, outgoing allowed, SSH and Tailscale's UDP port in, and Docker's rules for
 its resolver and the collector. apt must reboot the host after an upgrade that asks for it. sshd
 must take keys alone, with no command and no CA of keys for root. A second key of root's must fail
-the plan at the lockout guard, as `WS_SECURITY_MAC_KEY` names the first. A container must resolve a
-name through the bridge and send OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)). avahi
-([avahi-checks.sh](../avahi-checks.sh)) must run on 5353 and join mDNS's group on the uplink, not
-the bridge, past ufw. It checks the pool, bridge, ACLs, profile, image and table of sources. Its
+the plan at the lockout guard, as the values name the first by its fingerprint. A container must
+resolve a name by the bridge and send OTLP to the collector ([otlp-checks.sh](../otlp-checks.sh)).
+avahi ([avahi-checks.sh](../avahi-checks.sh)) must run on 5353 and join mDNS's group on the uplink,
+not the bridge, past ufw. It checks the pool, bridge, ACLs, profile, image and table of sources. Its
 `ws_guest_out` ([The guests](../../ubuntu/roles/ikeward/README.md#the-guests)) ends in the drop out
 `ikeward0`. With no VPN profile or tailnet, `ikeward` does nothing and `tailscaled` is logged out.
 

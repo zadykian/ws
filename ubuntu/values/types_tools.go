@@ -35,26 +35,26 @@ type Ikeward struct {
 // IkewardGuest is a guest's keys of the VPN. The host reads the switch from the
 // guest's own file, and writes the resolver and the domains into the copy that it pushes.
 type IkewardGuest struct {
-	// Private is WS_PRIVATE_NETWORK: the guest reaches the VPN's networks, its floors, through the
+	// ViaHost is WS_IKEWARD_VIA_HOST: the guest reaches the VPN's networks, its floors, through the
 	// host. One guest of a host at most takes it.
-	Private bool `yaml:"WS_PRIVATE_NETWORK"`
-	// PrivateDNS and PrivateDomains are the host's WS_IKEWARD_DNS and WS_IKEWARD_DOMAINS, which the
-	// host adds to that guest's pushed values for its resolver.
-	PrivateDNS     string   `yaml:"WS_PRIVATE_DNS"`
-	PrivateDomains []string `yaml:"WS_PRIVATE_DOMAINS"`
+	ViaHost bool `yaml:"WS_IKEWARD_VIA_HOST"`
+	// DNS and Domains are the host's own values of the same keys, which the host adds to that
+	// guest's pushed values for its resolver.
+	DNS     string   `yaml:"WS_IKEWARD_DNS"`
+	Domains []string `yaml:"WS_IKEWARD_DOMAINS"`
 }
 
 // Cable is roles/cable's keys.
 type Cable struct {
-	// Port is the cable's port. Empty, the role sets up no cable.
-	Port string `yaml:"WS_CABLE_PORT"`
+	// Interface is the cable's interface on the server. Empty, the role sets up no cable.
+	Interface string `yaml:"WS_CABLE_INTERFACE"`
 }
 
 // Security is roles/security's keys of a host's own.
 type Security struct {
-	// MacKey is the Mac key's SHA-256 fingerprint, as ssh-keygen -l prints it: the one key that
-	// logs in as root. Empty, the lockout guard fails.
-	MacKey string `yaml:"WS_SECURITY_MAC_KEY"`
+	// MacKeyFingerprint is the Mac key's SHA-256 fingerprint, as ssh-keygen -l prints it: the one key
+	// that logs in as root. Empty, the lockout guard fails.
+	MacKeyFingerprint string `yaml:"WS_SECURITY_MAC_KEY_FINGERPRINT"`
 }
 
 // Address is the server's address on the cable, fixed with the Mac's end: 10.77.0.1/30.

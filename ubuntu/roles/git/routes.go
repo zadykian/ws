@@ -23,7 +23,7 @@ import (
 )
 
 // TokensVar is the secret input of git's tokens for servers besides GitHub. The host's secrets task
-// seals it for the git proxy of the guest of WS_PRIVATE_NETWORK, which adds each server's token.
+// seals it for the git proxy of the guest of WS_IKEWARD_VIA_HOST, which adds each server's token.
 const TokensVar = "WS_GIT_TOKENS" //nolint:gosec // G101: a variable's name, no credential
 
 // gitFiles is the template of the routes' include.
@@ -46,7 +46,7 @@ var (
 // route is one server of values.GitServersFile, whose URL git sends to the git proxy by its key.
 type route struct{ URL, Key string }
 
-// readRoutes reads values.GitServersFile, which the host pushes to the guest of WS_PRIVATE_NETWORK
+// readRoutes reads values.GitServersFile, which the host pushes to the guest of WS_IKEWARD_VIA_HOST
 // alone, sorted by URL. A missing file is no server. It refuses a key that ws does not know, and a
 // URL or a key off its form.
 func readRoutes(m effect.Machine) ([]route, error) {
