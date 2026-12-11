@@ -1,8 +1,5 @@
-# gitproxy's units on the host: a git proxy a guest, of its calls to GitHub and git's servers, with
-# the host's tokens. README.md says why. The guest runs none.
-
-# The git proxy's socket and service, an instance a guest, before incus's guests, whose setup clones
-# through it. The socket makes the guest's directory, as the agent's does, and incus's line sets it.
+# Before incus's guests, whose setup clones through the git proxy. The socket makes the guest's
+# directory, as the agent's does, and incus's line sets its owner.
 [file.gitproxy-socket]
 after = "credential/ws-git-tokens"
 path = "/etc/systemd/system/ws-git-proxy@.socket"
@@ -15,19 +12,16 @@ path = "/etc/systemd/system/ws-git-proxy@.service"
 source = "files/ws-git-proxy@.service"
 when = { side = "host" }
 
-# Each guest's socket started, and a gone guest's stopped.
 [state.gitproxy-guests]
 after = "file/gitproxy-service"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "guests"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "guests", "--check"] }
 when = { side = "host" }
 
-# The drop-ins that load the secrets role's credentials, and a restart where one changed.
 [state.gitproxy-credentials]
 after = "state/gitproxy-guests"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "credentials"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "credentials", "--check"] }
 when = { side = "host" }
 
-# git's other servers for the guests, by URL, key and username, in the secrets task's run.
 [state.gitproxy-servers]
 after = "state/gitproxy-credentials"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "servers"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "servers", "--check"] }

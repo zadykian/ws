@@ -4,11 +4,11 @@
 #
 #   host-secrets.sh [CHECK...]
 #
-# CHECK is a check's number on the page. 12 is the TPM's seals and agents. 13 is a cloud VM's seals by
-# the host's key, its swap and the provider's metadata. 14 is each guest's agent and the host's deploy
-# key. 15 is what no guest holds. Without one, it runs 12 or 13 by the host's TPM, then 14 and 15.
-# It prints a line a check, ok or FAIL, and exits 1 where any fails. It opens each credential and
-# counts its bytes, and prints none. It changes nothing.
+# CHECK is a check's number on the page. 12 is the TPM's seals and agents. 13 is a cloud VM's seals
+# by the host's key, its swap and the provider's metadata. 14 is each guest's agent and the host's
+# deploy key. 15 is what no guest holds. Without one, it runs 12 or 13 by the host's TPM, then 14
+# and 15. It prints a line a check, ok or FAIL, and exits 1 where any fails. It opens each
+# credential and counts its bytes, and prints none. It changes nothing.
 set -uo pipefail
 
 fails=0
@@ -33,9 +33,9 @@ check() {
 
 guests() { "$ws" ubuntu host guests list | awk -F'\t' 'NF == 3 { print $1 }'; }
 
-# seal_of prints the key that sealed a credential of systemd-creds: host, host+tpm2, or the ID of its
-# header for any other. The file is Base64, and its header starts with the ID of the key's
-# kind, as systemd's source defines each.
+# seal_of prints the key that sealed a credential of systemd-creds: host, host+tpm2, or the ID of
+# its header for any other. The file is Base64, and its header starts with the ID of the key's kind,
+# as systemd's source defines each.
 seal_of() {
     local id
     id=$(base64 -d <"$1" 2>/dev/null | od -An -v -tx1 -N16 | tr -d ' \n')
@@ -78,7 +78,8 @@ seals() {
     check "$n the secrets key is sealed by $key" sealed_by "$secrets_key" "$key"
     check "$n the secrets key opens with no prompt" opens ws-secrets-key "$secrets_key"
     for name in ws-github-app-private-key ws-git-tokens; do
-        # An empty input has no credential: a host with no server besides GitHub has no ws-git-tokens.
+        # An empty input has no credential: a host with no server besides GitHub has no
+        # ws-git-tokens.
         [ -e "$store/$name" ] || {
             pass "$n $name is absent, so its input is empty"
             continue
@@ -88,7 +89,8 @@ seals() {
     done
 }
 
-# key_form succeeds where the key DIR/NAME is of the form SUFFIX alone: .tpm in the TPM, .cred sealed.
+# key_form succeeds where the key DIR/NAME is of the form SUFFIX alone: .tpm in the TPM, .cred
+# sealed.
 key_form() {
     local dir=$1 name=$2 suffix=$3 other=.cred
     [ "$suffix" = .tpm ] || other=.tpm
@@ -206,7 +208,8 @@ check13() {
     done
 }
 
-# lists succeeds where the agent at SOCKET, in the guest where one is given, lists the key FILE alone.
+# lists succeeds where the agent at SOCKET, in the guest where one is given, lists the key FILE
+# alone.
 lists() {
     local sock=$1 want=$2 g=${3:-}
     if [ -n "$g" ]; then
@@ -221,8 +224,8 @@ lists() {
 
 p256() { ssh-keygen -lf "$1" | grep -qE '^256 SHA256:.*\(ECDSA\)$'; }
 
-# fetched succeeds where the unit ran and its last run passed: Result stays success for a oneshot that
-# never ran, and ExecMainExitTimestampMonotonic is 0 then.
+# fetched succeeds where the unit ran and its last run passed: Result stays success for a oneshot
+# that never ran, and ExecMainExitTimestampMonotonic is 0 then.
 fetched() {
     local u=ws-secrets-fetch.service
     [ "$(systemctl show -p ExecMainExitTimestampMonotonic --value "$u")" != 0 ] &&

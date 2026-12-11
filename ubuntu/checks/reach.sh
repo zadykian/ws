@@ -5,11 +5,11 @@
 #   reach.sh CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]
 #
 # CHECK is a check's number on the page. 16 is the VPN's guest, the one whose values hold
-# WS_IKEWARD_VIA_HOST: its ACL and resolver, and a VPN's ADDRESS:PORT and NAME that it alone
-# reaches. 18 is gh and git through the git proxy, with the owner's token, and its journal. 20 is a
-# fork of the VPN's guest, which reaches the VPN, and a fork of another guest, which does not. It
-# acts on each guest of the host's list, or on those that guest=NAME names. GIT_REPO is a repository
-# on a server of git's that the VPN's guest lists. It prints a line a check, ok or FAIL, and exits 1
+# WS_IKEWARD_VIA_HOST: its ACL and resolver, and a VPN's ADDRESS:PORT and NAME that it alone reaches.
+# 18 is gh and git through the git proxy, with the owner's token, and its journal. 20 is a fork of
+# the VPN's guest, which reaches the VPN, and a fork of another guest, which does not. It acts on
+# each guest of the host's list, or on those that guest=NAME names. GIT_REPO is a repository on a
+# server of git's that the VPN's guest lists. It prints a line a check, ok or FAIL, and exits 1
 # where any fails. It reads GitHub and changes nothing but a temp dir in each guest, which it
 # removes. Check 20 makes two forks and removes them.
 set -uo pipefail
@@ -65,8 +65,8 @@ acls_are() {
 # connects succeeds where the guest opens ADDRESS:PORT within five seconds.
 connects() { in_guest "$1" timeout 5 bash -c ": >/dev/tcp/${2%:*}/${2##*:}"; }
 
-# routed_from succeeds where the host routes a packet from the address out ikeward0, to the address of
-# ADDRESS:PORT.
+# routed_from succeeds where the host routes a packet from the address out ikeward0, to the address
+# of ADDRESS:PORT.
 routed_from() {
     ip -4 route get "${2%:*}" from "$1" iif incusbr0 | grep -q ' dev ikeward0 ' || {
         echo "the host routes ${2%:*} from $1 by: $(ip -4 route get "${2%:*}" from "$1" iif incusbr0 2>&1 | head -n 1)"
@@ -146,8 +146,9 @@ absent_from_vpn4() {
     }
 }
 
-# vpn_fork_checks tries the fork PF of the VPN's guest: its ACLs, its place in vpn4, its route and its
-# reach. Then its stop: vpn4 loses the address, and the other guest's fork OF takes it and reaches nothing.
+# vpn_fork_checks tries the fork PF of the VPN's guest: its ACLs, its place in vpn4, its route and
+# its reach. Then its stop: vpn4 loses the address, and the other guest's fork OF takes it and
+# reaches nothing.
 vpn_fork_checks() {
     local pf=$1 of=$2 addr
     addr=$(fork_address "$pf")
@@ -182,7 +183,7 @@ check20() {
         fail "20 a second guest is listed" "the host lists the VPN's guest alone"
         return
     }
-    # shellcheck disable=SC2064 # the names expand now, as the trap runs after check20's locals are gone
+    # shellcheck disable=SC2064 # expand the names before check20's locals go
     trap "sweep '$p' ws-check-20-; sweep '$o' ws-check-20-" EXIT
     forkrun 900 "$p" ws-check-20-vpn true >/dev/null 2>&1 || {
         fail "20 a fork of $p is made" "the service refused it"

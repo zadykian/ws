@@ -56,7 +56,7 @@ claude_runs() { incus exec "$1" -- pgrep -f '[c]laude' >/dev/null; }
 # ended succeeds where the fork runs no claude.
 ended() { ! claude_runs "$1"; }
 
-# claude_ended succeeds where the fork's claude ends on SIGTERM, within the grace of 20 seconds.
+# claude_ended succeeds where the fork's claude ends on SIGTERM, within the grace.
 claude_ended() {
     incus exec "$1" -- pkill -TERM -f '[c]laude' || return
     waits "$grace" ended "$1" || {

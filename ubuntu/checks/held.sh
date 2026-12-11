@@ -1,12 +1,13 @@
 # shellcheck shell=bash
-# Check 15 of host-secrets.sh, what no guest holds (ubuntu/checks/README.md). host-secrets.sh sources it, and
-# gives it check, guests and the store of credentials.
+# Check 15 of host-secrets.sh, what no guest holds (ubuntu/checks/README.md). host-secrets.sh
+# sources it, and gives it check, guests and the store of credentials.
 
 # shellcheck disable=SC2154 # host-secrets.sh sets store before it sources the file
 creds=$store
 scan=$(dirname "${BASH_SOURCE[0]}")/scan.sh
 
-# Each file that a guest's secrets' run wrote of old, with the clone and the signing key.
+# The files that no guest holds: the clone, the signing key, and what a guest's secrets' run wrote
+# of old, which a guest set up then may keep.
 held=(/etc/ws/git-tokens.toml /var/lib/ws/secrets /etc/ws/gh-token /etc/ws/env /etc/otelcol-contrib/claude.env /root/.ssh/ws-sign)
 
 # holds_none succeeds where the guest holds no file of held, and no private key under root's .ssh.

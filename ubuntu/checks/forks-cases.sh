@@ -1,5 +1,6 @@
 # shellcheck shell=bash disable=SC2154 # checks-test.sh sets tmp and dir.
-# The cases of forks.sh, reach.sh's check 20 and mirrors.sh. checks-test.sh sources the file, with expect, the stand-ins and the wrappers.
+# The cases of forks.sh, reach.sh's check 20 and mirrors.sh. checks-test.sh sources the file, with
+# expect, the stand-ins and the wrappers.
 
 bounds_is() { [ "$(bounds_of "$1")" = "$2" ]; }
 expect "the bounds of the service's line" ok forks bounds_is \
@@ -72,7 +73,8 @@ WS_OUT=$(sed '/^g1-[14] /d' <<<"$mixed_out") expect "other checks' forks that ru
 expect "a write that the pool refused" ok forks pool_refused "dd: error writing '/root/fill-3': No space left on device"
 expect "a write that its quota refused" fail forks pool_refused "dd: error writing '/root/fill-3': Disk quota exceeded"
 expect "no write that failed" fail forks pool_refused ""
-# A count of no fork would make no fork fill the pool, and check 26 would pass with no write refused.
+# A count of no fork would make no fork fill the pool, and check 26 would pass with no write
+# refused.
 count_refused() {
     local rc=0
     main 26 guest=g1 "count=$1" >/dev/null 2>&1 || rc=$?
@@ -114,8 +116,8 @@ expect "an address that vpn4 still holds, as absent" fail reach absent_from_vpn4
 expect "an address that vpn4 lacks, as absent" ok reach absent_from_vpn4 10.100.0.99
 
 # fork20 runs a function of check 20 with the stand-in ws and an incus that logs each removal of a
-# fork to removed. Its exec runs a fork's sh here, and fails where DOWN is set, as on a stopped fork.
-# There nc reaches the fork's sshd as SSHD says, and else as NC says.
+# fork to removed. Its exec runs a fork's sh here, and fails where DOWN is set, as on a stopped
+# fork. There nc reaches the fork's sshd as SSHD says, and else as NC says.
 # shellcheck disable=SC2034,SC2329 # reach.sh reads the values and calls the functions
 fork20() {
     ws=$tmp/bin/ws vpn_tcp=10.200.0.5:443

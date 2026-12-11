@@ -34,9 +34,9 @@ func HistoryParts(_ values.Values, a account.Account, m effect.Machine, _ effect
 	return []resource.Resource{History{M: m, Account: a, Days: claudecfg.KeepDays}}
 }
 
-// Plan reads the file through the home's guard, and plans its write as a secret, by a rename, with
-// the old lines gone. claude appends to it: a prompt typed between the read and the rename is lost
-// from the recall alone, as its transcript keeps it.
+// Plan reads the file through the home's guard, and plans its write as a secret, by a rename.
+// claude appends to it: a prompt typed between the read and the rename is lost from the recall
+// alone, as its transcript keeps it.
 func (h History) Plan(ctx context.Context) ([]resource.Change, error) {
 	body, err := h.Account.ReadHome(h.M, historyFile)
 	if errors.Is(err, fs.ErrNotExist) {
