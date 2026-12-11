@@ -15,7 +15,7 @@ import (
 // the machine's root commands go without sudo: a container has none.
 func groups(p cli.Env) []*cobra.Command {
 	p.Machine = serverMachine()
-	return []*cobra.Command{ubuntuCmd(p), unitCmd(p), cli.Update(p, true, ubuntucli.UpdateSetups())}
+	return ubuntuGroups(p)
 }
 
 // serverMachine runs root's commands bare, and drops the secret inputs from every command's env: a
