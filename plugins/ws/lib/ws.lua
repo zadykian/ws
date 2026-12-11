@@ -26,8 +26,8 @@ local function command(bin, verb, pkgs, flags)
 end
 
 -- read returns each unit's state by name, from a line per unit: NAME, a tab, the state. The hook
--- gets every line of mise's plan, so --whole-plan fails each unit where the specs hold one it lacks
--- that has a change. mise reads again before it installs, without the lines in sync.
+-- gets every line of mise's plan, so ws fails each unit where the specs hold one it lacks that has
+-- a change. mise reads again before it installs, without the lines in sync.
 function M.read(bin, pkgs)
     local states = {}
     for name, state in
@@ -46,8 +46,7 @@ local function run(line, verb)
     end
 end
 
--- write streams ws's lines, the diffs of a dry run among them, and fails where ws fails. ws unit
--- verify runs first.
+-- write streams ws's lines, the diffs of a dry run among them, and fails where ws fails.
 function M.write(pkgs, dry_run)
     local bin = M.binary()
     if not bin then
