@@ -18,8 +18,7 @@ type reading struct {
 	at      time.Time
 }
 
-// GPUs holds the latest temperature of each NVIDIA GPU, which nvidia-smi streams. ws-fans reads
-// the temperature alone, as it read it through NVML.
+// GPUs holds the latest temperature of each NVIDIA GPU, which nvidia-smi streams.
 type GPUs struct {
 	// Now returns the time. Nil means time.Now.
 	Now func() time.Time
