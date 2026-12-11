@@ -99,7 +99,7 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	if err := h.privateCheck(); err != nil {
 		return Host{}, err
 	}
-	if at := slices.IndexFunc(h.Incus.Guests, Guest.Private); at >= 0 {
+	if at := slices.IndexFunc(h.Incus.Guests, Guest.ViaHost); at >= 0 {
 		keys, err := h.privateKeys()
 		if err != nil {
 			return Host{}, err

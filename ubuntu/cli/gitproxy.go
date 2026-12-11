@@ -59,7 +59,7 @@ func hostGuests(p enginecli.Env) (values.Host, []string, error) {
 func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("credentials", "load the credentials in each guest's git proxy",
 		"It writes the drop-in by which each git proxy loads "+gitproxy.GitHubAppKey+", and the one of the guest of "+
-			"WS_PRIVATE_NETWORK, which loads "+gitproxy.GitTokens+" and allows WS_IKEWARD_FLOORS. Another guest's "+
+			"WS_IKEWARD_VIA_HOST, which loads "+gitproxy.GitTokens+" and allows WS_IKEWARD_FLOORS. Another guest's "+
 			"such drop-in goes. It reloads systemd where one changed, and restarts a running git proxy that "+
 			"started before its credential, its drop-in, its unit or ws's binary last changed, or that holds "+
 			"a credential gone from the store.",
@@ -68,7 +68,7 @@ func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 			if err != nil {
 				return nil, err
 			}
-			private, _ := v.Incus.PrivateGuest()
+			private, _ := v.Incus.ViaHostGuest()
 			return gitproxy.Credentials(p.Machine, u, guests, private.Name, v.Ikeward.FloorPrefixes())
 		})
 }

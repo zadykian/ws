@@ -1,7 +1,7 @@
 # The VPN's guest
 
 One guest of a host may reach the VPN's networks, the host's `WS_IKEWARD_FLOORS`, by
-`WS_PRIVATE_NETWORK` in its own file on the host. ikeward's page says which values it takes and
+`WS_IKEWARD_VIA_HOST` in its own file on the host. ikeward's page says which values it takes and
 what the host's load refuses ([The guests](../ikeward/README.md#the-guests)). This page says what
 the incus role gives that guest.
 

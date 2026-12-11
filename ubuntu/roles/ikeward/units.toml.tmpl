@@ -1,7 +1,7 @@
 # ikeward's units: a host on an IKEv2 VPN, from the profile that the secrets task's run gives. Each
 # is off without WS_IKEWARD_PROFILE, and leaves the VPN untouched. README.md says why each stands.
 # A guest's values hold no profile, so its two units are the resolver of the guest of
-# WS_PRIVATE_NETWORK and eth0's route for every other name.
+# WS_IKEWARD_VIA_HOST and eth0's route for every other name.
 {{- $profile := "" }}{{ if eq side "host" }}{{ $profile = .Ikeward.Profile }}{{ end }}
 
 # Fails where the run's secrets hold no profile for WS_IKEWARD_PROFILE, as install would: before
@@ -45,7 +45,7 @@ after = "state/ikeward-install"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "wait"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "wait", "--check"] }
 when = { side = "host", set = "{{ $profile }}" }
 
-# The VPN's resolver is global, so the guest of WS_PRIVATE_NETWORK would send it every name. eth0
+# The VPN's resolver is global, so the guest of WS_IKEWARD_VIA_HOST would send it every name. eth0
 # takes a route-only "." from a drop-in of its netplan network, and networkd reloads. The file goes
 # from any other guest.
 [file.ikeward-link]
@@ -56,9 +56,9 @@ service = "systemd-networkd.service"
 reload = true
 when = { side = "guest" }
 
-# The guest of WS_PRIVATE_NETWORK sends the VPN's names to the VPN's resolver, which the host writes
-# into its copy of the values and reaches through ikeward0. After eth0's route, so that no name
-# reaches it before. The file goes from any other guest.
+# The guest of WS_IKEWARD_VIA_HOST sends the VPN's names to the VPN's resolver, which the host
+# writes into its copy of the values and reaches through ikeward0. After eth0's route, so that no
+# name reaches it before. The file goes from any other guest.
 [file.ikeward-resolved]
 after = "file/ikeward-link"
 path = "/etc/systemd/resolved.conf.d/ws-vpn.conf"

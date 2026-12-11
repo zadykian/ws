@@ -60,13 +60,13 @@ func (v Ikeward) floorsCheck() error {
 	return nil
 }
 
-// Private reports whether the guest's own values on the host take WS_PRIVATE_NETWORK.
-func (g Guest) Private() bool { return g.own != nil && g.own.Ikeward.Private }
+// ViaHost reports whether the guest's own values on the host take WS_IKEWARD_VIA_HOST.
+func (g Guest) ViaHost() bool { return g.own != nil && g.own.Ikeward.ViaHost }
 
-// PrivateGuest returns the guest that takes WS_PRIVATE_NETWORK, and whether one does. The host's
+// ViaHostGuest returns the guest that takes WS_IKEWARD_VIA_HOST, and whether one does. The host's
 // load refuses a second.
-func (i Incus) PrivateGuest() (Guest, bool) {
-	at := slices.IndexFunc(i.Guests, Guest.Private)
+func (i Incus) ViaHostGuest() (Guest, bool) {
+	at := slices.IndexFunc(i.Guests, Guest.ViaHost)
 	if at < 0 {
 		return Guest{}, false
 	}
@@ -84,7 +84,7 @@ func (h Host) privateCheck() error {
 		if err := g.privateCheck(); err != nil {
 			return err
 		}
-		if g.Private() {
+		if g.ViaHost() {
 			private = append(private, g.Name)
 		}
 	}
@@ -94,7 +94,7 @@ func (h Host) privateCheck() error {
 	case 1:
 		return h.privateHostCheck(private[0])
 	}
-	return fmt.Errorf("WS_PRIVATE_NETWORK is on in %s: one guest of a host reaches the VPN", strings.Join(private, " and "))
+	return fmt.Errorf("WS_IKEWARD_VIA_HOST is on in %s: one guest of a host reaches the VPN", strings.Join(private, " and "))
 }
 
 // privateCheck refuses the keys that the guest's own file holds and the host writes.
@@ -113,9 +113,9 @@ func (h Host) privateHostCheck(name string) error {
 	floors := h.Ikeward.FloorPrefixes()
 	switch {
 	case h.Ikeward.Profile == "":
-		return fmt.Errorf("%s takes WS_PRIVATE_NETWORK, and the host has no WS_IKEWARD_PROFILE: it runs no VPN to reach", name)
+		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, and the host has no WS_IKEWARD_PROFILE: it runs no VPN to reach", name)
 	case len(floors) == 0:
-		return fmt.Errorf("%s takes WS_PRIVATE_NETWORK, and WS_IKEWARD_FLOORS is empty: the floors are the ranges it reaches", name)
+		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, and WS_IKEWARD_FLOORS is empty: the floors are the ranges it reaches", name)
 	}
 	own := []struct {
 		what string
@@ -141,7 +141,7 @@ func (h Host) privateHostCheck(name string) error {
 }
 
 // privateKeys are the host's resolver and domains, as the keys that the guest of
-// WS_PRIVATE_NETWORK reads from its copy of its own file.
+// WS_IKEWARD_VIA_HOST reads from its copy of its own file.
 func (h Host) privateKeys() ([]byte, error) {
 	return yaml.Marshal(struct {
 		DNS     string   `yaml:"WS_IKEWARD_DNS"`
@@ -150,7 +150,7 @@ func (h Host) privateKeys() ([]byte, error) {
 }
 
 // PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. The
-// guest of WS_PRIVATE_NETWORK takes the VPN's resolver and domains, and another guest none.
+// guest of WS_IKEWARD_VIA_HOST takes the VPN's resolver and domains, and another guest none.
 // privateCheck refuses both keys in the own file, so neither stands twice.
 func (g Guest) PushedKeys() string { return g.pushed }
 

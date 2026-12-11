@@ -124,8 +124,8 @@ addresses are its address on the bridge and its `10.99.H.G` in the host's slot
 
 The table `ws_guest_out`, in the `ip` family at the same priority, ends with a rule that drops every
 forward out `ikeward0`, the host's VPN ([ikeward](../ikeward/README.md)). Only the guest of
-`WS_PRIVATE_NETWORK` passes ([The VPN's guest](private.md)). The rule covers a guest's forward and a
-Docker container's. It names no source, so it holds with no VPN too. Ahead of it, any other packet
+`WS_IKEWARD_VIA_HOST` passes ([The VPN's guest](private.md)). The rule covers a guest's forward and
+a Docker container's. It names no source, so it holds with no VPN too. Ahead of it, any other packet
 from the bridge to a floor drops. A new connection from Docker's bridges into `incusbr0` drops first
 ([why](tailnet.md#what-reaches-it)). The table sits at priority -300, as no route rule of ufw's
 would hold: Docker accepts its bridges' forwards before ufw. The host's own packets take the output
@@ -225,7 +225,7 @@ holds with no profile `ws` fails the run: ws never turns another instance into a
 | --- | --- |
 | `profiles` | `ws` alone. |
 | `config` | `limits.cpu` and `limits.memory`, from the list, and `user.ws.uid`, [the guest's id](handles.md#a-guests-id). |
-| `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the host's slot's `10.99.H.G/32`. The guest of `WS_PRIVATE_NETWORK` takes `ws-egress-vpn` in place of `ws-egress`. |
+| `devices.eth0` | The profile's NIC, whole, with `host_name` `ws-NAME`, `ipv4.address` from the list, and `ipv4.routes`, the host's slot's `10.99.H.G/32`. The guest of `WS_IKEWARD_VIA_HOST` takes `ws-egress-vpn` in place of `ws-egress`. |
 | `devices.root` | The profile's disk, whole, with `size`, the quota, from the list. |
 | `devices.docker`, `devices.claude` | [The Docker volume](storage.md#the-docker-volume) at `/var/lib/docker` and [the claude volume](storage.md#the-claude-volume) at `/var/lib/ws/claude`, each with no `dependent` key. |
 | `devices.otlp` | [The link to SigNoz](handles.md#the-link-to-signoz), whose proxy runs as the guest's id. |

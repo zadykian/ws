@@ -213,7 +213,7 @@ remote keeps its URL, and `git remote -v` shows it as set.
 straight to GitHub with no token, and a clone of a private repository or a push fails.
 
 git's tokens for servers besides GitHub are the host's secret input `WS_GIT_TOKENS`, which the
-git proxy of the guest of `WS_PRIVATE_NETWORK` alone adds
+git proxy of the guest of `WS_IKEWARD_VIA_HOST` alone adds
 ([Git's other servers](../gitproxy/README.md#gits-other-servers)). The host pushes that guest
 `/etc/ws/git-proxy/git-servers.toml`, which names each server's URL and key, never a token.
 `state/git-tokens` writes `/etc/ws/tokens.gitconfig`, root's and 644, which `/etc/ws/gitconfig`
@@ -244,7 +244,7 @@ and is empty by default. Each entry takes:
 Each repository is cloned as root, after the routes are written, where its `dest` is missing.
 A run never pulls, resets or removes a clone, and leaves alone a `dest` that exists, clone or not.
 A private server behind the host's VPN, of the `ikeward` role, is in the reach of the guest of
-`WS_PRIVATE_NETWORK` alone ([The guests](../ikeward/README.md#the-guests)). Its git reaches a
+`WS_IKEWARD_VIA_HOST` alone ([The guests](../ikeward/README.md#the-guests)). Its git reaches a
 server of `WS_GIT_TOKENS` through its host's git proxy, which adds the token
 ([Git credentials](#git-credentials)). A clone that fails, as from such a server in another
 guest, fails its unit, and the next run tries again.

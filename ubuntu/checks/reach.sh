@@ -5,13 +5,13 @@
 #   reach.sh CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]
 #
 # CHECK is a check's number on the page. 16 is the VPN's guest, the one whose values hold
-# WS_PRIVATE_NETWORK: its ACL and resolver, and a VPN's ADDRESS:PORT and NAME that it alone reaches.
-# 18 is gh and git through the git proxy, with the owner's token, and its journal. 20 is a fork of
-# the VPN's guest, which reaches the VPN, and a fork of another guest, which does not. It acts on each
-# guest of the host's list, or on those that guest=NAME names. GIT_REPO is a repository on a server
-# of git's that the VPN's guest lists. It prints a line a check, ok or FAIL, and exits 1 where any
-# fails. It reads GitHub and changes nothing but a temp dir in each guest, which it removes. Check 20
-# makes two forks and removes them.
+# WS_IKEWARD_VIA_HOST: its ACL and resolver, and a VPN's ADDRESS:PORT and NAME that it alone
+# reaches. 18 is gh and git through the git proxy, with the owner's token, and its journal. 20 is a
+# fork of the VPN's guest, which reaches the VPN, and a fork of another guest, which does not. It
+# acts on each guest of the host's list, or on those that guest=NAME names. GIT_REPO is a repository
+# on a server of git's that the VPN's guest lists. It prints a line a check, ok or FAIL, and exits 1
+# where any fails. It reads GitHub and changes nothing but a temp dir in each guest, which it
+# removes. Check 20 makes two forks and removes them.
 set -uo pipefail
 
 fails=0
@@ -39,10 +39,10 @@ in_vpn4() {
     }
 }
 
-# private_guest prints the guest whose own values hold WS_PRIVATE_NETWORK: true, from DIR, as YAML
+# private_guest prints the guest whose own values hold WS_IKEWARD_VIA_HOST: true, from DIR, as YAML
 # reads a bool: True too, and a comment after it.
 private_guest() {
-    grep -liE '^WS_PRIVATE_NETWORK: *true *(#.*)?$' "${1:-/etc/ws/guests}"/*/values.yml 2>/dev/null |
+    grep -liE '^WS_IKEWARD_VIA_HOST: *true *(#.*)?$' "${1:-/etc/ws/guests}"/*/values.yml 2>/dev/null |
         awk -F/ '{ print $(NF - 1) }'
 }
 
@@ -81,7 +81,7 @@ check16() {
     local g p o
     p=$(private_guest)
     [ "$(printf '%s' "$p" | grep -c .)" = 1 ] || {
-        fail "16 one guest holds WS_PRIVATE_NETWORK" "found: $(printf '%s' "$p" | tr '\n' ' ')"
+        fail "16 one guest holds WS_IKEWARD_VIA_HOST" "found: $(printf '%s' "$p" | tr '\n' ' ')"
         return
     }
     check "16 the host's VPN is up" /usr/local/sbin/ikeward status
@@ -174,7 +174,7 @@ check20() {
     }
     p=$(private_guest)
     [ "$(printf '%s' "$p" | grep -c .)" = 1 ] || {
-        fail "20 one guest holds WS_PRIVATE_NETWORK" "found: $(printf '%s' "$p" | tr '\n' ' ')"
+        fail "20 one guest holds WS_IKEWARD_VIA_HOST" "found: $(printf '%s' "$p" | tr '\n' ' ')"
         return
     }
     o=$(guests | grep -vx "$p" | head -n 1)
@@ -234,7 +234,7 @@ check18() {
     local g since log p
     log=$(mktemp)
     p=$(private_guest)
-    [ -z "$git_repo" ] || [ -n "$p" ] || fail "18 a guest holds WS_PRIVATE_NETWORK, for GIT_REPO" "none does"
+    [ -z "$git_repo" ] || [ -n "$p" ] || fail "18 a guest holds WS_IKEWARD_VIA_HOST, for GIT_REPO" "none does"
     for g in $(guests); do
         since=$(date +%s)
         printf 'info %s runs %s\n' "$g" "$(in_guest "$g" gh --version | head -n 1)"

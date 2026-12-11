@@ -51,12 +51,12 @@ func TestTheVPNsACLLeavesOutAWholeRangeAndKeepsTheHostsAddress(t *testing.T) {
 	}
 }
 
-// The guest of WS_PRIVATE_NETWORK takes ws-egress-vpn on its NIC, any other ws-egress, and each
+// The guest of WS_IKEWARD_VIA_HOST takes ws-egress-vpn on its NIC, any other ws-egress, and each
 // both defaults at drop.
 func TestTheNICOfTheVPNsGuestTakesItsACL(t *testing.T) {
 	for text, want := range map[string]string{
-		"---\n":                      "ws-egress,ws-ingress",
-		"WS_PRIVATE_NETWORK: true\n": "ws-egress-vpn,ws-ingress",
+		"---\n":                       "ws-egress,ws-ingress",
+		"WS_IKEWARD_VIA_HOST: true\n": "ws-egress-vpn,ws-ingress",
 	} {
 		nic := nicDevice(nicKeys(resolvedWith(t, lab, text).WithHostSlot(1)))
 		if nic["security.acls"] != want || nic["security.acls.default.egress.action"] != "drop" ||

@@ -10,7 +10,7 @@ it made, whose labels start with `ws-check-`.
 ## What they need
 
 - The host and two guests, set up as the page says, with `ws-forks.service` active. One guest holds
-  `WS_PRIVATE_NETWORK`, the VPN's. One holds the GPU, as check 2 needs.
+  `WS_IKEWARD_VIA_HOST`, the VPN's. One holds the GPU, as check 2 needs.
 - No fork on the host as check 19 starts, as its bounds count every guest's forks. It removes
   those that a run of its own left.
 - Rex's app on the Mac, signed in to a guest, for the keys that stay by hand.

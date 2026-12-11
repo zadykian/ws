@@ -215,7 +215,7 @@ with its own host key and name.**
 - Where: the host, `host.sh 5`, then `reach.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT
   is a TCP service of the VPN's networks, and NAME a name in one of its domains. Again after each
   of `systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
-- It checks: one guest holds `WS_PRIVATE_NETWORK`, and the host's VPN is up. That guest's NIC
+- It checks: one guest holds `WS_IKEWARD_VIA_HOST`, and the host's VPN is up. That guest's NIC
   holds `ws-egress-vpn`, and each other's `ws-egress`. In that guest, resolved's drop-in and
   eth0's are there, a name outside the VPN resolves, and NAME resolves. The host routes its packet
   to ADDRESS out `ikeward0`, and it reaches ADDRESS:PORT. No other guest resolves NAME or reaches

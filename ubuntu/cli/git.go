@@ -135,7 +135,7 @@ func newGitPrePushCmd(p enginecli.Env) *cobra.Command {
 // newGitTokensCmd returns ws ubuntu guest git tokens.
 func newGitTokensCmd(p enginecli.Env) *cobra.Command {
 	return gitProcedure(p, "tokens", "lead git's other servers of "+values.GitServersFile+" to the host's git proxy",
-		"Each server of "+values.GitServersFile+", which the host pushes to the guest of WS_PRIVATE_NETWORK, gets "+
+		"Each server of "+values.GitServersFile+", which the host pushes to the guest of WS_IKEWARD_VIA_HOST, gets "+
 			"a url.insteadOf to the git proxy's route of its key in /etc/ws/tokens.gitconfig, which names no token "+
 			"(ubuntu/roles/git/README.md#git-credentials). Without the file, tokens.gitconfig goes. The git role's "+
 			"run state runs it, after the role's check.",

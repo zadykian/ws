@@ -248,7 +248,7 @@ must "a token from ci or the host reaches SigNoz masked" "$(dirname "$0")/redact
 must "the host's journal keeps the collector's tokens out" "$(dirname "$0")/journal-checks.sh" otelcol-contrib.service
 must "the guest holds its own values, as the host pushed them" \
     bash -c "incus exec ci -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/ci/values.yml"
-# ci takes no WS_PRIVATE_NETWORK, so its copy holds no resolver of the VPN, and it writes neither
+# ci takes no WS_IKEWARD_VIA_HOST, so its copy holds no resolver of the VPN, and it writes neither
 # the resolver's file nor eth0's route for every other name.
 must "the guest holds no resolver of the VPN" bash -c \
     "! incus exec ci -- sh -c 'test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || test -e /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf'"
