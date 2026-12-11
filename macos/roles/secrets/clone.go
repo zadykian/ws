@@ -45,8 +45,8 @@ func Open(ctx context.Context, m effect.Machine, r Repo) (*Clone, error) {
 	out, err := m.Run(ctx, GH, "api", "repos/"+r.Slug(), "--jq", ".private")
 	switch {
 	case err != nil && strings.Contains(err.Error(), "HTTP 404"):
-		return nil, fmt.Errorf("no repository %s that gh's login reads: create it once by gh repo create %s "+
-			"--private, with its README, license and check workflow", r.Slug(), r.Slug())
+		return nil, fmt.Errorf("no repository %s that gh's login reads: create it by gh repo create %s "+
+			"--private, with its check workflow", r.Slug(), r.Slug())
 	case err != nil:
 		return nil, fmt.Errorf("cannot read the repository %s by gh: %w", r.Slug(), err)
 	}
@@ -74,7 +74,7 @@ func Open(ctx context.Context, m effect.Machine, r Repo) (*Clone, error) {
 	if _, err := m.Stat(c.Dir + "/" + checkWorkflow); err != nil {
 		c.Close(ctx)
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil, fmt.Errorf("%s holds no %s on main: its checks values and gitleaks would never come",
+			return nil, fmt.Errorf("%s holds no %s on main: add it there",
 				r.Slug(), checkWorkflow)
 		}
 		return nil, fmt.Errorf("cannot stat %s's %s: %w", r.Slug(), checkWorkflow, err)
