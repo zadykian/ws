@@ -25,7 +25,7 @@ cannot pass for a value that was read, and `WS_FORKS_SEMAPHORES` with `ci1`, a s
 - The service restarts, `systemctl restart` waits for its ready signal, and `ci` lists again.
 
 The device `fork` is in `ci`'s first launch, so these cases do not prove that Incus adds it to a
-running guest at a host's setup. [The builders' checks](../../ubuntu/checks/builders.md) list that.
+running guest at a host's setup. [The real machine's checks](../../ubuntu/checks/README.md) list that.
 
 ## 20-create.sh
 
@@ -70,7 +70,7 @@ running guest at a host's setup. [The builders' checks](../../ubuntu/checks/buil
 
 A stop by the service, `fork stop` of #1943, is the Go tests'. The VPN's set waits for a runner
 with a VPN, and a start that Incus makes alone for a host's reboot.
-[The builders' checks](../../ubuntu/checks/builders.md) list both.
+[The real machine's checks](../../ubuntu/checks/README.md) list both.
 
 ## 50-mounts.sh
 
@@ -89,7 +89,7 @@ makes a fork of its own (#1941). A trap removes the forks.
   directories, and the plan of setup exits 0 after it.
 
 A start of a guest while the service is down, as at a host's reboot, waits for a reboot. [The
-builders' checks](../../ubuntu/checks/builders.md) list it.
+real machine's checks](../../ubuntu/checks/README.md) list it.
 
 ## 60-volume.sh
 

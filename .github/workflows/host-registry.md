@@ -24,7 +24,7 @@ a push by 120 and a mirror's start by 60.
 [guest-checks.sh](../guest-checks.sh) checks that `ci`'s Docker takes the containerd image store,
 and that it holds the `hosts.toml` of Docker Hub's mirror and ghcr.io's. No run has pulled the
 two images that the case names for ghcr.io and mcr, so their tags are
-[unproved](../../ubuntu/checks/builders.md) until the job runs. `ci` is made with the devices, so
+[unproved](../../ubuntu/checks/README.md) until the job runs. `ci` is made with the devices, so
 these cases do not prove that Incus adds them to a running guest.
 
 [registry-cache-checks.sh](../registry-cache-checks.sh) runs after them, for the build cache's
