@@ -154,6 +154,12 @@ mints the tokens of the reviewer App `ws-review`, from the secret input
 ([gitproxy](ubuntu/roles/gitproxy/README.md#the-reviewers-token)).
 _Avoid_: review VM
 
+**Round**:
+One review of a pull request by the reviewer [R], at the pull request's head, in its fork of the
+reviewer guest. A mark ends its review on GitHub, which holds the round's count and head
+([review](ubuntu/roles/review/README.md)).
+_Avoid_: pass, iteration
+
 **Pinned file**:
 A file of a release that ws fetches at the version a role pins, for the machine's architecture as
 dpkg names it. ws checks it against a SHA-256 that the role pins or the unit finds as it plans. A
