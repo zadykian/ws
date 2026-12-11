@@ -16,7 +16,8 @@ func lineSpec(extra string) string {
 	return "[file.l]\npath = \"/home/u/.bashrc\"\nowner = \"u\"\nline = \". /etc/x\"\n" + extra
 }
 
-// exited is the error of a command that a real machine ran, with its exit status and standard error.
+// exited is the error of a command that a real machine ran, with its exit status and standard
+// error.
 func exited(t *testing.T, cmd *exec.Cmd) error {
 	_, err := cmd.Output()
 	var exit *exec.ExitError

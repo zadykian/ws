@@ -17,9 +17,8 @@ import (
 // defaultMark starts a file that ws wrote, in a format whose comments start with #, the default.
 const defaultMark = "# " + file.Mark
 
-// checkGuards refuses group on a file that is not root's. An account's own file has the account's
-// group already, and the account may write it. It checks the fields of a file edited by hand too
-// (filebyhand.go).
+// checkGuards refuses group on a file that is not root's, as an account's own file has its group
+// already. It refuses the fields of a file edited by hand that no plan could take too.
 func (f filePart) checkGuards() error {
 	if err := f.checkByHand(); err != nil {
 		return err
@@ -46,10 +45,9 @@ func (f filePart) readableOn(sys System) error {
 	return nil
 }
 
-// requireMark plans file where the file is not there or starts with mark, ws's own. A file there
-// that lacks the mark is a file by hand, which a write or a removal would lose. So the plan fails,
-// a dry run's too, and the error names the path alone, as the file may hold a secret. With keep,
-// the file is left, and the plan warns and changes nothing.
+// requireMark plans file where the file is not there or starts with mark. It fails the plan where
+// the file lacks the mark, as a write or a removal would lose a file by hand. The error names the
+// path alone, as the file may hold a secret. With keep, it warns and plans nothing.
 type requireMark struct {
 	m    effect.Machine
 	out  effect.Out

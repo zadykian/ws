@@ -13,8 +13,8 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// checkLine refuses a line's fields that no plan could take. The file holds the owner's own text
-// too. ws adds its line and leaves the rest, so a field that writes a whole file has no place here.
+// checkLine refuses a line's fields that no plan could take. The file holds its owner's text too,
+// so a field that writes a whole file has no place here.
 func (f filePart) checkLine() error {
 	switch {
 	case f.Line == "":
@@ -27,11 +27,9 @@ func (f filePart) checkLine() error {
 	return nil
 }
 
-// lines is the file with the line at its top, or at its end with line_at. A missing file is made
-// with the line alone, at mode. The old file is kept as PATH.TIME~ before the line goes in. The
-// owner may make a link, so a link at the file or on the way is refused. On the Mac, where ws reads
-// as the user, a link at the file whose target holds the line is in sync, as a dotfiles manager
-// links one.
+// lines is the line in its owner's file. The owner may make a link, so a link at the file or on the
+// way is refused. On the Mac, where ws reads as the user, a link at the file whose target holds the
+// line is in sync, as a dotfiles manager links one.
 func (f filePart) lines(e Env, owner account.Account, rel string) file.HomeLines {
 	text := f.Line
 	if !strings.HasSuffix(text, "\n") {
@@ -58,11 +56,9 @@ func shown(text string) string {
 	return strings.Join(parts, " ")
 }
 
-// holds says whether a file's text holds the line. Without has, a line of the file holds it where
-// it equals the line, spaces aside. With has, the command reads the text on its standard input.
-// Exit 0 holds and 1 lacks. Any other fails the plan with the first line of its standard error, so
-// that a command can refuse a file whose line sits out of place. A has of ws's own gets the
-// hidden names (handTo).
+// holds says whether a file's text holds the line. A has that exits other than 0 and 1 fails the
+// plan with the first line of its standard error. So a command can refuse a file whose line sits
+// out of place. A has of ws's own gets the hidden names (handTo).
 func (f filePart) holds(e Env) func(context.Context, effect.Machine, string, []byte) (bool, error) {
 	if len(f.Has) == 0 {
 		want := strings.TrimSpace(f.Line)

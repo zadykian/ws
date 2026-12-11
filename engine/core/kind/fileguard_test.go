@@ -98,8 +98,8 @@ func TestBackupRefusesSecretAbsentOrLine(t *testing.T) {
 	}
 }
 
-// An account's file where the account is root's names root, and below root's home it refuses a link on
-// the way as another account's does. A file of root's that names root lies anywhere.
+// An account's file where the account is root's names root, and below root's home it refuses a link
+// on the way as another account's does. A file of root's that names root lies anywhere.
 func TestFileNamingRootRefusesALinkInRootsHome(t *testing.T) {
 	e, m, _, _ := testEnv()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
