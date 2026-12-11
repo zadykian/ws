@@ -166,7 +166,7 @@ with its own host key and name.**
   by its socket. It runs as a user of its own in the group `tss`, and sees its own directory of keys
   alone.
 - Passes: every line is `ok`, each time. By hand: `ws ubuntu host setup` prints no line of
-  `guard/tpm-lockout`. A new guest's setup makes its key by `ssh-tpm-keygen` under
+  `guard/sshagent-lockout`. A new guest's setup makes its key by `ssh-tpm-keygen` under
   `SSH_ASKPASS_REQUIRE=force`, and asks nobody. `host.sh 10` after a second run.
 
 **13. A cloud VM is a host with its TPM off.**

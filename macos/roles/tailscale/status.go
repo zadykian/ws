@@ -23,7 +23,7 @@ const (
 	Direct
 )
 
-// String names the link as ws macos servers prints it.
+// String names the link as ws macos servers list prints it.
 func (l Link) String() string {
 	return [...]string{"offline", "relayed", "direct"}[l]
 }
@@ -38,9 +38,10 @@ type Node struct {
 // is missing, logged out or off. ws then reaches a host by its fallback alone.
 type Status struct{ peers []tailnet.Peer }
 
-// Read runs status --json as the user. Any failure leaves the Status empty and stops nothing,
-// as a Mac with no login must still set up, and CI holds no tailnet. A VM's app has no extension
-// allowed, and its command line would hold each run for its whole deadline, so Read runs none there.
+// Read runs status --json as the user. Any failure leaves the Status empty and stops nothing, as a
+// Mac with no login must still set up, and CI holds no tailnet. A VM's app has no extension
+// allowed, and its command line would hold each run for its whole deadline, so Read runs none
+// there.
 func Read(ctx context.Context, m effect.Machine) Status {
 	if vm.Present(ctx, m) {
 		return Status{}
@@ -95,7 +96,6 @@ func (s Status) Host(name string) (Node, bool) {
 	return best.Node, true
 }
 
-// firstIPv4 returns the first of ips that is an IPv4 address.
 func firstIPv4(ips []string) (netip.Addr, bool) {
 	for _, s := range ips {
 		if a, err := netip.ParseAddr(s); err == nil && a.Is4() {

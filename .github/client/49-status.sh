@@ -1,7 +1,6 @@
 #!/bin/bash
-# setup's plan asks mise's status for what mise's plan leaves out, such as a preference. One of
-# desktop's, written another value, must make ws macos setup --plan exit 2 and name it as differs.
-# Back at the role's value, by its type, it must exit 0. It goes back even on a failure.
+# setup's plan asks mise's status for what mise's plan leaves out, such as a preference. One written
+# another value must make the plan exit 2.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

@@ -25,12 +25,12 @@ func TestCheckNamesEachBadKeyWithItsFileOnce(t *testing.T) {
 	m := machineWith("ws", "lab")
 	lab, ws := ServerPath(dirPath, "lab"), ServerPath(dirPath, "ws")
 	m.Files[ws] = []byte(Text("WS_SLOT", "999"))
-	m.Files[lab] = []byte(Text("WS_REMOTE_PORT", "0"))
+	m.Files[lab] = []byte(Text("WS_REMOTE_SSH_PORT", "0"))
 	err := Check(m, dirPath)
 	if err == nil {
 		t.Fatal("Check passed files that hold bad keys")
 	}
-	for _, want := range []string{ws + ", line 1: WS_SLOT=999", lab + ", line 1: WS_REMOTE_PORT=0"} {
+	for _, want := range []string{ws + ", line 1: WS_SLOT=999", lab + ", line 1: WS_REMOTE_SSH_PORT=0"} {
 		if got := strings.Count(err.Error(), want); got != 1 {
 			t.Errorf("Check = %q holds %q %d times, want once", err, want, got)
 		}
@@ -39,9 +39,9 @@ func TestCheckNamesEachBadKeyWithItsFileOnce(t *testing.T) {
 
 func TestCheckNamesAServerFileThatLacksItsPair(t *testing.T) {
 	m := machineWith("ws")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_REMOTE_PORT", "22"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_REMOTE_SSH_PORT", "22"))
 	err := Check(m, dirPath)
-	if want := "WS_REMOTE_PORT needs WS_REMOTE"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "WS_REMOTE_SSH_PORT needs WS_REMOTE"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("Check = %v, want %q", err, want)
 	}
 }

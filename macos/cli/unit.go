@@ -12,13 +12,11 @@ import (
 	"github.com/zadykian/ws/macos/facts"
 )
 
-// unitsDir is the root of the Mac's specs, a units.toml.tmpl in each role's directory. It sits in the
-// checkout at /opt/ws, where mise -C /opt/ws/macos bootstrap runs.
+// unitsDir is the root of the Mac's specs, in the checkout that mise's bootstrap runs in.
 const unitsDir = "/opt/ws/macos/roles"
 
-// UnitCmd returns ws unit with the Mac's side: its specs and its facts. It runs as the user, as
-// mise does on the Mac, and a change to root's paths goes through sudo. p's machine reads root's
-// paths as the user, so that a read asks no password.
+// UnitCmd returns ws unit with the Mac's specs and facts. It runs as the user, as mise does on the
+// Mac: a change to root's paths goes through sudo, and a read of them asks no password.
 func UnitCmd(p enginecli.Env) *cobra.Command { return enginecli.Unit(p, unitSide(p)) }
 
 // unitSide returns the Mac's side of ws unit, with its facts read from p's environment.

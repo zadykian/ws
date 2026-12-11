@@ -1,6 +1,5 @@
 # shellcheck shell=bash
-# What the fork cases share, which each NN-*.sh sources and never runs: the must of
-# case-checks.sh and the bound, 60 seconds, on each call.
+# What the fork cases share, which each case sources.
 
 # shellcheck disable=SC2154 # the functions at the end read label, fork and tmp, which a case sets
 
@@ -55,11 +54,10 @@ purge() {
 }
 # rex_ci runs rex in ci as root with no session's env: Rex finds root's socket by the uid.
 rex_ci() { call incus exec ci -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin rex "$@"; }
-# stand_in [-r PROJECT] [-w] puts a claude of no login in ci, which a fork clones. It prints a line and
-# appends it to /root/stand-in.log. The line holds host, directory, REX_AUTOSTART, arguments and id.
-# With -r it opens the transcript PROJECT/ID.jsonl under ci's projects, and runs the SessionStart
-# hook's command as claude does. With -w it waits up to 10 minutes for /root/stand-in.stop, and
-# without, it exits with the hook's code, which case 92's steps read.
+# stand_in [-r PROJECT] [-w] puts a claude of no login in ci, which a fork clones. It prints a line
+# and appends it to its log. With -r it opens the transcript PROJECT/ID.jsonl under ci's projects,
+# and runs the SessionStart hook's command as claude does. With -w it waits for
+# /root/stand-in.stop, and without, it exits with the hook's code.
 stand_in() {
     local project='' hold=''
     while [ $# -gt 0 ]; do

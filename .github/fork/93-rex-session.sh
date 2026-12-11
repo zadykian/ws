@@ -1,7 +1,5 @@
 #!/bin/bash
-# The fork case of ws's Rex action. rex do starts a session whose pane types the command that runs
-# claude in a fork, over a stand-in claude. The fork goes as the stand-in ends. A trap kills the
-# sessions and drops the fork and the stand-in.
+# The fork case of ws's Rex action, over a stand-in claude. The fork goes as the stand-in ends.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -22,8 +20,7 @@ gone() {
 }
 trap gone EXIT
 
-# waits polls every 2 seconds. The fork's start and its log each wait as long as boot does, 900
-# seconds, and each other step 240.
+# waits polls every 2 seconds. The fork's start and its log each wait as long as boot does.
 WAITS_STEP=2
 # in_tmp holds where the pane's shell has started in /tmp, as Rex's process method reads it.
 in_tmp() { rex_ci block call -b "$block" process | grep -E '"cwd": ?"/tmp"' >/dev/null; }

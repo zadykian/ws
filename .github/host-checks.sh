@@ -1,12 +1,7 @@
 #!/bin/bash
-# The host job's cases on the host, as root on a runner that booted (.github/workflows/host.md).
-# They check the host's setup and its guest ci's on a booted machine. It runs twice, and the second
-# changes nothing. Fans stay off where the board is not theirs. ufw holds SSH, Tailscale's port and
-# Docker's rules for its resolver and the collector, sshd takes keys alone, and a container resolves
-# a name and sends OTLP. Incus holds its objects, on a pool on a loop device, and ci runs, set up by
-# the tree's build. Run as `host-checks.sh`, with .tools/install-build's ws in /usr/local/bin and
-# the tree in /opt/ws. A must case fails the job, and a try case, which waits on a service outside
-# the runner, warns alone (case-checks.sh). guest-checks.sh then runs in ci.
+# The host job's cases on the host (.github/workflows/host.md), as root, with .tools/install-build's
+# ws in /usr/local/bin and the tree in /opt/ws. A must case fails the job, and a try case, which
+# waits on a service outside the runner, warns alone (case-checks.sh).
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -49,8 +44,8 @@ loop=$(losetup --find --show "$pool_file")
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
-# One guest, ci, which the first run makes and sets up by the pushed ws and tree. It runs the
-# guest's roles, Docker's and devtools' among them, so it takes most of the runner.
+# One guest, ci. It runs the guest's roles, Docker's and devtools' among them, so it takes most of
+# the runner.
 install -d -m 700 /etc/ws/guests/ci
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
     'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' 'WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}' \
@@ -132,7 +127,7 @@ must "no fans config" test ! -e /etc/ws/fans.json
 must "no fans driver" bash -c "! (dkms status 2>/dev/null | grep -q nct6687)"
 # Nor has it a TPM, so the TPM's lockout guard is off, and the first run said so.
 must "the runner has no TPM, so the lockout guard is off" bash -c \
-    "test ! -e /dev/tpmrm0 && grep -qF 'guard/tpm-lockout: off on this machine' '$log'"
+    "test ! -e /dev/tpmrm0 && grep -qF 'guard/sshagent-lockout: off on this machine' '$log'"
 
 must "apt reboots the host after an upgrade that asks for it" \
     bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
@@ -196,7 +191,7 @@ must "ufw lets the guests' DHCP in on the bridge" \
     bash -c "ufw show added | grep -qE 'allow in on incusbr0 .*port 67'"
 must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
 
-# The guest ci, which the runs made and set up by the build and the tree that they pushed.
+# The guest ci.
 must "the guest is launched and runs" bash -c "incus list ci --format csv -c s | grep -qx RUNNING"
 must "a crash in the guest leaves no core" incus exec ci -- bash -c "$(declare -f no_core); no_core"
 must "the guest's root volume holds its quota as refquota and refreservation" \

@@ -202,7 +202,7 @@ const guestValuesPath = "/etc/ws/values.yml"
 // holds. sshAgentKeysUnit makes the .pub on the host, before any guest's launch.
 const (
 	signPub          = "/root/.ssh/ws-sign.pub"
-	sshAgentKeysUnit = "state/ssh-agent-keys"
+	sshAgentKeysUnit = "state/sshagent-keys"
 	registryUnit     = "state/registry-instances"
 )
 

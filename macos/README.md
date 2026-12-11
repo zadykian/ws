@@ -9,7 +9,7 @@ cloud VM's `WS_REMOTE`. The sessions of `ssh ws` and
 Zed stay open as the Mac moves between the cable, the LAN and elsewhere, with a pause of a few seconds
 ([Zed](../ubuntu/roles/zed/README.md#when-the-connection-drops)). To reach ws by hand, give ssh
 a direct way: `ssh -o HostName=ADDRESS -o Port=PORT ws`, as sshd takes a login on every interface.
-A cloud VM's `WS_REMOTE_PORT` and the router's forward stay for that and for setup.
+A cloud VM's `WS_REMOTE_SSH_PORT` and the router's forward stay for that and for setup.
 
 The Mac's side is mise's config and ws's units, as the server's is, which `go test` checks on each
 pull request. It runs as the user, with sudo where it needs root. mise clones oh-my-zsh and its
@@ -73,25 +73,26 @@ steps are those of the server's setup, which `internal/setup` holds, with the Ma
 
 `ws macos setup --plan` shows what setup and the units would change. It plans mise's bootstrap in
 both envs, then runs `mise -E ws,apps bootstrap status --missing --json`, which covers the
-preferences, the Dock, the login items and the dotfiles that the plan leaves out. Its exit 1 is a difference,
-which has a report in JSON, or an error, which has none, so setup tells them apart and exits 2 for
-the difference. `ws macos servers` shows each server's link on the tailnet. A cable's service that
-is disabled, which no run turns on, draws a warning from `ws macos cable` and its `--check` alone: a
-bootstrap shows no check's output. No unit reads a private key: the key's unit looks for the file alone.
+preferences, the Dock, the login items and the dotfiles that the plan leaves out. Its exit 1 is a
+difference, which has a report in JSON, or an error, which has none, so setup tells them apart and
+exits 2 for the difference. `ws macos servers list` shows each server's link on the tailnet. A
+cable's service that is disabled, which no run turns on, draws a warning from `ws macos cable` and
+its `--check` alone: a bootstrap shows no check's output. No unit reads a private key: the key's
+unit looks for the file alone.
 
 ## The servers' values
 
 The repository names no server, so the values go in a YAML file of `KEY: value` lines for each
 server, which the script reads without running it. `/etc/ws/servers/ws/values.yml` holds every key
-of ws, root's, written through sudo. A `WS_VALUES` directory outside `/etc/ws` is the
+of ws, root's, written through sudo. A `WS_SERVERS` directory outside `/etc/ws` is the
 user's. [The server's file](values/README.md#the-servers-file) shows one.
 `--server NAME` picks the server that a `ws macos` command acts on, and may be left out
-where there is one ([The server's name](values/README.md#the-servers-name)). `remove`,
+where there is one ([The server's name](values/README.md#the-servers-name)). `servers remove`,
 `secrets add` and `secrets init` refuse it: remove and add take the server's name as their
 argument, and the secrets repository serves every server.
 
-`WS_SLOT` is the host's slot. `WS_REMOTE` and `WS_REMOTE_PORT` are a cloud VM's name and SSH port,
-which a LAN host leaves out.
+`WS_SLOT` is the host's slot. `WS_REMOTE` and `WS_REMOTE_SSH_PORT` are a cloud VM's name and SSH
+port, which a LAN host leaves out.
 `WS_CABLE_SERVICE` names the network service of the display's adapter, and `WS_CABLE_INTERFACE`
 ws's interface of the cable: [The cable](#the-cable). ssh offers ws seward's `~/.ssh/ws-auth.pub`,
 and git signs with its `~/.ssh/ws-sign.pub`: [ssh's hosts](#sshs-hosts),

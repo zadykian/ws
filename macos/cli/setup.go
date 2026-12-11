@@ -34,11 +34,9 @@ const (
 	appsEnvs = "ws,apps"
 )
 
-// macosRoles is where mise's bootstrap runs: the Mac's roles, in the tree.
 var macosRoles = path.Join(setup.TreeDir, "macos")
 
-// macDirs are the directories that setup writes below, which a Mac may lack. Setup makes each
-// one that lacks, root's, at 755, in order.
+// macDirs are the directories that setup writes below, which a Mac may lack.
 var macDirs = []string{"/usr/local", "/usr/local/bin", "/usr/local/share", "/opt"}
 
 // aboveTree lists the directories above the tree and mise's system plugin, which mise ignores the
@@ -59,7 +57,6 @@ type setupConfig struct {
 	Enter func() error
 }
 
-// liveSetup is the config of a run on the Mac.
 func liveSetup() setupConfig {
 	return setupConfig{Mise: setup.PinnedMise, Repo: setup.Repo, Poll: 3 * time.Second, Enter: func() error {
 		syscall.Umask(0o022)
@@ -67,10 +64,6 @@ func liveSetup() setupConfig {
 	}}
 }
 
-// newSetupCmd returns ws macos setup, which sets the Mac up as its user, and asks sudo for the
-// writes that root's paths need. It installs the command line tools and mise at the release that ws
-// pins. It checks the tree of this ws's release out behind the guard, links the plugin and runs
-// mise's bootstrap.
 func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "setup",
@@ -120,7 +113,7 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 		if err := setup.CheckInstalled(c.Context(), p.Machine, p.Version); err != nil {
 			return err
 		}
-		if err := values.Check(p.Machine, values.Dir(p.Getenv, p.Pwd)); err != nil {
+		if err := values.Check(p.Machine, values.ServersDir(p.Getenv, p.Pwd)); err != nil {
 			return err
 		}
 		term := effect.NewTerminal(c.ErrOrStderr())

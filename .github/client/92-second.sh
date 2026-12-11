@@ -1,7 +1,5 @@
 #!/bin/bash
-# A second server, lab, at slot 1. mise bootstrap must give ssh a host of its own for lab, and ws's
-# stays. ws macos servers must list both.
-# A second bootstrap must call sudo not once, and setup's plan with both servers must exit 0.
+# A second server, lab, beside ws.
 
 set -eo pipefail
 # shellcheck source=.github/client-conf.sh
@@ -31,11 +29,11 @@ fallback_of() { ssh -T -G "$1" | awk '$1 == "hostname" { print $2 }'; }
     exit 1
 }
 
-# listed NAME prints the row of the server NAME in ws macos servers, its blanks as one.
-listed() { ws macos servers | awk -v n="$1" '$1 == n { $1 = $1; print }'; }
+# listed NAME prints the row of the server NAME in ws macos servers list, its blanks as one.
+listed() { ws macos servers list | awk -v n="$1" '$1 == n { $1 = $1; print }'; }
 [ "$(listed ws)" = 'ws lan 0 offline' ] && [ "$(listed lab)" = 'lab lan 1 offline' ] || {
     echo "::error::ws macos servers lists '$(listed ws)' and '$(listed lab)'; it gives:"
-    ws macos servers
+    ws macos servers list
     exit 1
 }
 

@@ -5,10 +5,8 @@ import (
 	"math/big"
 )
 
-// alphabet is the letters and digits of the password.
 const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
-// passwordLength is the count of random letters and digits.
 const passwordLength = 32
 
 // passwordSuffix makes sure the password has the symbol, upper-case letter and digit that SigNoz

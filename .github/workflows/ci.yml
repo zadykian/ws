@@ -1,8 +1,7 @@
 name: ci
 
-# Every pull request, whatever its base, since pull requests are stacked, each on the one below it.
-# On main, each pull request's merge. release.yml calls it on a tag, where the event is the push
-# and stack is null. So host and client run in the call as they run on a push.
+# Every pull request, whatever its base, as pull requests are stacked. On release.yml's call the
+# event is the tag's push and stack is null, so host and client run as they run on a push.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -10,11 +9,10 @@ on:
     branches: [main]
   workflow_call:
 
-# A newer push to a pull request cancels its runs still in progress, as their head is gone. A push
-# to main and a release's call each take a group of their own run, so nothing cancels them. The run
-# of ready_for_review skips lint, which the ruleset requires, so it takes a group apart, as it must
-# not cancel the lint of the run before it. The name is written out, as in release.yml's call
-# github.workflow names the caller.
+# A newer push to a pull request cancels its runs in progress, as their head is gone. A push to
+# main and a release's call never cancel. The run of ready_for_review skips lint, which the
+# ruleset requires, so it takes a group apart: it must not cancel the lint of the run before it.
+# The name is written out, as in release.yml's call github.workflow names the caller.
 concurrency:
   group: >-
     ci-${{ github.event.pull_request.number || github.run_id
@@ -24,9 +22,6 @@ concurrency:
 permissions: {}
 
 jobs:
-  # make lint, the one gate, with the tools it pins. They are .tools/run's binaries, and the Python
-  # tools of .github/lint-requirements.txt on the runner's Python, of 3.12 to 3.14 as make asks.
-  # Any finding fails it, warnings included.
   lint:
     if: github.event.action != 'ready_for_review'
     runs-on: ubuntu-latest
@@ -34,14 +29,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Each checkout names the branch of its git init, as a machine's git config does, so git
-      # prints no hint. The step alone sets it, as a job's env would reach the runs it checks.
+      # The step names the branch of git's init, so that git prints no hint. A job's env would
+      # reach the runs it checks.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
-          # A pull request's own head, rather than GitHub's test merge of it. Its commits land as
-          # they are, and as the ruleset requires branches up to date, the merge's tree is the
-          # head's. The whole history, every branch's included, as gitleaks scans every commit.
+          # The pull request's own head, not GitHub's test merge: the ruleset requires branches up
+          # to date, so the merge's tree is the head's. gitleaks scans every commit of every branch.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
@@ -51,25 +45,16 @@ jobs:
           # zizmor's online audits, which look the actions up on GitHub, need a token.
           GH_TOKEN: ${{ github.token }}
 
-  # ws ubuntu host setup, as on a new machine, on a runner that booted, as a host that root alone
-  # logs in to. Its first run makes the guest ci and sets it up by the tree's build and the tree. It
-  # runs twice, then ci's forced setup. Setup's plan before the first run must exit 2. After each
-  # run it must change nothing, on the host and in ci. Then guest-checks.sh runs in ci, and the
-  # secrets key and the secrets task on the host. Last, ci restarts under a session of Rex's.
-  # Docker's forward policy and its published ports need the booted systemd. In a stack, it runs on
-  # the top pull request alone, which holds every change below it, and only where the stack rests
-  # on main.
-  # A pull request onto another branch, such as an integration branch, skips it: that branch's
-  # pull request to main runs it. The client job is gated the same.
-  # Run on each of a stack of 20, these jobs kept its pull requests waiting for runners past 50
-  # minutes. A stack's pull requests open as drafts, before gh stack link joins them, so a draft's
-  # opened event has no stack and these jobs skip it. No event follows the link: ready_for_review,
-  # once done, is the first to name the stack. Outside a stack, and on a push, stack is null, and
-  # null == null holds. There the pull request's own base stands for the stack's. GitHub's stack
-  # metadata:
+  # In a stack, host and client run on the top pull request alone, which holds every change below
+  # it. Run on each of a stack of 20, they kept its pull requests waiting for runners past 50
+  # minutes. They skip a pull request onto another branch, such as an integration branch: that
+  # branch's pull request to main runs them.
+  # A stack's pull requests open as drafts, before gh stack link joins them, so a draft's opened
+  # event names no stack and is skipped. ready_for_review is the first event to name the stack.
+  # Outside a stack, and on a push, stack is null, and null == null holds. There the pull
+  # request's own base stands for the stack's. GitHub's stack metadata:
   # https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/optimizing-ci-for-stacked-pull-requests
-  # setfacl drops /opt's default ACL, which lets anyone write the tree that setup's guard
-  # then refuses. Its pool is a loop device, as host-checks.sh says.
+  # host needs a booted runner, as Docker's forward policy and its published ports need systemd.
   host:
     if: >-
       (github.event.action != 'opened' || !github.event.pull_request.draft) &&
@@ -86,8 +71,8 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
-      # CI runs the tree's build as /usr/local/bin/ws, never a release's: setup runs it in place.
-      # The build names no release, so ci takes the tree too.
+      # The tree's build, never a release's: the build names no release, so ci takes the tree too.
+      # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
       - name: Build ws
         run: |
           sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
@@ -116,8 +101,7 @@ jobs:
         run: sudo bash .github/host-checks.sh
       # A push to main saves the packages, and a pull request none, so only a writer of ws writes
       # the cache. The save runs where the cases failed, as a failure in ci's apt came after the
-      # host's own downloads. It saves nothing where the cases never ran, or where no package is
-      # there, as host-apt.sh's key says.
+      # host's own downloads.
       - name: Keep apt's packages
         id: kept
         if: >-
@@ -134,29 +118,23 @@ jobs:
           key: ${{ steps.kept.outputs.key }}
       - name: The guest's cases
         run: sudo incus exec ci -- bash /opt/ws/.github/guest-checks.sh
-      # The host's run under its secrets key, whose App key is made up and masked. The secrets
-      # task's refusals follow on its seed.
       - name: The secrets key
         run: sudo bash .github/secrets-key-checks.sh
       # Last, as the cases above count on a ci that never restarted.
       - name: Rex across ci's restart
         run: sudo bash .github/rex-restart-checks.sh
-      # A failed start only points to the daemon's log, on the host and in ci.
+      # A failed start of Docker points only to its log, on the host and in ci.
       - name: The daemon's log
         if: failure()
         run: |
           sudo journalctl -n 80 --no-pager -u docker.service
           sudo incus exec ci -- journalctl -n 80 --no-pager -u docker.service || true
-      # A guest that never came up says why in cloud-init's log. What it reaches is the host's to
-      # show, by its NIC's ACLs and the rules of Incus and ufw. No line fails the step.
+      # A guest that never came up says why in cloud-init's log.
       - name: The guest's first boot
         if: failure()
         run: sudo bash .github/host-failure.sh || true
 
-  # The Mac's side on macOS, gated as host. ws macos setup with the Mac's frame runs as the
-  # runbook runs it, by the cases of .github/client in macos/README.md's order. They take the
-  # first bootstrap and what it wrote. Then come a second server, ikeward, and one more bootstrap
-  # that must change nothing. README.md's The Mac says what each case checks.
+  # Gated as host.
   client:
     if: >-
       (github.event.action != 'opened' || !github.event.pull_request.draft) &&
@@ -169,7 +147,7 @@ jobs:
     permissions:
       contents: read
     # bash with pipefail, rather than the default bash -e, so that a failing command fails its step
-    # through a tee too. The cases set the same options.
+    # through a tee too.
     defaults:
       run:
         shell: bash
@@ -185,27 +163,17 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
-      # ws, built by .tools/install-build into /usr/local/bin, which the cases run as ws macos.
       - name: Build ws
         run: sh .tools/install-build darwin arm64
-      # The cases, in .github/client, run in order from the clone: a new step adds a case there and
-      # nothing here.
+      # A new case goes in .github/client, and nothing here.
       - name: The cases
         run: sh .github/client/checks.sh
 
-  # install.sh with a stub of ws for each target, served on loopback: .github/install-checks.sh.
-  # Each stub installs as /usr/local/bin/ws. A wrong sum and a missing file are refused. So is a
-  # /usr/local/bin that others may write, and one that is missing is made. The client job runs it
-  # on macOS (client/16-install.sh). Then ws update against stubs as releases:
-  # .github/update-checks.sh, with builds of the tree as the ws that runs. Then the autoinstall
-  # file, filled and checked by cloud-init's schema: .github/autoinstall-checks.sh. It runs on each
-  # pull request of a stack on main. Its runner is Ubuntu 24.04's, as ubuntu-latest is 26.04's.
-  # A case of ws update runs ws's own setup, which must refuse the runner's system.
-  # One onto another branch, such as an integration branch, skips it and takes lint alone of this
-  # workflow: that branch's pull request to main runs it. A stack's pull request above the bottom
-  # opens as a draft on the branch below it and names no stack yet, so ready_for_review starts its
-  # first run. The bottom one and a pull request outside a stack took theirs as they opened, and
-  # skip that event.
+  # Its runner is Ubuntu 24.04's, as a case of ws update runs ws's setup, which must refuse the
+  # runner's system. ubuntu-latest is 26.04's.
+  # It runs on each pull request of a stack on main. A stack's pull request above the bottom
+  # opens as a draft and names no stack yet, so ready_for_review starts its first run. The bottom
+  # one and a pull request outside a stack took theirs as they opened, and skip that event.
   install:
     if: >-
       (github.event.action != 'ready_for_review' || github.event.pull_request.stack.position > 1) &&
@@ -225,12 +193,11 @@ jobs:
         run: .github/install-checks.sh
       - name: ws update's cases
         run: .github/update-checks.sh
-      # The installer's cloud-init, which the runner has not: Ubuntu 26.04's, in a container. Its
+      # The installer's cloud-init, which the runner lacks: Ubuntu 26.04's, in a container. Its
       # ssh-keygen runs the first boot's line that keeps the Mac's key. The container takes the
-      # runner's mirrors where the runner has them, as archive.ubuntu.com was slow and failed a
-      # run. Its copy of the list names http for each https mirror, as the image has no CA
-      # bundle, and both of its stanzas take it. --error-on=any fails the step on a failed fetch,
-      # which apt-get update passes by.
+      # runner's mirrors, as archive.ubuntu.com was slow and failed a run. Its copy of their list
+      # names http for each https mirror, as the image has no CA bundle. --error-on=any fails the
+      # step on a failed fetch, which apt-get update passes by.
       - name: The autoinstall file
         env:
           IMAGE: >-
@@ -250,10 +217,8 @@ jobs:
               apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
               .github/autoinstall-checks.sh'
 
-  # SigNoz's compose files in ubuntu/roles/signoz are foundryctl's, forged from the casting
-  # there. Forged again into an empty directory, as foundryctl never removes a file, they must be
-  # the same. Only what it forges is compared, so the package may keep other files beside them.
-  # Gated as install.
+  # foundryctl never removes a file, so the casting is forged again into an empty directory, and
+  # only what it forges is compared. Gated as install.
   signoz:
     if: >-
       (github.event.action != 'ready_for_review' || github.event.pull_request.stack.position > 1) &&

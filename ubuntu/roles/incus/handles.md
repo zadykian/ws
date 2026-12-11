@@ -37,7 +37,7 @@ A socket made first makes its directory `0700` and root's, and the `d` line sets
 group. `ws ubuntu host guests remove NAME` takes the guest's line and its directory away.
 
 The [sshagent](../sshagent/README.md#the-sockets) role's `ws-ssh-agent@NAME.socket` listens at `agent.sock`.
-Its unit `state/ssh-agent-keys` starts it before `state/incus-guests`, after it makes `/run/ws/guests`
+Its unit `state/sshagent-keys` starts it before `state/incus-guests`, after it makes `/run/ws/guests`
 `0755`. So at a guest's first run the socket makes the guest's directory alone, and the `d` line then
 sets it. `guests remove` stops and disables the
 socket before it takes the directory.
@@ -49,7 +49,7 @@ stops and disables it too.
 
 The [aptcache](../aptcache/README.md#the-guests) role's `ws-apt-cache@NAME.socket` listens at
 `apt-cache.sock`. Its unit `state/aptcache-guests` starts it before `state/incus-guests`, after
-`state/ssh-agent-keys`, and `guests remove` stops and disables it too.
+`state/sshagent-keys`, and `guests remove` stops and disables it too.
 
 ## The link to SigNoz
 
@@ -105,7 +105,7 @@ TPM or without, as the host serves the same socket either way:
 The device is the instance's, as its `connect` names the guest. The guest holds no private key.
 [git](../git/README.md#signing) signs through the socket, and the `.pub` comes from the host: each
 setup pushes `/var/lib/ws/keys/guests/NAME/sign.pub` to the guest's `/root/.ssh/ws-sign.pub`. The
-host makes the key before a guest's launch, by `state/ssh-agent-keys`. So a `.pub` that the host lacks
+host makes the key before a guest's launch, by `state/sshagent-keys`. So a `.pub` that the host lacks
 fails the guest's setup, naming that unit.
 
 ## The links to the git proxy

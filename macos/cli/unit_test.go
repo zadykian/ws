@@ -35,7 +35,6 @@ func macUnitEnv(t *testing.T, spec string) (enginecli.Env, *effecttest.Machine) 
 	return p, m
 }
 
-// runUnit runs ws unit, the Mac's, with args.
 func runUnit(p enginecli.Env, args ...string) (status int, stdout, stderr string) {
 	return clitest.Run(p, []*cobra.Command{UnitCmd(p)}, "", append([]string{"unit"}, args...)...)
 }

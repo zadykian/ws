@@ -18,7 +18,6 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// newRemoveCmd returns ws macos remove.
 func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	var skip bool
 	c := &cobra.Command{
@@ -37,7 +36,7 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			"remove cannot tell, and prints ws macos ikeward uninstall to run by hand. It then deletes " +
 			"servers/NAME and NAME's entry in known_hosts, and leaves the server as it is. " +
 			"mise's bootstrap then takes its host off. It refuses the Mac's last server, as " +
-			"the bootstrap takes a Mac with none for a stray WS_VALUES, and takes no --server: " +
+			"the bootstrap takes a Mac with none for a stray WS_SERVERS, and takes no --server: " +
 			"the argument is the consent.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -61,7 +60,7 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	if server != "" {
 		return errors.New("remove takes the server's name alone")
 	}
-	dir := values.Dir(p.Getenv, p.Pwd)
+	dir := values.ServersDir(p.Getenv, p.Pwd)
 	if !values.IsName(name) {
 		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
 	}
@@ -71,11 +70,10 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	}
 	names := fleet.Names()
 	if !slices.Contains(names, name) {
-		return fmt.Errorf("no server named %s in %s, which holds %s", name,
-			path.Dir(path.Dir(values.ServerPath(dir, name))), values.List(names))
+		return fmt.Errorf("no server named %s in %s, which holds %s", name, dir, values.List(names))
 	}
 	if len(names) == 1 {
-		return fmt.Errorf("%s is the Mac's one server: with none, the bootstrap takes the Mac for a stray WS_VALUES, so remove leaves it", name)
+		return fmt.Errorf("%s is the Mac's one server: with none, the bootstrap takes the Mac for a stray WS_SERVERS, so remove leaves it", name)
 	}
 	// The units below skip a server whose file ws refuses, so such a file stops the removal before
 	// it starts. NAME's own file is out of the count: a clash with it ends with the removal.
@@ -106,7 +104,7 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		sw := ikeward.Switch{M: p.Machine, Out: c.OutOrStdout()}
 		// A Ctrl-C would kill sudo mid-step and leave ikeward running, as for on: ikeward gets it
 		// from the terminal and ends by itself.
-		if err := sw.Uninstall(context.WithoutCancel(c.Context()), "ws macos remove "+name); err != nil {
+		if err := sw.Uninstall(context.WithoutCancel(c.Context()), "ws macos servers remove "+name); err != nil {
 			return fmt.Errorf("%s stays on the Mac: %w", name, err)
 		}
 	} else if !whole {

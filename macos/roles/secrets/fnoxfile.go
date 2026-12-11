@@ -50,7 +50,6 @@ func ReadConfig(m effect.Machine, file, provider string) (Config, bool, error) {
 	return conf, true, nil
 }
 
-// parseConfig reads a fnox file's text, whose recipients are provider's.
 func parseConfig(data []byte, provider string) (Config, error) {
 	var conf struct {
 		Providers map[string]struct {

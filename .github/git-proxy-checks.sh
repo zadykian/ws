@@ -1,8 +1,7 @@
 #!/bin/bash
-# The host job's cases of ci's git proxy, as root on the host (.github/workflows/host.md). The
-# secrets task's run sealed an App's key made up for the job. secrets-key-checks.sh runs this with
-# its file of the values, which no output may hold. CI holds no real key. GitHub refuses the key's
-# JWT, so the cases with GitHub read public files, read-only.
+# The host job's cases of ci's git proxy, as root on the host (.github/workflows/host.md).
+# secrets-key-checks.sh runs this with its file of the values, which no output may hold. CI holds no
+# real key: GitHub refuses the made-up key's JWT, so the cases with GitHub read public files alone.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

@@ -126,7 +126,7 @@ With a filler that leaves 128 MiB, an insert fails with `NOT_ENOUGH_SPACE`, the 
 stays, and a drop of a partition succeeds. The trim's timer is stopped for that case and started
 after it ([SigNoz's volume](../../ubuntu/runbook.md#signozs-volume)). The log prints `df -h /` once.
 
-The runner has no TPM, so the run says `guard/tpm-lockout` is off, and each key under
+The runner has no TPM, so the run says `guard/sshagent-lockout` is off, and each key under
 `/var/lib/ws/keys` is a `.cred`, `0600`, sealed by the host's key. No file there holds a private key
 in the clear. `ssh-add -L` on the host's agent's socket gives `host/deploy.pub`, and on `ci`'s
 `guests/ci/sign.pub`. `ssh-add -D` on `ci`'s fails, and its key stays. `ci`'s holds 64 MiB, no swap

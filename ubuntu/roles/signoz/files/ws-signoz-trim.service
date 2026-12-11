@@ -1,5 +1,4 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. Its timer runs
-# it every ten minutes: it drops the oldest days of SigNoz's telemetry while it passes the mark.
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
 [Unit]
 Description=Keep SigNoz's telemetry under the volume's mark
 

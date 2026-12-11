@@ -26,7 +26,6 @@ const (
 	dropIns  = "/etc/systemd/system/otelcol-contrib.service.d/"
 )
 
-// specText reads a file of the role, beside this test.
 func specText(t *testing.T, name string) []byte {
 	text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named by the test
 	if err != nil {
@@ -39,7 +38,6 @@ func specText(t *testing.T, name string) []byte {
 // bad endpoint, {} standing for the file.
 func endpointCheck(t *testing.T) []string { return checkOf(t, envFile) }
 
-// checkOf returns the check of a part of the service, by its path.
 func checkOf(t *testing.T, path string) []string {
 	var spec struct {
 		Service map[string]struct {
@@ -135,7 +133,6 @@ func checkLine(t *testing.T, path string) string {
 // collector loads otelcol's units and returns the collector's service unit.
 func collector(t *testing.T, e kind.Env) []kind.Unit { return only(loaded(t, e), "service/otelcol") }
 
-// only returns the units of those names.
 func only(all []kind.Unit, names ...string) []kind.Unit {
 	return slices.DeleteFunc(all, func(u kind.Unit) bool { return !slices.Contains(names, u.Name) })
 }
@@ -239,7 +236,6 @@ func TestRefusedConfigKeepsClaudeEnv(t *testing.T) {
 	}
 }
 
-// restarts counts the collector's restarts in the machine's calls.
 func restarts(u *effecttest.Units) int {
 	n := 0
 	for _, c := range u.Calls {

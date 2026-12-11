@@ -80,7 +80,7 @@ A host runs guests, Incus's system containers ([incus](roles/incus/README.md#the
 4. A guest takes no secret of its own: the host keeps them, and serves its guests by sockets
    ([gitproxy](roles/gitproxy/README.md)). `ws ubuntu host guests list` shows each guest's state.
 5. To take a guest away, take it out of the list, then run `ws ubuntu host guests remove NAME`,
-   which asks first. Run `ws macos remove NAME` on the Mac where it knows the guest as a server.
+   which asks first. Run `ws macos servers remove NAME` on a Mac that holds the guest as a server.
 6. The host's fork service, which `ws ubuntu host forks list` shows, answers a guest's forks and
    semaphores, which `WS_FORKS` and `WS_FORKS_SEMAPHORES` size ([fork](roles/fork/README.md)).
 7. The host runs a mirror of each registry of `WS_REGISTRY`, which a guest's Docker pulls through,
@@ -189,11 +189,11 @@ manager. Then pass it on stdin, never as an argument, which `ps` would show:
 ssh HOST 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
 ```
 
-The run's `guard/tpm-lockout` then says nothing. A TPM's clear takes the value too.
+The run's `guard/sshagent-lockout` then says nothing. A TPM's clear takes the value too.
 
 ### The keys' reset
 
-After a TPM is turned on, off or cleared, or the host has a new board, `state/ssh-agent-keys` fails
+After a TPM is turned on, off or cleared, or the host has a new board, `state/sshagent-keys` fails
 on a key of the other form, or a key no longer opens. The secrets key and a credential that no
 longer open fail too. Then make every key anew:
 

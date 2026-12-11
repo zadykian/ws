@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/macos/roles/ikeward"
 )
 
-// newIkewardStatusCmd returns ws macos ikeward status.
 func newIkewardStatusCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",

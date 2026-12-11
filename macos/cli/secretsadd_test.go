@@ -94,7 +94,6 @@ A1 = { provider = "host", value = "` + sealed + `" }
 `}
 }
 
-// addWs runs ws macos secrets add with stdin.
 func addWs(p enginecli.Env, stdin string, args ...string) (status int, stdout, stderr string) {
 	return clitest.Run(p, []*cobra.Command{Command(p)}, stdin,
 		append([]string{"macos", "secrets", "add"}, args...)...)
@@ -105,7 +104,6 @@ func callAt(calls []string, part string) int {
 	return slices.IndexFunc(calls, func(c string) bool { return strings.Contains(c, part) })
 }
 
-// cloned says whether the calls cloned the secrets repository.
 func cloned(calls []string) bool { return callAt(calls, " git clone ") >= 0 }
 
 func TestSecretsAddLandsTheSecretsBeforeTheRun(t *testing.T) {

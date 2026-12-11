@@ -7,7 +7,6 @@ import (
 	"github.com/zadykian/ws/internal/sshkey"
 )
 
-// newSSHKeygenCmd returns ws macos ssh keygen.
 func newSSHKeygenCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "keygen NAME",

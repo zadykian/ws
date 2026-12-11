@@ -7,7 +7,6 @@ import (
 	"io"
 	"io/fs"
 	"os/signal"
-	"path"
 	"strconv"
 	"strings"
 	"syscall"
@@ -21,11 +20,10 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// hostSecretsRun runs the host's own ws, as root, in its setup with the secrets. Its task fetches
-// the secrets repository on a first run, then seals the guests' values under the host's secrets key.
+// hostSecretsRun runs the host's setup with the secrets, which seals the guests' values under the
+// host's new key.
 var hostSecretsRun = []string{"/usr/local/bin/ws", "ubuntu", "host", "setup", "--secrets"}
 
-// newSecretsAddCmd returns ws macos secrets add.
 func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	var address string
 	var port int
@@ -76,7 +74,7 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 	if port < 0 || port > 65535 {
 		return fmt.Errorf("--port %d is not a port", port)
 	}
-	dir := values.Dir(p.Getenv, p.Pwd)
+	dir := values.ServersDir(p.Getenv, p.Pwd)
 	fleet := values.ReadFleet(p.Machine, dir)
 	if err := knownServer(fleet, dir, name); err != nil {
 		return err
@@ -129,7 +127,6 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 	return err
 }
 
-// knownServer refuses a name that is no server of the Mac's.
 func knownServer(fleet values.Fleet, dir, name string) error {
 	if !values.IsName(name) {
 		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
@@ -138,8 +135,7 @@ func knownServer(fleet values.Fleet, dir, name string) error {
 		return fleet.NamesErr
 	}
 	if _, ok := fleet.Server(name); !ok {
-		return fmt.Errorf("no server named %s in %s, which holds %s", name,
-			path.Dir(path.Dir(values.ServerPath(dir, name))), values.List(fleet.Names()))
+		return fmt.Errorf("no server named %s in %s, which holds %s", name, dir, values.List(fleet.Names()))
 	}
 	return nil
 }

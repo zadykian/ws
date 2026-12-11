@@ -1,19 +1,11 @@
 #!/bin/bash
 # The install job's cases of install.sh, with stubs in place of ws's releases. Run it from the
-# repository's root, as a user with sudo. install.sh runs as root and writes /usr/local/bin/ws,
-# which each case removes, and the cases move /usr/local/bin aside and change its owner. So it
-# runs on GitHub's runner, or on a spare machine where WS_SPARE_MACHINE is 1, and never on a
-# server.
+# repository's root, as a user with sudo. install.sh runs as root and writes /usr/local/bin/ws, and
+# the cases move /usr/local/bin aside and change its owner. So it runs on GitHub's runner, or on a
+# spare machine where WS_SPARE_MACHINE is 1, and never on a server.
 #
-# serve-releases serves the releases on loopback, as GitHub does. A stub of ws is a shell script
-# that prints its release as ws version, as the real ws does, and its target as ws target. A fake uname on the PATH of a case stands
-# for another target, as the runner is Linux on x86_64.
-#
-#     /download/v0.2.0/ws-TARGET  a stub, for each target        /latest  v0.2.0
-#     /download/v0.2.0/ws.sha256  its SHA-256s, sha256sum's form
-#     /download/v0.5.0/           a ws-linux-amd64 that its sums do not fit
-#     /download/v0.6.0/           the sums of v0.2.0, and no file
-#     /download/v0.7.0/           a ws-linux-amd64 that prints v0.0.1, its sum right
+# serve-releases serves the releases on loopback, as GitHub does. A fake uname on a case's PATH
+# stands for another target, as the runner is Linux on x86_64.
 
 set -euo pipefail
 

@@ -1,8 +1,4 @@
-# tailscale's unit for a host. The package, tailscaled and the port are on at every host, as mise's
-# lines. The join is off where the run holds no OAuth client's secret. README.md says why it stands.
-
-# The node joined under the tag, with the role's settings, by ws's tailscale up. It reads the
-# secret in the secrets task's run alone, so a run without the task, CI's and a host with no client
-# plans nothing, and says so.
+# tailscale up reads the secret in the secrets task's run alone. So a run without the task, as CI's,
+# plans nothing and says so, as does a host with no client.
 [state.tailscale-up]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tailscale", "up"], check = ["{{ self }}", "ubuntu", "host", "tailscale", "up", "--check"] }

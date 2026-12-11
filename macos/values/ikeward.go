@@ -48,7 +48,8 @@ func ikewardPairs(c Conf) []Error {
 	return nil
 }
 
-// ikewardMinBits is the shortest prefix of a floor that ikeward's install takes, its routing.MinBits.
+// ikewardMinBits is the shortest prefix of a floor that ikeward's install takes, its
+// routing.MinBits.
 const ikewardMinBits = 8
 
 // floorRefusal says why ikeward's install on macOS refuses floor, or nothing where it takes it. It

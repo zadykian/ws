@@ -12,14 +12,11 @@ import (
 // sewardPath is where ssh's unit copies seward, the tool that owns the Mac's keys.
 const sewardPath = "/usr/local/bin/seward"
 
-// newSSHCmd returns ws macos ssh: the commands of ssh's units, and the keys' commands, which hand
-// seward the call.
 func newSSHCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("ssh", "the commands of ssh's units and of the Mac's keys",
 		newSSHIncludedCmd(), newSSHListCmd(p), newSSHKeygenCmd(p), newSSHRemoveCmd(p))
 }
 
-// newSSHListCmd returns ws macos ssh list.
 func newSSHListCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",

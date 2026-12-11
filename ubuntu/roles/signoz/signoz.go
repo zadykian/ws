@@ -1,7 +1,5 @@
-// Package signoz holds SigNoz's steps that no kind holds, which ws ubuntu host signoz runs for
-// the role's units. They are the root user's password, the wait for SigNoz's API, and its
-// retention and dashboards, set through that API. mise copies foundryctl's compose files, and the
-// kind compose ups the project.
+// Package signoz writes the password of SigNoz's root user and ClickHouse's volume, waits for
+// SigNoz's API, and sets its retention and dashboards through that API.
 package signoz
 
 // Dir is the compose project's directory, which holds the compose files and root.env.

@@ -24,13 +24,11 @@ func cableStep(m *effecttest.Machine, out *effecttest.Out, list, info string) ca
 	}
 }
 
-// planOf plans the cable's part.
 func planOf(c cable.Cable) (step.Plan, error) {
 	cs, err := resource.Append(context.Background(), nil, c.Part())
 	return step.Plan{Changes: cs}, err
 }
 
-// applied applies the plan's changes in order.
 func applied(p step.Plan) error { return resource.Group{}.Apply(context.Background(), p) }
 
 func TestCablePlans(t *testing.T) {

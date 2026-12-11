@@ -1,9 +1,7 @@
 #!/bin/bash
 # The toolkit's plugins on the Mac (macos/roles/claude/README.md#stateclaude-plugins). The job drops
-# the apps, so no cask brings claude: the unit must have nothing to do. The case then installs claude
-# by its own installer, and links it where the cask would. After a setup, claude must list the
-# toolkit's marketplace and its plugins on at user scope. The check must be quiet, and the plan
-# exit 0. claude stays, so the later runs find the plugins in place.
+# the apps, so no cask brings claude, and the case installs it by its own installer. claude stays,
+# so the later runs find the plugins in place.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

@@ -10,8 +10,8 @@ import (
 
 func TestValuesCheckPrintsOneLineForFilesThatPass(t *testing.T) {
 	m := effecttest.NewMachine()
-	writeConfs(m, values.Text("WS_SLOT", "0"))
-	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": ""})
+	writeWsValues(m, values.Text("WS_SLOT", "0"))
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": ""})
 	p.Machine = m
 	status, stdout, stderr := runWs(p, "macos", "values", "check")
 	if status != 0 || stdout != "ws values: checked\n" || stderr != "" {
@@ -22,7 +22,7 @@ func TestValuesCheckPrintsOneLineForFilesThatPass(t *testing.T) {
 func TestValuesCheckNamesTheBadKeyWithItsFile(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/bad/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "999"))
-	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": "/bad"})
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/bad/servers"})
 	p.Machine = withServerDirs(m)
 	status, _, stderr := runWs(p, "macos", "values", "check")
 	if status != 1 {
@@ -39,8 +39,8 @@ func TestValuesCheckNamesTheBadKeyWithItsFile(t *testing.T) {
 
 func TestValuesCheckRefusesAServerFlag(t *testing.T) {
 	m := effecttest.NewMachine()
-	writeConfs(m, values.Text("WS_SLOT", "0"))
-	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": ""})
+	writeWsValues(m, values.Text("WS_SLOT", "0"))
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": ""})
 	p.Machine = m
 	status, stdout, stderr := runWs(p, "macos", "--server", "ws", "values", "check")
 	if want := "values check checks every server: leave out --server\n"; status != 1 || stdout != "" || !strings.HasSuffix(stderr, want) {

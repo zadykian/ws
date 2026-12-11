@@ -1,8 +1,6 @@
 #!/bin/bash
-# The host job's check that ws's trim keeps SigNoz's telemetry under its mark, oldest days first. It
-# runs on the host as root after setup. It inserts a log three days old, asks the trim for a mark of
-# one byte, and reads from ClickHouse that the past days go and today's stay.
-# ubuntu/roles/signoz/README.md#the-trim
+# The host job's check that ws's trim keeps SigNoz's telemetry under its mark, oldest days first
+# (ubuntu/roles/signoz/README.md#the-trim). Run it on the host as root after setup.
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

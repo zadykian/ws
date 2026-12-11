@@ -1,9 +1,6 @@
 #!/bin/bash
-# Two servers' files that clash are refused. With a second and a third server beside ws, each pair
-# below clashes in one key: the cable, a slot or a port.
-# mise bootstrap's plan must fail with the refusal of lab's file, which names the way out. A clash
-# fails every unit's read, so mise stops before a change. The files go with the case, even on a
-# failure.
+# Two servers' files that clash are refused. A clash fails every unit's read, so mise stops before a
+# change.
 
 set -eo pipefail
 # shellcheck source=.github/client-conf.sh
@@ -30,7 +27,7 @@ refused() {
         echo "::error::mise bootstrap's plan exited $status, printing '$out', where a failure and server $2's '$1' were due"
         exit 1
     fi
-    printf '%s\n' "$out" | grep -qF "fix its file, or ws macos remove $2" || {
+    printf '%s\n' "$out" | grep -qF "fix its file, or ws macos servers remove $2" || {
         echo "::error::mise bootstrap's plan named no way out of server $2's file: '$out'"
         exit 1
     }
@@ -45,9 +42,9 @@ server lab 'WS_SLOT: 0'
 refused "WS_SLOT=0 is server ws's slot too" lab
 
 # Two cloud VMs behind one WS_REMOTE take one router port each.
-server box 'WS_SLOT: 2' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22022'
-server lab 'WS_SLOT: 1' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_PORT: 22022'
-refused "WS_REMOTE_PORT=22022 is server box's too, behind WS_REMOTE localhost" lab
+server box 'WS_SLOT: 2' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_SSH_PORT: 22022'
+server lab 'WS_SLOT: 1' 'WS_TARGET: cloud' 'WS_REMOTE: localhost' 'WS_REMOTE_SSH_PORT: 22022'
+refused "WS_REMOTE_SSH_PORT=22022 is server box's too, behind WS_REMOTE localhost" lab
 
 # A LAN host has no router port.
 server lab 'WS_SLOT: 1' 'WS_REMOTE: localhost'

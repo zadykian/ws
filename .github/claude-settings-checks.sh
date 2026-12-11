@@ -1,8 +1,7 @@
 #!/bin/bash
-# claude's settings case on either side, run as the user whose file it reads, after a bootstrap. The
-# file holds each rule of the set SET, and each choice, a nested one too. It holds the days, and
-# both caps on agents at CORES, the side's count of its cores
-# (internal/claudecfg/README.md#the-merge). Run as `claude-settings-checks.sh SET CORES`.
+# claude's settings case on either side, run as the user whose file it reads, after a bootstrap
+# (internal/claudecfg/README.md#the-merge). Usage: claude-settings-checks.sh SET CORES, CORES the
+# side's count of its cores.
 set -euo pipefail
 
 name=$1 cores=$2

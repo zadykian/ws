@@ -15,7 +15,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// env is the process's environment of a user v, with no WS_VALUES.
+// env is the process's environment of a user v, with no WS_SERVERS.
 func env(k string) string {
 	return map[string]string{"USER": "v", "HOME": "/Users/v"}[k]
 }
@@ -41,7 +41,7 @@ func mac(servers map[string]string) *effecttest.Machine {
 func TestReadListsEachServer(t *testing.T) {
 	m := mac(map[string]string{
 		"ws":  values.Text("WS_SLOT", "0"),
-		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_REMOTE", "198.51.100.7", "WS_REMOTE_PORT", "22"),
+		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_REMOTE", "198.51.100.7", "WS_REMOTE_SSH_PORT", "22"),
 	})
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil {
@@ -87,7 +87,8 @@ func TestReadWithoutServers(t *testing.T) {
 // statusLine is the app's command line for the status, as the test machine keys it.
 var statusLine = tsclitest.Line("status", "--json")
 
-// tailnetOf gives the app's status with one tagged node of each name, at an address from 100.64.0.7 on.
+// tailnetOf gives the app's status with one tagged node of each name, at an address from 100.64.0.7
+// on.
 func tailnetOf(m *effecttest.Machine, names ...string) {
 	s := tailnet.Status{BackendState: tailnet.Running, Peer: map[string]tailnet.Peer{}}
 	for i, n := range names {
@@ -153,7 +154,7 @@ func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
 }
 
 func TestSSHFactsReachACloudVMAtItsRemoteAndPort(t *testing.T) {
-	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_PORT", "2222")})
+	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_SSH_PORT", "2222")})
 	f, err := Read(t.Context(), m, env, "/p")
 	if want := "Host box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
 		t.Errorf("read = %q, %v; want %q", f.SSH.Config, err, want)
@@ -182,7 +183,7 @@ func TestGitFactsSignWithSewardsKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"!/usr/local/bin/gh auth git-credential", "\tsigningkey = \"/Users/v/.ssh/ws-sign.pub\"\n",
-		"\tprogram = \"/etc/ws/ssh-keygen\"\n"} {
+		"\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
 		if !strings.Contains(f.Git.Config, want) {
 			t.Errorf("gitconfig lacks %q:\n%s", want, f.Git.Config)
 		}

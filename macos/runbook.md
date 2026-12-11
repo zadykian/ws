@@ -22,7 +22,7 @@ file](values/README.md#the-servers-file)). The files' check refuses a clash.
 
 1. Pick a slot, 0 to 15, that no server has: `WS_SLOT`.
 2. Set the rest that differs from its default: `WS_TARGET`, and for a cloud VM `WS_REMOTE` and
-   `WS_REMOTE_PORT`, a port that no other VM behind the same `WS_REMOTE` takes.
+   `WS_REMOTE_SSH_PORT`, a port that no other VM behind the same `WS_REMOTE` takes.
 
 A guest of a host has no file on the Mac: the Mac reaches it through its host.
 
@@ -115,8 +115,8 @@ VM holds no user but root: its cloud-config takes `disable_root: false` and `use
 `userdel -r` takes the provider's user ([The steps by hand](../ubuntu/runbook.md#the-steps-by-hand)).
 Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest takes
 `ssh GUEST.NAME` through its host, and its first login asks to trust its key. Where a new machine
-reuses the name, drop the old key with `ssh-keygen -R GUEST.NAME`, as `ws macos remove NAME` drops
-NAME's own alone and leaves its guests' lines.
+reuses the name, drop the old key with `ssh-keygen -R GUEST.NAME`, as
+`ws macos servers remove NAME` drops NAME's own alone and leaves its guests' lines.
 
 ## ws on ws
 

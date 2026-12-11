@@ -18,7 +18,7 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) {
 	} {
 		p, mac := removeSecretsFixture(heldBy(labRecipient))
 		mac.Results[removeHostnameLine] = res
-		status, stdout, stderr := runWs(p, "macos", "remove", "lab")
+		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 		want := "removed lab\nBy hand: ssh gave no hostname of lab, as it is down or known_hosts holds no key of " +
 			"it: where add ran for it, drop the secrets key and deploy key of its hostname from the secrets' " +
 			"recipients and deploy keys\n"
@@ -31,11 +31,12 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) {
 	}
 }
 
-// A host that rebuilt its secrets key since add still has its label and deploy key dropped, by hostname.
+// A host that rebuilt its secrets key since add still has its label and deploy key dropped, by
+// hostname.
 func TestRemoveOfAHostDropsItsLabelWhateverSecretsKeyItHolds(t *testing.T) {
 	p, mac := removeSecretsFixture(heldBy(olderRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
-	status, stdout, stderr := runWs(p, "macos", "remove", "lab")
+	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 0 || strings.Contains(stdout, "By hand") || callAt(mac.Calls, " api -X DELETE repos/o/n/keys/5") < 0 {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want the deploy key deleted and nothing by hand", status, stdout, stderr)
 	}

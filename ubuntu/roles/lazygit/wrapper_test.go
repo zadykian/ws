@@ -53,8 +53,8 @@ type wrapped struct {
 	terminal     bool
 }
 
-// run runs the wrapper in w.dir, with a stub for lazygit that prints its arguments and exits 3,
-// and a watcher that looks every 0.1 seconds. It returns the output and the exit status.
+// run runs the wrapper in w.dir, with a stub for lazygit that prints its arguments and exits 3. It
+// returns the output and the exit status.
 func run(t *testing.T, w wrapped) (out string, code int) {
 	t.Helper()
 	bin := t.TempDir()

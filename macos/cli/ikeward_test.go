@@ -27,7 +27,6 @@ const (
 		"/lab.sswan --dns 10.20.0.53 --domain=corp.test --floor=10.20.0.0/16 --floor=10.30.0.0/16"
 )
 
-// labKeys are lab's values with ikeward's keys.
 var labKeys = values.Text("WS_SLOT", "1", "WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
 	"WS_IKEWARD_FLOORS", "10.20.0.0/16 10.30.0.0/16")
 
@@ -55,12 +54,10 @@ func ikewardFixture() (enginecli.Env, *secretstest.Mac) {
 	return p, mac
 }
 
-// ikewardWs runs ws macos ikeward install with args.
 func ikewardWs(p enginecli.Env, args ...string) (status int, stdout, stderr string) {
 	return clitest.Run(p, []*cobra.Command{Command(p)}, "", append([]string{"macos", "ikeward", "install"}, args...)...)
 }
 
-// rooted says whether a call ran as root.
 func rooted(calls []string) bool {
 	return slices.ContainsFunc(calls, func(c string) bool { return strings.HasPrefix(c, "root ") })
 }
@@ -171,7 +168,6 @@ func TestIkewardInstallRefusesAndSaysWhatToDo(t *testing.T) {
 	}
 }
 
-// ikeward's own refusal reaches the user, with what to do.
 func TestIkewardInstallNamesIkewardsRefusal(t *testing.T) {
 	p, mac := ikewardFixture()
 	mac.Results[ikewardLine] = effecttest.Result{Err: errors.New("exit status 2: --floor 10.20.0.53/32 is a host")}

@@ -1,7 +1,5 @@
 #!/bin/bash
-# The fork cases of exec, through fork and fork exec in ci. They check the directory, the streams
-# apart and on a terminal, a binary file, the exit code and a stopped fork's start. Then a detached
-# process's scope, the path of a ProxyCommand, and --rm. A trap removes the fork.
+# The fork cases of exec, through fork and fork exec in ci.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

@@ -45,7 +45,7 @@ func TestAGuestsSetupTakesItsSigningPubFromTheHostFirst(t *testing.T) {
 			if s.To == "/root/.ssh/ws-sign.pub" {
 				pub = i
 				if want := (Pushed{M: s.M, Guest: "lab", From: "/var/lib/ws/keys/guests/lab/sign.pub", To: "/root/.ssh/ws-sign.pub",
-					Mode: "0644", MadeBy: "state/ssh-agent-keys"}); s != want {
+					Mode: "0644", MadeBy: "state/sshagent-keys"}); s != want {
 					t.Errorf("push = %+v, want %+v", s, want)
 				}
 			}
@@ -62,8 +62,8 @@ func TestAGuestsSetupTakesItsSigningPubFromTheHostFirst(t *testing.T) {
 // unit that makes it.
 func TestAMissingSigningPubFailsTheSetupAndNamesItsUnit(t *testing.T) {
 	p := Pushed{M: effecttest.NewMachine(), Guest: "lab", From: "/var/lib/ws/keys/guests/lab/sign.pub", To: "/root/.ssh/ws-sign.pub",
-		Mode: "0644", MadeBy: "state/ssh-agent-keys"}
-	if _, err := p.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "state/ssh-agent-keys") {
-		t.Errorf("plan = %v, want an error that names state/ssh-agent-keys", err)
+		Mode: "0644", MadeBy: "state/sshagent-keys"}
+	if _, err := p.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "state/sshagent-keys") {
+		t.Errorf("plan = %v, want an error that names state/sshagent-keys", err)
 	}
 }

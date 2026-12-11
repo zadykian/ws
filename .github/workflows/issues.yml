@@ -1,12 +1,9 @@
 name: issues
 
-# The issue check of zadykian/toolkit, with its default inputs, against section 3 of its issue
-# skill: an issue's title and the fields of its form. It warns, in annotations and a comment of its
-# own, and its job passes, so no ruleset requires it. It takes a workflow of its own, as a pull
-# request's event names no issue, and the issues event runs the workflow as main has it. Its README
-# says what it checks: https://github.com/zadykian/toolkit/tree/main/actions/issue.
-
-# edited checks the issue again once its title or body changes.
+# The issue check of zadykian/toolkit. It warns and its job passes, so no ruleset requires it. It
+# takes a workflow of its own, as a pull request's event names no issue, and the issues event runs
+# the workflow as main has it. Its README says what it checks:
+# https://github.com/zadykian/toolkit/tree/main/actions/issue.
 on:
   issues:
     types: [opened, edited]
@@ -23,7 +20,7 @@ jobs:
   issue:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The check reads the issue through GitHub's API and comments on it, so it checks out nothing.
+    # The check reads the issue through GitHub's API, so it checks out nothing.
     permissions:
       issues: write
     steps:

@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/macos/roles/ikeward"
 )
 
-// newIkewardOnCmd returns ws macos ikeward on.
 func newIkewardOnCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "on",
@@ -30,7 +29,6 @@ func newIkewardOnCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// newIkewardOffCmd returns ws macos ikeward off.
 func newIkewardOffCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "off",
@@ -44,7 +42,6 @@ func newIkewardOffCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// newIkewardUninstallCmd returns ws macos ikeward uninstall.
 func newIkewardUninstallCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "uninstall",

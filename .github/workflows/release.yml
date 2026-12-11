@@ -1,9 +1,5 @@
 name: release
 
-# A pushed tag vX.Y.Z on a commit of main publishes ws's release. A tag vX.Y.Z-rc.N on a commit of
-# a feat/ branch publishes a pre-release. ci.yml runs on the tag first, then three
-# binaries, ws.sha256, install.sh and autoinstall.yaml are published, all checked for the local
-# list's words.
 # release.md, beside it, says how a release is cut.
 on:
   push:
@@ -12,9 +8,8 @@ on:
 permissions: {}
 
 jobs:
-  # The tag must be vX.Y.Z, on a commit that main holds, as only a landed stack is released. A
-  # pre-release, vX.Y.Z-rc.N with N from 1, needs a feat/ branch to hold its commit instead. The
-  # maintainer tries that branch from it before the branch lands.
+  # Only a landed stack is released, so a full release's tag must be on a commit of main. A
+  # pre-release's commit is on a feat/ branch instead, which the maintainer tries before it lands.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -23,7 +18,6 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
     steps:
-      # git's init names its branch, as ci.yml's lint says.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
@@ -48,15 +42,13 @@ jobs:
               exit 1
           fi
 
-  # The workflow of a pull request, on the tag's commit. Its host and client jobs run, as the
-  # tag's push event has no stack.
+  # Its host and client jobs run, as the tag's push event has no stack.
   ci:
     needs: check
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint rejects $/
     permissions:
       contents: read
 
-  # The binaries, built by .tools/build.
   # Go stamps the tag into ws version from the clean tree at the tag: the files go outside it.
   build:
     needs: check
@@ -111,10 +103,8 @@ jobs:
           path: ${{ runner.temp }}/dist
           if-no-files-found: error
 
-  # The release, once the checks and the build passed. Its files and notes are checked for the
-  # local list's words, as the hooks check a commit. The list is the secret
-  # FORBIDDEN_WORDS, which must not be empty. A pre-release is never the latest, so
-  # releases/latest and install.sh keep the last full release.
+  # A pre-release is never the latest, so releases/latest and install.sh keep the last full
+  # release.
   publish:
     needs: [check, ci, build]
     runs-on: ubuntu-latest

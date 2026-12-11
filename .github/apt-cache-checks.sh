@@ -1,8 +1,6 @@
 #!/bin/bash
 # The host job's cases of the host's apt cache, as root on the host, after its first setup
-# (.github/workflows/host.md). They check acng's bind, the probe, the admin password, ci's device and
-# socket, its git proxy devices, and that ci's packages came through the cache. guest-checks.sh
-# checks the guest's end.
+# (.github/workflows/host.md).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

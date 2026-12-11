@@ -1,6 +1,5 @@
 #!/bin/bash
-# The runner. It must hold none of what setup installs or writes, so that each case reads setup's
-# work. That is Zed, Rex, their font, their files, and seward's keys. It holds no Tailscale app.
+# The runner holds none of what setup installs or writes, so that each case reads setup's work.
 
 set -eo pipefail
 

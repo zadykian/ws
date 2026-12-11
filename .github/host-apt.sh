@@ -1,14 +1,12 @@
 #!/bin/bash
-# The host job's apt packages, between the cache's entry in $RUNNER_TEMP/apt and the runner
-# (.github/workflows/ci.yml), as bash .github/host-apt.sh give | keep. The entry holds two parts:
-# archives, the host's own packages, and store, the store of its apt cache, which holds ci's.
+# The host job's apt packages, between the cache's entry in $RUNNER_TEMP/apt and the runner. The
+# entry holds two parts: archives, the host's own packages, and store, its apt cache's, which holds
+# ci's. Usage: bash .github/host-apt.sh give | keep.
 #
 # - give hands a restored entry's parts to apt and to acng.
-# - keep copies both back for the save, and writes the entry's key to GITHUB_OUTPUT. autoclean
-#   drops each version that no source lists now, and the cache's expiry drops what no index
-#   names. The key hashes the packages' paths and sizes, so a run that downloaded nothing saves
-#   nothing, and a change of the cache's indexes alone saves none. A failed or hung expiry, as
-#   where acng is down, costs the save no more than a warning.
+# - keep copies both back for the save, and writes the entry's key to GITHUB_OUTPUT. The key hashes
+#   the packages' paths and sizes, so a run that downloaded nothing saves nothing, and a change of
+#   the cache's indexes alone saves none. A failed or hung expiry costs the save a warning alone.
 
 set -e
 shopt -s nullglob

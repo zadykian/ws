@@ -18,17 +18,14 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// ikewardKeys names the server's keys that hold ikeward's networks, as a refusal names them.
 const ikewardKeys = "WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS"
 
-// newIkewardCmd returns ws macos ikeward, the commands of the Mac's way to the VPN's networks.
 func newIkewardCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("ikeward", "the commands of ikeward, the Mac's way to the VPN's networks",
 		newIkewardInstallCmd(p, server), newIkewardOnCmd(p), newIkewardOffCmd(p),
 		newIkewardStatusCmd(p), newIkewardUninstallCmd(p))
 }
 
-// newIkewardInstallCmd returns ws macos ikeward install.
 func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 	var dryRun bool
 	c := &cobra.Command{
@@ -61,7 +58,6 @@ func newIkewardInstallCmd(p enginecli.Env, server *string) *cobra.Command {
 	return c
 }
 
-// runIkewardInstall installs the profile of the server that holds ikeward's keys.
 func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun bool) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root: the Nano, fnox's key file and gh's login are yours, " +
@@ -113,7 +109,7 @@ func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun 
 // ikewardServer returns the server that server names, or else the one whose file holds ikeward's
 // keys, with its values. It refuses a server whose values are refused or hold no keys.
 func ikewardServer(p enginecli.Env, server string) (values.Server, error) {
-	dir := values.Dir(p.Getenv, p.Pwd)
+	dir := values.ServersDir(p.Getenv, p.Pwd)
 	fleet := values.ReadFleet(p.Machine, dir)
 	name := server
 	if name == "" {
@@ -152,8 +148,8 @@ func ikewardServer(p enginecli.Env, server string) (values.Server, error) {
 	return s, nil
 }
 
-// readProfile reads the profile's three inputs under hostname, each by a touch of the Nano, and
-// decodes the .p12. Each value stays in memory: none goes to an argument, a file or an error.
+// readProfile reads the profile under hostname, a touch of the Nano for each input. No value goes
+// to an argument, a file or an error.
 func readProfile(ctx context.Context, clone *secrets.Clone, hostname string) (ikeward.Profile, error) {
 	var in [3][]byte
 	for i, name := range []string{ikewardinstall.P12Var, ikewardinstall.SswanVar, ikewardinstall.PasswordVar} {

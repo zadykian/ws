@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks a pull request's or an issue's text for the words of the local list, as the hooks in
-# .githooks check a commit. CI's words job runs it, and words-check-test.sh tries it.
+# .githooks check a commit.
 #
 #   words-check.sh LIST pr EVENT
 #   words-check.sh LIST issue EVENT

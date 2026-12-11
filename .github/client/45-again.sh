@@ -1,6 +1,5 @@
 #!/bin/bash
-# A second mise bootstrap calls sudo not once, and its plan exits 0. The check of ws macos cable,
-# as its unit runs it, prints nothing and exits 0.
+# A second mise bootstrap must call sudo not once, as a run that changes nothing asks no password.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh

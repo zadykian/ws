@@ -39,7 +39,6 @@ func switchFixture() (enginecli.Env, *effecttest.Machine) {
 	return p, m
 }
 
-// on reads no values.
 func TestIkewardOnRunsIkewardOnWithNoValues(t *testing.T) {
 	_, m := switchFixture()
 	p := fakeProcess()
@@ -62,7 +61,6 @@ func TestIkewardOnTakesNoForce(t *testing.T) {
 	}
 }
 
-// rootedCalls are the calls that ran by sudo.
 func rootedCalls(calls []string) []string {
 	return slices.DeleteFunc(slices.Clone(calls), func(c string) bool { return !strings.HasPrefix(c, "root ") })
 }

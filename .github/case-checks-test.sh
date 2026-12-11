@@ -1,7 +1,5 @@
 #!/bin/bash
-# Tries case-checks.sh's must and try on commands that pass and fail. A must that fails stops its
-# script with an ::error:: line. A try that fails prints a ::warning:: line, and its script goes
-# on. Each prints ok where its command passes. CI's lint job runs it.
+# Tries case-checks.sh's functions on commands that pass and fail.
 set -euo pipefail
 
 cases=$(cd "$(dirname "$0")" && pwd)/case-checks.sh

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Fails where a bootstrap or a plan prints a warning, as no run of ws's may. The host
-# job runs it on each of its own (.github/workflows/README.md#the-warnings-check):
+# Fails where a bootstrap or a plan prints a warning, as no run of ws's may
+# (.github/workflows/README.md#the-warnings-check):
 #
 #   warnings-check.sh LOG                checks the output that a run wrote to LOG
 #   warnings-check.sh -- COMMAND [ARG]   runs COMMAND, its output shown as it runs, and checks it

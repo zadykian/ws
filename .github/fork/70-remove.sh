@@ -1,7 +1,6 @@
 #!/bin/bash
-# The fork cases of remove, through fork remove in ci. ci's repository holds a commit and a dirty
-# file that its forks are born with, which guard none. A fork's own change or commit guards it, and
-# --force and --tree take what the guard and a fork's forks refuse. A trap removes the forks.
+# The fork cases of remove. ci's repository holds a commit and a dirty file that its forks are born
+# with, which guard none. A fork's own change or commit guards it.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

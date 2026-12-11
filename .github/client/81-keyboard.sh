@@ -1,7 +1,6 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) wrote macos/roles/keyboard's preferences and units, which later
-# plans call in sync. This case reads some back with their types, as plutil and defaults read-type
-# print them. Caps Lock's mapping reads by value: defaults prints its integers with no type.
+# Some of keyboard's preferences, read back with their types. Caps Lock's mapping reads by value:
+# defaults prints its integers with no type.
 
 set -eo pipefail
 

@@ -29,7 +29,7 @@ directly where a NAT allows it. The rule sets no scalar: the backend and the def
 [security's](../security/README.md#the-hosts-firewall), and mise merges rules by name. A device
 behind a NAT that blocks it reaches the host through Tailscale's relays. Where a home router sends
 the port on to the host, such a device reaches it directly too
-([The tailnet](../../runbook.md#the-tailnet)). On the Mac, `ws macos servers` then shows the
+([The tailnet](../../runbook.md#the-tailnet)). On the Mac, `ws macos servers list` then shows the
 host's link as `direct`. TCP 22 stays open to any address, as the
 [host's firewall](../security/README.md#the-hosts-firewall) says.
 

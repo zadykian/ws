@@ -1,9 +1,6 @@
 #!/bin/bash
-# The fork cases of the host's tables. ci runs a fork by fork run, and the host checks its port,
-# ws-fN. owned4 and the service's file hold its address and port, and vpn4 does not, as ci takes no
-# VPN. The fork reaches the bridge's resolver from its address alone: the ACL drops a ping of the
-# host. A reload of the table keeps it. A reload of the service gives the fork ci's ACLs again. A
-# stop that Incus makes takes it out. A trap removes it.
+# The fork cases of the host's tables, on a fork that ci runs. vpn4 lacks its address, as ci takes
+# no VPN. The ACL drops a ping of the host, so the fork reaches the bridge's resolver alone.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

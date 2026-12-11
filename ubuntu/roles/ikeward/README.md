@@ -14,7 +14,7 @@ Go, as `ws ubuntu host ikeward check`, `install` and `wait`, which the units run
 | `binary/ikeward` | Keeps `/usr/local/sbin/ikeward` the pinned release's binary. |
 | `file/ikeward-journal` | Writes a drop-in of `strongswan.service` that has journald drop a line with a token's shape ([The journal](#the-journal)). |
 | `state/ikeward-install` | Runs `ikeward install` where `ikeward install --check` finds it due. |
-| `state/ikeward-status` | Runs `ikeward wait` where `ikeward wait --check` finds it due. |
+| `state/ikeward-wait` | Runs `ikeward wait` where `ikeward wait --check` finds it due. |
 | `file/ikeward-link` | A guest's: eth0's route-only `.`, so that the VPN's resolver takes no other name, on the guest of `WS_IKEWARD_VIA_HOST` alone ([The guests](#the-guests)). |
 | `file/ikeward-resolved` | A guest's: the VPN's resolver for its domains, on the same guest alone. |
 

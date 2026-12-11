@@ -77,7 +77,7 @@ func KeepStub(m effect.Machine, file, stub string) (bool, error) {
 	return true, nil
 }
 
-// makeDirs makes dir and each parent of it that is missing, 0700, from the top down.
+// makeDirs makes dir and each parent of it that is missing, 0700.
 func makeDirs(m effect.Machine, dir string) error {
 	var missing []string
 	for d := dir; ; d = filepath.Dir(d) {

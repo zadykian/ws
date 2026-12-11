@@ -28,20 +28,20 @@ func nodesOf(nodes ...tailnet.Peer) []byte {
 
 // serversFixture is ws on the LAN with a direct node, and lab in the cloud with none.
 func serversFixture() (*effecttest.Machine, func(...string) (int, string, string)) {
-	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": "/e"})
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	m := p.Machine.(*effecttest.Machine)
 	m.Files["/e/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text(
 		"WS_TARGET", "cloud",
 		"WS_SLOT", "1",
 		"WS_REMOTE", "192.0.2.9",
-		"WS_REMOTE_PORT", "22",
+		"WS_REMOTE_SSH_PORT", "22",
 	))
 	withServerDirs(m)
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
 		tailnet.Peer{HostName: "ws", Online: true, CurAddr: "198.51.100.7:41641"})}
 	return m, func(args ...string) (int, string, string) {
-		return runWs(p, append([]string{"macos", "servers"}, args...)...)
+		return runWs(p, append([]string{"macos", "servers", "list"}, args...)...)
 	}
 }
 
@@ -87,7 +87,8 @@ func TestServersShowsOfflineWhereTheAppCannotSay(t *testing.T) {
 	}
 }
 
-// A VM's app has no extension allowed, so its command line would give no answer for its whole deadline.
+// A VM's app has no extension allowed, so its command line would give no answer for its whole
+// deadline.
 func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 	m, run := serversFixture()
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
@@ -100,7 +101,7 @@ func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 func TestServersRefusesAServerFlag(t *testing.T) {
 	_, run := serversFixture()
 	status, stdout, stderr := run("--server", "ws")
-	if want := "ws macos servers: servers lists every server: leave out --server\n"; status != 1 || stdout != "" || stderr != want {
+	if want := "ws macos servers list: servers list lists every server: leave out --server\n"; status != 1 || stdout != "" || stderr != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
 	}
 }
@@ -118,14 +119,14 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 }
 
 func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
-	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": "/e"})
-	status, _, stderr := runWs(p, "macos", "servers")
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
+	status, _, stderr := runWs(p, "macos", "servers", "list")
 	if status != 1 || !strings.Contains(stderr, "no server in /e/servers: write NAME/values.yml there, as macos/README.md says") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }
 
-// TestServersRefusesABadNameAlone checks that a bad name in servers/ is refused with no row.
+// A bad name in servers/ is refused with no row.
 func TestServersRefusesABadNameAlone(t *testing.T) {
 	m, run := serversFixture()
 	m.Files["/e/servers/Lab/values.yml"] = []byte(values.Text("WS_SLOT", "2"))

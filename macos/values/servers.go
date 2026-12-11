@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path"
 	"strings"
 	"syscall"
 
@@ -36,16 +35,10 @@ func IsName(s string) bool {
 	return true
 }
 
-// serversDir returns the directory of the servers below dir.
-func serversDir(dir string) string {
-	return path.Join(dir, "servers")
-}
-
-// Servers returns the names of the servers below dir: the directories of servers/ that hold a
-// values.yml, in order. A directory with a file and a bad name is refused.
+// Servers returns the names of the servers in dir, the servers' directory: its directories that
+// hold a values.yml, in order. A directory with a file and a bad name is refused.
 func Servers(m effect.Machine, dir string) ([]string, error) {
-	servers := serversDir(dir)
-	entries, err := m.ReadDir(servers)
+	entries, err := m.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -65,22 +58,21 @@ func Servers(m effect.Machine, dir string) ([]string, error) {
 			return nil, err
 		}
 		if !IsName(e) {
-			return nil, fmt.Errorf("%s/%s is not a server's name: %s: rename it", servers, e, NameForm)
+			return nil, fmt.Errorf("%s/%s is not a server's name: %s: rename it", dir, e, NameForm)
 		}
 		names = append(names, e)
 	}
 	return names, nil
 }
 
-// Pick returns the name of the server to act on: the one that flag names, or the only one where flag
-// is empty. It refuses a flag of a bad form or with no file, and no flag where there are none or
-// several.
-func Pick(m effect.Machine, root, flag string) (string, error) {
-	dir := serversDir(root)
+// Pick returns the name of the server to act on: the one that flag names, or the only one where
+// flag is empty. It refuses a flag of a bad form or with no file, and no flag where there are none
+// or several.
+func Pick(m effect.Machine, dir, flag string) (string, error) {
 	if flag != "" && !IsName(flag) {
 		return "", fmt.Errorf("--server %s is not a server's name: %s", flag, NameForm)
 	}
-	names, err := Servers(m, root)
+	names, err := Servers(m, dir)
 	if err != nil {
 		return "", err
 	}

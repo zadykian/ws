@@ -1,7 +1,7 @@
 #!/bin/bash
 # Tries that update-checks.sh, which runs as root and deletes /usr/local/bin/ws as it ends, deletes
 # nothing where a guard refuses it. It runs a copy whose /usr/local/bin is a scratch directory, with
-# no CI variable and no spare machine's, so that a guard refuses it. CI's lint job runs it.
+# no CI variable and no spare machine's, so that a guard refuses it.
 set -euo pipefail
 
 script=$(cd "$(dirname "$0")" && pwd)/update-checks.sh

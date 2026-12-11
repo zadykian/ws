@@ -9,13 +9,12 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// newValuesCmd returns ws macos values.
 func newValuesCmd(p enginecli.Env, server *string) *cobra.Command {
 	var lines bool
 	c := &cobra.Command{
 		Use:   "print [DIR]",
 		Short: "print the checked settings of a server's values.yml as shell assignments",
-		Long: "It reads servers/NAME/values.yml in DIR, else in $WS_VALUES, else in /etc/ws, of the server that " +
+		Long: "It reads NAME/values.yml in DIR, else in $WS_SERVERS, else in /etc/ws/servers, of the server that " +
 			"--server names, and prints the checked settings as shell assignments, or the errors of a file it refuses.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error { return runValuesPrint(c, p, server, args, lines) },
@@ -24,10 +23,9 @@ func newValuesCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("values", "check and print the Mac's values", c, newValuesCheckCmd(p, server))
 }
 
-// runValuesPrint prints the settings of a server of DIR, or of the directory that the environment
-// names.
+// runValuesPrint prints the settings of a server in args' DIR, else in the servers' directory.
 func runValuesPrint(c *cobra.Command, p enginecli.Env, server *string, args []string, lines bool) error {
-	dir := values.Dir(p.Getenv, p.Pwd)
+	dir := values.ServersDir(p.Getenv, p.Pwd)
 	if len(args) == 1 {
 		dir = args[0]
 	}

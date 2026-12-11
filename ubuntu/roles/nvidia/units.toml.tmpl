@@ -1,10 +1,8 @@
 {{- /* A guest's switch is the guest's own value. The host's file has none, and holds no such unit. */ -}}
 {{- $gpu := false }}{{ if eq side "guest" }}{{ $gpu = .Nvidia.GPU }}{{ end -}}
-# nvidia's units, in two modes. On a kernel of its own, a machine installs the driver where a PCI
-# display device is NVIDIA's: README.md says why. A container shares its host's kernel and loads no
-# module. So it takes the userspace alone, where its switch WS_NVIDIA_GPU is on, and the host's
-# card goes to it by a device. The branch 595-server is named in packages.tmpl, archive.tmpl,
-# userspace.tmpl and the reboot's package.
+# A container shares its host's kernel and loads no module: it takes the userspace alone, and the
+# host's card by a device. The branch 595-server is named in packages.tmpl, archive.tmpl,
+# userspace.tmpl, pin.tmpl and the reboot's package.
 
 # apt finds each name of the branch, on a machine without the GPU, so that CI fails where the
 # archive drops one. The GPU's machine installs its own flavor's names whatever the archive holds of
@@ -44,10 +42,8 @@ template = "pin.tmpl"
 after = "packages/nvidia-userspace"
 when = { side = "guest", container = "yes", set = "{{ if $gpu }}yes{{ end }}" }
 
-# Incus passes /dev/nvidia* to a guest as they exist when it starts. This waits for udev's coldplug,
-# which loads the module, then for the nodes, and the drop-in orders incus.service after it. Each
-# wait ends after a minute, and a host that loads no module waits for no node, so a missing card
-# never keeps Incus down.
+# Incus passes /dev/nvidia* to a guest as they exist when it starts, so incus.service waits for the
+# nodes.
 [service.nvidia-devices]
 unit = "ws-nvidia-devices.service"
 enabled = true

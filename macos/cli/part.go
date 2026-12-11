@@ -13,10 +13,6 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// The Mac's parts that are no file: each a command of ws that a run state's unit runs, as the
-// user, with --check as its check. Each reads as the user, and a write of root's goes through sudo.
-
-// newCableCmd returns ws macos cable, which the cable's unit runs.
 func newCableCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Procedure("cable", "give the cable's service its Manual Configuration of the Mac's end",
 		"The service that a server's WS_CABLE_SERVICE names takes 10.77.0.2/30 with no router, through "+
@@ -34,7 +30,6 @@ func newCableCmd(p enginecli.Env) *cobra.Command {
 		})
 }
 
-// serversOf reads each server's values, checked as the units' facts are.
 func serversOf(p enginecli.Env) ([]facts.Server, error) {
-	return facts.Servers(p.Machine, values.Dir(p.Getenv, p.Pwd))
+	return facts.Servers(p.Machine, values.ServersDir(p.Getenv, p.Pwd))
 }

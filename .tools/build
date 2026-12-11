@@ -11,7 +11,6 @@
 
 set -eu
 
-# die prints a message of the script's and exits with status 1.
 die() {
     printf '.tools/build: %s\n' "$*" >&2
     exit 1

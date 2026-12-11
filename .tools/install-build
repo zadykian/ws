@@ -5,14 +5,12 @@
 #   .tools/install-build [OS ARCH]
 #
 # The release's ws may lack what the tree's specs need, so setup runs the tree's own build, with
-# --in-place. This builds ws for OS and ARCH, linux amd64 by default, as the caller, by .tools/build.
-# The Mac's job passes darwin arm64. It installs the file as 0:0 and 0755, under a temporary name
+# --in-place. OS and ARCH are linux amd64 where unset. It installs the file under a temporary name
 # beside /usr/local/bin/ws, and renames it over ws, so that a running ws never fails. It runs sudo
 # for that where the caller is not root. Run it from anywhere.
 
 set -eu
 
-# die prints a message of the script's and exits with status 1.
 die() {
     printf '.tools/install-build: %s\n' "$*" >&2
     exit 1

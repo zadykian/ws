@@ -1,8 +1,6 @@
 #!/bin/bash
-# The fork cases of claude's volume. ci holds the volume ci-claude, shifted, with no snapshot, and
-# links claude's transcripts and login into it. A snapshot of ci leaves the volume out. A fork of ci
-# writes a transcript through the link, which ci reads as root's, and the service's removal of the
-# fork keeps both. A trap removes the snapshot, the fork and the file.
+# The fork cases of claude's volume, which a snapshot of ci leaves out, and which a fork of ci writes
+# through ci's links.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh

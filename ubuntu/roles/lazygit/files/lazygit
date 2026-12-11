@@ -39,8 +39,8 @@ printf '\033[22;2t'
 shown=$(title .)
 [ -z "$shown" ] || show "$shown"
 
-# Each second, the watcher reads lazygit's directory, as lazygit moves to the repository it opens,
-# and sets the title where it changed. lazygit takes this process's PID.
+# The watcher reads lazygit's directory, as lazygit moves to the repository it opens. lazygit takes
+# this process's PID by exec.
 lazygit=$$
 (
     while sleep 1 && kill -0 "$lazygit" 2>/dev/null; do

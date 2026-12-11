@@ -12,7 +12,7 @@ import (
 func TestServerFlagNamesTheServerOfConf(t *testing.T) {
 	m := effecttest.NewMachine()
 	for slot, name := range []string{"ws", "box"} {
-		m.Files[values.ServerPath("/etc/ws", name)] = []byte(values.Text("WS_SLOT", strconv.Itoa(slot)))
+		m.Files[values.ServerPath("/etc/ws/servers", name)] = []byte(values.Text("WS_SLOT", strconv.Itoa(slot)))
 	}
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = withServerDirs(m)

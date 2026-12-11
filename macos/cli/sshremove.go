@@ -6,7 +6,6 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 )
 
-// newSSHRemoveCmd returns ws macos ssh remove.
 func newSSHRemoveCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",

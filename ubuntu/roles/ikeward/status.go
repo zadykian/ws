@@ -10,14 +10,14 @@ import (
 )
 
 // Later roles may need the VPN, as for a clone from the remote network, so one that is not up
-// within about 2 minutes fails the run. The wait is 12 tries, 10 seconds apart.
+// within about 2 minutes fails the run.
 const (
 	StatusTries = 12
 	StatusWait  = 10 * time.Second
 )
 
-// Status checks that ikeward status passes. It plans nothing where status fails in a run without the secrets, as InRun says. No unit of that run
-// installs the VPN, so a wait would only fail the run 2 minutes later.
+// Status waits until ikeward status passes. In a run without the secrets it plans nothing, as no
+// unit of that run installs the VPN.
 type Status struct {
 	M     effect.Machine
 	Out   effect.Out
@@ -45,7 +45,7 @@ func (c awaitVPN) Apply(ctx context.Context) error {
 	return fmt.Errorf("the VPN is not up after %d tries: %w", c.s.Tries, err)
 }
 
-// Plan plans the wait where ikeward status fails now.
+// Plan plans the wait where ikeward status fails.
 func (s Status) Plan(ctx context.Context) ([]resource.Change, error) {
 	if _, err := s.M.Run(ctx, binary, "status"); err == nil {
 		return nil, nil

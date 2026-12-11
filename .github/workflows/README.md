@@ -153,14 +153,14 @@ It must stop too on a `-setmanual` that fails or changes nothing, and name what 
 ([client-setup-checks.sh](../client-setup-checks.sh)).
 The cases of the keys run mise's bootstrap and read the files it writes
 ([56-keys.sh](../client/56-keys.sh)). A refusal must fail the bootstrap and its plan with its
-reason, and change no file. A `WS_REMOTE_PORT` added to the LAN host's file must fail the plan.
+reason, and change no file. A `WS_REMOTE_SSH_PORT` added to the LAN host's file must fail the plan.
 It names the key and its file, as the frame's check of the values does
 ([89-values-check.sh](../client/89-values-check.sh)). `ssh -G` must give `ws` seward's login key
 `~/.ssh/ws-auth.pub` and its socket `~/.ssh/seward.sock` alone, by three lines in `/etc/ws/ssh_config`
 with no file key's, as the runner runs no sshd
 ([client-identity-checks.sh](../client-identity-checks.sh)). `/usr/local/bin/gh` must be mise's gh, root's
 and 0755, in place of one there, and a bootstrap that changes nothing must call no sudo. Git must
-name seward's `ws-sign` as its signing key and `/etc/ws/ssh-keygen`, root's and 0755, as its
+name seward's `ws-sign` as its signing key and `/etc/ws/agent-ssh-keygen`, root's and 0755, as its
 program, and the allowed signers must trust the key's `.pub`. It must sign a commit and `git
 verify-commit` it, whatever `SSH_AUTH_SOCK` names, with gh as GitHub's credential command. A
 `~/.gitconfig` must get the include of `/etc/ws/gitconfig` at its top, once, and keep its own lines,

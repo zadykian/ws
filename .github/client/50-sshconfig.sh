@@ -1,6 +1,5 @@
 #!/bin/bash
-# mise bootstrap (28-bootstrap.sh) put the Include first in ~/.ssh/config, which keeps its own
-# lines, and wrote /etc/ws/ssh_config, root's.
+# The Include goes first in ~/.ssh/config, whose own lines stay.
 
 set -eo pipefail
 
