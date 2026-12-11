@@ -18,7 +18,8 @@ type Plan struct {
 	Changes []Change
 }
 
-// Step sets up one part of a machine's setup. A step holds its effects as fields and reads no other step's state.
+// Step sets up one part of a machine's setup. A step holds its effects as fields and reads no other
+// step's state.
 type Step interface {
 	Name() string
 	// WaitsOn names an earlier step that must be done first, or is empty. Its name is known before
@@ -37,9 +38,9 @@ type Options struct {
 	// Check plans each step and applies none.
 	Check bool
 	// LeftOut says which steps the run plans and doesn't apply, by the step's name. Nil leaves none
-	// out. A step is planned all the same, as later steps read its state.
-	// Check leaves them out too, as it shows what the same run would make. A plan that fails here
-	// stops nothing, as the step wasn't asked for, and what waits on the step counts it as pending.
+	// out. A step is planned all the same, as later steps read its state. Check leaves them out
+	// too, as it shows what the same run would make. A plan that fails here stops nothing, as the
+	// step wasn't asked for, and what waits on the step counts it as pending.
 	LeftOut func(step string) bool
 	// Stop is read before each step, and an error ends the run there, with the steps left Skipped.
 	// Nil never stops, as a run in lines ends mid-step or not at all.
