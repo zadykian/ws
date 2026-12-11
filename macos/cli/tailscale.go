@@ -18,8 +18,8 @@ func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 
 func newTailscaleSetCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Procedure("set", "check Tailscale's login, and set its routes and DNS by its command line",
-		"It reads the app's status and settings as the user. It fails unless the node is Running, as "+
-			"the login is by hand. It sets --accept-routes and --accept-dns=false where either differs.",
+		"Log in to Tailscale's app first: set fails unless the node is Running. It sets "+
+			"--accept-routes and --accept-dns=false where either differs.",
 		func(_ context.Context, _ effect.Out) ([]resource.Resource, error) {
 			if p.Euid == 0 {
 				return nil, errors.New("run it as yourself, not root")

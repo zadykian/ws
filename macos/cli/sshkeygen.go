@@ -11,12 +11,11 @@ func newSSHKeygenCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "keygen NAME",
 		Short: "make the key NAME in ~/.ssh by seward, or its .pub where the key alone is there",
-		Long: "It checks NAME by ws's rule for a key's name, then runs seward keygen, which makes ~/.ssh/NAME and " +
-			"NAME.pub. --store gives seward's store: enclave, its default, keeps the key in the Secure Enclave, " +
-			"and file keeps it in the file, as on a virtual machine. seward's exit status is the command's.",
+		Long: "NAME must pass ws's rule for a key's name. Pass --store file on a virtual machine, which has " +
+			"no Secure Enclave. seward's exit status is the command's.",
 		Args: sshNameArg,
 	}
-	store := c.Flags().String("store", "", "seward's store for the key, enclave or file: seward's own default where left out")
+	store := c.Flags().String("store", "", "seward's store for the key, enclave or file")
 	c.RunE = func(c *cobra.Command, args []string) error {
 		argv := []string{"keygen", args[0]}
 		if c.Flags().Changed("store") {

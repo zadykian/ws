@@ -21,8 +21,8 @@ func newSSHListCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "list the keys in ~/.ssh by seward: a line each, with its type, fingerprint and store",
-		Long: "It runs seward list, which prints a line for each key: its NAME, type, fingerprint and store, " +
-			"tab-separated. seward's exit status is the command's.",
+		Long: "Its lines are tab-separated: NAME, type, fingerprint and store. seward's exit status is the " +
+			"command's.",
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error { return execSeward(p, []string{"list"}) },
 	}

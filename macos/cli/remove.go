@@ -23,21 +23,9 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
-		Long: "It first takes NAME's key out of the secrets repository by git and gh: a host's secrets key, under " +
-			"the hostname that ssh asks the host for, without a prompt. " +
-			"It goes from the recipients of fnox.toml and of every profile file, whose values it encrypts " +
-			"again with the Nano, by a pull request, and from the repository's deploy keys, a host's by its " +
-			"hostname. Where that fails, nothing else changes. Where it reads no hostname or key of NAME, " +
-			"where this Mac has no fnox key, or with --skip-secrets, as where the secrets are out of " +
-			"reach, it leaves them and prints what to do there by hand. Where NAME's file holds " +
-			ikewardKeys + ", it then takes ikeward's profile off as ws macos ikeward uninstall does, --skip-secrets " +
-			"or not: where that fails, nothing else changes. In a file that ws refuses, a line that passes and " +
-			"names one of them counts. Where the file or a line of it is refused, and ikeward holds a profile, " +
-			"remove cannot tell, and prints ws macos ikeward uninstall to run by hand. It then deletes " +
-			"servers/NAME and NAME's entry in known_hosts, and leaves the server as it is. " +
-			"mise's bootstrap then takes its host off. It refuses the Mac's last server, as " +
-			"the bootstrap takes a Mac with none for a stray WS_SERVERS, and takes no --server: " +
-			"the argument is the consent.",
+		Long: "It takes NAME's key out of the secrets, which asks the Nano, and ikeward's profile where " +
+			"NAME's file names its keys. Then it deletes the Mac's files of NAME, and changes nothing on the " +
+			"server itself. The argument is the consent: it asks nothing, and refuses the Mac's last server.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that remove still removes its clone.
