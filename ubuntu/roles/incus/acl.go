@@ -30,7 +30,7 @@ const (
 	allowDescription  = "the rest, which is the internet"
 )
 
-// aclKind is incus network acl, whose edit takes these keys of an ACL (howto/network_acls).
+// aclKind is incus network acl (howto/network_acls).
 var aclKind = object.Kind{
 	Noun:   "network ACL",
 	List:   []string{"network", "acl", "list"},

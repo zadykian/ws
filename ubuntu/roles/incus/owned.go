@@ -103,8 +103,8 @@ func parseElement(set HostSet, raw json.RawMessage) (string, error) {
 }
 
 // Plan plans, for each set, one change to add the missing elements and one to destroy the others,
-// but a fork's. It reads the sets before the instances, so an element that a fork's start adds after
-// its read stays. A destroy passes where a stop took one first.
+// but a fork's. It reads the sets before the instances, so an element that a fork's start adds
+// after its read stays. A destroy passes where a stop took one first.
 func (o Owned) Plan(ctx context.Context) ([]resource.Change, error) {
 	held := map[HostSet][]string{}
 	for _, set := range []HostSet{Owned4, VPN4} {

@@ -40,8 +40,8 @@ func TestGuestHoldsTheCacheDevice(t *testing.T) {
 	}
 }
 
-// A guest that holds a device for each of three mirrors loses the third where the list holds two, and
-// keeps the others as they stand. Incus keeps what an edit leaves out.
+// A guest that holds a device for each of three mirrors loses the third where the list holds two,
+// and keeps the others as they stand. Incus keeps what an edit leaves out.
 func TestAGuestLosesTheDeviceOfAMirrorThatTheListDropped(t *testing.T) {
 	var held string
 	for _, h := range handles.Mirrors(3) {
