@@ -63,7 +63,7 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	if launch < 0 || bridge < launch || strings.Contains(m.Inputs[len(m.Inputs)-1], "security.acls") {
 		t.Errorf("calls %q: the bridge's ACLs go after lab's launch, and its edit holds none", m.Calls)
 	}
-	if !strings.Contains(shown, "the guest old is not in WS_INCUS_GUESTS: ws deletes none") {
+	if !strings.Contains(shown, "the guest old is not in WS_INCUS_GUESTS, so it stays") {
 		t.Errorf("stderr %q lacks the warning of the guest old", shown)
 	}
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, "delete") }) {

@@ -118,7 +118,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 				return err
 			}
 			if slices.ContainsFunc(v.Incus.Guests, func(g values.Guest) bool { return g.Name == name }) {
-				return fmt.Errorf("WS_INCUS_GUESTS in %s still names %s: take it out first, or the guests unit launches it again", hostVars, name)
+				return fmt.Errorf("WS_INCUS_GUESTS in %s still names %s: take it out first", hostVars, name)
 			}
 			held, err := incus.Instances(c.Context(), p.Machine)
 			if err != nil {
@@ -146,7 +146,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			// take it.
 			forkErr := sub.remove(c.Context(), forks, name, say)
 			if forkErr != nil {
-				forkErr = fmt.Errorf("the guest %s is deleted, but not each fork it made as its forks went, which ws ubuntu host guests remove %s removes: %w", name, name, forkErr)
+				forkErr = fmt.Errorf("the guest %s is deleted, but some of its forks stay, which ws ubuntu host guests remove %s removes: %w", name, name, forkErr)
 			}
 			dropVolume := func(vol, what, until string) error {
 				if err := incus.RemoveVolume(c.Context(), p.Machine, vol); err != nil {

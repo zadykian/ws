@@ -68,7 +68,7 @@ func sshAgentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 			}
 			dir := p.Getenv("CREDENTIALS_DIRECTORY")
 			if dir == "" {
-				return errors.New("no CREDENTIALS_DIRECTORY: systemd gives it to a service with LoadCredentialEncrypted=")
+				return errors.New("no CREDENTIALS_DIRECTORY: run it from its service unit")
 			}
 			key, err := p.Machine.ReadFile(path.Join(dir, name))
 			if err != nil {

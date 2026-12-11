@@ -72,7 +72,7 @@ func TestUpIsOffWithoutTheKey(t *testing.T) {
 	if err != nil || len(changes) != 0 || len(m.Calls) != 0 {
 		t.Errorf("plan = %v, %v, calls %q; want nothing and no call", changes, err, m.Calls)
 	}
-	if want := "say: tailscale up: the run holds no auth key, so the node stays as it is"; !slices.Equal(out.Lines, []string{want}) {
+	if want := "say: tailscale up: the run holds no auth key, so the node stays unchanged"; !slices.Equal(out.Lines, []string{want}) {
 		t.Errorf("said %q, want %q", out.Lines, want)
 	}
 }

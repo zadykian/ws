@@ -36,7 +36,6 @@ func (r rootFS) fits(take, have int64) error {
 		return nil
 	}
 	most := have + max(r.avail-keep, 0)
-	return fmt.Errorf("the volume needs %s more of the root, which has %s free of %s: it keeps %d%% free, "+
-		"so a volume of %s at most fits. Lower WS_SIGNOZ_STORAGE_CAP_GIB or WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT in "+
-		"/etc/ws/values.yml", size(take), size(r.avail), size(r.total), rootMarginPercent, size(most))
+	return fmt.Errorf("the root keeps %d%% free, so the volume fits it at %s at most: "+
+		"lower WS_SIGNOZ_STORAGE_CAP_GIB or WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT", rootMarginPercent, size(most))
 }

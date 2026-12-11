@@ -101,7 +101,7 @@ func (c push) Apply(ctx context.Context) error {
 func PushWhole(ctx context.Context, m effect.Machine, name, from, to, mode string) error {
 	streams, ok := m.(effect.Streams)
 	if !ok {
-		return errors.New("the machine streams no command, as the move in the instance takes")
+		return errors.New("the machine streams no command")
 	}
 	beside := to + ".ws-new"
 	if _, err := m.Run(ctx, "incus", "file", "push", "--create-dirs", "--uid", "0", "--gid", "0", "--mode", mode,

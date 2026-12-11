@@ -91,7 +91,7 @@ func TestABridgeOnAnotherSubnetIsEdited(t *testing.T) {
 func TestANetworkOfTheNameThatIsNoManagedBridgeIsRefused(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte(`[{"name":"incusbr0","type":"bridge","managed":false,"config":{}}]`)}
-	if _, err := Bridge(m, bridgeValues).Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "not a managed bridge") {
+	if _, err := Bridge(m, bridgeValues).Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "no managed bridge") {
 		t.Errorf("err = %v", err)
 	}
 }

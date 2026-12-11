@@ -70,7 +70,7 @@ func decodeOne(data []byte, out any) error {
 	case err != nil:
 		return err
 	}
-	return errors.New("the file holds a second YAML document after the first: the values are one mapping, in one document")
+	return errors.New("the file holds a second YAML document: keep the values in one")
 }
 
 // Load reads the values at path on m. A file that does not exist gives Default.

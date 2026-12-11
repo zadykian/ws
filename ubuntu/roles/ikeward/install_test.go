@@ -104,7 +104,7 @@ func TestPlanWithoutSecretsKeepsTheVPN(t *testing.T) {
 	i.Profile, i.InRun = Profile{}, false
 	out := i.Out.(*effecttest.Out)
 	if changes, err := i.Plan(t.Context()); err != nil || len(changes) != 0 || len(out.Lines) != 1 ||
-		!strings.Contains(out.Lines[0], "the VPN stays as it is") {
+		!strings.Contains(out.Lines[0], "the VPN stays unchanged") {
 		t.Errorf("plan = %v, %v, said %q; want nothing and the reason", changes, err, out.Lines)
 	}
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, binary) }) || len(m.Inputs) != 0 {

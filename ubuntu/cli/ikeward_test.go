@@ -130,7 +130,7 @@ func TestIkewardCheckNeedsTheProfile(t *testing.T) {
 func TestIkewardInstallWithoutTheSecretsKeepsTheVPN(t *testing.T) {
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, nil, "install", "--check")
-	if status != 0 || !strings.Contains(stderr, "the VPN stays as it is") {
+	if status != 0 || !strings.Contains(stderr, "the VPN stays unchanged") {
 		t.Errorf("status = %d, stderr %q; want the VPN kept", status, stderr)
 	}
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, ikewardBin) }) || len(m.Inputs) != 0 {
@@ -189,7 +189,7 @@ func TestIkewardOutsideTheTaskKeepsTheVPN(t *testing.T) {
 			env["MISE_TASK_NAME"] = task
 			m := ikewardMachine()
 			m.Results[ikewardBin+" status"] = effecttest.Result{Err: exitCode(t, "1")}
-			if status, _, stderr := runIkeward(m, env, "install", "--check"); status != 0 || !strings.Contains(stderr, "the VPN stays as it is") {
+			if status, _, stderr := runIkeward(m, env, "install", "--check"); status != 0 || !strings.Contains(stderr, "the VPN stays unchanged") {
 				t.Errorf("task %q: install: status = %d, stderr %q; want the VPN kept", task, status, stderr)
 			}
 			if status, _, stderr := runIkeward(m, env, "check"); status != 0 || stderr != "" {

@@ -47,7 +47,7 @@ func ikewardReady(p enginecli.Env, out effect.Out) (ikeward.Install, error) {
 		return ikeward.Install{}, err
 	}
 	if v.Ikeward.Profile == "" {
-		return ikeward.Install{}, errors.New("WS_IKEWARD_PROFILE is empty, so there is no profile to install")
+		return ikeward.Install{}, errors.New("WS_IKEWARD_PROFILE is empty: set it to the profile to install")
 	}
 	profile, inRun, err := ikeward.ProfileFrom(p.TaskEnv(secretsTask))
 	if err != nil {
