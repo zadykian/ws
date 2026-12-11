@@ -22,7 +22,7 @@ ws ubuntu host setup --secrets --plan
   the hour. It runs on the tree in place, and fetches no release.
 - The task's exit is the bootstrap's, and each refusal of its own exits 1. A plan that finds a
   change exits 2, and mise prints `[secrets] ERROR task failed` for it, as for any task that exits
-  other than 0 ([The host job](../../../.github/workflows/host.md)).
+  other than 0 ([The host job](../../../.github/workflows/README.md#the-host-job)).
 - The host's setup ends by the line `secrets key: RECIPIENT SHA256:…`, which `ws macos secrets add`
   shows to compare.
 

@@ -1,7 +1,7 @@
 #!/bin/bash
-# The host job's cases in its guest ci (.github/workflows/host.md), as root, with the ws and the
-# tree that the host pushed. Each case that expects a refusal has a control, as a broken setup
-# refuses everything.
+# The host job's cases in its guest ci (.github/workflows/README.md#the-host-job), as root, with the
+# ws and the tree that the host pushed. Each case that expects a refusal has a control, as a broken
+# setup refuses everything.
 set -euo pipefail
 
 image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a

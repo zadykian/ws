@@ -1,50 +1,99 @@
 # Checks
 
-In a stack, CI runs `host` and `client`, its longest jobs, on
-the top pull request alone, as it holds every change below it, and only where the stack rests on
-`main`. `install` and `signoz` run on each pull request of such a stack, and `lint` on every pull
-request. So a pull request onto another branch, such as an integration branch, takes `lint` alone
-of the five: that branch's pull request to `main` runs the rest.
-A stack opens as drafts, as a pull request opens before its link, and only a later event
-names the stack. So the longest two skip a draft's `opened` run and start on `ready_for_review`,
-which `lint` skips. `install` and `signoz` start there too above a stack's bottom, and skip it
-where they ran as the pull request opened. A newer push to a pull request cancels the runs of
-the push before it.
-The checks have pages. `host` has [host](host.md), its fork cases [host-forks](host-forks.md),
-its Docker volume case [host-docker](host-docker.md) and its registry cases
-[host-registry](host-registry.md). `client` has its Mac's servers in
-[client-servers](client-servers.md). [The gates](../../.tools/README.md) have a page too.
+CI tries each pull request as far as a runner can. `lint` runs the gates, and `host` sets a runner
+up as a host with a guest. `client` sets up a Mac, `install` tries `install.sh` and `ws update`,
+and `signoz` forges SigNoz's compose files again. `lint` runs on every pull request. `install` and
+`signoz` run on each of a stack on `main`, and `host` and `client`, the longest, on its top one
+alone. So a pull request onto an integration branch takes `lint` alone: that branch's pull request
+to `main` runs the rest.
+
+## Use
+
+1. Run `make lint` before a push, as `lint` runs it ([The gates](../../.tools/README.md)).
+1. Open a stack as drafts, and mark each ready once linked: `host` and `client` start on
+   `ready_for_review`, as a draft's first event names no stack.
+1. Read a failure in its step's log. A step of `host` that fails prints the system daemon's log, on
+   the host and in `ci`, and `ci`'s first boot.
+1. Rerun a job that a mirror's 503 failed.
+1. Add a case where its job runs it: see [The host job](#the-host-job) and [The Mac](#the-mac).
+1. Enable the hooks in each clone, as [The hooks](#the-hooks) says.
 
 ## The warnings check
 
-[warnings-check.sh](../warnings-check.sh) fails where a bootstrap or a plan of `host`
-prints a warning, the secrets task's runs and plans too. It reads a
-run's log, or runs the command and shows its output as it runs. A warning is a line that says
-warn, hint, notice, deprecated, error, cannot, unable, could not or ignoring, as a word alone, or
-starts as apt's `W:` and `E:` do. mise's colors don't hide one. The check names each line it
-finds and exits 1. A plan's exit 2, its answer, turns to 1 as well, but a command that fails
-keeps its own exit code.
-
-It allows no line. Its test, [warnings-check-test.sh](../warnings-check-test.sh), runs in
-`lint`, as the `checks` gate of `make lint`, on a log with warnings and on one without.
-
-`lint` tries the scripts of [the Mac's checks](../../macos/checks/README.md) too, by
-[checks-test.sh](../../macos/checks/checks-test.sh), against stand-ins for the Mac's tools. The
-scripts themselves run on a clean macOS 27 alone, which no runner is.
+[warnings-check.sh](../warnings-check.sh) fails `host` where a bootstrap, a plan or the secrets
+task prints a warning, whatever its exit code. It allows no line: fix what the warning names. Its
+header lists the words that count.
 
 ## The host job
 
-`host` sets up the runner as a host by `ws ubuntu host setup`, twice, with the guest `ci` under
-it, and checks both sides: [host](host.md).
+`host` sets up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu Server's image,
+with one guest, `ci`. It runs `ws ubuntu host setup` by the tree's build twice, and `ci`'s setup
+again by force, and setup's `--plan` must exit 0 after each. Its cases then check both sides:
+[host-checks.sh](../host-checks.sh) on the host, [guest-checks.sh](../guest-checks.sh) in `ci`, and
+the scripts that each sources. A failed case fails the pull request, and `release.yml`'s call too.
 
-## The install script
+- A case is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A case waits on a
+  service outside the runner only as a `try`, which warns alone.
+- Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
+  [The try cases](#the-try-cases), with the service that it waits on.
+- No step of the job is a `try`, as its cases share the script's state.
 
-CI runs `install.sh` with a stub of ws for each target, served on loopback. It checks that
-`install.sh` installs each stub, refuses a wrong sum and a missing file, and makes and checks
-`/usr/local/bin`. It runs `ws update` too, with a real build of the tree as the ws that runs. The
-update must move a build to a release and run its setup, and the autoinstall file must fill and
-pass cloud-init's schema ([The install job](release.md#the-install-job)). The `client` job runs it on macOS with
-the tree's build ([16-install.sh](../client/16-install.sh)).
+### The try cases
+
+- `ci` must not open Azure's metadata service, `169.254.169.254:80`, or its platform address,
+  `168.63.129.16:80`. Where the host cannot open one either, the probe proves nothing, and its case
+  warns ([egress-checks.sh](../egress-checks.sh)).
+
+### The fork cases
+
+[fork/checks.sh](../fork/checks.sh) runs the cases of the fork service, `NN-*.sh` beside it, in
+order, after the host's cases. Each takes the host as the one before left it, so the first that
+fails stops the rest. A new case takes the number after the case whose state it needs.
+
+### The registry cases
+
+[registry-checks.sh](../registry-checks.sh) and
+[registry-cache-checks.sh](../registry-cache-checks.sh) run after the fork cases, for the registry
+mirrors and the build cache's registry. The mirrors' case empties their mount last, as no later case
+reads them.
+
+### The Docker volume case
+
+[docker-volume-checks.sh](../docker-volume-checks.sh) checks `ci`'s Docker volume, once
+host-checks.sh finds `ci` running. It proves two facts that no source settles: containerd's
+overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `security.shifted`.
+
+### The apt cache
+
+`host` takes apt's packages from GitHub's cache, the host's and `ci`'s, as a source that is down
+fails the first setup. A push to `main` saves them, and a pull request saves none.
+
+- A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
+- A cached package is trusted by its name and size alone. A damaged one fails `ci`'s apt with a
+  hash mismatch on each run: delete the `host-apt-` entry in the repository's caches.
+- A restore that matches no key prints a `::notice::` that names the prefix.
+
+## The Mac
+
+`client` sets up a Mac on GitHub's macOS runner by `ws macos setup --in-place`, as the
+[runbook](../../macos/runbook.md) runs it, on the tree in `/opt/ws` with ws's build. Its cases are
+`.github/client/NN-*.sh`, in order. Setup's plan must exit 2 before the first run and 0 after it,
+and a later run must call no sudo.
+
+- Add a case as `.github/client/NN-NAME.sh`, numbered after the case whose state it needs, and
+  nothing in `ci.yml`. A case that works on a second server sets `conf_server` of
+  [client-conf.sh](../client-conf.sh), and sets it back to `ws`.
+- A case that compares a server's file with the lines it wrote lists no `WS_SLOT`, as
+  `conf_write` adds `WS_SLOT: 0` where the lines hold none.
+- The cases of a second server run before the last bootstrap's case, as the job stops at the first
+  case that fails.
+
+## The install job
+
+`install` runs `install.sh` and `ws update` against stubs of releases on loopback, and fills the
+autoinstall file and checks it against cloud-init's schema
+([The install job](release.md#the-install-job)). `client` runs `install.sh` on macOS with the
+tree's build ([16-install.sh](../client/16-install.sh)).
 
 ## The release
 
@@ -53,184 +102,66 @@ the tree's build ([16-install.sh](../client/16-install.sh)).
 
 ## SigNoz's compose files
 
-CI forges SigNoz's compose files again from their casting, with foundryctl pinned by its checksum,
-and fails where they differ from the repository's, in `ubuntu/roles/signoz`.
-
-## The Mac
-
-Case 44 checks [Tailscale's app](../../macos/roles/tailscale/README.md#the-app). It must be
-mise's cask, with its command-line file executable. CI cannot approve the extension and holds no
-login, so `ws unit read state/tailscale` must say that the unit is off, by the fact `.VM`. The
-app's command line gives no answer there, so `ws macos tailscale set --check` must fail within
-seconds, at its deadline.
-
-Cases 47 to 88 read what the first `mise bootstrap` wrote. Case 47
-checks [Zed](../../macos/roles/zed/README.md): Zed must be mise's cask, `global_settings.json`
-`macos/roles/zed/files/`'s whole, and a `settings.json` there must stay byte for byte through
-another bootstrap. A login shell must find the cask's `zed`, whose `--version` names
-`/Applications/Zed.app`. Case 48 checks `keymap.json`:
-`macos/roles/zed/files/`'s whole, a foreign one left with the warning of its unit's read, and
-ws's back once it goes. Case 49 checks setup's status, which covers what mise's plan leaves out.
-With one of desktop's preferences written another value, `ws macos setup --plan` must exit 2 and
-name it as differs in mise's status. With the role's value back by its type, it must exit 0. Case
-57 checks [seward](../../macos/roles/ssh/README.md#seward): `/usr/local/bin/seward` must be mise's,
-root's and 0755. `seward --version` must print `seward 0.1.0`. Its agent must run that copy, by the
-inode `lsof` lists for its pid, and `ssh-add -L` on `~/.ssh/seward.sock` must exit 0 or 1, not 2.
-After `plutil` changes the plist's `WS_SEWARD_VERSION`, a run must start the agent again under a
-new pid.
-On the runner, a virtual machine, `seward list` must name `ws-auth` and `ws-sign` with the store
-`file`, both made by the user's units. Their files must be 0600 and 0644, and `ssh-add -L` through
-the socket must list both. The plan must then exit 0. Case 58 checks
-[the secrets' tools](../../macos/roles/secrets/README.md):
-`/usr/local/bin/fnox` and `age-plugin-yubikey` must be mise's, root's and 0755, at their pins. A
-stand-in in place of each must give way to mise's at the next bootstrap, whose plan then changes
-nothing. fnox must encrypt a value to the Nano's recipient with no YubiKey, and read it back by an
-SSH key that is a recipient too. Case 59 checks
-[the keys' commands](../../macos/roles/ssh/README.md#the-keys-commands): a scratch key made by
-`ws macos ssh keygen --store file` must show in `list` with that store. `remove` with no terminal
-and no `--yes` must exit 2 and delete nothing, `remove --yes` must delete both files, and a bad
-name must exit 2. Case 61 checks [ikeward's role](../../macos/roles/ikeward/README.md):
-`/usr/local/sbin/ikeward` must be mise's, and it and its directory root's and 0755. Homebrew's
-strongSwan must stand. A
-stand-in in its place must give way at the next bootstrap, whose plan then changes nothing. Case 83
-checks [devtools](../../macos/roles/devtools/README.md): `/usr/local/go` must link to
-mise's Go 1.27.3. A login shell must find it, and each formula's command in `/opt/homebrew/bin`.
-`~/.gnupg` must be 0700, and `gpg-agent.conf` must name pinentry-mac. Case 84 checks
-[docker](../../macos/roles/docker/README.md): a login shell must find `docker`, `colima` and the
-Keychain's program in `/opt/homebrew/bin`, and `docker compose` and `docker buildx` must run.
-`~/.docker/config.json` must name the plugins and osxkeychain, at 0600. Case 82 checks
-[desktop](../../macos/roles/desktop/README.md): some of its preferences must read back with the type
-that mise wrote, the current host's screen saver delay among them. Case 81 checks
-[the keyboard](../../macos/roles/keyboard/README.md): the hotkeys that stay on and some that go off
-must read back with their types, and so must the indicator's string. Caps Lock's mapping to Control
-must read back by value, as `defaults` prints its integers with no type. The layout's
-files must be root's at 644 and equal the role's, and the two arrays of input sources must read back
-with their types. Case 86 checks
-[.NET's SDKs](../../macos/roles/dotnet/README.md):
-`dotnet` in `/usr/local/share/dotnet` must be root's and list 10.0.404 and 11.0.100 alone, and
-`/etc/paths.d/dotnet` must name that directory. Case 87 checks [the zsh hook](../../macos/roles/zsh/README.md#the-hook): `zsh -i` must
-reset at each prompt, and the alternate screen after a 255 from `ssh` alone.
-It checks [oh-my-zsh and its plugins](../../macos/roles/zsh/README.md) too: each clone at its pinned
-commit, and a shell that loads the plugins and puts `~/.local/bin` first. Case 88 checks
-[the power settings](../../macos/roles/power/README.md): `pmset -g custom` must show `displaysleep 0`
-under `AC Power`, and the App Store's `AutoUpdate` must read 0. Case 91 checks
-[claude's settings](../../macos/roles/claude/README.md) by the shared
-[claude-settings-checks.sh](../claude-settings-checks.sh), with the `readonly` set and
-`sysctl -n hw.ncpu`: each rule, each choice, the days and both caps on agents. The file must hold
-none of developer's rules. Case 93 checks
-[the toolkit's plugins](../../macos/roles/claude/README.md#stateclaude-plugins). The job drops the
-apps, so it has no claude: `--check` must pass with none. The case then installs claude by its own
-installer, links it where the cask would, and runs setup. claude must list the toolkit's
-marketplace and its plugins on at user scope, `--check` must print nothing and the plan exit 0.
-
-CI also sets up a Mac, by [its cases](../client), in the order of [The
-Mac](../../macos/README.md). `ws macos setup --in-place` with
-[the Mac's frame](../../macos/roles/frame/README.md) runs as the runbook runs it, on the
-tree in `/opt/ws`, with ws's build in `/usr/local/bin` ([client-mise.sh](../client-mise.sh)). Its plan
-before the first run must exit 2. Setup installs mise and links the tree's plugin as the runbook
-does. The case makes `/opt` and `/usr/local/share` root's and 755 first, as on
-a Mac, where the runner's image may differ. It sets up
-ssh and git too, but not [the apps](../../macos/roles/apps/README.md): the case drops that
-role from the tree, as no run of CI needs its 15 casks. It drops
-[the wallpaper](../../macos/roles/desktop/README.md#the-wallpaper) of desktop too, as a runner has no
-screen for `wallpaper get` to read. Before the first run, case 25 takes from the image what setup
-makes on a clean Mac. It removes Homebrew's gnupg, its dependencies kept, and sets the display's
-timer on power to 10. So cases 83 and 88 read mise's pour of gnupg and power's unit. The plan must
-exit 0 after the first run,
-a second run must call no sudo, and `/usr/local/bin/ws` must be root:wheel at 755. A spec whose
-unit no line names must fail the plan, and so must a plan from `/opt/ws` with every unit in sync.
-After the first run the firewall must be on and block all incoming ([the Mac's firewall](../../macos/roles/firewall/README.md)).
-Case 29 must find Rex's app in `/Applications` and the font's file in `~/Library/Fonts`, each from
-a cask that mise manages. It must find `/etc/ws/rex.lua` as the role's file, root's at 644, and the
-line that loads it at the top of `~/.config/rex/init.lua`. Where the cask links `rex` at
-`/opt/homebrew/bin`, `rex config check` must read that file, else a warning says it did not
-([rex](../../macos/roles/rex/README.md#the-keys)).
-The job's server file is made in case 20.
-With `WS_CABLE_SERVICE` empty, `ws macos cable` must print nothing. Set, it must run one
-`networksetup -setmanual`, a stand-in's, through sudo, and then none. It must warn of a disabled
-service. It must stop on one networksetup lacks, or one with a router outside the cable's `/30`.
-It must stop too on a `-setmanual` that fails or changes nothing, and name what differs
-([client-setup-checks.sh](../client-setup-checks.sh)).
-The cases of the keys run mise's bootstrap and read the files it writes
-([56-keys.sh](../client/56-keys.sh)). A refusal must fail the bootstrap and its plan with its
-reason, and change no file. A `WS_REMOTE_SSH_PORT` added to the LAN host's file must fail the plan.
-It names the key and its file, as the frame's check of the values does
-([89-values-check.sh](../client/89-values-check.sh)). `ssh -G` must give `ws` seward's login key
-`~/.ssh/ws-auth.pub` and its socket `~/.ssh/seward.sock` alone, by three lines in `/etc/ws/ssh_config`
-with no file key's, as the runner runs no sshd
-([client-identity-checks.sh](../client-identity-checks.sh)). `/usr/local/bin/gh` must be mise's gh, root's
-and 0755, in place of one there, and a bootstrap that changes nothing must call no sudo. Git must
-name seward's `ws-sign` as its signing key and `/etc/ws/agent-ssh-keygen`, root's and 0755, as its
-program, and the allowed signers must trust the key's `.pub`. It must sign a commit and `git
-verify-commit` it, whatever `SSH_AUTH_SOCK` names, with gh as GitHub's credential command. A
-`~/.gitconfig` must get the include of `/etc/ws/gitconfig` at its top, once, and keep its own lines,
-its mode and a copy. An include below them, a second one or a link must stop the bootstrap
-([client-git-checks.sh](../client-git-checks.sh)). After a second server's cases, case 95 runs
-[ikeward's commands](../../macos/roles/ikeward/README.md#the-switch) against a stand-in of
-`/usr/local/sbin/ikeward`, which logs its calls and exits as told. CI has no VPN, profile or Nano, so
-no install runs. `on` must run ikeward's `on`, and `off` where that fails. `status` must report the
-VPN, and `uninstall` run `off` before ikeward's own. mise's binary goes back after
-([95-ikeward-switch.sh](../client/95-ikeward-switch.sh)). Then one more bootstrap
-must call no sudo, and its plan and `mise dot status --missing` must exit 0
-([96-converged.sh](../client/96-converged.sh)).
+`signoz` forges SigNoz's compose files again from their casting, and fails where they differ from
+the repository's ([The compose files](../../ubuntu/roles/signoz/README.md#the-compose-files)).
 
 ## The rules
 
-`.github/workflows/rules.yml` runs the checks of
-[zadykian/toolkit](https://github.com/zadykian/toolkit/tree/main/actions) on each pull request.
-They check its commits, size and title, its description, and the terms it adds, against the rules
-of the toolkit's skills. Each warns and never blocks, so no ruleset requires it. A newer event of a
-pull request cancels its older run, as the two would race to create each check's comment.
-
-`.github/workflows/issues.yml` runs the toolkit's issue check as an issue opens or changes. It
-warns where the title is no Conventional Commits header, or the body strays from the issue form's
-fields. It takes a workflow of its own, as a pull request's event names no issue, and runs as
-`main` has it. A newer event cancels its older run, as with a pull request.
+`rules.yml` runs the checks of
+[zadykian/toolkit](https://github.com/zadykian/toolkit/tree/main/actions) on each pull request: its
+commits, size, title, description and the terms it adds. `issues.yml` runs the toolkit's issue check
+as an issue opens or changes. Each warns and never blocks, so no ruleset requires it.
 
 The workflows pin the toolkit's actions, and `.claude/settings.json` its marketplace, to one
-release. `.github/` holds that release's templates: the pull request template, and the issue form,
-whose `config.yml` turns blank issues off. The toolkit's `tools/pin` moves both pins and writes the
-templates, as its [Pin a release](https://github.com/zadykian/toolkit#pin-a-release) says, so a
-change to them goes in the toolkit.
+release. `.github/` holds that release's templates: the pull request template and the issue form.
+The toolkit's `tools/pin` moves both pins and writes the templates, as its
+[Pin a release](https://github.com/zadykian/toolkit#pin-a-release) says. So change a template in
+the toolkit, never here.
 
 ## The hooks
 
-The hooks in `.githooks` check each commit before git makes it. Enable them in a clone, and so in
-its worktrees, with `git config core.hooksPath "$PWD/.githooks"` in its checkout. The path is
-absolute, so that each worktree runs the checkout's hooks, never those of the branch it holds, such
-as an outside pull request's. Where
-`~/.config/ws/forbidden-words` exists, a word or phrase a line, they refuse a commit whose added
-lines, file names or message hold one. Case aside, a word matches where no letter or digit touches
-it: `_` separates words, as `-` does. Where gitleaks is installed, they refuse a staged secret too.
-The list is a file placed by hand, mode 600, with the lines of the secret `FORBIDDEN_WORDS`.
+The hooks in `.githooks` refuse a commit whose added lines, file names or message hold a word of the
+local list, and a staged secret where gitleaks is installed.
+
+1. Place the list by hand as `~/.config/ws/forbidden-words`, mode 600, with the lines of the
+   secret `FORBIDDEN_WORDS`: a word or phrase a line.
+1. In a clone's checkout, run `git config core.hooksPath "$PWD/.githooks"`. The path is absolute,
+   so that each worktree runs the checkout's hooks, never those of the branch it holds.
 
 ## The `words` job
 
-`.github/workflows/words.yml` checks the list's words, from the secret `FORBIDDEN_WORDS`, in a
-pull request's commits (added lines, file names, messages), its branch's name, title and body.
-On an issue it checks the title and body. It fails on an empty secret. `main` requires it.
+`words.yml` checks a pull request's commits, branch's name, title and body for the list's words,
+from the secret `FORBIDDEN_WORDS`, and an issue's title and body. It fails on an empty secret, and
+`main` requires it.
 
-It runs on a pull request from a branch of this repository. It runs on an issue that the owner
-opened, or `zadykian[bot]`, the bot of the owner's App, never another App's. Other text skips, as
-the run's public result would show whether a guessed word is listed. A skipped job passes a
-required check. The trigger is never `pull_request_target`. The log names where a word is, such as
-`message line N` or `body line N`, never a word, a path or a ref's name. No step puts the text in
-`env:` or checks out, as both print it. `words-check-test.sh` tries the script.
+- It skips a pull request from a fork, and an issue that neither the owner nor `zadykian[bot]`
+  opened. A skipped job passes the required check.
+- Its log names where a word is, such as `body line N`, never the word, a path or a ref's name.
 
 ## Claude's hooks
 
 The lint plugin of the `zadykian` marketplace, which `.claude/settings.json` enables, has Claude
-Code run two targets of the `Makefile`, as [its docs][lint] say. After each edit,
-`make lint-file FILES=PATH` runs the gates of the file's kind on that file alone
-([The gates of one file](../../.tools/README.md#the-gates-of-one-file)).
+Code run two targets of the `Makefile`, as [its docs][lint] say:
 
-As Claude ends its turn, `make lint-tree` runs `make lint`, but its gitleaks scans only the
-branch's own commits, from `origin/main`.
+- after each edit, `make lint-file FILES=PATH`, the gates of the file's kind
+  ([The gates of one file](../../.tools/README.md#the-gates-of-one-file));
+- as Claude ends its turn, `make lint-tree`, which is `make lint` with gitleaks on the branch's own
+  commits from `origin/main`.
 
-Each target runs the work tree's own code, as root on the server. That is its `Makefile` and
-`.tools/` and the tools its pins name. So the plugin runs them only on a tree the maintainer
-vouches for, as [the vouch rule][vouch] says.
-The gate code includes what [.claude/lint-gates](../../.claude/lint-gates) lists.
+Each target runs the work tree's own `Makefile`, `.tools/` and the tools they pin, as root on the
+server. So the plugin runs them only on a tree that the maintainer vouches for, as
+[the vouch rule][vouch] says. The gate code includes what
+[.claude/lint-gates](../../.claude/lint-gates) lists.
+
+## Limits
+
+- `host` has no GPU, TPM, VPN, Mac or LAN, and never reboots. Its guest `ci` is made with every
+  device, so no case shows a device added to a running guest.
+  [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
+- `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
+  has no screen. It holds no tailnet, no VPN profile and no YubiKey, and cannot approve Tailscale's
+  extension. [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
+- The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 
 [lint]: https://github.com/zadykian/toolkit/blob/main/docs/lint.md#the-hooks
 [vouch]: https://github.com/zadykian/toolkit/blob/main/docs/lint.md#the-vouch-rule

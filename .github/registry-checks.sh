@@ -1,6 +1,6 @@
 #!/bin/bash
 # The host job's cases of the registry mirrors, as root on the host after ci's setup
-# (.github/workflows/host-registry.md).
+# (.github/workflows/README.md#the-registry-cases).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

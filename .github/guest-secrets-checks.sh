@@ -1,7 +1,7 @@
 #!/bin/bash
 # The host job's cases of what a guest keeps of the secrets, as root in ci
-# (.github/workflows/host.md). A guest runs no secrets task: its setup refuses --secrets, and its
-# run removes the files that its own task once wrote, but one by hand.
+# (.github/workflows/README.md#the-host-job). A guest runs no secrets task: its setup refuses
+# --secrets, and its run removes the files that its own task once wrote, but one by hand.
 set -euo pipefail
 
 export HOME=/root
