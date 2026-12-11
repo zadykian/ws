@@ -1,5 +1,4 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. Its timer runs
-# it daily: it drops the entries of root's ~/.claude/history.jsonl older than claude's transcripts.
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
 [Unit]
 Description=Drop claude's prompt history older than its transcripts
 
