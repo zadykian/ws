@@ -21,12 +21,12 @@ const shortestPrefix = 8
 // Clear stops the run on a route that a program's networks would overlap, such as one a VPN keeps
 // in a table of its own. Pool is the range that the program takes its networks from. A route into
 // it counts, but for an on-link route of the main table, which the program avoids. Net is a
-// network that Dev alone routes: a route into it on another device counts. Hint says how to clear
+// network that Interface alone routes: a route into it on another device counts. Hint says how to clear
 // an overlap. The routes are those of the moment, and a VPN that is down has none.
 type Clear struct {
 	M         effect.Machine
 	Pool, Net netip.Prefix
-	Dev       string
+	Interface string
 	Hint      string
 }
 
@@ -75,7 +75,7 @@ func (c Clear) overlaps(routes []entry) ([]string, error) {
 		}
 		table, dev := cmp.Or(r.Table, "main"), cmp.Or(r.Dev, "-")
 		onLink := table == "main" && r.Scope == "link"
-		if (n.Overlaps(own) && dev != c.Dev) || (n.Overlaps(pool) && !onLink) {
+		if (n.Overlaps(own) && dev != c.Interface) || (n.Overlaps(pool) && !onLink) {
 			found = append(found, fmt.Sprintf("%s dev %s table %s", n, dev, table))
 		}
 	}

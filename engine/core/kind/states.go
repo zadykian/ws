@@ -80,12 +80,12 @@ func (s ufwState) resource(e Env) (resource.Resource, error) {
 }
 
 // routesState refuses a route that Pool or Net would overlap, before a program takes them
-// (route.Clear). Net is a network that Dev alone routes, and Hint says how to clear an overlap.
+// (route.Clear). Net is a network that Interface alone routes, and Hint says how to clear an overlap.
 type routesState struct {
-	Pool string `toml:"pool"`
-	Net  string `toml:"net"`
-	Dev  string `toml:"dev"`
-	Hint string `toml:"hint"`
+	Pool      string `toml:"pool"`
+	Net       string `toml:"net"`
+	Interface string `toml:"interface"`
+	Hint      string `toml:"hint"`
 }
 
 func (s routesState) resource(e Env) (resource.Resource, error) {
@@ -97,17 +97,17 @@ func (s routesState) resource(e Env) (resource.Resource, error) {
 	if err != nil {
 		return nil, fmt.Errorf("net: %w", err)
 	}
-	if s.Dev == "" {
-		return nil, errors.New("a routes state takes dev, the device that routes net")
+	if s.Interface == "" {
+		return nil, errors.New("a routes state takes interface, the device that routes net")
 	}
-	return route.Clear{M: e.M, Pool: pool, Net: own, Dev: s.Dev, Hint: s.Hint}, nil
+	return route.Clear{M: e.M, Pool: pool, Net: own, Interface: s.Interface, Hint: s.Hint}, nil
 }
 
 // addrState refuses an interface that lacks an address, which the run cannot move (route.Addr).
 type addrState struct {
-	Iface string `toml:"iface"`
-	Want  string `toml:"want"`
-	Hint  string `toml:"hint"`
+	Interface string `toml:"interface"`
+	Want      string `toml:"want"`
+	Hint      string `toml:"hint"`
 }
 
 func (s addrState) resource(_ Env) (resource.Resource, error) {
@@ -115,10 +115,10 @@ func (s addrState) resource(_ Env) (resource.Resource, error) {
 	if err != nil {
 		return nil, fmt.Errorf("want: %w", err)
 	}
-	if s.Iface == "" {
-		return nil, errors.New("an addr state takes iface")
+	if s.Interface == "" {
+		return nil, errors.New("an addr state takes interface")
 	}
-	return route.Addr{Iface: s.Iface, Want: want, Hint: s.Hint}, nil
+	return route.Addr{Interface: s.Interface, Want: want, Hint: s.Hint}, nil
 }
 
 // runState runs Command as User where something is to do: where a path of Creates is missing, or

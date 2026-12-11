@@ -6,7 +6,7 @@
 # refused before daemon.json takes the pool. The routes are those of the moment: a VPN that is
 # down has none.
 [state.docker-routes]
-routes = { pool = "{{ .Docker.AddressPool }}", net = "{{ $bridge }}", dev = "docker0", hint = "Set WS_DOCKER_ADDRESS_POOL and WS_DOCKER_BRIDGE_IP clear of them. A moved pool serves the networks created afterwards, as by docker compose down and up. docker0 takes a moved bridge as Docker starts with no container running, as after a reboot" }
+routes = { pool = "{{ .Docker.AddressPool }}", net = "{{ $bridge }}", interface = "docker0", hint = "Set WS_DOCKER_ADDRESS_POOL and WS_DOCKER_BRIDGE_IP clear of them. A moved pool serves the networks created afterwards, as by docker compose down and up. docker0 takes a moved bridge as Docker starts with no container running, as after a reboot" }
 
 # Containers resolve names through the host's resolver, on the default bridge's address.
 [file.docker-resolved]
@@ -69,7 +69,7 @@ check = ["dockerd", "--validate", "--config-file", "{}"]
 
 # docker0 takes a moved address only as dockerd starts with no container running.
 [state.docker-bridge]
-addr = { iface = "docker0", want = "{{ $bridge }}", hint = "Docker moves it only as it starts with no container running, and until then lookups to a moved address get no answers. Reboot, or stop every container and restart Docker, then run the bootstrap again, as the server's runbook writes it" }
+addr = { interface = "docker0", want = "{{ $bridge }}", hint = "Docker moves it only as it starts with no container running, and until then lookups to a moved address get no answers. Reboot, or stop every container and restart Docker, then run the bootstrap again, as the server's runbook writes it" }
 after = "service/docker"
 
 # A first run starts Docker with forwarding off, so Docker turns it on and sets the FORWARD policy
