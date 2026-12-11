@@ -56,7 +56,7 @@ guess its own.
 
 A guest that takes `WS_REVIEW` in its own `values.yml` is the reviewer guest, and the service runs
 the rounds of [R] in its forks ([review](../review/README.md)). Any other guest or fork asks for
-one by the operation `review` with `OWNER/REPO#N`:
+one by the operation `review` with `OWNER/REPO#N`, as `ws ubuntu guest review round` does:
 
 1. The service refuses a pull request that does not read (64), and a host with no reviewer or
    no claude token (69). It refuses the host's root, the reviewer and its forks (77).

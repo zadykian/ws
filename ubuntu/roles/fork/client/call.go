@@ -22,6 +22,9 @@ var ErrNoHandle = errors.New("no fork handle")
 // ErrNoService is what a call wraps where the socket is there and no service answers.
 var ErrNoService = errors.New("the fork service does not answer")
 
+// ErrNoAnswer is what a call wraps where the service ends it with no reply, as a restart does.
+var ErrNoAnswer = errors.New("the fork service ended the call with no answer")
+
 // Error is a call that the service ended with a fail, or one that the client refused unsent.
 type Error struct{ Fail wire.Fail }
 
@@ -113,7 +116,7 @@ func nextFrame(ctx context.Context, conn io.Reader) (wire.Frame, error) {
 	if ctx.Err() != nil {
 		return frame, ctx.Err()
 	}
-	return frame, fmt.Errorf("the fork service ended the call with no answer: %w", err)
+	return frame, fmt.Errorf("%w: %w", ErrNoAnswer, err)
 }
 
 // frameError is the error of a frame that ends a call and is no reply: a fail, or a type this ws
