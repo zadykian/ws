@@ -100,7 +100,7 @@ func (m *silent) Run(ctx context.Context, _ string, _ ...string) ([]byte, error)
 	return nil, errors.New("signal: killed")
 }
 
-// An app that was never opened holds the command line with no end, which once held a whole setup.
+// An app that was never opened holds the command line with no end, and with it a whole setup.
 func TestARunWithNoAnswerEndsAtItsDeadline(t *testing.T) {
 	past, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
 	defer cancel()
