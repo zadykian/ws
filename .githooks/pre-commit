@@ -80,8 +80,8 @@ if [ -f "$list" ]; then
     fi
 fi
 
-# gitleaks 8.19 replaced protect --staged with git --staged; Ubuntu's package is older. Exit
-# status 3 tells a finding from an error of gitleaks', which refuses the commit too.
+# gitleaks from 8.19 takes git --staged, and an older one, as Ubuntu's package, protect --staged.
+# Exit status 3 tells a finding from an error of gitleaks', which refuses the commit too.
 if command -v gitleaks >/dev/null 2>&1; then
     if gitleaks git --help >/dev/null 2>&1; then
         set -- git --staged
