@@ -112,8 +112,8 @@ must "git is 2.54 or above, from the git-core PPA" git_from_ppa
 
 must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
     "$(dirname "$0")/dotnet-checks.sh"
-# What the runs wrote, which needs no container.
-# unit's line dropped. The values file, which the host pushed and compares with its own.
+# What the runs wrote, which needs no container. The values file, which the host pushed and compares
+# with its own.
 must "the plans that must fail do" "$(dirname "$0")/guest-plan.sh"
 must "the values file is root's at 600" test "$(stat -c '%u:%g %a' /etc/ws/values.yml)" = '0:0 600'
 

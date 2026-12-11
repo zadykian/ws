@@ -40,9 +40,8 @@ for want in 'fnox 1.50.0' 'age-plugin-yubikey 0.5.1'; do
     [ "$got" = "$want" ] || error "${want% *} --version prints '$got', not '$want'"
 done
 
-# A repository of one value.
-# SSH key. fnox reads fnox.toml from the directory it runs in, and its key from FNOX_CONFIG_DIR
-# where no FNOX_AGE_KEY_FILE names one: both stay in the case's own directory.
+# A repository of one value. fnox reads fnox.toml from the directory it runs in, and its key from
+# FNOX_CONFIG_DIR where no FNOX_AGE_KEY_FILE names one: both stay in the case's own directory.
 ssh-keygen -q -t ed25519 -N '' -C ws-ci -f "$dir/host"
 cat >"$dir/fnox.toml" <<EOF
 root = true
