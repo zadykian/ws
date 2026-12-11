@@ -118,7 +118,8 @@ avahi_socket() { printf '%s %s 0      0 %26s %20s users:(("avahi-daemon",pid=612
 } >"$tmp/ss-avahi"
 { cat "$tmp/ss-avahi" && avahi_socket udp UNCONN 0.0.0.0:41234 0.0.0.0:* 14; } >"$tmp/ss-avahi-ephemeral"
 { cat "$tmp/ss-host" && avahi_socket tcp LISTEN 0.0.0.0:5353 0.0.0.0:* 12; } >"$tmp/ss-avahi-tcp"
-# listens prints what listens on every address beyond SSH, DHCP, Tailscale and avahi, and fails on any.
+# listens prints what listens on every address beyond SSH, DHCP, Tailscale and avahi, and fails on
+# any.
 listens() {
     local out
     out=$(public_listeners)

@@ -33,7 +33,7 @@ check() {
 }
 
 # dropped succeeds where nothing answers at ADDRESS: no ping, and no TCP port that connects or
-# refuses within two seconds, as a refusal is an answer too. A timeout is a drop.
+# refuses, as a refusal is an answer too. A timeout is a drop.
 dropped() {
     local addr=$1 port
     if ping -c 1 -W 2 -n "$addr" >/dev/null 2>&1; then
@@ -107,7 +107,8 @@ PY
 
 gpu_listed() { nvidia-smi -L | grep -q '^GPU 0'; }
 
-# same_driver succeeds where nvidia-smi's driver is the host's module's version, which the guest reads.
+# same_driver succeeds where nvidia-smi's driver is the host's module's version, which the guest
+# reads.
 same_driver() {
     [ "$(nvidia-smi --query-gpu=driver_version --format=csv,noheader)" = "$(cat /sys/module/nvidia/version)" ]
 }
