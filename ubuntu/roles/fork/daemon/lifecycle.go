@@ -17,10 +17,10 @@ type Fork struct {
 	Name   string
 	ID     int
 	Parent string
-	// Label is its --label, Born the time of its create, and Dir the directory that the create names.
-	Label string
-	Born  time.Time
-	Dir   string
+	Label  string
+	// Born is the time of its create, and Dir the directory that the create names.
+	Born time.Time
+	Dir  string
 }
 
 // CopyPlan is what incus copy takes beyond the parent and the fork's name. A config key with an
@@ -40,8 +40,8 @@ func (p *CopyPlan) Set(dev, key, value string) {
 	p.Devices[dev][key] = value
 }
 
-// args returns the arguments of incus copy, each key in order. --instance-only takes no snapshot of
-// the parent's, so ZFS clones the parent's root and copies nothing.
+// args returns the arguments of incus copy. --instance-only takes no snapshot of the parent's, so
+// ZFS clones the parent's root and copies nothing.
 func (p *CopyPlan) args(name string) []string {
 	args := []string{"copy", p.Parent.Name, name, "--instance-only", "-p", handles.ForkProfile}
 	for _, k := range slices.Sorted(maps.Keys(p.Config)) {
@@ -55,8 +55,8 @@ func (p *CopyPlan) args(name string) []string {
 	return args
 }
 
-// Part is one issue's share of a fork's lifecycle, in a file of its own. Copy may act before the
-// copy, and lays its keys on the plan. Each hook is optional.
+// Part is one concern's share of a fork's lifecycle. Copy may act before the copy, and lays its
+// keys on the plan. Each hook is optional.
 type Part struct {
 	Name                         string
 	Copy                         func(context.Context, *CopyPlan, Fork) error

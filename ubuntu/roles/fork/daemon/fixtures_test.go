@@ -58,7 +58,6 @@ func family(t *testing.T) []byte {
 		held{name: "b-1", id: 900006, parent: "b"})
 }
 
-// treeOf builds the tree of an incus list.
 func treeOf(t *testing.T, list []byte) *Tree {
 	t.Helper()
 	var all []Instance

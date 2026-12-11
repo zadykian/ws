@@ -22,7 +22,6 @@ const dirMode fs.FileMode = 0o710
 // socketMode is the mode of a guest's socket: the directory gates it.
 const socketMode fs.FileMode = 0o666
 
-// rootSocketMode is the mode of the host's own socket.
 const rootSocketMode fs.FileMode = 0o600
 
 // ListenUnix replaces a stale socket at path, binds one, and sets its mode. It refuses to replace
@@ -49,7 +48,6 @@ func ListenUnix(path string, mode fs.FileMode) (net.Listener, error) {
 	return ln, nil
 }
 
-// present reports whether a socket file is on disk.
 func present(path string) bool {
 	_, err := os.Lstat(path)
 	return err == nil
@@ -63,7 +61,6 @@ type attachment struct {
 	top   string
 }
 
-// socketPath is the socket of the guest or fork called name.
 func (s *Service) socketPath(name string) string {
 	return filepath.Join(s.Dir, name, handles.Fork.HostFile)
 }
@@ -84,8 +81,9 @@ func (s *Service) attach(name, top string) error {
 	return nil
 }
 
-// slotsOf returns the slots of the subtree of the guest top. An exec holds its slot while its command
-// runs, so a guest holds no more through many forks than through one. The caller holds s.mu.
+// slotsOf returns the slots of the subtree of the guest top. An exec holds its slot while its
+// command runs, so a guest holds no more through many forks than through one. The caller holds
+// s.mu.
 func (s *Service) slotsOf(top string) chan struct{} {
 	for _, a := range s.attached {
 		if a.top == top {
@@ -103,8 +101,8 @@ func (s *Service) detach(name string) {
 	}
 }
 
-// ensureDir makes the directory of a fork, as a listed guest's is: root's, 0710, with its id as
-// the group. A listed guest's is the tmpfiles' to make, so a missing one is no listener yet.
+// ensureDir makes the directory of a fork, as a listed guest's is. A listed guest's is the
+// tmpfiles' to make, so a missing one is no listener yet.
 func (s *Service) ensureDir(name string, n Node) error {
 	dir := filepath.Join(s.Dir, name)
 	_, err := s.M.Stat(dir)
@@ -125,7 +123,6 @@ func (s *Service) ensureDir(name string, n Node) error {
 	return s.own(dir, n.State.ID)
 }
 
-// own gives the fork's directory its owner, root, its group, the fork's id, and its mode.
 func (s *Service) own(dir string, id int) error {
 	if err := s.M.Chown(dir, 0, id); err != nil {
 		return err

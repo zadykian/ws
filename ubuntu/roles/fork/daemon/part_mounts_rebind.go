@@ -74,8 +74,8 @@ func (m *mounts) rebind(ctx context.Context, anc Instance, name string, id int) 
 	return m.add(ctx, anc, name, id)
 }
 
-// retake attaches the device at a give's first run. A run again rebinds it, as the device that the
-// first added may bind the empty rootfs.
+// retake attaches the device at a give's first run. A run again rebinds it, as the device that
+// the first added may bind the empty rootfs.
 func (m *mounts) retake(ctx context.Context, again bool, anc Instance, name string, id int) error {
 	if again {
 		return m.rebind(ctx, anc, name, id)

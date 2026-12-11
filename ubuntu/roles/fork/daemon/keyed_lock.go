@@ -15,7 +15,6 @@ type nameLock struct {
 	refs int
 }
 
-// Lock takes the name's lock, and returns its unlock.
 func (k *keyedLock) Lock(name string) (unlock func()) {
 	k.mu.Lock()
 	if k.names == nil {

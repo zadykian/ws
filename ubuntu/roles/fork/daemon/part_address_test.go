@@ -13,7 +13,8 @@ import (
 	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-// startResults gives the machine a, a fork of a that holds addr or none, and a start that goes well.
+// startResults gives the machine a, a fork of a that holds addr or none, and a start that goes
+// well.
 func startResults(t *testing.T, m *copying, addr string) {
 	t.Helper()
 	b := Instance{Name: "b", Status: "Running", ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.11"}}}

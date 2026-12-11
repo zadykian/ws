@@ -79,7 +79,6 @@ func (h *host) run(t *testing.T) {
 	t.Fatal("the service did not listen in 5 s")
 }
 
-// sock is the socket of a guest.
 func (h *host) sock(name string) string { return filepath.Join(h.dir, name, "fork.sock") }
 
 // call sends one request to the socket, then each frame of send, and returns the frames that come
@@ -167,7 +166,6 @@ func listNames(t *testing.T, frames []wire.Frame) []string {
 	return names
 }
 
-// failOf reads a fail frame.
 func failOf(t *testing.T, frames []wire.Frame) wire.Fail {
 	t.Helper()
 	if len(frames) != 1 || frames[0].Type != wire.TypeFail {

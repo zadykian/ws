@@ -54,7 +54,6 @@ func (h *idleHost) sweepAt(t *testing.T, d time.Duration) {
 // stops returns the forks that Incus stopped, in their order.
 func stops(calls []string) []string { return callsWith(calls, "run incus stop ") }
 
-// The sweep runs four times an idle, between 5 seconds and a minute apart.
 func TestSweepBounds(t *testing.T) {
 	for idle, want := range map[time.Duration]time.Duration{
 		time.Minute: 15 * time.Second, 10 * time.Second: 5 * time.Second, time.Hour: time.Minute,
@@ -206,7 +205,8 @@ func TestNoIdleNoSweep(t *testing.T) {
 	}
 }
 
-// An exec that comes during the guard's check, which may take minutes, keeps its fork running and whole.
+// An exec that comes during the guard's check, which may take minutes, keeps its fork running and
+// whole.
 func TestExecDuringTheCheckKeepsIt(t *testing.T) {
 	h := newIdleHost(t)
 	h.busy["a-3"] = nil
