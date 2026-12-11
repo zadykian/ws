@@ -1,0 +1,20 @@
+# review's units, in the reviewer guest alone, whose own values take WS_REVIEW. A guest that drops
+# WS_REVIEW keeps them, and its cleanup removes the forks of rounds it still holds, then finds none.
+{{ $review := false }}{{ if eq side "guest" }}{{ $review = .Review }}{{ end -}}
+
+# The cleanup's timer. A fork clones the units, and its service's condition runs none there. After
+# gh's login, which the cleanup's query takes.
+[service.review-prune]
+unit = "ws-review-prune.timer"
+enabled = true
+run = "running"
+after = "file/devtools-gh-hosts"
+when = { side = "guest", set = "{{ if $review }}yes{{ end }}" }
+
+[[service.review-prune.file]]
+path = "/etc/systemd/system/ws-review-prune.service"
+source = "files/ws-review-prune.service"
+
+[[service.review-prune.file]]
+path = "/etc/systemd/system/ws-review-prune.timer"
+source = "files/ws-review-prune.timer"

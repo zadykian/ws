@@ -3,7 +3,8 @@
 The `review` role runs the rounds of the reviewer [R], the GitHub App `ws-review`, on a pull
 request of the author's bot `ws-author[bot]` or of `@zadykian`. Each round runs in the pull
 request's own fork of the [reviewer guest](../../../GLOSSARY.md), made by the host's fork service.
-So a pull request's code never runs in the guest itself. The role sets up no unit yet.
+So a pull request's code never runs in the guest itself. The role's one unit, in that guest
+alone, is the timer of [the cleanup](#the-cleanup).
 
 ## Use
 
@@ -54,8 +55,9 @@ state between rounds, so a fork holds nothing that its removal loses:
 
 ### The cleanup
 
-`ws ubuntu guest review prune`, run in the reviewer guest, removes the forks of rounds whose pull
-request is merged or closed:
+The timer `ws-review-prune.timer` runs `ws ubuntu guest review prune` in the reviewer guest every
+10 minutes, and its service runs nothing in a fork. The command removes the forks of rounds whose
+pull request is merged or closed:
 
 1. It lists the guest's own forks whose label the operation `review` gave.
 2. It reads each one's pull request from the fork's root, `/forks/NAME`. A fork that holds none
@@ -76,6 +78,8 @@ next fork, and fails the command.
 - claude takes the token by its env alone, and runs the user's settings alone. A pull request's
   own `.claude/settings.json` and `.mcp.json` load no hook and no server.
 - The base's name comes from GitHub, so git takes only a branch's name there.
+- A guest that drops `WS_REVIEW` keeps the timer, as a unit whose `when` fails plans nothing. Its
+  cleanup goes on removing the forks of rounds that it still holds, then finds none.
 - The cleanup reads a fork's pull request from a file that the fork's code can write. So it
   refuses a link there and a file that does not read, and asks GitHub of the pull request by the
   query's variables alone. A fork that names another pull request can only have itself removed.

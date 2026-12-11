@@ -1,0 +1,10 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+[Unit]
+Description=Remove the reviewer guest's forks of closed pull requests every 10 minutes
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=false
+
+[Install]
+WantedBy=timers.target
