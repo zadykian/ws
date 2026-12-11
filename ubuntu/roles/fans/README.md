@@ -22,7 +22,7 @@ that the `when` gives no maker.
 The board is MSI's, with a Nuvoton NCT6687D for its fan headers. Linux's own `nct6683` reads that
 chip but sets none of its fans on MSI's boards. So the role builds `nct6687`, from
 [Fred78290/nct6687d](https://github.com/Fred78290/nct6687d), with DKMS: the unit `dkms/fans`
-([the kind dkms](../../../engine/core/kind/README.md#dkms)). That repository tags no releases:
+([the kind dkms](../../../engine/core/kind/dkms.go)). That repository tags no releases:
 the spec pins a commit, and the SHA-256 of GitHub's tarball of it.
 
 The unit downloads the tarball against that SHA-256, and unpacks it beside

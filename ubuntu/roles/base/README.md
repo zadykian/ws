@@ -49,7 +49,7 @@ Setting a global `core.hooksPath` would not serve: a repository that sets its ow
 made without `timedatectl`, which needs a running systemd. `/etc/timezone`, which tzdata no longer
 uses, is kept in step where the machine has it, for readers such as older JVMs and Python's
 tzlocal. A locale that glibc lacks, or a zone with no file, fails the plan
-([The state kind](../../../engine/core/kind/state.md)).
+([The state kind](../../../engine/core/kind/state.go)).
 
 ## Unattended upgrades
 

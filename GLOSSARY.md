@@ -19,25 +19,21 @@ apt's `Proxy-Auto-Detect` script, which names the cache for Ubuntu's archive whe
 `DIRECT` ([aptcache](ubuntu/roles/aptcache/README.md#the-probe)).
 
 **Frame**:
-What each role of mise's config leans on: `mise.toml`, the server's
-`mise.guest.toml`, the plugin `plugins/ws`, the machine's miserc, and the role `frame`
-([The frame](ubuntu/roles/frame/README.md)). The plugin's link puts it where mise finds a
-system plugin.
+What each role of mise's config leans on: the config that every role shares, the plugin
+`plugins/ws`, the machine's miserc and the role `frame` ([The frame](ubuntu/roles/frame/README.md)).
 _Avoid_: skeleton, scaffold
 
 **Fork**:
 A copy-on-write clone of a guest that one agent session works in, kept by the host's fork service
-([fork](ubuntu/roles/fork/README.md)). An Incus instance whose keys `user.ws.*` name its parent. A
-guest lists its forks, and a fork lists its own.
+([fork](ubuntu/roles/fork/README.md)). A guest lists its forks, and a fork lists its own.
 _Avoid_: branch, snapshot, sandbox
 
 **Ancestor**:
-A fork's parent, and its parent's, up to the listed guest. The service finds a caller's subtree
-by walking down from the caller, and a caller's ancestors by walking up, at most 16 levels.
+A fork's parent, and its parent's, up to the listed guest.
 
 **Root ancestor**:
-The listed guest above a fork. A fork's sockets of secrets lead to its root ancestor's, as that
-guest's id alone passes that guest's directory ([fork](ubuntu/roles/fork/README.md#a-forks-devices)).
+The listed guest above a fork. A fork's handles of secrets lead to its root ancestor's
+([fork](ubuntu/roles/fork/README.md#a-forks-devices)).
 
 **Label**:
 A fork's `--label`, unique among its parent's own forks. It stands where the fork's name does, and
@@ -51,9 +47,8 @@ holds none, so a guest's roles tell a fork by it
 _Avoid_: flag, marker
 
 **Forked session**:
-A Rex session whose shell runs claude in a fork of its own, by ws's action `ws_forked_claude`. Its
-pane is labelled `fork:` and the session's label, and the fork goes as claude ends. The action
-`ws_reenter_forks` types its line again after a reboot ([rex](ubuntu/roles/rex/README.md#forked-sessions)).
+A Rex session whose shell runs claude in a fork of its own, which goes as claude ends
+([rex](ubuntu/roles/rex/README.md#forked-sessions)).
 _Avoid_: remote session
 
 **Guard**:
@@ -81,16 +76,15 @@ _Avoid_: lock, token
 
 **Guest**:
 A machine that `ws ubuntu guest setup` sets up: a system container under a host, whose roles hold
-a `mise.guest.toml`. It holds no filter, and its run directory is `ubuntu/guest`. It takes
-SigNoz from its host.
+a `mise.guest.toml`. It holds no firewall of its own, and sends its telemetry to its host's
+SigNoz.
 _Avoid_: server, node
 
 **Handle**:
 What a host gives a guest to reach a service of the host's, as the agent, the git proxy and the
 fork service. That service holds the secret that the guest never does, or the state that it
-keeps for the guest. The handle is a proxy device, whose guest end is a socket in
-`/var/lib/ws/handles` or a port on the guest's loopback
-([A guest's handles](ubuntu/roles/incus/handles.md)).
+keeps for the guest. The handle is a proxy device, whose guest end is a socket or a port on the
+guest's loopback ([A guest's handles](ubuntu/roles/incus/handles.md)).
 _Avoid_: sidecar, gateway
 
 **Home file**:
@@ -101,8 +95,8 @@ _Avoid_: user file, plain file
 **Host**:
 The machine that runs the guests, bare metal or a cloud VM, which `ws ubuntu host setup` sets up.
 Its roles hold a `mise.host.toml`, and it filters by ufw. It has the hardware's roles, `fans` and
-`cable`, which stay off by their facts where it lacks the hardware, as a cloud VM does. Its run
-directory is `ubuntu/host`. A unit that one side alone runs holds `when = { side = "host" }`.
+`cable`, which stay off by their facts where it lacks the hardware, as a cloud VM does. A unit
+that the host alone runs holds `when = { side = "host" }`.
 _Avoid_: hypervisor, server
 
 **Input**:
@@ -123,15 +117,15 @@ credential.
 _Avoid_: cache, proxy
 
 **Build cache registry**:
-The one writable registry of a host, on its loopback at port 14400. A guest's build pushes its
-images and BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirror
+The one writable registry of a host, on its loopback. A guest's build pushes its images and
+BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirror
 ([registry](ubuntu/roles/registry/README.md#the-build-cache)).
 _Avoid_: mirror
 
 **Secrets key**:
-A host's age identity, sealed by `systemd-creds` as `/var/lib/ws/secrets-key/secrets-key.cred`,
-which opens its guests' secrets. Its recipient, `secrets-key.pub`, is the one the Mac seals the
-host's profile to ([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
+A host's age identity, sealed by `systemd-creds`, which opens its guests' secrets. Its recipient
+is the one the Mac seals the host's profile to
+([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
 _Avoid_: keeper, vault key, master key
 
 **Maintainer**:
@@ -142,8 +136,7 @@ so GitHub verifies the commit
 _Avoid_: committer address, bot address
 
 **App's bot**:
-`zadykian[bot]`, the GitHub App's bot, each commit's author on ws, by `[author]` in
-`/etc/ws/gitconfig`. The Mac's config sets none
+`zadykian[bot]`, the GitHub App's bot, each commit's author on ws. The Mac's config sets none
 ([Signing](ubuntu/roles/git/README.md#signing)).
 _Avoid_: machine account
 
@@ -172,8 +165,8 @@ names each: `nano` the Nano's, `backup` the backup key's, and a host's hostname 
 _Avoid_: reader
 
 **Spec**:
-A role's `units.toml.tmpl`: TOML over the machine's values that names the role's units, a table a kind
-and a key a unit.
+A role's `units.toml.tmpl`: TOML over the machine's values that names the role's units, a table a
+kind and a key a unit.
 _Avoid_: manifest
 
 **Secrets repository**:
@@ -201,11 +194,11 @@ A whole file below the Mac's home that ws writes as the user, not root, such as 
 On the server, root writes a home file.
 _Avoid_: dotfile
 
-**User's lines**: ws's lines in a user's file that holds other text too, such as `Include
-/etc/ws/ssh_config` at the top of `~/.ssh/config`. A run adds them once, at the top or the end, and
-keeps the old file as `PATH.TIME~`. At a link that lacks them, or lines out of place, the unit
-stops. Core's `file.HomeLines` hold them on both sides. On the Mac the read is the user's, and
-follows a link whose target holds the lines. _Avoid_: include line
+**User's lines**:
+ws's lines in a user's file that holds other text too, such as `Include /etc/ws/ssh_config` at the
+top of `~/.ssh/config`. A run adds them once, at the top or the end, and keeps the old file beside
+it. At a link that lacks them, or lines out of place, the unit stops.
+_Avoid_: include line
 
 **Apps' env**:
 The mise env `apps`, which loads each role's `mise.apps.toml` and no other run does. Setup runs it
@@ -217,19 +210,15 @@ One of the tries of `macos/checks` that only a clean macOS 27 settles, which non
 ([The Mac's checks](macos/checks/README.md)).
 _Avoid_: test
 
-**server's name**:
-What `--server` takes, and the directory `servers/NAME/` of the server's file: a lower-case letter,
-then up to 11 lower-case letters, digits and `-`, other than `direct`, `first`, `key` and `local`.
+**Server's name**:
+What `--server` takes on the Mac, and the name of the directory that holds the server's file.
 
-**slot**:
-A server's number from 0 to 15, kept as `WS_SLOT` in its file. The maintainer picks the smallest free
-slot; the values' check refuses a clash. Slot N's subnet is `10.99.N.0/24`, inside `10.99.0.0/20`. A
-host with guests has a slot, H, `WS_SLOT` in `/etc/ws/values.yml` on the host. The Mac's file of the
-server holds it too. The host advertises its `10.99.H.0/24` to the tailnet. A guest holds
-`10.99.H.G` in it, G the last byte of its bridge address.
+**Slot**:
+A host's number, `WS_SLOT`, in its values and in the Mac's file of the server, which no other host
+of the tailnet takes. It picks the subnet that the host advertises to the tailnet, which its
+guests' addresses fall in.
 
 **ws's directory**:
-`/etc/ws`, root's and 755 on both sides, holds git's `gitconfig` and `allowed_signers`. On the Mac
-it also holds `servers/`, which only sudo writes, and the script
-`ssh-keygen`. On ws it also holds `values.yml` and the fans' `fans.json`.
+`/etc/ws` on both sides, root's: the files that ws writes for the machine, such as git's config.
+Only sudo writes it on the Mac.
 _Avoid_: config directory

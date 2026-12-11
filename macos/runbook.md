@@ -1,178 +1,132 @@
 # The Mac's runbook
 
-A person does these steps in this order, as no wizard asks them. Each step is done once the check
-beside it holds. Run `ws macos setup` where a step says so: it sets up the Mac's end ([The
-Mac](README.md#setup)). The tree's `mise.toml` sets `locked = true`, so mise takes each tool as the
-tree's lock holds it and refuses one that the lock lacks.
+The steps a person takes to set up a Mac with Apple silicon and the servers it works on, in this
+order. Each step is done once the check beside it holds. `ws macos setup` sets up the Mac's end
+([The Mac](README.md#setup)).
 
-## Tools
+## Use
+
+### Tools
 
 Run `install.sh` through sudo, by the three lines of
-[Install](../.github/workflows/release.md#install), `set -o pipefail` among them. It downloads
-`ws-darwin-arm64`, checks it against the release's `ws.sha256`, and installs it as
-`/usr/local/bin/ws`, root's and 755. It makes `/usr/local/bin` where a new Mac lacks it, and
-refuses a `/usr/local` or `/usr/local/bin` that another user owns or may write: it names the chown.
-`ws macos setup` takes the rest: the command line tools, mise by its SHA-256, the tree in
-`/opt/ws`, the miserc and the plugin's link ([The bootstrap](#the-bootstrap)).
+[Install](../.github/workflows/release.md#install). It installs ws alone, checked against the
+release's SHA-256, as `/usr/local/bin/ws`. Where it refuses a `/usr/local` that another user owns or
+may write, it names the chown to run.
 
-## Answers
+### Answers
 
-Write each server's values in `/etc/ws/servers/NAME/values.yml`, as root, through sudo ([The server's
-file](values/README.md#the-servers-file)). The files' check refuses a clash.
+Write each server's values in `/etc/ws/servers/NAME/values.yml`, as root, through sudo
+([The server's file](values/README.md#the-servers-file)). A guest of a host needs no file: the Mac
+reaches it through its host.
 
-1. Pick a slot, 0 to 15, that no server has: `WS_SLOT`.
+1. Pick a slot, `WS_SLOT`, that no other server takes.
 2. Set the rest that differs from its default: `WS_TARGET`, and for a cloud VM `WS_REMOTE` and
    `WS_REMOTE_SSH_PORT`, a port that no other VM behind the same `WS_REMOTE` takes.
 
-A guest of a host has no file on the Mac: the Mac reaches it through its host.
+### The bootstrap
 
-## The bootstrap
+1. Log in at the console first, as seward's agent loads into that session.
+2. Run `ws macos setup` as the user, not as root. It asks sudo for what root's paths need.
+   Where the command line tools are missing, it opens Apple's dialog and waits for them.
+3. Run `ws macos setup --plan`: it must exit 0, as a second run changes nothing and asks no
+   password.
 
-Run `ws macos setup` as the user, after the values above, and not as root. Log in at the console
-first, as seward's agent loads into that session. Setup asks sudo for what root's paths need. It
-refuses a bad value before any write, naming the key and its file. It then does what a
-person did by hand, in this order:
+### GitHub
 
-1. Where `xcode-select -p` finds no command line tools, it runs `xcode-select --install`, which
-   opens Apple's dialog, and waits until the tools stand. Ctrl-C stops the wait.
-2. It installs mise 2026.11.9 in `/usr/local/bin`, checked against its SHA-256, and writes
-   `/etc/mise/miserc.toml` and `/etc/mise/config.toml`, which trusts the tree.
-3. It checks this ws's release tag out in `/opt/ws`, root's, which no one else may write, and links
-   the tree's plugin into `/usr/local/share/mise/plugins`.
-4. It runs mise's bootstrap in `/opt/ws/macos` with `--yes`, so that it asks nothing before it
-   writes the preferences. The bootstrap installs gh and sets up ssh, git and the Mac's other
-   roles ([The Mac's frame](roles/frame/README.md)). It checks Tailscale's login, which is by hand,
-   in its unit ([Tailscale](#tailscale)).
-5. It runs the bootstrap again with `-E ws,apps`, which installs the apps and sets the login items.
-   A failure there leaves ws's units set up, and fails setup, as mise ends a run at its first
-   failed step ([The apps' env](roles/frame/README.md#the-apps-env)).
-
-A second run changes nothing and asks no password. `ws macos setup --plan` plans these steps, and
-mise's bootstrap where none is due, in both envs, by its plan and then its status. The plan covers no
-preference, Dock app or login item, and the status does, with the tools, repositories and
-packages. It exits 0 where nothing would change and 2 where something would. A ws that names no
-release tag is refused: `--in-place` runs the tree in `/opt/ws` as it stands, after the guard. So
-is a ws of another version than `/usr/local/bin/ws`, which the units run, or a missing file there:
-`ws update --version X.Y.Z` installs that release there. A tree, or a directory above it, that
-others may write is refused too ([Setup](README.md#setup)). `ws update`, as the user, brings ws
-to the latest release, or to `--version`'s, and runs that ws's setup, with sudo for the write
-([Update](../.github/workflows/release.md#update)).
-
-## GitHub
-
-1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key`, at github.com's device flow.
-2. Add the key for ws with `gh ssh-key add ~/.ssh/ws-auth.pub`, which seward made in the bootstrap.
+1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key`.
+2. Add the key for ws with `gh ssh-key add ~/.ssh/ws-auth.pub`.
 3. Add git's signing key with `gh ssh-key add --type signing ~/.ssh/ws-sign.pub`, titled with the
    Mac's name ([The signing key](roles/git/README.md#the-signing-key)).
 
-GitHub is the only source of the server's keys: nothing copies a key to the server. Root takes the
-account's keys from GitHub, as [the server's runbook](../ubuntu/runbook.md) says, so run this step
-before it. A cloud host takes the keys its provider holds, which must be the account's, and its
-guests take the account's from GitHub as any host's do.
+Take this step before [the server's runbook](../ubuntu/runbook.md): root on a server takes the
+account's keys from GitHub, and nothing copies a key to the server.
 
-## The secrets
+### The secrets
 
-1. Once, create the secrets repository by `gh repo create zadykian/ws-secrets --private`, with its
-   README, license and `check` workflow, whose jobs `values` and `gitleaks` its ruleset on `main`
-   requires.
-2. With the Nano plugged in, run `ws macos secrets init`. Where the Nano holds no age
-   identity, it asks for the Nano's PIN and a touch. It prints the backup key's secret line once:
-   keep it on paper or in a password manager, then press Enter. It lands `fnox.toml` by a pull
-   request ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
+1. Once, create the secrets' repository as a private repository, with its README, license and
+   `check` workflow, whose jobs `values` and `gitleaks` its ruleset on `main` requires.
+2. With the Nano plugged in, run `ws macos secrets init`. Where the Nano holds no age identity, it
+   asks for the Nano's PIN and a touch. It prints the backup key's secret line once: keep it on
+   paper or in a password manager, then press Enter
+   ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
 3. Run it again once `/opt/ws` moves to a release that declares a new input. Until then, a
    server's run of that release fails at mise, which finds no value of the input.
-4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by
-   `gh repo clone zadykian/ws-secrets`, and switch to a new branch in the clone. Run
-   `fnox set NAME --provider age` for a value that every host shares, or
-   `fnox -P HOSTNAME set NAME --provider host` for one host's, HOSTNAME the host's, once add has
-   made its profile. A value that a guest reads goes in its host's profile. Give the value on
-   standard input, never as an argument: a PEM goes whole, by `< key.pem`. Commit the changed file,
-   signed, push the branch and open a pull request by `gh pr create`. Once `values` and `gitleaks`
-   pass, merge it by `gh pr merge --merge --delete-branch`. Then, for each host HOST whose profile
-   or guests read the value, run `ws macos secrets add HOST`, which runs the host's setup with the
-   secrets there. Its hourly fetch takes the value too
-   ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add),
-   [The task](../ubuntu/roles/secrets/README.md#the-task)).
+4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
+   and switch to a new branch in the clone. Run `fnox set NAME --provider age` for a value that
+   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A value that a
+   guest reads goes in its host's profile. Give the value on standard input, never as an argument:
+   a PEM goes whole, by `< key.pem`.
+5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
+   `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
+6. For each host whose profile or guests read the value, run `ws macos secrets add HOST`, or wait
+   for the host's hourly fetch ([The task](../ubuntu/roles/secrets/README.md#the-task)).
 
-## ws's host key
+### ws's host key
 
-A guest needs none on the Mac: its host keeps its secrets, and `ws macos secrets add` takes the
-host alone. Read the host's, as below.
+A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
 
-1. Read ws's key with `ssh-keyscan -t ed25519 NAME.local`, NAME being the host's name, or with
-   the router's name and port off the LAN. A new ws has a lease from the router's pool.
-2. At ws's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints ws's own
+1. Read its key with `ssh-keyscan -t ed25519 NAME.local`, NAME being the host's name, or with the
+   router's name and port off the LAN.
+2. At the host's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints its
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
 3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with NAME, the server's name,
-   in place of the scan's first field. A new ws faces the internet until its `security` role runs.
+   in place of the scan's first field.
 
-## Login
+### Login
 
-Log in with `ssh NAME`, which reaches `NAME.local` until the tailnet answers: the host announces
-its name by mDNS ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It must log in as root by
-the Mac's key, which root took from GitHub ([The server's runbook](../ubuntu/runbook.md)). A cloud
-VM holds no user but root: its cloud-config takes `disable_root: false` and `users: []`, or
-`userdel -r` takes the provider's user ([The steps by hand](../ubuntu/runbook.md#the-steps-by-hand)).
-Where ssh names another host key, drop the old one with `ssh-keygen -R NAME`. A guest takes
-`ssh GUEST.NAME` through its host, and its first login asks to trust its key. Where a new machine
-reuses the name, drop the old key with `ssh-keygen -R GUEST.NAME`, as
-`ws macos servers remove NAME` drops NAME's own alone and leaves its guests' lines.
+1. Run `ssh NAME`, which reaches `NAME.local` until the tailnet answers
+   ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It logs in as root by the
+   Mac's key.
+2. Run `ssh GUEST.NAME` for a guest, through its host. Its first login asks to trust its key.
+3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
+   with `ssh-keygen -R NAME` or `ssh-keygen -R GUEST.NAME`.
 
-## ws on ws
+### ws on ws
 
-1. At ws, write the values that differ from their defaults first, as
-   [the server's runbook](../ubuntu/runbook.md) says. A guest's go in its own values on its host,
-   `/etc/ws/guests/NAME/values.yml`.
-2. Run `install.sh` by the three lines of [Install](../.github/workflows/release.md#install),
-   `set -o pipefail` among them, and then `ws ubuntu host setup`. Check ws with `ws version`.
-3. For a guest, run the host's setup first and the guest's through it
-   ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)). Run
-   `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
-   alone. Compare the secrets key's line it shows with the last line of the host's setup. It then adds
-   the host's secrets key to the secrets and its agent's key as the repository's deploy key, with the
-   Nano's PIN and a touch. It then runs the host's setup with the secrets over `ssh -t`. A first run
-   takes 20 to 40 minutes, and a dropped ssh ends it: run the command again. `ws macos secrets
-   init` runs once before, as [The secrets](#the-secrets) says
+1. At the host, write the values that differ from their defaults, as
+   [the server's runbook](../ubuntu/runbook.md) says. A guest's go in its own values on its host.
+2. Run `install.sh` by the three lines of [Install](../.github/workflows/release.md#install), and
+   then `ws ubuntu host setup`. Check ws with `ws version`.
+3. Set the guests up through the host
+   ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)).
+4. Run `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
+   alone, once [The secrets](#the-secrets) has run `init`. Compare the secrets key's line it shows
+   with the last line of the host's setup. It asks for the Nano's PIN and a touch, then runs the
+   host's setup with the secrets over `ssh -t`. A first run takes 20 to 40 minutes, and a dropped
+   ssh ends it: run the command again
    ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add)).
 
-## Tailscale
+### Tailscale
 
-The first `ws macos setup` installs Tailscale's app and fails at its unit `state/tailscale`, as the
-login is by hand. mise ends a run at its first failed step. So the units after it by name wait for
-the second run, as the ws binary's, the wallpaper's and .NET's do. The apps' env waits
-too.
+The first `ws macos setup` installs Tailscale's app and fails at its unit, as the login is by hand.
+The units after it wait for the second run.
 
 1. Open Tailscale from Applications. Allow its network extension and the VPN configuration where
-   macOS asks, in System Settings, and log in to the tailnet in the menu bar.
+   macOS asks, and log in to the tailnet in the menu bar.
 2. In the tailnet's console, turn key expiry off for the Mac and the iPad: each would ask for a
    login again every 180 days.
 3. Run `ws macos setup` again. `ws macos tailscale set --check` must exit 0
    ([Tailscale](roles/tailscale/README.md#the-node)).
-4. On the iPad, install Tailscale from the App Store and log in to the same tailnet. ws sets
-   nothing there.
+4. On the iPad, install Tailscale from the App Store and log in to the same tailnet.
 
-## claude
+### claude
 
 Run `ssh -t NAME claude auth login`, and open the address it shows in the Mac's browser.
 
-## Signing key
+### Signing key
 
-Add the server's signing key by hand in `@zadykian`'s settings on GitHub, as a signing key. Its
-`.pub` is the file that `~/.gitconfig` there names. The Mac's gh, logged in as `@zadykian`, could add
-it with `gh ssh-key add --type signing`, but ws leaves the key to you
+Add the server's signing key in `@zadykian`'s settings on GitHub, as a signing key
 ([Signing](../ubuntu/roles/git/README.md#signing)). GitHub then shows a commit that ws signs as
 verified under the maintainer.
 
-## Rex
+### Rex
 
-The app keeps its hosts and settings to itself, so no run writes them, but ws's keys, which it reads
-from `~/.config/rex/init.lua` ([rex](roles/rex/README.md#the-keys)). After [Tailscale](#tailscale),
-with `ssh NAME` working:
+After [Tailscale](#tailscale), with `ssh NAME` working
+([rex](roles/rex/README.md#the-keys)):
 
 1. Open `/Applications/Rex.app`. For each guest, choose **Add Remote Host…** and enter
    `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's, add none by
-   `rex hosts`, and leave Rex's Tailscale off: [The hosts](roles/rex/README.md#the-hosts) says
-   why.
+   `rex hosts`, and leave Rex's Tailscale off ([The hosts](roles/rex/README.md#the-hosts)).
 2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
    In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
 3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
@@ -180,49 +134,35 @@ with `ssh NAME` working:
 4. Open a tab on a guest: it must show a shell there. Press `ctrl+cmd+n` in it: a new session
    starts claude in a fork. After a run that changed ws's module, quit and open the app first.
 
-## ikeward
+### ikeward
 
-Skip it where no server's secrets hold ikeward's profile. Run each command as the user: it asks
-sudo for `/usr/local/sbin/ikeward`, root's and on no `PATH` ([ikeward](roles/ikeward/README.md)).
+Skip it where no server's secrets hold ikeward's profile. Run each command as the user, which asks
+sudo ([ikeward](roles/ikeward/README.md)).
 
 1. Write `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` in that server's file, as
    root, from its profile ([The VPN's keys](values/README.md#the-vpns-keys)).
-2. Run `ws macos ikeward install`. The Nano asks its PIN and a touch for each of its three reads.
+2. Run `ws macos ikeward install`. The Nano asks its PIN and a touch for each of its reads.
 3. Run `ws macos ikeward on`.
 4. Ping an address of the floors, as `WS_IKEWARD_DNS`. `ws macos ikeward status` must exit 0.
-5. Run `ws macos ikeward off`. `ws macos ikeward status` must exit 5, as
-   `sudo /usr/local/sbin/ikeward status` does.
+5. Run `ws macos ikeward off`. `ws macos ikeward status` must exit 5.
 
 To change the keys later, run `off`, then `install`, then `on`: install refuses while the VPN is on.
 
-## The cable
+### The cable
 
 Skip it on a cloud host.
 
-1. Dock the Mac. At ws, list the wired ports with their carrier: `ip -br link` and `ip -br addr`.
-2. Set `WS_CABLE_INTERFACE` at ws, and `WS_CABLE_SERVICE` on the Mac. `networksetup
+1. Dock the Mac. At the host, list the wired ports with their carrier: `ip -br link` and
+   `ip -br addr`.
+2. Set `WS_CABLE_INTERFACE` at the host, and `WS_CABLE_SERVICE` on the Mac. `networksetup
    -listallnetworkservices` lists the services, and the cable's has a `169.254` address.
-3. Run the server's bootstrap at ws, as [its runbook](../ubuntu/runbook.md) says, then
-   `ws macos setup`.
-4. Ping `10.77.0.1`. The Mac's end is `10.77.0.2` ([The cable](README.md#the-cable)).
+3. Run the host's setup, then `ws macos setup`.
+4. Ping `10.77.0.1`, the host's end ([The cable](README.md#the-cable)).
 
-## A Mac that an older ws set up
+### What stays by hand
 
-Setup removes nothing that a role of an older ws installed and no role of this one sets up:
-[#2005](https://github.com/zadykian/ws/issues/2005) names each. Remove each by hand, as the user:
-
-1. The session tool that an older ws installed into `~/.local/bin`: delete its binary there.
-   ssh's hosts no longer start it as they connect, and no role installs or updates it.
-2. The terminal app that an older ws installed as a cask before Rex: open its config from its
-   menu. Delete the line at its end that reads a file in `/etc/ws`, then that file, root's, by
-   `sudo rm`. No unit writes either now.
-3. That app: quit it, and move it from `/Applications` to the Trash. No role installs it now, and
-   mise's packages no longer name it.
-
-## What stays by hand
-
-- With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at ws's
-  console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
+- With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at the
+  host's console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
 - git's signing key on GitHub, and ws's in `@zadykian`'s settings, which no run adds.
 - A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
@@ -233,15 +173,23 @@ Setup removes nothing that a role of an older ws installed and no role of this o
 - GPG's and the YubiKey's keys ([devtools](roles/devtools/README.md)).
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
-- Tailscale's login, key expiry off for the Mac and the iPad, and the iPad's app, by [its
-  step](#tailscale).
-- ikeward's profile and its start, by [its step](#ikeward). Setup installs strongSwan and ikeward
-  alone, and ikeward is `/usr/local/sbin/ikeward`, on no PATH ([ikeward](roles/ikeward/README.md)).
+- Tailscale's login, key expiry and the iPad's app, by [its step](#tailscale).
+- ikeward's profile and its start, by [its step](#ikeward).
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
-- What an older ws installed and this one does not, by
-  [its steps](#a-mac-that-an-older-ws-set-up).
-- The upgrades. Setup installs each cask and formula at its latest and never upgrades it:
+- The upgrades: setup installs each cask and formula at its latest and never upgrades it.
   `mise -C /opt/ws/macos -E ws,apps bootstrap packages upgrade` does, as the user. A cask that
   updates itself is left to itself.
+
+## Limits
+
+- Setup removes nothing that no role sets up: remove such a tool or app by hand.
+- A failure in the apps' env leaves ws's units set up, and fails setup, as mise ends a run at its
+  first failed step ([The apps' env](roles/frame/README.md#the-apps-env)).
+- A new host faces the internet until its `security` role runs.
+
+## See also
+
+- [The Mac](README.md) and [the server's runbook](../ubuntu/runbook.md)
+- [Update](../.github/workflows/release.md#update), for `ws update`

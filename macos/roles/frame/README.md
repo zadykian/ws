@@ -42,7 +42,7 @@ ws's units hold them, with the first guard below, as mise takes any mode.
 
 - A read needs no password. The Mac's `ws unit` reads root's paths as the user, and a run state's
   check runs as the user too. A file of root's is readable by all, or its spec fails to load
-  ([file](../../../engine/core/kind/file.md)).
+  ([file](../../../engine/core/kind/file.go)).
 - ws asks sudo for a change alone. A run that changes nothing
   asks no password. A change needs a terminal, or a sudo that asks none, as CI's runner has.
 

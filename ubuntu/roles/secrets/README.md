@@ -50,7 +50,7 @@ The unit `state/secrets-key` runs `ws ubuntu host secrets-key make` after `state
 
 The host's services take its secrets as credentials that `systemd-creds` seals, never as files of
 mise's: `mise.secrets.toml` declares their inputs, which the host's task alone loads, under the env
-`secrets`. Each is a unit of the kind [credential](../../../engine/core/kind/credential.md), in
+`secrets`. Each is a unit of the kind [credential](../../../engine/core/kind/credential.go), in
 `/etc/credstore.encrypted/`, by the key that seals the secrets key:
 
 - `credential/ws-github-app-private-key` seals `WS_GITHUB_APP_PRIVATE_KEY` whole, the GitHub App's PEM
