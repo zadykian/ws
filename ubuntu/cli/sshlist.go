@@ -37,13 +37,9 @@ func newSSHListCmd(p enginecli.Env, agentSocket string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "list the keys of root's ~/.ssh, a line each of NAME, TYPE, FINGERPRINT and STORE",
-		Long: "It lists each NAME.pub of /root/.ssh whose name passes the rule of ssh keygen, in order, a line " +
-			"each with the fields NAME, TYPE, FINGERPRINT as ssh-keygen -l prints it, and STORE, which is file, " +
-			"tab-separated, with no header. A .pub with no key file beside it is a guest's key that the host " +
-			"holds: where the host's agent at " + agentSocket + " lists it, its STORE is host. A .pub with no " +
-			"OpenSSH key beside it or in that agent, or that cannot be read, gets -, - and error, and its " +
-			"reason goes to standard error. list then exits 1, once it has listed every key. It refuses a " +
-			"link at /root/.ssh.",
+		Long: "A guest's key that the host's agent holds has the STORE host. A key that ws cannot read gets " +
+			"-, - and error, its reason goes to stderr, and list exits 1 once it has listed every key. It refuses " +
+			"a link at /root/.ssh.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			names, err := sshKeyNames(p.Machine)
