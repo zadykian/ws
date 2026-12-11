@@ -1,40 +1,21 @@
 # The Mac's power and updates
 
-`mise bootstrap` keeps the display on while the Mac is on power, and stops the App Store's updates,
-by two units of the role `power`. Each sets one fact, as a `state` unit that runs a command
-([The state kind](../../../engine/core/kind/state.go)). The check runs as the user, and the
-command as root through sudo, so a run that changes nothing asks no password.
+The `power` role keeps the display on while the Mac is on power, as a session that a server's work
+keeps open needs. It also stops the App Store's automatic updates of apps. The battery keeps its
+own sleep.
 
-## state/power-display
+## Use
 
-```sh
-pmset -c displaysleep 0
-```
+To see both settings, run `pmset -g custom` and read `displaysleep` under `AC Power:`, then
+`defaults read /Library/Preferences/com.apple.commerce AutoUpdate`.
 
-`-c` is the mains' setting alone, so the battery keeps its own sleep. The check reads
-`pmset -g custom`, which lists each source's settings under its heading, and wants `displaysleep 0`
-under `AC Power:`. The command runs where that line is missing or reads another number. A Mac on
-power then never turns its display off, as a session that the server's work keeps open needs.
+## Limits
 
-## state/power-store
+- The tools that mise installs are not the App Store's:
+  [the runbook](../../runbook.md#what-stays-by-hand) gives their upgrade.
+- Apple's documents mark `AutomaticallyInstallAppUpdates` as removed from macOS 27, which may read
+  another key than the role's `AutoUpdate`. A real Mac shows whether that key works.
 
-```sh
-defaults write /Library/Preferences/com.apple.commerce AutoUpdate -bool false
-```
+## See also
 
-The key stops the App Store's automatic updates of apps. `defaults read` prints a false boolean
-as `0`, and fails where the key is missing, which the check reads as on. The tools that mise
-installs are not the App Store's: [the runbook](../../runbook.md#what-stays-by-hand) gives
-their upgrade.
-
-## macOS 27
-
-Apple's documents mark `AutomaticallyInstallAppUpdates` as removed from macOS 27, which may read
-another key than `AutoUpdate`. The unit writes `AutoUpdate`, and the real Mac shows whether that
-key works.
-
-## CI
-
-The runner's VM shows `displaysleep 0` under `AC Power:` before the first run, and holds
-`AutoUpdate = 1`, so the first run writes the second alone
-([the case](../../../.github/client/88-power.sh)).
+- [The Mac's checks](../../checks/README.md): trial 6 reads both settings.
