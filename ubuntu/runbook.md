@@ -68,8 +68,9 @@ The maintainer takes these steps once for the tailnet, and the last two for each
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
    host first advertises its slot: the policy approves a route only then
-   ([The routes](roles/tailscale/README.md#the-routes)). Check in the editor, by Preview rules, that
-   no host reaches anything. Keep a `tests` section out of the file: its test refuses one.
+   ([Limits](roles/tailscale/README.md#limits)). Check in the editor, by Preview rules, that
+   no host reaches anything. Keep a `tests` section out of the file: its test refuses one. A host
+   that advertised its slot first waits: approve its route by hand on the console's Machines page.
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
 3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares
    `WS_TAILSCALE_AUTHKEY`.
@@ -151,6 +152,8 @@ open, and setup fails on them. Then make every key anew:
 3. On the Mac, run `ws macos secrets add HOST`, which takes the host's new deploy key and secrets
    key, and runs its setup with the secrets.
 4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
+5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
+   or a new board leaves it unset.
 
 A guest gone for good keeps its key, for a guest launched anew under its name. To end it, remove
 `/var/lib/ws/keys/guests/GUEST` and its key on GitHub.
