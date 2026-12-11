@@ -18,8 +18,7 @@ func List(ctx context.Context, socket string) ([]wire.Entry, error) {
 	return reply.Forks, nil
 }
 
-// PrintList writes the forks to w, a line each: the name, the parent, the label, the state and the
-// first directory. A dash stands for an empty field. It writes nothing for no fork.
+// PrintList writes the forks to w, a line each, and nothing for no fork.
 func PrintList(w io.Writer, forks []wire.Entry) error {
 	if len(forks) == 0 {
 		return nil
@@ -31,7 +30,6 @@ func PrintList(w io.Writer, forks []wire.Entry) error {
 	return t.Flush()
 }
 
-// dash returns s, or a dash where s is empty.
 func dash(s string) string {
 	if s == "" {
 		return "-"

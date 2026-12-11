@@ -66,7 +66,8 @@ func TestOverlongRequestIsAUsageError(t *testing.T) {
 	}
 }
 
-// A missing socket is a fault, whether the guest lost its device or the service stopped: the call names both.
+// A missing socket is a fault, whether the guest lost its device or the service stopped: the call
+// names both.
 func TestNoHandleIsAFault(t *testing.T) {
 	_, err := List(t.Context(), filepath.Join(t.TempDir(), "fork.sock"))
 	if !errors.Is(err, ErrNoHandle) || !strings.Contains(err.Error(), "ws-forks.service is stopped") {
@@ -140,7 +141,6 @@ func TestACallEndsWhereItsContextDoes(t *testing.T) {
 	}
 }
 
-// Create sends the label and the directory, and reads the fork that the service names.
 func TestCreateSendsLabelAndDir(t *testing.T) {
 	var got wire.CreateRequest
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {

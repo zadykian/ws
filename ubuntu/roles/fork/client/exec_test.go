@@ -54,7 +54,6 @@ func (f *fakeTerminal) resize(rows, cols uint16) {
 	f.rows, f.cols = rows, cols
 }
 
-// execOf reads an exec's request.
 func execOf(t *testing.T, req wire.Request) wire.ExecRequest {
 	var args wire.ExecRequest
 	if req.Op != wire.OpExec || json.Unmarshal(req.Args, &args) != nil {
@@ -134,7 +133,6 @@ func TestExecSendsSizeOnResize(t *testing.T) {
 	}
 }
 
-// A resize while a stopped fork boots, before Started, reaches the fork as a Size once it starts.
 func TestExecSendsASizeChangedBeforeStarted(t *testing.T) {
 	term := &fakeTerminal{}
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
