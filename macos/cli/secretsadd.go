@@ -7,7 +7,6 @@ import (
 	"io"
 	"io/fs"
 	"os/signal"
-	"path"
 	"strconv"
 	"strings"
 	"syscall"
@@ -76,7 +75,7 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 	if port < 0 || port > 65535 {
 		return fmt.Errorf("--port %d is not a port", port)
 	}
-	dir := values.Dir(p.Getenv, p.Pwd)
+	dir := values.ServersDir(p.Getenv, p.Pwd)
 	fleet := values.ReadFleet(p.Machine, dir)
 	if err := knownServer(fleet, dir, name); err != nil {
 		return err
@@ -138,8 +137,7 @@ func knownServer(fleet values.Fleet, dir, name string) error {
 		return fleet.NamesErr
 	}
 	if _, ok := fleet.Server(name); !ok {
-		return fmt.Errorf("no server named %s in %s, which holds %s", name,
-			path.Dir(path.Dir(values.ServerPath(dir, name))), values.List(fleet.Names()))
+		return fmt.Errorf("no server named %s in %s, which holds %s", name, dir, values.List(fleet.Names()))
 	}
 	return nil
 }

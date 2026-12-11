@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"path"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -27,13 +26,13 @@ func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
 			if *server != "" {
 				return errors.New("servers lists every server: leave out --server")
 			}
-			dir := values.Dir(p.Getenv, p.Pwd)
+			dir := values.ServersDir(p.Getenv, p.Pwd)
 			fleet := values.ReadFleet(p.Machine, dir)
 			if fleet.NamesErr != nil {
 				return fleet.NamesErr
 			}
 			if len(fleet.Servers) == 0 {
-				return fmt.Errorf("no server in %s: write NAME/values.yml there, as macos/README.md says", path.Join(dir, "servers"))
+				return fmt.Errorf("no server in %s: write NAME/values.yml there, as macos/README.md says", dir)
 			}
 			var refused []error
 			tailnet := tailscale.Read(c.Context(), p.Machine)

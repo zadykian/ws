@@ -12,10 +12,9 @@ import (
 // FirstServer is the name of the one server that ws sets up for now.
 const FirstServer = "ws"
 
-// ServerPath returns the path of the server called name's file, below dir, the directory that
-// holds servers/.
+// ServerPath returns the path of the server called name's file in dir, the servers' directory.
 func ServerPath(dir, name string) string {
-	return path.Join(dir, "servers", name, "values.yml")
+	return path.Join(dir, name, "values.yml")
 }
 
 // LoadLines reads the server's file at file. It checks each line alone, as Lines does, so a pair of

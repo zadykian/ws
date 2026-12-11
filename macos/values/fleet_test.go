@@ -10,7 +10,7 @@ import (
 func fleetOf(files map[string]string) Fleet {
 	m := machineWith()
 	for name, text := range files {
-		m.Dirs[serversDirPath+"/"+name] = 0o755
+		m.Dirs[dirPath+"/"+name] = 0o755
 		m.Files[ServerPath(dirPath, name)] = []byte(text)
 	}
 	return ReadFleet(m, dirPath)
@@ -92,7 +92,7 @@ func TestFleetLoadRefusesAServersBadFile(t *testing.T) {
 
 func TestFleetReadsNoServerBesideAMissingServersDir(t *testing.T) {
 	m := machineWith()
-	delete(m.Dirs, serversDirPath)
+	delete(m.Dirs, dirPath)
 	if f := ReadFleet(m, dirPath); len(f.Servers) != 0 || f.NamesErr != nil || errors.Join(f.Refused()) != nil {
 		t.Errorf("ReadFleet = %+v, want an empty fleet", f)
 	}

@@ -15,7 +15,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// env is the process's environment of a user v, with no WS_VALUES.
+// env is the process's environment of a user v, with no WS_SERVERS.
 func env(k string) string {
 	return map[string]string{"USER": "v", "HOME": "/Users/v"}[k]
 }

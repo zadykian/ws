@@ -83,7 +83,7 @@ bootstrap shows no check's output. No unit reads a private key: the key's unit l
 
 The repository names no server, so the values go in a YAML file of `KEY: value` lines for each
 server, which the script reads without running it. `/etc/ws/servers/ws/values.yml` holds every key
-of ws, root's, written through sudo. A `WS_VALUES` directory outside `/etc/ws` is the
+of ws, root's, written through sudo. A `WS_SERVERS` directory outside `/etc/ws` is the
 user's. [The server's file](values/README.md#the-servers-file) shows one.
 `--server NAME` picks the server that a `ws macos` command acts on, and may be left out
 where there is one ([The server's name](values/README.md#the-servers-name)). `remove`,

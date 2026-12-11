@@ -28,7 +28,7 @@ func nodesOf(nodes ...tailnet.Peer) []byte {
 
 // serversFixture is ws on the LAN with a direct node, and lab in the cloud with none.
 func serversFixture() (*effecttest.Machine, func(...string) (int, string, string)) {
-	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": "/e"})
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	m := p.Machine.(*effecttest.Machine)
 	m.Files["/e/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text(
@@ -118,7 +118,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 }
 
 func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
-	p := withEnv(fakeProcess(), map[string]string{"WS_VALUES": "/e"})
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	status, _, stderr := runWs(p, "macos", "servers")
 	if status != 1 || !strings.Contains(stderr, "no server in /e/servers: write NAME/values.yml there, as macos/README.md says") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)

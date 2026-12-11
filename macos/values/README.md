@@ -26,7 +26,7 @@ The file is YAML, `KEY: value` lines, one a line. The key is at the line's start
 right after it, and the value fits the line, in quotes where YAML needs them. Comments and blank
 lines stay. ws reads that form alone. A quoted key, a space before
 the colon, a flow map, a value wrapped over lines and a `---` marker are refused, with their line.
-`WS_VALUES` names the directory that holds `servers/`, `/etc/ws` if unset. Each key's
+`WS_SERVERS` names the servers' directory, `/etc/ws/servers` if unset. Each key's
 meaning is in [The servers' values](../README.md#the-servers-values).
 
 ## The check
@@ -113,7 +113,7 @@ exit code 1. A bad name in `servers/` is refused first and alone, with no row. T
 no `--server`.
 
 `ws macos remove NAME` takes a server off the Mac, as the user. It refuses the Mac's last
-server, as the bootstrap takes a Mac with none for a stray `WS_VALUES`. It
+server, as the bootstrap takes a Mac with none for a stray `WS_SERVERS`. It
 takes no `--server`: the argument is the consent. It first takes NAME's host key out of the
 secrets ([The secrets](../roles/secrets/README.md#ws-macos-remove)), and stops with the
 server whole where that fails. `--skip-secrets` leaves the secrets, and prints the key to drop by

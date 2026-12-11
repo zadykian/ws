@@ -10,7 +10,7 @@ import (
 // loadNamed returns the values of the server called name, as a command for one server reads them.
 func loadNamed(m effect.Machine, name string) (Conf, error) { return ReadFleet(m, dirPath).Load(name) }
 
-const dirPath = "/h/.config/ws"
+const dirPath = "/h/.config/ws/servers"
 
 func TestServerPathIsBelowTheDirectory(t *testing.T) {
 	if got, want := ServerPath(dirPath, "box"), "/h/.config/ws/servers/box/values.yml"; got != want {
