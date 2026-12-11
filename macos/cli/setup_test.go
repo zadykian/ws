@@ -15,6 +15,7 @@ import (
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/internal/setup/setuptest"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -38,10 +39,10 @@ type miseExit int
 func (e miseExit) Error() string { return "exit status" }
 func (e miseExit) ExitCode() int { return int(e) }
 
-// setupRelease returns a release of mise whose binary for macos-arm64 is miseBody.
+// setupRelease returns a release of mise whose archive for macos-arm64 holds body as its binary.
 func setupRelease(body string) setup.MiseRelease {
 	return setup.MiseRelease{Version: "2026.1.1",
-		Sums: map[string]string{"macos-arm64": fmt.Sprintf("%x", sha256.Sum256([]byte(body)))}}
+		Sums: map[string]string{"macos-arm64": fmt.Sprintf("%x", sha256.Sum256(setuptest.MiseArchive(body)))}}
 }
 
 // setupProcess returns the process of a user on a Mac on arm64 with the command line tools, good
@@ -68,7 +69,7 @@ func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 		m.Results[line] = effecttest.Result{}
 	}
 	m.Results[installedWs+" version"] = effecttest.Result{Out: []byte(p.Version + "\n")}
-	m.Pages[rel.URL("macos-arm64")] = []byte(miseBody)
+	m.Pages[rel.URL("macos-arm64")] = setuptest.MiseArchive(miseBody)
 	return p, m
 }
 

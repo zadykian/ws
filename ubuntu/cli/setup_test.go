@@ -12,14 +12,15 @@ import (
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/internal/setup/setuptest"
 )
 
 const miseBody = "a mise that a test serves"
 
-// setupRelease returns a release of mise whose binary for linux-x64 is miseBody.
+// setupRelease returns a release of mise whose archive for linux-x64 holds body as its binary.
 func setupRelease(body string) setup.MiseRelease {
 	return setup.MiseRelease{Version: "2026.1.1",
-		Sums: map[string]string{"linux-x64": fmt.Sprintf("%x", sha256.Sum256([]byte(body)))}}
+		Sums: map[string]string{"linux-x64": fmt.Sprintf("%x", sha256.Sum256(setuptest.MiseArchive(body)))}}
 }
 
 // treeRepo is where the tests' setup fetches the tree from.
@@ -48,7 +49,7 @@ func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	m.Files["/run/systemd/container"] = []byte("lxc\n")
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[installedWs+" version"] = effecttest.Result{Out: []byte(p.Version + "\n")}
-	m.Pages[rel.URL("linux-x64")] = []byte(miseBody)
+	m.Pages[rel.URL("linux-x64")] = setuptest.MiseArchive(miseBody)
 	return p, m
 }
 

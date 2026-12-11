@@ -161,8 +161,9 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   ([release.yml](../.github/workflows/release.yml), [update.go](../engine/core/update/update.go)),
   on the Mac too. So is the release's `install.sh`, which the autoinstall file checks against the
   SHA-256 that `.github/autoinstall.sh` fills in
-  ([autoinstall.yaml](../ubuntu/autoinstall.yaml)). So is mise's binary. `ws ubuntu guest setup`
-  and `ws macos setup` hold its SHA-256 for each target ([mise.go](../internal/setup/mise.go)).
+  ([autoinstall.yaml](../ubuntu/autoinstall.yaml)). So is mise's `.tar.zst`. `ws ubuntu guest setup`
+  and `ws macos setup` hold its SHA-256 for each target ([mise.go](../internal/setup/mise.go)), and
+  a host pushes its mise into each guest ([guest.go](../ubuntu/roles/incus/guest.go)).
   So is the host's fnox:
   GitHub's digest of its release asset for each platform is in `ubuntu/host/mise/mise.host.lock`
   ([secrets](../ubuntu/roles/secrets/README.md#fnox)). So is

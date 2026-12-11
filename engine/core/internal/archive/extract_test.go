@@ -9,7 +9,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/klauspost/compress/zstd"
+
 	"github.com/zadykian/ws/engine/core/internal/archive"
+)
+
+// codec is the compression of a test's tarball.
+type codec string
+
+const (
+	plain   codec = "plain"
+	gzipped codec = "gzip"
+	zstded  codec = "zstd"
 )
 
 type entry struct {
@@ -18,7 +29,7 @@ type entry struct {
 	mode             int64
 }
 
-func tarball(t *testing.T, zipped bool, entries ...entry) []byte {
+func tarball(t *testing.T, c codec, entries ...entry) []byte {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
 	for _, e := range entries {
@@ -39,13 +50,22 @@ func tarball(t *testing.T, zipped bool, entries ...entry) []byte {
 	if err := tw.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if !zipped {
-		return buf.Bytes()
-	}
 	var out bytes.Buffer
-	zw := gzip.NewWriter(&out)
-	_, _ = zw.Write(buf.Bytes())
-	_ = zw.Close()
+	switch c {
+	case plain:
+		return buf.Bytes()
+	case gzipped:
+		zw := gzip.NewWriter(&out)
+		_, _ = zw.Write(buf.Bytes())
+		_ = zw.Close()
+	case zstded:
+		zw, err := zstd.NewWriter(&out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = zw.Write(buf.Bytes())
+		_ = zw.Close()
+	}
 	return out.Bytes()
 }
 
@@ -63,8 +83,8 @@ func extractTo(t *testing.T, data []byte, strip int) (string, error) {
 }
 
 func TestExtractStripsTheTopDirectory(t *testing.T) {
-	for _, zipped := range []bool{true, false} {
-		data := tarball(t, zipped,
+	for _, c := range []codec{gzipped, zstded, plain} {
+		data := tarball(t, c,
 			entry{name: "go/", typ: tar.TypeDir, mode: 0o755},
 			entry{name: "go/VERSION", body: "go1.27.3\n", mode: 0o644},
 			entry{name: "go/bin/", typ: tar.TypeDir, mode: 0o755},
@@ -75,29 +95,29 @@ func TestExtractStripsTheTopDirectory(t *testing.T) {
 		)
 		dir, err := extractTo(t, data, 1)
 		if err != nil {
-			t.Fatalf("zipped %v: %v", zipped, err)
+			t.Fatalf("%s: %v", c, err)
 		}
 		got, err := os.ReadFile(filepath.Join(dir, "VERSION")) //nolint:gosec // a path in the test's own temp tree
 		if err != nil || string(got) != "go1.27.3\n" {
-			t.Errorf("zipped %v: VERSION is %q, %v", zipped, got, err)
+			t.Errorf("%s: VERSION is %q, %v", c, got, err)
 		}
 		if fi, err := os.Stat(filepath.Join(dir, "bin", "go")); err != nil || fi.Mode().Perm() != 0o755 {
-			t.Errorf("zipped %v: bin/go is %v, %v", zipped, fi, err)
+			t.Errorf("%s: bin/go is %v, %v", c, fi, err)
 		}
 		if l, err := os.Readlink(filepath.Join(dir, "bin", "gofmt")); err != nil || l != "go" {
-			t.Errorf("zipped %v: gofmt links to %q, %v", zipped, l, err)
+			t.Errorf("%s: gofmt links to %q, %v", c, l, err)
 		}
 		if b, err := os.ReadFile(filepath.Join(dir, "bin", "again")); err != nil || string(b) != "#!" { //nolint:gosec // a path in the test's own temp tree
-			t.Errorf("zipped %v: the hard link reads %q, %v", zipped, b, err)
+			t.Errorf("%s: the hard link reads %q, %v", c, b, err)
 		}
 		if _, err := os.Stat(filepath.Join(dir, "go")); err == nil {
-			t.Errorf("zipped %v: the top directory was kept", zipped)
+			t.Errorf("%s: the top directory was kept", c)
 		}
 	}
 }
 
 func TestExtractKeepsTheNamesWithNoStrip(t *testing.T) {
-	dir, err := extractTo(t, tarball(t, true, entry{name: "a/b", body: "x", mode: 0o600}), 0)
+	dir, err := extractTo(t, tarball(t, gzipped, entry{name: "a/b", body: "x", mode: 0o600}), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +156,7 @@ func TestExtractRefuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir, err := extractTo(t, tarball(t, true, tt.entries...), 1)
+			dir, err := extractTo(t, tarball(t, gzipped, tt.entries...), 1)
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("got %v, want an error with %q", err, tt.want)
 			}
@@ -148,9 +168,11 @@ func TestExtractRefuses(t *testing.T) {
 }
 
 func TestExtractFailsOnACutArchive(t *testing.T) {
-	data := tarball(t, true, entry{name: "a/b", body: strings.Repeat("x", 5000)})
-	if _, err := extractTo(t, data[:len(data)/2], 1); err == nil {
-		t.Error("a cut archive unpacked")
+	for _, c := range []codec{gzipped, zstded} {
+		data := tarball(t, c, entry{name: "a/b", body: strings.Repeat("x", 5000)})
+		if _, err := extractTo(t, data[:len(data)/2], 1); err == nil {
+			t.Errorf("%s: a cut archive unpacked", c)
+		}
 	}
 	if _, err := extractTo(t, []byte("not a tarball at all, 512 bytes needed"), 1); err == nil {
 		t.Error("garbage unpacked")

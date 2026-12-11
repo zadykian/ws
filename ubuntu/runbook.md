@@ -247,9 +247,9 @@ passes. They are scripts for the host, a guest, the Mac and the LAN, and steps t
 `ws ubuntu guest setup`, run as root, sets the machine up. Before any write it refuses
 a user but root and a system but Ubuntu 26.04. It refuses a tree in `/opt/ws`, or a directory above
 it, that another user owns or that a group or others may write, as mise runs the tree as root. It
-installs mise at the version ws pins, checked against its SHA-256. It writes `/etc/mise/miserc.toml`
-and `/etc/mise/config.toml`, which trusts the tree ([The machine's
-env](roles/frame/README.md#the-machines-env)). It checks this ws's release tag out in `/opt/ws`
+installs mise at the version ws pins, from the release's `.tar.zst` checked against its SHA-256.
+It writes `/etc/mise/miserc.toml` and `/etc/mise/config.toml`, which trusts the tree ([The
+machine's env](roles/frame/README.md#the-machines-env)). It checks this ws's release tag out in `/opt/ws`
 and cleans the tree. It links the plugin into `/usr/share/mise/plugins`, and runs mise's bootstrap
 in `/opt/ws/ubuntu/guest` with umask 022, from `/`. A second run changes nothing.
 
