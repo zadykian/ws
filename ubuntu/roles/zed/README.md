@@ -205,7 +205,7 @@ that the Mac never acknowledged. Output in a terminal counts as traffic.
 | Tabs lost | Reopen the files |
 | An agent's read or grep never ends (zed#65338) | Stop the turn and send it again |
 | The Disconnected overlay | Reconnect, at the cost of a new daemon |
-| `ssh ws` fails at once for an hour | fail2ban banned the Mac's address: [lift the ban](../../../macos/README.md#sshs-hosts) |
+| `ssh ws` fails at once for an hour | fail2ban banned the Mac's address: [lift the ban](../../../macos/README.md#limits) |
 
 Neither command has a default key. Release builds register `remote_debug::SimulateDisconnect`,
 `SimulateTimeout` and `SimulateTimeoutExhausted` in a remote project's workspace. They reproduce
