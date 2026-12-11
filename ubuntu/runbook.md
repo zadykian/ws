@@ -129,6 +129,25 @@ its account's rights, not the App's token's. To remove one:
 3. Delete its `.pub` from the settings on GitHub that hold it, as an authentication key or a
    deploy key.
 
+### The reviewer
+
+The reviewer guest's git proxy acts on GitHub as the App `ws-review`, apart from the author
+App `ws-author`, whose approval GitHub refuses on its own pull request
+([The reviewer's token](roles/gitproxy/README.md#the-reviewers-token)). The maintainer takes these
+steps once:
+
+1. Register the GitHub App `ws-review` under `@zadykian`'s account, with no webhook. Give it
+   Contents read, Pull requests write, Issues read, Checks read and Actions read. Note its client
+   ID.
+2. Install it on `@zadykian`'s repositories, all but the secrets' repository.
+3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
+   repository, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets). Then delete the
+   downloaded file.
+4. Add the guest `review` as [The guests of a host](#the-guests-of-a-host) does, with
+   `WS_REVIEW: {}` in `/etc/ws/guests/review/values.yml`, or its knobs: `parallel`, `rounds` and
+   `exchanges`, 5, 5 and 2 by default. One guest of a host at most takes the key.
+5. Run `ws ubuntu host setup --secrets`.
+
 ### The TPM's lockout
 
 Until lockoutAuth is set, any root on the host may clear the TPM, and its keys with it. Set it once,

@@ -53,8 +53,8 @@ journal.
 
 ### The reviewer's token
 
-The guest whose own values on the host take `WS_REVIEW` is the reviewer's, one of a host at most.
-Its git proxy mints as the GitHub App
+The guest whose own values on the host take `WS_REVIEW` is the reviewer's, one of a host at most
+([The reviewer](../../runbook.md#the-reviewer)). Its git proxy mints as the GitHub App
 `ws-review` from that App's key, the host's secret input `WS_GITHUB_REVIEW_APP_PRIVATE_KEY`,
 so its calls act as `ws-review[bot]`, never as the author it reviews.
 
