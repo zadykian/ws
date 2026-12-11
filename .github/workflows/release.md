@@ -48,8 +48,9 @@ and fails unless the file names the tag and the sum and keeps no such blank. The
 the release take it as they take each file of `dist`. Its first boot runs that release:
 `ws update --version TAG`, which installs it and runs no setup where the machine has none yet, and
 then `ws ubuntu host setup`, as the installer makes a host. A line before them keeps root's key of
-the fingerprint `WS_SECURITY_MAC_KEY` alone ([SSH](../../ubuntu/roles/security/README.md#ssh)).
-The installer installs `avahi-daemon`, so the host answers at `HOSTNAME.local` from its first boot
+the fingerprint `WS_SECURITY_MAC_KEY_FINGERPRINT` alone
+([SSH](../../ubuntu/roles/security/README.md#ssh)). The installer installs `avahi-daemon`, so the
+host answers at `HOSTNAME.local` from its first boot
 ([The host's name](../../ubuntu/roles/base/README.md#the-hosts-name)).
 
 Three blanks stay the maintainer's. A new server takes these steps, which
@@ -58,7 +59,7 @@ Three blanks stay the maintainer's. A new server takes these steps, which
 
 1. Fill `HOSTNAME`, the machine's name, `HASH`, root's password hash for the console, from
    `mkpasswd -m sha-512`, and `VALUES`, the text of `/etc/ws/values.yml` as a `|` block. It holds
-   `WS_SECURITY_MAC_KEY`, the Mac key's fingerprint, which a host needs.
+   `WS_SECURITY_MAC_KEY_FINGERPRINT`, the Mac key's fingerprint, which a host needs.
 1. Copy the file as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
 1. Boot the installer with the volume attached and `autoinstall` on the kernel's line.
 1. Read the first boot's run in `/var/log/cloud-init-output.log`, or by
