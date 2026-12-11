@@ -38,7 +38,7 @@ func Bridge(m effect.Machine, v values.Incus) object.Object {
 		},
 		Check: func(have map[string]any) error {
 			if have["managed"] != true || have["type"] != "bridge" {
-				return errors.New("is not a managed bridge: ws never turns another network into the guests'")
+				return errors.New("is no managed bridge: remove the network by hand")
 			}
 			return nil
 		},

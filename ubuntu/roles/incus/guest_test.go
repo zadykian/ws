@@ -134,7 +134,7 @@ func TestAGuestWithAnotherAddressOrPortIsEdited(t *testing.T) {
 func TestAnInstanceOfAnotherProfileIsNoGuestOfWs(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["default"]}]`)}
-	if _, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no guest of ws's") {
+	if _, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "lacks the profile ws") {
 		t.Errorf("plan = %v, want the instance refused as no guest of ws's", err)
 	}
 }

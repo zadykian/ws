@@ -76,7 +76,7 @@ func execIn(ctx context.Context, m effect.Machine, limit time.Duration, name, sc
 	defer cancel()
 	out, err := m.Run(bounded, "incus", inGuest(name, script, args...)...)
 	if err != nil && ctx.Err() == nil && bounded.Err() != nil {
-		return out, fmt.Errorf("the guest %s did not answer in %s, so ws stopped waiting: %w", name, limit, err)
+		return out, fmt.Errorf("the guest %s did not answer in %s: %w", name, limit, err)
 	}
 	return out, err
 }
@@ -117,5 +117,5 @@ func waitReady(ctx context.Context, m effect.Machine, name string) error {
 	if code, ok := exitCode(err); err == nil || ok && Ready(code) {
 		return nil
 	}
-	return fmt.Errorf("the guest %s is not ready, as cloud-init failed in it: %w", name, fromGuest(err))
+	return fmt.Errorf("cloud-init failed in the guest %s: %w", name, fromGuest(err))
 }

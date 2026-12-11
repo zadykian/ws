@@ -39,7 +39,7 @@ func Pool(m effect.Machine, v values.Incus) object.Object {
 		First: map[string]any{"config": map[string]any{"source": v.PoolSource}},
 		OnCreate: func() error {
 			if v.PoolSource == "" {
-				return errors.New("WS_INCUS_POOL_SOURCE names no device: set it in /etc/ws/values.yml to the partition or the whole disk that the pool takes, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID")
+				return errors.New("WS_INCUS_POOL_SOURCE is empty: set it to the pool's partition or disk, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID")
 			}
 			return nil
 		},
@@ -60,7 +60,7 @@ func sameDevice(have map[string]any, want string) error {
 		got, _ = config["source"].(string)
 	}
 	if got != want {
-		return fmt.Errorf("it was made on %q, and WS_INCUS_POOL_SOURCE is %q: Incus never moves a pool, so destroy it by hand, or set the key back", got, want)
+		return fmt.Errorf("the pool sits on %q, not %q, and Incus moves no pool: set WS_INCUS_POOL_SOURCE back, or destroy the pool by hand", got, want)
 	}
 	return nil
 }
