@@ -14,9 +14,9 @@ var namesSpecs = map[string]string{
 
 func TestUnitReadNamesOnlyPlansNone(t *testing.T) {
 	e, _ := unitEnv(t, namesSpecs)
-	e = clitest.WithEnv(e, map[string]string{"WS_UNIT_READ": "names"})
+	e = clitest.WithEnv(e, map[string]string{"WS_UNIT_NAMES_ONLY": "1"})
 	status, stdout, stderr := runUnit(e, "read", "--whole-plan", "file/a", "file/b")
-	want := "file/a\tunread: WS_UNIT_READ=names\nfile/b\tunread: WS_UNIT_READ=names\n"
+	want := "file/a\tunread: WS_UNIT_NAMES_ONLY=1\nfile/b\tunread: WS_UNIT_NAMES_ONLY=1\n"
 	if status != 0 || stdout != want || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
 	}

@@ -13,7 +13,7 @@ import (
 )
 
 // miseStatus is the command that ws unit verify reads mise's packages by.
-const miseStatus = "env WS_UNIT_READ=names mise bootstrap packages status --json"
+const miseStatus = "env WS_UNIT_NAMES_ONLY=1 mise bootstrap packages status --json"
 
 // verifyEnv runs ws unit verify on specs, with a sample of mise's status in testdata. mise printed
 // that sample for the units file/a and file/b and an apt package.

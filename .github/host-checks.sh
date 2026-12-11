@@ -115,7 +115,7 @@ must "the first setup leaves nothing to do" setup --plan
 must "the second setup runs" setup
 must "the second setup leaves nothing to do" setup --plan
 must "the verify's mise reads the units' names alone" bash -c \
-    "env WS_UNIT_READ=names mise -C /opt/ws/ubuntu/host bootstrap packages status --json | jq -e '.ws.packages | length > 0 and all(.installed_version | startswith(\"unread\"))' >/dev/null"
+    "env WS_UNIT_NAMES_ONLY=1 mise -C /opt/ws/ubuntu/host bootstrap packages status --json | jq -e '.ws.packages | length > 0 and all(.installed_version | startswith(\"unread\"))' >/dev/null"
 # A guest's plan sees mise's merge by mise's status alone. Days of 7 and a dropped choice in ci's
 # claude settings make it due, and the forced setup restores both (internal/claudecfg/README.md).
 # shellcheck disable=SC2016 # ci's sh expands the script's variables, not this one

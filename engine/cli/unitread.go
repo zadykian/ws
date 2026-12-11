@@ -24,13 +24,13 @@ func unitRead(p Env, ss sides) *cobra.Command {
 			"unit's read. --whole-plan takes the UNITs for every line of mise's plan, as the plugin passes them: " +
 			"where the specs hold a unit they lack that is not " + InSync + ", each UNIT fails and names it, " +
 			"and each fails where ws runs outside the side's run directory, which mise must run in. " +
-			"ws's own lines go to stderr. Where " + NamesOnly + " is names, it plans nothing and prints each UNIT " +
+			"ws's own lines go to stderr. Where " + NamesOnly + " is 1, it plans nothing and prints each UNIT " +
 			"as unread: ws unit verify sets it for mise's read, which needs the names alone.",
 		Args: cobra.MinimumNArgs(1),
 	}
 	wholePlan := c.Flags().Bool("whole-plan", false, "fail each UNIT where they lack a unit of the specs with a change")
 	c.RunE = func(c *cobra.Command, names []string) error {
-		if p.Getenv(NamesOnly) == "names" {
+		if p.Getenv(NamesOnly) == "1" {
 			return unreadEach(c, names)
 		}
 		s, err := ss.pick(p.Pwd)
@@ -99,7 +99,7 @@ func unitRead(p Env, ss sides) *cobra.Command {
 func unreadEach(c *cobra.Command, names []string) error {
 	var sb strings.Builder
 	for _, name := range names {
-		sb.WriteString(name + "\tunread: " + NamesOnly + "=names\n")
+		sb.WriteString(name + "\tunread: " + NamesOnly + "=1\n")
 	}
 	_, err := fmt.Fprint(c.OutOrStdout(), sb.String())
 	return err
