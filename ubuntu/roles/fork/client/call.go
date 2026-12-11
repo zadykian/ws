@@ -70,8 +70,8 @@ func call[R any](ctx context.Context, socket, op string, args any, notes io.Writ
 	return reply, err
 }
 
-// openCall dials the socket and sends the request of op. The connection closes where ctx ends, until
-// the caller calls stop. The caller closes the connection.
+// openCall dials the socket and sends the request of op. The connection closes where ctx ends,
+// until the caller calls stop. The caller closes the connection.
 func openCall(ctx context.Context, socket, op string, args any) (conn net.Conn, stop func() bool, err error) {
 	payload, err := request(op, args)
 	if err != nil {
@@ -142,7 +142,6 @@ func dial(ctx context.Context, socket string) (net.Conn, error) {
 	return conn, err
 }
 
-// decodeReply reads a reply's data into out.
 func decodeReply(payload []byte, out any) error {
 	var r wire.Reply
 	if err := wire.Decode(payload, &r); err != nil {
