@@ -244,7 +244,7 @@ func TestTheGitProxyDenyIsTheDialersOwn(t *testing.T) {
 // The git proxies stand, with their credentials and servers, before the guests' setups, which clone
 // through them, and after the agents' keys, whose `/run/ws/guests` they need.
 func TestTheGitProxiesComeBeforeTheGuests(t *testing.T) {
-	before(t, "state/ssh-agent-keys", "credential/ws-git-tokens", "file/gitproxy-socket")
+	before(t, "state/sshagent-keys", "credential/ws-git-tokens", "file/gitproxy-socket")
 	before(t, "credential/ws-git-tokens", "file/gitproxy-socket", "file/gitproxy-service", "state/gitproxy-guests")
 	before(t, "state/gitproxy-guests", "state/gitproxy-credentials", "state/gitproxy-servers", "state/incus-guests")
 }

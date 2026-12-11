@@ -24,7 +24,7 @@ import (
 // credDir is the service's directory of credentials in these tests.
 const credDir = "/run/credentials/ws-ssh-agent@ci.service"
 
-// runServe runs ws ubuntu host ssh-agent serve ARGS on m, with $CREDENTIALS_DIRECTORY at dir and
+// runServe runs ws ubuntu host sshagent serve ARGS on m, with $CREDENTIALS_DIRECTORY at dir and
 // listeners as the sockets that systemd passed, until ctx ends.
 func runServe(ctx context.Context, m *effecttest.Machine, dir string, listeners func() ([]net.Listener, error), args ...string) error {
 	getenv := func(name string) string {
