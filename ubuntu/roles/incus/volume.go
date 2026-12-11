@@ -12,9 +12,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// volumeKind is a custom volume of the pool ws. The list holds custom volumes alone, as an
-// instance's own volume has its instance's name. A volume's keys that an edit takes are
-// description and config.
+// volumeKind is a custom volume of the pool. The list holds custom volumes alone, as an
+// instance's own volume has its instance's name.
 var volumeKind = object.Kind{
 	Noun:   "storage volume",
 	List:   []string{"storage", "volume", "list", PoolName, "type=custom"},

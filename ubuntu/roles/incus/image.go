@@ -30,7 +30,8 @@ func imageURL(release, arch string) string {
 }
 
 // ImageAlias names the image that the guests launch from. It holds the release and the identity of
-// the metadata, so that a new pin or a changed template is another image, and a guest keeps its own.
+// the metadata, so that a new pin or a changed template is another image, and a guest keeps its
+// own.
 func ImageAlias(id string) string {
 	return fmt.Sprintf("ws-ubuntu-%s-%s-%s", imageVersion, imageRelease, id)
 }
