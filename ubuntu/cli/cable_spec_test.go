@@ -19,10 +19,10 @@ const (
 	// cableBytes is the file that the step rendered for enp5s0 at 10.77.0.1/30.
 	cableBytes = `# Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# The cable to the Mac: an address, and no DHCP, gateway or DNS. netplan merges this entry
-# with other files' entries of the same name, as the installer's. Its settings win, as this file's
-# name sorts after theirs, and its address joins theirs. An entry of another name that fits the
-# interface keeps a networkd file of its own, which networkd may take first, so ws refuses one.
+# The cable to the Mac. netplan merges this entry with other files' entries of the same name, as
+# the installer's. Its settings win, as this file's name sorts after theirs, and its address joins
+# theirs. An entry of another name that fits the interface keeps a networkd file of its own, which
+# networkd may take first, so ws refuses one.
 # optional: boot doesn't wait for the link, which is up only while the Mac is plugged in.
 network:
   version: 2

@@ -1,8 +1,3 @@
-# cable's units: the Mac's cable on the interface that WS_CABLE_INTERFACE names, in its fixed /30.
-# README.md says why each check stands. Without the interface the file goes; a host without the
-# interface, as a cloud VM, keeps its netplan files as they are.
-
-# Refuses a port that is an uplink, and a networkd that does not run, before the file changes.
 [guard.cable]
 command = ["{{ self }}", "ubuntu", "host", "cable", "check"]
 when = { interface = "{{ .Cable.Interface }}" }
@@ -21,8 +16,7 @@ when = { interface = "{{ .Cable.Interface }}" }
 absent = true
 {{- end }}
 
-# netplan generate and networkd's reload, where the cable's file changed since the last reload. A
-# failed reload stays due, and another netplan file's change never makes it due.
+# A failed reload stays due. Another netplan file's change never makes it due.
 [state.cable-reload]
 after = "file/cable"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "cable", "reload"], check = ["{{ self }}", "ubuntu", "host", "cable", "reload", "--check"] }

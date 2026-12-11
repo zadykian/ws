@@ -73,7 +73,6 @@ func Problems(generated, got Result, root string, port Port) []string {
 	return problems
 }
 
-// sortedKeys returns the keys of m in order.
 func sortedKeys[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))
 	for key := range m {

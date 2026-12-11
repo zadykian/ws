@@ -5,9 +5,8 @@ import (
 	"strings"
 )
 
-// globMatches reports whether name fits the glob as Python's fnmatchcase tells it, which the
-// netplan check kept: * is any run, ? any one character, [seq] one of seq and [!seq] none of it.
-// networkd reads these globs, and a name holds no slash.
+// globMatches reports whether name fits the glob as Python's fnmatchcase tells it: * is any run, ?
+// any one character, [seq] one of seq and [!seq] none of it. A name holds no slash.
 func globMatches(glob, name string) bool {
 	re, err := regexp.Compile(`(?s)^` + globRegexp(glob) + `$`)
 	return err == nil && re.MatchString(name)
