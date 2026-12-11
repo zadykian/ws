@@ -34,14 +34,18 @@ holds_none() {
 no_token() { ! "$@" grep -qsE 'gh[oprsu]_[A-Za-z0-9]{36}|github_pat_' /root/.config/gh/hosts.yml; }
 
 # sealed_values prints the values that the host sealed for its guests, one a line, to scan.sh's
-# standard input alone. They are each App's key, less its fences, and each git server's. A minute
-# bounds each decrypt.
+# standard input alone. They are each App's key, less its fences, the rounds' claude token, and
+# each git server's. A minute bounds each decrypt. The claude token comes with no newline, so one
+# ends its line.
 sealed_values() {
     timeout 60 systemd-creds decrypt --name=ws-github-app-private-key "$creds/ws-github-app-private-key" - </dev/null |
         grep -v -- '-----' || true
     [ ! -e "$creds/ws-github-review-app-private-key" ] ||
         timeout 60 systemd-creds decrypt --name=ws-github-review-app-private-key "$creds/ws-github-review-app-private-key" - </dev/null |
         grep -v -- '-----' || true
+    [ ! -e "$creds/ws-review-claude-token" ] || {
+        timeout 60 systemd-creds decrypt --name=ws-review-claude-token "$creds/ws-review-claude-token" - </dev/null && echo
+    } || true
     [ ! -e "$creds/ws-git-tokens" ] ||
         timeout 60 systemd-creds decrypt --name=ws-git-tokens "$creds/ws-git-tokens" - </dev/null |
         sed -n 's/^[[:space:]]*token[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p'

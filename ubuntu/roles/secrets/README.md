@@ -68,6 +68,7 @@ say what each input holds:
 | `WS_GITHUB_APP_PRIVATE_KEY` | [gitproxy](../gitproxy/README.md#the-apps-token) |
 | `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` | [gitproxy](../gitproxy/README.md#the-reviewers-token) |
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) |
+| `WS_REVIEW_CLAUDE_TOKEN` | [fork](../fork/README.md#the-claude-token) |
 | `WS_IKEWARD_P12`, `WS_IKEWARD_SSWAN`, `WS_IKEWARD_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) |
 | `WS_TAILSCALE_AUTHKEY` | [tailscale](../tailscale/README.md#the-input) |
 

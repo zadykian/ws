@@ -27,6 +27,10 @@ const (
 	ExitLimit   = 75 // claude's usage limit, until its reset
 )
 
+// TokenVar is the host's secret input that holds the token of claude setup-token, which the
+// rounds run by. The secrets role seals it, and the fork service passes it to each round.
+const TokenVar = "WS_REVIEW_CLAUDE_TOKEN"
+
 // The round's paths in the fork. The state dir holds the fork's one pull request and the round's
 // input, the clones the pull request's code.
 const (
