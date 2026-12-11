@@ -10,8 +10,14 @@
 # The author is the App's bot, which GitHub links to the App. The committer above is the
 # maintainer, whose account holds the signing key that GitHub verifies a commit by.
 [author]
+{{- /* The reviewer guest's author is the bot of the App that its git proxy acts as. */}}
+{{- if .Review }}
+	name = "ws-review[bot]"
+	email = 367934234+ws-review[bot]@users.noreply.github.com
+{{- else }}
 	name = "ws-author[bot]"
 	email = 366059182+ws-author[bot]@users.noreply.github.com
+{{- end }}
 [gpg]
 	format = ssh
 [gpg "ssh"]
