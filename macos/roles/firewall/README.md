@@ -1,39 +1,29 @@
 # The Mac's firewall
 
-`mise bootstrap` turns macOS's Application Firewall on and has it block all incoming connections,
-by the unit `state/firewall` of the role `firewall`:
+The `firewall` role turns macOS's Application Firewall on and has it block all incoming
+connections. A guest holds no filter of its own
+([No filter](../../../ubuntu/roles/security/README.md#no-filter)), and a host's ufw lets every
+outgoing packet out. So root on a server could open a connection to the Mac over the cable, the
+LAN or the tailnet, and the Mac's own firewall keeps it from that.
+
+## Use
+
+To see both states, run:
 
 ```sh
-/usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on --setblockall on
+/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate
+/usr/libexec/ApplicationFirewall/socketfilterfw --getblockall
 ```
 
-## Why
+## Limits
 
-A guest holds no filter of its own
-([No filter](../../../ubuntu/roles/security/README.md#no-filter)), and a host's ufw lets every
-outgoing packet out. So root on a server can open a connection to the Mac through the tailnet.
-The Mac's own firewall keeps it from.
+- A firewall turned off by hand comes back at the next `mise bootstrap`.
+- Block-all ignores the allow list of programs. The Mac's sharing services, Screen Sharing, File
+  Sharing and AirPlay among them, get no connection in. The basic services, such as DHCP, Bonjour
+  and IPsec, still do.
+- The tailnet and the cable keep working, as the Mac speaks first and a reply passes. Bonjour
+  passes, so the Mac still resolves a host's `NAME.local`.
 
-## The unit
+## See also
 
-- The command runs as root, through sudo. The check runs as the user, with no sudo, so a run that
-  changes nothing asks no password.
-- socketfilterfw's get options exit 0 whatever the state, so the check reads their text. It exits
-  other than 0 unless `--getglobalstate` ends in `State = 1` or `State = 2` and `--getblockall`
-  says `blocking all`, and the command runs then. On macOS 26, block-all prints `State = 2`, and
-  a firewall that only filters `State = 1`.
-- To see both states, run `/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate`
-  and then the same with `--getblockall`.
-
-## What keeps working
-
-The Mac speaks first on the tailnet and the cable, so block-all does not stop them: a reply to an
-outgoing packet passes. Block-all passes Bonjour, as it passes DHCP and IPsec, so the Mac still
-resolves a host's `NAME.local`.
-
-## Turning it off
-
-A firewall turned off by hand comes back at the next `mise bootstrap`. Block-all ignores the
-allow list of programs. While the unit holds, the Mac's sharing services, Screen Sharing, File
-Sharing and AirPlay among them, get no connection in. Only the basic services, such as discovery
-and IPsec, still do.
+- [The Mac's checks](../../checks/README.md): trial 8 runs under the firewall.
