@@ -80,8 +80,8 @@ func userAttrs(path string) (effect.Attrs, error) {
 // follows it. As root it adds nothing: the user is root.
 func unreadable(path string, err error) error {
 	if errors.Is(err, fs.ErrPermission) && os.Geteuid() != 0 {
-		return fmt.Errorf("%s: root's file is not readable by ws's user, and a read asks no sudo: "+
-			"keep root's paths readable by all: %w", path, err)
+		return fmt.Errorf("%s: root's file is not readable by ws's user: make it readable by all: %w",
+			path, err)
 	}
 	return err
 }
