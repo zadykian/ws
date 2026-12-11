@@ -20,7 +20,7 @@ type Port struct {
 // and a leading "!" inverts the test.
 const globCharacters = "*?[!"
 
-// text returns a YAML scalar as Python's str showed it, or a list as one string.
+// text returns a YAML scalar, or a list, as one string.
 func text(value any) string {
 	return fmt.Sprint(value)
 }
