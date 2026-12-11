@@ -42,9 +42,10 @@ func Update(p Env, root bool, s Setups) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "update",
 		Short: "update ws to a release, then run the setup of this system",
-		Long: "It replaces " + update.File + ", whichever ws runs it: --version names an older release " +
-			"to go back to. A ws that is no release, such as a trial's build, counts as older than any, " +
-			"so an update ends the trial. Then it runs the setup of this machine's side, " +
+		Long: "It brings " + update.File + ", whichever ws runs it, to the latest release or the one that " +
+			"--version names, and keeps a file of that release already. Without --version, it refuses a latest " +
+			"release older than the file, and counts a ws of no release, such as a trial's build, as older " +
+			"than any. Then it runs the setup of this machine's side, " +
 			strings.Join(s.Names, " or ") + none + ".",
 		Args: cobra.NoArgs,
 	}
