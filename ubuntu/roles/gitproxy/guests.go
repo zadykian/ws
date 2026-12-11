@@ -26,7 +26,7 @@ const (
 // stand for a guest.
 var GuestName = regexp.MustCompile(`^[a-z]([a-z0-9-]*[a-z0-9])?$`)
 
-// Socket is the unit of the guest name's socket, and Service its git proxy's.
+// Socket is the unit of the guest name's socket.
 func Socket(name string) string { return "ws-git-proxy@" + name + ".socket" }
 
 // Service is the unit of the guest name's git proxy.
@@ -50,8 +50,8 @@ func Guests(m effect.Machine, u effect.Units, guests []string) ([]resource.Resou
 	return rs, nil
 }
 
-// StopGuest disables and stops the guest name's socket and its git proxy, as before its directory
-// of sockets goes.
+// StopGuest disables and stops the guest name's socket and its git proxy. Call it before the
+// guest's directory of sockets goes.
 func StopGuest(ctx context.Context, u effect.Units, name string) error {
 	if err := u.Disable(ctx, Socket(name)); err != nil {
 		return err
