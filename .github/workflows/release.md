@@ -189,7 +189,7 @@ curl -fsSL --proto '=https' --tlsv1.2 \
 ```
 
 So while a pre-release is tried, this line takes the place of each that runs `install.sh`. Those are
-step 3 of [the steps by hand](../../ubuntu/runbook.md#the-steps-by-hand), and step 2 of
+step 6 of [the steps by hand](../../ubuntu/runbook.md#the-steps-by-hand), and step 2 of
 [ws on ws](../../macos/runbook.md#ws-on-ws) and the Mac's Tools step on the Mac. The side's
 setup follows, `ws ubuntu guest setup`, `ws ubuntu host setup` or `ws macos setup`, which checks
 out the tree of its own ws's tag.
