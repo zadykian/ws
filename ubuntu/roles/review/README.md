@@ -8,6 +8,23 @@ alone, is the timer of [the cleanup](#the-cleanup).
 
 ## Use
 
+### Asking for a round
+
+In any guest or fork but the reviewer's, run `ws ubuntu guest review round PR`. PR is
+`OWNER/REPO#N`, or `N` in the repository that gh finds in the current directory. The command asks
+the host's fork service for a round, and holds until [R] posted it. It prints what the round
+printed ([A round](#a-round), step 7), and exits with the round's code. The author's session runs
+it by its skill, `review-ask` ([claude](../claude/README.md)). On a pull request with no live
+author, the maintainer runs it in any guest and answers the threads.
+
+- A call for a head whose round runs joins that round, and a call for a reviewed head prints its
+  round. So a dropped connection loses no round: it exits 75, and a second call joins the round.
+- The service's own refusals exit 64 on a bad call, and 69 on a host with no reviewer guest or
+  no claude token. A guest with no fork service exits 69 too. The refusals exit 75 where the pull request's
+  fork is busy or the forks are at a cap, and 77 in the reviewer guest and its forks.
+- The Mac's ws holds no such command: a session there is root on the host, within reach of the
+  reviewer App's key.
+
 ### A round
 
 The host's fork service runs `ws ubuntu guest review run OWNER/REPO#N` in the pull request's

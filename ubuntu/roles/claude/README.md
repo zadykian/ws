@@ -2,8 +2,9 @@
 
 The `claude` role sets claude up for root on every guest. It sets claude's permissions and its
 telemetry to the host's collector, and adds the toolkit's plugins and a skill on when to fork. The
-reviewer guest gets the reviewer's skill too. A guest and its forks share one tree of transcripts
-and one login, so the guest can resume a session that a fork started.
+reviewer guest gets the reviewer's skill too, and every other guest the author's. A guest and its
+forks share one tree of transcripts and one login, so the guest can resume a session that a fork
+started.
 
 ## Use
 
@@ -130,6 +131,23 @@ guest runs it, and no other guest holds it.
   takes it.
 - A guest that drops `WS_REVIEW` keeps the file, as a unit that its `when` turns off removes
   nothing ([kind](../../../engine/core/kind/README.md)).
+
+### The review-ask skill
+
+Every guest but the reviewer's holds the skill `review-ask`: the author [A]'s rules for asking [R]
+for rounds of its pull request ([Asking for a round](../review/README.md#asking-for-a-round)).
+
+- [A] marks the pull request ready, asks `@zadykian` for a review, and runs
+  `ws ubuntu guest review round` in the background.
+- It answers each open thread with its fix's commit or a counter-argument, and tags `@zadykian`
+  where unsure. It leaves a thread where [R] tagged `@zadykian` to the maintainer. Then it pushes
+  and asks again: [R] takes a new round at a new head alone, so answers with no commit end in a
+  tag of `@zadykian` on the pull request.
+- It stops once [R] approves, stops after its rounds or opens its review with `@zadykian`, and on
+  a round that failed or met claude's usage limit. It never resolves [R]'s threads, and it reads
+  the comments of the author's bot, [R] and `@zadykian` alone.
+- claude offers it by its description. The reviewer guest's forks would ask the service, which
+  refuses them, so that guest holds none. A guest that takes `WS_REVIEW` later keeps the file.
 
 ## See also
 

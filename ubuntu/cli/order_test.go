@@ -59,7 +59,7 @@ func TestClaudeShareRunsAfterTelemetry(t *testing.T) {
 
 // The skills run after the share, so that the home they write into is the one the links stand in.
 func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
-	for _, skill := range []string{"file/claude-skill-fork", "file/claude-skill-review-round"} {
+	for _, skill := range []string{"file/claude-skill-fork", "file/claude-skill-review-round", "file/claude-skill-review-ask"} {
 		beforeOn(t, "guest", "state/claude-share", skill)
 		beforeOn(t, "guest", skill, "state/claude-plugins")
 	}

@@ -38,7 +38,8 @@ func TestSkillsFrontmatter(t *testing.T) {
 	for _, c := range []struct {
 		file, name string
 		byName     bool
-	}{{"skill-fork.md", "fork", false}, {"skill-review-round.md", "review-round", true}} {
+	}{{"skill-fork.md", "fork", false}, {"skill-review-round.md", "review-round", true},
+		{"skill-review-ask.md", "review-ask", false}} {
 		text, err := os.ReadFile(filepath.Join("files", c.file))
 		if err != nil {
 			t.Fatal(err)
@@ -105,6 +106,42 @@ func TestReviewSkillPlansNothingWithoutWSReview(t *testing.T) {
 		if !slices.ContainsFunc(out.Lines, func(l string) bool { return strings.Contains(l, "off on this machine") }) {
 			t.Errorf("%q: out %q, want the unit off", yml, out.Lines)
 		}
+	}
+}
+
+// Every guest but the reviewer holds [A]'s skill, and its forks inherit it by their clone.
+func TestReviewAskSkillIsEveryGuestsButTheReviewers(t *testing.T) {
+	want, err := os.ReadFile(filepath.Join("files", "skill-review-ask.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, yml := range []string{"", "WS_REVIEW:\n"} {
+		m, e := guest(t, yml)
+		apply(t, unit(t, e, "file/claude-skill-review-ask"))
+		if got := m.Files["/root/.claude/skills/review-ask/SKILL.md"]; string(got) != string(want) {
+			t.Errorf("%q: skill = %q, want the role's file", yml, got)
+		}
+		if mode := m.Modes["/root/.claude/skills/review-ask/SKILL.md"]; mode != 0o644 {
+			t.Errorf("%q: mode = %o, want 644", yml, mode)
+		}
+		if got := changes(t, unit(t, e, "file/claude-skill-review-ask")); got != nil {
+			t.Errorf("%q: second plan = %q, want none", yml, got)
+		}
+	}
+}
+
+// The reviewer guest plans nothing: its forks would ask the service for a round, which refuses them.
+func TestReviewAskSkillPlansNothingInTheReviewer(t *testing.T) {
+	m, e := guest(t, "WS_REVIEW: {}\n")
+	if got := changes(t, unit(t, e, "file/claude-skill-review-ask")); got != nil {
+		t.Errorf("plan = %q, want none", got)
+	}
+	if _, ok := m.Files["/root/.claude/skills/review-ask/SKILL.md"]; ok {
+		t.Error("the skill is written")
+	}
+	out := e.Out.(*effecttest.Out)
+	if !slices.ContainsFunc(out.Lines, func(l string) bool { return strings.Contains(l, "off on this machine") }) {
+		t.Errorf("out %q, want the unit off", out.Lines)
 	}
 }
 

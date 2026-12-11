@@ -14,7 +14,7 @@ import (
 // newReviewCmd returns ws ubuntu guest review: the rounds of the reviewer [R].
 func newReviewCmd(p enginecli.Env, socket string) *cobra.Command {
 	return enginecli.Group("review", "the reviewer's rounds of a pull request, in forks of the reviewer guest", reviewRun(p),
-		reviewPrune(p, socket))
+		reviewPrune(p, socket), reviewRound(p, socket))
 }
 
 // reviewRun is the fork command of a round, which the host's fork service runs in the pull
