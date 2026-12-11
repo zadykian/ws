@@ -28,14 +28,13 @@ const TokensVar = "WS_GIT_TOKENS" //nolint:gosec // G101: a variable's name, no 
 
 // gitFiles is the template of the routes' include.
 //
-//go:embed files/tokens.gitconfig.tmpl
+//go:embed files/routes.gitconfig.tmpl
 var gitFiles embed.FS
 
-// tokensPath holds the routes of git's other servers to the git proxy. Its name stays, so that the
-// include of /etc/ws/gitconfig and the file of old keep one path.
-const tokensPath = etcws.Dir + "/tokens.gitconfig"
+// routesPath holds the routes of git's other servers to the git proxy.
+const routesPath = etcws.Dir + "/routes.gitconfig"
 
-// A URL goes into a line of tokens.gitconfig. A quote or a backslash would break it. A hash or a
+// A URL goes into a line of routes.gitconfig. A quote or a backslash would break it. A hash or a
 // semicolon would cut it short, as git reads the rest as a comment. A key is the git proxy's route,
 // which values.GitServerKey gives.
 var (
@@ -75,7 +74,7 @@ func readRoutes(m effect.Machine) ([]route, error) {
 	return all, nil
 }
 
-// Routes is /etc/ws/tokens.gitconfig: each server of values.GitServersFile led to the git proxy's
+// Routes is /etc/ws/routes.gitconfig: each server of values.GitServersFile led to the git proxy's
 // route of its key, by url.insteadOf. It names no token and no program
 // (ubuntu/roles/git/README.md#git-credentials). The file follows the servers file whole, and goes
 // without it.
@@ -91,16 +90,16 @@ func (r Routes) Plan(ctx context.Context) ([]resource.Change, error) {
 		return nil, err
 	}
 	if len(routes) == 0 {
-		return file.Absent{M: r.M, Path: tokensPath}.Plan(ctx)
+		return file.Absent{M: r.M, Path: routesPath}.Plan(ctx)
 	}
-	content, err := resource.Render(gitFiles, "files/tokens.gitconfig.tmpl", struct {
+	content, err := resource.Render(gitFiles, "files/routes.gitconfig.tmpl", struct {
 		Address string
 		Routes  []route
 	}{handles.GitProxyGit.Port, routes})
 	if err != nil {
 		return nil, err
 	}
-	return file.Validated{File: file.File{M: r.M, Path: tokensPath, Content: content, Mode: 0o644},
+	return file.Validated{File: file.File{M: r.M, Path: routesPath, Content: content, Mode: 0o644},
 		Check: configCheck}.Plan(ctx)
 }
 

@@ -25,8 +25,8 @@ func TestGitHookRunsWsPrePushOnAPush(t *testing.T) {
 		t.Fatal(err)
 	}
 	config := strings.ReplaceAll(string(m.Files["/etc/ws/gitconfig"]), "/usr/local/bin/ws", script)
-	if strings.Contains(config, "/etc/ws/tokens.gitconfig") {
-		config = strings.ReplaceAll(config, "/etc/ws/tokens.gitconfig", filepath.Join(home, "none"))
+	if strings.Contains(config, "/etc/ws/routes.gitconfig") {
+		config = strings.ReplaceAll(config, "/etc/ws/routes.gitconfig", filepath.Join(home, "none"))
 	}
 	wsConfig := filepath.Join(home, "ws.gitconfig")
 	if err := os.WriteFile(wsConfig, []byte(config), 0o600); err != nil {

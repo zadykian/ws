@@ -18,7 +18,7 @@ import (
 
 func newGitCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("git", "the git role's checks and procedures, which its units run",
-		newGitCheckCmd(p), newGitIncludedCmd(p), newGitCommitMsgCmd(p), newGitPrePushCmd(p), newGitTokensCmd(p),
+		newGitCheckCmd(p), newGitIncludedCmd(p), newGitCommitMsgCmd(p), newGitPrePushCmd(p), newGitRoutesCmd(p),
 		newGitClonesCmd(p))
 }
 
@@ -127,11 +127,11 @@ func newGitPrePushCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-func newGitTokensCmd(p enginecli.Env) *cobra.Command {
-	return gitProcedure(p, "tokens", "lead git's other servers of "+values.GitServersFile+" to the host's git proxy",
+func newGitRoutesCmd(p enginecli.Env) *cobra.Command {
+	return gitProcedure(p, "routes", "lead git's other servers of "+values.GitServersFile+" to the host's git proxy",
 		"Each server of "+values.GitServersFile+", which the host pushes to the guest of WS_IKEWARD_VIA_HOST, gets "+
-			"a url.insteadOf to the git proxy's route of its key in /etc/ws/tokens.gitconfig, which names no token "+
-			"(ubuntu/roles/git/README.md#git-credentials). Without the file, tokens.gitconfig goes. The git role's "+
+			"a url.insteadOf to the git proxy's route of its key in /etc/ws/routes.gitconfig, which names no token "+
+			"(ubuntu/roles/git/README.md#git-credentials). Without the file, routes.gitconfig goes. The git role's "+
 			"run state runs it, after the role's check.",
 		func(_ values.Values, a account.Account) resource.Resource {
 			return git.Routes{M: p.Machine, A: a}
