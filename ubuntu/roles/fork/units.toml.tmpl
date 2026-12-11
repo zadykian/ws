@@ -7,8 +7,8 @@
 unit = "ws-forks.service"
 enabled = true
 run = "running"
-in_force = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID ws-forks.service)/exe"]
-loads = ["readlink", "-f", "/usr/local/bin/ws"]
+live = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID ws-forks.service)/exe"]
+configured = ["readlink", "-f", "/usr/local/bin/ws"]
 after = "state/incus-guests"
 when = { side = "host" }
 

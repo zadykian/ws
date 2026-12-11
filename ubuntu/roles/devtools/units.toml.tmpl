@@ -120,12 +120,12 @@ mode = 0o600
 secret = true
 source = "files/gh-hosts.yml"
 
-# The token's file that mise wrote, which gh's login read once a run. ours stops the run at a file
-# there by hand, so that its value is moved into the secrets first.
+# The token's file that mise wrote, which gh's login read once a run. require_mark stops the run
+# at a file there by hand, so that its value is moved into the secrets first.
 [file.devtools-gh-token]
 path = "/etc/ws/gh-token"
 absent = true
-ours = true
+require_mark = true
 
 # roslyn-language-server, C#'s server, from nuget.org, where every version is a prerelease. The
 # version alone pins it, as nuget.org refuses a version's second upload. From 5.13.0-1.26514.10 the

@@ -137,19 +137,19 @@ func TestStateUFWOwnsItsComment(t *testing.T) {
 func TestStateRoutesAndAddrRefuse(t *testing.T) {
 	e, m, _, _ := testEnv()
 	m.Results["ip -j -4 route show table all"] = effecttest.Result{Out: []byte(`[{"dst":"10.1.5.0/24","dev":"tailscale0","table":"7"}]`)}
-	units := loadState(t, e, "routes = { pool = \"10.1.0.0/16\", net = \"172.17.0.1/16\", dev = \"docker0\", hint = \"Move it.\" }\n")
+	units := loadState(t, e, "routes = { pool = \"10.1.0.0/16\", net = \"172.17.0.1/16\", interface = \"docker0\", hint = \"Move it.\" }\n")
 	_, err := units[0].Step.Plan(t.Context())
 	if err == nil || !strings.Contains(err.Error(), "10.1.5.0/24 dev tailscale0 table 7") || !strings.HasSuffix(err.Error(), "Move it.") {
 		t.Errorf("plan of the routes = %v, want the route refused with the hint", err)
 	}
 	// No interface takes this name, so it holds no address.
-	units = loadState(t, e, "addr = { iface = \"ws-none0\", want = \"10.9.0.1/24\", hint = \"Reboot.\" }\n")
+	units = loadState(t, e, "addr = { interface = \"ws-none0\", want = \"10.9.0.1/24\", hint = \"Reboot.\" }\n")
 	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"ws-none0 holds no address, not 10.9.0.1/24"}) {
 		t.Errorf("plan of the address = %q, want the missing address", got)
 	}
-	stateRefused(t, e, "routes = { pool = \"10.1.0.0\", net = \"172.17.0.1/16\", dev = \"docker0\" }\n", "routes: pool:")
-	stateRefused(t, e, "routes = { pool = \"10.1.0.0/16\", net = \"172.17.0.1/16\" }\n", "takes dev")
-	stateRefused(t, e, "addr = { iface = \"docker0\", want = \"x\" }\n", "addr: want:")
+	stateRefused(t, e, "routes = { pool = \"10.1.0.0\", net = \"172.17.0.1/16\", interface = \"docker0\" }\n", "routes: pool:")
+	stateRefused(t, e, "routes = { pool = \"10.1.0.0/16\", net = \"172.17.0.1/16\" }\n", "takes interface")
+	stateRefused(t, e, "addr = { interface = \"docker0\", want = \"x\" }\n", "addr: want:")
 }
 
 // rootRun is how a run state runs a command on Linux: in ws's env with root's HOME, without the

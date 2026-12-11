@@ -205,7 +205,7 @@ func TestLineRefusesTheFieldsItCannotTake(t *testing.T) {
 		"service = \"a.service\"\n": "a line takes no service",
 		"enabled = true\n":          "go with service",
 		"reload = true\n":           "go with service",
-		"ours = true\n":             "a line takes owner, mode, line_at, check, has, after and when alone",
+		"require_mark = true\n":     "a line takes owner, mode, line_at, check, has, after and when alone",
 	} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": lineSpec(extra), "r/f": ""}))
 		if err == nil || !strings.Contains(err.Error(), want) {

@@ -178,8 +178,8 @@ unit = "x.service"
 enabled = true
 run = "running"             # "stopped", "triggered", or "" to leave the unit as found
 reload = false
-in_force = ["cmd"]          # with loads: where their outputs differ, the unit restarts
-loads = ["cmd"]
+live = ["cmd"]              # with configured: where their outputs differ, the unit restarts
+configured = ["cmd"]
 [[service.NAME.file]]       # a file's own fields, but no line or link
 path = "/abs/path"
 source = "name"
@@ -189,7 +189,7 @@ source = "name"
   A part that goes, by `absent` or `absent_when_empty`, is removed after the parts written, so
   that a file never names one already gone.
   Two files of one service in two file units would restart it twice.
-- `in_force` and `loads` run as root. A load that fails, or nothing in force, counts as a
+- `live` and `configured` run as root. A load that fails, or nothing in force, counts as a
   difference. Each part must exist first.
 - A service whose parts are all `absent` is gone: disabled and stopped before its files go, while
   its unit file still names its `ExecStop`, and the links its `[Install]` names. It takes no

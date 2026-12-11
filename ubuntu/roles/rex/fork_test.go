@@ -29,10 +29,10 @@ func TestForkDropInsHoldTheForksMark(t *testing.T) {
 	}
 	var spec struct {
 		File map[string]struct {
-			Path   string `toml:"path"`
-			Source string `toml:"source"`
-			Ours   bool   `toml:"ours"`
-			After  string `toml:"after"`
+			Path        string `toml:"path"`
+			Source      string `toml:"source"`
+			RequireMark bool   `toml:"require_mark"`
+			After       string `toml:"after"`
 		} `toml:"file"`
 	}
 	if err := toml.Unmarshal(text, &spec); err != nil {
@@ -40,8 +40,8 @@ func TestForkDropInsHoldTheForksMark(t *testing.T) {
 	}
 	for name, path := range map[string]string{"rex-fork-socket": socketDropIn, "rex-fork-service": serviceDropIn} {
 		f := spec.File[name]
-		if f.Path != path || f.Source != forkConf || !f.Ours || f.After != "state/rex-server" {
-			t.Errorf("file.%s = %+v, want path %s, source %s, ours, after the server", name, f, path, forkConf)
+		if f.Path != path || f.Source != forkConf || !f.RequireMark || f.After != "state/rex-server" {
+			t.Errorf("file.%s = %+v, want path %s, source %s, require_mark, after the server", name, f, path, forkConf)
 		}
 	}
 	source, err := os.ReadFile(forkConf)

@@ -73,8 +73,8 @@ template = "files/99-swappiness.conf.tmpl"
 [service.base-sysctl]
 unit = "systemd-sysctl.service"
 run = "running"
-in_force = ["cat", "/proc/sys/vm/swappiness"]
-loads = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
+live = ["cat", "/proc/sys/vm/swappiness"]
+configured = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
 when = { side = "host", container = "!yes" }
 after = "file/base-swappiness"
 
@@ -105,7 +105,7 @@ when = { side = "host" }
 [service.base-cores]
 unit = "systemd-sysctl.service"
 run = "running"
-in_force = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern"]
-loads = ["awk", "-F", " *= *", '$1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 }', "/etc/sysctl.d/99-cores.conf"]
+live = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern"]
+configured = ["awk", "-F", " *= *", '$1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 }', "/etc/sysctl.d/99-cores.conf"]
 when = { side = "host" }
 after = "state/base-apport"

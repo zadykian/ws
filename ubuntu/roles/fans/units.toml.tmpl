@@ -28,8 +28,8 @@ when = { board_vendor = "{{ .Fans.BoardVendor }}" }
 unit = "ws-fans.service"
 enabled = true
 run = "running"
-in_force = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID ws-fans.service)/exe"]
-loads = ["readlink", "-f", "/usr/local/bin/ws"]
+live = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID ws-fans.service)/exe"]
+configured = ["readlink", "-f", "/usr/local/bin/ws"]
 when = { board_vendor = "{{ .Fans.BoardVendor }}" }
 
 [[service.fans.file]]

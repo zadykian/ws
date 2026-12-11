@@ -42,9 +42,9 @@ type filePart struct {
 	Line string `toml:"line"`
 	// Has is a command that says whether the file's text, on its standard input, holds Line.
 	Has []string `toml:"has"`
-	// Ours refuses to replace or remove a file there that lacks ws's mark at its top (fileguard.go).
-	// The mark follows the comment sign that fileByHand's Mark gives.
-	Ours bool `toml:"ours"`
+	// RequireMark refuses to replace or remove a file there that lacks ws's mark at its top
+	// (fileguard.go). The mark follows the comment sign that fileByHand's CommentSign gives.
+	RequireMark bool `toml:"require_mark"`
 	// Backup keeps the old file beside the new one, as PATH.PID.TIME~, where the content changes.
 	Backup bool `toml:"backup"`
 	// AbsentWhenEmpty removes the file where its template gives white space alone.
@@ -69,7 +69,7 @@ func (f filePart) check(dir fs.FS) error {
 	case f.Line != "" || len(f.Has) > 0:
 		return f.checkLine()
 	case f.Absent && (f.Template != "" || f.Source != "" || len(f.Check) > 0 || f.Secret || f.Mode != 0 || f.Group != "" || f.AbsentWhenEmpty):
-		return errors.New("an absent file takes a path, an owner and ours alone")
+		return errors.New("an absent file takes a path, an owner and require_mark alone")
 	case f.Absent:
 		return nil
 	case f.AbsentWhenEmpty && f.Template == "":
