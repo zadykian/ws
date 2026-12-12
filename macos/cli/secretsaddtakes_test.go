@@ -10,27 +10,21 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// olderDeploy is the deploy key of the host that ws-a named before.
-const olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
-
-// touchedSecrets says whether the calls ran fnox, landed, changed a deploy key or ran the setup.
+// touchedSecrets says whether the calls ran fnox or landed.
 func touchedSecrets(mac *secretstest.Mac) bool {
-	return len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0 || callAt(mac.Calls, " -X ") >= 0 ||
-		callAt(mac.Calls, runLine) >= 0
+	return len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0
 }
 
-// ws-a holds another secrets key and deploy key, as after a rebuild or where another host named ws-a
-// answers. The question names the label, the older secrets key's fingerprint and what its host loses.
+// ws-a holds another secrets key, as after a rebuild or where another host named ws-a answers. The
+// question names the label, the older secrets key's fingerprint and what its host loses.
 func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 	for _, c := range []struct {
 		stdin string
 		ok    bool
 	}{{"yes\nyes\n", true}, {"yes\nno\n", false}, {"yes\n", false}} {
 		p, mac := addFixture(heldBy(olderRecipient))
-		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
 		status, _, stderr := addWs(p, c.stdin, "lab")
-		for _, part := range []string{"label ws-a", agekey.Fingerprint(olderRecipient), "in fnox.ws-a.toml,",
-			"the deploy key ws-a"} {
+		for _, part := range []string{"label ws-a", agekey.Fingerprint(olderRecipient), "in fnox.ws-a.toml,"} {
 			if !strings.Contains(stderr, part) {
 				t.Errorf("the answers %q: stderr = %q, want %q in it", c.stdin, stderr, part)
 			}

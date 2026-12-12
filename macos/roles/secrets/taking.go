@@ -6,15 +6,15 @@ import (
 	"slices"
 )
 
-// Taking is what an add does to the secrets, which Confirm shows before fnox and before any deploy
-// key changes. A host answers ssh's hostname with any name it likes, and its secrets key's
-// recipient is public. So an add may take another host's label, which opens that host's profile. It
-// may take another label's secrets key too. A rebuilt host's add and a renamed host's rightly do
-// so.
+// Taking is what an add does to the secrets, which Confirm shows before fnox, or what Deploy does to
+// the deploy keys, which Confirm shows before any of them changes. A host answers ssh's hostname
+// with any name it likes, and its secrets key's recipient is public. So an add may take another
+// host's label, which opens that host's profile. It may take another label's secrets key too. A
+// rebuilt host's add and a renamed host's rightly do so.
 type Taking struct {
 	// Label is the hostname, which the secrets key goes under.
 	Label string
-	// Key is the host's secrets key and its agent's deploy key.
+	// Key is the host's secrets key, at an add, or its agent's deploy key, at Deploy.
 	Key Key
 	// New tells that the profile's label does not hold the secrets key yet: nothing but the line at
 	// the host's console proves it the host's.
@@ -36,9 +36,9 @@ type Leaving struct {
 // due tells whether there is something to ask.
 func (t Taking) due() bool { return t.New || len(t.SecretsKeys) > 0 || len(t.DeployKeys) > 0 }
 
-// taking says what setHostKey's edit of f into out, and the deploy keys' plan, take. A recipient
-// leaves a file where out's table lacks it under the label that f's held it under.
-func taking(f, out Files, hostname string, k Key, keys []DeployKey) (Taking, error) {
+// taking says what setHostKey's edit of f into out takes. A recipient leaves a file where out's
+// table lacks it under the label that f's held it under.
+func taking(f, out Files, hostname string, k Key) (Taking, error) {
 	t := Taking{Label: hostname, Key: k}
 	var own map[string]string
 	if text, ok := f[ProfileFile(hostname)]; ok {
@@ -77,11 +77,5 @@ func taking(f, out Files, hostname string, k Key, keys []DeployKey) (Taking, err
 	slices.SortFunc(t.SecretsKeys, func(a, b Leaving) int {
 		return cmp.Or(cmp.Compare(a.Label, b.Label), cmp.Compare(a.Recipient, b.Recipient))
 	})
-	drop, _ := planDeployKeys(keys, hostname, k.DeployKey)
-	for _, d := range drop {
-		if d.Title != hostname || d.Key != k.DeployKey {
-			t.DeployKeys = append(t.DeployKeys, d)
-		}
-	}
 	return t, nil
 }

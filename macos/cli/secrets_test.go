@@ -57,9 +57,9 @@ func (namedAge) Decrypt([]byte, []string) ([]byte, error) {
 // sealByName puts namedAge in place of init's age for the test.
 func sealByName(t *testing.T) {
 	t.Helper()
-	kept := initAge
-	initAge = func(io.Writer) secrets.Age { return namedAge{} }
-	t.Cleanup(func() { initAge = kept })
+	kept := macAge
+	macAge = func(io.Writer) secrets.Age { return namedAge{} }
+	t.Cleanup(func() { macAge = kept })
 }
 
 func TestSecretsInitRemovesTheCloneOnASignal(t *testing.T) {

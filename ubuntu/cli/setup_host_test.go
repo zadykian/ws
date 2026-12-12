@@ -21,12 +21,15 @@ const (
 )
 
 // hostProcess is setupProcess for the host: the machine's bootstrap runs in ubuntu/host, and leaves
-// the secrets key's recipient.
+// the secrets key's recipient and the task's inputs.
 func hostProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	p, m := setupProcess(rel)
 	delete(m.Results, bootstrapLine)
 	m.Results[hostBootstrapLine], m.Results[hostTaskLine] = effecttest.Result{}, effecttest.Result{}
 	m.Files[agekey.SecretsKeyPub] = []byte(hostRecipient + "\n")
+	for _, input := range taskInputs {
+		m.Files[input] = []byte("made by the plain bootstrap")
+	}
 	return p, m
 }
 

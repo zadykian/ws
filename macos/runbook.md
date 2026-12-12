@@ -41,7 +41,8 @@ guest of a host needs no file: the Mac reaches it through its host.
 
 ### GitHub
 
-1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key`.
+1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key,admin:ssh_signing_key`.
+   `ws macos servers enroll` adds a guest's signing key by them, and `servers remove` deletes it.
 2. Add the key for ws with `gh ssh-key add ~/.ssh/ws-auth.pub`.
 3. Add git's signing key with `gh ssh-key add --type signing ~/.ssh/ws-sign.pub`, titled with the
    Mac's name ([The signing key](roles/git/README.md#the-signing-key)).
@@ -67,8 +68,9 @@ account's keys from GitHub, and nothing copies a key to the server.
    a PEM goes whole, by `< key.pem`.
 5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
    `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
-6. For each host whose profile or guests read the value, run `ws macos secrets add HOST`, or wait
-   for the host's hourly fetch ([The task](../ubuntu/roles/secrets/README.md#the-task)).
+6. For each host whose profile or guests read the value, run `ws macos servers enroll --server
+   NAME`, or wait for the host's hourly fetch
+   ([The task](../ubuntu/roles/secrets/README.md#the-task)).
 
 ### ws's host key
 
@@ -98,14 +100,14 @@ A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
    then `ws ubuntu host setup`. Check ws with `ws version`.
 3. Set the guests up through the host
    ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)).
-4. Send the host the fleet key
-   ([The fleet key](../ubuntu/roles/secrets/README.md#the-fleet-key)).
-5. Run `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
-   alone, once [The secrets](#the-secrets) has run `init`. Compare the secrets key's line it shows
-   with the last line of the host's setup. It asks for the Nano's PIN and a touch, then runs the
-   host's setup with the secrets over `ssh -t`. A first run takes 20 to 40 minutes, and a dropped
-   ssh ends it: run the command again
+4. Where the host has a profile, run `ws macos secrets add HOST --address ADDRESS`, with
+   `--port PORT` off the LAN, once [The secrets](#the-secrets) has run `init`. Compare the secrets
+   key's line it shows with the last line of the host's setup
    ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add)).
+5. Run `ws macos servers enroll --server NAME`. It asks for the Nano's PIN and a touch, then starts
+   the host's setup with the secrets and shows its journal. A first run takes 20 to 40 minutes, and
+   goes on where ssh drops
+   ([ws macos servers enroll](roles/secrets/README.md#ws-macos-servers-enroll)).
 
 ### Tailscale
 

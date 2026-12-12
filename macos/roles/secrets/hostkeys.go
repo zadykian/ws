@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -29,82 +28,56 @@ type HostKeys struct {
 type edited struct {
 	clone   *Clone
 	repo    Repo
-	keys    []DeployKey
 	files   Files
 	changed []string
 }
 
-// Add makes k's secrets key hostname's recipient and its deploy key the read-only one titled
-// hostname, and lands a change where one is due. It lists the deploy keys before the Nano's touch,
-// and runs Confirm before fnox and before any deploy key changes. server is the Mac's name. byHand
-// lists the secrets' stray keys.
-func (h HostKeys) Add(ctx context.Context, server, hostname string, k Key) (byHand []string, err error) {
-	known, err := knownKeys(h.M, h.Getenv("HOME"))
-	if err != nil {
-		return nil, err
-	}
-	set := func(f Files, keys []DeployKey) (Files, []string, error) {
+// Add makes k's secrets key the recipient of hostname's profile, and lands a change where one is
+// due. It runs Confirm before fnox. server is the Mac's name. It needs no admin rights of gh's:
+// Deploy registers the deploy key.
+func (h HostKeys) Add(ctx context.Context, server, hostname string, k Key) error {
+	set := func(f Files) (Files, []string, error) {
 		out, changed, err := setHostKey(f, hostname, k.Recipient)
 		if err != nil {
 			return nil, nil, err
 		}
-		t, err := taking(f, out, hostname, k, keys)
+		t, err := taking(f, out, hostname, k)
 		if err == nil && t.due() && h.Confirm != nil {
 			err = h.Confirm(ctx, t)
 		}
 		return out, changed, err
 	}
-	err = h.change(ctx, set, func(e edited) error {
-		// GitHub changes no deploy key in place, so an older key goes before the new one comes.
-		drop, add := planDeployKeys(e.keys, hostname, k.DeployKey)
-		for _, d := range drop {
-			if err := h.deleteKey(ctx, e.repo, d); err != nil {
-				return err
-			}
-		}
-		if add {
-			if err := addDeployKey(ctx, h.M, GH, e.repo.Slug(), hostname, k.DeployKey); err != nil {
-				return err
-			}
-			_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, e.repo.Slug())
-		}
-		kept := slices.DeleteFunc(e.keys, func(d DeployKey) bool { return slices.Contains(drop, d) })
-		if add {
-			kept = append(kept, DeployKey{Title: hostname, Key: k.DeployKey, ReadOnly: true})
-		}
-		left, err := strays(e.files, kept, known)
-		if err != nil {
-			return err
-		}
-		for _, s := range left {
-			byHand = append(byHand, fmt.Sprintf("By hand: the secrets hold %s under %s, %s: where no server "+
-				"holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys",
-				s.Key, values.List(s.Names), s.Why))
-		}
+	return h.change(ctx, set, func(e edited) error {
 		if len(e.changed) == 0 {
 			_, _ = fmt.Fprintf(h.Out, "the secrets already hold the secrets key of %s\n", hostname)
 			return nil
 		}
-		_, err = e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the secrets key of " + hostname,
+		_, err := e.clone.Land(ctx, h.Out, Change{Topic: "add-" + hostname, Title: "chore: add the secrets key of " + hostname,
 			Body: "Added by ws macos secrets add " + server + ".", Files: e.changed})
 		return err
 	})
-	if err != nil {
-		return nil, err
-	}
-	return byHand, nil
 }
 
 // DropHost takes the label hostname out of the recipients in the secrets and lands the change. Then
 // it deletes the deploy key titled hostname. It goes by the label, not by the host's secrets key
 // now. So a changed key, or a rerun after the change landed, leaves none behind.
 func (h HostKeys) DropHost(ctx context.Context, server, hostname string) error {
-	drop := func(f Files, _ []DeployKey) (Files, []string, error) { return dropLabel(f, hostname) }
-	return h.change(ctx, drop, func(e edited) error {
+	return h.change(ctx, func(f Files) (Files, []string, error) { return dropLabel(f, hostname) }, func(e edited) error {
+		keys, err := deployKeys(ctx, h.M, GH, e.repo.Slug())
+		if err != nil {
+			return err
+		}
 		if err := h.land(ctx, e, server, "secrets key", []string{hostname}); err != nil {
 			return err
 		}
-		return h.deleteKeys(ctx, e, func(k DeployKey) bool { return k.Title == hostname })
+		for _, k := range keys {
+			if k.Title == hostname {
+				if err := h.deleteKey(ctx, e.repo, k); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
 	})
 }
 
@@ -120,37 +93,19 @@ func (h HostKeys) land(ctx context.Context, e edited, server, what string, label
 	return err
 }
 
-// deleteKeys deletes each of e's deploy keys that match says.
-func (h HostKeys) deleteKeys(ctx context.Context, e edited, match func(DeployKey) bool) error {
-	for _, k := range e.keys {
-		if match(k) {
-			if err := h.deleteKey(ctx, e.repo, k); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// change clones the repository, edits its fnox files by edit, which the deploy keys inform, writes
-// them and encrypts their values again, then runs finish while the clone stays.
-func (h HostKeys) change(ctx context.Context, edit func(Files, []DeployKey) (Files, []string, error),
-	finish func(edited) error) error {
+// change clones the repository, edits its fnox files by edit, writes them and encrypts their values
+// again, then runs finish while the clone stays.
+func (h HostKeys) change(ctx context.Context, edit func(Files) (Files, []string, error), finish func(edited) error) error {
 	clone, err := OpenTree(ctx, h.M, h.Getenv, h.KeyFile)
 	if err != nil {
 		return err
 	}
 	defer clone.Close(ctx)
-	repo := clone.Repo
-	keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
-	if err != nil {
-		return err
-	}
 	files, err := readFiles(h.M, clone.Dir)
 	if err != nil {
 		return err
 	}
-	files, changed, err := edit(files, keys)
+	files, changed, err := edit(files)
 	if err != nil {
 		return err
 	}
@@ -160,7 +115,7 @@ func (h HostKeys) change(ctx context.Context, edit func(Files, []DeployKey) (Fil
 	if err := reencrypt(ctx, clone, files, changed); err != nil {
 		return err
 	}
-	return finish(edited{clone: clone, repo: repo, keys: keys, files: files, changed: changed})
+	return finish(edited{clone: clone, repo: clone.Repo, files: files, changed: changed})
 }
 
 // deleteKey deletes the deploy key k of the repository and says so.

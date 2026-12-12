@@ -16,9 +16,10 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// reach is how ws macos secrets add gets to a host whose ssh config the Mac lacks yet.
+// reach is how ws macos secrets add and servers enroll get to a host, whose ssh config the Mac may
+// lack yet.
 type reach struct {
-	// name is the server that add acts on.
+	// name is the server that the command acts on.
 	name string
 	// ssh is the server ssh logs in to, the host itself.
 	ssh string
@@ -26,7 +27,7 @@ type reach struct {
 	target []string
 }
 
-// reachOf returns how add reaches the server s. It refuses a server whose own file is refused.
+// reachOf returns how a command reaches the server s. It refuses a server whose own file is refused.
 func reachOf(s values.Server, address string, port int) (reach, error) {
 	if err := s.FileErr(); err != nil {
 		return reach{}, err
@@ -39,22 +40,30 @@ func (r reach) command(args ...string) []string {
 	return append(append([]string(nil), r.target...), args...)
 }
 
-// secretsKeyOf reads the host's secrets key and its agent's deploy key by ssh, over the link that
-// known_hosts trusts.
+// secretsKeyOf reads the host's secrets key by ssh, over the link that known_hosts trusts.
 func secretsKeyOf(ctx context.Context, m effect.Machine, r reach) (secrets.Key, error) {
 	pub, err := hostFile(ctx, m, r, agekey.SecretsKeyPub)
 	if err != nil {
 		return secrets.Key{}, err
 	}
-	deploy, err := hostFile(ctx, m, r, secrets.DeployPub)
-	if err != nil {
-		return secrets.Key{}, err
-	}
-	k, err := secrets.KeyOf(pub, deploy)
+	recipient, err := secrets.RecipientOf(pub)
 	if err != nil {
 		return secrets.Key{}, fmt.Errorf("%s: %w: run ws ubuntu host setup there", r.name, err)
 	}
-	return k, nil
+	return secrets.Key{Recipient: recipient}, nil
+}
+
+// deployKeyOf reads the host agent's deploy key by ssh, as secretsKeyOf does.
+func deployKeyOf(ctx context.Context, m effect.Machine, r reach) (string, error) {
+	text, err := hostFile(ctx, m, r, secrets.DeployPub)
+	if err != nil {
+		return "", err
+	}
+	key, err := secrets.DeployKeyOf(text)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w: run ws ubuntu host setup there", r.name, err)
+	}
+	return key, nil
 }
 
 // hostFile reads file on the host by ssh. cat's exit 1 is a file that is not there, as ssh's own
@@ -71,12 +80,16 @@ func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]by
 	return out, nil
 }
 
-// confirmAdd asks before an add changes the secrets, naming the label always. A secrets key that the
-// label lacks is compared at its console with the line that the host's setup printed last.
-// Nothing else proves it the host's own. Then each secrets key and deploy key that another label loses
-// is named, with what its host loses, as a host may answer with any hostname.
+// confirmAdd asks before an add changes the secrets, or Deploy the deploy keys, naming the label
+// always. A secrets key that the label lacks is compared at its console with the line that the
+// host's setup printed last. Nothing else proves it the host's own. Then each secrets key and
+// deploy key that another label loses is named, with what its host loses, as a host may answer
+// with any hostname.
 func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name string, t secrets.Taking) error {
 	what := "the secrets key of " + name
+	if t.Key.Recipient == "" {
+		what = "the deploy key of " + name
+	}
 	if t.New {
 		q := fmt.Sprintf("The label %s of the secrets lacks this secrets key of %s:\n\n"+
 			"    secrets key: %s %s\n\nAt the host's console, ws ubuntu host setup prints its own as its last line.\n"+
@@ -91,8 +104,12 @@ func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name strin
 		return nil
 	}
 	var q strings.Builder
-	_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the secrets key of %s opens the values of %s. "+
-		"It takes from other hosts:\n\n", t.Label, name, secrets.ProfileFile(t.Label))
+	if len(t.SecretsKeys) > 0 {
+		_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the secrets key of %s opens the values of %s. "+
+			"It takes from other hosts:\n\n", t.Label, name, secrets.ProfileFile(t.Label))
+	} else {
+		_, _ = fmt.Fprintf(&q, "\nThe deploy key of %s, titled %s, takes from other hosts:\n\n", name, t.Label)
+	}
 	var losers []string
 	for _, l := range t.SecretsKeys {
 		_, _ = fmt.Fprintf(&q, "    - the secrets key %s leaves the label %s in %s, whose new values its host opens no more\n",
@@ -121,7 +138,7 @@ func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name strin
 // subject, and no is what a no means.
 func ask(ctx context.Context, c *cobra.Command, terminal bool, question, what, no string) error {
 	if !terminal {
-		return fmt.Errorf("no terminal to ask on about %s, so nothing changed: run add at a terminal", what)
+		return fmt.Errorf("no terminal to ask on about %s, so nothing changed: run it at a terminal", what)
 	}
 	_, _ = fmt.Fprint(c.ErrOrStderr(), question+" (yes/no) [no]: ")
 	answer, err := readLine(ctx, c.InOrStdin())

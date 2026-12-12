@@ -11,11 +11,11 @@ import (
 	"testing"
 )
 
-// runLine, addHint and fleetHint are the words of the task's refusals that a caller acts on.
+// runLine, addHint and enrollHint are the words of the task's refusals that a caller acts on.
 const (
-	runLine   = "ws ubuntu host setup --secrets"
-	addHint   = "ws macos secrets add HOST"
-	fleetHint = "ws ubuntu host secrets-key fleet"
+	runLine    = "ws ubuntu host setup --secrets"
+	addHint    = "ws macos secrets add HOST"
+	enrollHint = "ws macos servers enroll --server NAME"
 )
 
 // The host's paths under the fixture's prefix.

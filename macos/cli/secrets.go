@@ -12,9 +12,9 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// initAge is the age that init seals the fleet key by. The Nano's plugin runs outside the Machine,
-// so a test of the command puts an age of X25519 keys alone in its place.
-var initAge = func(errOut io.Writer) secrets.Age { return secrets.NewPluginAge(errOut) }
+// macAge is the age that init seals the fleet key by, and enroll opens it by. The Nano's plugin runs
+// outside the Machine, so a test of the command puts an age of X25519 keys alone in its place.
+var macAge = func(errOut io.Writer) secrets.Age { return secrets.NewPluginAge(errOut) }
 
 func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",
@@ -39,7 +39,7 @@ func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that init still removes its clone.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
-			return secrets.Init{M: p.Machine, Getenv: p.Getenv, Age: initAge(c.ErrOrStderr()),
+			return secrets.Init{M: p.Machine, Getenv: p.Getenv, Age: macAge(c.ErrOrStderr()),
 				Out: c.OutOrStdout(), In: c.InOrStdin(), Tree: secrets.Tree}.Run(ctx)
 		},
 	}

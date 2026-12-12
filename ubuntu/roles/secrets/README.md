@@ -17,9 +17,11 @@ ws ubuntu host setup --secrets --plan
 ```
 
 - `--secrets` runs the task `secrets`, which clones the secrets on its first run. Without it, setup
-  runs the task where the clone stands, and the bare bootstrap where it does not.
-- A timer runs the task hourly, so a value merged without `ws macos secrets add HOST` lands within
-  the hour. It runs on the tree in place, and fetches no release.
+  runs the task where the clone stands, and the bare bootstrap where it does not. Where the agent's
+  socket, the deploy key or the secrets key is missing, the bare bootstrap runs first, as the task
+  refuses to run without them. Its plan is then the bare bootstrap's alone.
+- A timer runs the task hourly, once `ws macos servers enroll` has sealed the fleet key, so a value
+  merged lands within the hour. It runs on the tree in place, and fetches no release.
 - The task's exit is the bootstrap's, and each refusal of its own exits 1. A plan that finds a
   change exits 2, and mise prints `[secrets] ERROR task failed` for it, as for any task that exits
   other than 0 ([The host job](../../../.github/workflows/README.md#the-host-job)).
@@ -96,8 +98,9 @@ Every change lands on `main` by a pull request, from a clone
 
 - `ws macos secrets init` starts `fnox.toml` with the Nano, the backup and the fleet key, whose
   identity `fleet.age` holds sealed to the first two. It declares the inputs.
-- `ws macos secrets add HOST` makes the host's secrets key the recipient of its profile and its
-  agent's key the deploy key, then runs `ws ubuntu host setup --secrets` there.
+- `ws macos secrets add HOST` makes the host's secrets key the recipient of its profile.
+  `ws macos servers enroll` registers its agent's key as the deploy key, which changes nothing in
+  the repository.
 - `ws macos servers remove HOST` takes the hostname's label and its deploy key out.
 - A value or a reference goes in by hand, on a branch: `fnox set NAME --provider age` for a shared
   one, `fnox -P HOSTNAME set NAME --provider host` for one server's, the value on standard input
@@ -124,10 +127,9 @@ To bump fnox:
   key too, which `ws macos servers enroll` sends.
 - fnox fails closed: a value that it cannot decrypt stops the run. No key but the host's two takes
   part, and both sit in one file of the tmpfs for the run alone.
-- A Mac mends two refusals by `ws macos secrets add HOST`: GitHub refuses the deploy key, or the
-  keys open none of the values where the host has a profile. `ws macos servers enroll` mends a
-  fleet key that is missing or does not open, and keys that open nothing where the host has no
-  profile.
+- A Mac mends by `ws macos secrets add HOST` keys that open none of the values where the host has a
+  profile. `ws macos servers enroll` mends a deploy key that GitHub refuses, a fleet key that is
+  missing or does not open, and keys that open nothing where the host has no profile.
 - journald drops a line of a token's shape from the timer's runs, but a key's later lines would
   stay. The run prints no value: a plan leaves a secret file's content out.
 
