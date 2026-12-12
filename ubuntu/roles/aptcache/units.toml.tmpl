@@ -19,7 +19,16 @@ path = "/etc/systemd/system/ws-apt-cache@.service"
 source = "files/ws-apt-cache@.service"
 when = { side = "host" }
 
-[state.aptcache-guests]
+# acng under the guests' OOM score, as its package's unit holds none. It comes before the guests'
+# units, so the one restart that its first write calls for finds no guest's fetch.
+[file.aptcache-oom]
 after = "file/aptcache-service"
+path = "/etc/systemd/system/apt-cacher-ng.service.d/ws.conf"
+source = "files/oom.conf"
+service = "apt-cacher-ng.service"
+when = { side = "host" }
+
+[state.aptcache-guests]
+after = "file/aptcache-oom"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "apt-cache", "guests"], check = ["{{ self }}", "ubuntu", "host", "apt-cache", "guests", "--check"] }
 when = { side = "host" }

@@ -108,10 +108,10 @@ services win the CPU when they ask for it, and an idle host lends it all to the 
 - `system.slice` takes `MemoryLow=12.5%` too, and `docker.slice`, which holds dockerd and
   SigNoz's ClickHouse, `MemoryLow=6.25%`, so the kernel reclaims from the guests first.
 - Each daemon that ws writes on the host takes `OOMScoreAdjust=-500`, docker's own value, so the
-  OOM killer takes a guest's process first. A drop-in gives tailscaled the same, and SigNoz's
-  casting each of its containers that runs on, as a container starts at 0 whatever dockerd's.
-  Docker's package holds -500 for dockerd and -999 for containerd. OpenSSH's sshd holds -1000 of
-  its own, and gives each session its own score back.
+  OOM killer takes a guest's process first. Drop-ins give it tailscaled, the collector, acng and
+  the VPN's charon, and SigNoz's casting each container that runs on, as a container starts at 0.
+  Docker's package gives dockerd -500 and containerd -999, and sshd holds -1000 and gives each
+  session its own back. The node exporter, avahi and fail2ban keep 0: each is small.
 - `incus.service` takes no score, as what `incus exec` starts in a guest may inherit it.
 - The disk takes no tilt: a guest's heavy writes can slow the host's. The quotas bound space, not
   throughput, and Incus's `limits.disk.priority` writes `io.weight`, which the kernel's iocost
