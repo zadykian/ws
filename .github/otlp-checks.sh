@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's check that Docker's containers reach the collector, on the host and in ci, as root
+# The host job's check that Docker's containers reach the collector, on the host and in main, as root
 # after setup (ubuntu/roles/otelcol/README.md#dockers-containers). Usage: otlp-checks.sh IMAGE.
 set -euo pipefail
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# The fork cases of exec, through fork and fork exec in ci.
+# The fork cases of exec, through fork and fork exec in main.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -7,20 +7,20 @@ set -euo pipefail
 
 tmp=$(mktemp -d)
 trap 'drop e1; rm -rf "$tmp"' EXIT
-# in_fork runs fork exec in ci, on the fork $1, with no terminal: its streams are the case's.
+# in_fork runs fork exec in main, on the fork $1, with no terminal: its streams are the case's.
 # The command fork is fork run, so fork exec goes through ws. The probes take the fork as $1 too,
 # as must's local name hides the case's.
-in_fork() { boot incus exec -T ci -- /usr/local/bin/ws ubuntu guest fork exec "$1" -- "${@:2}"; }
+in_fork() { boot incus exec -T main -- /usr/local/bin/ws ubuntu guest fork exec "$1" -- "${@:2}"; }
 # apart holds where a command with no terminal writes o to stdout alone and e to stderr alone.
 apart() {
     local out
     out=$(in_fork "$1" sh -c 'test ! -t 0 || exit 9; echo o; echo e >&2' 2>"$tmp/err") &&
         [ "$out" = o ] && [ "$(cat "$tmp/err")" = e ]
 }
-# on_terminal holds where a command that ci runs on a terminal gets one.
+# on_terminal holds where a command that main runs on a terminal gets one.
 on_terminal() {
     local out
-    out=$(boot incus exec -t ci -- script -qec "/usr/local/bin/ws ubuntu guest fork exec $1 -- tty" /dev/null)
+    out=$(boot incus exec -t main -- script -qec "/usr/local/bin/ws ubuntu guest fork exec $1 -- tty" /dev/null)
     grep -q /dev/pts/ <<<"$out"
 }
 # whole holds where $tmp/in passes through cat unchanged.
@@ -30,7 +30,7 @@ started() { in_fork "$1" true && [ "$(incus list "^$1\$" --format csv --columns 
 # detached holds where a command that detaches a process returns within 10 seconds.
 detached() {
     local out
-    out=$(timeout 10 incus exec -T ci -- /usr/local/bin/ws ubuntu guest fork exec "$1" -- \
+    out=$(timeout 10 incus exec -T main -- /usr/local/bin/ws ubuntu guest fork exec "$1" -- \
         sh -c 'setsid sleep 30 </dev/null >/dev/null 2>&1 & echo ok') && [ "$out" = ok ]
 }
 # scoped holds where the fork runs an active scope of ws-run.
@@ -42,11 +42,11 @@ scoped() {
 # banner holds where nc in the fork, as a ProxyCommand runs it, reads sshd's banner.
 banner() { [ "$(in_fork "$1" nc -w 2 127.0.0.1 22 </dev/null | head -c 4)" = SSH- ]; }
 
-must "ci holds the directory of the fork's command" call incus exec ci -- mkdir -p /root/e
+must "main holds the directory of the fork's command" call incus exec main -- mkdir -p /root/e
 must "a command of a new fork starts in its directory" test \
-    "$(boot incus exec -T ci -- /usr/local/bin/fork --label e1 --dir /root/e -- pwd 2>/dev/null)" = /root/e
+    "$(boot incus exec -T main -- /usr/local/bin/fork --label e1 --dir /root/e -- pwd 2>/dev/null)" = /root/e
 name=$(labelled e1)
-must "ci lists the fork with its label" test -n "$name"
+must "main lists the fork with its label" test -n "$name"
 must "a command with no terminal keeps stdout and stderr apart" apart "$name"
 must "a command on a terminal gets one" on_terminal "$name"
 head -c 1048576 /dev/urandom >"$tmp/in"
@@ -58,5 +58,5 @@ must "a command that detaches a process returns" detached "$name"
 must "the detached process keeps its scope" scoped "$name"
 must "a ProxyCommand's nc reaches the fork's sshd" banner "$name"
 before=$(guest_fork list | wc -l)
-must "fork --rm runs true" boot incus exec ci -- /usr/local/bin/fork --rm -- true
-must "fork --rm leaves no fork" ci_lists "$before"
+must "fork --rm runs true" boot incus exec main -- /usr/local/bin/fork --rm -- true
+must "fork --rm leaves no fork" main_lists "$before"

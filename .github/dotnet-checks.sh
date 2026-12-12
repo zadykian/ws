@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's check of devtools' .NET, run as root in ci after setup. roslyn-language-server's
+# The host job's check of devtools' .NET, run as root in main after setup. roslyn-language-server's
 # own program must find that .NET with no DOTNET_ROOT.
 set -euo pipefail
 

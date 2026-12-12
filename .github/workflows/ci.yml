@@ -71,7 +71,7 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
-      # The tree's build, never a release's: the build names no release, so ci takes the tree too.
+      # The tree's build, never a release's: the build names no release, so main takes the tree too.
       # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
       - name: Build ws
         run: |
@@ -100,7 +100,7 @@ jobs:
         id: cases
         run: sudo bash .github/host-checks.sh
       # A push to main saves the packages, and a pull request none, so only a writer of ws writes
-      # the cache. The save runs where the cases failed, as a failure in ci's apt came after the
+      # the cache. The save runs where the cases failed, as a failure in main's apt came after the
       # host's own downloads.
       - name: Keep apt's packages
         id: kept
@@ -117,21 +117,21 @@ jobs:
           path: ${{ runner.temp }}/apt
           key: ${{ steps.kept.outputs.key }}
       - name: The guest's cases
-        run: sudo incus exec ci -- bash /opt/ws/.github/guest-checks.sh
+        run: sudo incus exec main -- bash /opt/ws/.github/guest-checks.sh
       # age-keygen from go.sum's module makes the fleet key.
       - name: The secrets key
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
           sudo bash .github/secrets-key-checks.sh "$RUNNER_TEMP/age-keygen"
-      # Last, as the cases above count on a ci that never restarted.
-      - name: Rex across ci's restart
+      # Last, as the cases above count on a guest main that never restarted.
+      - name: Rex across main's restart
         run: sudo bash .github/rex-restart-checks.sh
-      # A failed start of Docker points only to its log, on the host and in ci.
+      # A failed start of Docker points only to its log, on the host and in main.
       - name: The daemon's log
         if: failure()
         run: |
           sudo journalctl -n 80 --no-pager -u docker.service
-          sudo incus exec ci -- journalctl -n 80 --no-pager -u docker.service || true
+          sudo incus exec main -- journalctl -n 80 --no-pager -u docker.service || true
       # A guest that never came up says why in cloud-init's log.
       - name: The guest's first boot
         if: failure()
