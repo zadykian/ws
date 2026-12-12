@@ -116,3 +116,16 @@ when = { side = "host", set = "{{ .Incus.SlotText }}" }
 [state.incus-guests]
 after = "service/registry-wipe"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }
+
+# The host's services before the guests, by systemd's weights, as the page says. No service: the
+# file's daemon-reload applies a slice's drop-in, and a slice's restart would stop each service in
+# it.
+[file.incus-slice]
+path = "/etc/systemd/system/system.slice.d/ws.conf"
+source = "files/system-slice.conf"
+
+# A drop-in of the host's alone: docker's docker.slice serves a guest too.
+[file.incus-docker-slice]
+after = "file/incus-slice"
+path = "/etc/systemd/system/docker.slice.d/ws.conf"
+source = "files/docker-slice.conf"

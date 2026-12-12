@@ -68,6 +68,11 @@ life() { (
     host_sha() { echo abc; }
     "$@"
 ); }
+pressure() { (
+    # shellcheck disable=SC1091 # the path is the test's variable
+    . "$dir/pressure.sh"
+    "$@"
+); }
 mirrors() { (
     # shellcheck disable=SC1091 # the path is the test's variable
     . "$dir/mirrors.sh"
@@ -255,6 +260,15 @@ expect "a call refused" fail reach has_call "$tmp/reach-log" build 'github\.com'
 expect "a journal with no token" ok reach tokenless "$tmp/reach-log"
 printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/reach-log"
 expect "a journal with a token's shape" fail reach tokenless "$tmp/reach-log"
+
+# The cases of pressure.sh: 16 GiB of RAM, whose eighth is 2 GiB.
+expect "memory.low at an eighth" ok pressure eighth 2147483648 16777216
+expect "memory.low a page under an eighth" ok pressure eighth 2147479552 16777216
+expect "memory.low at a quarter" fail pressure eighth 4294967296 16777216
+expect "cgroup2 with recursive protection" ok pressure recursive rw,nosuid,nsdelegate,memory_recursiveprot
+expect "cgroup2 without it" fail pressure recursive rw,nosuid,nsdelegate
+expect "a probe twice as slow and a second" ok pressure kept 200 1400
+expect "a probe slower than that" fail pressure kept 200 1401
 
 # The cases of forks.sh.
 # shellcheck source=ubuntu/checks/forks-cases.sh

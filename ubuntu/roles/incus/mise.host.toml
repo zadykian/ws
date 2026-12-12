@@ -44,3 +44,5 @@ root:1000000:1000000000
 "ws:file/incus-cloud-hosts" = "in-sync"
 "ws:file/incus-hosts" = "in-sync"
 "ws:state/incus-guests" = "in-sync"
+"ws:file/incus-slice" = "in-sync"
+"ws:file/incus-docker-slice" = "in-sync"
