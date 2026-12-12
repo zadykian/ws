@@ -71,12 +71,16 @@ func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]by
 	return out, nil
 }
 
-// confirmAdd asks before an add changes the secrets, naming the label always. A secrets key that the
-// label lacks is compared at its console with the line that the host's setup printed last.
-// Nothing else proves it the host's own. Then each secrets key and deploy key that another label loses
-// is named, with what its host loses, as a host may answer with any hostname.
+// confirmAdd asks before an add changes the secrets, or Deploy the deploy keys, naming the label
+// always. A secrets key that the label lacks is compared at its console with the line that the
+// host's setup printed last. Nothing else proves it the host's own. Then each secrets key and
+// deploy key that another label loses is named, with what its host loses, as a host may answer
+// with any hostname.
 func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name string, t secrets.Taking) error {
 	what := "the secrets key of " + name
+	if t.Key.Recipient == "" {
+		what = "the deploy key of " + name
+	}
 	if t.New {
 		q := fmt.Sprintf("The label %s of the secrets lacks this secrets key of %s:\n\n"+
 			"    secrets key: %s %s\n\nAt the host's console, ws ubuntu host setup prints its own as its last line.\n"+
@@ -91,8 +95,12 @@ func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name strin
 		return nil
 	}
 	var q strings.Builder
-	_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the secrets key of %s opens the values of %s. "+
-		"It takes from other hosts:\n\n", t.Label, name, secrets.ProfileFile(t.Label))
+	if len(t.SecretsKeys) > 0 {
+		_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the secrets key of %s opens the values of %s. "+
+			"It takes from other hosts:\n\n", t.Label, name, secrets.ProfileFile(t.Label))
+	} else {
+		_, _ = fmt.Fprintf(&q, "\nThe deploy key of %s, titled %s, takes from other hosts:\n\n", name, t.Label)
+	}
 	var losers []string
 	for _, l := range t.SecretsKeys {
 		_, _ = fmt.Fprintf(&q, "    - the secrets key %s leaves the label %s in %s, whose new values its host opens no more\n",

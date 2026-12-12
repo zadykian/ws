@@ -92,7 +92,15 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 		Confirm: func(ctx context.Context, t secrets.Taking) error {
 			return confirmAdd(ctx, c, p.Console.IsTerminal(), name, t)
 		}}
-	byHand, err := keys.Add(c.Context(), name, hostname, secretsKey)
+	if err := keys.Add(c.Context(), name, hostname, secretsKey); err != nil {
+		return err
+	}
+	clone, err := secrets.OpenTree(c.Context(), p.Machine, p.Getenv, keyFile)
+	if err != nil {
+		return err
+	}
+	defer clone.Close(c.Context())
+	byHand, err := keys.Deploy(c.Context(), clone, hostname, secretsKey.DeployKey)
 	if err != nil {
 		return err
 	}

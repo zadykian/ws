@@ -19,18 +19,16 @@ func touchedSecrets(mac *secretstest.Mac) bool {
 		callAt(mac.Calls, runLine) >= 0
 }
 
-// ws-a holds another secrets key and deploy key, as after a rebuild or where another host named ws-a
-// answers. The question names the label, the older secrets key's fingerprint and what its host loses.
+// ws-a holds another secrets key, as after a rebuild or where another host named ws-a answers. The
+// question names the label, the older secrets key's fingerprint and what its host loses.
 func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 	for _, c := range []struct {
 		stdin string
 		ok    bool
 	}{{"yes\nyes\n", true}, {"yes\nno\n", false}, {"yes\n", false}} {
 		p, mac := addFixture(heldBy(olderRecipient))
-		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
 		status, _, stderr := addWs(p, c.stdin, "lab")
-		for _, part := range []string{"label ws-a", agekey.Fingerprint(olderRecipient), "in fnox.ws-a.toml,",
-			"the deploy key ws-a"} {
+		for _, part := range []string{"label ws-a", agekey.Fingerprint(olderRecipient), "in fnox.ws-a.toml,"} {
 			if !strings.Contains(stderr, part) {
 				t.Errorf("the answers %q: stderr = %q, want %q in it", c.stdin, stderr, part)
 			}
@@ -41,6 +39,23 @@ func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 		}
 		if !c.ok && !strings.Contains(stderr, "nothing changed") {
 			t.Errorf("the answers %q: stderr = %q, want nothing changed", c.stdin, stderr)
+		}
+	}
+}
+
+// ws-a's deploy key holds another key: the question names it, and a no changes no deploy key.
+func TestSecretsAddNamesTheDeployKeyItTakes(t *testing.T) {
+	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
+		p, mac := addFixture(heldBy(labRecipient))
+		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
+		status, _, stderr := addWs(p, stdin, "lab")
+		for _, part := range []string{"The deploy key of lab, titled ws-a,", "the deploy key ws-a, of another key, goes"} {
+			if !strings.Contains(stderr, part) {
+				t.Errorf("the answer %q: stderr = %q, want %q in it", stdin, stderr, part)
+			}
+		}
+		if (status == 0) != ok || (callAt(mac.Calls, " -X DELETE ") >= 0) != ok {
+			t.Errorf("the answer %q: status = %d, calls %q", stdin, status, mac.Calls)
 		}
 	}
 }

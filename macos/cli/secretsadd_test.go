@@ -113,8 +113,8 @@ func TestSecretsAddLandsTheSecretsBeforeTheRun(t *testing.T) {
 		t.Fatalf("add lab: status = %d, stderr = %q", status, stderr)
 	}
 	at := -1
-	for _, part := range []string{findLab, hostnameLine, pubLine, deployLine, keysLine, postLine,
-		secrets.GH + " pr merge", runLine} {
+	for _, part := range []string{findLab, hostnameLine, pubLine, deployLine, secrets.GH + " pr merge", keysLine,
+		postLine, runLine} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
