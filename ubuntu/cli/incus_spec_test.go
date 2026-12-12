@@ -126,14 +126,6 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 	}
 }
 
-func TestIncusPoolWithNoDeviceFailsNamingTheKey(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results["incus storage list --format json"] = effecttest.Result{Out: []byte("[]")}
-	if err := runIncus(m, "pool"); err == nil || !strings.Contains(err.Error(), "WS_INCUS_POOL_SOURCE") {
-		t.Errorf("pool = %v, want the key named", err)
-	}
-}
-
 func TestIncusUFWLetsDHCPInAndRoutesTheBridgeAndTheTailnet(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[ufw.UserRules] = nil

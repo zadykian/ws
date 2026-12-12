@@ -209,8 +209,7 @@ Again after a reboot, and after an update of the board's firmware.
   `ws ubuntu host values check` exits 0.
 - `ssh-keygen -lf /root/.ssh/authorized_keys` prints one line, of
   `WS_SECURITY_MAC_KEY_FINGERPRINT`, and `apt-config dump | grep Automatic-Reboot` prints `"true"`.
-- With no `WS_INCUS_POOL_SOURCE`, the setup fails at the pool. Set it in `/etc/ws/values.yml`, and
-  the next `ws ubuntu host setup` makes the pool.
+- With no `WS_INCUS_POOL_SOURCE`, the first boot's setup makes the pool on `ws-pool`, beside root.
 - `incus info | grep -A3 idmap` shows the range `1000000`, of size `1000000000`.
 - Remove `/var/lib/ws/handles` from a stopped guest's disk: `incus start` fails on the device.
 

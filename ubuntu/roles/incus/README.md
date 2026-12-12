@@ -37,16 +37,17 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
 
 ### The objects
 
-The pool takes a device whole, a partition or a disk, named by `WS_INCUS_POOL_SOURCE`:
+With `WS_INCUS_POOL_SOURCE` unset, the pool takes `ws-pool`, the LVM volume beside root
+([The pool](#the-pool)). The installer's host needs no value. A host off that layout names a
+device that the pool takes whole, a partition or a disk:
 
 ```yaml
 ---
-WS_INCUS_POOL_SOURCE: /dev/disk/by-partuuid/0a1b2c3d-01
+WS_INCUS_POOL_SOURCE: /dev/disk/by-id/scsi-0HC_Volume_101
 ```
 
-The installer's host takes the partition that the runbook leaves unformatted. A cloud VM takes an
-attached volume by its `/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows it: that name holds
-across a boot, where `/dev/sdb` may not. A host that holds its pool needs no value.
+A cloud VM takes an attached volume by its `/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows
+it: that name holds across a boot, where `/dev/sdb` may not.
 
 ### The bridge
 

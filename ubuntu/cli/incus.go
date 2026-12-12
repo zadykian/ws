@@ -26,10 +26,7 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
 				return []resource.Resource{incus.Ashift(p.Machine)}, nil
 			}),
-		incusObject(p, "pool", "make Incus's ZFS pool on the device of WS_INCUS_POOL_SOURCE",
-			"It creates the pool, on a partition or a whole disk, where Incus holds none. It fails where the pool "+
-				"was made on another device, as Incus never moves a pool.",
-			func(v values.Incus) resource.Resource { return incus.Pool(p.Machine, v) }),
+		incusPool(p),
 		incusObject(p, "bridge", "make the guests' bridge",
 			"It edits only the keys that ws declares: its subnet, its DHCP's resolvers, NAT and no IPv6.",
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
@@ -76,6 +73,23 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 				return nil, err
 			}
 			return []resource.Resource{incus.IngressACL(p.Machine, h.Incus)}, nil
+		})
+}
+
+func incusPool(p enginecli.Env) *cobra.Command {
+	return procedure("pool", "make Incus's ZFS pool on ws-pool, the LVM volume beside root, or on WS_INCUS_POOL_SOURCE's device",
+		"It creates the pool where Incus holds none, on the device whole. It fails where the pool was made on "+
+			"another device, as Incus never moves a pool.",
+		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
+			v, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return nil, err
+			}
+			source, err := incus.PoolSource(ctx, p.Machine, v.Incus)
+			if err != nil {
+				return nil, err
+			}
+			return []resource.Resource{incus.Pool(p.Machine, source)}, nil
 		})
 }
 

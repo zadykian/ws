@@ -30,7 +30,8 @@ source = "files/zfs.conf"
 after = "file/incus-zfs"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ashift"], check = ["{{ self }}", "ubuntu", "host", "incus", "ashift", "--check"] }
 
-# The ZFS pool, on the partition or the whole disk that WS_INCUS_POOL_SOURCE names.
+# The ZFS pool, on ws-pool beside root, or on the partition or the whole disk that
+# WS_INCUS_POOL_SOURCE names.
 [state.incus-pool]
 after = "state/incus-ashift"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
