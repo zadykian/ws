@@ -14,7 +14,8 @@ filter, as its host filters for it.
 2. On a host, set `WS_SECURITY_MAC_KEY_FINGERPRINT` to the Mac key's SHA-256 fingerprint, as
    `ssh-keygen -l` prints it, and keep that key's line alone in root's file. A host keeps its
    guests' secrets, so the Mac's key alone logs in as its root. The iPad and any other device log
-   into a guest.
+   into a guest. The value has no default: the installer's answers from `ws macos servers add`
+   hold it.
 3. Over SSH, keep the session that ran ws open until a new one logs in.
 
 Where the Mac's key changes, change its line and the value together, by hand.

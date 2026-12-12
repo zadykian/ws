@@ -12,8 +12,8 @@ a GPU it takes the driver too.
 
 ### A guest's card
 
-1. Set the switch in the guest's own values, `/etc/ws/guests/NAME/values.yml` on the host
-   ([incus](../incus/README.md#the-guests)):
+1. Set the switch, off by default, in the guest's own values, `/etc/ws/guests/NAME/values.yml`
+   on the host ([incus](../incus/README.md#the-guests)):
 
    ```yaml
    WS_NVIDIA_GPU: true

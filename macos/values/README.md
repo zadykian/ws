@@ -20,13 +20,15 @@ no file: the Mac reaches it through its host.
    WS_IKEWARD_FLOORS: 10.30.0.0/16 192.0.2.0/24
    ```
 
-   - `WS_TARGET`: `lan`, a machine on the router's LAN, or `cloud`, a VM at a provider.
-   - `WS_SLOT`: the host's slot, the smallest that no other server held at the add.
-   - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, and its SSH port.
-   - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN
-     ([The cable](../README.md#the-cable)).
+   - `WS_TARGET`: `lan` by default, a machine on the router's LAN, or `cloud`, a VM at a provider.
+   - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
+     the file sets none.
+   - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, which only its provider
+     knows, and its SSH port, 22 by default.
+   - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN, none by
+     default ([The cable](../README.md#the-cable)).
    - `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS`:
-     [the VPN's keys](#the-vpns-keys).
+     [the VPN's keys](#the-vpns-keys), none by default.
 
 3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
    plan run it first too.
