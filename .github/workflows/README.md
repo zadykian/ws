@@ -161,8 +161,8 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 
 ## Limits
 
-- `host` has no GPU, TPM, VPN, Mac or LAN, and never reboots. Its guests are made with every
-  device, so no case shows a device added to a running guest.
+- `host` has no GPU, TPM, Wi-Fi, VPN, Mac or LAN, and never reboots. Its guests are made with
+  every device, so no case shows a device added to a running guest.
   [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
   has no screen. It holds no tailnet, no VPN profile and no YubiKey, and cannot approve Tailscale's

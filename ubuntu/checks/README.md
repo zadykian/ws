@@ -1,10 +1,10 @@
 # The real machine's checks
 
-These checks settle on a real host what CI's `host` job cannot: its runner has no GPU, TPM, VPN,
-LAN or Mac, and never reboots. Run them once a change to the host or its guests lands. A failure
-of check 1, 3 or 5 reopens the design of the host and its guests, and any other the issue of its
-part. Checks 19 to 27, of the forks, the registry mirrors and Rex's sessions, are on
-[their own page](forks.md).
+These checks settle on a real host what CI's `host` job cannot: its runner has no GPU, TPM,
+Wi-Fi, VPN, LAN or Mac, and never reboots. Run them once a change to the host or its guests
+lands. A failure of check 1, 3 or 5 reopens the design of the host and its guests, and any other
+the issue of its part. Checks 19 to 27, of the forks, the registry mirrors and Rex's sessions, are
+on [their own page](forks.md).
 
 ## Use
 
@@ -133,7 +133,8 @@ Again after a reboot, and after an update of the board's firmware.
 **13. A cloud VM is a host with its TPM off.** Again after a reboot.
 
 - Set the VM up by the runbook's steps by hand. `ws ubuntu host setup` runs twice, and its plan
-  exits 0 after each. `fans`, `cable` and the NVIDIA driver each say that they are off.
+  exits 0 after each. `fans`, `cable`, `wifi` and the NVIDIA driver each say that they are
+  off.
 - Run `host-secrets.sh 13`, then `guests.sh 9`, `host.sh 10` and `mac.sh 4`.
 - `incus network acl show ws-egress` holds the host's public address as a `/32`, and
   `168.63.129.16/32`. From a guest,
@@ -210,6 +211,8 @@ Again after a reboot, and after an update of the board's firmware.
 - `ssh-keygen -lf /root/.ssh/authorized_keys` prints one line, of
   `WS_SECURITY_MAC_KEY_FINGERPRINT`, and `apt-config dump | grep Automatic-Reboot` prints `"true"`.
 - With no `WS_INCUS_POOL_SOURCE`, the first boot's setup makes the pool on `ws-pool`, beside root.
+- On a host on Wi-Fi, `iw dev LINK get power_save` prints `Power save: off` after the first boot
+  and after a reboot, and `ws ubuntu host setup --plan` exits 0.
 - `incus info | grep -A3 idmap` shows the range `1000000`, of size `1000000000`.
 - Remove `/var/lib/ws/handles` from a stopped guest's disk: `incus start` fails on the device.
 

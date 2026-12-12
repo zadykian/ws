@@ -114,6 +114,7 @@ func TestOnlyAHostRunsSigNoz(t *testing.T) {
 // guest is a container, so no guest loads them, and its mise file names none.
 var kernelOwn = []string{
 	"state/base-swap", "service/base-sysctl", "packages/nvidia", "state/nvidia-reboot",
+	"packages/wifi", "file/wifi-rule", "state/wifi-power-save",
 }
 
 func TestOnlyAHostRunsTheKernelsUnits(t *testing.T) {
