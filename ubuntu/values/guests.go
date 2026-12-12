@@ -33,11 +33,11 @@ type Guest struct {
 	Address string `yaml:"address"`
 	// CPU is the number of cores the guest may use.
 	CPU int `yaml:"cpu"`
-	// Memory is the guest's memory limit, as 8GiB, and Disk its root disk's quota, as 200GiB.
-	// Docker is the size of the volume that holds the guest's Docker data, as 100GiB.
+	// Memory is the guest's memory limit, as 8GiB. Disk is its root disk's quota, and Docker the
+	// size of the volume that holds its Docker data: bytes, as 200GiB, or a share of the pool, as 25%.
 	Memory string `yaml:"memory"`
-	Disk   string `yaml:"disk"`
-	Docker string `yaml:"docker"`
+	Disk   Size   `yaml:"disk"`
+	Docker Size   `yaml:"docker"`
 
 	// own is the guest's own values, and loadErr the reason they did not read, as LoadHost works
 	// them out. Both are unset on a guest that no load has read.
@@ -166,9 +166,15 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if g.CPU < 1 {
 		problems = append(problems, fmt.Sprintf("cpu is %d, not a number of cores from 1.", g.CPU))
 	}
-	for _, f := range []struct{ field, size string }{{"memory", g.Memory}, {"disk", g.Disk}, {"docker", g.Docker}} {
-		if !validSize(f.size) {
-			problems = append(problems, fmt.Sprintf("%s is %q, not a whole number of MiB, GiB or TiB, as 8GiB.", f.field, f.size))
+	if !validSize(g.Memory) {
+		problems = append(problems, fmt.Sprintf("memory is %q, not a whole number of MiB, GiB or TiB, as 8GiB.", g.Memory))
+	}
+	for _, f := range []struct {
+		field string
+		size  Size
+	}{{"disk", g.Disk}, {"docker", g.Docker}} {
+		if !f.size.valid() {
+			problems = append(problems, fmt.Sprintf("%s is %q, not a whole number of MiB, GiB or TiB, as 8GiB, or a share of the pool, as 25%%.", f.field, f.size))
 		}
 	}
 	if len(problems) == 0 {

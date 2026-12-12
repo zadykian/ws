@@ -11,7 +11,8 @@ Set the role's values in the host's `/etc/ws/values.yml` where their defaults do
 
 - `WS_REGISTRY` lists the registries to mirror, `docker.io`, `ghcr.io` and `mcr.microsoft.com` by
   default, at most 99. It sets the size of the mirrors' dataset, `mirror`, and of the build
-  cache's, `cache`, each 100GiB by default.
+  cache's, `cache`, each 100GiB by default. A size is bytes, as `100GiB`, or a share of Incus's
+  pool, as `5%`, [as a guest's is](../incus/README.md#the-pool).
 
 ### The mirrors
 

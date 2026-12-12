@@ -192,3 +192,19 @@ func TestAPoolThatReservesNoQuotaIsEdited(t *testing.T) {
 		t.Errorf("changes = %v", got)
 	}
 }
+
+func TestPoolBytesReadsTheZpool(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results["zpool list -H -p -o size ws"] = effecttest.Result{Out: []byte("103079215104\n")}
+	if n, err := PoolBytes(t.Context(), m); err != nil || n != 96<<30 {
+		t.Errorf("PoolBytes = %d, %v, want 96 GiB", n, err)
+	}
+	m.Results["zpool list -H -p -o size ws"] = effecttest.Result{Out: []byte("96G\n")}
+	if _, err := PoolBytes(t.Context(), m); err == nil || !strings.Contains(err.Error(), `"96G"`) {
+		t.Errorf("PoolBytes of 96G = %v, want it refused", err)
+	}
+	delete(m.Results, "zpool list -H -p -o size ws")
+	if _, err := PoolBytes(t.Context(), m); err == nil || !strings.Contains(err.Error(), "the pool ws") {
+		t.Errorf("PoolBytes with no pool = %v, want the pool named", err)
+	}
+}

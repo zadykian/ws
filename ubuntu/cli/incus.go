@@ -121,6 +121,9 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return nil, err
 			}
+			if v, err = sizedHost(ctx, p.Machine, v); err != nil {
+				return nil, err
+			}
 			links, err := registryHandles(p.Machine, v.Registry)
 			if err != nil {
 				return nil, err

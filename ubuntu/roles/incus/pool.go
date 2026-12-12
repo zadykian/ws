@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strconv"
+	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/handles"
@@ -77,4 +79,18 @@ func sameDevice(have map[string]any, want string) error {
 		return fmt.Errorf("the pool sits on %q, not %q, and Incus moves no pool: set WS_INCUS_POOL_SOURCE to it, or destroy the pool by hand", got, want)
 	}
 	return nil
+}
+
+// PoolBytes is the pool's size in bytes, as zpool lists it. It holds still for one device, where
+// Incus's total drifts with ZFS's metadata, so a share of it gives the same bytes at each run.
+func PoolBytes(ctx context.Context, m effect.Machine) (int64, error) {
+	out, err := m.Run(ctx, "zpool", "list", "-H", "-p", "-o", "size", handles.Pool)
+	if err != nil {
+		return 0, fmt.Errorf("the pool %s: %w", handles.Pool, err)
+	}
+	n, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+	if err != nil || n <= 0 {
+		return 0, fmt.Errorf("the pool %s: zpool lists its size as %q, not a byte count", handles.Pool, strings.TrimSpace(string(out)))
+	}
+	return n, nil
 }

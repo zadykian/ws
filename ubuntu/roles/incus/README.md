@@ -22,7 +22,8 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
    | --- | --- |
    | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter. |
    | `address` | The guest's address in the bridge's subnet. |
-   | `cpu`, `memory`, `disk`, `docker` | The core count, the memory limit, the root disk's quota and the Docker volume's size. |
+   | `cpu`, `memory` | The core count and the memory limit. |
+   | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). |
 
 2. Put a guest's own values, where it has any, in `/etc/ws/guests/NAME/values.yml` on the host,
    root's and 600. The host pushes them to the guest, which never edits them.
@@ -147,8 +148,9 @@ A missing file gives the guest its defaults.
 - A pool made on another device fails the run, as Incus never moves one and a create wipes the
   device. A loop file would not do, as nothing sets it up at boot.
 - The pool reserves each disk's and each Docker volume's quota, so the quotas together must fit in
-  it. A guest's snapshots, daily and kept two weeks, sit outside its quota, in the space that no
-  guest reserves.
+  it. A share, as `25%`, resolves at the unit to whole MiB of the pool's size by `zpool list`. The
+  values refuse shares over 100% in sum, and the unit sizes that pass the pool. A guest's
+  snapshots, daily and kept two weeks, sit outside its quota, in the space that no guest reserves.
 - That space holds the claude volumes too. So a full pool fails the next snapshot and a write to
   a claude volume, but none to a disk or a Docker volume.
 

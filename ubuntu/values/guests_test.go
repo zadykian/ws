@@ -48,10 +48,11 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		"the broadcast":        {strings.Replace(good, "10.100.0.10", "10.100.0.255", 1), "not a host's address"},
 		"no CPU":               {strings.Replace(good, "cpu: 4", "cpu: 0", 1), "cpu"},
 		"a memory in bytes":    {strings.Replace(good, "8GiB", "8000", 1), "memory"},
-		"a disk in percent":    {strings.Replace(good, "200GiB", "50%", 1), "disk"},
+		"a disk in tenths":     {strings.Replace(good, "200GiB", "2.5%", 1), "disk"},
+		"a memory in percent":  {strings.Replace(good, "8GiB", "50%", 1), "memory"},
 		"a zero disk":          {strings.Replace(good, "200GiB", "0GiB", 1), "disk"},
 		"no docker":            {strings.Replace(good, ", docker: 90GiB", "", 1), "docker"},
-		"a docker in percent":  {strings.Replace(good, "90GiB", "50%", 1), "docker"},
+		"a docker over 100%":   {strings.Replace(good, "90GiB", "101%", 1), "docker"},
 		"a disk past int64":    {strings.Replace(good, "200GiB", "9999999999TiB", 1), "disk"},
 		"a zero docker":        {strings.Replace(good, "90GiB", "0GiB", 1), "docker"},
 	} {
