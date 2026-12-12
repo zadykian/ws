@@ -94,8 +94,9 @@ The units after it wait for the second run.
 
 ### claude
 
-Run `ssh -t NAME claude auth login` for the guest `main`, or `ssh -t GUEST.NAME` for another, and
-open the address it shows in the Mac's browser.
+Run `ssh -t NAME claude auth login` for the guest `main`, or
+`ssh -t GUEST.NAME claude auth login` for another, and open the address it shows in the Mac's
+browser.
 
 ### Rex
 
