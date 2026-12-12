@@ -4,9 +4,10 @@
 #
 #   pressure.sh GUEST [PART...]
 #
-# PART is weights, latency or oom, and without one it runs each. latency loads each CPU of GUEST
-# for a while, and oom fills its memory till the kernel ends the filler. It prints a line a check,
-# ok or FAIL, and the lines to record, and exits 1 where any fails.
+# PART is weights, latency or oom, and without one it runs each. latency loads each CPU of GUEST,
+# then of system.slice too, for a while, and oom fills GUEST's memory till the kernel ends the
+# filler. It prints a line a check, ok or FAIL, and the lines to record, and exits 1 where any
+# fails.
 set -uo pipefail
 
 fails=0
@@ -69,12 +70,43 @@ lost() {
     comm -23 <(sort <<<"$1") <(sort <<<"$2")
 }
 
-# daemons prints UNIT=MAINPID for tailscaled, dockerd and each of ws's daemons that runs, then
-# CONTAINER=PID for each of SigNoz's that runs.
+# scored succeeds where each NAME=PID line of LINES names a process at the score -500, read from
+# PROC_ROOT, /proc where unset.
+scored() {
+    local name pid score
+    while IFS='=' read -r name pid; do
+        score=$(cat "${PROC_ROOT:-/proc}/$pid/oom_score_adj" 2>/dev/null) || {
+            echo "$name has no process $pid"
+            return 1
+        }
+        [ "$score" = -500 ] || {
+            echo "$name holds the OOM score $score, want -500"
+            return 1
+        }
+    done <<<"$1"
+}
+
+# outweighs succeeds where HOST, the CPU time of system.slice's load in µs, is three times GUEST's
+# or more. Their weights 1000 and 100 give ten times, and no drop-in would give it once.
+outweighs() {
+    [ "$1" -ge $(($2 * 3)) ] || {
+        echo "the host's load took ${1}µs of CPU and the guest's ${2}µs, want three times or more"
+        return 1
+    }
+}
+
+# usage prints the CPU time, in µs, of the cgroup at the path.
+usage() {
+    awk '$1 == "usage_usec" { print $2; found = 1 } END { exit !found }' "$1/cpu.stat" 2>/dev/null
+}
+
+# daemons prints UNIT=MAINPID for tailscaled, dockerd, the collector and acng, and for charon and
+# each of ws's daemons that runs. Then it prints CONTAINER=PID for each of SigNoz's that runs.
 daemons() {
-    local u
-    for u in tailscaled.service docker.service $(systemctl list-units --type=service --state=running \
-        --no-legend --plain 'ws-*' | awk '{ print $1 }'); do
+    local u units
+    units=$(systemctl list-units --type=service --state=running --no-legend --plain 'ws-*' strongswan.service |
+        awk '{ print $1 }')
+    for u in tailscaled.service docker.service otelcol-contrib.service apt-cacher-ng.service $units; do
         printf '%s=%s\n' "$u" "$(systemctl show -p MainPID --value "$u")"
     done
     docker ps -q --filter label=com.docker.compose.project=signoz |
@@ -114,13 +146,39 @@ latency() {
             echo "Record: $name ${idle[$name]}ms idle, ${loaded}ms under load"
         fi
     done
+    contend "$g"
     incus exec "$g" -- pkill -xf 'yes ws-pressure'
     wait "$load" 2>/dev/null
+}
+
+# contend loads system.slice as GUEST is loaded, by a transient unit of a yes a CPU, and compares
+# the two cgroups' CPU time over ten seconds. The probes alone would pass at any weight, as each
+# asks for less than a CPU.
+contend() {
+    local g=$1 unit=pressure-load.service h0 g0 h1 g1
+    local host=$cgroup/system.slice/$unit guest=$cgroup/lxc.payload.$g
+    # RuntimeMaxSec= ends the load where the script dies before it stops the unit.
+    # shellcheck disable=SC2016 # the unit's sh expands them
+    systemd-run --quiet --collect --unit="$unit" --slice=system.slice -p RuntimeMaxSec=60 \
+        sh -c 'for i in $(seq "$(nproc)"); do yes ws-pressure >/dev/null & done; wait'
+    sleep 2
+    if h0=$(usage "$host") && g0=$(usage "$guest"); then
+        sleep 10
+        h1=$(usage "$host") g1=$(usage "$guest")
+        check "35 system.slice outweighs $g's load" outweighs $((h1 - h0)) $((g1 - g0))
+        echo "Record: CPU over 10s, system.slice's load $(((h1 - h0) / 1000))ms, $g's $(((g1 - g0) / 1000))ms"
+    else
+        fail "35 system.slice outweighs $g's load" "no cpu.stat at $host or $guest"
+    fi
+    systemctl stop "$unit"
 }
 
 oom() {
     local g=$1 before after gone since line
     before=$(daemons)
+    # A guest's tail holds near all the RAM, so the kernel takes it at any daemon's score: this
+    # reads the scores themselves.
+    check "35 each daemon of the host's holds -500" scored "$before"
     since=$(date '+%Y-%m-%d %H:%M:%S')
     # The kernel ends it, so it exits non-zero. A timeout bounds a guest whose cap the RAM outlasts.
     timeout 600 incus exec "$g" -- tail /dev/zero >/dev/null 2>&1

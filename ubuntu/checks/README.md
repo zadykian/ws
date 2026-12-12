@@ -271,12 +271,14 @@ Again after a reboot, and after an update of the board's firmware.
 - Give a guest NAME the host's cores and RAM as its `cpu` and `memory`, so that its load can take
   the whole machine.
 - Run `pressure.sh NAME`. It reads the weight and `memory.low` of `system.slice` and of
-  `docker.slice`, then times SigNoz and
-  `ws ubuntu host guests list` idle and with `yes` on each of the guest's CPUs. Then it fills the
-  guest's memory with `tail /dev/zero` till the kernel ends it. It finds each daemon of the host's
-  at its MainPID still, and each of SigNoz's containers at its PID. It stops its own load alone,
-  by its command line.
-- Record: the times, idle and under load, and the PIDs.
+  `docker.slice`, then times SigNoz and `ws ubuntu host guests list` idle and with `yes` on each
+  of the guest's CPUs. With the guest still loaded, it loads each CPU from a unit of
+  `system.slice` too, and wants that unit's CPU time three times the guest's or more.
+- Then it wants the OOM score -500 for each daemon of the host's and each of SigNoz's containers.
+  It fills the guest's memory with `tail /dev/zero` till the kernel ends it, and finds each daemon
+  at its MainPID still, and each container at its PID. It stops its own load alone, by
+  its command line and its unit.
+- Record: the times, idle and under load, the two loads' CPU time, and the PIDs.
 
 ## Limits
 
