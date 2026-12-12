@@ -65,7 +65,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 	}
 	dir := values.ServersDir(p.Getenv, p.Pwd)
 	fleet := values.ReadFleet(p.Machine, dir)
-	s, kept, err := addSlot(fleet, name, f.rewrite, dir)
+	s, kept, err := addSlot(fleet, name, f, dir)
 	if err != nil {
 		return err
 	}
@@ -83,7 +83,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 	}
 	a := autoinstall.Answers{Hostname: name, PasswordHash: hash, Values: hostValues(fingerprint, s, f.poolSource)}
 	if f.cloud() {
-		return addCloud(c, p, dir, name, mac, release, a)
+		return addCloud(c, p, dir, name, mac, droppedCable(fleet, name, f), release, a)
 	}
 	data, err := autoinstall.UserData(release, a)
 	if err != nil {
@@ -105,8 +105,9 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 }
 
 // addCloud writes the Mac's file of a cloud VM, and its cloud-config on stdout alone. The
-// bootstrap's output goes to stderr, so that the person may pipe the config.
-func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac string, r autoinstall.Release,
+// bootstrap's output goes to stderr, so that the person may pipe the config. cable names the
+// service that a rewrite takes off the file.
+func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac, cable string, r autoinstall.Release,
 	a autoinstall.Answers) error {
 	data, err := autoinstall.CloudConfig(r, a)
 	if err != nil {
@@ -114,6 +115,9 @@ func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac string, r autoin
 	}
 	if err := writeServer(c, p, dir, name, mac); err != nil {
 		return err
+	}
+	if cable != "" {
+		defer func() { _, _ = fmt.Fprintln(c.ErrOrStderr(), cableByHand(cable)) }()
 	}
 	if _, err := c.OutOrStdout().Write(data); err != nil {
 		return err

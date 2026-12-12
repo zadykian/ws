@@ -84,9 +84,10 @@ its host's hostname. A step that stops says why, and what to run, in its own err
    to Rex, whose tab on it must show a shell ([Rex](macos/runbook.md#rex)).
 
 A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
-step 1. It keeps the server's slot, and its file's keys of the cable and the VPN. Before step 3,
-drop the old host keys by `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each
-guest. After it, delete each old `GUEST@NAME` at <https://github.com/settings/keys>. Where
+step 1. It keeps the server's slot, its file's keys of the VPN, and those of the cable on the LAN.
+To a cloud VM, it names the cable's service, which keeps its address, as one to free by hand.
+Before step 3, drop the old host keys by `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME`
+for each guest. After it, delete each old `GUEST@NAME` at <https://github.com/settings/keys>. Where
 `ws macos servers remove NAME` comes before the add, it drops both, or names a key to delete by
 hand. It leaves a hashed line of a guest other than `main` and `review`: drop it by
 `ssh-keygen -R GUEST.NAME`.

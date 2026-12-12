@@ -127,10 +127,16 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 			"ikeward's profile is %s's, run ws macos ikeward uninstall\n", name, name)
 	}
 	if cable != "" {
-		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: the cable's service %s keeps 10.77.0.2: name it in another server's "+
-			"WS_CABLE_SERVICE, or delete it in System Settings\n", cable)
+		_, _ = fmt.Fprintln(c.OutOrStdout(), cableByHand(cable))
 	}
 	return err
+}
+
+// cableByHand is the line by hand for a cable's service that a server's file drops: the service
+// keeps the settings that the cable's command gave it.
+func cableByHand(service string) string {
+	return fmt.Sprintf("By hand: the cable's service %s keeps 10.77.0.2: name it in another server's "+
+		"WS_CABLE_SERVICE, or delete it in System Settings", service)
 }
 
 // forgetHost drops the lines of name's host, host.NAME, and of its guests, GUEST.NAME, from
