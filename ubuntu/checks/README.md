@@ -251,6 +251,17 @@ Again after a reboot, and after an update of the board's firmware.
   `MISE_ENV=host mise -C ubuntu/host lock --platform linux-x64,linux-arm64`.
   `git diff --exit-code ubuntu/host/mise/mise.host.lock` exits 0.
 
+**35. The host's services keep up while a guest takes the whole machine.**
+
+- Give a guest NAME the host's cores and RAM as its `cpu` and `memory`, so that its load can take
+  the whole machine.
+- Run `pressure.sh NAME`. It reads `system.slice`'s weight and `memory.low`, then times SigNoz and
+  `ws ubuntu host guests list` idle and with `yes` on each of the guest's CPUs. Then it fills the
+  guest's memory with `tail /dev/zero` till the kernel ends it. It finds each daemon of the host's
+  at its MainPID still, and each of SigNoz's containers at its PID. It stops its own load alone,
+  by its command line.
+- Record: the times, idle and under load, and the PIDs.
+
 ## Limits
 
 - The scripts change nothing but where a check says so. A script of the host's fails where the
