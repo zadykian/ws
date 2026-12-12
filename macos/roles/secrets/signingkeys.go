@@ -3,6 +3,7 @@ package secrets
 import (
 	"context"
 	"fmt"
+	"io"
 	"maps"
 	"regexp"
 	"slices"
@@ -98,4 +99,65 @@ func AddSigningKeys(ctx context.Context, m effect.Machine, server string, guests
 		added = append(added, title)
 	}
 	return added, nil
+}
+
+// keysPage is where a person deletes a signing key by hand.
+const keysPage = "https://github.com/settings/keys"
+
+// DropSigningKeys deletes the keys titled GUEST@SERVER, GUEST a guest's name, so one titled by hand
+// stays. Without the scope admin:ssh_signing_key, or where gh lists none, byHand names each to
+// delete, as the removal goes on all the same.
+func DropSigningKeys(ctx context.Context, m effect.Machine, out io.Writer, server string) (byHand []string, err error) {
+	keys, err := signingKeys(ctx, m)
+	if err != nil {
+		_, _ = fmt.Fprintf(out, "%v\n", err)
+		return []string{fmt.Sprintf("By hand: delete each signing key titled GUEST@%s at %s", server, keysPage)}, nil
+	}
+	var titled []SigningKey
+	for _, k := range keys {
+		if guest, ok := strings.CutSuffix(k.Title, "@"+server); ok && GuestName.MatchString(guest) {
+			titled = append(titled, k)
+		}
+	}
+	if len(titled) == 0 {
+		return nil, nil
+	}
+	if admin, err := hasScope(ctx, m, "admin:ssh_signing_key"); err != nil || !admin {
+		_, _ = fmt.Fprintf(out, "gh's login lacks admin:ssh_signing_key, which %s gives\n", scopeHint)
+		for _, k := range titled {
+			byHand = append(byHand, fmt.Sprintf("By hand: delete the signing key %s at %s", k.Title, keysPage))
+		}
+		return byHand, nil
+	}
+	for _, k := range titled {
+		if _, err := m.Run(ctx, GH, "api", "-X", "DELETE", "user/ssh_signing_keys/"+strconv.FormatInt(k.ID, 10)); err != nil {
+			return nil, fmt.Errorf("cannot delete the signing key %s by gh: %w", k.Title, err)
+		}
+		_, _ = fmt.Fprintf(out, "deleted the signing key %s\n", k.Title)
+	}
+	return nil, nil
+}
+
+// hasScope says whether gh's login holds the OAuth scope, as GitHub's header X-Oauth-Scopes lists
+// them. A token of another kind sends no such header, and holds none.
+func hasScope(ctx context.Context, m effect.Machine, scope string) (bool, error) {
+	text, err := m.Run(ctx, GH, "api", "--include", "user")
+	if err != nil {
+		return false, err
+	}
+	for line := range strings.Lines(string(text)) {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			break
+		}
+		name, value, ok := strings.Cut(line, ":")
+		if ok && strings.EqualFold(name, "X-Oauth-Scopes") {
+			for s := range strings.SplitSeq(value, ",") {
+				if strings.TrimSpace(s) == scope {
+					return true, nil
+				}
+			}
+		}
+	}
+	return false, nil
 }

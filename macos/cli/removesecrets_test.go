@@ -31,6 +31,7 @@ func removeSecretsFixture(t *testing.T, files map[string]string) (enginecli.Env,
 	fake.Results[bootstrapLine] = effecttest.Result{}
 	fake.Results[pullsLine] = effecttest.Result{}
 	fake.Results[wsSealLine] = effecttest.Result{}
+	fake.Results[signingList] = effecttest.Result{}
 	files[secrets.FleetFile] = sealedText
 	mac := secretstest.New(fake, files)
 	p.Machine = mac
@@ -90,7 +91,7 @@ func TestRemoveWithoutTheMacsFnoxKeyLeavesItByHand(t *testing.T) {
 	m.Results[bootstrapLine] = effecttest.Result{}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	want := "removed lab\nBy hand: this Mac has no fnox key, " + fnoxKeyFile + ": from a Mac that has one, drop " +
-		"the secrets key and deploy key of lab's hostname from the secrets' recipients and deploy keys\n"
+		"the secrets key and deploy key of lab's hostname from the secrets' recipients and deploy keys, and each signing key titled GUEST@lab at https://github.com/settings/keys\n"
 	if status != 0 || stdout != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and %q", status, stdout, stderr, want)
 	}
@@ -117,7 +118,7 @@ func TestRemoveBySkipSecretsLeavesTheKeyByHand(t *testing.T) {
 	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab", "--skip-secrets")
 	want := "removed lab\nBy hand: remove skipped the secrets: drop the secrets key and deploy key of lab's " +
-		"hostname from the secrets' recipients and deploy keys\n"
+		"hostname from the secrets' recipients and deploy keys, and each signing key titled GUEST@lab at https://github.com/settings/keys\n"
 	if status != 0 || stdout != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and %q", status, stdout, stderr, want)
 	}
@@ -227,5 +228,57 @@ func TestRemoveRefusesSecretsWithNoFleet(t *testing.T) {
 	if status != 1 || !strings.Contains(stderr, "fnox.toml has no recipient fleet: run ws macos secrets init first") ||
 		callAt(mac.Calls, wsSealLine) >= 0 {
 		t.Errorf("status = %d, stderr = %q; want the missing fleet named and no key sent", status, stderr)
+	}
+}
+
+// The scopes that gh's login holds, by the header of GitHub's answer.
+const scopesLine = secrets.GH + " api --include user"
+
+func scopes(list string) effecttest.Result {
+	return effecttest.Result{Out: []byte("HTTP/2.0 200 OK\nX-Oauth-Scopes: " + list + "\n\n{}")}
+}
+
+// The keys titled GUEST@lab go, and those of another server stay, as do those whose title before
+// @lab is no guest's name.
+func TestRemoveDeletesTheSigningKeysOfTheServer(t *testing.T) {
+	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n4\tmain@ws\t" + devSign +
+		"\n5\tlab\t" + devSign + "\n6\tMy Mac@lab\t" + devSign + "\n7\tme.work@lab\t" + devSign + "\n")}
+	mac.Results[scopesLine] = scopes("repo, admin:ssh_signing_key")
+	mac.Results[secrets.GH+" api -X DELETE user/ssh_signing_keys/3"] = effecttest.Result{}
+	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
+	if status != 0 || !strings.Contains(stdout, "deleted the signing key main@lab\n") || strings.Contains(stdout, "By hand") {
+		t.Errorf("status = %d, stdout = %q, stderr = %q; want main@lab deleted", status, stdout, stderr)
+	}
+	for _, id := range []string{"4", "5", "6", "7"} {
+		if callAt(mac.Calls, "user/ssh_signing_keys/"+id) >= 0 {
+			t.Errorf("remove deleted the key %s: %q", id, mac.Calls)
+		}
+	}
+}
+
+// Without the scope that deletes a key, each goes by hand, and the removal goes on.
+func TestDropSigningKeysWithoutTheScopeNamesEachByHand(t *testing.T) {
+	for _, held := range []effecttest.Result{scopes("repo, write:ssh_signing_key"), {Out: []byte("HTTP/2.0 200 OK\n\n{}")}} {
+		p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
+		mac.Results[scopesLine] = held
+		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
+		want := "By hand: delete the signing key main@lab at https://github.com/settings/keys\n"
+		if status != 0 || !strings.Contains(stdout, want) || !strings.Contains(stdout, "gh's login lacks admin:ssh_signing_key") ||
+			callAt(mac.Calls, " -X DELETE user/") >= 0 {
+			t.Errorf("status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
+		}
+	}
+}
+
+// A list that gh refuses names the keys by their title's form.
+func TestDropSigningKeysOfAListThatFailsGoByHand(t *testing.T) {
+	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	mac.Results[signingList] = effecttest.Result{Err: effecttest.ExitError(1)}
+	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
+	want := "By hand: delete each signing key titled GUEST@lab at https://github.com/settings/keys\n"
+	if status != 0 || !strings.Contains(stdout, want) || !strings.Contains(stdout, "gh auth refresh -s") {
+		t.Errorf("status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
 	}
 }
