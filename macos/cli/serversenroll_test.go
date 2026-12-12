@@ -148,7 +148,7 @@ func TestEnrollWaitsForTheFirstBoot(t *testing.T) {
 		{2, true, "the first boot of lab ended with warnings: read /var/log/cloud-init-output.log there"},
 		{127, true, ""},
 		{1, false, "the first boot of lab failed: read /var/log/cloud-init-output.log there, then run ws ubuntu " +
-			"host setup and enroll again"},
+			"host setup, reboot it and enroll again"},
 		{255, false, "cannot read the first boot of lab by ssh"},
 	} {
 		p, mac, _, _ := enrollFixture(t, nil)

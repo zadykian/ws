@@ -31,8 +31,8 @@ whose `fleet.age` is gone: restore the file from the repository's history.
 
 For a host with a profile, `fnox.HOSTNAME.toml`:
 
-1. Run `install.sh` and `ws ubuntu host setup` on the host, as
-   [the runbook](../../runbook.md#ws-on-ws) says.
+1. Let the host's first boot end, as [A new server](../../../README.md#a-new-server) says: its
+   setup makes the secrets key.
 2. Plug the Nano in, and run `ws macos secrets add HOST`. Where the Mac's ssh names no way to the
    host yet, give `--address` and `--port`.
 3. Compare each fingerprint it prints with the host's console: the host's key, where

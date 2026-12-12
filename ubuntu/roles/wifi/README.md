@@ -24,7 +24,7 @@ the role, and each unit stays off in a container.
 ## Limits
 
 - The Wi-Fi's name and password stay the installer's
-  ([the runbook](../../runbook.md)). No value of ws names them.
+  ([The Wi-Fi](../../runbook.md#the-wi-fi)). No value of ws names them.
 - The regulatory country is left to the driver, as the installer sets none.
 - A link whose power save `iw` cannot read or set, such as one whose driver lacks the switch,
   fails the run and names the link.

@@ -26,18 +26,72 @@ gives the words of both sides.
 
 ## Use
 
-### A new machine
+### Before the first server
 
-1. On the Mac, add its keys to GitHub first ([GitHub](macos/runbook.md#github)): root on a server
-   takes the account's keys from GitHub alone.
-2. Write its answers on the Mac by `ws macos servers add NAME`, and install the host from them, as
-   [the server's runbook](ubuntu/runbook.md) says. Its first boot runs `ws ubuntu host setup`.
-3. List the guests in the host's values, and run `ws ubuntu host setup` again
-   ([The guests of a host](ubuntu/runbook.md#the-guests-of-a-host)).
-4. Where the host has a profile of values, run `ws macos secrets add HOST` on the Mac.
-5. On the Mac, run `ws macos servers enroll --server NAME`, which sends the host the fleet key,
-   gives GitHub its deploy key and runs its setup under the secrets
-   ([ws on ws](macos/runbook.md#ws-on-ws)).
+Each of these is done once, and its page holds its steps:
+
+- the Mac, set up by `install.sh` and `ws macos setup`, with Tailscale logged in
+  ([The Mac's runbook](macos/runbook.md#the-bootstrap));
+- the Mac's keys on GitHub, from which root on a server takes its keys
+  ([GitHub](macos/runbook.md#github));
+- the secrets' repository, set up by `ws macos secrets init`
+  ([The secrets](macos/runbook.md#the-secrets));
+- the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`
+  ([The tailnet](ubuntu/runbook.md#the-tailnet));
+- the GitHub App `ws-author`, installed on the repositories a guest may reach and never on the
+  secrets' repository, its key as `WS_GITHUB_APP_PRIVATE_KEY`
+  ([The App's token](ubuntu/roles/gitproxy/README.md#the-apps-token));
+- the reviewer App `ws-review`, its key and claude's token for its rounds
+  ([The reviewer](ubuntu/runbook.md#the-reviewer)).
+
+### A new server
+
+Take each step once the one before it shows its result. NAME is the server's name, which becomes
+its host's hostname. A step that stops says why, and what to run, in its own error.
+
+1. On the Mac, write the server's answers. It asks root's console password twice, names step 3's
+   command, then runs the Mac's bootstrap, so that ssh reaches the host as `host.NAME`
+   ([The installer's answers](.github/workflows/release.md#the-installers-answers)).
+   - A physical server: erase a USB stick as MS-DOS (FAT) named `CIDATA`, and run
+     `ws macos servers add NAME --volume /Volumes/CIDATA`.
+   - A cloud VM: reserve its address and make its pool's volume at the provider first. Run
+     `ws macos servers add NAME --target cloud --address ADDRESS --pool-source DEV`, DEV the
+     volume's `/dev/disk/by-id/ID`, with `--port PORT` where SSH's port is not 22.
+2. Start the machine. Its first boot runs `ws ubuntu host setup` to the end: the pool, and the
+   guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
+   where `cloud-init status --wait`, as root at the console, prints `status: done`. Step 3 waits
+   for that end too.
+   - A physical server: plug the stick in beside the installer's, and boot the installer with
+     `autoinstall` on the kernel's line. At the network screen, a host on Wi-Fi joins by its name
+     and password, and a wired one takes the default. At the storage screen, pick the ws drive in
+     "Use an entire disk", with "Set up this disk as an LVM group" on, as by default. The first
+     boot sizes root and the pool to the drive.
+   - A cloud VM: paste the cloud-config that step 1 printed into the provider's form. Let in TCP
+     22, or the `--port`, and UDP 41641 at the provider's firewall
+     ([The host's firewall](ubuntu/roles/security/README.md#the-hosts-firewall)). The pool takes
+     the `--pool-source` volume whole.
+3. On the Mac, at a terminal with the Nano, run `ws macos servers enroll --server NAME`, which
+   must exit 0. It waits for the first boot, gives the host the fleet key and GitHub its keys, and
+   runs its setup under the secrets
+   ([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)).
+   - A host with a profile, `fnox.NAME.toml`: run `ws macos secrets add NAME` before enroll, once
+     the first boot ends by the line `secrets key: …` in `/var/log/cloud-init-output.log`
+     ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
+4. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
+   prints `main`. `ssh host.NAME` reaches the host ([Login](macos/runbook.md#login)).
+5. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest
+   by `ssh -t GUEST.NAME claude auth login` ([claude](macos/runbook.md#claude)). Add `ssh://NAME`
+   to Rex, whose tab on it must show a shell ([Rex](macos/runbook.md#rex)).
+
+A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
+step 1. It keeps the server's slot, and its file's keys of the cable and the VPN. Before step 3,
+drop the old host keys by `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each
+guest. After it, delete each old `GUEST@NAME` at <https://github.com/settings/keys>.
+
+Where the first boot fails, enroll names its log
+([A first boot that failed](ubuntu/runbook.md#a-first-boot-that-failed)).
+
+### A new Mac
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `install.sh` through
 `sudo`, then `ws macos setup` as the user.
@@ -47,10 +101,10 @@ A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `ins
 1. Run `ws update`, as root on a server and as the user on the Mac. It brings ws to the latest
    release, or to `--version X.Y.Z`'s, and runs that release's setup
    ([Update](.github/workflows/release.md#update)).
-2. To change a value, run `ws ubuntu guest values set KEY VALUE`, or `ws ubuntu host values set` on
-   a host. An empty VALUE gives the key's default back. A machine's values are
-   `/etc/ws/values.yml`, which root alone reads ([The values
-   file](ubuntu/roles/frame/README.md#the-values-file)).
+2. To change a value, run `ws ubuntu guest values set KEY VALUE`, or
+   `ws ubuntu host values set KEY VALUE` on a host. An empty VALUE gives the key's default back. A
+   machine's values are `/etc/ws/values.yml`, which root alone reads
+   ([The values file](ubuntu/roles/frame/README.md#the-values-file)).
 
 ### Dry runs
 
@@ -64,25 +118,17 @@ A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `ins
 
 ### By hand
 
-Secrets are never in this repository. These stay by hand:
+Secrets are never in this repository. Beside the steps above, these stay by hand:
 
-- the GitHub App `ws-author`: install it on `@zadykian`'s account, on the repositories a guest may
-  reach and never on the secrets' repository. Set its private key as `WS_GITHUB_APP_PRIVATE_KEY`
-  ([The secrets](macos/runbook.md#the-secrets));
-- the reviewer App `ws-review`, its key and its guest
-  ([The reviewer](ubuntu/runbook.md#the-reviewer));
-- each guest's signing key, in `@zadykian`'s settings on GitHub
-  ([A guest's signing key](ubuntu/runbook.md#a-guests-signing-key));
-- claude's login on each guest ([claude](macos/runbook.md#claude));
 - another device's SSH key in a guest: run `ssh-import-id gh:LOGIN` as root there
   ([SSH](ubuntu/roles/security/README.md#ssh));
 - a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and
   `WS_SECURITY_MAC_KEY_FINGERPRINT`, together;
-- the tailnet's policy and its OAuth client ([The tailnet](ubuntu/runbook.md#the-tailnet));
+- Rex's font, its Option key and its notifications, in the Mac's app
+  ([Rex](macos/runbook.md#rex));
 - ikeward's VPN profile ([The profile](ubuntu/roles/ikeward/README.md#the-profile));
 - with Secure Boot on, DKMS's key, enrolled at the console
   ([Secure Boot](ubuntu/roles/fans/README.md#secure-boot));
-- Rex's hosts, its font and its notifications, in the Mac's app ([Rex](macos/runbook.md#rex));
 - Fresh's trust, once per repository
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
 - the ruleset on every branch of ws and ikeward, which requires signed commits

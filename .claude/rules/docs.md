@@ -9,14 +9,14 @@ What each kind of page holds. Its sections follow the outline of the `writing` s
 [writing.md](writing.md) gives ws's facts beside it.
 
 - A directory keeps one page, its `README.md`, beside the code it covers. A second page stands
-  beside it only for a second reader, as a side's `runbook.md` holds the steps a person takes by
+  beside it only for a second reader, as a side's `runbook.md` holds the tasks a person takes by
   hand.
 - The root `README.md` says what ws is, why it exists, how to set up a new machine, and where to
-  go next.
+  go next. It holds a new server's steps, each with its check, and no runbook repeats them.
 - A role's page says what the role sets up, the values that change it, and what would surprise:
   what a run replaces, or what a dry run cannot show.
 - A package's page says what the package is for, and how a person or a role uses it.
-- A runbook holds a side's steps by hand, and a role's page gives their reasons.
+- A runbook holds a side's later tasks by hand, and a role's page gives their reasons.
 - A `checks/` page lists the trials that only a real machine settles, with their scripts beside
   it.
 - CI's page is `.github/workflows/README.md`, never `.github/README.md`, which GitHub would show

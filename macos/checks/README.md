@@ -131,7 +131,7 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 **11. seward's keys log in, sign and list, in a terminal of the login session.**
 
 - Where: once the keys are on GitHub ([the runbook](../runbook.md#github)) and root on ws holds
-  them ([the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand)). Make a commit that
+  them ([A new server](../../README.md#a-new-server)). Make a commit that
   `ws-sign` signs, and push it to a scratch branch. In the clone that holds it, run
   `keys.sh REPO SHA` as the user, in a terminal of the login session, where alone a key signs.
 - Passes: every line is `ok`. By hand: log in to ws from Zed, sign a commit with the screen locked,

@@ -169,7 +169,8 @@ func firstBoot(c *cobra.Command, m effect.Machine, r reach) error {
 	case exit.ExitCode() == 127:
 		return nil
 	}
-	return fmt.Errorf("the first boot of %s failed: read %s there, then run ws ubuntu host setup and enroll again",
+	// cloud-init keeps a failed boot's status until the next boot, so a mended host reboots first.
+	return fmt.Errorf("the first boot of %s failed: read %s there, then run ws ubuntu host setup, reboot it and enroll again",
 		r.name, firstBootLog)
 }
 

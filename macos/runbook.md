@@ -1,8 +1,9 @@
 # The Mac's runbook
 
-The steps a person takes to set up a Mac with Apple silicon and the servers it works on, in this
-order. Each step is done once the check beside it holds. `ws macos setup` sets up the Mac's end
-([The Mac](README.md#setup)).
+The steps a person takes to set up a Mac with Apple silicon, and the Mac's tasks for the servers
+it works on, in this order. Each step is done once the check beside it holds. `ws macos setup`
+sets up the Mac's end ([The Mac](README.md#setup)), and a new server takes
+[the README's steps](../README.md#a-new-server).
 
 ## Use
 
@@ -21,24 +22,6 @@ may write, it names the chown to run.
 3. Run `ws macos setup --plan`: it must exit 0, as a second run changes nothing and asks no
    password.
 
-### Answers
-
-`ws macos servers add NAME` writes the server's file on the Mac, `/etc/ws/servers/NAME/values.yml`,
-and the answers that set up its host ([The server's file](values/README.md#the-servers-file)). It
-takes the smallest slot that no other server holds, and asks root's console password twice. A
-guest of a host needs no file: the Mac reaches it through its host.
-
-1. For a machine that the installer sets up, erase a USB stick as MS-DOS (FAT) named `CIDATA`, and
-   run `ws macos servers add NAME --volume /Volumes/CIDATA`
-   ([A new server](../ubuntu/runbook.md#a-new-server-from-the-installer)).
-2. For a cloud VM, reserve its address at the provider first, and run
-   `ws macos servers add NAME --target cloud --address ADDRESS`. Add `--port PORT` where its SSH
-   port is not 22, and `--pool-source DEV` for the device that its pool takes. Paste the
-   cloud-config that it prints into the provider's form.
-3. For a reinstall or a lost stick, pass `--rewrite` too. It keeps the server's slot, and the
-   file's keys of the cable and the VPN.
-4. Set the rest that differs from its default in the file, as root, through sudo.
-
 ### GitHub
 
 1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key,admin:ssh_signing_key`.
@@ -47,7 +30,7 @@ guest of a host needs no file: the Mac reaches it through its host.
 3. Add git's signing key with `gh ssh-key add --type signing ~/.ssh/ws-sign.pub`, titled with the
    Mac's name ([The signing key](roles/git/README.md#the-signing-key)).
 
-Take this step before [the server's runbook](../ubuntu/runbook.md): root on a server takes the
+Take this step before [a new server](../README.md#a-new-server): root on a server takes the
 account's keys from GitHub, and nothing copies a key to the server.
 
 ### The secrets
@@ -93,23 +76,6 @@ A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
 3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
    with `ssh-keygen -R host.NAME` or `ssh-keygen -R GUEST.NAME`.
 
-### ws on ws
-
-1. At the host, write the values that differ from their defaults, as
-   [the server's runbook](../ubuntu/runbook.md) says. A guest's go in its own values on its host.
-2. Run `install.sh` by the three lines of [Install](../.github/workflows/release.md#install), and
-   then `ws ubuntu host setup`. Check ws with `ws version`.
-3. Set the guests up through the host
-   ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)).
-4. Where the host has a profile, run `ws macos secrets add HOST --address ADDRESS`, with
-   `--port PORT` off the LAN, once [The secrets](#the-secrets) has run `init`. Compare the secrets
-   key's line it shows with the last line of the host's setup
-   ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add)).
-5. Run `ws macos servers enroll --server NAME`. It asks for the Nano's PIN and a touch, then starts
-   the host's setup with the secrets and shows its journal. A first run takes 20 to 40 minutes, and
-   goes on where ssh drops
-   ([ws macos servers enroll](roles/secrets/README.md#ws-macos-servers-enroll)).
-
 ### Tailscale
 
 The first `ws macos setup` installs Tailscale's app and fails at its unit, as the login is by hand.
@@ -127,12 +93,6 @@ The units after it wait for the second run.
 
 Run `ssh -t NAME claude auth login` for the guest `main`, or `ssh -t GUEST.NAME` for another, and
 open the address it shows in the Mac's browser.
-
-### Signing key
-
-Add the server's signing key in `@zadykian`'s settings on GitHub, as a signing key
-([Signing](../ubuntu/roles/git/README.md#signing)). GitHub then shows a commit that ws signs as
-verified under the maintainer.
 
 ### Rex
 
@@ -180,7 +140,7 @@ Skip it on a cloud host.
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at the
   host's console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
-- git's signing key on GitHub, and ws's in `@zadykian`'s settings, which no run adds.
+- git's signing key on GitHub, which no run adds ([GitHub](#github)).
 - A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
   keyboard read their preferences at the next log out, and Logi's installer asks a reboot.
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy

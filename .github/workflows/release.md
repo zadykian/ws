@@ -27,7 +27,7 @@ included.
 ## The installer's answers
 
 `ws macos servers add` writes a new server's answers: the installer's user-data, or a cloud VM's
-cloud-config ([The Mac's runbook](../../macos/runbook.md#answers)). They install the release of the
+cloud-config ([A new server](../../README.md#a-new-server)). They install the release of the
 ws that wrote them. The installer fetches that tag's `install.sh`, or a cloud VM's first boot does,
 and checks it against the SHA-256 that `.tools/build` stamps into each ws. Then the first boot keeps
 root's one key of the fingerprint `WS_SECURITY_MAC_KEY_FINGERPRINT`, and runs
