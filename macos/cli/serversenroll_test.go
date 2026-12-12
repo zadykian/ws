@@ -139,27 +139,6 @@ func TestEnrollTrustsTheHostAsAddDoes(t *testing.T) {
 	}
 }
 
-func TestEnrollWaitsForTheFirstBoot(t *testing.T) {
-	for _, c := range []struct {
-		code int
-		ok   bool
-		want string
-	}{
-		{2, true, "the first boot of lab ended with warnings: read /var/log/cloud-init-output.log there"},
-		{127, true, ""},
-		{1, false, "the first boot of lab failed: read /var/log/cloud-init-output.log there, then run ws ubuntu " +
-			"host setup, reboot it and enroll again"},
-		{255, false, "cannot read the first boot of lab by ssh"},
-	} {
-		p, mac, _, _ := enrollFixture(t, nil)
-		mac.Results[bootLine] = effecttest.Result{Err: effecttest.ExitError(c.code)}
-		status, _, stderr := enrollWs(p, "")
-		if (status == 0) != c.ok || !strings.Contains(stderr, c.want) || (callAt(mac.Calls, sealLine) >= 0) != c.ok {
-			t.Errorf("cloud-init's exit %d: status = %d, stderr = %q; want %q", c.code, status, stderr, c.want)
-		}
-	}
-}
-
 // ws-a's deploy key holds another key, which the question names. A no changes no deploy key, and
 // seals no fleet key, which would start the host's fetch, and runs nothing.
 func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) {

@@ -9,11 +9,11 @@ The tasks a person takes at a server, a host or a guest, once
 ### A first boot that failed
 
 `ws macos servers enroll` stops where the host's first boot failed, and names its log. Where ssh
-cannot log in to the host, it prints ssh's error alone, as `cannot read the first boot of NAME by
-ssh`. On a cloud VM, the first boot's import of root's keys from GitHub may have failed.
-cloud-init then ran its next steps all the same, and runs none of them again at a reboot. At the
-host's console, a cloud VM's at its provider, log in as root by the password that
-`ws macos servers add NAME` asked for:
+cannot reach the host or log in, as `cannot read the first boot of NAME by ssh` says, enroll again
+once the host answers, and else read the log at the host's console. On a cloud VM, the first boot's
+import of root's keys from GitHub may have failed. cloud-init then ran its next steps all the same,
+and runs none of them again at a reboot. At the host's console, a cloud VM's at its provider, log
+in as root by the password that `ws macos servers add NAME` asked for:
 
 1. Read `/var/log/cloud-init-output.log`, and `cloud-init status --long` for the stage that failed.
 2. Where `/root/.ssh/authorized_keys` holds no key or `ws` is missing, as where GitHub did not

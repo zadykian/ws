@@ -37,8 +37,9 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's fallback
    alone, and a run after the login its tailnet address
    ([The node](../tailscale/README.md#the-node)).
-2. At the first login to `host.ws`, compare ws's host key with the one that
-   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints on ws's console.
+2. At the first login to `host.NAME`, compare the host's key with the one that
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints at its console
+   ([A host's key](../../runbook.md#a-hosts-key)).
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
    it. Only the fallback `NAME.local` and a direct way need it.
 4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
