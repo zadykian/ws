@@ -133,6 +133,15 @@ to read over ssh. A key whose seal fails to open fails the run and stays, as a n
 nothing that the Mac sealed to the old. A TPM turned on, off or cleared, or a new board, needs
 [the keys' reset](../../runbook.md#the-keys-reset).
 
+### The fleet key
+
+Every host holds the fleet key, an age identity that opens the shared values of `fnox.toml`, so a
+new host opens them with no change to the repository. `ws macos servers enroll` sends it, and
+`ws ubuntu host secrets-key fleet` reads it on standard input and seals it as
+`/var/lib/ws/secrets-key/fleet.cred`, by the TPM where the host has one. It holds the identity in
+use, and the one before it while a new one waits to land, so the host opens the file on either side
+of the merge. The same identities sent again write nothing.
+
 ### The credentials
 
 The host's services take its secrets as credentials that `systemd-creds` seals, never as plain
