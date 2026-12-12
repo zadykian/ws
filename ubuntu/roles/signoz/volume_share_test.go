@@ -10,15 +10,15 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/signoz"
 )
 
-// onDrive puts m's root on an LVM volume of a drive of size bytes, as lsblk lists it, beside what
-// the mount table holds.
+// onDrive puts m's root on an LVM volume of a drive of size bytes, as lsblk's tree holds it, beside
+// what the mount table holds.
 func onDrive(m *effecttest.Machine, size int64) {
 	m.Files["/proc/self/mountinfo"] = append([]byte("29 1 252:0 / / rw - ext4 /dev/mapper/ubuntu--vg-ubuntu--lv rw\n"),
 		m.Files["/proc/self/mountinfo"]...)
-	m.Results["lsblk --json --bytes --list --output NAME,PATH,TYPE,SIZE,MAJ:MIN,PKNAME"] = effecttest.Result{Out: fmt.Appendf(nil,
-		`{"blockdevices":[{"name":"nvme0n1","path":"/dev/nvme0n1","type":"disk","size":%d,"maj:min":"259:0","pkname":null},`+
-			`{"name":"nvme0n1p3","path":"/dev/nvme0n1p3","type":"part","size":%d,"maj:min":"259:3","pkname":"nvme0n1"},`+
-			`{"name":"ubuntu--vg-ubuntu--lv","path":"/dev/mapper/ubuntu--vg-ubuntu--lv","type":"lvm","size":%d,"maj:min":"252:0","pkname":"nvme0n1p3"}]}`,
+	m.Results["lsblk --json --bytes --output NAME,PATH,TYPE,SIZE,MAJ:MIN"] = effecttest.Result{Out: fmt.Appendf(nil,
+		`{"blockdevices":[{"name":"nvme0n1","path":"/dev/nvme0n1","type":"disk","size":%d,"maj:min":"259:0","children":[`+
+			`{"name":"nvme0n1p3","path":"/dev/nvme0n1p3","type":"part","size":%d,"maj:min":"259:3","children":[`+
+			`{"name":"ubuntu--vg-ubuntu--lv","path":"/dev/mapper/ubuntu--vg-ubuntu--lv","type":"lvm","size":%d,"maj:min":"252:0"}]}]}]}`,
 		size, size, 100*gibBytes)}
 }
 

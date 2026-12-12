@@ -14,7 +14,7 @@ const (
 	lvsLine  = "lvs --reportformat json --units b --nosuffix -o vg_name,lv_name,lv_size,lv_kernel_major,lv_kernel_minor"
 	vgsLine  = "vgs --reportformat json --units b --nosuffix -o pv_count,vg_free ubuntu-vg"
 	rootDev  = "/dev/mapper/ubuntu--vg-ubuntu--lv"
-	lsblkRun = "lsblk --json --bytes --list --output NAME,PATH,TYPE,SIZE,MAJ:MIN,PKNAME"
+	lsblkRun = "lsblk --json --bytes --output NAME,PATH,TYPE,SIZE,MAJ:MIN"
 )
 
 // rootOn is a machine whose root, of type fs, is the installer's volume of rootGiB on a drive of
@@ -23,9 +23,9 @@ func rootOn(fs string, rootGiB, freeGiB int64) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files["/proc/self/mountinfo"] = []byte("29 1 252:0 / / rw,relatime shared:1 - " + fs + " " + rootDev + " rw\n")
 	m.Results[lsblkRun] = effecttest.Result{Out: fmt.Appendf(nil, `{"blockdevices":[`+
-		`{"name":"nvme1n1","path":"/dev/nvme1n1","type":"disk","size":%d,"maj:min":"259:2","pkname":null},`+
-		`{"name":"nvme1n1p3","path":"/dev/nvme1n1p3","type":"part","size":%d,"maj:min":"259:5","pkname":"nvme1n1"},`+
-		`{"name":"ubuntu--vg-ubuntu--lv","path":"%s","type":"lvm","size":%d,"maj:min":"252:0","pkname":"nvme1n1p3"}]}`,
+		`{"name":"nvme1n1","path":"/dev/nvme1n1","type":"disk","size":%d,"maj:min":"259:2","children":[`+
+		`{"name":"nvme1n1p3","path":"/dev/nvme1n1p3","type":"part","size":%d,"maj:min":"259:5","children":[`+
+		`{"name":"ubuntu--vg-ubuntu--lv","path":"%s","type":"lvm","size":%d,"maj:min":"252:0"}]}]}]}`,
 		tb, tb, rootDev, rootGiB*gib)}
 	withVolumes(m, fmt.Sprintf(`{"vg_name":"ubuntu-vg","lv_name":"ubuntu-lv","lv_size":"%d","lv_kernel_major":"252","lv_kernel_minor":"0"}`, rootGiB*gib))
 	m.Results[vgsLine] = effecttest.Result{Out: fmt.Appendf(nil, `{"report":[{"vg":[{"pv_count":"1","vg_free":"%d"}]}]}`, freeGiB*gib)}
@@ -134,8 +134,8 @@ func TestAnExt4UnderItsVolumeIsGrown(t *testing.T) {
 func TestRootOnNoLVMIsRefused(t *testing.T) {
 	m := rootOn("ext4", 100, 828)
 	m.Results[lsblkRun] = effecttest.Result{Out: []byte(`{"blockdevices":[` +
-		`{"name":"sda","path":"/dev/sda","type":"disk","size":1000000000000,"maj:min":"8:0","pkname":null},` +
-		`{"name":"sda2","path":"/dev/sda2","type":"part","size":990000000000,"maj:min":"252:0","pkname":"sda"}]}`)}
+		`{"name":"sda","path":"/dev/sda","type":"disk","size":1000000000000,"maj:min":"8:0","children":[` +
+		`{"name":"sda2","path":"/dev/sda2","type":"part","size":990000000000,"maj:min":"252:0"}]}]}`)}
 	got := lvmPlan(t, m)
 	if len(got) != 1 || !strings.Contains(got[0], "root is /dev/sda2, on no LVM volume: reinstall") ||
 		!strings.Contains(got[0], "WS_INCUS_POOL_SOURCE") {
