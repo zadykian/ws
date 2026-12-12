@@ -30,11 +30,12 @@ func newSignozCmd(p enginecli.Env) *cobra.Command {
 	volume := signozSteps(p, "volume", "make the ext4 image that holds ClickHouse's data, or grow it",
 		"It makes the image of the smaller of WS_SIGNOZ_STORAGE_CAP_GIB and a share: "+
 			"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT of the root where set, else an eighth of the drive that holds root. "+
-			"It takes the image's blocks at once. It grows a smaller "+
-			"image, online where mounted, and refuses a larger one: shrinking is by hand, as the runbook says.",
+			"With WS_INCUS_POOL_SOURCE set, root never grew, and the share is a quarter of it. "+
+			"It takes the image's blocks at once, grows a smaller image, online where mounted, "+
+			"and refuses a larger one: shrinking is by hand, as the runbook says.",
 		func(m effect.Machine, _ effect.Out) ([]step.Step, error) {
 			v, err := values.LoadHost(m, hostVars)
-			return signoz.Volume(v.Signoz, m), err
+			return signoz.Volume(v.Signoz, v.Incus.PoolSource == "", m), err
 		})
 	var markBytes int64
 	trim := signozSteps(p, "trim", "drop the oldest days of telemetry while it passes the volume's mark",

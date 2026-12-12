@@ -170,8 +170,8 @@ Take each step as root, on the host.
 
 - **To grow it**, raise the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and the share in
   `/etc/ws/values.yml`, and run `ws ubuntu host setup`. With no
-  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is an eighth of the drive up to 256 GiB, which a
-  set percent of root alone raises.
+  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is an eighth of the drive up to 256 GiB, or 25%
+  of root where `WS_INCUS_POOL_SOURCE` is set, which a set percent of root alone raises.
 - **To shrink it**, as setup refuses a lower size, which may lose data:
     1. Bring the data under the new size's mark: `ws ubuntu host signoz trim --mark-bytes N`, with
        N under that mark. Then wait ten minutes, as ClickHouse removes a dropped part's files
