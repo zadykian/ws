@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"path"
 	"strings"
 
 	"filippo.io/age"
@@ -19,6 +21,9 @@ const (
 	// FleetLabel is the fleet key's recipient in fnox.toml, which every host opens the shared values
 	// by, and a name that no host takes.
 	FleetLabel = "fleet"
+	// FleetTopic names the branches of the fleet key's rotations, ws/fleet-*. While one is open, a
+	// host may be sent a key that main does not open.
+	FleetTopic = "fleet"
 )
 
 // Age seals a file to age's recipients, and opens one by age's identities, armored so that a diff
@@ -117,4 +122,41 @@ func newFleet(a Age, nano, backup string) (*age.X25519Identity, []byte, error) {
 		return nil, nil, fmt.Errorf("cannot seal the fleet key to the Nano and the backup: %w", err)
 	}
 	return id, file, nil
+}
+
+// OpenFleet opens the clone's fleet.age by the identities of fnox's key file, the Nano's stub among
+// them, which asks for its PIN and a touch. The identity stays in memory, and no error quotes it.
+func OpenFleet(c *Clone, a Age, keyFile string) (*age.X25519Identity, error) {
+	sealed, err := c.M.ReadFile(path.Join(c.Dir, FleetFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("the secrets have no %s: run ws macos secrets init first", FleetFile)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot read %s: %w", FleetFile, err)
+	}
+	text, err := c.M.ReadFile(keyFile)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read fnox's key file %s: %w", keyFile, err)
+	}
+	defer clear(text)
+	var ids []string
+	for line := range strings.Lines(string(text)) {
+		if line = strings.TrimSpace(line); strings.HasPrefix(line, "AGE-") {
+			ids = append(ids, line)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, fmt.Errorf("fnox's key file %s holds no age identity: run ws macos secrets init", keyFile)
+	}
+	plain, err := a.Decrypt(sealed, ids)
+	if err != nil {
+		return nil, fmt.Errorf("cannot open %s by the Nano: %w: give its PIN and a touch", FleetFile, err)
+	}
+	defer clear(plain)
+	id, err := age.ParseX25519Identity(strings.TrimSpace(string(plain)))
+	if err != nil {
+		// The parser's error may quote the text, which is the secret.
+		return nil, fmt.Errorf("%s holds no X25519 identity", FleetFile)
+	}
+	return id, nil
 }

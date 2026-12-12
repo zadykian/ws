@@ -123,7 +123,7 @@ with its own host key and name.**
 **12. The TPM seals the host's secrets and holds the guests' keys, with nobody at the keyboard.**
 Again after a reboot, and after an update of the board's firmware.
 
-- Run `host-secrets.sh 12`, after the Mac's `ws macos secrets add HOST`.
+- Run `host-secrets.sh 12`, after the Mac's `ws macos servers enroll --server NAME`.
 - `ws ubuntu host setup` prints no line of `guard/sshagent-lockout`, and `host.sh 10` passes.
 - A new guest's setup makes its key by `ssh-tpm-keygen` and asks nobody.
 - Remove a guest's `sign.pub`, and `ws ubuntu host setup` puts back the same key as its agent's
@@ -151,8 +151,8 @@ Again after a reboot, and after an update of the board's firmware.
 
 **14. The host's deploy key and each guest's key serve GitHub, and no agent lists another's key.**
 
-- On the Mac, run `ws macos secrets add HOST`. Then run `systemctl start ws-secrets-fetch.service`
-  and `host-secrets.sh 14` on the host.
+- On the Mac, run `ws macos servers enroll --server NAME`. Then run `host-secrets.sh 14` on the
+  host.
 - In a guest, push a commit by `git commit -S` to a sandbox repository:
   `gh api repos/OWNER/REPO/commits/SHA --jq .commit.verification.verified` prints `true`.
 - The account's SSH signing keys on GitHub hold each guest's `sign.pub`.
@@ -239,7 +239,8 @@ Again after a reboot, and after an update of the board's firmware.
 **32. The Mac's commands handle a host that is new or down.**
 
 - `ws macos secrets add HOST` against a host before its first setup names `ws ubuntu host setup`,
-  and against a host that is down gives ssh's failure.
+  and against a host that is down gives ssh's failure. `ws macos servers enroll --server NAME`
+  against a host whose first boot failed names `/var/log/cloud-init-output.log`.
 - `ws macos servers remove HOST` with the host down prints its `By hand:` line and changes no
   secret. With the host up, it drops the host's secrets key and deploy key on the secrets'
   repository.

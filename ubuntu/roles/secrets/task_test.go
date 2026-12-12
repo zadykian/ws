@@ -94,11 +94,11 @@ func TestTaskRefusesARunWhereMisesLockedSettingIsNotTrue(t *testing.T) {
 	}
 }
 
-func TestTaskNamesAddWhereGitHubRefusesTheKey(t *testing.T) {
+func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
 	f := newFixture(t)
 	f.env["WS_SECRETS_REPO"] = "git@github.com:o/r.git"
 	code, out := f.run()
-	f.refused(code, out, addHint)
+	f.refused(code, out, enrollHint)
 	ssh := f.log("ssh")
 	for _, want := range []string{
 		"-F /dev/null", "-i " + f.prefix + hostDeploy,
@@ -142,16 +142,16 @@ func TestTaskNamesAddWhereTheSecretsKeyOpensNothing(t *testing.T) {
 	f.refused(code, out, addHint)
 }
 
-// With no profile, the shared values open by the fleet key alone, which the Mac sends anew.
-func TestTaskNamesTheFleetKeysCommandWhereItDoesNotOpen(t *testing.T) {
+// With no profile, the shared values open by the fleet key alone, which enroll sends anew.
+func TestTaskNamesEnrollWhereTheFleetKeyDoesNotOpen(t *testing.T) {
 	f := newFixture(t)
 	f.env["FAKE_OPEN_FLEET"] = "1"
 	code, out := f.run()
-	f.refused(code, out, "the fleet key "+f.prefix+hostFleet+" does not open: on the Mac, open fleet.age")
-	f.refused(code, out, fleetHint)
+	f.refused(code, out, "the fleet key "+f.prefix+hostFleet+" does not open: on the Mac, run ws macos servers enroll")
+	f.refused(code, out, enrollHint)
 	f = newFixture(t)
 	f.env["FAKE_HOST"], f.env["FAKE_DECRYPT"] = "ws-b", "1"
 	code, out = f.run()
-	f.refused(code, out, "the host's keys open no value of the secrets: on the Mac, open fleet.age")
-	f.refused(code, out, fleetHint)
+	f.refused(code, out, "the host's keys open no value of the secrets: on the Mac, run ws macos servers enroll")
+	f.refused(code, out, enrollHint)
 }

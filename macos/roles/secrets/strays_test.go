@@ -41,8 +41,8 @@ func TestStraysFailOnATableOfAnotherForm(t *testing.T) {
 	}
 }
 
-// A secrets key is no deploy key, so a secrets key and its agent's key pair by label and title. The
-// Nano, the backup and the fleet pair with none.
+// A secrets key is no deploy key, so a secrets key and its agent's key pair by label and title. A
+// deploy key with no profile is no stray. The Nano, the backup and the fleet pair with none.
 func TestStraysAreTheSecretsKeysAndDeployKeysOfNoPair(t *testing.T) {
 	in := repository()
 	in[secrets.SharedFile] = bytes.Replace(in[secrets.SharedFile], []byte("ws-a = "),
@@ -54,7 +54,7 @@ func TestStraysAreTheSecretsKeysAndDeployKeysOfNoPair(t *testing.T) {
 	keys := []secrets.DeployKey{{ID: 1, Title: "ws-a", Key: deployKey, ReadOnly: true},
 		{ID: 2, Title: "ws-old", Key: olderDeploy, ReadOnly: true}}
 	strays, err := secrets.Strays(f, keys, nil)
-	want := []secrets.Stray{{Key: otherRecipient, Names: []string{"ws-b"}}, {Key: olderDeploy, Names: []string{"ws-old"}}}
+	want := []secrets.Stray{{Key: otherRecipient, Names: []string{"ws-b"}}}
 	same := func(a, b secrets.Stray) bool { return a.Key == b.Key && slices.Equal(a.Names, b.Names) }
 	if err != nil || !slices.EqualFunc(strays, want, same) {
 		t.Errorf("Strays gives %v, %v, want %v", strays, err, want)

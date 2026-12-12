@@ -29,19 +29,37 @@ whose `fleet.age` is gone: restore the file from the repository's history.
 
 ### ws macos secrets add
 
-1. Run `install.sh` and `ws ubuntu host setup` on the host, and send it the fleet key, as
+For a host with a profile, `fnox.HOSTNAME.toml`:
+
+1. Run `install.sh` and `ws ubuntu host setup` on the host, as
    [the runbook](../../runbook.md#ws-on-ws) says.
 2. Plug the Nano in, and run `ws macos secrets add HOST`. Where the Mac's ssh names no way to the
    host yet, give `--address` and `--port`.
 3. Compare each fingerprint it prints with the host's console: the host's key, where
    `~/.ssh/known_hosts` holds none, and the secrets key, which the host's setup prints last.
 4. Answer `yes` to a loss only where the host was rebuilt or renamed: a label's secrets key that
-   leaves, or a deploy key that goes.
-5. Drop by hand each key that it lists as tied to no host, where no server holds it now.
+   leaves.
 
 A step that is done changes nothing, so a run that fails runs again whole. add makes the secrets
-key a recipient of the host's profile, `fnox.HOSTNAME.toml`, alone, and encrypts that file again: the
-host opens the shared values of `fnox.toml` by the fleet key.
+key a recipient of the host's profile alone, and encrypts that file again: the host opens the
+shared values of `fnox.toml` by the fleet key. It runs nothing on the host, and takes no admin
+rights of gh's.
+
+### ws macos servers enroll
+
+`ws macos servers enroll --server NAME` gives a server what the secrets need, at a terminal with
+the Nano at hand:
+
+1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end.
+2. It opens `fleet.age` by the Nano's touch, and sends the identity on the standard input of
+   `ws ubuntu host secrets-key fleet` there. It refuses while a new fleet key waits in a pull
+   request.
+3. It registers the host's deploy key, read-only, by gh's admin rights. It asks first where the
+   hostname's title holds another key, and lists each key tied to no host, to drop by hand.
+4. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
+   exits with the run's result. The run is systemd's, so a dropped ssh leaves it going.
+
+A second run changes nothing but the run.
 
 ### ws macos servers remove
 

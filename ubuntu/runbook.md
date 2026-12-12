@@ -176,10 +176,9 @@ open, and setup fails on them. Then make every key anew:
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
    `/etc/credstore.encrypted/ws-*`.
 2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
-3. Send the host the fleet key again, which `/var/lib/ws/secrets-key` held
-   ([The fleet key](roles/secrets/README.md#the-fleet-key)). Then run `ws macos secrets add HOST`
-   on the Mac, which takes the host's new deploy key and secrets key, and runs its setup with the
-   secrets.
+3. On the Mac, run `ws macos secrets add HOST` where the host has a profile, which takes its new
+   secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
+   `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
 5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
    or a new board leaves it unset.

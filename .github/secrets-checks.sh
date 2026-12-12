@@ -10,7 +10,7 @@ host=$(hostname)
 cred=/etc/credstore.encrypted/ws-git-tokens
 setup=(/usr/local/bin/ws ubuntu host setup --in-place --secrets)
 hint='ws macos secrets add HOST'
-send='ws ubuntu host secrets-key fleet'
+send='ws macos servers enroll --server NAME'
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
 

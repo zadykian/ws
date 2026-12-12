@@ -34,10 +34,10 @@ gives the words of both sides.
    [the server's runbook](ubuntu/runbook.md) says. Its first boot runs `ws ubuntu host setup`.
 3. List the guests in the host's values, and run `ws ubuntu host setup` again
    ([The guests of a host](ubuntu/runbook.md#the-guests-of-a-host)).
-4. Send the host the fleet key
-   ([The fleet key](ubuntu/roles/secrets/README.md#the-fleet-key)).
-5. On the Mac, run `ws macos secrets add HOST`, which gives the host its secrets and runs its setup
-   under them ([ws on ws](macos/runbook.md#ws-on-ws)).
+4. Where the host has a profile of values, run `ws macos secrets add HOST` on the Mac.
+5. On the Mac, run `ws macos servers enroll --server NAME`, which sends the host the fleet key,
+   gives GitHub its deploy key and runs its setup under the secrets
+   ([ws on ws](macos/runbook.md#ws-on-ws)).
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `install.sh` through
 `sudo`, then `ws macos setup` as the user.

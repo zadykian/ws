@@ -20,14 +20,14 @@ type stray struct {
 
 // The reasons of a stray.
 const (
-	unknownKey    = "a key of no host in known_hosts"
-	unpairedKeep  = "a secrets key whose label titles no deploy key"
-	unpairedAgent = "a deploy key whose title labels no secrets key"
+	unknownKey   = "a key of no host in known_hosts"
+	unpairedKeep = "a secrets key whose label titles no deploy key"
 )
 
 // strays are the keys of no pair in f's recipients and keys, sorted by their first name. An ed25519
-// key pairs with known, a secrets key's label with a deploy key's title. The Nano's, the backup's
-// and the fleet's recipients are none.
+// key pairs with known, a profile's secrets key with a deploy key under its label. A deploy key
+// needs no profile, as a host may have none. The Nano's, the backup's and the fleet's recipients
+// are none.
 func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 	names, why := map[string][]string{}, map[string]string{}
 	note := func(key, name, reason string) {
@@ -35,7 +35,7 @@ func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 			names[key], why[key] = append(names[key], name), reason
 		}
 	}
-	titles, secretsKeys := map[string]bool{}, map[string]bool{}
+	titles := map[string]bool{}
 	for _, k := range keys {
 		titles[k.Title] = true
 	}
@@ -56,20 +56,15 @@ func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 			switch {
 			case hostKeyForm.MatchString(key) && !known[key]:
 				note(key, label, unknownKey)
-			case label != NanoLabel && label != BackupLabel && label != FleetLabel && agekey.Recipient.MatchString(key):
-				secretsKeys[label] = true
-				if !titles[label] {
-					note(key, label, unpairedKeep)
-				}
+			case label != NanoLabel && label != BackupLabel && label != FleetLabel && agekey.Recipient.MatchString(key) &&
+				!titles[label]:
+				note(key, label, unpairedKeep)
 			}
 		}
 	}
 	for _, k := range keys {
-		switch {
-		case hostKeyForm.MatchString(k.Key) && !known[k.Key]:
+		if hostKeyForm.MatchString(k.Key) && !known[k.Key] {
 			note(k.Key, k.Title, unknownKey)
-		case deployKeyForm.MatchString(k.Key) && !secretsKeys[k.Title]:
-			note(k.Key, k.Title, unpairedAgent)
 		}
 	}
 	strays := make([]stray, 0, len(names))

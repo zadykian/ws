@@ -10,13 +10,9 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// olderDeploy is the deploy key of the host that ws-a named before.
-const olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
-
-// touchedSecrets says whether the calls ran fnox, landed, changed a deploy key or ran the setup.
+// touchedSecrets says whether the calls ran fnox or landed.
 func touchedSecrets(mac *secretstest.Mac) bool {
-	return len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0 || callAt(mac.Calls, " -X ") >= 0 ||
-		callAt(mac.Calls, runLine) >= 0
+	return len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0
 }
 
 // ws-a holds another secrets key, as after a rebuild or where another host named ws-a answers. The
@@ -39,23 +35,6 @@ func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 		}
 		if !c.ok && !strings.Contains(stderr, "nothing changed") {
 			t.Errorf("the answers %q: stderr = %q, want nothing changed", c.stdin, stderr)
-		}
-	}
-}
-
-// ws-a's deploy key holds another key: the question names it, and a no changes no deploy key.
-func TestSecretsAddNamesTheDeployKeyItTakes(t *testing.T) {
-	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
-		p, mac := addFixture(heldBy(labRecipient))
-		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
-		status, _, stderr := addWs(p, stdin, "lab")
-		for _, part := range []string{"The deploy key of lab, titled ws-a,", "the deploy key ws-a, of another key, goes"} {
-			if !strings.Contains(stderr, part) {
-				t.Errorf("the answer %q: stderr = %q, want %q in it", stdin, stderr, part)
-			}
-		}
-		if (status == 0) != ok || (callAt(mac.Calls, " -X DELETE ") >= 0) != ok {
-			t.Errorf("the answer %q: status = %d, calls %q", stdin, status, mac.Calls)
 		}
 	}
 }

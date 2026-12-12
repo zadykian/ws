@@ -15,9 +15,9 @@ runs mise's bootstrap over the roles in [`roles/`](roles), as the server's side 
    the server's answers name ([Answers](runbook.md#answers)).
 4. Log Tailscale's app in, then run `ws macos setup` again, so that ssh takes each host's address
    on the tailnet ([The node](roles/tailscale/README.md#the-node)).
-5. Run `ws macos secrets init` once. Then, for each host, send it the fleet key
-   ([The fleet key](../ubuntu/roles/secrets/README.md#the-fleet-key)), and run
-   `ws macos secrets add HOST` ([The secrets on the Mac](roles/secrets/README.md)).
+5. Run `ws macos secrets init` once. Then, for each server, run
+   `ws macos servers enroll --server NAME`, after `ws macos secrets add HOST` where the host has a
+   profile ([The secrets on the Mac](roles/secrets/README.md)).
 
 `--plan` and `--in-place` work as on the server ([The server's runbook](../ubuntu/runbook.md)).
 

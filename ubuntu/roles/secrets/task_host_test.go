@@ -130,8 +130,8 @@ func TestHostTaskRefusesAHostWithoutItsParts(t *testing.T) {
 	f := newFixture(t)
 	_ = os.Remove(f.prefix + hostFleet)
 	code, out := f.run()
-	f.refused(code, out, "no fleet key "+f.prefix+hostFleet+": on the Mac, open fleet.age")
-	f.refused(code, out, fleetHint)
+	f.refused(code, out, "no fleet key "+f.prefix+hostFleet+": on the Mac, run ws macos servers enroll")
+	f.refused(code, out, enrollHint)
 	if _, err := os.Stat(f.clone()); err == nil {
 		t.Error("no fleet key: the task fetched")
 	}
