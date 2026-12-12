@@ -49,6 +49,9 @@ func (i Incus) Place(h Held) (Incus, error) {
 			if other, ok := writer[ip]; ok {
 				return Incus{}, fmt.Errorf("WS_INCUS_GUESTS: %s writes %s, which the guest %s holds: write another address", other, ip, g.Name)
 			}
+			if !bridge.Masked().Contains(ip) {
+				return Incus{}, outsideBridge(g.Name, ip, bridge)
+			}
 		} else if ip, err = pick(bridge, used, lasts); err != nil {
 			return Incus{}, fmt.Errorf("WS_INCUS_GUESTS: %w for %s: write one", err, g.Name)
 		}
@@ -60,6 +63,21 @@ func (i Incus) Place(h Held) (Incus, error) {
 		return Incus{}, err
 	}
 	return i, nil
+}
+
+// outsideBridge refuses a guest that Incus holds at ip, outside the bridge's subnet, as after
+// WS_INCUS_BRIDGE_ADDRESS changed. A new address that keeps ip's last byte keeps the guest's address
+// in the host's slot, so the refusal names it where the subnet holds it.
+func outsideBridge(name string, ip netip.Addr, bridge netip.Prefix) error {
+	b := bridge.Masked().Addr().As4()
+	b[3] = ip.As4()[3]
+	kept := netip.AddrFrom4(b)
+	as := ""
+	if (Guest{Address: kept.String()}).addressProblem(bridge) == "" {
+		as = fmt.Sprintf(", as %s, which keeps its address in the host's slot", kept)
+	}
+	return fmt.Errorf("WS_INCUS_GUESTS: Incus holds the guest %s at %s, outside the bridge's subnet %s: "+
+		"write it an address in that subnet%s", name, ip, bridge.Masked(), as)
 }
 
 // pick returns the lowest address of the bridge from .10 that no one uses, whose last byte no other
