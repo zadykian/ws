@@ -12,9 +12,16 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
 
+# Root's volume grown to 2B and ws-pool made in root's LVM group, before SigNoz's image takes its B
+# of root. Off where WS_INCUS_POOL_SOURCE names the pool's device: a cloud VM's volume, CI's loop.
+[state.incus-lvm]
+after = "state/incus-ingress"
+when = { set = "{{ .Incus.OwnPoolText }}" }
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "lvm"], check = ["{{ self }}", "ubuntu", "host", "incus", "lvm", "--check"] }
+
 # The ZFS pool, on the partition or the whole disk that WS_INCUS_POOL_SOURCE names.
 [state.incus-pool]
-after = "state/incus-ingress"
+after = "state/incus-lvm"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
 # The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS. Each guest's NIC holds the ACLs, not the bridge.

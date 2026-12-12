@@ -82,6 +82,11 @@ func TestOtelcolWaitsOnSignozOnTheHost(t *testing.T) {
 	}
 }
 
+// Root grows to 2B before SigNoz's image takes its B of root: the installer's root is too small.
+func TestLVMRunsBeforeSignozVolume(t *testing.T) {
+	before(t, "state/incus-lvm", "state/signoz-volume")
+}
+
 // SigNoz's project runs on the system's daemon, which docker's units set up.
 func TestSignozRunsAfterDocker(t *testing.T) {
 	before(t, "service/docker", "compose/signoz")

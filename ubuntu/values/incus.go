@@ -86,6 +86,15 @@ func (i Incus) SlotText() string {
 	return strconv.Itoa(*i.Slot)
 }
 
+// OwnPoolText is "yes" where WS_INCUS_POOL_SOURCE is unset, so that the pool takes ws-pool beside
+// root, and empty where it names a device. A spec's `set` reads it, as a `set` cannot be negated.
+func (i Incus) OwnPoolText() string {
+	if i.PoolSource != "" {
+		return ""
+	}
+	return "yes"
+}
+
 // SlotRange is the range of the hosts' slots, which a guest may not claim as its source and no
 // guest's subnet may overlap.
 func (Incus) SlotRange() string { return slot.Range.String() }

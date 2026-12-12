@@ -130,6 +130,16 @@ A missing file gives the guest its defaults.
 
 ### The pool
 
+- Where `WS_INCUS_POOL_SOURCE` is unset, `ws ubuntu host incus lvm` grows root and makes the pool's
+  LVM volume, `ws-pool`, beside it. It finds root's group from root's mount, never by its name, as
+  the installer names it `ubuntu-vg-1` beside another drive's `ubuntu-vg`. B is an eighth of the
+  drive, up to 256 GiB. Root's volume and its ext4 grow online to 2B: B for the host, B for
+  [SigNoz's image](../signoz/README.md#the-volume). `ws-pool` takes the group's free rest.
+- A root over 2B stays, as ext4 shrinks only unmounted. Root stays 2B for good, as ZFS never gives
+  back its device.
+- The step refuses a root on no LVM volume, and a group of more than one physical volume. It
+  refuses a root to grow that is not ext4, and a group that leaves `ws-pool` under 1 GiB. A host
+  that sets `WS_INCUS_POOL_SOURCE` skips it.
 - A pool made on another device fails the run, as Incus never moves one and a create wipes the
   device. A loop file would not do, as nothing sets it up at boot.
 - The pool reserves each disk's and each Docker volume's quota, so the quotas together must fit in

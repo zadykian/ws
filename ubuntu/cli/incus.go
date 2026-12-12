@@ -18,6 +18,7 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("incus", "the incus role's objects, which its units make",
 		incusACL(p),
 		incusIngress(p),
+		incusLVM(p),
 		incusObject(p, "pool", "make Incus's ZFS pool on the device of WS_INCUS_POOL_SOURCE",
 			"It creates the pool, on a partition or a whole disk, where Incus holds none. It fails where the pool "+
 				"was made on another device, as Incus never moves a pool.",
@@ -68,6 +69,24 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 				return nil, err
 			}
 			return []resource.Resource{incus.IngressACL(p.Machine, h.Incus)}, nil
+		})
+}
+
+func incusLVM(p enginecli.Env) *cobra.Command {
+	return procedure("lvm", "size root and make ws-pool, the pool's LVM volume, in root's group",
+		"It grows root's volume and its ext4 to a quarter of the drive, up to 512 GiB, and makes ws-pool "+
+			"of the group's free rest. It never shrinks root, and changes nothing once ws-pool exists or where "+
+			"WS_INCUS_POOL_SOURCE is set. It refuses a root on no LVM volume, and a group of more than one physical volume.",
+		func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
+			v, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return nil, err
+			}
+			if v.Incus.PoolSource != "" {
+				out.Say("WS_INCUS_POOL_SOURCE names the pool's device, so root's group stays as it is")
+				return nil, nil
+			}
+			return []resource.Resource{incus.LVM(p.Machine)}, nil
 		})
 }
 
