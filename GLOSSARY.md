@@ -94,8 +94,8 @@ _Avoid_: user file, plain file
 
 **Host**:
 The machine that runs the guests, bare metal or a cloud VM, which `ws ubuntu host setup` sets up.
-Its roles hold a `mise.host.toml`, and it filters by ufw. It has the hardware's roles, `fans` and
-`cable`, which stay off by their facts where it lacks the hardware, as a cloud VM does. A unit
+Its roles hold a `mise.host.toml`, and it filters by ufw. It has the hardware's roles, `fans`, `cable`
+and `wifi`, which stay off by their facts where it lacks the hardware, as a cloud VM does. A unit
 that the host alone runs holds `when = { side = "host" }`.
 _Avoid_: hypervisor, server
 

@@ -9,7 +9,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
@@ -58,6 +60,8 @@ var whenFacts = map[string]fact{
 	"side": {holds: sideFact, form: regexp.MustCompile(`^[a-z]+$`)},
 	// A TPM 2.0 behind the kernel's resource manager, which HasTPM reads.
 	"tpm": {holds: tpmFact, form: regexp.MustCompile(`^yes$`)},
+	// A wireless link, of any state, which WirelessLinks reads.
+	"wireless": {holds: wirelessFact, form: regexp.MustCompile(`^yes$`)},
 }
 
 // onSide reports whether a unit with this when is one of side: it names no side, or its side fact
@@ -178,6 +182,36 @@ func netInterface(_ context.Context, e Env, want string) (bool, error) {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// WirelessLinks returns the machine's wireless links: each of /sys/class/net that holds wireless,
+// which cfg80211 gives each link of its own. A file there, as bonding_masters, is no link.
+func WirelessLinks(m effect.Machine) ([]string, error) {
+	names, err := m.ReadDir(netDevices)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var links []string
+	for _, name := range names {
+		_, err := m.Stat(netDevices + "/" + name + "/wireless")
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		links = append(links, name)
+	}
+	return links, nil
+}
+
+// wirelessFact holds where the machine has a wireless link.
+func wirelessFact(_ context.Context, e Env, _ string) (bool, error) {
+	links, err := WirelessLinks(e.M)
+	return len(links) > 0, err
 }
 
 func pathExists(_ context.Context, e Env, want string) (bool, error) {
