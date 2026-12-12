@@ -34,14 +34,19 @@ func TestAShareIsWholeMiBOfThePool(t *testing.T) {
 	}
 }
 
-func TestSharesOverTheWholePoolAreRefused(t *testing.T) {
+// ZFS keeps a slop of 1/32 of the pool that no reservation takes, so the shares stop at 96%.
+func TestSharesOverWhatZFSReservesAreRefused(t *testing.T) {
 	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 60%, docker: 30%}\n" +
-		"WS_REGISTRY: {mirror: 10%, cache: 5%}\n"
-	if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "give 105% of the pool") {
-		t.Errorf("ParseHost = %v, want the sum of 105%% refused", err)
+		"WS_REGISTRY: {mirror: 1%, cache: 5%}\n"
+	if _, err := ParseHost([]byte(data)); err != nil {
+		t.Errorf("shares of 96%% = %v, want them taken", err)
+	}
+	if _, err := ParseHost([]byte(strings.Replace(data, "mirror: 1%", "mirror: 2%", 1))); err == nil ||
+		!strings.Contains(err.Error(), "give 97% of the pool in shares: keep the sum to 96% or under") {
+		t.Errorf("ParseHost = %v, want the sum of 97%% refused", err)
 	}
 	if _, err := ParseHost([]byte(strings.Replace(data, "cache: 5%", "cache: 8GiB", 1))); err != nil {
-		t.Errorf("shares of 100%% beside bytes = %v, want them taken", err)
+		t.Errorf("shares of 91%% beside bytes = %v, want them taken", err)
 	}
 }
 
@@ -52,10 +57,8 @@ func TestSizesThatPassThePoolAreRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !h.HasShare() {
-		t.Fatal("HasShare = false with docker 25%")
-	}
-	if err := h.Fit(100 << 30); err == nil || !strings.Contains(err.Error(), "take 117.0 GiB, over the pool ws's 100.0 GiB") {
+	if err := h.Fit(100 << 30); err == nil ||
+		!strings.Contains(err.Error(), "take 117.0 GiB, over the 95.9 GiB that the pool ws's 100.0 GiB can reserve") {
 		t.Errorf("Fit = %v, want 90 GiB and a quarter of 100 GiB refused", err)
 	}
 	if err := h.Fit(200 << 30); err != nil {
@@ -81,7 +84,17 @@ func TestSizedResolvesEachShareAndKeepsTheGuestsLoad(t *testing.T) {
 	if h.Incus.Guests[0].Disk != "25%" {
 		t.Errorf("Sized changed the host it was called on: %q", h.Incus.Guests[0].Disk)
 	}
-	if bytesOnly, _ := ParseHost([]byte(strings.NewReplacer("25%", "8GiB", "5%", "1GiB").Replace(data))); bytesOnly.HasShare() {
-		t.Error("HasShare = true with no share")
+}
+
+// Sizes in bytes that fill the pool but for its slop are refused, as the last volume's create would
+// fail after the others were made.
+func TestSizesInBytesOverWhatZFSReservesAreRefused(t *testing.T) {
+	h := loadedHost(t, "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 60GiB, docker: 30GiB}\n"+
+		"WS_REGISTRY: {mirror: 2GiB, cache: 1GiB}\n", nil)
+	if err := h.Fit(96 << 30); err == nil || !strings.Contains(err.Error(), "take 93.0 GiB, over the 92.0 GiB") {
+		t.Errorf("Fit of 96 GiB = %v, want 93 GiB refused", err)
+	}
+	if err := h.Fit(98 << 30); err != nil {
+		t.Errorf("Fit of 98 GiB = %v, want 93 GiB taken", err)
 	}
 }
