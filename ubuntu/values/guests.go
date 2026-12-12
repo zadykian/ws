@@ -199,6 +199,9 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if handles.IsForkName(g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q ends in a dash and digits, the form of a fork's name, PARENT-N.", g.Name))
 	}
+	if g.Name == "host" {
+		problems = append(problems, `name "host" is the Mac's name for the host itself, as host.NAME.`)
+	}
 	if p := g.addressProblem(bridge); g.Address != "" && p != "" {
 		problems = append(problems, p)
 	}
