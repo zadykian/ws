@@ -124,14 +124,7 @@ must "system.slice weighs 1000" grep -qx 1000 /sys/fs/cgroup/system.slice/cpu.we
 must "tailscaled runs at -500" bash -c \
     "p=\$(systemctl show -p MainPID --value tailscaled.service) && grep -qx -- -500 /proc/\$p/oom_score_adj"
 
-# The runner's board is no fans' board, so the fans' units are off by their fact: no service, no
-# config and no driver.
-must "no ws-fans service" test ! -e /etc/systemd/system/ws-fans.service
-must "no fans config" test ! -e /etc/ws/fans.json
-must "no fans driver" bash -c "! (dkms status 2>/dev/null | grep -q nct6687)"
-must "the runner has no TPM, so the lockout guard is off" bash -c \
-    "test ! -e /dev/tpmrm0 && grep -qF 'guard/sshagent-lockout: off on this machine' '$log'"
-must "the runner has no wireless link, so the wifi role is off" grep -qF 'state/wifi-power-save: off on this machine' "$log"
+"$(dirname "$0")/hardware-checks.sh" "$log"
 
 must "apt reboots the host after an upgrade that asks for it" \
     bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
