@@ -87,7 +87,7 @@ func TestPickRefuses(t *testing.T) {
 		{nil, "Lab", "--server Lab is not a server's name: " + NameForm},
 		{[]string{"box", "ws"}, "lab", "no server named lab in " + dirPath + ", which holds box and ws"},
 		{nil, "lab", "no server named lab in " + dirPath + ", which holds none"},
-		{nil, "", "no server in " + dirPath + ": write NAME/values.yml there, as macos/README.md says"},
+		{nil, "", "no server in " + dirPath + ": add one by ws macos servers add NAME"},
 		{[]string{"box", "lab", "ws"}, "", "several servers in " + dirPath + ", box, lab and ws: name one by --server"},
 		{[]string{"box", "ws"}, "", "several servers in " + dirPath + ", box and ws: name one by --server"},
 	} {

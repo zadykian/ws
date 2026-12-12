@@ -237,7 +237,8 @@ What `--server` takes on the Mac, and the name of the directory that holds the s
 **Slot**:
 A host's number, `WS_SLOT`, in its values and in the Mac's file of the server, which no other host
 of the tailnet takes. It picks the subnet that the host advertises to the tailnet, which its
-guests' addresses fall in.
+guests' addresses fall in. `ws macos servers add` writes it to both, the smallest that no other
+server of the Mac holds.
 
 **ws's directory**:
 `/etc/ws` on both sides, root's: the files that ws writes for the machine, such as git's config.

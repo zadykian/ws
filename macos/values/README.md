@@ -8,13 +8,9 @@ no file: the Mac reaches it through its host.
 
 ### The server's file
 
-1. Make the server's directory, root's, NAME the server's name:
-
-   ```sh
-   sudo mkdir -p /etc/ws/servers/ws
-   ```
-
-2. Write its `values.yml`, as for ws, the first server:
+1. Run `ws macos servers add NAME`, which writes the file with the server's slot, and a cloud VM's
+   way ([Answers](../runbook.md#answers)).
+2. Add the rest to its `values.yml`, as root, as for ws, the first server:
 
    ```yaml
    WS_SLOT: 0
@@ -25,7 +21,7 @@ no file: the Mac reaches it through its host.
    ```
 
    - `WS_TARGET`: `lan`, a machine on the router's LAN, or `cloud`, a VM at a provider.
-   - `WS_SLOT`: the host's slot. Give each server the smallest slot that no other holds.
+   - `WS_SLOT`: the host's slot, the smallest that no other server held at the add.
    - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, and its SSH port.
    - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN
      ([The cable](../README.md#the-cable)).
@@ -39,10 +35,11 @@ no file: the Mac reaches it through its host.
 
 ### A cloud VM
 
-1. Have the VM's root take the Mac's key, with no user but root: `disable_root: false` and
-   `users: []` in its cloud-config, or `userdel -r` of the provider's user.
+1. Give the provider the cloud-config that `ws macos servers add NAME --target cloud` prints. Its
+   root takes the Mac's key alone, and it leaves no user but root.
 2. Let TCP `WS_REMOTE_SSH_PORT` in at the provider's firewall.
-3. Set the VM up as [the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand) says.
+3. Where the provider takes no cloud-config, set the VM up by hand, as
+   [the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand) says.
 
 ### The VPN's keys
 

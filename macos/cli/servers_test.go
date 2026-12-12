@@ -121,7 +121,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	status, _, stderr := runWs(p, "macos", "servers", "list")
-	if status != 1 || !strings.Contains(stderr, "no server in /e/servers: write NAME/values.yml there, as macos/README.md says") {
+	if status != 1 || !strings.Contains(stderr, "no server in /e/servers: add one by ws macos servers add NAME") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }

@@ -13,16 +13,6 @@ Run `install.sh` through sudo, by the three lines of
 release's SHA-256, as `/usr/local/bin/ws`. Where it refuses a `/usr/local` that another user owns or
 may write, it names the chown to run.
 
-### Answers
-
-Write each server's values in `/etc/ws/servers/NAME/values.yml`, as root, through sudo
-([The server's file](values/README.md#the-servers-file)). A guest of a host needs no file: the Mac
-reaches it through its host.
-
-1. Pick a slot, `WS_SLOT`, that no other server takes.
-2. Set the rest that differs from its default: `WS_TARGET`, and for a cloud VM `WS_REMOTE` and
-   `WS_REMOTE_SSH_PORT`, a port that no other VM behind the same `WS_REMOTE` takes.
-
 ### The bootstrap
 
 1. Log in at the console first, as seward's agent loads into that session.
@@ -30,6 +20,24 @@ reaches it through its host.
    Where the command line tools are missing, it opens Apple's dialog and waits for them.
 3. Run `ws macos setup --plan`: it must exit 0, as a second run changes nothing and asks no
    password.
+
+### Answers
+
+`ws macos servers add NAME` writes the server's file on the Mac, `/etc/ws/servers/NAME/values.yml`,
+and the answers that set up its host ([The server's file](values/README.md#the-servers-file)). It
+takes the smallest slot that no other server holds, and asks root's console password twice. A
+guest of a host needs no file: the Mac reaches it through its host.
+
+1. For a machine that the installer sets up, erase a USB stick as MS-DOS (FAT) named `CIDATA`, and
+   run `ws macos servers add NAME --volume /Volumes/CIDATA`
+   ([A new server](../ubuntu/runbook.md#a-new-server-from-the-installer)).
+2. For a cloud VM, reserve its address at the provider first, and run
+   `ws macos servers add NAME --target cloud --address ADDRESS`. Add `--port PORT` where its SSH
+   port is not 22, and `--pool-source DEV` for the device that its pool takes. Paste the
+   cloud-config that it prints into the provider's form.
+3. For a reinstall or a lost stick, pass `--rewrite` too. It keeps the server's slot, and the
+   file's keys of the cable and the VPN.
+4. Set the rest that differs from its default in the file, as root, through sudo.
 
 ### GitHub
 
