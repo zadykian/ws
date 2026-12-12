@@ -26,13 +26,13 @@ check() {
     if out=$("$@" 2>&1); then pass "$name"; else fail "$name" "$(printf '%s' "$out" | tail -n 1)"; fi
 }
 
-# eighth succeeds where LOW, memory.low in bytes, is an eighth of MEMTOTAL, /proc/meminfo's kB,
+# share succeeds where LOW, memory.low in bytes, is the Nth part of MEMTOTAL, /proc/meminfo's kB,
 # within a MiB, as the kernel keeps whole pages.
-eighth() {
-    local low=$1 want=$(($2 * 1024 / 8))
+share() {
+    local low=$1 want=$(($2 * 1024 / $3))
     local off=$((low - want))
     [ "${off#-}" -le 1048576 ] || {
-        echo "memory.low is $low bytes, want an eighth of the RAM, $want"
+        echo "memory.low is $low bytes, want 1/$3 of the RAM, $want"
         return 1
     }
 }
@@ -76,11 +76,14 @@ daemons() {
 }
 
 weights() {
-    local total
+    local total slice part
     total=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
-    check "35 system.slice weighs 1000" grep -qx 1000 "$cgroup/system.slice/cpu.weight"
-    check "35 system.slice keeps an eighth of the RAM" eighth "$(cat "$cgroup/system.slice/memory.low")" "$total"
-    check "35 the slice's memory.low reaches its services" recursive "$(findmnt -no OPTIONS "$cgroup")"
+    for slice in system.slice:8 docker.slice:16; do
+        part=${slice#*:} slice=${slice%:*}
+        check "35 $slice weighs 1000" grep -qx 1000 "$cgroup/$slice/cpu.weight"
+        check "35 $slice keeps 1/$part of the RAM" share "$(cat "$cgroup/$slice/memory.low")" "$total" "$part"
+    done
+    check "35 the slices' memory.low reaches their services" recursive "$(findmnt -no OPTIONS "$cgroup")"
 }
 
 # The probes of the host's services: SigNoz's UI, and the guests' list, which asks Incus.

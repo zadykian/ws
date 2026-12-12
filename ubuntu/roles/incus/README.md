@@ -105,8 +105,8 @@ services win the CPU when they ask for it, and an idle host lends it all to the 
 
 - With two guests and four forks busy, a busy `system.slice` keeps 1000 of 1600, or 62%. With
   `docker.slice` busy too, the two keep 77%, and `docker.slice` stays under its own quota.
-- `system.slice` takes `MemoryLow=12.5%` too, so the kernel reclaims from the guests first.
-  `docker.slice`, which holds dockerd and SigNoz's ClickHouse, holds its own `MemoryMax=`.
+- `system.slice` takes `MemoryLow=12.5%` too, and `docker.slice`, which holds dockerd and
+  SigNoz's ClickHouse, `MemoryLow=6.25%`, so the kernel reclaims from the guests first.
 - Each daemon that ws writes on the host takes `OOMScoreAdjust=-500`, docker's own value, so the
   OOM killer takes a guest's process first. A drop-in gives tailscaled the same, and SigNoz's
   casting each of its containers that runs on, as a container starts at 0 whatever dockerd's.

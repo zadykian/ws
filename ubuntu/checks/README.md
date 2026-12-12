@@ -270,7 +270,8 @@ Again after a reboot, and after an update of the board's firmware.
 
 - Give a guest NAME the host's cores and RAM as its `cpu` and `memory`, so that its load can take
   the whole machine.
-- Run `pressure.sh NAME`. It reads `system.slice`'s weight and `memory.low`, then times SigNoz and
+- Run `pressure.sh NAME`. It reads the weight and `memory.low` of `system.slice` and of
+  `docker.slice`, then times SigNoz and
   `ws ubuntu host guests list` idle and with `yes` on each of the guest's CPUs. Then it fills the
   guest's memory with `tail /dev/zero` till the kernel ends it. It finds each daemon of the host's
   at its MainPID still, and each of SigNoz's containers at its PID. It stops its own load alone,
