@@ -71,7 +71,8 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
-      # The tree's build, never a release's: the build names no release, so main takes the tree too.
+      # The tree's build, never a release's: the build names no release, so the guests take the
+      # tree too.
       # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
       - name: Build ws
         run: |
@@ -100,8 +101,8 @@ jobs:
         id: cases
         run: sudo bash .github/host-checks.sh
       # A push to main saves the packages, and a pull request none, so only a writer of ws writes
-      # the cache. The save runs where the cases failed, as a failure in main's apt came after the
-      # host's own downloads.
+      # the cache. The save runs where the cases failed, as a failure in the guest main's apt came
+      # after the host's own downloads.
       - name: Keep apt's packages
         id: kept
         if: >-

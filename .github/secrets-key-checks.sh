@@ -97,6 +97,12 @@ token=$(openssl rand -hex 16)
 echo "::add-mask::$token"
 printf '%s\n' "$token" >>"$work/values"
 printf %s "$token" | fx set WS_REVIEW_CLAUDE_TOKEN --provider age
+# The reviewer App's key, shared too and made up as the author's, which review's git proxy loads.
+review_key=$(openssl genrsa -traditional 2048 2>/dev/null)
+review_body=$(grep -v -- '-----' <<<"$review_key")
+while read -r line; do echo "::add-mask::$line"; done <<<"$review_body"
+printf '%s\n' "$review_body" >>"$work/values"
+printf %s "$review_key" | fx set WS_GITHUB_REVIEW_APP_PRIVATE_KEY --provider age
 gs add -A
 gs commit -q -m "ci: seed the host's secrets"
 gs push -q origin main
@@ -124,6 +130,7 @@ must "setup ends by the secrets key's recipient and fingerprint" grep -qxF "secr
 must "the App's key opens whole, with its newlines" opens ws-github-app-private-key "$key"
 must "git's tokens open" opens ws-git-tokens "$git_tokens"
 must "a shared value opens by the fleet key" opens ws-review-claude-token "$token"
+must "the reviewer App's key opens whole" opens ws-github-review-app-private-key "$review_key"
 must "the credentials are root's 600" test "$(stat -c '%U %a' "$creds"/ws-* | sort -u)" = 'root 600'
 must "the host holds no file of git's tokens" test ! -e /etc/ws/git-tokens.toml
 # claude's metrics, the host's and main's, leave by the host's collector alone. The endpoint's line is

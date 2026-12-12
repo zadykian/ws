@@ -25,9 +25,11 @@ must "the fork's device ssh-agent connects to main's directory as main's id" \
     device_is "$name" ssh-agent connect unix:/run/ws/guests/main/ssh-agent.sock security.uid 900001
 must "the fork's directory admits its id alone" test "$(stat -c '%a %u %g' "/run/ws/guests/$name")" = "710 0 $id"
 must "the fork's root keeps main's quota and reserves none" test \
-    "$(zfs get -Hp -o value refquota,refreservation "ws/containers/$name" | paste -sd ' ')" = '25769803776 0'
+    "$(zfs get -Hp -o value refquota,refreservation "ws/containers/$name" | paste -sd ' ')" = \
+    "$(zfs get -Hp -o value refquota ws/containers/main) 0"
 must "the fork's Docker volume is main's size and reserves none" test \
-    "$(zfs get -Hp -o value refquota,refreservation "ws/custom/default_$name-docker" | paste -sd ' ')" = '8589934592 0'
+    "$(zfs get -Hp -o value refquota,refreservation "ws/custom/default_$name-docker" | paste -sd ' ')" = \
+    "$(zfs get -Hp -o value refquota ws/custom/default_main-docker) 0"
 must "the fork takes the profile ws-fork alone" test "$(incus list "^$name\$" --format csv --columns P)" = ws-fork
 must "the fork's boot.autostart is unset" empty incus config get --expanded "$name" boot.autostart
 must "the fork's hostname is its name" test "$(incus exec "$name" -- hostname)" = "$name"

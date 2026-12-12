@@ -1,6 +1,7 @@
 #!/bin/bash
-# The fork cases of the review rounds' commands, in main, which is no fork and takes no WS_REVIEW. The
-# host job makes no reviewer guest, and holds no claude token, so no round runs here.
+# The fork cases of the review rounds' commands, in main, which is no fork and takes no WS_REVIEW.
+# The host job's reviewer guest is review, by default, but the host holds no claude token before the
+# secrets' cases, so no round runs here.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -21,5 +22,5 @@ must "it says the call is no fork's" grep -qF "review: this is no fork" "$tmp/er
 must "it binds no pull request in main" call incus exec main -- test ! -e /var/lib/ws/review/pr
 
 must "a round's call of a pull request that does not read exits 64" exits 64 round_main acme/ws
-must "a round's call on a host with no reviewer guest exits 69" exits 69 round_main acme/ws#1
-must "it says no guest takes WS_REVIEW" grep -qF "no guest takes WS_REVIEW" "$tmp/err"
+must "a round's call on a host with no claude token exits 69" exits 69 round_main acme/ws#1
+must "it says the host holds no claude token" grep -qF "the host holds no claude token for reviews" "$tmp/err"

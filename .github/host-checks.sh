@@ -35,23 +35,22 @@ install -d -m 700 /root/.ssh
 install -m 600 "$keys/key.pub" /root/.ssh/authorized_keys
 
 # Incus's pool is a sparse file on a loop device, as the runner has no spare partition. ZFS makes the
-# pool on the device itself, which ws's values name as a host's installer leaves a partition. Its
-# size passes the guest's quotas, disk and Docker's volume, and the registries', which the pool
-# reserves whole. It leaves room outside them for the snapshot of main that its Docker case takes.
+# pool on the device itself, which ws's values name as a host's installer leaves a partition. The
+# default shares of it reserve 60%, and main's disk, 25%, comes to about 24 GiB. The rest holds the
+# snapshot of main that its Docker case takes.
 pool_file=/mnt/ws-pool.img
-truncate -s 48G "$pool_file"
+truncate -s 96G "$pool_file"
 loop=$(losetup --find --show "$pool_file")
 # zram's device is small, as a trial swaps little, and waagent's swap file goes for it. ClickHouse's
 # volume takes 2 GiB of the runner's root at once, as on a host, and an hour of telemetry fits in it.
 install -d -m 755 /etc/ws
 mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
-# One guest, main. It runs the guest's roles, Docker's and devtools' among them, so it takes most of
-# the runner.
+# The default guests, main and review, at their default sizes and addresses: no list names them.
+# main's own file is empty, and review holds none, so it takes WS_REVIEW by default.
 # WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a value read.
 install -d -m 700 /etc/ws/guests/main
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
-    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' 'WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}' \
-    'WS_INCUS_GUESTS:' '  - {name: main, address: 10.100.0.10, cpu: 4, memory: 6GiB, disk: 24GiB, docker: 8GiB}' | install -m 600 /dev/stdin /etc/ws/values.yml
+    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/main/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
@@ -199,8 +198,8 @@ must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
 # The guest main.
 must "the guest is launched and runs" bash -c "incus list main --format csv -c s | grep -qx RUNNING"
 must "a crash in the guest leaves no core" incus exec main -- bash -c "$(declare -f no_core); no_core"
-must "the guest's root volume holds its quota as refquota and refreservation" \
-    bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/main | sort -u)\" = 25769803776 ]"
+must "the guest's root volume holds a quarter of the pool as refquota and refreservation" bash -c "pool=\$(zpool list -Hp -o size ws) &&
+    [ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/main | sort -u)\" = \$((pool * 25 / 100 / 1048576 * 1048576)) ]"
 must "the guest takes the profile ws and its NIC's port" \
     bash -c "incus config show main | grep -q -- '- ws' && [ \"\$(incus config device get main eth0 host_name)\" = ws-main ]"
 # The profile takes /dev/incus away, and cloud-init still finds its seed. main started after the first
@@ -248,6 +247,7 @@ must "a token from main or the host reaches SigNoz masked" "$(dirname "$0")/reda
 must "the host's journal keeps the collector's tokens out" "$(dirname "$0")/journal-checks.sh" otelcol-contrib.service
 must "the guest holds its own values, as the host pushed them" \
     bash -c "incus exec main -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/main/values.yml"
+must "review's copy of its values takes WS_REVIEW" incus exec review -- grep -qxF 'WS_REVIEW: {}' /etc/ws/values.yml
 # main takes no WS_IKEWARD_VIA_HOST, so its copy holds no resolver of the VPN, and it writes neither
 # the resolver's file nor eth0's route for every other name.
 must "the guest holds no resolver of the VPN" bash -c \
@@ -295,5 +295,6 @@ must "main's agent lists its key in the guest" bash -c \
     "incus exec main -- env SSH_AUTH_SOCK=/var/lib/ws/handles/ssh-agent.sock ssh-add -L | cmp - $keydir/guests/main/sign.pub"
 must "main holds the host's .pub of its key" bash -c "incus exec main -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/main/sign.pub"
 must "the image made the guest's directory of handles" incus exec main -- test -d /var/lib/ws/handles
-must "ws lists the guest as running" bash -c "/usr/local/bin/ws ubuntu host guests list | grep -qE '^main[[:space:]]+10.100.0.10[[:space:]]+Running'"
+must "ws lists main at .10 and review at .11, both running" bash -c "/usr/local/bin/ws ubuntu host guests list |
+    grep -cE '^(main[[:space:]]+10.100.0.10|review[[:space:]]+10.100.0.11)[[:space:]]+Running' | grep -qx 2"
 "$(dirname "$0")/ci-services-checks.sh" "$image"

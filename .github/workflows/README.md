@@ -27,8 +27,9 @@ header lists the words that count.
 ## The host job
 
 `host` sets up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu Server's image,
-with one guest, `main`. It runs `ws ubuntu host setup` by the tree's build twice, and `main`'s
-setup again by force, and setup's `--plan` must exit 0 after each. Its cases then check both sides:
+with the default guests, `main` and `review`, at their default sizes on a pool of 96 GiB. It runs
+`ws ubuntu host setup` by the tree's build twice, and `main`'s setup again by force, and setup's
+`--plan` must exit 0 after each. Its cases then check both sides:
 [host-checks.sh](../host-checks.sh) on the host, [guest-checks.sh](../guest-checks.sh) in `main`,
 and the scripts that each sources. A failed case fails the pull request, and `release.yml`'s call
 too.
@@ -160,7 +161,7 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 
 ## Limits
 
-- `host` has no GPU, TPM, VPN, Mac or LAN, and never reboots. Its guest `main` is made with every
+- `host` has no GPU, TPM, VPN, Mac or LAN, and never reboots. Its guests are made with every
   device, so no case shows a device added to a running guest.
   [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
