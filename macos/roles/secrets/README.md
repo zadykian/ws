@@ -106,7 +106,9 @@ MISE_ENV=macos mise -C macos lock --platform macos-arm64
 ```
 
 Both sides pin one fnox, as they read one secrets' repository. A unit copies each tool into
-`/usr/local/bin`, as fnox runs the plugin from `PATH`, and you run `fnox` by hand in a clone.
+`/usr/local/bin`, as fnox and ws's own age run the plugin from `PATH`, and you run `fnox` by hand
+in a clone. ws puts `/usr/local/bin` first on both's `PATH`, so another copy that yours puts first
+never gets the Nano.
 
 ## Limits
 

@@ -13,8 +13,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// Plugin is age-plugin-yubikey where state.age-plugin-yubikey copies it, on the PATH that fnox
-// finds it by.
+// Plugin is age-plugin-yubikey where state.age-plugin-yubikey copies it, first on the PATH that
+// fnox and ws's own age find it by.
 const Plugin = "/usr/local/bin/age-plugin-yubikey"
 
 // stubPrefix starts the line of an identity stub: the YubiKey's serial, the slot and a tag of the

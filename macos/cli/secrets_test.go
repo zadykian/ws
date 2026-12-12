@@ -118,3 +118,14 @@ func TestSecretsInitReadsTheTree(t *testing.T) {
 		t.Errorf("init without a tree: status = %d, stderr = %q", status, stderr)
 	}
 }
+
+// age runs the Nano's plugin by ws's own PATH: ws's pinned copy comes first there, once, and not a
+// copy that the user's PATH puts first.
+func TestMacAgeRunsThePinnedPlugin(t *testing.T) {
+	t.Setenv("PATH", "/opt/homebrew/bin:/usr/bin")
+	macAge(io.Discard)
+	macAge(io.Discard)
+	if got, want := os.Getenv("PATH"), "/usr/local/bin:/opt/homebrew/bin:/usr/bin"; got != want {
+		t.Errorf("PATH = %q after macAge, want %q", got, want)
+	}
+}
