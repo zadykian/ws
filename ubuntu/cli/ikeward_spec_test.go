@@ -12,9 +12,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// ikewardUnits are ikeward's five units, a host's alone.
-var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-journal", "state/ikeward-install",
-	"state/ikeward-wait"}
+// ikewardUnits are ikeward's six units, a host's alone.
+var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-journal", "file/ikeward-oom",
+	"state/ikeward-install", "state/ikeward-wait"}
 
 // The VPN is a host's: a guest loads none of its units.
 func TestIkewardRunsOnTheHostAlone(t *testing.T) {
@@ -86,7 +86,8 @@ func TestIkewardOrder(t *testing.T) {
 		{"service/incus-sources", "guard/ikeward"},
 		{"guard/ikeward", "binary/ikeward"},
 		{"binary/ikeward", "file/ikeward-journal"},
-		{"file/ikeward-journal", "state/ikeward-install"},
+		{"file/ikeward-journal", "file/ikeward-oom"},
+		{"file/ikeward-oom", "state/ikeward-install"},
 		{"state/ikeward-install", "state/ikeward-wait"},
 	} {
 		if at(pair[0]) < 0 || at(pair[0]) > at(pair[1]) {
@@ -128,5 +129,27 @@ func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
 	}
 	if got := applyUnit(t, units, "file/ikeward-journal"); got != nil {
 		t.Errorf("second plan = %q, want none", got)
+	}
+}
+
+// charon takes the score of the host's daemons by a drop-in that the install's first start reads,
+// so the run restarts no VPN for it.
+func TestIkewardScoresTheDaemon(t *testing.T) {
+	const dropIn = "/etc/systemd/system/strongswan.service.d/ws-oom.conf"
+	m := effecttest.NewMachine()
+	u := &effecttest.Units{}
+	v, err := values.ParseHost([]byte(ikewardValues))
+	if err != nil {
+		t.Fatal(err)
+	}
+	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
+	applyUnit(t, units, "file/ikeward-oom")
+	if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {
+		t.Errorf("%s =\n%s\nwant it to end in [Service] and %s", dropIn, got, hostScore)
+	}
+	if !slices.Contains(u.Calls, "daemon-reload") || slices.ContainsFunc(u.Calls, func(c string) bool {
+		return strings.HasPrefix(c, "restart ")
+	}) {
+		t.Errorf("calls %q, want a daemon-reload and no restart", u.Calls)
 	}
 }

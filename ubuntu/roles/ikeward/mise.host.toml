@@ -2,6 +2,7 @@
 [bootstrap.packages]
 "ws:binary/ikeward" = "in-sync"
 "ws:file/ikeward-journal" = "in-sync"
+"ws:file/ikeward-oom" = "in-sync"
 "ws:guard/ikeward" = "in-sync"
 "ws:state/ikeward-install" = "in-sync"
 "ws:state/ikeward-wait" = "in-sync"

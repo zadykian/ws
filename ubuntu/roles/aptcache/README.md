@@ -17,6 +17,9 @@ the host, and gains no path but to Ubuntu's archive.
   still guard the content, but that user can withhold or replay indexes.
 - A guest's ACLs drop the private ranges and the host's addresses, and the cache adds one narrow
   pass. A mirror on the LAN that the host's sources name serves Ubuntu's archive to the guests.
+- acng holds an OOM score of -500, under the guests'
+  ([incus](../incus/README.md#the-host-before-the-guests)). The run that first writes its drop-in
+  restarts it once, before the guests' units.
 - acng's report page can expire and delete the store. A password that ws draws once per host
   shuts it, and no one logs in with it.
 
