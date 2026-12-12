@@ -261,9 +261,9 @@ Again after a reboot, and after an update of the board's firmware.
 **34. The installer's LVM layout holds root, ws-pool and the pool at their sizes.**
 
 - On a host from check 28, with the default `WS_SIGNOZ_STORAGE_CAP_GIB`, run `storage.sh`. B is
-  an eighth of the drive, up to 256 GiB. Root's volume is 2B or more, and `ws-pool` sits in its
-  group. Incus's pool sits on `ws-pool`, its vdev's ashift and the module's floor are 12 or more,
-  and SigNoz's image is B.
+  an eighth of the drive, up to 256 GiB. Root's volume sits on one drive, and is 2B or more.
+  `ws-pool` sits in its group. Incus's pool sits on `ws-pool`, its vdev's ashift and the module's
+  floor are 12 or more, and SigNoz's image is B.
 - Record: the line it ends with, the drive's size, B, root's, `ws-pool`'s and the image's.
 
 **35. The host's services keep up while a guest takes the whole machine.**
