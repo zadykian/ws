@@ -17,6 +17,12 @@ import (
 // GuestsDir holds a guest's own values on the host, in a folder of its name.
 const GuestsDir = "/etc/ws/guests"
 
+// MainName is the author's guest, and ReviewName the reviewer's, which a host runs by default.
+const (
+	MainName   = "main"
+	ReviewName = "review"
+)
+
 var (
 	// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
 	// fork's port or of a fork's name, PARENT-N, which handles matches.
@@ -31,10 +37,11 @@ type Guest struct {
 	Name string `yaml:"name"`
 	// Address is the guest's address on the bridge: its lease and the source it may send from.
 	Address string `yaml:"address"`
-	// CPU is the number of cores the guest may use.
+	// CPU is the number of cores the guest may use, and 0, its default, every core.
 	CPU int `yaml:"cpu"`
-	// Memory is the guest's memory limit, as 8GiB. Disk is its root disk's quota, and Docker the
-	// size of the volume that holds its Docker data: bytes, as 200GiB, or a share of the pool, as 25%.
+	// Memory is the guest's memory limit, as 8GiB, and empty, its default, none. Disk is its root
+	// disk's quota, and Docker the size of the volume that holds its Docker data: bytes, as 200GiB,
+	// or a share of the pool, as 25%. They default to shares, as withDefaults gives them.
 	Memory string `yaml:"memory"`
 	Disk   Size   `yaml:"disk"`
 	Docker Size   `yaml:"docker"`
@@ -47,6 +54,23 @@ type Guest struct {
 	hostSlot slot.Slot
 	// pushed are the keys that the host adds to the guest's copy of its own file.
 	pushed string
+}
+
+// withDefaults returns the guest with a size it leaves out as a share of the pool: main's disk 25%
+// and Docker 10%, and any other's 10% and 5%. The rest of the pool holds the registry's datasets,
+// the snapshots, the claude volumes and the forks.
+func (g Guest) withDefaults() Guest {
+	disk, docker := Size("10%"), Size("5%")
+	if g.Name == MainName {
+		disk, docker = "25%", "10%"
+	}
+	if g.Disk == "" {
+		g.Disk = disk
+	}
+	if g.Docker == "" {
+		g.Docker = docker
+	}
+	return g
 }
 
 // Source is an address that a guest may send from, with the name of the port that carries it.
@@ -163,10 +187,10 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if p := g.addressProblem(bridge); p != "" {
 		problems = append(problems, p)
 	}
-	if g.CPU < 1 {
-		problems = append(problems, fmt.Sprintf("cpu is %d, not a number of cores from 1.", g.CPU))
+	if g.CPU < 0 {
+		problems = append(problems, fmt.Sprintf("cpu is %d, not a number of cores from 1, or 0 for every core.", g.CPU))
 	}
-	if !validSize(g.Memory) {
+	if g.Memory != "" && !validSize(g.Memory) {
 		problems = append(problems, fmt.Sprintf("memory is %q, not a whole number of MiB, GiB or TiB, as 8GiB.", g.Memory))
 	}
 	for _, f := range []struct {

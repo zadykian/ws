@@ -22,8 +22,8 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
    | --- | --- |
    | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter. |
    | `address` | The guest's address in the bridge's subnet. |
-   | `cpu`, `memory` | The core count and the memory limit. |
-   | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). |
+   | `cpu`, `memory` | The core count and the memory limit, with no cap where left out. |
+   | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
 2. Put a guest's own values, where it has any, in `/etc/ws/guests/NAME/values.yml` on the host,
    root's and 600. The host pushes them to the guest, which never edits them.

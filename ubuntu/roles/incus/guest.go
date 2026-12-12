@@ -53,7 +53,7 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 		Want: map[string]any{
 			"description": "ws's guest " + g.Name,
 			"profiles":    []any{ProfileName},
-			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, handles.IDKey: strconv.Itoa(id)},
+			"config":      map[string]any{"limits.cpu": limit(g.CPU > 0, strconv.Itoa(g.CPU)), "limits.memory": limit(g.Memory != "", g.Memory), handles.IDKey: strconv.Itoa(id)},
 			"devices":     devices,
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(g), vendorKey: vendorData}},
@@ -64,6 +64,15 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 			return nil
 		},
 	}
+}
+
+// limit is a cap's value where the guest sets one, and else a nil, which removes the key: the guest
+// takes the whole machine's.
+func limit(set bool, value string) any {
+	if !set {
+		return nil
+	}
+	return value
 }
 
 // seedKey is the instance's key that holds its network-config, which the image's template reads.
