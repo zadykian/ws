@@ -15,12 +15,12 @@ installer takes root's keys from the GitHub account, and the first boot runs tha
    block of `/etc/ws/values.yml`'s text. Give `WS_SECURITY_MAC_KEY_FINGERPRINT`, as
    `ssh-keygen -lf` prints it for the Mac key's `.pub` ([SSH](roles/security/README.md#ssh)).
 2. Copy it as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
-3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone.
-   Leave the pool's partition unformatted, and note its `/dev/disk/by-partuuid/ID`
-   ([incus](roles/incus/README.md)).
-4. Read the first boot's run by `cloud-init status --wait --long`. It fails at the pool, as the
-   values cannot name a partition made after them. Set `WS_INCUS_POOL_SOURCE` to the partition in
-   `/etc/ws/values.yml`, and run `ws ubuntu host setup` again.
+3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone: pick
+   the ws drive in "Use an entire disk", with "Set up this disk as an LVM group" on, as by default.
+   The first boot sizes root and gives the rest of the drive to the pool
+   ([The pool](roles/incus/README.md#the-pool)). The firmware boots the ws drive first, and its
+   boot menu reaches another drive's system.
+4. Read the first boot's run by `cloud-init status --wait --long`.
 
 [The autoinstall file](../.github/workflows/release.md#the-autoinstall-file) says what the
 release fills in.
@@ -185,8 +185,10 @@ A guest gone for good keeps its key, for a guest launched anew under its name. T
 ClickHouse's data sits on a volume of fixed size ([The volume](roles/signoz/README.md#the-volume)).
 Take each step as root, on the host.
 
-- **To grow it**, raise `WS_SIGNOZ_STORAGE_CAP_GIB` or `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT` in
-  `/etc/ws/values.yml`, and run `ws ubuntu host setup`.
+- **To grow it**, raise the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and the share in
+  `/etc/ws/values.yml`, and run `ws ubuntu host setup`. With no
+  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is an eighth of the drive up to 256 GiB, which a
+  set percent of root alone raises.
 - **To shrink it**, as setup refuses a lower size, which may lose data:
     1. Bring the data under the new size's mark: `ws ubuntu host signoz trim --mark-bytes N`, with
        N under that mark. Then wait ten minutes, as ClickHouse removes a dropped part's files

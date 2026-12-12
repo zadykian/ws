@@ -54,14 +54,14 @@ func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
 			order = append(order, u.Name)
 		}
 	}
-	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-pool", "state/incus-bridge", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-owned", "state/incus-guests"}
+	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-lvm", "state/incus-ashift", "state/incus-pool", "state/incus-bridge", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-owned", "state/incus-guests"}
 	if !slices.Equal(order, want) {
 		t.Errorf("units %q, want %q", order, want)
 	}
 }
 
 func TestEachIncusUnitRunsItsOwnCommand(t *testing.T) {
-	for _, object := range []string{"acl", "ingress", "bridge", "profile", "image", "owned", "guests"} {
+	for _, object := range []string{"acl", "ingress", "lvm", "ashift", "bridge", "profile", "image", "owned", "guests"} {
 		command := asRoot + selfPath + " ubuntu host incus " + object
 		m := effecttest.NewMachine()
 		m.Results[command+" --check"] = effecttest.Result{Err: errors.New("to do")}
@@ -123,14 +123,6 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 	m.Results["incus image list --format json"] = effecttest.Result{Out: []byte(`[{"aliases":[{"name":"` + alias + `"}]}]`)}
 	if err := runIncus(m, "image", "--check"); err != nil {
 		t.Errorf("image --check with the image = %v, want none due", err)
-	}
-}
-
-func TestIncusPoolWithNoDeviceFailsNamingTheKey(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results["incus storage list --format json"] = effecttest.Result{Out: []byte("[]")}
-	if err := runIncus(m, "pool"); err == nil || !strings.Contains(err.Error(), "WS_INCUS_POOL_SOURCE") {
-		t.Errorf("pool = %v, want the key named", err)
 	}
 }
 

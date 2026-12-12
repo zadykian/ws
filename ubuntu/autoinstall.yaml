@@ -8,8 +8,8 @@
 # hash for the console (mkpasswd --method=sha-512), and the text of /etc/ws/values.yml.
 autoinstall:
   version: 1
-  # Storage alone asks, as a disk is the one answer that no file can know. The pool's partition
-  # stays unformatted there (ubuntu/runbook.md).
+  # Storage alone asks, as a disk is the one answer that no file can know. The ws drive goes whole
+  # to an LVM group, whose free rest the first boot gives the pool (ubuntu/runbook.md).
   interactive-sections: [storage]
   updates: all
   drivers:

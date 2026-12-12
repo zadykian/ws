@@ -19,8 +19,8 @@ type Incus struct {
 	// address in it. A host with guests needs it.
 	Slot *int `yaml:"WS_SLOT,omitempty"`
 	// PoolSource is the device that the ZFS pool takes whole: a partition, as
-	// /dev/disk/by-partuuid/ID, or a whole disk, as /dev/disk/by-id/ID. Empty, ws makes no pool, and
-	// says so where it would.
+	// /dev/disk/by-partuuid/ID, or a whole disk, as /dev/disk/by-id/ID. Empty, the pool takes
+	// ws-pool, the LVM volume that incus lvm makes in root's group.
 	PoolSource string `yaml:"WS_INCUS_POOL_SOURCE"`
 	// BridgeAddress is the bridge's address with its prefix length. Its subnet is the guests'.
 	BridgeAddress string `yaml:"WS_INCUS_BRIDGE_ADDRESS"`
@@ -86,6 +86,15 @@ func (i Incus) SlotText() string {
 	return strconv.Itoa(*i.Slot)
 }
 
+// OwnPoolText is "yes" where WS_INCUS_POOL_SOURCE is unset, so that the pool takes ws-pool beside
+// root, and empty where it names a device. A spec's `set` reads it, as a `set` cannot be negated.
+func (i Incus) OwnPoolText() string {
+	if i.PoolSource != "" {
+		return ""
+	}
+	return "yes"
+}
+
 // SlotRange is the range of the hosts' slots, which a guest may not claim as its source and no
 // guest's subnet may overlap.
 func (Incus) SlotRange() string { return slot.Range.String() }
@@ -95,7 +104,7 @@ func defaultIncus() Incus {
 }
 
 // check refuses the values that the role's objects could not hold. An unset device passes: the
-// pool's plan names it where it must make one.
+// pool takes ws-pool beside root.
 func (i Incus) check() error {
 	if i.Slot != nil && (*i.Slot < 0 || *i.Slot > slot.Last) {
 		return fmt.Errorf("WS_SLOT is %d: it takes a slot from 0 to %d", *i.Slot, slot.Last)

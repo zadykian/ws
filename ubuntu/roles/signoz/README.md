@@ -66,10 +66,14 @@ with the casting.
 ClickHouse's data lives on an ext4 image of a fixed size, mounted from boot, so that a full one
 stops ClickHouse's inserts and never fills the root.
 
-- Its size is the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`
-  of the root's size. It takes its blocks from the root at once, and the run refuses a size that
-  leaves the root under 10% free.
-- A larger value grows it online. A smaller one is refused, as a shrink may lose data: follow
+- Its size is the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and a share. A set
+  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT` takes that percent of the root's size. Unset, the share is
+  an eighth of the drive that holds root, up to 256 GiB: the half of root that the incus role keeps
+  for the image ([The pool](../incus/README.md#the-pool)). It takes its blocks from the root at
+  once, and the run refuses a size that leaves the root under 10% free.
+- A larger size grows it online: raise the smaller of the two. With the percent unset, the share
+  is no more than the GiB value's default, so a growth past it takes a set percent. A smaller size
+  is refused, as a shrink may lose data: follow
   [the steps of a shrink by hand](../../runbook.md#signozs-volume).
 - A host in a container cannot make a loop device, and is refused.
 - Unmounted, the volume leaves ClickHouse's container unable to start, rather than write to the

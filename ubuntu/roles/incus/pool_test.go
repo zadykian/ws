@@ -19,7 +19,7 @@ const (
 )
 
 func poolOn(m *effecttest.Machine, source string) []string {
-	r, err := Pool(m, values.Incus{PoolSource: source}).Plan(context.Background())
+	r, err := Pool(m, source).Plan(context.Background())
 	if err != nil {
 		return []string{"error: " + err.Error()}
 	}
@@ -35,7 +35,8 @@ func TestAMissingPoolIsCreatedOnTheHostsPartition(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage create ws zfs"] = effecttest.Result{}
-	changes, err := Pool(m, values.Incus{PoolSource: "/dev/disk/by-partuuid/0a1b"}).Plan(t.Context())
+	m.Files["/dev/disk/by-partuuid/0a1b"] = nil
+	changes, err := Pool(m, "/dev/disk/by-partuuid/0a1b").Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -53,7 +54,8 @@ func TestAMissingPoolIsCreatedOnAWholeDisk(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage create ws zfs"] = effecttest.Result{}
-	changes, err := Pool(m, values.Incus{PoolSource: "/dev/disk/by-id/scsi-0HC_Volume_101"}).Plan(t.Context())
+	m.Files["/dev/disk/by-id/scsi-0HC_Volume_101"] = nil
+	changes, err := Pool(m, "/dev/disk/by-id/scsi-0HC_Volume_101").Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -65,13 +67,62 @@ func TestAMissingPoolIsCreatedOnAWholeDisk(t *testing.T) {
 	}
 }
 
-func TestAMissingPoolWithNoDeviceNamesTheKey(t *testing.T) {
-	m := effecttest.NewMachine()
+// With no value, the pool takes ws-pool in root's group, by its LVM path.
+func TestAMissingPoolIsCreatedOnRootsPoolVolume(t *testing.T) {
+	m := rootOn("ext4", 232, 0)
 	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
-	_, err := Pool(m, values.Incus{}).Plan(t.Context())
-	if err == nil || !strings.Contains(err.Error(), "WS_INCUS_POOL_SOURCE") ||
-		!strings.Contains(err.Error(), "/dev/disk/by-partuuid/ID") || !strings.Contains(err.Error(), "/dev/disk/by-id/ID") {
-		t.Errorf("err = %v, want the key named, with a partition's form and a whole disk's", err)
+	m.Results["incus storage create ws zfs"] = effecttest.Result{}
+	m.Links["/dev/ubuntu-vg/ws-pool"] = "/dev/dm-1"
+	m.Files["/dev/dm-1"] = nil
+	source, err := PoolSource(t.Context(), m, values.Incus{})
+	if err != nil || source != "/dev/ubuntu-vg/ws-pool" {
+		t.Fatalf("PoolSource = %q, %v; want ws-pool's path", source, err)
+	}
+	changes, err := Pool(m, source).Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil || !strings.Contains(m.Inputs[0], "source: /dev/ubuntu-vg/ws-pool\n") {
+		t.Errorf("apply = %v, stdin = %q; want ws-pool as the source", err, m.Inputs)
+	}
+}
+
+// The plan of a fresh host gives ws-pool's path before lvm makes it. The create refuses a device
+// that is still missing, or a link that leads nowhere.
+func TestAMissingPoolDeviceIsRefusedAtCreate(t *testing.T) {
+	m := rootOn("ext4", 100, 828)
+	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
+	source, err := PoolSource(t.Context(), m, values.Incus{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, link := range []bool{false, true} {
+		if link {
+			m.Links[source] = "/dev/dm-1"
+		}
+		_, err := Pool(m, source).Plan(t.Context())
+		if err == nil || !strings.Contains(err.Error(), "the pool's device /dev/ubuntu-vg/ws-pool is missing") ||
+			!strings.Contains(err.Error(), "ws ubuntu host incus lvm") {
+			t.Errorf("a link %v: err = %v, want the device missing and the step named", link, err)
+		}
+	}
+}
+
+func TestThePoolSourceIsTheValueWhereSet(t *testing.T) {
+	m := effecttest.NewMachine()
+	source, err := PoolSource(t.Context(), m, values.Incus{PoolSource: "/dev/loop9"})
+	if err != nil || source != "/dev/loop9" || len(m.Calls) != 0 {
+		t.Errorf("PoolSource = %q, %v, calls %q; want the value, with nothing read", source, err, m.Calls)
+	}
+}
+
+func TestThePoolSourceOfARootOnNoLVMIsRefused(t *testing.T) {
+	m := rootOn("ext4", 100, 828)
+	m.Results[lsblkRun] = effecttest.Result{Out: []byte(`{"blockdevices":[` +
+		`{"name":"sda","path":"/dev/sda","type":"disk","size":1000000000000,"maj:min":"8:0","pkname":null},` +
+		`{"name":"sda2","path":"/dev/sda2","type":"part","size":990000000000,"maj:min":"252:0","pkname":"sda"}]}`)}
+	if _, err := PoolSource(t.Context(), m, values.Incus{}); err == nil || !strings.Contains(err.Error(), "on no LVM volume") {
+		t.Errorf("err = %v, want root on no LVM refused", err)
 	}
 }
 
@@ -85,11 +136,13 @@ func TestAPoolOnItsPartitionIsLeftAlone(t *testing.T) {
 	}
 }
 
-func TestAPoolWithNoDeviceNamedIsLeftAlone(t *testing.T) {
+// A pool made on a partition, once the value is unset, sits on no ws-pool: Incus moves none.
+func TestAPoolOnAnotherDeviceThanPoolVolumeIsRefused(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte(zfsPool)}
-	if got := poolOn(m, ""); len(got) != 0 {
-		t.Errorf("changes = %v, want none: a host that made its pool needs no value", got)
+	got := poolOn(m, "/dev/ubuntu-vg/ws-pool")
+	if len(got) != 1 || !strings.Contains(got[0], "/dev/disk/by-partuuid/0a1b") || !strings.Contains(got[0], "/dev/ubuntu-vg/ws-pool") {
+		t.Errorf("result = %v, want a refusal that names both devices", got)
 	}
 }
 

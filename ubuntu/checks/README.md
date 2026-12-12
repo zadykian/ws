@@ -209,8 +209,7 @@ Again after a reboot, and after an update of the board's firmware.
   `ws ubuntu host values check` exits 0.
 - `ssh-keygen -lf /root/.ssh/authorized_keys` prints one line, of
   `WS_SECURITY_MAC_KEY_FINGERPRINT`, and `apt-config dump | grep Automatic-Reboot` prints `"true"`.
-- With no `WS_INCUS_POOL_SOURCE`, the setup fails at the pool. Set it in `/etc/ws/values.yml`, and
-  the next `ws ubuntu host setup` makes the pool.
+- With no `WS_INCUS_POOL_SOURCE`, the first boot's setup makes the pool on `ws-pool`, beside root.
 - `incus info | grep -A3 idmap` shows the range `1000000`, of size `1000000000`.
 - Remove `/var/lib/ws/handles` from a stopped guest's disk: `incus start` fails on the device.
 
@@ -250,6 +249,14 @@ Again after a reboot, and after an update of the board's firmware.
 - In a clone, not `/opt/ws`, run
   `MISE_ENV=host mise -C ubuntu/host lock --platform linux-x64,linux-arm64`.
   `git diff --exit-code ubuntu/host/mise/mise.host.lock` exits 0.
+
+**34. The installer's LVM layout holds root, ws-pool and the pool at their sizes.**
+
+- On a host from check 28, with the default `WS_SIGNOZ_STORAGE_CAP_GIB`, run `storage.sh`. B is
+  an eighth of the drive, up to 256 GiB. Root's volume is 2B or more, and `ws-pool` sits in its
+  group. Incus's pool sits on `ws-pool`, its vdev's ashift and the module's floor are 12 or more,
+  and SigNoz's image is B.
+- Record: the line it ends with, the drive's size, B, root's, `ws-pool`'s and the image's.
 
 **35. The host's services keep up while a guest takes the whole machine.**
 

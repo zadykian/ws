@@ -3,8 +3,10 @@
 package incus
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/handles"
@@ -23,44 +25,56 @@ var poolKind = object.Kind{
 	Keys:   []string{"description", "config"},
 }
 
-// Pool is the ZFS pool on the device of WS_INCUS_POOL_SOURCE, a partition or a whole disk, as a
-// cloud VM's attached volume. Incus never moves a pool, and ZFS's create wipes the device, so a
-// pool on another device is refused, not remade. A host that holds its pool needs no value. Its
-// volumes count a quota by refquota, so that the snapshots stay out of a guest's disk quota. They
-// reserve it too, so that no guest's snapshots take another's space. A restore of an older snapshot
-// drops the newer ones, as ZFS restores the latest alone.
-func Pool(m effect.Machine, v values.Incus) object.Object {
+// Pool is the ZFS pool on source, which PoolSource gives: ws-pool beside root, or a device that
+// WS_INCUS_POOL_SOURCE names, as a cloud VM's attached volume. Incus never moves a pool, and ZFS's
+// create wipes the device, so a pool on another device is refused, not remade. Its volumes count a
+// quota by refquota, so that the snapshots stay out of a guest's disk quota. They reserve it too,
+// so that no guest's snapshots take another's space. A restore of an older snapshot drops the
+// newer ones, as ZFS restores the latest alone.
+func Pool(m effect.Machine, source string) object.Object {
 	return object.Object{
 		M: m, Kind: poolKind, Name: PoolName, Args: []string{"zfs"},
 		Want: map[string]any{"description": "ws's pool", "config": map[string]any{
 			"volume.zfs.use_refquota": "true", "volume.zfs.reserve_space": "true",
 			"volume.zfs.remove_snapshots": "true",
 		}},
-		First: map[string]any{"config": map[string]any{"source": v.PoolSource}},
+		First: map[string]any{"config": map[string]any{"source": source}},
 		OnCreate: func() error {
-			if v.PoolSource == "" {
-				return errors.New("WS_INCUS_POOL_SOURCE is empty: set it to the pool's partition or disk, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID")
+			info, err := m.Stat(source)
+			if errors.Is(err, fs.ErrNotExist) || err == nil && info.Mode == 0 {
+				return fmt.Errorf("the pool's device %s is missing: set WS_INCUS_POOL_SOURCE to a device, "+
+					"or unset it and run ws ubuntu host incus lvm", source)
 			}
-			return nil
+			return err
 		},
-		Check: func(have map[string]any) error { return sameDevice(have, v.PoolSource) },
+		Check: func(have map[string]any) error { return sameDevice(have, source) },
 	}
+}
+
+// PoolSource is the pool's device: WS_INCUS_POOL_SOURCE's where set, else ws-pool in root's group,
+// whether it exists yet or not. So a fresh host's plan holds the pool's create beside ws-pool's.
+func PoolSource(ctx context.Context, m effect.Machine, v values.Incus) (string, error) {
+	if v.PoolSource != "" {
+		return v.PoolSource, nil
+	}
+	_, root, _, err := rootVolume(ctx, m)
+	if err != nil {
+		return "", err
+	}
+	return "/dev/" + root.Group + "/" + PoolVolume, nil
 }
 
 // sameDevice compares the device that a pool was made on with want. ZFS's create sets the pool's
 // source to its name and keeps the device in volatile.initial_source. So that key is the one to
-// read, and source the fallback for a driver that keeps none. An empty want compares nothing.
+// read, and source the fallback for a driver that keeps none.
 func sameDevice(have map[string]any, want string) error {
-	if want == "" {
-		return nil
-	}
 	config, _ := have["config"].(map[string]any)
 	got, ok := config["volatile.initial_source"].(string)
 	if !ok {
 		got, _ = config["source"].(string)
 	}
 	if got != want {
-		return fmt.Errorf("the pool sits on %q, not %q, and Incus moves no pool: set WS_INCUS_POOL_SOURCE back, or destroy the pool by hand", got, want)
+		return fmt.Errorf("the pool sits on %q, not %q, and Incus moves no pool: set WS_INCUS_POOL_SOURCE to it, or destroy the pool by hand", got, want)
 	}
 	return nil
 }
