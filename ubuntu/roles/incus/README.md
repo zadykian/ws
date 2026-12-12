@@ -52,8 +52,9 @@ WS_INCUS_POOL_SOURCE: /dev/disk/by-id/scsi-0HC_Volume_101
 A cloud VM takes an attached volume by its `/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows
 it: that name holds across a boot, where `/dev/sdb` may not.
 
-`WS_INCUS_BRIDGE_ADDRESS` is the bridge's address and subnet, in the private ranges. Its DHCP hands
-out `WS_INCUS_BRIDGE_DNS`, public resolvers, so that no guest asks the host's.
+`WS_INCUS_BRIDGE_ADDRESS`, `10.100.0.1/24` by default, is the bridge's address and subnet, in the
+private ranges. Its DHCP hands out `WS_INCUS_BRIDGE_DNS`, `9.9.9.9` and `1.1.1.1` by default:
+public resolvers, so that no guest asks the host's.
 
 ### The host's slot
 
@@ -254,9 +255,8 @@ as the proxy adds the token to git's routes.
 
 ### The link to the cache
 
-The port is open to any process of the guest, and the cache serves Ubuntu's archive alone
-([What it serves](../aptcache/README.md#limits)). Where the device is missing, the guest's
-apt goes direct.
+The port is open to any process of the guest, and the cache serves Ubuntu's archive alone ([What it
+serves](../aptcache/README.md#limits)). Where the device is missing, the guest's apt goes direct.
 
 ### The link to the fork service
 

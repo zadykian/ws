@@ -7,7 +7,8 @@ dumps off, keeps the journal out of rsyslog, and announces the host's name on th
 ## Use
 
 1. Set `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MIB` or `WS_BASE_SWAPPINESS` in
-   the machine's [values file](../frame/README.md#the-values-file). A swap size of 0 turns the
+   the machine's [values file](../frame/README.md#the-values-file). They are `en_US.UTF-8`,
+   `Etc/UTC`, the RAM rounded up to a whole GiB, and 10 by default. A swap size of 0 turns the
    swap off.
 2. Run `ws ubuntu host setup`, or `ws ubuntu guest setup` in a guest. A locale that glibc lacks,
    or a zone with no file, fails the plan.

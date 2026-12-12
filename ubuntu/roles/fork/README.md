@@ -33,7 +33,7 @@ Host main-3
 
 ### Bounds
 
-1. Set `WS_FORKS` in the host's `values.yml`, as
+1. Set `WS_FORKS` in the host's `values.yml`, whose default is
    `WS_FORKS: {running: 32, total: 256, depth: 3, idle: 60m, keep: 14d}`. A `running` of 0 turns
    new forks off.
 2. Run `ws ubuntu host setup`, or `ws ubuntu host forks reload` to apply the bounds alone.
@@ -44,7 +44,7 @@ stopped forks below the caller.
 ### Semaphores
 
 1. Name the semaphores and their counts in the host's `values.yml`, as
-   `WS_FORKS_SEMAPHORES: {itest: 2, build: 4}`.
+   `WS_FORKS_SEMAPHORES: {itest: 2, build: 4}`. A host holds none by default.
 2. Run `ws ubuntu host setup`, or `ws ubuntu host forks reload`.
 3. Run a heavy command by `ws ubuntu guest sem run NAME -- CMD`, in a guest or a fork. It waits in
    line for a slot, and holds it while CMD runs.
