@@ -11,8 +11,9 @@ func TestCableCheckPassesWithoutAPort(t *testing.T) {
 	if status, stdout, stderr := runWs(p, "", "ubuntu", "host", "cable", "check"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
-	if want := []string{"read " + guestVars}; !slices.Equal(m.Calls, want) {
-		t.Errorf("calls %q, want %q alone", m.Calls, want)
+	want := []string{"read " + guestVars, "read /etc/ws/guests/main/values.yml", "read /etc/ws/guests/review/values.yml"}
+	if !slices.Equal(m.Calls, want) {
+		t.Errorf("calls %q, want the values' and the default guests' alone: %q", m.Calls, want)
 	}
 }
 

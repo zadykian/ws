@@ -9,20 +9,23 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
 
 ### The guests
 
-1. List the guests in the host's `/etc/ws/values.yml`, and set the host's slot, below:
+1. A host runs the guests `main` and `review` where its `/etc/ws/values.yml` lists none. A list
+   replaces both, and `WS_INCUS_GUESTS: []` runs none. Set a host's slot other than 0:
 
    ```yaml
    ---
-   WS_SLOT: 0
+   WS_SLOT: 1
    WS_INCUS_GUESTS:
-     - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+     - {name: main}
+     - {name: lab, address: 10.100.0.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
    ```
 
    | Field | What it holds |
    | --- | --- |
    | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter. |
-   | `address` | The guest's address in the bridge's subnet. |
-   | `cpu`, `memory`, `disk`, `docker` | The core count, the memory limit, the root disk's quota and the Docker volume's size. |
+   | `address` | The guest's address in the bridge's subnet. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. |
+   | `cpu`, `memory` | The core count and the memory limit, with no cap where left out. |
+   | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
 2. Put a guest's own values, where it has any, in `/etc/ws/guests/NAME/values.yml` on the host,
    root's and 600. The host pushes them to the guest, which never edits them.
@@ -49,17 +52,15 @@ WS_INCUS_POOL_SOURCE: /dev/disk/by-id/scsi-0HC_Volume_101
 A cloud VM takes an attached volume by its `/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows
 it: that name holds across a boot, where `/dev/sdb` may not.
 
-### The bridge
-
 `WS_INCUS_BRIDGE_ADDRESS` is the bridge's address and subnet, in the private ranges. Its DHCP hands
 out `WS_INCUS_BRIDGE_DNS`, public resolvers, so that no guest asks the host's.
 
 ### The host's slot
 
-`WS_SLOT`, 0 to 15, is the host's slot H. The host advertises `10.99.H.0/24` to the tailnet
-([tailscale](../tailscale/README.md#the-routes)), and guest G holds `10.99.H.G`, G the last byte of
-its address on the bridge. A host with guests needs the key. Two hosts of one tailnet take two
-slots, which you keep apart by hand.
+`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. The host advertises `10.99.H.0/24` to
+the tailnet ([tailscale](../tailscale/README.md#the-routes)), and guest G holds `10.99.H.G`, G the
+last byte of its address on the bridge. Two hosts of one tailnet take two slots, so a second host
+of one Mac sets another, which you keep apart by hand.
 
 ### The guests' names
 
@@ -125,9 +126,9 @@ own. No other user of the host takes a range.
 ### The guests' values
 
 The values refuse a name, an address or a last byte that two guests share, and a field that Incus
-could not take. A name that ends in `-N`, or that is `f` and digits, is a fork's. A guest whose own
-file does not parse, or holds a key of the host's, fails its plan, but the host's other units run.
-A missing file gives the guest its defaults.
+could not take. They refuse a written address on another guest's NIC too. A name that ends in `-N`,
+or that is `f` and digits, is a fork's. A guest whose own file does not parse, or holds a key of the
+host's, fails its plan, but the host's other units run. A missing file gives the guest its defaults.
 
 ### The pool
 
@@ -147,10 +148,11 @@ A missing file gives the guest its defaults.
 - A pool made on another device fails the run, as Incus never moves one and a create wipes the
   device. A loop file would not do, as nothing sets it up at boot.
 - The pool reserves each disk's and each Docker volume's quota, so the quotas together must fit in
-  it. A guest's snapshots, daily and kept two weeks, sit outside its quota, in the space that no
-  guest reserves.
-- That space holds the claude volumes too. So a full pool fails the next snapshot and a write to
-  a claude volume, but none to a disk or a Docker volume.
+  it. A share, as `25%`, resolves at the unit to whole MiB of the pool's size by `zpool list`. The
+  values refuse shares over 100% in sum, and the unit sizes that pass the pool. A guest's
+  snapshots, daily and kept two weeks, sit outside its quota, in the space that no guest reserves.
+- That space, 40% by the defaults, holds the claude volumes and the forks too. A full pool fails a
+  snapshot, and a fork's or a claude volume's write, but none to a disk.
 
 ### The Docker volume
 

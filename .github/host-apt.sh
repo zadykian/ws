@@ -1,7 +1,7 @@
 #!/bin/bash
 # The host job's apt packages, between the cache's entry in $RUNNER_TEMP/apt and the runner. The
 # entry holds two parts: archives, the host's own packages, and store, its apt cache's, which holds
-# ci's. Usage: bash .github/host-apt.sh give | keep.
+# main's. Usage: bash .github/host-apt.sh give | keep.
 #
 # - give hands a restored entry's parts to apt and to acng.
 # - keep copies both back for the save, and writes the entry's key to GITHUB_OUTPUT. The key hashes

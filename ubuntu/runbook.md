@@ -56,8 +56,10 @@ installer ran without the answers.
 ### The guests of a host
 
 1. In the host's `/etc/ws/values.yml`, keep the `WS_SLOT` of the server's file on the Mac, which
-   no other host of the tailnet takes, and list the guests in `WS_INCUS_GUESTS`. Write a guest's
-   own values to `/etc/ws/guests/NAME/values.yml`, root's and mode 600.
+   no other host of the tailnet takes, or 0 where it sets none. A host runs `main` and `review`
+   where `WS_INCUS_GUESTS` lists none, and a list replaces both. A guest that writes no address
+   takes the lowest free from `.10` at its create, and keeps it. Write a guest's own values to
+   `/etc/ws/guests/NAME/values.yml`, root's and mode 600.
 2. Run `ws ubuntu host setup`, which launches and sets up each new guest. Check that the host's
    `/etc/hosts` still names it `NAME.HOSTNAME` after the first reboot
    ([tailnet](roles/incus/README.md#the-guests-names)).
@@ -149,9 +151,10 @@ steps once:
 3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
    repository, a shared value, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets).
    Then delete the downloaded file.
-4. Add the guest `review` as [The guests of a host](#the-guests-of-a-host) does, with
-   `WS_REVIEW: {}` in `/etc/ws/guests/review/values.yml`, or its knobs: `parallel`, `rounds` and
-   `exchanges`, 5, 5 and 2 by default. One guest of a host at most takes the key.
+4. The guest `review`, a default of [The guests of a host](#the-guests-of-a-host), takes
+   `WS_REVIEW` with no file. Its knobs, `parallel`, `rounds` and `exchanges`, 5, 5 and 2 by
+   default, go in `/etc/ws/guests/review/values.yml`, and `WS_REVIEW: null` there turns it off.
+   One guest of a host at most takes the key.
 5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token as
    `WS_REVIEW_CLAUDE_TOKEN`, a shared value, by the same steps. The fork service gives
    it to each round, and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).

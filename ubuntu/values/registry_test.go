@@ -16,18 +16,18 @@ func TestRegistryDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}; !slices.Equal(h.Registry.Mirrors, want) || h.Registry.Mirror != "100GiB" {
-		t.Errorf("Registry = %+v, want %q and 100GiB", h.Registry, want)
-	}
-	if got := h.Registry.MirrorBytes(); got != 100<<30 {
-		t.Errorf("MirrorBytes = %d, want %d", got, int64(100<<30))
+	if want := []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}; !slices.Equal(h.Registry.Mirrors, want) {
+		t.Errorf("Registry = %+v, want %q", h.Registry, want)
 	}
 }
 
-func TestRegistryCacheDefault(t *testing.T) {
+func TestRegistryDefaultsToShares(t *testing.T) {
 	h, err := ParseHost(nil)
-	if err != nil || h.Registry.Cache != "100GiB" || h.Registry.CacheBytes() != 100<<30 {
-		t.Errorf("Registry = %+v, %v; want a cache of 100GiB", h.Registry, err)
+	if err != nil || h.Registry.Mirror != "5%" || h.Registry.Cache != "5%" || !h.HasShare() {
+		t.Fatalf("Registry = %+v, %v; want 5%% of the pool each", h.Registry, err)
+	}
+	if sized := h.Sized(100 << 30).Registry; sized.MirrorBytes() != 5<<30 || sized.CacheBytes() != 5<<30 {
+		t.Errorf("sized on 100 GiB: %+v, want 5 GiB each", sized)
 	}
 	if h, err = ParseHost([]byte("WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}\n")); err != nil || h.Registry.CacheBytes() != 1<<30 || h.Registry.MirrorBytes() != 4<<30 {
 		t.Errorf("Registry = %+v, %v; want a cache of 1GiB and mirrors of 4GiB", h.Registry, err)
@@ -47,7 +47,7 @@ func TestRegistryKeepsDefaultsOfAPartialMapping(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(h.Registry.Mirrors, []string{"quay.io"}) || h.Registry.Mirror != "100GiB" {
+	if !slices.Equal(h.Registry.Mirrors, []string{"quay.io"}) || h.Registry.Mirror != "5%" {
 		t.Errorf("Registry = %+v", h.Registry)
 	}
 	if h, err = ParseHost([]byte("WS_REGISTRY: {mirrors: []}\n")); err != nil || len(h.Registry.Mirrors) != 0 {

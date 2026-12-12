@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's cases of the journal, as root on the host and in the guest ci
+# The host job's cases of the journal, as root on the host and in the guest main
 # (.github/workflows/README.md#the-host-job). Usage: journal-checks.sh UNIT...
 set -euo pipefail
 

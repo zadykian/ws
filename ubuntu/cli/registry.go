@@ -21,10 +21,14 @@ func newRegistryCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 func registryDatasets(p enginecli.Env) *cobra.Command {
 	return procedure("datasets", "make the datasets that hold the mirrors and the build cache, or set their sizes",
 		"The mirrors' and the cache's datasets hold a quota and a reservation of WS_REGISTRY's mirror and "+
-			"cache, so that no guest's data takes their space. A run sets a changed size.",
-		func(context.Context, effect.Out) ([]resource.Resource, error) {
+			"cache, so that no guest's data takes their space. A share takes its part of the pool's size, as zpool lists it. "+
+			"A run sets a changed size.",
+		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
+				return nil, err
+			}
+			if v, err = sizedHost(ctx, p.Machine, v); err != nil {
 				return nil, err
 			}
 			return registry.Datasets(p.Machine, v.Registry.MirrorBytes(), v.Registry.CacheBytes()), nil

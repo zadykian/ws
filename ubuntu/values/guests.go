@@ -17,6 +17,12 @@ import (
 // GuestsDir holds a guest's own values on the host, in a folder of its name.
 const GuestsDir = "/etc/ws/guests"
 
+// MainName is the author's guest, and ReviewName the reviewer's, which a host runs by default.
+const (
+	MainName   = "main"
+	ReviewName = "review"
+)
+
 var (
 	// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
 	// fork's port or of a fork's name, PARENT-N, which handles matches.
@@ -29,15 +35,17 @@ type Guest struct {
 	// Name is the guest's name and its hostname. It reaches Incus's commands, a path, and the
 	// secrets' profile, so it holds lowercase letters, digits and dashes, and starts with a letter.
 	Name string `yaml:"name"`
-	// Address is the guest's address on the bridge: its lease and the source it may send from.
+	// Address is the guest's address on the bridge: its lease and the source it may send from. Left
+	// out, the guest keeps the address that its NIC holds, or a new one takes one by Place.
 	Address string `yaml:"address"`
-	// CPU is the number of cores the guest may use.
+	// CPU is the number of cores the guest may use, and 0, its default, every core.
 	CPU int `yaml:"cpu"`
-	// Memory is the guest's memory limit, as 8GiB, and Disk its root disk's quota, as 200GiB.
-	// Docker is the size of the volume that holds the guest's Docker data, as 100GiB.
+	// Memory is the guest's memory limit, as 8GiB, and empty, its default, none. Disk is its root
+	// disk's quota, and Docker the size of the volume that holds its Docker data: bytes, as 200GiB,
+	// or a share of the pool, as 25%. They default to shares, as withDefaults gives them.
 	Memory string `yaml:"memory"`
-	Disk   string `yaml:"disk"`
-	Docker string `yaml:"docker"`
+	Disk   Size   `yaml:"disk"`
+	Docker Size   `yaml:"docker"`
 
 	// own is the guest's own values, and loadErr the reason they did not read, as LoadHost works
 	// them out. Both are unset on a guest that no load has read.
@@ -45,8 +53,32 @@ type Guest struct {
 	loadErr error
 	// hostSlot is the host's slot, which holds the guest's routed address, as LoadHost sets it.
 	hostSlot slot.Slot
-	// pushed are the keys that the host adds to the guest's copy of its own file.
-	pushed string
+	// pushed are the keys that the host adds to the guest's copy of its own file, and pushesReview
+	// whether they take reviewKey.
+	pushed       string
+	pushesReview bool
+	// picked is set where Place gave the guest a new address, which Incus holds for no NIC yet.
+	picked bool
+}
+
+// Picked reports whether Place picked the guest's address, as one that no NIC holds yet.
+func (g Guest) Picked() bool { return g.picked }
+
+// withDefaults returns the guest with a size it leaves out as a share of the pool: main's disk 25%
+// and Docker 10%, and any other's 10% and 5%. The rest of the pool holds the registry's datasets,
+// the snapshots, the claude volumes and the forks.
+func (g Guest) withDefaults() Guest {
+	disk, docker := Size("10%"), Size("5%")
+	if g.Name == MainName {
+		disk, docker = "25%", "10%"
+	}
+	if g.Disk == "" {
+		g.Disk = disk
+	}
+	if g.Docker == "" {
+		g.Docker = docker
+	}
+	return g
 }
 
 // Source is an address that a guest may send from, with the name of the port that carries it.
@@ -66,8 +98,8 @@ func (g Guest) WithHostSlot(s slot.Slot) Guest {
 }
 
 // RoutedAddress is the guest's address in the host's slot, 10.99.H.G with G the last byte of its
-// bridge address. The load has refused an address that is no IPv4 one, so a loaded guest always
-// has it.
+// bridge address. The load refuses an address that is no IPv4 one, and Place fills a left-out one,
+// so a placed guest always has it.
 func (g Guest) RoutedAddress() string {
 	return g.hostSlot.At(netip.MustParseAddr(g.Address).As4()[3]).String()
 }
@@ -75,11 +107,12 @@ func (g Guest) RoutedAddress() string {
 // Load returns the guest loaded: its own values read on m. A file that fails to read leaves the
 // reason, not an error, so that a host runs with one bad guest file where a role does not need it.
 func (g Guest) Load(m effect.Machine) Guest {
-	_, own, err := g.Read(m)
+	data, own, err := g.Read(m)
 	if err != nil {
 		g.own, g.loadErr = nil, err
 		return g
 	}
+	g.pushesReview = takesReviewKey(own, data)
 	return g.WithOwn(own)
 }
 
@@ -107,17 +140,18 @@ func (g Guest) File() string { return path.Join(GuestsDir, g.Name, "values.yml")
 // Port is the name of the guest's NIC on the host, which the table of sources names.
 func (g Guest) Port() string { return handles.PortPrefix + g.Name }
 
-// Read returns the guest's own values, as its file holds them on the host, and the file's bytes.
-// A missing file gives no bytes and the defaults. A file that does not parse fails, naming it.
+// Read returns the guest's own values, as its file holds them on the host over the guest's
+// defaults, and the file's bytes. A missing file gives no bytes and the defaults. A file that does
+// not parse fails, naming it.
 func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 	data, err := m.ReadFile(g.File())
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, Default(), nil
+		return nil, g.ownDefault(), nil
 	}
 	if err != nil {
 		return nil, Values{}, err
 	}
-	v, err := Parse(data)
+	v, err := parseOver(g.ownDefault(), data)
 	if err != nil {
 		return nil, Values{}, fmt.Errorf("%s: %w", g.File(), err)
 	}
@@ -125,25 +159,30 @@ func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 }
 
 // guestsCheck refuses a list that no guest could run by: a guest's bad field, or a name, an address
-// or an address's last byte twice. bridge is the bridge's address with its prefix length.
+// or an address's last byte twice. bridge is the bridge's address with its prefix length. A
+// left-out address passes, for Place to fill.
 func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 	names, addrs, lasts := map[string]bool{}, map[netip.Addr]bool{}, map[byte]string{}
 	for i, g := range guests {
 		if err := g.check(bridge); err != nil {
 			return fmt.Errorf("WS_INCUS_GUESTS, guest %d: %w", i+1, err)
 		}
-		ip := netip.MustParseAddr(g.Address)
-		switch {
-		case names[g.Name]:
+		if names[g.Name] {
 			return fmt.Errorf("WS_INCUS_GUESTS holds the name %s twice", g.Name)
-		case addrs[ip]:
+		}
+		names[g.Name] = true
+		if g.Address == "" {
+			continue
+		}
+		ip := netip.MustParseAddr(g.Address)
+		if addrs[ip] {
 			return fmt.Errorf("WS_INCUS_GUESTS holds the address %s twice", g.Address)
 		}
 		last := ip.As4()[3]
 		if other, taken := lasts[last]; taken {
 			return fmt.Errorf("WS_INCUS_GUESTS: %s and %s both end in .%d, so they share one address in the host's slot", other, g.Name, last)
 		}
-		names[g.Name], addrs[ip], lasts[last] = true, true, g.Name
+		addrs[ip], lasts[last] = true, g.Name
 	}
 	return nil
 }
@@ -160,15 +199,21 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if handles.IsForkName(g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q ends in a dash and digits, the form of a fork's name, PARENT-N.", g.Name))
 	}
-	if p := g.addressProblem(bridge); p != "" {
+	if p := g.addressProblem(bridge); g.Address != "" && p != "" {
 		problems = append(problems, p)
 	}
-	if g.CPU < 1 {
-		problems = append(problems, fmt.Sprintf("cpu is %d, not a number of cores from 1.", g.CPU))
+	if g.CPU < 0 {
+		problems = append(problems, fmt.Sprintf("cpu is %d, not a number of cores from 1, or 0 for every core.", g.CPU))
 	}
-	for _, f := range []struct{ field, size string }{{"memory", g.Memory}, {"disk", g.Disk}, {"docker", g.Docker}} {
-		if !validSize(f.size) {
-			problems = append(problems, fmt.Sprintf("%s is %q, not a whole number of MiB, GiB or TiB, as 8GiB.", f.field, f.size))
+	if g.Memory != "" && !validSize(g.Memory) {
+		problems = append(problems, fmt.Sprintf("memory is %q, not a whole number of MiB, GiB or TiB, as 8GiB.", g.Memory))
+	}
+	for _, f := range []struct {
+		field string
+		size  Size
+	}{{"disk", g.Disk}, {"docker", g.Docker}} {
+		if !f.size.valid() {
+			problems = append(problems, fmt.Sprintf("%s is %q, not a whole number of MiB, GiB or TiB, as 8GiB, or a share of the pool, as 25%%.", f.field, f.size))
 		}
 	}
 	if len(problems) == 0 {

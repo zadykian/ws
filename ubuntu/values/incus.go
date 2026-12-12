@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/internal/cablenet"
@@ -16,8 +15,8 @@ import (
 // Incus is roles/incus's keys, which a host reads alone.
 type Incus struct {
 	// Slot is the host's slot: the host advertises its /24 to the tailnet, and each guest holds an
-	// address in it. A host with guests needs it.
-	Slot *int `yaml:"WS_SLOT,omitempty"`
+	// address in it. It defaults to 0, as on the Mac: a second host of one Mac sets another.
+	Slot int `yaml:"WS_SLOT"`
 	// PoolSource is the device that the ZFS pool takes whole: a partition, as
 	// /dev/disk/by-partuuid/ID, or a whole disk, as /dev/disk/by-id/ID. Empty, the pool takes
 	// ws-pool, the LVM volume that incus lvm makes in root's group.
@@ -26,7 +25,8 @@ type Incus struct {
 	BridgeAddress string `yaml:"WS_INCUS_BRIDGE_ADDRESS"`
 	// BridgeDNS are the resolvers that the bridge's DHCP hands to the guests.
 	BridgeDNS []string `yaml:"WS_INCUS_BRIDGE_DNS"`
-	// Guests are the guests that the host runs, each with its address and limits.
+	// Guests are the guests that the host runs, each with its address and limits: main and review
+	// where the file sets none. A list replaces both, and an empty one runs none.
 	Guests []Guest `yaml:"WS_INCUS_GUESTS"`
 }
 
@@ -70,20 +70,10 @@ func (i Incus) Sources() []Source {
 	return sources
 }
 
-// HostSlot is the host's slot, and false where WS_SLOT is unset or out of range.
-func (i Incus) HostSlot() (slot.Slot, bool) {
-	if i.Slot == nil {
-		return 0, false
-	}
-	return slot.Of(*i.Slot)
-}
-
-// SlotText is the host's slot as a spec's `set` reads it, and empty with no slot.
-func (i Incus) SlotText() string {
-	if i.Slot == nil {
-		return ""
-	}
-	return strconv.Itoa(*i.Slot)
+// HostSlot is the host's slot. The parse refuses a WS_SLOT out of range, so a parsed host's holds.
+func (i Incus) HostSlot() slot.Slot {
+	s, _ := slot.Of(i.Slot)
+	return s
 }
 
 // OwnPoolText is "yes" where WS_INCUS_POOL_SOURCE is unset, so that the pool takes ws-pool beside
@@ -100,14 +90,15 @@ func (i Incus) OwnPoolText() string {
 func (Incus) SlotRange() string { return slot.Range.String() }
 
 func defaultIncus() Incus {
-	return Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
+	return Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"},
+		Guests: []Guest{Guest{Name: MainName}.withDefaults(), Guest{Name: ReviewName}.withDefaults()}}
 }
 
 // check refuses the values that the role's objects could not hold. An unset device passes: the
 // pool takes ws-pool beside root.
 func (i Incus) check() error {
-	if i.Slot != nil && (*i.Slot < 0 || *i.Slot > slot.Last) {
-		return fmt.Errorf("WS_SLOT is %d: it takes a slot from 0 to %d", *i.Slot, slot.Last)
+	if _, ok := slot.Of(i.Slot); !ok {
+		return fmt.Errorf("WS_SLOT is %d: it takes a slot from 0 to %d", i.Slot, slot.Last)
 	}
 	if i.PoolSource != "" && (!strings.HasPrefix(i.PoolSource, "/dev/") ||
 		strings.ContainsFunc(i.PoolSource, func(r rune) bool { return r <= ' ' || r == 0x7f })) {
@@ -150,11 +141,5 @@ func (i Incus) check() error {
 			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds the provider's address %s, which the guests' egress ACL drops: name another resolver", s)
 		}
 	}
-	if err := guestsCheck(i.Guests, parsed); err != nil {
-		return err
-	}
-	if i.Slot == nil && len(i.Guests) > 0 {
-		return errors.New("WS_SLOT is unset, and a host with guests needs it: set it, as 2")
-	}
-	return nil
+	return guestsCheck(i.Guests, parsed)
 }

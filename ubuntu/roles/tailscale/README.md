@@ -31,7 +31,7 @@ controls. ws never sends it.
 
 ### The routes
 
-A host with `WS_SLOT` advertises its slot's `10.99.H.0/24`, and a device of the tailnet reaches a
+A host advertises its slot's `10.99.H.0/24`, H its `WS_SLOT`, and a device of the tailnet reaches a
 guest at its address in it ([the guests' addresses](../incus/README.md#the-hosts-slot)). The node
 masquerades nothing, so a guest sees the device's own address
 ([what reaches it](../incus/README.md#what-reaches-it)).

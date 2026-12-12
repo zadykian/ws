@@ -13,7 +13,7 @@ to `main` runs the rest.
 1. Open a stack as drafts, and mark each ready once linked: `host` and `client` start on
    `ready_for_review`, as a draft's first event names no stack.
 1. Read a failure in its step's log. A step of `host` that fails prints the system daemon's log, on
-   the host and in `ci`, and `ci`'s first boot.
+   the host and in `main`, and `main`'s first boot.
 1. Rerun a job that a mirror's 503 failed.
 1. Add a case where its job runs it: see [The host job](#the-host-job) and [The Mac](#the-mac).
 1. Enable the hooks in each clone, as [The hooks](#the-hooks) says.
@@ -27,10 +27,12 @@ header lists the words that count.
 ## The host job
 
 `host` sets up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu Server's image,
-with one guest, `ci`. It runs `ws ubuntu host setup` by the tree's build twice, and `ci`'s setup
-again by force, and setup's `--plan` must exit 0 after each. Its cases then check both sides:
-[host-checks.sh](../host-checks.sh) on the host, [guest-checks.sh](../guest-checks.sh) in `ci`, and
-the scripts that each sources. A failed case fails the pull request, and `release.yml`'s call too.
+with the default guests, `main` and `review`, at their default sizes on a pool of 96 GiB. It runs
+`ws ubuntu host setup` by the tree's build twice, and `main`'s setup again by force, and setup's
+`--plan` must exit 0 after each. Its cases then check both sides:
+[host-checks.sh](../host-checks.sh) on the host, [guest-checks.sh](../guest-checks.sh) in `main`,
+and the scripts that each sources. A failed case fails the pull request, and `release.yml`'s call
+too.
 
 - A case is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A case waits on a
   service outside the runner only as a `try`, which warns alone.
@@ -42,7 +44,7 @@ the scripts that each sources. A failed case fails the pull request, and `releas
 
 ### The try cases
 
-- `ci` must not open Azure's metadata service, `169.254.169.254:80`, or its platform address,
+- `main` must not open Azure's metadata service, `169.254.169.254:80`, or its platform address,
   `168.63.129.16:80`. Where the host cannot open one either, the probe proves nothing, and its case
   warns ([egress-checks.sh](../egress-checks.sh)).
 
@@ -61,17 +63,17 @@ no later case reads them.
 
 ### The Docker volume case
 
-[docker-volume-checks.sh](../docker-volume-checks.sh) checks `ci`'s Docker volume, once
-host-checks.sh finds `ci` running. It proves two facts that no source settles: containerd's
+[docker-volume-checks.sh](../docker-volume-checks.sh) checks `main`'s Docker volume, once
+host-checks.sh finds `main` running. It proves two facts that no source settles: containerd's
 overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `security.shifted`.
 
 ### The apt cache
 
-`host` takes apt's packages from GitHub's cache, the host's and `ci`'s, as a source that is down
+`host` takes apt's packages from GitHub's cache, the host's and `main`'s, as a source that is down
 fails the first setup. A push to `main` saves them, and a pull request saves none.
 
 - A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
-- A cached package is trusted by its name and size alone. A damaged one fails `ci`'s apt with a
+- A cached package is trusted by its name and size alone. A damaged one fails `main`'s apt with a
   hash mismatch on each run: delete the `host-apt-` entry in the repository's caches.
 - apt's lists stay out of the entry, as apt trusts a list it finds on disk, even a stale one. So a
   503 on a source's index still fails the job.
@@ -159,7 +161,7 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 
 ## Limits
 
-- `host` has no GPU, TPM, VPN, Mac or LAN, and never reboots. Its guest `ci` is made with every
+- `host` has no GPU, TPM, VPN, Mac or LAN, and never reboots. Its guests are made with every
   device, so no case shows a device added to a running guest.
   [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner

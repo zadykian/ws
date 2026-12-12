@@ -18,11 +18,11 @@ import (
 type Registry struct {
 	// Mirrors are the registries to mirror, each a DNS name, as ghcr.io. An empty list runs none.
 	Mirrors []string `yaml:"mirrors"`
-	// Mirror is the size of the mirrors' dataset in the pool, which it reserves: a whole number of
-	// MiB, GiB or TiB, as 100GiB.
-	Mirror string `yaml:"mirror"`
+	// Mirror is the size of the mirrors' dataset in the pool, which it reserves. It takes a whole
+	// number of MiB, GiB or TiB, as 100GiB, or a share of the pool, as 5%.
+	Mirror Size `yaml:"mirror"`
 	// Cache is the size of the build cache's dataset, which it reserves too, in the form of Mirror.
-	Cache string `yaml:"cache"`
+	Cache Size `yaml:"cache"`
 }
 
 // MirrorsFile names each mirror, with the address that a guest's Docker takes it at. The host
@@ -70,7 +70,7 @@ const dockerHub = "docker.io"
 
 // defaultRegistry mirrors the registries that images come from most.
 func defaultRegistry() Registry {
-	return Registry{Mirrors: []string{dockerHub, "ghcr.io", "mcr.microsoft.com"}, Mirror: "100GiB", Cache: "100GiB"}
+	return Registry{Mirrors: []string{dockerHub, "ghcr.io", "mcr.microsoft.com"}, Mirror: "5%", Cache: "5%"}
 }
 
 // Remote returns the URL of the upstream's registry.
@@ -81,17 +81,12 @@ func Remote(upstream string) string {
 	return "https://" + upstream
 }
 
-// MirrorBytes returns the mirrors' dataset's size in bytes. A size that check refuses gives 0.
-func (r Registry) MirrorBytes() int64 {
-	n, _ := sizeBytes(r.Mirror)
-	return n
-}
+// MirrorBytes returns the mirrors' dataset's size in bytes, as Host.Sized leaves it. A share that
+// no pool resolved, and a size that check refuses, give 0.
+func (r Registry) MirrorBytes() int64 { return r.Mirror.Bytes(0) }
 
-// CacheBytes returns the build cache's dataset's size in bytes. A size that check refuses gives 0.
-func (r Registry) CacheBytes() int64 {
-	n, _ := sizeBytes(r.Cache)
-	return n
-}
+// CacheBytes returns the build cache's dataset's size in bytes, as MirrorBytes does the mirrors'.
+func (r Registry) CacheBytes() int64 { return r.Cache.Bytes(0) }
 
 // IsMirrorName reports whether name is a registry's name that WS_REGISTRY takes.
 func IsMirrorName(name string) bool { return mirrorName.MatchString(name) }
@@ -109,9 +104,12 @@ func (r Registry) check() error {
 			return fmt.Errorf("WS_REGISTRY mirrors holds %s twice", name)
 		}
 	}
-	for _, s := range [][2]string{{"mirror", r.Mirror}, {"cache", r.Cache}} {
-		if _, ok := sizeBytes(s[1]); !ok {
-			return fmt.Errorf("WS_REGISTRY %s is %q: it takes a whole number of MiB, GiB or TiB that fits 63 bits of bytes, as 100GiB", s[0], s[1])
+	for _, s := range []struct {
+		field string
+		size  Size
+	}{{"mirror", r.Mirror}, {"cache", r.Cache}} {
+		if !s.size.valid() {
+			return fmt.Errorf("WS_REGISTRY %s is %q: it takes a whole number of MiB, GiB or TiB that fits 63 bits of bytes, as 100GiB, or a share of the pool, as 5%%", s.field, s.size)
 		}
 	}
 	return nil
