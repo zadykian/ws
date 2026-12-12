@@ -68,8 +68,19 @@ A second run changes nothing but the run.
 `ws macos servers remove NAME` takes the host's key out of the secrets and deletes its deploy key,
 before it touches the Mac's files. A failure stops it with the server whole: run it again. Where it
 cannot reach the host, the secrets stay, and it prints what to drop by hand. `--skip-secrets` leaves
-the secrets where the network, gh's login or the Nano cannot serve. add lists such a key at its next
-run.
+the secrets where the network, gh's login or the Nano cannot serve. enroll lists such a key at its
+next run.
+
+The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not:
+
+1. It refuses while an earlier new key waits in a pull request.
+2. It opens `fleet.age` by the Nano's touch, makes a new key, and sends it beside the old to each
+   server left, as enroll does. It asks nothing: ssh reaches a host that known_hosts holds alone.
+3. It seals the new key in `fleet.age`, makes it `fnox.toml`'s recipient `fleet`, encrypts the
+   shared values again, and lands the change on the topic `fleet`.
+
+A server that took no key opens no shared value once the change lands. remove prints
+`ws macos servers enroll --server NAME` for each.
 
 ### After remove
 
@@ -80,8 +91,8 @@ sealed. Where the host may be lost to another, make each value that it opened an
    A rebuild of the host gets new ones.
 2. Make each shared value of `fnox.toml` anew at its source, and set it by
    `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)).
-3. Run `ws macos secrets add HOST` for each host left, so that its setup seals the new values. Then
-   revoke the old ones.
+3. Run `ws macos servers enroll --server NAME` for each server left, so that its setup seals the new
+   values, or wait for its hourly fetch. Then revoke the old ones.
 
 ### The tools
 

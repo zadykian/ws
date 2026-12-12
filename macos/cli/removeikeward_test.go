@@ -21,7 +21,7 @@ func keysToRemove(m *effecttest.Machine) {
 }
 
 func TestRemoveUninstallsIkewardBetweenTheSecretsAndTheHost(t *testing.T) {
-	p, mac := removeSecretsFixture(heldBy(labKey))
+	p, mac := removeSecretsFixture(t, heldBy(labKey))
 	keysToRemove(mac.Machine)
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labKey, ReadOnly: true}}
 	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 {

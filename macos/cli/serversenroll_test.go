@@ -48,6 +48,21 @@ func (fleetAge) Encrypt(_ []byte, to []string) ([]byte, error) {
 	return []byte("sealed to " + strings.Join(to, " ") + "\n"), nil
 }
 
+// fleetSeam puts fleetAge in place of the Mac's age for the test, and returns the fleet's identity
+// that it opens sealedText to.
+func fleetSeam(t *testing.T) (*age.X25519Identity, *int) {
+	t.Helper()
+	fleet, err := age.GenerateX25519Identity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	touches := new(int)
+	kept := macAge
+	macAge = func(io.Writer) secrets.Age { return fleetAge{fleet: fleet, touches: touches} }
+	t.Cleanup(func() { macAge = kept })
+	return fleet, touches
+}
+
 // enrollFixture is addFixture with fleet.age in the secrets, which the Nano opens to the returned
 // identity, and lab's first boot and run passing. lab's deploy key is no deploy key of the
 // repository yet, and lab has no guest.
@@ -58,14 +73,7 @@ func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secre
 	}
 	files[secrets.FleetFile] = sealedText
 	p, mac := addFixture(files)
-	fleet, err := age.GenerateX25519Identity()
-	if err != nil {
-		t.Fatal(err)
-	}
-	touches := new(int)
-	kept := macAge
-	macAge = func(io.Writer) secrets.Age { return fleetAge{fleet: fleet, touches: touches} }
-	t.Cleanup(func() { macAge = kept })
+	fleet, touches := fleetSeam(t)
 	for _, line := range []string{bootLine, sealLine, followRun, pullsLine, guestsLine} {
 		mac.Results[line] = effecttest.Result{}
 	}

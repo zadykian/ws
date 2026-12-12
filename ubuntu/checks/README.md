@@ -243,7 +243,7 @@ Again after a reboot, and after an update of the board's firmware.
   against a host whose first boot failed names `/var/log/cloud-init-output.log`.
 - `ws macos servers remove HOST` with the host down prints its `By hand:` line and changes no
   secret. With the host up, it drops the host's secrets key and deploy key on the secrets'
-  repository.
+  repository. Either way, the fleet key changes, and each server left still opens the shared values.
 
 **33. The host's lock holds each platform's fnox.**
 

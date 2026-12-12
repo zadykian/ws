@@ -1,50 +1,78 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"strings"
 
+	"filippo.io/age"
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/macos/roles/secrets"
+	"github.com/zadykian/ws/macos/values"
 )
 
-// dropSecrets takes name's key out of the secrets, by the hostname that ssh gives. Where it reads
-// none, has no fnox key or skips the secrets, byHand is the user's line to drop it by hand.
-func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool) (byHand string, err error) {
+// dropSecrets takes name's key out of the secrets, by the hostname that ssh gives, then gives the
+// fleet a new key that each server of stays is sent. Where it reads no hostname, has no fnox key
+// or skips the secrets, byHand holds the user's lines to finish by hand.
+func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stays values.Fleet) (byHand []string, err error) {
 	ctx, m := c.Context(), p.Machine
 	home := p.Getenv("HOME")
 	if home == "" {
-		return "", errors.New("HOME is not set")
+		return nil, errors.New("HOME is not set")
 	}
 	what := "the secrets key and deploy key of " + name + "'s hostname"
 	if skip {
-		return fmt.Sprintf("By hand: remove skipped the secrets: drop %s from the secrets' recipients and deploy keys",
-			what), nil
+		return []string{fmt.Sprintf("By hand: remove skipped the secrets: drop %s from the secrets' recipients and "+
+			"deploy keys", what)}, nil
 	}
 	keyFile, err := secrets.KeyFile(p.Getenv)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if _, err := m.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Sprintf("By hand: this Mac has no fnox key, %s: from a Mac that has one, drop %s from the "+
-			"secrets' recipients and deploy keys", keyFile, what), nil
+		return []string{fmt.Sprintf("By hand: this Mac has no fnox key, %s: from a Mac that has one, drop %s from "+
+			"the secrets' recipients and deploy keys", keyFile, what)}, nil
 	} else if err != nil {
-		return "", fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
+		return nil, fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
 	}
 	keys := secrets.HostKeys{M: m, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile}
-	hostname := hostnameOfHost(c, p, name)
-	if hostname == "" {
-		return fmt.Sprintf("By hand: ssh gave no hostname of %s: where add ran for it, drop the secrets key "+
-			"and deploy key of its hostname from the secrets' recipients and deploy keys", name), nil
+	if hostname := hostnameOfHost(c, p, name); hostname == "" {
+		byHand = append(byHand, fmt.Sprintf("By hand: ssh gave no hostname of %s: where add ran for it, drop the "+
+			"secrets key and deploy key of its hostname from the secrets' recipients and deploy keys", name))
+	} else if err := keys.DropHost(ctx, name, hostname); err != nil {
+		return nil, fmt.Errorf("%w: mend it, or run remove --skip-secrets and drop %s's key by hand", err, name)
 	}
-	if err := keys.DropHost(ctx, name, hostname); err != nil {
-		return "", fmt.Errorf("%w: mend it, or run remove --skip-secrets and drop %s's key by hand", err, name)
+	// The host keeps the fleet key, which opens the shared values: the rest of the fleet takes a new
+	// one before it lands.
+	unreached, err := keys.Rotate(ctx, macAge(c.ErrOrStderr()), name, sendFleet(m, stays), stays.Names())
+	if err != nil {
+		return nil, fmt.Errorf("%w: mend it, or run remove --skip-secrets and give the fleet a new key by hand", err)
 	}
-	return "", nil
+	for _, s := range unreached {
+		byHand = append(byHand, fmt.Sprintf("By hand: %s took no new fleet key, and opens no shared value once it "+
+			"lands: run ws macos servers enroll --server %s", s, s))
+	}
+	return byHand, nil
+}
+
+// sendFleet sends a server of fleet the fleet's identities as enroll does, but asks nothing: ssh
+// reaches a host that known_hosts holds alone.
+func sendFleet(m effect.Machine, fleet values.Fleet) secrets.Send {
+	return func(ctx context.Context, server string, ids []*age.X25519Identity) error {
+		s, _ := fleet.Server(server)
+		r, err := reachOf(s, "", 0)
+		if err != nil {
+			return err
+		}
+		r.target = append([]string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o",
+			"ConnectTimeout=10"}, r.target...)
+		return sealFleet(ctx, m, r, ids...)
+	}
 }
 
 // hostnameOfHost is the hostname that the host name gives by ssh: empty where ssh cannot reach it

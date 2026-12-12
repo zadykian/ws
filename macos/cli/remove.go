@@ -23,9 +23,9 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
-		Long: "It takes NAME's key out of the secrets, which asks the Nano, and ikeward's profile where " +
-			"NAME's file names its keys. Then it deletes the Mac's files of NAME, and changes nothing on the " +
-			"server itself. The argument is the consent: it asks nothing, and refuses the Mac's last server.",
+		Long: "It takes NAME's key out of the secrets and gives the fleet a new key, sent to each server left, " +
+			"which asks the Nano. Then it takes ikeward's profile where NAME's file names its keys, and deletes the " +
+			"Mac's files of NAME. The argument is the consent: it asks nothing, and refuses the Mac's last server.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that remove still removes its clone.
@@ -84,7 +84,7 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	}
 	// The secrets go first, as they read the host's key, then ikeward's profile, then the host: a
 	// failure of any leaves the server whole, and remove runs again.
-	byHand, err := dropSecrets(c, p, name, skip)
+	byHand, err := dropSecrets(c, p, name, skip, stays)
 	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}
@@ -117,8 +117,8 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	}
 	// The bootstrap takes the rest off: ssh's unit takes the host.
 	err = bootstrapMac(c, p, "run it again to take "+name+"'s host off")
-	if byHand != "" {
-		_, _ = fmt.Fprintln(c.OutOrStdout(), byHand)
+	for _, line := range byHand {
+		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
 	}
 	if unsure {
 		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: remove could not read whether %s's file held ikeward's keys: where "+
