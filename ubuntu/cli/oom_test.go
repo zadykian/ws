@@ -97,6 +97,28 @@ func TestEveryHostDaemonTakesAnOOMScore(t *testing.T) {
 	}
 }
 
+// A package's unit holds no score, so a drop-in gives one to each daemon that ws runs from a
+// package. A proxy of ws's that outlived its daemon would serve nothing, and the VPNs carry the
+// host's own links.
+func TestEachPackagedDaemonTakesAnOOMScore(t *testing.T) {
+	files := hostFiles(t)
+	for _, unit := range []string{"otelcol-contrib.service", "apt-cacher-ng.service", "tailscaled.service",
+		"strongswan.service"} {
+		scored := false
+		for at, texts := range files {
+			if path.Dir(at) != "/etc/systemd/system/"+unit+".d" {
+				continue
+			}
+			for _, text := range texts {
+				scored = scored || slices.Contains(strings.Split(text, "\n"), hostScore)
+			}
+		}
+		if !scored {
+			t.Errorf("no drop-in of %s holds %s", unit, hostScore)
+		}
+	}
+}
+
 // A container starts at the score 0 whatever dockerd's, so each of SigNoz's services that runs on
 // takes the daemons' score from the casting. A one-shot takes none, as it ends.
 func TestEverySignozServiceTakesAnOOMScore(t *testing.T) {
@@ -147,18 +169,23 @@ func TestIncusTakesNoOOMScore(t *testing.T) {
 	}
 }
 
-// tailscaled takes the score by a drop-in, as its package's unit holds none, and the running
-// daemon's one restart puts it in force.
-func TestTailscaledTakesAnOOMScore(t *testing.T) {
-	const dropIn = "/etc/systemd/system/tailscaled.service.d/ws.conf"
-	m := effecttest.NewMachine()
-	u := &effecttest.Units{States: map[string]effect.UnitState{"tailscaled.service": {Active: true, Enabled: true}}}
-	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: sideValues(t)["host"], Side: "host", Self: selfPath})
-	applyUnit(t, units, "file/tailscaled-oom")
-	if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {
-		t.Errorf("%s =\n%s\nwant it to end in [Service] and %s", dropIn, got, hostScore)
-	}
-	if !slices.Contains(u.Calls, "restart tailscaled.service") {
-		t.Errorf("calls %q, want tailscaled restarted", u.Calls)
+// The package starts tailscaled and acng before ws's units, so the drop-in's first write restarts
+// each, which alone puts the score in force.
+func TestEachRunningDaemonRestartsAtItsDropIn(t *testing.T) {
+	for unit, service := range map[string]string{
+		"file/tailscaled-oom": "tailscaled.service",
+		"file/aptcache-oom":   "apt-cacher-ng.service",
+	} {
+		dropIn := "/etc/systemd/system/" + service + ".d/ws.conf"
+		m := effecttest.NewMachine()
+		u := &effecttest.Units{States: map[string]effect.UnitState{service: {Active: true, Enabled: true}}}
+		units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: sideValues(t)["host"], Side: "host", Self: selfPath})
+		applyUnit(t, units, unit)
+		if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {
+			t.Errorf("%s =\n%s\nwant it to end in [Service] and %s", dropIn, got, hostScore)
+		}
+		if !slices.Contains(u.Calls, "restart "+service) {
+			t.Errorf("%s: calls %q, want %s restarted", unit, u.Calls, service)
+		}
 	}
 }

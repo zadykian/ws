@@ -26,10 +26,18 @@ path = "/etc/systemd/system/strongswan.service.d/ws-tokens.conf"
 source = "tokens.conf"
 when = { side = "host", set = "{{ $profile }}" }
 
+# charon under the guests' OOM score, as the package's unit holds none. Before the install too, so
+# the daemon's first start takes it and no run restarts the VPN for it.
+[file.ikeward-oom]
+after = "file/ikeward-journal"
+path = "/etc/systemd/system/strongswan.service.d/ws-oom.conf"
+source = "oom.conf"
+when = { side = "host", set = "{{ $profile }}" }
+
 # The profile reaches install by the run's env, which keeps the secret inputs for ws's own commands
 # alone.
 [state.ikeward-install]
-after = "file/ikeward-journal"
+after = "file/ikeward-oom"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "install"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "install", "--check"] }
 when = { side = "host", set = "{{ $profile }}" }
 

@@ -44,6 +44,9 @@ empty input stops the second pipeline.
 
 - The collector refuses new data once it holds 384 MiB, as when SigNoz is down, so that it never
   grows until the kernel kills another process.
+- The collector holds an OOM score of -500, as a guest's processes hold 0
+  ([incus](../incus/README.md#the-host-before-the-guests)). A guest's own collector takes none,
+  as a container may not lower its score.
 - It reads the journal from its end at each start, so what the journal gets while the collector
   stops stays in the journal alone.
 - A config that `otelcol-contrib validate` refuses leaves the live one in place, and the restart

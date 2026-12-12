@@ -129,7 +129,8 @@ func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/sshagent-keys", "state/aptcache-auth", "file/aptcache-socket", "state/aptcache-guests")
 	before(t, "state/aptcache-auth", "file/aptcache-socket")
 	before(t, "file/aptcache-socket", "file/aptcache-service")
-	before(t, "file/aptcache-service", "state/aptcache-guests")
+	before(t, "file/aptcache-service", "file/aptcache-oom")
+	before(t, "file/aptcache-oom", "state/aptcache-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }
 

@@ -24,7 +24,7 @@ func TestTheHostsSlicesOutweighTheGuests(t *testing.T) {
 	applyUnit(t, units, "file/incus-docker-slice")
 	for path, lines := range map[string]string{
 		systemSliceDropIn: "[Slice]\nCPUWeight=1000\nMemoryLow=12.5%\n",
-		dockerSliceDropIn: "[Slice]\nCPUWeight=1000\n",
+		dockerSliceDropIn: "[Slice]\nCPUWeight=1000\nMemoryLow=6.25%\n",
 	} {
 		got := string(m.Files[path])
 		if !strings.HasPrefix(got, head) || !strings.HasSuffix(got, lines) {
