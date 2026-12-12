@@ -47,8 +47,8 @@ A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `ins
 1. Run `ws update`, as root on a server and as the user on the Mac. It brings ws to the latest
    release, or to `--version X.Y.Z`'s, and runs that release's setup
    ([Update](.github/workflows/release.md#update)).
-2. To change a value, run `ws ubuntu guest values set KEY VALUE`, or `ws ubuntu host values set` on
-   a host. An empty VALUE gives the key's default back. A machine's values are
+2. To change a value, run `ws ubuntu guest values set KEY VALUE`, or
+   `ws ubuntu host values set KEY VALUE` on a host. An empty VALUE gives the key's default back. A machine's values are
    `/etc/ws/values.yml`, which root alone reads ([The values
    file](ubuntu/roles/frame/README.md#the-values-file)).
 
