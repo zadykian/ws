@@ -25,7 +25,7 @@ var unsetByDefault = map[string]string{
 	"WS_REVIEW":                            "no reviewer, but in the guest named review",
 	"WS_CABLE_INTERFACE":                   "no cable: the port is the host's own",
 	"WS_SECURITY_MAC_KEY_FINGERPRINT":      "the Mac key's, which servers add writes",
-	"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT":   "an eighth of root's drive",
+	"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT":   "an eighth of root's drive, or a quarter of root",
 	"WS_SLOT":                              "slot 0",
 	"WS_INCUS_POOL_SOURCE":                 "ws-pool beside root: a cloud VM names its volume",
 	"WS_FORKS_SEMAPHORES":                  "no semaphore",

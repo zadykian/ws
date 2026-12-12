@@ -36,18 +36,22 @@ const (
 	clickhouseID = 101
 	// rootMarginPercent is the share of the root that stays free after the image takes its blocks.
 	rootMarginPercent = 10
+	// ungrownPercent is the image's share of the root where the incus role grows no root.
+	ungrownPercent = 25
 )
 
 // Volume returns the step of ws ubuntu host signoz volume, the ext4 image of ClickHouse's data.
-// Its size is fixed by v, and its blocks come from the root at once. Where nothing is mounted, the
-// step plans nothing past the image: the mount unit mounts it next.
-func Volume(v values.Signoz, m effect.Machine) []step.Step {
-	return []step.Step{resource.Group{Title: "signoz volume", Parts: []resource.Resource{volume{m: m, v: v}}}}
+// Its size is fixed by v, and its blocks come from the root at once. rootGrown reports whether the
+// incus role grows root to 2B, as it does where WS_INCUS_POOL_SOURCE is unset. Where nothing is
+// mounted, the step plans nothing past the image: the mount unit mounts it next.
+func Volume(v values.Signoz, rootGrown bool, m effect.Machine) []step.Step {
+	return []step.Step{resource.Group{Title: "signoz volume", Parts: []resource.Resource{volume{m: m, v: v, rootGrown: rootGrown}}}}
 }
 
 type volume struct {
-	m effect.Machine
-	v values.Signoz
+	m         effect.Machine
+	v         values.Signoz
+	rootGrown bool
 }
 
 // Plan makes a missing image, grows a smaller one and refuses a larger one. A mounted image
@@ -120,11 +124,15 @@ func (vol volume) planMounted(ctx context.Context, want int64) ([]resource.Chang
 }
 
 // wanted is the smaller of the GiB value and a share, in whole block groups. The share is the
-// percent of the root's size where one is set. With none, the share is B of the drive that holds
-// root, the half of root's volume that the incus role keeps for the image.
+// percent of root's size where one is set, or else a quarter of a root that never grew. Otherwise,
+// it takes B of root's drive: the half of root's volume that the incus role keeps for the image.
 func (vol volume) wanted(ctx context.Context, r rootFS) (int64, error) {
-	share := r.total * int64(vol.v.StorageCapDiskPercent) / 100
-	if vol.v.StorageCapDiskPercent == 0 {
+	percent := vol.v.StorageCapDiskPercent
+	if percent == 0 && !vol.rootGrown {
+		percent = ungrownPercent
+	}
+	share := r.total * int64(percent) / 100
+	if percent == 0 {
 		drive, err := rootdisk.Find(ctx, vol.m)
 		if err != nil {
 			return 0, fmt.Errorf("%w: set WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT, which reads the root's filesystem alone", err)

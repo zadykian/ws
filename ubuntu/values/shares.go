@@ -17,21 +17,27 @@ func (h Host) sizes() []Size {
 	return append(sizes, h.Registry.Mirror, h.Registry.Cache)
 }
 
-// HasShare reports whether a size of the host is a share of the pool, which needs the pool's size.
-func (h Host) HasShare() bool {
-	return slices.ContainsFunc(h.sizes(), func(s Size) bool { _, ok := s.Share(); return ok })
-}
+const (
+	// maxShares is the most that the shares may sum to, in percent. ZFS keeps 1/32 of a pool, over
+	// 3%, as its slop, which no reservation takes, and its metadata takes some more.
+	maxShares = 96
+	// slopShift is ZFS's spa_slop_shift: the slop is the pool's size over 2 to this power.
+	slopShift = 5
+	// poolMargin is what Fit leaves for ZFS's metadata and Incus's images beside the slop.
+	poolMargin = int64(1) << 30
+)
 
-// sharesCheck refuses shares that sum to over the whole pool. The parse knows no pool's size, so a
-// list that mixes shares and bytes waits for Fit.
+// sharesCheck refuses shares that sum to over maxShares. The parse knows no pool's size, so a list
+// that mixes shares and bytes waits for Fit.
 func (h Host) sharesCheck() error {
 	sum := 0
 	for _, s := range h.sizes() {
 		n, _ := s.Share()
 		sum += n
 	}
-	if sum > 100 {
-		return fmt.Errorf("WS_INCUS_GUESTS and WS_REGISTRY give %d%% of the pool in shares: keep the sum to 100%% or under", sum)
+	if sum > maxShares {
+		return fmt.Errorf("WS_INCUS_GUESTS and WS_REGISTRY give %d%% of the pool in shares: keep the sum to %d%% or under, "+
+			"as ZFS keeps the rest", sum, maxShares)
 	}
 	return nil
 }
@@ -48,8 +54,8 @@ func (h Host) Sized(pool int64) Host {
 	return h
 }
 
-// Fit refuses sizes that, resolved from pool, take more than the pool or come to no MiB: the pool
-// reserves each, and ZFS takes a quota of 0 for none.
+// Fit refuses a size that resolves from pool to no MiB, as ZFS takes a quota of 0 for none. It
+// refuses sizes over what ZFS lets the pool reserve too: all but its slop and poolMargin.
 func (h Host) Fit(pool int64) error {
 	var sum int64
 	for _, s := range h.sizes() {
@@ -59,8 +65,9 @@ func (h Host) Fit(pool int64) error {
 		}
 		sum += n
 	}
-	if sum > pool {
-		return fmt.Errorf("WS_INCUS_GUESTS and WS_REGISTRY take %s, over the pool %s's %s: lower a size", gib(sum), handles.Pool, gib(pool))
+	if most := pool - pool>>slopShift - poolMargin; sum > most {
+		return fmt.Errorf("WS_INCUS_GUESTS and WS_REGISTRY take %s, over the %s that the pool %s's %s can reserve "+
+			"once ZFS keeps its slop of 1/32 and 1 GiB: lower a size", gib(sum), gib(max(most, 0)), handles.Pool, gib(pool))
 	}
 	return nil
 }

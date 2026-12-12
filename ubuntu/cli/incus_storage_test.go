@@ -42,9 +42,9 @@ func TestIncusPoolOfARootOnNoLVMFailsNamingTheKey(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["incus storage list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Files["/proc/self/mountinfo"] = []byte("29 1 8:1 / / rw - ext4 /dev/sda1 rw\n")
-	m.Results["lsblk --json --bytes --list --output NAME,PATH,TYPE,SIZE,MAJ:MIN,PKNAME"] = effecttest.Result{Out: []byte(
-		`{"blockdevices":[{"name":"sda","path":"/dev/sda","type":"disk","size":256000000000,"maj:min":"8:0","pkname":null},` +
-			`{"name":"sda1","path":"/dev/sda1","type":"part","size":255000000000,"maj:min":"8:1","pkname":"sda"}]}`)}
+	m.Results["lsblk --json --bytes --output NAME,PATH,TYPE,SIZE,MAJ:MIN"] = effecttest.Result{Out: []byte(
+		`{"blockdevices":[{"name":"sda","path":"/dev/sda","type":"disk","size":256000000000,"maj:min":"8:0","children":[` +
+			`{"name":"sda1","path":"/dev/sda1","type":"part","size":255000000000,"maj:min":"8:1"}]}]}`)}
 	if err := runIncus(m, "pool"); err == nil || !strings.Contains(err.Error(), "WS_INCUS_POOL_SOURCE") {
 		t.Errorf("pool = %v, want the key named", err)
 	}

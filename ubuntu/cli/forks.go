@@ -33,7 +33,7 @@ func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobr
 // So the service refuses the values that a host's setup would refuse, as two reviewers.
 func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
 	return func(ctx context.Context) (daemon.Limits, error) {
-		h, err := placedHost(ctx, p.Machine, hostVars)
+		h, err := placedHost(ctx, p.Machine)
 		if err != nil {
 			return daemon.Limits{}, err
 		}

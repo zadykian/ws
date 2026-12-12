@@ -6,7 +6,7 @@
 {{- if not $host }}{{ fail "/etc/hostname is empty: set the host's name with hostnamectl" }}{{ end }}
 127.0.0.1 localhost
 127.0.1.1 {{ $host }}
-{{- range $guest := .Incus.Guests }}
+{{- range $guest := .Placed.Incus.Guests }}
 {{ $guest.RoutedAddress }} {{ $guest.Name }}.{{ $host }}
 {{- end }}
 

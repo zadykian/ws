@@ -10,45 +10,43 @@ import (
 )
 
 const (
-	lsblk = "lsblk --json --bytes --list --output NAME,PATH,TYPE,SIZE,MAJ:MIN,PKNAME"
+	lsblk = "lsblk --json --bytes --output NAME,PATH,TYPE,SIZE,MAJ:MIN"
 	gib   = int64(1) << 30
 	tb    = int64(1_000_000_000_000)
 )
 
-// row is a line of lsblk's list, as its JSON prints it, with no parent where parent is empty.
-func row(name, typ string, size int64, number, parent string) string {
-	pk := "null"
-	if parent != "" {
-		pk = `"` + parent + `"`
-	}
+// dev is a device of lsblk's tree, as its JSON prints it, with the devices it holds.
+func dev(name, typ string, size int64, number string, children ...string) string {
 	path := "/dev/" + name
 	if typ == "lvm" || typ == "crypt" {
 		path = "/dev/mapper/" + name
 	}
-	return fmt.Sprintf(`{"name":%q,"path":%q,"type":%q,"size":%d,"maj:min":%q,"pkname":%s}`, name, path, typ, size, number, pk)
+	held := ""
+	if len(children) > 0 {
+		held = `,"children":[` + strings.Join(children, ",") + "]"
+	}
+	return fmt.Sprintf(`{"name":%q,"path":%q,"type":%q,"size":%d,"maj:min":%q%s}`, name, path, typ, size, number, held)
 }
 
-// machine is a machine whose root is mounted from the device number dev, of type fs, and whose
-// lsblk lists rows.
-func machine(dev, fs string, rows ...string) *effecttest.Machine {
+// machine is a machine whose root is mounted from the device number number, of type fs, and whose
+// lsblk's tree holds tops.
+func machine(number, fs string, tops ...string) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files["/proc/self/mountinfo"] = []byte("22 1 0:21 / /proc rw - proc proc rw\n" +
-		"29 1 " + dev + " / / rw,relatime shared:1 - " + fs + " /dev/root rw\n")
-	m.Results[lsblk] = effecttest.Result{Out: []byte(`{"blockdevices":[` + strings.Join(rows, ",") + "]}")}
+		"29 1 " + number + " / / rw,relatime shared:1 - " + fs + " /dev/root rw\n")
+	m.Results[lsblk] = effecttest.Result{Out: []byte(`{"blockdevices":[` + strings.Join(tops, ",") + "]}")}
 	return m
 }
 
 // installer is the installer's LVM layout on a 4 TB nvme1n1, beside another drive and a loop.
 func installer() []string {
 	return []string{
-		row("loop0", "loop", 70033408, "7:0", ""),
-		row("nvme0n1", "disk", tb, "259:0", ""),
-		row("nvme0n1p1", "part", tb, "259:1", "nvme0n1"),
-		row("nvme1n1", "disk", 4*tb, "259:2", ""),
-		row("nvme1n1p1", "part", 1*gib, "259:3", "nvme1n1"),
-		row("nvme1n1p2", "part", 2*gib, "259:4", "nvme1n1"),
-		row("nvme1n1p3", "part", 4*tb-3*gib, "259:5", "nvme1n1"),
-		row("ubuntu--vg-ubuntu--lv", "lvm", 100*gib, "252:0", "nvme1n1p3"),
+		dev("loop0", "loop", 70033408, "7:0"),
+		dev("nvme0n1", "disk", tb, "259:0", dev("nvme0n1p1", "part", tb, "259:1")),
+		dev("nvme1n1", "disk", 4*tb, "259:2",
+			dev("nvme1n1p1", "part", 1*gib, "259:3"),
+			dev("nvme1n1p2", "part", 2*gib, "259:4"),
+			dev("nvme1n1p3", "part", 4*tb-3*gib, "259:5", dev("ubuntu--vg-ubuntu--lv", "lvm", 100*gib, "252:0"))),
 	}
 }
 
@@ -62,7 +60,7 @@ func TestRootOnTheInstallersLVMFindsItsDrive(t *testing.T) {
 
 // A VM's mount table names /dev/root, which lsblk lists by no path: the number finds it.
 func TestRootOnAPartitionFindsItsDrive(t *testing.T) {
-	m := machine("8:1", "ext4", row("sda", "disk", 256*gib, "8:0", ""), row("sda1", "part", 255*gib, "8:1", "sda"))
+	m := machine("8:1", "ext4", dev("sda", "disk", 256*gib, "8:0", dev("sda1", "part", 255*gib, "8:1")))
 	d, err := rootdisk.Find(t.Context(), m)
 	if err != nil || d.Disk != "/dev/sda" || d.Size != 256*gib || d.Device != "/dev/sda1" || d.LVM {
 		t.Errorf("Find = %+v, %v; want sda, not LVM", d, err)
@@ -70,10 +68,9 @@ func TestRootOnAPartitionFindsItsDrive(t *testing.T) {
 }
 
 func TestRootThroughCryptFindsItsDrive(t *testing.T) {
-	m := machine("252:1", "ext4",
-		row("nvme0n1", "disk", 2*tb, "259:0", ""), row("nvme0n1p3", "part", 2*tb-3*gib, "259:3", "nvme0n1"),
-		row("dm_crypt-0", "crypt", 2*tb-3*gib, "252:0", "nvme0n1p3"),
-		row("ubuntu--vg-ubuntu--lv", "lvm", 100*gib, "252:1", "dm_crypt-0"))
+	m := machine("252:1", "ext4", dev("nvme0n1", "disk", 2*tb, "259:0",
+		dev("nvme0n1p3", "part", 2*tb-3*gib, "259:3", dev("dm_crypt-0", "crypt", 2*tb-3*gib, "252:0",
+			dev("ubuntu--vg-ubuntu--lv", "lvm", 100*gib, "252:1")))))
 	d, err := rootdisk.Find(t.Context(), m)
 	if err != nil || d.Disk != "/dev/nvme0n1" || !d.LVM {
 		t.Errorf("Find = %+v, %v; want nvme0n1 through the crypt layer", d, err)
@@ -88,12 +85,11 @@ func TestRootOnNoBlockDeviceIsRefused(t *testing.T) {
 	}
 }
 
-// A mirror lists root's device once for each of its parents.
+// lsblk's tree holds a mirror under each of its disks.
 func TestRootOverTwoDisksIsRefused(t *testing.T) {
 	m := machine("9:0", "ext4",
-		row("sda", "disk", tb, "8:0", ""), row("sda1", "part", tb, "8:1", "sda"),
-		row("sdb", "disk", tb, "8:16", ""), row("sdb1", "part", tb, "8:17", "sdb"),
-		row("md0", "raid1", tb, "9:0", "sda1"), row("md0", "raid1", tb, "9:0", "sdb1"))
+		dev("sda", "disk", tb, "8:0", dev("sda1", "part", tb, "8:1", dev("md0", "raid1", tb, "9:0"))),
+		dev("sdb", "disk", tb, "8:16", dev("sdb1", "part", tb, "8:17", dev("md0", "raid1", tb, "9:0"))))
 	_, err := rootdisk.Find(t.Context(), m)
 	if err == nil || !strings.Contains(err.Error(), "sits on 2 disks") {
 		t.Errorf("Find = %v, want root over two disks refused", err)

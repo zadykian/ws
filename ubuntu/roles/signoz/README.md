@@ -70,8 +70,9 @@ stops ClickHouse's inserts and never fills the root.
 - Its size is the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB`, 256 by default, and a share. A set
   `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT` takes that percent of the root's size. Unset, the share is
   an eighth of the drive that holds root, up to 256 GiB: the half of root that the incus role keeps
-  for the image ([The pool](../incus/README.md#the-pool)). It takes its blocks from the root at
-  once, and the run refuses a size that leaves the root under 10% free.
+  for the image ([The pool](../incus/README.md#the-pool)). Where `WS_INCUS_POOL_SOURCE` is set, the
+  incus role grows no root, and the share is 25% of the root. The image takes its blocks from the
+  root at once, and the run refuses a size that leaves the root under 10% free.
 - A larger size grows it online: raise the smaller of the two. With the percent unset, the share
   is no more than the GiB value's default, so a growth past it takes a set percent. A smaller size
   is refused, as a shrink may lose data: follow

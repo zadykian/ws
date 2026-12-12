@@ -63,8 +63,11 @@ func PoolSource(ctx context.Context, m effect.Machine, v values.Incus) (string, 
 	if err != nil {
 		return "", err
 	}
-	return "/dev/" + root.Group + "/" + PoolVolume, nil
+	return poolVolumePath(root.Group), nil
 }
+
+// poolVolumePath is the path of ws-pool in the group.
+func poolVolumePath(group string) string { return "/dev/" + group + "/" + PoolVolume }
 
 // sameDevice compares the device that a pool was made on with want. ZFS's create sets the pool's
 // source to its name and keeps the device in volatile.initial_source. So that key is the one to

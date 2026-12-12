@@ -42,7 +42,7 @@ func hostSide(vars string) enginecli.UnitSide {
 	return enginecli.UnitSide{Name: "host", RoleFile: "mise.host.toml", Dir: unitsDir, RunDir: hostRunDir,
 		Units: units.OSUnits{}, Root: true, Platform: ubuntu,
 		Values: func(ctx context.Context, m effect.Machine) (any, error) {
-			return placedHost(ctx, m, vars)
+			return unitsHost(ctx, m, vars)
 		},
 		Hidden: secretInputs, Task: secretsTask}
 }

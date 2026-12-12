@@ -16,9 +16,6 @@ const (
 	gib = int64(1) << 30
 	// BudgetCap is the most that Budget gives.
 	BudgetCap = 256 * gib
-	// depth bounds the walk from root's device up to its disk, so that a loop in lsblk's parents
-	// fails the walk rather than hanging it.
-	depth = 16
 )
 
 // Drive is the whole disk under root, and root's own device on it.
@@ -40,20 +37,20 @@ func Budget(size int64) int64 {
 	return min(BudgetCap, size/8) / gib * gib
 }
 
-// block is a row of lsblk's list. A device with two parents, as an LVM volume over two physical
-// volumes, has a row for each.
+// block is a device of lsblk's tree, with the devices it holds. The tree lists a device under each
+// of its parents, as its list prints it once: a mirror or an LVM volume over two disks sits under
+// both.
 type block struct {
-	Name   string `json:"name"`
-	Path   string `json:"path"`
-	Type   string `json:"type"`
-	Size   int64  `json:"size"`
-	Number string `json:"maj:min"`
-	Parent string `json:"pkname"`
+	Path     string  `json:"path"`
+	Type     string  `json:"type"`
+	Size     int64   `json:"size"`
+	Number   string  `json:"maj:min"`
+	Children []block `json:"children"`
 }
 
-// Find reads root's mount, then walks lsblk's parents from root's device up to its disk, through
-// LVM and a crypt layer alike. It matches root's device by its number, as a VM's mount table may
-// name /dev/root. It refuses a root that no block device holds, and one over two disks.
+// Find reads root's mount, then finds root's device in lsblk's tree under each disk, through LVM
+// and a crypt layer alike. It matches root's device by its number, as a VM's mount table may name
+// /dev/root. It refuses a root that no block device holds, and one over two disks.
 func Find(ctx context.Context, m effect.Machine) (Drive, error) {
 	table, err := m.ReadFile("/proc/self/mountinfo")
 	if err != nil {
@@ -68,51 +65,47 @@ func Find(ctx context.Context, m effect.Machine) (Drive, error) {
 	if root == nil {
 		return Drive{}, errors.New("the mount table holds no mount at /")
 	}
-	out, err := m.Run(ctx, "lsblk", "--json", "--bytes", "--list", "--output", "NAME,PATH,TYPE,SIZE,MAJ:MIN,PKNAME")
+	// NAME carries the tree: lsblk prints a list where the columns lack it.
+	out, err := m.Run(ctx, "lsblk", "--json", "--bytes", "--output", "NAME,PATH,TYPE,SIZE,MAJ:MIN")
 	if err != nil {
 		return Drive{}, fmt.Errorf("lsblk: %w", err)
 	}
-	var list struct {
+	var tree struct {
 		Devices []block `json:"blockdevices"`
 	}
-	if err := json.Unmarshal(out, &list); err != nil {
-		return Drive{}, fmt.Errorf("lsblk's list: %w", err)
+	if err := json.Unmarshal(out, &tree); err != nil {
+		return Drive{}, fmt.Errorf("lsblk's tree: %w", err)
 	}
-	var own []block
-	for _, b := range list.Devices {
-		if b.Number == root.Dev {
-			own = append(own, b)
+	var own *block
+	var disks []block
+	for _, top := range tree.Devices {
+		b := top.find(root.Dev)
+		if b == nil {
+			continue
+		}
+		own = b
+		if top.Type == "disk" {
+			disks = append(disks, top)
 		}
 	}
-	if len(own) == 0 {
+	if own == nil {
 		return Drive{}, fmt.Errorf("root's device %s is no block device that lsblk lists", root.Source)
-	}
-	disks := map[string]block{}
-	for _, b := range own {
-		walk(list.Devices, b, disks, 0)
 	}
 	if len(disks) != 1 {
 		return Drive{}, fmt.Errorf("root's device %s sits on %d disks: ws sizes root on one", root.Source, len(disks))
 	}
-	var disk block
-	for _, d := range disks {
-		disk = d
-	}
-	return Drive{Disk: disk.Path, Size: disk.Size, Device: own[0].Path, Dev: root.Dev, FS: root.Type, LVM: own[0].Type == "lvm"}, nil
+	return Drive{Disk: disks[0].Path, Size: disks[0].Size, Device: own.Path, Dev: root.Dev, FS: root.Type, LVM: own.Type == "lvm"}, nil
 }
 
-// walk adds to disks each disk that b sits on, by each row of each parent.
-func walk(all []block, b block, disks map[string]block, n int) {
-	if b.Type == "disk" {
-		disks[b.Path] = b
-		return
+// find returns the device of the number in b's tree, b itself included, or nil.
+func (b *block) find(number string) *block {
+	if b.Number == number {
+		return b
 	}
-	if b.Parent == "" || n >= depth {
-		return
-	}
-	for _, p := range all {
-		if p.Name == b.Parent {
-			walk(all, p, disks, n+1)
+	for i := range b.Children {
+		if found := b.Children[i].find(number); found != nil {
+			return found
 		}
 	}
+	return nil
 }

@@ -50,7 +50,7 @@ func guestsList(p enginecli.Env) *cobra.Command {
 			"marked as not in the list.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			v, err := placedHost(c.Context(), p.Machine, hostVars)
+			v, err := placedHost(c.Context(), p.Machine)
 			if err != nil {
 				return err
 			}
