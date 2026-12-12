@@ -163,8 +163,14 @@ func firstBoot(c *cobra.Command, m effect.Machine, r reach) error {
 	switch {
 	case err == nil:
 		return nil
+	case c.Context().Err() != nil:
+		return fmt.Errorf("enroll stopped waiting for the first boot of %s, which goes on there: enroll again once it ends",
+			r.name)
 	case !errors.As(err, &exit) || exit.ExitCode() == 255:
-		return fmt.Errorf("cannot read the first boot of %s by ssh: %w", r.name, err)
+		// The host is not up yet, or root holds no key, as after a failed import on a cloud VM.
+		// The console reaches a host of the second.
+		return fmt.Errorf("cannot read the first boot of %s by ssh: %w: enroll again once the host answers, else "+
+			"read %s at its console, as root may hold no key", r.name, err, firstBootLog)
 	case exit.ExitCode() == 2:
 		_, _ = fmt.Fprintf(c.ErrOrStderr(), "the first boot of %s ended with warnings: read %s there\n", r.name, firstBootLog)
 		return nil

@@ -92,9 +92,10 @@ for each guest. After it, delete each old `GUEST@NAME` at <https://github.com/se
 hand. It leaves a hashed line of a guest other than `main` and `review`: drop it by
 `ssh-keygen -R GUEST.NAME`.
 
-Where the first boot fails, enroll names its log. Where ssh cannot log in to the host, enroll
-prints ssh's error alone, as on a cloud VM whose import of root's keys failed. Then read the log at
-the host's console ([A first boot that failed](ubuntu/runbook.md#a-first-boot-that-failed)).
+Where the first boot fails, enroll names its log. A host that is not up yet stops enroll at the scan
+of its host key or at the first boot's wait: run it again once the host answers. Where ssh still
+fails, read the log at the host's console, as on a cloud VM whose import of root's keys failed
+([A first boot that failed](ubuntu/runbook.md#a-first-boot-that-failed)).
 
 ### A new Mac
 
