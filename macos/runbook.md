@@ -55,12 +55,14 @@ account's keys from GitHub, and nothing copies a key to the server.
    NAME`, or wait for the host's hourly fetch
    ([The task](../ubuntu/roles/secrets/README.md#the-task)).
 
-### ws's host key
+### A host's key
 
-A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
+`ws macos servers enroll` and `ws macos secrets add NAME` trust the host's key themselves, once you
+compare the fingerprint they print with the host's console. A guest's is trusted at its first
+login ([Login](#login)). To trust a host's key by hand:
 
-1. Read its key with `ssh-keyscan -t ed25519 NAME.local`, NAME being the host's name, or with the
-   router's name and port off the LAN.
+1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the host's fallback: `NAME.local`
+   at port 22 for a machine on the LAN, a cloud VM's `WS_REMOTE` at `WS_REMOTE_SSH_PORT`.
 2. At the host's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints its
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
 3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with `host.NAME`, NAME the
@@ -68,7 +70,8 @@ A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
 
 ### Login
 
-1. Run `ssh host.NAME` for the host, which reaches `NAME.local` until the tailnet answers
+1. Run `ssh host.NAME` for the host, which reaches its fallback until the tailnet answers:
+   `NAME.local` for a machine on the LAN, a cloud VM's `WS_REMOTE`
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It logs in as root by the
    Mac's key.
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
