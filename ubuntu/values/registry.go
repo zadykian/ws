@@ -70,7 +70,7 @@ const dockerHub = "docker.io"
 
 // defaultRegistry mirrors the registries that images come from most.
 func defaultRegistry() Registry {
-	return Registry{Mirrors: []string{dockerHub, "ghcr.io", "mcr.microsoft.com"}, Mirror: "100GiB", Cache: "100GiB"}
+	return Registry{Mirrors: []string{dockerHub, "ghcr.io", "mcr.microsoft.com"}, Mirror: "5%", Cache: "5%"}
 }
 
 // Remote returns the URL of the upstream's registry.
