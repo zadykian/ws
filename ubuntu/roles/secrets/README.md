@@ -17,7 +17,9 @@ ws ubuntu host setup --secrets --plan
 ```
 
 - `--secrets` runs the task `secrets`, which clones the secrets on its first run. Without it, setup
-  runs the task where the clone stands, and the bare bootstrap where it does not.
+  runs the task where the clone stands, and the bare bootstrap where it does not. Where the agent's
+  socket, the deploy key or the secrets key is missing, the bare bootstrap runs first, as the task
+  refuses to run without them. Its plan is then the bare bootstrap's alone.
 - A timer runs the task hourly, so a value merged without `ws macos secrets add HOST` lands within
   the hour. It runs on the tree in place, and fetches no release.
 - The task's exit is the bootstrap's, and each refusal of its own exits 1. A plan that finds a

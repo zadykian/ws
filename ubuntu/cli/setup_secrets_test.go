@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/setup"
 )
@@ -107,5 +108,62 @@ func TestHostSetupPlanLeavesTheTaskOutWhereAStepIsDue(t *testing.T) {
 	}
 	if ran(m, hostTaskPlanLine) || ran(m, hostTaskLine) {
 		t.Errorf("the task ran: %q", m.Calls)
+	}
+}
+
+// lackingInputs is hostProcess on a host where the plain bootstrap never ran: none of the task's
+// inputs stand.
+func lackingInputs(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
+	p, m := hostProcess(rel)
+	for _, input := range taskInputs {
+		delete(m.Files, input)
+	}
+	return p, m
+}
+
+func TestSetupSecretsRunsThePlainBootstrapFirstWhereTheTaskLacksItsInputs(t *testing.T) {
+	for _, missing := range taskInputs {
+		rel := setupRelease(miseBody)
+		p, m := hostProcess(rel)
+		delete(m.Files, missing)
+		if status, _, stderr := runHostSetup(p, rel, "--secrets"); status != 0 {
+			t.Fatalf("no %s: status = %d, stderr = %q", missing, status, stderr)
+		}
+		plain, task := indexOf(m, "run "+hostBootstrapLine), indexOf(m, "run "+hostTaskLine)
+		if plain < 0 || task < plain {
+			t.Errorf("no %s: the bootstrap ran at %d and the task at %d, want both in that order", missing, plain, task)
+		}
+	}
+}
+
+func TestSetupSecretsStopsWhereThePlainBootstrapFails(t *testing.T) {
+	rel := setupRelease(miseBody)
+	p, m := lackingInputs(rel)
+	m.Results[hostBootstrapLine] = effecttest.Result{Err: miseExit(1)}
+	if status, _, _ := runHostSetup(p, rel, "--secrets"); status != 1 || ran(m, hostTaskLine) {
+		t.Errorf("status = %d, calls = %q; want 1 and no task", status, m.Calls)
+	}
+}
+
+func TestSetupSecretsGoesStraightToTheTaskWhereItsInputsStand(t *testing.T) {
+	rel := setupRelease(miseBody)
+	p, m := hostProcess(rel)
+	if status, _, stderr := runHostSetup(p, rel, "--secrets"); status != 0 || ran(m, hostBootstrapLine) || !ran(m, hostTaskLine) {
+		t.Errorf("status = %d, stderr = %q, calls = %q; want the task alone", status, stderr, m.Calls)
+	}
+}
+
+func TestSetupSecretsPlansThePlainBootstrapAloneWhereInputsAreMissing(t *testing.T) {
+	rel := setupRelease(miseBody)
+	p, m := lackingInputs(rel)
+	standing(m, rel)
+	m.Files[setup.MisercPath] = setup.Miserc("host")
+	m.Results[hostPlanLine] = effecttest.Result{Err: miseExit(2)}
+	status, _, stderr := runHostSetup(p, rel, "--plan", "--secrets")
+	if status != 2 || !strings.Contains(stderr, "the task secrets follows the plain bootstrap") {
+		t.Errorf("status = %d, stderr = %q; want 2 and the task's note", status, stderr)
+	}
+	if !ran(m, hostPlanLine) || ran(m, hostTaskPlanLine) {
+		t.Errorf("calls = %q; want the plain plan alone", m.Calls)
 	}
 }
