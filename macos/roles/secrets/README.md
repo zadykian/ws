@@ -84,6 +84,17 @@ The removed host keeps the fleet key, so remove gives the fleet a new one, reach
 A server that took no key opens no shared value once the change lands. remove prints
 `ws macos servers enroll --server NAME` for each.
 
+### A new fleet key by hand
+
+`--skip-secrets` and a Mac with no fnox key leave the removed host with the fleet key, and so does
+a rotation that fails, where remove's way out is `--skip-secrets`. Two ways give the fleet a new
+key:
+
+- The next `ws macos servers remove` of another server, which rotates it as above.
+- Drop the recipient `fleet` from `fnox.toml` by a pull request to the secrets' repository. Then
+  `ws macos secrets init` makes a new fleet key, encrypts the shared values again, and lands them.
+  Then run `ws macos servers enroll --server NAME` for each server.
+
 ### After remove
 
 A removed host keeps what it opened: its secrets key, its clone of the secrets, and what its setup
