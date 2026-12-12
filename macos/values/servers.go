@@ -85,7 +85,7 @@ func Pick(m effect.Machine, dir, flag string) (string, error) {
 		}
 		return "", fmt.Errorf("no server named %s in %s, which holds %s", flag, dir, List(names))
 	case len(names) == 0:
-		return "", fmt.Errorf("no server in %s: write NAME/values.yml there, as macos/README.md says", dir)
+		return "", fmt.Errorf("no server in %s: add one by ws macos servers add NAME", dir)
 	case len(names) > 1:
 		return "", fmt.Errorf("several servers in %s, %s: name one by --server", dir, List(names))
 	}

@@ -1,8 +1,7 @@
 # Releases
 
 A release of ws is one binary per platform and `ws.sha256`, their checksums. It publishes
-`install.sh`, which installs ws alone, and `autoinstall.yaml`, the installer's answers for a new
-server. `ws update` brings a machine that has ws to another release.
+`install.sh`, which installs ws alone. `ws update` brings a machine that has ws to another release.
 
 ## Install
 
@@ -25,22 +24,19 @@ included.
   and names the `chown` to run. It changes no owner, as an old Homebrew there would lose its
   writes.
 
-## The autoinstall file
+## The installer's answers
 
-`autoinstall.yaml` installs Ubuntu Server as a host of this release. Its first boot runs
-`ws update --version TAG`, then `ws ubuntu host setup`. Before them, it keeps root's one key of
-the fingerprint `WS_SECURITY_MAC_KEY_FINGERPRINT`. To install a new server:
+`ws macos servers add` writes a new server's answers: the installer's user-data, or a cloud VM's
+cloud-config ([The Mac's runbook](../../macos/runbook.md#answers)). They install the release of the
+ws that wrote them. The installer fetches that tag's `install.sh`, or a cloud VM's first boot does,
+and checks it against the SHA-256 that `.tools/build` stamps into each ws. Then the first boot keeps
+root's one key of the fingerprint `WS_SECURITY_MAC_KEY_FINGERPRINT`, and runs
+`ws update --version TAG` and `ws ubuntu host setup`.
 
-1. Fill its blanks: `HOSTNAME`, the machine's name, and `HASH`, root's password hash for the
-   console, from `mkpasswd -m sha-512`. `VALUES` is the text of `/etc/ws/values.yml` as a `|`
-   block, with `WS_SECURITY_MAC_KEY_FINGERPRINT`.
-1. Copy the file as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
-1. Boot the installer with the volume attached and `autoinstall` on the kernel's line.
-1. Read the first boot's run in `/var/log/cloud-init-output.log`, or by
-   `cloud-init status --wait --long`.
-
-The volume takes the file as `user-data`, not under its published name: NoCloud reads `user-data`
-and `meta-data` alone.
+- A build of no release, such as a pull request's, refuses to write them, as no download names its
+  version.
+- The release publishes no file of answers. The build checks that each ws holds the sum of the
+  `install.sh` it publishes.
 
 ## Update
 
@@ -58,7 +54,8 @@ Run `ws update`, as root on a server and as the user on a Mac, where it asks sud
 
 CI's `install` job runs [install-checks.sh](../install-checks.sh) and
 [update-checks.sh](../update-checks.sh) as a user with sudo on GitHub's runner, against stubs of
-ws that [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A step runs
+ws that [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A step writes the
+answers by `TestWriteAnswers` of [autoinstall](../../internal/autoinstall), and checks them by
 [autoinstall-checks.sh](../autoinstall-checks.sh) in an Ubuntu 26.04 container with the
 installer's cloud-init. `client`'s [16-install.sh](../client/16-install.sh) runs `install.sh` on
 macOS with the tree's build.

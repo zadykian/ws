@@ -94,8 +94,8 @@ and a later run must call no sudo.
 
 ## The install job
 
-`install` runs `install.sh` and `ws update` against stubs of releases on loopback, and fills the
-autoinstall file and checks it against cloud-init's schema
+`install` runs `install.sh` and `ws update` against stubs of releases on loopback, and writes the
+installer's answers and checks them against cloud-init's schema
 ([The install job](release.md#the-install-job)). `client` runs `install.sh` on macOS with the
 tree's build ([16-install.sh](../client/16-install.sh)).
 

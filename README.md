@@ -30,8 +30,8 @@ gives the words of both sides.
 
 1. On the Mac, add its keys to GitHub first ([GitHub](macos/runbook.md#github)): root on a server
    takes the account's keys from GitHub alone.
-2. Install the host from a release's `autoinstall.yaml`, or take the steps by hand on a cloud VM,
-   as [the server's runbook](ubuntu/runbook.md) says. Both end in `ws ubuntu host setup`, as root.
+2. Write its answers on the Mac by `ws macos servers add NAME`, and install the host from them, as
+   [the server's runbook](ubuntu/runbook.md) says. Its first boot runs `ws ubuntu host setup`.
 3. List the guests in the host's values, and run `ws ubuntu host setup` again
    ([The guests of a host](ubuntu/runbook.md#the-guests-of-a-host)).
 4. Send the host the fleet key

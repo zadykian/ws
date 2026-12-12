@@ -13,8 +13,8 @@ import (
 )
 
 func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
-	return enginecli.Group("servers", "list and remove the Mac's servers",
-		newServersListCmd(p, server), newRemoveCmd(p, server))
+	return enginecli.Group("servers", "add, list and remove the Mac's servers",
+		newAddCmd(p, server), newServersListCmd(p, server), newRemoveCmd(p, server))
 }
 
 func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
@@ -34,7 +34,7 @@ func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 				return fleet.NamesErr
 			}
 			if len(fleet.Servers) == 0 {
-				return fmt.Errorf("no server in %s: write NAME/values.yml there, as macos/README.md says", dir)
+				return fmt.Errorf("no server in %s: add one by ws macos servers add NAME", dir)
 			}
 			var refused []error
 			tailnet := tailscale.Read(c.Context(), p.Machine)

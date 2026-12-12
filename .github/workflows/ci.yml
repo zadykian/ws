@@ -196,29 +196,34 @@ jobs:
         run: .github/install-checks.sh
       - name: ws update's cases
         run: .github/update-checks.sh
-      # The installer's cloud-init, which the runner lacks: Ubuntu 26.04's, in a container. Its
-      # ssh-keygen runs the first boot's line that keeps the Mac's key. The container takes the
-      # runner's mirrors, as archive.ubuntu.com was slow and failed a run. Its copy of their list
-      # names http for each https mirror, as the image has no CA bundle. --error-on=any fails the
-      # step on a failed fetch, which apt-get update passes by.
-      - name: The autoinstall file
+      # The installer's cloud-init, which the runner lacks: Ubuntu 26.04's, in a container, which
+      # holds no ws. So a Go test writes the answers first, as the Mac's commands build here too.
+      # The container's ssh-keygen runs the first boot's line that keeps the Mac's key. The
+      # container takes the runner's mirrors, as archive.ubuntu.com was slow and failed a run. Its
+      # copy of their list names http for each https mirror, as the image has no CA bundle.
+      # --error-on=any fails the step on a failed fetch, which apt-get update passes by.
+      - name: The installer's answers
         env:
           IMAGE: >-
             ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
         run: |
+          go=$(sh .tools/run -path go)
+          WS_ANSWERS_DIR=$RUNNER_TEMP/answers "$go" test -count=1 -run '^TestWriteAnswers$' \
+              ./internal/autoinstall
           mirrors=()
           if [ -f /etc/apt/apt-mirrors.txt ]; then
               sed 's|^https://|http://|' /etc/apt/apt-mirrors.txt >"$RUNNER_TEMP/apt-mirrors.txt"
               mirrors=(-v "$RUNNER_TEMP/apt-mirrors.txt:/etc/apt/apt-mirrors.txt:ro")
           fi
-          docker run --rm "${mirrors[@]}" -v "$PWD:/ws:ro" -w /ws "$IMAGE" sh -ec '
+          docker run --rm "${mirrors[@]}" -v "$PWD:/ws:ro" -v "$RUNNER_TEMP/answers:/answers:ro" \
+              -w /ws "$IMAGE" sh -ec '
               if [ -f /etc/apt/apt-mirrors.txt ]; then
                   sed -Ei "s#http://(archive|security)[^ ]*#mirror+file:/etc/apt/apt-mirrors.txt#" \
                       /etc/apt/sources.list.d/ubuntu.sources
               fi
               apt-get update -qq --error-on=any
               apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
-              .github/autoinstall-checks.sh'
+              .github/autoinstall-checks.sh /answers'
 
   # foundryctl never removes a file, so the casting is forged again into an empty directory, and
   # only what it forges is compared. Gated as install.
