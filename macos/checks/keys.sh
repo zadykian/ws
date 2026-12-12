@@ -12,6 +12,8 @@ seward=${SEWARD_BIN:-/usr/local/bin/seward}
 # keys are the two keys that setup makes, and sock is the agent's socket in ~/.ssh.
 keys="ws-auth ws-sign"
 sock=$HOME/.ssh/seward.sock
+# ssh_config is ws's ssh config, which holds a block `Host host.NAME` for each server's host.
+ssh_config=${WS_SSH_CONFIG:-/etc/ws/ssh_config}
 
 # store_is NAME STORE succeeds where seward list names STORE as the key's store, its fourth column.
 store_is() {
@@ -56,14 +58,21 @@ verified() {
     esac
 }
 
+# hosts prints the host of each server in ws's ssh config, a line each.
+hosts() { awk '$1 == "Host" && $2 ~ /^host\./ { print $2 }' "$ssh_config" 2>/dev/null; }
+
 check11() {
-    local key
+    local key host found=
     check "11 seward list loads every key" "$seward" list
     for key in $keys; do
         check "11 $key is a key of the Secure Enclave" store_is "$key" enclave
         check "11 the agent lists the key of $key.pub" agent_lists "$key"
     done
-    check "11 ssh logs in to host.ws by ws-auth with no prompt" ssh -o BatchMode=yes host.ws true
+    for host in $(hosts); do
+        found=1
+        check "11 ssh logs in to $host by ws-auth with no prompt" ssh -o BatchMode=yes "$host" true
+    done
+    [ -n "$found" ] || fail "11 ssh logs in to each server's host" "$ssh_config names no host.NAME"
     if [ $# -gt 0 ]; then
         check "11 git verifies the commit $2" git verify-commit "$2"
         check "11 GitHub reads the commit $2 as verified" verified "$1" "$2"

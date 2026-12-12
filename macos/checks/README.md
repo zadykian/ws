@@ -130,12 +130,13 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 
 **11. seward's keys log in, sign and list, in a terminal of the login session.**
 
-- Where: once the keys are on GitHub ([the runbook](../runbook.md#github)) and root on ws holds
-  them ([A new server](../../README.md#a-new-server)). Make a commit that
+- Where: once the keys are on GitHub ([the runbook](../runbook.md#github)) and root on each server
+  holds them ([A new server](../../README.md#a-new-server)). Make a commit that
   `ws-sign` signs, and push it to a scratch branch. In the clone that holds it, run
   `keys.sh REPO SHA` as the user, in a terminal of the login session, where alone a key signs.
-- Passes: every line is `ok`. By hand: log in to ws from Zed, sign a commit with the screen locked,
-  and see that the agent answers after a reboot and a login.
+- Passes: every line is `ok`, with a login to each `host.NAME` of `/etc/ws/ssh_config`. By hand:
+  log in to a server from Zed, sign a commit with the screen locked, and see that the agent answers
+  after a reboot and a login.
 - A failure goes to seward as an issue, or changes [ssh](../roles/ssh/README.md)'s units.
 
 ### The trials of ikeward's switch
