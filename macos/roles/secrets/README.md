@@ -61,7 +61,8 @@ the Nano at hand:
 5. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
    exits with the run's result. The run is systemd's, so a dropped ssh leaves it going.
 6. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
-   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`.
+   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`. After a run that fails or a lost
+   ssh, an enroll once the run ends adds them.
 
 A second run changes nothing but the run.
 
