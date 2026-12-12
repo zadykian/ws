@@ -55,7 +55,8 @@ func removeFixture() (enginecli.Env, *effecttest.Machine) {
 		m.Results["ssh -T -G -F /tmp/x/"+file+" ws"] = effecttest.Result{}
 	}
 	m.Results[removeHostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
-	for _, line := range []string{"rm -rf /etc/ws/servers/lab", "ssh-keygen -R host.lab"} {
+	for _, line := range []string{"rm -rf /etc/ws/servers/lab", "ssh-keygen -R host.lab", "ssh-keygen -R main.lab",
+		"ssh-keygen -R review.lab"} {
 		m.Results[line] = effecttest.Result{}
 	}
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
@@ -76,6 +77,30 @@ func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 	}
 	if slices.Contains(m.Calls, "root rm -rf /etc/ws/servers/ws") {
 		t.Error("remove deleted ws's files too")
+	}
+}
+
+// A new machine under the name offers other keys, so the guests' lines go with the host's. The
+// default guests' go by name, hashed or not, and another guest's where it stands in plain text.
+func TestRemoveDropsTheGuestsOfTheServerFromKnownHosts(t *testing.T) {
+	p, m := removeFixture()
+	m.Files["/h/.ssh/known_hosts"] = []byte("host.ws ssh-ed25519 AAAA\nhost.lab ssh-ed25519 BBBB\n" +
+		"main.ws ssh-ed25519 CCCC\nmain.lab ssh-ed25519 DDDD\n|1|c2FsdA==|aGFzaA== ssh-ed25519 EEEE\n" +
+		"[box.lab]:2222,10.0.0.9 ssh-ed25519 FFFF\n# old.lab ssh-ed25519 GGGG\n" +
+		"@cert-authority *.lab ssh-ed25519 HHHH\nbox.lab.example ssh-ed25519 IIII\n")
+	m.Results["ssh-keygen -R [box.lab]:2222"] = effecttest.Result{}
+	m.Results["mise -C /opt/ws/macos bootstrap --yes"] = effecttest.Result{}
+	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 {
+		t.Fatalf("status = %d, stderr = %q", status, stderr)
+	}
+	var dropped []string
+	for _, call := range m.Calls {
+		if known, ok := strings.CutPrefix(call, "run ssh-keygen -R "); ok {
+			dropped = append(dropped, known)
+		}
+	}
+	if want := []string{"host.lab", "main.lab", "review.lab", "[box.lab]:2222"}; !slices.Equal(dropped, want) {
+		t.Errorf("remove dropped %q from known_hosts, want %q", dropped, want)
 	}
 }
 
@@ -104,7 +129,8 @@ func TestRemoveLeavesAKnownHostsThatIsALink(t *testing.T) {
 	m.Links["/h/.ssh/known_hosts"] = "/d/known_hosts"
 	m.Files["/d/known_hosts"] = []byte("host.lab ssh-ed25519 BBBB\n")
 	_, stdout, _ := runWs(p, "macos", "servers", "remove", "lab")
-	if want := "By hand: /h/.ssh/known_hosts is a link to /d/known_hosts: delete the lines of host.lab there\nremoved lab\n"; !strings.HasPrefix(stdout, want) {
+	if want := "By hand: /h/.ssh/known_hosts is a link to /d/known_hosts: delete the lines of host.lab and of its " +
+		"guests, GUEST.lab, there\nremoved lab\n"; !strings.HasPrefix(stdout, want) {
 		t.Errorf("stdout = %q, want it to start with %q", stdout, want)
 	}
 	if slices.Contains(m.Calls, "run ssh-keygen -R host.lab") {
