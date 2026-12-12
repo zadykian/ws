@@ -94,6 +94,20 @@ One guest may reach the VPN's networks, by `WS_IKEWARD_VIA_HOST` in its own valu
 `ws-egress` drops less the floors. Its forks take it too. While the VPN is down, a packet to a floor
 fails with "No route to host", and none leaves by the uplink.
 
+### The host before the guests
+
+Each guest and each fork sits at the cgroup root at the CPU weight 100, beside the host's
+`system.slice` and `docker.slice`. A drop-in gives each slice `CPUWeight=1000`, so the host's
+services win the CPU when they ask for it, and an idle host lends it all to the guests:
+
+- With two guests and four forks busy, a busy `system.slice` keeps 1000 of 1600, or 62%. With
+  `docker.slice` busy too, the two keep 77%, and `docker.slice` stays under its own quota.
+- `system.slice` takes `MemoryLow=12.5%` too, so the kernel reclaims from the guests first.
+  `docker.slice`, which holds dockerd and SigNoz's ClickHouse, holds its own `MemoryMax=`.
+- The disk takes no tilt: a guest's heavy writes can slow the host's. The quotas bound space, not
+  throughput, and Incus's `limits.disk.priority` writes `io.weight`, which the kernel's iocost
+  alone enforces, off by default.
+
 ## Limits
 
 ### The ID range
