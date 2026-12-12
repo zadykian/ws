@@ -185,8 +185,10 @@ A guest gone for good keeps its key, for a guest launched anew under its name. T
 ClickHouse's data sits on a volume of fixed size ([The volume](roles/signoz/README.md#the-volume)).
 Take each step as root, on the host.
 
-- **To grow it**, raise `WS_SIGNOZ_STORAGE_CAP_GIB` or `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT` in
-  `/etc/ws/values.yml`, and run `ws ubuntu host setup`.
+- **To grow it**, raise the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and the share in
+  `/etc/ws/values.yml`, and run `ws ubuntu host setup`. With no
+  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is an eighth of the drive up to 256 GiB, which a
+  set percent of root alone raises.
 - **To shrink it**, as setup refuses a lower size, which may lose data:
     1. Bring the data under the new size's mark: `ws ubuntu host signoz trim --mark-bytes N`, with
        N under that mark. Then wait ten minutes, as ClickHouse removes a dropped part's files
