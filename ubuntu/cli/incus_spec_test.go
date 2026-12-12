@@ -251,6 +251,9 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if v.Incus, err = v.Incus.Place(values.Held{}); err != nil {
+			t.Fatal(err)
+		}
 		units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
 		applyUnit(t, units, "service/incus-sources")
 		got := slices.ContainsFunc(u.Calls, func(c string) bool {

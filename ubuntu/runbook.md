@@ -56,10 +56,10 @@ installer ran without the answers.
 ### The guests of a host
 
 1. In the host's `/etc/ws/values.yml`, keep the `WS_SLOT` of the server's file on the Mac, which
-   no other host of the tailnet takes, or 0 where it sets none. List the guests in
-   `WS_INCUS_GUESTS`. A guest that writes no address takes the lowest free from `.10` at its
-   create, and keeps it. Write a guest's own values to `/etc/ws/guests/NAME/values.yml`, root's
-   and mode 600.
+   no other host of the tailnet takes, or 0 where it sets none. A host runs `main` and `review`
+   where `WS_INCUS_GUESTS` lists none, and a list replaces both. A guest that writes no address
+   takes the lowest free from `.10` at its create, and keeps it. Write a guest's own values to
+   `/etc/ws/guests/NAME/values.yml`, root's and mode 600.
 2. Run `ws ubuntu host setup`, which launches and sets up each new guest. Check that the host's
    `/etc/hosts` still names it `NAME.HOSTNAME` after the first reboot
    ([tailnet](roles/incus/README.md#the-guests-names)).

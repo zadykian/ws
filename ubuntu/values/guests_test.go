@@ -14,10 +14,30 @@ WS_INCUS_GUESTS:
   - {name: build-b, address: 10.100.0.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
 `
 
-func TestNoGuestIsDeclaredByDefault(t *testing.T) {
+func TestDefaultGuestsAreMainAndReview(t *testing.T) {
 	h, err := ParseHost(nil)
-	if err != nil || len(h.Incus.Guests) != 0 {
-		t.Errorf("guests = %+v, err = %v, want none: a host with no list runs none", h.Incus.Guests, err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Guest{
+		{Name: MainName, Disk: "25%", Docker: "10%"},
+		{Name: ReviewName, Disk: "10%", Docker: "5%"},
+	}
+	if !slices.Equal(h.Incus.Guests, want) {
+		t.Errorf("guests = %+v, want %+v", h.Incus.Guests, want)
+	}
+}
+
+func TestAGuestListReplacesTheDefaults(t *testing.T) {
+	for _, list := range []string{"[]", "null", "~"} {
+		h, err := ParseHost([]byte("WS_INCUS_GUESTS: " + list + "\n"))
+		if err != nil || len(h.Incus.Guests) != 0 {
+			t.Errorf("WS_INCUS_GUESTS: %s gives %+v, %v, want none", list, h.Incus.Guests, err)
+		}
+	}
+	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: lab}\n"))
+	if err != nil || len(h.Incus.Guests) != 1 || h.Incus.Guests[0].Name != "lab" {
+		t.Errorf("a list of lab gives %+v, %v, want lab alone", h.Incus.Guests, err)
 	}
 }
 

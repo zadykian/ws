@@ -9,13 +9,15 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
 
 ### The guests
 
-1. List the guests in the host's `/etc/ws/values.yml`, and the host's slot where it is not 0, below:
+1. A host runs the guests `main` and `review` where its `/etc/ws/values.yml` lists none. A list
+   replaces both, and `WS_INCUS_GUESTS: []` runs none. Set a host's slot other than 0:
 
    ```yaml
    ---
    WS_SLOT: 1
    WS_INCUS_GUESTS:
-     - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+     - {name: main}
+     - {name: lab, address: 10.100.0.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
    ```
 
    | Field | What it holds |
@@ -124,10 +126,9 @@ own. No other user of the host takes a range.
 ### The guests' values
 
 The values refuse a name, an address or a last byte that two guests share, and a field that Incus
-could not take. A name that ends in `-N`, or that is `f` and digits, is a fork's. A left-out address
-is the one Incus's NIC holds, which each unit reads alike before the create, and a written one on
-another guest's NIC fails. A guest whose own file does not parse, or holds a key of the host's,
-fails its plan, but the host's other units run. A missing file gives the guest its defaults.
+could not take. They refuse a written address on another guest's NIC too. A name that ends in `-N`,
+or that is `f` and digits, is a fork's. A guest whose own file does not parse, or holds a key of the
+host's, fails its plan, but the host's other units run. A missing file gives the guest its defaults.
 
 ### The pool
 
@@ -150,8 +151,8 @@ fails its plan, but the host's other units run. A missing file gives the guest i
   it. A share, as `25%`, resolves at the unit to whole MiB of the pool's size by `zpool list`. The
   values refuse shares over 100% in sum, and the unit sizes that pass the pool. A guest's
   snapshots, daily and kept two weeks, sit outside its quota, in the space that no guest reserves.
-- That space holds the claude volumes too. So a full pool fails the next snapshot and a write to
-  a claude volume, but none to a disk or a Docker volume.
+- That space, 40% by the defaults, holds the claude volumes and the forks too. A full pool fails a
+  snapshot, and a fork's or a claude volume's write, but none to a disk.
 
 ### The Docker volume
 

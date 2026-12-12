@@ -118,7 +118,8 @@ func TestIncusSourcesRendersVPN4(t *testing.T) {
 // that boot.autostart names. The set holds their addresses from the load, and none with no guest.
 func TestSourcesTableLoadsWithNoElementForNoGuest(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, incusUnits(t, m), "service/incus-sources")
+	units, _ := cableUnits(t, m, "WS_INCUS_GUESTS: []\n")
+	applyUnit(t, units, "service/incus-sources")
 	if table := string(m.Files[sourcesFile]); strings.Contains(table, "elements") {
 		t.Errorf("a host with no guest has elements in its set:\n%s", table)
 	}

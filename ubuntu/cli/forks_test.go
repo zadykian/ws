@@ -69,19 +69,22 @@ WS_INCUS_GUESTS:
 }
 
 // The service's limits are WS_FORKS and WS_FORKS_SEMAPHORES in the host's file, and their defaults
-// where the file is missing.
+// where the file is missing. The default guests, main and review, take .10 and .11 before Incus is in.
 func TestForksServeUsesTheValues(t *testing.T) {
 	m := effecttest.NewMachine()
 	load := forksLimits(enginecli.Env{Machine: m})
 	got, err := load(t.Context())
 	bridge := netip.MustParsePrefix("10.100.0.1/24")
-	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge, Semaphores: map[string]int{}}
+	reserved := []netip.Addr{netip.MustParseAddr("10.100.0.10"), netip.MustParseAddr("10.100.0.11")}
+	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge,
+		Reserved: reserved, Semaphores: map[string]int{}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("defaults = %+v, %v, want %+v", got, err, want)
 	}
 	m.Files[hostVars] = []byte("WS_FORKS: {running: 2, total: 5, depth: 2, idle: 30m, keep: 2d}\nWS_FORKS_SEMAPHORES: {itest: 2}\n")
 	got, err = load(t.Context())
-	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour, Bridge: bridge, Semaphores: map[string]int{"itest": 2}}
+	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour, Bridge: bridge,
+		Reserved: reserved, Semaphores: map[string]int{"itest": 2}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("the file = %+v, %v, want %+v", got, err, want)
 	}
@@ -156,10 +159,11 @@ func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
 
 // The unit's check fails where the service holds other bounds or addresses than the file's. A
 // changed WS_FORKS, WS_FORKS_SEMAPHORES, bridge or guest's address reaches the service by the
-// unit's run.
+// unit's run. The default guests, main and review, reserve .10 and .11.
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
-		Bridge: netip.MustParsePrefix("10.100.0.1/24")}.Wire()
+		Bridge:   netip.MustParsePrefix("10.100.0.1/24"),
+		Reserved: []netip.Addr{netip.MustParseAddr("10.100.0.10"), netip.MustParseAddr("10.100.0.11")}}.Wire()
 	other, bridge, reserved, sems := same, same, same, same
 	other.Running = 4
 	bridge.Bridge = "10.100.4.1/22"

@@ -25,7 +25,8 @@ type Incus struct {
 	BridgeAddress string `yaml:"WS_INCUS_BRIDGE_ADDRESS"`
 	// BridgeDNS are the resolvers that the bridge's DHCP hands to the guests.
 	BridgeDNS []string `yaml:"WS_INCUS_BRIDGE_DNS"`
-	// Guests are the guests that the host runs, each with its address and limits.
+	// Guests are the guests that the host runs, each with its address and limits: main and review
+	// where the file sets none. A list replaces both, and an empty one runs none.
 	Guests []Guest `yaml:"WS_INCUS_GUESTS"`
 }
 
@@ -89,7 +90,8 @@ func (i Incus) OwnPoolText() string {
 func (Incus) SlotRange() string { return slot.Range.String() }
 
 func defaultIncus() Incus {
-	return Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
+	return Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"},
+		Guests: []Guest{Guest{Name: MainName}.withDefaults(), Guest{Name: ReviewName}.withDefaults()}}
 }
 
 // check refuses the values that the role's objects could not hold. An unset device passes: the
