@@ -112,9 +112,11 @@ release as older than any release.
 
 ### The values file
 
-The first run writes `/etc/ws/values.yml`, with each key of the side at its default. The file is
-then the owner's: no run changes it. A key that a run reads from the machine, such as the swap's
-size, stays empty.
+A run writes `/etc/ws/values.yml` where nothing is at the path, with each key of the side at its
+default. The file is then the owner's: no run changes it. A key that a run reads from the
+machine, such as the swap's size, stays empty. A host's first boot writes the file first, with
+the keys of `servers add` alone, so a key it leaves out takes the default that its role's page
+names.
 
 ### The check of the values
 

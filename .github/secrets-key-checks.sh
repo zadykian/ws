@@ -1,10 +1,12 @@
 #!/bin/bash
 # The host job's cases of the secrets key and the secrets task, as root on the host
 # (.github/workflows/README.md#the-host-job). A bare repository on disk stands in for GitHub's. Its
-# values are made up, each masked, and no output of the task's may hold one.
+# values are made up, each masked, and no output of the task's may hold one. Its argument is an
+# age-keygen, which makes the fleet key.
 set -euo pipefail
 
 export HOME=/root
+keygen=$1
 check=$(cd "$(dirname "$0")" && pwd)/warnings-check.sh
 work=$(mktemp -d)
 seed=$work/seed
@@ -34,6 +36,11 @@ mise trust "$local"
 
 host=$(hostname)
 recipient=$(cat "$pub")
+# The fleet key opens fnox.toml, and the secrets key the host's profile alone, as the Mac keeps them.
+"$keygen" -o "$work/fleet" 2>/dev/null
+fleet=$(grep -- '^AGE-SECRET-KEY-' "$work/fleet")
+echo "::add-mask::$fleet"
+fleet_recipient=$("$keygen" -y "$work/fleet")
 fnox=$(mise -C /opt/ws/ubuntu/host which fnox)
 mkdir "$work/fnox"
 fx() {
@@ -54,7 +61,7 @@ if_missing = "error"
 type = "age"
 
 [providers.age.recipients]
-$host = "$recipient"
+fleet = "$fleet_recipient"
 TOML
 printf '[providers.host]\ntype = "age"\n\n[providers.host.recipients]\n%s = "%s"\n' \
     "$host" "$recipient" >"$seed/fnox.$host.toml"
@@ -69,9 +76,9 @@ key=$(openssl genrsa -traditional 2048 2>/dev/null)
 body=$(grep -v -- '-----' <<<"$key")
 while read -r line; do echo "::add-mask::$line"; done <<<"$body"
 # The values, which no output may hold, in a file of the work's: none goes in an argument. No copy
-# in ci is older than start.
+# in main is older than start.
 start=$(date +%s)
-printf '%s\n' "$other" "$body" >"$work/values"
+printf '%s\n' "$other" "$body" "$fleet" >"$work/values"
 printf %s "$key" | fx -P "$host" set WS_GITHUB_APP_PRIVATE_KEY --provider host
 printf %s "$git_tokens" | fx -P "$host" set WS_GIT_TOKENS --provider host
 # otelcol's check takes the endpoint as a remote. claude.env holds it, so no leak case reads it.
@@ -85,6 +92,17 @@ inputs=$(mise -C /opt/ws/ubuntu/host -E ws,secrets bootstrap secrets status --js
 for name in $inputs; do
     grep -qE "^$name *=" "$seed/fnox.toml" || fx set "$name" --provider age </dev/null
 done
+# The reviewer's token is shared, as every host's is, so the fleet key alone opens it.
+token=$(openssl rand -hex 16)
+echo "::add-mask::$token"
+printf '%s\n' "$token" >>"$work/values"
+printf %s "$token" | fx set WS_REVIEW_CLAUDE_TOKEN --provider age
+# The reviewer App's key, shared too and made up as the author's, which review's git proxy loads.
+review_key=$(openssl genrsa -traditional 2048 2>/dev/null)
+review_body=$(grep -v -- '-----' <<<"$review_key")
+while read -r line; do echo "::add-mask::$line"; done <<<"$review_body"
+printf '%s\n' "$review_body" >>"$work/values"
+printf %s "$review_key" | fx set WS_GITHUB_REVIEW_APP_PRIVATE_KEY --provider age
 gs add -A
 gs commit -q -m "ci: seed the host's secrets"
 gs push -q origin main
@@ -100,16 +118,22 @@ task() { run "${setup[@]}" "$@"; }
 opens() {
     cmp -s <(systemd-creds decrypt --name="$1" --newline=no "$creds/$1" -) <(printf %s "$2")
 }
-sums() { sha256sum /var/lib/ws/secrets-key/secrets-key.cred "$pub" "$creds"/ws-*; }
+sums() { sha256sum /var/lib/ws/secrets-key/secrets-key.cred /var/lib/ws/secrets-key/fleet.cred "$pub" "$creds"/ws-*; }
 fingerprint=SHA256:$(printf %s "$recipient" | openssl dgst -sha256 -binary | base64 -w0 | tr -d =)
 
+# Enroll sends the fleet key after the first boot, the identity on standard input alone.
+must "the fleet key seals" /usr/local/bin/ws ubuntu host secrets-key fleet <<<"$fleet"
+must "the fleet key sent again is unchanged" grep -qxF 'the fleet key is unchanged' \
+    <(/usr/local/bin/ws ubuntu host secrets-key fleet <<<"$fleet")
 must "the first run under the secrets key runs" task
 must "setup ends by the secrets key's recipient and fingerprint" grep -qxF "secrets key: $recipient $fingerprint" "$work/out"
 must "the App's key opens whole, with its newlines" opens ws-github-app-private-key "$key"
 must "git's tokens open" opens ws-git-tokens "$git_tokens"
+must "a shared value opens by the fleet key" opens ws-review-claude-token "$token"
+must "the reviewer App's key opens whole" opens ws-github-review-app-private-key "$review_key"
 must "the credentials are root's 600" test "$(stat -c '%U %a' "$creds"/ws-* | sort -u)" = 'root 600'
 must "the host holds no file of git's tokens" test ! -e /etc/ws/git-tokens.toml
-# claude's metrics, the host's and ci's, leave by the host's collector alone. The endpoint's line is
+# claude's metrics, the host's and main's, leave by the host's collector alone. The endpoint's line is
 # compared, never printed.
 otel=/etc/otelcol-contrib
 must "the host's claude.env sets the endpoint" cmp -s <(tail -n 1 "$otel/claude.env") \
@@ -117,8 +141,8 @@ must "the host's claude.env sets the endpoint" cmp -s <(tail -n 1 "$otel/claude.
 must "the host's claude.env is root's 600" test "$(stat -c '%a %U %G' "$otel/claude.env")" = '600 root root'
 must "the host's metrics/claude takes both receivers" \
     grep -qxF '      receivers: [otlp, otlp/guests]' <(grep -A 1 -xF '    metrics/claude:' "$otel/config.yaml")
-must "ci holds no claude.env" incus exec ci -- test ! -e "$otel/claude.env"
-must "ci's config has no exporter of claude's" incus exec ci -- bash -c "! grep -qF otlp_grpc/claude $otel/config.yaml"
+must "main holds no claude.env" incus exec main -- test ! -e "$otel/claude.env"
+must "main's config has no exporter of claude's" incus exec main -- bash -c "! grep -qF otlp_grpc/claude $otel/config.yaml"
 must "the run leaves nothing to do" task --plan
 before=$(sums)
 must "the second run runs" task
@@ -158,21 +182,21 @@ must "it stays as the case left it" test "$changed" = "$(sha256sum "$creds/ws-gi
 cp -p "$work/sealed" "$creds/ws-github-app-private-key"
 must "a run after the first is back runs" task
 must "the key opens after it" opens ws-github-app-private-key "$key"
-# ci's git proxy, by the key that the secrets task sealed (git-proxy-checks.sh).
+# main's git proxy, by the key that the secrets task sealed (git-proxy-checks.sh).
 bash "$(dirname "$0")/git-proxy-checks.sh" "$work/values"
 # The task's refusals and its plan, on this seed (secrets-checks.sh).
 bash "$(dirname "$0")/secrets-checks.sh" "$work"
 
-# ci holds no value in a file changed since start, a process's environment or command line, or its
+# main holds no value in a file changed since start, a process's environment or command line, or its
 # journal. scan.sh's mark shows that each reader sees one (ubuntu/checks/README.md).
-in_ci() { cat "$work/values" "$work/endpoint" | incus exec ci -- bash /opt/ws/ubuntu/checks/scan.sh "$start"; }
-must "ci holds no value in its files, its processes or its journal" in_ci
+in_main() { cat "$work/values" "$work/endpoint" | incus exec main -- bash /opt/ws/ubuntu/checks/scan.sh "$start"; }
+must "main holds no value in its files, its processes or its journal" in_main
 # The config is read whole first, so that a failed read fails the case.
 config_clean() {
     local config
-    config=$(incus config show ci --expanded) && ! grep -qF -f "$work/values" -f "$work/endpoint" <<<"$config"
+    config=$(incus config show main --expanded) && ! grep -qF -f "$work/values" -f "$work/endpoint" <<<"$config"
 }
-must "ci's config holds no value" config_clean
+must "main's config holds no value" config_clean
 # The values reach no file of the host: root's, the machine's own and ws's. Only files changed
 # since start are read, as no copy is older than its value, and -a reads a binary file too. A file
 # of 1 GiB or more is skipped, as -a reads ClickHouse's image as one line, and its name is

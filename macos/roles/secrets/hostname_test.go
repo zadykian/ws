@@ -10,30 +10,36 @@ import (
 )
 
 // The Mac names the server lab, whose host key hostKey its known_hosts holds where known is set.
-// fnox.toml holds the recipients' lines more, and the server answers ssh with its hostname, server.
+// Each profile of profiles holds its own label's key, and the server answers ssh with its hostname,
+// server. fnox.toml holds no host's label, so a label there names nothing.
 func TestHostname(t *testing.T) {
-	label := func(l, key string) string { return l + ` = "` + key + `"` + "\n" }
 	for name, tt := range map[string]struct {
-		more, server, want string
-		known, asks        bool
+		profiles             [][2]string
+		shared, server, want string
+		known, asks          bool
 	}{
-		"a name that differs":    {more: label("ws-a", hostKey), server: "ws-b", want: "ws-a", known: true},
-		"no label of the key":    {more: label("ws-a", otherHost), server: "ws-c", want: "ws-c", known: true, asks: true},
-		"two labels of the key":  {more: label("ws-a", hostKey) + label("ws-b", hostKey), server: "ws-c", want: "ws-c", known: true, asks: true},
-		"no entry for lab":       {more: label("ws-a", hostKey), server: "ws-c", want: "ws-c", asks: true},
-		"a label of no profile":  {more: label("local", hostKey), server: "ws-a", known: true},
+		"a name that differs":    {profiles: [][2]string{{"ws-a", hostKey}}, server: "ws-b", want: "ws-a", known: true},
+		"no label of the key":    {profiles: [][2]string{{"ws-a", otherHost}}, server: "ws-c", want: "ws-c", known: true, asks: true},
+		"two labels of the key":  {profiles: [][2]string{{"ws-a", hostKey}, {"ws-b", hostKey}}, server: "ws-c", want: "ws-c", known: true, asks: true},
+		"no entry for lab":       {profiles: [][2]string{{"ws-a", hostKey}}, server: "ws-c", want: "ws-c", asks: true},
+		"a label of no profile":  {profiles: [][2]string{{"nano", hostKey}}, server: "ws-a", known: true},
+		"a label of fnox.toml":   {shared: `ws-a = "` + hostKey + `"` + "\n", server: "ws-c", want: "ws-c", known: true, asks: true},
 		"a server of no profile": {server: "Lab Server", known: true, asks: true},
 		"a server that fails":    {known: true, asks: true},
-		"no fnox.toml":           {more: "-", server: "ws-a", known: true},
+		"no fnox.toml":           {shared: "-", server: "ws-a", known: true},
 	} {
 		m := cloneable()
-		m.Files[knownHosts] = []byte("lab " + hostKey + "\n")
-		m.Results[findLine] = effecttest.Result{Out: []byte("lab " + hostKey + "\n"), Err: exitOne()}
+		m.Dirs[cloneDir] = 0o755
+		m.Files[knownHosts] = []byte("host.lab " + hostKey + "\n")
+		m.Results[findLine] = effecttest.Result{Out: []byte("host.lab " + hostKey + "\n"), Err: exitOne()}
 		if tt.known {
-			m.Results[findLine] = effecttest.Result{Out: []byte("lab " + hostKey + "\n")}
+			m.Results[findLine] = effecttest.Result{Out: []byte("host.lab " + hostKey + "\n")}
 		}
-		if tt.more != "-" {
-			m.Files[cloneDir+"/"+secrets.SharedFile] = []byte(sprintf(startText, tt.more))
+		if tt.shared != "-" {
+			m.Files[cloneDir+"/"+secrets.SharedFile] = []byte(sprintf(startText, tt.shared))
+		}
+		for _, p := range tt.profiles {
+			m.Files[cloneDir+"/"+secrets.ProfileFile(p[0])] = []byte(sprintf(profileText, p[0]+` = "`+p[1]+`"`+"\n"))
 		}
 		asked := false
 		ask := func(context.Context) (string, error) {

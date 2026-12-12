@@ -1,0 +1,135 @@
+package cli
+
+import (
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/macos/values"
+)
+
+// refusedAdd runs servers add with args on the fixture as change leaves it, and checks that it
+// exits 1 with want in stderr, and writes no file.
+func refusedAdd(t *testing.T, want string, change func(*effecttest.Machine), args ...string) {
+	t.Helper()
+	p, m, _ := serverAddFixture(t)
+	if change != nil {
+		change(m)
+	}
+	if want == "this ws is" {
+		p.Version = "devel"
+	}
+	status, stdout, stderr := runWs(p, append([]string{"macos", "servers", "add"}, args...)...)
+	if status != 1 || !strings.Contains(stderr, want) {
+		t.Errorf("add %q: status %d, stderr %q; want 1 and %q", args, status, stderr, want)
+	}
+	for _, call := range m.Calls {
+		if strings.HasPrefix(call, "write") {
+			t.Errorf("add %q wrote: %s", args, call)
+		}
+	}
+	if stdout != "" {
+		t.Errorf("add %q printed %q", args, stdout)
+	}
+}
+
+func TestServersAddRefusesFlagsOfTheOtherTarget(t *testing.T) {
+	vol := []string{"--volume", "/Volumes/CIDATA"}
+	for want, args := range map[string][]string{
+		"servers add takes the server's name alone, not --server": append([]string{"lab", "--server", "ws"}, vol...),
+		"Lab is not a server's name":                              append([]string{"Lab"}, vol...),
+		"--target box is not lan or cloud":                        {"lab", "--target", "box"},
+		"--target cloud needs --address":                          {"lab", "--target", "cloud"},
+		"--volume is the installer's":                             append([]string{"lab", "--target", "cloud", "--address", "vm.example"}, vol...),
+		"--address, --port and --pool-source are a cloud VM's":    append([]string{"lab", "--port", "2222"}, vol...),
+		"servers add needs --volume":                              {"lab"},
+		"--address vm_1 is not a host name":                       {"lab", "--target", "cloud", "--address", "vm_1"},
+		"--port 0 is not a port":                                  {"lab", "--target", "cloud", "--address", "vm.example", "--port", "0"},
+		"--pool-source sdb is not a device's path":                {"lab", "--target", "cloud", "--address", "vm.example", "--pool-source", "sdb"},
+	} {
+		refusedAdd(t, want, nil, args...)
+	}
+}
+
+func TestServersAddRefusesTheRootUser(t *testing.T) {
+	p, _, _ := serverAddFixture(t)
+	p.Euid = 0
+	if status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA"); status != 1 ||
+		!strings.Contains(stderr, "run it as yourself, not root") {
+		t.Errorf("status %d, stderr %q; want root's refusal", status, stderr)
+	}
+}
+
+func TestServersAddRefusesAVolumeThatIsNotCIDATA(t *testing.T) {
+	answer := func(out []byte) func(*effecttest.Machine) {
+		return func(m *effecttest.Machine) {
+			m.Results["diskutil info -plist /Volumes/CIDATA"] = effecttest.Result{Out: out}
+		}
+	}
+	not := "/Volumes/CIDATA is not a FAT volume labelled CIDATA"
+	refusedAdd(t, not, answer(plist("hfs", "CIDATA")), "lab", "--volume", "/Volumes/CIDATA")
+	refusedAdd(t, not, answer(plist("msdos", "OTHER")), "lab", "--volume", "/Volumes/CIDATA")
+	refusedAdd(t, "cannot read diskutil's answer for /Volumes/CIDATA", answer([]byte("not a plist")),
+		"lab", "--volume", "/Volumes/CIDATA")
+	refusedAdd(t, "/Volumes/CIDATA/sub is inside volume CIDATA: pass its top, /Volumes/CIDATA", func(m *effecttest.Machine) {
+		m.Results["diskutil info -plist /Volumes/CIDATA/sub"] = effecttest.Result{Out: plist("msdos", "CIDATA")}
+	}, "lab", "--volume", "/Volumes/CIDATA/sub")
+	refusedAdd(t, "/Volumes/none is not a FAT volume labelled CIDATA", nil, "lab", "--volume", "/Volumes/none")
+}
+
+func TestServersAddRefusesABuildOfNoRelease(t *testing.T) {
+	refusedAdd(t, "this ws is", nil, "lab", "--volume", "/Volumes/CIDATA")
+}
+
+func TestServersAddRefusesANameTheMacHolds(t *testing.T) {
+	refusedAdd(t, "server ws is the Mac's already: pass --rewrite to write its answers again", nil,
+		"ws", "--volume", "/Volumes/CIDATA")
+	refusedAdd(t, "no server named lab in /etc/ws/servers to write again: drop --rewrite", nil,
+		"lab", "--rewrite", "--volume", "/Volumes/CIDATA")
+}
+
+func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
+	server := func(name, text string) func(*effecttest.Machine) {
+		return func(m *effecttest.Machine) {
+			m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(text)
+			m.Dirs["/etc/ws/servers/"+name] = 0o755
+		}
+	}
+	refusedAdd(t, "server box: ", server("box", values.Text("WS_SLOT", "99")), "lab", "--volume", "/Volumes/CIDATA")
+	refusedAdd(t, "every slot, 0 to 15, is a server's", func(m *effecttest.Machine) {
+		for n := 1; n <= 15; n++ {
+			server("s"+strconv.Itoa(n), values.Text("WS_SLOT", strconv.Itoa(n)))(m)
+		}
+	}, "lab", "--volume", "/Volumes/CIDATA")
+	cloud := values.Text("WS_TARGET", "cloud", "WS_REMOTE", "vm.example", "WS_REMOTE_SSH_PORT", "22")
+	refusedAdd(t, "WS_REMOTE_SSH_PORT=22 is server ws's too", func(m *effecttest.Machine) {
+		m.Files["/etc/ws/servers/ws/values.yml"] = []byte(cloud)
+	}, "lab", "--target", "cloud", "--address", "vm.example")
+	refusedAdd(t, "~/.ssh/ws-auth.pub is missing: run ws macos setup", func(m *effecttest.Machine) {
+		delete(m.Files, "/h/.ssh/ws-auth.pub")
+	}, "lab", "--volume", "/Volumes/CIDATA")
+}
+
+func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
+	for want, typed := range map[string][]string{
+		"the two passwords differ: nothing is written": {"one", "two"},
+		"root's password is empty":                     {"", ""},
+		"clitest: no password left":                    {},
+	} {
+		p, m, _ := serverAddFixture(t)
+		var pws [][]byte
+		for _, pw := range typed {
+			pws = append(pws, []byte(pw))
+		}
+		p.Console = &clitest.Console{Terminal: true, Passwords: pws}
+		status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA")
+		if status != 1 || !strings.Contains(stderr, want) {
+			t.Errorf("typed %q: status %d, stderr %q; want %q", typed, status, stderr, want)
+		}
+		if _, ok := m.Files["/Volumes/CIDATA/user-data"]; ok {
+			t.Errorf("typed %q: the answers were written", typed)
+		}
+	}
+}

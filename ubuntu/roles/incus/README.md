@@ -9,20 +9,23 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
 
 ### The guests
 
-1. List the guests in the host's `/etc/ws/values.yml`, and set the host's slot, below:
+1. A host runs the guests `main` and `review` where its `/etc/ws/values.yml` lists none. A list
+   replaces both, and `WS_INCUS_GUESTS: []` runs none. Set a host's slot other than 0:
 
    ```yaml
    ---
-   WS_SLOT: 0
+   WS_SLOT: 1
    WS_INCUS_GUESTS:
-     - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+     - {name: main}
+     - {name: lab, address: 10.100.0.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
    ```
 
    | Field | What it holds |
    | --- | --- |
-   | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter. |
-   | `address` | The guest's address in the bridge's subnet. |
-   | `cpu`, `memory`, `disk`, `docker` | The core count, the memory limit, the root disk's quota and the Docker volume's size. |
+   | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter, and not `host`, the Mac's name for the host itself as `host.NAME` ([ssh](../../../macos/roles/ssh/README.md)). |
+   | `address` | The guest's address in the bridge's subnet. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. |
+   | `cpu`, `memory` | The core count and the memory limit, with no cap where left out. |
+   | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
 2. Put a guest's own values, where it has any, in `/etc/ws/guests/NAME/values.yml` on the host,
    root's and 600. The host pushes them to the guest, which never edits them.
@@ -37,28 +40,28 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
 
 ### The objects
 
-The pool takes a device whole, a partition or a disk, named by `WS_INCUS_POOL_SOURCE`:
+With `WS_INCUS_POOL_SOURCE` unset, the pool takes `ws-pool`, the LVM volume beside root
+([The pool](#the-pool)). The installer's host needs no value. A host off that layout names a
+device that the pool takes whole, a partition or a disk:
 
 ```yaml
 ---
-WS_INCUS_POOL_SOURCE: /dev/disk/by-partuuid/0a1b2c3d-01
+WS_INCUS_POOL_SOURCE: /dev/disk/by-id/scsi-0HC_Volume_101
 ```
 
-The installer's host takes the partition that the runbook leaves unformatted. A cloud VM takes an
-attached volume by its `/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows it: that name holds
-across a boot, where `/dev/sdb` may not. A host that holds its pool needs no value.
+A cloud VM takes an attached volume by its `/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows
+it: that name holds across a boot, where `/dev/sdb` may not.
 
-### The bridge
-
-`WS_INCUS_BRIDGE_ADDRESS` is the bridge's address and subnet, in the private ranges. Its DHCP hands
-out `WS_INCUS_BRIDGE_DNS`, public resolvers, so that no guest asks the host's.
+`WS_INCUS_BRIDGE_ADDRESS`, `10.100.0.1/24` by default, is the bridge's address and subnet, in the
+private ranges. Its DHCP hands out `WS_INCUS_BRIDGE_DNS`, `9.9.9.9` and `1.1.1.1` by default:
+public resolvers, so that no guest asks the host's.
 
 ### The host's slot
 
-`WS_SLOT`, 0 to 15, is the host's slot H. The host advertises `10.99.H.0/24` to the tailnet
-([tailscale](../tailscale/README.md#the-routes)), and guest G holds `10.99.H.G`, G the last byte of
-its address on the bridge. A host with guests needs the key. Two hosts of one tailnet take two
-slots, which you keep apart by hand.
+`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. The host advertises `10.99.H.0/24` to
+the tailnet ([tailscale](../tailscale/README.md#the-routes)), and guest G holds `10.99.H.G`, G the
+last byte of its address on the bridge. Two hosts of one tailnet take two slots, so a second host
+of one Mac sets another, which you keep apart by hand.
 
 ### The guests' names
 
@@ -94,6 +97,26 @@ One guest may reach the VPN's networks, by `WS_IKEWARD_VIA_HOST` in its own valu
 `ws-egress` drops less the floors. Its forks take it too. While the VPN is down, a packet to a floor
 fails with "No route to host", and none leaves by the uplink.
 
+### The host before the guests
+
+Each guest and each fork sits at the cgroup root at the CPU weight 100, beside the host's
+`system.slice` and `docker.slice`. A drop-in gives each slice `CPUWeight=1000`, so the host's
+services win the CPU when they ask for it, and an idle host lends it all to the guests:
+
+- With two guests and four forks busy, a busy `system.slice` keeps 1000 of 1600, or 62%. With
+  `docker.slice` busy too, the two keep 77%, and `docker.slice` stays under its own quota.
+- `system.slice` takes `MemoryLow=12.5%` too, so the kernel reclaims from the guests first.
+  `docker.slice`, which holds dockerd and SigNoz's ClickHouse, holds its own `MemoryMax=`.
+- Each daemon that ws writes on the host takes `OOMScoreAdjust=-500`, docker's own value, so the
+  OOM killer takes a guest's process first. A drop-in gives tailscaled the same, and SigNoz's
+  casting each of its containers that runs on, as a container starts at 0 whatever dockerd's.
+  Docker's package holds -500 for dockerd and -999 for containerd. OpenSSH's sshd holds -1000 of
+  its own, and gives each session its own score back.
+- `incus.service` takes no score, as what `incus exec` starts in a guest may inherit it.
+- The disk takes no tilt: a guest's heavy writes can slow the host's. The quotas bound space, not
+  throughput, and Incus's `limits.disk.priority` writes `io.weight`, which the kernel's iocost
+  alone enforces, off by default.
+
 ## Limits
 
 ### The ID range
@@ -104,19 +127,33 @@ own. No other user of the host takes a range.
 ### The guests' values
 
 The values refuse a name, an address or a last byte that two guests share, and a field that Incus
-could not take. A name that ends in `-N`, or that is `f` and digits, is a fork's. A guest whose own
-file does not parse, or holds a key of the host's, fails its plan, but the host's other units run.
-A missing file gives the guest its defaults.
+could not take. They refuse a written address on another guest's NIC too. A name that ends in `-N`,
+or that is `f` and digits, is a fork's. A guest whose own file does not parse, or holds a key of the
+host's, fails its plan, but the host's other units run. A missing file gives the guest its defaults.
 
 ### The pool
 
+- Where `WS_INCUS_POOL_SOURCE` is unset, `ws ubuntu host incus lvm` grows root and makes the pool's
+  LVM volume, `ws-pool`, beside it. It finds root's group from root's mount, never by its name, as
+  the installer names it `ubuntu-vg-1` beside another drive's `ubuntu-vg`. B is an eighth of the
+  drive, up to 256 GiB. Root's volume and its ext4 grow online to 2B: B for the host, B for
+  [SigNoz's image](../signoz/README.md#the-volume). `ws-pool` takes the group's free rest.
+- A root over 2B stays, as ext4 shrinks only unmounted. Root stays 2B for good, as ZFS never gives
+  back its device.
+- The step refuses a root on no LVM volume, and a group of more than one physical volume. It
+  refuses a root to grow that is not ext4, and a group that leaves `ws-pool` under 1 GiB. A host
+  that sets `WS_INCUS_POOL_SOURCE` skips it.
+- Incus passes no `ashift` when it makes the pool, and ZFS takes it from the sector size that the
+  device reports, for the pool's life. So ws sets ZFS's floor, `zfs_vdev_min_auto_ashift=12`, before
+  the pool: in `/etc/modprobe.d/ws-zfs.conf` and in the loaded module.
 - A pool made on another device fails the run, as Incus never moves one and a create wipes the
   device. A loop file would not do, as nothing sets it up at boot.
 - The pool reserves each disk's and each Docker volume's quota, so the quotas together must fit in
-  it. A guest's snapshots, daily and kept two weeks, sit outside its quota, in the space that no
-  guest reserves.
-- That space holds the claude volumes too. So a full pool fails the next snapshot and a write to
-  a claude volume, but none to a disk or a Docker volume.
+  it. A share, as `25%`, resolves at the unit to whole MiB of the pool's size by `zpool list`. The
+  values refuse shares over 100% in sum, and the unit sizes that pass the pool. A guest's
+  snapshots, daily and kept two weeks, sit outside its quota, in the space that no guest reserves.
+- That space, 40% by the defaults, holds the claude volumes and the forks too. A full pool fails a
+  snapshot, and a fork's or a claude volume's write, but none to a disk.
 
 ### The Docker volume
 
@@ -218,9 +255,8 @@ as the proxy adds the token to git's routes.
 
 ### The link to the cache
 
-The port is open to any process of the guest, and the cache serves Ubuntu's archive alone
-([What it serves](../aptcache/README.md#limits)). Where the device is missing, the guest's
-apt goes direct.
+The port is open to any process of the guest, and the cache serves Ubuntu's archive alone ([What it
+serves](../aptcache/README.md#limits)). Where the device is missing, the guest's apt goes direct.
 
 ### The link to the fork service
 

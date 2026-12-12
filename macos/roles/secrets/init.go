@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -19,19 +21,23 @@ import (
 // fnoxBin is fnox where state.fnox copies it. ws runs it by PATH, with /usr/local/bin first.
 const fnoxBin = "/usr/local/bin/fnox"
 
-// The topic and the titles of init's pull requests: the first run's, and a later one's that
-// declares new inputs.
+// The topic and the titles of init's pull requests: the first run's, then a later one's of the fleet
+// key or of new inputs.
 const (
 	initTopic   = "init"
 	startTitle  = "chore: set up the recipients and the inputs"
+	fleetTitle  = "chore: add the fleet key"
 	inputsTitle = "chore: declare the inputs of a newer release"
 )
 
-// Init sets the secrets repository up, as ws macos secrets init does. It writes the Nano's
-// and a backup's recipients, and declares each input of the tree's server roles, empty.
+// Init sets the secrets repository up, as ws macos secrets init does. It writes the Nano's, a
+// backup's and the fleet key's recipients, and declares each input of the tree's server roles,
+// empty.
 type Init struct {
 	M      effect.Machine
 	Getenv func(string) string
+	// Age seals the fleet key's file to the Nano and the backup.
+	Age Age
 	// Out takes what init says, the backup's secret line among it. In answers once that line is kept.
 	Out io.Writer
 	In  io.Reader
@@ -45,8 +51,8 @@ type Init struct {
 }
 
 // Run sets the repository up in a temporary clone, and lands the change by a pull request. A run
-// that finds both recipients and every input lands nothing. A pull request of init's that is still
-// open stops it: a second one would make another backup, and both would add fnox.toml.
+// that finds the three recipients and every input lands nothing. A pull request of init's that is
+// still open stops it: a second one would make another backup, and both would add fnox.toml.
 func (i Init) Run(ctx context.Context) error {
 	repo, err := RepoOf(i.M, i.Tree)
 	if err != nil {
@@ -88,6 +94,10 @@ func (i Init) Run(ctx context.Context) error {
 			"started file, as a new recipient needs every value encrypted again", SharedFile, repo.Slug(),
 			strings.Join(lack, " or "), SharedProvider)
 	}
+	hasFleet, err := i.fleetHeld(c, conf, found)
+	if err != nil {
+		return err
+	}
 	slot, err := NanoIdentity(ctx, i.M, i.Out, conf.Recipients[NanoLabel])
 	if err != nil {
 		return err
@@ -96,8 +106,13 @@ func (i Init) Run(ctx context.Context) error {
 		return err
 	}
 	var backup *age.X25519Identity
-	if !found {
+	switch {
+	case !found:
 		if backup, err = i.start(c, slot); err != nil {
+			return err
+		}
+	case !hasFleet:
+		if err := i.addFleet(ctx, c, conf); err != nil {
 			return err
 		}
 	}
@@ -105,8 +120,8 @@ func (i Init) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if found && len(added) == 0 {
-		_, _ = fmt.Fprintf(i.Out, "%s holds both recipients and every input: nothing to land\n", repo.Slug())
+	if found && hasFleet && len(added) == 0 {
+		_, _ = fmt.Fprintf(i.Out, "%s holds the three recipients and every input: nothing to land\n", repo.Slug())
 		return nil
 	}
 	if backup != nil {
@@ -114,10 +129,17 @@ func (i Init) Run(ctx context.Context) error {
 			return err
 		}
 	}
-	ch := Change{Topic: initTopic, Title: inputsTitle, Files: []string{SharedFile},
-		Body: "The inputs that a newer release of ws declares, each empty: " + strings.Join(added, ", ") + "."}
-	if !found {
-		ch.Title, ch.Body = startTitle, "The recipients nano and backup, and the inputs, each empty."
+	ch := Change{Topic: initTopic, Title: inputsTitle, Files: []string{SharedFile, FleetFile}}
+	if len(added) > 0 {
+		ch.Body = "The inputs that a newer release of ws declares, each empty: " + strings.Join(added, ", ") + "."
+	}
+	switch {
+	case !found:
+		ch.Title, ch.Body = startTitle, "The recipients nano, backup and fleet, and the inputs, each empty."
+	case !hasFleet:
+		ch.Title = fleetTitle
+		ch.Body = strings.TrimSpace("The recipient fleet, whose identity " + FleetFile + " holds, sealed to nano and " +
+			"backup alone. Every value is encrypted again. " + ch.Body)
 	}
 	url, err := c.Land(ctx, i.Out, ch)
 	if err == nil && url == "" {
@@ -152,8 +174,8 @@ func (i Init) keepStub(ctx context.Context, slot Slot, keyFile string) error {
 	return err
 }
 
-// start makes the backup key and writes a new fnox.toml of its recipient and the Nano's. The
-// backup's secret stays in memory until showBackup prints it.
+// start makes the backup key and the fleet key, and writes a new fnox.toml of their recipients and
+// the Nano's. The backup's secret stays in memory until showBackup prints it.
 func (i Init) start(c *Clone, slot Slot) (*age.X25519Identity, error) {
 	newBackup := i.NewBackup
 	if newBackup == nil {
@@ -163,7 +185,11 @@ func (i Init) start(c *Clone, slot Slot) (*age.X25519Identity, error) {
 	if err != nil {
 		return nil, fmt.Errorf("cannot make the backup key: %w", err)
 	}
-	text, err := Start(slot.Recipient, backup.Recipient().String())
+	fleet, err := i.writeFleet(c, slot.Recipient, backup.Recipient().String())
+	if err != nil {
+		return nil, err
+	}
+	text, err := Start(slot.Recipient, backup.Recipient().String(), fleet)
 	if err != nil {
 		return nil, err
 	}
@@ -172,6 +198,59 @@ func (i Init) start(c *Clone, slot Slot) (*age.X25519Identity, error) {
 		return nil, fmt.Errorf("cannot write %s: %w", file, err)
 	}
 	return backup, nil
+}
+
+// fleetHeld says whether a started fnox.toml holds the fleet's recipient. It refuses one without
+// fleet.age, whose identity no host could be sent. A fleet.age without the recipient opens nothing,
+// and a new one replaces it.
+func (i Init) fleetHeld(c *Clone, conf Config, found bool) (bool, error) {
+	if !found || conf.Recipients[FleetLabel] == "" {
+		return false, nil
+	}
+	if _, err := i.M.Stat(path.Join(c.Dir, FleetFile)); errors.Is(err, fs.ErrNotExist) {
+		return false, fmt.Errorf("%s has the recipient %s, but %s is gone: restore it from the repository's history",
+			SharedFile, FleetLabel, FleetFile)
+	} else if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// addFleet makes the fleet key for a started fnox.toml: its file, its recipient, and every value
+// encrypted again, which takes the Nano's touch.
+func (i Init) addFleet(ctx context.Context, c *Clone, conf Config) error {
+	fleet, err := i.writeFleet(c, conf.Recipients[NanoLabel], conf.Recipients[BackupLabel])
+	if err != nil {
+		return err
+	}
+	file := path.Join(c.Dir, SharedFile)
+	text, err := i.M.ReadFile(file)
+	if err != nil {
+		return fmt.Errorf("cannot read %s: %w", file, err)
+	}
+	r := maps.Clone(conf.Recipients)
+	r[FleetLabel] = fleet
+	if text, err = WithRecipients(text, SharedProvider, r); err != nil {
+		return fmt.Errorf("%s: %w", SharedFile, err)
+	}
+	if err := i.M.WriteFile(file, text, 0o644); err != nil {
+		return fmt.Errorf("cannot write %s: %w", file, err)
+	}
+	return reencrypt(ctx, c, Files{SharedFile: text}, []string{SharedFile})
+}
+
+// writeFleet makes the fleet key, writes its file sealed to nano and backup into the clone, and
+// returns its recipient. The identity leaves memory in the file alone.
+func (i Init) writeFleet(c *Clone, nano, backup string) (string, error) {
+	id, sealed, err := newFleet(i.Age, nano, backup)
+	if err != nil {
+		return "", err
+	}
+	file := path.Join(c.Dir, FleetFile)
+	if err := i.M.WriteFile(file, sealed, 0o644); err != nil {
+		return "", fmt.Errorf("cannot write %s: %w", file, err)
+	}
+	return id.Recipient().String(), nil
 }
 
 // declare declares each input that the secrets lack, in fnox.toml, as an empty value. A server's

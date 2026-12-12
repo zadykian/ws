@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's cases for the places that keep text, run as root in ci after setup
+# The host job's cases for the places that keep text, run as root in main after setup
 # (.github/workflows/README.md#the-host-job).
 set -euo pipefail
 

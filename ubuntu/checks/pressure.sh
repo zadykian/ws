@@ -1,0 +1,150 @@
+#!/bin/bash
+# Check 35 of ubuntu/checks/README.md: the host's services keep up under a guest's load, as root on
+# the host. Run as
+#
+#   pressure.sh GUEST [PART...]
+#
+# PART is weights, latency or oom, and without one it runs each. latency loads each CPU of GUEST
+# for a while, and oom fills its memory till the kernel ends the filler. It prints a line a check,
+# ok or FAIL, and the lines to record, and exits 1 where any fails.
+set -uo pipefail
+
+fails=0
+ws=/usr/local/bin/ws
+cgroup=${CGROUP_ROOT:-/sys/fs/cgroup}
+
+pass() { printf 'ok   %s\n' "$1"; }
+fail() {
+    printf 'FAIL %s: %s\n' "$1" "$2"
+    fails=$((fails + 1))
+}
+
+# check runs the command and prints ok where it succeeds, else FAIL with the last line it printed.
+check() {
+    local name=$1 out
+    shift
+    if out=$("$@" 2>&1); then pass "$name"; else fail "$name" "$(printf '%s' "$out" | tail -n 1)"; fi
+}
+
+# eighth succeeds where LOW, memory.low in bytes, is an eighth of MEMTOTAL, /proc/meminfo's kB,
+# within a MiB, as the kernel keeps whole pages.
+eighth() {
+    local low=$1 want=$(($2 * 1024 / 8))
+    local off=$((low - want))
+    [ "${off#-}" -le 1048576 ] || {
+        echo "memory.low is $low bytes, want an eighth of the RAM, $want"
+        return 1
+    }
+}
+
+# recursive succeeds where the cgroup2 mount's OPTIONS hold memory_recursiveprot, without which
+# the slice's memory.low protects nothing under it.
+recursive() {
+    tr , '\n' <<<"$1" | grep -qx memory_recursiveprot || {
+        echo "cgroup2 is mounted with $1, no memory_recursiveprot"
+        return 1
+    }
+}
+
+# kept succeeds where the time LOADED, in ms, is at most twice IDLE and a second.
+kept() {
+    [ "$2" -le $(($1 * 2 + 1000)) ] || {
+        echo "took ${2}ms under load, ${1}ms idle"
+        return 1
+    }
+}
+
+# took prints the milliseconds that the command takes, and fails where it does.
+took() {
+    local start end
+    start=$(date +%s%N)
+    "$@" >/dev/null 2>&1 || return 1
+    end=$(date +%s%N)
+    echo $(((end - start) / 1000000))
+}
+
+# daemons prints UNIT=MAINPID for tailscaled, dockerd and each of ws's daemons that runs, then
+# CONTAINER=PID for each of SigNoz's that runs.
+daemons() {
+    local u
+    for u in tailscaled.service docker.service $(systemctl list-units --type=service --state=running \
+        --no-legend --plain 'ws-*' | awk '{ print $1 }'); do
+        printf '%s=%s\n' "$u" "$(systemctl show -p MainPID --value "$u")"
+    done
+    docker ps -q --filter label=com.docker.compose.project=signoz |
+        xargs -r docker inspect -f '{{.Name}}={{.State.Pid}}' | sort
+}
+
+weights() {
+    local total
+    total=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
+    check "35 system.slice weighs 1000" grep -qx 1000 "$cgroup/system.slice/cpu.weight"
+    check "35 system.slice keeps an eighth of the RAM" eighth "$(cat "$cgroup/system.slice/memory.low")" "$total"
+    check "35 the slice's memory.low reaches its services" recursive "$(findmnt -no OPTIONS "$cgroup")"
+}
+
+# The probes of the host's services: SigNoz's UI, and the guests' list, which asks Incus.
+probe_signoz() { curl -fsS -o /dev/null http://127.0.0.1:3301; }
+probe_guests() { "$ws" ubuntu host guests list; }
+
+latency() {
+    local g=$1 name loaded load
+    local -A idle
+    for name in signoz guests; do
+        idle[$name]=$(took "probe_$name") || fail "35 $name answers idle" "the probe failed"
+    done
+    # shellcheck disable=SC2016 # the guest's sh expands them
+    incus exec "$g" -- sh -c 'for i in $(seq "$(nproc)"); do yes ws-pressure >/dev/null & done; wait' &
+    load=$!
+    sleep 10
+    for name in signoz guests; do
+        if ! loaded=$(took "probe_$name"); then
+            fail "35 $name answers under $g's load" "the probe failed"
+        elif [ -n "${idle[$name]:-}" ]; then
+            check "35 $name keeps up under $g's load" kept "${idle[$name]}" "$loaded"
+            echo "Record: $name ${idle[$name]}ms idle, ${loaded}ms under load"
+        fi
+    done
+    incus exec "$g" -- pkill -xf 'yes ws-pressure'
+    wait "$load" 2>/dev/null
+}
+
+oom() {
+    local g=$1 before after since line
+    before=$(daemons)
+    since=$(date '+%Y-%m-%d %H:%M:%S')
+    # The kernel ends it, so it exits non-zero. A timeout bounds a guest whose cap the RAM outlasts.
+    timeout 600 incus exec "$g" -- tail /dev/zero >/dev/null 2>&1
+    incus exec "$g" -- pkill -xf 'tail /dev/zero'
+    after=$(daemons)
+    check "35 the kernel ends $g's tail" bash -c "journalctl -k -q --since '$since' | grep -qE 'Killed process [0-9]+ \\(tail\\)'"
+    if [ "$before" = "$after" ]; then pass "35 each daemon of the host's lives on"; else
+        fail "35 each daemon of the host's lives on" "$(diff <(echo "$before") <(echo "$after") | tail -n 1)"
+    fi
+    while read -r line; do echo "Record: $line"; done <<<"$after"
+}
+
+main() {
+    local g=${1:-} part
+    [ -n "$g" ] || {
+        echo "usage: pressure.sh GUEST [PART...]" >&2
+        exit 2
+    }
+    shift
+    [ $# -gt 0 ] || set -- weights latency oom
+    for part in "$@"; do
+        case $part in
+        weights) weights ;;
+        latency) latency "$g" ;;
+        oom) oom "$g" ;;
+        *)
+            echo "pressure.sh: no part $part" >&2
+            exit 2
+            ;;
+        esac
+    done
+    [ "$fails" -eq 0 ]
+}
+
+# checks-test.sh sources the file for its functions.
+[ "${BASH_SOURCE[0]}" != "$0" ] || main "$@"

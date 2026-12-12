@@ -11,10 +11,10 @@ fork=
 block=
 gone() {
     if [ -n "$label" ]; then
-        rex_ci kill "$label" >/dev/null 2>&1 || true
+        rex_main kill "$label" >/dev/null 2>&1 || true
         drop "$label"
     fi
-    rex_ci kill ws-case-93 >/dev/null 2>&1 || true
+    rex_main kill ws-case-93 >/dev/null 2>&1 || true
     drop_stand_in
     rm -rf "$tmp"
 }
@@ -23,23 +23,23 @@ trap gone EXIT
 # waits polls every 2 seconds. The fork's start and its log each wait as long as boot does.
 WAITS_STEP=2
 # in_tmp holds where the pane's shell has started in /tmp, as Rex's process method reads it.
-in_tmp() { rex_ci block call -b "$block" process | grep -E '"cwd": ?"/tmp"' >/dev/null; }
-listed() { rex_ci ls | awk -v label="$label" '$1 == label { found = 1 } END { exit !found }'; }
+in_tmp() { rex_main block call -b "$block" process | grep -E '"cwd": ?"/tmp"' >/dev/null; }
+listed() { rex_main ls | awk -v label="$label" '$1 == label { found = 1 } END { exit !found }'; }
 # started sets block to the session's first block.
-started() { block=$(rex_ci block ls -s ws-case-93 -q --short=false) && [ -n "$block" ]; }
-said() { rex_ci capture -s "$label" | grep -F "fork: removed $fork" >/dev/null; }
+started() { block=$(rex_main block ls -s ws-case-93 -q --short=false) && [ -n "$block" ]; }
+said() { rex_main capture -s "$label" | grep -F "fork: removed $fork" >/dev/null; }
 
-must "ci holds a stand-in claude" stand_in -w
-must "rex makes a session in /tmp" rex_ci new ws-case-93 --cwd /tmp
+must "main holds a stand-in claude" stand_in -w
+must "rex makes a session in /tmp" rex_main new ws-case-93 --cwd /tmp
 must "the session's block is listed" started
 must "its shell has started in /tmp" waits 240 in_tmp
 
 must "rex do runs the action" launched -b "$block"
 must "the action prints a label of s and twelve digits" grep -Eqx 's[0-9]{12}' <<<"$label"
 must "rex lists the session by it" listed
-must "its pane is labelled fork:LABEL" grep -qF "\"fork:$label\"" <(rex_ci block ls -s "$label" --json)
+must "its pane is labelled fork:LABEL" grep -qF "\"fork:$label\"" <(rex_main block ls -s "$label" --json)
 
-must "a fork of ci takes the label" waits 900 forked
+must "a fork of main takes the label" waits 900 forked
 must "the stand-in runs in the fork" waits 900 logged
 must "it runs in the fork, plain, in the pane's directory, with REX_AUTOSTART=0" \
     grep -Eqx "host=$fork pwd=/tmp auto=0 args= id=[0-9a-f-]+" "$tmp/log"

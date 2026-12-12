@@ -1,5 +1,5 @@
 #!/bin/bash
-# What a failed host job leaves to read of its guest ci, run as root on the runner. A command may
+# What a failed host job leaves to read of its guest main, run as root on the runner. A command may
 # fail, as the guest may not exist, so the script goes on past one and exits 0.
 set -u
 
@@ -10,14 +10,14 @@ show() {
 }
 
 show incus list
-show incus config show ci --expanded
-show incus exec ci -- cloud-init status --long
-show incus exec ci -- tail -n 80 /var/log/cloud-init-output.log
-show incus exec ci -- ip -brief address
-show incus exec ci -- ip route
-show incus exec ci -- resolvectl status
-show incus exec ci -- resolvectl query github.com
-show incus exec ci -- curl -sS -m 10 -o /dev/null -w '%{http_code}\n' https://github.com
+show incus config show main --expanded
+show incus exec main -- cloud-init status --long
+show incus exec main -- tail -n 80 /var/log/cloud-init-output.log
+show incus exec main -- ip -brief address
+show incus exec main -- ip route
+show incus exec main -- resolvectl status
+show incus exec main -- resolvectl query github.com
+show incus exec main -- curl -sS -m 10 -o /dev/null -w '%{http_code}\n' https://github.com
 show incus network show incusbr0
 show incus network acl show ws-egress
 show incus network acl show ws-ingress
@@ -25,6 +25,6 @@ show nft list ruleset
 show ufw status verbose
 show journalctl -n 60 --no-pager -u incus.service
 # The host holds the guest due where the guest's plan does, and prints none of it.
-show incus exec ci -- sh -c '/usr/local/bin/ws ubuntu guest setup --plan --in-place 2>&1 | grep -v "^unchanged "'
-show incus exec ci -- systemctl --failed --no-pager
+show incus exec main -- sh -c '/usr/local/bin/ws ubuntu guest setup --plan --in-place 2>&1 | grep -v "^unchanged "'
+show incus exec main -- systemctl --failed --no-pager
 exit 0

@@ -1,0 +1,273 @@
+package cli
+
+import (
+	"errors"
+	"io"
+	"slices"
+	"strings"
+	"testing"
+
+	"filippo.io/age"
+	"github.com/spf13/cobra"
+
+	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/macos/roles/secrets"
+	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
+)
+
+// The lines that ws macos servers enroll --server lab runs on lab, and the pull requests it reads.
+const (
+	bootLine   = "ssh host.lab cloud-init status --wait"
+	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
+	followRun  = "ssh host.lab " + followLine
+	pullsLine  = secrets.GH + " pr list --repo o/n --state open --limit 100 --json headRefName,url --jq .[] | [.headRefName, .url] | @tsv"
+	guestsLine = "ssh host.lab test ! -d /var/lib/ws/keys/guests || ls -1 /var/lib/ws/keys/guests"
+	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
+	// olderDeploy is the deploy key of the host that ws-a named before.
+	olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
+)
+
+// fleetAge opens sealedText to the fleet's identity by the Nano's stub alone, and counts the
+// touches. It seals a file to its recipients by name.
+type fleetAge struct {
+	fleet   *age.X25519Identity
+	touches *int
+}
+
+func (a fleetAge) Decrypt(sealed []byte, ids []string) ([]byte, error) {
+	if string(sealed) != sealedText || !slices.Contains(ids, "AGE-PLUGIN-YUBIKEY-1QQQ") {
+		return nil, errors.New("no identity opens it")
+	}
+	*a.touches++
+	return []byte(a.fleet.String() + "\n"), nil
+}
+
+func (fleetAge) Encrypt(_ []byte, to []string) ([]byte, error) {
+	return []byte("sealed to " + strings.Join(to, " ") + "\n"), nil
+}
+
+// fleetSeam puts fleetAge in place of the Mac's age for the test, and returns the fleet's identity
+// that it opens sealedText to.
+func fleetSeam(t *testing.T) (*age.X25519Identity, *int) {
+	t.Helper()
+	fleet, err := age.GenerateX25519Identity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	touches := new(int)
+	kept := macAge
+	macAge = func(io.Writer) secrets.Age { return fleetAge{fleet: fleet, touches: touches} }
+	t.Cleanup(func() { macAge = kept })
+	return fleet, touches
+}
+
+// enrollFixture is addFixture with fleet.age in the secrets, which the Nano opens to the returned
+// identity, and lab's first boot and run passing. lab's deploy key is no deploy key of the
+// repository yet, and lab has no guest.
+func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secretstest.Mac, *age.X25519Identity, *int) {
+	t.Helper()
+	if files == nil {
+		files = map[string]string{secrets.SharedFile: sharedText}
+	}
+	files[secrets.FleetFile] = sealedText
+	p, mac := addFixture(files)
+	fleet, touches := fleetSeam(t)
+	for _, line := range []string{bootLine, sealLine, followRun, pullsLine, guestsLine} {
+		mac.Results[line] = effecttest.Result{}
+	}
+	return p, mac, fleet, touches
+}
+
+func enrollWs(p enginecli.Env, stdin string, args ...string) (status int, stdout, stderr string) {
+	return clitest.Run(p, []*cobra.Command{Command(p)}, stdin,
+		append([]string{"macos", "servers", "enroll", "--server", "lab"}, args...)...)
+}
+
+func TestEnrollSendsTheFleetKeyOnStdinAlone(t *testing.T) {
+	p, mac, fleet, touches := enrollFixture(t, nil)
+	status, stdout, stderr := enrollWs(p, "")
+	if status != 0 {
+		t.Fatalf("enroll: status = %d, stderr = %q", status, stderr)
+	}
+	if *touches != 1 || !slices.Contains(mac.Inputs, fleet.String()+"\n") || callAt(mac.Calls, sealLine) < 0 {
+		t.Errorf("touches %d, inputs %q: want one touch and the fleet key alone on %q's stdin", *touches, mac.Inputs, sealLine)
+	}
+	for where, text := range map[string]string{"stdout": stdout, "stderr": stderr, "the calls": strings.Join(mac.Calls, "\n")} {
+		if strings.Contains(text, "AGE-SECRET-KEY-1") {
+			t.Errorf("%s hold an identity: %q", where, text)
+		}
+	}
+}
+
+// The host's key is trusted first, the first boot waited for, the key sealed before the deploy key
+// comes, and the run last. A second run changes no deploy key.
+func TestEnrollRunsItsStepsInOrder(t *testing.T) {
+	p, mac, _, _ := enrollFixture(t, nil)
+	if status, _, stderr := enrollWs(p, ""); status != 0 {
+		t.Fatalf("enroll: status = %d, stderr = %q", status, stderr)
+	}
+	at := -1
+	for _, part := range []string{findLab, bootLine, hostnameLine, deployLine, " git clone ", pullsLine, sealLine,
+		keysLine, postLine, followRun} {
+		i := callAt(mac.Calls, part)
+		if i <= at {
+			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
+		}
+		at = i
+	}
+	if len(mac.Landed()) != 0 || len(mac.Fnoxed()) != 0 {
+		t.Errorf("enroll landed or ran fnox: %q", mac.Calls)
+	}
+	p, mac, _, _ = enrollFixture(t, nil)
+	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
+	if status, _, stderr := enrollWs(p, ""); status != 0 || callAt(mac.Calls, " -X ") >= 0 {
+		t.Errorf("a second enroll: status = %d, stderr = %q, calls %q", status, stderr, mac.Calls)
+	}
+}
+
+func TestEnrollTrustsTheHostAsAddDoes(t *testing.T) {
+	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
+		p, mac, _, _ := enrollFixture(t, nil)
+		scannable(mac, "host.lab")
+		status, _, stderr := enrollWs(p, stdin)
+		_, recorded := mac.Machine.Files[knownHosts]
+		if (status == 0) != ok || recorded != ok || (callAt(mac.Calls, sealLine) >= 0) != ok {
+			t.Errorf("the answer %q: status = %d, known_hosts written %v, stderr = %q", stdin, status, recorded, stderr)
+		}
+	}
+}
+
+func TestEnrollWaitsForTheFirstBoot(t *testing.T) {
+	for _, c := range []struct {
+		code int
+		ok   bool
+		want string
+	}{
+		{2, true, "the first boot of lab ended with warnings: read /var/log/cloud-init-output.log there"},
+		{127, true, ""},
+		{1, false, "the first boot of lab failed: read /var/log/cloud-init-output.log there, then run ws ubuntu " +
+			"host setup, reboot it and enroll again"},
+		{255, false, "cannot read the first boot of lab by ssh"},
+	} {
+		p, mac, _, _ := enrollFixture(t, nil)
+		mac.Results[bootLine] = effecttest.Result{Err: effecttest.ExitError(c.code)}
+		status, _, stderr := enrollWs(p, "")
+		if (status == 0) != c.ok || !strings.Contains(stderr, c.want) || (callAt(mac.Calls, sealLine) >= 0) != c.ok {
+			t.Errorf("cloud-init's exit %d: status = %d, stderr = %q; want %q", c.code, status, stderr, c.want)
+		}
+	}
+}
+
+// ws-a's deploy key holds another key: the question names it, and a no changes no deploy key and
+// runs nothing.
+func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) {
+	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
+		p, mac, _, _ := enrollFixture(t, nil)
+		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
+		status, _, stderr := enrollWs(p, stdin)
+		for _, part := range []string{"The deploy key of lab, titled ws-a,", "the deploy key ws-a, of another key, goes"} {
+			if !strings.Contains(stderr, part) {
+				t.Errorf("the answer %q: stderr = %q, want %q in it", stdin, stderr, part)
+			}
+		}
+		changed := callAt(mac.Calls, " -X DELETE ") >= 0 && callAt(mac.Calls, postLine) >= 0
+		if (status == 0) != ok || changed != ok || (callAt(mac.Calls, followRun) >= 0) != ok {
+			t.Errorf("the answer %q: status = %d, calls %q", stdin, status, mac.Calls)
+		}
+	}
+}
+
+// The run's failure is enroll's, and the lines by hand still come last.
+func TestEnrollExitsWithTheRunsResult(t *testing.T) {
+	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
+	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
+	status, stdout, stderr := enrollWs(p, "")
+	want := "the setup of lab under the secrets failed: exit status 1: read journalctl -u ws-secrets-fetch.service there"
+	if status != 1 || !strings.Contains(stderr, want) {
+		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
+	}
+	stray := "By hand: the secrets hold " + olderKey + " under ws-a, a key of no host in known_hosts"
+	if !strings.HasPrefix(strings.TrimSpace(stdout[strings.LastIndex(strings.TrimSpace(stdout), "\n")+1:]), stray) {
+		t.Errorf("stdout = %q, want the stray's line last", stdout)
+	}
+}
+
+func TestEnrollRefuses(t *testing.T) {
+	for _, c := range []struct {
+		name, want string
+		args       []string
+		set        func(p *enginecli.Env, m *secretstest.Mac)
+	}{
+		{"root", "not root", nil, func(p *enginecli.Env, _ *secretstest.Mac) { p.Euid = 0 }},
+		{"an argument", "unknown command", []string{"box"}, nil},
+		{"no fnox key file", "secrets init first", nil,
+			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, fnoxKeyFile) }},
+		{"a new fleet key that waits", "a new fleet key waits in https://github.com/o/n/pull/9: merge or close it, " +
+			"then enroll again", nil, func(_ *enginecli.Env, m *secretstest.Mac) {
+			m.Results[pullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
+		}},
+		{"no fleet.age", "the secrets have no fleet.age: run ws macos secrets init first", nil,
+			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, m.Dir+"/"+secrets.FleetFile) }},
+		{"an ed25519 deploy key", "deploy.pub holds no key of the form ecdsa-sha2-nistp256", nil,
+			func(_ *enginecli.Env, m *secretstest.Mac) {
+				m.Results[deployLine] = effecttest.Result{Out: []byte(labKey + " root@lab\n")}
+			}},
+		{"a seal that fails", "cannot seal the fleet key on lab", nil, func(_ *enginecli.Env, m *secretstest.Mac) {
+			m.Results[sealLine] = effecttest.Result{Err: effecttest.ExitError(1)}
+		}},
+	} {
+		p, mac, _, _ := enrollFixture(t, nil)
+		if c.set != nil {
+			c.set(&p, mac)
+		}
+		status, _, stderr := enrollWs(p, "", c.args...)
+		if status == 0 || !strings.Contains(stderr, c.want) || callAt(mac.Calls, followRun) >= 0 {
+			t.Errorf("%s: status = %d, stderr = %q; want a refusal %q and no run", c.name, status, stderr, c.want)
+		}
+	}
+	p, _, _, _ := enrollFixture(t, nil)
+	status, _, stderr := runWs(p, "macos", "servers", "enroll")
+	if status != 1 || !strings.Contains(stderr, "several servers") {
+		t.Errorf("enroll of no server among two: status = %d, stderr = %q", status, stderr)
+	}
+}
+
+// The lines of lab's guests' signing keys: main's stands at GitHub, dev's not yet, and new's is not
+// made yet.
+const (
+	signingList = secrets.GH + " api --paginate user/ssh_signing_keys --jq .[] | [.id, .title, .key] | @tsv"
+	mainSign    = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYMain"
+	devSign     = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYDev"
+	devPost     = secrets.GH + " api -X POST user/ssh_signing_keys -f title=dev@lab -f key=" + devSign
+)
+
+func signingGuests(mac *secretstest.Mac) {
+	mac.Results[guestsLine] = effecttest.Result{Out: []byte("dev\nmain\nnew\n")}
+	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/main/sign.pub"] = effecttest.Result{Out: []byte(mainSign + " main\n")}
+	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/dev/sign.pub"] = effecttest.Result{Out: []byte(devSign + " dev\n")}
+	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/new/sign.pub"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
+	mac.Results[devPost] = effecttest.Result{}
+}
+
+// The keys go after the run, which made the guests. A failed run adds none.
+func TestEnrollAddsTheSigningKeysAfterTheRun(t *testing.T) {
+	p, mac, _, _ := enrollFixture(t, nil)
+	signingGuests(mac)
+	status, stdout, stderr := enrollWs(p, "")
+	if status != 0 || callAt(mac.Calls, devPost) <= callAt(mac.Calls, followRun) {
+		t.Fatalf("status = %d, stderr = %q, calls %q: want dev's key added after the run", status, stderr, mac.Calls)
+	}
+	if !strings.Contains(stdout, "added the signing key dev@lab\n") || strings.Contains(stdout, "main@lab") ||
+		strings.Contains(strings.Join(mac.Calls, "\n"), "title=new@lab") {
+		t.Errorf("stdout = %q, calls %q: want dev's key alone added", stdout, mac.Calls)
+	}
+	p, mac, _, _ = enrollFixture(t, nil)
+	signingGuests(mac)
+	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
+	if status, _, _ := enrollWs(p, ""); status == 0 || callAt(mac.Calls, guestsLine) >= 0 {
+		t.Errorf("a failed run: status = %d, calls %q, want no read of the guests' keys", status, mac.Calls)
+	}
+}

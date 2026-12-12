@@ -23,8 +23,8 @@ own settings win:
 
 ### Clones
 
-1. List the repositories to clone once in the machine's `values.yml`, each a `repo` with no token
-   and a `dest`, absolute or under `/root`:
+1. List the repositories to clone once in the machine's `values.yml`, none by default, each a
+   `repo` with no token and a `dest`, absolute or under `/root`:
 
    ```yaml
    WS_GIT_CLONES:

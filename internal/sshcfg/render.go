@@ -12,9 +12,9 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// Host is one host's block, and the pattern of its guests.
+// Host is one host's blocks, and the pattern of its guests.
 type Host struct {
-	// Name is the host's name: its Host, and the alias of its key in known_hosts.
+	// Name is the server's name: the Host of its guest main, and of the host as HostOf(Name).
 	Name string
 	// Tailnet is the host's address on the tailnet. Where the app lists no node of it, the address
 	// is invalid, and ssh goes to Fallback alone.
@@ -24,6 +24,16 @@ type Host struct {
 	Fallback string
 	Port     int
 }
+
+// HostPrefix starts the Mac's name for a server's host, as host.NAME.
+const HostPrefix = "host."
+
+// HostOf is the Mac's name for the host of the server name: its Host, and the alias of its key in
+// known_hosts. The server's name alone reaches its guest MainGuest.
+func HostOf(name string) string { return HostPrefix + name }
+
+// MainGuest is the guest that the server's name alone reaches, where the work happens.
+const MainGuest = "main"
 
 // User is the login of every server: root alone.
 const User = "root"
@@ -41,8 +51,9 @@ type Inputs struct {
 }
 
 // Config returns File's text. ssh reaches a host at its tailnet address where port 22 answers
-// within a second, and else at its fallback. It reaches a host's guests through the host. ssh keeps
-// the first value of a setting, so a host's Match comes before its Host.
+// within a second, and else at its fallback. It reaches the server's name and each guest through
+// the host. ssh keeps the first value of a setting, so a host's Match and Host come before its
+// guests'.
 func Config(in Inputs) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, `%s
@@ -58,17 +69,22 @@ IgnoreUnknown %s
 		if i > 0 {
 			b.WriteString("\n")
 		}
-		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its fallback. One known_hosts entry,\n"+
-			"# %[1]s's. 30 s between checks, 3 of them unanswered before ssh gives up.\n", h.Name)
+		host := HostOf(h.Name)
+		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its fallback. One known_hosts\n"+
+			"# entry, %[1]s's. No jump, as %[1]s matches *.%[2]s too. 30 s between checks, 3 of them\n"+
+			"# unanswered before ssh gives up.\n", host, h.Name)
 		if h.Tailnet.IsValid() {
 			fmt.Fprintf(&b, "Match originalhost %s exec \"nc -z -G 1 %s 22\"\n    HostName %s\n    Port 22\n",
-				h.Name, h.Tailnet, h.Tailnet)
+				host, h.Tailnet, h.Tailnet)
 		}
-		fmt.Fprintf(&b, "Host %[1]s\n    HostName %[2]s\n    Port %[3]d\n    User %[4]s\n    HostKeyAlias %[1]s\n%[5]s    ServerAliveInterval 30\n",
-			h.Name, h.Fallback, h.Port, User, identityLines(in))
-		fmt.Fprintf(&b, "\n# A guest of %[1]s, through it: %[1]s resolves the guest's name.\n"+
-			"Host *.%[1]s\n    ProxyJump %[1]s\n    Port 22\n    User %[2]s\n%[3]s    ServerAliveInterval 30\n",
-			h.Name, User, identityLines(in))
+		fmt.Fprintf(&b, "Host %[1]s\n    HostName %[2]s\n    Port %[3]d\n    User %[4]s\n    HostKeyAlias %[1]s\n"+
+			"    ProxyJump none\n%[5]s    ServerAliveInterval 30\n", host, h.Fallback, h.Port, User, identityLines(in))
+		fmt.Fprintf(&b, "\n# %[1]s is its guest %[2]s, through %[3]s.\n"+
+			"Host %[1]s\n    HostName %[2]s.%[1]s\n    ProxyJump %[3]s\n    Port 22\n    User %[4]s\n%[5]s    ServerAliveInterval 30\n",
+			h.Name, MainGuest, host, User, identityLines(in))
+		fmt.Fprintf(&b, "\n# A guest of %[1]s, through %[2]s, which resolves the guest's name.\n"+
+			"Host *.%[1]s\n    ProxyJump %[2]s\n    Port 22\n    User %[3]s\n%[4]s    ServerAliveInterval 30\n",
+			h.Name, host, User, identityLines(in))
 	}
 	return b.String()
 }

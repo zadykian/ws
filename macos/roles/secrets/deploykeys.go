@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/macos/values"
 )
 
 // DeployKey is a deploy key of a GitHub repository. A host fetches the secrets repository by its
@@ -113,4 +115,64 @@ func planDeployKeys(keys []DeployKey, title, key string) (drop []DeployKey, add 
 		}
 	}
 	return drop, add
+}
+
+// Deploy makes deployKey the one read-only deploy key titled hostname of the clone c's repository,
+// which the host fetches the secrets by. It runs Confirm before it deletes a key that is not the
+// host's own under its title. It takes gh's admin rights. byHand lists the secrets' stray keys.
+func (h HostKeys) Deploy(ctx context.Context, c *Clone, hostname, deployKey string) (byHand []string, err error) {
+	if err := CheckHostname(hostname); err != nil {
+		return nil, err
+	}
+	if !deployKeyForm.MatchString(deployKey) {
+		return nil, fmt.Errorf("the deploy key of %s is not ecdsa-sha2-nistp256 BASE64", hostname)
+	}
+	known, err := knownKeys(h.M, h.Getenv("HOME"))
+	if err != nil {
+		return nil, err
+	}
+	keys, err := deployKeys(ctx, h.M, GH, c.Repo.Slug())
+	if err != nil {
+		return nil, err
+	}
+	files, err := readFiles(h.M, c.Dir)
+	if err != nil {
+		return nil, err
+	}
+	// GitHub changes no deploy key in place, so an older key goes before the new one comes.
+	drop, add := planDeployKeys(keys, hostname, deployKey)
+	t := Taking{Label: hostname, Key: Key{DeployKey: deployKey}}
+	for _, d := range drop {
+		if d.Title != hostname || d.Key != deployKey {
+			t.DeployKeys = append(t.DeployKeys, d)
+		}
+	}
+	if t.due() && h.Confirm != nil {
+		if err := h.Confirm(ctx, t); err != nil {
+			return nil, err
+		}
+	}
+	for _, d := range drop {
+		if err := h.deleteKey(ctx, c.Repo, d); err != nil {
+			return nil, err
+		}
+	}
+	kept := slices.DeleteFunc(keys, func(d DeployKey) bool { return slices.Contains(drop, d) })
+	if add {
+		if err := addDeployKey(ctx, h.M, GH, c.Repo.Slug(), hostname, deployKey); err != nil {
+			return nil, err
+		}
+		_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, c.Repo.Slug())
+		kept = append(kept, DeployKey{Title: hostname, Key: deployKey, ReadOnly: true})
+	}
+	left, err := strays(files, kept, known)
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range left {
+		byHand = append(byHand, fmt.Sprintf("By hand: the secrets hold %s under %s, %s: where no server "+
+			"holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys",
+			s.Key, values.List(s.Names), s.Why))
+	}
+	return byHand, nil
 }

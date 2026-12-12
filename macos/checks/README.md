@@ -131,7 +131,7 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 **11. seward's keys log in, sign and list, in a terminal of the login session.**
 
 - Where: once the keys are on GitHub ([the runbook](../runbook.md#github)) and root on ws holds
-  them ([the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand)). Make a commit that
+  them ([A new server](../../README.md#a-new-server)). Make a commit that
   `ws-sign` signs, and push it to a scratch branch. In the clone that holds it, run
   `keys.sh REPO SHA` as the user, in a terminal of the login session, where alone a key signs.
 - Passes: every line is `ok`. By hand: log in to ws from Zed, sign a commit with the screen locked,
@@ -166,7 +166,8 @@ secrets, and the Nano. A failure changes [ikeward](../roles/ikeward/README.md).
 
 ### The trials of Rex
 
-No script reads them: each is by hand, in the app and on a guest, NAME below. They need
+No script reads them: each is by hand, in the app and on a guest, NAME below: `SERVER` for `main`,
+`GUEST.SERVER` for another. They need
 [the runbook's steps for Rex](../runbook.md#rex), a guest whose Rex server runs as root, and
 `ssh NAME` that logs in through its host. A failure changes [rex](../roles/rex/README.md)'s page,
 the runbook or [ssh](../roles/ssh/README.md)'s Host block.
@@ -175,7 +176,8 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
 
 - Where: run `ssh -G NAME`, and read its `proxyjump`, `identityagent` and `identityfile` lines. In
   Rex, open a tab on `ssh://NAME`, and run `hostname` and `rex ls` there.
-- Checks: the lines name the guest's host, `~/.ssh/seward.sock` and `~/.ssh/ws-auth.pub`.
+- Checks: `proxyjump` names the guest's host, `host.SERVER`, and the others `~/.ssh/seward.sock`
+  and `~/.ssh/ws-auth.pub`.
 - Passes: the tab opens with no password asked, `hostname` prints the guest's, and `rex ls` lists
   its session.
 - Record: Rex's message, and the last lines of `ssh -v NAME true`, where the tab fails.

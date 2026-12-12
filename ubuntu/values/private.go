@@ -149,17 +149,23 @@ func (h Host) privateKeys() ([]byte, error) {
 }
 
 // PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. The
-// guest of WS_IKEWARD_VIA_HOST takes the VPN's resolver and domains, and another guest none. The
-// host's load refuses both keys in the own file, so neither stands twice.
+// guest of WS_IKEWARD_VIA_HOST takes the VPN's resolver and domains, and the host's load refuses
+// both keys in the own file. The guest named review takes WS_REVIEW where its file sets none.
 func (g Guest) PushedKeys() string { return g.pushed }
 
 // Pushed is the guest's copy of its own file: the file's mapping with keys at its end. It goes
 // through the mapping, not the text, as keys written after a flow mapping or a document's end would
-// fall outside it. A file that holds no mapping goes unchanged, for the guest's load to judge.
+// fall outside it. A file missing, empty or null gives the keys alone. Another that holds no mapping
+// goes unchanged, for the guest's load to judge.
 func Pushed(own []byte, keys string) []byte {
 	var doc, add yaml.Node
-	if len(keys) == 0 || decodeOne(own, &doc) != nil || yaml.Unmarshal([]byte(keys), &add) != nil ||
-		len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode || len(add.Content) != 1 {
+	if len(keys) == 0 || decodeOne(own, &doc) != nil || yaml.Unmarshal([]byte(keys), &add) != nil || len(add.Content) != 1 {
+		return own
+	}
+	if len(doc.Content) == 0 || doc.Content[0].Kind == yaml.ScalarNode && doc.Content[0].Tag == "!!null" {
+		return []byte(keys)
+	}
+	if len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
 		return own
 	}
 	doc.Content[0].Content = append(doc.Content[0].Content, add.Content[0].Content...)

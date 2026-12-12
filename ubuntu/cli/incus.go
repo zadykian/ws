@@ -18,10 +18,15 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("incus", "the incus role's objects, which its units make",
 		incusACL(p),
 		incusIngress(p),
-		incusObject(p, "pool", "make Incus's ZFS pool on the device of WS_INCUS_POOL_SOURCE",
-			"It creates the pool, on a partition or a whole disk, where Incus holds none. It fails where the pool "+
-				"was made on another device, as Incus never moves a pool.",
-			func(v values.Incus) resource.Resource { return incus.Pool(p.Machine, v) }),
+		incusLVM(p),
+		procedure("ashift", "raise the loaded ZFS module's floor of ashift to 12",
+			"It writes 12 to zfs_vdev_min_auto_ashift where the module is loaded with less, so that the pool's "+
+				"device takes 4 KiB sectors. With no module loaded, the option of /etc/modprobe.d/ws-zfs.conf holds "+
+				"as the pool's create loads it.",
+			func(context.Context, effect.Out) ([]resource.Resource, error) {
+				return []resource.Resource{incus.Ashift(p.Machine)}, nil
+			}),
+		incusPool(p),
 		incusObject(p, "bridge", "make the guests' bridge",
 			"It edits only the keys that ws declares: its subnet, its DHCP's resolvers, NAT and no IPv6.",
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
@@ -62,8 +67,8 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
 		"It lets the tailnet's range reach each guest's address and its address in WS_SLOT's subnet, and the "+
 			"host reach its TCP 22. Each NIC drops the rest.",
-		func(context.Context, effect.Out) ([]resource.Resource, error) {
-			h, err := values.LoadHost(p.Machine, hostVars)
+		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
+			h, err := placedHost(ctx, p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
@@ -71,14 +76,52 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 		})
 }
 
-func incusGuests(p enginecli.Env) *cobra.Command {
-	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
-		"Each guest's routed address is in the host's WS_SLOT, and a guest keeps the slot and id that its "+
-			"launch gave it. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
-			"remove deletes it. Each guest's setup runs where its own plan finds a change, for up to an hour.",
-		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
+func incusPool(p enginecli.Env) *cobra.Command {
+	return procedure("pool", "make Incus's ZFS pool on ws-pool, the LVM volume beside root, or on WS_INCUS_POOL_SOURCE's device",
+		"It creates the pool where Incus holds none, on the device whole. It fails where the pool was made on "+
+			"another device, as Incus never moves a pool.",
+		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
+				return nil, err
+			}
+			source, err := incus.PoolSource(ctx, p.Machine, v.Incus)
+			if err != nil {
+				return nil, err
+			}
+			return []resource.Resource{incus.Pool(p.Machine, source)}, nil
+		})
+}
+
+func incusLVM(p enginecli.Env) *cobra.Command {
+	return procedure("lvm", "size root and make ws-pool, the pool's LVM volume, in root's group",
+		"It grows root's volume and its ext4 to a quarter of the drive, up to 512 GiB, and makes ws-pool "+
+			"of the group's free rest. It never shrinks root, and changes nothing once ws-pool exists or where "+
+			"WS_INCUS_POOL_SOURCE is set. It refuses a root on no LVM volume, and a group of more than one physical volume.",
+		func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
+			v, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return nil, err
+			}
+			if v.Incus.PoolSource != "" {
+				out.Say("WS_INCUS_POOL_SOURCE names the pool's device, so root's group stays as it is")
+				return nil, nil
+			}
+			return []resource.Resource{incus.LVM(p.Machine)}, nil
+		})
+}
+
+func incusGuests(p enginecli.Env) *cobra.Command {
+	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
+		"A guest keeps its routed address in WS_SLOT, its id and the address that its launch gave it, "+
+			"the lowest free from .10 where it writes none. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
+			"remove deletes it. Each guest's setup runs where its own plan finds a change, for up to an hour.",
+		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
+			v, err := placedHost(ctx, p.Machine, hostVars)
+			if err != nil {
+				return nil, err
+			}
+			if v, err = sizedHost(ctx, p.Machine, v); err != nil {
 				return nil, err
 			}
 			links, err := registryHandles(p.Machine, v.Registry)
@@ -104,10 +147,10 @@ func registryHandles(m effect.Machine, reg values.Registry) ([]handles.Handle, e
 }
 
 // incusObject returns a command of incus's that settles the object that obj gives for the host's
-// values, with --check.
+// values, each guest placed, with --check.
 func incusObject(p enginecli.Env, use, short, long string, obj func(values.Incus) resource.Resource) *cobra.Command {
-	return procedure(use, short, long, func(_ context.Context, _ effect.Out) ([]resource.Resource, error) {
-		v, err := values.LoadHost(p.Machine, hostVars)
+	return procedure(use, short, long, func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
+		v, err := placedHost(ctx, p.Machine, hostVars)
 		if err != nil {
 			return nil, err
 		}

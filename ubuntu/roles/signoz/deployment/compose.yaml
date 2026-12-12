@@ -21,6 +21,7 @@ services:
       signoz-network:
         aliases:
         - signoz-ingester
+    oom_score_adj: -500
     ports:
     - 127.0.0.1:14317:4317
     restart: unless-stopped
@@ -44,6 +45,7 @@ services:
     image: postgres:16.15@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54
     networks:
     - signoz-network
+    oom_score_adj: -500
     restart: unless-stopped
     volumes:
     - signoz-metastore-postgres-0-data:/var/lib/postgresql/data
@@ -76,6 +78,7 @@ services:
     image: signoz/signoz:v0.145.0@sha256:1301f2df51f01ba4227dfd5a8281e61d10aa09b771d2b20a30027bc68dba993d
     networks:
     - signoz-network
+    oom_score_adj: -500
     ports:
     - 127.0.0.1:3301:8080
     restart: unless-stopped
@@ -101,6 +104,7 @@ services:
     image: clickhouse/clickhouse-keeper:25.12.5@sha256:525b8b0f93ccb371131c46f22a066ea43d33d74aba314203e8044609945d8524
     networks:
     - signoz-network
+    oom_score_adj: -500
     restart: unless-stopped
     volumes:
     - signoz-telemetrykeeper-0-data:/var/lib/clickhouse-keeper
@@ -130,6 +134,7 @@ services:
     mem_limit: 4g
     networks:
     - signoz-network
+    oom_score_adj: -500
     restart: unless-stopped
     volumes:
     - bind:

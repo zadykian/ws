@@ -16,7 +16,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/client"
 	"github.com/zadykian/ws/ubuntu/roles/fork/daemon"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // newForksCmd returns ws ubuntu host forks: the fork role's commands on the host. socket is the
@@ -29,12 +28,12 @@ func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobr
 }
 
 // forksLimits returns the loader of the service's limits: WS_FORKS and WS_FORKS_SEMAPHORES in the
-// host's values, with the bridge and the listed guests' addresses, which no fork takes. It loads
-// the guests' own files too, as the guest whose file takes WS_REVIEW runs the review rounds. So the
-// service refuses the values that a host's setup would refuse, as two reviewers.
+// host's values, with the bridge and the listed guests' placed addresses, which no fork takes. It
+// loads the guests' own files too, as the guest whose file takes WS_REVIEW runs the review rounds.
+// So the service refuses the values that a host's setup would refuse, as two reviewers.
 func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
-	return func(context.Context) (daemon.Limits, error) {
-		h, err := values.LoadHost(p.Machine, hostVars)
+	return func(ctx context.Context) (daemon.Limits, error) {
+		h, err := placedHost(ctx, p.Machine, hostVars)
 		if err != nil {
 			return daemon.Limits{}, err
 		}

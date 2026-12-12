@@ -23,8 +23,28 @@ const (
 	fnoxSet = "env -u FNOX_AGE_KEY -u FNOX_PROFILE PATH=/usr/local/bin:/usr/bin FNOX_AGE_KEY_FILE=" + keyFile +
 		` sh -c cd "$1" && shift && exec "$@" sh ` + cloneDir + " fnox set "
 	startTitle = "chore: set up the recipients and the inputs"
-	startBody  = "The recipients nano and backup, and the inputs, each empty."
+	startBody  = "The recipients nano, backup and fleet, and the inputs, each empty."
+	// initStatus and initAdd are Land's lines of init's files, fnox.toml and fleet.age.
+	initStatus = statusLine + " fleet.age"
+	initAdd    = addLine + " fleet.age"
+	fleetFile  = cloneDir + "/" + secrets.FleetFile
 )
+
+// sealAge seals by name alone: its file names the recipients, and it keeps each identity it sealed.
+type sealAge struct{ ids []*age.X25519Identity }
+
+func (a *sealAge) Encrypt(plain []byte, to []string) ([]byte, error) {
+	id, err := age.ParseX25519Identity(strings.TrimSpace(string(plain)))
+	if err != nil {
+		return nil, err
+	}
+	a.ids = append(a.ids, id)
+	return []byte("sealed to " + strings.Join(to, " ") + "\n"), nil
+}
+
+func (a *sealAge) Decrypt([]byte, []string) ([]byte, error) {
+	return nil, errors.New("init opens no file")
+}
 
 // initMac is a Mac whose tree names o/n, and whose server roles declare the inputs. Its Nano holds
 // recipientB in slot 2, with the stub stubText. A change of title and body lands there.
@@ -45,7 +65,7 @@ func initMac(title, body string, inputs ...string) *effecttest.Machine {
 	commit := "git -C " + cloneDir + " commit -q -S -m " + title + " -m " + body
 	create := secrets.GH + " pr create --repo o/n --base main --head " + branch + " --title " + title + " --body " + body
 	for line, out := range map[string]string{
-		pullsLine: "", statusLine: "?? fnox.toml\n", switchLine: "", addLine: "", commit: "", headLine: "abc123\n", pushLine: "",
+		pullsLine: "", initStatus: "?? fnox.toml\n?? fleet.age\n", switchLine: "", initAdd: "", commit: "", headLine: "abc123\n", pushLine: "",
 		create: pullURL + "\n", checksLine: bothGreen, mergeLine: "",
 	} {
 		m.Results[line] = effecttest.Result{Out: []byte(out)}
@@ -53,13 +73,14 @@ func initMac(title, body string, inputs ...string) *effecttest.Machine {
 	return m
 }
 
-// initOn is init on m, under the home /h, with in on its stdin and backup as the key it makes.
+// initOn is init on m, under the home /h, with in on its stdin and backup as the key it makes. Its
+// Age is a sealAge.
 func initOn(m *effecttest.Machine, in io.Reader, backup *age.X25519Identity) (secrets.Init, *strings.Builder) {
 	out := &strings.Builder{}
 	k := &clock{now: time.Date(2026, 11, 19, 18, 0, 0, 0, time.UTC)}
 	env := map[string]string{"HOME": "/h", "PATH": "/usr/bin"}
 	return secrets.Init{
-		M: m, Getenv: func(name string) string { return env[name] }, Out: out, In: in, Tree: secrets.Tree,
+		M: m, Getenv: func(name string) string { return env[name] }, Age: &sealAge{}, Out: out, In: in, Tree: secrets.Tree,
 		NewBackup: func() (*age.X25519Identity, error) { return backup, nil }, Sleep: k.Sleep, Now: k.Now,
 	}, out
 }
@@ -83,7 +104,9 @@ func count(calls []string, prefix string) int {
 	return n
 }
 
-func TestInitFirstRunLandsBothRecipientsAndEmptyInputs(t *testing.T) {
+// The first run makes the backup and the fleet key, whose identity goes in fleet.age, sealed to the
+// Nano and the backup alone.
+func TestInitFirstRunLandsTheThreeRecipientsAndEmptyInputs(t *testing.T) {
 	m := initMac(startTitle, startBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY")
 	backup := newBackup(t)
 	i, out := initOn(m, strings.NewReader("\n"), backup)
@@ -93,9 +116,16 @@ func TestInitFirstRunLandsBothRecipientsAndEmptyInputs(t *testing.T) {
 	if string(m.Files[keyFile]) != stubText || m.Modes[keyFile] != 0o600 {
 		t.Errorf("the key file is %q, %o, want the stub, 600", m.Files[keyFile], m.Modes[keyFile])
 	}
-	want, err := secrets.Start(recipientB, backup.Recipient().String())
+	sealed := i.Age.(*sealAge).ids
+	if len(sealed) != 1 {
+		t.Fatalf("init sealed %d fleet keys, want one", len(sealed))
+	}
+	want, err := secrets.Start(recipientB, backup.Recipient().String(), sealed[0].Recipient().String())
 	if err != nil || !bytes.Equal(m.Files[sharedFile], want) {
 		t.Errorf("fnox.toml is\n%s\nwant Start's\n%s", m.Files[sharedFile], want)
+	}
+	if got, want := string(m.Files[fleetFile]), "sealed to "+recipientB+" "+backup.Recipient().String()+"\n"; got != want {
+		t.Errorf("fleet.age is %q, want %q", got, want)
 	}
 	for _, name := range []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY"} {
 		if count(m.Calls, "run "+fnoxSet+name+" --provider age") != 1 {
@@ -127,14 +157,22 @@ func TestInitWritesTheBackupsSecretNowhere(t *testing.T) {
 	if n := strings.Count(out.String(), secret); n != 1 {
 		t.Errorf("init printed the secret line %d times, want once", n)
 	}
+	sealed := i.Age.(*sealAge).ids
+	if len(sealed) != 1 {
+		t.Fatalf("init sealed %d fleet keys, want one", len(sealed))
+	}
+	fleet := sealed[0].String()
+	if strings.Contains(out.String(), fleet) || strings.Contains(err.Error(), fleet) {
+		t.Error("init printed the fleet key's identity")
+	}
 	for _, c := range append(m.Calls, m.Inputs...) {
-		if strings.Contains(c, secret) {
-			t.Errorf("a call or an input of %d characters holds the secret line", len(c))
+		if strings.Contains(c, secret) || strings.Contains(c, fleet) {
+			t.Errorf("a call or an input of %d characters holds the backup's or the fleet's secret line", len(c))
 		}
 	}
 	for file, data := range m.Files {
-		if bytes.Contains(data, []byte(secret)) {
-			t.Errorf("%s holds the secret line", file)
+		if bytes.Contains(data, []byte(secret)) || bytes.Contains(data, []byte(fleet)) {
+			t.Errorf("%s holds the backup's or the fleet's secret line", file)
 		}
 	}
 }

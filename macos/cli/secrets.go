@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"io"
 	"os/signal"
 	"syscall"
 
@@ -11,6 +12,10 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
+// macAge is the age that init seals the fleet key by, and enroll opens it by. The Nano's plugin runs
+// outside the Machine, so a test of the command puts an age of X25519 keys alone in its place.
+var macAge = func(errOut io.Writer) secrets.Age { return secrets.NewPluginAge(errOut) }
+
 func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",
 		newSecretsInitCmd(p, server), newSecretsAddCmd(p, server))
@@ -19,10 +24,10 @@ func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
 func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "init",
-		Short: "set the secrets repository up with the Nano and a backup key",
+		Short: "set the secrets repository up with the Nano, a backup key and the fleet key",
 		Long: "Have the YubiKey Nano at hand: making its age identity asks its PIN and a touch. Where " +
-			"fnox.toml is missing, it makes a backup key and prints its secret line once: keep that line safe. " +
-			"Run it again once a release of ws declares a new input, which it adds by a pull request.",
+			"fnox.toml lacks them, it makes the backup key, whose secret line it prints once to keep safe, and " +
+			"the fleet key that the hosts share. Run it again once a release of ws declares a new input, which it adds by a pull request.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid == 0 {
@@ -34,8 +39,8 @@ func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that init still removes its clone.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
-			return secrets.Init{M: p.Machine, Getenv: p.Getenv, Out: c.OutOrStdout(), In: c.InOrStdin(),
-				Tree: secrets.Tree}.Run(ctx)
+			return secrets.Init{M: p.Machine, Getenv: p.Getenv, Age: macAge(c.ErrOrStderr()),
+				Out: c.OutOrStdout(), In: c.InOrStdin(), Tree: secrets.Tree}.Run(ctx)
 		},
 	}
 }

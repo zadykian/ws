@@ -71,7 +71,8 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
-      # The tree's build, never a release's: the build names no release, so ci takes the tree too.
+      # The tree's build, never a release's: the build names no release, so the guests take the
+      # tree too.
       # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
       - name: Build ws
         run: |
@@ -100,8 +101,8 @@ jobs:
         id: cases
         run: sudo bash .github/host-checks.sh
       # A push to main saves the packages, and a pull request none, so only a writer of ws writes
-      # the cache. The save runs where the cases failed, as a failure in ci's apt came after the
-      # host's own downloads.
+      # the cache. The save runs where the cases failed, as a failure in the guest main's apt came
+      # after the host's own downloads.
       - name: Keep apt's packages
         id: kept
         if: >-
@@ -117,18 +118,21 @@ jobs:
           path: ${{ runner.temp }}/apt
           key: ${{ steps.kept.outputs.key }}
       - name: The guest's cases
-        run: sudo incus exec ci -- bash /opt/ws/.github/guest-checks.sh
+        run: sudo incus exec main -- bash /opt/ws/.github/guest-checks.sh
+      # age-keygen from go.sum's module makes the fleet key.
       - name: The secrets key
-        run: sudo bash .github/secrets-key-checks.sh
-      # Last, as the cases above count on a ci that never restarted.
-      - name: Rex across ci's restart
+        run: |
+          .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
+          sudo bash .github/secrets-key-checks.sh "$RUNNER_TEMP/age-keygen"
+      # Last, as the cases above count on a guest main that never restarted.
+      - name: Rex across main's restart
         run: sudo bash .github/rex-restart-checks.sh
-      # A failed start of Docker points only to its log, on the host and in ci.
+      # A failed start of Docker points only to its log, on the host and in main.
       - name: The daemon's log
         if: failure()
         run: |
           sudo journalctl -n 80 --no-pager -u docker.service
-          sudo incus exec ci -- journalctl -n 80 --no-pager -u docker.service || true
+          sudo incus exec main -- journalctl -n 80 --no-pager -u docker.service || true
       # A guest that never came up says why in cloud-init's log.
       - name: The guest's first boot
         if: failure()
@@ -193,29 +197,34 @@ jobs:
         run: .github/install-checks.sh
       - name: ws update's cases
         run: .github/update-checks.sh
-      # The installer's cloud-init, which the runner lacks: Ubuntu 26.04's, in a container. Its
-      # ssh-keygen runs the first boot's line that keeps the Mac's key. The container takes the
-      # runner's mirrors, as archive.ubuntu.com was slow and failed a run. Its copy of their list
-      # names http for each https mirror, as the image has no CA bundle. --error-on=any fails the
-      # step on a failed fetch, which apt-get update passes by.
-      - name: The autoinstall file
+      # The installer's cloud-init, which the runner lacks: Ubuntu 26.04's, in a container, which
+      # holds no ws. So a Go test writes the answers first, as the Mac's commands build here too.
+      # The container's ssh-keygen runs the first boot's line that keeps the Mac's key. The
+      # container takes the runner's mirrors, as archive.ubuntu.com was slow and failed a run. Its
+      # copy of their list names http for each https mirror, as the image has no CA bundle.
+      # --error-on=any fails the step on a failed fetch, which apt-get update passes by.
+      - name: The installer's answers
         env:
           IMAGE: >-
             ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
         run: |
+          go=$(sh .tools/run -path go)
+          WS_ANSWERS_DIR=$RUNNER_TEMP/answers "$go" test -count=1 -run '^TestWriteAnswers$' \
+              ./internal/autoinstall
           mirrors=()
           if [ -f /etc/apt/apt-mirrors.txt ]; then
               sed 's|^https://|http://|' /etc/apt/apt-mirrors.txt >"$RUNNER_TEMP/apt-mirrors.txt"
               mirrors=(-v "$RUNNER_TEMP/apt-mirrors.txt:/etc/apt/apt-mirrors.txt:ro")
           fi
-          docker run --rm "${mirrors[@]}" -v "$PWD:/ws:ro" -w /ws "$IMAGE" sh -ec '
+          docker run --rm "${mirrors[@]}" -v "$PWD:/ws:ro" -v "$RUNNER_TEMP/answers:/answers:ro" \
+              -w /ws "$IMAGE" sh -ec '
               if [ -f /etc/apt/apt-mirrors.txt ]; then
                   sed -Ei "s#http://(archive|security)[^ ]*#mirror+file:/etc/apt/apt-mirrors.txt#" \
                       /etc/apt/sources.list.d/ubuntu.sources
               fi
               apt-get update -qq --error-on=any
               apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
-              .github/autoinstall-checks.sh'
+              .github/autoinstall-checks.sh /answers'
 
   # foundryctl never removes a file, so the casting is forged again into an empty directory, and
   # only what it forges is compared. Gated as install.

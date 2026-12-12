@@ -72,3 +72,48 @@ func TestAHeldGuestWhoseRouteDiffersInItsOwnSlotIsStillEdited(t *testing.T) {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
 }
+
+func TestAGuestInTheHostsSlotGetsItsAddressThereAsARouteOnItsNIC(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
+	changes, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(m.Inputs[0], "ipv4.routes: 10.99.1.10/32") {
+		t.Errorf("the NIC lacks the route of its address in the host's slot:\n%s", m.Inputs[0])
+	}
+}
+
+func TestGuestsMakeTheInstanceOfAGuestInTheHostsSlotWithItsRoutedAddress(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
+	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
+	m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
+	guest := resolvedWith(t, lab, "").WithHostSlot(3)
+	alias, err := Image{M: m}.Alias(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
+	steps, err := Guests(t.Context(), m, []values.Guest{guest}, release, &effecttest.Out{})
+	if err != nil || len(steps) != firstInstance+9 {
+		t.Fatalf("steps = %d, err = %v", len(steps), err)
+	}
+	changes, err := steps[firstInstance].Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"ipv4.routes: 10.99.3.10/32", "addresses: [10.99.3.10/32]"} {
+		if !strings.Contains(m.Inputs[0], want) {
+			t.Errorf("the guest's YAML lacks %q:\n%s", want, m.Inputs[0])
+		}
+	}
+}

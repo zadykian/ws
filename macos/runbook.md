@@ -1,8 +1,9 @@
 # The Mac's runbook
 
-The steps a person takes to set up a Mac with Apple silicon and the servers it works on, in this
-order. Each step is done once the check beside it holds. `ws macos setup` sets up the Mac's end
-([The Mac](README.md#setup)).
+The steps a person takes to set up a Mac with Apple silicon, and the Mac's tasks for the servers
+it works on, in this order. Each step is done once the check beside it holds. `ws macos setup`
+sets up the Mac's end ([The Mac](README.md#setup)), and a new server takes
+[the README's steps](../README.md#a-new-server).
 
 ## Use
 
@@ -12,16 +13,6 @@ Run `install.sh` through sudo, by the three lines of
 [Install](../.github/workflows/release.md#install). It installs ws alone, checked against the
 release's SHA-256, as `/usr/local/bin/ws`. Where it refuses a `/usr/local` that another user owns or
 may write, it names the chown to run.
-
-### Answers
-
-Write each server's values in `/etc/ws/servers/NAME/values.yml`, as root, through sudo
-([The server's file](values/README.md#the-servers-file)). A guest of a host needs no file: the Mac
-reaches it through its host.
-
-1. Pick a slot, `WS_SLOT`, that no other server takes.
-2. Set the rest that differs from its default: `WS_TARGET`, and for a cloud VM `WS_REMOTE` and
-   `WS_REMOTE_SSH_PORT`, a port that no other VM behind the same `WS_REMOTE` takes.
 
 ### The bootstrap
 
@@ -33,12 +24,13 @@ reaches it through its host.
 
 ### GitHub
 
-1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key`.
+1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key,admin:ssh_signing_key`.
+   `ws macos servers enroll` adds a guest's signing key by them, and `servers remove` deletes it.
 2. Add the key for ws with `gh ssh-key add ~/.ssh/ws-auth.pub`.
 3. Add git's signing key with `gh ssh-key add --type signing ~/.ssh/ws-sign.pub`, titled with the
    Mac's name ([The signing key](roles/git/README.md#the-signing-key)).
 
-Take this step before [the server's runbook](../ubuntu/runbook.md): root on a server takes the
+Take this step before [a new server](../README.md#a-new-server): root on a server takes the
 account's keys from GitHub, and nothing copies a key to the server.
 
 ### The secrets
@@ -53,13 +45,15 @@ account's keys from GitHub, and nothing copies a key to the server.
    server's run of that release fails at mise, which finds no value of the input.
 4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
    and switch to a new branch in the clone. Run `fnox set NAME --provider age` for a value that
-   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A value that a
-   guest reads goes in its host's profile. Give the value on standard input, never as an argument:
+   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A guest has no
+   profile: a value that it reads is shared, or sits in its host's profile. Give the value on
+   standard input, never as an argument:
    a PEM goes whole, by `< key.pem`.
 5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
    `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
-6. For each host whose profile or guests read the value, run `ws macos secrets add HOST`, or wait
-   for the host's hourly fetch ([The task](../ubuntu/roles/secrets/README.md#the-task)).
+6. For each host whose profile or guests read the value, run `ws macos servers enroll --server
+   NAME`, or wait for the host's hourly fetch
+   ([The task](../ubuntu/roles/secrets/README.md#the-task)).
 
 ### ws's host key
 
@@ -69,32 +63,18 @@ A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
    router's name and port off the LAN.
 2. At the host's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints its
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
-3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with NAME, the server's name,
-   in place of the scan's first field.
+3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with `host.NAME`, NAME the
+   server's name, in place of the scan's first field.
 
 ### Login
 
-1. Run `ssh NAME`, which reaches `NAME.local` until the tailnet answers
+1. Run `ssh host.NAME` for the host, which reaches `NAME.local` until the tailnet answers
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It logs in as root by the
    Mac's key.
-2. Run `ssh GUEST.NAME` for a guest, through its host. Its first login asks to trust its key.
+2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
+   A guest's first login asks to trust its key, which ssh files under `main.NAME` or `GUEST.NAME`.
 3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
-   with `ssh-keygen -R NAME` or `ssh-keygen -R GUEST.NAME`.
-
-### ws on ws
-
-1. At the host, write the values that differ from their defaults, as
-   [the server's runbook](../ubuntu/runbook.md) says. A guest's go in its own values on its host.
-2. Run `install.sh` by the three lines of [Install](../.github/workflows/release.md#install), and
-   then `ws ubuntu host setup`. Check ws with `ws version`.
-3. Set the guests up through the host
-   ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)).
-4. Run `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
-   alone, once [The secrets](#the-secrets) has run `init`. Compare the secrets key's line it shows
-   with the last line of the host's setup. It asks for the Nano's PIN and a touch, then runs the
-   host's setup with the secrets over `ssh -t`. A first run takes 20 to 40 minutes, and a dropped
-   ssh ends it: run the command again
-   ([ws macos secrets add](roles/secrets/README.md#ws-macos-secrets-add)).
+   with `ssh-keygen -R host.NAME` or `ssh-keygen -R GUEST.NAME`.
 
 ### Tailscale
 
@@ -111,13 +91,8 @@ The units after it wait for the second run.
 
 ### claude
 
-Run `ssh -t NAME claude auth login`, and open the address it shows in the Mac's browser.
-
-### Signing key
-
-Add the server's signing key in `@zadykian`'s settings on GitHub, as a signing key
-([Signing](../ubuntu/roles/git/README.md#signing)). GitHub then shows a commit that ws signs as
-verified under the maintainer.
+Run `ssh -t NAME claude auth login` for the guest `main`, or `ssh -t GUEST.NAME` for another, and
+open the address it shows in the Mac's browser.
 
 ### Rex
 
@@ -125,8 +100,9 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 ([rex](roles/rex/README.md#the-keys)):
 
 1. Open `/Applications/Rex.app`. For each guest, choose **Add Remote Host…** and enter
-   `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's, add none by
-   `rex hosts`, and leave Rex's Tailscale off ([The hosts](roles/rex/README.md#the-hosts)).
+   `ssh://NAME` for `main`, NAME the server's name, or `ssh://GUEST.NAME` for another. Add no
+   `host.NAME`, add none by `rex hosts`, and leave Rex's Tailscale off
+   ([The hosts](roles/rex/README.md#the-hosts)).
 2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
    In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
 3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
@@ -164,7 +140,7 @@ Skip it on a cloud host.
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at the
   host's console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
-- git's signing key on GitHub, and ws's in `@zadykian`'s settings, which no run adds.
+- git's signing key on GitHub, which no run adds ([GitHub](#github)).
 - A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
   keyboard read their preferences at the next log out, and Logi's installer asks a reboot.
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy

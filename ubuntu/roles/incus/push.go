@@ -23,7 +23,8 @@ type Pushed struct {
 	From, To string
 	// Mode is the file's mode in the guest, as 0755.
 	Mode string
-	// Optional leaves the guest's copy alone where the host holds no file.
+	// Optional leaves the guest's copy alone where the host holds no file and After is empty. With
+	// After, the copy is After alone.
 	Optional bool
 	// MadeBy names the host's unit that makes From, which a missing file's error names.
 	MadeBy string
@@ -44,7 +45,7 @@ mv -f -- "$1.ws-new" "$1"`
 
 // Plan plans the push where the guest's copy differs.
 func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
-	want, err := p.M.ReadFile(p.From)
+	want, err := p.read()
 	if errors.Is(err, fs.ErrNotExist) && p.Optional {
 		return nil, nil
 	}
@@ -73,6 +74,16 @@ func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
 	return nil, nil
 }
 
+// read reads From, or gives no bytes for a missing From that is Optional and takes After, which
+// the copy then holds alone.
+func (p Pushed) read() ([]byte, error) {
+	data, err := p.M.ReadFile(p.From)
+	if errors.Is(err, fs.ErrNotExist) && p.Optional && p.After != "" {
+		return nil, nil
+	}
+	return data, err
+}
+
 type push struct{ p Pushed }
 
 func (c push) String() string {
@@ -81,7 +92,7 @@ func (c push) String() string {
 
 func (c push) Apply(ctx context.Context) error {
 	if len(c.p.After) > 0 {
-		data, err := c.p.M.ReadFile(c.p.From)
+		data, err := c.p.read()
 		if err != nil {
 			return err
 		}

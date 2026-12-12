@@ -11,8 +11,7 @@ import (
 func TestSecretsAddRefusesAHostWithNoSecretsKey(t *testing.T) {
 	missing := effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
 	for line, want := range map[string]string{
-		pubLine:    "lab holds no /var/lib/ws/secrets-key/secrets-key.pub: run ws ubuntu host setup there first",
-		deployLine: "lab holds no /var/lib/ws/keys/host/deploy.pub: run ws ubuntu host setup there first",
+		pubLine: "lab holds no /var/lib/ws/secrets-key/secrets-key.pub: run ws ubuntu host setup there first",
 	} {
 		p, mac := addFixture(nil)
 		mac.Results[line] = missing
@@ -31,8 +30,8 @@ func TestSecretsAddStopsWhereTheSecretsKeyIsNotTheConsoles(t *testing.T) {
 		if status != 1 || !strings.Contains(stderr, "secrets key of lab") || !strings.Contains(stderr, "nothing changed") {
 			t.Errorf("the answer %q: status = %d, stderr = %q", stdin, status, stderr)
 		}
-		if len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0 || callAt(mac.Calls, " -X ") >= 0 || callAt(mac.Calls, runLine) >= 0 {
-			t.Errorf("the answer %q changed the secrets or ran the setup: %q", stdin, mac.Calls)
+		if len(mac.Fnoxed()) > 0 || len(mac.Landed()) > 0 {
+			t.Errorf("the answer %q changed the secrets: %q", stdin, mac.Calls)
 		}
 	}
 }

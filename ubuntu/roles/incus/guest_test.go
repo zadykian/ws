@@ -117,6 +117,28 @@ func TestAGuestWithAnotherLimitIsEditedAndKeepsIncusKeys(t *testing.T) {
 	}
 }
 
+// A guest that sets no cpu and no memory caps neither: its edit takes the held caps off.
+func TestAGuestWithNoCapsSetsNone(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
+	m.Results["incus config edit lab"] = effecttest.Result{}
+	open := lab
+	open.CPU, open.Memory = 0, ""
+	changes, err := Guest(m, slotted(open), 900001, false, guestAlias).Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if head, _, _ := strings.Cut(changes[0].String(), "\n"); head != "edit the guest lab: config.limits.cpu, config.limits.memory" {
+		t.Errorf("first line = %q", head)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(m.Inputs[0], "limits.") {
+		t.Errorf("the edit keeps a cap:\n%s", m.Inputs[0])
+	}
+}
+
 func TestAGuestWithAnotherAddressOrPortIsEdited(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
@@ -204,22 +226,6 @@ func TestAGuestWhoseSwitchTurnsOffLosesTheCard(t *testing.T) {
 	}
 }
 
-func TestAGuestInTheHostsSlotGetsItsAddressThereAsARouteOnItsNIC(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
-	changes, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	if err := changes[0].Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(m.Inputs[0], "ipv4.routes: 10.99.1.10/32") {
-		t.Errorf("the NIC lacks the route of its address in the host's slot:\n%s", m.Inputs[0])
-	}
-}
-
 // resolvedWith is guest g loaded with the own values that text gives, as the host's load does.
 func resolvedWith(t *testing.T, g values.Guest, text string) values.Guest {
 	own, err := values.Parse([]byte(text))
@@ -227,35 +233,6 @@ func resolvedWith(t *testing.T, g values.Guest, text string) values.Guest {
 		t.Fatal(err)
 	}
 	return g.WithOwn(own)
-}
-
-func TestGuestsMakeTheInstanceOfAGuestInTheHostsSlotWithItsRoutedAddress(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
-	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
-	m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
-	guest := resolvedWith(t, lab, "").WithHostSlot(3)
-	alias, err := Image{M: m}.Alias(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.Results["incus launch local:"+alias+" lab"] = effecttest.Result{}
-	steps, err := Guests(t.Context(), m, []values.Guest{guest}, release, &effecttest.Out{})
-	if err != nil || len(steps) != firstInstance+9 {
-		t.Fatalf("steps = %d, err = %v", len(steps), err)
-	}
-	changes, err := steps[firstInstance].Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	if err := changes[0].Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"ipv4.routes: 10.99.3.10/32", "addresses: [10.99.3.10/32]"} {
-		if !strings.Contains(m.Inputs[0], want) {
-			t.Errorf("the guest's YAML lacks %q:\n%s", want, m.Inputs[0])
-		}
-	}
 }
 
 // A guest that no load read has no own values to give, and the plan fails before it asks Incus.

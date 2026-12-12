@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -32,7 +33,7 @@ func addressPart(s *Service) Part {
 	}
 }
 
-// giveAddress sets the stopped fork's address where its NIC holds none. It takes the lowest host
+// giveAddress sets the stopped fork's address where its NIC holds none. It takes the highest host
 // address of the bridge that is not the bridge's, a listed guest's, or one that any NIC holds. One
 // lock picks and sets it, so two starts never take one address.
 func (s *Service) giveAddress(ctx context.Context, name string) error {
@@ -67,13 +68,16 @@ func (s *Service) giveAddress(ctx context.Context, name string) error {
 	return err
 }
 
-// freeAddress returns the lowest host address of the bridge's subnet that held lacks.
+// freeAddress returns the highest host address of the bridge's subnet that held lacks. A host's run
+// gives a new guest the lowest free from .10, so the two meet only once the bridge is full.
 func freeAddress(bridge netip.Prefix, held map[netip.Addr]bool) (netip.Addr, error) {
 	subnet := bridge.Masked()
 	if !subnet.Addr().Is4() || subnet.Bits() > 30 {
 		return netip.Addr{}, fmt.Errorf("the bridge %s holds no subnet of IPv4 hosts", bridge)
 	}
-	for a := subnet.Addr().Next(); subnet.Contains(a.Next()); a = a.Next() {
+	b := subnet.Addr().As4()
+	binary.BigEndian.PutUint32(b[:], binary.BigEndian.Uint32(b[:])|(1<<(32-subnet.Bits())-1))
+	for a := netip.AddrFrom4(b).Prev(); a != subnet.Addr(); a = a.Prev() {
 		if !held[a] {
 			return a, nil
 		}

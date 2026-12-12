@@ -1,0 +1,109 @@
+package secrets_test
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+
+	"filippo.io/age"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/macos/roles/secrets"
+)
+
+func newIdentity(t *testing.T) *age.X25519Identity {
+	t.Helper()
+	id, err := age.GenerateX25519Identity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// The fleet key's file opens by the Nano's identity or the backup's, and by no other key: a host's
+// is not among them.
+func TestFleetOpensByTheNanoAndTheBackupAlone(t *testing.T) {
+	nano, backup, host := newIdentity(t), newIdentity(t), newIdentity(t)
+	a := secrets.PluginAge{}
+	id, file, err := secrets.NewFleet(a, nano.Recipient().String(), backup.Recipient().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, key := range map[string]*age.X25519Identity{"nano": nano, "backup": backup} {
+		plain, err := a.Decrypt(file, []string{key.String()})
+		if err != nil || string(plain) != id.String()+"\n" {
+			t.Errorf("%s: the file opens to %d bytes, %v; want the fleet key", name, len(plain), err)
+		}
+	}
+	if _, err := a.Decrypt(file, []string{host.String()}); err == nil {
+		t.Error("a host's key opens the fleet key's file")
+	}
+}
+
+// The file is armored text, and holds no identity in the clear.
+func TestFleetFileHoldsNoIdentity(t *testing.T) {
+	_, file, err := secrets.NewFleet(secrets.PluginAge{}, newIdentity(t).Recipient().String(), newIdentity(t).Recipient().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(file, []byte("-----BEGIN AGE ENCRYPTED FILE-----\n")) || bytes.Contains(file, []byte("AGE-SECRET-KEY-1")) {
+		t.Errorf("the fleet key's file is no armored age file, or holds an identity:\n%s", file)
+	}
+}
+
+// With no plugin client, a plugin's recipient or identity runs nothing, and an error quotes no
+// identity.
+func TestPluginAgeWithoutAClientTakesX25519Alone(t *testing.T) {
+	a := secrets.PluginAge{}
+	if _, err := a.Encrypt([]byte("x"), []string{"age1yubikey1qgf6zfmd"}); err == nil {
+		t.Error("PluginAge with no client seals to a plugin's recipient")
+	}
+	id := "AGE-PLUGIN-YUBIKEY-1QQSECRET"
+	if _, err := a.Decrypt(nil, []string{id}); err == nil || strings.Contains(err.Error(), id) {
+		t.Errorf("PluginAge with no client opens by a plugin's identity: %v", err)
+	}
+}
+
+// fleetClone is a clone whose fleet.age is sealed to nano, on a Mac whose key file holds nano's
+// identity among comments.
+func fleetClone(t *testing.T, nano *age.X25519Identity) (*secrets.Clone, *age.X25519Identity) {
+	t.Helper()
+	id, file, err := secrets.NewFleet(secrets.PluginAge{}, nano.Recipient().String(), newIdentity(t).Recipient().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := effecttest.NewMachine()
+	m.Files["/c/repo/"+secrets.FleetFile] = file
+	m.Files["/h/age.txt"] = []byte("# the Nano's stub\n" + nano.String() + "\n")
+	return &secrets.Clone{M: m, Dir: "/c/repo"}, id
+}
+
+func TestOpenFleetOpensByTheKeyFilesIdentities(t *testing.T) {
+	c, want := fleetClone(t, newIdentity(t))
+	id, err := secrets.OpenFleet(c, secrets.PluginAge{}, "/h/age.txt")
+	if err != nil || id.String() != want.String() {
+		t.Errorf("OpenFleet gives another identity, or %v", err)
+	}
+}
+
+// A refusal says what to run, and quotes no identity.
+func TestOpenFleetRefuses(t *testing.T) {
+	nano := newIdentity(t)
+	for name, c := range map[string]struct {
+		set  func(m *effecttest.Machine)
+		want string
+	}{
+		"no fleet.age":        {func(m *effecttest.Machine) { delete(m.Files, "/c/repo/"+secrets.FleetFile) }, "run ws macos secrets init first"},
+		"no identity":         {func(m *effecttest.Machine) { m.Files["/h/age.txt"] = []byte("# none\n") }, "holds no age identity"},
+		"another Nano's":      {func(m *effecttest.Machine) { m.Files["/h/age.txt"] = []byte(newIdentity(t).String()) }, "cannot open fleet.age"},
+		"a file of no age":    {func(m *effecttest.Machine) { m.Files["/c/repo/"+secrets.FleetFile] = []byte("x") }, "cannot open fleet.age"},
+		"no key file to read": {func(m *effecttest.Machine) { delete(m.Files, "/h/age.txt") }, "cannot read fnox's key file"},
+	} {
+		clone, _ := fleetClone(t, nano)
+		c.set(clone.M.(*effecttest.Machine))
+		_, err := secrets.OpenFleet(clone, secrets.PluginAge{}, "/h/age.txt")
+		if err == nil || !strings.Contains(err.Error(), c.want) || strings.Contains(err.Error(), "AGE-SECRET-KEY-1") {
+			t.Errorf("%s: OpenFleet gives %v, want %q", name, err, c.want)
+		}
+	}
+}

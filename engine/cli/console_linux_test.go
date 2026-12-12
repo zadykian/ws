@@ -5,6 +5,7 @@ package cli
 import (
 	"bytes"
 	"os"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -70,5 +71,20 @@ func TestClampSize(t *testing.T) {
 		if got := clampSize(n); got != want {
 			t.Errorf("clampSize(%d) = %d", n, got)
 		}
+	}
+}
+
+func TestStdinConsoleRefusesAPasswordFromAPipe(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = r.Close(); _ = w.Close() }()
+	if _, err := w.WriteString("made-up\n"); err != nil {
+		t.Fatal(err)
+	}
+	pw, err := stdinConsole{fd: int(r.Fd())}.ReadPassword()
+	if err == nil || pw != nil || !strings.Contains(err.Error(), "stdin is no terminal") {
+		t.Errorf("ReadPassword from a pipe = %q, %v; want the refusal", pw, err)
 	}
 }

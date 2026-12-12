@@ -8,6 +8,7 @@ Wants=incus.service
 [Service]
 Type=notify
 ExecStart=/usr/local/bin/ws ubuntu host forks serve
+OOMScoreAdjust=-500
 Restart=on-failure
 RestartSec=5
 # No namespace of mounts, PrivateTmp's included: the forks' mounts must reach the host and Incus.

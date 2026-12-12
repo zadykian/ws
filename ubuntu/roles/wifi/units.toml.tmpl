@@ -1,0 +1,19 @@
+# Each unit runs where the machine has a wireless link and its own kernel: a container shares its
+# host's kernel, and the host sets the power save. No guest loads the role's units.
+
+# iw, which holds the kernel's switch: netplan, networkd and wpa_supplicant set no power save.
+[packages.wifi]
+template = "files/packages.tmpl"
+when = { wireless = "yes", container = "!yes" }
+
+[file.wifi-rule]
+path = "/etc/udev/rules.d/90-ws-wifi.rules"
+source = "files/ws-wifi.rules"
+after = "packages/wifi"
+when = { wireless = "yes", container = "!yes" }
+
+# The links there now, which came before the rule, so that a first run needs no boot.
+[state.wifi-power-save]
+after = "file/wifi-rule"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "wifi"], check = ["{{ self }}", "ubuntu", "host", "wifi", "--check"] }
+when = { wireless = "yes", container = "!yes" }

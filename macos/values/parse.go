@@ -18,7 +18,7 @@ func Parse(text string) (Conf, []Error) {
 // that is unknown, a key given twice, a value that is no scalar, and a value of the wrong form. An
 // empty value, KEY: or KEY: "", is the key's default, as a missing line is.
 func Lines(text string) (Conf, []Error) {
-	c := Conf{Target: "lan", Slot: "0"}
+	var c Conf
 	pairs, errs := entries(text)
 	for _, e := range pairs {
 		k, ok := lookup(e.key)
@@ -35,10 +35,8 @@ func Lines(text string) (Conf, []Error) {
 			continue
 		}
 		*k.field(&c) = e.value
-		if e.value == "" {
-			c.defaults()
-		}
 	}
+	c.defaults()
 	return c, errs
 }
 
@@ -61,12 +59,19 @@ func (c Conf) Value(name string) string {
 	return *k.field(&c)
 }
 
-// defaults sets each key whose default is not empty to its default.
+// CloudSSHPort is a cloud VM's SSH port where its file names none: sshd's own.
+const CloudSSHPort = "22"
+
+// defaults sets each empty key whose default is not empty to its default. A cloud VM's port has
+// one, and the LAN's way takes no port.
 func (c *Conf) defaults() {
 	if c.Target == "" {
 		c.Target = "lan"
 	}
 	if c.Slot == "" {
 		c.Slot = "0"
+	}
+	if c.Target == "cloud" && c.RemoteSSHPort == "" {
+		c.RemoteSSHPort = CloudSSHPort
 	}
 }

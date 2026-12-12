@@ -63,7 +63,7 @@ check11() {
         check "11 $key is a key of the Secure Enclave" store_is "$key" enclave
         check "11 the agent lists the key of $key.pub" agent_lists "$key"
     done
-    check "11 ssh logs in to ws by ws-auth with no prompt" ssh -o BatchMode=yes ws true
+    check "11 ssh logs in to host.ws by ws-auth with no prompt" ssh -o BatchMode=yes host.ws true
     if [ $# -gt 0 ]; then
         check "11 git verifies the commit $2" git verify-commit "$2"
         check "11 GitHub reads the commit $2 as verified" verified "$1" "$2"

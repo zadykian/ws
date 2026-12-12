@@ -94,8 +94,8 @@ _Avoid_: user file, plain file
 
 **Host**:
 The machine that runs the guests, bare metal or a cloud VM, which `ws ubuntu host setup` sets up.
-Its roles hold a `mise.host.toml`, and it filters by ufw. It has the hardware's roles, `fans` and
-`cable`, which stay off by their facts where it lacks the hardware, as a cloud VM does. A unit
+Its roles hold a `mise.host.toml`, and it filters by ufw. It has the hardware's roles, `fans`, `cable`
+and `wifi`, which stay off by their facts where it lacks the hardware, as a cloud VM does. A unit
 that the host alone runs holds `when = { side = "host" }`.
 _Avoid_: hypervisor, server
 
@@ -128,6 +128,12 @@ is the one the Mac seals the host's profile to
 ([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
 _Avoid_: keeper, vault key, master key
 
+**Fleet key**:
+The age identity that every host holds, beside its secrets key, which opens the shared values of
+`fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone
+([The fleet key](ubuntu/roles/secrets/README.md#the-fleet-key)).
+_Avoid_: shared key, group key
+
 **Maintainer**:
 `zadykian <me@zadykian.dev>`, the owner of `@zadykian`: each commit's author and committer on the
 Mac, and its committer and co-author on ws. A guest's `sign.pub` is a signing key on `@zadykian`,
@@ -148,8 +154,8 @@ host's git proxy mints a token ([gh](ubuntu/roles/devtools/README.md#gh)).
 _Avoid_: service account
 
 **Reviewer guest**:
-The guest whose own values on the host take `WS_REVIEW`, one of a host at most. Its git proxy
-mints the tokens of the reviewer App `ws-review`, from the secret input
+The guest whose own values on the host take `WS_REVIEW`, one of a host at most: `review` by default.
+Its git proxy mints the tokens of the reviewer App `ws-review`, from the secret input
 `WS_GITHUB_REVIEW_APP_PRIVATE_KEY`
 ([gitproxy](ubuntu/roles/gitproxy/README.md#the-reviewers-token)).
 _Avoid_: review VM
@@ -173,8 +179,9 @@ files go in a host's profile as values.
 _Avoid_: host file
 
 **Recipient**:
-A public key that fnox's age provider encrypts each value to. The provider's table of recipients
-names each: `nano` the Nano's, `backup` the backup key's, and a host's hostname its secrets key
+A public key that fnox's age provider encrypts each value to. The provider `age` of `fnox.toml`
+names each: `nano` the Nano's, `backup` the backup key's and `fleet` the fleet key's. A host's
+hostname names its secrets key in its profile's provider `host` alone
 ([The recipients](ubuntu/roles/secrets/README.md#the-recipients)).
 _Avoid_: reader
 
@@ -225,12 +232,14 @@ One of the tries of `macos/checks` that only a clean macOS 27 settles, which non
 _Avoid_: test
 
 **Server's name**:
-What `--server` takes on the Mac, and the name of the directory that holds the server's file.
+What `--server` takes on the Mac, and the name of the directory that holds the server's file. ssh
+reaches the guest `main` by it, and the host by `host.NAME`.
 
 **Slot**:
 A host's number, `WS_SLOT`, in its values and in the Mac's file of the server, which no other host
 of the tailnet takes. It picks the subnet that the host advertises to the tailnet, which its
-guests' addresses fall in.
+guests' addresses fall in. `ws macos servers add` writes it to both, the smallest that no other
+server of the Mac holds.
 
 **ws's directory**:
 `/etc/ws` on both sides, root's: the files that ws writes for the machine, such as git's config.

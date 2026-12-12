@@ -9,13 +9,12 @@ runs mise's bootstrap over the roles in [`roles/`](roles), as the server's side 
 ### Setup
 
 1. Take the runbook's steps before setup, which install ws ([the runbook](runbook.md)).
-2. Write each server's values file ([The server's file](values/README.md#the-servers-file)).
-3. Run `ws macos setup` as yourself. It asks for sudo's password where a change needs root, and
+2. Run `ws macos setup` as yourself. It asks for sudo's password where a change needs root, and
    opens Apple's dialog for the command line tools where they are missing.
-4. Log Tailscale's app in, then run `ws macos setup` again, so that ssh takes each host's address
+3. Log Tailscale's app in, then run `ws macos setup` again, so that ssh takes each host's address
    on the tailnet ([The node](roles/tailscale/README.md#the-node)).
-5. Run `ws macos secrets init` once, then `ws macos secrets add HOST` for each host
-   ([The secrets on the Mac](roles/secrets/README.md)).
+4. Add each server after setup, as its seward writes the key that the server's answers name
+   ([A new server](../README.md#a-new-server)).
 
 `--plan` and `--in-place` work as on the server ([The server's runbook](../ubuntu/runbook.md)).
 
@@ -74,9 +73,9 @@ key, which leaves the service alone.
   user owns or others may write: mise would run that tree's config as the user.
 - A run that changes nothing asks no password. A file in the home that the user may not change
   stops the run, as sudo would leave root's files where the user's go.
-- Failed logins ban the Mac's address on ws for an hour. `ssh -o HostName=ADDRESS -o Port=PORT ws`
-  from another address reaches ws, and `fail2ban-client set sshd unbanip ADDRESS` there lifts the
-  ban.
+- Failed logins ban the Mac's address on ws for an hour.
+  `ssh -o HostName=ADDRESS -o Port=PORT host.ws` from another address reaches ws's host, and
+  `fail2ban-client set sshd unbanip ADDRESS` there lifts the ban.
 
 ## See also
 

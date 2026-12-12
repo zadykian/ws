@@ -19,8 +19,8 @@ networks through the host.
    WS_IKEWARD_FLOORS: [10.20.0.0/16]          # the ranges kept off the uplink from boot on
    ```
 
-   `WS_IKEWARD_PROFILE` is an absolute path, less the extension. A profile needs the resolver and
-   a domain; the floors may be left out. ikeward's
+   `WS_IKEWARD_PROFILE` is an absolute path, less the extension, and empty by default, which sets
+   up no VPN. A profile needs the resolver and a domain; the floors may be left out. ikeward's
    [Set up](https://github.com/zadykian/ikeward/blob/v0.3.0/README.md#set-up) says what each
    means.
 2. Put the profile's inputs in the host's fnox file, below.
@@ -46,7 +46,7 @@ and land the change on its `main` by a pull request.
 ### The guests
 
 One guest of a host may reach the VPN's networks, the host's `WS_IKEWARD_FLOORS`, by a switch in
-its own file on the host, out of its root's reach:
+its own file on the host, out of its root's reach. The switch is off by default:
 
 ```yaml
 WS_IKEWARD_VIA_HOST: true # this guest reaches the floors through the host

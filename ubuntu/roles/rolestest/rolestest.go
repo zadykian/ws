@@ -1,6 +1,7 @@
-// Package rolestest holds what the unit tests of a guest's roles share: their specs, loaded on a
-// fake machine with root's account, and a unit's plan. A failure names the call that made it, as
-// no test function hides a frame.
+// Package rolestest holds what the unit tests of the roles share: their specs, loaded on a fake
+// machine with root's account, and a unit's plan. The specs take a guest's values, which suit a
+// host's role that reads none. A failure names the call that made it, as no test function hides a
+// frame.
 package rolestest
 
 import (

@@ -1,62 +1,39 @@
 # The server's runbook
 
-The steps a person takes at a server, a host or a guest, in the order a new one needs them. The
-Mac's steps are in [its runbook](../macos/runbook.md), and a role's page gives a step's reasons.
+The tasks a person takes at a server, a host or a guest, once
+[the README's steps](../README.md#a-new-server) have set it up. The Mac's are in
+[its runbook](../macos/runbook.md), and a role's page gives a step's reasons.
 
 ## Use
 
-### A new server from the installer
+### A first boot that failed
 
-A release publishes `autoinstall.yaml`, the installer's answers for Ubuntu Server 26.04. The
-installer takes root's keys from the GitHub account, and the first boot runs that release's
-`ws ubuntu host setup`.
+`ws macos servers enroll` stops where the host's first boot failed, and names its log. At the
+host's console, as root by the password that `ws macos servers add NAME` asked for:
 
-1. Fill the file's host name, root's hash from `mkpasswd -m sha-512`, and the values, as a `|`
-   block of `/etc/ws/values.yml`'s text. Give `WS_SECURITY_MAC_KEY_FINGERPRINT`, as
-   `ssh-keygen -lf` prints it for the Mac key's `.pub` ([SSH](roles/security/README.md#ssh)).
-2. Copy it as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
-3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone.
-   Leave the pool's partition unformatted, and note its `/dev/disk/by-partuuid/ID`
-   ([incus](roles/incus/README.md)).
-4. Read the first boot's run by `cloud-init status --wait --long`. It fails at the pool, as the
-   values cannot name a partition made after them. Set `WS_INCUS_POOL_SOURCE` to the partition in
-   `/etc/ws/values.yml`, and run `ws ubuntu host setup` again.
+1. Read `/var/log/cloud-init-output.log`, and `cloud-init status --long` for the stage that failed.
+2. Mend what it names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
+   which must exit 0. Then run `reboot`: cloud-init keeps the failed boot's status until the next
+   boot, and enroll waits on it.
+3. On the Mac, run `ws macos servers enroll --server NAME` again.
 
-[The autoinstall file](../.github/workflows/release.md#the-autoinstall-file) says what the
-release fills in.
+### The Wi-Fi
 
-### The steps by hand
-
-A cloud VM takes these steps, as does a server whose installer ran without the file.
-
-1. Log in by key, as root or as the installer's or the provider's user. On a cloud VM, delete the
-   provider's lines from `/root/.ssh/authorized_keys` first. cloud-init puts them behind a command
-   that refuses a login, and ssh-import-id skips a key that is there.
-2. Run `sudo -H ssh-import-id gh:LOGIN`, which imports the GitHub account's keys into root's file
-   ([SSH](roles/security/README.md#ssh)). Keep the Mac's line alone, and delete each other.
-3. On a cloud VM, leave no user but root: give the cloud-config `disable_root: false` and
-   `users: []`, or run `userdel -r USER` for the provider's user once root logs in. Its sudo needs
-   no password, so its key would be root's too. On bare metal, keep the Mac's line alone in the
-   installer's user's `~/.ssh/authorized_keys` too.
-4. Let in TCP 22, and UDP 41641 for Tailscale's direct paths, in the provider's firewall, or the
-   network's where there is no provider
-   ([The host's firewall](roles/security/README.md#the-hosts-firewall)).
-5. Write `/etc/ws/values.yml`, root's and mode 600, with `WS_SECURITY_MAC_KEY_FINGERPRINT` and each
-   value that differs from its default. On a cloud VM, set `WS_INCUS_POOL_SOURCE` to an attached
-   volume's `/dev/disk/by-id/ID`, which the pool takes whole ([incus](roles/incus/README.md)).
-6. Run `install.sh` as root, by the three lines of
-   [Install](../.github/workflows/release.md#install). It installs ws alone.
-7. Run `ws ubuntu host setup` as root.
+A host on Wi-Fi joins at the installer's network screen, as WPA2 or WPA2/WPA3 mixed. ws keeps no
+Wi-Fi password: a new one is an edit of `/etc/netplan/00-installer-config.yaml` and
+`netplan apply`, at the console or over the cable ([wifi](roles/wifi/README.md)).
 
 ### The guests of a host
 
-1. In the host's `/etc/ws/values.yml`, set `WS_SLOT`, which no other host of the tailnet takes,
-   and list the guests in `WS_INCUS_GUESTS`. Write a guest's own values to
+1. In the host's `/etc/ws/values.yml`, list the guests in `WS_INCUS_GUESTS`. A host runs `main`
+   and `review` where it lists none, and a list replaces both. A guest that writes no address
+   takes the lowest free from `.10` at its create, and keeps it. Write a guest's own values to
    `/etc/ws/guests/NAME/values.yml`, root's and mode 600.
 2. Run `ws ubuntu host setup`, which launches and sets up each new guest. Check that the host's
    `/etc/hosts` still names it `NAME.HOSTNAME` after the first reboot
    ([tailnet](roles/incus/README.md#the-guests-names)).
-3. Put each new guest's signing key on GitHub ([A guest's signing key](#a-guests-signing-key)).
+3. On the Mac, run `ws macos servers enroll --server NAME`, which puts each new guest's signing
+   key on GitHub ([A guest's signing key](#a-guests-signing-key)).
 4. Run `ws ubuntu host guests list` to see each guest's state.
 5. To take a guest away, take it out of `WS_INCUS_GUESTS`, then run
    `ws ubuntu host guests remove NAME`. Run `ws macos servers remove NAME` on a Mac that holds it.
@@ -64,7 +41,7 @@ A cloud VM takes these steps, as does a server whose installer ran without the f
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and the last two for each host
-([tailscale](roles/tailscale/README.md)).
+([tailscale](roles/tailscale/README.md)). Every host shares the client's secret.
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
    host first advertises its slot: the policy approves a route only then
@@ -74,9 +51,10 @@ The maintainer takes these steps once for the tailnet, and the last two for each
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
 3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares
    `WS_TAILSCALE_AUTHKEY`.
-4. In a clone of the secrets' repository, run `fnox -P HOSTNAME set WS_TAILSCALE_AUTHKEY --provider
-   host` with the secret on standard input, and land it by a pull request.
-5. Run `ws ubuntu host setup --secrets` at the host, which joins it to the tailnet.
+4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
+   the secret on standard input, and land it by a pull request.
+5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
+   the host to the tailnet.
 6. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
    behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
    RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:
@@ -112,11 +90,12 @@ A guest signs its commits by the host's agent, which holds its key
 ([Signing](roles/git/README.md#signing)). Until GitHub knows the key, the guest's commits show
 unverified, and the ruleset on `main` refuses them.
 
-1. After a guest's first run, add the host's `/var/lib/ws/keys/guests/NAME/sign.pub` to
-   `@zadykian`'s settings on GitHub, as a signing key.
+1. After a guest's first run, run `ws macos servers enroll --server NAME` on the Mac. It adds each
+   guest's `/var/lib/ws/keys/guests/GUEST/sign.pub` that the account lacks, titled `GUEST@NAME`,
+   by the Mac's gh.
 2. To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and
-   `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key, and add it as
-   in step 1.
+   `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key, and enroll
+   again.
 
 ### A guest's key for GitHub
 
@@ -141,15 +120,17 @@ steps once:
    ID.
 2. Install it on `@zadykian`'s repositories, all but the secrets' repository.
 3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
-   repository, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets). Then delete the
-   downloaded file.
-4. Add the guest `review` as [The guests of a host](#the-guests-of-a-host) does, with
-   `WS_REVIEW: {}` in `/etc/ws/guests/review/values.yml`, or its knobs: `parallel`, `rounds` and
-   `exchanges`, 5, 5 and 2 by default. One guest of a host at most takes the key.
+   repository, a shared value, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets).
+   Then delete the downloaded file.
+4. The guest `review`, a default of [The guests of a host](#the-guests-of-a-host), takes
+   `WS_REVIEW` with no file. Its knobs, `parallel`, `rounds` and `exchanges`, 5, 5 and 2 by
+   default, go in `/etc/ws/guests/review/values.yml`, and `WS_REVIEW: null` there turns it off.
+   One guest of a host at most takes the key.
 5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token as
-   `WS_REVIEW_CLAUDE_TOKEN` in the secrets' repository, by the same steps. The fork service gives
+   `WS_REVIEW_CLAUDE_TOKEN`, a shared value, by the same steps. The fork service gives
    it to each round, and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).
-6. Run `ws ubuntu host setup --secrets`.
+6. On the Mac, for a host that already runs, run `ws macos servers enroll --server NAME`, whose
+   setup under the secrets gives the guest its App. A new server takes it at its enroll.
 
 ### The TPM's lockout
 
@@ -160,7 +141,7 @@ on a host with a TPM:
 2. Pass it on stdin, never as an argument, which `ps` would show:
 
    ```sh
-   ssh HOST 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
+   ssh host.NAME 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
    ```
 
 ### The keys' reset
@@ -171,9 +152,11 @@ open, and setup fails on them. Then make every key anew:
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
    `/etc/credstore.encrypted/ws-*`.
 2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
-3. On the Mac, run `ws macos secrets add HOST`, which takes the host's new deploy key and secrets
-   key, and runs its setup with the secrets.
-4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
+3. On the Mac, run `ws macos secrets add HOST` where the host has a profile, which takes its new
+   secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
+   `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
+4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
+   `GUEST@NAME` at <https://github.com/settings/keys>.
 5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
    or a new board leaves it unset.
 
@@ -185,8 +168,10 @@ A guest gone for good keeps its key, for a guest launched anew under its name. T
 ClickHouse's data sits on a volume of fixed size ([The volume](roles/signoz/README.md#the-volume)).
 Take each step as root, on the host.
 
-- **To grow it**, raise `WS_SIGNOZ_STORAGE_CAP_GIB` or `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT` in
-  `/etc/ws/values.yml`, and run `ws ubuntu host setup`.
+- **To grow it**, raise the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and the share in
+  `/etc/ws/values.yml`, and run `ws ubuntu host setup`. With no
+  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is an eighth of the drive up to 256 GiB, which a
+  set percent of root alone raises.
 - **To shrink it**, as setup refuses a lower size, which may lose data:
     1. Bring the data under the new size's mark: `ws ubuntu host signoz trim --mark-bytes N`, with
        N under that mark. Then wait ten minutes, as ClickHouse removes a dropped part's files
@@ -221,6 +206,8 @@ Take each step as root, on the host.
   chains. Remove them before the setup, or take another image.
 - The first boot's run keeps root's line of the Mac key's fingerprint alone. Where no line has it,
   the setup's guard fails and names the keys.
+- The installer makes the ws drive the firmware's first to boot. The firmware's boot menu reaches
+  another drive's system.
 
 ## See also
 

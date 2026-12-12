@@ -1,9 +1,9 @@
 # The secrets on the Mac
 
 The Mac keeps ws's secrets in fnox, in the private secrets' repository. fnox encrypts them to the
-YubiKey 5C Nano, to a backup key, and to each host's secrets key, which opens the host's values and
-its guests'. This role installs fnox and age-plugin-yubikey, and `ws macos secrets` sets the
-repository up and adds each host to it.
+YubiKey 5C Nano and to a backup key. It encrypts the shared values to the fleet key too, which every
+host holds, and a host's profile to that host's secrets key. This role installs fnox and
+age-plugin-yubikey, and `ws macos secrets` sets the repository up and adds each host to it.
 
 ## Use
 
@@ -21,27 +21,68 @@ repository up and adds each host to it.
 The backup is a plain age key that opens every value where the Nano is lost, as the maintainer owns
 one YubiKey alone.
 
+init makes the fleet key, an age identity that opens the shared values of `fnox.toml` on every host.
+Its identity sits in `fleet.age`, armored and sealed to the Nano and the backup alone, outside fnox.
+On a `fnox.toml` that predates the key, init adds its recipient and encrypts each value again, which
+takes the Nano's touch, in the same pull request as `fleet.age`. It refuses a recipient `fleet`
+whose `fleet.age` is gone: restore the file from the repository's history.
+
 ### ws macos secrets add
 
-1. Run `install.sh` and `ws ubuntu host setup` on the host, as
-   [the runbook](../../runbook.md#ws-on-ws) says.
+For a host with a profile, `fnox.HOSTNAME.toml`:
+
+1. Let the host's first boot end, as [A new server](../../../README.md#a-new-server) says: its
+   setup makes the secrets key.
 2. Plug the Nano in, and run `ws macos secrets add HOST`. Where the Mac's ssh names no way to the
    host yet, give `--address` and `--port`.
 3. Compare each fingerprint it prints with the host's console: the host's key, where
-   `~/.ssh/known_hosts` holds none, and the secrets key, which the host's setup prints last.
+   `~/.ssh/known_hosts` holds none under `host.HOST`, and the secrets key, which the host's setup
+   prints last. add reaches the host by ssh as `host.HOST`, as `HOST` alone is its guest `main`.
 4. Answer `yes` to a loss only where the host was rebuilt or renamed: a label's secrets key that
-   leaves, or a deploy key that goes.
-5. Drop by hand each key that it lists as tied to no host, where no server holds it now.
+   leaves.
 
-A step that is done changes nothing, so a run that fails runs again whole.
+A step that is done changes nothing, so a run that fails runs again whole. add makes the secrets
+key a recipient of the host's profile alone, and encrypts that file again: the host opens the
+shared values of `fnox.toml` by the fleet key. It runs nothing on the host, and takes no admin
+rights of gh's.
+
+### ws macos servers enroll
+
+`ws macos servers enroll --server NAME` gives a server what the secrets need, at a terminal with
+the Nano at hand:
+
+1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end.
+2. It opens `fleet.age` by the Nano's touch, and sends the identity on the standard input of
+   `ws ubuntu host secrets-key fleet` there. It refuses while a new fleet key waits in a pull
+   request.
+3. It registers the host's deploy key, read-only, by gh's admin rights. It asks first where the
+   hostname's title holds another key, and lists each key tied to no host, to drop by hand.
+4. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
+   exits with the run's result. The run is systemd's, so a dropped ssh leaves it going.
+5. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
+   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`.
+
+A second run changes nothing but the run.
 
 ### ws macos servers remove
 
 `ws macos servers remove NAME` takes the host's key out of the secrets and deletes its deploy key,
-before it touches the Mac's files. A failure stops it with the server whole: run it again. Where it
-cannot reach the host, the secrets stay, and it prints what to drop by hand. `--skip-secrets` leaves
-the secrets where the network, gh's login or the Nano cannot serve. add lists such a key at its next
-run.
+and its guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's files. Without gh's
+scope `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it
+with the server whole: run it again. Where it cannot reach the host, the secrets stay, and it
+prints what to drop by hand. `--skip-secrets` leaves the secrets where the network, gh's login or
+the Nano cannot serve. enroll lists such a key at its next run.
+
+The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not:
+
+1. It refuses while an earlier new key waits in a pull request.
+2. It opens `fleet.age` by the Nano's touch, makes a new key, and sends it beside the old to each
+   server left, as enroll does. It asks nothing: ssh reaches a `host.NAME` that known_hosts holds alone.
+3. It seals the new key in `fleet.age`, makes it `fnox.toml`'s recipient `fleet`, encrypts the
+   shared values again, and lands the change on the topic `fleet`.
+
+A server that took no key opens no shared value once the change lands. remove prints
+`ws macos servers enroll --server NAME` for each.
 
 ### After remove
 
@@ -52,8 +93,8 @@ sealed. Where the host may be lost to another, make each value that it opened an
    A rebuild of the host gets new ones.
 2. Make each shared value of `fnox.toml` anew at its source, and set it by
    `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)).
-3. Run `ws macos secrets add HOST` for each host left, so that its setup seals the new values. Then
-   revoke the old ones.
+3. Run `ws macos servers enroll --server NAME` for each server left, so that its setup seals the new
+   values, or wait for its hourly fetch. Then revoke the old ones.
 
 ### The tools
 
@@ -74,9 +115,11 @@ Both sides pin one fnox, as they read one secrets' repository. A unit copies eac
 - fnox's pin names mise's `github` backend. The registry's default asks GitHub's API for the release
   unauthenticated, and a CI runner meets the API's limit there.
 - A host's hostname serves as its profile, its label and its deploy key's title, so it must be one
-  DNS label. `nano`, `backup`, `local` and `default` are refused, as fnox or ws takes each.
+  DNS label. `nano`, `backup`, `fleet`, `local` and `default` are refused, as fnox or ws takes each.
 - gh's login adds the deploy keys, and needs admin on the repository. Where that login is revoked,
   GitHub deletes every deploy key it added, and each host's fetch fails until add runs again.
+- A removed host keeps the fleet key, which opens the shared values that are set after it too, until
+  a new fleet key replaces it.
 
 ### How a change lands
 
@@ -86,7 +129,8 @@ A failed check or a wait of 15 minutes stops it, and leaves the pull request ope
 its checks pass, or close it and run the command again. An open pull request of init's stops the
 next run of init, as a second one would make another backup.
 
-No value, age identity's secret or backup's line enters an argument, a file or an error.
+No value, age identity's secret or backup's line enters an argument, a file or an error. The fleet
+key's identity enters `fleet.age` alone, sealed.
 
 ## See also
 

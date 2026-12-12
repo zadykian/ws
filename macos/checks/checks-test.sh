@@ -273,7 +273,7 @@ head -n 1 "$tmp/agent" >"$tmp/agent-one"
 export SEWARD_BIN=$tmp/bin/seward
 stub seward 'cat "$LIST"; exit "${LIST_STATUS:-0}"'
 stub ssh-add '[ "${SSH_AUTH_SOCK:-}" = "$HOME/.ssh/seward.sock" ] || exit 2; cat "$AGENT"'
-stub ssh '[ "$*" = "-o BatchMode=yes ws true" ] || exit 255; exit "${SSH_STATUS:-0}"'
+stub ssh '[ "$*" = "-o BatchMode=yes host.ws true" ] || exit 255; exit "${SSH_STATUS:-0}"'
 stub git '[ "$1 $2" = "verify-commit abc123" ] || exit 128; exit "${GIT_STATUS:-0}"'
 stub gh '[ "$2" = "repos/o/r/commits/abc123" ] || exit 1; echo "$GH_OUT"'
 export LIST=$tmp/list AGENT=$tmp/agent GH_OUT="true valid"

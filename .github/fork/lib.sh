@@ -8,8 +8,8 @@
 
 # call runs a command for at most 60 seconds, so that a service that hangs fails the case.
 call() { timeout 60 "$@"; }
-# guest_fork runs ws's fork command in ci.
-guest_fork() { call incus exec ci -- /usr/local/bin/ws ubuntu guest fork "$@"; }
+# guest_fork runs ws's fork command in main.
+guest_fork() { call incus exec main -- /usr/local/bin/ws ubuntu guest fork "$@"; }
 # host_forks runs ws's forks command on the host.
 host_forks() { call /usr/local/bin/ws ubuntu host forks "$@"; }
 # host_plan runs the host's plan, which exits 0 where nothing is to do. It runs the tree in place,
@@ -27,22 +27,22 @@ device_is() {
 }
 # boot bounds a call that starts a fork, whose boot and cloud-init take longer than a call.
 boot() { timeout 900 "$@"; }
-# ci_lists holds where ci lists $1 forks.
-ci_lists() { [ "$(guest_fork list | wc -l)" = "$1" ]; }
-# labelled prints the name of ci's fork that holds the label $1, by ci's list.
+# main_lists holds where main lists $1 forks.
+main_lists() { [ "$(guest_fork list | wc -l)" = "$1" ]; }
+# labelled prints the name of main's fork that holds the label $1, by main's list.
 labelled() { guest_fork list | awk -v label="$1" '$3 == label { print $1 }'; }
-# drop removes ci's fork of each label, with its subtree and its work, through the service, or by
+# drop removes main's fork of each label, with its subtree and its work, through the service, or by
 # Incus where that fails. A fork that is stopped is not started for it.
 drop() {
     local label name
     for label in "$@"; do
         name=$(labelled "$label") || continue
         [ -n "$name" ] || continue
-        boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork remove --force --tree "$name" >/dev/null 2>&1 ||
+        boot incus exec main -- /usr/local/bin/ws ubuntu guest fork remove --force --tree "$name" >/dev/null 2>&1 ||
             purge "$name" "$(guest_fork list 2>/dev/null)"
     done
 }
-# purge deletes the fork $1 by Incus after its forks, the deepest first, by the parents of ci's list
+# purge deletes the fork $1 by Incus after its forks, the deepest first, by the parents of main's list
 # $2. Incus deletes no fork's forks with it.
 purge() {
     local child children
@@ -52,10 +52,10 @@ purge() {
     done
     incus delete --force "$1" >/dev/null 2>&1 || true
 }
-# rex_ci runs rex in ci as root with no session's env: Rex finds root's socket by the uid.
-rex_ci() { call incus exec ci -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin rex "$@"; }
-# stand_in [-r PROJECT] [-w] puts a claude of no login in ci, which a fork clones. It prints a line
-# and appends it to its log. With -r it opens the transcript PROJECT/ID.jsonl under ci's projects,
+# rex_main runs rex in main as root with no session's env: Rex finds root's socket by the uid.
+rex_main() { call incus exec main -- env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin rex "$@"; }
+# stand_in [-r PROJECT] [-w] puts a claude of no login in main, which a fork clones. It prints a line
+# and appends it to its log. With -r it opens the transcript PROJECT/ID.jsonl under main's projects,
 # and runs the SessionStart hook's command as claude does. With -w it waits for
 # /root/stand-in.stop, and without, it exits with the hook's code.
 stand_in() {
@@ -87,14 +87,14 @@ for _ in $(seq 300); do
     sleep 2
 done
 SH
-    } | call incus exec ci -- sh -c 'cat >/usr/local/bin/claude && chmod 755 /usr/local/bin/claude'
+    } | call incus exec main -- sh -c 'cat >/usr/local/bin/claude && chmod 755 /usr/local/bin/claude'
 }
-# drop_stand_in takes the stand-in and its log out of ci, whose later forks would clone the log.
-drop_stand_in() { call incus exec ci -- rm -f /usr/local/bin/claude /root/stand-in.log || true; }
+# drop_stand_in takes the stand-in and its log out of main, whose later forks would clone the log.
+drop_stand_in() { call incus exec main -- rm -f /usr/local/bin/claude /root/stand-in.log || true; }
 # The functions of the cases that start a session over the stand-in (93, 94) read the case's globals
 # label, fork and tmp, and their callers set them.
 # launched runs the Rex action, with the arguments given, and sets label to the label it prints.
-launched() { label=$(rex_ci "do" ws_forked_claude "$@" --json | tr -d '"'); }
+launched() { label=$(rex_main "do" ws_forked_claude "$@" --json | tr -d '"'); }
 # forked sets fork to the name of the fork that holds the label, not name: must's local name
 # would hide a global one.
 forked() { fork=$(labelled "$label") && [ -n "$fork" ]; }
@@ -108,6 +108,6 @@ removed() {
 }
 # unlabelled holds where the pane has dropped its fork label, as the line's tail renames it.
 unlabelled() {
-    rex_ci block ls -s "$label" --json >"$tmp/blocks" &&
+    rex_main block ls -s "$label" --json >"$tmp/blocks" &&
         ! grep -qF "fork:$label" "$tmp/blocks" && grep -qF '"shell"' "$tmp/blocks"
 }

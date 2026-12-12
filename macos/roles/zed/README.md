@@ -6,7 +6,8 @@ settings and keys in `~/.config/zed`. `global_settings.json` and `keymap.json` a
 
 ## Use
 
-- Run `zed ssh://ws/PATH` to open a project on ws.
+- Run `zed ssh://ws/PATH` to open a project on the guest `main` of the server ws, or
+  `zed ssh://GUEST.ws/PATH` on another guest.
 - Set your own settings in Zed's Settings Editor, which writes `settings.json`: a key there wins
   over ws's.
 - To change ws's settings or keys, edit the files in [`files/`](files), which a test checks as JSON

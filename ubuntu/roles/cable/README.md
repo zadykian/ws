@@ -16,8 +16,8 @@ netplan file of its own. The Mac then reaches the host over a link of its own, o
 3. Run `ws ubuntu host setup`.
 4. Set up the Mac's end, as [The cable](../../../macos/README.md#the-cable) says.
 
-An empty `WS_CABLE_INTERFACE` removes the file and the address. A host without the port, as a
-cloud VM, keeps neither.
+An empty `WS_CABLE_INTERFACE`, the default, removes the file and the address. A host without the
+port, as a cloud VM, keeps neither.
 
 ## Limits
 

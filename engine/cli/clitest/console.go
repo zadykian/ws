@@ -1,9 +1,22 @@
 package clitest
 
+import "errors"
+
 // Console fakes a terminal where Terminal is set. It sets no mode, has no size and sends no
-// resize.
+// resize. ReadPassword serves Passwords in order.
 type Console struct {
-	Terminal bool
+	Terminal  bool
+	Passwords [][]byte
+}
+
+// ReadPassword returns the next of Passwords, and an error past the last.
+func (c *Console) ReadPassword() ([]byte, error) {
+	if len(c.Passwords) == 0 {
+		return nil, errors.New("clitest: no password left")
+	}
+	pw := c.Passwords[0]
+	c.Passwords = c.Passwords[1:]
+	return pw, nil
 }
 
 // IsTerminal says Terminal.

@@ -1,0 +1,4 @@
+[bootstrap.packages]
+"ws:packages/wifi" = "in-sync"
+"ws:file/wifi-rule" = "in-sync"
+"ws:state/wifi-power-save" = "in-sync"

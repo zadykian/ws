@@ -81,12 +81,12 @@ func writeFiles(ctx context.Context, m effect.Machine, dir string, f Files, name
 var hostnameForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
 // CheckHostname refuses a hostname that names no profile: one that is not a DNS label, or that a
-// recipient's label or fnox itself takes. fnox.local.toml is fnox's local override, and default
-// its profile without -P.
+// recipient's label, the fleet's included, or fnox itself takes. fnox.local.toml is fnox's local
+// override, and default its profile without -P.
 func CheckHostname(h string) error {
-	if !hostnameForm.MatchString(h) || slices.Contains([]string{NanoLabel, BackupLabel, "local", "default"}, h) {
+	if !hostnameForm.MatchString(h) || slices.Contains([]string{NanoLabel, BackupLabel, FleetLabel, "local", "default"}, h) {
 		return fmt.Errorf("the hostname %q names no profile: set a hostname of one label at ws, "+
-			"lowercase letters, digits and -, other than %s, %s, local and default", h, NanoLabel, BackupLabel)
+			"lowercase letters, digits and -, other than %s, %s, %s, local and default", h, NanoLabel, BackupLabel, FleetLabel)
 	}
 	return nil
 }

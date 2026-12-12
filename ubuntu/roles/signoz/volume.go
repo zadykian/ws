@@ -13,6 +13,7 @@ import (
 	"github.com/zadykian/ws/engine/core/mounttable"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/ubuntu/rootdisk"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -62,7 +63,10 @@ func (vol volume) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	wanted := vol.wanted(root)
+	wanted, err := vol.wanted(ctx, root)
+	if err != nil {
+		return nil, err
+	}
 	have, err := vol.imageSize(ctx)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -74,7 +78,7 @@ func (vol volume) Plan(ctx context.Context) ([]resource.Change, error) {
 		return nil, err
 	case have > wanted:
 		return nil, fmt.Errorf("the image %s is %s, over its cap of %s: shrink it by hand (ubuntu/runbook.md#signozs-volume), "+
-			"or raise WS_SIGNOZ_STORAGE_CAP_GIB or WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT", VolumeImage, size(have), size(wanted))
+			"or raise the smaller of WS_SIGNOZ_STORAGE_CAP_GIB and WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT's share", VolumeImage, size(have), size(wanted))
 	case have < wanted:
 		if err := root.fits(wanted-have, have); err != nil {
 			return nil, err
@@ -115,13 +119,19 @@ func (vol volume) planMounted(ctx context.Context, want int64) ([]resource.Chang
 	return changes, nil
 }
 
-// wanted is the smaller of the GiB value and the share of the root's size, in whole block groups.
-func (vol volume) wanted(r rootFS) int64 {
-	n := int64(vol.v.StorageCapGiB) * gib
-	if share := r.total * int64(vol.v.StorageCapDiskPercent) / 100; share < n {
-		n = share
+// wanted is the smaller of the GiB value and a share, in whole block groups. The share is the
+// percent of the root's size where one is set. With none, the share is B of the drive that holds
+// root, the half of root's volume that the incus role keeps for the image.
+func (vol volume) wanted(ctx context.Context, r rootFS) (int64, error) {
+	share := r.total * int64(vol.v.StorageCapDiskPercent) / 100
+	if vol.v.StorageCapDiskPercent == 0 {
+		drive, err := rootdisk.Find(ctx, vol.m)
+		if err != nil {
+			return 0, fmt.Errorf("%w: set WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT, which reads the root's filesystem alone", err)
+		}
+		share = rootdisk.Budget(drive.Size)
 	}
-	return n / group * group
+	return min(int64(vol.v.StorageCapGiB)*gib, share) / group * group, nil
 }
 
 // mountedOn returns the loop device that holds VolumeMount, or "" where nothing is mounted there.

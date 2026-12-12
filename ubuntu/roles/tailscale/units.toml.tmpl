@@ -2,3 +2,10 @@
 # plans nothing and says so, as does a host with no client.
 [state.tailscale-up]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tailscale", "up"], check = ["{{ self }}", "ubuntu", "host", "tailscale", "up", "--check"] }
+
+# tailscaled under the guests' score, as the package's unit holds none. The one restart drops the
+# tailnet for seconds, and a session over it resumes.
+[file.tailscaled-oom]
+path = "/etc/systemd/system/tailscaled.service.d/ws.conf"
+source = "files/oom.conf"
+service = "tailscaled.service"

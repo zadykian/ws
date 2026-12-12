@@ -39,10 +39,14 @@ func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }
 
+// zpoolSize is the pool's size as zpool lists it, which a share of the pool reads.
+const zpoolSize = "zpool list -H -p -o size ws"
+
 // --check names the datasets that are due, and makes none.
 func TestRegistryDatasetsCheckFailsWhereADatasetIsDue(t *testing.T) {
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
+	m.Results[zpoolSize] = effecttest.Result{Out: []byte("107374182400\n")}
 	m.Results["zfs list -H -p -d 2 -t filesystem -o name,canmount,mountpoint ws"] = effecttest.Result{Out: []byte("ws\ton\t/ws\n")}
 	m.Results["zfs list -H -p -d 2 -t filesystem -o name,mountpoint,refquota,refreservation ws"] = effecttest.Result{Out: []byte("ws\t/ws\t0\t0\n")}
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "datasets", "--check")
@@ -53,6 +57,26 @@ func TestRegistryDatasetsCheckFailsWhereADatasetIsDue(t *testing.T) {
 		if strings.Contains(c, "zfs create") {
 			t.Errorf("--check ran %s", c)
 		}
+	}
+}
+
+// A share of the pool sets each dataset's quota to its part of zpool's size, in bytes.
+func TestRegistryDatasetsTakeAShare(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Files[hostVars] = []byte("WS_REGISTRY: {mirror: 5%, cache: 1GiB}\n")
+	m.Results[zpoolSize] = effecttest.Result{Out: []byte("107374182400\n")}
+	m.Results["zfs list -H -p -d 2 -t filesystem -o name,canmount,mountpoint ws"] = effecttest.Result{Out: []byte("ws/registry\toff\tnone\n")}
+	m.Results["zfs list -H -p -d 2 -t filesystem -o name,mountpoint,refquota,refreservation ws"] = effecttest.Result{Out: []byte("ws\t/ws\t0\t0\n")}
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "datasets", "--check")
+	if status != 1 || !strings.Contains(stderr, "refquota=5368709120 -o refreservation=5368709120 ws/registry/mirrors") ||
+		!strings.Contains(stderr, "refquota=1073741824 -o refreservation=1073741824 ws/registry/cache") {
+		t.Errorf("status = %d, stderr = %q, want 5%% of 100 GiB and 1 GiB", status, stderr)
+	}
+	m.Results[zpoolSize] = effecttest.Result{Out: []byte("10737418240\n")}
+	m.Files[hostVars] = []byte("WS_REGISTRY: {mirror: 5%, cache: 20GiB}\n")
+	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "datasets", "--check"); status == 0 || !strings.Contains(stderr, "over the pool ws's 10.0 GiB") {
+		t.Errorf("status = %d, stderr = %q, want sizes past the pool refused", status, stderr)
 	}
 }
 

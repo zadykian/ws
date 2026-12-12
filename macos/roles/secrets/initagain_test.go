@@ -19,6 +19,16 @@ const (
 	inputsBody  = "The inputs that a newer release of ws declares, each empty: WS_GIT_TOKENS."
 )
 
+// fleetSealed is fleet.age as init lands it beside fnoxWrote.
+const fleetSealed = "-----BEGIN AGE ENCRYPTED FILE-----\nYWdl\n-----END AGE ENCRYPTED FILE-----\n"
+
+// fleetMac is initMac whose clone holds fnoxWrote and its fleet.age, and whose key file the stub.
+func fleetMac(inputs ...string) *effecttest.Machine {
+	m := initMac(inputsTitle, inputsBody, inputs...)
+	m.Files[sharedFile], m.Files[fleetFile], m.Files[keyFile] = []byte(fnoxWrote), []byte(fleetSealed), []byte(stubText)
+	return m
+}
+
 // unread is a stdin that a test must not read.
 type unread struct{ t *testing.T }
 
@@ -28,10 +38,8 @@ func (u unread) Read([]byte) (int, error) {
 }
 
 func TestInitAgainDeclaresTheNewInputsAlone(t *testing.T) {
-	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
-	m.Files[sharedFile] = []byte(fnoxWrote)
-	m.Files[keyFile] = []byte(stubText)
-	m.Results[statusLine] = effecttest.Result{Out: []byte(" M fnox.toml\n")}
+	m := fleetMac("OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
+	m.Results[initStatus] = effecttest.Result{Out: []byte(" M fnox.toml\n")}
 	i, out := initOn(m, unread{t}, nil)
 	if err := i.Run(context.Background()); err != nil {
 		t.Fatal(err)
@@ -48,17 +56,15 @@ func TestInitAgainDeclaresTheNewInputsAlone(t *testing.T) {
 }
 
 func TestInitAgainWithNothingNewOpensNothing(t *testing.T) {
-	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY")
-	m.Files[sharedFile] = []byte(fnoxWrote)
-	m.Files[keyFile] = []byte(stubText)
+	m := fleetMac("OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY")
 	i, out := initOn(m, unread{t}, nil)
 	if err := i.Run(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if count(m.Calls, "run "+fnoxSet) != 0 || count(m.Calls, "run "+switchLine) != 0 {
-		t.Errorf("init with nothing new declared or committed: %q", m.Calls)
+	if count(m.Calls, "run "+fnoxSet) != 0 || count(m.Calls, "run "+switchLine) != 0 || slices.ContainsFunc(m.Calls, written) {
+		t.Errorf("init with nothing new declared, wrote or committed: %q", m.Calls)
 	}
-	if want := "o/n holds both recipients and every input: nothing to land\n"; !strings.HasSuffix(out.String(), want) {
+	if want := "o/n holds the three recipients and every input: nothing to land\n"; !strings.HasSuffix(out.String(), want) {
 		t.Errorf("init with nothing new says\n%s\nwant it to end with %q", out, want)
 	}
 }
@@ -99,10 +105,8 @@ func TestInitRefusesWhileItsPullRequestIsOpen(t *testing.T) {
 }
 
 func TestInitFailsWhereFnoxLeavesFnoxTomlAsItWas(t *testing.T) {
-	m := initMac(inputsTitle, inputsBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
-	m.Files[sharedFile] = []byte(fnoxWrote)
-	m.Files[keyFile] = []byte(stubText)
-	m.Results[statusLine] = effecttest.Result{}
+	m := fleetMac("OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
+	m.Results[initStatus] = effecttest.Result{}
 	i, _ := initOn(m, unread{t}, nil)
 	err := i.Run(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "nothing landed: WS_GIT_TOKENS stay undeclared") {
@@ -110,5 +114,56 @@ func TestInitFailsWhereFnoxLeavesFnoxTomlAsItWas(t *testing.T) {
 	}
 	if count(m.Calls, "run "+switchLine) != 0 {
 		t.Errorf("init committed with no change: %q", m.Calls)
+	}
+}
+
+// A fnox.toml that init started before the fleet key takes it by one pull request. Its file and its
+// recipient land with the shared values encrypted again, which takes the Nano's touch.
+func TestInitAddsTheFleetKeyToAStartedFileByOnePullRequest(t *testing.T) {
+	title := "chore: add the fleet key"
+	body := "The recipient fleet, whose identity fleet.age holds, sealed to nano and backup alone. Every value " +
+		"is encrypted again. " + inputsBody
+	m := initMac(title, body, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
+	fleetLine := `fleet = "` + fleetKey + `"` + "\n"
+	m.Files[sharedFile], m.Files[keyFile] = []byte(strings.Replace(fnoxWrote, fleetLine, "", 1)), []byte(stubText)
+	// A fleet.age that no recipient names opens nothing, and the new one replaces it.
+	m.Files[fleetFile] = []byte("left over\n")
+	reencryptLine := strings.TrimSuffix(fnoxSet, "set ") + "reencrypt -p age -f"
+	m.Results[reencryptLine] = effecttest.Result{}
+	m.Results[initStatus] = effecttest.Result{Out: []byte(" M fnox.toml\n M fleet.age\n")}
+	i, out := initOn(m, unread{t}, nil)
+	if err := i.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	sealed := i.Age.(*sealAge).ids
+	if len(sealed) != 1 {
+		t.Fatalf("init sealed %d fleet keys, want one", len(sealed))
+	}
+	want := strings.Replace(fnoxWrote, fleetKey, sealed[0].Recipient().String(), 1)
+	if string(m.Files[sharedFile]) != want {
+		t.Errorf("fnox.toml is\n%s\nwant\n%s", m.Files[sharedFile], want)
+	}
+	if got := string(m.Files[fleetFile]); got != "sealed to "+recipientB+" "+backupKey+"\n" {
+		t.Errorf("fleet.age is %q, want it sealed to the Nano and the backup", got)
+	}
+	if count(m.Calls, "run "+reencryptLine) != 1 || count(m.Calls, "run "+mergeLine) != 1 {
+		t.Errorf("init encrypted the values again or merged other than once: %q", m.Calls)
+	}
+	if strings.Contains(out.String(), "backup key") {
+		t.Errorf("init made a backup for a started file:\n%s", out)
+	}
+}
+
+// A recipient fleet whose identity's file is gone would leave the hosts with no key to be sent.
+func TestInitRefusesARecipientFleetWithoutItsFile(t *testing.T) {
+	m := fleetMac("WS_GITHUB_APP_PRIVATE_KEY")
+	delete(m.Files, fleetFile)
+	i, _ := initOn(m, unread{t}, nil)
+	err := i.Run(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "fleet.age is gone: restore it from the repository's history") {
+		t.Errorf("a recipient fleet without fleet.age gives %v, want a refusal", err)
+	}
+	if count(m.Calls, "run "+secrets.Plugin) != 0 || slices.ContainsFunc(m.Calls, written) || len(i.Age.(*sealAge).ids) != 0 {
+		t.Errorf("init went on past a missing fleet.age: %q", m.Calls)
 	}
 }
