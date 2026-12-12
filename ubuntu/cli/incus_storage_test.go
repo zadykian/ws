@@ -23,3 +23,15 @@ func TestIncusLVMIsOffWhereThePoolSourceIsSet(t *testing.T) {
 		t.Errorf("lvm = %v, calls %q; want nothing read", err, m.Calls)
 	}
 }
+
+func TestIncusZFSFileSetsTheAshiftFloor(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Dirs["/etc"] = 0o755
+	m.Dirs["/etc/modprobe.d"] = 0o755
+	if got := applyUnit(t, incusUnits(t, m), "file/incus-zfs"); len(got) != 1 {
+		t.Fatalf("plan %q, want the one write", got)
+	}
+	if text := string(m.Files["/etc/modprobe.d/ws-zfs.conf"]); !strings.HasSuffix(text, "\noptions zfs zfs_vdev_min_auto_ashift=12\n") {
+		t.Errorf("ws-zfs.conf:\n%s", text)
+	}
+}

@@ -140,6 +140,9 @@ A missing file gives the guest its defaults.
 - The step refuses a root on no LVM volume, and a group of more than one physical volume. It
   refuses a root to grow that is not ext4, and a group that leaves `ws-pool` under 1 GiB. A host
   that sets `WS_INCUS_POOL_SOURCE` skips it.
+- Incus passes no `ashift` when it makes the pool, and ZFS takes it from the sector size that the
+  device reports, for the pool's life. So ws sets ZFS's floor, `zfs_vdev_min_auto_ashift=12`, before
+  the pool: in `/etc/modprobe.d/ws-zfs.conf` and in the loaded module.
 - A pool made on another device fails the run, as Incus never moves one and a create wipes the
   device. A loop file would not do, as nothing sets it up at boot.
 - The pool reserves each disk's and each Docker volume's quota, so the quotas together must fit in

@@ -19,9 +19,20 @@ after = "state/incus-ingress"
 when = { set = "{{ .Incus.OwnPoolText }}" }
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "lvm"], check = ["{{ self }}", "ubuntu", "host", "incus", "lvm", "--check"] }
 
+# ZFS's floor of a new vdev's ashift, 12, before the pool exists: the file from the module's next
+# load, the parameter in the loaded module.
+[file.incus-zfs]
+after = "state/incus-lvm"
+path = "/etc/modprobe.d/ws-zfs.conf"
+source = "files/zfs.conf"
+
+[state.incus-ashift]
+after = "file/incus-zfs"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ashift"], check = ["{{ self }}", "ubuntu", "host", "incus", "ashift", "--check"] }
+
 # The ZFS pool, on the partition or the whole disk that WS_INCUS_POOL_SOURCE names.
 [state.incus-pool]
-after = "state/incus-lvm"
+after = "state/incus-ashift"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
 # The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS. Each guest's NIC holds the ACLs, not the bridge.

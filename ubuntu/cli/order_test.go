@@ -87,6 +87,12 @@ func TestLVMRunsBeforeSignozVolume(t *testing.T) {
 	before(t, "state/incus-lvm", "state/signoz-volume")
 }
 
+// ZFS's floor of ashift holds before the pool's create, as a pool's ashift is fixed for good.
+func TestAshiftRunsBeforeThePool(t *testing.T) {
+	before(t, "file/incus-zfs", "state/incus-ashift", "state/incus-pool")
+	before(t, "state/incus-ashift", "state/incus-pool")
+}
+
 // SigNoz's project runs on the system's daemon, which docker's units set up.
 func TestSignozRunsAfterDocker(t *testing.T) {
 	before(t, "service/docker", "compose/signoz")

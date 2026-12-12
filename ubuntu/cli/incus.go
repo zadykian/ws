@@ -19,6 +19,13 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 		incusACL(p),
 		incusIngress(p),
 		incusLVM(p),
+		procedure("ashift", "raise the loaded ZFS module's floor of ashift to 12",
+			"It writes 12 to zfs_vdev_min_auto_ashift where the module is loaded with less, so that the pool's "+
+				"device takes 4 KiB sectors. With no module loaded, the option of /etc/modprobe.d/ws-zfs.conf holds "+
+				"as the pool's create loads it.",
+			func(context.Context, effect.Out) ([]resource.Resource, error) {
+				return []resource.Resource{incus.Ashift(p.Machine)}, nil
+			}),
 		incusObject(p, "pool", "make Incus's ZFS pool on the device of WS_INCUS_POOL_SOURCE",
 			"It creates the pool, on a partition or a whole disk, where Incus holds none. It fails where the pool "+
 				"was made on another device, as Incus never moves a pool.",
