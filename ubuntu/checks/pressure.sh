@@ -63,6 +63,12 @@ took() {
     echo $(((end - start) / 1000000))
 }
 
+# lost prints the lines of BEFORE that AFTER lacks: a daemon that died, or that runs at a new PID.
+# A line of AFTER's alone is an instance of a guest's socket that started meanwhile.
+lost() {
+    comm -23 <(sort <<<"$1") <(sort <<<"$2")
+}
+
 # daemons prints UNIT=MAINPID for tailscaled, dockerd and each of ws's daemons that runs, then
 # CONTAINER=PID for each of SigNoz's that runs.
 daemons() {
@@ -113,7 +119,7 @@ latency() {
 }
 
 oom() {
-    local g=$1 before after since line
+    local g=$1 before after gone since line
     before=$(daemons)
     since=$(date '+%Y-%m-%d %H:%M:%S')
     # The kernel ends it, so it exits non-zero. A timeout bounds a guest whose cap the RAM outlasts.
@@ -121,8 +127,9 @@ oom() {
     incus exec "$g" -- pkill -xf 'tail /dev/zero'
     after=$(daemons)
     check "35 the kernel ends $g's tail" bash -c "journalctl -k -q --since '$since' | grep -qE 'Killed process [0-9]+ \\(tail\\)'"
-    if [ "$before" = "$after" ]; then pass "35 each daemon of the host's lives on"; else
-        fail "35 each daemon of the host's lives on" "$(diff <(echo "$before") <(echo "$after") | tail -n 1)"
+    gone=$(lost "$before" "$after")
+    if [ -z "$gone" ]; then pass "35 each daemon of the host's lives on"; else
+        fail "35 each daemon of the host's lives on" "$(paste -sd ' ' <<<"$gone")"
     fi
     while read -r line; do echo "Record: $line"; done <<<"$after"
 }

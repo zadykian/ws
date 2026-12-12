@@ -271,6 +271,8 @@ expect "cgroup2 with recursive protection" ok pressure recursive rw,nosuid,nsdel
 expect "cgroup2 without it" fail pressure recursive rw,nosuid,nsdelegate
 expect "a probe twice as slow and a second" ok pressure kept 200 1400
 expect "a probe slower than that" fail pressure kept 200 1401
+expect "a daemon at a new PID is lost" ok grep -qx 'b=2' <(pressure lost $'a=1\nb=2' $'a=1\nb=3')
+expect "a socket's instance that started meanwhile is no loss" fail grep -q . <(pressure lost $'a=1\nb=2' $'a=1\nb=2\nc=4')
 
 # The cases of forks.sh.
 # shellcheck source=ubuntu/checks/forks-cases.sh
