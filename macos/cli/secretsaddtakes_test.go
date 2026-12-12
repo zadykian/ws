@@ -29,7 +29,7 @@ func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 		p, mac := addFixture(heldBy(olderRecipient))
 		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
 		status, _, stderr := addWs(p, c.stdin, "lab")
-		for _, part := range []string{"label ws-a", agekey.Fingerprint(olderRecipient), "fnox.toml and fnox.ws-a.toml",
+		for _, part := range []string{"label ws-a", agekey.Fingerprint(olderRecipient), "in fnox.ws-a.toml,",
 			"the deploy key ws-a"} {
 			if !strings.Contains(stderr, part) {
 				t.Errorf("the answers %q: stderr = %q, want %q in it", c.stdin, stderr, part)
@@ -49,12 +49,11 @@ func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 // yes alone.
 func TestSecretsAddNamesTheLabelThatLosesTheSecretsKey(t *testing.T) {
 	files := heldBy(labRecipient)
-	files[secrets.SharedFile] = strings.Replace(files[secrets.SharedFile], "ws-a =", "ws-b =", 1)
 	files[secrets.ProfileFile("ws-b")] = strings.Replace(files[secrets.ProfileFile("ws-a")], "ws-a =", "ws-b =", 1)
 	delete(files, secrets.ProfileFile("ws-a"))
 	p, mac := addFixture(files)
 	status, _, stderr := addWs(p, "yes\nno\n", "lab")
-	if want := "leaves the label ws-b in fnox.toml and fnox.ws-b.toml"; status != 1 || !strings.Contains(stderr, want) ||
+	if want := "leaves the label ws-b in fnox.ws-b.toml"; status != 1 || !strings.Contains(stderr, want) ||
 		touchedSecrets(mac) {
 		t.Errorf("status = %d, secrets touched = %v, stderr = %q; want 1 and %q", status, touchedSecrets(mac),
 			stderr, want)

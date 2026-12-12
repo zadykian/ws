@@ -12,9 +12,10 @@ policy into the console, make the OAuth client, and store its secret.
 ### The input
 
 The OAuth client's secret, `tskey-client-...`, is the host's secret input `WS_TAILSCALE_AUTHKEY`
-([Secret inputs](../frame/README.md#secret-inputs)), in the host's fnox profile. Run the secrets
-task to join the node. The secret never expires, and a node under a tag holds no key that expires,
-where an auth key would last 90 days at most.
+([Secret inputs](../frame/README.md#secret-inputs)), a value that every host shares, set by
+`fnox set WS_TAILSCALE_AUTHKEY --provider age`. A host's profile may hold its own, which wins. Run
+the secrets task to join the node. The secret never expires, and a node under a tag holds no key
+that expires, where an auth key would last 90 days at most.
 
 ### The policy
 

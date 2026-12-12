@@ -17,10 +17,10 @@ var hostKeyForm = regexp.MustCompile(`^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$`)
 // errNotSetUp stops a change to a repository that init has not set up.
 var errNotSetUp = errors.New("the secrets repository is not set up: run ws macos secrets init")
 
-// setHostKey makes key, a host's secrets key, the recipient of hostname's label in fnox.toml and in
-// its profile. The profile is made where missing, with fnox.toml's Nano and backup. It takes key
-// from any other label first, as for a new hostname. changed lists the files it changed, fnox.toml
-// first, then by name.
+// setHostKey makes key, a host's secrets key, the recipient of hostname's label in its profile
+// alone: the host opens fnox.toml's shared values by the fleet key. The profile is made where
+// missing, with fnox.toml's Nano and backup. It takes key from any other profile's label first, as
+// for a new hostname. changed lists the profiles it changed, by name.
 func setHostKey(f Files, hostname, key string) (out Files, changed []string, err error) {
 	if err := CheckHostname(hostname); err != nil {
 		return nil, nil, err
@@ -39,17 +39,14 @@ func setHostKey(f Files, hostname, key string) (out Files, changed []string, err
 	if shared[NanoLabel] == "" || shared[BackupLabel] == "" {
 		return nil, nil, errNotSetUp
 	}
-	if key == shared[NanoLabel] || key == shared[BackupLabel] {
-		return nil, nil, errors.New("the secrets key is the Nano's or the backup's recipient, which no host holds")
+	if key == shared[NanoLabel] || key == shared[BackupLabel] || key == shared[FleetLabel] {
+		return nil, nil, errors.New("the secrets key is the Nano's, the backup's or the fleet's recipient, which no host holds alone")
 	}
 	set := func(r map[string]string) {
 		dropRecipient(r, key)
 		r[hostname] = key
 	}
 	e := edit{out: maps.Clone(f)}
-	if err := e.apply(SharedFile, SharedProvider, set); err != nil {
-		return nil, nil, err
-	}
 	own := ProfileFile(hostname)
 	for _, name := range profileFiles(f) {
 		change := func(r map[string]string) { dropRecipient(r, key) }

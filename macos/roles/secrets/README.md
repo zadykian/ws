@@ -39,7 +39,9 @@ whose `fleet.age` is gone: restore the file from the repository's history.
    leaves, or a deploy key that goes.
 5. Drop by hand each key that it lists as tied to no host, where no server holds it now.
 
-A step that is done changes nothing, so a run that fails runs again whole.
+A step that is done changes nothing, so a run that fails runs again whole. add makes the secrets
+key a recipient of the host's profile, `fnox.HOSTNAME.toml`, alone, and encrypts that file again: the
+host opens the shared values of `fnox.toml` by the fleet key.
 
 ### ws macos servers remove
 
@@ -83,6 +85,8 @@ Both sides pin one fnox, as they read one secrets' repository. A unit copies eac
   DNS label. `nano`, `backup`, `fleet`, `local` and `default` are refused, as fnox or ws takes each.
 - gh's login adds the deploy keys, and needs admin on the repository. Where that login is revoked,
   GitHub deletes every deploy key it added, and each host's fetch fails until add runs again.
+- A removed host keeps the fleet key, which opens the shared values that are set after it too, until
+  a new fleet key replaces it.
 
 ### How a change lands
 

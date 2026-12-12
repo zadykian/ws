@@ -19,31 +19,13 @@ const (
 	inputsBody  = "The inputs that a newer release of ws declares, each empty: WS_GIT_TOKENS."
 )
 
-// fnoxFleet is fnoxWrote once init added the fleet key, and fleetSealed its fleet.age.
-const (
-	fnoxFleet = `root = true
-if_missing = "error"
+// fleetSealed is fleet.age as init lands it beside fnoxWrote.
+const fleetSealed = "-----BEGIN AGE ENCRYPTED FILE-----\nYWdl\n-----END AGE ENCRYPTED FILE-----\n"
 
-[providers.age]
-type = "age"
-
-[providers.age.recipients]
-nano = "` + recipientB + `"
-backup = "` + backupKey + `"
-fleet = "` + fleetKey + `"
-ws-a = "` + hostRecipient + `"
-
-[secrets]
-WS_GITHUB_APP_PRIVATE_KEY= { provider = "age", value = "YWdl" }
-OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT= { provider = "age", value = "YWdl" }
-`
-	fleetSealed = "-----BEGIN AGE ENCRYPTED FILE-----\nYWdl\n-----END AGE ENCRYPTED FILE-----\n"
-)
-
-// fleetMac is initMac whose clone holds fnoxFleet and its fleet.age, and whose key file the stub.
+// fleetMac is initMac whose clone holds fnoxWrote and its fleet.age, and whose key file the stub.
 func fleetMac(inputs ...string) *effecttest.Machine {
 	m := initMac(inputsTitle, inputsBody, inputs...)
-	m.Files[sharedFile], m.Files[fleetFile], m.Files[keyFile] = []byte(fnoxFleet), []byte(fleetSealed), []byte(stubText)
+	m.Files[sharedFile], m.Files[fleetFile], m.Files[keyFile] = []byte(fnoxWrote), []byte(fleetSealed), []byte(stubText)
 	return m
 }
 
@@ -65,7 +47,7 @@ func TestInitAgainDeclaresTheNewInputsAlone(t *testing.T) {
 	if n := count(m.Calls, "run "+fnoxSet); n != 1 || count(m.Calls, "run "+fnoxSet+"WS_GIT_TOKENS ") != 1 {
 		t.Errorf("init ran fnox set %d times, want once, of WS_GIT_TOKENS: %q", n, m.Calls)
 	}
-	if string(m.Files[sharedFile]) != fnoxFleet || slices.ContainsFunc(m.Calls, written) {
+	if string(m.Files[sharedFile]) != fnoxWrote || slices.ContainsFunc(m.Calls, written) {
 		t.Errorf("init wrote a file where fnox alone changes fnox.toml: %q", m.Calls)
 	}
 	if strings.Contains(out.String(), "backup key") || count(m.Calls, "run "+mergeLine) != 1 {
@@ -142,7 +124,8 @@ func TestInitAddsTheFleetKeyToAStartedFileByOnePullRequest(t *testing.T) {
 	body := "The recipient fleet, whose identity fleet.age holds, sealed to nano and backup alone. Every value " +
 		"is encrypted again. " + inputsBody
 	m := initMac(title, body, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
-	m.Files[sharedFile], m.Files[keyFile] = []byte(fnoxWrote), []byte(stubText)
+	fleetLine := `fleet = "` + fleetKey + `"` + "\n"
+	m.Files[sharedFile], m.Files[keyFile] = []byte(strings.Replace(fnoxWrote, fleetLine, "", 1)), []byte(stubText)
 	// A fleet.age that no recipient names opens nothing, and the new one replaces it.
 	m.Files[fleetFile] = []byte("left over\n")
 	reencryptLine := strings.TrimSuffix(fnoxSet, "set ") + "reencrypt -p age -f"
@@ -156,7 +139,7 @@ func TestInitAddsTheFleetKeyToAStartedFileByOnePullRequest(t *testing.T) {
 	if len(sealed) != 1 {
 		t.Fatalf("init sealed %d fleet keys, want one", len(sealed))
 	}
-	want := strings.Replace(fnoxWrote, "ws-a = ", "fleet = \""+sealed[0].Recipient().String()+"\"\nws-a = ", 1)
+	want := strings.Replace(fnoxWrote, fleetKey, sealed[0].Recipient().String(), 1)
 	if string(m.Files[sharedFile]) != want {
 		t.Errorf("fnox.toml is\n%s\nwant\n%s", m.Files[sharedFile], want)
 	}

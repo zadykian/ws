@@ -22,7 +22,8 @@ const (
 	hostRecipient = "age1seckeywsaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
 )
 
-// fnoxWrote is fnox.toml as fnox leaves it once fnox set has added two values and an add a host.
+// fnoxWrote is fnox.toml as fnox leaves it once fnox set has added two values: no host's label, as
+// a host opens it by the fleet key.
 const fnoxWrote = `root = true
 if_missing = "error"
 
@@ -32,7 +33,7 @@ type = "age"
 [providers.age.recipients]
 nano = "` + recipientB + `"
 backup = "` + backupKey + `"
-ws-a = "` + hostRecipient + `"
+fleet = "` + fleetKey + `"
 
 [secrets]
 WS_GITHUB_APP_PRIVATE_KEY= { provider = "age", value = "YWdl" }
@@ -77,8 +78,8 @@ func TestReadConfigTakesFnoxsInlineSecrets(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("ReadConfig gives %v, %v", ok, err)
 	}
-	if conf.Recipients["ws-a"] != hostRecipient || len(conf.Recipients) != 3 {
-		t.Errorf("ReadConfig gives the recipients %v, want nano, backup and ws-a", conf.Recipients)
+	if conf.Recipients[secrets.FleetLabel] != fleetKey || len(conf.Recipients) != 3 {
+		t.Errorf("ReadConfig gives the recipients %v, want nano, backup and fleet", conf.Recipients)
 	}
 	if want := []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY"}; !slices.Equal(conf.Secrets, want) {
 		t.Errorf("ReadConfig gives the secrets %v, want %v", conf.Secrets, want)

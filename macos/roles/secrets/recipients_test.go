@@ -16,7 +16,7 @@ const (
 
 func TestRecipientsReadsTheLabels(t *testing.T) {
 	r, err := secrets.Recipients([]byte(fnoxWrote), secrets.SharedProvider)
-	want := map[string]string{secrets.NanoLabel: recipientB, secrets.BackupLabel: backupKey, "ws-a": hostRecipient}
+	want := map[string]string{secrets.NanoLabel: recipientB, secrets.BackupLabel: backupKey, secrets.FleetLabel: fleetKey}
 	if err != nil || !maps.Equal(r, want) {
 		t.Errorf("Recipients gives %v, %v, want %v", r, err, want)
 	}
@@ -27,11 +27,11 @@ func TestRecipientsReadsTheLabels(t *testing.T) {
 
 func TestWithRecipientsRewritesTheTableAlone(t *testing.T) {
 	r := map[string]string{"ws-b": otherHost, secrets.BackupLabel: backupKey, "ws-a": hostRecipient, secrets.NanoLabel: recipientB}
-	text, err := secrets.WithRecipients([]byte(fnoxWrote), secrets.SharedProvider, r)
+	text, err := secrets.WithRecipients([]byte(profileWrote), secrets.ProfileProvider, r)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := strings.Replace(fnoxWrote, `ws-a = "`+hostRecipient+`"`+"\n", `ws-a = "`+hostRecipient+`"`+"\n"+`ws-b = "`+otherHost+`"`+"\n", 1)
+	want := strings.Replace(profileWrote, `ws-a = "`+hostRecipient+`"`+"\n", `ws-a = "`+hostRecipient+`"`+"\n"+`ws-b = "`+otherHost+`"`+"\n", 1)
 	if string(text) != want {
 		t.Errorf("WithRecipients gives\n%s\nwant\n%s", text, want)
 	}

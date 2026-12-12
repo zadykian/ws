@@ -53,8 +53,9 @@ account's keys from GitHub, and nothing copies a key to the server.
    server's run of that release fails at mise, which finds no value of the input.
 4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
    and switch to a new branch in the clone. Run `fnox set NAME --provider age` for a value that
-   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A value that a
-   guest reads goes in its host's profile. Give the value on standard input, never as an argument:
+   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A guest has no
+   profile: a value that it reads is shared, or sits in its host's profile. Give the value on
+   standard input, never as an argument:
    a PEM goes whole, by `< key.pem`.
 5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
    `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.

@@ -16,8 +16,8 @@ type Taking struct {
 	Label string
 	// Key is the host's secrets key and its agent's deploy key.
 	Key Key
-	// New tells that fnox.toml's label does not hold the secrets key yet: nothing but the line at the
-	// host's console proves it the host's.
+	// New tells that the profile's label does not hold the secrets key yet: nothing but the line at
+	// the host's console proves it the host's.
 	New bool
 	// SecretsKeys are the recipients that leave a label, its older secrets key or this one under
 	// another.
@@ -40,11 +40,15 @@ func (t Taking) due() bool { return t.New || len(t.SecretsKeys) > 0 || len(t.Dep
 // leaves a file where out's table lacks it under the label that f's held it under.
 func taking(f, out Files, hostname string, k Key, keys []DeployKey) (Taking, error) {
 	t := Taking{Label: hostname, Key: k}
-	shared, err := Recipients(f[SharedFile], SharedProvider)
-	if err != nil {
-		return Taking{}, fmt.Errorf("%s: %w", SharedFile, err)
+	var own map[string]string
+	if text, ok := f[ProfileFile(hostname)]; ok {
+		r, err := Recipients(text, ProfileProvider)
+		if err != nil {
+			return Taking{}, fmt.Errorf("%s: %w", ProfileFile(hostname), err)
+		}
+		own = r
 	}
-	t.New = shared[hostname] != k.Recipient
+	t.New = own[hostname] != k.Recipient
 	type held struct{ label, recipient string }
 	left := map[held][]string{}
 	for _, name := range append([]string{SharedFile}, profileFiles(f)...) {
