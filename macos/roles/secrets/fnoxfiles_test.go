@@ -18,7 +18,7 @@ func TestCheckHostname(t *testing.T) {
 			t.Errorf("CheckHostname(%q) gives %v", h, err)
 		}
 	}
-	for _, h := range []string{"nano", "backup", "local", "default", "Ws", "ws.lan", "-ws", "ws-", "ws_a", "", strings.Repeat("a", 64)} {
+	for _, h := range []string{"nano", "backup", "fleet", "local", "default", "Ws", "ws.lan", "-ws", "ws-", "ws_a", "", strings.Repeat("a", 64)} {
 		if err := secrets.CheckHostname(h); err == nil || !strings.Contains(err.Error(), "set a hostname of one label at ws") {
 			t.Errorf("CheckHostname(%q) gives %v, want the hint", h, err)
 		}

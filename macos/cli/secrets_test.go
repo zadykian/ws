@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"io"
 	"os"
 	"strings"
 	"syscall"
@@ -41,7 +43,27 @@ func (s *signaled) Run(ctx context.Context, name string, args ...string) ([]byte
 	return out, err
 }
 
+// namedAge seals by the recipients' names, as the Nano's would need its plugin.
+type namedAge struct{}
+
+func (namedAge) Encrypt(_ []byte, to []string) ([]byte, error) {
+	return []byte("sealed to " + strings.Join(to, " ") + "\n"), nil
+}
+
+func (namedAge) Decrypt([]byte, []string) ([]byte, error) {
+	return nil, errors.New("no identity opens it")
+}
+
+// sealByName puts namedAge in place of init's age for the test.
+func sealByName(t *testing.T) {
+	t.Helper()
+	kept := initAge
+	initAge = func(io.Writer) secrets.Age { return namedAge{} }
+	t.Cleanup(func() { initAge = kept })
+}
+
 func TestSecretsInitRemovesTheCloneOnASignal(t *testing.T) {
+	sealByName(t)
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM} {
 		m := effecttest.NewMachine()
 		m.Files["/usr/local/bin/fnox"], m.Files[secrets.Plugin] = []byte("fnox"), []byte("plugin")

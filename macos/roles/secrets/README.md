@@ -1,9 +1,9 @@
 # The secrets on the Mac
 
 The Mac keeps ws's secrets in fnox, in the private secrets' repository. fnox encrypts them to the
-YubiKey 5C Nano, to a backup key, and to each host's secrets key, which opens the host's values and
-its guests'. This role installs fnox and age-plugin-yubikey, and `ws macos secrets` sets the
-repository up and adds each host to it.
+YubiKey 5C Nano and to a backup key. It encrypts the shared values to the fleet key too, which every
+host holds, and a host's profile to that host's secrets key. This role installs fnox and
+age-plugin-yubikey, and `ws macos secrets` sets the repository up and adds each host to it.
 
 ## Use
 
@@ -20,6 +20,12 @@ repository up and adds each host to it.
 
 The backup is a plain age key that opens every value where the Nano is lost, as the maintainer owns
 one YubiKey alone.
+
+init makes the fleet key, an age identity that opens the shared values of `fnox.toml` on every host.
+Its identity sits in `fleet.age`, armored and sealed to the Nano and the backup alone, outside fnox.
+On a `fnox.toml` that predates the key, init adds its recipient and encrypts each value again, which
+takes the Nano's touch, in the same pull request as `fleet.age`. It refuses a recipient `fleet`
+whose `fleet.age` is gone: restore the file from the repository's history.
 
 ### ws macos secrets add
 
@@ -74,7 +80,7 @@ Both sides pin one fnox, as they read one secrets' repository. A unit copies eac
 - fnox's pin names mise's `github` backend. The registry's default asks GitHub's API for the release
   unauthenticated, and a CI runner meets the API's limit there.
 - A host's hostname serves as its profile, its label and its deploy key's title, so it must be one
-  DNS label. `nano`, `backup`, `local` and `default` are refused, as fnox or ws takes each.
+  DNS label. `nano`, `backup`, `fleet`, `local` and `default` are refused, as fnox or ws takes each.
 - gh's login adds the deploy keys, and needs admin on the repository. Where that login is revoked,
   GitHub deletes every deploy key it added, and each host's fetch fails until add runs again.
 
@@ -86,7 +92,8 @@ A failed check or a wait of 15 minutes stops it, and leaves the pull request ope
 its checks pass, or close it and run the command again. An open pull request of init's stops the
 next run of init, as a second one would make another backup.
 
-No value, age identity's secret or backup's line enters an argument, a file or an error.
+No value, age identity's secret or backup's line enters an argument, a file or an error. The fleet
+key's identity enters `fleet.age` alone, sealed.
 
 ## See also
 

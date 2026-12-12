@@ -42,9 +42,12 @@ func TestStraysFailOnATableOfAnotherForm(t *testing.T) {
 }
 
 // A secrets key is no deploy key, so a secrets key and its agent's key pair by label and title. The
-// Nano and the backup pair with none.
+// Nano, the backup and the fleet pair with none.
 func TestStraysAreTheSecretsKeysAndDeployKeysOfNoPair(t *testing.T) {
-	f, _, err := secrets.SetHostKey(repository(), "ws-b", otherRecipient)
+	in := repository()
+	in[secrets.SharedFile] = bytes.Replace(in[secrets.SharedFile], []byte("ws-a = "),
+		[]byte("fleet = \""+newIdentity(t).Recipient().String()+"\"\nws-a = "), 1)
+	f, _, err := secrets.SetHostKey(in, "ws-b", otherRecipient)
 	if err != nil {
 		t.Fatal(err)
 	}

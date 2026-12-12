@@ -8,6 +8,7 @@ var (
 	FnoxEnv         = fnoxEnv
 	HasSecrets      = hasSecrets
 	KnownKeys       = knownKeys
+	NewFleet        = newFleet
 	PlanDeployKeys  = planDeployKeys
 	ReadFiles       = readFiles
 	Reencrypt       = reencrypt

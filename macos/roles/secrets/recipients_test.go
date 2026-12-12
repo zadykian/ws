@@ -39,10 +39,11 @@ func TestWithRecipientsRewritesTheTableAlone(t *testing.T) {
 
 func TestWithRecipientsOrdersTheLabels(t *testing.T) {
 	text := "[providers.age.recipients]\nws-b = \"" + otherHost + "\"\nbackup = \"" + backupKey + "\"\n"
-	r := map[string]string{"ws-b": otherHost, "ws-a": hostKey, secrets.BackupLabel: backupKey, secrets.NanoLabel: recipientB}
+	r := map[string]string{"ws-b": otherHost, "ws-a": hostKey, secrets.FleetLabel: fleetKey, secrets.BackupLabel: backupKey,
+		secrets.NanoLabel: recipientB}
 	out, err := secrets.WithRecipients([]byte("[providers.age]\ntype = \"age\"\n\n"+text), secrets.SharedProvider, r)
 	want := "[providers.age]\ntype = \"age\"\n\n[providers.age.recipients]\nnano = \"" + recipientB + "\"\nbackup = \"" +
-		backupKey + "\"\nws-a = \"" + hostKey + "\"\nws-b = \"" + otherHost + "\"\n"
+		backupKey + "\"\nfleet = \"" + fleetKey + "\"\nws-a = \"" + hostKey + "\"\nws-b = \"" + otherHost + "\"\n"
 	if err != nil || string(out) != want {
 		t.Errorf("WithRecipients gives %v and\n%s\nwant\n%s", err, out, want)
 	}

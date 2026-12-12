@@ -180,7 +180,8 @@ _Avoid_: host file
 
 **Recipient**:
 A public key that fnox's age provider encrypts each value to. The provider's table of recipients
-names each: `nano` the Nano's, `backup` the backup key's, and a host's hostname its secrets key
+names each: `nano` the Nano's, `backup` the backup key's, `fleet` the fleet key's, and a host's
+hostname its secrets key
 ([The recipients](ubuntu/roles/secrets/README.md#the-recipients)).
 _Avoid_: reader
 

@@ -16,6 +16,7 @@ const (
 	sharedFile  = cloneDir + "/" + secrets.SharedFile
 	profileFile = cloneDir + "/fnox.ws-a.toml"
 	backupKey   = "age1qbackup"
+	fleetKey    = "age1qfleet"
 	hostKey     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostA"
 	// hostRecipient is ws-a's secrets key, a made-up recipient of the secrets key's form.
 	hostRecipient = "age1seckeywsaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
@@ -38,8 +39,8 @@ WS_GITHUB_APP_PRIVATE_KEY= { provider = "age", value = "YWdl" }
 OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT= { provider = "age", value = "YWdl" }
 `
 
-func TestStartReadsBackAsBothRecipients(t *testing.T) {
-	text, err := secrets.Start(recipientB, backupKey)
+func TestStartReadsBackAsTheThreeRecipients(t *testing.T) {
+	text, err := secrets.Start(recipientB, backupKey, fleetKey)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,14 +55,17 @@ func TestStartReadsBackAsBothRecipients(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("ReadConfig of Start's text gives %v, %v", ok, err)
 	}
-	want := map[string]string{secrets.NanoLabel: recipientB, secrets.BackupLabel: backupKey}
+	want := map[string]string{secrets.NanoLabel: recipientB, secrets.BackupLabel: backupKey, secrets.FleetLabel: fleetKey}
 	if !maps.Equal(conf.Recipients, want) || len(conf.Secrets) != 0 {
-		t.Errorf("ReadConfig of Start's text gives %+v, want both recipients and no secret", conf)
+		t.Errorf("ReadConfig of Start's text gives %+v, want the three recipients and no secret", conf)
 	}
 
 	for _, bad := range []string{"", "age1q\"", "AGE1Q", "ssh-ed25519 AAAA"} {
-		if _, err := secrets.Start(recipientB, bad); err == nil {
+		if _, err := secrets.Start(recipientB, bad, fleetKey); err == nil {
 			t.Errorf("Start takes the backup %q, want an error", bad)
+		}
+		if _, err := secrets.Start(recipientB, backupKey, bad); err == nil {
+			t.Errorf("Start takes the fleet %q, want an error", bad)
 		}
 	}
 }
