@@ -8,8 +8,9 @@ on [their own page](forks.md).
 
 ## Use
 
-1. Set the host and two guests up, as the [runbook](../runbook.md) says. Give one guest
-   `WS_NVIDIA_GPU: true` and one `WS_IKEWARD_VIA_HOST`, and set the host's ikeward values.
+1. Set the host and its guests `main` and `review` up, as
+   [A new server](../../README.md#a-new-server) says. Give one guest `WS_NVIDIA_GPU: true` and one
+   `WS_IKEWARD_VIA_HOST`, and set the host's ikeward values.
 1. Run `ws ubuntu host setup` twice, then `ws ubuntu host guests setup NAME` for each guest.
 1. Take the snapshots of each guest, as check 6 says.
 1. Run each check's script where the check says, as root on the host unless it says otherwise.
@@ -132,9 +133,9 @@ Again after a reboot, and after an update of the board's firmware.
 
 **13. A cloud VM is a host with its TPM off.** Again after a reboot.
 
-- Set the VM up by the runbook's steps by hand. `ws ubuntu host setup` runs twice, and its plan
-  exits 0 after each. `fans`, `cable`, `wifi` and the NVIDIA driver each say that they are
-  off.
+- Set the VM up by its cloud-config, as [A new server](../../README.md#a-new-server) says.
+  `ws ubuntu host setup` runs twice, and its plan exits 0 after each. `fans`, `cable`, `wifi`
+  and the NVIDIA driver each say that they are off.
 - Run `host-secrets.sh 13`, then `guests.sh 9`, `host.sh 10` and `mac.sh 4`.
 - `incus network acl show ws-egress` holds the host's public address as a `/32`, and
   `168.63.129.16/32`. From a guest,
