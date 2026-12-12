@@ -151,9 +151,10 @@ steps once:
 3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
    repository, a shared value, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets).
    Then delete the downloaded file.
-4. Add the guest `review` as [The guests of a host](#the-guests-of-a-host) does, with
-   `WS_REVIEW: {}` in `/etc/ws/guests/review/values.yml`, or its knobs: `parallel`, `rounds` and
-   `exchanges`, 5, 5 and 2 by default. One guest of a host at most takes the key.
+4. The guest `review`, a default of [The guests of a host](#the-guests-of-a-host), takes
+   `WS_REVIEW` with no file. Its knobs, `parallel`, `rounds` and `exchanges`, 5, 5 and 2 by
+   default, go in `/etc/ws/guests/review/values.yml`, and `WS_REVIEW: null` there turns it off.
+   One guest of a host at most takes the key.
 5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token as
    `WS_REVIEW_CLAUDE_TOKEN`, a shared value, by the same steps. The fork service gives
    it to each round, and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).

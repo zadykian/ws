@@ -53,8 +53,10 @@ type Guest struct {
 	loadErr error
 	// hostSlot is the host's slot, which holds the guest's routed address, as LoadHost sets it.
 	hostSlot slot.Slot
-	// pushed are the keys that the host adds to the guest's copy of its own file.
-	pushed string
+	// pushed are the keys that the host adds to the guest's copy of its own file, and pushesReview
+	// whether they take reviewKey.
+	pushed       string
+	pushesReview bool
 	// picked is set where Place gave the guest a new address, which Incus holds for no NIC yet.
 	picked bool
 }
@@ -105,11 +107,12 @@ func (g Guest) RoutedAddress() string {
 // Load returns the guest loaded: its own values read on m. A file that fails to read leaves the
 // reason, not an error, so that a host runs with one bad guest file where a role does not need it.
 func (g Guest) Load(m effect.Machine) Guest {
-	_, own, err := g.Read(m)
+	data, own, err := g.Read(m)
 	if err != nil {
 		g.own, g.loadErr = nil, err
 		return g
 	}
+	g.pushesReview = takesReviewKey(own, data)
 	return g.WithOwn(own)
 }
 
@@ -137,17 +140,18 @@ func (g Guest) File() string { return path.Join(GuestsDir, g.Name, "values.yml")
 // Port is the name of the guest's NIC on the host, which the table of sources names.
 func (g Guest) Port() string { return handles.PortPrefix + g.Name }
 
-// Read returns the guest's own values, as its file holds them on the host, and the file's bytes.
-// A missing file gives no bytes and the defaults. A file that does not parse fails, naming it.
+// Read returns the guest's own values, as its file holds them on the host over the guest's
+// defaults, and the file's bytes. A missing file gives no bytes and the defaults. A file that does
+// not parse fails, naming it.
 func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 	data, err := m.ReadFile(g.File())
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, Default(), nil
+		return nil, g.ownDefault(), nil
 	}
 	if err != nil {
 		return nil, Values{}, err
 	}
-	v, err := Parse(data)
+	v, err := parseOver(g.ownDefault(), data)
 	if err != nil {
 		return nil, Values{}, fmt.Errorf("%s: %w", g.File(), err)
 	}
