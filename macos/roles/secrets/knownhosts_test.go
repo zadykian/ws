@@ -12,29 +12,29 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// The known_hosts of the home /h, and ssh-keygen's search of it for the server lab.
+// The known_hosts of the home /h, and ssh-keygen's search of it for the host of the server lab.
 const (
 	knownHosts = "/h/.ssh/known_hosts"
-	findLine   = "ssh-keygen -F lab -f " + knownHosts
+	findLine   = "ssh-keygen -F host.lab -f " + knownHosts
 	scanLine   = "ssh-keyscan -t ed25519 -p 22022 192.0.2.7"
 )
 
 // knowing is a Mac whose known_hosts ssh-keygen -F answers with out.
 func knowing(out string) *effecttest.Machine {
 	m := effecttest.NewMachine()
-	m.Files[knownHosts] = []byte("lab " + hostKey + "\n")
+	m.Files[knownHosts] = []byte("host.lab " + hostKey + "\n")
 	m.Results[findLine] = effecttest.Result{Out: []byte(out)}
 	return m
 }
 
 func TestHostKeyTakesTheEd25519Line(t *testing.T) {
-	m := knowing("# Host lab found: line 2 \n" +
-		"lab ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTY=\n" +
-		"# Host lab found: line 3 \n" +
+	m := knowing("# Host host.lab found: line 2 \n" +
+		"host.lab ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTY=\n" +
+		"# Host host.lab found: line 3 \n" +
 		"|1|lPIqZ/QGD4Ys4dRxDJWPSzVxDEY=|JwPTCV5s9n6jwY9UJX6AyiOdcRA= " + hostKey + "\n" +
-		"# Host lab found: line 4 REVOKED\n" +
-		"@revoked lab " + otherHost + "\n")
-	key, err := secrets.HostKey(context.Background(), m, "/h", "lab")
+		"# Host host.lab found: line 4 REVOKED\n" +
+		"@revoked host.lab " + otherHost + "\n")
+	key, err := secrets.HostKey(context.Background(), m, "/h", "host.lab")
 	if err != nil || key != hostKey {
 		t.Errorf("HostKey gives %q, %v, want %s", key, err, hostKey)
 	}
@@ -42,7 +42,7 @@ func TestHostKeyTakesTheEd25519Line(t *testing.T) {
 
 func TestHostKeyIsEmptyWithoutTheFileOrTheEntry(t *testing.T) {
 	m := effecttest.NewMachine()
-	if key, err := secrets.HostKey(context.Background(), m, "/h", "lab"); err != nil || key != "" {
+	if key, err := secrets.HostKey(context.Background(), m, "/h", "host.lab"); err != nil || key != "" {
 		t.Errorf("HostKey without known_hosts gives %q, %v, want nothing", key, err)
 	}
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "run ") }) {
@@ -50,7 +50,7 @@ func TestHostKeyIsEmptyWithoutTheFileOrTheEntry(t *testing.T) {
 	}
 	m = knowing("")
 	m.Results[findLine] = effecttest.Result{Err: exitOne()}
-	if key, err := secrets.HostKey(context.Background(), m, "/h", "lab"); err != nil || key != "" {
+	if key, err := secrets.HostKey(context.Background(), m, "/h", "host.lab"); err != nil || key != "" {
 		t.Errorf("HostKey without lab's entry gives %q, %v, want nothing", key, err)
 	}
 }
@@ -58,23 +58,33 @@ func TestHostKeyIsEmptyWithoutTheFileOrTheEntry(t *testing.T) {
 func TestHostKeyFailsWhereSshKeygenFails(t *testing.T) {
 	m := knowing("")
 	m.Results[findLine] = effecttest.Result{Err: errors.New("exit status 255: Cannot stat")}
-	if key, err := secrets.HostKey(context.Background(), m, "/h", "lab"); err == nil {
+	if key, err := secrets.HostKey(context.Background(), m, "/h", "host.lab"); err == nil {
 		t.Errorf("HostKey gives %q, want an error", key)
 	}
 }
 
 func TestHostKeyRefusesTwoEd25519Keys(t *testing.T) {
-	m := knowing("lab " + hostKey + "\nlab " + newerKey + "\n")
-	_, err := secrets.HostKey(context.Background(), m, "/h", "lab")
+	m := knowing("host.lab " + hostKey + "\nhost.lab " + newerKey + "\n")
+	_, err := secrets.HostKey(context.Background(), m, "/h", "host.lab")
 	if err == nil || !strings.Contains(err.Error(), "two ed25519 keys") {
 		t.Errorf("HostKey gives %v, want two keys refused", err)
 	}
 }
 
-func TestHostKeyRefusesABadName(t *testing.T) {
-	m := knowing("")
-	if _, err := secrets.HostKey(context.Background(), m, "/h", "-lab"); err == nil || len(m.Calls) > 0 {
-		t.Errorf("HostKey of -lab gives %v after %q, want a refusal before any call", err, m.Calls)
+// known_hosts files a host's key under host.NAME alone: the server's name is its guest main's.
+func TestKnownHostsRefuseAnyNameButTheHosts(t *testing.T) {
+	for _, name := range []string{"lab", "-lab", "host.", "host.-lab", "main.lab", "host.lab.x"} {
+		m := knowing("")
+		_, err := secrets.HostKey(context.Background(), m, "/h", name)
+		if err == nil || !strings.Contains(err.Error(), "is not a server's host: host.NAME") || len(m.Calls) > 0 {
+			t.Errorf("HostKey of %s gives %v after %q, want a refusal before any call", name, err, m.Calls)
+		}
+		if err := secrets.RecordHostKey(m, "/h", name, hostKey); err == nil {
+			t.Errorf("RecordHostKey of %s passes, want a refusal", name)
+		}
+		if err := secrets.ReplaceHostKey(context.Background(), m, "/h", name, hostKey); err == nil || len(m.Calls) > 0 {
+			t.Errorf("ReplaceHostKey of %s gives %v after %q, want a refusal before any call", name, err, m.Calls)
+		}
 	}
 }
 
@@ -83,7 +93,7 @@ func TestKnownKeysTakesEveryHostsEd25519Key(t *testing.T) {
 	if keys, err := secrets.KnownKeys(m, "/h"); err != nil || len(keys) != 0 {
 		t.Errorf("KnownKeys without known_hosts gives %v, %v, want none", keys, err)
 	}
-	m.Files[knownHosts] = []byte("# a comment\nlab " + hostKey + "\n" +
+	m.Files[knownHosts] = []byte("# a comment\nhost.lab " + hostKey + "\n" +
 		"|1|lPIqZ/QGD4Ys4dRxDJWPSzVxDEY=|JwPTCV5s9n6jwY9UJX6AyiOdcRA= " + newerKey + " a comment\n" +
 		"@revoked box " + otherHost + "\nbox ecdsa-sha2-nistp256 AAAAE2VjZHNh\nbad ssh-ed25519 not-base64!\n")
 	keys, err := secrets.KnownKeys(m, "/h")
@@ -95,19 +105,19 @@ func TestKnownKeysTakesEveryHostsEd25519Key(t *testing.T) {
 func TestRecordHostKeyAppendsALine(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Dirs["/h"] = 0o755
-	if err := secrets.RecordHostKey(m, "/h", "lab", hostKey); err != nil {
+	if err := secrets.RecordHostKey(m, "/h", "host.lab", hostKey); err != nil {
 		t.Fatal(err)
 	}
-	if got := string(m.Files[knownHosts]); got != "lab "+hostKey+"\n" || m.Modes[knownHosts] != 0o600 ||
+	if got := string(m.Files[knownHosts]); got != "host.lab "+hostKey+"\n" || m.Modes[knownHosts] != 0o600 ||
 		m.Dirs["/h/.ssh"] != 0o700 {
 		t.Errorf("known_hosts is %q, %o in .ssh %o, want lab's line, 600 in 700", got, m.Modes[knownHosts], m.Dirs["/h/.ssh"])
 	}
 	m.Files[knownHosts] = []byte("box " + otherHost)
 	m.Modes[knownHosts] = 0o644
-	if err := secrets.RecordHostKey(m, "/h", "lab", hostKey); err != nil {
+	if err := secrets.RecordHostKey(m, "/h", "host.lab", hostKey); err != nil {
 		t.Fatal(err)
 	}
-	want := "box " + otherHost + "\nlab " + hostKey + "\n"
+	want := "box " + otherHost + "\nhost.lab " + hostKey + "\n"
 	if got := string(m.Files[knownHosts]); got != want || m.Modes[knownHosts] != 0o600 {
 		t.Errorf("known_hosts is %q, %o, want %q, 600", got, m.Modes[knownHosts], want)
 	}
@@ -117,7 +127,7 @@ func TestRecordHostKeyRefusesALink(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/h/dotfiles/known_hosts"] = []byte("box " + otherHost + "\n")
 	m.Links[knownHosts] = "/h/dotfiles/known_hosts"
-	err := secrets.RecordHostKey(m, "/h", "lab", hostKey)
+	err := secrets.RecordHostKey(m, "/h", "host.lab", hostKey)
 	if err == nil || !strings.Contains(err.Error(), "by hand") {
 		t.Errorf("RecordHostKey gives %v, want the link left by hand", err)
 	}
@@ -128,8 +138,8 @@ func TestRecordHostKeyRefusesALink(t *testing.T) {
 
 func TestRecordHostKeyRefusesAKeyOfAnotherForm(t *testing.T) {
 	m := effecttest.NewMachine()
-	for _, key := range []string{"ssh-rsa AAAAB3", hostKey + "\nlab " + otherHost, ""} {
-		if err := secrets.RecordHostKey(m, "/h", "lab", key); err == nil {
+	for _, key := range []string{"ssh-rsa AAAAB3", hostKey + "\nhost.lab " + otherHost, ""} {
+		if err := secrets.RecordHostKey(m, "/h", "host.lab", key); err == nil {
 			t.Errorf("RecordHostKey of %q passes, want a refusal", key)
 		}
 	}
@@ -138,18 +148,18 @@ func TestRecordHostKeyRefusesAKeyOfAnotherForm(t *testing.T) {
 	}
 }
 
-// dropLine is ssh-keygen's removal of lab's lines from the home /h's known_hosts.
-const dropLine = "ssh-keygen -R lab -f " + knownHosts
+// dropLine is ssh-keygen's removal of host.lab's lines from the home /h's known_hosts.
+const dropLine = "ssh-keygen -R host.lab -f " + knownHosts
 
 func TestReplaceHostKeyDropsTheOldLinesFirst(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[knownHosts] = []byte("box " + otherHost + "\nlab " + hostKey + "\n")
+	m.Files[knownHosts] = []byte("box " + otherHost + "\nhost.lab " + hostKey + "\n")
 	m.Results[dropLine] = effecttest.Result{}
-	if err := secrets.ReplaceHostKey(context.Background(), m, "/h", "lab", newerKey); err != nil {
+	if err := secrets.ReplaceHostKey(context.Background(), m, "/h", "host.lab", newerKey); err != nil {
 		t.Fatal(err)
 	}
 	drop, write := slices.Index(m.Calls, "run "+dropLine), slices.Index(m.Calls, "write "+knownHosts+" 600")
-	if drop < 0 || write < drop || !strings.HasSuffix(string(m.Files[knownHosts]), "\nlab "+newerKey+"\n") {
+	if drop < 0 || write < drop || !strings.HasSuffix(string(m.Files[knownHosts]), "\nhost.lab "+newerKey+"\n") {
 		t.Errorf("calls %q, known_hosts %q: want lab's lines dropped, then its new line appended", m.Calls,
 			m.Files[knownHosts])
 	}
@@ -157,9 +167,9 @@ func TestReplaceHostKeyDropsTheOldLinesFirst(t *testing.T) {
 
 func TestReplaceHostKeyWritesNothingWhereItCannotDrop(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[knownHosts] = []byte("lab " + hostKey + "\n")
+	m.Files[knownHosts] = []byte("host.lab " + hostKey + "\n")
 	m.Results[dropLine] = effecttest.Result{Err: errors.New("exit 255")}
-	err := secrets.ReplaceHostKey(context.Background(), m, "/h", "lab", newerKey)
+	err := secrets.ReplaceHostKey(context.Background(), m, "/h", "host.lab", newerKey)
 	if err == nil || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "write") }) {
 		t.Errorf("ReplaceHostKey gives %v, calls %q; want the failed drop and no write", err, m.Calls)
 	}
@@ -167,9 +177,9 @@ func TestReplaceHostKeyWritesNothingWhereItCannotDrop(t *testing.T) {
 
 func TestReplaceHostKeyRefusesALink(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files["/h/dotfiles/known_hosts"] = []byte("lab " + hostKey + "\n")
+	m.Files["/h/dotfiles/known_hosts"] = []byte("host.lab " + hostKey + "\n")
 	m.Links[knownHosts] = "/h/dotfiles/known_hosts"
-	err := secrets.ReplaceHostKey(context.Background(), m, "/h", "lab", newerKey)
+	err := secrets.ReplaceHostKey(context.Background(), m, "/h", "host.lab", newerKey)
 	if err == nil || !strings.Contains(err.Error(), "by hand") {
 		t.Errorf("ReplaceHostKey gives %v, want the link left by hand", err)
 	}

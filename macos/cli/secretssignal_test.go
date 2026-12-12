@@ -56,7 +56,7 @@ func TestRemoveRemovesTheCloneOnASignal(t *testing.T) {
 func TestSecretsAddStopsAtTheFingerprintOnASignal(t *testing.T) {
 	for _, sig := range stops {
 		p, mac := addFixture(nil)
-		scannable(mac, "lab")
+		scannable(mac, "host.lab")
 		p.Machine = &signaled{Mac: mac, sig: sig, at: "ssh-keyscan -t ed25519 -p 22022 192.0.2.7"}
 		// A terminal where nobody answers.
 		in, w := io.Pipe()

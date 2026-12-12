@@ -30,6 +30,17 @@ func TestIsName(t *testing.T) {
 	}
 }
 
+func TestIsHostAlias(t *testing.T) {
+	for s, want := range map[string]bool{
+		"host.ws": true, "host.box-2": true,
+		"ws": false, "host.": false, "host.local": false, "main.ws": false, "host.ws.x": false, "hostws": false,
+	} {
+		if got := IsHostAlias(s); got != want {
+			t.Errorf("IsHostAlias(%q) = %v, want %v", s, got, want)
+		}
+	}
+}
+
 func TestServersListsTheDirectoriesThatHoldAServerFile(t *testing.T) {
 	m := machineWith("ws", "box")
 	m.Dirs[dirPath+"/.git"] = 0o755

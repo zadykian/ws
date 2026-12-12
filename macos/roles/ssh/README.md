@@ -1,9 +1,10 @@
 # ssh on the Mac
 
-The `ssh` role gives the Mac one ssh host for each server, through the tailnet where it answers, and
-one pattern for the server's guests. It logs in by seward's key, from the Secure Enclave, through
-seward's agent. A bootstrap checks the hosts' text as ssh reads it before any unit runs, and a
-refusal there stops the whole bootstrap and changes nothing.
+The `ssh` role gives the Mac three names for each server NAME: `host.NAME`, the host, through the
+tailnet where it answers; `NAME`, its guest `main`; and `GUEST.NAME` for each guest. A guest goes
+through the host. It logs in by seward's key, from the Secure Enclave, through seward's agent. A
+bootstrap checks the hosts' text as ssh reads it before any unit runs, and a refusal there stops
+the whole bootstrap and changes nothing.
 
 ## Use
 
@@ -36,16 +37,21 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's fallback
    alone, and a run after the login its tailnet address
    ([The node](../tailscale/README.md#the-node)).
-2. At the first login, compare ws's host key with the one that
+2. At the first login to `host.ws`, compare ws's host key with the one that
    `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints on ws's console.
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
    it. Only the fallback `NAME.local` and a direct way need it.
-4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name, as remove clears the host's line
-   alone.
+4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name, `main.NAME` for `main`, as
+   remove clears the host's line, `host.NAME`, alone.
 
 A host's fallback is `NAME.local` for a machine on the LAN, and a cloud VM's `WS_REMOTE` at
 `WS_REMOTE_SSH_PORT`. A guest goes through its host, so a new guest or a fork needs no step on the
-Mac.
+Mac. `ssh NAME` fails where the host runs no `main`. It takes no first guest of the list in its
+place, as a change of the list's order would move it.
+
+`host.NAME` matches the guests' `*.NAME` too, and ssh keeps a setting's first value. So the host's
+block comes first, with `ProxyJump none` and its own port, or ssh would reach it through itself at
+port 22. Its key sits in `~/.ssh/known_hosts` under `host.NAME`, and a guest's under its name.
 
 ## Limits
 
@@ -61,7 +67,8 @@ Mac.
   `~/.ssh/config` includes.
 - seward makes no key in a `~/.ssh` that another user may write to, so the unit takes those write
   bits away.
-- A name `local` is no server's, as its pattern would take each `NAME.local`.
+- A name `local` is no server's, as its pattern would take each `NAME.local`. No guest is named
+  `host`, as `host.NAME` is the host's.
 - A session ends after 120 s without word from the server.
 
 ## See also

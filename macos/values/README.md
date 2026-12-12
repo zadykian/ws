@@ -55,7 +55,8 @@ whose file holds them. They come together, each on one line.
 ### A move to another target
 
 1. Set `WS_TARGET`, remove the keys of the old target's ways, and name the new one's.
-2. Run `ssh-keygen -R NAME`, as the new machine offers another host key.
+2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
+   machine offers other host keys.
 3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
 4. Run `ws macos setup`.
 

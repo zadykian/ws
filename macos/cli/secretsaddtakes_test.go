@@ -65,7 +65,7 @@ func TestSecretsAddAsksAtATerminalAlone(t *testing.T) {
 	}
 	p, mac = addFixture(nil)
 	p.Console = &clitest.Console{}
-	scannable(mac, "lab")
+	scannable(mac, "host.lab")
 	status, _, stderr = addWs(p, "yes\nyes\n", "lab")
 	if _, ok := mac.Machine.Files[knownHosts]; status != 1 || !strings.Contains(stderr, "no terminal") || ok {
 		t.Errorf("the host key: status = %d, known_hosts written = %v, stderr = %q", status, ok, stderr)

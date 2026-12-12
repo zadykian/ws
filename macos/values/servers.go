@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/sshcfg"
 )
 
 // NameForm says what a server's name looks like, in the words of each refusal of a bad one.
@@ -33,6 +34,13 @@ func IsName(s string) bool {
 		}
 	}
 	return true
+}
+
+// IsHostAlias reports whether s is the Mac's name for a server's host, host.NAME, NAME a server's
+// name. ssh's config and known_hosts name the host so, as the server's name alone reaches its guest.
+func IsHostAlias(s string) bool {
+	name, ok := strings.CutPrefix(s, sshcfg.HostPrefix)
+	return ok && IsName(name)
 }
 
 // Servers returns the names of the servers in dir, the servers' directory: its directories that

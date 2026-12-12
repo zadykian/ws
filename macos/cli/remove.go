@@ -14,6 +14,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/etcws"
+	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/roles/ikeward"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -131,10 +132,11 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	return err
 }
 
-// forgetHost drops name's entry from known_hosts, where ssh keeps the key under the server's name.
-// A file that is missing has none, and a link is left to the maintainer, who chose where it points.
+// forgetHost drops the entry of name's host, host.NAME, from known_hosts. A missing file has none.
+// A link is left to the maintainer, who chose where it points. A guest's entry stays.
 func forgetHost(c *cobra.Command, p enginecli.Env, name string) error {
 	file := p.Getenv("HOME") + "/.ssh/known_hosts"
+	host := sshcfg.HostOf(name)
 	info, err := p.Machine.Stat(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -143,11 +145,11 @@ func forgetHost(c *cobra.Command, p enginecli.Env, name string) error {
 		return err
 	}
 	if info.Link != "" {
-		_, err = fmt.Fprintf(c.OutOrStdout(), "By hand: %s is a link to %s: delete the lines of %s there\n", file, info.Link, name)
+		_, err = fmt.Fprintf(c.OutOrStdout(), "By hand: %s is a link to %s: delete the lines of %s there\n", file, info.Link, host)
 		return err
 	}
-	if _, err := p.Machine.Run(c.Context(), "ssh-keygen", "-R", name); err != nil {
-		return fmt.Errorf("cannot drop %s from %s: %w", name, file, err)
+	if _, err := p.Machine.Run(c.Context(), "ssh-keygen", "-R", host); err != nil {
+		return fmt.Errorf("cannot drop %s from %s: %w", host, file, err)
 	}
 	return nil
 }

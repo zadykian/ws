@@ -26,10 +26,10 @@ const (
 	labDeploy      = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYLab"
 	fnoxKeyFile    = "/h/.config/fnox/age.txt"
 	knownHosts     = "/h/.ssh/known_hosts"
-	findLab        = "ssh-keygen -F lab -f " + knownHosts
-	hostnameLine   = "ssh lab hostname"
-	pubLine        = "ssh lab cat /var/lib/ws/secrets-key/secrets-key.pub"
-	deployLine     = "ssh lab cat /var/lib/ws/keys/host/deploy.pub"
+	findLab        = "ssh-keygen -F host.lab -f " + knownHosts
+	hostnameLine   = "ssh host.lab hostname"
+	pubLine        = "ssh host.lab cat /var/lib/ws/secrets-key/secrets-key.pub"
+	deployLine     = "ssh host.lab cat /var/lib/ws/keys/host/deploy.pub"
 	keysLine       = secrets.GH + " api --paginate repos/o/n/keys"
 	postLine       = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + labDeploy + " -F read_only=true"
 	sealed         = "fnox-age-batch-v1:c2VhbGVk"
@@ -61,8 +61,8 @@ func addFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "1"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
 	m.Files[fnoxKeyFile] = []byte("AGE-PLUGIN-YUBIKEY-1QQQ\n")
-	m.Files[knownHosts] = []byte("ws ssh-ed25519 AAAA\nlab " + labKey + "\n")
-	m.Results[findLab] = effecttest.Result{Out: []byte("# Host lab found: line 2\nlab " + labKey + "\n")}
+	m.Files[knownHosts] = []byte("host.ws ssh-ed25519 AAAA\nhost.lab " + labKey + "\n")
+	m.Results[findLab] = effecttest.Result{Out: []byte("# Host host.lab found: line 2\nhost.lab " + labKey + "\n")}
 	m.Results[hostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
 	m.Results[pubLine] = effecttest.Result{Out: []byte(labRecipient + "\n")}
 	m.Results[deployLine] = effecttest.Result{Out: []byte(labDeploy + " deploy\n")}
@@ -146,12 +146,12 @@ func scannable(m *secretstest.Mac, target string) {
 
 func TestSecretsAddScansAndRecordsTheKeyOnYes(t *testing.T) {
 	p, mac := addFixture(nil)
-	scannable(mac, "lab")
+	scannable(mac, "host.lab")
 	status, _, stderr := addWs(p, "yes\nyes\n", "lab")
 	if status != 0 {
 		t.Fatalf("add lab: status = %d, stderr = %q", status, stderr)
 	}
-	if got := string(mac.Machine.Files[knownHosts]); got != "lab "+labKey+"\n" {
+	if got := string(mac.Machine.Files[knownHosts]); got != "host.lab "+labKey+"\n" {
 		t.Errorf("known_hosts holds %q, want lab's line", got)
 	}
 	if !strings.Contains(stderr, fingerprint) || !strings.Contains(stderr, "192.0.2.7:22022") {
@@ -161,10 +161,10 @@ func TestSecretsAddScansAndRecordsTheKeyOnYes(t *testing.T) {
 
 func TestSecretsAddGoesDirectWithAnAddress(t *testing.T) {
 	p, mac := addFixture(nil)
-	target := "-o HostName=192.0.2.7 -o Port=22022 lab"
+	target := "-o HostName=192.0.2.7 -o Port=22022 host.lab"
 	scannable(mac, target)
 	mac.Results["ssh "+target+" hostname"] = effecttest.Result{Out: []byte("ws-a\n")}
-	mac.Results[strings.Replace(pubLine, "ssh lab", "ssh "+target, 1)] = mac.Results[pubLine]
+	mac.Results[strings.Replace(pubLine, "ssh host.lab", "ssh "+target, 1)] = mac.Results[pubLine]
 	status, _, stderr := addWs(p, "yes\nyes\n", "lab", "--address", "192.0.2.7", "--port", "22022")
 	if status != 0 {
 		t.Fatalf("add with an address: status = %d, stderr = %q", status, stderr)
@@ -180,7 +180,7 @@ func TestSecretsAddGoesDirectWithAnAddress(t *testing.T) {
 func TestSecretsAddStopsWhereTheFingerprintDiffers(t *testing.T) {
 	for _, stdin := range []string{"no\n", ""} {
 		p, mac := addFixture(nil)
-		scannable(mac, "lab")
+		scannable(mac, "host.lab")
 		status, _, stderr := addWs(p, stdin, "lab")
 		if status != 1 || !strings.Contains(stderr, "nothing changed") {
 			t.Errorf("the answer %q: status = %d, stderr = %q", stdin, status, stderr)
@@ -220,7 +220,7 @@ func TestSecretsAddRefuses(t *testing.T) {
 		{"a label's hostname", "one label", nil, func(_ *enginecli.Env, m *secretstest.Mac) {
 			m.Results[hostnameLine] = effecttest.Result{Out: []byte("nano\n")}
 		}},
-		{"a host key that ssh refuses", "run ssh-keygen -R lab, then run the command again", nil,
+		{"a host key that ssh refuses", "run ssh-keygen -R host.lab, then run the command again", nil,
 			func(_ *enginecli.Env, m *secretstest.Mac) {
 				m.Results[hostnameLine] = effecttest.Result{Err: errors.New("exit status 255")}
 			}},

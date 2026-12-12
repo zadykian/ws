@@ -169,7 +169,7 @@ on a host with a TPM:
 2. Pass it on stdin, never as an argument, which `ps` would show:
 
    ```sh
-   ssh HOST 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
+   ssh host.NAME 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
    ```
 
 ### The keys' reset

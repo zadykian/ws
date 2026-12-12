@@ -80,17 +80,18 @@ A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
    router's name and port off the LAN.
 2. At the host's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints its
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
-3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with NAME, the server's name,
-   in place of the scan's first field.
+3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with `host.NAME`, NAME the
+   server's name, in place of the scan's first field.
 
 ### Login
 
-1. Run `ssh NAME`, which reaches `NAME.local` until the tailnet answers
+1. Run `ssh host.NAME` for the host, which reaches `NAME.local` until the tailnet answers
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It logs in as root by the
    Mac's key.
-2. Run `ssh GUEST.NAME` for a guest, through its host. Its first login asks to trust its key.
+2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
+   A guest's first login asks to trust its key, which ssh files under `main.NAME` or `GUEST.NAME`.
 3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
-   with `ssh-keygen -R NAME` or `ssh-keygen -R GUEST.NAME`.
+   with `ssh-keygen -R host.NAME` or `ssh-keygen -R GUEST.NAME`.
 
 ### ws on ws
 
@@ -124,7 +125,8 @@ The units after it wait for the second run.
 
 ### claude
 
-Run `ssh -t NAME claude auth login`, and open the address it shows in the Mac's browser.
+Run `ssh -t NAME claude auth login` for the guest `main`, or `ssh -t GUEST.NAME` for another, and
+open the address it shows in the Mac's browser.
 
 ### Signing key
 
@@ -138,8 +140,9 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 ([rex](roles/rex/README.md#the-keys)):
 
 1. Open `/Applications/Rex.app`. For each guest, choose **Add Remote Host…** and enter
-   `ssh://NAME`, NAME its Host in `/etc/ws/ssh_config`. Add no host of ws's, add none by
-   `rex hosts`, and leave Rex's Tailscale off ([The hosts](roles/rex/README.md#the-hosts)).
+   `ssh://NAME` for `main`, NAME the server's name, or `ssh://GUEST.NAME` for another. Add no
+   `host.NAME`, add none by `rex hosts`, and leave Rex's Tailscale off
+   ([The hosts](roles/rex/README.md#the-hosts)).
 2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
    In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
 3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
