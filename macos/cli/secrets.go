@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"io"
+	"os"
 	"os/signal"
 	"syscall"
 
@@ -13,8 +14,13 @@ import (
 )
 
 // macAge is the age that init seals the fleet key by, and enroll opens it by. The Nano's plugin runs
-// outside the Machine, so a test of the command puts an age of X25519 keys alone in its place.
-var macAge = func(errOut io.Writer) secrets.Age { return secrets.NewPluginAge(errOut) }
+// outside the Machine, so a test of the command puts an age of X25519 keys alone in its place. age
+// runs the plugin by ws's own PATH, so ws's pinned copy goes first there, as for fnox.
+var macAge = func(errOut io.Writer) secrets.Age {
+	// Setenv fails on a name with "=" or a NUL alone, which neither PATH nor its value holds.
+	_ = os.Setenv("PATH", secrets.PluginPath(os.Getenv("PATH")))
+	return secrets.NewPluginAge(errOut)
+}
 
 func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",

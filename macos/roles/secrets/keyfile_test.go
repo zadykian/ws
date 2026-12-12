@@ -112,3 +112,16 @@ func TestFnoxEnvPutsUsrLocalBinFirst(t *testing.T) {
 		t.Errorf("FnoxEnv without PATH gives %q, want /usr/local/bin alone", got[0])
 	}
 }
+
+func TestPluginPathPutsThePinnedPluginFirstOnce(t *testing.T) {
+	for list, want := range map[string]string{
+		"/opt/homebrew/bin:/usr/bin":                "/usr/local/bin:/opt/homebrew/bin:/usr/bin",
+		"/usr/local/bin:/opt/homebrew/bin:/usr/bin": "/usr/local/bin:/opt/homebrew/bin:/usr/bin",
+		"/usr/local/bin":                            "/usr/local/bin",
+		"":                                          "/usr/local/bin",
+	} {
+		if got := secrets.PluginPath(list); got != want {
+			t.Errorf("PluginPath(%q) = %q, want %q", list, got, want)
+		}
+	}
+}

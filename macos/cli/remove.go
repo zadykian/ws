@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"path"
 	"slices"
+	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
@@ -126,14 +127,21 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 			"ikeward's profile is %s's, run ws macos ikeward uninstall\n", name, name)
 	}
 	if cable != "" {
-		_, _ = fmt.Fprintf(c.OutOrStdout(), "By hand: the cable's service %s keeps 10.77.0.2: name it in another server's "+
-			"WS_CABLE_SERVICE, or delete it in System Settings\n", cable)
+		_, _ = fmt.Fprintln(c.OutOrStdout(), cableByHand(cable))
 	}
 	return err
 }
 
-// forgetHost drops the entry of name's host, host.NAME, from known_hosts. A missing file has none.
-// A link is left to the maintainer, who chose where it points. A guest's entry stays.
+// cableByHand is the line by hand for a cable's service that a server's file drops: the service
+// keeps the settings that the cable's command gave it.
+func cableByHand(service string) string {
+	return fmt.Sprintf("By hand: the cable's service %s keeps 10.77.0.2: name it in another server's "+
+		"WS_CABLE_SERVICE, or delete it in System Settings", service)
+}
+
+// forgetHost drops the lines of name's host, host.NAME, and of its guests, GUEST.NAME, from
+// known_hosts, as a new machine under the name offers other keys. A missing file has none. A link
+// is left to the maintainer, who chose where it points.
 func forgetHost(c *cobra.Command, p enginecli.Env, name string) error {
 	file := p.Getenv("HOME") + "/.ssh/known_hosts"
 	host := sshcfg.HostOf(name)
@@ -145,11 +153,41 @@ func forgetHost(c *cobra.Command, p enginecli.Env, name string) error {
 		return err
 	}
 	if info.Link != "" {
-		_, err = fmt.Fprintf(c.OutOrStdout(), "By hand: %s is a link to %s: delete the lines of %s there\n", file, info.Link, host)
+		_, err = fmt.Fprintf(c.OutOrStdout(), "By hand: %s is a link to %s: delete the lines of %s and of its guests, "+
+			"GUEST.%s, there\n", file, info.Link, host, name)
 		return err
 	}
-	if _, err := p.Machine.Run(c.Context(), "ssh-keygen", "-R", host); err != nil {
-		return fmt.Errorf("cannot drop %s from %s: %w", host, file, err)
+	text, err := p.Machine.ReadFile(file)
+	if err != nil {
+		return fmt.Errorf("cannot read %s: %w", file, err)
+	}
+	for _, known := range knownNames(text, name) {
+		if _, err := p.Machine.Run(c.Context(), "ssh-keygen", "-R", known); err != nil {
+			return fmt.Errorf("cannot drop %s from %s: %w", known, file, err)
+		}
 	}
 	return nil
+}
+
+// knownNames lists the names of known_hosts that the server name leaves. They are its host's and
+// its default guests', which ssh-keygen finds hashed too, then each other plain name under .NAME.
+// A pattern and a marked line, as @cert-authority, are the maintainer's own.
+func knownNames(text []byte, name string) []string {
+	names := []string{sshcfg.HostOf(name), sshcfg.MainGuest + "." + name, sshcfg.ReviewGuest + "." + name}
+	for line := range strings.Lines(string(text)) {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") || strings.HasPrefix(fields[0], "@") {
+			continue
+		}
+		for _, known := range strings.Split(fields[0], ",") {
+			bare := known
+			if rest, ok := strings.CutPrefix(bare, "["); ok {
+				bare, _, _ = strings.Cut(rest, "]")
+			}
+			if strings.HasSuffix(bare, "."+name) && !strings.ContainsAny(bare, "*?!") && !slices.Contains(names, known) {
+				names = append(names, known)
+			}
+		}
+	}
+	return names
 }

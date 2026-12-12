@@ -163,6 +163,33 @@ func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
 	}
 }
 
+// A rewrite keeps the cable's keys for the LAN, and drops them for a cloud VM, which takes none.
+// Then it names the service that keeps the cable's address, as remove does.
+func TestServersAddRewriteKeepsTheCableOnTheLANAlone(t *testing.T) {
+	cable := []string{"WS_CABLE_SERVICE", "USB LAN", "WS_CABLE_INTERFACE", "enp5s0"}
+	byHand := "By hand: the cable's service USB LAN keeps 10.77.0.2"
+	for _, c := range []struct {
+		args   []string
+		want   string
+		byHand bool
+	}{
+		{[]string{"--volume", "/Volumes/CIDATA"}, values.Text(append([]string{"WS_SLOT", "5"}, cable...)...), false},
+		{[]string{"--target", "cloud", "--address", "vm.example"},
+			values.Text("WS_SLOT", "5", "WS_TARGET", "cloud", "WS_REMOTE", "vm.example", "WS_REMOTE_SSH_PORT", "22"), true},
+	} {
+		p, m, _ := serverAddFixture(t)
+		m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text(append([]string{"WS_SLOT", "5"}, cable...)...))
+		m.Dirs["/etc/ws/servers/lab"] = 0o755
+		status, stdout, stderr := runWs(p, append([]string{"macos", "servers", "add", "lab", "--rewrite"}, c.args...)...)
+		if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); status != 0 || got != c.want {
+			t.Errorf("add %q: status %d, stderr %q, the Mac's file = %q; want 0 and %q", c.args, status, stderr, got, c.want)
+		}
+		if got := strings.Contains(stderr, byHand); got != c.byHand || strings.Contains(stdout, "By hand") {
+			t.Errorf("add %q: stderr %q, stdout %q; want %q on stderr: %t", c.args, stderr, stdout, byHand, c.byHand)
+		}
+	}
+}
+
 func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	p, m, fingerprint := serverAddFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--target", "cloud",

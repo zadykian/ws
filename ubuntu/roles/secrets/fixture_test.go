@@ -30,8 +30,9 @@ const (
 )
 
 // fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
-// logs how the task called it under FAKE_LOG. fnox runs what follows its --, as fnox exec does,
-// but exits FAKE_DECRYPT for the task's first exec, of true.
+// logs how the task called it under FAKE_LOG. fnox runs what follows its --, as fnox exec does.
+// The task's exec of true exits FAKE_DECRYPT on the shared values, and FAKE_DECRYPT_PROFILE under
+// a profile.
 var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as systemd-creds, hold no secret
 	"id":       `echo "${FAKE_UID:-0}"`,
 	"hostname": `echo "${FAKE_HOST-ws-a}"`,
@@ -56,9 +57,11 @@ exit 255`,
 	echo "config=$(ls -A -- "$FNOX_CONFIG_DIR")"
 	echo "daemon=${FNOX_DAEMON-}"
 } >>"$FAKE_LOG/fnox"
+probe=FAKE_DECRYPT
+[ "$1" != -P ] || probe=FAKE_DECRYPT_PROFILE
 while [ "$1" != -- ]; do shift; done
 shift
-[ "$1" != true ] || exit "${FAKE_DECRYPT:-0}"
+[ "$1" != true ] || exit "${!probe:-0}"
 exec "$@"`,
 	"systemd-creds": `echo "$*" >>"$FAKE_LOG/systemd-creds"
 if [ "$2" = --name=ws-fleet-key ]; then

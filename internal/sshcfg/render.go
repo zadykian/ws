@@ -35,6 +35,9 @@ func HostOf(name string) string { return HostPrefix + name }
 // MainGuest is the guest that the server's name alone reaches, where the work happens.
 const MainGuest = "main"
 
+// ReviewGuest is the reviewer's guest, which a host runs beside MainGuest by default.
+const ReviewGuest = "review"
+
 // User is the login of every server: root alone.
 const User = "root"
 

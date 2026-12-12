@@ -41,8 +41,9 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
    `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints on ws's console.
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
    it. Only the fallback `NAME.local` and a direct way need it.
-4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name, `main.NAME` for `main`, as
-   remove clears the host's line, `host.NAME`, alone.
+4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
+   `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
+   It leaves a hashed line of a guest other than `main` and `review`.
 
 A host's fallback is `NAME.local` for a machine on the LAN, and a cloud VM's `WS_REMOTE` at
 `WS_REMOTE_SSH_PORT`. A guest goes through its host, so a new guest or a fork needs no step on the

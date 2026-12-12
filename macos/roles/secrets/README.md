@@ -52,15 +52,17 @@ rights of gh's.
 the Nano at hand:
 
 1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end.
-2. It opens `fleet.age` by the Nano's touch, and sends the identity on the standard input of
-   `ws ubuntu host secrets-key fleet` there. It refuses while a new fleet key waits in a pull
+2. It opens `fleet.age` by the Nano's touch. It refuses while a new fleet key waits in a pull
    request.
 3. It registers the host's deploy key, read-only, by gh's admin rights. It asks first where the
    hostname's title holds another key, and lists each key tied to no host, to drop by hand.
-4. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
+4. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
+   there, which starts the host's hourly fetch. So a no at step 3 changes nothing on the host.
+5. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
    exits with the run's result. The run is systemd's, so a dropped ssh leaves it going.
-5. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
-   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`.
+6. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
+   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`. After a run that fails or a lost
+   ssh, an enroll once the run ends adds them.
 
 A second run changes nothing but the run.
 
@@ -84,6 +86,17 @@ The removed host keeps the fleet key, so remove gives the fleet a new one, reach
 A server that took no key opens no shared value once the change lands. remove prints
 `ws macos servers enroll --server NAME` for each.
 
+### A new fleet key by hand
+
+`--skip-secrets` and a Mac with no fnox key leave the removed host with the fleet key, and so does
+a rotation that fails, where remove's way out is `--skip-secrets`. Two ways give the fleet a new
+key:
+
+- The next `ws macos servers remove` of another server, which rotates it as above.
+- Drop the recipient `fleet` from `fnox.toml` by a pull request to the secrets' repository. Then
+  `ws macos secrets init` makes a new fleet key, encrypts the shared values again, and lands them.
+  Then run `ws macos servers enroll --server NAME` for each server.
+
 ### After remove
 
 A removed host keeps what it opened: its secrets key, its clone of the secrets, and what its setup
@@ -106,7 +119,9 @@ MISE_ENV=macos mise -C macos lock --platform macos-arm64
 ```
 
 Both sides pin one fnox, as they read one secrets' repository. A unit copies each tool into
-`/usr/local/bin`, as fnox runs the plugin from `PATH`, and you run `fnox` by hand in a clone.
+`/usr/local/bin`, as fnox and ws's own age run the plugin from `PATH`, and you run `fnox` by hand
+in a clone. ws puts `/usr/local/bin` first on both's `PATH`, so another copy that yours puts first
+never gets the Nano.
 
 ## Limits
 

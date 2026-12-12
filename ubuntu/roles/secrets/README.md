@@ -127,9 +127,10 @@ To bump fnox:
   key too, which `ws macos servers enroll` sends.
 - fnox fails closed: a value that it cannot decrypt stops the run. No key but the host's two takes
   part, and both sit in one file of the tmpfs for the run alone.
-- A Mac mends by `ws macos secrets add HOST` keys that open none of the values where the host has a
-  profile. `ws macos servers enroll` mends a deploy key that GitHub refuses, a fleet key that is
-  missing or does not open, and keys that open nothing where the host has no profile.
+- The run opens the shared values first, by the fleet key, then the host's profile, by the secrets
+  key. `ws macos servers enroll` mends a deploy key that GitHub refuses, and a fleet key that is
+  missing, does not open, or opens no shared value. `ws macos secrets add HOST` mends a secrets key
+  that opens no value of the profile.
 - journald drops a line of a token's shape from the timer's runs, but a key's later lines would
   stay. The run prints no value: a plan leaves a secret file's content out.
 
