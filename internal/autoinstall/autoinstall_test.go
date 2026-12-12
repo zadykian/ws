@@ -98,6 +98,7 @@ func TestUserDataFillsTheAnswers(t *testing.T) {
 	var doc struct {
 		Autoinstall struct {
 			InteractiveSections []string   `yaml:"interactive-sections"`
+			EarlyCommands       []string   `yaml:"early-commands"`
 			Packages            []string   `yaml:"packages"`
 			LateCommands        [][]string `yaml:"late-commands"`
 			UserData            machine    `yaml:"user-data"`
@@ -116,8 +117,20 @@ func TestUserDataFillsTheAnswers(t *testing.T) {
 	if len(a.UserData.Runcmd) != 3 {
 		t.Errorf("runcmd %q; want the keep line, the update and the setup alone", a.UserData.Runcmd)
 	}
-	if !slices.Contains(a.Packages, "avahi-daemon") || !slices.Equal(a.InteractiveSections, []string{"storage"}) {
+	if !slices.Contains(a.Packages, "avahi-daemon") || !slices.Equal(a.InteractiveSections, []string{"storage", "network"}) {
 		t.Errorf("packages %q, interactive-sections %q", a.Packages, a.InteractiveSections)
+	}
+	// A failing early command stops the install, so the Wi-Fi's package may fail alone.
+	if !slices.Equal(a.EarlyCommands, []string{"apt-get install -y wpasupplicant || true"}) {
+		t.Errorf("early-commands %q; want wpasupplicant's install, which may fail", a.EarlyCommands)
+	}
+	// A network key would be the screen's default, and its wifis would carry a password.
+	var keys struct {
+		Autoinstall map[string]any `yaml:"autoinstall"`
+	}
+	parseYAML(t, text, &keys)
+	if _, ok := keys.Autoinstall["network"]; ok {
+		t.Error("the answers hold a network key")
 	}
 }
 
