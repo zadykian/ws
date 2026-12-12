@@ -16,8 +16,8 @@ import (
 // The bootstrap that remove runs last, and the question that it asks a host: ssh may not prompt.
 const (
 	bootstrapLine      = "mise -C /opt/ws/macos bootstrap --yes"
-	removeHostnameLine = "ssh -o BatchMode=yes -o ConnectTimeout=10 lab hostname"
-	wsSealLine         = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 ws " +
+	removeHostnameLine = "ssh -o BatchMode=yes -o ConnectTimeout=10 host.lab hostname"
+	wsSealLine         = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 host.ws " +
 		"/usr/local/bin/ws ubuntu host secrets-key fleet"
 )
 
@@ -49,7 +49,7 @@ func TestRemoveDropsTheSecretsKeyFromTheSecretsBeforeTheHost(t *testing.T) {
 	}
 	at := -1
 	for _, part := range []string{removeHostnameLine, secrets.GH + " pr merge", secrets.GH + " api -X DELETE repos/o/n/keys/5",
-		"run ssh-keygen -R lab", "rm -rf /etc/ws/servers/lab"} {
+		"run ssh-keygen -R host.lab", "rm -rf /etc/ws/servers/lab"} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
@@ -76,7 +76,7 @@ func TestRemoveKeepsTheServerWhereTheSecretsFail(t *testing.T) {
 	if strings.Contains(stdout, "removed") {
 		t.Errorf("stdout = %q; want no removal", stdout)
 	}
-	for _, part := range []string{"ssh-keygen -R lab", "rm -rf /etc/ws/servers/lab", " -X DELETE "} {
+	for _, part := range []string{"ssh-keygen -R host.lab", "rm -rf /etc/ws/servers/lab", " -X DELETE "} {
 		if callAt(mac.Calls, part) >= 0 {
 			t.Errorf("a failed landing ran %q", part)
 		}
@@ -109,7 +109,7 @@ func TestRemoveOutOfReachOfTheSecretsSaysHowToGoOn(t *testing.T) {
 			t.Errorf("remove offline: status = %d, stderr = %q; want 1 and %q", status, stderr, part)
 		}
 	}
-	if strings.Contains(stdout, "removed") || callAt(mac.Calls, "ssh-keygen -R lab") >= 0 {
+	if strings.Contains(stdout, "removed") || callAt(mac.Calls, "ssh-keygen -R host.lab") >= 0 {
 		t.Errorf("remove offline went on: stdout = %q, calls %q", stdout, mac.Calls)
 	}
 }
@@ -126,7 +126,7 @@ func TestRemoveBySkipSecretsLeavesTheKeyByHand(t *testing.T) {
 		callAt(mac.Calls, removeHostnameLine) >= 0 {
 		t.Errorf("remove --skip-secrets touched the secrets or asked the host: %q", mac.Calls)
 	}
-	if callAt(mac.Calls, "rm -rf /etc/ws/servers/lab") < 0 || callAt(mac.Calls, "ssh-keygen -R lab") < 0 {
+	if callAt(mac.Calls, "rm -rf /etc/ws/servers/lab") < 0 || callAt(mac.Calls, "ssh-keygen -R host.lab") < 0 {
 		t.Errorf("remove --skip-secrets left lab on the Mac: %q", mac.Calls)
 	}
 }

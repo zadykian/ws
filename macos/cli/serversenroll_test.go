@@ -19,11 +19,11 @@ import (
 
 // The lines that ws macos servers enroll --server lab runs on lab, and the pull requests it reads.
 const (
-	bootLine   = "ssh lab cloud-init status --wait"
-	sealLine   = "ssh lab /usr/local/bin/ws ubuntu host secrets-key fleet"
-	followRun  = "ssh lab " + followLine
+	bootLine   = "ssh host.lab cloud-init status --wait"
+	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
+	followRun  = "ssh host.lab " + followLine
 	pullsLine  = secrets.GH + " pr list --repo o/n --state open --limit 100 --json headRefName,url --jq .[] | [.headRefName, .url] | @tsv"
-	guestsLine = "ssh lab test ! -d /var/lib/ws/keys/guests || ls -1 /var/lib/ws/keys/guests"
+	guestsLine = "ssh host.lab test ! -d /var/lib/ws/keys/guests || ls -1 /var/lib/ws/keys/guests"
 	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
 	// olderDeploy is the deploy key of the host that ws-a named before.
 	olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
@@ -130,7 +130,7 @@ func TestEnrollRunsItsStepsInOrder(t *testing.T) {
 func TestEnrollTrustsTheHostAsAddDoes(t *testing.T) {
 	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
 		p, mac, _, _ := enrollFixture(t, nil)
-		scannable(mac, "lab")
+		scannable(mac, "host.lab")
 		status, _, stderr := enrollWs(p, stdin)
 		_, recorded := mac.Machine.Files[knownHosts]
 		if (status == 0) != ok || recorded != ok || (callAt(mac.Calls, sealLine) >= 0) != ok {
@@ -245,9 +245,9 @@ const (
 
 func signingGuests(mac *secretstest.Mac) {
 	mac.Results[guestsLine] = effecttest.Result{Out: []byte("dev\nmain\nnew\n")}
-	mac.Results["ssh lab cat /var/lib/ws/keys/guests/main/sign.pub"] = effecttest.Result{Out: []byte(mainSign + " main\n")}
-	mac.Results["ssh lab cat /var/lib/ws/keys/guests/dev/sign.pub"] = effecttest.Result{Out: []byte(devSign + " dev\n")}
-	mac.Results["ssh lab cat /var/lib/ws/keys/guests/new/sign.pub"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/main/sign.pub"] = effecttest.Result{Out: []byte(mainSign + " main\n")}
+	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/dev/sign.pub"] = effecttest.Result{Out: []byte(devSign + " dev\n")}
+	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/new/sign.pub"] = effecttest.Result{Err: effecttest.ExitError(1)}
 	mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 	mac.Results[devPost] = effecttest.Result{}
 }

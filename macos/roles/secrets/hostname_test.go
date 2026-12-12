@@ -30,10 +30,10 @@ func TestHostname(t *testing.T) {
 	} {
 		m := cloneable()
 		m.Dirs[cloneDir] = 0o755
-		m.Files[knownHosts] = []byte("lab " + hostKey + "\n")
-		m.Results[findLine] = effecttest.Result{Out: []byte("lab " + hostKey + "\n"), Err: exitOne()}
+		m.Files[knownHosts] = []byte("host.lab " + hostKey + "\n")
+		m.Results[findLine] = effecttest.Result{Out: []byte("host.lab " + hostKey + "\n"), Err: exitOne()}
 		if tt.known {
-			m.Results[findLine] = effecttest.Result{Out: []byte("lab " + hostKey + "\n")}
+			m.Results[findLine] = effecttest.Result{Out: []byte("host.lab " + hostKey + "\n")}
 		}
 		if tt.shared != "-" {
 			m.Files[cloneDir+"/"+secrets.SharedFile] = []byte(sprintf(startText, tt.shared))

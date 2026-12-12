@@ -119,9 +119,9 @@ func knownServer(fleet values.Fleet, dir, name string) error {
 	return nil
 }
 
-// sshTarget is ssh's arguments that reach the server name: at address and port, where given,
-// else as the Mac's ssh config says.
-func sshTarget(name, address string, port int) []string {
+// sshTarget is ssh's arguments that reach host, a server's host.NAME: at address and port, where
+// given, else as the Mac's ssh config says.
+func sshTarget(host, address string, port int) []string {
 	var target []string
 	if address != "" {
 		target = append(target, "-o", "HostName="+address)
@@ -129,10 +129,10 @@ func sshTarget(name, address string, port int) []string {
 	if port != 0 {
 		target = append(target, "-o", "Port="+strconv.Itoa(port))
 	}
-	return append(target, name)
+	return append(target, host)
 }
 
-// trustHost makes sure that known_hosts holds the host's ed25519 key under its name, which ssh's
+// trustHost makes sure that known_hosts holds the host's ed25519 key under host.NAME, which ssh's
 // link to it rests on. Where it holds none, it scans the host at ssh's address, and records the key
 // once the user says that the host's console prints the same fingerprint.
 func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
@@ -140,7 +140,7 @@ func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	if home == "" {
 		return errors.New("HOME is not set")
 	}
-	if key, err := secrets.HostKey(ctx, m, home, name); err != nil || key != "" {
+	if key, err := secrets.HostKey(ctx, m, home, r.ssh); err != nil || key != "" {
 		return err
 	}
 	host, port, err := sshAddress(ctx, m, r.target)
@@ -163,10 +163,10 @@ func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	if err := ask(ctx, c, p.Console.IsTerminal(), q, what, what+" is not the console's"); err != nil {
 		return err
 	}
-	if err := secrets.RecordHostKey(m, home, name, key); err != nil {
+	if err := secrets.RecordHostKey(m, home, r.ssh, key); err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(c.ErrOrStderr(), "recorded the host key of %s in %s\n", name, secrets.KnownHosts(home))
+	_, _ = fmt.Fprintf(c.ErrOrStderr(), "recorded the host key of %s as %s in %s\n", name, r.ssh, secrets.KnownHosts(home))
 	return nil
 }
 

@@ -12,6 +12,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/agekey"
+	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -21,7 +22,7 @@ import (
 type reach struct {
 	// name is the server that the command acts on.
 	name string
-	// ssh is the server ssh logs in to, the host itself.
+	// ssh is the name that ssh logs in to the host itself by, host.NAME, and the alias of its key.
 	ssh string
 	// target is ssh's arguments to ssh, with the first contact's address and port where given.
 	target []string
@@ -32,7 +33,8 @@ func reachOf(s values.Server, address string, port int) (reach, error) {
 	if err := s.FileErr(); err != nil {
 		return reach{}, err
 	}
-	return reach{name: s.Name, ssh: s.Name, target: sshTarget(s.Name, address, port)}, nil
+	host := sshcfg.HostOf(s.Name)
+	return reach{name: s.Name, ssh: host, target: sshTarget(host, address, port)}, nil
 }
 
 // command returns ssh's arguments that run args at the host.

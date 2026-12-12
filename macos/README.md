@@ -76,9 +76,9 @@ key, which leaves the service alone.
   user owns or others may write: mise would run that tree's config as the user.
 - A run that changes nothing asks no password. A file in the home that the user may not change
   stops the run, as sudo would leave root's files where the user's go.
-- Failed logins ban the Mac's address on ws for an hour. `ssh -o HostName=ADDRESS -o Port=PORT ws`
-  from another address reaches ws, and `fail2ban-client set sshd unbanip ADDRESS` there lifts the
-  ban.
+- Failed logins ban the Mac's address on ws for an hour.
+  `ssh -o HostName=ADDRESS -o Port=PORT host.ws` from another address reaches ws's host, and
+  `fail2ban-client set sshd unbanip ADDRESS` there lifts the ban.
 
 ## See also
 

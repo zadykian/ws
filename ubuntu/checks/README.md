@@ -226,7 +226,7 @@ Again after a reboot, and after an update of the board's firmware.
 
 **30. The host answers at its name on the LAN.**
 
-- From the Mac, `ssh -o HostName=NAME.local NAME` logs in, over the LAN and over the cable with
+- From the Mac, `ssh -o HostName=NAME.local host.NAME` logs in, over the LAN and over the cable with
   the router off.
 - `ip maddr show dev incusbr0` lists no `224.0.0.251`, `ss -lunp` names avahi on UDP 5353, and
   `avahi-daemon` runs after a second setup.
@@ -236,7 +236,8 @@ Again after a reboot, and after an update of the board's firmware.
 **31. The Mac reaches the host directly through a home router.**
 
 - Open the router's port by either way the runbook gives. From the Mac on another network, such as
-  a phone's, run `ssh NAME true`. `ws macos servers list` then shows the host's link as `direct`.
+  a phone's, run `ssh host.NAME true`. `ws macos servers list` then shows the host's link as
+  `direct`.
 - With NAT-PMP, `tailscale netcheck` on the host names `NAT-PMP` in its `PortMapping` line.
 
 **32. The Mac's commands handle a host that is new or down.**

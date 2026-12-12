@@ -3,12 +3,14 @@ package secrets
 import (
 	"context"
 	"fmt"
+
+	"github.com/zadykian/ws/internal/sshcfg"
 )
 
 // Hostname is the hostname of the server that the Mac names name, which serves as its profile. A
-// profile gives it, where that profile alone holds name's host key in home's known_hosts under its
-// own label. fnox.toml holds no host's label, as a host opens it by the fleet key. Else ask reads it
-// from the server, as add does by ssh.
+// profile gives it, where that profile alone holds the key of host.NAME in home's known_hosts
+// under its own label. fnox.toml holds no host's label, as a host opens it by the fleet key. Else
+// ask reads it from the server, as add does by ssh.
 func (c *Clone) Hostname(ctx context.Context, home, name string, ask func(context.Context) (string, error)) (string, error) {
 	f, err := readFiles(c.M, c.Dir)
 	if err != nil {
@@ -17,7 +19,7 @@ func (c *Clone) Hostname(ctx context.Context, home, name string, ask func(contex
 	if _, ok := f[SharedFile]; !ok {
 		return "", errNotSetUp
 	}
-	key, err := HostKey(ctx, c.M, home, name)
+	key, err := HostKey(ctx, c.M, home, sshcfg.HostOf(name))
 	if err != nil {
 		return "", err
 	}

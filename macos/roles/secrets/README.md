@@ -36,7 +36,8 @@ For a host with a profile, `fnox.HOSTNAME.toml`:
 2. Plug the Nano in, and run `ws macos secrets add HOST`. Where the Mac's ssh names no way to the
    host yet, give `--address` and `--port`.
 3. Compare each fingerprint it prints with the host's console: the host's key, where
-   `~/.ssh/known_hosts` holds none, and the secrets key, which the host's setup prints last.
+   `~/.ssh/known_hosts` holds none under `host.HOST`, and the secrets key, which the host's setup
+   prints last. add reaches the host by ssh as `host.HOST`, as `HOST` alone is its guest `main`.
 4. Answer `yes` to a loss only where the host was rebuilt or renamed: a label's secrets key that
    leaves.
 
@@ -76,7 +77,7 @@ The removed host keeps the fleet key, so remove gives the fleet a new one, reach
 
 1. It refuses while an earlier new key waits in a pull request.
 2. It opens `fleet.age` by the Nano's touch, makes a new key, and sends it beside the old to each
-   server left, as enroll does. It asks nothing: ssh reaches a host that known_hosts holds alone.
+   server left, as enroll does. It asks nothing: ssh reaches a `host.NAME` that known_hosts holds alone.
 3. It seals the new key in `fleet.age`, makes it `fnox.toml`'s recipient `fleet`, encrypts the
    shared values again, and lands the change on the topic `fleet`.
 

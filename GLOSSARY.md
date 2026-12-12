@@ -232,7 +232,8 @@ One of the tries of `macos/checks` that only a clean macOS 27 settles, which non
 _Avoid_: test
 
 **Server's name**:
-What `--server` takes on the Mac, and the name of the directory that holds the server's file.
+What `--server` takes on the Mac, and the name of the directory that holds the server's file. ssh
+reaches the guest `main` by it, and the host by `host.NAME`.
 
 **Slot**:
 A host's number, `WS_SLOT`, in its values and in the Mac's file of the server, which no other host

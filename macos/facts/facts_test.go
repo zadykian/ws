@@ -31,8 +31,10 @@ func mac(servers map[string]string) *effecttest.Machine {
 		m.Dirs["/etc/ws/servers/"+name] = 0o755
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(text)
 		for _, file := range []string{"new", "whole"} {
-			m.Results["ssh -T -G -F /tmp/x/"+file+" "+name] = effecttest.Result{}
-			m.Results["ssh -T -G -F /tmp/x/"+file+" probe."+name] = effecttest.Result{Out: []byte("user root\nproxyjump " + name + "\n")}
+			m.Results["ssh -T -G -F /tmp/x/"+file+" host."+name] = effecttest.Result{}
+			m.Results["ssh -T -G -F /tmp/x/"+file+" "+name] = effecttest.Result{
+				Out: []byte("user root\nhostname main." + name + "\nproxyjump host." + name + "\n")}
+			m.Results["ssh -T -G -F /tmp/x/"+file+" probe."+name] = effecttest.Result{Out: []byte("user root\nproxyjump host." + name + "\n")}
 		}
 	}
 	return m
@@ -125,7 +127,7 @@ func TestSSHFactsGiveEachHostItsOwnNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Match originalhost ws exec \"nc -z -G 1 100.64.0.8 22\"", "Match originalhost lab exec \"nc -z -G 1 100.64.0.7 22\""} {
+	for _, want := range []string{"Match originalhost host.ws exec \"nc -z -G 1 100.64.0.8 22\"", "Match originalhost host.lab exec \"nc -z -G 1 100.64.0.7 22\""} {
 		if !strings.Contains(f.SSH.Config, want) {
 			t.Errorf("ssh_config lacks %q:\n%s", want, f.SSH.Config)
 		}
@@ -156,7 +158,7 @@ func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
 func TestSSHFactsReachACloudVMAtItsRemoteAndPort(t *testing.T) {
 	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_SSH_PORT", "2222")})
 	f, err := Read(t.Context(), m, env, "/p")
-	if want := "Host box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
+	if want := "Host host.box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
 		t.Errorf("read = %q, %v; want %q", f.SSH.Config, err, want)
 	}
 }
@@ -171,7 +173,7 @@ func TestSSHFactsRefuseAnOwnHost(t *testing.T) {
 
 func TestSSHFactsRefuseWhatSSHRefuses(t *testing.T) {
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
-	m.Results["ssh -T -G -F /tmp/x/new ws"] = effecttest.Result{Err: errors.New("exit status 255: bad line")}
+	m.Results["ssh -T -G -F /tmp/x/new host.ws"] = effecttest.Result{Err: errors.New("exit status 255: bad line")}
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "ssh refuses the config") {
 		t.Errorf("read = %v, want ssh's refusal", err)
 	}
