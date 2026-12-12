@@ -102,6 +102,37 @@ func TestPlaceIsStable(t *testing.T) {
 	}
 }
 
+// After WS_INCUS_BRIDGE_ADDRESS changes, a held guest's address sits outside the bridge's: the
+// refusal names the guest that Incus holds, and an address that keeps its last byte.
+func TestPlaceRefusesAHeldGuestOutsideAMovedBridge(t *testing.T) {
+	h, err := ParseHost([]byte("WS_INCUS_BRIDGE_ADDRESS: 10.101.0.1/24\nWS_INCUS_GUESTS:\n  - {name: main}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = h.Incus.Place(Held{Guests: map[string]netip.Addr{"main": netip.MustParseAddr("10.100.0.10")}, Taken: addrs("10.100.0.10")})
+	if err == nil || err.Error() != "WS_INCUS_GUESTS: Incus holds the guest main at 10.100.0.10, outside the bridge's subnet 10.101.0.0/24: "+
+		"write it an address in that subnet, as 10.101.0.10, which keeps its address in the host's slot" {
+		t.Errorf("Place = %v, want main refused with 10.101.0.10 named", err)
+	}
+}
+
+// The refusal names no address that another guest writes or whose last byte another takes: the
+// values with it written would fail to load.
+func TestPlaceNamesNoAddressAnotherGuestTakes(t *testing.T) {
+	for _, lab := range []string{"10.101.0.10", "10.101.0.20"} {
+		h, err := ParseHost([]byte("WS_INCUS_BRIDGE_ADDRESS: 10.101.0.1/24\nWS_INCUS_GUESTS:\n  - {name: main}\n  - {name: lab, address: " + lab + "}\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		held := map[string]netip.Addr{"main": netip.MustParseAddr("10.100.0." + strings.TrimPrefix(lab, "10.101.0."))}
+		_, err = h.Incus.Place(Held{Guests: held, Taken: addrs(held["main"].String())})
+		if err == nil || err.Error() != "WS_INCUS_GUESTS: Incus holds the guest main at "+held["main"].String()+
+			", outside the bridge's subnet 10.101.0.0/24: write it an address in that subnet" {
+			t.Errorf("lab at %s: Place = %v, want main refused with no address named", lab, err)
+		}
+	}
+}
+
 func TestPlaceRefusesAFullBridge(t *testing.T) {
 	h, err := ParseHost([]byte("WS_INCUS_BRIDGE_ADDRESS: 10.100.0.1/28\nWS_INCUS_GUESTS:\n  - {name: main}\n  - {name: lab}\n"))
 	if err != nil {
