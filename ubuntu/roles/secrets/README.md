@@ -1,9 +1,9 @@
 # secrets
 
 The `secrets` role gives a host the secrets that its services and its guests' need, from a private
-repository of fnox's files that age encrypts. The host fetches them, opens them by its own secrets
-key, and seals each as a credential for the service that takes it. A guest holds no secret: its
-host keeps them and serves them by sockets.
+repository of fnox's files that age encrypts. The host fetches them, opens them by the fleet key and
+its own secrets key, and seals each as a credential for the service that takes it. A guest holds no
+secret: its host keeps them and serves them by sockets.
 
 ## Use
 
@@ -36,13 +36,14 @@ names, and the Mac changes it ([The secrets on the Mac](../../../macos/roles/sec
 
 #### The files
 
-- `fnox.toml` holds the values that every server shares, encrypted by its provider `age` to every
-  recipient. `root = true` keeps fnox from a file above the clone, and `if_missing = "error"` fails
-  a run at a value that no key opens.
-- `fnox.HOSTNAME.toml` is one host's profile, the values of the host and its guests, which fnox
-  reads beside `fnox.toml` under `-P HOSTNAME` alone. Its provider `host` encrypts to the Nano, the
-  backup and that host's secrets key alone. fnox merges providers by name, so a second `age` would
-  replace the shared one, and a re-encryption would hand the shared values to one server.
+- `fnox.toml` holds the values that every server shares, encrypted by its provider `age` to the
+  Nano, the backup and the fleet key. `root = true` keeps fnox from a file above the clone, and
+  `if_missing = "error"` fails a run at a value that no key opens.
+- `fnox.HOSTNAME.toml` is one host's profile, its overrides of the shared values, which fnox reads
+  beside `fnox.toml` under `-P HOSTNAME` alone. Its provider `host` encrypts to the Nano, the backup
+  and that host's secrets key alone. A host with no profile runs on the shared values. fnox merges
+  providers by name, so a second `age` would replace the shared one, and a re-encryption would hand
+  the shared values to one server.
 - No provider sets `key_file`, `identity` or `default_identity`, as each would beat the key that
   the reader names.
 
@@ -52,8 +53,9 @@ names, and the Mac changes it ([The secrets on the Mac](../../../macos/roles/sec
   time it decrypts.
 - `backup`: a plain age key, which opens every value where the Nano is lost. `ws macos secrets init`
   prints it once, and writes it nowhere.
-- Each host's hostname: its secrets key's recipient. A secrets key opens the shared values and its
-  own host's, and no other host's.
+- `fleet`: the fleet key, which every host holds, and which opens the shared values alone.
+- Each host's hostname, in its profile alone: its secrets key's recipient, which opens its own
+  host's values and no other host's.
 
 #### The inputs
 
@@ -117,11 +119,14 @@ To bump fnox:
 ## Limits
 
 - The task runs as root alone, with fnox from the lock alone. It refuses a host without the agent's
-  socket, the deploy key or the secrets key, which setup makes.
-- fnox fails closed: a value that it cannot decrypt stops the run, and no key but the secrets key
-  takes part.
-- A Mac mends three refusals by `ws macos secrets add HOST`: GitHub refuses the deploy key, the
-  repository holds no profile of the hostname, or the secrets key opens none of its values.
+  socket, the deploy key or the secrets key, which setup makes. It refuses one without the fleet
+  key too, which `ws macos servers enroll` sends.
+- fnox fails closed: a value that it cannot decrypt stops the run. No key but the host's two takes
+  part, and both sit in one file of the tmpfs for the run alone.
+- A Mac mends two refusals by `ws macos secrets add HOST`: GitHub refuses the deploy key, or the
+  keys open none of the values where the host has a profile. `ws macos servers enroll` mends a
+  fleet key that is missing or does not open, and keys that open nothing where the host has no
+  profile.
 - journald drops a line of a token's shape from the timer's runs, but a key's later lines would
   stay. The run prints no value: a plan leaves a secret file's content out.
 

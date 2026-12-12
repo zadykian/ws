@@ -112,16 +112,46 @@ func TestTaskNamesAddWhereGitHubRefusesTheKey(t *testing.T) {
 	}
 }
 
-func TestTaskNamesAddWithoutAProfile(t *testing.T) {
+// A host with no profile runs the bootstrap on the shared values alone, by fnox with no -P.
+func TestTaskRunsTheSharedValuesWithoutAProfile(t *testing.T) {
 	f := newFixture(t)
 	f.env["FAKE_HOST"] = "ws-b"
-	code, out := f.run()
-	f.refused(code, out, addHint)
+	if code, out := f.run(); code != 0 {
+		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
+	}
+	bootstrap := "-C " + f.side + " -E ws,secrets bootstrap"
+	fnox := f.log("fnox")
+	for _, want := range []string{"argv=--if-missing error exec -- true\n", "argv=--if-missing error exec -- mise " + bootstrap + "\n"} {
+		if !strings.Contains(fnox, want) {
+			t.Errorf("fnox's log lacks %q:\n%s", want, fnox)
+		}
+	}
+	if strings.Contains(fnox, "-P ") {
+		t.Errorf("fnox ran under a profile:\n%s", fnox)
+	}
+	if got := f.log("mise"); got != bootstrap+"\n" {
+		t.Errorf("mise ran %q, want %q", got, bootstrap)
+	}
 }
 
+// Where a profile stands, the secrets key may be no recipient of it yet, which add mends.
 func TestTaskNamesAddWhereTheSecretsKeyOpensNothing(t *testing.T) {
 	f := newFixture(t)
 	f.env["FAKE_DECRYPT"] = "1"
 	code, out := f.run()
 	f.refused(code, out, addHint)
+}
+
+// With no profile, the shared values open by the fleet key alone, which the Mac sends anew.
+func TestTaskNamesTheFleetKeysCommandWhereItDoesNotOpen(t *testing.T) {
+	f := newFixture(t)
+	f.env["FAKE_OPEN_FLEET"] = "1"
+	code, out := f.run()
+	f.refused(code, out, "the fleet key "+f.prefix+hostFleet+" does not open: on the Mac, open fleet.age")
+	f.refused(code, out, fleetHint)
+	f = newFixture(t)
+	f.env["FAKE_HOST"], f.env["FAKE_DECRYPT"] = "ws-b", "1"
+	code, out = f.run()
+	f.refused(code, out, "the host's keys open no value of the secrets: on the Mac, open fleet.age")
+	f.refused(code, out, fleetHint)
 }

@@ -1,10 +1,12 @@
 #!/bin/bash
 # The host job's cases of the secrets key and the secrets task, as root on the host
 # (.github/workflows/README.md#the-host-job). A bare repository on disk stands in for GitHub's. Its
-# values are made up, each masked, and no output of the task's may hold one.
+# values are made up, each masked, and no output of the task's may hold one. Its argument is an
+# age-keygen, which makes the fleet key.
 set -euo pipefail
 
 export HOME=/root
+keygen=$1
 check=$(cd "$(dirname "$0")" && pwd)/warnings-check.sh
 work=$(mktemp -d)
 seed=$work/seed
@@ -34,6 +36,11 @@ mise trust "$local"
 
 host=$(hostname)
 recipient=$(cat "$pub")
+# The fleet key opens fnox.toml, and the secrets key the host's profile alone, as the Mac keeps them.
+"$keygen" -o "$work/fleet" 2>/dev/null
+fleet=$(grep -- '^AGE-SECRET-KEY-' "$work/fleet")
+echo "::add-mask::$fleet"
+fleet_recipient=$("$keygen" -y "$work/fleet")
 fnox=$(mise -C /opt/ws/ubuntu/host which fnox)
 mkdir "$work/fnox"
 fx() {
@@ -54,7 +61,7 @@ if_missing = "error"
 type = "age"
 
 [providers.age.recipients]
-$host = "$recipient"
+fleet = "$fleet_recipient"
 TOML
 printf '[providers.host]\ntype = "age"\n\n[providers.host.recipients]\n%s = "%s"\n' \
     "$host" "$recipient" >"$seed/fnox.$host.toml"
@@ -71,7 +78,7 @@ while read -r line; do echo "::add-mask::$line"; done <<<"$body"
 # The values, which no output may hold, in a file of the work's: none goes in an argument. No copy
 # in ci is older than start.
 start=$(date +%s)
-printf '%s\n' "$other" "$body" >"$work/values"
+printf '%s\n' "$other" "$body" "$fleet" >"$work/values"
 printf %s "$key" | fx -P "$host" set WS_GITHUB_APP_PRIVATE_KEY --provider host
 printf %s "$git_tokens" | fx -P "$host" set WS_GIT_TOKENS --provider host
 # otelcol's check takes the endpoint as a remote. claude.env holds it, so no leak case reads it.
@@ -85,6 +92,11 @@ inputs=$(mise -C /opt/ws/ubuntu/host -E ws,secrets bootstrap secrets status --js
 for name in $inputs; do
     grep -qE "^$name *=" "$seed/fnox.toml" || fx set "$name" --provider age </dev/null
 done
+# The reviewer's token is shared, as every host's is, so the fleet key alone opens it.
+token=$(openssl rand -hex 16)
+echo "::add-mask::$token"
+printf '%s\n' "$token" >>"$work/values"
+printf %s "$token" | fx set WS_REVIEW_CLAUDE_TOKEN --provider age
 gs add -A
 gs commit -q -m "ci: seed the host's secrets"
 gs push -q origin main
@@ -100,13 +112,18 @@ task() { run "${setup[@]}" "$@"; }
 opens() {
     cmp -s <(systemd-creds decrypt --name="$1" --newline=no "$creds/$1" -) <(printf %s "$2")
 }
-sums() { sha256sum /var/lib/ws/secrets-key/secrets-key.cred "$pub" "$creds"/ws-*; }
+sums() { sha256sum /var/lib/ws/secrets-key/secrets-key.cred /var/lib/ws/secrets-key/fleet.cred "$pub" "$creds"/ws-*; }
 fingerprint=SHA256:$(printf %s "$recipient" | openssl dgst -sha256 -binary | base64 -w0 | tr -d =)
 
+# Enroll sends the fleet key after the first boot, the identity on standard input alone.
+must "the fleet key seals" /usr/local/bin/ws ubuntu host secrets-key fleet <<<"$fleet"
+must "the fleet key sent again is unchanged" grep -qxF 'the fleet key is unchanged' \
+    <(/usr/local/bin/ws ubuntu host secrets-key fleet <<<"$fleet")
 must "the first run under the secrets key runs" task
 must "setup ends by the secrets key's recipient and fingerprint" grep -qxF "secrets key: $recipient $fingerprint" "$work/out"
 must "the App's key opens whole, with its newlines" opens ws-github-app-private-key "$key"
 must "git's tokens open" opens ws-git-tokens "$git_tokens"
+must "a shared value opens by the fleet key" opens ws-review-claude-token "$token"
 must "the credentials are root's 600" test "$(stat -c '%U %a' "$creds"/ws-* | sort -u)" = 'root 600'
 must "the host holds no file of git's tokens" test ! -e /etc/ws/git-tokens.toml
 # claude's metrics, the host's and ci's, leave by the host's collector alone. The endpoint's line is

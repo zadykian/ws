@@ -89,7 +89,9 @@ A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
    then `ws ubuntu host setup`. Check ws with `ws version`.
 3. Set the guests up through the host
    ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)).
-4. Run `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
+4. Send the host the fleet key
+   ([The fleet key](../ubuntu/roles/secrets/README.md#the-fleet-key)).
+5. Run `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
    alone, once [The secrets](#the-secrets) has run `init`. Compare the secrets key's line it shows
    with the last line of the host's setup. It asks for the Nano's PIN and a touch, then runs the
    host's setup with the secrets over `ssh -t`. A first run takes 20 to 40 minutes, and a dropped

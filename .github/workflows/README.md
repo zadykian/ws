@@ -37,6 +37,8 @@ the scripts that each sources. A failed case fails the pull request, and `releas
 - Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
   [The try cases](#the-try-cases), with the service that it waits on.
 - No step of the job is a `try`, as its cases share the script's state.
+- The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
+  stand-in repository ([secrets-key-checks.sh](../secrets-key-checks.sh)).
 
 ### The try cases
 

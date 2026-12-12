@@ -23,7 +23,7 @@ one YubiKey alone.
 
 ### ws macos secrets add
 
-1. Run `install.sh` and `ws ubuntu host setup` on the host, as
+1. Run `install.sh` and `ws ubuntu host setup` on the host, and send it the fleet key, as
    [the runbook](../../runbook.md#ws-on-ws) says.
 2. Plug the Nano in, and run `ws macos secrets add HOST`. Where the Mac's ssh names no way to the
    host yet, give `--address` and `--port`.
