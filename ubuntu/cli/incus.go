@@ -97,7 +97,8 @@ func incusLVM(p enginecli.Env) *cobra.Command {
 	return procedure("lvm", "size root and make ws-pool, the pool's LVM volume, in root's group",
 		"It grows root's volume and its ext4 to a quarter of the drive, up to 512 GiB, and makes ws-pool "+
 			"of the group's free rest. It never shrinks root, and changes nothing once ws-pool exists or where "+
-			"WS_INCUS_POOL_SOURCE is set. It refuses a root on no LVM volume, and a group of more than one physical volume.",
+			"WS_INCUS_POOL_SOURCE is set. It refuses a root on no LVM volume, a group of more than one physical volume, "+
+			"and a pool that Incus holds on another device.",
 		func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {

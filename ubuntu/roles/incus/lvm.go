@@ -89,12 +89,24 @@ func report(ctx context.Context, m effect.Machine, key string, rows any, name st
 	return nil
 }
 
-// Plan reads root's volume and group, then plans root's growth and ws-pool. It refuses a group
-// over two drives, a root that is not ext4 where it would grow, and a group too full for ws-pool.
+// Plan reads root's volume and group, then plans root's growth and ws-pool. It refuses a pool that
+// Incus holds on another device before any change, as the pool's unit would refuse it after. It
+// refuses a group over two drives, a root that is not ext4 where it would grow, and a group too
+// full for ws-pool.
 func (l lvm) Plan(ctx context.Context) ([]resource.Change, error) {
 	drive, root, all, err := rootVolume(ctx, l.m)
 	if err != nil {
 		return nil, err
+	}
+	source := poolVolumePath(root.Group)
+	pool, found, err := Pool(l.m, source).Read(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if found {
+		if err := sameDevice(pool, source); err != nil {
+			return nil, fmt.Errorf("the storage pool %s: %w", PoolName, err)
+		}
 	}
 	if slices.ContainsFunc(all, func(v volume) bool { return v.Group == root.Group && v.Name == PoolVolume }) {
 		return nil, nil

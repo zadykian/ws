@@ -18,7 +18,8 @@ const (
 )
 
 // rootOn is a machine whose root, of type fs, is the installer's volume of rootGiB on a drive of
-// 1 TB, whose B is 116 GiB. The group holds freeGiB more, and an ext4 that fills the volume.
+// 1 TB, whose B is 116 GiB. The group holds freeGiB more, and an ext4 that fills the volume. Incus
+// holds no pool.
 func rootOn(fs string, rootGiB, freeGiB int64) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files["/proc/self/mountinfo"] = []byte("29 1 252:0 / / rw,relatime shared:1 - " + fs + " " + rootDev + " rw\n")
@@ -30,7 +31,17 @@ func rootOn(fs string, rootGiB, freeGiB int64) *effecttest.Machine {
 	withVolumes(m, fmt.Sprintf(`{"vg_name":"ubuntu-vg","lv_name":"ubuntu-lv","lv_size":"%d","lv_kernel_major":"252","lv_kernel_minor":"0"}`, rootGiB*gib))
 	m.Results[vgsLine] = effecttest.Result{Out: fmt.Appendf(nil, `{"report":[{"vg":[{"pv_count":"1","vg_free":"%d"}]}]}`, freeGiB*gib)}
 	withExt4(m, rootGiB*gib)
+	withPool(m, "")
 	return m
+}
+
+// withPool makes Incus hold the pool ws on the device source, or no pool where source is empty.
+func withPool(m *effecttest.Machine, source string) {
+	list := "[]"
+	if source != "" {
+		list = `[{"name":"ws","driver":"zfs","config":{"source":"ws","volatile.initial_source":"` + source + `"}}]`
+	}
+	m.Results["incus storage list --format json"] = effecttest.Result{Out: []byte(list)}
 }
 
 // withVolumes makes lvs list the rows.
@@ -93,6 +104,32 @@ func TestAPoolAlreadyMadeChangesNothing(t *testing.T) {
 	}
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root vgs") }) {
 		t.Errorf("calls = %q, want no read of the group once ws-pool exists", m.Calls)
+	}
+}
+
+// A pool that Incus holds on another device, as where WS_INCUS_POOL_SOURCE was taken out, is
+// refused before root grows or ws-pool takes the group's free extents.
+func TestAPoolOnAnotherDeviceIsRefusedBeforeAnyChange(t *testing.T) {
+	m := rootOn("ext4", 100, 828)
+	withPool(m, "/dev/disk/by-id/nvme-other-part1")
+	got := lvmPlan(t, m)
+	if len(got) != 1 || !strings.Contains(got[0], `the storage pool ws: the pool sits on "/dev/disk/by-id/nvme-other-part1", `+
+		`not "/dev/ubuntu-vg/ws-pool"`) || !strings.Contains(got[0], "set WS_INCUS_POOL_SOURCE to it") {
+		t.Errorf("result = %q, want the pool's device refused", got)
+	}
+	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root vgs") }) {
+		t.Errorf("calls = %q, want no read of the group", m.Calls)
+	}
+}
+
+// The pool on ws-pool is the step's own, which a second run leaves.
+func TestAPoolOnWsPoolChangesNothing(t *testing.T) {
+	m := rootOn("ext4", 232, 0)
+	withVolumes(m, `{"vg_name":"ubuntu-vg","lv_name":"ubuntu-lv","lv_size":"249108103168","lv_kernel_major":"252","lv_kernel_minor":"0"}`,
+		`{"vg_name":"ubuntu-vg","lv_name":"ws-pool","lv_size":"747324309504","lv_kernel_major":"252","lv_kernel_minor":"1"}`)
+	withPool(m, "/dev/ubuntu-vg/ws-pool")
+	if got := lvmPlan(t, m); len(got) != 0 {
+		t.Errorf("changes = %q, want none", got)
 	}
 }
 

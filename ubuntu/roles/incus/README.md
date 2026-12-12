@@ -140,9 +140,9 @@ host's, fails its plan, but the host's other units run. A missing file gives the
   [SigNoz's image](../signoz/README.md#the-volume). `ws-pool` takes the group's free rest.
 - A root over 2B stays, as ext4 shrinks only unmounted. Root stays 2B for good, as ZFS never gives
   back its device.
-- The step refuses a root on no LVM volume, and a group of more than one physical volume. It
-  refuses a root to grow that is not ext4, and a group that leaves `ws-pool` under 1 GiB. A host
-  that sets `WS_INCUS_POOL_SOURCE` skips it.
+- The step refuses a root on no LVM volume, a group of more than one physical volume, and a root to
+  grow that is not ext4. It refuses a group that leaves `ws-pool` under 1 GiB, and a pool that Incus
+  holds on another device. A host that sets `WS_INCUS_POOL_SOURCE` skips it.
 - Incus passes no `ashift` when it makes the pool, and ZFS takes it from the sector size that the
   device reports, for the pool's life. So ws sets ZFS's floor, `zfs_vdev_min_auto_ashift=12`, before
   the pool: in `/etc/modprobe.d/ws-zfs.conf` and in the loaded module.
