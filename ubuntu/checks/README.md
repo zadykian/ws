@@ -134,8 +134,10 @@ Again after a reboot, and after an update of the board's firmware.
 **13. A cloud VM is a host with its TPM off.** Again after a reboot.
 
 - Set the VM up by its cloud-config, as [A new server](../../README.md#a-new-server) says.
-  `ws ubuntu host setup` runs twice, and its plan exits 0 after each. `fans`, `cable`, `wifi`
-  and the NVIDIA driver each say that they are off.
+  `ws ubuntu host setup` runs twice, and its plan exits 0 after each. Setup prints an off unit's
+  line only where it sits between units that it writes, as the TPM's do. So in
+  `/opt/ws/ubuntu/host`, `ws unit read service/fans guard/cable state/wifi-power-save
+  service/nvidia-devices` says that each is off.
 - Run `host-secrets.sh 13`, then `guests.sh 9`, `host.sh 10` and `mac.sh 4`.
 - `incus network acl show ws-egress` holds the host's public address as a `/32`, and
   `168.63.129.16/32`. From a guest,
