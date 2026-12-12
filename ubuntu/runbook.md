@@ -8,14 +8,22 @@ The tasks a person takes at a server, a host or a guest, once
 
 ### A first boot that failed
 
-`ws macos servers enroll` stops where the host's first boot failed, and names its log. At the
-host's console, as root by the password that `ws macos servers add NAME` asked for:
+`ws macos servers enroll` stops where the host's first boot failed, and names its log. Where ssh
+cannot log in to the host, it prints ssh's error alone, as `cannot read the first boot of NAME by
+ssh`. On a cloud VM, the first boot's import of root's keys from GitHub may have failed.
+cloud-init then ran its next steps all the same, and runs none of them again at a reboot. At the
+host's console, a cloud VM's at its provider, log in as root by the password that
+`ws macos servers add NAME` asked for:
 
 1. Read `/var/log/cloud-init-output.log`, and `cloud-init status --long` for the stage that failed.
-2. Mend what it names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
+2. Where `/root/.ssh/authorized_keys` holds no key or `ws` is missing, as where GitHub did not
+   answer, run `sh /var/lib/cloud/instance/scripts/runcmd`, which cloud-init wrote. It runs the
+   first boot's steps again: the import of root's keys, the fetch of ws, the keep of the Mac's key
+   alone ([SSH](roles/security/README.md#ssh)), `ws update` and the setup.
+3. Mend what the log names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
    which must exit 0. Then run `reboot`: cloud-init keeps the failed boot's status until the next
    boot, and enroll waits on it.
-3. On the Mac, run `ws macos servers enroll --server NAME` again.
+4. On the Mac, run `ws macos servers enroll --server NAME` again.
 
 ### The Wi-Fi
 
@@ -25,18 +33,24 @@ Wi-Fi password: a new one is an edit of `/etc/netplan/00-installer-config.yaml` 
 
 ### The guests of a host
 
+NAME is the server's name, which is the host's hostname, and GUEST a guest's.
+
 1. In the host's `/etc/ws/values.yml`, list the guests in `WS_INCUS_GUESTS`. A host runs `main`
    and `review` where it lists none, and a list replaces both. A guest that writes no address
    takes the lowest free from `.10` at its create, and keeps it. Write a guest's own values to
-   `/etc/ws/guests/NAME/values.yml`, root's and mode 600.
+   `/etc/ws/guests/GUEST/values.yml`, root's and mode 600.
 2. Run `ws ubuntu host setup`, which launches and sets up each new guest. Check that the host's
-   `/etc/hosts` still names it `NAME.HOSTNAME` after the first reboot
+   `/etc/hosts` still names it `GUEST.NAME` after the first reboot
    ([tailnet](roles/incus/README.md#the-guests-names)).
 3. On the Mac, run `ws macos servers enroll --server NAME`, which puts each new guest's signing
    key on GitHub ([A guest's signing key](#a-guests-signing-key)).
 4. Run `ws ubuntu host guests list` to see each guest's state.
 5. To take a guest away, take it out of `WS_INCUS_GUESTS`, then run
-   `ws ubuntu host guests remove NAME`. Run `ws macos servers remove NAME` on a Mac that holds it.
+   `ws ubuntu host guests remove GUEST`. It keeps the guest's keys in
+   `/var/lib/ws/keys/guests/GUEST`, and its values in `/etc/ws/guests/GUEST`, for a guest launched
+   anew under its name. For a guest gone for good, remove both directories, and delete its signing
+   key `GUEST@NAME` at <https://github.com/settings/keys>. On the Mac, drop its host key by
+   `ssh-keygen -R GUEST.NAME`.
 
 ### The tailnet
 
@@ -152,16 +166,13 @@ open, and setup fails on them. Then make every key anew:
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
    `/etc/credstore.encrypted/ws-*`.
 2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
-3. On the Mac, run `ws macos secrets add HOST` where the host has a profile, which takes its new
+3. On the Mac, run `ws macos secrets add NAME` where the host has a profile, which takes its new
    secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
    `GUEST@NAME` at <https://github.com/settings/keys>.
 5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
    or a new board leaves it unset.
-
-A guest gone for good keeps its key, for a guest launched anew under its name. To end it, remove
-`/var/lib/ws/keys/guests/GUEST` and its key on GitHub.
 
 ### SigNoz's volume
 
