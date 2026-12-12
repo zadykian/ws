@@ -50,17 +50,23 @@ func TestParseHostRefusesABadIncusValue(t *testing.T) {
 
 func TestParseHostTakesTheHostsSlot(t *testing.T) {
 	h, err := ParseHost([]byte("WS_SLOT: 2\n"))
-	if err != nil || h.Incus.Slot == nil || *h.Incus.Slot != 2 {
+	if err != nil || h.Incus.Slot != 2 {
 		t.Fatalf("Slot = %v, err = %v, want 2", h.Incus.Slot, err)
 	}
-	if s, ok := h.Incus.HostSlot(); !ok || s.Net().String() != "10.99.2.0/24" || h.Incus.SlotText() != "2" {
-		t.Errorf("HostSlot = %v, %t, SlotText = %q", s, ok, h.Incus.SlotText())
+	if s := h.Incus.HostSlot(); s.Net().String() != "10.99.2.0/24" {
+		t.Errorf("HostSlot = %v, want 10.99.2.0/24", s)
 	}
-	if d, _ := ParseHost(nil); d.Incus.Slot != nil || d.Incus.SlotText() != "" {
-		t.Errorf("unset: %v %q, want no slot and no text", d.Incus.Slot, d.Incus.SlotText())
+}
+
+func TestSlotDefaultsToZero(t *testing.T) {
+	data := strings.TrimPrefix(twoGuests, "WS_SLOT: 9\n")
+	h, err := ParseHost([]byte(data))
+	if err != nil || h.Incus.Slot != 0 {
+		t.Fatalf("a file of guests with no WS_SLOT: Slot = %d, err = %v, want 0", h.Incus.Slot, err)
 	}
-	if _, ok := (Incus{}).HostSlot(); ok {
-		t.Error("an unset slot resolves")
+	g := h.Incus.Guests[0].WithHostSlot(h.Incus.HostSlot())
+	if got := g.RoutedAddress(); !strings.HasPrefix(got, "10.99.0.") {
+		t.Errorf("RoutedAddress = %s, want it in slot 0's 10.99.0.0/24", got)
 	}
 }
 
@@ -69,7 +75,6 @@ func TestParseHostRefusesABadHostSlot(t *testing.T) {
 		"WS_SLOT: 16\n":  "WS_SLOT is 16",
 		"WS_SLOT: -1\n":  "WS_SLOT is -1",
 		"WS_SLOT: two\n": "cannot unmarshal",
-		strings.TrimPrefix(twoGuests, "WS_SLOT: 9\n"): "WS_SLOT is unset",
 	} {
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("ParseHost(%q) = %v, want %q", data, err, want)

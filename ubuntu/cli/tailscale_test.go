@@ -73,7 +73,7 @@ func TestTailscaleUpCheckFindsALoggedOutNodeDue(t *testing.T) {
 func TestTailscaleUpRunsTheClient(t *testing.T) {
 	m := loggedOutHost()
 	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
-		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes="] = effecttest.Result{}
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes=10.99.0.0/24"] = effecttest.Result{}
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
 	status, stdout, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up")
 	if status != 0 {

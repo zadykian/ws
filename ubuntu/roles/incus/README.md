@@ -9,11 +9,11 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
 
 ### The guests
 
-1. List the guests in the host's `/etc/ws/values.yml`, and set the host's slot, below:
+1. List the guests in the host's `/etc/ws/values.yml`, and the host's slot where it is not 0, below:
 
    ```yaml
    ---
-   WS_SLOT: 0
+   WS_SLOT: 1
    WS_INCUS_GUESTS:
      - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
    ```
@@ -56,10 +56,10 @@ out `WS_INCUS_BRIDGE_DNS`, public resolvers, so that no guest asks the host's.
 
 ### The host's slot
 
-`WS_SLOT`, 0 to 15, is the host's slot H. The host advertises `10.99.H.0/24` to the tailnet
-([tailscale](../tailscale/README.md#the-routes)), and guest G holds `10.99.H.G`, G the last byte of
-its address on the bridge. A host with guests needs the key. Two hosts of one tailnet take two
-slots, which you keep apart by hand.
+`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. The host advertises `10.99.H.0/24` to
+the tailnet ([tailscale](../tailscale/README.md#the-routes)), and guest G holds `10.99.H.G`, G the
+last byte of its address on the bridge. Two hosts of one tailnet take two slots, so a second host
+of one Mac sets another, which you keep apart by hand.
 
 ### The guests' names
 

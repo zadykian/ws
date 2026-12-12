@@ -41,8 +41,7 @@ type Up struct {
 	Out effect.Out
 	// AuthKey is the secret, empty where the run holds none.
 	AuthKey string
-	// Route is the prefix that the node advertises to the tailnet, the host's slot, and empty where
-	// the host has none.
+	// Route is the prefix that the node advertises to the tailnet, the host's slot's /24.
 	Route string
 }
 
