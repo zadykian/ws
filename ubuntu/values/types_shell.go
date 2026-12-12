@@ -18,7 +18,7 @@ type Signoz struct {
 	RetentionDays int    `yaml:"WS_SIGNOZ_RETENTION_DAYS"`
 	// StorageCapGiB and StorageCapDiskPercent bound the telemetry's size at the smaller of the two:
 	// GiB, and a whole percent of the root's filesystem. Unset (0), the percent gives way to an
-	// eighth of the drive that holds root.
+	// eighth of the drive that holds root, or to 25% where WS_INCUS_POOL_SOURCE is set.
 	StorageCapGiB         int      `yaml:"WS_SIGNOZ_STORAGE_CAP_GIB"`
 	StorageCapDiskPercent int      `yaml:"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT"`
 	Dashboards            []string `yaml:"WS_SIGNOZ_DASHBOARDS"`

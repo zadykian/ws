@@ -68,7 +68,7 @@ func incusIngress(p enginecli.Env) *cobra.Command {
 		"It lets the tailnet's range reach each guest's address and its address in WS_SLOT's subnet, and the "+
 			"host reach its TCP 22. Each NIC drops the rest.",
 		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
-			h, err := placedHost(ctx, p.Machine, hostVars)
+			h, err := placedHost(ctx, p.Machine)
 			if err != nil {
 				return nil, err
 			}
@@ -97,7 +97,8 @@ func incusLVM(p enginecli.Env) *cobra.Command {
 	return procedure("lvm", "size root and make ws-pool, the pool's LVM volume, in root's group",
 		"It grows root's volume and its ext4 to a quarter of the drive, up to 512 GiB, and makes ws-pool "+
 			"of the group's free rest. It never shrinks root, and changes nothing once ws-pool exists or where "+
-			"WS_INCUS_POOL_SOURCE is set. It refuses a root on no LVM volume, and a group of more than one physical volume.",
+			"WS_INCUS_POOL_SOURCE is set. It refuses a root on no LVM volume, a group of more than one physical volume, "+
+			"and a pool that Incus holds on another device.",
 		func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
@@ -117,7 +118,7 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 			"the lowest free from .10 where it writes none. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
 			"remove deletes it. Each guest's setup runs where its own plan finds a change, for up to an hour.",
 		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
-			v, err := placedHost(ctx, p.Machine, hostVars)
+			v, err := placedHost(ctx, p.Machine)
 			if err != nil {
 				return nil, err
 			}
@@ -150,7 +151,7 @@ func registryHandles(m effect.Machine, reg values.Registry) ([]handles.Handle, e
 // values, each guest placed, with --check.
 func incusObject(p enginecli.Env, use, short, long string, obj func(values.Incus) resource.Resource) *cobra.Command {
 	return procedure(use, short, long, func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
-		v, err := placedHost(ctx, p.Machine, hostVars)
+		v, err := placedHost(ctx, p.Machine)
 		if err != nil {
 			return nil, err
 		}

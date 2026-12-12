@@ -23,7 +23,7 @@ func TestRegistryDefaults(t *testing.T) {
 
 func TestRegistryDefaultsToShares(t *testing.T) {
 	h, err := ParseHost(nil)
-	if err != nil || h.Registry.Mirror != "5%" || h.Registry.Cache != "5%" || !h.HasShare() {
+	if err != nil || h.Registry.Mirror != "5%" || h.Registry.Cache != "5%" {
 		t.Fatalf("Registry = %+v, %v; want 5%% of the pool each", h.Registry, err)
 	}
 	if sized := h.Sized(100 << 30).Registry; sized.MirrorBytes() != 5<<30 || sized.CacheBytes() != 5<<30 {

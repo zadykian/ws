@@ -67,7 +67,7 @@ func (o Object) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err := o.valid(); err != nil {
 		return nil, err
 	}
-	have, found, err := o.read(ctx)
+	have, found, err := o.Read(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -114,9 +114,9 @@ func (o Object) valid() error {
 	return nil
 }
 
-// read finds the object in incus's list. A name that the list lacks is no object, so that a daemon
-// that fails to answer is never taken for a missing one.
-func (o Object) read(ctx context.Context) (map[string]any, bool, error) {
+// Read finds the object in incus's list, and reports whether the list holds it. A name that the
+// list lacks is no object, so that a daemon that fails to answer is never taken for a missing one.
+func (o Object) Read(ctx context.Context) (map[string]any, bool, error) {
 	args := append(slices.Clone(o.Kind.List), "--format", "json")
 	out, err := o.M.Run(ctx, "incus", args...)
 	if err != nil {

@@ -75,8 +75,21 @@ func TestRegistryDatasetsTakeAShare(t *testing.T) {
 	}
 	m.Results[zpoolSize] = effecttest.Result{Out: []byte("10737418240\n")}
 	m.Files[hostVars] = []byte("WS_REGISTRY: {mirror: 5%, cache: 20GiB}\n")
-	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "datasets", "--check"); status == 0 || !strings.Contains(stderr, "over the pool ws's 10.0 GiB") {
+	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "datasets", "--check"); status == 0 || !strings.Contains(stderr, "that the pool ws's 10.0 GiB can reserve") {
 		t.Errorf("status = %d, stderr = %q, want sizes past the pool refused", status, stderr)
+	}
+}
+
+// Sizes all in bytes are checked against the pool too, as ZFS refuses the last reservation alike.
+func TestRegistryDatasetsOfBytesPastThePoolAreRefused(t *testing.T) {
+	p := rootProcess()
+	m := p.Machine.(*effecttest.Machine)
+	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, disk: 6GiB, docker: 2GiB}\n" +
+		"WS_REGISTRY: {mirror: 1GiB, cache: 1GiB}\n")
+	m.Results[zpoolSize] = effecttest.Result{Out: []byte("10737418240\n")}
+	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "datasets", "--check"); status == 0 ||
+		!strings.Contains(stderr, "take 10.0 GiB, over the 8.7 GiB that the pool ws's 10.0 GiB can reserve") {
+		t.Errorf("status = %d, stderr = %q, want sizes in bytes past the pool refused", status, stderr)
 	}
 }
 

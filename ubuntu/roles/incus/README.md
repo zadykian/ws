@@ -23,7 +23,7 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
    | Field | What it holds |
    | --- | --- |
    | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter, and not `host`, the Mac's name for the host itself as `host.NAME` ([ssh](../../../macos/roles/ssh/README.md)). |
-   | `address` | The guest's address in the bridge's subnet. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. |
+   | `address` | The guest's address in the bridge's subnet. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`: the hosts files and the table of sources alone ask Incus for it. |
    | `cpu`, `memory` | The core count and the memory limit, with no cap where left out. |
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
@@ -140,18 +140,18 @@ host's, fails its plan, but the host's other units run. A missing file gives the
   [SigNoz's image](../signoz/README.md#the-volume). `ws-pool` takes the group's free rest.
 - A root over 2B stays, as ext4 shrinks only unmounted. Root stays 2B for good, as ZFS never gives
   back its device.
-- The step refuses a root on no LVM volume, and a group of more than one physical volume. It
-  refuses a root to grow that is not ext4, and a group that leaves `ws-pool` under 1 GiB. A host
-  that sets `WS_INCUS_POOL_SOURCE` skips it.
+- The step refuses a root on no LVM volume, a group of more than one physical volume, and a root to
+  grow that is not ext4. It refuses a group that leaves `ws-pool` under 1 GiB, and a pool that Incus
+  holds on another device. A host that sets `WS_INCUS_POOL_SOURCE` skips it.
 - Incus passes no `ashift` when it makes the pool, and ZFS takes it from the sector size that the
   device reports, for the pool's life. So ws sets ZFS's floor, `zfs_vdev_min_auto_ashift=12`, before
   the pool: in `/etc/modprobe.d/ws-zfs.conf` and in the loaded module.
 - A pool made on another device fails the run, as Incus never moves one and a create wipes the
   device. A loop file would not do, as nothing sets it up at boot.
-- The pool reserves each disk's and each Docker volume's quota, so the quotas together must fit in
-  it. A share, as `25%`, resolves at the unit to whole MiB of the pool's size by `zpool list`. The
-  values refuse shares over 100% in sum, and the unit sizes that pass the pool. A guest's
-  snapshots, daily and kept two weeks, sit outside its quota, in the space that no guest reserves.
+- The pool reserves each disk's and each Docker volume's quota. A share, as `25%`, resolves at the
+  unit to whole MiB of the pool's size by `zpool list`. ZFS keeps 1/32 of a pool that no quota
+  reserves. So the values refuse shares over 96% in sum, and the unit sizes over the pool less that
+  and 1 GiB. A guest's daily snapshots, kept two weeks, sit in the space that no guest reserves.
 - That space, 40% by the defaults, holds the claude volumes and the forks too. A full pool fails a
   snapshot, and a fork's or a claude volume's write, but none to a disk.
 

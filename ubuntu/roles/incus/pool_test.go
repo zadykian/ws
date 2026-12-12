@@ -119,8 +119,8 @@ func TestThePoolSourceIsTheValueWhereSet(t *testing.T) {
 func TestThePoolSourceOfARootOnNoLVMIsRefused(t *testing.T) {
 	m := rootOn("ext4", 100, 828)
 	m.Results[lsblkRun] = effecttest.Result{Out: []byte(`{"blockdevices":[` +
-		`{"name":"sda","path":"/dev/sda","type":"disk","size":1000000000000,"maj:min":"8:0","pkname":null},` +
-		`{"name":"sda2","path":"/dev/sda2","type":"part","size":990000000000,"maj:min":"252:0","pkname":"sda"}]}`)}
+		`{"name":"sda","path":"/dev/sda","type":"disk","size":1000000000000,"maj:min":"8:0","children":[` +
+		`{"name":"sda2","path":"/dev/sda2","type":"part","size":990000000000,"maj:min":"252:0"}]}]}`)}
 	if _, err := PoolSource(t.Context(), m, values.Incus{}); err == nil || !strings.Contains(err.Error(), "on no LVM volume") {
 		t.Errorf("err = %v, want root on no LVM refused", err)
 	}

@@ -45,7 +45,7 @@ equals() {
 }
 
 main() {
-    local number group lv size drive b pool ashift image floor
+    local number group lv size drives count drive b pool ashift image floor
     number=$(mountpoint -d /)
     read -r group lv size < <(lvs --noheadings --units b --nosuffix -o vg_name,lv_name,lv_size,lv_kernel_major,lv_kernel_minor |
         awk -v n="$number" '$4 ":" $5 == n { print $1, $2, $3 }')
@@ -54,7 +54,15 @@ main() {
         return 1
     }
     pass "34 root is the LVM volume $group/$lv"
-    drive=$(lsblk -nbr -s -o SIZE,TYPE "/dev/$group/$lv" | awk '$2 == "disk" { print $1 }')
+    # lsblk's inverse tree gives a row for each parent, so a disk may come twice: each counts once.
+    drives=$(lsblk -nbr -s -o NAME,SIZE,TYPE "/dev/$group/$lv" | awk '$3 == "disk" && !seen[$1]++ { print $2 }')
+    count=$(grep -c . <<<"$drives")
+    [ "$count" -eq 1 ] || {
+        fail "34 root's volume sits on one drive" "lsblk gives $count drives under /dev/$group/$lv"
+        return 1
+    }
+    pass "34 root's volume sits on one drive"
+    drive=$drives
     b=$(budget "${drive:-0}")
     check "34 root's volume is 2B or more" at_least "root's volume" "$size" $((2 * b))
     pool=$(lvs --noheadings --units b --nosuffix -o lv_size "$group/ws-pool" 2>/dev/null | tr -d ' ')
