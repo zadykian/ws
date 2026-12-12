@@ -17,9 +17,11 @@ off wherever it runs. It sets up:
   and a second changes nothing.
 
 A wireless link is one of `/sys/class/net` that holds `wireless`, the when-fact `wireless`. A host
-without one, as a cloud VM or CI's runner, takes neither the package nor the rule: each unit says
-so. A guest shares its host's kernel, and the host sets the power save: no guest loads a unit of
-the role, and each unit stays off in a container.
+without one, as a cloud VM or CI's runner, takes neither the package nor the rule. Its setup prints
+no line of the role, as mise writes no unit that reads in sync, and an off unit does. There,
+`ws unit read state/wifi-power-save` in `/opt/ws/ubuntu/host` says why each unit is off. A guest
+shares its host's kernel, and the host sets the power save: no guest loads a unit of the role, and
+each unit stays off in a container.
 
 ## Limits
 
@@ -30,8 +32,8 @@ the role, and each unit stays off in a container.
   fails the run and names the link.
 - A driver that turns power save back on by itself, as at a resume, keeps it on until the next
   run.
-- CI's `host` job has no wireless link, so it checks the skip alone. The home server's
-  `ws ubuntu host setup --plan` checks the rest.
+- CI's `host` job has no wireless link, so it checks the skip alone, by `ws unit read`. The home
+  server's `ws ubuntu host setup --plan` checks the rest.
 
 ## See also
 
