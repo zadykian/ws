@@ -71,5 +71,13 @@ in_store() {
 }
 expect "a guest whose scan finds no value" ok host_secrets in_store scanned g1
 expect "the scan reads each sealed value" ok cmp "$SCANNED" <(printf 'made-up-%s\n' github git)
+: >"$tmp/creds/ws-github-review-app-private-key"
+expect "a guest whose scan finds not the reviewer's key" ok host_secrets in_store scanned g1
+expect "the scan reads the reviewer App's key" ok cmp "$SCANNED" <(printf 'made-up-%s\n' github review git)
+rm "$tmp/creds/ws-github-review-app-private-key"
+: >"$tmp/creds/ws-review-claude-token"
+expect "a guest whose scan finds not the rounds' claude token" ok host_secrets in_store scanned g1
+expect "the scan reads the rounds' claude token" ok cmp "$SCANNED" <(printf 'made-up-%s\n' github claude git)
+rm "$tmp/creds/ws-review-claude-token"
 RUN=1 expect "a guest whose scan finds one" fail host_secrets in_store scanned g1
 PUSH=1 expect "a guest that takes no scan" fail host_secrets in_store scanned g1

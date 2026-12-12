@@ -49,6 +49,24 @@ func TestTheAppMintsBeforeTheTokenEnds(t *testing.T) {
 	}
 }
 
+// The reviewer App's JWT names its own client ID, so that GitHub mints its installation's token.
+func TestTheReviewerAppSignsAsItself(t *testing.T) {
+	u := newUpstream(t, ok)
+	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
+	u.app.expires = clk.t.Add(time.Hour)
+	a, err := ParseApp(ReviewAppClientID, testKeyPEM())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.now = clk.now
+	if got, err := a.Token(context.Background(), u.transport("140.82.112.6")); err != nil || got != testToken {
+		t.Fatalf("Token = %q, %v; want %q", got, err, testToken)
+	}
+	if u.app.claims.Iss != ReviewAppClientID {
+		t.Errorf("the JWT's issuer is %q, want the reviewer App's client ID", u.app.claims.Iss)
+	}
+}
+
 // Calls at once wait for one another, so one mint serves them all.
 func TestCallsAtOnceMintOnce(t *testing.T) {
 	u := newUpstream(t, ok)
@@ -211,7 +229,7 @@ func TestParseAppTakesPKCS1Only(t *testing.T) {
 		t.Fatal(err)
 	}
 	good := testKeyPEM()
-	if _, err := ParseApp(append(append([]byte("\n"), good...), "\n\n"...)); err != nil {
+	if _, err := ParseApp(AppClientID, append(append([]byte("\n"), good...), "\n\n"...)); err != nil {
 		t.Errorf("a PEM with whitespace around it: %v", err)
 	}
 	for name, in := range map[string][]byte{
@@ -221,7 +239,7 @@ func TestParseAppTakesPKCS1Only(t *testing.T) {
 		"garbage":  pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: []byte("made-up-secret-text")}),
 		"one line": bytes.ReplaceAll(good, []byte("\n"), []byte(" ")),
 	} {
-		_, err := ParseApp(in)
+		_, err := ParseApp(AppClientID, in)
 		if err == nil || strings.Contains(err.Error(), "made-up-secret-text") {
 			t.Errorf("%s: error %v, want one with no input", name, err)
 		}

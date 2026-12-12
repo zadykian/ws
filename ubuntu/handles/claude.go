@@ -10,5 +10,9 @@ const (
 	ClaudeDir = "/var/lib/ws/claude"
 )
 
+// ReviewToken is the host's sealed credential of the claude token that the reviewer's rounds run
+// by. The secrets role seals it, and the fork service decrypts it at each round.
+const ReviewToken = "ws-review-claude-token"
+
 // ClaudeVolume is the name of the volume that holds claude's files of the listed guest name.
 func ClaudeVolume(guest string) string { return guest + "-claude" }

@@ -30,9 +30,28 @@ path = "/root/.claude/skills/fork/SKILL.md"
 owner = "root"
 source = "files/skill-fork.md"
 
+{{ $review := false }}{{ if eq side "guest" }}{{ $review = .Review }}{{ end -}}
+# [R]'s rules for a round, in the reviewer guest alone, whose own values take WS_REVIEW. Its forks
+# run the rounds and inherit the skill by their clone. A guest that drops WS_REVIEW keeps the file.
+[file.claude-skill-review-round]
+after = "file/claude-skill-fork"
+path = "/root/.claude/skills/review-round/SKILL.md"
+owner = "root"
+source = "files/skill-review-round.md"
+when = { side = "guest", set = "{{ if $review }}yes{{ end }}" }
+
+# [A]'s rules for asking [R] for rounds, in every guest but the reviewer's, as the fork service
+# refuses the reviewer's forks. A fork inherits it by its clone. claude offers it by its description.
+[file.claude-skill-review-ask]
+after = "file/claude-skill-review-round"
+path = "/root/.claude/skills/review-ask/SKILL.md"
+owner = "root"
+source = "files/skill-review-ask.md"
+when = { side = "guest", set = "{{ if not $review }}yes{{ end }}" }
+
 # The last of claude's units that writes its settings.
 [state.claude-plugins]
-after = "file/claude-skill-fork"
+after = "file/claude-skill-review-ask"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "plugins"], check = ["{{ self }}", "ubuntu", "guest", "claude", "plugins", "--check"] }
 
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older

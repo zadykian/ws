@@ -26,7 +26,9 @@ const (
 func specs(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{}
 	for _, name := range []string{"claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
-		"claude/files/ws-claude-history.timer", "claude/files/skill-fork.md", "devtools/units.toml.tmpl", "devtools/files/gh-hosts.yml",
+		"claude/files/ws-claude-history.timer", "claude/files/skill-fork.md", "claude/files/skill-review-round.md",
+		"claude/files/skill-review-ask.md",
+		"devtools/units.toml.tmpl", "devtools/files/gh-hosts.yml.tmpl",
 		"devtools/files/install_location", "devtools/files/npm/package.json", "devtools/files/npm/package-lock.json"} {
 		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
 		if err != nil {
@@ -37,16 +39,21 @@ func specs(t *testing.T) fstest.MapFS {
 	return fsys
 }
 
-// machine is a machine with root's home, and its env for the values of an empty file.
+// machine is a guest with root's home, and its env for the values of an empty file.
 func machine(t *testing.T) (*effecttest.Machine, kind.Env) {
-	v, err := values.Parse(nil)
+	return guest(t, "")
+}
+
+// guest is machine for the guest's own values in yml.
+func guest(t *testing.T, yml string) (*effecttest.Machine, kind.Env) {
+	v, err := values.Parse([]byte(yml))
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"] = 0o750
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: self}
+	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: self}
 }
 
 // units loads the specs on e, and keeps claude's.
@@ -96,7 +103,7 @@ func apply(t *testing.T, u kind.Unit) {
 func TestClaudeUnitsChainFromTheInstallAfterRustup(t *testing.T) {
 	_, e := machine(t)
 	want := []string{"state/claude-install", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-share", "file/claude-skill-fork", "state/claude-plugins", "service/claude-history"}
+		"state/claude-share", "file/claude-skill-fork", "file/claude-skill-review-round", "file/claude-skill-review-ask", "state/claude-plugins", "service/claude-history"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}

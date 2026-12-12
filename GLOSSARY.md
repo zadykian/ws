@@ -136,15 +136,29 @@ so GitHub verifies the commit
 _Avoid_: committer address, bot address
 
 **App's bot**:
-`ws-author[bot]`, the GitHub App's bot, each commit's author on ws. The Mac's config sets none
+`ws-author[bot]`, the GitHub App's bot, each commit's author on ws. The reviewer guest's author
+is the reviewer App's bot, `ws-review[bot]`. The Mac's config sets none
 ([Signing](ubuntu/roles/git/README.md#signing)).
 _Avoid_: machine account
 
 **GitHub App**:
-The GitHub App `ws-author`, whose installation tokens ws's git and gh act by. Its private key is
-the secret input `WS_GITHUB_APP_PRIVATE_KEY`, from which the host's git proxy mints a token
-([gh](ubuntu/roles/devtools/README.md#gh)).
+The GitHub App `ws-author`, whose installation tokens ws's git and gh act by in every guest but
+the reviewer's. Its private key is the secret input `WS_GITHUB_APP_PRIVATE_KEY`, from which the
+host's git proxy mints a token ([gh](ubuntu/roles/devtools/README.md#gh)).
 _Avoid_: service account
+
+**Reviewer guest**:
+The guest whose own values on the host take `WS_REVIEW`, one of a host at most. Its git proxy
+mints the tokens of the reviewer App `ws-review`, from the secret input
+`WS_GITHUB_REVIEW_APP_PRIVATE_KEY`
+([gitproxy](ubuntu/roles/gitproxy/README.md#the-reviewers-token)).
+_Avoid_: review VM
+
+**Round**:
+One review of a pull request by the reviewer [R], at the pull request's head, in its fork of the
+reviewer guest. A mark ends its review on GitHub, which holds the round's count and head
+([review](ubuntu/roles/review/README.md)).
+_Avoid_: pass, iteration
 
 **Pinned file**:
 A file of a release that ws fetches at the version a role pins, for the machine's architecture as

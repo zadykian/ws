@@ -57,10 +57,12 @@ func TestClaudeShareRunsAfterTelemetry(t *testing.T) {
 	beforeOn(t, "guest", "state/claude-share", "state/claude-plugins")
 }
 
-// The unit runs after the share, so that the home it writes into is the one the links stand in.
+// The skills run after the share, so that the home they write into is the one the links stand in.
 func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
-	beforeOn(t, "guest", "state/claude-share", "file/claude-skill-fork")
-	beforeOn(t, "guest", "file/claude-skill-fork", "state/claude-plugins")
+	for _, skill := range []string{"file/claude-skill-fork", "file/claude-skill-review-round", "file/claude-skill-review-ask"} {
+		beforeOn(t, "guest", "state/claude-share", skill)
+		beforeOn(t, "guest", skill, "state/claude-plugins")
+	}
 }
 
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The

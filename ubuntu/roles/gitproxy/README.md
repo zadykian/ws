@@ -51,6 +51,21 @@ journal.
   with the cause in the journal.
 - An empty key leaves the git proxy with no App, so its calls go with no token.
 
+### The reviewer's token
+
+The guest whose own values on the host take `WS_REVIEW` is the reviewer's, one of a host at most
+([The reviewer](../../runbook.md#the-reviewer)). Its git proxy mints as the GitHub App
+`ws-review` from that App's key, the host's secret input `WS_GITHUB_REVIEW_APP_PRIVATE_KEY`,
+so its calls act as `ws-review[bot]`, never as the author it reviews.
+
+- No other guest's git proxy loads the reviewer App's key.
+- `WS_GIT_PROXY_APP=review` in the reviewer guest's drop-in picks the App, not the key's
+  presence. Every instance loads the author App's key, so a reviewer with an empty input would
+  act as `ws-author[bot]`. With an empty input it sends no token.
+- A guest whose own values on the host do not read fails the credentials' command. Every drop-in
+  stays, so a reviewer never falls back to the author App.
+- Its drop-in moves where `WS_REVIEW` moves to another guest.
+
 ### The credentials
 
 - A missing credential is no failure: its part stays empty.

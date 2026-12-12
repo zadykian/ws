@@ -91,6 +91,27 @@ func TestForksServeUsesTheValues(t *testing.T) {
 	}
 }
 
+// The guest whose own file takes WS_REVIEW runs the review rounds, and two such guests are refused,
+// as the host's setup refuses them.
+func TestForksServeTakesTheReviewer(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(`WS_SLOT: 2
+WS_INCUS_GUESTS:
+  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: review, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
+`)
+	m.Files["/etc/ws/guests/review/values.yml"] = []byte("WS_REVIEW: {parallel: 2}\n")
+	load := forksLimits(enginecli.Env{Machine: m})
+	got, err := load(t.Context())
+	if err != nil || got.Review != (daemon.Review{Guest: "review", Parallel: 2}) {
+		t.Errorf("review = %+v, %v", got.Review, err)
+	}
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {}\n")
+	if _, err := load(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_REVIEW") {
+		t.Errorf("two reviewers gave %v", err)
+	}
+}
+
 func TestForksListPrintsTheService(t *testing.T) {
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.ListReply{Forks: []wire.Entry{{Name: "a-1", Parent: "a", State: "running"}}}))
 	out, err := runForks(t, sock, "list")

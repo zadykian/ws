@@ -29,11 +29,12 @@ func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobr
 }
 
 // forksLimits returns the loader of the service's limits: WS_FORKS and WS_FORKS_SEMAPHORES in the
-// host's values, with the bridge and the listed guests' addresses, which no fork takes. It reads
-// the file alone, as the guests' own files are no concern of the forks.
+// host's values, with the bridge and the listed guests' addresses, which no fork takes. It loads
+// the guests' own files too, as the guest whose file takes WS_REVIEW runs the review rounds. So the
+// service refuses the values that a host's setup would refuse, as two reviewers.
 func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
 	return func(context.Context) (daemon.Limits, error) {
-		h, err := values.ReadHost(p.Machine, hostVars)
+		h, err := values.LoadHost(p.Machine, hostVars)
 		if err != nil {
 			return daemon.Limits{}, err
 		}
@@ -49,6 +50,9 @@ func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
 			}
 			l.Reserved = append(l.Reserved, addr)
 		}
+		if g, ok := h.Incus.ReviewGuest(); ok {
+			l.Review = daemon.Review{Guest: g.Name, Parallel: g.Review().Parallel}
+		}
 		return l, nil
 	}
 }
@@ -58,7 +62,7 @@ func forksServe(p enginecli.Env, listen daemon.ListenFunc) *cobra.Command {
 		Use:   "serve",
 		Short: "answer the guests' requests of forks, on the socket that each guest's directory holds",
 		Long: "It listens at " + daemon.RootSocket + " for the host's root, and at fork.sock in each guest's " +
-			"directory, which names its caller. It reads WS_FORKS, WS_FORKS_SEMAPHORES and Incus's instances " +
+			"directory, which names its caller. It reads WS_FORKS, WS_FORKS_SEMAPHORES, WS_REVIEW and Incus's instances " +
 			"at its start and at each reload, until SIGTERM.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {

@@ -60,8 +60,12 @@ type Service struct {
 	Clean, Busy func(context.Context, Node) (bool, error)
 	Now         func() time.Time
 
-	ops      []Operation
-	sems     *Semaphores
+	ops  []Operation
+	sems *Semaphores
+	// rounds is the line of the review rounds, apart from sems, so that no semaphore of the
+	// values names it. flights holds the rounds by pull request.
+	rounds   *Semaphores
+	flights  flights
 	reader   *Reader
 	inFlight inFlight
 	execs    execs
@@ -100,7 +104,7 @@ type Service struct {
 func New(m effect.Machine, listen ListenFunc, load func(context.Context) (Limits, error)) *Service {
 	s := &Service{
 		M: m, Listen: listen, Load: load, Log: func(string) {}, Dir: handles.GuestsDir, RootSocket: RootSocket, ops: operations(),
-		sems:       newSemaphores(time.Now),
+		sems: newSemaphores(time.Now), rounds: newSemaphores(time.Now),
 		FirstFrame: firstFrameWait, WriteWait: writeWait, Present: present, PerListener: perListener, PerService: perService,
 	}
 	s.Parts = parts(s)
@@ -139,6 +143,7 @@ func (s *Service) Run(ctx context.Context) error {
 	s.root = &attachment{ln: ln, slots: make(chan struct{}, s.PerListener)}
 	s.mu.Unlock()
 	s.sems.SetCounts(limits.Semaphores)
+	s.rounds.SetCounts(roundCounts(limits))
 	s.wg.Go(func() { s.accept(s.root, Caller{Root: true}) })
 	tree, err := s.mend(ctx)
 	if err != nil {
@@ -182,6 +187,7 @@ func (s *Service) Reload(ctx context.Context, check bool) (wire.ReloadReply, err
 		s.mu.Lock()
 		s.limits = limits
 		s.sems.SetCounts(limits.Semaphores)
+		s.rounds.SetCounts(roundCounts(limits))
 		s.mu.Unlock()
 	}
 	s.life.Lock()

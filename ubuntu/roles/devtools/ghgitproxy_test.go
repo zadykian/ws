@@ -12,6 +12,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // hostsFile is gh's login of root, which holds no token.
@@ -37,47 +38,55 @@ func TestGHSocketIsThatOfTheGitProxy(t *testing.T) {
 	}
 }
 
-// gh counts as logged in by a placeholder, which the git proxy drops for the host's token. It
-// writes over a token, root's alone, and a second run changes nothing.
+// gh counts as logged in by a placeholder, which the git proxy drops for the host's token. Its user
+// is the bot of the App that the git proxy acts as. It writes over a token, root's alone, and a
+// second run changes nothing.
 func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
-	m, e := machine(t)
-	m.Dirs["/root/.config"], m.Dirs["/root/.config/gh"] = 0o755, 0o755
-	m.Files[hostsFile] = []byte("github.com:\n    oauth_token: dummy-old\n    user: ws-author[bot]\n")
-	u := units(t, e, "file/devtools-gh-hosts")[0]
-	p, err := u.Step.Plan(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range p.Changes {
-		if strings.Contains(fmt.Sprint(c), "dummy-old") {
-			t.Errorf("the plan shows the old token: %v", c)
+	for own, user := range map[string]string{"": "ws-author[bot]", "WS_REVIEW: {}\n": "ws-review[bot]"} {
+		m, e := machine(t)
+		v, err := values.Parse([]byte(own))
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
-	if err := u.Step.Apply(t.Context(), p); err != nil {
-		t.Fatal(err)
-	}
-	got := string(m.Files[hostsFile])
-	if strings.Contains(got, "dummy-old") || m.Modes[hostsFile] != 0o600 || m.Owners[hostsFile] != [2]int{} {
-		t.Errorf("%s = %q, mode %o, owner %v; want the placeholder, root's, 600", hostsFile, got, m.Modes[hostsFile], m.Owners[hostsFile])
-	}
-	var hosts map[string]struct {
-		Users map[string]struct {
-			Token string `yaml:"oauth_token"`
-		} `yaml:"users"`
-		Token    string `yaml:"oauth_token"`
-		User     string `yaml:"user"`
-		Protocol string `yaml:"git_protocol"`
-	}
-	if err := yaml.Unmarshal([]byte(got), &hosts); err != nil {
-		t.Fatal(err)
-	}
-	h := hosts["github.com"]
-	if len(hosts) != 1 || h.Token != "ws-git-proxy" || h.User != "ws-author[bot]" || h.Protocol != "https" ||
-		len(h.Users) != 1 || h.Users["ws-author[bot]"].Token != "ws-git-proxy" {
-		t.Errorf("hosts = %+v, want github.com's login of ws-author[bot] by ws-git-proxy alone", hosts)
-	}
-	if got := changes(t, u); got != nil {
-		t.Errorf("second plan = %q, want none", got)
+		e.Data = v
+		m.Dirs["/root/.config"], m.Dirs["/root/.config/gh"] = 0o755, 0o755
+		m.Files[hostsFile] = []byte("github.com:\n    oauth_token: dummy-old\n    user: ws-author[bot]\n")
+		u := units(t, e, "file/devtools-gh-hosts")[0]
+		p, err := u.Step.Plan(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range p.Changes {
+			if strings.Contains(fmt.Sprint(c), "dummy-old") {
+				t.Errorf("the plan shows the old token: %v", c)
+			}
+		}
+		if err := u.Step.Apply(t.Context(), p); err != nil {
+			t.Fatal(err)
+		}
+		got := string(m.Files[hostsFile])
+		if strings.Contains(got, "dummy-old") || m.Modes[hostsFile] != 0o600 || m.Owners[hostsFile] != [2]int{} {
+			t.Errorf("%s = %q, mode %o, owner %v; want the placeholder, root's, 600", hostsFile, got, m.Modes[hostsFile], m.Owners[hostsFile])
+		}
+		var hosts map[string]struct {
+			Users map[string]struct {
+				Token string `yaml:"oauth_token"`
+			} `yaml:"users"`
+			Token    string `yaml:"oauth_token"`
+			User     string `yaml:"user"`
+			Protocol string `yaml:"git_protocol"`
+		}
+		if err := yaml.Unmarshal([]byte(got), &hosts); err != nil {
+			t.Fatal(err)
+		}
+		h := hosts["github.com"]
+		if len(hosts) != 1 || h.Token != "ws-git-proxy" || h.User != user || h.Protocol != "https" ||
+			len(h.Users) != 1 || h.Users[user].Token != "ws-git-proxy" {
+			t.Errorf("own values %q: hosts = %+v, want github.com's login of %s by ws-git-proxy alone", own, hosts, user)
+		}
+		if got := changes(t, u); got != nil {
+			t.Errorf("own values %q: second plan = %q, want none", own, got)
+		}
 	}
 }
 

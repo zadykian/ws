@@ -61,3 +61,14 @@ type Security struct {
 func (Cable) Address() netip.Prefix {
 	return cablenet.ServerPrefix()
 }
+
+// Review is a guest's WS_REVIEW: the bounds of the reviewer's rounds. The guest that takes it
+// hosts the reviewer, one guest of a host at most.
+type Review struct {
+	// Parallel is the most rounds that run at once on the host. The rest wait in line.
+	Parallel int `yaml:"parallel"`
+	// Rounds is a pull request's rounds, and Exchanges the replies a thread takes, past which the
+	// reviewer asks the maintainer.
+	Rounds    int `yaml:"rounds"`
+	Exchanges int `yaml:"exchanges"`
+}

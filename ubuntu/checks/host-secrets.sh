@@ -72,14 +72,14 @@ opens() {
     }
 }
 
-# seals checks that the secrets key and both tokens are sealed by KEY and open.
+# seals checks that the secrets key and each sealed input are sealed by KEY and open.
 seals() {
     local key=$1 n=$2 name
     check "$n the secrets key is sealed by $key" sealed_by "$secrets_key" "$key"
     check "$n the secrets key opens with no prompt" opens ws-secrets-key "$secrets_key"
-    for name in ws-github-app-private-key ws-git-tokens; do
+    for name in ws-github-app-private-key ws-git-tokens ws-github-review-app-private-key ws-review-claude-token; do
         # An empty input has no credential: a host with no server besides GitHub has no
-        # ws-git-tokens.
+        # ws-git-tokens. One with no reviewer has neither of the reviewer's two.
         [ -e "$store/$name" ] || {
             pass "$n $name is absent, so its input is empty"
             continue

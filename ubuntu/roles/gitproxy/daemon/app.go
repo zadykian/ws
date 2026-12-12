@@ -20,9 +20,12 @@ import (
 	"time"
 )
 
-// AppClientID is the client ID of the GitHub App ws-author, the issuer of its JWTs. It names the App
-// and is no secret.
-const AppClientID = "Iv23liHASZhbmjysUNK4"
+// AppClientID is the client ID of the GitHub App ws-author, the issuer of its JWTs, and
+// ReviewAppClientID that of the reviewer App ws-review. Each names its App and is no secret.
+const (
+	AppClientID       = "Iv23liHASZhbmjysUNK4"
+	ReviewAppClientID = "Iv23li2TCIwmubkWLkpu"
+)
 
 const (
 	apiURL = "https://api.github.com"
@@ -49,8 +52,9 @@ const (
 //
 // failed is the last mint's error, which holds the next mint back until retryAt, wait after it.
 type App struct {
-	key *rsa.PrivateKey
-	now func() time.Time
+	clientID string
+	key      *rsa.PrivateKey
+	now      func() time.Time
 
 	mu           sync.Mutex
 	installation int64
@@ -61,9 +65,9 @@ type App struct {
 	retryAt      time.Time
 }
 
-// ParseApp reads the App's private key from its PEM, PKCS#1 as GitHub issues it. No error holds a
-// byte of the PEM.
-func ParseApp(pemKey []byte) (*App, error) {
+// ParseApp reads the private key of the App clientID from its PEM, PKCS#1 as GitHub issues it. No
+// error holds a byte of the PEM.
+func ParseApp(clientID string, pemKey []byte) (*App, error) {
 	block, _ := pem.Decode(pemKey)
 	if block == nil || block.Type != "RSA PRIVATE KEY" {
 		return nil, errors.New("the App's key is no PEM block of an RSA PRIVATE KEY")
@@ -72,7 +76,7 @@ func ParseApp(pemKey []byte) (*App, error) {
 	if err != nil {
 		return nil, errors.New("the App's key is no PKCS#1 RSA private key")
 	}
-	return &App{key: key, now: time.Now}, nil
+	return &App{clientID: clientID, key: key, now: time.Now}, nil
 }
 
 // Token gives the installation's token, minted by rt's calls to GitHub's API and kept until shortly
@@ -135,7 +139,7 @@ func (a *App) next(ctx context.Context, rt http.RoundTripper) (string, time.Time
 func (a *App) jwt() (string, error) {
 	now := a.now()
 	claims, err := json.Marshal(map[string]any{
-		"iss": AppClientID, "iat": now.Add(-jwtBackdate).Unix(), "exp": now.Add(jwtLife).Unix(),
+		"iss": a.clientID, "iat": now.Add(-jwtBackdate).Unix(), "exp": now.Add(jwtLife).Unix(),
 	})
 	if err != nil {
 		return "", err
