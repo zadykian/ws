@@ -52,14 +52,15 @@ rights of gh's.
 the Nano at hand:
 
 1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end.
-2. It opens `fleet.age` by the Nano's touch, and sends the identity on the standard input of
-   `ws ubuntu host secrets-key fleet` there. It refuses while a new fleet key waits in a pull
+2. It opens `fleet.age` by the Nano's touch. It refuses while a new fleet key waits in a pull
    request.
 3. It registers the host's deploy key, read-only, by gh's admin rights. It asks first where the
    hostname's title holds another key, and lists each key tied to no host, to drop by hand.
-4. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
+4. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
+   there, which starts the host's hourly fetch. So a no at step 3 changes nothing on the host.
+5. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
    exits with the run's result. The run is systemd's, so a dropped ssh leaves it going.
-5. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
+6. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
    titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`.
 
 A second run changes nothing but the run.

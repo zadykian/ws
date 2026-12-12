@@ -100,15 +100,17 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	if err != nil {
 		return err
 	}
-	if err := sealFleet(ctx, m, r, id); err != nil {
-		return err
-	}
 	keys := secrets.HostKeys{M: m, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile,
 		Confirm: func(ctx context.Context, t secrets.Taking) error {
 			return confirmAdd(ctx, c, p.Console.IsTerminal(), name, t)
 		}}
 	byHand, err := keys.Deploy(ctx, clone, hostname, deployKey)
 	if err != nil {
+		return err
+	}
+	// The fleet key starts the host's hourly fetch, which clones by the deploy key. So the key
+	// comes once GitHub holds the deploy key, and a no to the question changes nothing on the host.
+	if err := sealFleet(ctx, m, r, id); err != nil {
 		return err
 	}
 	err = followFetch(c, m, r)
