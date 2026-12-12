@@ -9,9 +9,15 @@ the user-data into the host's files, and a cloud VM's metadata serves it to ever
 {{- define "autoinstall" -}}
 autoinstall:
   version: 1
-  # Storage alone asks, as a disk is the one answer that no file can know. The ws drive goes whole
-  # to an LVM group, whose free rest the first boot gives the pool (ubuntu/runbook.md).
-  interactive-sections: [storage]
+  # The storage asks, as no file can know the disk: the ws drive goes whole to an LVM group, whose
+  # free rest the first boot gives the pool. The network asks, as a host on Wi-Fi joins there by a
+  # password that these answers may not hold (ubuntu/runbook.md).
+  interactive-sections: [storage, network]
+  # The screen hides a Wi-Fi card while the installer installs wpasupplicant (LP #2170423), so it
+  # comes first, from the ISO's pool. A failing early command stops the install: || true leaves
+  # the race instead.
+  early-commands:
+    - apt-get install -y wpasupplicant || true
   updates: all
   drivers:
     install: false
@@ -19,8 +25,9 @@ autoinstall:
   # its package and file (ubuntu/roles/base/README.md).
   packages:
     - avahi-daemon
-  # No identity and no network. The installer's default is DHCP on each wired port, which fits
-  # the cable's port: its check refuses a glob that fits other ports (ubuntu/roles/cable/README.md).
+  # No identity and no network key: a wired host takes the screen's default. That is DHCP on each
+  # wired port that got an address there, and no entry for one that got none, as the cable's port.
+  # Its check refuses a glob that fits other ports (ubuntu/roles/cable/README.md).
   ssh:
     install-server: true
     allow-pw: false

@@ -14,8 +14,12 @@ The installer takes root's keys from the GitHub account, and the first boot runs
 1. On the Mac, erase a USB stick as MS-DOS (FAT) named `CIDATA`, and run
    `ws macos servers add NAME --volume /Volumes/CIDATA`, which asks for root's console password.
 2. Plug the stick into the machine, beside the installer's.
-3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone: pick
-   the ws drive in "Use an entire disk", with "Set up this disk as an LVM group" on, as by default.
+3. Boot the installer with `autoinstall` on the kernel's line. It asks for the network and the
+   storage. A host on Wi-Fi joins the network at its screen by its name and password, as WPA2 or
+   WPA2/WPA3 mixed. A wired host takes the screen's default. ws keeps no Wi-Fi password: a new
+   one is an edit of `/etc/netplan/00-installer-config.yaml` and `netplan apply`, at the console
+   or over the cable. Then pick the ws drive in "Use an entire disk", with "Set up this disk as
+   an LVM group" on, as by default.
    The first boot sizes root and gives the rest of the drive to the pool
    ([The pool](roles/incus/README.md#the-pool)). The firmware boots the ws drive first, and its
    boot menu reaches another drive's system.
