@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os/signal"
+	"path"
+	"strings"
 	"syscall"
 
 	"filippo.io/age"
@@ -29,6 +31,9 @@ const (
 
 // firstBootLog is where cloud-init keeps the first boot's output.
 const firstBootLog = "/var/log/cloud-init-output.log"
+
+// guestKeys holds a directory per guest on the host, with its signing key's sign.pub.
+const guestKeys = "/var/lib/ws/keys/guests"
 
 func newServersEnrollCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
@@ -107,9 +112,42 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 		return err
 	}
 	err = followFetch(c, m, r)
+	if err == nil {
+		err = addSigningKeys(c, m, r)
+	}
 	// The lines come after the run's long output, so that they stay in sight.
 	for _, line := range byHand {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
+	}
+	return err
+}
+
+// addSigningKeys adds each guest's signing key that the maintainer's account lacks, so that its
+// commits show verified. A guest with no key yet waits for the next enroll.
+func addSigningKeys(c *cobra.Command, m effect.Machine, r reach) error {
+	ctx := c.Context()
+	out, err := m.Run(ctx, "ssh", r.command("test ! -d "+guestKeys+" || ls -1 "+guestKeys)...)
+	if err != nil {
+		return fmt.Errorf("cannot list the guests' keys of %s by ssh: %w", r.name, err)
+	}
+	guests := map[string]string{}
+	for _, guest := range strings.Fields(string(out)) {
+		if !secrets.GuestName.MatchString(guest) {
+			continue
+		}
+		key, err := m.Run(ctx, "ssh", r.command("cat", path.Join(guestKeys, guest, "sign.pub"))...)
+		var exit interface{ ExitCode() int }
+		switch {
+		case errors.As(err, &exit) && exit.ExitCode() == 1:
+			continue
+		case err != nil:
+			return fmt.Errorf("cannot read the signing key of %s on %s by ssh: %w", guest, r.name, err)
+		}
+		guests[guest] = string(key)
+	}
+	added, err := secrets.AddSigningKeys(ctx, m, r.name, guests)
+	for _, title := range added {
+		_, _ = fmt.Fprintf(c.OutOrStdout(), "added the signing key %s\n", title)
 	}
 	return err
 }

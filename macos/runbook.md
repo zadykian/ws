@@ -41,7 +41,8 @@ guest of a host needs no file: the Mac reaches it through its host.
 
 ### GitHub
 
-1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key`.
+1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key,admin:ssh_signing_key`.
+   `ws macos servers enroll` adds a guest's signing key by them, and `servers remove` deletes it.
 2. Add the key for ws with `gh ssh-key add ~/.ssh/ws-auth.pub`.
 3. Add git's signing key with `gh ssh-key add --type signing ~/.ssh/ws-sign.pub`, titled with the
    Mac's name ([The signing key](roles/git/README.md#the-signing-key)).

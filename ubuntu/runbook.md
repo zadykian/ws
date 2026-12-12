@@ -117,11 +117,12 @@ A guest signs its commits by the host's agent, which holds its key
 ([Signing](roles/git/README.md#signing)). Until GitHub knows the key, the guest's commits show
 unverified, and the ruleset on `main` refuses them.
 
-1. After a guest's first run, add the host's `/var/lib/ws/keys/guests/NAME/sign.pub` to
-   `@zadykian`'s settings on GitHub, as a signing key.
+1. After a guest's first run, run `ws macos servers enroll --server NAME` on the Mac. It adds each
+   guest's `/var/lib/ws/keys/guests/GUEST/sign.pub` that the account lacks, titled `GUEST@NAME`,
+   by the Mac's gh.
 2. To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and
-   `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key, and add it as
-   in step 1.
+   `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key, and enroll
+   again.
 
 ### A guest's key for GitHub
 
@@ -179,7 +180,8 @@ open, and setup fails on them. Then make every key anew:
 3. On the Mac, run `ws macos secrets add HOST` where the host has a profile, which takes its new
    secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
-4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
+4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
+   `GUEST@NAME` at <https://github.com/settings/keys>.
 5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
    or a new board leaves it unset.
 

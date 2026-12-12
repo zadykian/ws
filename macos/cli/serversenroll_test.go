@@ -23,6 +23,7 @@ const (
 	sealLine   = "ssh lab /usr/local/bin/ws ubuntu host secrets-key fleet"
 	followRun  = "ssh lab " + followLine
 	pullsLine  = secrets.GH + " pr list --repo o/n --state open --limit 100 --json headRefName,url --jq .[] | [.headRefName, .url] | @tsv"
+	guestsLine = "ssh lab test ! -d /var/lib/ws/keys/guests || ls -1 /var/lib/ws/keys/guests"
 	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
 	// olderDeploy is the deploy key of the host that ws-a named before.
 	olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
@@ -49,7 +50,7 @@ func (fleetAge) Encrypt(_ []byte, to []string) ([]byte, error) {
 
 // enrollFixture is addFixture with fleet.age in the secrets, which the Nano opens to the returned
 // identity, and lab's first boot and run passing. lab's deploy key is no deploy key of the
-// repository yet.
+// repository yet, and lab has no guest.
 func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secretstest.Mac, *age.X25519Identity, *int) {
 	t.Helper()
 	if files == nil {
@@ -65,7 +66,7 @@ func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secre
 	kept := macAge
 	macAge = func(io.Writer) secrets.Age { return fleetAge{fleet: fleet, touches: touches} }
 	t.Cleanup(func() { macAge = kept })
-	for _, line := range []string{bootLine, sealLine, followRun, pullsLine} {
+	for _, line := range []string{bootLine, sealLine, followRun, pullsLine, guestsLine} {
 		mac.Results[line] = effecttest.Result{}
 	}
 	return p, mac, fleet, touches
@@ -222,5 +223,43 @@ func TestEnrollRefuses(t *testing.T) {
 	status, _, stderr := runWs(p, "macos", "servers", "enroll")
 	if status != 1 || !strings.Contains(stderr, "several servers") {
 		t.Errorf("enroll of no server among two: status = %d, stderr = %q", status, stderr)
+	}
+}
+
+// The lines of lab's guests' signing keys: main's stands at GitHub, dev's not yet, and new's is not
+// made yet.
+const (
+	signingList = secrets.GH + " api --paginate user/ssh_signing_keys --jq .[] | [.id, .title, .key] | @tsv"
+	mainSign    = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYMain"
+	devSign     = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYDev"
+	devPost     = secrets.GH + " api -X POST user/ssh_signing_keys -f title=dev@lab -f key=" + devSign
+)
+
+func signingGuests(mac *secretstest.Mac) {
+	mac.Results[guestsLine] = effecttest.Result{Out: []byte("dev\nmain\nnew\n")}
+	mac.Results["ssh lab cat /var/lib/ws/keys/guests/main/sign.pub"] = effecttest.Result{Out: []byte(mainSign + " main\n")}
+	mac.Results["ssh lab cat /var/lib/ws/keys/guests/dev/sign.pub"] = effecttest.Result{Out: []byte(devSign + " dev\n")}
+	mac.Results["ssh lab cat /var/lib/ws/keys/guests/new/sign.pub"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
+	mac.Results[devPost] = effecttest.Result{}
+}
+
+// The keys go after the run, which made the guests. A failed run adds none.
+func TestEnrollAddsTheSigningKeysAfterTheRun(t *testing.T) {
+	p, mac, _, _ := enrollFixture(t, nil)
+	signingGuests(mac)
+	status, stdout, stderr := enrollWs(p, "")
+	if status != 0 || callAt(mac.Calls, devPost) <= callAt(mac.Calls, followRun) {
+		t.Fatalf("status = %d, stderr = %q, calls %q: want dev's key added after the run", status, stderr, mac.Calls)
+	}
+	if !strings.Contains(stdout, "added the signing key dev@lab\n") || strings.Contains(stdout, "main@lab") ||
+		strings.Contains(strings.Join(mac.Calls, "\n"), "title=new@lab") {
+		t.Errorf("stdout = %q, calls %q: want dev's key alone added", stdout, mac.Calls)
+	}
+	p, mac, _, _ = enrollFixture(t, nil)
+	signingGuests(mac)
+	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
+	if status, _, _ := enrollWs(p, ""); status == 0 || callAt(mac.Calls, guestsLine) >= 0 {
+		t.Errorf("a failed run: status = %d, calls %q, want no read of the guests' keys", status, mac.Calls)
 	}
 }
