@@ -8,6 +8,7 @@ After=ws-apt-cache@%i.socket apt-cacher-ng.service
 
 [Service]
 ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:3142
+OOMScoreAdjust=-500
 DynamicUser=yes
 ProtectSystem=strict
 ProtectHome=yes

@@ -13,6 +13,7 @@ PartOf=ws-registry.target
 [Service]
 Type=simple
 ExecStart=/usr/local/lib/ws/registry/registry serve /etc/ws/registry/%i.yml
+OOMScoreAdjust=-500
 Environment=OTEL_TRACES_EXPORTER=none
 Restart=on-failure
 RestartSec=5

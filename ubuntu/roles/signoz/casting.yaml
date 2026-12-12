@@ -77,6 +77,26 @@ spec:
         - op: add
           path: /services/signoz-telemetrystore-clickhouse-0-0/mem_limit
           value: 4g
+    # A container starts at the OOM score 0, a guest's process's, whatever dockerd's own. Each
+    # service that runs on takes ws's daemons' -500, so the OOM killer takes a guest's process
+    # first.
+    - target: deployment/compose.yaml
+      operations:
+        - op: add
+          path: /services/ingester/oom_score_adj
+          value: -500
+        - op: add
+          path: /services/signoz-metastore-postgres-0/oom_score_adj
+          value: -500
+        - op: add
+          path: /services/signoz-signoz-0/oom_score_adj
+          value: -500
+        - op: add
+          path: /services/signoz-telemetrykeeper-clickhousekeeper-0/oom_score_adj
+          value: -500
+        - op: add
+          path: /services/signoz-telemetrystore-clickhouse-0-0/oom_score_adj
+          value: -500
     # ClickHouse's data sits on the volume that ws makes, a bind of its data directory. The long
     # form with create_host_path off never makes the source: with the volume unmounted, the source
     # is missing, and the container fails to start rather than write to the root. The named volume

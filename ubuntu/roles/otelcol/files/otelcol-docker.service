@@ -9,6 +9,9 @@ After=otelcol-docker.socket
 
 [Service]
 ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:4317
+# Under the guests', so that the OOM killer takes a guest's process first. A guest writes this
+# file too, where systemd ignores the line it may not set, and it changes nothing.
+OOMScoreAdjust=-500
 DynamicUser=yes
 NoNewPrivileges=yes
 PrivateDevices=yes

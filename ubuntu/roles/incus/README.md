@@ -104,6 +104,12 @@ services win the CPU when they ask for it, and an idle host lends it all to the 
   `docker.slice` busy too, the two keep 77%, and `docker.slice` stays under its own quota.
 - `system.slice` takes `MemoryLow=12.5%` too, so the kernel reclaims from the guests first.
   `docker.slice`, which holds dockerd and SigNoz's ClickHouse, holds its own `MemoryMax=`.
+- Each daemon that ws writes on the host takes `OOMScoreAdjust=-500`, docker's own value, so the
+  OOM killer takes a guest's process first. SigNoz's casting gives each of its containers that
+  runs on the same, as a container starts at 0 whatever dockerd's. Docker's package holds -500
+  for dockerd and -999 for containerd. OpenSSH's sshd holds -1000 of its own, and gives each
+  session its own score back.
+- `incus.service` takes no score, as what `incus exec` starts in a guest may inherit it.
 - The disk takes no tilt: a guest's heavy writes can slow the host's. The quotas bound space, not
   throughput, and Incus's `limits.disk.priority` writes `io.weight`, which the kernel's iocost
   alone enforces, off by default.
