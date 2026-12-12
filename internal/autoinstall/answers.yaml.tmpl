@@ -1,0 +1,130 @@
+{{- /*
+The installer's answers for Ubuntu Server 26.04, which make a host from which root alone logs in,
+and a cloud VM's cloud-config, which takes the same keys at the top. ws macos servers add fills
+them: the tag and install.sh's SHA-256 raw, as ReleaseOf checked both, and the rest by quote, a
+JSON string, which YAML reads as a double-quoted scalar. They hold no secret: the installer copies
+the user-data into the host's files, and a cloud VM's metadata serves it to every process.
+*/ -}}
+
+{{- define "autoinstall" -}}
+autoinstall:
+  version: 1
+  # Storage alone asks, as a disk is the one answer that no file can know. The ws drive goes whole
+  # to an LVM group, whose free rest the first boot gives the pool (ubuntu/runbook.md).
+  interactive-sections: [storage]
+  updates: all
+  drivers:
+    install: false
+  # avahi answers at HOSTNAME.local from the first boot, before ws's setup runs. The setup keeps
+  # its package and file (ubuntu/roles/base/README.md).
+  packages:
+    - avahi-daemon
+  # No identity and no network. The installer's default is DHCP on each wired port, which fits
+  # the cable's port: its check refuses a glob that fits other ports (ubuntu/roles/cable/README.md).
+  ssh:
+    install-server: true
+    allow-pw: false
+  late-commands:
+    - - curtin
+      - in-target
+      - --target=/target
+      - --
+      - sh
+      - -ec
+      - |
+{{ include "import" . | indent 8 }}
+    - - curtin
+      - in-target
+      - --target=/target
+      - --
+      - sh
+      - -ec
+      - |
+{{ include "fetch" . | indent 8 }}
+  user-data:
+{{ include "machine" . | indent 4 }}
+{{- end }}
+
+{{- /* Root's keys are the GitHub account's alone, and a run that got none fails here, as root
+could not log in. */ -}}
+{{- define "import" -}}
+HOME=/root ssh-import-id gh:zadykian
+test -s /root/.ssh/authorized_keys
+{{- end }}
+
+{{- /* The release's install.sh, checked against the SHA-256 that this ws holds. -L follows the
+redirect that GitHub answers a release's address with. */ -}}
+{{- define "fetch" -}}
+dir=$(mktemp -d)
+curl -fsSL --proto =https --tlsv1.2 -o "$dir/install.sh" \
+    https://github.com/zadykian/ws/releases/download/{{ .Tag }}/install.sh
+echo "{{ .InstallSum }}  $dir/install.sh" | sha256sum -c -
+WS_VERSION={{ .Tag }} sh "$dir/install.sh"
+rm -rf "$dir"
+{{- end }}
+
+{{- /* Root has each of the account's keys, and a host takes the Mac's alone. So this keeps the
+line of the fingerprint that WS_SECURITY_MAC_KEY_FINGERPRINT holds, by a file beside it and a
+rename. Where none matches, nothing changes, and the setup's guard names the keys. write_files ran
+before. */ -}}
+{{- define "keep" -}}
+values=/etc/ws/values.yml keys=/root/.ssh/authorized_keys
+print=$(sed -n 's/^WS_SECURITY_MAC_KEY_FINGERPRINT:[[:space:]]*//p' "$values" |
+    sed 's/[[:space:]#].*//' | tr -d "\"'")
+[ -n "$print" ] || exit 0
+umask 077
+: >"$keys.ws"
+while IFS= read -r line || [ -n "$line" ]; do
+    got=$(printf '%s\n' "$line" | ssh-keygen -lf - 2>/dev/null | cut -d ' ' -f 2)
+    if [ "$got" = "$print" ]; then
+        printf '%s\n' "$line" >"$keys.ws"
+        break
+    fi
+done <"$keys"
+if [ -s "$keys.ws" ]; then mv "$keys.ws" "$keys"; else rm -f "$keys.ws"; fi
+{{- end }}
+
+{{- define "machine" -}}
+# No user but root: cloud-init makes none, and sshd keeps root's login by key.
+users: []
+disable_root: false
+hostname: {{ quote .Hostname }}
+{{- if .Cloud }}
+ssh_pwauth: false
+{{- end }}
+# cloud-init expires a password by default, a hash too, which would ask for a new one at the
+# console's first login.
+chpasswd:
+  expire: false
+  users:
+    - name: root
+      type: hash
+      password: {{ quote .PasswordHash }}
+write_files:
+  - path: /etc/ws/values.yml
+    owner: root:root
+    permissions: "0600"
+    content: {{ quote .Values }}
+# runcmd runs in a service that sets no HOME, and Go refuses to build devtools' tools without one.
+# ws update installs the release that these answers name, never the latest, which is no
+# pre-release. It runs no setup where the machine has none yet, so the next command runs the
+# host's. The secrets come after, by ws macos servers enroll.
+runcmd:
+{{- if .Cloud }}
+  # No installer runs on a cloud VM, so its first boot takes the installer's late commands.
+  - - sh
+    - -ec
+    - |
+{{ include "import" . | indent 6 }}
+  - - sh
+    - -ec
+    - |
+{{ include "fetch" . | indent 6 }}
+{{- end }}
+  - - sh
+    - -ec
+    - |
+{{ include "keep" . | indent 6 }}
+  - [env, HOME=/root, ws, update, --version, {{ .Tag }}]
+  - [env, HOME=/root, ws, ubuntu, host, setup]
+{{- end }}

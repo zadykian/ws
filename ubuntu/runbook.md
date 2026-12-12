@@ -7,14 +7,13 @@ Mac's steps are in [its runbook](../macos/runbook.md), and a role's page gives a
 
 ### A new server from the installer
 
-A release publishes `autoinstall.yaml`, the installer's answers for Ubuntu Server 26.04. The
-installer takes root's keys from the GitHub account, and the first boot runs that release's
+The Mac writes the installer's answers for Ubuntu Server 26.04 ([Answers](../macos/runbook.md#answers)).
+The installer takes root's keys from the GitHub account, and the first boot runs the release's
 `ws ubuntu host setup`.
 
-1. Fill the file's host name, root's hash from `mkpasswd -m sha-512`, and the values, as a `|`
-   block of `/etc/ws/values.yml`'s text. Give `WS_SECURITY_MAC_KEY_FINGERPRINT`, as
-   `ssh-keygen -lf` prints it for the Mac key's `.pub` ([SSH](roles/security/README.md#ssh)).
-2. Copy it as `user-data` to a volume labelled `CIDATA`, beside an empty `meta-data`.
+1. On the Mac, erase a USB stick as MS-DOS (FAT) named `CIDATA`, and run
+   `ws macos servers add NAME --volume /Volumes/CIDATA`, which asks for root's console password.
+2. Plug the stick into the machine, beside the installer's.
 3. Boot the installer with `autoinstall` on the kernel's line. It asks for the storage alone: pick
    the ws drive in "Use an entire disk", with "Set up this disk as an LVM group" on, as by default.
    The first boot sizes root and gives the rest of the drive to the pool
@@ -22,12 +21,14 @@ installer takes root's keys from the GitHub account, and the first boot runs tha
    boot menu reaches another drive's system.
 4. Read the first boot's run by `cloud-init status --wait --long`.
 
-[The autoinstall file](../.github/workflows/release.md#the-autoinstall-file) says what the
-release fills in.
+[The installer's answers](../.github/workflows/release.md#the-installers-answers) says what they
+hold.
 
 ### The steps by hand
 
-A cloud VM takes these steps, as does a server whose installer ran without the file.
+A cloud VM takes the cloud-config that `ws macos servers add NAME --target cloud` prints, pasted
+into the provider's form. A VM whose provider takes none takes these steps, as does a server whose
+installer ran without the answers.
 
 1. Log in by key, as root or as the installer's or the provider's user. On a cloud VM, delete the
    provider's lines from `/root/.ssh/authorized_keys` first. cloud-init puts them behind a command

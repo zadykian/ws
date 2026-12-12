@@ -205,8 +205,8 @@ Again after a reboot, and after an update of the board's firmware.
 
 **28. The installer's first boot reaches the host's setup.**
 
-- Install a host from the autoinstall file. `cloud-init status --long` ends `done`, and
-  `ws ubuntu host values check` exits 0.
+- Install a host from the answers that `ws macos servers add` writes. `cloud-init status --long`
+  ends `done`, and `ws ubuntu host values check` exits 0.
 - `ssh-keygen -lf /root/.ssh/authorized_keys` prints one line, of
   `WS_SECURITY_MAC_KEY_FINGERPRINT`, and `apt-config dump | grep Automatic-Reboot` prints `"true"`.
 - With no `WS_INCUS_POOL_SOURCE`, the first boot's setup makes the pool on `ws-pool`, beside root.

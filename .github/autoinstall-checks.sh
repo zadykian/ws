@@ -1,50 +1,44 @@
 #!/bin/bash
-# The install job's cases of the autoinstall file. Run it from the repository's root, where
-# cloud-init and python3 are installed: CI runs it in an Ubuntu 26.04 container, whose cloud-init
-# is the installer's. It changes nothing outside a temporary directory.
+# The install job's cases of the installer's answers. TestWriteAnswers of internal/autoinstall
+# writes them into DIR: user-data, meta-data and cloud-config. DIR's install.sh is the release's,
+# which the stub curl below serves. Run it from the repository's root, where cloud-init and python3 are installed:
+# CI runs it in an Ubuntu 26.04 container, whose cloud-init is the installer's. It changes nothing
+# outside DIR's files and a temporary directory.
+# Usage: autoinstall-checks.sh DIR
 
 set -euo pipefail
 
+[ $# -eq 1 ] || {
+    echo "usage: autoinstall-checks.sh DIR" >&2
+    exit 2
+}
+dir=$1
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tag=v0.13.0-rc.1
-# The file that the stub curl below serves, and its SHA-256, which the filled file checks.
-served=': the install.sh of a release'
-sum=$(printf '%s\n' "$served" | sha256sum | cut -d ' ' -f 1)
+sum=$(sha256sum "$dir/install.sh" | cut -d ' ' -f 1)
 
 fail() {
     echo "::error::$*"
     exit 1
 }
 
-.github/autoinstall.sh "$tag" "$sum" >"$tmp/user-data"
-
-[ "$(head -n 1 "$tmp/user-data")" = '#cloud-config' ] || fail "the filled file does not open with #cloud-config"
-[ "$(sed -n 2p "$tmp/user-data")" = '---' ] || fail "the filled file lost its document start"
-! grep -qE '\<(VERSION|SHA256)\>' "$tmp/user-data" || fail "the filled file keeps a blank of the release's"
-grep -qF "releases/download/$tag/install.sh" "$tmp/user-data" || fail "the file names no download of $tag"
-grep -qF "$sum  " "$tmp/user-data" || fail "the file checks no SHA-256 of install.sh"
-[ "$(grep -cF "WS_VERSION=$tag " "$tmp/user-data")" = 1 ] || fail "install.sh does not run once with WS_VERSION=$tag"
-grep -qF -e "--version, $tag]" "$tmp/user-data" || fail "the first boot runs no ws update --version $tag"
-grep -qF -e "ws, ubuntu, host, setup]" "$tmp/user-data" || fail "the first boot runs no ws ubuntu host setup after the update"
-! grep -qF -e "guest, setup]" "$tmp/user-data" || fail "the first boot runs a guest's setup on the host"
-# Each blank at the key it fills: the header comment names them too, so a bare word would pass.
-for blank in 'hostname: HOSTNAME' 'password: HASH' 'content: VALUES'; do
-    grep -qE "^ +$blank\$" "$tmp/user-data" || fail "the maintainer's blank '$blank' is gone"
+[ -f "$dir/meta-data" ] && [ ! -s "$dir/meta-data" ] || fail "meta-data is not an empty file"
+for file in user-data cloud-config; do
+    f=$dir/$file
+    [ "$(head -n 1 "$f")" = '#cloud-config' ] || fail "$file does not open with #cloud-config"
+    grep -qF "releases/download/$tag/install.sh" "$f" || fail "$file names no download of $tag"
+    grep -qF "$sum  " "$f" || fail "$file checks no SHA-256 of install.sh"
+    [ "$(grep -cF "WS_VERSION=$tag " "$f")" = 1 ] || fail "$file does not run install.sh once with WS_VERSION=$tag"
+    grep -qF -e "--version, $tag]" "$f" || fail "$file's first boot runs no ws update --version $tag"
+    ! grep -qF -e "guest, setup]" "$f" || fail "$file's first boot runs a guest's setup on the host"
+    grep -qE '^ *hostname: "lab"$' "$f" || fail "$file names no host lab"
+    cloud-init schema --config-file "$f" || fail "cloud-init refuses $file"
 done
-
-# The refusals: a tag that is no release's, and a SUM that is no SHA-256.
-for args in "" "$tag" "0.13.0 $sum" "v0.13 $sum" "v0.13.0;x $sum" "$tag ${sum:1}" "$tag ${sum^^}"; do
-    # shellcheck disable=SC2086 # the words of each case are its arguments
-    if .github/autoinstall.sh $args >/dev/null 2>&1; then
-        fail "autoinstall.sh took the arguments: $args"
-    fi
-done
-
-cloud-init schema --config-file "$tmp/user-data" || fail "cloud-init refuses the file"
+cp "$dir/user-data" "$tmp/user-data"
 
 # The file's user-data and its late-commands, each as the file of its own.
-python3 - "$tmp" <<'PY'
+python3 - "$tmp" "$dir/cloud-config" <<'PY'
 import sys
 import yaml
 
@@ -67,6 +61,19 @@ if len(keep) != 1 or keep[0] > setup or runcmd[keep[0]][:2] != ["sh", "-ec"]:
     sys.exit("::error::not one sh -ec line keeps the Mac's key before the setup")
 with open(f"{tmp}/keep.sh", "w") as out:
     out.write(runcmd[keep[0]][-1])
+# A cloud VM's cloud-config: the same keys at the top, and the installer's late commands first in
+# runcmd. So root's keys come in and install.sh runs before the line that keeps one key.
+cloud = yaml.safe_load(open(sys.argv[2]))
+if "autoinstall" in cloud:
+    sys.exit("::error::the cloud-config holds the installer's key")
+for key in ("users", "disable_root", "hostname", "chpasswd", "write_files"):
+    if cloud.get(key) != doc["user-data"].get(key):
+        sys.exit(f"::error::the cloud-config's {key} is not the installer's")
+if cloud.get("ssh_pwauth") is not False:
+    sys.exit("::error::the cloud-config lets ssh take a password")
+steps = cloud["runcmd"]
+if steps[:2] != [["sh", "-ec", c[-1]] for c in doc["late-commands"]] or steps[2:] != runcmd:
+    sys.exit("::error::the cloud-config's runcmd is not the late commands, then the first boot's")
 PY
 cloud-init schema --config-file "$tmp/machine-data" || fail "cloud-init refuses the file's user-data"
 for script in "$tmp"/late-*.sh; do
@@ -78,6 +85,7 @@ done
 mkdir "$tmp/bin"
 cat >"$tmp/bin/curl" <<STUB
 #!/bin/sh
+# Serves $dir/install.sh.
 follow=
 while [ \$# -gt 0 ]; do
     case \$1 in
@@ -87,7 +95,7 @@ while [ \$# -gt 0 ]; do
     shift
 done
 if [ -n "\$follow" ]; then
-    echo '$served' >"\$out"
+    cat '$dir/install.sh' >"\$out"
 else
     : >"\$out"
 fi
@@ -110,6 +118,11 @@ cp "$tmp/authorized_keys" "$tmp/all_keys"
 printf '%s\n' --- "WS_SECURITY_MAC_KEY_FINGERPRINT: '$(ssh-keygen -lf "$tmp/mac.pub" | cut -d ' ' -f 2)'" >"$tmp/values.yml"
 sh -e "$tmp/keep.sh" || fail "the line that keeps the Mac's key fails"
 [ "$(cat "$tmp/authorized_keys")" = "no-pty $mac_line" ] || fail "the first boot keeps another line than the Mac's"
+# The double quotes that servers add writes are no part of the value either.
+cp "$tmp/all_keys" "$tmp/authorized_keys"
+printf '%s\n' "WS_SECURITY_MAC_KEY_FINGERPRINT: \"$(ssh-keygen -lf "$tmp/mac.pub" | cut -d ' ' -f 2)\"" >"$tmp/values.yml"
+sh -e "$tmp/keep.sh" || fail "the line that keeps the Mac's key fails on a value in double quotes"
+[ "$(cat "$tmp/authorized_keys")" = "no-pty $mac_line" ] || fail "the first boot keeps another line than the Mac's, for a value in double quotes"
 # A tab and a comment after the value are no part of it.
 cp "$tmp/all_keys" "$tmp/authorized_keys"
 printf '%s\n' --- "WS_SECURITY_MAC_KEY_FINGERPRINT: $(ssh-keygen -lf "$tmp/mac.pub" | cut -d ' ' -f 2)$(printf '\t')# the Mac" >"$tmp/values.yml"
@@ -120,4 +133,4 @@ printf '%s\n' --- "WS_SECURITY_MAC_KEY_FINGERPRINT: SHA256:$(printf '%043d' 0)" 
 sh -e "$tmp/keep.sh" || fail "the line that keeps the Mac's key fails on a value that no line has"
 cmp -s "$tmp/all_keys" "$tmp/authorized_keys" || fail "the first boot changed root's keys, though no line has the value"
 [ ! -e "$tmp/authorized_keys.ws" ] || fail "the first boot left its file beside root's keys"
-echo "the autoinstall file passes"
+echo "the installer's answers pass"
