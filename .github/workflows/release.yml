@@ -81,6 +81,16 @@ jobs:
               echo "ws version printed $got, not $TAG" >&2
               exit 1
           }
+      # The installer's answers that ws writes check install.sh against the sum that ws holds.
+      - name: each ws holds install.sh's SHA-256
+        run: |
+          sum=$(sha256sum "$RUNNER_TEMP/dist/install.sh")
+          for target in darwin-arm64 linux-amd64 linux-arm64; do
+              grep -aqF "${sum%% *}" "$RUNNER_TEMP/dist/ws-$target" || {
+                  echo "ws-$target holds no SHA-256 of install.sh" >&2
+                  exit 1
+              }
+          done
       - name: autoinstall.yaml names the release
         run: |
           f=$RUNNER_TEMP/dist/autoinstall.yaml
