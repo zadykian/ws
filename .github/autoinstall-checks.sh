@@ -1,9 +1,9 @@
 #!/bin/bash
 # The install job's cases of the installer's answers. TestWriteAnswers of internal/autoinstall
-# writes them into DIR: user-data, meta-data and cloud-config. DIR's install.sh is the release's,
-# which the stub curl below serves. Run it from the repository's root, where cloud-init and python3 are installed:
-# CI runs it in an Ubuntu 26.04 container, whose cloud-init is the installer's. It changes nothing
-# outside DIR's files and a temporary directory.
+# writes them into DIR: user-data, meta-data and cloud-config. Beside them is the test's stand-in
+# install.sh, whose SHA-256 the answers pin and which the stub curl below serves. It needs
+# cloud-init, python3 and ssh-keygen: CI runs it in an Ubuntu 26.04 container, whose cloud-init is
+# the installer's. It changes nothing outside DIR's files and a temporary directory.
 # Usage: autoinstall-checks.sh DIR
 
 set -euo pipefail
