@@ -88,8 +88,9 @@ step 1. It keeps the server's slot, and its file's keys of the cable and the VPN
 drop the old host keys by `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each
 guest. After it, delete each old `GUEST@NAME` at <https://github.com/settings/keys>.
 
-Where the first boot fails, enroll names its log
-([A first boot that failed](ubuntu/runbook.md#a-first-boot-that-failed)).
+Where the first boot fails, enroll names its log. Where ssh cannot log in to the host, enroll
+prints ssh's error alone, as on a cloud VM whose import of root's keys failed. Then read the log at
+the host's console ([A first boot that failed](ubuntu/runbook.md#a-first-boot-that-failed)).
 
 ### A new Mac
 
