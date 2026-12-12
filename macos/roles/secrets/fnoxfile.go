@@ -106,11 +106,11 @@ func labelled(v any) (map[string]string, error) {
 // bech32. Start writes each one into a TOML string, so nothing else may.
 var ageRecipient = regexp.MustCompile(`^age1[0-9a-z]+$`)
 
-// Start is the text of a new fnox.toml: the Nano's and the backup's recipients, and no secret
-// yet. root stops fnox's search for a file above the clone, and if_missing makes a secret that
-// opens to no key fail the run.
-func Start(nano, backup string) ([]byte, error) {
-	for _, r := range []string{nano, backup} {
+// Start is the text of a new fnox.toml: the Nano's, the backup's and the fleet key's recipients, and
+// no secret yet. root stops fnox's search for a file above the clone, and if_missing makes a secret
+// that opens to no key fail the run.
+func Start(nano, backup, fleet string) ([]byte, error) {
+	for _, r := range []string{nano, backup, fleet} {
 		if !ageRecipient.MatchString(r) {
 			return nil, fmt.Errorf("%q is no age recipient, age1 and lowercase bech32", r)
 		}
@@ -126,7 +126,8 @@ type = "age"
 [providers.%[1]s.recipients]
 %[2]s = "%[3]s"
 %[4]s = "%[5]s"
+%[6]s = "%[7]s"
 
 [secrets]
-`, SharedProvider, NanoLabel, nano, BackupLabel, backup), nil
+`, SharedProvider, NanoLabel, nano, BackupLabel, backup, FleetLabel, fleet), nil
 }

@@ -53,8 +53,9 @@ account's keys from GitHub, and nothing copies a key to the server.
    server's run of that release fails at mise, which finds no value of the input.
 4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
    and switch to a new branch in the clone. Run `fnox set NAME --provider age` for a value that
-   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A value that a
-   guest reads goes in its host's profile. Give the value on standard input, never as an argument:
+   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A guest has no
+   profile: a value that it reads is shared, or sits in its host's profile. Give the value on
+   standard input, never as an argument:
    a PEM goes whole, by `< key.pem`.
 5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
    `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
@@ -89,7 +90,9 @@ A guest needs none on the Mac, as its host keeps its secrets. Read the host's:
    then `ws ubuntu host setup`. Check ws with `ws version`.
 3. Set the guests up through the host
    ([The guests of a host](../ubuntu/runbook.md#the-guests-of-a-host)).
-4. Run `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
+4. Send the host the fleet key
+   ([The fleet key](../ubuntu/roles/secrets/README.md#the-fleet-key)).
+5. Run `ws macos secrets add HOST --address ADDRESS`, with `--port PORT` off the LAN, for the host
    alone, once [The secrets](#the-secrets) has run `init`. Compare the secrets key's line it shows
    with the last line of the host's setup. It asks for the Nano's PIN and a touch, then runs the
    host's setup with the secrets over `ssh -t`. A first run takes 20 to 40 minutes, and a dropped

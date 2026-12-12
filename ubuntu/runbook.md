@@ -64,7 +64,7 @@ A cloud VM takes these steps, as does a server whose installer ran without the f
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and the last two for each host
-([tailscale](roles/tailscale/README.md)).
+([tailscale](roles/tailscale/README.md)). Every host shares the client's secret.
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
    host first advertises its slot: the policy approves a route only then
@@ -74,8 +74,8 @@ The maintainer takes these steps once for the tailnet, and the last two for each
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
 3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares
    `WS_TAILSCALE_AUTHKEY`.
-4. In a clone of the secrets' repository, run `fnox -P HOSTNAME set WS_TAILSCALE_AUTHKEY --provider
-   host` with the secret on standard input, and land it by a pull request.
+4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
+   the secret on standard input, and land it by a pull request.
 5. Run `ws ubuntu host setup --secrets` at the host, which joins it to the tailnet.
 6. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
    behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
@@ -141,13 +141,13 @@ steps once:
    ID.
 2. Install it on `@zadykian`'s repositories, all but the secrets' repository.
 3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
-   repository, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets). Then delete the
-   downloaded file.
+   repository, a shared value, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets).
+   Then delete the downloaded file.
 4. Add the guest `review` as [The guests of a host](#the-guests-of-a-host) does, with
    `WS_REVIEW: {}` in `/etc/ws/guests/review/values.yml`, or its knobs: `parallel`, `rounds` and
    `exchanges`, 5, 5 and 2 by default. One guest of a host at most takes the key.
 5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token as
-   `WS_REVIEW_CLAUDE_TOKEN` in the secrets' repository, by the same steps. The fork service gives
+   `WS_REVIEW_CLAUDE_TOKEN`, a shared value, by the same steps. The fork service gives
    it to each round, and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).
 6. Run `ws ubuntu host setup --secrets`.
 
@@ -171,8 +171,10 @@ open, and setup fails on them. Then make every key anew:
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
    `/etc/credstore.encrypted/ws-*`.
 2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
-3. On the Mac, run `ws macos secrets add HOST`, which takes the host's new deploy key and secrets
-   key, and runs its setup with the secrets.
+3. Send the host the fleet key again, which `/var/lib/ws/secrets-key` held
+   ([The fleet key](roles/secrets/README.md#the-fleet-key)). Then run `ws macos secrets add HOST`
+   on the Mac, which takes the host's new deploy key and secrets key, and runs its setup with the
+   secrets.
 4. Put each guest's new `/var/lib/ws/keys/guests/GUEST/sign.pub` on GitHub, in place of the old one.
 5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
    or a new board leaves it unset.

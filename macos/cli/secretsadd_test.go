@@ -47,6 +47,7 @@ type = "age"
 [providers.age.recipients]
 nano = "age1yubikey1qnano"
 backup = "age1qbackup"
+fleet = "age1qfleet"
 
 [secrets]
 S1 = { provider = "age", value = "` + sealed + `" }
@@ -80,8 +81,7 @@ func addFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 // heldBy is the repository's files once key is ws-a's recipient, ws-a's profile holding a value.
 // key is a secrets key, or a guest's host key that the tables still hold.
 func heldBy(key string) map[string]string {
-	shared := strings.Replace(sharedText, "backup = \"age1qbackup\"\n", "backup = \"age1qbackup\"\nws-a = \""+key+"\"\n", 1)
-	return map[string]string{secrets.SharedFile: shared, secrets.ProfileFile("ws-a"): `[providers.host]
+	return map[string]string{secrets.SharedFile: sharedText, secrets.ProfileFile("ws-a"): `[providers.host]
 type = "age"
 
 [providers.host.recipients]

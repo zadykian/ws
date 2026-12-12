@@ -26,8 +26,8 @@ const (
 )
 
 // strays are the keys of no pair in f's recipients and keys, sorted by their first name. An ed25519
-// key pairs with known, a secrets key's label with a deploy key's title. The Nano's and the
-// backup's recipients are none.
+// key pairs with known, a secrets key's label with a deploy key's title. The Nano's, the backup's
+// and the fleet's recipients are none.
 func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 	names, why := map[string][]string{}, map[string]string{}
 	note := func(key, name, reason string) {
@@ -56,7 +56,7 @@ func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 			switch {
 			case hostKeyForm.MatchString(key) && !known[key]:
 				note(key, label, unknownKey)
-			case label != NanoLabel && label != BackupLabel && agekey.Recipient.MatchString(key):
+			case label != NanoLabel && label != BackupLabel && label != FleetLabel && agekey.Recipient.MatchString(key):
 				secretsKeys[label] = true
 				if !titles[label] {
 					note(key, label, unpairedKeep)

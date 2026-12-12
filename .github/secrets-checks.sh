@@ -10,6 +10,7 @@ host=$(hostname)
 cred=/etc/credstore.encrypted/ws-git-tokens
 setup=(/usr/local/bin/ws ubuntu host setup --in-place --secrets)
 hint='ws macos secrets add HOST'
+send='ws ubuntu host secrets-key fleet'
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
 
@@ -82,9 +83,15 @@ publish "ci: encrypt the profile to another key"
 refusal "a profile that the secrets key can't open names the add" "$hint"
 gs revert --no-edit HEAD >/dev/null
 gs push -q origin main
+fleet=/var/lib/ws/secrets-key/fleet.cred
+mv "$fleet" "$fleet.aside"
+refusal "a host with no fleet key names its command" "$send"
+mv "$fleet.aside" "$fleet"
+# With no profile the task runs on the shared values alone, so the profile's own credentials go.
 gs mv "fnox.$host.toml" fnox.other.toml
 publish "ci: rename the profile"
-refusal "a repository with no profile names the add" "$hint"
+must "a repository with no profile runs the shared values" task
+must "a run with no profile removes the host's own credentials" test ! -e "$cred"
 gs revert --no-edit HEAD >/dev/null
 gs push -q origin main
 must "a run after the refusals runs" task

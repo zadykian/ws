@@ -1,9 +1,9 @@
 # secrets
 
 The `secrets` role gives a host the secrets that its services and its guests' need, from a private
-repository of fnox's files that age encrypts. The host fetches them, opens them by its own secrets
-key, and seals each as a credential for the service that takes it. A guest holds no secret: its
-host keeps them and serves them by sockets.
+repository of fnox's files that age encrypts. The host fetches them, opens them by the fleet key and
+its own secrets key, and seals each as a credential for the service that takes it. A guest holds no
+secret: its host keeps them and serves them by sockets.
 
 ## Use
 
@@ -36,13 +36,14 @@ names, and the Mac changes it ([The secrets on the Mac](../../../macos/roles/sec
 
 #### The files
 
-- `fnox.toml` holds the values that every server shares, encrypted by its provider `age` to every
-  recipient. `root = true` keeps fnox from a file above the clone, and `if_missing = "error"` fails
-  a run at a value that no key opens.
-- `fnox.HOSTNAME.toml` is one host's profile, the values of the host and its guests, which fnox
-  reads beside `fnox.toml` under `-P HOSTNAME` alone. Its provider `host` encrypts to the Nano, the
-  backup and that host's secrets key alone. fnox merges providers by name, so a second `age` would
-  replace the shared one, and a re-encryption would hand the shared values to one server.
+- `fnox.toml` holds the values that every server shares, encrypted by its provider `age` to the
+  Nano, the backup and the fleet key. `root = true` keeps fnox from a file above the clone, and
+  `if_missing = "error"` fails a run at a value that no key opens.
+- `fnox.HOSTNAME.toml` is one host's profile, its overrides of the shared values, which fnox reads
+  beside `fnox.toml` under `-P HOSTNAME` alone. Its provider `host` encrypts to the Nano, the backup
+  and that host's secrets key alone. A host with no profile runs on the shared values. fnox merges
+  providers by name, so a second `age` would replace the shared one, and a re-encryption would hand
+  the shared values to one server.
 - No provider sets `key_file`, `identity` or `default_identity`, as each would beat the key that
   the reader names.
 
@@ -52,8 +53,9 @@ names, and the Mac changes it ([The secrets on the Mac](../../../macos/roles/sec
   time it decrypts.
 - `backup`: a plain age key, which opens every value where the Nano is lost. `ws macos secrets init`
   prints it once, and writes it nowhere.
-- Each host's hostname: its secrets key's recipient. A secrets key opens the shared values and its
-  own host's, and no other host's.
+- `fleet`: the fleet key, which every host holds, and which opens the shared values alone.
+- Each host's hostname, in its profile alone: its secrets key's recipient, which opens its own
+  host's values and no other host's.
 
 #### The inputs
 
@@ -92,9 +94,10 @@ NAME = { default = "${OTHER}" }
 Every change lands on `main` by a pull request, from a clone
 ([How a change lands](../../../macos/roles/secrets/README.md#how-a-change-lands)):
 
-- `ws macos secrets init` starts `fnox.toml` with the Nano and the backup, and declares the inputs.
-- `ws macos secrets add HOST` makes the host's secrets key a recipient and its agent's key the
-  deploy key, then runs `ws ubuntu host setup --secrets` there.
+- `ws macos secrets init` starts `fnox.toml` with the Nano, the backup and the fleet key, whose
+  identity `fleet.age` holds sealed to the first two. It declares the inputs.
+- `ws macos secrets add HOST` makes the host's secrets key the recipient of its profile and its
+  agent's key the deploy key, then runs `ws ubuntu host setup --secrets` there.
 - `ws macos servers remove HOST` takes the hostname's label and its deploy key out.
 - A value or a reference goes in by hand, on a branch: `fnox set NAME --provider age` for a shared
   one, `fnox -P HOSTNAME set NAME --provider host` for one server's, the value on standard input
@@ -117,11 +120,14 @@ To bump fnox:
 ## Limits
 
 - The task runs as root alone, with fnox from the lock alone. It refuses a host without the agent's
-  socket, the deploy key or the secrets key, which setup makes.
-- fnox fails closed: a value that it cannot decrypt stops the run, and no key but the secrets key
-  takes part.
-- A Mac mends three refusals by `ws macos secrets add HOST`: GitHub refuses the deploy key, the
-  repository holds no profile of the hostname, or the secrets key opens none of its values.
+  socket, the deploy key or the secrets key, which setup makes. It refuses one without the fleet
+  key too, which `ws macos servers enroll` sends.
+- fnox fails closed: a value that it cannot decrypt stops the run. No key but the host's two takes
+  part, and both sit in one file of the tmpfs for the run alone.
+- A Mac mends two refusals by `ws macos secrets add HOST`: GitHub refuses the deploy key, or the
+  keys open none of the values where the host has a profile. `ws macos servers enroll` mends a
+  fleet key that is missing or does not open, and keys that open nothing where the host has no
+  profile.
 - journald drops a line of a token's shape from the timer's runs, but a key's later lines would
   stay. The run prints no value: a plan leaves a secret file's content out.
 
@@ -132,6 +138,15 @@ one. A run makes it once. Its recipient is `/var/lib/ws/secrets-key/secrets-key.
 to read over ssh. A key whose seal fails to open fails the run and stays, as a new one would open
 nothing that the Mac sealed to the old. A TPM turned on, off or cleared, or a new board, needs
 [the keys' reset](../../runbook.md#the-keys-reset).
+
+### The fleet key
+
+Every host holds the fleet key, an age identity that opens the shared values of `fnox.toml`, so a
+new host opens them with no change to the repository. `ws macos servers enroll` sends it, and
+`ws ubuntu host secrets-key fleet` reads it on standard input and seals it as
+`/var/lib/ws/secrets-key/fleet.cred`, by the TPM where the host has one. It holds the identity in
+use, and the one before it while a new one waits to land, so the host opens the file on either side
+of the merge. The same identities sent again write nothing.
 
 ### The credentials
 

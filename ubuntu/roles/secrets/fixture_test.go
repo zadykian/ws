@@ -11,10 +11,11 @@ import (
 	"testing"
 )
 
-// runLine and addHint are the words of the task's refusals that a caller acts on.
+// runLine, addHint and fleetHint are the words of the task's refusals that a caller acts on.
 const (
-	runLine = "ws ubuntu host setup --secrets"
-	addHint = "ws macos secrets add HOST"
+	runLine   = "ws ubuntu host setup --secrets"
+	addHint   = "ws macos secrets add HOST"
+	fleetHint = "ws ubuntu host secrets-key fleet"
 )
 
 // The host's paths under the fixture's prefix.
@@ -22,6 +23,7 @@ const (
 	hostAgent  = "/run/ws/ssh-agent-host.sock"
 	hostDeploy = "/var/lib/ws/keys/host/deploy.pub"
 	hostSealed = "/var/lib/ws/secrets-key/secrets-key.cred"
+	hostFleet  = "/var/lib/ws/secrets-key/fleet.cred"
 	hostKeep   = "/run/ws/secretskey"
 	hostLock   = "/run/ws/secrets.lock"
 	hostRan    = "/var/lib/ws/secrets-key/ran"
@@ -59,6 +61,11 @@ shift
 [ "$1" != true ] || exit "${FAKE_DECRYPT:-0}"
 exec "$@"`,
 	"systemd-creds": `echo "$*" >>"$FAKE_LOG/systemd-creds"
+if [ "$2" = --name=ws-fleet-key ]; then
+	[ -z "${FAKE_OPEN_FLEET:-}" ] || exit "$FAKE_OPEN_FLEET"
+	echo IDENTITY-OF-THE-FAKE-FLEET-KEY
+	exit 0
+fi
 [ -z "${FAKE_OPEN:-}" ] || exit "$FAKE_OPEN"
 echo IDENTITY-OF-THE-FAKE-SECRETS-KEY`,
 	"findmnt": `echo "$*" >>"$FAKE_LOG/findmnt"
@@ -67,7 +74,8 @@ echo "${FAKE_FSTYPE-tmpfs}"`,
 
 // fixture is a host for the task under a temporary directory. A prefix stands for /, a bare
 // repository of secrets is on main, a work tree pushes to it, and the fakes come first in PATH.
-// The host's agent socket, deploy key, secrets key and tmpfs are in place, as setup makes them.
+// The host's agent socket, deploy key, secrets key and tmpfs are in place, as setup makes them, and
+// the fleet key, as enroll seals it.
 type fixture struct {
 	t      *testing.T
 	root   string
@@ -121,15 +129,15 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-// hostParts makes the host's parts that setup makes before the task: its agent's socket, its deploy
-// key, its secrets key and the tmpfs, which findmnt's fake tells.
+// hostParts makes the host's parts that setup and the fleet key's command make before the task. They
+// are its agent's socket, its deploy key, its two keys and the tmpfs, which findmnt's fake tells.
 func (f *fixture) hostParts() {
 	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostSealed)} {
 		if err := os.MkdirAll(f.prefix+d, 0o700); err != nil {
 			f.t.Fatal(err)
 		}
 	}
-	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostSealed: "sealed\n"} {
+	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostSealed: "sealed\n", hostFleet: "fleet\n"} {
 		if err := os.WriteFile(f.prefix+p, []byte(text), 0o600); err != nil {
 			f.t.Fatal(err)
 		}

@@ -91,7 +91,7 @@ func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name strin
 		return nil
 	}
 	var q strings.Builder
-	_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the secrets key of %s opens the shared values and those of %s. "+
+	_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the secrets key of %s opens the values of %s. "+
 		"It takes from other hosts:\n\n", t.Label, name, secrets.ProfileFile(t.Label))
 	var losers []string
 	for _, l := range t.SecretsKeys {

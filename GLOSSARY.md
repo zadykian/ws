@@ -128,6 +128,12 @@ is the one the Mac seals the host's profile to
 ([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
 _Avoid_: keeper, vault key, master key
 
+**Fleet key**:
+The age identity that every host holds, beside its secrets key, which opens the shared values of
+`fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone
+([The fleet key](ubuntu/roles/secrets/README.md#the-fleet-key)).
+_Avoid_: shared key, group key
+
 **Maintainer**:
 `zadykian <me@zadykian.dev>`, the owner of `@zadykian`: each commit's author and committer on the
 Mac, and its committer and co-author on ws. A guest's `sign.pub` is a signing key on `@zadykian`,
@@ -173,8 +179,9 @@ files go in a host's profile as values.
 _Avoid_: host file
 
 **Recipient**:
-A public key that fnox's age provider encrypts each value to. The provider's table of recipients
-names each: `nano` the Nano's, `backup` the backup key's, and a host's hostname its secrets key
+A public key that fnox's age provider encrypts each value to. The provider `age` of `fnox.toml`
+names each: `nano` the Nano's, `backup` the backup key's and `fleet` the fleet key's. A host's
+hostname names its secrets key in its profile's provider `host` alone
 ([The recipients](ubuntu/roles/secrets/README.md#the-recipients)).
 _Avoid_: reader
 

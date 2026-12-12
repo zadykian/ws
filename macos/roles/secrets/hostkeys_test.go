@@ -58,13 +58,12 @@ backup = "age1qbackup"
 A1 = { provider = "host", value = "` + sealed + `" }
 `
 
-// holding is the repository's files once ws-a's recipient is key and each of more is a recipient of
-// fnox.toml too, as "label = key" lines.
+// holding is the repository's files once key is ws-a's recipient in its profile, and each of more a
+// recipient of fnox.toml, as "label = key" lines.
 func holding(key string, more ...string) map[string]string {
-	own := "ws-a = \"" + key + "\"\n"
 	return map[string]string{
-		secrets.SharedFile:          sprintf(startText, own+strings.Join(more, "\n")),
-		secrets.ProfileFile("ws-a"): sprintf(profileText, own),
+		secrets.SharedFile:          sprintf(startText, strings.Join(append(more, ""), "\n")),
+		secrets.ProfileFile("ws-a"): sprintf(profileText, "ws-a = \""+key+"\"\n"),
 	}
 }
 
@@ -107,7 +106,7 @@ func TestAddRunsGitGhAndFnoxInOrder(t *testing.T) {
 		t.Fatalf("Add: %v", err)
 	}
 	at := -1
-	for _, part := range []string{" git clone ", deployKeysLine, " fnox reencrypt -p age -f", postKey,
+	for _, part := range []string{" git clone ", deployKeysLine, postKey,
 		secrets.GH + " pr create", secrets.GH + " pr merge"} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
@@ -116,14 +115,14 @@ func TestAddRunsGitGhAndFnoxInOrder(t *testing.T) {
 		at = i
 	}
 	want := secrets.Change{Topic: "add-ws-a", Title: "chore: add the secrets key of ws-a",
-		Body: "Added by ws macos secrets add lab.", Files: []string{"fnox.toml", "fnox.ws-a.toml"}}
+		Body: "Added by ws macos secrets add lab.", Files: []string{"fnox.ws-a.toml"}}
 	landed := mac.Landed()
 	if len(landed) != 1 || landed[0].Topic != want.Topic || landed[0].Title != want.Title ||
 		landed[0].Body != want.Body || !slices.Equal(landed[0].Files, want.Files) {
 		t.Errorf("Add landed %+v, want %+v", landed, want)
 	}
-	if fnoxed := mac.Fnoxed(); len(fnoxed) != 1 {
-		t.Errorf("Add ran fnox %q, want one reencrypt of fnox.toml: the new profile holds no value", fnoxed)
+	if fnoxed := mac.Fnoxed(); len(fnoxed) != 0 || mac.Files()[secrets.SharedFile] != sprintf(startText, "") {
+		t.Errorf("Add ran fnox %q, want none: fnox.toml stays, and the new profile holds no value", fnoxed)
 	}
 	if !strings.Contains(mac.Files()["fnox.ws-a.toml"], hostRecipient) || !strings.Contains(out, secretstest.Pull) {
 		t.Errorf("Add left the profile %q and said %q, want the secrets key there and the link", mac.Files(), out)
@@ -154,7 +153,7 @@ func TestAddReplacesARebuiltHostsSecretsKeyAndDeployKey(t *testing.T) {
 		t.Errorf("the older deploy key goes at %d, the new one comes at %d, the pull request opens at %d, want "+
 			"that order", deleted, posted, pull)
 	}
-	want := [][]string{{"reencrypt", "-p", "age", "-f"}, {"-P", "ws-a", "reencrypt", "-p", "host", "-f"}}
+	want := [][]string{{"-P", "ws-a", "reencrypt", "-p", "host", "-f"}}
 	if !slices.EqualFunc(mac.Fnoxed(), want, slices.Equal) {
 		t.Errorf("Add ran fnox %q, want %q", mac.Fnoxed(), want)
 	}
