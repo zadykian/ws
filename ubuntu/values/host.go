@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"sync"
 
 	"github.com/zadykian/ws/engine/core/effect"
 )
@@ -27,6 +28,23 @@ type Host struct {
 	Registry Registry `yaml:"WS_REGISTRY"`
 	// Semaphores is the counts of the fork service's semaphores.
 	Semaphores Semaphores `yaml:"WS_FORKS_SEMAPHORES"`
+	// placer places the guests' addresses for Placed, once. Nil leaves them as loaded.
+	placer func() (Host, error)
+}
+
+// Placed returns the host with each left-out guest's address placed, as a units' template that
+// reads an address takes it. So a unit that reads none needs no answer from Incus.
+func (h Host) Placed() (Host, error) {
+	if h.placer == nil {
+		return h, nil
+	}
+	return h.placer()
+}
+
+// WithPlacer returns h, whose Placed gives what place returns. place runs at the first call alone.
+func (h Host) WithPlacer(place func() (Host, error)) Host {
+	h.placer = sync.OnceValues(place)
+	return h
 }
 
 // DefaultHost returns each key's default value, the guest's for a section it shares.
