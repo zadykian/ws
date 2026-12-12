@@ -21,7 +21,7 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
    | Field | What it holds |
    | --- | --- |
    | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter. |
-   | `address` | The guest's address in the bridge's subnet. |
+   | `address` | The guest's address in the bridge's subnet. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. |
    | `cpu`, `memory` | The core count and the memory limit, with no cap where left out. |
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
@@ -49,8 +49,6 @@ WS_INCUS_POOL_SOURCE: /dev/disk/by-id/scsi-0HC_Volume_101
 
 A cloud VM takes an attached volume by its `/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows
 it: that name holds across a boot, where `/dev/sdb` may not.
-
-### The bridge
 
 `WS_INCUS_BRIDGE_ADDRESS` is the bridge's address and subnet, in the private ranges. Its DHCP hands
 out `WS_INCUS_BRIDGE_DNS`, public resolvers, so that no guest asks the host's.
@@ -126,9 +124,10 @@ own. No other user of the host takes a range.
 ### The guests' values
 
 The values refuse a name, an address or a last byte that two guests share, and a field that Incus
-could not take. A name that ends in `-N`, or that is `f` and digits, is a fork's. A guest whose own
-file does not parse, or holds a key of the host's, fails its plan, but the host's other units run.
-A missing file gives the guest its defaults.
+could not take. A name that ends in `-N`, or that is `f` and digits, is a fork's. A left-out address
+is the one Incus's NIC holds, which each unit reads alike before the create, and a written one on
+another guest's NIC fails. A guest whose own file does not parse, or holds a key of the host's,
+fails its plan, but the host's other units run. A missing file gives the guest its defaults.
 
 ### The pool
 

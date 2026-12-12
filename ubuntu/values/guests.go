@@ -35,7 +35,8 @@ type Guest struct {
 	// Name is the guest's name and its hostname. It reaches Incus's commands, a path, and the
 	// secrets' profile, so it holds lowercase letters, digits and dashes, and starts with a letter.
 	Name string `yaml:"name"`
-	// Address is the guest's address on the bridge: its lease and the source it may send from.
+	// Address is the guest's address on the bridge: its lease and the source it may send from. Left
+	// out, the guest keeps the address that its NIC holds, or a new one takes one by Place.
 	Address string `yaml:"address"`
 	// CPU is the number of cores the guest may use, and 0, its default, every core.
 	CPU int `yaml:"cpu"`
@@ -54,7 +55,12 @@ type Guest struct {
 	hostSlot slot.Slot
 	// pushed are the keys that the host adds to the guest's copy of its own file.
 	pushed string
+	// picked is set where Place gave the guest a new address, which Incus holds for no NIC yet.
+	picked bool
 }
+
+// Picked reports whether Place picked the guest's address, as one that no NIC holds yet.
+func (g Guest) Picked() bool { return g.picked }
 
 // withDefaults returns the guest with a size it leaves out as a share of the pool: main's disk 25%
 // and Docker 10%, and any other's 10% and 5%. The rest of the pool holds the registry's datasets,
@@ -90,8 +96,8 @@ func (g Guest) WithHostSlot(s slot.Slot) Guest {
 }
 
 // RoutedAddress is the guest's address in the host's slot, 10.99.H.G with G the last byte of its
-// bridge address. The load has refused an address that is no IPv4 one, so a loaded guest always
-// has it.
+// bridge address. The load refuses an address that is no IPv4 one, and Place fills a left-out one,
+// so a placed guest always has it.
 func (g Guest) RoutedAddress() string {
 	return g.hostSlot.At(netip.MustParseAddr(g.Address).As4()[3]).String()
 }
@@ -149,25 +155,30 @@ func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 }
 
 // guestsCheck refuses a list that no guest could run by: a guest's bad field, or a name, an address
-// or an address's last byte twice. bridge is the bridge's address with its prefix length.
+// or an address's last byte twice. bridge is the bridge's address with its prefix length. A
+// left-out address passes, for Place to fill.
 func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 	names, addrs, lasts := map[string]bool{}, map[netip.Addr]bool{}, map[byte]string{}
 	for i, g := range guests {
 		if err := g.check(bridge); err != nil {
 			return fmt.Errorf("WS_INCUS_GUESTS, guest %d: %w", i+1, err)
 		}
-		ip := netip.MustParseAddr(g.Address)
-		switch {
-		case names[g.Name]:
+		if names[g.Name] {
 			return fmt.Errorf("WS_INCUS_GUESTS holds the name %s twice", g.Name)
-		case addrs[ip]:
+		}
+		names[g.Name] = true
+		if g.Address == "" {
+			continue
+		}
+		ip := netip.MustParseAddr(g.Address)
+		if addrs[ip] {
 			return fmt.Errorf("WS_INCUS_GUESTS holds the address %s twice", g.Address)
 		}
 		last := ip.As4()[3]
 		if other, taken := lasts[last]; taken {
 			return fmt.Errorf("WS_INCUS_GUESTS: %s and %s both end in .%d, so they share one address in the host's slot", other, g.Name, last)
 		}
-		names[g.Name], addrs[ip], lasts[last] = true, true, g.Name
+		addrs[ip], lasts[last] = true, g.Name
 	}
 	return nil
 }
@@ -184,7 +195,7 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if handles.IsForkName(g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q ends in a dash and digits, the form of a fork's name, PARENT-N.", g.Name))
 	}
-	if p := g.addressProblem(bridge); p != "" {
+	if p := g.addressProblem(bridge); g.Address != "" && p != "" {
 		problems = append(problems, p)
 	}
 	if g.CPU < 0 {

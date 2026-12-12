@@ -121,8 +121,8 @@ func seedNetwork(g values.Guest) string {
 // start, and its setup by the host's ws, of version. The guests are the host's load's. It fails
 // where a guest's own values do not read, before it reads Incus. It fails too where a held guest's
 // seed names another address than its slot gives, before any instance is made or edited. A guest of
-// ws's that the list lacks gets a warning on out, and no deletion. Each guest takes the extra
-// handles as devices.
+// ws's that the list lacks gets a warning on out, and no deletion, and a new guest's picked address
+// a note. Each guest takes the extra handles as devices.
 func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out, extra ...handles.Handle) ([]resource.Resource, error) {
 	gpus := make([]bool, len(guests))
 	for i, g := range guests {
@@ -150,6 +150,12 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	strays := Strays(held, guests)
 	for _, name := range strays {
 		out.Warn("the guest %s is not in WS_INCUS_GUESTS, so it stays: remove it by ws ubuntu host guests remove %s", name, name)
+	}
+	// A note, not a warning: the host job fails a run on a warning, and a new guest is no fault.
+	for _, g := range guests {
+		if g.Picked() && !IsGuest(held, g.Name) {
+			out.Say("the guest %s takes %s at its create, the lowest address free from .10 now", g.Name, g.Address)
+		}
 	}
 	dirs := strayDirs(held, strays)
 	for i, g := range guests {

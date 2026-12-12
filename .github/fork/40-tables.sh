@@ -32,7 +32,7 @@ port=ws-f$(($(incus config get "$name" user.ws.uid) - 900000))
 addr=$(incus config device get "$name" eth0 ipv4.address)
 resolver=$(incus network get incusbr0 dns.nameservers)
 resolver=${resolver%%,*}
-second=${addr%.*}.250
+second=${addr%.*}.5
 element="$addr . \"$port\""
 acls=$(incus config device get ci eth0 security.acls)
 

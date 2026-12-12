@@ -42,7 +42,6 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		"a leading digit":      {strings.Replace(good, "lab", "1lab", 1), "name"},
 		"a trailing dash":      {strings.Replace(good, "lab", "lab-", 1), "name"},
 		"too long for its NIC": {strings.Replace(good, "lab", "abcdefghijklm", 1), "name"},
-		"no address":           {strings.Replace(good, "address: 10.100.0.10", "address: ''", 1), "address"},
 		"outside the subnet":   {strings.Replace(good, "10.100.0.10", "10.100.1.10", 1), "not in the bridge's subnet"},
 		"the bridge's own":     {strings.Replace(good, "10.100.0.10", "10.100.0.1", 1), "the bridge's own"},
 		"the broadcast":        {strings.Replace(good, "10.100.0.10", "10.100.0.255", 1), "not a host's address"},

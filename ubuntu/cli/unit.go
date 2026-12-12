@@ -41,8 +41,8 @@ func UnitCmd(p enginecli.Env) *cobra.Command {
 func hostSide(vars string) enginecli.UnitSide {
 	return enginecli.UnitSide{Name: "host", RoleFile: "mise.host.toml", Dir: unitsDir, RunDir: hostRunDir,
 		Units: units.OSUnits{}, Root: true, Platform: ubuntu,
-		Values: func(_ context.Context, m effect.Machine) (any, error) {
-			return values.LoadHost(m, vars)
+		Values: func(ctx context.Context, m effect.Machine) (any, error) {
+			return placedHost(ctx, m, vars)
 		},
 		Hidden: secretInputs, Task: secretsTask}
 }
