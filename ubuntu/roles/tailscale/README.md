@@ -52,6 +52,10 @@ masquerades nothing, so a guest sees the device's own address
 The package comes from Tailscale's own repository, and the role pins no version. Unattended
 upgrades install each release within a day, as Tailscale's own updater is off.
 
+The package's unit holds no OOM score, so a drop-in gives tailscaled -500, under the guests'
+([incus](../incus/README.md#the-host-before-the-guests)). The run that first writes it restarts
+tailscaled once, which drops the tailnet for seconds.
+
 ### The port
 
 tailscaled's UDP port, 41641, comes in from any address, so that a device reaches the host directly

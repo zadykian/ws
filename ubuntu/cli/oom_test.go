@@ -12,6 +12,9 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 )
 
 // The score of each daemon that ws writes on a host: docker's own, under the guests' 0.
@@ -141,5 +144,21 @@ func TestIncusTakesNoOOMScore(t *testing.T) {
 	}
 	if found == 0 {
 		t.Error("the specs gave no drop-in of incus.service, want nvidia's")
+	}
+}
+
+// tailscaled takes the score by a drop-in, as its package's unit holds none, and the running
+// daemon's one restart puts it in force.
+func TestTailscaledTakesAnOOMScore(t *testing.T) {
+	const dropIn = "/etc/systemd/system/tailscaled.service.d/ws.conf"
+	m := effecttest.NewMachine()
+	u := &effecttest.Units{States: map[string]effect.UnitState{"tailscaled.service": {Active: true, Enabled: true}}}
+	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: sideValues(t)["host"], Side: "host", Self: selfPath})
+	applyUnit(t, units, "file/tailscaled-oom")
+	if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {
+		t.Errorf("%s =\n%s\nwant it to end in [Service] and %s", dropIn, got, hostScore)
+	}
+	if !slices.Contains(u.Calls, "restart tailscaled.service") {
+		t.Errorf("calls %q, want tailscaled restarted", u.Calls)
 	}
 }

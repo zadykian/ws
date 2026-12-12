@@ -122,6 +122,8 @@ must "the plan sees ci's changed claude settings" exits 2 setup --plan
 must "the guest's forced setup runs" "$check" -- /usr/local/bin/ws ubuntu host guests setup ci </dev/null
 must "the guest's forced setup leaves nothing to do" setup --plan
 must "system.slice weighs 1000" grep -qx 1000 /sys/fs/cgroup/system.slice/cpu.weight
+must "tailscaled runs at -500" bash -c \
+    "p=\$(systemctl show -p MainPID --value tailscaled.service) && grep -qx -- -500 /proc/\$p/oom_score_adj"
 
 # The runner's board is no fans' board, so the fans' units are off by their fact: no service, no
 # config and no driver.
