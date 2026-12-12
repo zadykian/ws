@@ -152,7 +152,7 @@ func addRefusal(p enginecli.Env, server, name string, f *serverFlags) error {
 		return nil
 	}
 	if f.port == "" {
-		f.port = "22"
+		f.port = values.CloudSSHPort
 	}
 	switch {
 	case !check.Name(f.address):
