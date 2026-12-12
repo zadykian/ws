@@ -100,15 +100,17 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	if err != nil {
 		return err
 	}
-	if err := sealFleet(ctx, m, r, id); err != nil {
-		return err
-	}
 	keys := secrets.HostKeys{M: m, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile,
 		Confirm: func(ctx context.Context, t secrets.Taking) error {
 			return confirmAdd(ctx, c, p.Console.IsTerminal(), name, t)
 		}}
 	byHand, err := keys.Deploy(ctx, clone, hostname, deployKey)
 	if err != nil {
+		return err
+	}
+	// The fleet key starts the host's hourly fetch, which clones by the deploy key. So the key
+	// comes once GitHub holds the deploy key, and a no to the question changes nothing on the host.
+	if err := sealFleet(ctx, m, r, id); err != nil {
 		return err
 	}
 	err = followFetch(c, m, r)
@@ -201,16 +203,26 @@ func sealFleet(ctx context.Context, m effect.Machine, r reach, ids ...*age.X2551
 	return nil
 }
 
-// followFetch starts the host's run under the secrets, and shows its journal until it ends.
+// signingLater ends each error of the follow: the guests' signing keys follow a run that passed.
+const signingLater = "adds the guests' signing keys"
+
+// followFetch starts the host's run under the secrets, and shows its journal until it ends. ssh
+// exits 255 where it lost the host, or never reached it, so the run may go on there.
 func followFetch(c *cobra.Command, m effect.Machine, r reach) error {
 	_, _ = fmt.Fprintf(c.ErrOrStderr(), "running the setup of %s under the secrets, which takes 20 to 40 minutes "+
 		"on a new host\n", r.name)
 	err := m.PassInput(c.Context(), nil, "ssh", r.command(followLine)...)
+	var exit interface{ ExitCode() int }
 	switch {
 	case err == nil:
 		return nil
 	case c.Context().Err() != nil:
-		return fmt.Errorf("the run goes on on %s: journalctl -fu %s there follows it", r.name, fetchUnit)
+		return fmt.Errorf("the run goes on on %s: journalctl -fu %s there follows it, and an enroll once it ends %s",
+			r.name, fetchUnit, signingLater)
+	case errors.As(err, &exit) && exit.ExitCode() == 255:
+		return fmt.Errorf("ssh lost %s, where the run may go on: journalctl -fu %s there follows it, and an enroll "+
+			"once it ends %s", r.name, fetchUnit, signingLater)
 	}
-	return fmt.Errorf("the setup of %s under the secrets failed: %w: read journalctl -u %s there", r.name, err, fetchUnit)
+	return fmt.Errorf("the setup of %s under the secrets failed: %w: read journalctl -u %s there, and an enroll once "+
+		"you mend it %s", r.name, err, fetchUnit, signingLater)
 }

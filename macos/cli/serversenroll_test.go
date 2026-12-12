@@ -101,16 +101,16 @@ func TestEnrollSendsTheFleetKeyOnStdinAlone(t *testing.T) {
 	}
 }
 
-// The host's key is trusted first, the first boot waited for, the key sealed before the deploy key
-// comes, and the run last. A second run changes no deploy key.
+// The host's key is trusted first, the first boot waited for, the fleet key opened before the
+// deploy key comes and sealed after it, and the run last. A second run changes no deploy key.
 func TestEnrollRunsItsStepsInOrder(t *testing.T) {
 	p, mac, _, _ := enrollFixture(t, nil)
 	if status, _, stderr := enrollWs(p, ""); status != 0 {
 		t.Fatalf("enroll: status = %d, stderr = %q", status, stderr)
 	}
 	at := -1
-	for _, part := range []string{findLab, bootLine, hostnameLine, deployLine, " git clone ", pullsLine, sealLine,
-		keysLine, postLine, followRun} {
+	for _, part := range []string{findLab, bootLine, hostnameLine, deployLine, " git clone ", pullsLine, keysLine,
+		postLine, sealLine, followRun} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
@@ -160,8 +160,8 @@ func TestEnrollWaitsForTheFirstBoot(t *testing.T) {
 	}
 }
 
-// ws-a's deploy key holds another key: the question names it, and a no changes no deploy key and
-// runs nothing.
+// ws-a's deploy key holds another key, which the question names. A no changes no deploy key, and
+// seals no fleet key, which would start the host's fetch, and runs nothing.
 func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) {
 	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
 		p, mac, _, _ := enrollFixture(t, nil)
@@ -173,18 +173,21 @@ func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) {
 			}
 		}
 		changed := callAt(mac.Calls, " -X DELETE ") >= 0 && callAt(mac.Calls, postLine) >= 0
-		if (status == 0) != ok || changed != ok || (callAt(mac.Calls, followRun) >= 0) != ok {
+		if (status == 0) != ok || changed != ok || (callAt(mac.Calls, sealLine) >= 0) != ok ||
+			(callAt(mac.Calls, followRun) >= 0) != ok {
 			t.Errorf("the answer %q: status = %d, calls %q", stdin, status, mac.Calls)
 		}
 	}
 }
 
-// The run's failure is enroll's, and the lines by hand still come last.
+// The run's failure is enroll's, and the lines by hand still come last. Its error says that the
+// guests' signing keys wait for another enroll.
 func TestEnrollExitsWithTheRunsResult(t *testing.T) {
 	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
 	status, stdout, stderr := enrollWs(p, "")
-	want := "the setup of lab under the secrets failed: exit status 1: read journalctl -u ws-secrets-fetch.service there"
+	want := "the setup of lab under the secrets failed: exit status 1: read journalctl -u ws-secrets-fetch.service " +
+		"there, and an enroll once you mend it adds the guests' signing keys"
 	if status != 1 || !strings.Contains(stderr, want) {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
@@ -269,5 +272,22 @@ func TestEnrollAddsTheSigningKeysAfterTheRun(t *testing.T) {
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if status, _, _ := enrollWs(p, ""); status == 0 || callAt(mac.Calls, guestsLine) >= 0 {
 		t.Errorf("a failed run: status = %d, calls %q, want no read of the guests' keys", status, mac.Calls)
+	}
+}
+
+// ssh's exit 255 is a lost link, not a failed run, which goes on on the host. The guests' signing
+// keys wait for an enroll once it ends.
+func TestEnrollTellsALostSshFromAFailedRun(t *testing.T) {
+	p, mac, _, _ := enrollFixture(t, nil)
+	signingGuests(mac)
+	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(255)}
+	status, _, stderr := enrollWs(p, "")
+	want := "ssh lost lab, where the run may go on: journalctl -fu ws-secrets-fetch.service there follows it, and " +
+		"an enroll once it ends adds the guests' signing keys"
+	if status != 1 || !strings.Contains(stderr, want) || strings.Contains(stderr, "failed") {
+		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
+	}
+	if callAt(mac.Calls, guestsLine) >= 0 {
+		t.Errorf("enroll read the guests' keys after a lost run: %q", mac.Calls)
 	}
 }

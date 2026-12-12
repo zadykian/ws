@@ -91,7 +91,8 @@ func TestRemoveWithoutTheMacsFnoxKeyLeavesItByHand(t *testing.T) {
 	m.Results[bootstrapLine] = effecttest.Result{}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	want := "removed lab\nBy hand: this Mac has no fnox key, " + fnoxKeyFile + ": from a Mac that has one, drop " +
-		"the secrets key and deploy key of lab's hostname from the secrets' recipients and deploy keys, and each signing key titled GUEST@lab at https://github.com/settings/keys\n"
+		"the secrets key and deploy key of lab's hostname from the secrets' recipients and deploy keys, and each " +
+		"signing key titled GUEST@lab at https://github.com/settings/keys. " + newFleetLine
 	if status != 0 || stdout != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and %q", status, stdout, stderr, want)
 	}
@@ -104,7 +105,8 @@ func TestRemoveOutOfReachOfTheSecretsSaysHowToGoOn(t *testing.T) {
 	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
 	mac.Results[secrets.GH+" api repos/o/n --jq .private"] = effecttest.Result{Err: errors.New("exit status 1")}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	for _, part := range []string{"mend it, or run remove --skip-secrets", "drop lab's key by hand", "lab stays on the Mac: run remove again"} {
+	for _, part := range []string{"mend it, or run remove --skip-secrets and do by hand what it prints, a new fleet " +
+		"key included", "lab stays on the Mac: run remove again"} {
 		if status != 1 || !strings.Contains(stderr, part) {
 			t.Errorf("remove offline: status = %d, stderr = %q; want 1 and %q", status, stderr, part)
 		}
@@ -118,7 +120,8 @@ func TestRemoveBySkipSecretsLeavesTheKeyByHand(t *testing.T) {
 	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab", "--skip-secrets")
 	want := "removed lab\nBy hand: remove skipped the secrets: drop the secrets key and deploy key of lab's " +
-		"hostname from the secrets' recipients and deploy keys, and each signing key titled GUEST@lab at https://github.com/settings/keys\n"
+		"hostname from the secrets' recipients and deploy keys, and each signing key titled GUEST@lab at " +
+		"https://github.com/settings/keys. " + newFleetLine
 	if status != 0 || stdout != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and %q", status, stdout, stderr, want)
 	}
@@ -220,12 +223,18 @@ func TestRemoveBySkipSecretsRotatesNothing(t *testing.T) {
 	}
 }
 
+// newFleetLine ends a line by hand where the removed host lab keeps the fleet key.
+const newFleetLine = "Then give the fleet a new key, which lab keeps: see " +
+	"macos/roles/secrets/README.md#a-new-fleet-key-by-hand\n"
+
+// A rotation that fails keeps lab, and its way out names the fleet's new key.
 func TestRemoveRefusesSecretsWithNoFleet(t *testing.T) {
 	files := heldBy(labRecipient)
 	files[secrets.SharedFile] = strings.Replace(sharedText, "fleet = \"age1qfleet\"\n", "", 1)
 	p, mac := removeSecretsFixture(t, files)
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 1 || !strings.Contains(stderr, "fnox.toml has no recipient fleet: run ws macos secrets init first") ||
+		!strings.Contains(stderr, "or run remove --skip-secrets and do by hand what it prints, a new fleet key included") ||
 		callAt(mac.Calls, wsSealLine) >= 0 {
 		t.Errorf("status = %d, stderr = %q; want the missing fleet named and no key sent", status, stderr)
 	}

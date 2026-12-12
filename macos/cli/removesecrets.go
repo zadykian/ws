@@ -17,6 +17,13 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
+// newFleetPage says how to give the fleet a new key by hand, which a removal that left the secrets
+// owes it: the removed host keeps the fleet key.
+const newFleetPage = "macos/roles/secrets/README.md#a-new-fleet-key-by-hand"
+
+// skipByHand is the way out of a removal that the secrets stop.
+const skipByHand = "run remove --skip-secrets and do by hand what it prints, a new fleet key included"
+
 // dropSecrets takes name's key out of the secrets, by the hostname that ssh gives, and its guests'
 // signing keys off GitHub. Then it gives the fleet a new key that each server of stays is sent.
 // Where it reads no hostname, has no fnox key or skips the secrets, byHand holds the user's lines
@@ -28,7 +35,8 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stay
 		return nil, errors.New("HOME is not set")
 	}
 	what := "the secrets key and deploy key of " + name + "'s hostname"
-	signing := fmt.Sprintf("and each signing key titled GUEST@%s at https://github.com/settings/keys", name)
+	signing := fmt.Sprintf("and each signing key titled GUEST@%s at https://github.com/settings/keys. Then give "+
+		"the fleet a new key, which %s keeps: see %s", name, name, newFleetPage)
 	if skip {
 		return []string{fmt.Sprintf("By hand: remove skipped the secrets: drop %s from the secrets' recipients and "+
 			"deploy keys, %s", what, signing)}, nil
@@ -48,18 +56,18 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stay
 		byHand = append(byHand, fmt.Sprintf("By hand: ssh gave no hostname of %s: where add ran for it, drop the "+
 			"secrets key and deploy key of its hostname from the secrets' recipients and deploy keys", name))
 	} else if err := keys.DropHost(ctx, name, hostname); err != nil {
-		return nil, fmt.Errorf("%w: mend it, or run remove --skip-secrets and drop %s's key by hand", err, name)
+		return nil, fmt.Errorf("%w: mend it, or %s", err, skipByHand)
 	}
 	signingByHand, err := secrets.DropSigningKeys(ctx, m, c.OutOrStdout(), name)
 	if err != nil {
-		return nil, fmt.Errorf("%w: mend it, or run remove --skip-secrets and delete them by hand", err)
+		return nil, fmt.Errorf("%w: mend it, or %s", err, skipByHand)
 	}
 	byHand = append(byHand, signingByHand...)
 	// The host keeps the fleet key, which opens the shared values: the rest of the fleet takes a new
 	// one before it lands.
 	unreached, err := keys.Rotate(ctx, macAge(c.ErrOrStderr()), name, sendFleet(m, stays), stays.Names())
 	if err != nil {
-		return nil, fmt.Errorf("%w: mend it, or run remove --skip-secrets and give the fleet a new key by hand", err)
+		return nil, fmt.Errorf("%w: mend it, or %s", err, skipByHand)
 	}
 	for _, s := range unreached {
 		byHand = append(byHand, fmt.Sprintf("By hand: %s took no new fleet key, and opens no shared value once it "+
