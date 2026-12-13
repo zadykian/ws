@@ -26,28 +26,6 @@ func (c miseConfig) version(t *testing.T, tool string) string {
 	return ""
 }
 
-// unitsFile is what the tests read of units.toml.tmpl. Its template's marks sit inside strings, so it
-// reads as TOML before a render.
-type unitsFile struct {
-	File map[string]struct {
-		Path  string `toml:"path"`
-		Link  string `toml:"link"`
-		After string `toml:"after"`
-	} `toml:"file"`
-}
-
-func readUnits(t *testing.T) unitsFile {
-	text, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var u unitsFile
-	if err := toml.Unmarshal(text, &u); err != nil {
-		t.Fatal(err)
-	}
-	return u
-}
-
 // installs is where mise puts a tool, under root's data directory, which mise takes by default.
 const installs = "/root/.local/share/mise/installs/"
 
@@ -61,31 +39,43 @@ var links = map[string]struct{ tool, below string }{
 	"devtools-docker-ls": {"github:docker/docker-language-server", "/docker-language-server"},
 }
 
-// A link names its tool's version, as mise names the directory: the tool's name with each ':', '/'
-// and '.' made '-'. A bump of [tools] alone fails here.
-func TestDevtoolsLinksNameThePinnedVersions(t *testing.T) {
-	c, u := readConfig(t), readUnits(t)
-	tools := 0
-	for _, f := range u.File {
-		if strings.HasPrefix(f.Link, installs) {
-			tools++
-		}
+// linkOf writes the unit file/NAME on a guest, and returns the path of the link it makes and its
+// target.
+func linkOf(t *testing.T, name string) (string, string) {
+	m, e := machine(t)
+	m.Dirs["/usr/local"], m.Dirs["/usr/local/bin"] = 0o755, 0o755
+	us := units(t, e, "file/"+name)
+	if len(us) != 1 {
+		t.Fatalf("no unit file/%s", name)
 	}
-	if tools != len(links) {
-		t.Errorf("%d links into mise's tools, want %d", tools, len(links))
+	if after := us[0].Step.WaitsOn(); after != "" {
+		t.Errorf("%s waits on %q, want nothing", name, after)
 	}
+	write(t, e, us)
+	if len(m.Links) != 1 {
+		t.Fatalf("file/%s made the links %v, want one", name, m.Links)
+	}
+	for path, target := range m.Links {
+		return path, target
+	}
+	return "", ""
+}
+
+// A link renders the version that [tools] pins, in the directory that mise names: the tool's name
+// with each ':', '/' and '.' made '-'.
+func TestDevtoolsLinksRenderTheToolsPins(t *testing.T) {
+	text, err := os.ReadFile("units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(text), "link = '"+installs); n != len(links) {
+		t.Errorf("%d links into mise's tools, want %d", n, len(links))
+	}
+	c := readConfig(t)
 	dir := strings.NewReplacer(":", "-", "/", "-", ".", "-")
 	for name, l := range links {
-		f, ok := u.File[name]
-		if !ok {
-			t.Errorf("no unit file.%s", name)
-			continue
-		}
-		if want := installs + dir.Replace(l.tool) + "/" + c.version(t, l.tool) + l.below; f.Link != want {
-			t.Errorf("%s links to %q, want %q", name, f.Link, want)
-		}
-		if f.After != "" {
-			t.Errorf("%s waits on %q, want nothing", name, f.After)
+		if _, got := linkOf(t, name); got != installs+dir.Replace(l.tool)+"/"+c.version(t, l.tool)+l.below {
+			t.Errorf("%s links to %q, want %s's directory at its pin", name, got, l.tool)
 		}
 		if c.Bootstrap.Packages["ws:file/"+name] != "in-sync" {
 			t.Errorf("mise.guest.toml lacks ws:file/%s", name)
@@ -95,19 +85,21 @@ func TestDevtoolsLinksNameThePinnedVersions(t *testing.T) {
 
 // The editors name the servers by the links' paths.
 func TestServerPathsAreTheLinks(t *testing.T) {
-	u, paths := readUnits(t), devtools.ServerPaths("/home/u")
+	paths := devtools.ServerPaths("/home/u")
 	for server, unit := range map[string]string{
 		"gopls":                    "devtools-gopls",
 		"postgres-language-server": "devtools-pgls",
 		"docker-language-server":   "devtools-docker-ls",
 	} {
-		if got := u.File[unit].Path; got != paths[server] {
+		if got, _ := linkOf(t, unit); got != paths[server] {
 			t.Errorf("%s is at %q, but ServerPaths names %q", unit, got, paths[server])
 		}
 	}
-	if u.File["devtools-dlv"].Path != devtools.DlvPath || u.File["devtools-go"].Path != "/usr/local/go" {
-		t.Errorf("dlv at %q and go at %q, want %s and /usr/local/go", u.File["devtools-dlv"].Path,
-			u.File["devtools-go"].Path, devtools.DlvPath)
+	if dlv, _ := linkOf(t, "devtools-dlv"); dlv != devtools.DlvPath {
+		t.Errorf("dlv at %q, want %s", dlv, devtools.DlvPath)
+	}
+	if goDir, _ := linkOf(t, "devtools-go"); goDir != "/usr/local/go" {
+		t.Errorf("go at %q, want /usr/local/go", goDir)
 	}
 }
 

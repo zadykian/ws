@@ -22,10 +22,11 @@ The Mac's [dotnet](../../../macos/roles/dotnet/README.md) pins its own.
 
 To bump Go, gopls, Delve, postgres-language-server or docker-language-server:
 
-1. Change its version in `[tools]` of `mise.guest.toml`, and its link in `units.toml.tmpl`.
+1. Change its version in `[tools]` of `mise.guest.toml`. Its link in `units.toml.tmpl` reads the
+   version from there.
 2. Write the lock again, in a container with git and mise:
    `MISE_ENV=guest mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`.
-3. Run `go test ./ubuntu/...`, which fails where a link, the lock and `[tools]` disagree.
+3. Run `go test ./ubuntu/...`, which fails where the lock and `[tools]` disagree.
 4. On the server, after the run, drop the old versions by `mise -C /opt/ws/ubuntu/guest prune`.
 
 A new minor Go may need a newer Delve, as Delve supports a range of Go's versions.

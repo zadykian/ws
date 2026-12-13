@@ -52,7 +52,7 @@ func twoServerFacts() facts.Mac {
 }
 
 func macSpecNames(t *testing.T, f facts.Mac) []string {
-	e := kind.Env{M: effecttest.NewMachine(), Out: &effecttest.Out{}, Data: f, System: kind.MacOS,
+	e := kind.Env{M: effecttest.NewMachine(), Out: &effecttest.Out{}, Data: f, System: kind.MacOS, ToolsFile: unitSide(fakeProcess()).ToolsFile,
 		Self: "/Users/v/.local/share/mise/installs/http-ws/0.12.0/ws", User: f.User}
 	units, err := kind.Load(e, os.DirFS(macRolesDir))
 	if err != nil {

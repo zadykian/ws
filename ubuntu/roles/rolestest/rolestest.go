@@ -43,7 +43,8 @@ func Units(t testing.TB, specs fs.FS) (*effecttest.Machine, []kind.Unit) {
 	}
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: Self}
+	// Every spec that calls tool is a guest role's: a host spec's test that calls it builds its own env.
+	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: Self, ToolsFile: "mise.guest.toml"}
 	us, err := kind.Load(e, specs)
 	if err != nil {
 		t.Fatalf("rolestest.Units: %v", err)

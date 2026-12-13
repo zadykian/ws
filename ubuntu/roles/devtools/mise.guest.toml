@@ -82,9 +82,9 @@ mode = "0644"
 github.gh_cli_tokens = false
 
 # The tools, each locked in ubuntu/guest/mise/mise.guest.lock with its checksum for each
-# platform, or built through Go's checksum database. A bump changes the version here, the link of
-# units.toml.tmpl and the lock (README.md). mise builds a go: tool once, with the Go of that run, and
-# never again where Go changes. Delve 1.27.2 supports Go 1.25 to 1.27
+# platform, or built through Go's checksum database. A bump changes the version here and the lock,
+# and the links of units.toml.tmpl follow (README.md). mise builds a go: tool once, with the Go of
+# that run, and never again where Go changes. Delve 1.27.2 supports Go 1.25 to 1.27
 # (pkg/goversion/compat.go:14-17 at v1.27.2): a Go 1.28 goes with a newer Delve.
 [tools]
 go = "1.27.3"

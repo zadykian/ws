@@ -6,8 +6,8 @@ by [`mise.macos.toml`](mise.macos.toml), as the server's
 
 ## Use
 
-- To bump Go, change `[tools]` and the version in the unit's link together, then run `mise lock`
-  for `macos-arm64`.
+- To bump Go, change `[tools]`, then run `mise lock` for `macos-arm64`. The unit's link reads the
+  version from `[tools]`.
 - To upgrade the formulae, run `ws macos upgrade`
   ([the runbook](../../runbook.md#what-stays-by-hand)), as mise never upgrades one by itself.
 - Make gpg's keys and the YubiKey's by hand.
