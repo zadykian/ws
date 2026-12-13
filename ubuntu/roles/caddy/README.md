@@ -1,8 +1,28 @@
 # caddy
 
-The `caddy` role gives the host's root, a CA of its own, which Caddy signs the host's sites under.
+The `caddy` role serves a guest's dev server to the tailnet over HTTPS, at
+`https://PORT-MACHINE.HOST.internal`, under the host's root, a CA of its own. Caddy ends TLS on
+the host and passes each request to `MACHINE.incus:PORT`. HOST is the host's name,
+`/etc/hostname`, whose names the [names](../names/README.md) role answers.
 
 ## Use
+
+### The sites
+
+Caddy listens on the host's slot address alone, `10.99.H.B` on TCP 443, with one certificate for
+every name of `*.HOST.internal`. ufw lets it in from `tailscale0` alone, so no guest reaches
+Caddy. Caddy asks Incus's dnsmasq on the bridge for `MACHINE.incus`, and sends from the slot
+address, which the [ingress ACL](../incus/README.md#what-reaches-it) lets reach every guest's
+port.
+
+- `PORT-MACHINE`, as `8080-main`, passes to that guest's port. A dev server there binds every
+  address, or the guest's own, and allows the name as its host: Vite's `allowedHosts`, for one.
+- A machine that does not exist, or a port where nothing listens, gives 502.
+- Any other name of the zone gives 404, and Caddy asks no guest.
+
+Caddy runs as the package's `caddy.service`. ws writes its Caddyfile whole and a drop-in that
+gives it the root's key, and restarts it where either changes. Caddy opens no port 80 and adds
+nothing to the host's own trust.
 
 ### The root
 

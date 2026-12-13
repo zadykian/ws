@@ -9,9 +9,10 @@ from the repository.
 ## What it sets up
 
 **A host** ([ubuntu/roles](ubuntu/roles)) holds the base system, SSH by key, its firewall, the
-tailnet, a resolver of its `.internal` names for the tailnet, and the guests. It keeps the secrets,
-and serves its guests what needs them, by handles. These are an ssh agent, a git proxy with the
-GitHub App's tokens, the image mirrors, an apt cache, the forks and SigNoz, which keeps the
+tailnet, a resolver of its `.internal` names for the tailnet, and the guests. Caddy serves the
+guests' dev servers to the tailnet by those names, over HTTPS under the host's root. The host keeps
+the secrets, and serves its guests what needs them, by handles. These are an ssh agent, a git proxy
+with the GitHub App's tokens, the image mirrors, an apt cache, the forks and SigNoz, which keeps the
 telemetry. A Telegram bot of its own hears its failed units and a change of its doctor's verdict.
 smartd watches its drives, and the doctor its pool's health and free space and its guests'
 snapshots. Its hardware's roles, the fans, the cable to the Mac, NVIDIA's driver and the Wi-Fi's
