@@ -112,6 +112,17 @@ func TestCaddySplitsTheFirstLabelIntoAPortAndAMachine(t *testing.T) {
 	}
 }
 
+// The roles' routes come before the split, so that a role's name wins over a guest's port.
+func TestCaddyImportsTheRolesRoutesBeforeTheSplit(t *testing.T) {
+	m := caddyMachine("box")
+	applyUnit(t, slotUnits(t, m), "service/caddy")
+	text := string(m.Files[caddyfile])
+	route, split := strings.Index(text, "\timport /etc/caddy/routes.d/*.caddy\n"), strings.Index(text, "\thandle @split {\n")
+	if route < 0 || split < 0 || route > split || route < strings.Index(text, "\n*.box.internal {\n") {
+		t.Errorf("the import at %d, the split at %d, want the import first in the site:\n%s", route, split, text)
+	}
+}
+
 func TestCaddyRefusesAHostsNameThatIsNoLabel(t *testing.T) {
 	m := caddyMachine("Bad_Name")
 	units := slotUnits(t, m)

@@ -35,6 +35,9 @@
 			ca ws
 		}
 	}
+	# A role's route serves a name of its own under the one certificate, as signoz's. So this file
+	# names no role, and the routes come before the split.
+	import /etc/caddy/routes.d/*.caddy
 	# The first label's digits before its first dash are the port, the rest the machine, whose name
 	# starts with a letter. So Incus's _gateway.incus, the bridge's own address, matches no name.
 	@split vars_regexp {labels.2} ^([0-9]+)-([a-z][a-z0-9-]*)$

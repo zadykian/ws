@@ -18,6 +18,9 @@ port.
 - `PORT-MACHINE`, as `8080-main`, passes to that guest's port. A dev server there binds every
   address, or the guest's own, and allows the name as its host: Vite's `allowedHosts`, for one.
 - A machine that does not exist, or a port where nothing listens, gives 502.
+- A role's route, a file of `/etc/caddy/routes.d`, serves a name of its own before the split,
+  as [signoz](../signoz/README.md#use) serves `signoz.HOST.internal`. A guest named as one stays
+  reachable by its `PORT-MACHINE` names.
 - Any other name of the zone gives 404, and Caddy asks no guest.
 
 Caddy runs as the package's `caddy.service`. ws writes its Caddyfile whole and a drop-in that
