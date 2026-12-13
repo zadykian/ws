@@ -46,9 +46,9 @@ func guestsCheck(p enginecli.Env) *cobra.Command {
 			}
 			var problems []string
 			for _, g := range v.Incus.Guests {
-				problems = append(problems, incus.Probe(c.Context(), p.Machine, held, g)...)
+				problems = append(problems, incus.Inspect(c.Context(), p.Machine, held, g)...)
 			}
-			return verdict(c.OutOrStdout(), problems, fmt.Sprintf("guests: the list's %d pass each probe", len(v.Incus.Guests)))
+			return verdict(c.OutOrStdout(), problems, fmt.Sprintf("guests: the list's %d pass each read", len(v.Incus.Guests)))
 		},
 	}
 }

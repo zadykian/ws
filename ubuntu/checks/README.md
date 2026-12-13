@@ -58,7 +58,7 @@ GPU.** Again after a driver update and a cold boot.
 
 **5. ikeward on the host: the VPN comes up, and no guest holds it.**
 
-- Run `host.sh 5`. The doctor's checks `ikeward` and `guests` run its probes too.
+- Run `host.sh 5`. The doctor's checks `ikeward` and `guests` run its reads too.
 
 **6. A snapshot older than the latest restores a wrecked guest.**
 
@@ -168,7 +168,7 @@ Again after a reboot, and after an update of the board's firmware.
 **15. No guest holds a secret.**
 
 - Run `host-secrets.sh 15`. In a guest that holds images, its scan reads for minutes. The doctor's
-  check `guests` runs its probes that read no value, and leaves the scan to the script.
+  check `guests` runs its reads that take no value, and leaves the scan to the script.
 - From a guest, a push to the secrets' repository fails.
 - `systemctl is-enabled apport.service` prints `masked`. After a reboot,
   `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`.

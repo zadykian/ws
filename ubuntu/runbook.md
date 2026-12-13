@@ -153,11 +153,14 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
 
 1. In Telegram, send BotFather `/newbot`, and keep the token that it answers with.
 2. Send the new bot `/start` from the account that takes the alerts, or add it to a group.
-3. On the Mac, read the chat's id once, with the token outside any argument, which `ps` would show:
+3. On the Mac, read the chat's id once. `read -rs` takes the token with no echo and keeps it out of
+   the shell's history, and it stays outside any argument, which `ps` would show:
 
    ```sh
+   read -rs TOKEN
    printf 'url = "https://api.telegram.org/bot%s/getUpdates"\n' "$TOKEN" |
        curl -s -K - | jq '.result[].message.chat.id'
+   unset TOKEN
    ```
 
 4. Run `ws macos secrets init` again, which declares the inputs of the release that brought the

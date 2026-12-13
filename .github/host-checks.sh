@@ -264,7 +264,9 @@ connects() {
 }
 must "the guest's id connects to a socket in its directory" connects 900001
 must "another id cannot pass the guest's directory" exits 1 connects 900002
+# /bin/true accepts no connection, so both units may end failed, which a stop keeps: reset them.
 systemctl stop ws-check-sock.socket ws-check-sock.service
+systemctl reset-failed 'ws-check-sock.*'
 # With no TPM, each key is sealed by the host's key and ws's agent serves it. Each agent lists the
 # key of its .pub, and the guest's refuses to drop it.
 keydir=/var/lib/ws/keys

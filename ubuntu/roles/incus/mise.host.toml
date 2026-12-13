@@ -50,7 +50,7 @@ root:1000000:1000000000
 "ws:file/incus-slice" = "in-sync"
 "ws:file/incus-docker-slice" = "in-sync"
 
-# Each probe of a guest is bounded at 10 s, and a list holds a few guests.
+# Each read of a guest is bounded at 10 s, and a list holds a few guests.
 [doctor.checks.guests]
 description = "each guest runs, lists no failed unit, and holds nothing of the host's"
 run = "/usr/local/bin/ws ubuntu host guests check"
