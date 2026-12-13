@@ -22,6 +22,7 @@ type Host struct {
 	Security Security `yaml:",inline"`
 	Signoz   Signoz   `yaml:",inline"`
 	Incus    Incus    `yaml:",inline"`
+	Notify   Notify   `yaml:",inline"`
 	// Forks is the fork service's bounds.
 	Forks Forks `yaml:"WS_FORKS"`
 	// Registry is the pull-through mirrors of the registries.
@@ -51,7 +52,7 @@ func (h Host) WithPlacer(place func() (Host, error)) Host {
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Notify: defaultNotify(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
 	}
 }
 
@@ -72,7 +73,7 @@ func ParseHost(data []byte) (Host, error) {
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i] = g.withDefaults()
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
