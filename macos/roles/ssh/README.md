@@ -10,8 +10,9 @@ the whole bootstrap and changes nothing.
 
 ### seward
 
-seward is the Mac's ssh agent and keys' tool. To move it on, change its pin in
-[`mise.macos.toml`](mise.macos.toml) and lock it again. The run copies the new seward into
+seward is the Mac's ssh agent and keys' tool. `make pins` moves it on, with the lock
+([The pins](../../../.tools/README.md#the-pins)). By hand, change its pin in
+[`mise.macos.toml`](mise.macos.toml) and lock it again with `MISE_LOCKED=0`. The run copies the new seward into
 `/usr/local/bin`, then restarts the agent, as the plist stays the same and mise restarts a service
 only where its plist changes. On a first run, mise starts the agent after the copy. The copy leaves
 `/usr/local/bin/.seward.restart` until the restart is done, so a run that fails between them fails

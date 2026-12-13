@@ -9,17 +9,22 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"github.com/zadykian/ws/internal/setup"
 )
 
 // tree is the tree that a run bumps, and what it found so far.
 type tree struct {
 	root string
 	gh   *github
-	r    report
+	// mise is the release of mise that runs the sides' bumps, and miseBin a binary in its place.
+	mise    setup.MiseRelease
+	miseBin string
+	r       report
 }
 
 func main() {
-	t := &tree{root: ".", gh: newGitHub("https://api.github.com", os.Getenv("GITHUB_TOKEN"))}
+	t := &tree{root: ".", gh: newGitHub("https://api.github.com", os.Getenv("GITHUB_TOKEN")), mise: setup.PinnedMise}
 	if err := t.run(context.Background(), os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "pins:", err)
 		os.Exit(1)
@@ -29,7 +34,7 @@ func main() {
 // run bumps each kind of pin in turn, then writes the body and prints a line a move. A failure
 // stops it, with the files that the kinds before wrote left as they are.
 func (t *tree) run(ctx context.Context, out io.Writer) error {
-	for _, bump := range []func(context.Context) error{t.gates, t.units} {
+	for _, bump := range []func(context.Context) error{t.gates, t.units, t.miseTools} {
 		if err := bump(ctx); err != nil {
 			return err
 		}

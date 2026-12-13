@@ -27,7 +27,10 @@ The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tomb
 `make pins` bumps each pin it can read to its newest release, with its SHA-256 sums, and writes
 the body of a pull request of the moves to `.cache/pins/body.md`. CI's weekly run opens that pull
 request. It covers each pin of a GitHub release's files: the gates of `gate-pins.txt`, and the
-units of the roles' `units.toml.tmpl` whose url's tag is `v{version}` or `{version}`.
+units of the roles' `units.toml.tmpl` whose url's tag is `v{version}` or `{version}`, and the
+sides' mise tools. A side's tools move by `mise outdated --bump`, which installs nothing, and
+`MISE_LOCKED=0 mise lock` writes the side's lock again. That mise is the one ws pins, run with an
+environment of its own.
 
 - `pins/holds.go` lists the pins it holds, each with its reason: Fresh's .deb, and
   `lazygit-schema`, which follows the lazygit of Ubuntu's archive.

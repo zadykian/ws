@@ -20,12 +20,13 @@ The Mac's [dotnet](../../../macos/roles/dotnet/README.md) pins its own.
 
 ### The tools
 
-To bump Go, gopls, Delve, postgres-language-server or docker-language-server:
+`make pins` bumps Go, gopls, Delve, postgres-language-server and docker-language-server, and
+writes the lock again ([The pins](../../../.tools/README.md#the-pins)). To bump one by hand:
 
 1. Change its version in `[tools]` of `mise.guest.toml`. Its link in `units.toml.tmpl` reads the
    version from there.
 2. Write the lock again, in a container with git and mise:
-   `MISE_ENV=guest mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`.
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`.
 3. Run `go test ./ubuntu/...`, which fails where the lock and `[tools]` disagree.
 4. On the server, after the run, drop the old versions by `mise -C /opt/ws/ubuntu/guest prune`.
 

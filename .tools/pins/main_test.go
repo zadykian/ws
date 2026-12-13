@@ -11,7 +11,8 @@ import (
 func TestRunWritesTheBodyAndPrintsTheMoves(t *testing.T) {
 	root := copyTree(t, gatePinsFile)
 	releases := gateReleases(t, readFile(t, filepath.Join(root, gatePinsFile)), map[string]string{"zizmor": "v9.0.0"})
-	tr := &tree{root: root, gh: newFakeGitHub(t, releases).client()}
+	bin, _ := fakeMise(t, nil)
+	tr := &tree{root: root, gh: newFakeGitHub(t, releases).client(), miseBin: bin}
 	tr.gh.releases = map[string]release{}
 	// Every other gate's release is its pin's, so that it stays.
 	_, pins, _ := parseGates(readFile(t, filepath.Join(root, gatePinsFile)))
