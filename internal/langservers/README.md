@@ -1,8 +1,11 @@
 # langservers
 
-The language servers that npm installs, and the lock that pins each by its sha512 integrity. The
-guest's [devtools](../../ubuntu/roles/devtools/README.md) links both files from its `files/npm/`
-and runs `npm ci` on them as root.
+The language servers that npm installs, and the lock that pins each by its sha512 integrity. A
+guest and the Mac install the same four packages from these two files, so a bump changes both
+sides. Each side's devtools role links them from its `files/npm/` and runs `npm ci` on them: the
+guest's [devtools](../../ubuntu/roles/devtools/README.md) as root, the Mac's
+[devtools](../../macos/roles/devtools/README.md#the-language-servers) as the user, under mise's
+Node.
 
 ## Use
 
@@ -14,4 +17,4 @@ and runs `npm ci` on them as root.
 3. Check each `integrity` against `npm view PACKAGE@VERSION dist.integrity`, then commit both
    files.
 
-The next setup runs `npm ci` again, as its stamp holds both files' sums.
+The next setup of each machine runs `npm ci` again, as its stamp holds both files' sums.

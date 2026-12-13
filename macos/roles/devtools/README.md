@@ -7,8 +7,8 @@ servers too.
 
 ## Use
 
-- To bump Go, change `[tools]` and the version in the unit's link together, then run `mise lock`
-  for `macos-arm64`.
+- To bump Go or Node, change `[tools]` and the version in its unit's link together, then run
+  `mise lock` for `macos-arm64`.
 - To bump a language server, change its version on both sides, a guest's
   ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)) and the Mac's, then lock
   each.
@@ -33,6 +33,13 @@ same servers on both sides. gopls, `postgres-language-server` and `docker-langua
 tools of mise's, locked, and on no `PATH`: an editor names each by its path, which
 `mise -C /opt/ws/macos which NAME` prints. A test on the guest's side fails where the two sides'
 versions part. Zed's extensions still fetch their own.
+
+The npm servers come from a guest's lock, in [langservers](../../../internal/langservers/README.md),
+under the Node that `[tools]` pins: `vscode-html-language-server`, `docker-langserver`, the
+ansible server and `sql-formatter`, in `~/.local/lib/language-servers`. The unit runs `npm ci` as
+the user, by `mise exec`, where the stamp of the two files' sums fails its check. Each server
+starts by `env node`, so `/usr/local/bin/node` links to mise's Node: `/etc/paths` names
+`/usr/local/bin` for a login shell.
 
 ### The PATH
 
