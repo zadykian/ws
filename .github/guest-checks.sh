@@ -137,6 +137,10 @@ fresh_config() {
         "$(dirname "$0")/fresh-config-check.sh" /root/.config/fresh/config.json "$shown"
 }
 must "Fresh loads the config that ws wrote" fresh_config
+# A login shell reads /etc/profile.d/ws-editor.sh, which names ws's Fresh the editor.
+# shellcheck disable=SC2016 # the login shell expands the variables, not this one
+must "a login shell's editor is ws's Fresh" env -u EDITOR -u VISUAL bash -lc \
+    'test "$EDITOR" = fresh && test "$VISUAL" = fresh && test "$(command -v fresh)" = /usr/local/bin/fresh'
 
 # The installed rex is Superlogical's, by ws's pin: Ubuntu's archive holds another rex of a higher
 # version (ubuntu/roles/rex/README.md#the-pin). apt-cache policy marks the installed version by ***.

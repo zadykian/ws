@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 // configFile is the config that file/fresh-config writes on a guest, with the theme beside it. A
@@ -52,14 +51,13 @@ func TestTheServersSitUnderRootsHome(t *testing.T) {
 	}
 }
 
-// The host writes the guest's config, theme and wrapper, as its shells edit by the same Fresh.
+// The host writes the guest's files, as its shells edit by the same Fresh.
 func TestTheHostWritesTheGuestsFiles(t *testing.T) {
 	guest, gus := loadUnits(t)
-	if err := runUnits(t, gus, "file/fresh-config", "file/fresh-theme", "file/fresh-wrapper"); err != nil {
+	if err := runUnits(t, gus, "file/fresh-config", "file/fresh-theme", "file/fresh-wrapper", "file/fresh-profile"); err != nil {
 		t.Fatal(err)
 	}
-	host, us := rolestest.HostUnits(t, rolestest.Specs(t, "fresh/units.toml.tmpl", "fresh/files/config.json.tmpl",
-		"fresh/files/themes/jetbrains-dark.json", "fresh/files/fresh"))
+	host, us := hostUnits(t)
 	if _, err := step.Run(t.Context(), kind.Steps(us), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}

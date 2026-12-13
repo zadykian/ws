@@ -38,6 +38,21 @@ A name with no action loads with no error, so the list is the only check of a bi
 
 ## Limits
 
+### The default editor
+
+`/etc/profile.d/ws-editor.sh` names `fresh`, ws's wrapper, as `EDITOR` and `VISUAL` on the host
+and each guest. A login shell reads it, so git, `crontab -e`, `systemctl edit`, `sudoedit` and gh
+edit by Fresh there.
+
+- A command that reads no profile keeps Ubuntu's fallback editor, as it lacks ws's `PATH`:
+  `incus exec`, `ssh HOST CMD` and `fork -- CMD`.
+- claude runs its commands under `GIT_EDITOR=true`, which leads both, in a bash that reads no
+  profile.
+- git's `core.editor` stays unset: it leads `EDITOR`, so a session could pick no other editor by
+  its environment.
+- Where Fresh fails one of these edits, the fix goes in its config, its wrapper or upstream: no
+  other editor takes them.
+
 ### The wrapper
 
 `fresh` on the `PATH` is ws's wrapper, `/usr/local/bin/fresh`, which has Fresh load the user's
@@ -90,12 +105,16 @@ A change to the theme file keeps to Fresh's format, which fails with no error:
 
 ### Unproven
 
-The maintainer's trial on the Mac has yet to prove these:
+The maintainer's trial from the Mac has yet to prove these:
 
 - the keys through Rex's app and server, and Termius's Alt keys;
 - the terminal's keys, and the theme's italics;
 - the arm64 binary, and gopls with Fresh;
-- a worktree's trust.
+- a worktree's trust;
+- `git commit` and `git rebase -i` waiting until Fresh quits, and a commit's message asking no
+  trust of the repository;
+- Fresh opening a file on the host, which holds no server;
+- `echo $EDITOR` printing `fresh` in Rex's pane, Zed's terminal and a fork's shell.
 
 ## See also
 

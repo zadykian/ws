@@ -5,5 +5,6 @@
 
 [bootstrap.packages]
 "ws:file/fresh-config" = "in-sync"
+"ws:file/fresh-profile" = "in-sync"
 "ws:file/fresh-theme" = "in-sync"
 "ws:file/fresh-wrapper" = "in-sync"
