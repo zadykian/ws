@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -19,6 +20,9 @@ const (
 )
 
 func osc(title string) string { return "\033]2;" + title + "\007" }
+
+// program is the wrapper's line that names the lazygit it runs, which a test swaps for its stub.
+var program = regexp.MustCompile(`(?m)^lazygit=(.*)$`)
 
 // gitIn runs git in dir with no config of the machine's or the user's, and returns its output. Of
 // the test's environment it takes PATH alone, as a rebase's exec sets GIT_DIR to the outer one.
@@ -68,7 +72,7 @@ func run(t *testing.T, w wrapped) (out string, code int) {
 	// The ceiling keeps git from finding a repository that holds the test's directories.
 	env := []string{"PATH=" + bin + ":/usr/bin:/bin", "HOME=" + bin, "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CEILING_DIRECTORIES=" + os.TempDir()}
-	script := strings.ReplaceAll(string(wrapper), "/usr/bin/lazygit", stub)
+	script := program.ReplaceAllLiteralString(string(wrapper), "lazygit="+stub)
 	script = strings.ReplaceAll(script, "sleep 1", "sleep 0.1")
 	if w.terminal {
 		script = strings.ReplaceAll(script, "[ ! -t 0 ] || [ ! -t 1 ]", "false")

@@ -24,7 +24,7 @@ func TestTheConfigStartsWithItsHeader(t *testing.T) {
 }
 
 // leaves returns the dotted path of each value in the config that is not a map, such as
-// git.skipHookPrefix.
+// git.skipHookPrefixes.
 func leaves(t *testing.T) map[string]any {
 	var doc map[string]any
 	if err := yaml.Unmarshal(config, &doc); err != nil {
@@ -48,8 +48,8 @@ func leaves(t *testing.T) map[string]any {
 // A commit in lazygit runs the hooks: an empty prefix skips them on no summary, and w is off.
 func TestTheConfigKeepsTheHooks(t *testing.T) {
 	keys := leaves(t)
-	if v, ok := keys["git.skipHookPrefix"]; !ok || v != "" {
-		t.Errorf("git.skipHookPrefix is %q, want it empty", v)
+	if v, ok := keys["git.skipHookPrefixes"].([]any); !ok || len(v) != 0 {
+		t.Errorf("git.skipHookPrefixes is %v, want an empty list", keys["git.skipHookPrefixes"])
 	}
 	if v := keys["keybinding.files.commitChangesWithoutHook"]; v != "<disabled>" {
 		t.Errorf("keybinding.files.commitChangesWithoutHook is %q", v)
@@ -92,13 +92,13 @@ func TestTheThemeHoldsOneColourAKey(t *testing.T) {
 
 // The pager is delta, by its name: each side's role puts it on the PATH.
 func TestThePagerIsDelta(t *testing.T) {
-	pagers, _ := leaves(t)["git.pagers"].([]any)
-	if len(pagers) != 1 {
-		t.Fatalf("pagers %v", pagers)
+	renderers, _ := leaves(t)["git.diffRenderers"].([]any)
+	if len(renderers) != 1 {
+		t.Fatalf("diffRenderers %v", renderers)
 	}
-	pager, _ := pagers[0].(map[string]any)
-	if cmd, _ := pager["pager"].(string); !strings.HasPrefix(cmd, "delta ") {
-		t.Errorf("pager %q", cmd)
+	renderer, _ := renderers[0].(map[string]any)
+	if cmd, _ := renderer["command"].(string); !strings.HasPrefix(cmd, "delta ") {
+		t.Errorf("diff renderer %q", cmd)
 	}
 }
 

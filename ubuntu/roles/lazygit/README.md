@@ -1,8 +1,8 @@
 # lazygit
 
-The `lazygit` role sets up lazygit on a guest, from Ubuntu's archive, with delta for its diffs. A
-wrapper names the repository and its branch in the terminal's title, and a config gives it the
-theme of Zed and Fresh.
+The `lazygit` role sets up lazygit on a guest, with delta for its diffs, each mise's pinned release
+of upstream's. A wrapper names the repository and its branch in the terminal's title, and a config
+gives it the theme of Zed and Fresh.
 
 ## Use
 
@@ -31,16 +31,25 @@ of theme goes to all three ([editors](../../../.claude/rules/editors.md)).
 
 ### A new version
 
-1. In `.tools/run`, give `lazygit-schema` the new version, and the SHA-256 of the new tag's
-   `schema/config.json`.
-2. Run `make gotest`, which names each key or value of the config that the new schema refuses.
+1. Change the version in [`mise.guest.toml`](mise.guest.toml), and in the wrapper's path,
+   [`files/lazygit`](files/lazygit), for lazygit, or in `file/lazygit-delta`'s link, in
+   [`units.toml.tmpl`](units.toml.tmpl), for delta. In a copy of the tree, lock the guest:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`.
+2. For lazygit, give `lazygit-schema` in `.tools/run` the new version, and the SHA-256 of the new
+   tag's `schema/config.json`. Rename each key that the release notes rename: lazygit writes a
+   migrated file back at its start, and the next run plans a change.
+3. Run `make gotest`, which names each key or value of the config that the new schema refuses, and
+   a path that names another version than `[tools]`.
 
 ## Limits
 
 - A run replaces ws's config, `~/.config/lazygit/config.yml`, and keeps the old one beside it.
 - A commit always runs the hooks of `.githooks`: `w` is unbound, and no summary prefix skips them.
 - lazygit shows no tip and no note at its start. So a version's breaking changes are in its release
-  notes alone, after apt updates it.
+  notes alone.
+- `lazygit` and `delta` on the `PATH` are ws's, in `/usr/local/bin`. Ubuntu's packages of either,
+  which an older guest keeps, sit behind them
+  ([the runbook](../../runbook.md#lazygits-packages)).
 - The title may leave stray characters where it lands inside a frame that lazygit draws, until
   those cells change. Where a terminal keeps no stack of titles, the shell's next prompt sets its
   own.

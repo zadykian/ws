@@ -59,6 +59,13 @@ A guest set up while the fresh role installed upstream's `.deb` keeps the packag
 ([The wrapper](roles/fresh/README.md#the-wrapper)). Remove it in each such guest by
 `apt-get purge fresh-editor`, after a setup that installed mise's Fresh.
 
+### lazygit's packages
+
+A guest set up while the lazygit role installed Ubuntu's `lazygit` and `git-delta` keeps both,
+whose `/usr/bin` programs the wrapper and delta's link in `/usr/local/bin` pass over
+([lazygit](roles/lazygit/README.md#limits)). Remove them in each such guest by
+`apt-get purge lazygit git-delta`, after a setup that installed mise's pair.
+
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and the last two for each host

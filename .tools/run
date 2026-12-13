@@ -103,13 +103,13 @@ pin() {
             d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5
         ;;
     lazygit-schema)
-        # The version that Ubuntu's archive holds, as the lazygit role installs it. The schema is
-        # one file for every platform, so it has one sum.
-        version=0.57.0
+        # The version that the lazygit role pins in mise's [tools] (internal/lazygit). The schema
+        # is one file for every platform, so it has one sum.
+        version=0.68.0
         url=https://raw.githubusercontent.com/jesseduffield/lazygit/v$version/schema/config.json
         member=
         exe=config.json file=true
-        sum=514b510c7990012502050f71cb0cbf37348f15c36db88c86f46c7a45f755221e
+        sum=96a8ea591f13ae13e048fa268e647780e4b3777abca3fbeb5027ab0b98df3270
         ;;
     lychee)
         # Linux's build is musl's, which links statically.

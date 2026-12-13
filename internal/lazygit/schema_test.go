@@ -42,7 +42,7 @@ func instance(t *testing.T, cfg []byte) any {
 }
 
 // lazygit loads a key it lacks, or a value of another kind, with no error. So the schema of the
-// version that Ubuntu's archive holds is the only check of the config.
+// version that the role pins is the only check of the config.
 func TestTheConfigMeetsLazygitsSchema(t *testing.T) {
 	schema := lazygitSchema(t)
 	if err := schema.Validate(instance(t, config)); err != nil {

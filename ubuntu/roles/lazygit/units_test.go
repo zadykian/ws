@@ -3,6 +3,7 @@ package lazygit_test
 import (
 	"bytes"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -14,14 +15,17 @@ import (
 )
 
 const (
-	home       = "/root"
-	configPath = home + "/.config/lazygit/config.yml"
+	home        = "/root"
+	configPath  = home + "/.config/lazygit/config.yml"
+	wrapperPath = "/usr/local/bin/lazygit"
+	deltaPath   = "/usr/local/bin/delta"
 )
 
-// configUnit loads the role's unit on a machine with root's home.
-func configUnit(t *testing.T) (*effecttest.Machine, kind.Unit, []byte) {
+// loadUnits loads the role's units on a machine with root's home, by name, and returns the
+// config's text.
+func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit, []byte) {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/config.yml"} {
+	for _, name := range []string{"units.toml.tmpl", "files/config.yml", "files/lazygit"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -37,10 +41,21 @@ func configUnit(t *testing.T) (*effecttest.Machine, kind.Unit, []byte) {
 	m.Dirs[home] = 0o750
 	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v}
 	us, err := kind.Load(e, fsys)
-	if err != nil || len(us) != 1 || us[0].Name != "file/lazygit-config" {
-		t.Fatalf("units = %v, %v; want file/lazygit-config alone", kind.Names(us), err)
+	want := []string{"file/lazygit-config", "file/lazygit-delta", "file/lazygit-wrapper"}
+	if err != nil || !slices.Equal(kind.Names(us), want) {
+		t.Fatalf("units = %v, %v; want %v", kind.Names(us), err, want)
 	}
-	return m, us[0], fsys["lazygit/files/config.yml"].Data
+	byName := map[string]kind.Unit{}
+	for _, u := range us {
+		byName[u.Name] = u
+	}
+	return m, byName, fsys["lazygit/files/config.yml"].Data
+}
+
+// configUnit loads the role's units, and returns the config's.
+func configUnit(t *testing.T) (*effecttest.Machine, kind.Unit, []byte) {
+	m, us, config := loadUnits(t)
+	return m, us["file/lazygit-config"], config
 }
 
 func write(t *testing.T, u kind.Unit) error {
@@ -96,5 +111,22 @@ func TestLazygitConfigRefusesALink(t *testing.T) {
 	}
 	if len(m.Files) != 0 {
 		t.Errorf("files %v, want none", m.Files)
+	}
+}
+
+// The wrapper is root's, at 0755, and a second plan of it or of delta's link changes nothing.
+func TestTheWrapperAndDeltaAreWrittenOnce(t *testing.T) {
+	m, us, _ := loadUnits(t)
+	for _, name := range []string{"file/lazygit-wrapper", "file/lazygit-delta"} {
+		if err := write(t, us[name]); err != nil {
+			t.Fatal(err)
+		}
+		if p, err := us[name].Step.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
+			t.Errorf("%s: second plan = %v, %v; want none", name, p.Changes, err)
+		}
+	}
+	owner, ok := m.Owners[wrapperPath]
+	if string(m.Files[wrapperPath]) != string(wrapper(t)) || m.Modes[wrapperPath] != 0o755 || !ok || owner != [2]int{} {
+		t.Errorf("wrapper %q at %o, owner %v (set %t); want the role's file at 755, root's", m.Files[wrapperPath], m.Modes[wrapperPath], owner, ok)
 	}
 }
