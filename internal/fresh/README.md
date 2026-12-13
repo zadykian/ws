@@ -1,7 +1,7 @@
 # Fresh's config
 
-`internal/fresh` holds the files of the Fresh editor that both sides' roles write, a guest's
-[fresh](../../ubuntu/roles/fresh/README.md) and the Mac's
+`internal/fresh` holds the files of the Fresh editor that both sides' roles write, Ubuntu's
+[fresh](../../ubuntu/roles/fresh/README.md), on the host and each guest, and the Mac's
 [fresh](../../macos/roles/fresh/README.md). They are the config, its theme, and the list of
 Fresh's actions that the tests check each binding against. Each role's `files/` names the config
 and the theme by links, so one file serves both roles and the tests.

@@ -1,0 +1,9 @@
+# Fresh, the guest's version and wrapper, so that the host's shells edit by it too. The host's lock
+# holds it beside the guest's, byte for byte.
+[tools]
+"github:sinelaw/fresh" = "0.5.7"
+
+[bootstrap.packages]
+"ws:file/fresh-config" = "in-sync"
+"ws:file/fresh-theme" = "in-sync"
+"ws:file/fresh-wrapper" = "in-sync"
