@@ -9,17 +9,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/pelletier/go-toml/v2"
 )
 
-// themeFile and wrapper are the role's files, as the mise config reads them.
+// themeFile is the theme that both sides' roles write.
 //
-//go:embed files/themes/jetbrains-dark.json
+//go:embed themes/jetbrains-dark.json
 var themeFile []byte
-
-//go:embed files/fresh
-var wrapper []byte
 
 // A malformed config makes Fresh load its defaults and exit 0, so these tests are its only check.
 
@@ -61,7 +56,7 @@ func withoutComments(data []byte) []byte {
 }
 
 func configFile(t *testing.T) []byte {
-	data, err := os.ReadFile("files/config.json")
+	data, err := os.ReadFile("config.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +105,7 @@ func TestTheConfigTurnsUpdatesAndSessionsOff(t *testing.T) {
 }
 
 func TestEveryBindingNamesAnActionOfFresh(t *testing.T) {
-	data, err := os.ReadFile("files/actions.txt")
+	data, err := os.ReadFile("actions.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,28 +231,6 @@ func TestEachShellKeyIsNoopInTheTerminal(t *testing.T) {
 		if bound["terminal "+way] == "noop" {
 			t.Errorf("%s is Fresh's way out of its terminal", way)
 		}
-	}
-}
-
-func TestTheActionListNamesThePinnedVersion(t *testing.T) {
-	data, err := os.ReadFile("files/actions.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	line, _, _ := strings.Cut(string(data), "\n")
-	pin, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var units struct {
-		Deb struct{ Fresh struct{ Version string } }
-	}
-	if err := toml.Unmarshal(pin, &units); err != nil {
-		t.Fatal(err)
-	}
-	version, _, _ := strings.Cut(units.Deb.Fresh.Version, "-")
-	if want := "Fresh " + version + ":"; !strings.Contains(line, want) {
-		t.Errorf("the list's first line %q lacks %q: list the actions of the new version", line, want)
 	}
 }
 

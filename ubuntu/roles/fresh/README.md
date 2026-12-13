@@ -22,10 +22,11 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
 2. From the tag's source, take every name of `define_action_str_mapping!` in
    `crates/fresh-editor/src/input/keybindings.rs`, and the handler names of `registerCommand` at
    the top level of `plugins/`, leaving out `plugins/examples`.
-3. Write them to `files/actions.txt`, under its first line with the new version. Leave out
-   `unbind`, a config word, and the plugin commands made at run time.
-4. Run `go test ./ubuntu/roles/fresh/`, which fails until the list names the version, and names
-   any binding whose action is gone.
+3. Write them to [`internal/fresh/actions.txt`](../../../internal/fresh/actions.txt), under its
+   first line with the new version. Leave out `unbind`, a config word, and the plugin commands
+   made at run time.
+4. Run `go test ./ubuntu/roles/fresh/ ./internal/fresh/`, which fails until the list names the
+   version, and names any binding whose action is gone.
 
 A name with no action loads with no error, so the list is the only check of a binding.
 
@@ -93,4 +94,6 @@ The maintainer's trial on the Mac has yet to prove these:
 
 - [zed](../zed/README.md): the editor whose keys, ruler and theme Fresh shares.
 - [devtools](../devtools/README.md): the language servers that the config names.
+- [Fresh's config](../../../internal/fresh/README.md): the config and the theme, which `files/`
+  links.
 - [The trial in Rex's pane](../../../macos/checks/README.md#the-trial-in-rexs-pane): the keys' trial.

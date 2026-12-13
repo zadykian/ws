@@ -2,7 +2,7 @@
 paths:
   - "macos/roles/zed/files/**"
   - "ubuntu/roles/zed/files/settings.json"
-  - "ubuntu/roles/fresh/files/config.json"
+  - "internal/fresh/config.json"
   - "ubuntu/roles/lazygit/files/config.yml"
 ---
 

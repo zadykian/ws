@@ -2,6 +2,7 @@ package fresh_test
 
 import (
 	"bytes"
+	_ "embed"
 	"errors"
 	"os"
 	"os/exec"
@@ -10,6 +11,11 @@ import (
 	"strings"
 	"testing"
 )
+
+// wrapper is the role's wrapper, which mise's config writes to /usr/local/bin/fresh.
+//
+//go:embed files/fresh
+var wrapper []byte
 
 // run runs the wrapper with a stub for Fresh, which prints its PID and its arguments and exits 7.
 // With config, HOME holds ~/.config/fresh/config.json. The home is "~" in the output, and same
