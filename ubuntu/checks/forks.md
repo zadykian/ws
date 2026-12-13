@@ -89,6 +89,9 @@ WS_FORKS: {running: 16, total: 17, depth: 2}
 - Open the app: the pane shows the resumed conversation. Record: whether it holds the question.
 - In a pane of NAME and in the fork's pane, the prompt is starship's, with no box for a glyph. It
   names NAME, or the fork, and `false` shows `1` before the next `❯`.
+- In a pane of NAME and in the fork's, `ctrl+t` pastes a file's path from fzf's list, and `alt+c`
+  enters a directory from it. `vim **` then `tab` completes a path from fzf's list. `z` and a part
+  of a directory's name, entered before, enters it.
 - Start a session in a directory that claude has not trusted, accept its trust, and read the
   fork's `/var/lib/ws/claude-sessions`. Record: whether a record names the fork.
 - Ask claude there for a builder by the fork skill, by `bash -lc`, with

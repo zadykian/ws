@@ -133,3 +133,39 @@ func TestShellLockHoldsStarship(t *testing.T) {
 		}
 	}
 }
+
+// fzf lists files and directories by fd, which skips what git ignores. ble.sh's imports run at
+// once: with -d the keys' would load after atuin's init and take Ctrl+R from it.
+func TestBashrcListsByFd(t *testing.T) {
+	var c miseConfig
+	readTOML(t, "mise.guest.toml", &c)
+	for _, pkg := range []string{"apt:fzf", "apt:zoxide"} {
+		if c.Bootstrap.Packages[pkg] != "latest" {
+			t.Errorf("mise.guest.toml lacks %s", pkg)
+		}
+	}
+	text, err := os.ReadFile("files/bashrc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rc := string(text)
+	for _, line := range []string{
+		"export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'",
+		"export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND",
+		"export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'",
+		"\n    ble-import integration/fzf-key-bindings\n",
+		"\n    ble-import integration/fzf-completion\n",
+		`eval "$(zoxide init bash)"`,
+	} {
+		if !strings.Contains(rc, line) {
+			t.Errorf("files/bashrc lacks %q", line)
+		}
+	}
+	ble := strings.Index(rc, "source -- /usr/share/blesh/ble.sh")
+	fzf := strings.Index(rc, "ble-import integration/fzf-key-bindings")
+	starship := strings.Index(rc, "starship init bash")
+	if ble > fzf || fzf > starship {
+		t.Errorf("files/bashrc: ble.sh at %d, fzf's import at %d, starship's init at %d; want them in that order",
+			ble, fzf, starship)
+	}
+}
