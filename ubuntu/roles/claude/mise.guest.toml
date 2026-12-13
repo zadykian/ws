@@ -1,6 +1,7 @@
 # curl fetches claude's installer.
 [bootstrap.packages]
 "apt:curl" = "latest"
+"ws:file/claude-rules-guest" = "in-sync"
 "ws:file/claude-skill-fork" = "in-sync"
 "ws:file/claude-skill-review-ask" = "in-sync"
 "ws:file/claude-skill-review-round" = "in-sync"
