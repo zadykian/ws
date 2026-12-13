@@ -12,13 +12,17 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// role is the shell's spec, as kind.Load finds a role's.
+// role is the shell's spec and the file its units write, as kind.Load finds a role's.
 func role(t *testing.T) fstest.MapFS {
-	text, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
+	fsys := fstest.MapFS{}
+	for _, name := range []string{"units.toml.tmpl", "files/starship.toml"} {
+		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
+		if err != nil {
+			t.Fatal(err)
+		}
+		fsys["shell/"+name] = &fstest.MapFile{Data: text}
 	}
-	return fstest.MapFS{"shell/units.toml.tmpl": &fstest.MapFile{Data: text}}
+	return fsys
 }
 
 // machine is a machine with root's home and /etc/ws, and its env for the default values.
@@ -63,7 +67,8 @@ func changes(t *testing.T, u kind.Unit) []string {
 func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
 	m, e := machine(t)
 	m.Files["/root/.bashrc"] = []byte("# stock\n")
-	want := []string{"file/shell-bashrc-line", "file/shell-env", "file/shell-profile-line"}
+	want := []string{"file/shell-bashrc-line", "file/shell-env", "file/shell-profile-line",
+		"file/shell-starship", "file/shell-starship-config"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Fatalf("units = %q, want %q", got, want)
 	}
@@ -76,6 +81,13 @@ func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
 	}
 	if got := string(m.Files["/root/.profile"]); got != ". /etc/ws/profile\n" {
 		t.Errorf(".profile = %q, want the line", got)
+	}
+	config, err := os.ReadFile("files/starship.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Files["/etc/ws/starship.toml"]; string(got) != string(config) {
+		t.Errorf("/etc/ws/starship.toml = %q, want files/starship.toml", got)
 	}
 	for _, u := range us {
 		if got := changes(t, u); got != nil {

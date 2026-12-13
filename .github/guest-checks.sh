@@ -272,16 +272,8 @@ docker stop -t 0 ws-probe >/dev/null
 # The places that keep text hold no line with a token's shape.
 must "the history, claude's files and the journal keep no token's shape" "$(dirname "$0")/kept-text-checks.sh"
 
-# The shell's line refuses a link at ~/.bashrc. A dry run is enough, as the refusal is in the plan.
-mv /root/.bashrc /root/.bashrc.orig
-ln -s /etc/hostname /root/.bashrc
-# ws unit picks its side by the directory mise runs in, so the call runs in the guest's.
-if out=$(cd /opt/ws/ubuntu/guest && ws unit write --dry-run file/shell-bashrc-line 2>&1); then
-    fail "ws unit write planned through a link at ~/.bashrc"
-fi
-must "a link at ~/.bashrc is refused" grep -q 'is a link to /etc/hostname' <<<"$out"
-rm /root/.bashrc
-mv /root/.bashrc.orig /root/.bashrc
+# The shell role's cases: ws's line in ~/.bashrc, and starship's prompt.
+must "the shell's line and prompt hold" "$(dirname "$0")/shell-checks.sh"
 
 # main reaches the host's apt cache by its device, on its loopback. The cache serves Ubuntu's archive
 # alone, takes no CONNECT, and refuses the expiry page that its password shuts.
