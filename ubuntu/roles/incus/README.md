@@ -35,6 +35,7 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
 | Command | What it does |
 | --- | --- |
 | `ws ubuntu host guests list` | Lists the guests with their addresses and states, and each guest of ws's that the list lacks. |
+| `ws ubuntu host guests check` | Fails where a guest is down, lists a failed unit or holds what is the host's: the doctor's check `guests` ([doctor](../doctor/README.md)). |
 | `ws ubuntu host guests setup NAME` | Pushes to the guest and runs its setup, whatever its plan says. |
 | `ws ubuntu host guests remove NAME` | Asks, then deletes a guest that the list leaves out, with its forks, its volumes and its snapshots. |
 
@@ -202,8 +203,7 @@ waits for the tables, so a load that fails keeps every guest down.
 - A guest is unprivileged, with nesting and IDs of its own, and no `/dev/incus`, whose answers
   hold its instance's config.
 - Docker in a guest takes the modules that the profile names. `br_netfilter` is not one, so a
-  Docker network with `enable_icc` off, or with the userland proxy off, fails: ws does not support
-  it.
+  Docker network with `enable_icc` off, or with the userland proxy off, fails.
 - A guest holds no VPN, and none of ikeward's modules.
 
 ### A guest's instance
