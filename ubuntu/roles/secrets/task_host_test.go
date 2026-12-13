@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// The host fetches by its agent's deploy key and opens by its secrets key, whose identity lives in the
-// tmpfs for the run alone. A run that ends well records its commit.
+// The host fetches by its agent's deploy key. It opens by its secrets key and its fleet key, whose
+// identities live in one file of the tmpfs for the run alone. A good run records its commit.
 func TestHostTaskRunsTheBootstrapUnderTheSecretsKey(t *testing.T) {
 	f := newFixture(t)
 	if code, out := f.run(); code != 0 {
@@ -20,12 +20,15 @@ func TestHostTaskRunsTheBootstrapUnderTheSecretsKey(t *testing.T) {
 	if got := f.log("mise"); got != bootstrap+"\n" {
 		t.Errorf("mise ran %q, want %q", got, bootstrap)
 	}
-	if got, want := f.log("systemd-creds"), "decrypt --name=ws-secrets-key "+f.prefix+hostSealed+" -\n"; got != want {
+	want := "decrypt --name=ws-secrets-key --newline=yes " + f.prefix + hostSealed + " -\n" +
+		"decrypt --name=ws-fleet-key " + f.prefix + hostFleet + " -\n"
+	if got := f.log("systemd-creds"); got != want {
 		t.Errorf("systemd-creds ran %q, want %q", got, want)
 	}
 	fnox := f.log("fnox")
-	if !strings.Contains(fnox, "key="+f.prefix+hostKeep+"/tmp.") || !strings.Contains(fnox, "key_text=IDENTITY-OF-THE-FAKE-SECRETS-KEY") {
-		t.Errorf("fnox read no identity of the secrets key in the tmpfs:\n%s", fnox)
+	if !strings.Contains(fnox, "key="+f.prefix+hostKeep+"/tmp.") ||
+		!strings.Contains(fnox, "key_text=IDENTITY-OF-THE-FAKE-SECRETS-KEY\nIDENTITY-OF-THE-FAKE-FLEET-KEY\n") {
+		t.Errorf("fnox read no identity of both keys, one a line, in the tmpfs:\n%s", fnox)
 	}
 	if left, _ := os.ReadDir(f.prefix + hostKeep); len(left) != 0 {
 		t.Errorf("the tmpfs holds %d files after the task, want the identity gone", len(left))
@@ -54,7 +57,7 @@ func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
 	if code, out := f.run(); code != 0 || !strings.Contains(out, "nothing moved") || f.log("mise") != before {
 		t.Errorf("the timer's run exits %d and ran mise %q, want 0 and no bootstrap:\n%s", code, f.log("mise"), out)
 	}
-	if n := strings.Count(f.log("systemd-creds"), "\n"); n != 2 {
+	if n := strings.Count(f.log("systemd-creds"), "--name=ws-secrets-key"); n != 2 {
 		t.Errorf("the secrets key opened %d times, want 2, none for the stop", n)
 	}
 	f.push("fnox.toml", "root = true\nif_missing = \"error\"\n")
@@ -106,8 +109,9 @@ func TestHostTaskClearsAKilledRunsIdentity(t *testing.T) {
 	}
 }
 
-// A host without a part that setup makes is refused before the fetch, and so is a secrets key that does
-// not open, which names the reset.
+// A host without a part that setup makes is refused before the fetch, and so is a secrets key that
+// does not open, which names the reset. A host without its fleet key names the command that seals
+// it.
 func TestHostTaskRefusesAHostWithoutItsParts(t *testing.T) {
 	for name, mend := range map[string]func(f *fixture){
 		"no agent":       func(f *fixture) { _ = os.Remove(f.prefix + hostAgent) },
@@ -124,7 +128,15 @@ func TestHostTaskRefusesAHostWithoutItsParts(t *testing.T) {
 		}
 	}
 	f := newFixture(t)
-	f.env["FAKE_OPEN"] = "1"
+	_ = os.Remove(f.prefix + hostFleet)
 	code, out := f.run()
+	f.refused(code, out, "no fleet key "+f.prefix+hostFleet+": on the Mac, run ws macos servers enroll")
+	f.refused(code, out, enrollHint)
+	if _, err := os.Stat(f.clone()); err == nil {
+		t.Error("no fleet key: the task fetched")
+	}
+	f = newFixture(t)
+	f.env["FAKE_OPEN"] = "1"
+	code, out = f.run()
 	f.refused(code, out, "ubuntu/runbook.md#the-keys-reset")
 }

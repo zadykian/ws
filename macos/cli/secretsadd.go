@@ -19,20 +19,16 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// hostSecretsRun runs the host's setup with the secrets, which seals the guests' values under the
-// host's new key.
-var hostSecretsRun = []string{"/usr/local/bin/ws", "ubuntu", "host", "setup", "--secrets"}
-
 func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	var address string
 	var port int
 	c := &cobra.Command{
 		Use:   "add NAME",
-		Short: "add a host's secrets key to the secrets, and run the host's setup with them there",
-		Long: "Run ws ubuntu host setup on the host first, and run add at a terminal with the Nano at hand. " +
-			"Compare at the host's console the fingerprint of its ssh host key, where known_hosts lacks it, " +
-			"and the line of its secrets key that setup prints last. Where the hostname's label holds " +
-			"another secrets key, add names what the old key loses and each deploy key that goes, and asks first.",
+		Short: "make a host's secrets key the recipient of its profile in the secrets",
+		Long: "Run it for a host whose values sit in a profile, fnox.HOSTNAME.toml, before ws macos servers enroll, " +
+			"at a terminal with the Nano at hand. Compare at the host's console the fingerprint of its ssh host key, " +
+			"where known_hosts lacks it, and the line of its secrets key that setup prints last. Where the " +
+			"hostname's label holds another secrets key, add names what the old key loses, and asks first.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that add still removes its clone.
@@ -63,14 +59,9 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 	if err := knownServer(fleet, dir, name); err != nil {
 		return err
 	}
-	keyFile, err := secrets.KeyFile(p.Getenv)
+	keyFile, err := macKeyFile(p)
 	if err != nil {
 		return err
-	}
-	if _, err := p.Machine.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("no fnox key file %s: run ws macos secrets init first", keyFile)
-	} else if err != nil {
-		return fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
 	}
 	known, _ := fleet.Server(name)
 	r, err := reachOf(known, address, port)
@@ -92,22 +83,27 @@ func runSecretsAdd(c *cobra.Command, p enginecli.Env, server, name, address stri
 		Confirm: func(ctx context.Context, t secrets.Taking) error {
 			return confirmAdd(ctx, c, p.Console.IsTerminal(), name, t)
 		}}
-	byHand, err := keys.Add(c.Context(), name, hostname, secretsKey)
-	if err != nil {
+	if err := keys.Add(c.Context(), name, hostname, secretsKey); err != nil {
 		return err
 	}
-	again := strings.Join(append([]string{"ws macos secrets add"}, addFlags(name, address, port)...), " ")
-	_, _ = fmt.Fprintf(c.OutOrStdout(), "running the setup with the secrets on %s, which takes 20 to 40 "+
-		"minutes on a new host\n", name)
-	run := append(append([]string{"-t"}, r.target...), hostSecretsRun...)
-	if err = p.Machine.Pass(c.Context(), false, "ssh", run...); err != nil {
-		err = fmt.Errorf("the run of the secrets on %s: %w: run %s again", name, err, again)
-	}
-	// The lines come after the run's long output, so that they stay in sight.
-	for _, line := range byHand {
-		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
-	}
+	_, err = fmt.Fprintf(c.OutOrStdout(), "then run ws macos servers enroll --server %s, which runs the setup "+
+		"under the secrets now, or wait an hour where the host holds the fleet key, as its timer runs it\n", name)
 	return err
+}
+
+// macKeyFile is fnox's key file, which holds the Nano's stub. It refuses a Mac where secrets init
+// never ran.
+func macKeyFile(p enginecli.Env) (string, error) {
+	keyFile, err := secrets.KeyFile(p.Getenv)
+	if err != nil {
+		return "", err
+	}
+	if _, err := p.Machine.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("no fnox key file %s: run ws macos secrets init first", keyFile)
+	} else if err != nil {
+		return "", fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
+	}
+	return keyFile, nil
 }
 
 func knownServer(fleet values.Fleet, dir, name string) error {
@@ -123,9 +119,9 @@ func knownServer(fleet values.Fleet, dir, name string) error {
 	return nil
 }
 
-// sshTarget is ssh's arguments that reach the server name: at address and port, where given,
-// else as the Mac's ssh config says.
-func sshTarget(name, address string, port int) []string {
+// sshTarget is ssh's arguments that reach host, a server's host.NAME: at address and port, where
+// given, else as the Mac's ssh config says.
+func sshTarget(host, address string, port int) []string {
 	var target []string
 	if address != "" {
 		target = append(target, "-o", "HostName="+address)
@@ -133,22 +129,10 @@ func sshTarget(name, address string, port int) []string {
 	if port != 0 {
 		target = append(target, "-o", "Port="+strconv.Itoa(port))
 	}
-	return append(target, name)
+	return append(target, host)
 }
 
-// addFlags are add's arguments for the server name at address and port, as a rerun takes them.
-func addFlags(name, address string, port int) []string {
-	args := []string{name}
-	if address != "" {
-		args = append(args, "--address", address)
-	}
-	if port != 0 {
-		args = append(args, "--port", strconv.Itoa(port))
-	}
-	return args
-}
-
-// trustHost makes sure that known_hosts holds the host's ed25519 key under its name, which ssh's
+// trustHost makes sure that known_hosts holds the host's ed25519 key under host.NAME, which ssh's
 // link to it rests on. Where it holds none, it scans the host at ssh's address, and records the key
 // once the user says that the host's console prints the same fingerprint.
 func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
@@ -156,7 +140,7 @@ func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	if home == "" {
 		return errors.New("HOME is not set")
 	}
-	if key, err := secrets.HostKey(ctx, m, home, name); err != nil || key != "" {
+	if key, err := secrets.HostKey(ctx, m, home, r.ssh); err != nil || key != "" {
 		return err
 	}
 	host, port, err := sshAddress(ctx, m, r.target)
@@ -179,10 +163,10 @@ func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 	if err := ask(ctx, c, p.Console.IsTerminal(), q, what, what+" is not the console's"); err != nil {
 		return err
 	}
-	if err := secrets.RecordHostKey(m, home, name, key); err != nil {
+	if err := secrets.RecordHostKey(m, home, r.ssh, key); err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(c.ErrOrStderr(), "recorded the host key of %s in %s\n", name, secrets.KnownHosts(home))
+	_, _ = fmt.Fprintf(c.ErrOrStderr(), "recorded the host key of %s as %s in %s\n", name, r.ssh, secrets.KnownHosts(home))
 	return nil
 }
 
@@ -254,7 +238,7 @@ func hostnameOf(ctx context.Context, m effect.Machine, r reach) (string, error) 
 	out, err := m.Run(ctx, "ssh", r.command("hostname")...)
 	if err != nil {
 		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: where ssh refuses a changed host key, "+
-			"run ssh-keygen -R %s, then add again", name, err, r.ssh)
+			"run ssh-keygen -R %s, then run the command again", name, err, r.ssh)
 	}
 	hostname := strings.TrimSpace(string(out))
 	if err := secrets.CheckHostname(hostname); err != nil {

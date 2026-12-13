@@ -61,11 +61,11 @@ volume_snapshots() {
     zfs list -H -t snapshot -r "$2" || return
 }
 
-# snapshot_leaves_out VOLUME DATASET SNAPSHOT [ROOT] makes a snapshot of ci, checks that no snapshot holds
+# snapshot_leaves_out VOLUME DATASET SNAPSHOT [ROOT] makes a snapshot of main, checks that no snapshot holds
 # the volume, and deletes it. With ROOT, a ZFS dataset, it checks first that the snapshot holds it.
 snapshot_leaves_out() {
-    must "a snapshot of ci is made" call incus snapshot create ci "$3"
+    must "a snapshot of main is made" call incus snapshot create main "$3"
     if [ -n "${4:-}" ]; then must "the snapshot holds the root" zfs list -H "$4@snapshot-$3"; fi
     must "no snapshot holds the volume" empty volume_snapshots "$1" "$2"
-    must "the snapshot is deleted" call incus snapshot delete ci "$3"
+    must "the snapshot is deleted" call incus snapshot delete main "$3"
 }

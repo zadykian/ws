@@ -19,8 +19,8 @@ networks through the host.
    WS_IKEWARD_FLOORS: [10.20.0.0/16]          # the ranges kept off the uplink from boot on
    ```
 
-   `WS_IKEWARD_PROFILE` is an absolute path, less the extension. A profile needs the resolver and
-   a domain; the floors may be left out. ikeward's
+   `WS_IKEWARD_PROFILE` is an absolute path, less the extension, and empty by default, which sets
+   up no VPN. A profile needs the resolver and a domain; the floors may be left out. ikeward's
    [Set up](https://github.com/zadykian/ikeward/blob/v0.3.0/README.md#set-up) says what each
    means.
 2. Put the profile's inputs in the host's fnox file, below.
@@ -46,7 +46,7 @@ and land the change on its `main` by a pull request.
 ### The guests
 
 One guest of a host may reach the VPN's networks, the host's `WS_IKEWARD_FLOORS`, by a switch in
-its own file on the host, out of its root's reach:
+its own file on the host, out of its root's reach. The switch is off by default:
 
 ```yaml
 WS_IKEWARD_VIA_HOST: true # this guest reaches the floors through the host
@@ -75,12 +75,16 @@ name out eth0. The incus role gives the rest of that guest
   overlaps the bridge, the hosts' slots, the cable or the tailnet, and a resolver outside every
   floor.
 
-### The journal
+### The daemon's drop-ins
 
 The VPN's daemon, `strongswan.service`, reads the profile's key and password, so its lines may
 quote one. journald drops each of its lines that holds a token's shape, by the collector's
 patterns ([The tokens' shapes](../otelcol/README.md#the-tokens-shapes)). A daemon already running
 takes the filter as it next starts. ikeward's own lines are its command's, and keep no filter.
+
+A second drop-in gives the daemon the OOM score -500, under the guests'
+([incus](../incus/README.md#the-host-before-the-guests)). Both come before the install, so its
+first start takes them, and no run restarts the VPN for them.
 
 ## See also
 

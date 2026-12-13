@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's cases in its guest ci (.github/workflows/README.md#the-host-job), as root, with the
+# The host job's cases in its guest main (.github/workflows/README.md#the-host-job), as root, with the
 # ws and the tree that the host pushed. Each case that expects a refusal has a control, as a broken
 # setup refuses everything.
 set -euo pipefail
@@ -35,7 +35,7 @@ up() {
     return 1
 }
 
-# ci's timers hold no stamp at its first boot, so neither of apt's daily services has run. One that
+# main's timers hold no stamp at its first boot, so neither of apt's daily services has run. One that
 # ran under the bootstrap would hold dpkg's lock, which the host checks the first run's log for.
 apt_idle() {
     local status=0 unit
@@ -62,7 +62,7 @@ ip netns exec lab ip link set veth1 up
 ip netns exec lab ip link set lo up
 
 # docker/README.md#the-forward-policy: Docker's first start may set the policy to drop, and the unit
-# sets it back to accept. ci's network namespace may take the host's forwarding, so its start need
+# sets it back to accept. main's network namespace may take the host's forwarding, so its start need
 # not. The case sets drop itself: the plan must then be due, and the setup must set accept.
 forward_policy() {
     local policy
@@ -222,7 +222,7 @@ done
 refused "root's git holds a credential program" git config --get-regexp '^credential[.]'
 
 # Docker takes the containerd image store, and the mirrors that the host pushed.
-must "ci's Docker reads the host's mirrors" "$(dirname "$0")/docker-mirrors-checks.sh"
+must "main's Docker reads the host's mirrors" "$(dirname "$0")/docker-mirrors-checks.sh"
 
 # The pulls ahead of the runs, as a run of an image not yet pulled warns.
 must "docker pulls the image" docker pull -q "$image"
@@ -271,18 +271,18 @@ must "a link at ~/.bashrc is refused" grep -q 'is a link to /etc/hostname' <<<"$
 rm /root/.bashrc
 mv /root/.bashrc.orig /root/.bashrc
 
-# ci reaches the host's apt cache by its device, on its loopback. The cache serves Ubuntu's archive
+# main reaches the host's apt cache by its device, on its loopback. The cache serves Ubuntu's archive
 # alone, takes no CONNECT, and refuses the expiry page that its password shuts.
 cache=http://127.0.0.1:3142
 codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
 status() { curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' -x "$cache" "$1"; }
-must "ci's probe names the cache for Ubuntu's archive" test \
+must "main's probe names the cache for Ubuntu's archive" test \
     "$(runuser -u _apt -- /usr/local/sbin/ws-apt-cache-detect http://archive.ubuntu.com/ubuntu/dists/)" = "$cache"
-must "the cache serves Ubuntu's archive to ci" test "$(status "http://archive.ubuntu.com/ubuntu/dists/$codename/InRelease")" = 200
+must "the cache serves Ubuntu's archive to main" test "$(status "http://archive.ubuntu.com/ubuntu/dists/$codename/InRelease")" = 200
 must "the cache refuses another host" test "$(status http://deb.debian.org/debian/dists/stable/InRelease)" = 403
 must "the cache refuses the host's bridge" test "$(status http://10.100.0.1/)" = 403
 refused "the cache refuses CONNECT" curl --silent --fail --max-time 10 --proxytunnel -x "$cache" https://archive.ubuntu.com/ubuntu/
 # The page is the cache's own, so the request goes to it and not through it: as a proxy, it
 # answers 403 for its own address.
-must "the cache refuses the expiry to ci" test "$(curl --silent --max-time 10 --output /dev/null \
+must "the cache refuses the expiry to main" test "$(curl --silent --max-time 10 --output /dev/null \
     --write-out '%{http_code}' "$cache/acng-report.html?doExpire=Start+Expiration&abortOnErrors=aOe")" = 401

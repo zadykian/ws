@@ -13,17 +13,18 @@ const table = `22 1 0:21 / / rw,relatime shared:1 - zfs ws/containers/a rw,xattr
 broken line
 `
 
-// Each line of the known form gives its point, its source and its options, with the kernel's
-// escapes decoded.
+// Each line of the known form gives its point, its source, its type, its device number and its
+// options, with the kernel's escapes decoded.
 func TestParse(t *testing.T) {
 	got := Parse(table)
 	want := []Mount{
-		{Point: "/", Source: "ws/containers/a", Options: []string{"rw", "relatime"}},
-		{Point: "/run/ws/forks/a-1", Source: "ws/containers/a-1", Options: []string{"ro", "nosuid"}},
-		{Point: `/mnt/a b\c`, Source: "/dev/loop 0", Options: []string{"rw"}},
+		{Point: "/", Source: "ws/containers/a", Type: "zfs", Dev: "0:21", Options: []string{"rw", "relatime"}},
+		{Point: "/run/ws/forks/a-1", Source: "ws/containers/a-1", Type: "zfs", Dev: "0:52", Options: []string{"ro", "nosuid"}},
+		{Point: `/mnt/a b\c`, Source: "/dev/loop 0", Type: "ext4", Dev: "0:53", Options: []string{"rw"}},
 	}
 	if !slices.EqualFunc(got, want, func(a, b Mount) bool {
-		return a.Point == b.Point && a.Source == b.Source && slices.Equal(a.Options, b.Options)
+		return a.Point == b.Point && a.Source == b.Source && a.Type == b.Type && a.Dev == b.Dev &&
+			slices.Equal(a.Options, b.Options)
 	}) {
 		t.Errorf("Parse = %q, want %q", got, want)
 	}

@@ -3,27 +3,34 @@ package secrets
 import (
 	"context"
 	"fmt"
-	"path"
+
+	"github.com/zadykian/ws/internal/sshcfg"
 )
 
 // Hostname is the hostname of the server that the Mac names name, which serves as its profile. A
-// label of fnox.toml gives it, where that label alone holds name's host key in home's known_hosts,
-// as Drop finds it. Else ask reads it from the server, as add does by ssh.
+// profile gives it, where that profile alone holds the key of host.NAME in home's known_hosts
+// under its own label. fnox.toml holds no host's label, as a host opens it by the fleet key. Else
+// ask reads it from the server, as add does by ssh.
 func (c *Clone) Hostname(ctx context.Context, home, name string, ask func(context.Context) (string, error)) (string, error) {
-	conf, found, err := ReadConfig(c.M, path.Join(c.Dir, SharedFile), SharedProvider)
+	f, err := readFiles(c.M, c.Dir)
 	if err != nil {
 		return "", err
 	}
-	if !found {
+	if _, ok := f[SharedFile]; !ok {
 		return "", errNotSetUp
 	}
-	key, err := HostKey(ctx, c.M, home, name)
+	key, err := HostKey(ctx, c.M, home, sshcfg.HostOf(name))
 	if err != nil {
 		return "", err
 	}
 	var labels []string
-	for label, recipient := range conf.Recipients {
-		if key != "" && recipient == key {
+	for _, file := range profileFiles(f) {
+		r, err := Recipients(f[file], ProfileProvider)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", file, err)
+		}
+		label := profileFileName.FindStringSubmatch(file)[1]
+		if key != "" && r[label] == key {
 			labels = append(labels, label)
 		}
 	}

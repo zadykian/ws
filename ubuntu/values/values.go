@@ -31,8 +31,11 @@ type Values struct {
 // Parse returns the values that data gives over Default, or Default for empty data. It refuses a
 // key that no role knows, a key twice, a second YAML document, and a value that its role cannot
 // take.
-func Parse(data []byte) (Values, error) {
-	v, err := decode(data)
+func Parse(data []byte) (Values, error) { return parseOver(Default(), data) }
+
+// parseOver is Parse over base, as a guest's own file over the guest's defaults.
+func parseOver(base Values, data []byte) (Values, error) {
+	v, err := decodeOver(base, data)
 	if err != nil {
 		return Values{}, err
 	}
@@ -53,12 +56,14 @@ func Parse(data []byte) (Values, error) {
 
 // decode is Parse without the checks, for a part of a file, whose keys may fail them with the
 // defaults of the rest.
-func decode(data []byte) (Values, error) {
-	v := Default()
-	if err := decodeOne(data, &v); err != nil {
+func decode(data []byte) (Values, error) { return decodeOver(Default(), data) }
+
+// decodeOver is decode over base.
+func decodeOver(base Values, data []byte) (Values, error) {
+	if err := decodeOne(data, &base); err != nil {
 		return Values{}, err
 	}
-	return v, nil
+	return base, nil
 }
 
 // decodeOne decodes data into out and refuses a key that out lacks. It refuses a second YAML

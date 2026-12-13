@@ -69,19 +69,23 @@ WS_INCUS_GUESTS:
 }
 
 // The service's limits are WS_FORKS and WS_FORKS_SEMAPHORES in the host's file, and their defaults
-// where the file is missing.
+// where the file is missing. The default guests, main and review, take .10 and .11 before Incus is
+// in, and review runs the rounds.
 func TestForksServeUsesTheValues(t *testing.T) {
 	m := effecttest.NewMachine()
 	load := forksLimits(enginecli.Env{Machine: m})
 	got, err := load(t.Context())
 	bridge := netip.MustParsePrefix("10.100.0.1/24")
-	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge, Semaphores: map[string]int{}}
+	reserved := []netip.Addr{netip.MustParseAddr("10.100.0.10"), netip.MustParseAddr("10.100.0.11")}
+	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge,
+		Reserved: reserved, Semaphores: map[string]int{}, Review: daemon.Review{Guest: "review", Parallel: 5}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("defaults = %+v, %v, want %+v", got, err, want)
 	}
 	m.Files[hostVars] = []byte("WS_FORKS: {running: 2, total: 5, depth: 2, idle: 30m, keep: 2d}\nWS_FORKS_SEMAPHORES: {itest: 2}\n")
 	got, err = load(t.Context())
-	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour, Bridge: bridge, Semaphores: map[string]int{"itest": 2}}
+	want = daemon.Limits{Running: 2, Total: 5, Depth: 2, Idle: 30 * time.Minute, Keep: 48 * time.Hour, Bridge: bridge,
+		Reserved: reserved, Semaphores: map[string]int{"itest": 2}, Review: daemon.Review{Guest: "review", Parallel: 5}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("the file = %+v, %v, want %+v", got, err, want)
 	}
@@ -109,6 +113,14 @@ WS_INCUS_GUESTS:
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {}\n")
 	if _, err := load(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_REVIEW") {
 		t.Errorf("two reviewers gave %v", err)
+	}
+	delete(m.Files, "/etc/ws/guests/review/values.yml")
+	if _, err := load(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_REVIEW: null in /etc/ws/guests/review/values.yml") {
+		t.Errorf("lab beside review's default gave %v, want the way to turn the default off", err)
+	}
+	m.Files["/etc/ws/guests/review/values.yml"] = []byte("WS_REVIEW: null\n")
+	if got, err := load(t.Context()); err != nil || got.Review.Guest != "lab" {
+		t.Errorf("review = %+v, %v, want lab's alone", got.Review, err)
 	}
 }
 
@@ -156,10 +168,12 @@ func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
 
 // The unit's check fails where the service holds other bounds or addresses than the file's. A
 // changed WS_FORKS, WS_FORKS_SEMAPHORES, bridge or guest's address reaches the service by the
-// unit's run.
+// unit's run. The default guests, main and review, reserve .10 and .11, and review runs the rounds.
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
-		Bridge: netip.MustParsePrefix("10.100.0.1/24")}.Wire()
+		Bridge:   netip.MustParsePrefix("10.100.0.1/24"),
+		Reserved: []netip.Addr{netip.MustParseAddr("10.100.0.10"), netip.MustParseAddr("10.100.0.11")},
+		Review:   daemon.Review{Guest: "review", Parallel: 5}}.Wire()
 	other, bridge, reserved, sems := same, same, same, same
 	other.Running = 4
 	bridge.Bridge = "10.100.4.1/22"

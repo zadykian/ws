@@ -21,8 +21,8 @@ After a reboot, Rex brings each pane back as a shell, and
 
 ### Plugin marketplaces
 
-1. List the marketplaces in the machine's `values.yml`, each by the name its own
-   `marketplace.json` gives and a source that `claude plugin marketplace add` takes:
+1. List the marketplaces in the machine's `values.yml`, none by default, each by the name its
+   own `marketplace.json` gives and a source that `claude plugin marketplace add` takes:
 
    ```yaml
    WS_CLAUDE_MARKETPLACES:

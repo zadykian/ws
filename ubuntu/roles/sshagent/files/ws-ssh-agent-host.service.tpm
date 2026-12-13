@@ -8,6 +8,7 @@ After=ws-ssh-agent-host.socket
 
 [Service]
 ExecStart=/usr/bin/ssh-tpm-agent --key-dir /var/lib/ws/keys/host
+OOMScoreAdjust=-500
 DynamicUser=yes
 SupplementaryGroups=tss
 DeviceAllow=/dev/tpmrm0 rw

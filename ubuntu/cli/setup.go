@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path"
 	"strings"
@@ -94,7 +93,8 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 	plan := c.Flags().Bool("plan", false, planFlag(side))
 	secrets := new(bool)
 	if side.secretsKey {
-		secrets = c.Flags().Bool("secrets", false, "run the task secrets, which clones them, as setup does once they stand")
+		secrets = c.Flags().Bool("secrets", false, "run the task secrets, which clones them, as setup does once they stand, "+
+			"after the plain bootstrap where the task's inputs are missing")
 	}
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if p.Euid != 0 {
@@ -181,23 +181,17 @@ func printSecretsKey(m effect.Machine, w io.Writer) error {
 	return err
 }
 
-// runBootstrap runs mise's bootstrap. On a host it runs the task secrets instead, where secrets is
-// set or the clone stands, so that a later run stays under them. A guest's host keeps its secrets.
+// runBootstrap runs mise's bootstrap, the task secrets, or both, as bootstraps says. args go to
+// each.
 func runBootstrap(ctx context.Context, m effect.Machine, side setupSide, secrets bool, args []string) error {
-	if !side.secretsKey {
-		return runMise(ctx, m, side, append([]string{"bootstrap"}, args...)...)
+	plain, task, err := bootstraps(m, side, secrets)
+	if err != nil {
+		return err
 	}
-	if !secrets {
-		_, err := m.Stat(cloneDir)
-		switch {
-		case err == nil:
-			secrets = true
-		case !errors.Is(err, fs.ErrNotExist):
+	if plain {
+		if err := runMise(ctx, m, side, append([]string{"bootstrap"}, args...)...); err != nil || !task {
 			return err
 		}
-	}
-	if !secrets {
-		return runMise(ctx, m, side, append([]string{"bootstrap"}, args...)...)
 	}
 	if len(args) > 0 {
 		args = append([]string{"--"}, args...)
@@ -244,7 +238,21 @@ func planSetup(ctx context.Context, m effect.Machine, out effect.Out, side setup
 	if due {
 		return engine.ExitStatus{Code: 2}
 	}
-	err = runBootstrap(ctx, m, side, secrets, []string{"plan", "--detailed-exitcode"})
+	plain, task, err := bootstraps(m, side, secrets)
+	if err != nil {
+		return err
+	}
+	args := []string{"plan", "--detailed-exitcode"}
+	if plain && task {
+		// The task would refuse to plan before the plain bootstrap made its inputs.
+		out.Say("the task secrets follows the plain bootstrap")
+		task = false
+	}
+	if task {
+		err = runMise(ctx, m, side, append([]string{"run", "secrets", "--"}, args...)...)
+	} else {
+		err = runMise(ctx, m, side, append([]string{"bootstrap"}, args...)...)
+	}
 	var exit interface{ ExitCode() int }
 	if errors.As(err, &exit) && exit.ExitCode() == 2 {
 		return engine.ExitStatus{Code: 2}

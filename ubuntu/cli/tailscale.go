@@ -18,8 +18,8 @@ func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 		procedure("up", "join the host to the tailnet by the OAuth client's secret, and keep its settings",
 			"In the run of the host's secrets task, it joins the host by "+tailscale.AuthKeyVar+" under "+
 				tailnet.HostTag+", and without a key it leaves the node alone. The settings take no netfilter rule, "+
-				"no DNS and no route of the tailnet's, no auto-update, and no masquerade. A host with WS_SLOT "+
-				"advertises its slot's /24 to the tailnet.",
+				"no DNS and no route of the tailnet's, no auto-update, and no masquerade. The host advertises its "+
+				"slot's /24, WS_SLOT's, to the tailnet.",
 			func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
 				key := tailscale.AuthKeyFrom(p.TaskEnv(secretsTask))
 				h, err := values.LoadHost(p.Machine, hostVars)
@@ -30,11 +30,5 @@ func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 			}))
 }
 
-// routeOf is the prefix that the host advertises to the tailnet, its slot's /24, and empty where
-// the host has no slot.
-func routeOf(in values.Incus) string {
-	if s, ok := in.HostSlot(); ok {
-		return s.Net().String()
-	}
-	return ""
-}
+// routeOf is the prefix that the host advertises to the tailnet, its slot's /24.
+func routeOf(in values.Incus) string { return in.HostSlot().Net().String() }

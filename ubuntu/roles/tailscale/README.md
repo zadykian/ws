@@ -12,9 +12,10 @@ policy into the console, make the OAuth client, and store its secret.
 ### The input
 
 The OAuth client's secret, `tskey-client-...`, is the host's secret input `WS_TAILSCALE_AUTHKEY`
-([Secret inputs](../frame/README.md#secret-inputs)), in the host's fnox profile. Run the secrets
-task to join the node. The secret never expires, and a node under a tag holds no key that expires,
-where an auth key would last 90 days at most.
+([Secret inputs](../frame/README.md#secret-inputs)), a value that every host shares, set by
+`fnox set WS_TAILSCALE_AUTHKEY --provider age`. A host's profile may hold its own, which wins. Run
+the secrets task to join the node. The secret never expires, and a node under a tag holds no key
+that expires, where an auth key would last 90 days at most.
 
 ### The policy
 
@@ -30,7 +31,7 @@ controls. ws never sends it.
 
 ### The routes
 
-A host with `WS_SLOT` advertises its slot's `10.99.H.0/24`, and a device of the tailnet reaches a
+A host advertises its slot's `10.99.H.0/24`, H its `WS_SLOT`, and a device of the tailnet reaches a
 guest at its address in it ([the guests' addresses](../incus/README.md#the-hosts-slot)). The node
 masquerades nothing, so a guest sees the device's own address
 ([what reaches it](../incus/README.md#what-reaches-it)).
@@ -51,6 +52,10 @@ masquerades nothing, so a guest sees the device's own address
 
 The package comes from Tailscale's own repository, and the role pins no version. Unattended
 upgrades install each release within a day, as Tailscale's own updater is off.
+
+The package's unit holds no OOM score, so a drop-in gives tailscaled -500, under the guests'
+([incus](../incus/README.md#the-host-before-the-guests)). The run that first writes it restarts
+tailscaled once, which drops the tailnet for seconds.
 
 ### The port
 

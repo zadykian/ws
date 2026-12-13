@@ -32,6 +32,10 @@ source = "files/claude.conf"
 path = "/etc/systemd/system/otelcol-contrib.service.d/tokens.conf"
 source = "files/tokens.conf"
 
+[[service.otelcol.file]]
+path = "/etc/systemd/system/otelcol-contrib.service.d/oom.conf"
+source = "files/oom.conf"
+
 # The remote collector's endpoint, from the host's input. A run without the secrets task reads the
 # file itself, so it keeps what the last run with the task wrote.
 # The check takes an http(s)://HOST:PORT alone. It refuses one that leads back to either receiver,

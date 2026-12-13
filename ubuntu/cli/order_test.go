@@ -82,6 +82,17 @@ func TestOtelcolWaitsOnSignozOnTheHost(t *testing.T) {
 	}
 }
 
+// Root grows to 2B before SigNoz's image takes its B of root: the installer's root is too small.
+func TestLVMRunsBeforeSignozVolume(t *testing.T) {
+	before(t, "state/incus-lvm", "state/signoz-volume")
+}
+
+// ZFS's floor of ashift holds before the pool's create, as a pool's ashift is fixed for good.
+func TestAshiftRunsBeforeThePool(t *testing.T) {
+	before(t, "file/incus-zfs", "state/incus-ashift", "state/incus-pool")
+	before(t, "state/incus-ashift", "state/incus-pool")
+}
+
 // SigNoz's project runs on the system's daemon, which docker's units set up.
 func TestSignozRunsAfterDocker(t *testing.T) {
 	before(t, "service/docker", "compose/signoz")
@@ -118,7 +129,8 @@ func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
 	before(t, "state/sshagent-keys", "state/aptcache-auth", "file/aptcache-socket", "state/aptcache-guests")
 	before(t, "state/aptcache-auth", "file/aptcache-socket")
 	before(t, "file/aptcache-socket", "file/aptcache-service")
-	before(t, "file/aptcache-service", "state/aptcache-guests")
+	before(t, "file/aptcache-service", "file/aptcache-oom")
+	before(t, "file/aptcache-oom", "state/aptcache-guests")
 	before(t, "state/aptcache-guests", "state/incus-guests")
 }
 

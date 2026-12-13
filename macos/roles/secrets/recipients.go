@@ -27,9 +27,9 @@ var (
 )
 
 // WithRecipients is text with the table [providers.PROVIDER.recipients] holding r alone: nano,
-// then backup, then the other labels sorted. It rewrites the table's lines and keeps every other
-// byte, as a TOML encoder would drop fnox's comments and reorder its tables. A table that holds a
-// line of another form stops it, as a rewrite would lose that line.
+// then backup, then fleet, then the other labels sorted. It rewrites the table's lines and keeps
+// every other byte, as a TOML encoder would drop fnox's comments and reorder its tables. A table
+// that holds a line of another form stops it, as a rewrite would lose that line.
 func WithRecipients(text []byte, provider string, r map[string]string) ([]byte, error) {
 	for label, recipient := range r {
 		if !recipientLabel.MatchString(label) {
@@ -94,7 +94,8 @@ func WithRecipients(text []byte, provider string, r map[string]string) ([]byte, 
 	return out, nil
 }
 
-// labelOrder is the order of a table's labels: the Nano's, the backup's, then the servers' by name.
+// labelOrder is the order of a table's labels: the Nano's, the backup's, the fleet's, then the
+// servers' by name.
 func labelOrder(r map[string]string) []string {
 	rank := func(label string) int {
 		switch label {
@@ -102,8 +103,10 @@ func labelOrder(r map[string]string) []string {
 			return 0
 		case BackupLabel:
 			return 1
+		case FleetLabel:
+			return 2
 		}
-		return 2
+		return 3
 	}
 	return slices.SortedFunc(maps.Keys(r), func(a, b string) int {
 		return cmp.Or(cmp.Compare(rank(a), rank(b)), cmp.Compare(a, b))

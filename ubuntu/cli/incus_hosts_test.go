@@ -48,16 +48,13 @@ func TestHostsFileFailsWhereTheHostsNameIsEmpty(t *testing.T) {
 	}
 }
 
-func TestHostsUnitsAreOffWhereNoSlotIsSet(t *testing.T) {
+// A host with no WS_SLOT is in slot 0, so its hosts file is written as any other's.
+func TestHostsFileIsWrittenWhereNoSlotIsSet(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Dirs["/etc/cloud/templates"] = 0o755
-	for _, name := range []string{"file/incus-hosts", "file/incus-cloud-hosts"} {
-		if got := applyUnit(t, incusUnits(t, m), name); got != nil {
-			t.Errorf("%s with no slot: plan %q, want none", name, got)
-		}
-	}
-	if len(m.Files[hostsFile]) != 0 || len(m.Files[cloudHostsFile]) != 0 {
-		t.Error("a host with no slot wrote a hosts file")
+	m.Files["/etc/hostname"] = []byte("box\n")
+	m.Dirs["/etc"] = 0o755
+	if got := applyUnit(t, incusUnits(t, m), "file/incus-hosts"); len(got) != 1 || !strings.Contains(string(m.Files[hostsFile]), "127.0.1.1 box\n") {
+		t.Errorf("with no slot: plan %q, file %q, want the host's names written", got, m.Files[hostsFile])
 	}
 }
 

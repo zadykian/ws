@@ -42,6 +42,9 @@ func cableUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *
 	if err != nil {
 		t.Fatal(err)
 	}
+	if v.Incus, err = v.Incus.Place(values.Held{}); err != nil {
+		t.Fatal(err)
+	}
 	out := &effecttest.Out{}
 	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: out, Data: v, Side: "host", Self: selfPath}), out
 }

@@ -4,7 +4,13 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 )
+
+// reviewKey is WS_REVIEW's line in a guest's copy, with the knobs' defaults as the host's load
+// reads them. The guest named review takes it where its own file sets no WS_REVIEW.
+const reviewKey = "WS_REVIEW: {}\n"
 
 // defaultReview is what WS_REVIEW holds where it names no knob.
 func defaultReview() Review { return Review{Parallel: 5, Rounds: 5, Exchanges: 2} }
@@ -58,16 +64,42 @@ func (i Incus) ReviewGuest() (Guest, bool) {
 	return i.Guests[at], true
 }
 
-// reviewCheck refuses WS_REVIEW in two guests' own files: the reviewer App's key reaches one.
+// ownDefault is the guest's own values where its file sets none: Default's, with WS_REVIEW's
+// defaults for the guest named review. A host's reviewer then needs no file, and WS_REVIEW: null
+// there turns it off.
+func (g Guest) ownDefault() Values {
+	v := Default()
+	if g.Name == ReviewName {
+		r := defaultReview()
+		v.Review = &r
+	}
+	return v
+}
+
+// takesReviewKey reports whether the guest takes WS_REVIEW from ownDefault alone, as its file data
+// sets none. Its copy then needs reviewKey for the guest to read the same.
+func takesReviewKey(own Values, data []byte) bool {
+	var keys map[string]any
+	_ = yaml.Unmarshal(data, &keys)
+	_, set := keys["WS_REVIEW"]
+	return own.Review != nil && !set
+}
+
+// reviewCheck refuses WS_REVIEW in two guests' own files: the reviewer App's key reaches one. The
+// guest named review takes it with no file, which its WS_REVIEW: null turns off.
 func (h Host) reviewCheck() error {
 	var names []string
+	byDefault := ""
 	for _, g := range h.Incus.Guests {
 		if g.isReviewer() {
 			names = append(names, g.Name)
 		}
+		if g.isReviewer() && g.pushesReview {
+			byDefault = fmt.Sprintf(", or turn %s's default off by WS_REVIEW: null in %s", g.Name, g.File())
+		}
 	}
 	if len(names) > 1 {
-		return fmt.Errorf("WS_REVIEW is set in %s: keep it in one guest alone", strings.Join(names, " and "))
+		return fmt.Errorf("WS_REVIEW is set in %s: keep it in one guest alone%s", strings.Join(names, " and "), byDefault)
 	}
 	return nil
 }

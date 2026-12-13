@@ -168,9 +168,9 @@ stays JSON. A project that installs its own Prettier ignores the option.
 
 Zed captures each project's environment by the login shell, so export no secret from `~/.bashrc`
 or `~/.profile` ([No secrets](../shell/README.md#no-secrets)). A terminal or task goes out as
-`ssh -t ws "cd DIR && exec env 'NAME=VALUE' ... PROGRAM"`. Its values are arguments of the Mac's
-`ssh`, which `ps` shows there while it lives, and a failed command may reach `Zed.log`. ws filters
-nothing.
+`ssh -t SERVER "cd DIR && exec env 'NAME=VALUE' ... PROGRAM"`, SERVER the project's server. Its
+values are arguments of the Mac's `ssh`, which `ps` shows there while it lives, and a failed
+command may reach `Zed.log`. ws filters nothing.
 
 Nothing above the interactive guard of `/etc/ws/bashrc` may print, as Zed's proxy speaks over an
 ssh whose bash reads `~/.bashrc`. `bash -lic 'echo ok'` must print `ok` alone.
@@ -179,7 +179,7 @@ ssh whose bash reads `~/.bashrc`. `bash -lic 'echo ok'` must print `ok` alone.
 
 sshd's logins start at 1024, past which Zed's server busy-loops while its reconnect proxies never
 exit (zed#62995). A running server keeps its old limit until it restarts, which closing the project
-or quitting Zed does. `ssh ws 'ulimit -Sn'` prints the limit.
+or quitting Zed does. `ssh SERVER 'ulimit -Sn'` prints the limit.
 
 ### Terminals
 
@@ -199,7 +199,7 @@ to the heartbeat.
   edits stay on the Mac. Tabs are often lost (zed#51697), the project panel collapses (zed#56049),
   and a multi-root project may return with one folder (zed#41708).
 - A move between networks costs a pause, not a reconnect, at the tailnet's address. A session
-  opened over `ws.local` drops when the Mac leaves home.
+  opened over the fallback `SERVER.local` of a host on the LAN drops when the Mac leaves home.
 - The daemon exits 10 min after its last proxy detaches, and outlives a dropped ssh. Never set
   logind's `KillUserProcesses`, which would end it.
 - The daemon serves one proxy at a time. A stale proxy, suspected from zed#59394 and never
@@ -213,14 +213,14 @@ to the heartbeat.
 | An extension's server never starts for an open buffer (zed#60923) | `editor: restart language server` |
 | All servers gone after a manual Reconnect (zed#60328) | `workspace: reload`, or close and reopen the project |
 | An agent's read or grep never ends (zed#65338) | Stop the turn and send it again |
-| `ssh ws` fails at once for an hour | fail2ban banned the Mac: [lift the ban](../../../macos/README.md#limits) |
+| `ssh SERVER` fails at once for an hour | fail2ban banned the Mac: [lift the ban](../../../macos/README.md#limits) |
 
 `remote_debug::SimulateDisconnect`, `SimulateTimeout` and `SimulateTimeoutExhausted` reproduce
 each path but the stale proxy. Keep ssh's settings as they are:
 
 - `ServerAliveInterval 30`: a lower value brings forward the reconnect that kills terminals.
 - No `ConnectTimeout` or Zed `connection_timeout`: each attempt would wait less than 17 s.
-- No `ControlMaster` for `ws`, and no sshd `ClientAlive*`: each probe is data, and a sleeping Mac
+- No `ControlMaster` for a server, and no sshd `ClientAlive*`: each probe is data, and a sleeping Mac
   would lose its session at about 15 min.
 - `MaxSessions` stays 10, shared by every terminal, task, adapter, agent and proxy. Raise it to 32
   only if the eleventh is refused.

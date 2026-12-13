@@ -21,7 +21,7 @@ func keysToRemove(m *effecttest.Machine) {
 }
 
 func TestRemoveUninstallsIkewardBetweenTheSecretsAndTheHost(t *testing.T) {
-	p, mac := removeSecretsFixture(heldBy(labKey))
+	p, mac := removeSecretsFixture(t, heldBy(labKey))
 	keysToRemove(mac.Machine)
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labKey, ReadOnly: true}}
 	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 {
@@ -29,7 +29,7 @@ func TestRemoveUninstallsIkewardBetweenTheSecretsAndTheHost(t *testing.T) {
 	}
 	at := -1
 	for _, part := range []string{secrets.GH + " pr merge", " -X DELETE repos/o/n/keys/5", "root " + ikewardOff,
-		"root " + ikewardUninstall, "run ssh-keygen -R lab", "rm -rf /etc/ws/servers/lab"} {
+		"root " + ikewardUninstall, "run ssh-keygen -R host.lab", "rm -rf /etc/ws/servers/lab"} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
@@ -59,7 +59,7 @@ func TestRemoveKeepsTheServerWhereIkewardsUninstallFails(t *testing.T) {
 	if status != 1 || !strings.Contains(stderr, "lab stays on the Mac") || !strings.Contains(stderr, "run ws macos servers remove lab again") {
 		t.Errorf("status = %d, stderr = %q; want 1, lab kept and remove named again", status, stderr)
 	}
-	if strings.Contains(stdout, "removed") || callAt(m.Calls, "ssh-keygen -R lab") >= 0 {
+	if strings.Contains(stdout, "removed") || callAt(m.Calls, "ssh-keygen -R host.lab") >= 0 {
 		t.Errorf("stdout = %q, calls = %q; want no removal and lab's host kept", stdout, m.Calls)
 	}
 	if _, ok := m.Files["/etc/ws/servers/lab/values.yml"]; !ok {

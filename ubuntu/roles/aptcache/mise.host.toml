@@ -7,6 +7,7 @@
 "ws:state/aptcache-auth" = "in-sync"
 "ws:file/aptcache-socket" = "in-sync"
 "ws:file/aptcache-service" = "in-sync"
+"ws:file/aptcache-oom" = "in-sync"
 "ws:state/aptcache-guests" = "in-sync"
 
 [bootstrap.directories."/etc/apt-cacher-ng"]

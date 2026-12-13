@@ -8,6 +8,10 @@ alone, is the timer of [the cleanup](#the-cleanup).
 
 ## Use
 
+The guest named `review` takes `WS_REVIEW` with no file. Its knobs are 5, 5 and 2 by default:
+`parallel`, the rounds that run at once on the host, `rounds`, a pull request's rounds, and
+`exchanges`, the replies a thread takes.
+
 ### Asking for a round
 
 In any guest or fork but the reviewer's, run `ws ubuntu guest review round PR`. PR is

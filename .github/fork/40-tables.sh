@@ -1,5 +1,5 @@
 #!/bin/bash
-# The fork cases of the host's tables, on a fork that ci runs. vpn4 lacks its address, as ci takes
+# The fork cases of the host's tables, on a fork that main runs. vpn4 lacks its address, as main takes
 # no VPN. The ACL drops a ping of the host, so the fork reaches the bridge's resolver alone.
 set -euo pipefail
 
@@ -26,20 +26,20 @@ unanswered() { ! incus exec "$1" -- nc -z -w 3 -s "$2" "$3" 53; }
 
 trap 'drop t1' EXIT
 
-must "a labelled fork of ci runs true" boot incus exec ci -- /usr/local/bin/fork --label t1 -- true
+must "a labelled fork of main runs true" boot incus exec main -- /usr/local/bin/fork --label t1 -- true
 name=$(labelled t1)
 port=ws-f$(($(incus config get "$name" user.ws.uid) - 900000))
 addr=$(incus config device get "$name" eth0 ipv4.address)
 resolver=$(incus network get incusbr0 dns.nameservers)
 resolver=${resolver%%,*}
-second=${addr%.*}.250
+second=${addr%.*}.5
 element="$addr . \"$port\""
-acls=$(incus config device get ci eth0 security.acls)
+acls=$(incus config device get main eth0 security.acls)
 
 must "the fork's port is $port" test "$(incus config device get "$name" eth0 host_name)" = "$port"
 must "owned4 holds the fork's address and port" holds "$element" bridge ws_sources owned4
 must "the service's file holds them, root's alone" filed "$element"
-must "vpn4 does not hold the fork, as ci takes no VPN" lacks "$addr" ip ws_guest_out vpn4
+must "vpn4 does not hold the fork, as main takes no VPN" lacks "$addr" ip ws_guest_out vpn4
 must "the fork reaches the bridge's resolver from its own address" incus exec "$name" -- nc -z -w 5 "$resolver" 53
 must "the fork takes a second address" incus exec "$name" -- ip address add "$second/24" dev eth0
 must "a connection from the second address gets no answer" unanswered "$name" "$second" "$resolver"
@@ -51,8 +51,8 @@ must "the running fork's NIC takes another ACL" incus config device set "$name" 
 must "the service reloads" host_forks reload
 # The reload's reconcile outlives its reply, so the check waits, and reads the ACLs at each try. A
 # probe takes the fork as its argument, as must's local name hides the case's.
-ci_acls() { test "$(incus config device get "$1" eth0 security.acls)" = "$acls"; }
-must "the reload gives the fork ci's ACLs again" waits 30 ci_acls "$name"
+main_acls() { test "$(incus config device get "$1" eth0 security.acls)" = "$acls"; }
+must "the reload gives the fork main's ACLs again" waits 30 main_acls "$name"
 must "the plan is empty beside the running fork" host_plan
 must "Incus stops the fork alone" call incus stop --force "$name"
 must "owned4 loses the fork at the stop that Incus made" waits 30 lacks "$element" bridge ws_sources owned4

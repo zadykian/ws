@@ -12,6 +12,10 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/local"
 )
 
+// installSum is the SHA-256 of the tree's install.sh, in hex, which .tools/build stamps. A build of
+// go test or go run holds none.
+var installSum string
+
 // Env is what the commands take from the process they run in, but the streams and the context,
 // which come from cobra.
 type Env struct {
@@ -32,6 +36,9 @@ type Env struct {
 	Pwd      string
 	Version  string
 	Releases string
+	// InstallSum is the SHA-256 of the build's install.sh, empty where no build stamped one. A
+	// release's answers check its install.sh against it.
+	InstallSum string
 	// Self returns the file this ws runs from, which the kinds name as {{ self }}.
 	Self func() (string, error)
 }
@@ -42,18 +49,19 @@ func NewEnv() Env {
 	pwd, _ := os.Getwd()
 	console := stdinConsole{fd: int(os.Stdin.Fd())}
 	return Env{
-		Machine:   local.OSMachine{},
-		Getenv:    os.Getenv,
-		LookupEnv: os.LookupEnv,
-		Euid:      os.Geteuid(),
-		Console:   console,
-		Pid:       os.Getpid(),
-		GOOS:      runtime.GOOS,
-		GOARCH:    runtime.GOARCH,
-		Pwd:       pwd,
-		Version:   versionOf(info, ok),
-		Releases:  releasesURL(os.Getenv),
-		Self:      runningFile,
+		Machine:    local.OSMachine{},
+		Getenv:     os.Getenv,
+		LookupEnv:  os.LookupEnv,
+		Euid:       os.Geteuid(),
+		Console:    console,
+		Pid:        os.Getpid(),
+		GOOS:       runtime.GOOS,
+		GOARCH:     runtime.GOARCH,
+		Pwd:        pwd,
+		Version:    versionOf(info, ok),
+		InstallSum: installSum,
+		Releases:   releasesURL(os.Getenv),
+		Self:       runningFile,
 	}
 }
 

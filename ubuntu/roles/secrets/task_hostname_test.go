@@ -5,13 +5,13 @@ import (
 	"testing"
 )
 
-// The profile is the hostname: one DNS label, and no recipient's label, nano or backup, nor a name
-// that fnox gives a file of its own, local or default.
+// The profile is the hostname: one DNS label, and no recipient's label or name that fnox gives a
+// file of its own: nano, backup, fleet, local or default.
 func TestTaskRefusesAHostnameThatNamesNoProfile(t *testing.T) {
 	f := newFixture(t)
 	for _, host := range []string{
 		"a/b", "", "Ws", "ws.lan", "-ws", "ws-", strings.Repeat("a", 64),
-		"nano", "backup", "local", "default",
+		"nano", "backup", "fleet", "local", "default",
 	} {
 		f.env["FAKE_HOST"] = host
 		code, out := f.run()

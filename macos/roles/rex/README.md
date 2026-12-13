@@ -21,9 +21,10 @@ the module, as the app reads its config at its start.
 
 ### The hosts
 
-Add each guest in the app as `ssh://NAME`. The app goes through the Mac's own ssh, so ws's Host
-block for the guest and seward's key take it there ([ssh on the Mac](../ssh/README.md)). A host of
-ws's runs no Rex server, so add none.
+Add each guest in the app as `ssh://GUEST.NAME`, and the guest `main` as `ssh://NAME`, NAME the
+server's name. The app goes through the Mac's own ssh, so ws's Host block for the guest and
+seward's key take it there ([ssh on the Mac](../ssh/README.md)). A host, `host.NAME`, runs no Rex
+server, so add none.
 
 - ssh is the one way in, not Rex's Tailscale listener.
 - Terminal.app is the fallback: `ssh NAME` there reaches the same guest, outside Rex's sessions.

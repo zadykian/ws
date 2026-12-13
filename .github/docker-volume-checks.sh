@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's cases of ci's Docker volume, as root on the host after ci runs
+# The host job's cases of main's Docker volume, as root on the host after main runs
 # (.github/workflows/README.md#the-docker-volume-case). Usage: docker-volume-checks.sh IMAGE.
 set -euo pipefail
 
@@ -7,17 +7,18 @@ set -euo pipefail
 . "$(dirname "$0")/case-checks.sh"
 
 image=$1
-dataset=ws/custom/default_ci-docker
+dataset=ws/custom/default_main-docker
 blobs=/var/lib/docker/containerd/io.containerd.content.v1.content/blobs/sha256
 snapshot=ws-docker-check
 
-trap 'incus snapshot delete ci "$snapshot" 2>/dev/null || true' EXIT
+trap 'incus snapshot delete main "$snapshot" 2>/dev/null || true' EXIT
 
-must "ci's device docker mounts its volume at Docker's data" test \
-    "$(incus config device get ci docker source) $(incus config device get ci docker path)" = "ci-docker /var/lib/docker"
-must "the volume holds its size as refquota and refreservation" \
-    bash -c "[ \"\$(zfs get -Hp -o value refquota,refreservation $dataset | sort -u)\" = 8589934592 ]"
-must "ci mounts the volume at /var/lib/docker" incus exec ci -- mountpoint -q /var/lib/docker
-must "a container runs in ci" incus exec ci -- docker run --rm "$image" true
-must "the image's blobs are on the volume" incus exec ci -- bash -c "ls $blobs | grep -q ."
-snapshot_leaves_out ci-docker "$dataset" "$snapshot" ws/containers/ci
+must "main's device docker mounts its volume at Docker's data" test \
+    "$(incus config device get main docker source) $(incus config device get main docker path)" = "main-docker /var/lib/docker"
+# main's Docker volume takes 10% of the pool's size as zpool lists it, in whole MiB.
+must "the volume holds a tenth of the pool as refquota and refreservation" bash -c "pool=\$(zpool list -Hp -o size ws) &&
+    [ \"\$(zfs get -Hp -o value refquota,refreservation $dataset | sort -u)\" = \$((pool * 10 / 100 / 1048576 * 1048576)) ]"
+must "main mounts the volume at /var/lib/docker" incus exec main -- mountpoint -q /var/lib/docker
+must "a container runs in main" incus exec main -- docker run --rm "$image" true
+must "the image's blobs are on the volume" incus exec main -- bash -c "ls $blobs | grep -q ."
+snapshot_leaves_out main-docker "$dataset" "$snapshot" ws/containers/main

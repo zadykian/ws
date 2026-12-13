@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/ubuntu/roles/secrets"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -83,9 +84,9 @@ func TestSecretsKeyFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
 		t.Errorf("the service denies %q, want the collector's %q", got, want)
 	}
 	for prefix, want := range map[string]string{
-		"ExecStart=":                "ExecStart=/usr/local/bin/ws ubuntu host setup --in-place --secrets",
-		"Environment=":              "Environment=WS_SECRETS_IF_MOVED=1",
-		"ConditionPathIsDirectory=": "ConditionPathIsDirectory=" + cloneDir,
+		"ExecStart=":           "ExecStart=/usr/local/bin/ws ubuntu host setup --in-place --secrets",
+		"Environment=":         "Environment=WS_SECRETS_IF_MOVED=1",
+		"ConditionPathExists=": "ConditionPathExists=" + secrets.FleetCred,
 	} {
 		if got := lines(service, prefix); !slices.Equal(got, []string{want}) {
 			t.Errorf("the service's %q, want %q", got, want)

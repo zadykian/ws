@@ -21,6 +21,7 @@ func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 		"no line is 0":         {Text("WS_TARGET", "lan"), Text("WS_SLOT", "0"), "WS_SLOT=0 is server lab's too: give each server its own"},
 		"same port":            {Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE r.example: give each server its own"},
 		"same in another case": {Text("WS_TARGET", "cloud", "WS_REMOTE", "R.Example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE R.Example: give each server its own"},
+		"default port":         {Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22"), "WS_REMOTE_SSH_PORT=22 is server lab's too, behind WS_REMOTE r.example: give each server its own"},
 		"second cable":         {Text("WS_CABLE_SERVICE", "USB LAN"), Text("WS_CABLE_SERVICE", "Thunderbolt Ethernet"), "WS_CABLE_SERVICE is server lab's too: set it for one server alone"},
 	} {
 		got := clashes(parse(t, tc.own), sibling(tc.theirs))

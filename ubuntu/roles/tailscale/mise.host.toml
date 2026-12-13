@@ -20,6 +20,7 @@ mode = "0644"
 [bootstrap.packages]
 "apt:tailscale" = "latest"
 "ws:state/tailscale-up" = "in-sync"
+"ws:file/tailscaled-oom" = "in-sync"
 
 # The package starts tailscaled logged out. The service says so, so that a stopped daemon starts.
 [bootstrap.services.tailscaled]

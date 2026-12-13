@@ -1,6 +1,7 @@
 package values
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -69,3 +70,70 @@ func TestAGuestsBadReviewFileIsItsOwn(t *testing.T) {
 		t.Errorf("lab's own values: %v, want the knob's reason", err)
 	}
 }
+
+// The guest named review takes WS_REVIEW's defaults where its own file sets none, and its copy
+// takes the key so that the guest reads the same. A file's knobs push none, and null turns it off.
+func TestTheReviewGuestTakesWSReviewByDefault(t *testing.T) {
+	const host = "WS_INCUS_GUESTS:\n  - {name: main}\n  - {name: review}\n"
+	for name, tc := range map[string]struct {
+		file     *string
+		review   *Review
+		pushed   string
+		reviewer bool
+	}{
+		"no file":             {nil, &Review{Parallel: 5, Rounds: 5, Exchanges: 2}, reviewKey, true},
+		"a file without it":   {ptr("WS_BASE_TIMEZONE: UTC\n"), &Review{Parallel: 5, Rounds: 5, Exchanges: 2}, reviewKey, true},
+		"an empty document":   {ptr("---\n"), &Review{Parallel: 5, Rounds: 5, Exchanges: 2}, reviewKey, true},
+		"a file with a knob":  {ptr("WS_REVIEW: {parallel: 2}\n"), &Review{Parallel: 2, Rounds: 5, Exchanges: 2}, "", true},
+		"a file that is null": {ptr("WS_REVIEW: null\n"), nil, "", false},
+	} {
+		files := map[string]string{}
+		if tc.file != nil {
+			files["review"] = *tc.file
+		}
+		h := loadedHost(t, host, files)
+		g, ok := h.Incus.ReviewGuest()
+		review := h.Incus.Guests[1]
+		if ok != tc.reviewer || ok && g.Name != ReviewName || !reflect.DeepEqual(review.Review(), tc.review) {
+			t.Errorf("%s: reviewer %s, %t, WS_REVIEW %+v; want %+v", name, g.Name, ok, review.Review(), tc.review)
+		}
+		if review.PushedKeys() != tc.pushed {
+			t.Errorf("%s: pushed %q, want %q", name, review.PushedKeys(), tc.pushed)
+		}
+		own := ""
+		if tc.file != nil {
+			own = *tc.file
+		}
+		copied, err := Parse(Pushed([]byte(own), review.PushedKeys()))
+		if err != nil || !reflect.DeepEqual(copied.Review, tc.review) {
+			t.Errorf("%s: the guest's copy reads WS_REVIEW %+v, %v; want the host's %+v", name, copied.Review, err, tc.review)
+		}
+	}
+}
+
+func TestAnotherGuestTakesNoWSReview(t *testing.T) {
+	h := loadedHost(t, "WS_INCUS_GUESTS:\n  - {name: main}\n  - {name: lab}\n", nil)
+	if g, ok := h.Incus.ReviewGuest(); ok {
+		t.Errorf("ReviewGuest = %s, want none: no guest is named review", g.Name)
+	}
+	for _, g := range h.Incus.Guests {
+		if g.PushedKeys() != "" {
+			t.Errorf("%s pushes %q, want none", g.Name, g.PushedKeys())
+		}
+	}
+	if v, err := Parse(nil); err != nil || v.Review != nil {
+		t.Errorf("a guest's own parse = %+v, %v, want no WS_REVIEW", v.Review, err)
+	}
+}
+
+// The guest named review takes WS_REVIEW after the VPN's keys, where review is the VPN's guest too.
+func TestTheReviewKeyFollowsTheVPNsKeys(t *testing.T) {
+	host := strings.Replace(vpnHost, "name: build,", "name: review,", 1)
+	h := loadedHost(t, host, map[string]string{"review": privateLab})
+	want := "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n" + reviewKey
+	if got := h.Incus.Guests[1].PushedKeys(); got != want {
+		t.Errorf("review's keys = %q, want %q", got, want)
+	}
+}
+
+func ptr(s string) *string { return &s }

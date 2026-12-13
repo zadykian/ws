@@ -85,11 +85,11 @@ func refusedWhole(err error, user, home string) error {
 	return fmt.Errorf("ssh refuses ~/.ssh/config read after the new /etc/ws/ssh_config, as %s", e)
 }
 
-// probe reads h and one guest of h by ssh -G in the config file, and checks each against h's
-// blocks. refused words a failure of ssh. ssh -G runs the Match's nc, so it reads h at the address
-// that now answers.
+// probe reads h, its server's name and one guest of h by ssh -G in the config file, and checks
+// each against h's blocks. refused words a failure of ssh. ssh -G runs the Match's nc, so it reads
+// h at the address that now answers.
 func probe(ctx context.Context, m effect.Machine, config string, h sshcfg.Host, refused func(error) error) error {
-	for _, name := range []string{h.Name, "probe." + h.Name} {
+	for _, name := range []string{sshcfg.HostOf(h.Name), h.Name, "probe." + h.Name} {
 		out, err := m.Run(ctx, "ssh", "-T", "-G", "-F", config, name)
 		if err != nil {
 			return refused(err)
@@ -101,24 +101,30 @@ func probe(ctx context.Context, m effect.Machine, config string, h sshcfg.Host, 
 	return nil
 }
 
-// readsAs checks the output of ssh -G for name against h's blocks. Host h reads at its tailnet
-// address on port 22 or at its fallback and port, never at another, and a guest of h reads through
-// h. Both log in as root. A key that ssh does not print is not checked.
+// readsAs checks the output of ssh -G for name against h's blocks. The host reads at its tailnet
+// address on port 22 or at its fallback and port, never at another, and with no jump. The server's
+// name reads as its guest main, and each guest through the host. All log in as root. A key that
+// ssh does not print is not checked.
 func readsAs(h sshcfg.Host, name string, out []byte) error {
 	got := map[string]string{}
 	for _, l := range strings.Split(string(out), "\n") {
 		key, val, _ := strings.Cut(l, " ")
 		got[key] = strings.TrimSpace(val)
 	}
+	host, main := sshcfg.HostOf(h.Name), sshcfg.MainGuest+"."+h.Name
 	switch {
 	case got["user"] != "" && got["user"] != sshcfg.User:
 		return readsWrong(h, name, "user "+got["user"], "sets "+sshcfg.User)
-	case name == h.Name && got["hostname"] != "" && !slices.Contains(ends(h), got["hostname"]+":"+got["port"]):
+	case name == host && got["hostname"] != "" && !slices.Contains(ends(h), got["hostname"]+":"+got["port"]):
 		return readsWrong(h, name, "hostname "+got["hostname"]+" port "+got["port"],
 			"sets "+strings.Join(ends(h), " or "))
-	case name != h.Name && got["proxyjump"] != h.Name:
-		return readsWrong(h, name, "proxyjump "+got["proxyjump"], "sets proxyjump "+h.Name)
-	case name != h.Name && got["hostname"] != "" && got["hostname"] != name:
+	case name == host && got["proxyjump"] != "" && got["proxyjump"] != "none":
+		return readsWrong(h, name, "proxyjump "+got["proxyjump"], "sets no proxyjump")
+	case name != host && got["proxyjump"] != host:
+		return readsWrong(h, name, "proxyjump "+got["proxyjump"], "sets proxyjump "+host)
+	case name == h.Name && got["hostname"] != "" && got["hostname"] != main:
+		return readsWrong(h, name, "hostname "+got["hostname"], "sets hostname "+main)
+	case name != host && name != h.Name && got["hostname"] != "" && got["hostname"] != name:
 		return readsWrong(h, name, "hostname "+got["hostname"], "sets no hostname, so ssh reads "+name)
 	}
 	return nil

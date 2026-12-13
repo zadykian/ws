@@ -8,15 +8,16 @@ import (
 	"strings"
 )
 
-// Mount is a line of the table: the mount point, its own options, and the source.
+// Mount is a line of the table: the mount point, its own options, the source and the filesystem's
+// type. Dev is the device number, "MAJ:MIN", by which lsblk and LVM name the device too.
 type Mount struct {
-	Point, Source string
-	Options       []string
+	Point, Source, Type, Dev string
+	Options                  []string
 }
 
-// Parse returns the table's mounts. Each line is its ids, root, mount point and options, optional
-// fields up to a lone "-", then the type, the source and the superblock's options. A line of
-// another form is left out.
+// Parse returns the table's mounts. Each line is its ids, the device number, root, mount point and
+// options, optional fields up to a lone "-", then the type, the source and the superblock's
+// options. A line of another form is left out.
 func Parse(table string) []Mount {
 	var out []Mount
 	for line := range strings.Lines(table) {
@@ -25,7 +26,8 @@ func Parse(table string) []Mount {
 		if sep < 6 || len(f) < sep+3 {
 			continue
 		}
-		out = append(out, Mount{Point: unescape(f[4]), Source: unescape(f[sep+2]), Options: strings.Split(f[5], ",")})
+		out = append(out, Mount{Point: unescape(f[4]), Source: unescape(f[sep+2]), Type: f[sep+1], Dev: f[2],
+			Options: strings.Split(f[5], ",")})
 	}
 	return out
 }

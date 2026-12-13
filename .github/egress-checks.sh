@@ -1,5 +1,5 @@
 #!/bin/bash
-# The host job's cases of what the guest ci may reach, as root on the host after ci's cloud-init
+# The host job's cases of what the guest main may reach, as root on the host after main's cloud-init
 # (.github/workflows/README.md#the-host-job). A probe that must fail is paired with one that opens,
 # as a drop proves nothing where nothing listens
 # (ubuntu/roles/incus/README.md#the-bridges-filters).
@@ -11,9 +11,9 @@ set -euo pipefail
 # The NIC holds both ACLs, and the VPN's ACL drops what ws-egress drops, as this runner has no
 # profile. No forward leaves by the host's VPN either: the drop ends ws_guest_out.
 must "the guest's NIC holds both ACLs and drops the rest both ways" \
-    bash -c "[ \"\$(incus config device get ci eth0 security.acls)\" = ws-egress,ws-ingress ] &&
-    [ \"\$(incus config device get ci eth0 security.acls.default.egress.action)\" = drop ] &&
-    [ \"\$(incus config device get ci eth0 security.acls.default.ingress.action)\" = drop ]"
+    bash -c "[ \"\$(incus config device get main eth0 security.acls)\" = ws-egress,ws-ingress ] &&
+    [ \"\$(incus config device get main eth0 security.acls.default.egress.action)\" = drop ] &&
+    [ \"\$(incus config device get main eth0 security.acls.default.ingress.action)\" = drop ]"
 must "the ingress ACL lets the tailnet in, and no peer" \
     bash -c "incus network acl show ws-ingress | grep -qF 100.64.0.0/10 && ! incus network acl show ws-ingress | grep -qE 'source: 10\.99\.'"
 must "the VPN's egress ACL is made, with no floor out of its drop" \
@@ -33,23 +33,23 @@ opens() {
 }
 closed() { ! opens "$@"; }
 
-# ci reaches the internet on the port that the drop below takes, and the host's sshd listens.
+# main reaches the internet on the port that the drop below takes, and the host's sshd listens.
 addr=$(ip -4 -o route get 1.1.1.1 | awk '{ for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1) }') || addr=
 echo "the host's address: ${addr:-none}"
-internet() { opens ci github.com 22 && opens ci github.com 443; }
-must "ci opens github.com on 22 and on 443" internet
+internet() { opens main github.com 22 && opens main github.com 443; }
+must "main opens github.com on 22 and on 443" internet
 must "the host opens its own address on 22" opens host "$addr" 22
-must "ci cannot open the host's address on 22" closed ci "$addr" 22
-# The host's allow of its own bridge address, and the route to ci's address in the host's slot.
-must "the host opens ci's address in its slot on 22" opens host 10.99.2.10 22
+must "main cannot open the host's address on 22" closed main "$addr" 22
+# The host's allow of its own bridge address, and the route to main's address in the host's slot.
+must "the host opens main's address in its slot on 22" opens host 10.99.2.10 22
 
-# outside NAME ADDR PORT: ci cannot open Azure's service that the host opens. Where the host cannot
-# either, ci's probe proves nothing, and the case warns as a try.
+# outside NAME ADDR PORT: main cannot open Azure's service that the host opens. Where the host cannot
+# either, main's probe proves nothing, and the case warns as a try.
 outside() {
     if opens host "$2" "$3"; then
-        must "ci cannot open $1, which the host opens" closed ci "$2" "$3"
+        must "main cannot open $1, which the host opens" closed main "$2" "$3"
     else
-        try "the host opens $1, so that ci's drop of it is tried" false
+        try "the host opens $1, so that main's drop of it is tried" false
     fi
 }
 outside "Azure's metadata service" 169.254.169.254 80

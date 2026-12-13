@@ -37,7 +37,7 @@ func Volume(m effect.Machine, name, description string, config map[string]any) o
 // pool reserves it as it does a guest's disk. It takes no daily snapshot: Docker's data can be
 // pulled or built again.
 func DockerVolume(m effect.Machine, g values.Guest) object.Object {
-	return Volume(m, handles.DockerVolume(g.Name), "ws's Docker data of "+g.Name, map[string]any{"size": g.Docker})
+	return Volume(m, handles.DockerVolume(g.Name), "ws's Docker data of "+g.Name, map[string]any{"size": string(g.Docker)})
 }
 
 // CustomVolumes returns the names of the pool's custom volumes.

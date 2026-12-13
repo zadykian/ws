@@ -13,8 +13,8 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// tailscaleUnits is the role's one unit, a host's alone.
-var tailscaleUnits = []string{"state/tailscale-up"}
+// tailscaleUnits are the role's units, a host's alone.
+var tailscaleUnits = []string{"state/tailscale-up", "file/tailscaled-oom"}
 
 // A guest runs no tailscaled: the tailnet is the host's, and a guest has the host's node.
 func TestTailscaleRunsOnTheHostAlone(t *testing.T) {

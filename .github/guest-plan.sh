@@ -1,5 +1,5 @@
 #!/bin/sh
-# The host job's plans that must fail in its guest ci, as root, on the tree in /opt/ws. mise's plan
+# The host job's plans that must fail in its guest main, as root, on the tree in /opt/ws. mise's plan
 # asks ws for its units' state before it renders a file, so ws unit read refuses a bad value there.
 # mise's plan exits 2 where a part or a unit would change, and 1 where it cannot tell.
 set -eu

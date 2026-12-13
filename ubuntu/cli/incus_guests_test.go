@@ -36,6 +36,7 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m.Results["incus storage volume list ws type=custom --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage volume create ws lab-docker"] = effecttest.Result{}
 	m.Results["incus storage volume create ws lab-claude"] = effecttest.Result{}
+	m.Results[zpoolSize] = effecttest.Result{Out: []byte("1099511627776\n")}
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
 	alias, err := incus.Image{M: m}.Alias(t.Context())
 	if err != nil {
@@ -117,7 +118,8 @@ func TestIncusSourcesRendersVPN4(t *testing.T) {
 // that boot.autostart names. The set holds their addresses from the load, and none with no guest.
 func TestSourcesTableLoadsWithNoElementForNoGuest(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, incusUnits(t, m), "service/incus-sources")
+	units, _ := cableUnits(t, m, "WS_INCUS_GUESTS: []\n")
+	applyUnit(t, units, "service/incus-sources")
 	if table := string(m.Files[sourcesFile]); strings.Contains(table, "elements") {
 		t.Errorf("a host with no guest has elements in its set:\n%s", table)
 	}

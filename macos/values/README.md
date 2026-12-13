@@ -8,13 +8,9 @@ no file: the Mac reaches it through its host.
 
 ### The server's file
 
-1. Make the server's directory, root's, NAME the server's name:
-
-   ```sh
-   sudo mkdir -p /etc/ws/servers/ws
-   ```
-
-2. Write its `values.yml`, as for ws, the first server:
+1. Run `ws macos servers add NAME`, which writes the file with the server's slot, and a cloud VM's
+   way ([A new server](../../README.md#a-new-server)).
+2. Add the rest to its `values.yml`, as root, as for ws, the first server:
 
    ```yaml
    WS_SLOT: 0
@@ -24,13 +20,15 @@ no file: the Mac reaches it through its host.
    WS_IKEWARD_FLOORS: 10.30.0.0/16 192.0.2.0/24
    ```
 
-   - `WS_TARGET`: `lan`, a machine on the router's LAN, or `cloud`, a VM at a provider.
-   - `WS_SLOT`: the host's slot. Give each server the smallest slot that no other holds.
-   - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, and its SSH port.
-   - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN
-     ([The cable](../README.md#the-cable)).
+   - `WS_TARGET`: `lan` by default, a machine on the router's LAN, or `cloud`, a VM at a provider.
+   - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
+     the file sets none.
+   - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, which only its provider
+     knows, and its SSH port, 22 by default.
+   - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN, none by
+     default ([The cable](../README.md#the-cable)).
    - `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS`:
-     [the VPN's keys](#the-vpns-keys).
+     [the VPN's keys](#the-vpns-keys), none by default.
 
 3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
    plan run it first too.
@@ -39,10 +37,9 @@ no file: the Mac reaches it through its host.
 
 ### A cloud VM
 
-1. Have the VM's root take the Mac's key, with no user but root: `disable_root: false` and
-   `users: []` in its cloud-config, or `userdel -r` of the provider's user.
-2. Let TCP `WS_REMOTE_SSH_PORT` in at the provider's firewall.
-3. Set the VM up as [the server's runbook](../../ubuntu/runbook.md#the-steps-by-hand) says.
+A cloud VM takes the cloud-config that `ws macos servers add NAME --target cloud` prints, as
+[A new server](../../README.md#a-new-server) says. Its root takes the Mac's key alone, and it
+leaves no user but root. A provider that takes no cloud-config has no written path.
 
 ### The VPN's keys
 
@@ -58,7 +55,8 @@ whose file holds them. They come together, each on one line.
 ### A move to another target
 
 1. Set `WS_TARGET`, remove the keys of the old target's ways, and name the new one's.
-2. Run `ssh-keygen -R NAME`, as the new machine offers another host key.
+2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
+   machine offers other host keys.
 3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
 4. Run `ws macos setup`.
 

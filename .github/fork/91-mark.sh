@@ -1,6 +1,6 @@
 #!/bin/bash
 # The fork cases of the mark that a create leaves, and of Rex's units that it keeps off. A fork runs
-# no Rex server, as ci's keeps running.
+# no Rex server, as main's keeps running.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -53,27 +53,27 @@ skipped() {
     paths=$(in_at "$at" "${user[@]}" show --value --property=DropInPaths "$unit")
     [[ $checked == [1-9]* && $paths == *ws-fork.conf* ]]
 }
-# drop_ins holds where ci holds the drop-ins of both of root's Rex units.
+# drop_ins holds where main holds the drop-ins of both of root's Rex units.
 drop_ins() {
-    in_at ci test -e /root/.config/systemd/user/rex.socket.d/ws-fork.conf &&
-        in_at ci test -e /root/.config/systemd/user/rex.service.d/ws-fork.conf
+    in_at main test -e /root/.config/systemd/user/rex.socket.d/ws-fork.conf &&
+        in_at main test -e /root/.config/systemd/user/rex.service.d/ws-fork.conf
 }
-# start starts the fork $1 below ci, which waits for its boot.
-start() { boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork start "$1" >/dev/null; }
-made() { boot incus exec ci -- /usr/local/bin/fork --label m1 -- true >/dev/null; }
-must "ci makes its fork m1" made
+# start starts the fork $1 below main, which waits for its boot.
+start() { boot incus exec main -- /usr/local/bin/ws ubuntu guest fork start "$1" >/dev/null; }
+made() { boot incus exec main -- /usr/local/bin/fork --label m1 -- true >/dev/null; }
+must "main makes its fork m1" made
 m1=$(labelled m1)
-must "ci lists m1" test -n "$m1"
+must "main lists m1" test -n "$m1"
 must "m1 runs" start "$m1"
-must "m1 makes a fork m2" boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork exec "$m1" -- \
+must "m1 makes a fork m2" boot incus exec main -- /usr/local/bin/ws ubuntu guest fork exec "$m1" -- \
     /usr/local/bin/fork --label m2 -- true
 m2=$(guest_fork list | awk -v parent="$m1" '$2 == parent { print $1 }')
-must "ci lists m2 below m1" test -n "$m2"
+must "main lists m2 below m1" test -n "$m2"
 must "m2 runs" start "$m2"
 
 must "m1 holds the mark with its own name" marked "$m1"
 must "m2 holds the mark with its own name, not m1's" marked "$m2"
-must "ci holds no mark" exits 1 in_at ci test -e /etc/ws/fork
+must "main holds no mark" exits 1 in_at main test -e /etc/ws/fork
 
 must "root's manager in m1 starts within 2 minutes" waits 120 settled "$m1"
 must "root's rex.socket in m1 is skipped by its condition" skipped "$m1" rex.socket
@@ -86,10 +86,10 @@ must "its error names the variable" grep -q REX_AUTOSTART "$tmp/err"
 must "m1 still holds no server" exits 1 in_err "$m1" rex server status
 must "m1 holds no server socket" exits 1 in_err "$m1" test -S /run/user/0/rex/server.sock
 
-must "ci holds both drop-ins" drop_ins
-must "a second rex server install in ci exits 0" in_at ci env XDG_RUNTIME_DIR=/run/user/0 rex server install
-must "ci still holds both drop-ins" drop_ins
-must "ci's rex.socket is active" prints active ci systemctl --user -M root@ is-active rex.socket
-must "REX_AUTOSTART=0 makes rex ls in ci exit 0, the unit's server being there" exits 0 in_err ci env REX_AUTOSTART=0 rex ls
-must "ci's rex.service is active" prints active ci systemctl --user -M root@ is-active rex.service
+must "main holds both drop-ins" drop_ins
+must "a second rex server install in main exits 0" in_at main env XDG_RUNTIME_DIR=/run/user/0 rex server install
+must "main still holds both drop-ins" drop_ins
+must "main's rex.socket is active" prints active main systemctl --user -M root@ is-active rex.socket
+must "REX_AUTOSTART=0 makes rex ls in main exit 0, the unit's server being there" exits 0 in_err main env REX_AUTOSTART=0 rex ls
+must "main's rex.service is active" prints active main systemctl --user -M root@ is-active rex.service
 must "the host's plan exits 0" host_plan

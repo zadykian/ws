@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"io"
 	"math"
 	"os"
@@ -17,6 +18,9 @@ type Console interface {
 	Size() (rows, cols uint16, err error)
 	// Resizes says each change of the terminal's size, until stop.
 	Resizes() (changes <-chan struct{}, stop func())
+	// ReadPassword reads a line with no echo, from a terminal alone: a password never comes from a
+	// pipe or a file.
+	ReadPassword() ([]byte, error)
 }
 
 type stdinConsole struct{ fd int }
@@ -29,6 +33,13 @@ func (c stdinConsole) Raw() (func() error, error) {
 		return nil, err
 	}
 	return func() error { return term.Restore(c.fd, old) }, nil
+}
+
+func (c stdinConsole) ReadPassword() ([]byte, error) {
+	if !c.IsTerminal() {
+		return nil, errors.New("stdin is no terminal, and a password is read from one alone")
+	}
+	return term.ReadPassword(c.fd)
 }
 
 func (c stdinConsole) Size() (rows, cols uint16, err error) {

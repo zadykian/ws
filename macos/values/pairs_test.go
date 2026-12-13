@@ -11,8 +11,11 @@ func TestPairs(t *testing.T) {
 	}
 	tests := []struct{ name, text, want string }{
 		{"port alone", Text("WS_REMOTE_SSH_PORT", "22"), "WS_REMOTE_SSH_PORT needs WS_REMOTE"},
-		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE and WS_REMOTE_SSH_PORT"},
+		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE"},
+		{"cloud with a port alone", Text("WS_TARGET", "cloud", "WS_REMOTE_SSH_PORT", "2222"),
+			"WS_TARGET=cloud needs WS_REMOTE"},
 		{"cloud ok", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b", "WS_REMOTE_SSH_PORT", "22"), ""},
+		{"cloud at the default port", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b"), ""},
 		{"cloud with a cable", Text(
 			"WS_TARGET", "cloud",
 			"WS_REMOTE", "a.b",

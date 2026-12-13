@@ -37,7 +37,7 @@ func guestKind(alias string) object.Kind {
 // replaces the profile's. The seed is a key of the create alone. An instance with no profile ws is
 // no guest of ws's.
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
-	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(g.Disk), "gpu": gpuDevice(gpu),
+	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(string(g.Disk)), "gpu": gpuDevice(gpu),
 		handles.DockerDevice: dockerDevice(handles.DockerVolume(g.Name)), handles.ClaudeDevice: claudeDevice(handles.ClaudeVolume(g.Name))}
 	for _, h := range append(handles.All(), extra...) {
 		devices[h.Device] = h.Proxy(GuestDir{Name: g.Name}.Path(), id)
@@ -53,7 +53,7 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 		Want: map[string]any{
 			"description": "ws's guest " + g.Name,
 			"profiles":    []any{ProfileName},
-			"config":      map[string]any{"limits.cpu": strconv.Itoa(g.CPU), "limits.memory": g.Memory, handles.IDKey: strconv.Itoa(id)},
+			"config":      map[string]any{"limits.cpu": limit(g.CPU > 0, strconv.Itoa(g.CPU)), "limits.memory": limit(g.Memory != "", g.Memory), handles.IDKey: strconv.Itoa(id)},
 			"devices":     devices,
 		},
 		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(g), vendorKey: vendorData}},
@@ -64,6 +64,15 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 			return nil
 		},
 	}
+}
+
+// limit is a cap's value where the guest sets one, and else a nil, which removes the key: the guest
+// takes the whole machine's.
+func limit(set bool, value string) any {
+	if !set {
+		return nil
+	}
+	return value
 }
 
 // seedKey is the instance's key that holds its network-config, which the image's template reads.
@@ -112,8 +121,8 @@ func seedNetwork(g values.Guest) string {
 // start, and its setup by the host's ws, of version. The guests are the host's load's. It fails
 // where a guest's own values do not read, before it reads Incus. It fails too where a held guest's
 // seed names another address than its slot gives, before any instance is made or edited. A guest of
-// ws's that the list lacks gets a warning on out, and no deletion. Each guest takes the extra
-// handles as devices.
+// ws's that the list lacks gets a warning on out, and no deletion, and a new guest's picked address
+// a note. Each guest takes the extra handles as devices.
 func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out, extra ...handles.Handle) ([]resource.Resource, error) {
 	gpus := make([]bool, len(guests))
 	for i, g := range guests {
@@ -141,6 +150,12 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	strays := Strays(held, guests)
 	for _, name := range strays {
 		out.Warn("the guest %s is not in WS_INCUS_GUESTS, so it stays: remove it by ws ubuntu host guests remove %s", name, name)
+	}
+	// A note, not a warning: the host job fails a run on a warning, and a new guest is no fault.
+	for _, g := range guests {
+		if g.Picked() && !IsGuest(held, g.Name) {
+			out.Say("the guest %s takes %s at its create, the lowest address free from .10 now", g.Name, g.Address)
+		}
 	}
 	dirs := strayDirs(held, strays)
 	for i, g := range guests {

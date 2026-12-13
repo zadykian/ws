@@ -68,6 +68,11 @@ life() { (
     host_sha() { echo abc; }
     "$@"
 ); }
+pressure() { (
+    # shellcheck disable=SC1091 # the path is the test's variable
+    . "$dir/pressure.sh"
+    "$@"
+); }
 mirrors() { (
     # shellcheck disable=SC1091 # the path is the test's variable
     . "$dir/mirrors.sh"
@@ -255,6 +260,27 @@ expect "a call refused" fail reach has_call "$tmp/reach-log" build 'github\.com'
 expect "a journal with no token" ok reach tokenless "$tmp/reach-log"
 printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/reach-log"
 expect "a journal with a token's shape" fail reach tokenless "$tmp/reach-log"
+
+# The cases of pressure.sh: 16 GiB of RAM, whose eighth is 2 GiB and sixteenth 1 GiB.
+expect "memory.low at an eighth" ok pressure share 2147483648 16777216 8
+expect "memory.low a page under an eighth" ok pressure share 2147479552 16777216 8
+expect "memory.low at a quarter" fail pressure share 4294967296 16777216 8
+expect "memory.low at a sixteenth" ok pressure share 1073741824 16777216 16
+expect "memory.low at an eighth, want a sixteenth" fail pressure share 2147483648 16777216 16
+expect "cgroup2 with recursive protection" ok pressure recursive rw,nosuid,nsdelegate,memory_recursiveprot
+expect "cgroup2 without it" fail pressure recursive rw,nosuid,nsdelegate
+expect "a probe twice as slow and a second" ok pressure kept 200 1400
+expect "a probe slower than that" fail pressure kept 200 1401
+mkdir -p "$tmp/proc/7" "$tmp/proc/8"
+echo -500 >"$tmp/proc/7/oom_score_adj"
+echo 0 >"$tmp/proc/8/oom_score_adj"
+PROC_ROOT=$tmp/proc expect "daemons at -500" ok pressure scored $'a=7\n/signoz=7'
+PROC_ROOT=$tmp/proc expect "a daemon at a guest's 0" fail pressure scored $'a=7\nb=8'
+PROC_ROOT=$tmp/proc expect "a daemon with no process" fail pressure scored 'a=9'
+expect "the host's load at ten times the guest's" ok pressure outweighs 9000000 900000
+expect "the host's load at the guest's" fail pressure outweighs 5000000 5000000
+expect "a daemon at a new PID is lost" ok grep -qx 'b=2' <(pressure lost $'a=1\nb=2' $'a=1\nb=3')
+expect "a socket's instance that started meanwhile is no loss" fail grep -q . <(pressure lost $'a=1\nb=2' $'a=1\nb=2\nc=4')
 
 # The cases of forks.sh.
 # shellcheck source=ubuntu/checks/forks-cases.sh

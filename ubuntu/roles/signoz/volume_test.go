@@ -52,7 +52,7 @@ func volumeOf(capGiB, percent int) values.Signoz {
 
 // plan returns the volume step's changes, as lines.
 func plan(t *testing.T, m *effecttest.Machine, v values.Signoz) ([]string, error) {
-	p, err := signoz.Volume(v, m)[0].Plan(t.Context())
+	p, err := signoz.Volume(v, true, m)[0].Plan(t.Context())
 	var lines []string
 	for _, c := range p.Changes {
 		lines = append(lines, c.String())
@@ -73,14 +73,14 @@ func TestAMissingImageIsMadeOfTheWantedSizeAndTakesItsBlocks(t *testing.T) {
 		m.Results[line] = effecttest.Result{}
 	}
 	// 4 GiB is the smaller of 4 GiB and 50% of the root.
-	p, err := signoz.Volume(volumeOf(4, 50), m)[0].Plan(t.Context())
+	p, err := signoz.Volume(volumeOf(4, 50), true, m)[0].Plan(t.Context())
 	if err != nil || len(p.Changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", p.Changes, err)
 	}
 	if got := p.Changes[0].String(); !strings.Contains(got, "4.0 GiB") {
 		t.Errorf("change = %q, want a volume of 4.0 GiB", got)
 	}
-	if err := signoz.Volume(volumeOf(4, 50), m)[0].Apply(t.Context(), p); err != nil {
+	if err := signoz.Volume(volumeOf(4, 50), true, m)[0].Apply(t.Context(), p); err != nil {
 		t.Fatal(err)
 	}
 	// mkfs zeroes the tables where a file has no zero range: the blocks are taken again after it.
@@ -100,7 +100,7 @@ func TestTheWantedSizeIsTheSmallerOfTheGiBAndTheDiskShare(t *testing.T) {
 	if _, err := plan(t, m, volumeOf(512, 5)); err != nil {
 		t.Fatal(err)
 	}
-	p, _ := signoz.Volume(volumeOf(512, 5), m)[0].Plan(t.Context())
+	p, _ := signoz.Volume(volumeOf(512, 5), true, m)[0].Plan(t.Context())
 	if got := p.Changes[0].String(); !strings.Contains(got, "5.0 GiB") {
 		t.Errorf("change = %q, want 5%% of 100 GiB", got)
 	}
@@ -162,7 +162,7 @@ func TestAMountedImageGrowsOnline(t *testing.T) {
 	for _, line := range []string{"fallocate -l 3221225472 " + signoz.VolumeImage, "losetup -c /dev/loop3", "resize2fs /dev/loop3"} {
 		m.Results[line] = effecttest.Result{}
 	}
-	s := signoz.Volume(volumeOf(3, 50), m)[0]
+	s := signoz.Volume(volumeOf(3, 50), true, m)[0]
 	p, err := s.Plan(t.Context())
 	if err != nil || len(p.Changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", p.Changes, err)
@@ -183,7 +183,7 @@ func TestAnUnmountedImageGrowsAfterAFsck(t *testing.T) {
 		"e2fsck -f -p " + signoz.VolumeImage, "resize2fs " + signoz.VolumeImage} {
 		m.Results[line] = effecttest.Result{}
 	}
-	s := signoz.Volume(volumeOf(3, 50), m)[0]
+	s := signoz.Volume(volumeOf(3, 50), true, m)[0]
 	p, err := s.Plan(t.Context())
 	if err != nil || len(p.Changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", p.Changes, err)
@@ -210,7 +210,7 @@ func TestADataDirectoryOfAnotherOwnerIsSetRight(t *testing.T) {
 	m := host(50)
 	withImage(m, 4, 4, 4, true)
 	m.Owners[signoz.VolumeData] = [2]int{0, 0}
-	s := signoz.Volume(volumeOf(4, 50), m)[0]
+	s := signoz.Volume(volumeOf(4, 50), true, m)[0]
 	p, err := s.Plan(t.Context())
 	if err != nil || len(p.Changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", p.Changes, err)
@@ -238,7 +238,7 @@ func TestAFailedFallocateIsNamed(t *testing.T) {
 	m := host(50)
 	withImage(m, 2, 2, 2, true)
 	m.Results["fallocate -l 3221225472 "+signoz.VolumeImage] = effecttest.Result{Err: errors.New("no space")}
-	s := signoz.Volume(volumeOf(3, 50), m)[0]
+	s := signoz.Volume(volumeOf(3, 50), true, m)[0]
 	p, _ := s.Plan(t.Context())
 	if err := s.Apply(t.Context(), p); err == nil || !strings.Contains(err.Error(), "fallocate") {
 		t.Errorf("err = %v", err)

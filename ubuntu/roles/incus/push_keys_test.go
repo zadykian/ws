@@ -92,3 +92,32 @@ func TestAPushWithLinesAfterTakesAFilesLimit(t *testing.T) {
 		t.Errorf("the push had %s left, want %s", l.left, pushTimeout)
 	}
 }
+
+// Where the host holds no file, a push that takes keys writes them alone as the guest's copy, as
+// review's WS_REVIEW does. One with no keys leaves the copy.
+func TestPushedWritesTheKeysWhereTheHostHoldsNoFile(t *testing.T) {
+	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_IKEWARD_VIA_HOST: true"))))
+	delete(m.Files, p.From)
+	p.After = "WS_REVIEW: {}\n"
+	m.Results[key(inGuest("lab", writeScript, "/etc/ws/values.yml", "0600"))] = effecttest.Result{}
+	changes, err := p.Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v, want the push", changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Inputs) != 1 || m.Inputs[0] != p.After {
+		t.Errorf("the guest's copy = %q, want %q", m.Inputs, p.After)
+	}
+	p, _ = keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte(p.After))))
+	delete(p.M.(*effecttest.Machine).Files, p.From)
+	p.After = "WS_REVIEW: {}\n"
+	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
+		t.Errorf("a copy that holds the keys alone: changes = %v, err = %v, want none", changes, err)
+	}
+	p.After = ""
+	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
+		t.Errorf("no file and no keys: changes = %v, err = %v, want the copy left", changes, err)
+	}
+}

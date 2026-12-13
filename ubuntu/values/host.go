@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"sync"
 
 	"github.com/zadykian/ws/engine/core/effect"
 )
@@ -27,6 +28,23 @@ type Host struct {
 	Registry Registry `yaml:"WS_REGISTRY"`
 	// Semaphores is the counts of the fork service's semaphores.
 	Semaphores Semaphores `yaml:"WS_FORKS_SEMAPHORES"`
+	// placer places the guests' addresses for Placed, once. Nil leaves them as loaded.
+	placer func() (Host, error)
+}
+
+// Placed returns the host with each left-out guest's address placed, as a units' template that
+// reads an address takes it. So a unit that reads none needs no answer from Incus.
+func (h Host) Placed() (Host, error) {
+	if h.placer == nil {
+		return h, nil
+	}
+	return h.placer()
+}
+
+// WithPlacer returns h, whose Placed gives what place returns. place runs at the first call alone.
+func (h Host) WithPlacer(place func() (Host, error)) Host {
+	h.placer = sync.OnceValues(place)
+	return h
 }
 
 // DefaultHost returns each key's default value, the guest's for a section it shares.
@@ -39,18 +57,22 @@ func DefaultHost() Host {
 
 // defaultSignoz returns SigNoz's keys as the host's own SigNoz takes them.
 func defaultSignoz() Signoz {
-	return Signoz{URL: "http://127.0.0.1:3301", RetentionDays: 90, StorageCapGiB: 256, StorageCapDiskPercent: 25, Dashboards: []string{"host", "claude"}}
+	return Signoz{URL: "http://127.0.0.1:3301", RetentionDays: 90, StorageCapGiB: 256, Dashboards: []string{"host", "claude"}}
 }
 
-// ParseHost returns the values that data gives over DefaultHost. It refuses a key that no role of
-// the host knows, a key twice, a second YAML document, and a value that its role cannot set up.
+// ParseHost returns the values that data gives over DefaultHost, each guest's left-out sizes
+// filled. It refuses a key that no role of the host knows, a key twice, a second YAML document, and
+// a value that its role cannot set up.
 // Empty data gives DefaultHost.
 func ParseHost(data []byte) (Host, error) {
 	h, err := decodeHost(data)
 	if err != nil {
 		return Host{}, err
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Forks.check, h.Registry.check, h.Semaphores.check} {
+	for i, g := range h.Incus.Guests {
+		h.Incus.Guests[i] = g.withDefaults()
+	}
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
@@ -84,13 +106,14 @@ func ReadHost(m effect.Machine, path string) (Host, error) {
 // LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
 // file that does not exist gives DefaultHost. A guest's file that does not read fails nothing here:
 // the guest holds the reason, and Own gives it. What the guests' files ask of the VPN and the host
-// cannot give fails the load, as does WS_REVIEW in two guests.
+// cannot give fails the load, as does WS_REVIEW in two guests. The guest named review takes
+// WS_REVIEW where its file sets none, and its copy takes the key after the VPN's.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
 		return Host{}, err
 	}
-	hostSlot, _ := h.Incus.HostSlot() // ParseHost refuses guests with no slot, so each has one
+	hostSlot := h.Incus.HostSlot()
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i] = g.WithHostSlot(hostSlot).Load(m)
 	}
@@ -106,6 +129,11 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 			return Host{}, err
 		}
 		h.Incus.Guests[at].pushed = string(keys)
+	}
+	for i, g := range h.Incus.Guests {
+		if g.pushesReview {
+			h.Incus.Guests[i].pushed += reviewKey
+		}
 	}
 	return h, nil
 }

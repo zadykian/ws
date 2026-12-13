@@ -1,6 +1,6 @@
 // Package ssh reads the text of /etc/ws/ssh_config, which ssh's units write, and checks it as ssh
-// reads it. The text has a Host for each host, at the tailnet or its fallback, and a pattern for
-// its guests.
+// reads it. The text has a Host for each host, at the tailnet or its fallback. A server's name
+// reaches its guest main, and a pattern its other guests.
 package ssh
 
 import (
@@ -9,11 +9,11 @@ import (
 	"github.com/zadykian/ws/internal/sshcfg"
 )
 
-// names is the name of each host, and the pattern of its guests.
+// names is the Host of each host, its server's name, and the pattern of its guests.
 func names(hosts []sshcfg.Host) []string {
-	out := make([]string, 0, 2*len(hosts))
+	out := make([]string, 0, 3*len(hosts))
 	for _, h := range hosts {
-		out = append(out, h.Name, guestPattern(h))
+		out = append(out, sshcfg.HostOf(h.Name), h.Name, guestPattern(h))
 	}
 	return out
 }

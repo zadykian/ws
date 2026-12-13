@@ -34,29 +34,30 @@ func repository() secrets.Files {
 	return secrets.Files{secrets.SharedFile: []byte(fnoxWrote), "fnox.ws-a.toml": []byte(profileWrote)}
 }
 
-// recipientsOf reads a file's recipients, and fails the test where it cannot.
-func recipientsOf(t *testing.T, text []byte, provider string) map[string]string {
-	r, err := secrets.Recipients(text, provider)
+// recipientsOf reads a profile's recipients, and fails the test where it cannot.
+func recipientsOf(t *testing.T, text []byte) map[string]string {
+	r, err := secrets.Recipients(text, secrets.ProfileProvider)
 	if err != nil {
 		t.Fatalf("%v in\n%s", err, text)
 	}
 	return r
 }
 
-func TestSetHostKeyAddsTheKeyToBothLists(t *testing.T) {
+// A host opens fnox.toml by the fleet key, so its secrets key goes in its profile alone, and
+// fnox.toml stays unchanged.
+func TestSetHostKeyAddsTheKeyToTheProfileAlone(t *testing.T) {
 	f, changed, err := secrets.SetHostKey(repository(), "ws-b", otherRecipient)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{secrets.SharedFile, "fnox.ws-b.toml"}; !slices.Equal(changed, want) {
+	if want := []string{"fnox.ws-b.toml"}; !slices.Equal(changed, want) {
 		t.Errorf("SetHostKey changed %q, want %q", changed, want)
 	}
-	shared := recipientsOf(t, f[secrets.SharedFile], secrets.SharedProvider)
-	if shared["ws-b"] != otherRecipient || shared["ws-a"] != hostRecipient || len(shared) != 4 {
-		t.Errorf("fnox.toml's recipients are %v, want ws-b's beside the others", shared)
+	if string(f[secrets.SharedFile]) != fnoxWrote {
+		t.Errorf("fnox.toml is\n%s\nwant it as it was", f[secrets.SharedFile])
 	}
 	want := map[string]string{secrets.NanoLabel: recipientB, secrets.BackupLabel: backupKey, "ws-b": otherRecipient}
-	if own := recipientsOf(t, f["fnox.ws-b.toml"], secrets.ProfileProvider); !maps.Equal(own, want) {
+	if own := recipientsOf(t, f["fnox.ws-b.toml"]); !maps.Equal(own, want) {
 		t.Errorf("fnox.ws-b.toml's recipients are %v, want %v", own, want)
 	}
 	if has, err := secrets.HasSecrets(f["fnox.ws-b.toml"]); has || err != nil {
@@ -72,14 +73,12 @@ func TestSetHostKeyReplacesTheHostsOlderKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{secrets.SharedFile, "fnox.ws-a.toml"}; !slices.Equal(changed, want) {
+	if want := []string{"fnox.ws-a.toml"}; !slices.Equal(changed, want) {
 		t.Errorf("SetHostKey changed %q, want %q", changed, want)
 	}
-	for name, provider := range map[string]string{secrets.SharedFile: secrets.SharedProvider, "fnox.ws-a.toml": secrets.ProfileProvider} {
-		r := recipientsOf(t, f[name], provider)
-		if r["ws-a"] != newerRecipient || len(r) != 3 || slices.Contains(slices.Collect(maps.Values(r)), hostRecipient) {
-			t.Errorf("%s's recipients are %v, want ws-a's newer key in place of its older", name, r)
-		}
+	r := recipientsOf(t, f["fnox.ws-a.toml"])
+	if r["ws-a"] != newerRecipient || len(r) != 3 || slices.Contains(slices.Collect(maps.Values(r)), hostRecipient) {
+		t.Errorf("fnox.ws-a.toml's recipients are %v, want ws-a's newer key in place of its older", r)
 	}
 }
 
@@ -88,13 +87,13 @@ func TestSetHostKeyMovesAKeyFromAnotherLabel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{secrets.SharedFile, "fnox.ws-a.toml", "fnox.ws-b.toml"}; !slices.Equal(changed, want) {
+	if want := []string{"fnox.ws-a.toml", "fnox.ws-b.toml"}; !slices.Equal(changed, want) {
 		t.Errorf("SetHostKey changed %q, want %q", changed, want)
 	}
-	if shared := recipientsOf(t, f[secrets.SharedFile], secrets.SharedProvider); shared["ws-a"] != "" || shared["ws-b"] != hostRecipient {
-		t.Errorf("fnox.toml's recipients are %v, want the key under ws-b alone", shared)
+	if own := recipientsOf(t, f["fnox.ws-b.toml"]); own["ws-b"] != hostRecipient {
+		t.Errorf("fnox.ws-b.toml's recipients are %v, want the key under ws-b", own)
 	}
-	old := recipientsOf(t, f["fnox.ws-a.toml"], secrets.ProfileProvider)
+	old := recipientsOf(t, f["fnox.ws-a.toml"])
 	if _, ok := old["ws-a"]; ok || len(old) != 2 {
 		t.Errorf("fnox.ws-a.toml's recipients are %v, want nano and backup alone", old)
 	}
@@ -151,15 +150,16 @@ func TestSetHostKeyRefusesAHostnameOrKeyOfAnotherForm(t *testing.T) {
 	}
 }
 
-// A secrets key that equals the Nano's or the backup's recipient is no host's: a host that gave one
-// must not change the label of either.
-func TestSetHostKeyRefusesTheNanoAndTheBackup(t *testing.T) {
-	nano, backup := "age1"+strings.Repeat("q", 58), "age1"+strings.Repeat("p", 58)
+// A secrets key that equals the Nano's, the backup's or the fleet's recipient is no host's alone. A
+// host that gave one must not hold a profile by a key that opens more.
+func TestSetHostKeyRefusesTheNanoTheBackupAndTheFleet(t *testing.T) {
+	nano, backup, fleet := "age1"+strings.Repeat("q", 58), "age1"+strings.Repeat("p", 58), "age1"+strings.Repeat("z", 58)
 	in := repository()
-	in[secrets.SharedFile] = []byte(strings.NewReplacer(recipientB, nano, backupKey, backup).Replace(string(in[secrets.SharedFile])))
-	for _, key := range []string{nano, backup} {
+	in[secrets.SharedFile] = []byte(strings.NewReplacer(recipientB, nano, backupKey, backup, fleetKey, fleet).
+		Replace(string(in[secrets.SharedFile])))
+	for _, key := range []string{nano, backup, fleet} {
 		if _, _, err := secrets.SetHostKey(in, "ws-b", key); err == nil {
-			t.Errorf("SetHostKey takes %s, a recipient of the Nano or the backup", key)
+			t.Errorf("SetHostKey takes %s, a recipient of the Nano, the backup or the fleet", key)
 		}
 	}
 }

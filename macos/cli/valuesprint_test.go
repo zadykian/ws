@@ -33,7 +33,7 @@ func TestValuesPrintCommand(t *testing.T) {
 		{"home", nil, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\n", ""},
 		{"env", nil, "/e/servers", 0, "WS_TARGET='lan'\nWS_SLOT='3'\n", ""},
 		{"argument", []string{"/a/servers"}, "/e/servers", 0, "WS_TARGET='lan'\nWS_SLOT='5'\n", ""},
-		{"missing", []string{"/none/servers"}, "", 1, "", "ws macos values print: no server in /none/servers: write NAME/values.yml there"},
+		{"missing", []string{"/none/servers"}, "", 1, "", "ws macos values print: no server in /none/servers: add one by ws macos servers add NAME"},
 		{"refused", []string{"/bad/servers"}, "", 1, "", "ws macos values print: /bad/servers/ws/values.yml, line 2: unknown key WS_NOPE"},
 		{"lines", []string{"--lines", "/lines/servers"}, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\nWS_REMOTE=''\nWS_REMOTE_SSH_PORT='22'\n", ""},
 		{"lines of the server's file", []string{"--lines"}, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\n", ""},

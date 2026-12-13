@@ -10,7 +10,6 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/rexmod"
 	"github.com/zadykian/ws/internal/sshcfg"
-	"github.com/zadykian/ws/macos/roles/git"
 )
 
 func newSSHIncludedCmd() *cobra.Command {
@@ -26,15 +25,6 @@ func newSSHIncludedCmd() *cobra.Command {
 			}
 			return place == sshcfg.First, nil
 		})
-}
-
-func newGitCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("git", "the commands of git's units", hasCmd("included",
-		"say by the exit status whether the git config on stdin includes /etc/ws/gitconfig at its top",
-		"It exits 0 where the text includes /etc/ws/gitconfig once, at its top, and 1 where it lacks the "+
-			"include. It exits 2 where the include sits below the file's own settings or comes twice, which "+
-			"it would then override, or where git cannot read the text.",
-		func(c *cobra.Command, text []byte) (bool, error) { return git.Included(c.Context(), p.Machine, text) }))
 }
 
 func newRexCmd() *cobra.Command {

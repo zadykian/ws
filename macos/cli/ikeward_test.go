@@ -85,7 +85,7 @@ func TestIkewardInstallReadsThenInstallsInOrder(t *testing.T) {
 	if got := string(mac.Machine.Files[ikeward.RunDir+"/lab.p12"]); got != "p12 bytes" || stdout != "installed\n" {
 		t.Errorf("the .p12 holds %q and install printed %q; want the decoded bytes and ikeward's output", got, stdout)
 	}
-	if mac.Machine.Files[ikeward.RunDir+"/lab.sswan"] == nil || callAt(mac.Calls, "ssh lab hostname") >= 0 {
+	if mac.Machine.Files[ikeward.RunDir+"/lab.sswan"] == nil || callAt(mac.Calls, "ssh host.lab hostname") >= 0 {
 		t.Errorf("calls %q; want lab's .sswan, and ws-a from fnox.toml with no ssh", mac.Calls)
 	}
 }

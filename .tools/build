@@ -4,8 +4,9 @@
 #   .tools/build GOOS GOARCH FILE [PACKAGE]
 #
 # The targets are darwin arm64, linux amd64 and linux arm64. It uses the Go that .tools/run pins,
-# with its caches in .cache, and stamps the commit's version, as a release does. It writes FILE.new
-# and moves it over FILE, so that no one runs a half-written binary. Run it from anywhere. PACKAGE,
+# with its caches in .cache, and stamps the commit's version, as a release does. It stamps the
+# SHA-256 of the tree's install.sh too, which the installer's answers check the release's against.
+# It writes FILE.new and moves it over FILE, so that no one runs a half-written binary. Run it from anywhere. PACKAGE,
 # a path from the tree's root, is ws's command, ./cmd/ws, where none is given. Another builds a
 # command of the tree in ws's place, such as a tool that CI runs beside ws.
 
@@ -27,9 +28,16 @@ main() {
     cd "$root"
     go=$(sh .tools/run -path go) || die "cannot get the pinned Go"
     mkdir -p "$(dirname "$file")"
+    # A Mac has shasum where it lacks sha256sum, as install.sh reads.
+    if command -v sha256sum >/dev/null; then
+        sum=$(sha256sum <install.sh) || die "cannot sum install.sh"
+    else
+        sum=$(shasum -a 256 <install.sh) || die "cannot sum install.sh"
+    fi
     GOOS=$goos GOARCH=$goarch GOPATH=$root/.cache/go GOMODCACHE=$root/.cache/go/pkg/mod \
         GOCACHE=$root/.cache/go-build GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0 \
-        "$go" build -trimpath -o "$file.new" "$package" || die "cannot build ${4:-ws}"
+        "$go" build -trimpath -ldflags "-X github.com/zadykian/ws/engine/cli.installSum=${sum%% *}" \
+        -o "$file.new" "$package" || die "cannot build ${4:-ws}"
     mv -f "$file.new" "$file"
 }
 

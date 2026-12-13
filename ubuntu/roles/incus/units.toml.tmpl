@@ -12,9 +12,28 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
 
-# The ZFS pool, on the partition or the whole disk that WS_INCUS_POOL_SOURCE names.
-[state.incus-pool]
+# Root's volume grown to 2B and ws-pool made in root's LVM group, before SigNoz's image takes its B
+# of root. Off where WS_INCUS_POOL_SOURCE names the pool's device: a cloud VM's volume, CI's loop.
+[state.incus-lvm]
 after = "state/incus-ingress"
+when = { set = "{{ .Incus.OwnPoolText }}" }
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "lvm"], check = ["{{ self }}", "ubuntu", "host", "incus", "lvm", "--check"] }
+
+# ZFS's floor of a new vdev's ashift, 12, before the pool exists: the file from the module's next
+# load, the parameter in the loaded module.
+[file.incus-zfs]
+after = "state/incus-lvm"
+path = "/etc/modprobe.d/ws-zfs.conf"
+source = "files/zfs.conf"
+
+[state.incus-ashift]
+after = "file/incus-zfs"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ashift"], check = ["{{ self }}", "ubuntu", "host", "incus", "ashift", "--check"] }
+
+# The ZFS pool, on ws-pool beside root, or on the partition or the whole disk that
+# WS_INCUS_POOL_SOURCE names.
+[state.incus-pool]
+after = "state/incus-ashift"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
 # The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS. Each guest's NIC holds the ACLs, not the bridge.
@@ -93,20 +112,19 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owne
 # /etc/hosts, whole: each guest's name GUEST.HOST at its address in the host's slot, for an ssh jump
 # through the host. cloud-init's hosts template holds the same file, where the machine has one.
 # User data or vendor data may ask it to write /etc/hosts, and no setting of the machine's wins.
-# Both go with WS_SLOT.
 [file.incus-cloud-hosts]
 after = "state/incus-owned"
 path = "/etc/cloud/templates/hosts.debian.tmpl"
 template = "files/hosts.tmpl"
 backup = true
-when = { side = "host", exists = "/etc/cloud/templates", set = "{{ .Incus.SlotText }}" }
+when = { side = "host", exists = "/etc/cloud/templates" }
 
 [file.incus-hosts]
 after = "state/incus-owned"
 path = "/etc/hosts"
 template = "files/hosts.tmpl"
 backup = true
-when = { side = "host", set = "{{ .Incus.SlotText }}" }
+when = { side = "host" }
 
 # The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
 # from the image, edited where its keys differ, and started. It runs after the agents' keys and
@@ -116,3 +134,16 @@ when = { side = "host", set = "{{ .Incus.SlotText }}" }
 [state.incus-guests]
 after = "service/registry-wipe"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }
+
+# The host's services before the guests, by systemd's weights, as the page says. No service: the
+# file's daemon-reload applies a slice's drop-in, and a slice's restart would stop each service in
+# it.
+[file.incus-slice]
+path = "/etc/systemd/system/system.slice.d/ws.conf"
+source = "files/system-slice.conf"
+
+# A drop-in of the host's alone: docker's docker.slice serves a guest too.
+[file.incus-docker-slice]
+after = "file/incus-slice"
+path = "/etc/systemd/system/docker.slice.d/ws.conf"
+source = "files/docker-slice.conf"

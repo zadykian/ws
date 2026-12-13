@@ -1,5 +1,5 @@
 #!/bin/bash
-# The fork cases of the idle sweep, of start and stop, and of the host's ws in a fork. ci's forks
+# The fork cases of the idle sweep, of start and stop, and of the host's ws in a fork. main's forks
 # run with WS_FORKS idle and keep at a minute.
 set -euo pipefail
 
@@ -16,9 +16,9 @@ cp "$values" "$tmp/values.yml"
 restore() { cp "$tmp/values.yml" "$values" && host_forks reload >/dev/null; }
 trap 'drop i1 i2 i3 i4; restore || true; rm -rf "$tmp"' EXIT
 
-# made makes ci's fork of the label $1 for /root/guard, runs the rest there, and prints its name.
+# made makes main's fork of the label $1 for /root/guard, runs the rest there, and prints its name.
 # What the fork prints goes to the log, so a failed create shows why.
-made() { boot incus exec ci -- /usr/local/bin/fork --label "$1" --dir /root/guard -- "${@:2}" >&2 && labelled "$1"; }
+made() { boot incus exec main -- /usr/local/bin/fork --label "$1" --dir /root/guard -- "${@:2}" >&2 && labelled "$1"; }
 # state prints the instance's state, RUNNING or STOPPED, or nothing where Incus holds none.
 state() { incus list "^$1\$" --format csv --columns s; }
 is() { [ "$(state "$1")" = "$2" ]; }
@@ -28,9 +28,9 @@ absent() {
 }
 # The idle watch is slow, so waits polls every 5 seconds.
 WAITS_STEP=5
-# guest_err runs ws's fork command in ci off a terminal and keeps its stderr in $tmp/err.
+# guest_err runs ws's fork command in main off a terminal and keeps its stderr in $tmp/err.
 guest_err() {
-    call incus exec -T ci -- /usr/local/bin/ws ubuntu guest fork "$@" </dev/null 2>"$tmp/err" >/dev/null
+    call incus exec -T main -- /usr/local/bin/ws ubuntu guest fork "$@" </dev/null 2>"$tmp/err" >/dev/null
 }
 # plan_clean says whether the host's plan exits 0 and names no fork a stray.
 plan_clean() {
@@ -50,7 +50,7 @@ unlisted() {
     ! grep -q "^$1\b" <<<"$out"
 }
 
-must "ci holds a repository with a tracked file" call incus exec ci -- sh -c \
+must "main holds a repository with a tracked file" call incus exec main -- sh -c \
     'mkdir -p /root/guard && cd /root/guard && git init -q && echo a >tracked && git add tracked &&
     git -c user.name=ci -c user.email=ci@ci.invalid commit -q -m one'
 must "WS_FORKS idle and keep turn to a minute" sed -i 's/idle: 30m, keep: 1d/idle: 1m, keep: 1m/' "$values"
@@ -62,7 +62,7 @@ i1=$(made i1 true)
 i2=$(made i2 sh -c 'echo z >>tracked')
 i3=$(made i3 sh -c 'setsid sleep 600 </dev/null >/dev/null 2>&1 & echo ok')
 made3=$SECONDS
-must "ci lists the three forks" named "$i1" "$i2" "$i3"
+must "main lists the three forks" named "$i1" "$i2" "$i3"
 must "the clean idle fork goes within 3 minutes" waits 180 absent "$i1"
 must "the idle fork with work stops within 3 minutes" waits 180 is "$i2" STOPPED
 must "fork remove refuses it, with exit 3" exits 3 guest_err remove "$i2"
@@ -74,14 +74,14 @@ must "i3's ws turns to another" call incus exec "$i3" -- cp /bin/true /usr/local
 must "a reload pushes the host's ws into the running fork" host_forks reload
 must "i3 holds the host's ws again within a minute" waits 60 same_ws "$i3"
 must "stopped i2's ws turns to another" call incus file push /bin/true "$i2/usr/local/bin/ws"
-must "fork start starts i2" boot incus exec ci -- /usr/local/bin/ws ubuntu guest fork start "$i2"
+must "fork start starts i2" boot incus exec main -- /usr/local/bin/ws ubuntu guest fork start "$i2"
 must "i2 holds the host's ws after its start" same_ws "$i2"
-must "fork stop stops i2, where nothing runs" call incus exec ci -- /usr/local/bin/ws ubuntu guest fork stop "$i2"
+must "fork stop stops i2, where nothing runs" call incus exec main -- /usr/local/bin/ws ubuntu guest fork stop "$i2"
 must "i2 is stopped" is "$i2" STOPPED
 
 must "fork stop off a terminal refuses i3, with exit 4" exits 4 guest_err stop "$i3"
 must "the refusal names --force" grep -q -- --force "$tmp/err"
-must "fork stop --force stops it" call incus exec ci -- /usr/local/bin/ws ubuntu guest fork stop --force "$i3"
+must "fork stop --force stops it" call incus exec main -- /usr/local/bin/ws ubuntu guest fork stop --force "$i3"
 must "i3 is stopped" is "$i3" STOPPED
 stopped3=$SECONDS
 

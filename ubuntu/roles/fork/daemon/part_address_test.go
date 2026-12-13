@@ -28,14 +28,14 @@ func startResults(t *testing.T, m *copying, addr string) {
 	m.Results["incus config device unset a-2 eth0 ipv4.address"] = effecttest.Result{}
 }
 
-// A start gives the fork the lowest address of the bridge that neither the bridge, a listed guest
+// A start gives the fork the highest address of the bridge that neither the bridge, a listed guest
 // nor any NIC holds, before Incus starts it.
 func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
-	svc.limits.Reserved = append(svc.limits.Reserved, netip.MustParseAddr("10.100.0.3"))
-	set := "incus config device set a-2 eth0 ipv4.address=10.100.0.4"
+	svc.limits.Reserved = append(svc.limits.Reserved, netip.MustParseAddr("10.100.0.254"))
+	set := "incus config device set a-2 eth0 ipv4.address=10.100.0.253"
 	m.Results[set] = effecttest.Result{}
 	if err := svc.Start(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -73,6 +73,16 @@ func TestStopFreesIt(t *testing.T) {
 	}
 }
 
+// A fork takes the highest free address. A host's run gives a new guest the lowest free from .10,
+// so a fork that starts between two of its units leaves that pick free.
+func TestFreeAddressTakesTheHighest(t *testing.T) {
+	bridge := netip.MustParsePrefix("10.100.0.1/24")
+	held := map[netip.Addr]bool{netip.MustParseAddr("10.100.0.1"): true, netip.MustParseAddr("10.100.0.254"): true}
+	if got, err := freeAddress(bridge, held); err != nil || got.String() != "10.100.0.253" {
+		t.Errorf("freeAddress = %v, %v, want 10.100.0.253", got, err)
+	}
+}
+
 // A bridge whose every address is held refuses the start, and names the way out.
 func TestFreeAddressOfAFullBridge(t *testing.T) {
 	bridge := netip.MustParsePrefix("10.100.0.1/30")
@@ -98,7 +108,7 @@ func TestAFailedStopOrStartFreesTheAddress(t *testing.T) {
 	svc, m, _ = lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
-	m.Results["incus config device set a-2 eth0 ipv4.address=10.100.0.3"] = effecttest.Result{}
+	m.Results["incus config device set a-2 eth0 ipv4.address=10.100.0.254"] = effecttest.Result{}
 	m.Results["incus start a-2"] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if err := svc.Start(t.Context(), forkOf); err == nil || called(m.Calls, unset) < called(m.Calls, "run incus start a-2") {
 		t.Errorf("Start = %v, calls = %q, want its failure and the given address freed", err, m.Calls)

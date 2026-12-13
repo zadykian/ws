@@ -7,23 +7,30 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-func TestKeyOfTakesTheHostsTwoFiles(t *testing.T) {
-	k, err := secrets.KeyOf([]byte(hostRecipient+"\n"), []byte(deployKey+" deploy\n"))
-	if want := (secrets.Key{Recipient: hostRecipient, DeployKey: deployKey}); err != nil || k != want {
-		t.Errorf("KeyOf gives %+v, %v, want %+v", k, err, want)
+func TestTheHostsTwoFilesRead(t *testing.T) {
+	r, err := secrets.RecipientOf([]byte(hostRecipient + "\n"))
+	if err != nil || r != hostRecipient {
+		t.Errorf("RecipientOf gives %q, %v, want %q", r, err, hostRecipient)
+	}
+	d, err := secrets.DeployKeyOf([]byte(deployKey + " deploy\n"))
+	if err != nil || d != deployKey {
+		t.Errorf("DeployKeyOf gives %q, %v, want %q", d, err, deployKey)
 	}
 }
 
-func TestKeyOfRefusesAnotherForm(t *testing.T) {
-	for _, tc := range []struct{ pub, deploy, want string }{
-		{"", deployKey, "secrets-key.pub holds no age recipient"},
-		{hostRecipient + "\n\n", deployKey, "secrets-key.pub"},
-		{hostKey, deployKey, "secrets-key.pub"},
-		{hostRecipient, hostKey + " root@ws", "deploy.pub holds no key"},
-		{hostRecipient, "ecdsa-sha2-nistp256", "deploy.pub"},
+func TestTheHostsFilesOfAnotherFormAreRefused(t *testing.T) {
+	for _, tc := range []struct{ pub, want string }{
+		{"", "secrets-key.pub holds no age recipient"},
+		{hostRecipient + "\n\n", "secrets-key.pub"},
+		{hostKey, "secrets-key.pub"},
 	} {
-		if _, err := secrets.KeyOf([]byte(tc.pub), []byte(tc.deploy)); err == nil || !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("KeyOf(%q, %q) gives %v, want %q", tc.pub, tc.deploy, err, tc.want)
+		if _, err := secrets.RecipientOf([]byte(tc.pub)); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("RecipientOf(%q) gives %v, want %q", tc.pub, err, tc.want)
+		}
+	}
+	for _, deploy := range []string{hostKey + " root@ws", "ecdsa-sha2-nistp256"} {
+		if _, err := secrets.DeployKeyOf([]byte(deploy)); err == nil || !strings.Contains(err.Error(), "deploy.pub holds no key") {
+			t.Errorf("DeployKeyOf(%q) gives %v, want a refusal", deploy, err)
 		}
 	}
 }

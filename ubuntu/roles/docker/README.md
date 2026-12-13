@@ -8,9 +8,9 @@ pulls through its host's mirrors.
 ## Use
 
 1. Set the `WS_DOCKER_` keys of the machine's [values file](../frame/README.md#the-values-file),
-   which names each at its default, or set one by `ws ubuntu guest values set KEY VALUE`. Limits
-   take systemd's syntax, as `16G` or `400%`, and the build cache's sizes that of `daemon.json`,
-   as `50G`, `50GB` or `50GiB`.
+   or set one by `ws ubuntu guest values set KEY VALUE`. [The defaults](#the-defaults) names
+   each key's. Limits take systemd's syntax, as `16G` or `400%`, and the build cache's sizes
+   that of `daemon.json`, as `50G`, `50GB` or `50GiB`.
 2. Run `ws ubuntu guest setup`, or `ws ubuntu host setup` on a host.
 3. After a change of `WS_DOCKER_BRIDGE_IP` or `WS_DOCKER_BRIDGE_PREFIX_LENGTH`, the run stops once
    it restarts Docker. Reboot, or stop every container and restart Docker, as
@@ -19,6 +19,24 @@ pulls through its host's mirrors.
 On a machine that holds Docker's apt source already, as a cloud image with Docker, remove each
 file of `/etc/apt/sources.list.d` but mise's that names `download.docker.com` before the first
 setup. apt refuses one repository with two keys.
+
+### The defaults
+
+| Key | Default |
+| --- | --- |
+| `WS_DOCKER_LOG_MAX_SIZE`, `WS_DOCKER_LOG_MAX_FILE` | `10m`, 3 |
+| `WS_DOCKER_MEMORY_MAX` | half the machine's RAM |
+| `WS_DOCKER_CPU_QUOTA` | 50% of each of the machine's CPUs |
+| `WS_DOCKER_MEMORY_SWAP_MAX` | `0`: no swap |
+| `WS_DOCKER_BRIDGE_IP`, `WS_DOCKER_BRIDGE_PREFIX_LENGTH` | `172.17.0.1`, 16 |
+| `WS_DOCKER_ADDRESS_POOL`, `WS_DOCKER_ADDRESS_POOL_SIZE` | `172.16.0.0/12`, 20 |
+| `WS_DOCKER_PUBLISH_IP` | `127.0.0.1` |
+| `WS_DOCKER_BUILD_CACHE_KEEP_DAYS` | 90 |
+| `WS_DOCKER_BUILD_CACHE_RESERVED_SPACE` | 10% of Docker's disk |
+| `WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE` | 80% of Docker's disk |
+| `WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE` | 20% of Docker's disk |
+
+A share of the disk is in whole GiB, plus one.
 
 ## Limits
 

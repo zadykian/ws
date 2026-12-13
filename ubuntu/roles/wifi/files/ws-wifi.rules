@@ -1,0 +1,4 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Power save off
+# on each wireless link that the kernel adds, at a boot and for a new card. The file sorts after
+# 80-net-setup-link.rules, so $name is the name that the link takes.
+ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="/usr/sbin/iw dev $name set power_save off"

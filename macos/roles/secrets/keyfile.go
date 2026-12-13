@@ -98,12 +98,22 @@ func makeDirs(m effect.Machine, dir string) error {
 	return nil
 }
 
-// fnoxEnv is the environment that ws sets for fnox: /usr/local/bin first on PATH, where fnox
-// finds age-plugin-yubikey, and the key file. env sets PATH as given, so ws expands it here.
+// fnoxEnv is the environment that ws sets for fnox: PluginPath, where fnox finds
+// age-plugin-yubikey, and the key file. env sets PATH as given, so ws expands it here.
 func fnoxEnv(getenv func(string) string, keyFile string) []string {
-	path := "/usr/local/bin"
-	if p := getenv("PATH"); p != "" {
-		path += ":" + p
+	return []string{"PATH=" + PluginPath(getenv("PATH")), "FNOX_AGE_KEY_FILE=" + keyFile}
+}
+
+// PluginPath is the PATH list with the directory of Plugin first. A program that runs
+// age-plugin-yubikey by name then runs ws's pinned copy, not another that the user's PATH puts
+// first.
+func PluginPath(list string) string {
+	dir := filepath.Dir(Plugin)
+	switch {
+	case list == "":
+		return dir
+	case list == dir || strings.HasPrefix(list, dir+":"):
+		return list
 	}
-	return []string{"PATH=" + path, "FNOX_AGE_KEY_FILE=" + keyFile}
+	return dir + ":" + list
 }

@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/slot"
 )
 
 // Server is one server of servers/ as the read of the Mac's values found it.
@@ -150,4 +151,36 @@ func (f Fleet) Load(name string) (Conf, error) {
 		return Conf{}, s.fileErr
 	}
 	return s.Conf, s.Err
+}
+
+// FreeSlot returns the smallest slot that no server's file holds, and false where every slot is
+// taken. It reads each file line by line, so that a refused file keeps its slot too.
+func (f Fleet) FreeSlot() (slot.Slot, bool) {
+	taken := map[slot.Slot]bool{}
+	for _, s := range f.Servers {
+		taken[s.lines.HostSlot()] = true
+	}
+	for n := range slot.Last + 1 {
+		if s, _ := slot.Of(n); !taken[s] {
+			return s, true
+		}
+	}
+	return 0, false
+}
+
+// Admits returns the refusal of text as the file of the server called name in dir. It refuses a
+// bad key, keys that do not go together, and what another server whose file passes takes too.
+func (f Fleet) Admits(dir, name, text string) error {
+	file := ServerPath(dir, name)
+	c, errs := Parse(text)
+	if len(errs) == 0 {
+		var others []Sibling
+		for _, s := range f.Servers {
+			if s.fileErr == nil && s.Name != name {
+				others = append(others, Sibling{Name: s.Name, File: s.File, Conf: s.Conf})
+			}
+		}
+		errs = clashes(c, others)
+	}
+	return inFile(file, errs)
 }

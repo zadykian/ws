@@ -8,6 +8,7 @@ After=systemd-modules-load.service
 
 [Service]
 ExecStart=/usr/local/bin/ws ubuntu host fans /etc/ws/fans.json
+OOMScoreAdjust=-500
 Restart=on-failure
 RestartSec=5
 # /sys and /dev stay writable, for hwmon's files and NVIDIA's devices, which nvidia-smi reads.

@@ -14,10 +14,30 @@ WS_INCUS_GUESTS:
   - {name: build-b, address: 10.100.0.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
 `
 
-func TestNoGuestIsDeclaredByDefault(t *testing.T) {
+func TestDefaultGuestsAreMainAndReview(t *testing.T) {
 	h, err := ParseHost(nil)
-	if err != nil || len(h.Incus.Guests) != 0 {
-		t.Errorf("guests = %+v, err = %v, want none: a host with no list runs none", h.Incus.Guests, err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Guest{
+		{Name: MainName, Disk: "25%", Docker: "10%"},
+		{Name: ReviewName, Disk: "10%", Docker: "5%"},
+	}
+	if !slices.Equal(h.Incus.Guests, want) {
+		t.Errorf("guests = %+v, want %+v", h.Incus.Guests, want)
+	}
+}
+
+func TestAGuestListReplacesTheDefaults(t *testing.T) {
+	for _, list := range []string{"[]", "null", "~"} {
+		h, err := ParseHost([]byte("WS_INCUS_GUESTS: " + list + "\n"))
+		if err != nil || len(h.Incus.Guests) != 0 {
+			t.Errorf("WS_INCUS_GUESTS: %s gives %+v, %v, want none", list, h.Incus.Guests, err)
+		}
+	}
+	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: lab}\n"))
+	if err != nil || len(h.Incus.Guests) != 1 || h.Incus.Guests[0].Name != "lab" {
+		t.Errorf("a list of lab gives %+v, %v, want lab alone", h.Incus.Guests, err)
 	}
 }
 
@@ -42,16 +62,15 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		"a leading digit":      {strings.Replace(good, "lab", "1lab", 1), "name"},
 		"a trailing dash":      {strings.Replace(good, "lab", "lab-", 1), "name"},
 		"too long for its NIC": {strings.Replace(good, "lab", "abcdefghijklm", 1), "name"},
-		"no address":           {strings.Replace(good, "address: 10.100.0.10", "address: ''", 1), "address"},
 		"outside the subnet":   {strings.Replace(good, "10.100.0.10", "10.100.1.10", 1), "not in the bridge's subnet"},
 		"the bridge's own":     {strings.Replace(good, "10.100.0.10", "10.100.0.1", 1), "the bridge's own"},
 		"the broadcast":        {strings.Replace(good, "10.100.0.10", "10.100.0.255", 1), "not a host's address"},
-		"no CPU":               {strings.Replace(good, "cpu: 4", "cpu: 0", 1), "cpu"},
+		"a negative CPU":       {strings.Replace(good, "cpu: 4", "cpu: -1", 1), "cpu"},
 		"a memory in bytes":    {strings.Replace(good, "8GiB", "8000", 1), "memory"},
-		"a disk in percent":    {strings.Replace(good, "200GiB", "50%", 1), "disk"},
+		"a disk in tenths":     {strings.Replace(good, "200GiB", "2.5%", 1), "disk"},
+		"a memory in percent":  {strings.Replace(good, "8GiB", "50%", 1), "memory"},
 		"a zero disk":          {strings.Replace(good, "200GiB", "0GiB", 1), "disk"},
-		"no docker":            {strings.Replace(good, ", docker: 90GiB", "", 1), "docker"},
-		"a docker in percent":  {strings.Replace(good, "90GiB", "50%", 1), "docker"},
+		"a docker over 100%":   {strings.Replace(good, "90GiB", "101%", 1), "docker"},
 		"a disk past int64":    {strings.Replace(good, "200GiB", "9999999999TiB", 1), "disk"},
 		"a zero docker":        {strings.Replace(good, "90GiB", "0GiB", 1), "docker"},
 	} {
@@ -173,7 +192,6 @@ func TestParseHostRefusesGuestsWithOneLastByteOrAnEdgeOne(t *testing.T) {
 func TestLoadHostRefusesWhatWouldLeaveAGuestNoRoutedAddress(t *testing.T) {
 	guest := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 	for name, tc := range map[string]struct{ data, want string }{
-		"no slot":                        {guest, "WS_SLOT is unset"},
 		"a slot past the last":           {"WS_SLOT: 16\n" + guest, "WS_SLOT is 16"},
 		"a negative slot":                {"WS_SLOT: -1\n" + guest, "WS_SLOT is -1"},
 		"an address that does not parse": {"WS_SLOT: 9\n" + strings.Replace(guest, "10.100.0.10", "ten", 1), "is not an IPv4 address"},
@@ -204,5 +222,38 @@ func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
 	want := []Source{{"10.100.0.10", "ws-lab"}, {"10.99.9.10", "ws-lab"}}
 	if got := h.Incus.Guests[0].Sources(); !slices.Equal(got, want) {
 		t.Errorf("Sources = %v, want %v", got, want)
+	}
+}
+
+func TestAGuestOfANameAloneTakesItsDefaults(t *testing.T) {
+	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main, address: 10.100.0.10}\n  - {name: lab, address: 10.100.0.11, disk: 8GiB}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	main, lab := h.Incus.Guests[0], h.Incus.Guests[1]
+	if main.CPU != 0 || main.Memory != "" || main.Disk != "25%" || main.Docker != "10%" {
+		t.Errorf("main = %+v, want no caps, 25%% and 10%%", main)
+	}
+	if lab.Disk != "8GiB" || lab.Docker != "5%" {
+		t.Errorf("lab = disk %q, docker %q, want its 8GiB and 5%%", lab.Disk, lab.Docker)
+	}
+}
+
+func TestDefaultsCountInTheSharesSum(t *testing.T) {
+	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main, address: 10.100.0.10}\n  - {name: lab, address: 10.100.0.11}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := 0
+	for _, s := range h.sizes() {
+		n, _ := s.Share()
+		sum += n
+	}
+	if sum != 60 {
+		t.Errorf("the shares sum to %d%%, want 25+10 for main, 10+5 for lab and 5+5 for the registry", sum)
+	}
+	data := "WS_INCUS_GUESTS:\n  - {name: main, address: 10.100.0.10, disk: 90%}\n"
+	if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "give 110% of the pool") {
+		t.Errorf("ParseHost = %v, want main's 90%% beside its default 10%% and the registry's refused", err)
 	}
 }

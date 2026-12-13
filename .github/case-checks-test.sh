@@ -65,12 +65,12 @@ chmod +x "$bin/incus" "$bin/zfs"
 
 expect "a snapshot that leaves the volume out is made, checked and deleted" \
     "PATH=$bin:\$PATH; snapshot_leaves_out vol ds snap" \
-    $'incus snapshot create ci snap\nok: a snapshot of ci is made\nzfs list -H -t snapshot -r ds\nok: no snapshot holds the volume\nincus snapshot delete ci snap\nok: the snapshot is deleted\nexit 0'
+    $'incus snapshot create main snap\nok: a snapshot of main is made\nzfs list -H -t snapshot -r ds\nok: no snapshot holds the volume\nincus snapshot delete main snap\nok: the snapshot is deleted\nexit 0'
 expect "a snapshot that holds the volume fails the case" \
     "PATH=$bin:\$PATH; HELD=vol/snap snapshot_leaves_out vol ds snap" \
-    $'incus snapshot create ci snap\nok: a snapshot of ci is made\nzfs list -H -t snapshot -r ds\n::error::no snapshot holds the volume\nexit 1'
+    $'incus snapshot create main snap\nok: a snapshot of main is made\nzfs list -H -t snapshot -r ds\n::error::no snapshot holds the volume\nexit 1'
 expect "a root that the snapshot lacks fails the case" \
     "PATH=$bin:\$PATH; snapshot_leaves_out vol ds snap root" \
-    $'incus snapshot create ci snap\nok: a snapshot of ci is made\nzfs list -H root@snapshot-snap\n::error::the snapshot holds the root\nexit 1'
+    $'incus snapshot create main snap\nok: a snapshot of main is made\nzfs list -H root@snapshot-snap\n::error::the snapshot holds the root\nexit 1'
 
 exit "$failed"

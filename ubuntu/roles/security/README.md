@@ -8,13 +8,15 @@ filter, as its host filters for it.
 
 ### SSH
 
-1. Before the first run, put root's keys in `/root/.ssh/authorized_keys`, as
-   [the runbook](../../runbook.md) imports them from the GitHub account. ws writes no key, and
-   copies none from another account.
+1. Before the first run, root's keys are in `/root/.ssh/authorized_keys`: the installer's answers,
+   or a cloud VM's cloud-config, import them from the GitHub account
+   ([A new server](../../../README.md#a-new-server)). ws writes no key, and copies none from
+   another account.
 2. On a host, set `WS_SECURITY_MAC_KEY_FINGERPRINT` to the Mac key's SHA-256 fingerprint, as
    `ssh-keygen -l` prints it, and keep that key's line alone in root's file. A host keeps its
    guests' secrets, so the Mac's key alone logs in as its root. The iPad and any other device log
-   into a guest.
+   into a guest. The value has no default: the installer's answers from `ws macos servers add`
+   hold it.
 3. Over SSH, keep the session that ran ws open until a new one logs in.
 
 Where the Mac's key changes, change its line and the value together, by hand.
@@ -56,7 +58,7 @@ none:
 - ufw's stock rules pass DHCP's answers, ICMP, IPv6's neighbour discovery and mDNS. ws edits
   none of them. [avahi](../base/README.md#the-hosts-name) answers mDNS.
 - A provider's firewall takes the same ports, by hand
-  ([the runbook](../../runbook.md#the-steps-by-hand)).
+  ([A new server](../../../README.md#a-new-server)).
 
 ### Links under the home
 
