@@ -27,6 +27,7 @@ side does with its own.
   the login items and the dotfiles included.
 - `ws macos servers list` shows each server's link on the tailnet, and the address that its names
   under `NAME.internal` resolve to, so a missing or stale entry of the tailnet's DNS shows.
+- `ws macos servers check` logs in to each server's host and its guest `main`, with no prompt.
 - `ws macos cable --check` warns of a cable's service that is disabled, which no bootstrap shows.
 
 ### The servers' values

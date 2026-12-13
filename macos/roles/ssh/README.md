@@ -49,6 +49,9 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
    `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
    It leaves a hashed line of a guest other than `main` and `review`.
+5. Run `ws macos servers check`, which logs in to each `host.NAME` and `NAME` by ssh with
+   `BatchMode`, and names each login that fails with ssh's last line. A login to a key that ssh
+   does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
 
 A host's fallback is `NAME.local` for a machine on the LAN, and a cloud VM's `WS_REMOTE` at
 `WS_REMOTE_SSH_PORT`. A guest goes through its host, so a new guest or a fork needs no step on the
