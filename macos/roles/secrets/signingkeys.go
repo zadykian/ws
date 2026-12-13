@@ -19,8 +19,8 @@ var GuestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
 // signingKeyForm is a guest's sign.pub, its first two fields: P-256 by a TPM, else ed25519.
 var signingKeyForm = regexp.MustCompile(`^(ecdsa-sha2-nistp256|ssh-ed25519) [A-Za-z0-9+/]+={0,2}$`)
 
-// scopeHint is how gh's login takes the scopes that the signing keys need.
-const scopeHint = "gh auth refresh -s write:ssh_signing_key,admin:ssh_signing_key"
+// scopeHint is how gh's login takes ws's scopes, those of the signing keys among them.
+var scopeHint = ghcli.Refresh
 
 // signingKeys lists the account's signing keys by gh.
 func signingKeys(ctx context.Context, m effect.Machine) ([]ghcli.Key, error) {

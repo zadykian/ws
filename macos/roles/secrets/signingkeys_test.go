@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/macos/internal/ghcli"
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
@@ -59,7 +60,7 @@ func TestSigningKeysRefuses(t *testing.T) {
 		"a key of another form": {map[string]string{"main": "ssh-rsa AAAA"}, nil, "the signing key of main@box is not"},
 		"a list that gh refuses": {map[string]string{"main": mainSign}, func(m *effecttest.Machine) {
 			m.Results[signingList] = effecttest.Result{Err: effecttest.ExitError(1)}
-		}, "gh auth refresh -s write:ssh_signing_key"},
+		}, ghcli.Refresh},
 	} {
 		m := signingMachine("")
 		if c.set != nil {
