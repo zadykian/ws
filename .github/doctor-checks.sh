@@ -44,3 +44,16 @@ if report["errors"] or missing or failing:
 }
 must "the doctor passes on the set-up host" doctor_passes
 must "the doctor's JSON lists each check, and none fails" doctor_json
+# doctor_unit runs the timer's service, whose doctor must pass in systemd's environment. The unit
+# takes a failed check, exit 1, as its success, so the run's status says the verdict. On a fail it
+# prints that run's journal whole, as the report outgrows a fixed count of lines.
+doctor_unit() {
+    systemctl start ws-doctor.service &&
+        [ "$(systemctl show -P ExecMainStatus ws-doctor.service)" = 0 ] && return
+    local id
+    id=$(systemctl show -P InvocationID ws-doctor.service) || true
+    journalctl --no-pager -q INVOCATION_ID="$id" + _SYSTEMD_INVOCATION_ID="$id" || true
+    return 1
+}
+must "the doctor's timer waits for its hour" systemctl is-active --quiet ws-doctor.timer
+must "the doctor's unit runs it, and it passes there" doctor_unit

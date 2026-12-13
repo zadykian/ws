@@ -1,0 +1,14 @@
+# doctor's unit: the timer that runs the doctor each hour, whose report goes to the journal
+# (README.md#the-timer). The role has no mise.guest.toml, so a guest runs none.
+[service.doctor]
+unit = "ws-doctor.timer"
+enabled = true
+run = "running"
+
+[[service.doctor.file]]
+path = "/etc/systemd/system/ws-doctor.service"
+source = "files/ws-doctor.service"
+
+[[service.doctor.file]]
+path = "/etc/systemd/system/ws-doctor.timer"
+source = "files/ws-doctor.timer"
