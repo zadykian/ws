@@ -2,15 +2,16 @@
 paths:
   - "macos/roles/zed/files/**"
   - "ubuntu/roles/zed/files/settings.json"
-  - "ubuntu/roles/fresh/files/config.json"
+  - "internal/fresh/config.json.tmpl"
   - "ubuntu/roles/lazygit/files/config.yml"
 ---
 
 # editors
 
-Zed's files, on the Mac and on a guest, and Fresh's `config.json` are plain files that no code
-renders. The Mac's `settings.json.tmpl` is Zed's seed of `settings.json`, its servers alone, and
-shares nothing.
+Zed's files, on the Mac and on a guest, are plain files that no code renders. Fresh's
+`internal/fresh/config.json.tmpl` is one file for both sides, and its template fills the servers'
+paths alone. The Mac's `settings.json.tmpl` is Zed's seed of `settings.json`, its servers alone,
+and shares nothing.
 
 A change to a shared value or an Alt or F key goes to both files. Where one file keeps a key out,
 its block of keys left out, at the file's end, records why.

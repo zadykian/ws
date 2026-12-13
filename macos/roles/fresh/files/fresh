@@ -1,0 +1,9 @@
+#!/bin/sh
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# It loads the user's config alone. A project's own file can name a language server's command, or
+# replace the user's config whole where it fails to parse.
+config="${HOME:-}/.config/fresh/config.json"
+if [ -f "$config" ]; then
+    set -- --config "$config" "$@"
+fi
+exec /usr/local/bin/fresh-editor "$@"
