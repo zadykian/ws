@@ -92,3 +92,18 @@ func TestThePagerIsDeltaOnThePath(t *testing.T) {
 		t.Errorf("the pager runs %q, want delta, at %s", name, deltaPath)
 	}
 }
+
+// schemaVersion is the version of lazygit-schema's block in .tools/run.
+var schemaVersion = regexp.MustCompile(`(?m)^\s+lazygit-schema\)\n(?:\s+#.*\n)*\s+version=(\S+)$`)
+
+// The config's test holds it to the schema of the version that both sides run.
+func TestTheSchemaIsLazygitsVersion(t *testing.T) {
+	text, err := os.ReadFile("../../../.tools/run")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := schemaVersion.FindSubmatch(text)
+	if want := pinned(t, "mise.guest.toml", lazygitTool); got == nil || string(got[1]) != want {
+		t.Errorf(".tools/run's lazygit-schema is %q, want lazygit's %s", got, want)
+	}
+}

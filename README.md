@@ -20,7 +20,7 @@ claude, Rex's server, lazygit, the Fresh editor and Zed's server. A fork of a gu
 session a copy of its own.
 
 **The Mac** ([macos/roles](macos/roles)) holds its apps, tools and settings, the ssh and git that
-reach the servers, the Fresh editor, Rex's app, Tailscale and the secrets' tools
+reach the servers, lazygit, the Fresh editor, Rex's app, Tailscale and the secrets' tools
 ([The Mac](macos/README.md)).
 
 Each role's page says what it sets up and the values that change it. [GLOSSARY.md](GLOSSARY.md)

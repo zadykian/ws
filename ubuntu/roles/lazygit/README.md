@@ -32,10 +32,12 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
 
 ### A new version
 
-1. Change the version in [`mise.guest.toml`](mise.guest.toml), and in the wrapper's path,
+1. Change the version in [`mise.guest.toml`](mise.guest.toml) and the Mac's
+   [`mise.macos.toml`](../../../macos/roles/lazygit/mise.macos.toml), and in the wrapper's path,
    [`files/lazygit`](files/lazygit), for lazygit, or in `file/lazygit-delta`'s link, in
-   [`units.toml.tmpl`](units.toml.tmpl), for delta. In a copy of the tree, lock the guest:
-   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`.
+   [`units.toml.tmpl`](units.toml.tmpl), for delta. In a copy of the tree, lock each side:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64` and
+   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
 2. For lazygit, give `lazygit-schema` in `.tools/run` the new version, and the SHA-256 of the new
    tag's `schema/config.json`. Rename each key that the release notes rename: lazygit writes a
    migrated file back at its start, and the next run plans a change.
@@ -59,5 +61,7 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
 ## See also
 
 - [Fresh](../fresh/README.md), the editor that lazygit opens, and the [git](../git/README.md) role.
+- [lazygit on the Mac](../../../macos/roles/lazygit/README.md): the same config and versions on the
+  Mac.
 - [lazygit's files](../../../internal/lazygit/README.md): the config and the wrapper, which
   `files/` links.

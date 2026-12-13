@@ -41,7 +41,13 @@ type Mac struct {
 	Fresh Fresh
 	// LSP is the language servers that Fresh's config starts, at the Mac's paths.
 	LSP fresh.Servers
+	// Lazygit is lazygit's tools that mise installed for the tree.
+	Lazygit Lazygit
 }
+
+// OS names the system that the templates render for, as Go spells it. Ubuntu's values give linux
+// by the same name, so that a template both sides share tells them apart.
+func (Mac) OS() string { return "darwin" }
 
 // SSH is /etc/ws/ssh_config's text, checked as ssh reads it, and the seward that mise installed for
 // the tree, which its unit copies into /usr/local/bin.
@@ -85,6 +91,12 @@ type Fresh struct {
 	From string
 }
 
+// Lazygit is delta as mise installed it for the tree, which its unit copies into /usr/local/bin,
+// where lazygit's pager runs it. DeltaFrom is empty where mise has none: that unit alone fails then.
+type Lazygit struct {
+	DeltaFrom string
+}
+
 // Server is one server's values.
 type Server struct {
 	Name string
@@ -115,6 +127,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship")}
 	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}
 	f.LSP = devtools.Servers(f.Home, func(name string) string { return toolFrom(ctx, m, name) })
+	f.Lazygit = Lazygit{DeltaFrom: toolFrom(ctx, m, "delta")}
 	return f, nil
 }
 

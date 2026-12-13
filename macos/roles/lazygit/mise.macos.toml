@@ -1,0 +1,11 @@
+# lazygit and delta, upstream's releases by mise's github backend, at the guest's versions. mise's
+# delta sits on no shell's PATH, so state/lazygit-delta copies it into /usr/local/bin, and the
+# wrapper runs mise's lazygit by its path.
+[tools]
+"github:dandavison/delta" = "0.23.0"
+"github:jesseduffield/lazygit" = "0.68.0"
+
+[bootstrap.packages]
+"ws:state/lazygit-delta" = "in-sync"
+"ws:file/lazygit-wrapper" = "in-sync"
+"ws:file/lazygit-config" = "in-sync"
