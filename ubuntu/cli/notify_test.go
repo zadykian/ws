@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -122,5 +123,82 @@ func TestNotifyUnitSendsTheResult(t *testing.T) {
 		if status != 1 || !strings.Contains(stderr, "is no service, socket or mount") || len(*texts) != 0 || len(m.Calls) != 0 {
 			t.Errorf("%q: status = %d, stderr %q, calls %q, sent %q", unit, status, stderr, m.Calls, *texts)
 		}
+	}
+}
+
+// doctorSays makes m's doctor answer report with status code.
+func doctorSays(m *effecttest.Machine, report string, code int) {
+	r := effecttest.Result{Out: []byte(report)}
+	if code != 0 {
+		r.Err = effecttest.ExitError(code)
+	}
+	m.Results[doctorCmd+" --json"] = r
+}
+
+const (
+	healthy = `{"errors":[],"checks":[{"name":"failed","status":"pass","hint":"h"}]}`
+	failing = `{"errors":[],"checks":[{"name":"failed","status":"fail","hint":"systemctl list-units --state=failed lists them"}]}`
+)
+
+// The doctor's timer sends a change of verdict alone. A new host that passes sends nothing, and a
+// fail sends once. A hint's change sends nothing, and the pass after it sends once.
+func TestNotifyDoctorSendsAChangeOfVerdict(t *testing.T) {
+	srv, texts := botAPI(t, http.StatusOK)
+	m := notifyHost(srv.URL)
+	for _, c := range []struct {
+		name, report string
+		code         int
+		sent         []string
+	}{
+		{"a new host that passes", healthy, 0, nil},
+		{"a fail", failing, 1, []string{"box: the doctor fails:\n- failed: systemctl list-units --state=failed lists them"}},
+		{"the same fail", failing, 1, nil},
+		{"a new hint alone", strings.Replace(failing, "lists them", "lists", 1), 1, nil},
+		{"the pass again", healthy, 0, []string{"box: the doctor passes again"}},
+	} {
+		doctorSays(m, c.report, c.code)
+		*texts = nil
+		status, stdout, stderr := runNotify(m, "", "doctor")
+		if status != 0 || stdout != c.report || !slices.Equal(*texts, c.sent) {
+			t.Errorf("%s: status = %d, stdout %q, stderr %q, sent %q; want 0, the report and %q", c.name, status, stdout, stderr, *texts, c.sent)
+		}
+	}
+}
+
+// A failed send keeps the old verdict, so the next run sends again, and the unit stays clean. A
+// host with no bot sends nothing and keeps no verdict. A run with no report sends it, and exits 1.
+func TestNotifyDoctorFailures(t *testing.T) {
+	down, _ := botAPI(t, http.StatusInternalServerError)
+	m := notifyHost(down.URL)
+	m.Files[notify.StateFile] = []byte("failed\n")
+	doctorSays(m, healthy, 0)
+	before := len(m.Calls)
+	status, _, stderr := runNotify(m, "", "doctor")
+	if kept := string(m.Files[notify.StateFile]); status != 0 || kept != "failed\n" || !strings.Contains(stderr, "the verdict goes unsent") || strings.Contains(stderr, botToken) {
+		t.Errorf("a failed send: status = %d, kept %q, stderr %q", status, kept, stderr)
+	}
+	for _, call := range m.Calls[before:] {
+		if strings.Contains(call, notify.StateFile) && call != "read "+notify.StateFile {
+			t.Errorf("a failed send changed the verdict kept: %s", call)
+		}
+	}
+	up, texts := botAPI(t, http.StatusOK)
+	m.Files[notify.EnvFile] = []byte(strings.Replace(string(m.Files[notify.EnvFile]), down.URL, up.URL, 1))
+	status, _, stderr = runNotify(m, "", "doctor")
+	if kept := string(m.Files[notify.StateFile]); status != 0 || kept != "" || !slices.Equal(*texts, []string{"box: the doctor passes again"}) {
+		t.Errorf("the run after a failed send: status = %d, kept %q, stderr %q, sent %q", status, kept, stderr, *texts)
+	}
+	m = notifyHost("")
+	doctorSays(m, failing, 1)
+	status, _, stderr = runNotify(m, "", "doctor")
+	if _, kept := m.Files[notify.StateFile]; status != 0 || kept || !strings.Contains(stderr, "no bot") {
+		t.Errorf("no bot: status = %d, kept %v, stderr %q", status, kept, stderr)
+	}
+	m = notifyHost(up.URL)
+	*texts = nil
+	doctorSays(m, "", 1)
+	status, _, stderr = runNotify(m, "", "doctor")
+	if status != 1 || !slices.Equal(*texts, []string{"box: the doctor fails:\n- no report"}) || !strings.Contains(stderr, "the doctor fails: no report") {
+		t.Errorf("no report: status = %d, stderr %q, sent %q", status, stderr, *texts)
 	}
 }

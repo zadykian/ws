@@ -42,14 +42,16 @@ says what fails, which you run by hand:
 ### The timer
 
 `ws-doctor.timer` runs `ws-doctor.service` at half past each hour, which runs
-`ws ubuntu host doctor --json` into the journal: `journalctl -u ws-doctor.service` shows each
-report. Half past keeps clear of the secrets' fetch on the hour and of base's 04:00 reboot. A boot
-runs no missed hour, as a host that is starting fails checks that it passes once up.
+`ws ubuntu host notify doctor`. It prints the doctor's JSON report into the journal, with a line of
+the verdict. It sends a change of the verdict to the host's bot
+([The doctor's verdict](../notify/README.md#the-doctors-verdict)).
+`journalctl -u ws-doctor.service` shows each report. Half past keeps clear of the secrets' fetch on
+the hour and of base's 04:00 reboot. A boot runs no missed hour, as a host that is starting fails
+checks that it passes once up.
 
-systemd counts the doctor's exit 1, a failed check, as the service's success. The fail is the
-doctor's verdict, and a failed unit would fail the check `failed` at each run after. ws exits 1
-on an error of its own too, so a run that printed no report shows its error in the journal alone.
-The check `units` covers the timer.
+The unit succeeds on any verdict: a failed unit would fail the check `failed` at each run after.
+It fails only where the doctor gave no report, as where ws or mise errs, whose error the journal
+holds. The check `units` covers the timer.
 
 ### A role's check
 

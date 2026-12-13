@@ -48,6 +48,22 @@ no `notify.env` skips the instance.
 The notifier's own unit and the doctor's, `ws-doctor.service`, hide the drop-in: each holds a link
 of its name to `/dev/null` in its own `.d` directory. So a failed send starts no other.
 
+### The doctor's verdict
+
+The doctor's timer runs `ws ubuntu host notify doctor` ([The timer](../doctor/README.md#the-timer)).
+It runs `ws ubuntu host doctor --json`, prints the report, and reads its verdict: the checks that
+fail or time out, and mise's own errors. Output that does not parse is the verdict `no report`. It
+sends only where the verdict's names differ from those of `/var/lib/ws/notify/verdict`:
+
+- `HOST: the doctor fails:`, then a line for each check, its name and its hint, both fixed text;
+- `HOST: the doctor passes again`, where none is left.
+
+A hint's change alone is no change, and a missing file is a verdict that passes, so a new host
+that passes sends nothing. The file takes the new verdict once the send succeeds, so a failed send
+waits for the next hour's run. A guest sends nothing of its own: the doctor's check `guests` lists
+a guest's failed unit. The command exits 0 on any verdict, and 1 where the doctor gave no report,
+after it sends that.
+
 ## Limits
 
 ### A unit in a loop

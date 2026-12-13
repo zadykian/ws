@@ -58,8 +58,8 @@ func TestDoctorRefusesAnyoneButRoot(t *testing.T) {
 	}
 }
 
-// The host's timer runs the doctor's JSON each hour, as a oneshot whose failed check leaves the unit
-// clean. Its unit writes both files and starts the timer, and a second run changes nothing.
+// The host's timer runs the doctor each hour by notify doctor, as a oneshot that a failed check
+// leaves clean. Its unit writes both files and starts the timer, and a second run changes nothing.
 func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 	v, err := values.ParseHost(nil)
 	if err != nil {
@@ -85,9 +85,8 @@ func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, wants := range map[string][]string{
-		"/etc/systemd/system/ws-doctor.service": {"\nType=oneshot\n", "\nExecStart=" + selfPath + " ubuntu host doctor --json\n",
-			"\nSuccessExitStatus=1\n"},
-		"/etc/systemd/system/ws-doctor.timer": {"\nOnCalendar=*:30\n", "\nPersistent=false\n", "\nWantedBy=timers.target\n"},
+		"/etc/systemd/system/ws-doctor.service": {"\nType=oneshot\n", "\nExecStart=" + selfPath + " ubuntu host notify doctor\n"},
+		"/etc/systemd/system/ws-doctor.timer":   {"\nOnCalendar=*:30\n", "\nPersistent=false\n", "\nWantedBy=timers.target\n"},
 	} {
 		for _, want := range wants {
 			if !strings.Contains(string(m.Files[path]), want) {
@@ -105,7 +104,7 @@ func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 	}
 }
 
-// The service's command is ws's own doctor, with its flag.
+// The service's command is ws's own notify doctor, which runs the doctor.
 func TestDoctorServiceRunsTheDoctor(t *testing.T) {
 	text, err := os.ReadFile(rolesDir + "/doctor/files/ws-doctor.service")
 	if err != nil {
@@ -115,7 +114,7 @@ func TestDoctorServiceRunsTheDoctor(t *testing.T) {
 	line, _, _ = strings.Cut(line, "\n")
 	p := fakeProcess()
 	c, rest, err := enginecli.Root(p, Command(p)).Find(strings.Fields(line))
-	if err != nil || c.CommandPath() != "ws ubuntu host doctor" || c.ParseFlags(rest) != nil || c.Flags().NArg() != 0 {
+	if err != nil || c.CommandPath() != "ws ubuntu host notify doctor" || c.ParseFlags(rest) != nil || c.Flags().NArg() != 0 {
 		t.Errorf("ExecStart runs %q, which finds %q with %q left: %v", line, c.CommandPath(), rest, err)
 	}
 }
