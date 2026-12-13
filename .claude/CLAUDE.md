@@ -76,7 +76,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   - the toolkit's marketplace, which claude clones at its default branch with no digest to check
     ([The toolkit](../internal/claudecfg/README.md#the-toolkit));
   - roslyn-language-server, pinned by its version alone
-    ([devtools](../ubuntu/roles/devtools/units.toml.tmpl));
+    ([devtools](../ubuntu/roles/devtools/units.toml.tmpl),
+    [the Mac's dotnet](../macos/roles/dotnet/units.toml.tmpl));
   - claude's installer and rustup's, each fetched at its latest and run only where its tool is
     missing, as the tool updates itself after
     ([claude](../ubuntu/roles/claude/units.toml.tmpl),

@@ -41,6 +41,54 @@ rmdir "$zdotdir"
         echo "::error::a login shell's jq is '$jq', not Apple's /usr/bin/jq"
         fail=1
     }
+# The guest's language servers that mise installs, each a program under the user's installs.
+for tool in gopls postgres-language-server docker-language-server; do
+    from=$(cd / && mise -C /opt/ws/macos which "$tool") || from=
+    case "$from" in
+    "$HOME"/.local/share/mise/installs/*) [ -x "$from" ] ;;
+    *) false ;;
+    esac ||
+        {
+            echo "::error::mise's $tool for /opt/ws is '$from', no program in the user's installs"
+            fail=1
+        }
+done
+# The npm servers of the guest's lock, which npm ci put in the user's home under mise's Node.
+servers=$HOME/.local/lib/language-servers
+for tool in vscode-html-language-server docker-langserver; do
+    [ -x "$servers/node_modules/.bin/$tool" ] ||
+        {
+            echo "::error::npm ci put no $tool in $servers"
+            fail=1
+        }
+done
+(cd "$servers" && shasum -a 256 -c -s node_modules/.ws-sha256) ||
+    {
+        echo "::error::$servers/node_modules/.ws-sha256 does not hold the sums of its two files"
+        fail=1
+    }
+# Each server starts by `env node`: a login shell's node is the link to mise's Node 24.24.0, from
+# the system's startup files alone. With no stream named, a server stops on an error that names
+# --stdio; perl's alarm bounds it, as macOS has no timeout.
+zdotdir=$(mktemp -d)
+node=$(env -i HOME="$HOME" ZDOTDIR="$zdotdir" zsh -lc 'command -v node; node --version' | tr '\n' ' ') || node=
+[ "$node" = '/usr/local/bin/node v24.24.0 ' ] ||
+    {
+        echo "::error::a login shell's node is '$node', not mise's v24.24.0 by /usr/local/bin/node"
+        fail=1
+    }
+for tool in vscode-html-language-server docker-langserver; do
+    out=$(env -i HOME="$HOME" ZDOTDIR="$zdotdir" \
+        zsh -lc "perl -e 'alarm 60; exec @ARGV' '$servers/node_modules/.bin/$tool' </dev/null 2>&1") || true
+    case $out in
+    *--stdio*) ;;
+    *)
+        echo "::error::$tool did not start under a login shell's PATH: $(head -n 1 <<<"$out")"
+        fail=1
+        ;;
+    esac
+done
+rmdir "$zdotdir"
 [ "$(stat -f '%Lp' ~/.gnupg)" = 700 ] ||
     {
         echo '::error::~/.gnupg is not at 0700'

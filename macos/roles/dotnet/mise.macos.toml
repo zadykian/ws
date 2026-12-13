@@ -1,4 +1,6 @@
-# .NET's SDKs and the line of /etc/paths.d that puts them on PATH, as ws's units.
+# .NET's SDKs, the line of /etc/paths.d that puts them on PATH and C#'s language server, as ws's
+# units.
 [bootstrap.packages]
 "ws:file/dotnet-path" = "in-sync"
+"ws:state/dotnet-roslyn" = "in-sync"
 "ws:tree/dotnet" = "in-sync"
