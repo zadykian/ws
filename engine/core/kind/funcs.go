@@ -17,6 +17,10 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/apt"
 )
 
+// dnsLabel matches one DNS label of lower case: 1 to 63 letters, digits and dashes, with no dash
+// at either end.
+var dnsLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
 // pure returns the funcs that read nothing: those of a spec's text, which fills at load, before
 // any unit has run.
 func pure() template.FuncMap {
@@ -29,6 +33,9 @@ func pure() template.FuncMap {
 			}
 			return a / b, nil
 		},
+		// dns_label is whether a text is one DNS label of lower case, as a host's name must be to
+		// stand in a name under it.
+		"dns_label": dnsLabel.MatchString,
 		// fail stops the render with msg, where a template finds the machine or the values unfit.
 		"fail": func(msg string) (string, error) { return "", errors.New(msg) },
 		// has_prefix is whether a text starts with a prefix.
