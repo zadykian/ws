@@ -106,6 +106,35 @@ func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.
 	}, nil
 }
 
+// runningService is the systemd unit of a service whose run is "running", with the when that
+// decides whether the machine runs it.
+type runningService struct {
+	unit string
+	when when
+	env  Env
+}
+
+// RunningServices returns the systemd units that the services of units keep running, a timer or a
+// socket included, in run order and each once. A service whose when is off on the machine is left
+// out, as a run sets it up nowhere there.
+func RunningServices(ctx context.Context, units []Unit) ([]string, error) {
+	var names []string
+	for _, u := range units {
+		r := u.running
+		if r == nil || slices.Contains(names, r.unit) {
+			continue
+		}
+		why, err := r.when.off(ctx, r.env)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", u.Name, err)
+		}
+		if why == "" {
+			names = append(names, r.unit)
+		}
+	}
+	return names, nil
+}
+
 // gone reports whether every file of the service goes, which takes the service off the machine.
 func (s serviceSpec) gone() bool {
 	return len(s.File) > 0 && !slices.ContainsFunc(s.File, func(f filePart) bool { return !f.Absent })

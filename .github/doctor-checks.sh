@@ -1,0 +1,46 @@
+#!/bin/bash
+# The host job's cases of ws ubuntu host doctor, as root after the guests' cases. See
+# .github/workflows/README.md#the-host-job and ubuntu/roles/doctor/README.md.
+set -euo pipefail
+
+# shellcheck source=.github/case-checks.sh
+. "$(dirname "$0")/case-checks.sh"
+
+# The runner's image may ask for a reboot that no job takes, so a mise file of the job's skips the
+# check reboot there. The trap removes it, as no later case runs the doctor.
+local=/opt/ws/ubuntu/host/mise.local.toml
+[ ! -e "$local" ] || fail "$local stands before the cases"
+trap 'rm -f -- "$local"' EXIT
+if [ -e /run/reboot-required ]; then
+    install -m 0644 /dev/stdin "$local" <<'EOF'
+# The runner asks for a reboot that no job takes: the check skips on Linux.
+[doctor.checks.reboot]
+description = "an upgrade that needs a reboot has one scheduled"
+run = "true"
+timeout = "5s"
+os = ["macos"]
+EOF
+fi
+# doctor_passes runs the doctor. Where it fails it prints what its checks' reads say, as mise
+# discards a check's own output.
+doctor_passes() {
+    /usr/local/bin/ws ubuntu host doctor && return
+    systemctl list-units --state=failed --no-legend --plain || true
+    (cd /opt/ws/ubuntu/host && /usr/local/bin/ws unit active) || true
+    /usr/local/bin/ws ubuntu host guests check || true
+    return 1
+}
+# doctor_json holds where the report lists each check of the host's, and none fails or errs.
+doctor_json() {
+    /usr/local/bin/ws ubuntu host doctor --json | python3 -c '
+import json, sys
+report = json.load(sys.stdin)
+status = {c["name"]: c["status"] for c in report["checks"]}
+missing = {"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward"} - status.keys()
+failing = sorted(n for n, s in status.items() if s in ("fail", "error"))
+if report["errors"] or missing or failing:
+    sys.exit("errors %s, missing %s, failing %s" % (report["errors"], sorted(missing), failing))
+'
+}
+must "the doctor passes on the set-up host" doctor_passes
+must "the doctor's JSON lists each check, and none fails" doctor_json

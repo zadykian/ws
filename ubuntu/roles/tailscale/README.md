@@ -36,12 +36,21 @@ guest at its address in it ([the guests' addresses](../incus/README.md#the-hosts
 masquerades nothing, so a guest sees the device's own address
 ([what reaches it](../incus/README.md#what-reaches-it)).
 
+### The check
+
+`ws ubuntu host tailscale check` prints a line for each problem, and exits 1 where any stands.
+The node may not be `Running`, or the tailnet may not serve the host's route, as the admin has not
+approved it. A host that no run joined with a key, as CI's, passes with a note. The doctor's check
+`tailnet` runs it ([doctor](../doctor/README.md)).
+
 ## Limits
 
 ### The command
 
 - A run without the secrets task, as CI's, joins no node and says so. So does a host with no
   client.
+- A run that holds the key writes `/var/lib/ws/tailscale-up`, before it joins, and nothing removes
+  it: the check reads the node from then on.
 - The role's settings win over the node's. They give no rule of tailscaled's in the host's
   netfilter, no DNS and no route from the tailnet, and no auto-update. A change made by
   `tailscale set` goes at the next run.

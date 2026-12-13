@@ -290,4 +290,5 @@ must "main holds the host's .pub of its key" bash -c "incus exec main -- cat /ro
 must "the image made the guest's directory of handles" incus exec main -- test -d /var/lib/ws/handles
 must "ws lists main at .10 and review at .11, both running" bash -c "/usr/local/bin/ws ubuntu host guests list |
     grep -cE '^(main[[:space:]]+10.100.0.10|review[[:space:]]+10.100.0.11)[[:space:]]+Running' | grep -qx 2"
+"$(dirname "$0")/doctor-checks.sh"
 "$(dirname "$0")/ci-services-checks.sh" "$image"

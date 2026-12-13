@@ -41,6 +41,9 @@ Mac:
    where it waits on a unit with changes, or `fails: WHY`.
 3. Run `ws unit write --dry-run UNIT` to see its changes, a file's diff included but a secret's.
    `ws unit write UNIT` sets up that unit alone.
+4. Run `ws unit active` on a server to see each systemd unit that a service keeps `running`, where
+   its `when` holds, that is not active. The host's doctor runs it
+   ([doctor](../../../ubuntu/roles/doctor/README.md)).
 
 ## Limits
 

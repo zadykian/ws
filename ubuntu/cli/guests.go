@@ -23,8 +23,34 @@ import (
 // what the incus role's units make from the list. forks is the host's fork service, which removes a
 // guest's forks before it, and drops its listener.
 func newGuestsCmd(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Command {
-	return enginecli.Group("guests", "list, set up and remove the guests of WS_INCUS_GUESTS",
-		guestsList(p), guestsSetup(p), guestsRemove(p, u, forks))
+	return enginecli.Group("guests", "list, check, set up and remove the guests of WS_INCUS_GUESTS",
+		guestsList(p), guestsCheck(p), guestsSetup(p), guestsRemove(p, u, forks))
+}
+
+func guestsCheck(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "check",
+		Short: "fail where a guest of the list is down or holds what is the host's",
+		Long: "Each guest must run, answer incus exec and list no failed unit. It must hold none of the host's " +
+			"files nor a private key, no GitHub token in gh's file, no VPN, and a miserc of the env guest alone. " +
+			"It prints a line for each problem, exits 1 where any stands, and prints no line of a guest's file.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			v, err := placedHost(c.Context(), p.Machine)
+			if err != nil {
+				return err
+			}
+			held, err := incus.Instances(c.Context(), p.Machine)
+			if err != nil {
+				return err
+			}
+			var problems []string
+			for _, g := range v.Incus.Guests {
+				problems = append(problems, incus.Probe(c.Context(), p.Machine, held, g)...)
+			}
+			return verdict(c.OutOrStdout(), problems, fmt.Sprintf("guests: the list's %d pass each probe", len(v.Incus.Guests)))
+		},
+	}
 }
 
 // declared returns the guest of the host's list called name.
