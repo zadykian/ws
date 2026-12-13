@@ -3,6 +3,7 @@ package zsh_test
 import (
 	"os"
 	"os/exec"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -230,6 +231,52 @@ func TestZshrcClearsFzfsCtrlRBeforeItsLines(t *testing.T) {
 	for _, formula := range []string{"brew:fzf", "brew:zoxide"} {
 		if c.Bootstrap.Packages[formula] != "latest" {
 			t.Errorf("mise.macos.toml lacks %s", formula)
+		}
+	}
+}
+
+// exports returns each NAME=VALUE that the zshrc's export lines give, the last one of a name.
+func exports(rc string) map[string]string {
+	vars := map[string]string{}
+	for line := range strings.Lines(rc) {
+		rest, ok := strings.CutPrefix(line, "export ")
+		if !ok {
+			continue
+		}
+		for _, field := range strings.Fields(rest) {
+			if name, value, ok := strings.Cut(field, "="); ok {
+				vars[name] = value
+			}
+		}
+	}
+	return vars
+}
+
+// git, crontab -e and sudo find the editor by name on the PATH. So the name is that of the wrapper
+// that the fresh role writes in /usr/local/bin, which every shell's PATH holds.
+func TestZshrcNamesWsFreshTheEditor(t *testing.T) {
+	rc, err := os.ReadFile("files/zshrc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec, err := os.ReadFile("../fresh/units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var units struct {
+		File map[string]struct{ Path string } `toml:"file"`
+	}
+	if err := toml.Unmarshal(spec, &units); err != nil {
+		t.Fatal(err)
+	}
+	wrapper := units.File["fresh-wrapper"].Path
+	if wrapper != "/usr/local/bin/fresh" {
+		t.Fatalf("the fresh role's wrapper is at %q, want /usr/local/bin/fresh", wrapper)
+	}
+	vars := exports(string(rc))
+	for _, name := range []string{"EDITOR", "VISUAL"} {
+		if vars[name] != path.Base(wrapper) {
+			t.Errorf("files/zshrc exports %s=%q, want %s", name, vars[name], path.Base(wrapper))
 		}
 	}
 }

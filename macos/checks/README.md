@@ -129,9 +129,13 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
   prompt is starship's, with no box for a glyph: it names the Mac, and `false` shows `1`. In a Mac
   session's pane of Rex, `ctrl+t` pastes a file's path from fzf's list, and `alt+c` enters a
   directory from it. `vim **` then `tab` completes a path from fzf's list. `z` and a part of a
-  directory's name, entered before, enters it.
-- A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins, or
-  [the shells' config](../../internal/shellcfg/README.md).
+  directory's name, entered before, enters it. `echo $EDITOR` prints `fresh` there and in Zed's
+  terminal. `git commit` waits until Fresh quits, and `sudo crontab -e` opens Fresh with ws's theme.
+  After it, `find ~/.local/state/fresh ~/Library/Application\ Support/fresh -type d -user root`
+  prints nothing.
+- A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins,
+  [the shells' config](../../internal/shellcfg/README.md), or
+  [fresh](../roles/fresh/README.md)'s wrapper or config.
 
 **11. seward's keys log in, sign and list, in a terminal of the login session.**
 
