@@ -49,10 +49,11 @@ mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 # main's own file is empty, and review holds none, so it takes WS_REVIEW by default.
 # WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a value read.
 # WS_NOTIFY_API names notify-checks.sh's stand-in for Telegram's Bot API, on the runner's loopback.
+# The runner's root holds its image's tools beside the job's, so its floor of free space is 5%.
 install -d -m 700 /etc/ws/guests/main
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
     'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' \
-    'WS_NOTIFY_API: http://127.0.0.1:18080' | install -m 600 /dev/stdin /etc/ws/values.yml
+    'WS_NOTIFY_API: http://127.0.0.1:18080' 'WS_DISKS_ROOT_FREE_PERCENT: 5' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/main/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
@@ -292,5 +293,6 @@ must "main holds the host's .pub of its key" bash -c "incus exec main -- cat /ro
 must "the image made the guest's directory of handles" incus exec main -- test -d /var/lib/ws/handles
 must "ws lists main at .10 and review at .11, both running" bash -c "/usr/local/bin/ws ubuntu host guests list |
     grep -cE '^(main[[:space:]]+10.100.0.10|review[[:space:]]+10.100.0.11)[[:space:]]+Running' | grep -qx 2"
+"$(dirname "$0")/disks-checks.sh"
 "$(dirname "$0")/doctor-checks.sh"
 "$(dirname "$0")/ci-services-checks.sh" "$image"
