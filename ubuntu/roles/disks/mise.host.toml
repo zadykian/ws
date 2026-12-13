@@ -39,3 +39,9 @@ description = "root and the pool's unreserved space each keep their floor free"
 run = "/usr/local/bin/ws ubuntu host disks space"
 hint = "ws ubuntu host disks space prints each share beside its floor"
 timeout = "30s"
+
+[doctor.checks.disks-snapshots]
+description = "each guest of the list holds a snapshot under two days old"
+run = "/usr/local/bin/ws ubuntu host disks snapshots"
+hint = "ws ubuntu host disks snapshots names each guest whose newest snapshot is old"
+timeout = "30s"

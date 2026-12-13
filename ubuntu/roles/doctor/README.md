@@ -30,6 +30,7 @@ where a check that it `depends` on did not pass.
 | `disks-smart` | disks | SMART reports a drive failing |
 | `disks-pool` | disks | the pool `ws` lost a device, or holds a data error |
 | `disks-space` | disks | root, or the pool's space outside the reservations, keeps less free than its floor |
+| `disks-snapshots` | disks | a guest of the list holds no snapshot under two days old, and is older |
 
 ### Reading a fail
 
@@ -38,8 +39,8 @@ says what fails, which you run by hand:
 
 - `ws unit active`, in `/opt/ws/ubuntu/host`, names each unit that is not active.
 - `ws ubuntu host tailscale check`, `ws ubuntu host guests check`,
-  `ws ubuntu host ikeward status`, `ws ubuntu host disks smart` and `ws ubuntu host disks space`
-  print a line for each problem.
+  `ws ubuntu host ikeward status` and `ws ubuntu host disks smart`, `space` and `snapshots` print a
+  line for each problem.
 - `zpool status -v ws` shows the pool's devices and the files that hold an error.
 - `systemctl list-units --state=failed` lists the failed units. `systemctl reset-failed UNIT`
   clears one that you mended.

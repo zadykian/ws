@@ -29,6 +29,10 @@ read to run by hand, as root:
   finds within a month, and ws adds no scrub of its own. `zpool status -v ws` shows the errors.
 - `disks-space` runs `ws ubuntu host disks space`, which prints the share that root and the pool
   keep free, each beside its floor ([The floors](#the-floors)).
+- `disks-snapshots` runs `ws ubuntu host disks snapshots`, which names each guest of
+  `WS_INCUS_GUESTS` whose newest snapshot is over 48 hours old. Incus takes one each day, so one
+  missed fits within that. A guest with none passes while its instance is younger, so a new host
+  passes before its first snapshot. A fork takes no snapshot, and no list names it.
 
 ### The floors
 

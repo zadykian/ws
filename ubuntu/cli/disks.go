@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -17,7 +18,8 @@ import (
 // newDisksCmd returns ws ubuntu host disks, the reads that the disks role's checks of the doctor
 // run (ubuntu/roles/disks/README.md).
 func newDisksCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("disks", "read the host's drives and its free space", disksSmart(p), disksSpace(p))
+	return enginecli.Group("disks", "read the host's drives, its free space and its guests' snapshots",
+		disksSmart(p), disksSpace(p), disksSnapshots(p))
 }
 
 func disksSmart(p enginecli.Env) *cobra.Command {
@@ -80,6 +82,36 @@ func disksSpace(p enginecli.Env) *cobra.Command {
 					Key: "WS_DISKS_POOL_FREE_PERCENT", Floor: v.Disks.PoolFreePercent})
 			}
 			return report(c.OutOrStdout(), faults, notes, "space: each keeps its floor")
+		},
+	}
+}
+
+func disksSnapshots(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "snapshots",
+		Short: "fail where a guest of the list holds no snapshot under two days old",
+		Long: "Each guest of WS_INCUS_GUESTS must hold a snapshot under 48 hours old, as Incus takes one daily, or be " +
+			"younger than that. A fork takes none, and is left out. It prints a line for each guest that fails, and " +
+			"exits 1 where any does.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			if p.Euid != 0 {
+				return errors.New("run it as root")
+			}
+			v, err := values.ReadHost(p.Machine, hostVars)
+			if err != nil {
+				return err
+			}
+			all, err := incus.Instances(c.Context(), p.Machine)
+			if err != nil {
+				return err
+			}
+			var names []string
+			for _, g := range v.Incus.Guests {
+				names = append(names, g.Name)
+			}
+			faults := incus.Stale(all, names, time.Now())
+			return verdict(c.OutOrStdout(), faults, fmt.Sprintf("snapshots: the list's %d guests each hold a fresh one", len(names)))
 		},
 	}
 }

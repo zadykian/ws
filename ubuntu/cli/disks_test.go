@@ -3,6 +3,7 @@ package cli
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
@@ -76,5 +77,25 @@ func TestDisksSpaceHoldsEachFloor(t *testing.T) {
 	m.Results["zfs list -Hp -r -t filesystem,volume -o reservation,refreservation ws"] = effecttest.Result{Out: []byte("0\t1000\n")}
 	if status, stdout, _ = runDisks(m, 0, "space"); status != 1 || !strings.Contains(stdout, "the reservations take the pool ws whole\n") {
 		t.Errorf("status %d, stdout %q; want the pool reserved whole", status, stdout)
+	}
+}
+
+// snapshots names each guest of the list with no fresh snapshot, and leaves out a fork.
+func TestDisksSnapshotsNamesAStaleGuest(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(guestsFile)
+	stamp := func(h int) string { return time.Now().Add(-time.Duration(h) * time.Hour).UTC().Format(time.RFC3339) }
+	list := func(lab int) []byte {
+		return []byte(`[{"name":"lab","created_at":"` + stamp(500) + `","snapshots":[{"name":"snap9","created_at":"` + stamp(lab) + `"}]},
+			{"name":"lab-1","created_at":"` + stamp(500) + `","snapshots":null,"config":{"user.ws.parent":"lab"}}]`)
+	}
+	m.Results["incus list --format json"] = effecttest.Result{Out: list(72)}
+	status, stdout, _ := runDisks(m, 0, "snapshots")
+	if status != 1 || stdout != "lab: its newest snapshot is 72 hours old\n" {
+		t.Errorf("status %d, stdout %q; want lab's old snapshot alone", status, stdout)
+	}
+	m.Results["incus list --format json"] = effecttest.Result{Out: list(20)}
+	if status, stdout, _ = runDisks(m, 0, "snapshots"); status != 0 || stdout != "snapshots: the list's 1 guests each hold a fresh one\n" {
+		t.Errorf("status %d, stdout %q; want a pass", status, stdout)
 	}
 }
