@@ -122,11 +122,14 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 - A failure changes: the `claude-code` cask of [apps](../roles/apps/README.md), or devtools'
   `gpg-agent.conf`. Where claude's updater replaces the binary, the role says how to turn it off.
 
-**10. A new shell loads the plugins and starship's prompt, and oh-my-zsh asks no update.**
+**10. A new shell loads the plugins, starship's prompt and fzf's keys, and asks no update.**
 
 - Where: in a terminal opened after the first run, run `setup.sh 10`.
 - Passes: every line is `ok`. In Terminal.app, a dropped ssh leaves the tab's modes reset. The
-  prompt is starship's, with no box for a glyph: it names the Mac, and `false` shows `1`.
+  prompt is starship's, with no box for a glyph: it names the Mac, and `false` shows `1`. In a Mac
+  session's pane of Rex, `ctrl+t` pastes a file's path from fzf's list, and `alt+c` enters a
+  directory from it. `vim **` then `tab` completes a path from fzf's list. `z` and a part of a
+  directory's name, entered before, enters it.
 - A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins, or
   [the shells' config](../../internal/shellcfg/README.md).
 

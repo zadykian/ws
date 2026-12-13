@@ -45,6 +45,20 @@ if [ -z "${BASH_COMPLETION_VERSINFO-}" ] && ! shopt -oq posix &&
     . /usr/share/bash-completion/bash_completion
 fi
 
+# Ctrl+T pastes a file's path and Alt+C enters a directory, each listed by fd, which skips what git
+# ignores; ** then Tab completes a path. The keys' import binds Ctrl+R to fzf too, so it runs now,
+# before atuin's init: with -d, after it.
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+if [[ ${BLE_VERSION-} ]] && type -P fzf >/dev/null; then
+    ble-import integration/fzf-key-bindings
+    ble-import integration/fzf-completion
+fi
+
+# zoxide's z enters a directory by a part of its name, among those entered before.
+type -P zoxide >/dev/null && eval "$(zoxide init bash)"
+
 # starship's prompt, from the config that the Mac reads too. With ble.sh it hooks ble.sh's PRECMD
 # and PREEXEC and leaves PROMPT_COMMAND alone, so the history's drop above still runs at each prompt.
 export STARSHIP_CONFIG=/etc/ws/starship.toml

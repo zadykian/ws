@@ -189,3 +189,47 @@ func TestZshrcStartsStarshipAfterOhMyZsh(t *testing.T) {
 		t.Errorf("files/starship.toml is not internal/shellcfg's starship.toml: %v", err)
 	}
 }
+
+// fzf's zsh lines bind Ctrl+R unless FZF_CTRL_R_COMMAND is set and empty before them, and the key is
+// atuin's. fzf lists by fd, as on a guest.
+func TestZshrcClearsFzfsCtrlRBeforeItsLines(t *testing.T) {
+	text, err := os.ReadFile("files/zshrc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rc := string(text)
+	for _, line := range []string{
+		"export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'\n",
+		"export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND\n",
+		"export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'\n",
+		`eval "$(zoxide init zsh)"`,
+	} {
+		if !strings.Contains(rc, line) {
+			t.Errorf("files/zshrc lacks %q", line)
+		}
+	}
+	unbind := strings.Index(rc, "\nFZF_CTRL_R_COMMAND=\n")
+	fzf := strings.Index(rc, "source <(fzf --zsh)")
+	starship := strings.Index(rc, "starship init zsh")
+	if unbind < 0 || fzf < 0 || unbind > fzf || fzf > starship {
+		t.Errorf("files/zshrc: Ctrl+R's clear at %d, fzf's lines at %d, starship's init at %d; want that order",
+			unbind, fzf, starship)
+	}
+	spec, err := os.ReadFile("mise.macos.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		Bootstrap struct {
+			Packages map[string]string `toml:"packages"`
+		} `toml:"bootstrap"`
+	}
+	if err := toml.Unmarshal(spec, &c); err != nil {
+		t.Fatal(err)
+	}
+	for _, formula := range []string{"brew:fzf", "brew:zoxide"} {
+		if c.Bootstrap.Packages[formula] != "latest" {
+			t.Errorf("mise.macos.toml lacks %s", formula)
+		}
+	}
+}

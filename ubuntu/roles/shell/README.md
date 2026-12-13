@@ -1,8 +1,8 @@
 # shell
 
-The `shell` role sets up bash with bash-completion, ble.sh and starship's prompt. ws's lines for
-bash sit in `/etc/ws/bashrc` and `/etc/ws/profile`, which a line at the top of `~/.bashrc` and
-`~/.profile` sources. Those two files stay yours, as `~/.zshrc` does on the Mac.
+The `shell` role sets up bash with bash-completion, ble.sh, starship's prompt, fzf and zoxide.
+ws's lines for bash sit in `/etc/ws/bashrc` and `/etc/ws/profile`, which a line at the top of
+`~/.bashrc` and `~/.profile` sources. Those two files stay yours, as `~/.zshrc` does on the Mac.
 
 ## Use
 
@@ -30,6 +30,24 @@ holds an older starship, which the one config would meet beside the Mac's.
 A shell open before a run shows the new prompt at its next start. A fork keeps its guest's files
 as of its cut, so one cut before starship came keeps the stock prompt until you remove it and cut it
 again.
+
+### The keys
+
+The keys are the Mac's too ([The Mac's zsh](../../../macos/roles/zsh/README.md#the-keys)):
+
+- **Ctrl+T** pastes the path of a file that you pick in fzf.
+- **Alt+C** enters a directory that you pick in fzf.
+- **`**` then Tab** completes a path that you pick in fzf, as in `vim **`, from fzf's own walk of
+  the tree, which skips `.git` and `node_modules` but not what git ignores.
+- **`z NAME`** enters the directory, among those you entered before, that zoxide ranks first for
+  NAME, a part of its own name. Words before it match its parents, as in `z repo ws`.
+
+Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. Both
+come from Ubuntu's archive. ble.sh binds fzf's keys and completion through its own imports, as
+fzf's stock bindings are readline's. Its keys' import binds Ctrl+R to fzf too.
+
+A shell open before a run takes the keys at its next start. A fork cut before them keeps its
+guest's files as of the cut, and takes neither tool until you remove it and cut it again.
 
 ## Limits
 

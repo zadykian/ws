@@ -2,6 +2,8 @@
 [bootstrap.packages]
 "apt:bash-completion" = "latest"
 "apt:ble.sh" = "latest"
+"apt:fzf" = "latest"
+"apt:zoxide" = "latest"
 "ws:file/shell-bashrc-line" = "in-sync"
 "ws:file/shell-profile-line" = "in-sync"
 "ws:file/shell-env" = "in-sync"

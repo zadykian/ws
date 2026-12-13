@@ -1,6 +1,9 @@
 # zsh's hook, a file of root's, as a unit of ws's, and the line of ~/.zshrc that sources it as
 # mise's edit. oh-my-zsh and two plugins are mise's clones, each at a full commit and with no depth.
+# fzf and zoxide are formulae, which take the latest alone.
 [bootstrap.packages]
+"brew:fzf" = "latest"
+"brew:zoxide" = "latest"
 "ws:file/zsh-rc" = "in-sync"
 "ws:state/zsh-starship" = "in-sync"
 "ws:file/zsh-starship-config" = "in-sync"
