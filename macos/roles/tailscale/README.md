@@ -12,7 +12,9 @@ tailnet address ([ssh's hosts](../ssh/README.md#sshs-hosts)).
    [the runbook](../../runbook.md#tailscale) says.
 2. Run `ws macos setup` again. The first setup of a new Mac stops at the node, which is not running
    yet, and names the runbook's step.
-3. Run `ws macos servers list` to see each host's link: `direct`, `relayed` or `offline`.
+3. Run `ws macos servers list` to see each host's link: `direct`, `relayed` or `offline`. Its
+   `NAMES` column gives the address of `NAME.internal`, the host's slot address, or `none` where
+   the tailnet's entry for the host is missing ([The tailnet](../../../ubuntu/runbook.md#the-tailnet)).
 
 ws sets `--accept-routes` and `--accept-dns` on the node, and no ws command turns either off. The
 tailnet's DNS sends each host's `.internal` names to the host

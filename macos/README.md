@@ -23,7 +23,8 @@ runs mise's bootstrap over the roles in [`roles/`](roles), as the server's side 
 
 - `ws macos setup --plan` shows what setup and the units would change, the preferences, the Dock,
   the login items and the dotfiles included.
-- `ws macos servers list` shows each server's link on the tailnet.
+- `ws macos servers list` shows each server's link on the tailnet, and the address that its names
+  under `NAME.internal` resolve to, so a missing or stale entry of the tailnet's DNS shows.
 - `ws macos cable --check` warns of a cable's service that is disabled, which no bootstrap shows.
 
 ### The servers' values
