@@ -27,9 +27,26 @@ const (
 		"mv -f /usr/local/bin/.gh.new /usr/local/bin/gh sh " + misesGh
 )
 
+// ghChecks are the checks of the units that ask GitHub, which pass unless a test sets them.
+var ghChecks = []string{runPath + " /ws macos git login --check"}
+
+// runPath is the env and PATH that a run state's lines start with.
+const runPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
 // macUnits loads the role's units on a Mac of the user v, whose ws is /ws, with git's texts. A
 // stand-in holds state/ssh-sign-key, which ssh's role has.
 func macUnits(t *testing.T, m *effecttest.Machine, texts git.Texts) []kind.Unit {
+	return loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", Git: facts.Git{Texts: texts, GhFrom: misesGh}},
+		&effecttest.Out{})
+}
+
+// loadUnits loads the role's units on a Mac of the facts f, whose lines go to out.
+func loadUnits(t *testing.T, m *effecttest.Machine, f facts.Mac, out *effecttest.Out) []kind.Unit {
+	for _, line := range ghChecks {
+		if _, ok := m.Results[line]; !ok {
+			m.Results[line] = effecttest.Result{}
+		}
+	}
 	fsys := fstest.MapFS{"ssh/units.toml.tmpl": &fstest.MapFile{Data: []byte(
 		"[state.ssh-sign-key.run]\nuser = \"v\"\ncreates = [\"/\"]\ncommand = [\"true\"]\n")}}
 	for _, name := range []string{"units.toml.tmpl", "files/gitconfig.tmpl", "files/allowed_signers.tmpl",
@@ -45,8 +62,8 @@ func macUnits(t *testing.T, m *effecttest.Machine, texts git.Texts) []kind.Unit 
 	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"], m.Dirs["/etc"], m.Dirs["/"] = 0o750, 0o755, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Self: "/ws", System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v", Git: facts.Git{Texts: texts, GhFrom: misesGh}}}, fsys)
+	units, err := kind.Load(kind.Env{M: m, Out: out, Self: "/ws", System: kind.MacOS, User: "v",
+		Data: f}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
