@@ -83,8 +83,16 @@ const vendorKey = "cloud-init.vendor-data"
 
 // vendorData gives a new guest's root the GitHub account's keys at its first boot, as the
 // installer gives a host's. The guest's lockout guard then passes, and ws copies no key of the
-// host's. A failed import leaves no key, and the check fails cloud-init, whose log says why.
-const vendorData = "#cloud-config\nruncmd:\n  - [ssh-import-id, gh:zadykian]\n  - [test, -s, /root/.ssh/authorized_keys]\n"
+// host's. A failed fetch leaves no key, and the check fails cloud-init, whose log says why.
+// ssh-import-id reads GitHub's REST API, which refuses after 60 calls an hour from one address
+// with no token, as on GitHub's AWS runners (#2390). The account's .keys page is outside that
+// limit.
+const vendorData = "#cloud-config\nruncmd:\n" +
+	"  - [install, -d, -m, \"700\", /root/.ssh]\n" +
+	"  - [curl, -fsSL, --proto, \"=https\", --tlsv1.2, --retry, \"5\", --retry-all-errors, " +
+	"-o, /root/.ssh/authorized_keys, \"https://github.com/zadykian.keys\"]\n" +
+	"  - [chmod, \"600\", /root/.ssh/authorized_keys]\n" +
+	"  - [test, -s, /root/.ssh/authorized_keys]\n"
 
 // nvidiaVendor is NVIDIA's PCI vendor ID, as Incus's gpu device names it.
 const nvidiaVendor = "10de"

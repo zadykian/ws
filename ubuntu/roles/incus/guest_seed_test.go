@@ -37,8 +37,14 @@ func TestANewGuestsRootTakesTheAccountsKeysAtItsFirstBoot(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(vendor), &cfg); err != nil {
 		t.Fatal(err)
 	}
-	want := [][]string{{"ssh-import-id", "gh:zadykian"}, {"test", "-s", "/root/.ssh/authorized_keys"}}
+	want := [][]string{
+		{"install", "-d", "-m", "700", "/root/.ssh"},
+		{"curl", "-fsSL", "--proto", "=https", "--tlsv1.2", "--retry", "5", "--retry-all-errors",
+			"-o", "/root/.ssh/authorized_keys", "https://github.com/zadykian.keys"},
+		{"chmod", "600", "/root/.ssh/authorized_keys"},
+		{"test", "-s", "/root/.ssh/authorized_keys"},
+	}
 	if !slices.EqualFunc(cfg.Runcmd, want, slices.Equal) {
-		t.Errorf("runcmd = %q, want %q: the import, then a check that root holds a key", cfg.Runcmd, want)
+		t.Errorf("runcmd = %q, want %q: the fetch of the account's keys, then a check that root holds one", cfg.Runcmd, want)
 	}
 }

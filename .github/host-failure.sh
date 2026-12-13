@@ -1,6 +1,7 @@
 #!/bin/bash
-# What a failed host job leaves to read of its guest main, run as root on the runner. A command may
-# fail, as the guest may not exist, so the script goes on past one and exits 0.
+# What a failed host job leaves to read of the host's swap and of its guest main, run as root on
+# the runner. A command may fail, as the guest may not exist, so the script goes on past one and
+# exits 0.
 set -u
 
 show() {
@@ -9,6 +10,10 @@ show() {
     echo "::endgroup::"
 }
 
+# A reset of zram0 that the kernel refuses is read here: the swap on it, its size and its units.
+show cat /proc/swaps
+show cat /sys/block/zram0/disksize
+show systemctl status --no-pager --full systemd-zram-setup@zram0.service dev-zram0.swap
 show incus list
 show incus config show main --expanded
 show incus exec main -- cloud-init status --long
