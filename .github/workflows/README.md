@@ -13,7 +13,7 @@ to `main` runs the rest.
 1. Open a stack as drafts, and mark each ready once linked: `host` and `client` start on
    `ready_for_review`, as a draft's first event names no stack.
 1. Read a failure in its step's log. A step of `host` that fails prints the system daemon's log, on
-   the host and in `main`, and `main`'s first boot.
+   the host and in `main`, the host's swap, and `main`'s first boot.
 1. Rerun a job that a mirror's 503 failed.
 1. Add a case where its job runs it: see [The host job](#the-host-job) and [The Mac](#the-mac).
 1. Enable the hooks in each clone, as [The hooks](#the-hooks) says.

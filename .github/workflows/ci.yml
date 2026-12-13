@@ -133,8 +133,8 @@ jobs:
         run: |
           sudo journalctl -n 80 --no-pager -u docker.service
           sudo incus exec main -- journalctl -n 80 --no-pager -u docker.service || true
-      # A guest that never came up says why in cloud-init's log.
-      - name: The guest's first boot
+      # A guest that never came up says why in cloud-init's log, and a refused swap in its state.
+      - name: The host's swap and the guest's first boot
         if: failure()
         run: sudo bash .github/host-failure.sh || true
 
