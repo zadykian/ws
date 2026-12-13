@@ -2,12 +2,16 @@
 
 The `devtools` role puts Go, gpg, the YubiKey's command line and the command-line tools on the Mac,
 by [`mise.macos.toml`](mise.macos.toml), as the server's
-[devtools](../../../ubuntu/roles/devtools/README.md) does on Linux.
+[devtools](../../../ubuntu/roles/devtools/README.md) does on Linux. It installs a guest's language
+servers too.
 
 ## Use
 
 - To bump Go, change `[tools]` and the version in the unit's link together, then run `mise lock`
   for `macos-arm64`.
+- To bump a language server, change its version on both sides, a guest's
+  ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)) and the Mac's, then lock
+  each.
 - To upgrade the formulae, run the command in [the runbook](../../runbook.md#what-stays-by-hand),
   as mise never upgrades one by itself.
 - Make gpg's keys and the YubiKey's by hand.
@@ -21,6 +25,14 @@ SHA-256 rule of the pinned downloads.
 
 `fd`, `ripgrep` and `tokei` stay formulae. A tool of mise's is on no `PATH` on the Mac, and each
 would take a link of ws's. `tokei` has no build to lock either: mise's registry builds it by cargo.
+
+### The language servers
+
+The Mac runs a guest's language servers, at its versions, so that Fresh's one config meets the
+same servers on both sides. gopls, `postgres-language-server` and `docker-language-server` are
+tools of mise's, locked, and on no `PATH`: an editor names each by its path, which
+`mise -C /opt/ws/macos which NAME` prints. A test on the guest's side fails where the two sides'
+versions part. Zed's extensions still fetch their own.
 
 ### The PATH
 

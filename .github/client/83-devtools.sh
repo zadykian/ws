@@ -41,6 +41,18 @@ rmdir "$zdotdir"
         echo "::error::a login shell's jq is '$jq', not Apple's /usr/bin/jq"
         fail=1
     }
+# The guest's language servers that mise installs, each a program under the user's installs.
+for tool in gopls postgres-language-server docker-language-server; do
+    from=$(cd / && mise -C /opt/ws/macos which "$tool") || from=
+    case "$from" in
+    "$HOME"/.local/share/mise/installs/*) [ -x "$from" ] ;;
+    *) false ;;
+    esac ||
+        {
+            echo "::error::mise's $tool for /opt/ws is '$from', no program in the user's installs"
+            fail=1
+        }
+done
 [ "$(stat -f '%Lp' ~/.gnupg)" = 700 ] ||
     {
         echo '::error::~/.gnupg is not at 0700'

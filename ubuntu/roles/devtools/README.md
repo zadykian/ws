@@ -28,7 +28,10 @@ To bump Go, gopls, Delve, postgres-language-server or docker-language-server:
 3. Run `go test ./ubuntu/...`, which fails where a link, the lock and `[tools]` disagree.
 4. On the server, after the run, drop the old versions by `mise -C /opt/ws/ubuntu/guest prune`.
 
-A new minor Go may need a newer Delve, as Delve supports a range of Go's versions.
+A new minor Go may need a newer Delve, as Delve supports a range of Go's versions. The Mac pins
+gopls and the two github servers at a guest's versions: a bump changes the Mac's
+[devtools](../../../macos/roles/devtools/README.md#the-language-servers) too, which
+`TestTheMacsServersAreTheGuestsVersions` holds.
 
 ### The npm servers
 

@@ -58,12 +58,13 @@ func TestGoIsLinkedToMisesInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	var c struct {
-		Tools map[string]string `toml:"tools"`
+		Tools map[string]any `toml:"tools"`
 	}
 	if err := toml.Unmarshal(text, &c); err != nil {
 		t.Fatal(err)
 	}
-	want := "/Users/v/.local/share/mise/installs/go/" + c.Tools["go"]
+	goVersion, _ := c.Tools["go"].(string)
+	want := "/Users/v/.local/share/mise/installs/go/" + goVersion
 	if got := m.Links["/usr/local/go"]; got != want {
 		t.Errorf("/usr/local/go -> %q, want %q", got, want)
 	}

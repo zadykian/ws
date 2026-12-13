@@ -23,6 +23,16 @@ url = "https://github.com/cli/cli/releases/download/v2.104.0/gh_2.104.0_macOS_ar
 url_api = "https://api.github.com/repos/cli/cli/releases/assets/740719079"
 provenance = "github-attestations"
 
+[[tools."github:docker/docker-language-server"]]
+version = "0.20.1"
+backend = "github:docker/docker-language-server"
+specifiers = ["0.20.1"]
+
+[tools."github:docker/docker-language-server"."platforms.macos-arm64"]
+checksum = "sha256:5a9d48fd2b1334d7d20a62faf542e611cca32dc79a478553ad65c27437467fac"
+url = "https://github.com/docker/docker-language-server/releases/download/v0.20.1/docker-language-server-darwin-arm64-v0.20.1"
+url_api = "https://api.github.com/repos/docker/docker-language-server/releases/assets/304258708"
+
 [[tools."github:jdx/fnox"]]
 version = "1.50.0"
 backend = "github:jdx/fnox"
@@ -56,6 +66,16 @@ checksum_source = "mise-versions"
 url = "https://github.com/starship/starship/releases/download/v1.28.0/starship-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/starship/starship/releases/assets/841245030"
 
+[[tools."github:supabase-community/postgres-language-server"]]
+version = "0.28.2"
+backend = "github:supabase-community/postgres-language-server"
+specifiers = ["0.28.2"]
+
+[tools."github:supabase-community/postgres-language-server"."platforms.macos-arm64"]
+checksum = "sha256:e6d113284280977265e9d9000a47d9600d0fb58fe6d5d076726328678f5a66ec"
+url = "https://github.com/supabase-community/postgres-language-server/releases/download/0.28.2/postgres-language-server_aarch64-apple-darwin"
+url_api = "https://api.github.com/repos/supabase-community/postgres-language-server/releases/assets/638351229"
+
 [[tools."github:zadykian/ikeward"]]
 version = "0.4.1"
 backend = "github:zadykian/ikeward"
@@ -86,3 +106,8 @@ specifiers = ["1.27.3"]
 [tools.go."platforms.macos-arm64"]
 checksum = "sha256:dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2"
 url = "https://dl.google.com/go/go1.27.3.darwin-arm64.tar.gz"
+
+[[tools."go:golang.org/x/tools/gopls"]]
+version = "0.23.0"
+backend = "go:golang.org/x/tools/gopls"
+specifiers = ["0.23.0"]
