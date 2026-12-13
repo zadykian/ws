@@ -122,8 +122,7 @@ services win the CPU when they ask for it, and an idle host lends it all to the 
 
 ### The ID range
 
-`/etc/subuid` and `/etc/subgid` hold root's range alone, and each guest maps a range of it of its
-own. No other user of the host takes a range.
+`/etc/subuid` and `/etc/subgid` hold root's range alone, and each guest maps its own part of it.
 
 ### The guests' values
 
@@ -275,12 +274,13 @@ Any process of any guest pushes to the build cache and pulls from it
 ([registry](../registry/README.md#the-build-cache)). A fork's device is its parent's, so a fork's
 build warms its parent's next.
 
-### The directory of handles
+### The image's files
 
-A device makes its socket and no directory, and a guest whose directory is missing fails to start.
-The image makes `/var/lib/ws/handles`, outside `/run` and `/tmp`, which a guest mounts over after
-its devices start. A guest made from an image that lacks it stops at its start: take it out of
-`WS_INCUS_GUESTS`, run `ws ubuntu host guests remove NAME`, and list it again.
+The image makes `/var/lib/ws/handles` as Incus makes a guest, outside `/run` and `/tmp`, which a
+guest mounts over after its devices start. A device makes its socket and no directory. A guest
+made from an image that lacks it stops at its start: take it out of `WS_INCUS_GUESTS`, run
+`ws ubuntu host guests remove NAME`, and list it again. It empties `/etc/fstab`, as Incus mounts a
+guest's disks, and masks `console-getty.service`, as no account of a guest has a password.
 
 ### A guest's setup
 
