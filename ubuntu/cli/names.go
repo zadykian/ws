@@ -1,9 +1,7 @@
 package cli
 
 import (
-	"errors"
 	"net/netip"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -34,13 +32,9 @@ func namesCheck(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			data, err := p.Machine.ReadFile("/etc/hostname")
+			host, err := hostName(p.Machine)
 			if err != nil {
 				return err
-			}
-			host := strings.TrimSpace(string(data))
-			if host == "" {
-				return errors.New("/etc/hostname is empty: set the host's name with hostnamectl")
 			}
 			at := h.Incus.SlotAddress()
 			problems := names.Check(c.Context(), host, at, netip.AddrPortFrom(at, 53), namesWait)
