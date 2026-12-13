@@ -58,3 +58,10 @@ func TestParseHostRefusesABridgeWhoseLastByteIsNoHosts(t *testing.T) {
 		}
 	}
 }
+
+func TestBridgeIPIsTheBridgesAddressWithoutItsPrefix(t *testing.T) {
+	h, err := ParseHost([]byte("WS_INCUS_BRIDGE_ADDRESS: 10.100.4.7/16\n"))
+	if err != nil || h.Incus.BridgeIP().String() != "10.100.4.7" {
+		t.Errorf("BridgeIP = %v, %v; want 10.100.4.7", h.Incus.BridgeIP(), err)
+	}
+}

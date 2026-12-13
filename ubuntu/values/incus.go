@@ -76,11 +76,13 @@ func (i Incus) HostSlot() slot.Slot {
 	return s
 }
 
+// BridgeIP is the bridge's own address, without its prefix length: what the host sends to a guest
+// from, and where Incus's dnsmasq answers the guests' names.
+func (i Incus) BridgeIP() netip.Addr { return netip.MustParsePrefix(i.BridgeAddress).Addr() }
+
 // SlotAddress is the host's own address in its slot, 10.99.H.B with B the last byte of the
-// bridge's address, which no guest takes. The names service binds it.
-func (i Incus) SlotAddress() netip.Addr {
-	return i.HostSlot().At(netip.MustParsePrefix(i.BridgeAddress).Addr().As4()[3])
-}
+// bridge's address, which no guest takes. The names service and Caddy bind it.
+func (i Incus) SlotAddress() netip.Addr { return i.HostSlot().At(i.BridgeIP().As4()[3]) }
 
 // OwnPoolText is "yes" where WS_INCUS_POOL_SOURCE is unset, so that the pool takes ws-pool beside
 // root, and empty where it names a device. A spec's `set` reads it, as a `set` cannot be negated.

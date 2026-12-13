@@ -1,7 +1,6 @@
 package incus
 
 import (
-	"net/netip"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -32,7 +31,7 @@ func IngressACL(m effect.Machine, in values.Incus) object.Object {
 				"description": g.Name + ": " + tailnetDescription,
 			},
 			map[string]any{
-				"action": "allow", "state": "enabled", "source": hostAddress(in), "destination": to,
+				"action": "allow", "state": "enabled", "source": in.BridgeIP().String(), "destination": to,
 				"protocol": "tcp", "destination_port": "22", "description": g.Name + ": " + hostSSHDescription,
 			})
 	}
@@ -40,10 +39,4 @@ func IngressACL(m effect.Machine, in values.Incus) object.Object {
 		M: m, Kind: aclKind, Name: IngressACLName,
 		Want: map[string]any{"description": ingressDescription, "ingress": rules},
 	}
-}
-
-// hostAddress is the bridge's own address, without its prefix length: what a host's connection to
-// a guest comes from.
-func hostAddress(in values.Incus) string {
-	return netip.MustParsePrefix(in.BridgeAddress).Addr().String()
 }
