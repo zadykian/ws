@@ -1,6 +1,6 @@
 #!/bin/bash
-# The zshrc, oh-my-zsh and starship that an interactive zsh loads, and the resets it prints before
-# each prompt.
+# The zshrc, oh-my-zsh, starship, fzf and zoxide that an interactive zsh loads, and the resets it
+# prints before each prompt.
 
 set -eo pipefail
 
@@ -69,6 +69,31 @@ env -i HOME="$HOME" zsh -ic '
         echo "::error::zsh -i keeps oh-my-zsh's theme, or lacks starship's hook after ws_precmd"
         fail=1
     }
+
+# fzf's keys and completion and zoxide's z, in a login zsh: it finds Homebrew's formulae by
+# /etc/paths.d. The fzf lines leave atuin's Ctrl+R alone. Ctrl+T and Alt+C list by fd, which skips
+# .git and what git ignores.
+keys=$(mktemp -d)
+mkdir "$keys/sub" "$keys/gone"
+git -C "$keys" init -q
+printf 'ignored\ngone/\n' >"$keys/.gitignore"
+touch "$keys/kept" "$keys/ignored"
+# shellcheck disable=SC2016 # zsh expands the script's variables, not bash
+out=$(cd "$keys" && env -i HOME="$HOME" zsh -lic '
+    bindkey "^T"; bindkey "\ec"; bindkey "^R"; bindkey "^I"; whence -w z
+    print -r "files=$(eval "$FZF_CTRL_T_COMMAND" | sort | paste -sd , -)"
+    print -r "dirs=$(eval "$FZF_ALT_C_COMMAND" | sort | paste -sd , -)"' </dev/null 2>&1) || out=
+rm -rf "$keys"
+if ! grep -qxF '"^T" fzf-file-widget' <<<"$out" || ! grep -qxF '"^[c" fzf-cd-widget' <<<"$out" ||
+    ! grep -qxF '"^I" fzf-completion' <<<"$out" || grep -q fzf-history-widget <<<"$out" ||
+    ! grep -qxF 'z: function' <<<"$out"; then
+    echo "::error::zsh -li lacks fzf's Ctrl+T, Alt+C or Tab, or zoxide's z, or gives fzf Ctrl+R: $out"
+    fail=1
+fi
+if ! grep -qx 'files=.gitignore,kept' <<<"$out" || ! grep -qx 'dirs=sub/' <<<"$out"; then
+    echo "::error::fzf's lists are not fd's, less what git ignores: $out"
+    fail=1
+fi
 
 # prompt COMMAND SCREENS runs COMMAND in zsh -i, and checks that the resets come before each of its
 # three prompts, the stand-in's line, COMMAND and exit. The alternate screen's reset, after ESC 7

@@ -1,9 +1,9 @@
 # zsh on the Mac
 
 The `zsh` role sets up the Mac's shell: oh-my-zsh with zsh-autosuggestions and
-zsh-syntax-highlighting, starship's prompt, and ws's settings. A hook among them resets the
-terminal after a dropped ssh. A line at the end of `~/.zshrc` sources ws's settings, so that they
-come after yours.
+zsh-syntax-highlighting, starship's prompt, fzf, zoxide, and ws's settings. A hook among them
+resets the terminal after a dropped ssh. A line at the end of `~/.zshrc` sources ws's settings, so
+that they come after yours.
 
 ## Use
 
@@ -30,6 +30,23 @@ as the secrets' role does fnox. Homebrew's formula is its latest, which the one 
 beside a guest's.
 
 A shell open before a run shows the new prompt at its next start.
+
+### The keys
+
+The keys are a guest's too ([shell](../../../ubuntu/roles/shell/README.md#the-keys)):
+
+- **Ctrl+T** pastes the path of a file that you pick in fzf.
+- **Alt+C** enters a directory that you pick in fzf. It needs the Option key to send Alt, as Rex's
+  does once [the runbook](../../runbook.md#rex) sets it.
+- **`**` then Tab** completes a path that you pick in fzf, as in `vim **`, from fzf's own walk of
+  the tree, which skips `.git` and `node_modules` but not what git ignores.
+- **`z NAME`** enters the directory, among those you entered before, that zoxide ranks first for
+  NAME, a part of its own name. Words before it match its parents, as in `z repo ws`.
+
+Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. Both
+are Homebrew's formulae, at their latest. fzf's lines leave Ctrl+R alone, which is atuin's: the
+zshrc sets `FZF_CTRL_R_COMMAND` empty before them. A shell open before a run takes the keys at its
+next start.
 
 ## Limits
 

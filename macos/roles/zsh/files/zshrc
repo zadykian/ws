@@ -19,6 +19,17 @@ path=($HOME/.local/bin $path)
 export GPG_TTY=$(tty 2>/dev/null)
 alias genpass='pwgen -s 24 1'
 
+# Ctrl+T pastes a file's path and Alt+C enters a directory, each listed by fd, which skips what git
+# ignores; ** then Tab completes a path. An empty FZF_CTRL_R_COMMAND leaves Ctrl+R to atuin.
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+FZF_CTRL_R_COMMAND=
+(( $+commands[fzf] )) && source <(fzf --zsh)
+
+# zoxide's z enters a directory by a part of its name, among those entered before.
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+
 # starship's prompt, from the config that a guest reads too. It starts after oh-my-zsh, whose theme
 # would set the prompt over it.
 export STARSHIP_CONFIG=/etc/ws/starship.toml
