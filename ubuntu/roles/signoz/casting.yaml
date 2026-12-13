@@ -18,8 +18,9 @@ spec:
         signoz/signoz:v0.145.0@sha256:1301f2df51f01ba4227dfd5a8281e61d10aa09b771d2b20a30027bc68dba993d
       env:
         # No one logs in. SigNoz creates its root user from these settings and root.env, which holds
-        # the password the role generates on the machine. It serves every request as that user. Only
-        # an SSH tunnel reaches the UI. Impersonation requires the tokenizer and API keys off.
+        # the password the role generates on the machine. It serves every request as that user. A
+        # device of the tailnet reaches the UI through Caddy's route, and an SSH tunnel too.
+        # Impersonation requires the tokenizer and API keys off.
         SIGNOZ_USER_ROOT_ENABLED: "true"
         SIGNOZ_USER_ROOT_EMAIL: root@signoz.local
         SIGNOZ_IDENTN_IMPERSONATION_ENABLED: "true"

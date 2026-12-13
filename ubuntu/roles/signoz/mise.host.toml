@@ -9,6 +9,7 @@
 "ws:compose/signoz" = "in-sync"
 "ws:state/signoz-sync" = "in-sync"
 "ws:service/signoz-trim" = "in-sync"
+"ws:file/signoz-route" = "in-sync"
 
 [bootstrap.directories."/opt/signoz"]
 mode = "0755"

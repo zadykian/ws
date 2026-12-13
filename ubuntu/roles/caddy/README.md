@@ -24,8 +24,8 @@ port.
 - Any other name of the zone gives 404, and Caddy asks no guest.
 
 Caddy runs as the package's `caddy.service`. ws writes its Caddyfile whole and a drop-in that
-gives it the root's key, and restarts it where either changes. Caddy opens no port 80 and adds
-nothing to the host's own trust.
+gives it the root's key, and restarts it where either changes. A route's change reloads it. Caddy
+opens no port 80 and adds nothing to the host's own trust.
 
 ### The root
 

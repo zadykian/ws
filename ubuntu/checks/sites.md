@@ -20,6 +20,8 @@ failure reopens the issue of its part.
   `server.allowedHosts` ([A guest's dev server](../runbook.md#a-guests-dev-server)). Safari on the
   Mac and the iPad, with Private Relay on, opens `https://5173-main.HOST.internal`. An edit of the
   page in the guest reloads it on both, by Vite's WebSocket through Caddy.
+- Safari on the Mac and the iPad opens SigNoz's UI at `https://signoz.HOST.internal`, with no
+  warning of its certificate. Its Logs page's Live view shows the host's new lines through Caddy.
 - On the host, sign a certificate for `other.internal` by Caddy's intermediate, which the root
   signed, in a temporary directory:
 
