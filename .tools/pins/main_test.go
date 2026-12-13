@@ -6,37 +6,49 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/internal/setup"
 )
 
-func TestRunWritesTheBodyAndPrintsTheMoves(t *testing.T) {
-	root := copyTree(t, gatePinsFile)
-	releases := gateReleases(t, readFile(t, filepath.Join(root, gatePinsFile)), map[string]string{"zizmor": "v9.0.0"})
-	bin, _ := fakeMise(t, nil)
-	tr := &tree{root: root, gh: newFakeGitHub(t, releases).client(), miseBin: bin}
-	tr.gh.releases = map[string]release{}
-	// Every other gate's release is its pin's, so that it stays.
-	_, pins, _ := parseGates(readFile(t, filepath.Join(root, gatePinsFile)))
+func TestRunBumpsEachKindAndWritesTheBody(t *testing.T) {
+	root := copyTree(t, append([]string{gatePinsFile, miseFile, metadataFile, imageFile, castingFile}, unitSpecFiles...)...)
+	gates := readFile(t, filepath.Join(root, gatePinsFile))
+	// Every gate's release is its pin's but zizmor's, so that the others stay.
+	tags := map[string]string{}
+	_, pins, _ := parseGates(gates)
 	for _, p := range pins {
-		if repo, ok := releaseRepo(p.lines[0].fields[4]); ok && p.name != "zizmor" {
-			tr.gh.releases[repo] = release{Tag: strings.Replace(p.tag, "{version}", p.version, 1)}
-		}
+		tags[p.name] = strings.Replace(p.tag, "{version}", p.version, 1)
 	}
+	tags["zizmor"] = "v9.0.0"
+	releases := gateReleases(t, gates, tags)
+	releases["zadykian/ikeward"] = fakeRelease{tag: "v0.9.0", files: map[string]string{"ikeward-linux-amd64": "a", "ikeward-linux-arm64": "b"}}
+	releases["open-telemetry/opentelemetry-collector-releases"] = fakeRelease{tag: "v0.162.0"}
+	releases["distribution/distribution"] = fakeRelease{tag: "v3.1.3"}
+	releases["jdx/mise"] = miseRelease("2027.1.0")
+	releases["SigNoz/signoz"] = fakeRelease{tag: "v0.300.0"}
+	bin, _ := fakeMise(t, nil)
+	tr := &tree{root: root, gh: newFakeGitHub(t, releases).client(), miseBin: bin,
+		images: imageServer(t, []string{"20261108", "20261215"}, "amd64", "arm64")}
 	var out bytes.Buffer
 	if err := tr.run(context.Background(), &out); err != nil {
 		t.Fatal(err)
 	}
-	if out.String() != "zizmor 1.30.1 -> 9.0.0\n" {
-		t.Errorf("printed %q; want the one move", out.String())
+	moves := "zizmor 1.30.1 -> 9.0.0\nikeward/binary.ikeward 0.3.0 -> 0.9.0\nmise " + setup.PinnedMise.Version +
+		" -> 2027.1.0\nincus/image 20261108 -> 20261215\n"
+	if out.String() != moves {
+		t.Errorf("printed %q; want %q", out.String(), moves)
 	}
 	body := readFile(t, filepath.Join(root, ".cache", "pins", "body.md"))
 	for _, want := range []string{
 		"# " + title + "\n\n## Problem\n\n`make pins` found the pins below",
 		"\n## Changes\n\n- Moves each pin",
-		"  zizmor 1.30.1 -> 9.0.0\n",
+		"  zizmor 1.30.1 -> 9.0.0\n  ikeward/binary.ikeward 0.3.0 -> 0.9.0\n",
 		"`fresh/deb.fresh`, as its version holds",
 		"`lazygit-schema`, as it follows",
 		"- Unchecked, bumped by hand: `go` (`.tools/gate-pins.txt:",
+		"`fans/dkms.fans` (`ubuntu/roles/fans/units.toml.tmpl:12`)",
 		"- Out of scope: go.mod and go.sum",
+		"- SigNoz: 0.300.0 is out; the casting pins 0.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the body lacks %q:\n%s", want, body)

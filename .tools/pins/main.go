@@ -20,11 +20,14 @@ type tree struct {
 	// mise is the release of mise that runs the sides' bumps, and miseBin a binary in its place.
 	mise    setup.MiseRelease
 	miseBin string
-	r       report
+	// images is the base URL of Ubuntu's cloud images by version.
+	images string
+	r      report
 }
 
 func main() {
-	t := &tree{root: ".", gh: newGitHub("https://api.github.com", os.Getenv("GITHUB_TOKEN")), mise: setup.PinnedMise}
+	t := &tree{root: ".", gh: newGitHub("https://api.github.com", os.Getenv("GITHUB_TOKEN")), mise: setup.PinnedMise,
+		images: "https://cloud-images.ubuntu.com/releases"}
 	if err := t.run(context.Background(), os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "pins:", err)
 		os.Exit(1)
@@ -34,7 +37,7 @@ func main() {
 // run bumps each kind of pin in turn, then writes the body and prints a line a move. A failure
 // stops it, with the files that the kinds before wrote left as they are.
 func (t *tree) run(ctx context.Context, out io.Writer) error {
-	for _, bump := range []func(context.Context) error{t.gates, t.units, t.miseTools} {
+	for _, bump := range []func(context.Context) error{t.gates, t.units, t.miseTools, t.miseRelease, t.image, t.signoz} {
 		if err := bump(ctx); err != nil {
 			return err
 		}

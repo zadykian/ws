@@ -18,8 +18,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// The release of Ubuntu's cloud images that ws pins, by its version and its date. A newer release
-// is a new pin: this date, and imageSHA256's sum for each architecture.
+// The release of Ubuntu's cloud images that ws pins, by its version and its date. make pins moves
+// the date to the newest release, with imageSHA256's sum for each architecture.
 const (
 	imageVersion = "26.04"
 	imageRelease = "20261108"

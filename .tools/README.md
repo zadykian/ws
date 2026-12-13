@@ -24,18 +24,26 @@ The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tomb
 
 ## The pins
 
-`make pins` bumps each pin it can read to its newest release, with its SHA-256 sums, and writes
-the body of a pull request of the moves to `.cache/pins/body.md`. CI's weekly run opens that pull
-request. It covers each pin of a GitHub release's files: the gates of `gate-pins.txt`, and the
-units of the roles' `units.toml.tmpl` whose url's tag is `v{version}` or `{version}`, and the
-sides' mise tools. A side's tools move by `mise outdated --bump`, which installs nothing, and
-`MISE_LOCKED=0 mise lock` writes the side's lock again. That mise is the one ws pins, run with an
-environment of its own.
+`make pins` bumps each pin it can read to its newest release, with its SHA-256 sums. It prints a
+line a move, and writes the body of a pull request of the moves to `.cache/pins/body.md`. It reads:
+
+- the gates of `gate-pins.txt` whose files are a GitHub release's;
+- each unit of the roles' `units.toml.tmpl` whose url is a GitHub release's file, by a tag of
+  `v{version}` or `{version}`;
+- each side's mise tools, by `mise outdated --bump`, which installs nothing. Then
+  `MISE_LOCKED=0 mise lock` writes the lock of each side that moved. That mise is the one ws pins,
+  run with an environment of its own;
+- mise's own release, in `internal/setup/mise.go`, and the guests' image, the newest dated release
+  of its Ubuntu version.
+
+Beyond those:
 
 - `pins/holds.go` lists the pins it holds, each with its reason: Fresh's .deb, and
   `lazygit-schema`, which follows the lazygit of Ubuntu's archive.
 - It leaves unchecked a pin of no GitHub release: the gates' Go from go.dev, the .NET SDKs and
   the fans driver's commit. The body names each one.
+- It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
+  dashboards want a refresh by hand.
 - It never reads go.mod, the actions' SHAs, the Python and npm locks, CI's image digests or
   foundryctl, each bumped by hand or by its own tool.
 - It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
