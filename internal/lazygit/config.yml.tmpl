@@ -28,21 +28,21 @@ gui:
   # Square corners, as JetBrains draws its panels.
   border: single
   showRandomTip: false
-# No intro at the first start, and no note of a version's breaking changes after apt updates it.
+# No intro at the first start, and no note of a version's breaking changes after a bump.
 disableStartupPopups: true
 # lazygit comes back from Fresh with no Enter to press. A command that fails still waits for one.
 promptToReturnFromSubprocess: false
 git:
-  # lazygit commits with --no-verify, past the checks of .githooks, where a summary starts with this
-  # prefix, WIP by default. Empty, it never does.
-  skipHookPrefix: ""
+  # lazygit commits with --no-verify, past the checks of .githooks, where a summary starts with one
+  # of these prefixes, WIP by default. Empty, it never does.
+  skipHookPrefixes: []
   # git signs each commit, as the git role sets it, and its key asks for no passphrase. So lazygit
   # signs in place, where it would leave its screen for each commit, amend or rebase.
   overrideGpg: true
   # delta draws diffs on Zed's colours: plus-style and minus-style on editor.diff_hunk.added and
   # .deleted's backgrounds, their emph styles on version_control.word_added and .word_deleted.
-  pagers:
-    - pager: >-
+  diffRenderers:
+    - command: >-
         delta --dark --paging=never
         --plus-style='syntax #1f2b26' --plus-emph-style='syntax #294436'
         --minus-style='syntax #2b2322' --minus-emph-style='syntax #45302b'
@@ -53,17 +53,25 @@ keybinding:
 os:
   # Fresh, through ws's wrapper, in lazygit's terminal. It takes FILE:LINE, and a directory as the
   # one it works in.
-  edit: fresh {{filename}}
-  editAtLine: fresh {{filename}}:{{line}}
-  editAtLineAndWait: fresh {{filename}}:{{line}}
-  openDirInEditor: fresh {{dir}}
+  edit: fresh {{"{{filename}}"}}
+  editAtLine: fresh {{"{{filename}}:{{line}}"}}
+  editAtLineAndWait: fresh {{"{{filename}}:{{line}}"}}
+  openDirInEditor: fresh {{"{{dir}}"}}
   editInTerminal: true
-  # A copy goes to the terminal's clipboard by OSC 52, which reaches the Mac's over ssh.
+  # A copy goes to the Mac's clipboard by OSC 52, which the terminal passes on, over ssh too.
+  # macOS's base64 takes no -w, so tr drops the newlines that GNU's adds.
   copyToClipboardCmd: >-
-    printf '\033]52;c;%s\a' "$(printf %s {{text}} | base64 -w0)" >/dev/tty
-  # ws has no browser, so a link that lazygit would open, such as a new pull request's, is copied.
+    printf '\033]52;c;%s\a' "$(printf %s {{"{{text}}"}} | base64 | tr -d '\n')" >/dev/tty
+{{- if eq .OS "darwin" }}
+  # A link that lazygit would open, such as a new pull request's, opens in the Mac's browser.
+  openLink: open {{"{{link}}"}}
+{{- else }}
+  # A guest has no browser, so a link that lazygit would open, such as a new pull request's, is
+  # copied.
   openLink: >-
-    printf '\033]52;c;%s\a' "$(printf %s {{link}} | base64 -w0)" >/dev/tty
-# apt updates lazygit, so lazygit never looks for a release of its own.
+    printf '\033]52;c;%s\a' "$(printf %s {{"{{link}}"}} | base64 | tr -d '\n')" >/dev/tty
+{{- end }}
+# mise's pin in the role's [tools] sets lazygit's version, so lazygit never looks for a release of
+# its own.
 update:
   method: never

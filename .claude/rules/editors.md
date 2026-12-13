@@ -3,7 +3,7 @@ paths:
   - "macos/roles/zed/files/**"
   - "ubuntu/roles/zed/files/settings.json"
   - "internal/fresh/config.json.tmpl"
-  - "ubuntu/roles/lazygit/files/config.yml"
+  - "internal/lazygit/config.yml.tmpl"
 ---
 
 # editors
@@ -22,8 +22,8 @@ They share:
 - the language servers' arguments;
 - the Alt and F keys. The Cmd and Ctrl keys are each editor's own, and no Cmd key reaches Fresh.
 
-lazygit's `ubuntu/roles/lazygit/files/config.yml` takes the theme's colours too, each beside
-the Zed key it comes from, so a change of theme goes to it as well
+lazygit's `internal/lazygit/config.yml.tmpl` takes the theme's colours too, each beside the Zed
+key it comes from, so a change of theme goes to it as well
 ([lazygit](../../ubuntu/roles/lazygit/README.md#the-theme)).
 
 Fresh spells its keys as follows ([Fresh](../../ubuntu/roles/fresh/README.md#the-keys)):
