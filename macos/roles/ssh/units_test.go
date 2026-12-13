@@ -87,41 +87,6 @@ func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 	}
 }
 
-func TestSSHUnitCopiesSewardAsRoot(t *testing.T) {
-	const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c "
-	check := runs + "cmp -s \"$1\" /usr/local/bin/seward && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/seward)\" = 0:0:755 ] sh " + misesSeward
-	cp := runs + "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" " +
-		"/usr/local/bin/.seward.new && mv -f /usr/local/bin/.seward.new /usr/local/bin/seward sh " + misesSeward
-	m := effecttest.NewMachine()
-	m.Results[check] = effecttest.Result{Err: exited("exit 1")}
-	m.Results[cp] = effecttest.Result{}
-	m.After = map[string]map[string]effecttest.Result{cp: {check: {}}}
-	for _, u := range macUnits(t, m) {
-		if u.Name != "state/seward" {
-			continue
-		}
-		p, err := u.Step.Plan(t.Context())
-		if err != nil || len(p.Changes) == 0 {
-			t.Fatalf("plan = %v, %v; want the copy, as the check fails", p.Changes, err)
-		}
-		if err := u.Step.Apply(t.Context(), p); err != nil {
-			t.Fatal(err)
-		}
-		if !slices.Contains(m.Calls, "run "+check) || !slices.Contains(m.Calls, "root "+cp) {
-			t.Errorf("calls = %q, want the check as the user and the copy through sudo", m.Calls)
-		}
-		m.Calls = nil
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("second plan = %v, %v; want none", p.Changes, err)
-		}
-		if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") }) {
-			t.Errorf("the second plan ran %q, want no copy", m.Calls)
-		}
-		return
-	}
-	t.Error("the role has no state/seward")
-}
-
 // TestSSHKeyUnitsMakeTheKeysAsTheUser: each key's unit runs seward's keygen as the user, never
 // through sudo, and with --store file on a virtual machine alone. It runs where the key or its .pub
 // is missing, as keygen writes a lost .pub again, and not where both are there.

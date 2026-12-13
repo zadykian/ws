@@ -11,9 +11,11 @@ the whole bootstrap and changes nothing.
 ### seward
 
 seward is the Mac's ssh agent and keys' tool. To move it on, change its pin in
-[`mise.macos.toml`](mise.macos.toml), lock it again, and change `WS_SEWARD_VERSION` in the service
-there, which a test holds equal. The new version changes the agent's plist, so mise restarts the
-agent.
+[`mise.macos.toml`](mise.macos.toml) and lock it again. The run copies the new seward into
+`/usr/local/bin`, then restarts the agent, as the plist stays the same and mise restarts a service
+only where its plist changes. On a first run, mise starts the agent after the copy. The copy leaves
+`/usr/local/bin/.seward.restart` until the restart is done, so a run that fails between them fails
+the check, and the next run copies and restarts again.
 
 The agent runs as mise's user service, in the user's login session. Setup needs the user logged in
 at the console. To read its log, run `log stream --predicate 'subsystem == "seward"'`.

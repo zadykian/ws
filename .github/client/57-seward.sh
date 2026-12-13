@@ -1,6 +1,6 @@
 #!/bin/bash
 # seward as mise bootstrap copied it: its agent must run that copy as mise's user service, and
-# restart where a new pin changes the plist. The runner is a virtual machine, so the keys are the
+# restart where the run copies a new seward. The runner is a virtual machine, so the keys are the
 # user's own files in the file store.
 
 set -eo pipefail
@@ -23,7 +23,6 @@ got=$(/usr/local/bin/seward --version) || true
 [ "$fail" = 0 ] || exit 1
 
 label=dev.mise.seward
-plist=$HOME/Library/LaunchAgents/$label.plist
 sock=$HOME/.ssh/seward.sock
 
 # pid prints the agent's pid, which launchd gives once it runs.
@@ -69,25 +68,23 @@ first=$(up) || {
 runs_copy "$first" || error "the agent's pid $first does not run /usr/local/bin/seward"
 serves || error "ssh-add -L on $sock exits 2: no agent answers"
 
-# A new pin changes WS_SEWARD_VERSION in the plist: mise restarts the agent in the run that sees it.
-plutil -replace EnvironmentVariables.WS_SEWARD_VERSION -string 0.0.0 "$plist" || {
-    echo "::error::plutil could not change WS_SEWARD_VERSION in $plist"
+# A new pin gives mise a new seward, which the run copies and whose agent it restarts. Another
+# program in the copy's place, a new file as the unit writes one, stands for the old build.
+if ! sudo install -o root -g wheel -m 0755 /usr/bin/true /usr/local/bin/.seward.ci ||
+    ! sudo mv -f /usr/local/bin/.seward.ci /usr/local/bin/seward; then
+    echo "::error::could not put another program in /usr/local/bin/seward"
     exit 1
-}
+fi
 client_bootstrap || {
-    echo "::error::mise bootstrap with the plist's version changed failed"
+    echo "::error::mise bootstrap with another program in /usr/local/bin/seward failed"
     exit 1
 }
 second=$(up) || {
     echo "::error::launchd gave $label no pid after the bootstrap"
     exit 1
 }
-[ "$second" != "$first" ] || error "the agent kept pid $first where its plist changed"
-version=$(plutil -extract EnvironmentVariables.WS_SEWARD_VERSION raw "$plist") || {
-    echo "::error::plutil could not read WS_SEWARD_VERSION in $plist"
-    exit 1
-}
-[ "$version" = 0.1.0 ] || error "the plist's WS_SEWARD_VERSION is '$version', not '0.1.0'"
+[ "$second" != "$first" ] || error "the agent kept pid $first where the run copied a new seward"
+cmp -s /usr/local/bin/seward "$from" || error "the bootstrap left /usr/local/bin/seward unlike mise's $from"
 runs_copy "$second" || error "the restarted agent's pid $second does not run /usr/local/bin/seward"
 serves || error "ssh-add -L on $sock exits 2 after the restart"
 
