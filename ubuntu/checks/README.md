@@ -283,6 +283,9 @@ Again after a reboot, and after an update of the board's firmware.
   its command line and its unit.
 - Record: the times, idle and under load, the two loads' CPU time, and the PIDs.
 
+**36. A device of the tailnet finds the host's names.** `ws macos servers list` shows `10.99.H.B`
+under `NAMES`. Safari on the Mac and the iPad, with Private Relay on, opens a site of the host's.
+
 ## Limits
 
 - The scripts change nothing but where a check says so. A script of the host's fails where the
