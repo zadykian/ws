@@ -96,8 +96,9 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 - Where: run `prefs.sh 6`.
 - Passes: both lines are `ok`. System Settings › General › Software Update › Automatic Updates shows
   "Install application updates" off.
-- A failure changes: [power](../roles/power/README.md)'s check and command, its page and CI's case
-  88, where another key rules on macOS 27.
+- A failure changes: [updates](../roles/updates/README.md)'s check and command, its page and CI's
+  case 63, where another key rules on macOS 27, or [power](../roles/power/README.md)'s for the
+  display.
 
 **7. The wallpaper is Stone on a second Space and on a second screen.**
 
