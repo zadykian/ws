@@ -1,6 +1,6 @@
 #!/bin/bash
-# The fork cases of the mark that a create leaves, and of Rex's units that it keeps off. A fork runs
-# no Rex server, as main's keeps running.
+# The fork cases of the mark and claude's rules that a create leaves, and of Rex's units that the
+# mark keeps off. A fork runs no Rex server, as main's keeps running.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -41,6 +41,13 @@ WAITS_STEP=2
 marked() {
     [ "$(in_at "$1" cat /etc/ws/fork)" = "$1" ] && [ "$(in_at "$1" stat -c '%a %U %G' /etc/ws/fork)" = '444 root root' ]
 }
+# ruled holds where the instance $1 holds claude's rules of a fork, ws's file, 0444, root's.
+ruled() {
+    local rules=/root/.claude/rules/ws-fork.md first
+    first=$(in_at "$1" head -n 1 "$rules") &&
+        [[ $first == *"Written by github.com/zadykian/ws"* ]] &&
+        [ "$(in_at "$1" stat -c '%a %U %G' "$rules")" = '444 root root' ]
+}
 # skipped holds where root's systemd in the instance $1 skips the unit $2: the unit stays inactive
 # by its condition, and ws's drop-in is read. A condition never checked says no too, with a zero
 # timestamp, so the timestamp shows that systemd checked it.
@@ -74,6 +81,9 @@ must "m2 runs" start "$m2"
 must "m1 holds the mark with its own name" marked "$m1"
 must "m2 holds the mark with its own name, not m1's" marked "$m2"
 must "main holds no mark" exits 1 in_at main test -e /etc/ws/fork
+must "m1 holds claude's rules of a fork" ruled "$m1"
+must "m2 holds claude's rules of a fork" ruled "$m2"
+must "main holds no rules of a fork" exits 1 in_at main test -e /root/.claude/rules/ws-fork.md
 
 must "root's manager in m1 starts within 2 minutes" waits 120 settled "$m1"
 must "root's rex.socket in m1 is skipped by its condition" skipped "$m1" rex.socket

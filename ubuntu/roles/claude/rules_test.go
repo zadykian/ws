@@ -115,3 +115,20 @@ func TestGuestRulesKeepToTheCap(t *testing.T) {
 		}
 	}
 }
+
+// A fork's session loads the guest's two files, which its clone holds, and ws-fork.md, which the
+// fork service pushes. The three keep to the cap.
+func TestForkRulesKeepToTheCap(t *testing.T) {
+	fork, err := os.ReadFile(filepath.Join("..", "fork", "daemon", "ws-fork.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first, _, _ := strings.Cut(string(fork), "\n"); first != rulesHeader {
+		t.Errorf("ws-fork.md's first line %q, want %q", first, rulesHeader)
+	}
+	for _, yml := range []string{"", "WS_REVIEW: {}\n"} {
+		if n := lines(sharedRules(t)) + lines(guestRulesOf(t, yml)) + lines(string(fork)); n > rulesCap {
+			t.Errorf("%q: a fork's rules hold %d lines, want %d at most", yml, n, rulesCap)
+		}
+	}
+}
