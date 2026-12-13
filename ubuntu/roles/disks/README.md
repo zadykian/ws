@@ -22,6 +22,7 @@ These values set the shares of free space that the check of the space holds to, 
 | Key | Default | The share of |
 | --- | --- | --- |
 | `WS_DISKS_ROOT_FREE_PERCENT` | 15 | root's filesystem that stays free, as df counts it |
+| `WS_DISKS_POOL_FREE_PERCENT` | 15 | the pool's space outside its volumes' reservations that stays free |
 
 ## Limits
 

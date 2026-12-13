@@ -7,24 +7,25 @@ import (
 )
 
 func TestDisksKeepFifteenPercentFreeByDefault(t *testing.T) {
-	if got := DefaultHost().Disks.RootFreePercent; got != 15 {
-		t.Errorf("WS_DISKS_ROOT_FREE_PERCENT = %d, want 15", got)
+	if d := DefaultHost().Disks; d.RootFreePercent != 15 || d.PoolFreePercent != 15 {
+		t.Errorf("the floors = %+v, want 15 each", d)
 	}
 }
 
-// A floor takes 1 to 99: 0 fails no filesystem, and 100 fails each.
+// A floor takes 1 to 99: 0 fails no space, and 100 fails each.
 func TestDisksFloorsTakeOneToNinetyNine(t *testing.T) {
-	for percent, ok := range map[int]bool{-1: false, 0: false, 1: true, 15: true, 99: true, 100: false} {
-		data := fmt.Sprintf("WS_DISKS_ROOT_FREE_PERCENT: %d\n", percent)
-		h, err := ParseHost([]byte(data))
-		if (err == nil) != ok {
-			t.Errorf("%d: ParseHost = %v, want ok %v", percent, err, ok)
-		}
-		if err != nil && !strings.Contains(err.Error(), "WS_DISKS_ROOT_FREE_PERCENT") {
-			t.Errorf("%d: %v names no key", percent, err)
-		}
-		if ok && h.Disks.RootFreePercent != percent {
-			t.Errorf("%d: RootFreePercent = %d", percent, h.Disks.RootFreePercent)
+	for _, key := range []string{"WS_DISKS_ROOT_FREE_PERCENT", "WS_DISKS_POOL_FREE_PERCENT"} {
+		for percent, ok := range map[int]bool{-1: false, 0: false, 1: true, 15: true, 99: true, 100: false} {
+			h, err := ParseHost(fmt.Appendf(nil, "%s: %d\n", key, percent))
+			if (err == nil) != ok {
+				t.Errorf("%s %d: ParseHost = %v, want ok %v", key, percent, err, ok)
+			}
+			if err != nil && !strings.Contains(err.Error(), key) {
+				t.Errorf("%s %d: %v names no key", key, percent, err)
+			}
+			if got := map[string]int{"WS_DISKS_ROOT_FREE_PERCENT": h.Disks.RootFreePercent, "WS_DISKS_POOL_FREE_PERCENT": h.Disks.PoolFreePercent}[key]; ok && got != percent {
+				t.Errorf("%s %d: read %d", key, percent, got)
+			}
 		}
 	}
 }
