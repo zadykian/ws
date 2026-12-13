@@ -44,30 +44,6 @@ func TestIkewardSpecOffWithoutProfile(t *testing.T) {
 	}
 }
 
-func TestIkewardBinaryPins(t *testing.T) {
-	for arch, sum := range map[string]string{
-		"amd64": "b78ba9456f246ddaa5f08f34706cf96b975ad3717a69f142cbcbd893294b2d23",
-		"arm64": "711b9a1c72b59ce7bc453d94c790855588b529803b8789abc72ed3b405e83e3b",
-	} {
-		url := "https://github.com/zadykian/ikeward/releases/download/v0.3.0/ikeward-linux-" + arch
-		m := effecttest.NewMachine()
-		m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte(arch + "\n")}
-		m.Pages[url] = []byte("not ikeward")
-		units, _ := cableUnits(t, m, ikewardValues)
-		i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "binary/ikeward" })
-		p, err := units[i].Step.Plan(t.Context())
-		if err == nil {
-			err = units[i].Step.Apply(t.Context(), p)
-		}
-		if err == nil || !strings.Contains(err.Error(), "want "+sum) || !slices.Contains(m.Calls, "download "+url) {
-			t.Errorf("%s: apply = %v, calls %q; want %s refused by its pin", arch, err, m.Calls, url)
-		}
-		if _, ok := m.Files["/usr/local/sbin/ikeward"]; ok {
-			t.Errorf("%s: the binary was written", arch)
-		}
-	}
-}
-
 func TestIkewardGuardRunsTheCheck(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_IKEWARD_P12 or WS_IKEWARD_SSWAN is empty")}

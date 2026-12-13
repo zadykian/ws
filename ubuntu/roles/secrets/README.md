@@ -115,8 +115,7 @@ more than `${NAME}` references.
 
 To bump fnox:
 
-1. Change its version in `[tools]` of `mise.host.toml`, and the sums in `pins_test.go` to GitHub's
-   digests of the new assets.
+1. Change its version in `[tools]` of `mise.host.toml`.
 2. Write the host's lock again, in a container with git and mise:
    `MISE_ENV=host mise -C ubuntu/host lock --platform linux-x64,linux-arm64`.
 3. Bump the Mac's fnox to the same version, as both sides read one repository.

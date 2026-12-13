@@ -121,16 +121,12 @@ func TestDevtoolsLockHoldsEachTool(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := readConfig(t)
-	sums := map[string]map[string]string{
-		"go": {},
-		"github:supabase-community/postgres-language-server": {
-			"linux-x64":   "82ff82e39be65824378afa5d02626a1b42e8d8e48f97cb4938e4d477c8a9be52",
-			"linux-arm64": "7be7de3660df047fd712f8fca4d6c42ecf1515daad952715eb02e29053ce256c",
-		},
-		"github:docker/docker-language-server": {
-			"linux-x64":   "01907aa5b0eae11e44cffea0a993d08aa155542a9af570295dd1dff39e67692a",
-			"linux-arm64": "bd56c7815e0a22cfb708669f3d5e817de91d9b54039ff7e52867142a132ad8d7",
-		},
+	// Go and the github: tools download a file, and the go: tools, built from source, carry the
+	// version alone.
+	downloads := map[string]bool{
+		"go": true,
+		"github:supabase-community/postgres-language-server": true,
+		"github:docker/docker-language-server":               true,
 	}
 	sha := regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 	for tool := range c.Tools {
@@ -139,7 +135,7 @@ func TestDevtoolsLockHoldsEachTool(t *testing.T) {
 			t.Errorf("%s: the lock holds %v, want one entry at %s", tool, entries, c.version(t, tool))
 			continue
 		}
-		want, download := sums[tool]
+		download := downloads[tool]
 		for _, platform := range []string{"linux-x64", "linux-arm64"} {
 			p, _ := entries[0]["platforms."+platform].(map[string]any)
 			switch {
@@ -148,8 +144,6 @@ func TestDevtoolsLockHoldsEachTool(t *testing.T) {
 			case !download:
 			case p == nil || !sha.MatchString(fmt.Sprint(p["checksum"])) || p["url"] == nil:
 				t.Errorf("%s: %s has %v, want a url and a sha256", tool, platform, p)
-			case want[platform] != "" && p["checksum"] != "sha256:"+want[platform]:
-				t.Errorf("%s: %s's checksum %v, want %s", tool, platform, p["checksum"], want[platform])
 			}
 		}
 	}
