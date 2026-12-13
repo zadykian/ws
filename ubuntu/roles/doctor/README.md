@@ -1,10 +1,10 @@
 # doctor
 
-The `doctor` role holds the host's checks of itself as a whole, and this page, the form that each
-role's checks take. `ws ubuntu host doctor` runs every check of the host's roles by mise's
-doctor, and says whether the running host works. Its services run, its tailnet is up, and its
-guests run and hold nothing of the host's. `ws ubuntu host setup --plan` stays the other question,
-whether the host differs from the tree.
+The `doctor` role holds the host's checks of itself as a whole, the timer that runs them hourly,
+and this page, the form that each role's checks take. `ws ubuntu host doctor` runs every check of
+the host's roles by mise's doctor, and says whether the running host works. Its services run, its
+tailnet is up, and its guests run and hold nothing of the host's. `ws ubuntu host setup --plan`
+stays the other question, whether the host differs from the tree.
 
 ## Use
 
@@ -38,6 +38,18 @@ says what fails, which you run by hand:
   `ws ubuntu host ikeward status` print a line for each problem.
 - `systemctl list-units --state=failed` lists the failed units. `systemctl reset-failed UNIT`
   clears one that you mended.
+
+### The timer
+
+`ws-doctor.timer` runs `ws-doctor.service` at half past each hour, which runs
+`ws ubuntu host doctor --json` into the journal: `journalctl -u ws-doctor.service` shows each
+report. Half past keeps clear of the secrets' fetch on the hour and of base's 04:00 reboot. A boot
+runs no missed hour, as a host that is starting fails checks that it passes once up.
+
+systemd counts the doctor's exit 1, a failed check, as the service's success. The fail is the
+doctor's verdict, and a failed unit would fail the check `failed` at each run after. ws exits 1
+on an error of its own too, so a run that printed no report shows its error in the journal alone.
+The check `units` covers the timer.
 
 ### A role's check
 

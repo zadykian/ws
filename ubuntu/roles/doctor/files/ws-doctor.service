@@ -1,0 +1,10 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+[Unit]
+Description=Check that the running host works by ws ubuntu host doctor
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ws ubuntu host doctor --json
+# A failed check is the doctor's verdict, which the report holds, not the unit's. A failed unit
+# would fail the check failed at each run after.
+SuccessExitStatus=1
