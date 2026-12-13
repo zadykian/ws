@@ -26,6 +26,7 @@ func tailscaleTask(key string) map[string]string {
 func loggedOutHost() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files[tailscaleBin] = []byte("tailscale")
+	m.Files[tailscale.Mark] = []byte("a run of ws ubuntu host tailscale up held an auth key\n")
 	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(`{"BackendState": "NeedsLogin"}`)}
 	m.Results[tailscaleBin+" debug prefs"] = effecttest.Result{Out: []byte(
 		`{"RouteAll": false, "CorpDNS": true, "NetfilterMode": 2, "AdvertiseTags": null, "AutoUpdate": {"Apply": "unset"}}`)}

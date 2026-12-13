@@ -65,8 +65,10 @@ func TestAuthKeyFrom(t *testing.T) {
 	}
 }
 
+// A run with no key plans no mark, and reads nothing.
 func TestUpIsOffWithoutTheKey(t *testing.T) {
 	m := loggedOut()
+	delete(m.Files, Mark)
 	u, out := upOf(m, "")
 	changes, err := u.Plan(t.Context())
 	if err != nil || len(changes) != 0 || len(m.Calls) != 0 {
@@ -195,7 +197,9 @@ func TestUpIsSettledWhenAllHold(t *testing.T) {
 }
 
 func TestUpIsDueWhereTheClientIsMissing(t *testing.T) {
-	u, _ := upOf(effecttest.NewMachine(), madeUpKey)
+	m := effecttest.NewMachine()
+	m.Files[Mark] = []byte(markText)
+	u, _ := upOf(m, madeUpKey)
 	if changes, err := u.Plan(t.Context()); err != nil || len(changes) != 1 {
 		t.Errorf("plan = %v, %v; want one change", changes, err)
 	}

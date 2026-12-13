@@ -42,6 +42,8 @@ masquerades nothing, so a guest sees the device's own address
 
 - A run without the secrets task, as CI's, joins no node and says so. So does a host with no
   client.
+- A run that holds the key writes `/var/lib/ws/tailscale-up`, before it joins, and nothing removes
+  it: the host's node should be up from then on.
 - The role's settings win over the node's. They give no rule of tailscaled's in the host's
   netfilter, no DNS and no route from the tailnet, and no auto-update. A change made by
   `tailscale set` goes at the next run.
