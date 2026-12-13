@@ -70,9 +70,3 @@ func DeleteVolume(ctx context.Context, m effect.Machine, vol string) error {
 	}
 	return nil
 }
-
-// HasVolume tells whether the pool holds the custom volume vol.
-func HasVolume(ctx context.Context, m effect.Machine, vol string) (bool, error) {
-	vols, err := CustomVolumes(ctx, m)
-	return slices.Contains(vols, vol), err
-}
