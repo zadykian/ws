@@ -19,3 +19,36 @@ check = [
     "WS_TELEGRAM_CHAT=-?[0-9]+",
     "{}",
 ]
+
+# Each failed service, socket and mount starts ws-notify@ by a drop-in for its whole type. The
+# notifier's own instances and the doctor's unit, which sends its own verdict, take a link of the
+# drop-in's name to /dev/null, which hides it. A link reloads no systemd, so the links go first,
+# and the reload after the unit's file takes them too.
+[file.notify-mask-notify]
+path = "/etc/systemd/system/ws-notify@.service.d/ws-notify.conf"
+link = "/dev/null"
+
+[file.notify-mask-doctor]
+path = "/etc/systemd/system/ws-doctor.service.d/ws-notify.conf"
+link = "/dev/null"
+after = "file/notify-mask-notify"
+
+[file.notify-service]
+path = "/etc/systemd/system/ws-notify@.service"
+source = "files/ws-notify@.service"
+after = "file/notify-mask-doctor"
+
+[file.notify-on-failure-service]
+path = "/etc/systemd/system/service.d/ws-notify.conf"
+source = "files/on-failure.conf"
+after = "file/notify-service"
+
+[file.notify-on-failure-socket]
+path = "/etc/systemd/system/socket.d/ws-notify.conf"
+source = "files/on-failure.conf"
+after = "file/notify-on-failure-service"
+
+[file.notify-on-failure-mount]
+path = "/etc/systemd/system/mount.d/ws-notify.conf"
+source = "files/on-failure.conf"
+after = "file/notify-on-failure-socket"

@@ -70,7 +70,8 @@ func secretsRun(e kind.Env, in map[string]string) kind.Env {
 }
 
 func envUnit(t *testing.T, e kind.Env) kind.Unit {
-	us, err := kind.Load(e, rolestest.Specs(t, "notify/units.toml.tmpl", "notify/files/notify.env.tmpl"))
+	us, err := kind.Load(e, rolestest.Specs(t, "notify/units.toml.tmpl", "notify/files/notify.env.tmpl", "notify/files/ws-notify@.service",
+		"notify/files/on-failure.conf"))
 	if err != nil {
 		t.Fatal(err)
 	}

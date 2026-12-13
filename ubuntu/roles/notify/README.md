@@ -35,6 +35,30 @@ Each message starts with the host's name. Each command exits 1 where `notify.env
 where the send fails within its 10 s. An error never holds the token: it names the API's host
 alone, as the token sits in each request's path.
 
+### Failed units
+
+A drop-in for each service, socket and mount of the host, `ws-notify.conf` in
+`/etc/systemd/system/service.d/`, `socket.d/` and `mount.d/`, sets
+`OnFailure=ws-notify@%n.service`. So each failed unit, ws's or not, starts an instance of
+`ws-notify@.service`, which runs `ws ubuntu host notify unit`. It sends `HOST: UNIT failed
+(RESULT)`, the result as systemd gives it, such as `exit-code` or `signal`. The message holds no
+line of the unit's log, as one may hold a secret, and the message passes a third party. A host with
+no `notify.env` skips the instance.
+
+The notifier's own unit and the doctor's, `ws-doctor.service`, hide the drop-in: each holds a link
+of its name to `/dev/null` in its own `.d` directory. So a failed send starts no other.
+
+## Limits
+
+### A unit in a loop
+
+systemd starts the `OnFailure=` unit at each failure of a unit that restarts, as ws-fans,
+ws-forks and ws-registry@ do 5 s after one. Its own limit, 5 starts in 10 s, bounds no such loop.
+So `ws-notify@.service` takes `StartLimitIntervalSec=1h` and `StartLimitBurst=3`: 3 messages an
+hour at most for each unit. The fourth start in the hour fails the instance, which the doctor's
+check `failed` then lists. It stays failed until a start that the limit lets through, or until
+`systemctl reset-failed`. The failing unit keeps its own restarts.
+
 ## See also
 
 - [The secrets](../secrets/README.md#the-inputs), for where the inputs' values live.

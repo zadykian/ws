@@ -91,3 +91,36 @@ func TestNotifyRefusesAnyoneButRoot(t *testing.T) {
 		t.Errorf("status = %d, stderr %q", status, stderr)
 	}
 }
+
+// A failed unit sends its name and systemd's result. A name of another form fails before any
+// command, as does a timer, which no drop-in covers.
+func TestNotifyUnitSendsTheResult(t *testing.T) {
+	srv, texts := botAPI(t, http.StatusOK)
+	for unit, result := range map[string]string{
+		"ws-fans.service":          "exit-code",
+		"ws-registry@main.service": "signal",
+		`var-lib-ws\x2dpool.mount`: "",
+		"-.mount":                  "exit-code",
+		"otelcol-docker.socket":    "resources",
+	} {
+		m := notifyHost(srv.URL)
+		m.Results["systemctl show -P Result -- "+unit] = effecttest.Result{Out: []byte(result + "\n")}
+		*texts = nil
+		status, _, stderr := runNotify(m, "", "unit", "--", unit)
+		want := "box: " + unit + " failed (" + result + ")"
+		if result == "" {
+			want = "box: " + unit + " failed (result unknown)"
+		}
+		if status != 0 || len(*texts) != 1 || (*texts)[0] != want {
+			t.Errorf("%s: status = %d, stderr %q, sent %q; want %q", unit, status, stderr, *texts, want)
+		}
+	}
+	for _, unit := range []string{"a;b.service", "x.timer", "a b.service", "x.service\n"} {
+		m := notifyHost(srv.URL)
+		*texts = nil
+		status, _, stderr := runNotify(m, "", "unit", unit)
+		if status != 1 || !strings.Contains(stderr, "is no service, socket or mount") || len(*texts) != 0 || len(m.Calls) != 0 {
+			t.Errorf("%q: status = %d, stderr %q, calls %q, sent %q", unit, status, stderr, m.Calls, *texts)
+		}
+	}
+}
