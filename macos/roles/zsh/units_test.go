@@ -2,7 +2,9 @@ package zsh_test
 
 import (
 	"os"
+	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -12,13 +14,17 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/internal/shellcfg"
 	"github.com/zadykian/ws/macos/facts"
 )
 
-// macUnits loads the role's units on a Mac of the user v.
+// misesStarship is where mise installs the tree's starship.
+const misesStarship = "/Users/v/.local/share/mise/installs/github-starship-starship/1.28.0/starship"
+
+// macUnits loads the role's units on a Mac of the user v, with mise's starship.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/zshrc"} {
+	for _, name := range []string{"units.toml.tmpl", "files/zshrc", "files/starship.toml"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -30,7 +36,8 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"], m.Dirs["/etc"] = 0o750, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v"},
+	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v",
+		Zsh: facts.Zsh{StarshipFrom: misesStarship}},
 		System: kind.MacOS, User: "v"}, fsys)
 	if err != nil {
 		t.Fatal(err)
@@ -40,6 +47,8 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 
 func TestZshUnitsWriteTheHookThatZshrcSources(t *testing.T) {
 	m := effecttest.NewMachine()
+	check, _ := starshipCopy()
+	m.Results[check] = effecttest.Result{} // starship's copy is in place
 	units := macUnits(t, m)
 	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
@@ -50,6 +59,13 @@ func TestZshUnitsWriteTheHookThatZshrcSources(t *testing.T) {
 	}
 	if got := m.Files["/etc/ws/zshrc"]; string(got) != string(hook) {
 		t.Errorf("/etc/ws/zshrc = %q, want files/zshrc", got)
+	}
+	config, err := os.ReadFile("files/starship.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Files[shellcfg.Starship]; string(got) != string(config) {
+		t.Errorf("%s = %q, want files/starship.toml", shellcfg.Starship, got)
 	}
 	for _, u := range units {
 		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
@@ -105,5 +121,71 @@ func TestZshrcLoadsThePluginsThatMiseClones(t *testing.T) {
 		if at < 0 || omz < 0 || at < omz {
 			t.Errorf("mise.macos.toml does not clone %s after oh-my-zsh", name)
 		}
+	}
+}
+
+// runs is the prefix of each line that a state unit runs, with the PATH it gives.
+const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c "
+
+// starshipCopy returns the lines of starship's copy in /usr/local/bin: the check, which runs as the
+// user, and the copy, which runs as root.
+func starshipCopy() (check, cp string) {
+	dst, tmp := "/usr/local/bin/starship", "/usr/local/bin/.starship.new"
+	check = runs + "cmp -s \"$1\" " + dst + " && [ \"$(stat -f %u:%g:%Lp " + dst + ")\" = 0:0:755 ] sh " + misesStarship
+	cp = runs + "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" " + tmp +
+		" && mv -f " + tmp + " " + dst + " sh " + misesStarship
+	return check, cp
+}
+
+func TestZshCopiesStarshipRootOwned(t *testing.T) {
+	check, cp := starshipCopy()
+	m := effecttest.NewMachine()
+	m.Results[check] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
+	m.Results[cp] = effecttest.Result{}
+	m.After = map[string]map[string]effecttest.Result{cp: {check: {}}}
+	units := macUnits(t, m)
+	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(m.Calls, "run "+check) || !slices.Contains(m.Calls, "root "+cp) {
+		t.Errorf("calls = %q, want the check as the user and the copy through sudo", m.Calls)
+	}
+	m.Calls = nil
+	for _, u := range units {
+		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
+			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
+		}
+	}
+	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") }) {
+		t.Errorf("a plan with the copy in place ran %q, want no sudo", m.Calls)
+	}
+}
+
+// oh-my-zsh's theme would set the prompt over starship's, so the zshrc empties it. starship starts
+// after oh-my-zsh, from the config that the unit writes. ws's hook stays first of the precmd hooks.
+func TestZshrcStartsStarshipAfterOhMyZsh(t *testing.T) {
+	text, err := os.ReadFile("files/zshrc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rc := string(text)
+	for _, line := range []string{`ZSH_THEME=""`, "export STARSHIP_CONFIG=" + shellcfg.Starship} {
+		if !strings.Contains(rc, line) {
+			t.Errorf("files/zshrc lacks %q", line)
+		}
+	}
+	omz := strings.Index(rc, "source $ZSH/oh-my-zsh.sh")
+	init := strings.Index(rc, `eval "$(/usr/local/bin/starship init zsh)"`)
+	first := strings.Index(rc, "precmd_functions=(ws_precmd ")
+	if omz < 0 || init < 0 || first < 0 || omz > init || init > first {
+		t.Errorf("files/zshrc: oh-my-zsh at %d, starship's init at %d, ws's hook put first at %d; want that order",
+			omz, init, first)
+	}
+	shared, err := os.ReadFile("../../../internal/shellcfg/starship.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ours, err := os.ReadFile("files/starship.toml"); err != nil || string(ours) != string(shared) {
+		t.Errorf("files/starship.toml is not internal/shellcfg's starship.toml: %v", err)
 	}
 }

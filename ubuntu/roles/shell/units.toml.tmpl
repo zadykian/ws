@@ -16,3 +16,15 @@ line = ". /etc/ws/profile"
 path = "/etc/ws/env"
 absent = true
 require_mark = true
+
+# starship where the bashrc runs it, by a link that names the version mise installed: a link to
+# `latest` would keep a newer version that a downgrade leaves installed.
+[file.shell-starship]
+path = "/usr/local/bin/starship"
+link = "/root/.local/share/mise/installs/github-starship-starship/1.28.0/starship"
+
+# The prompt's config, the Mac's too (internal/shellcfg/README.md).
+[file.shell-starship-config]
+path = "/etc/ws/starship.toml"
+source = "files/starship.toml"
+require_mark = true

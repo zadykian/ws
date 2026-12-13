@@ -1,8 +1,8 @@
 # shell
 
-The `shell` role sets up bash with bash-completion and ble.sh. ws's lines for bash sit in
-`/etc/ws/bashrc` and `/etc/ws/profile`, which a line at the top of `~/.bashrc` and `~/.profile`
-sources. Those two files stay yours, as `~/.zshrc` does on the Mac.
+The `shell` role sets up bash with bash-completion, ble.sh and starship's prompt. ws's lines for
+bash sit in `/etc/ws/bashrc` and `/etc/ws/profile`, which a line at the top of `~/.bashrc` and
+`~/.profile` sources. Those two files stay yours, as `~/.zshrc` does on the Mac.
 
 ## Use
 
@@ -19,6 +19,17 @@ if [ -n "$BASH_VERSION" ] && [ -f "$HOME/.bashrc" ]; then
   . "$HOME/.bashrc"
 fi
 ```
+
+### The prompt
+
+starship draws the prompt from `/etc/ws/starship.toml`, the Mac's config too: what it shows is
+[the shells' config](../../../internal/shellcfg/README.md#the-prompt). mise installs starship's
+release, the Mac's version, and a link puts it at `/usr/local/bin/starship`. Ubuntu's archive
+holds an older starship, which the one config would meet beside the Mac's.
+
+A shell open before a run shows the new prompt at its next start. A fork keeps its guest's files
+as of its cut, so one cut before starship came keeps the stock prompt until you remove it and cut it
+again.
 
 ## Limits
 

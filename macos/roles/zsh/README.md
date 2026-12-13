@@ -1,8 +1,9 @@
 # zsh on the Mac
 
 The `zsh` role sets up the Mac's shell: oh-my-zsh with zsh-autosuggestions and
-zsh-syntax-highlighting, and ws's settings. A hook among them resets the terminal after a dropped
-ssh. A line at the end of `~/.zshrc` sources ws's settings, so that they come after yours.
+zsh-syntax-highlighting, starship's prompt, and ws's settings. A hook among them resets the
+terminal after a dropped ssh. A line at the end of `~/.zshrc` sources ws's settings, so that they
+come after yours.
 
 ## Use
 
@@ -18,6 +19,17 @@ A dropped ssh leaves the terminal in the modes that a program on the server turn
 Fresh, as its resets never reach the Mac. Each mouse move then types `^[[<35;42;17M` at the
 prompt, and some Ctrl keys arrive as escape codes. Before each prompt, the hook turns those modes
 off. It leaves the alternate screen only after `ssh` exits 255, as a drop makes it.
+
+### The prompt
+
+starship draws the prompt from `/etc/ws/starship.toml`, a guest's config too: what it shows is
+[the shells' config](../../../internal/shellcfg/README.md#the-prompt). oh-my-zsh's theme is empty,
+and starship starts after oh-my-zsh, whose plugins stay. mise installs starship's release, a
+guest's version, for the tree alone, and a unit copies it into `/usr/local/bin`, root's and 0755,
+as the secrets' role does fnox. Homebrew's formula is its latest, which the one config would meet
+beside a guest's.
+
+A shell open before a run shows the new prompt at its next start.
 
 ## Limits
 

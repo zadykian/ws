@@ -1,6 +1,6 @@
 #!/bin/bash
-# The zshrc and oh-my-zsh that an interactive zsh loads, and the resets it prints before each
-# prompt.
+# The zshrc, oh-my-zsh and starship that an interactive zsh loads, and the resets it prints before
+# each prompt.
 
 set -eo pipefail
 
@@ -39,6 +39,34 @@ env -i HOME="$HOME" zsh -ic '
         [[ ${path[1]} == $HOME/.local/bin ]]' </dev/null ||
     {
         echo '::error::zsh -i lacks a plugin, an alias, the update setting or ~/.local/bin first on PATH'
+        fail=1
+    }
+
+# starship is mise's, root's and 0755. It reads ws's config, which the zshrc names, with no
+# warning: it warns of a key it does not know on stderr and still exits 0.
+from=$(cd / && mise -C /opt/ws/macos which starship) && cmp -s /usr/local/bin/starship "$from" &&
+    [ "$(stat -f %u:%g:%Lp /usr/local/bin/starship)" = 0:0:755 ] ||
+    {
+        echo "::error::/usr/local/bin/starship is not mise's starship, root's and 0755"
+        fail=1
+    }
+config=$(sed -n 's/^export STARSHIP_CONFIG=//p' /etc/ws/zshrc)
+cmp -s "$config" internal/shellcfg/starship.toml &&
+    warnings=$(STARSHIP_CONFIG=$config /usr/local/bin/starship print-config 2>&1 >/dev/null) &&
+    [ -z "$warnings" ] ||
+    {
+        echo "::error::the zshrc's starship config '$config' is not ws's, or starship warns: ${warnings-}"
+        fail=1
+    }
+
+# An interactive zsh has no theme of oh-my-zsh's, and runs starship's hook after ws's, which stays
+# first, where $? is the command's.
+# shellcheck disable=SC2016 # zsh expands the script's variables, not bash
+env -i HOME="$HOME" zsh -ic '
+    [[ -z $ZSH_THEME && ${precmd_functions[1]} == ws_precmd ]] &&
+        ((${precmd_functions[(I)prompt_starship_precmd]} > 1))' </dev/null ||
+    {
+        echo "::error::zsh -i keeps oh-my-zsh's theme, or lacks starship's hook after ws_precmd"
         fail=1
     }
 

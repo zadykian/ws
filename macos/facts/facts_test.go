@@ -260,6 +260,19 @@ func TestIkewardFactFromMise(t *testing.T) {
 	}
 }
 
+func TestZshFactFromMise(t *testing.T) {
+	m := mac(nil)
+	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Zsh != (Zsh{}) {
+		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Zsh, err)
+	}
+	starship := "/Users/v/.local/share/mise/installs/github-starship-starship/1.28.0/starship"
+	m.Results["mise -C /opt/ws/macos which starship"] = effecttest.Result{Out: []byte(starship + "\n")}
+	f, err := Read(t.Context(), m, env, "/p")
+	if err != nil || f.Zsh.StarshipFrom != starship {
+		t.Errorf("read = %+v, %v; want mise's %s", f.Zsh, err, starship)
+	}
+}
+
 func TestReadNeedsTheUser(t *testing.T) {
 	if _, err := Read(t.Context(), effecttest.NewMachine(), func(string) string { return "" }, "/p"); err == nil {
 		t.Error("read with no USER and HOME = nil, want a refusal")

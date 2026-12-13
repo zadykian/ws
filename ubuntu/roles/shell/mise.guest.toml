@@ -5,6 +5,8 @@
 "ws:file/shell-bashrc-line" = "in-sync"
 "ws:file/shell-profile-line" = "in-sync"
 "ws:file/shell-env" = "in-sync"
+"ws:file/shell-starship" = "in-sync"
+"ws:file/shell-starship-config" = "in-sync"
 
 [bootstrap.files."/etc/ws/bashrc"]
 source = "files/bashrc"
@@ -17,3 +19,9 @@ source = "files/profile"
 owner = "root"
 group = "root"
 mode = "0644"
+
+# starship's release, the Mac's version too (internal/shellcfg/README.md). Ubuntu's archive holds an
+# older one, which the one config would meet beside the Mac's. Locked in
+# ubuntu/guest/mise/mise.guest.lock with its checksum for each platform.
+[tools]
+"github:starship/starship" = "1.28.0"

@@ -1,5 +1,6 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 # ws's lines for bash, which ~/.bashrc sources at its top.
+# shellcheck shell=bash
 
 # A shell that is not interactive stops here, in this file alone.
 [[ $- == *i* ]] || return
@@ -29,6 +30,7 @@ PROMPT_COMMAND="_ws_history_drop${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
 # PROMPT_COMMAND and DEBUG trap would print "[ble: press RET to continue]" after every command
 # (ble.sh#709). The default suggestion face has a grey background, a box on dark themes, and the
 # default errexit mark prints "[ble: exit N]" after every failing command.
+# shellcheck source=/dev/null # ble.sh is the guest's, from its package
 [[ $- == *i* && -f /usr/share/blesh/ble.sh ]] && source -- /usr/share/blesh/ble.sh
 if [[ ${BLE_VERSION-} ]]; then
     ble-face auto_complete=fg=242
@@ -39,5 +41,11 @@ fi
 # ~/.local/share/bash-completion/completions need. A login shell has it from /etc/profile already.
 if [ -z "${BASH_COMPLETION_VERSINFO-}" ] && ! shopt -oq posix &&
     [ -f /usr/share/bash-completion/bash_completion ]; then
+    # shellcheck source=/dev/null # the guest's, from its package
     . /usr/share/bash-completion/bash_completion
 fi
+
+# starship's prompt, from the config that the Mac reads too. With ble.sh it hooks ble.sh's PRECMD
+# and PREEXEC and leaves PROMPT_COMMAND alone, so the history's drop above still runs at each prompt.
+export STARSHIP_CONFIG=/etc/ws/starship.toml
+[[ -x /usr/local/bin/starship ]] && eval "$(/usr/local/bin/starship init bash)"

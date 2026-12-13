@@ -32,7 +32,8 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
 - Lua: `stylua`, `vale` and `sizecheck`;
 - a check's script or its test, in `.github/` or in a `checks/`: `shell`, `vale`, `sizecheck` and
   `checks`;
-- any other file: `shell` on a script, by extension or shebang, `vale` and `sizecheck`.
+- any other file: `shell` on a script, by extension, shebang or ShellCheck's shell directive,
+  `vale` and `sizecheck`.
 
 ## Limits
 
