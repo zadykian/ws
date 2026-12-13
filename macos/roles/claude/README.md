@@ -27,8 +27,8 @@ before ws's units, and the next run installs the plugins.
 claude loads each file of `~/.claude/rules/` into every session. The role links `ws.md`, the facts
 of every machine that ws sets up ([The rules](../../../internal/claudecfg/README.md#the-rules)).
 It writes `ws-mac.md`, which says that this Mac is the client, gives ssh's names of a server's
-machines, and leaves sudo's prompt to the person. The two hold 60 lines at most, which
-`rules_test.go` sums.
+machines, and leaves sudo's fingerprint or password to the person ([sudo](../sudo/README.md)).
+The two hold 60 lines at most, which `rules_test.go` sums.
 
 - A `ws-mac.md` of the user's own stays, with a warning. Remove it, and the next run writes ws's.
 - A change to one of its facts changes `files/ws-mac.md` in the same commit

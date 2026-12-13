@@ -165,8 +165,9 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
   every device, so no case shows a device added to a running guest.
   [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
-  has no screen. It holds no tailnet, no VPN profile and no YubiKey, and cannot approve Tailscale's
-  extension. [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
+  has no screen. It holds no tailnet, no VPN profile, no YubiKey and no Touch ID, and cannot approve
+  Tailscale's extension: case 62 reads sudo's file alone.
+  [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.

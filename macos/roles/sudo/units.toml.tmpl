@@ -1,0 +1,7 @@
+# sudo's unit. macOS's /etc/pam.d/sudo includes sudo_local, which an update keeps, and replaces
+# sudo itself. The file is ws's whole: a clean macOS holds none. Not pam_reattach, a file of the
+# user's that root would run.
+[file.sudo-touch-id]
+path = "/etc/pam.d/sudo_local"
+source = "files/sudo_local"
+mode = 0o444
