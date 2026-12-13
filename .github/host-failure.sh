@@ -14,6 +14,9 @@ show() {
 show cat /proc/swaps
 show cat /sys/block/zram0/disksize
 show systemctl status --no-pager --full systemd-zram-setup@zram0.service dev-zram0.swap
+# The shares of root and the pool beside their floors, as the doctor's check disks-space reads them.
+show /usr/local/bin/ws ubuntu host disks space
+show df -h /
 show incus list
 show incus config show main --expanded
 show incus exec main -- cloud-init status --long

@@ -44,6 +44,10 @@ too.
   ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The timer's service must run it and
   pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
+- The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
+  read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
+  runner's root holds its image's tools, so its floor is 5%
+  ([disks-checks.sh](../disks-checks.sh), [disks](../../ubuntu/roles/disks/README.md)).
 - The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
   stand-in repository ([secrets-key-checks.sh](../secrets-key-checks.sh)).
 - The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which

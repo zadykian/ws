@@ -148,8 +148,8 @@ steps once:
 
 ### The bot
 
-A host sends its failed units and a change of its doctor's verdict to a Telegram bot
-([notify](roles/notify/README.md)). A host with no token sends nothing. Set the bot up once:
+A host sends its failed units, a change of its doctor's verdict and smartd's warnings to a
+Telegram bot ([notify](roles/notify/README.md)). A host with no token sends nothing. Set the bot up once:
 
 1. In Telegram, send BotFather `/newbot`, and keep the token that it answers with.
 2. Send the new bot `/start` from the account that takes the alerts, or add it to a group.

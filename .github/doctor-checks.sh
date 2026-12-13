@@ -28,6 +28,7 @@ doctor_passes() {
     systemctl list-units --state=failed --no-legend --plain || true
     (cd /opt/ws/ubuntu/host && /usr/local/bin/ws unit active) || true
     /usr/local/bin/ws ubuntu host guests check || true
+    for read in smart space snapshots; do /usr/local/bin/ws ubuntu host disks "$read" || true; done
     return 1
 }
 # doctor_json holds where the report lists each check of the host's, and none fails or errs.
@@ -36,7 +37,8 @@ doctor_json() {
 import json, sys
 report = json.load(sys.stdin)
 status = {c["name"]: c["status"] for c in report["checks"]}
-missing = {"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward"} - status.keys()
+missing = {"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward",
+           "disks-smart", "disks-pool", "disks-space", "disks-snapshots"} - status.keys()
 failing = sorted(n for n, s in status.items() if s in ("fail", "error"))
 if report["errors"] or missing or failing:
     sys.exit("errors %s, missing %s, failing %s" % (report["errors"], sorted(missing), failing))

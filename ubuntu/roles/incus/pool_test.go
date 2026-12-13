@@ -208,3 +208,29 @@ func TestPoolBytesReadsTheZpool(t *testing.T) {
 		t.Errorf("PoolBytes with no pool = %v, want the pool named", err)
 	}
 }
+
+// The pool's free share counts its root's available bytes over its size less the reservations, a
+// dataset's larger one alone.
+func TestPoolFreeCountsTheReservations(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results["zpool list -H -p -o size ws"] = effecttest.Result{Out: []byte("1000\n")}
+	m.Results["zfs get -Hp -o value available ws"] = effecttest.Result{Out: []byte("300\n")}
+	m.Results["zfs list -Hp -r -t filesystem,volume -o reservation,refreservation ws"] = effecttest.Result{
+		Out: []byte("0\t0\n0\tnone\n250\t250\n0\t100\n150\t120\n"),
+	}
+	if avail, unreserved, err := PoolFree(t.Context(), m); err != nil || avail != 300 || unreserved != 500 {
+		t.Errorf("PoolFree = %d, %d, %v; want 300 of 500", avail, unreserved, err)
+	}
+	m.Results["zfs list -Hp -r -t filesystem,volume -o reservation,refreservation ws"] = effecttest.Result{Out: []byte("1000\t0\n100\t0\n")}
+	if _, unreserved, err := PoolFree(t.Context(), m); err != nil || unreserved != -100 {
+		t.Errorf("PoolFree's unreserved = %d, %v; want -100, the pool reserved whole", unreserved, err)
+	}
+	m.Results["zfs list -Hp -r -t filesystem,volume -o reservation,refreservation ws"] = effecttest.Result{Out: []byte("10G\t0\n")}
+	if _, _, err := PoolFree(t.Context(), m); err == nil || !strings.Contains(err.Error(), `"10G\t0"`) {
+		t.Errorf("PoolFree of a size with a unit = %v, want it refused", err)
+	}
+	m.Results["zfs get -Hp -o value available ws"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	if _, _, err := PoolFree(t.Context(), m); err == nil || !strings.Contains(err.Error(), "the pool ws") {
+		t.Errorf("PoolFree with no available = %v, want the pool named", err)
+	}
+}

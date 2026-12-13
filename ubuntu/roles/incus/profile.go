@@ -72,7 +72,8 @@ func profile(m effect.Machine, name, description string, config map[string]any) 
 }
 
 // A guest's disk is snapshotted every day, and a snapshot expires after two weeks. A schedule with
-// no expiry keeps every snapshot, which fill the pool's space outside the quotas (see Pool).
+// no expiry keeps every snapshot, which fill the pool's space outside the quotas (see Pool). The
+// doctor's check disks-snapshots fails a guest whose newest is older than SnapshotAge.
 const (
 	snapshotSchedule = "@daily"
 	snapshotExpiry   = "2w"

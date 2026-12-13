@@ -25,6 +25,17 @@ which end at 35, and a failure reopens the issue of its part.
   the service again and run the doctor's unit again: a message says `the doctor passes again`.
 - Record: the three messages' first lines.
 
+**37. smartd's warning reaches the host's bot.**
+
+- On bare metal, run `systemctl is-active smartmontools.service`, which prints `active`.
+- Write `/run/ws-trial-smartd.conf` with the one line
+  `DEVICESCAN -m <nomailer> -M test -M exec /usr/local/sbin/ws-smartd-notify`, then run
+  `smartd -q onecheck -c /run/ws-trial-smartd.conf`. A test message arrives for each drive, which
+  names the drive, as `-M test` sends one at smartd's start through ws's hook. Then remove the
+  file.
+- Run `ws ubuntu host disks smart`, which prints `smart: no drive reports failing`.
+- Record: the drives' count and a message's first line.
+
 ## Limits
 
 - A check sends real messages to the bot's chat, and its steps by hand undo what they changed.
