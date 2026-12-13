@@ -53,7 +53,7 @@ func facts(ctx context.Context, e Env) template.FuncMap {
 		if v, ok := e.input(name); ok {
 			return v, nil
 		}
-		return envVar(e.M, file, name)
+		return EnvVar(e.M, file, name)
 	}
 	// mem_mib is the memory, MemTotal, in whole MiB.
 	fm["mem_mib"] = func() (int, error) { return memMiB(e.M) }
@@ -188,10 +188,10 @@ func (e Env) input(name string) (string, bool) {
 	return e.LookupEnv(name)
 }
 
-// envVar returns the value of name in an env file: the last line that sets it, as the shell does,
+// EnvVar returns the value of name in an env file: the last line that sets it, as the shell does,
 // with one pair of quotes removed. The file is read, not sourced, so that nothing in it runs as
 // root. A missing file or variable gives "".
-func envVar(m effect.Machine, file, name string) (string, error) {
+func EnvVar(m effect.Machine, file, name string) (string, error) {
 	text, err := m.ReadRootFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil

@@ -24,6 +24,17 @@ each request's path, so the value takes https, or http to `127.0.0.1`, `::1` or 
 as CI's stand-in for the API is. It takes no path, query or user. `notify.env` holds it too, so a
 send reads no values file, and a change of it waits for a setup run.
 
+### Sending
+
+As root on the host:
+
+- `ws ubuntu host notify test` sends one message, which proves the token and the chat.
+- `ws ubuntu host notify send` sends its standard input, 4000 characters of it at most.
+
+Each message starts with the host's name. Each command exits 1 where `notify.env` is missing, or
+where the send fails within its 10 s. An error never holds the token: it names the API's host
+alone, as the token sits in each request's path.
+
 ## See also
 
 - [The secrets](../secrets/README.md#the-inputs), for where the inputs' values live.
