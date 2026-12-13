@@ -4,7 +4,8 @@ These checks settle on a real host what CI's `host` job cannot: its runner has n
 Wi-Fi, VPN, LAN or Mac, and never reboots. Run them once a change to the host or its guests
 lands. A failure of check 1, 3 or 5 reopens the design of the host and its guests, and any other
 the issue of its part. Checks 19 to 27, of the forks, the registry mirrors and Rex's sessions, are
-on [their own page](forks.md), and checks from 36, of the host's alerts, on [theirs](alerts.md).
+on [their own page](forks.md). Checks 36 and 37, of the host's alerts, are on [another](alerts.md),
+and check 38, of the host's sites on the Mac and the iPad, on [a third](sites.md).
 
 ## Use
 
@@ -282,9 +283,6 @@ Again after a reboot, and after an update of the board's firmware.
   at its MainPID still, and each container at its PID. It stops its own load alone, by
   its command line and its unit.
 - Record: the times, idle and under load, the two loads' CPU time, and the PIDs.
-
-**36. A device of the tailnet finds the host's names.** `ws macos servers list` shows `10.99.H.B`
-under `NAMES`. Safari on the Mac and the iPad, with Private Relay on, opens a site of the host's.
 
 ## Limits
 

@@ -14,3 +14,4 @@ must "main's eth0 holds its address in slot 2" \
 must "the host names main by its address in slot 2" \
     bash -c "getent hosts main.\$(cat /etc/hostname) | grep -q '^10.99.2.10 '"
 must "the host answers its names to the tailnet alone" "$(dirname "$0")/names-checks.sh"
+must "Caddy serves main's port to the tailnet alone" "$(dirname "$0")/caddy-checks.sh"

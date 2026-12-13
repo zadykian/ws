@@ -41,7 +41,10 @@ too.
 - No step of the job is a `try`, as its cases share the script's state.
 - [names-checks.sh](../names-checks.sh) asks the host's names at its slot address, as a device of
   the tailnet does, and `main` must not reach them. CI joins no tailnet, so the Mac's lookup is a
-  [trial](../../ubuntu/checks/README.md) on a real host.
+  [trial](../../ubuntu/checks/sites.md) on a real host.
+- [caddy-checks.sh](../caddy-checks.sh) opens a page server of `main` through Caddy, by the
+  host's root and a name of its zone, and `main` must not reach Caddy. The Mac's and the iPad's
+  trust of the root is a [trial](../../ubuntu/checks/sites.md) on a real host.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
   runner asks for a reboot, [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a
