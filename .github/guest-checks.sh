@@ -110,6 +110,18 @@ git_from_ppa() {
 }
 must "git is 2.54 or above, from the git-core PPA" git_from_ppa
 
+# fd, jq, tokei and tree run by the names they have on the Mac. Ubuntu names fd's program fdfind,
+# and base's link gives it fd's name (ubuntu/roles/base/README.md#use).
+cli_tools() {
+    local tool
+    [ "$(readlink /usr/local/bin/fd)" = /usr/bin/fdfind ] && [ "$(command -v fd)" = /usr/local/bin/fd ] ||
+        return 1
+    for tool in fd jq tokei tree; do
+        "$tool" --version || return 1
+    done
+}
+must "fd is Ubuntu's fdfind by base's link, and fd, jq, tokei and tree run" cli_tools
+
 must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
     "$(dirname "$0")/dotnet-checks.sh"
 # What the runs wrote, which needs no container. The values file, which the host pushed and compares
