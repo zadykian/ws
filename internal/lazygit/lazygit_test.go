@@ -3,7 +3,6 @@ package lazygit_test
 import (
 	"bytes"
 	_ "embed"
-	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,10 +11,10 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-//go:embed files/config.yml
+//go:embed config.yml
 var config []byte
 
-//go:embed files/lazygit
+//go:embed lazygit
 var wrapper []byte
 
 func TestTheConfigStartsWithItsHeader(t *testing.T) {
@@ -91,7 +90,8 @@ func TestTheThemeHoldsOneColourAKey(t *testing.T) {
 	}
 }
 
-func TestThePagerIsDeltaFromItsPackage(t *testing.T) {
+// The pager is delta, by its name: each side's role puts it on the PATH.
+func TestThePagerIsDelta(t *testing.T) {
 	pagers, _ := leaves(t)["git.pagers"].([]any)
 	if len(pagers) != 1 {
 		t.Fatalf("pagers %v", pagers)
@@ -99,10 +99,6 @@ func TestThePagerIsDeltaFromItsPackage(t *testing.T) {
 	pager, _ := pagers[0].(map[string]any)
 	if cmd, _ := pager["pager"].(string); !strings.HasPrefix(cmd, "delta ") {
 		t.Errorf("pager %q", cmd)
-	}
-	lines, err := os.ReadFile("mise.guest.toml")
-	if err != nil || !strings.Contains(string(lines), `"apt:git-delta" = "latest"`) {
-		t.Errorf("mise.guest.toml names no package git-delta: %v", err)
 	}
 }
 

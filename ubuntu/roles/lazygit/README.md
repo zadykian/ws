@@ -26,8 +26,8 @@ pane of Rex's app shows it, and so does Zed's terminal toolbar, but not Zed's ta
 ### The theme
 
 The theme is JetBrains Dark, as Zed and [Fresh](../fresh/README.md#the-theme) take it: each colour
-in `config.yml` names the Zed key it comes from. A change of theme goes to all three
-([editors](../../../.claude/rules/editors.md)).
+in [`config.yml`](../../../internal/lazygit/config.yml) names the Zed key it comes from. A change
+of theme goes to all three ([editors](../../../.claude/rules/editors.md)).
 
 ### A new version
 
@@ -49,3 +49,5 @@ in `config.yml` names the Zed key it comes from. A change of theme goes to all t
 ## See also
 
 - [Fresh](../fresh/README.md), the editor that lazygit opens, and the [git](../git/README.md) role.
+- [lazygit's files](../../../internal/lazygit/README.md): the config and the wrapper, which
+  `files/` links.
