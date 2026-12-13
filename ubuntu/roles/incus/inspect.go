@@ -11,16 +11,16 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// probeLimit bounds each probe of a guest, so a guest that hangs leaves the doctor's check time to
+// inspectLimit bounds each read of a guest, so a guest that hangs leaves the doctor's check time to
 // report the others.
-var probeLimit = 10 * time.Second
+var inspectLimit = 10 * time.Second
 
 // hostOnly are the files that no guest holds: the clone, the signing key, and what a guest's
 // secrets' run wrote of old. Keep it in step with held of ubuntu/checks/held.sh.
 var hostOnly = []string{"/etc/ws/git-tokens.toml", "/var/lib/ws/secrets", "/etc/ws/gh-token", "/etc/ws/env",
 	"/etc/otelcol-contrib/claude.env", "/root/.ssh/ws-sign"}
 
-// The probes that a guest passes where its script finds nothing, each printed as its problem. No
+// The reads that a guest passes where its script finds nothing, each printed as its problem. No
 // script prints a line of a guest's file: each grep is quiet.
 var absent = []struct{ script, problem string }{
 	{`grep -rqs 'PRIVATE KEY' /root/.ssh`, "holds a private key under /root/.ssh"},
@@ -33,10 +33,10 @@ var absent = []struct{ script, problem string }{
 // heldScript prints each of its arguments that exists in the guest.
 const heldScript = `for f do if test -e "$f"; then printf '%s\n' "$f"; fi; done`
 
-// Probe returns the problems of one guest, each a line that names it. A guest that is not running,
-// or runs no command, stops there, as each later probe would pass where incus fails. It reads no
-// value that the host sealed, and prints no line of a guest's file.
-func Probe(ctx context.Context, m effect.Machine, held []Instance, g values.Guest) []string {
+// Inspect returns the problems of one guest, each a line that names it. A guest that is not
+// running, or runs no command, stops there, as each later read would pass where incus fails. It
+// reads no value that the host sealed, and prints no line of a guest's file.
+func Inspect(ctx context.Context, m effect.Machine, held []Instance, g values.Guest) []string {
 	name := g.Name
 	say := func(format string, a ...any) string { return "the guest " + name + " " + fmt.Sprintf(format, a...) }
 	i := slices.IndexFunc(held, func(i Instance) bool { return i.Name == name })
@@ -46,18 +46,18 @@ func Probe(ctx context.Context, m effect.Machine, held []Instance, g values.Gues
 	case held[i].Status != "Running":
 		return []string{say("is %s, not Running", held[i].Status)}
 	}
-	if _, err := execIn(ctx, m, probeLimit, name, "true"); err != nil {
-		return []string{say("runs no command, so no probe of it holds: %v", fromGuest(err))}
+	if _, err := execIn(ctx, m, inspectLimit, name, "true"); err != nil {
+		return []string{say("runs no command, so no read of it holds: %v", fromGuest(err))}
 	}
 	var problems []string
-	out, err := execIn(ctx, m, probeLimit, name, "systemctl list-units --state=failed --no-legend --plain")
+	out, err := execIn(ctx, m, inspectLimit, name, "systemctl list-units --state=failed --no-legend --plain")
 	switch {
 	case err != nil:
 		problems = append(problems, say("lists no failed units: %v", fromGuest(err)))
 	case len(strings.TrimSpace(string(out))) > 0:
 		problems = append(problems, say("has failed units: %s", firstWords(out)))
 	}
-	out, err = execIn(ctx, m, probeLimit, name, heldScript, hostOnly...)
+	out, err = execIn(ctx, m, inspectLimit, name, heldScript, hostOnly...)
 	if err != nil {
 		problems = append(problems, say("lists no file of the host's: %v", fromGuest(err)))
 	}
@@ -86,7 +86,7 @@ func Probe(ctx context.Context, m effect.Machine, held []Instance, g values.Gues
 // finds runs the script in the guest, and reports whether it exits 0. An exit status above 0 is no
 // find, and a run with none, as one that timed out, an error.
 func finds(ctx context.Context, m effect.Machine, name, script string) (bool, error) {
-	_, err := execIn(ctx, m, probeLimit, name, script)
+	_, err := execIn(ctx, m, inspectLimit, name, script)
 	if err == nil {
 		return true, nil
 	}

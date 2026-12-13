@@ -82,7 +82,7 @@ and exits 1 where any stands.
   for them stays by hand ([The real machine's checks](../../checks/README.md)).
 - A host that no run joined to the tailnet with a key passes `tailnet` with a note, so the check
   holds where a run of `ws ubuntu host tailscale up` held the key.
-- mise runs the checks side by side. Each probe of a guest stops after 10 s, so a guest that
+- mise runs the checks side by side. Each read of a guest stops after 10 s, so a guest that
   hangs fails `guests` and leaves the others their time.
 - A check of the same name in a later file replaces the whole entry. CI's `host` job writes
   `/opt/ws/ubuntu/host/mise.local.toml`, root's and 0644. doctor-checks.sh writes it where the

@@ -6,7 +6,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// The check probes each guest of the list, prints its problems and exits 1. A list of none passes.
+// The check reads each guest of the list, prints its problems and exits 1. A list of none passes.
 func TestGuestsCheckPrintsEachProblem(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
@@ -18,7 +18,7 @@ func TestGuestsCheckPrintsEachProblem(t *testing.T) {
 		t.Errorf("status %d, stdout %q, stderr %q; want the stopped guest alone", status, stdout, stderr)
 	}
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS: []\n")
-	if status, stdout, _ := runWs(p, "", "ubuntu", "host", "guests", "check"); status != 0 || stdout != "guests: the list's 0 pass each probe\n" {
+	if status, stdout, _ := runWs(p, "", "ubuntu", "host", "guests", "check"); status != 0 || stdout != "guests: the list's 0 pass each read\n" {
 		t.Errorf("status %d, stdout %q; want a pass", status, stdout)
 	}
 }
