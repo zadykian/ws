@@ -28,8 +28,9 @@ reads as the user and asks sudo for a change alone, so a run that changes nothin
 password. A file of root's that a unit writes is readable by all, or its spec fails to load.
 
 A `[dotfiles]` entry must never replace the user's own file. Take one made where missing alone
-(`create_if_missing`), one that sets the permissions alone, a line edit, or a merge. A copy, a
-template or inline content overwrites the file on each apply. `bootstrap plan` shows no
+(`create_if_missing`), one that sets the permissions alone, a line edit, a merge, or a link into
+the tree (`mode = "symlink"`). A link never replaces a real file: mise stops the run and names it.
+A copy, a template or inline content overwrites the file on each apply. `bootstrap plan` shows no
 `[dotfiles]` entry, and `bootstrap status --missing` does, which setup's plan reads too.
 
 ### The apps' env

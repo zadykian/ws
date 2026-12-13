@@ -19,8 +19,8 @@ func TestSettingsPickReadonly(t *testing.T) {
 	}
 }
 
-// mise merges the held keys and the choices into the user's settings, from the shared files, which
-// the sources reach through the Mac's conf.d link.
-func TestMiseMergesTheHeldKeysAndTheChoices(t *testing.T) {
-	claudecfgtest.MergeEntries(t, "mise.macos.toml", "../../mise/conf.d/claude")
+// mise merges the held keys and the choices into the user's settings, and links the rules. Each
+// source is a shared file, which it reaches through the Mac's conf.d link.
+func TestMiseEntriesReachTheSharedFiles(t *testing.T) {
+	claudecfgtest.Dotfiles(t, "mise.macos.toml", "../../mise/conf.d/claude")
 }
