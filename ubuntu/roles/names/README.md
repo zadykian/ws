@@ -27,6 +27,14 @@ ufw lets UDP and TCP 53 in from `tailscale0` to that address alone, so no guest 
 dnsmasq binds the address by `--bind-dynamic` once the link holds it. Until then it runs with no
 socket and logs nothing.
 
+### The check
+
+`ws ubuntu host names check` asks the service at the slot address, as a device of the tailnet
+does. It wants the A of `HOST.internal` and of a name under it, no address for the AAAA, and none
+for a name outside the zone. It prints a line for each that differs, and exits 1 where any does.
+Go's resolver reads no TTL, and gives an empty answer as it gives a name not found, so the check
+reads less than the list above. The doctor's check `names` runs it ([doctor](../doctor/README.md)).
+
 ### The tailnet's entry
 
 A device asks the host through the tailnet's split DNS, which the console sets for each host
