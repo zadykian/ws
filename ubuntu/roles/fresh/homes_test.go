@@ -9,7 +9,7 @@ import (
 // configFile is the config that file/fresh-config writes on a guest, with the theme beside it. A
 // second plan of either changes nothing.
 func configFile(t *testing.T) []byte {
-	m, us := loadUnits(t, "amd64")
+	m, us := loadUnits(t)
 	if err := runUnits(t, us, "file/fresh-config", "file/fresh-theme"); err != nil {
 		t.Fatal(err)
 	}

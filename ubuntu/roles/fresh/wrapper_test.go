@@ -39,7 +39,11 @@ func run(t *testing.T, config bool) (out string, same bool, code int) {
 		}
 	}
 	path := filepath.Join(dir, "wrapper")
-	write(path, strings.ReplaceAll(string(wrapper), "/usr/bin/fresh", stub))
+	script := execLine.ReplaceAllString(string(wrapper), `exec `+stub+` "$$@"`)
+	if script == string(wrapper) {
+		t.Fatal("the wrapper has no exec of Fresh")
+	}
+	write(path, script)
 	cmd := exec.CommandContext(t.Context(), "/bin/sh", path, "a", "b c") //nolint:gosec // the test's own script
 	cmd.Env = []string{"PATH=" + dir, "HOME=" + dir}
 	var stdout bytes.Buffer

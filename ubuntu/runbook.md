@@ -52,6 +52,13 @@ NAME is the server's name, which is the host's hostname, and GUEST a guest's.
    key `GUEST@NAME` at <https://github.com/settings/keys>. On the Mac, drop its host key by
    `ssh-keygen -R GUEST.NAME`.
 
+### Fresh's package
+
+A guest set up while the fresh role installed upstream's `.deb` keeps the package
+`fresh-editor`, whose `/usr/bin/fresh` the wrapper passes over
+([The wrapper](roles/fresh/README.md#the-wrapper)). Remove it in each such guest by
+`apt-get purge fresh-editor`, after a setup that installed mise's Fresh.
+
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and the last two for each host

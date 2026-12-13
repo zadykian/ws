@@ -1,8 +1,8 @@
 # fresh
 
-The `fresh` role sets up the Fresh editor for root on every guest: a pinned release, its config
-with the language servers and Zed's keys, and Zed's theme. Fresh runs in a terminal, so it serves
-where Zed cannot reach, as from an iPad.
+The `fresh` role sets up the Fresh editor for root on every guest: mise's pinned release, its
+config with the language servers and Zed's keys, and Zed's theme. Fresh runs in a terminal, so it
+serves where Zed cannot reach, as from an iPad.
 
 ## Use
 
@@ -17,8 +17,9 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
 
 ### A new version
 
-1. Change `version`, the tag in `url` and both sums in `units.toml.tmpl`. Check the `.deb`'s
-   `Depends`.
+1. Change the version in [`mise.guest.toml`](mise.guest.toml) and in the wrapper's path,
+   [`files/fresh`](files/fresh). In a copy of the tree, lock it:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`.
 2. From the tag's source, take every name of `define_action_str_mapping!` in
    `crates/fresh-editor/src/input/keybindings.rs`, and the handler names of `registerCommand` at
    the top level of `plugins/`, leaving out `plugins/examples`.
@@ -34,9 +35,10 @@ A name with no action loads with no error, so the list is the only check of a bi
 
 ### The wrapper
 
-`fresh` on the `PATH` is ws's wrapper, which has Fresh load the user's config alone. Without it, a
-project's own config would merge over the user's, and a cloned repository could name a language
-server's command. So a project's own config never applies, and `/usr/bin/fresh` run directly
+`fresh` on the `PATH` is ws's wrapper, `/usr/local/bin/fresh`, which has Fresh load the user's
+config alone. Without it, a project's own config would merge over the user's, and a cloned
+repository could name a language server's command. So a project's own config never applies. The
+wrapper runs mise's Fresh by its path, which no shell's `PATH` holds, and that program run directly
 skips this guard.
 
 ### The config
