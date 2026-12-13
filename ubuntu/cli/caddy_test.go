@@ -44,3 +44,30 @@ func TestCaddyRootRefusesAnEmptyHostsName(t *testing.T) {
 		t.Errorf("root = %v, want the empty name refused", err)
 	}
 }
+
+// ws ubuntu host ca prints the root that caddy root made, as a profile of the host's name.
+func TestCAPrintsTheRootAsAProfile(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files["/etc/hostname"] = []byte("box\n")
+	m.Results["systemd-creds encrypt --with-key=host --name=caddy-root-key - -"] = effecttest.Result{Out: []byte("sealed")}
+	ca := func() (string, error) {
+		var out strings.Builder
+		c := newCACmd(enginecli.Env{Machine: m})
+		c.SilenceUsage = true
+		c.SetArgs(nil)
+		c.SetOut(&out)
+		c.SetErr(io.Discard)
+		err := c.Execute()
+		return out.String(), err
+	}
+	if out, err := ca(); err == nil || !strings.Contains(err.Error(), "ws ubuntu host setup makes it") || out != "" {
+		t.Errorf("ca before the root = %q, %v; want the setup named", out, err)
+	}
+	if err := caddyRoot(m); err != nil {
+		t.Fatal(err)
+	}
+	out, err := ca()
+	if err != nil || !strings.Contains(out, "<string>com.github.zadykian.ws.root.box</string>") || !strings.Contains(out, "<string>com.apple.security.root</string>") {
+		t.Errorf("ca = %v:\n%s", err, out)
+	}
+}

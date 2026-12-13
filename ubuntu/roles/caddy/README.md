@@ -32,6 +32,10 @@ every IP address too, so its key signs for no real site. systemd-creds seals the
 `/etc/credstore.encrypted/caddy-root-key`, by the host's key and its TPM where it has one. The
 certificate is `/etc/caddy/ws-root.crt`, which anyone may read.
 
+`ws ubuntu host ca` prints the root as a `.mobileconfig` profile, which each device installs and
+trusts by hand ([The host's root](../../runbook.md#the-hosts-root)). Its identifier holds the
+host's name, so a new root's profile replaces the old.
+
 A root of another name, as after a rename of the host, fails the run and stays, as each device
 trusts it. So does one whose key does not open, as after a TPM's clear, or is gone. The runbook
 makes a new one ([The host's root](../../runbook.md#the-hosts-root)). A lone key, which a run cut

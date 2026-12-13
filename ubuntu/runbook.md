@@ -93,6 +93,22 @@ The maintainer takes these steps once for the tailnet, and the last three for ea
    /ip nat-pmp interfaces add interface=bridge type=internal
    ```
 
+### The host's root
+
+A device trusts the host's sites once it trusts the host's root
+([caddy](roles/caddy/README.md#the-root)). On the Mac, for each host:
+
+1. Run `ssh host.NAME ws ubuntu host ca > NAME.mobileconfig`, and open the file. Install it in
+   System Settings, under General, Device Management.
+2. In Keychain Access, search for `NAME.internal`, open its root, and set Trust to Always Trust.
+3. To trust it on the iPad, AirDrop the file there, and install it in Settings, under General, VPN
+   & Device Management. Then turn on its full trust in Settings, under General, About,
+   Certificate Trust Settings.
+
+A new root of the host, as after [the keys' reset](#the-keys-reset), takes these steps anew. Its
+profile replaces the old one where installed, as both carry the host's name. A renamed host's old
+profile stays: remove it on each device, under Device Management.
+
 ### The SSH keys
 
 `ws ubuntu ssh` keeps root's keys, on a host and on a guest.
@@ -192,15 +208,17 @@ on a host with a TPM:
 After a TPM is turned on, off or cleared, or the host has a new board, the host's keys fail to
 open, and setup fails on them. Then make every key anew:
 
-1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
-   `/etc/credstore.encrypted/ws-*`.
+1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`,
+   `/etc/credstore.encrypted/ws-*`, `/etc/credstore.encrypted/caddy-root-key` and
+   `/etc/caddy/ws-root.crt`.
 2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
 3. On the Mac, run `ws macos secrets add NAME` where the host has a profile, which takes its new
    secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
    `GUEST@NAME` at <https://github.com/settings/keys>.
-5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
+5. Trust the host's new root on each device ([The host's root](#the-hosts-root)).
+6. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
    or a new board leaves it unset.
 
 ### SigNoz's volume

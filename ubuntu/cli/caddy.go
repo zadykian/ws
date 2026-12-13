@@ -3,6 +3,8 @@ package cli
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -41,4 +43,31 @@ func hostName(m effect.Machine) (string, error) {
 		return "", errors.New("/etc/hostname is empty: set the host's name with hostnamectl")
 	}
 	return host, nil
+}
+
+// newCACmd returns ws ubuntu host ca, which prints the host's root as a profile to install.
+func newCACmd(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "ca",
+		Short: "print the host's root as a .mobileconfig profile for the Mac and the iPad",
+		Long: "It prints a profile whose one payload is the root of " + caddy.CertPath + ", and changes nothing. " +
+			"A device that installs and trusts it trusts the host's sites under HOST.internal, and no other name. " +
+			"The runbook gives the steps, on the Mac and on the iPad.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			cert, err := caddy.Read(p.Machine)
+			if errors.Is(err, fs.ErrNotExist) {
+				return fmt.Errorf("%s is missing: ws ubuntu host setup makes it", caddy.CertPath)
+			}
+			if err != nil {
+				return err
+			}
+			data, err := caddy.Profile(cert)
+			if err != nil {
+				return err
+			}
+			_, err = c.OutOrStdout().Write(data)
+			return err
+		},
+	}
 }
