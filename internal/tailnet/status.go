@@ -13,7 +13,12 @@ const Running = "Running"
 type Status struct {
 	// BackendState is the node's state: Running, Stopped, NeedsLogin, NoState and others.
 	BackendState string
-	Self         struct{ Tags []string }
+	Self         struct {
+		Tags []string
+		// PrimaryRoutes are the routes that the tailnet serves by this node: those the admin
+		// approved. A route that the node advertises and the admin has not approved is missing.
+		PrimaryRoutes []string
+	}
 	// Peer holds the other nodes of the tailnet by node key.
 	Peer map[string]Peer
 }
