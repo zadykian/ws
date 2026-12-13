@@ -113,8 +113,10 @@ as [Rex's](../rex/README.md#a-fork) do. A listed guest holds none.
 
 - A fork's sockets are its root guest's, as only that guest's id passes the directory that holds
   the sockets of secrets. Its `fork` device alone leads to its own directory.
-- A fork shares its root guest's claude volume
-  ([claude](../claude/README.md#shared-with-the-forks)). A create fails where that guest has none.
+- A fork shares its root guest's claude and history volumes
+  ([shared volumes](../incus/README.md#the-shared-volumes)). A create fails where that guest
+  lacks one. A cut from a fork made before the history volume fails too: cut from the guest, or
+  remove that fork and cut it again.
 - A fork's Docker volume starts empty.
 
 ### The host's tables
