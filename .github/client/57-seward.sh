@@ -18,8 +18,9 @@ from=$(cd / && mise -C /opt/ws/macos which seward) || error "mise has no seward 
 cmp -s /usr/local/bin/seward "$from" || error "/usr/local/bin/seward is not mise's $from"
 owner=$(stat -f '%Su:%Sg %Lp' /usr/local/bin/seward)
 [ "$owner" = "root:wheel 755" ] || error "/usr/local/bin/seward is $owner, not root:wheel 755"
+pin=$(locked github:zadykian/seward) || error "the Mac's lock holds no seward"
 got=$(/usr/local/bin/seward --version) || true
-[ "$got" = 'seward 0.1.0' ] || error "seward --version prints '$got', not 'seward 0.1.0'"
+[ "$got" = "seward $pin" ] || error "seward --version prints '$got', not 'seward $pin'"
 [ "$fail" = 0 ] || exit 1
 
 label=dev.mise.seward

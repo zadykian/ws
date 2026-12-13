@@ -2,11 +2,17 @@
 # devtools' tools, as a login shell finds them.
 
 set -eo pipefail
+# shellcheck source=.github/client-mise.sh
+. .github/client-mise.sh
 
 fail=0
-[ "$(readlink /usr/local/go)" = "$HOME/.local/share/mise/installs/go/1.27.3" ] ||
+go=$(locked go) || {
+    echo "::error::the Mac's lock holds no go"
+    exit 1
+}
+[ "$(readlink /usr/local/go)" = "$HOME/.local/share/mise/installs/go/$go" ] ||
     {
-        echo "::error::/usr/local/go does not link to mise's Go 1.27.3"
+        echo "::error::/usr/local/go does not link to mise's Go $go"
         fail=1
     }
 grep -qxF /usr/local/go/bin /etc/paths.d/ws ||
@@ -17,13 +23,10 @@ grep -qxF /usr/local/go/bin /etc/paths.d/ws ||
 # Asked from the home directory: in a module whose go.mod names a newer Go, go would fetch that
 # toolchain and print its version, as it does in this clone.
 goversion=$(cd "$HOME" && env -i HOME="$HOME" zsh -lc 'go version') || goversion=
-case "$goversion" in
-'go version go1.27.3 darwin/arm64') ;;
-*)
-    echo "::error::a login shell's go prints '$goversion', not go1.27.3 darwin/arm64"
+if [ "$goversion" != "go version go$go darwin/arm64" ]; then
+    echo "::error::a login shell's go prints '$goversion', not go$go darwin/arm64"
     fail=1
-    ;;
-esac
+fi
 for tool in gpg pinentry-mac ykman rg tokei tree pwgen; do
     env -i HOME="$HOME" zsh -lc "command -v $tool" | grep -qx "/opt/homebrew/bin/$tool" ||
         {
