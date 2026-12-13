@@ -14,7 +14,10 @@ tailnet address ([ssh's hosts](../ssh/README.md#sshs-hosts)).
    yet, and names the runbook's step.
 3. Run `ws macos servers list` to see each host's link: `direct`, `relayed` or `offline`.
 
-ws sets `--accept-routes` and `--accept-dns=false` on the node. No ws command turns the routes off.
+ws sets `--accept-routes` and `--accept-dns` on the node, and no ws command turns either off. The
+tailnet's DNS sends each host's `.internal` names to the host
+([names](../../../ubuntu/roles/names/README.md)), and MagicDNS's names reach the Mac too. The
+console's global nameservers stay empty, so the Mac's other lookups stay its own.
 
 ### The app
 
