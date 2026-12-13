@@ -1,5 +1,6 @@
 # claude's lines for the Mac, units of ws's.
 [bootstrap.packages]
+"ws:file/claude-rules-mac" = "in-sync"
 "ws:state/claude-plugins" = "in-sync"
 "ws:state/claude-settings" = "in-sync"
 

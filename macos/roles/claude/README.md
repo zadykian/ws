@@ -2,9 +2,9 @@
 
 The `claude` role sets claude up for the user. It merges the held keys and the choices that a
 guest's claude takes into `~/.claude/settings.json`, adds the permission set `readonly`, and
-installs the toolkit's plugins ([claude's settings](../../../internal/claudecfg/README.md)). The
-Mac's set lets claude's reads run with no check, and a guest's set, `developer`, its writes and
-builds too.
+installs the toolkit's plugins ([claude's settings](../../../internal/claudecfg/README.md)). It
+writes the [facts](#the-rules) that each session loads. The Mac's set lets claude's reads run
+with no check, and a guest's set, `developer`, its writes and builds too.
 
 ## Use
 
@@ -21,6 +21,18 @@ claude comes from the cask `claude-code`, in setup's apps' run
 before the cask it has nothing to do, and after it, it installs the toolkit's plugins at user
 scope. So every project of the user's has them on. Where a cask fails, mise ends the apps' run
 before ws's units, and the next run installs the plugins.
+
+### The rules
+
+claude loads each file of `~/.claude/rules/` into every session. The role links `ws.md`, the facts
+of every machine that ws sets up ([The rules](../../../internal/claudecfg/README.md#the-rules)).
+It writes `ws-mac.md`, which says that this Mac is the client, gives ssh's names of a server's
+machines, and leaves sudo's prompt to the person. The two hold 60 lines at most, which
+`rules_test.go` sums.
+
+- A `ws-mac.md` of the user's own stays, with a warning. Remove it, and the next run writes ws's.
+- A change to one of its facts changes `files/ws-mac.md` in the same commit
+  ([ssh on the Mac](../ssh/README.md)).
 
 ## Limits
 

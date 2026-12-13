@@ -64,7 +64,9 @@ claude clones the marketplace at its default branch, with no digest to check it 
 `files/rules/ws.md` holds what holds on every machine that ws sets up: where its files and tools
 come from, and that ws's next run replaces a file with ws's header. Each side's claude role links
 it into `~/.claude/rules/ws.md` by mise's `[dotfiles]`, and claude loads each file of
-`~/.claude/rules/` that names no `paths` into every session.
+`~/.claude/rules/` that names no `paths` into every session. The roles write each machine's own
+file beside it: `ws-guest.md` on a guest, `ws-fork.md` in a fork and `ws-mac.md` on the Mac. A
+machine's files hold 60 lines at most, which the roles' tests sum.
 
 ## Limits
 
