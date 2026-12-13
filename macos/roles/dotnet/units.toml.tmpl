@@ -21,3 +21,41 @@ sha256 = { arm64 = "a2e6635ffec544e9a7a98bde44d75bfbc71b2c19b33c3c088774ef2498ed
 after = "tree/dotnet"
 path = "/etc/paths.d/dotnet"
 source = "files/paths"
+
+# roslyn-language-server, C#'s server, a guest's at its version, for Fresh. nuget.org holds every
+# version as a prerelease, and refuses a version's second upload: the version alone pins it. From
+# 5.13.0-1.26514.10 the server defaults telemetry to all (roslyn#86066): a bump adds
+# --telemetryLevel off to every command that starts it. update installs it where missing too, and
+# --allow-downgrade lets the pin go back. --source asks nuget.org alone, as a feed of the user's
+# NuGet config that fails would fail the install. The store keeps a directory per version, in lower
+# case. dotnet warns where PATH lacks its tools' directory, so the unit puts it first. The tool
+# finds .NET in /usr/local/share/dotnet, its default on macOS.
+[state.dotnet-roslyn]
+after = "tree/dotnet"
+
+[state.dotnet-roslyn.run]
+user = "{{ .User }}"
+path = ["{{ .Home }}/.dotnet/tools"]
+command = [
+    "env",
+    "DOTNET_CLI_TELEMETRY_OPTOUT=1",
+    "DOTNET_NOLOGO=1",
+    "/usr/local/share/dotnet/dotnet",
+    "tool",
+    "update",
+    "--global",
+    "roslyn-language-server",
+    "--version",
+    "5.12.0-1.26475.2",
+    "--allow-downgrade",
+    "--source",
+    "https://api.nuget.org/v3/index.json",
+]
+check = [
+    "sh",
+    "-c",
+    '[ "$(ls "$1")" = "$2" ]',
+    "sh",
+    "{{ .Home }}/.dotnet/tools/.store/roslyn-language-server",
+    "5.12.0-1.26475.2",
+]
