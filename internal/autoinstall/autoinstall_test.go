@@ -90,6 +90,25 @@ func checkFetch(t *testing.T, script string) {
 	}
 }
 
+// checkFirewall checks the firewall's commands in order: incoming denied, SSH's rule as mise
+// renders the security role's rule ssh, then ufw on at boot. ufw stays off while it takes the
+// rules, and only a cloud VM, whose ufw already started, loads them by a restart.
+func checkFirewall(t *testing.T, script string, cloud bool) {
+	t.Helper()
+	want := []string{
+		"ufw default deny incoming",
+		"ufw allow proto tcp from any to any port 22 comment 'mise:ssh'",
+		"sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf",
+		"grep -qx ENABLED=yes /etc/ufw/ufw.conf",
+	}
+	if cloud {
+		want = append(want, "systemctl restart ufw")
+	}
+	if got := strings.Split(strings.TrimRight(script, "\n"), "\n"); !slices.Equal(got, want) {
+		t.Errorf("the firewall's commands are\n%s\nwant\n%s", script, strings.Join(want, "\n"))
+	}
+}
+
 func TestUserDataFillsTheAnswers(t *testing.T) {
 	text, err := UserData(Release{tag, stubSum}, answersOf(hostValues))
 	if err != nil {
@@ -110,14 +129,22 @@ func TestUserDataFillsTheAnswers(t *testing.T) {
 	if a.UserData.SSHPwauth != nil {
 		t.Error("the installer's user-data sets ssh_pwauth, which the installer's ssh section owns")
 	}
-	if len(a.LateCommands) != 2 || !strings.Contains(a.LateCommands[0][6], "ssh-import-id gh:zadykian") {
-		t.Fatalf("late-commands %q; want the import of root's keys, then install.sh", a.LateCommands)
+	if len(a.LateCommands) != 3 || !strings.Contains(a.LateCommands[1][6], "ssh-import-id gh:zadykian") {
+		t.Fatalf("late-commands %q; want the firewall, the import of root's keys, then install.sh", a.LateCommands)
 	}
-	checkFetch(t, a.LateCommands[1][6])
+	checkFirewall(t, a.LateCommands[0][6], false)
+	checkFetch(t, a.LateCommands[2][6])
 	if len(a.UserData.Runcmd) != 3 {
 		t.Errorf("runcmd %q; want the keep line, the update and the setup alone", a.UserData.Runcmd)
 	}
-	if !slices.Contains(a.Packages, "avahi-daemon") || !slices.Equal(a.InteractiveSections, []string{"storage", "network"}) {
+	// The first boot's own commands leave ufw to the late commands and the security role.
+	for _, argv := range a.UserData.Runcmd {
+		if strings.Contains(strings.Join(argv, " "), "ufw") {
+			t.Errorf("the installer's first boot runs %q; want ufw set by the late commands alone", argv)
+		}
+	}
+	if !slices.Contains(a.Packages, "avahi-daemon") || !slices.Contains(a.Packages, "ufw") ||
+		!slices.Equal(a.InteractiveSections, []string{"storage", "network"}) {
 		t.Errorf("packages %q, interactive-sections %q", a.Packages, a.InteractiveSections)
 	}
 	// A failing early command stops the install, so the Wi-Fi's package may fail alone.
@@ -150,10 +177,11 @@ func TestCloudConfigTakesTheAnswersAtTheTop(t *testing.T) {
 	if m.SSHPwauth == nil || *m.SSHPwauth {
 		t.Errorf("ssh_pwauth %v; want false", m.SSHPwauth)
 	}
-	if len(m.Runcmd) != 5 || !strings.Contains(m.Runcmd[0][2], "ssh-import-id gh:zadykian") {
-		t.Fatalf("runcmd %q; want the import and the fetch before the keep line", m.Runcmd)
+	if len(m.Runcmd) != 6 || !strings.Contains(m.Runcmd[1][2], "ssh-import-id gh:zadykian") {
+		t.Fatalf("runcmd %q; want the firewall, the import and the fetch before the keep line", m.Runcmd)
 	}
-	checkFetch(t, m.Runcmd[1][2])
+	checkFirewall(t, m.Runcmd[0][2], true)
+	checkFetch(t, m.Runcmd[2][2])
 }
 
 func TestReleaseOfRefusesABuildOfNoRelease(t *testing.T) {

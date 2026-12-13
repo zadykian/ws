@@ -172,7 +172,8 @@ Skip it on a cloud host.
 - Setup removes nothing that no role sets up: remove such a tool or app by hand.
 - A failure in the apps' env leaves ws's units set up, and fails setup, as mise ends a run at its
   first failed step ([The apps' env](roles/frame/README.md#the-apps-env)).
-- A new host faces the internet until its `security` role runs.
+- A new cloud VM faces the internet, past its provider's firewall, until its first boot loads
+  ufw's rules.
 
 ## See also
 
