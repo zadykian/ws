@@ -276,7 +276,7 @@ docker stop -t 0 ws-probe >/dev/null
 # The places that keep text hold no line with a token's shape.
 must "the history, claude's files and the journal keep no token's shape" "$(dirname "$0")/kept-text-checks.sh"
 
-# The shell role's cases: ws's line in ~/.bashrc, starship's prompt, and fzf's and zoxide's keys.
+# The shell role's cases: ws's line in ~/.bashrc, starship's prompt, atuin's history, and the keys.
 must "the shell's line, prompt and keys hold" "$(dirname "$0")/shell-checks.sh"
 
 # main reaches the host's apt cache by its device, on its loopback. The cache serves Ubuntu's archive

@@ -1,0 +1,25 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# ws's atuin config, for bash on a guest and zsh on the Mac (README.md). Each side keeps its history
+# local: no sync, no account and no key that leaves the machine.
+auto_sync = false
+update_check = false
+
+# Ctrl+R opens atuin's search. Up stays the shell's, so ble.sh and zsh keep their own history walk.
+bind_up_arrow = false
+
+# atuin's own list drops a command that holds a known secret's shape.
+secrets_filter = true
+# The shapes of the guest's HISTIGNORE, as regexes that match anywhere in a command, a heredoc's
+# body included. They are GitHub's tokens, Anthropic's keys, age's identities and a private key's
+# line.
+history_filter = [
+    "ghp_",
+    "gho_",
+    "ghu_",
+    "ghs_",
+    "ghr_",
+    "github_pat_",
+    "sk-ant-",
+    "AGE-SECRET-KEY-",
+    "PRIVATE KEY",
+]

@@ -28,3 +28,15 @@ link = "/root/.local/share/mise/installs/github-starship-starship/1.28.0/starshi
 path = "/etc/ws/starship.toml"
 source = "files/starship.toml"
 require_mark = true
+
+# atuin where the bashrc runs it, by a link that names the version mise installed, as starship's.
+[file.shell-atuin]
+path = "/usr/local/bin/atuin"
+link = "/root/.local/share/mise/installs/github-atuinsh-atuin/18.28.0/atuin"
+
+# The history's config, the Mac's too (internal/shellcfg/README.md), where the bashrc's
+# ATUIN_CONFIG_DIR names it. The unit makes /etc/ws/atuin.
+[file.shell-atuin-config]
+path = "/etc/ws/atuin/config.toml"
+source = "files/atuin.toml"
+require_mark = true

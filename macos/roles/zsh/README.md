@@ -1,9 +1,9 @@
 # zsh on the Mac
 
 The `zsh` role sets up the Mac's shell: oh-my-zsh with zsh-autosuggestions and
-zsh-syntax-highlighting, starship's prompt, fzf, zoxide, and ws's settings. A hook among them
-resets the terminal after a dropped ssh. A line at the end of `~/.zshrc` sources ws's settings, so
-that they come after yours.
+zsh-syntax-highlighting, starship's prompt, fzf, zoxide, atuin's history, and ws's settings. A hook
+among them resets the terminal after a dropped ssh. A line at the end of `~/.zshrc` sources ws's
+settings, so that they come after yours.
 
 ## Use
 
@@ -35,6 +35,7 @@ A shell open before a run shows the new prompt at its next start.
 
 The keys are a guest's too ([shell](../../../ubuntu/roles/shell/README.md#the-keys)):
 
+- **Ctrl+R** searches the history in atuin. Up stays zsh's walk of its own history.
 - **Ctrl+T** pastes the path of a file that you pick in fzf.
 - **Alt+C** enters a directory that you pick in fzf. It needs the Option key to send Alt, as Rex's
   does once [the runbook](../../runbook.md#rex) sets it.
@@ -54,6 +55,18 @@ ws's settings name `fresh`, the [fresh](../fresh/README.md#the-default-editor) r
 `EDITOR` and `VISUAL`, so git, `crontab -e` and sudo edit by Fresh in a terminal's zsh. A shell
 open before a run takes it at its next start. Under sudo, root runs Fresh with your config
 ([the departure](../fresh/README.md#root-runs-the-users-config)).
+
+### The history
+
+atuin keeps the Mac's history in a database of its own, at atuin's own path in
+`~/.local/share/atuin`, from the config that a guest reads too
+([the shells' config](../../../internal/shellcfg/README.md#the-history)). Nothing of it reaches a
+guest, where an agent could read it. Its search is zsh-autosuggestions' one strategy, as zsh's own
+history keeps what atuin's filter drops. mise installs atuin's release, a guest's version, and a
+unit copies it into `/usr/local/bin`, as starship's.
+
+`~/.zsh_history` stays, for Up. `atuin import zsh` brings it in by hand, and skips the filters: a
+line it held stays until `atuin search --delete TEXT` removes it.
 
 ## Limits
 

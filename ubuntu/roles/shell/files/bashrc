@@ -59,6 +59,12 @@ fi
 # zoxide's z enters a directory by a part of its name, among those entered before.
 type -P zoxide >/dev/null && eval "$(zoxide init bash)"
 
+# atuin keeps the history in one database for the guest and its forks, on their shared volume, and
+# Ctrl+R searches it. Its init follows fzf's import, which binds Ctrl+R too, and puts its search
+# first among ble.sh's suggestions. bash's own file stays, for Up.
+export ATUIN_CONFIG_DIR=/etc/ws/atuin ATUIN_DB_PATH=/var/lib/ws/history/history.db
+[[ -x /usr/local/bin/atuin ]] && eval "$(/usr/local/bin/atuin init bash)"
+
 # starship's prompt, from the config that the Mac reads too. With ble.sh it hooks ble.sh's PRECMD
 # and PREEXEC and leaves PROMPT_COMMAND alone, so the history's drop above still runs at each prompt.
 export STARSHIP_CONFIG=/etc/ws/starship.toml

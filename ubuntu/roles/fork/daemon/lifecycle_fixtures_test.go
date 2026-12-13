@@ -36,16 +36,17 @@ func (c *copying) Run(ctx context.Context, name string, args ...string) ([]byte,
 	return c.Machine.Run(ctx, name, args...)
 }
 
-// devices are an instance's own devices, as the incus role gives a guest: its NIC, its disk, its
-// GPU, its Docker and claude volumes and a proxy a handle. dir is the directory its sockets lead
-// to, and id the id that its proxies run as.
+// devices are an instance's own devices, as the incus role gives a guest. They are its NIC, disk,
+// GPU, Docker, claude and history volumes, and a proxy a handle. dir is the directory its sockets
+// lead to, and id the id that its proxies run as.
 func devices(name, dir string, id int, addr string) map[string]map[string]string {
 	out := map[string]map[string]string{
-		"eth0":               {"type": "nic", "network": "incusbr0", "host_name": "ws-" + name, "ipv4.address": addr, "ipv4.routes": "10.99.0.1/32"},
-		"root":               {"type": "disk", "path": "/", "pool": "ws", "size": "24GiB"},
-		"gpu":                {"type": "gpu", "vendorid": "10de"},
-		handles.DockerDevice: {"type": "disk", "pool": "ws", "source": handles.DockerVolume(name), "path": "/var/lib/docker"},
-		handles.ClaudeDevice: {"type": "disk", "pool": "ws", "source": handles.ClaudeVolume(name), "path": handles.ClaudeDir},
+		"eth0":                {"type": "nic", "network": "incusbr0", "host_name": "ws-" + name, "ipv4.address": addr, "ipv4.routes": "10.99.0.1/32"},
+		"root":                {"type": "disk", "path": "/", "pool": "ws", "size": "24GiB"},
+		"gpu":                 {"type": "gpu", "vendorid": "10de"},
+		handles.DockerDevice:  {"type": "disk", "pool": "ws", "source": handles.DockerVolume(name), "path": "/var/lib/docker"},
+		handles.ClaudeDevice:  {"type": "disk", "pool": "ws", "source": handles.ClaudeVolume(name), "path": handles.ClaudeDir},
+		handles.HistoryDevice: {"type": "disk", "pool": "ws", "source": handles.HistoryVolume(name), "path": handles.HistoryDir},
 	}
 	for _, h := range handles.All() {
 		dev := map[string]string{}

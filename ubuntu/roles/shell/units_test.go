@@ -15,7 +15,7 @@ import (
 // role is the shell's spec and the file its units write, as kind.Load finds a role's.
 func role(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/starship.toml"} {
+	for _, name := range []string{"units.toml.tmpl", "files/starship.toml", "files/atuin.toml"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -67,8 +67,8 @@ func changes(t *testing.T, u kind.Unit) []string {
 func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
 	m, e := machine(t)
 	m.Files["/root/.bashrc"] = []byte("# stock\n")
-	want := []string{"file/shell-bashrc-line", "file/shell-env", "file/shell-profile-line",
-		"file/shell-starship", "file/shell-starship-config"}
+	want := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-bashrc-line", "file/shell-env",
+		"file/shell-profile-line", "file/shell-starship", "file/shell-starship-config"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Fatalf("units = %q, want %q", got, want)
 	}
@@ -82,12 +82,17 @@ func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
 	if got := string(m.Files["/root/.profile"]); got != ". /etc/ws/profile\n" {
 		t.Errorf(".profile = %q, want the line", got)
 	}
-	config, err := os.ReadFile("files/starship.toml")
-	if err != nil {
-		t.Fatal(err)
+	for path, source := range map[string]string{"/etc/ws/starship.toml": "files/starship.toml", "/etc/ws/atuin/config.toml": "files/atuin.toml"} {
+		config, err := os.ReadFile(source) //nolint:gosec // a file of the role, named above
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := m.Files[path]; string(got) != string(config) {
+			t.Errorf("%s = %q, want %s", path, got, source)
+		}
 	}
-	if got := m.Files["/etc/ws/starship.toml"]; string(got) != string(config) {
-		t.Errorf("/etc/ws/starship.toml = %q, want files/starship.toml", got)
+	if mode, made := m.Dirs["/etc/ws/atuin"]; !made || mode != 0o755 {
+		t.Errorf("/etc/ws/atuin: made %v, mode %o; want root's at 0755", made, mode)
 	}
 	for _, u := range us {
 		if got := changes(t, u); got != nil {

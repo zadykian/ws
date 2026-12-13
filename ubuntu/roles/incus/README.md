@@ -152,8 +152,8 @@ host's, fails its plan, but the host's other units run. A missing file gives the
   unit to whole MiB of the pool's size by `zpool list`. ZFS keeps 1/32 of a pool that no quota
   reserves. So the values refuse shares over 96% in sum, and the unit sizes over the pool less that
   and 1 GiB. A guest's daily snapshots, kept two weeks, sit in the space that no guest reserves.
-- That space, 40% by the defaults, holds the claude volumes and the forks too. A full pool fails a
-  snapshot, and a fork's or a claude volume's write, but none to a disk.
+- That space, 40% by the defaults, holds the shared volumes and the forks too. A full pool fails a
+  snapshot, and a fork's or a shared volume's write, but none to a disk.
 
 ### The Docker volume
 
@@ -161,12 +161,12 @@ A guest's Docker data, a named volume's included, sits on a volume of its own at
 A snapshot or a clone of the guest leaves it out, as Docker's data can be pulled or built again. A
 change of `docker` resizes it, and `guests remove` deletes it.
 
-### The claude volume
+### The shared volumes
 
-A guest and the forks of its tree share one volume at `/var/lib/ws/claude`, for claude's
-transcripts, memory and login ([claude](../claude/README.md#shared-with-the-forks)). No other guest
-sees it, and the pool alone bounds it. A snapshot, a copy or a delete of an instance leaves it out.
-`guests remove` deletes it after the guest's forks.
+A guest and its forks share two volumes, which the pool alone bounds: `NAME-claude` at
+`/var/lib/ws/claude` ([claude](../claude/README.md#shared-with-the-forks)), and `NAME-history` at
+`/var/lib/ws/history` ([shell](../shell/README.md#the-history)). A snapshot, copy or delete of an
+instance leaves them out, and `guests remove` deletes them after the guest's forks.
 
 ### The bridge's filters
 

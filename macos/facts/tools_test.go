@@ -67,10 +67,12 @@ func TestZshFactFromMise(t *testing.T) {
 		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Zsh, err)
 	}
 	starship := "/Users/v/.local/share/mise/installs/github-starship-starship/1.28.0/starship"
+	atuin := "/Users/v/.local/share/mise/installs/github-atuinsh-atuin/18.28.0/atuin"
 	m.Results["mise -C /opt/ws/macos which starship"] = effecttest.Result{Out: []byte(starship + "\n")}
+	m.Results["mise -C /opt/ws/macos which atuin"] = effecttest.Result{Out: []byte(atuin + "\n")}
 	f, err := Read(t.Context(), m, env, "/p")
-	if err != nil || f.Zsh.StarshipFrom != starship {
-		t.Errorf("read = %+v, %v; want mise's %s", f.Zsh, err, starship)
+	if err != nil || f.Zsh != (Zsh{StarshipFrom: starship, AtuinFrom: atuin}) {
+		t.Errorf("read = %+v, %v; want mise's %s and %s", f.Zsh, err, starship, atuin)
 	}
 }
 

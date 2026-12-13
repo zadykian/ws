@@ -28,9 +28,21 @@ version=$(/usr/local/bin/starship --version | sed -n '1s/^starship //p')
 must "starship runs the version that its link names" test "$(readlink /usr/local/bin/starship)" = \
     "/root/.local/share/mise/installs/github-starship-starship/$version/starship"
 
-# fzf's keys and completion and zoxide's z, in an interactive bash under a pty, as ble.sh loads in
-# no other. The rcfile reads ws's bashrc and prints before ble.sh attaches at the first prompt.
-# Ctrl+T and Alt+C list by fd, which skips what git ignores, and .git.
+# atuin's config and database, where ws's bashrc names them: the config is the one ws wrote, and
+# the database sits on the history volume, which the guest mounts.
+must "ws's bashrc names atuin's config, which ws wrote" test -f "$(sed -n \
+    's/^export ATUIN_CONFIG_DIR=\([^ ]*\) .*/\1/p' /etc/ws/bashrc)/config.toml"
+must "ws's bashrc keeps atuin's database on the history volume" grep -qx \
+    'export ATUIN_CONFIG_DIR=[^ ]* ATUIN_DB_PATH=/var/lib/ws/history/history.db' /etc/ws/bashrc
+must "the history volume is mounted" mountpoint -q /var/lib/ws/history
+version=$(/usr/local/bin/atuin --version | sed -n '1s/^atuin \([^ ]*\).*/\1/p')
+must "atuin runs the version that its link names" test "$(readlink /usr/local/bin/atuin)" = \
+    "/root/.local/share/mise/installs/github-atuinsh-atuin/$version/atuin"
+
+# fzf's keys and completion, zoxide's z and atuin's Ctrl+R, in an interactive bash under a pty, as
+# ble.sh loads in no other. The rcfile reads ws's bashrc and prints before ble.sh attaches at the
+# first prompt. Ctrl+T and Alt+C list by fd, which skips what git ignores, and .git. atuin binds
+# Ctrl+R as a macro of a key that runs its widget, and leaves Up to ble.sh.
 keys=$(mktemp -d)
 mkdir "$keys/repo" "$keys/repo/sub" "$keys/repo/gone"
 git -C "$keys/repo" init -q
@@ -59,6 +71,11 @@ must "Alt+C enters a directory that fzf picks" \
 must "** then Tab completes a path that fzf picks" \
     grep -qx 'complete .*-F _fzf_path_completion vim' "$keys/out"
 must "z is zoxide's" grep -qx 'z=function' "$keys/out"
+must "Ctrl+R searches atuin's history" grep -qx "ble-bind -m 'emacs' -s 'C-r' .*" "$keys/out"
+must "atuin's widget runs from its key" grep -qx "ble-bind -m 'emacs' -x .* '__atuin_widget_run 0'" \
+    "$keys/out"
+must "Up stays ble.sh's walk of bash's history" \
+    grep -qxF "ble-bind -m 'emacs' -f 'up' 'backward-line history'" "$keys/out"
 must "fzf's files are fd's, less what git ignores" grep -qx 'files=.gitignore,kept' "$keys/out"
 must "fzf's directories are fd's, less what git ignores" grep -qx 'dirs=sub/' "$keys/out"
 rm -rf "$keys"

@@ -1,8 +1,9 @@
 # The shells' config
 
 `internal/shellcfg` holds what a guest's bash and the Mac's zsh share: ws's starship config,
-`starship.toml`. Each side's role links it from its `files/` and writes it to
-`/etc/ws/starship.toml`, which the shell's `STARSHIP_CONFIG` names
+`starship.toml`, and ws's atuin config, `atuin.toml`. Each side's role links them from its `files/`
+and writes them to `/etc/ws/starship.toml` and `/etc/ws/atuin/config.toml`, which the shell's
+`STARSHIP_CONFIG` and `ATUIN_CONFIG_DIR` name
 ([shell](../../ubuntu/roles/shell/README.md#the-prompt), [zsh](../../macos/roles/zsh/README.md#the-prompt)).
 
 ## The prompt
@@ -24,8 +25,22 @@ ws in ~/repository/ws on main (REBASING 2/5) took 12s 1
 Its symbols are plain text, with no glyph of a Nerd Font: Termius on the iPad has none, and would
 draw a box. A test fails on a glyph of Unicode's private use areas.
 
+## The history
+
+atuin keeps the shell's history in a database, and Ctrl+R searches it. `atuin.toml` keeps it on
+the machine: no sync, no account, and no check for a new version. So no key of a sync reaches a
+guest, which takes no secret.
+
+- Up stays the shell's walk of its own history: `bind_up_arrow` is off.
+- `history_filter` drops a command that holds one of the guest's `HISTIGNORE` shapes, written as
+  regexes, which match anywhere in it, a heredoc's body too. `secrets_filter` drops the shapes
+  that atuin knows.
+- A command that the database held before a change of the filters stays there until you remove it
+  by `atuin search --delete`.
+
 ## Use
 
-Edit `starship.toml`, and run each side's setup. Both sides run one starship version, which a test
-in `cmd` holds, so that the file meets one set of keys. `starship print-config` warns of a key it
-does not know and exits 0: CI's `host` and `client` jobs fail on its warning.
+Edit `starship.toml` or `atuin.toml`, and run each side's setup. Both sides run one version of
+each tool, which a test in `cmd` holds, so that each file meets one set of keys. `starship
+print-config` warns of a key it does not know and exits 0: CI's `host` and `client` jobs fail on
+its warning.

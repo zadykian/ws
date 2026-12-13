@@ -32,6 +32,14 @@ FZF_CTRL_R_COMMAND=
 # zoxide's z enters a directory by a part of its name, among those entered before.
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
+# atuin keeps the history in a local database, and Ctrl+R searches it. Its search is
+# zsh-autosuggestions' one strategy: zsh's own history keeps what atuin's filter drops.
+export ATUIN_CONFIG_DIR=/etc/ws/atuin
+if [[ -x /usr/local/bin/atuin ]]; then
+    eval "$(/usr/local/bin/atuin init zsh)"
+    ZSH_AUTOSUGGEST_STRATEGY=(atuin)
+fi
+
 # starship's prompt, from the config that a guest reads too. It starts after oh-my-zsh, whose theme
 # would set the prompt over it.
 export STARSHIP_CONFIG=/etc/ws/starship.toml

@@ -8,7 +8,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-func TestClaudeVolumeIsMadeBeforeItsGuest(t *testing.T) {
+func TestSharedVolumesAreMadeBeforeTheirGuest(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
@@ -17,8 +17,10 @@ func TestClaudeVolumeIsMadeBeforeItsGuest(t *testing.T) {
 	if err != nil || len(steps) <= firstInstance {
 		t.Fatalf("steps = %d, err = %v", len(steps), err)
 	}
-	vol, ok := steps[firstInstance-1].(object.Object)
-	if !ok || vol.Name != "lab-claude" {
-		t.Errorf("the step before the guest is %#v, want the volume lab-claude", steps[firstInstance-1])
+	for i, want := range []string{"lab-claude", "lab-history"} {
+		step := steps[firstInstance-2+i]
+		if vol, ok := step.(object.Object); !ok || vol.Name != want {
+			t.Errorf("step %d before the guest is %#v, want the volume %s", 2-i, step, want)
+		}
 	}
 }
