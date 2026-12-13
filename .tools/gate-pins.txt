@@ -1,7 +1,7 @@
 # The gates' pins, which .tools/run reads: a line a tool and platform, with the fields NAME VERSION
 # TAG PLATFORM URL MEMBER SHA256. TAG is v{version}, lychee-v{version} or {version}, and URL and
 # MEMBER take {tag} and {version}. PLATFORM all serves every one. MEMBER - takes the download
-# itself, or for go its whole tree.
+# itself, or for go its whole tree. make pins writes the versions and sums of GitHub's releases.
 actionlint 1.7.12 v{version} linux-amd64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_linux_amd64.tar.gz actionlint 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 actionlint 1.7.12 v{version} linux-arm64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_linux_arm64.tar.gz actionlint 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
 actionlint 1.7.12 v{version} darwin-amd64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_darwin_amd64.tar.gz actionlint 5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644
