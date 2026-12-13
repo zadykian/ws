@@ -69,8 +69,8 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 		Short: "set the Mac up, as its user",
 		Long: "Run it as your user, by the ws that ws update installed: another version is refused, and a " +
 			"build that names no release needs --in-place. Where the command line tools are missing, Apple's " +
-			"dialog opens, and setup waits until they stand. It asks sudo for root's paths, and asks none " +
-			"where a run changes nothing.",
+			"dialog opens, and setup waits until they stand. It asks sudo for root's paths, and at its first run " +
+			"logs gh in, in the browser, which needs a terminal; a run that changes nothing asks neither.",
 		Args: cobra.NoArgs,
 	}
 	inPlace := c.Flags().Bool("in-place", false, "run the tree in "+setup.TreeDir+" as it stands, after the guard")

@@ -24,11 +24,16 @@ may write, it names the chown to run.
 
 ### GitHub
 
-1. Run `gh auth login --scopes write:public_key,write:ssh_signing_key,admin:ssh_signing_key`.
-   `ws macos servers enroll` adds a guest's signing key by them, and `servers remove` deletes it.
-2. Add the key for ws with `gh ssh-key add ~/.ssh/ws-auth.pub`.
-3. Add git's signing key with `gh ssh-key add --type signing ~/.ssh/ws-sign.pub`, titled with the
-   Mac's name ([The signing key](roles/git/README.md#the-signing-key)).
+`ws macos setup` logs gh in and keeps seward's two keys on the account
+([The keys on GitHub](roles/git/README.md#the-keys-on-github)). Run it in a terminal.
+
+1. At the first run, gh prints a one-time code, and Enter opens the browser. Log in there with
+   the maintainer's account, and grant gh's scopes with `workflow`, `admin:public_key` and
+   `admin:ssh_signing_key`. Setup waits for the login, and a run after a failed one asks again.
+2. Setup then adds `ws-auth.pub` as an authentication key and `ws-sign.pub` as a signing key,
+   each titled with the Mac's local name, the key's and an ID of the Mac.
+3. `ws macos setup --plan` exits 0 once both are on GitHub. It asks GitHub, and fails where
+   GitHub gives no answer.
 
 Take this step before [a new server](../README.md#a-new-server): root on a server takes the
 account's keys from GitHub, and nothing copies a key to the server.
@@ -144,7 +149,7 @@ Skip it on a cloud host.
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at the
   host's console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
-- git's signing key on GitHub, which no run adds ([GitHub](#github)).
+- gh's login in the browser, at the first run of setup ([GitHub](#github)).
 - A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
   keyboard read their preferences at the next log out, and Logi's installer asks a reboot.
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy

@@ -10,10 +10,11 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/macos/internal/ghcli"
 )
 
-// GH is gh where state.gh copies it, and where git's credential command runs it.
-const GH = "/usr/local/bin/gh"
+// GH is gh where state/gh copies it.
+const GH = ghcli.GH
 
 // checkWorkflow is the secrets repository's workflow of the checks values and gitleaks, which its
 // ruleset requires before a merge.

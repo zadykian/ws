@@ -17,7 +17,7 @@ func newClaudeCmd(p enginecli.Env) *cobra.Command {
 		"It keeps each value already in ~/.claude/settings.json, and needs no claude. --check names each key it "+
 			"would add, never a value of the file's.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
-			home, err := claudeHome(p)
+			home, err := userHome(p)
 			if err != nil {
 				return nil, err
 			}
@@ -26,7 +26,7 @@ func newClaudeCmd(p enginecli.Env) *cobra.Command {
 		enginecli.Procedure("plugins", "install and enable the toolkit's plugins that claude lacks",
 			"It installs at user scope, and does nothing where claude is missing.",
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
-				home, err := claudeHome(p)
+				home, err := userHome(p)
 				if err != nil {
 					return nil, err
 				}
@@ -34,7 +34,7 @@ func newClaudeCmd(p enginecli.Env) *cobra.Command {
 			}))
 }
 
-func claudeHome(p enginecli.Env) (string, error) {
+func userHome(p enginecli.Env) (string, error) {
 	home := p.Getenv("HOME")
 	if home == "" {
 		return "", errors.New("HOME is not set")

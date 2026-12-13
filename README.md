@@ -32,8 +32,8 @@ Each of these is done once, and its page holds its steps:
 
 - the Mac, set up by `install.sh` and `ws macos setup`, with Tailscale logged in
   ([The Mac's runbook](macos/runbook.md#the-bootstrap));
-- the Mac's keys on GitHub, from which root on a server takes its keys
-  ([GitHub](macos/runbook.md#github));
+- gh's login on the Mac, by which setup puts the Mac's keys on GitHub, from which root on a server
+  takes its keys ([GitHub](macos/runbook.md#github));
 - the secrets' repository, set up by `ws macos secrets init`
   ([The secrets](macos/runbook.md#the-secrets));
 - the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`
