@@ -32,13 +32,8 @@ A new minor Go may need a newer Delve, as Delve supports a range of Go's version
 
 ### The npm servers
 
-To bump an npm server:
-
-1. Edit its version in `files/npm/package.json`.
-2. In `ubuntu/roles/devtools/files/npm`, run
-   `npm install --package-lock-only --ignore-scripts --no-audit --no-fund`.
-3. Check each `integrity` against `npm view PACKAGE@VERSION dist.integrity`, then commit both
-   files.
+`files/npm/` links `package.json` and its lock from
+[langservers](../../../internal/langservers/README.md#a-bump), which says how to bump a server.
 
 ### A project's SQL server
 
