@@ -122,6 +122,19 @@ stub pmset 'cat "$PMSET"'
 PMSET=$tmp/pmset-on expect "a display that stays on with power" ok inside prefs.sh displaysleep0
 PMSET=$tmp/pmset-off expect "a display that sleeps with power" fail inside prefs.sh displaysleep0
 
+# defaults prints a boolean of root's SoftwareUpdate domain as 1 or 0, and fails on a missing key.
+stub defaults '[ "$2" = /Library/Preferences/com.apple.SoftwareUpdate ] && [ -n "$SW" ] && echo "$SW"'
+SW=1 expect "a software key that reads 1" ok inside prefs.sh software_key AutomaticDownload 1
+SW=0 expect "a software key that reads 0 where 1 is due" fail inside prefs.sh software_key AutomaticDownload 1
+SW='' expect "a missing software key" fail inside prefs.sh software_key AutomaticallyInstallMacOSUpdates 0
+
+# softwareupdate reads its schedule in the words of macOS's version, and may refuse a read.
+stub softwareupdate '[ "$1" = --schedule ] && echo "$SCHEDULE" && [ -n "$SCHEDULE" ]'
+SCHEDULE='Automatic checking for updates is turned on' expect "a schedule that is on" ok inside prefs.sh schedule_on
+SCHEDULE='Automatic check is on' expect "a schedule on in older words" ok inside prefs.sh schedule_on
+SCHEDULE='Automatic checking for updates is turned off' expect "a schedule that is off" fail inside prefs.sh schedule_on
+SCHEDULE='' expect "a refused read of the schedule" fail inside prefs.sh schedule_on
+
 stone="/System/Library/Desktop Pictures/Solid Colors/Stone.png"
 printf '%s\n%s\n' "$stone" "$stone" >"$tmp/wp-ok"
 printf '%s\n/Users/x/other.png\n' "$stone" >"$tmp/wp-bad"

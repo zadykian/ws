@@ -11,3 +11,33 @@ check = [
     "-c",
     "[ \"$(defaults read /Library/Preferences/com.apple.commerce AutoUpdate 2>/dev/null)\" = 0 ]",
 ]
+
+# macOS's own updates: softwareupdate's schedule, then root's keys, which mise's defaults cannot
+# write. softwareupdated keeps the schedule in a store of its own (README.md). defaults reads 1 for
+# a true boolean, 0 for a false one.
+[state.updates-software.run]
+user = "root"
+command = [
+    "sh",
+    "-c",
+    """\
+    softwareupdate --schedule on && \
+    defaults write "$1" AutomaticDownload -bool true && \
+    defaults write "$1" CriticalUpdateInstall -bool true && \
+    defaults write "$1" ConfigDataInstall -bool true && \
+    defaults write "$1" AutomaticallyInstallMacOSUpdates -bool false""",
+    "sh",
+    "/Library/Preferences/com.apple.SoftwareUpdate",
+]
+check = [
+    "sh",
+    "-c",
+    """\
+    softwareupdate --schedule 2>/dev/null | grep -q ' on$' && \
+    [ "$(defaults read "$1" AutomaticDownload 2>/dev/null)" = 1 ] && \
+    [ "$(defaults read "$1" CriticalUpdateInstall 2>/dev/null)" = 1 ] && \
+    [ "$(defaults read "$1" ConfigDataInstall 2>/dev/null)" = 1 ] && \
+    [ "$(defaults read "$1" AutomaticallyInstallMacOSUpdates 2>/dev/null)" = 0 ]""",
+    "sh",
+    "/Library/Preferences/com.apple.SoftwareUpdate",
+]

@@ -91,14 +91,21 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 - A failure changes: [apps](../roles/apps/README.md)'s `login_items`. An app that adds its item back
   has its own open-at-login turned off, or the role drops `exclusive`.
 
-**6. Updates are off, and the display stays on.**
+**6. macOS installs its security fixes alone, the App Store none, and the display stays on.**
 
-- Where: run `prefs.sh 6`.
-- Passes: both lines are `ok`. System Settings › General › Software Update › Automatic Updates shows
-  "Install application updates" off.
-- A failure changes: [updates](../roles/updates/README.md)'s check and command, its page and CI's
-  case 63, where another key rules on macOS 27, or [power](../roles/power/README.md)'s for the
-  display.
+- Where: run `prefs.sh 6`. Then find the key of Background Security Improvements. Save
+  `defaults read` of each file of `/Library/Preferences`, and flip Automatically Install under
+  System Settings › Privacy & Security › Background Security Improvements. Save it again, diff the
+  two, and flip the switch back.
+- Passes: every line is `ok`. System Settings › General › Software Update › Automatic Updates shows
+  each switch as [updates](../roles/updates/README.md) sets it, "Install application updates" off.
+  Before the flip, Background Security Improvements show Automatically Install on.
+- Record: the key that the switch flips, or that none does, and whether the schedule's read, as
+  the user, asked for a password.
+- A failure changes: updates' units, its page and CI's case 63, where another key rules on
+  macOS 27, or [power](../roles/power/README.md)'s for the display. A key that works for
+  Background Security Improvements joins updates' units, which must set it on where the switch
+  starts off.
 
 **7. The wallpaper is Stone on a second Space and on a second screen.**
 
