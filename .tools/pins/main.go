@@ -29,7 +29,7 @@ func main() {
 // run bumps each kind of pin in turn, then writes the body and prints a line a move. A failure
 // stops it, with the files that the kinds before wrote left as they are.
 func (t *tree) run(ctx context.Context, out io.Writer) error {
-	for _, bump := range []func(context.Context) error{t.gates} {
+	for _, bump := range []func(context.Context) error{t.gates, t.units} {
 		if err := bump(ctx); err != nil {
 			return err
 		}
