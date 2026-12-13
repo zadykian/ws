@@ -38,8 +38,8 @@ the schedule's read before its second setup.
   under Privacy & Security, and no trial has found one yet.
 - Apple marks the SoftwareUpdate payload removed at macOS 27, and `AutomaticallyInstallAppUpdates`
   with it. Whether macOS 27 still obeys the role's local keys, a real Mac shows.
-- No update of Apple's upgrades the casks and formulae:
-  [the runbook](../../runbook.md#what-stays-by-hand) gives their upgrade.
+- No update of Apple's upgrades the casks and formulae: `ws macos upgrade` does
+  ([the runbook](../../runbook.md#what-stays-by-hand)).
 
 ## See also
 

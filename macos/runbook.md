@@ -164,8 +164,9 @@ Skip it on a cloud host.
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
 - The upgrades: setup installs each cask and formula at its latest and never upgrades it.
-  `mise -C /opt/ws/macos -E ws,apps bootstrap packages upgrade` does, as the user. A cask that
-  updates itself is left to itself.
+  `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
+  unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left
+  to itself. mise's tools move by a pin's bump, with ws's next release.
 
 ## Limits
 

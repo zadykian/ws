@@ -14,8 +14,8 @@ env `apps`, alone loads it ([The apps' env](../frame/README.md#the-apps-env)).
   after it changed: `version`, `support_ts`, `updater_check_ts`, `runAtLoginInitialized`,
   `remote_tokens_migrated_to_keychain`, the settings window's `NSWindow Frame` and
   `NSToolbar Configuration`, and `NSOSPLastRootDirectory`.
-- To upgrade the casks, run the command in
-  [the runbook](../../runbook.md#what-stays-by-hand). A cask that updates itself is left to itself.
+- To upgrade the casks, run `ws macos upgrade`
+  ([the runbook](../../runbook.md#what-stays-by-hand)). A cask that updates itself is left to itself.
 
 ### The casks
 
