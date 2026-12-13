@@ -45,12 +45,18 @@ if report["errors"] or missing or failing:
 must "the doctor passes on the set-up host" doctor_passes
 must "the doctor's JSON lists each check, and none fails" doctor_json
 # doctor_unit runs the timer's service, whose doctor must pass in systemd's environment. The unit
-# takes a failed check, exit 1, as its success, so the run's status says the verdict. On a fail it
-# prints that run's journal whole, as the report outgrows a fixed count of lines.
+# succeeds on any verdict, so the case reads the run's line of the verdict in the journal, which may
+# lag the unit's end. On a fail it prints that run's journal whole, as the report outgrows a fixed
+# count of lines.
+verdict_logged() {
+    journalctl --no-pager -q -o cat _SYSTEMD_INVOCATION_ID="$1" | grep -xF 'the doctor passes' >/dev/null
+}
 doctor_unit() {
-    systemctl start ws-doctor.service &&
-        [ "$(systemctl show -P ExecMainStatus ws-doctor.service)" = 0 ] && return
     local id
+    if systemctl start ws-doctor.service; then
+        id=$(systemctl show -P InvocationID ws-doctor.service)
+        waits 10 verdict_logged "$id" && return
+    fi
     id=$(systemctl show -P InvocationID ws-doctor.service) || true
     journalctl --no-pager -q INVOCATION_ID="$id" + _SYSTEMD_INVOCATION_ID="$id" || true
     return 1

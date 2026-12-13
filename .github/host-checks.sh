@@ -48,9 +48,11 @@ mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 # The default guests, main and review, at their default sizes and addresses: no list names them.
 # main's own file is empty, and review holds none, so it takes WS_REVIEW by default.
 # WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a value read.
+# WS_NOTIFY_API names notify-checks.sh's stand-in for Telegram's Bot API, on the runner's loopback.
 install -d -m 700 /etc/ws/guests/main
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
-    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' | install -m 600 /dev/stdin /etc/ws/values.yml
+    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' \
+    'WS_NOTIFY_API: http://127.0.0.1:18080' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/main/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a

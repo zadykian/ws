@@ -88,10 +88,12 @@ side's setup writes it, with `/etc/mise/config.toml`, which trusts `/opt/ws`.
 - No command that ws starts gets an input in its env, but a command of ws's own. A command that
   needs a value takes it on its standard input or from a file of root's.
 - What mise itself runs, as its apt packages and their maintainer scripts, keeps every input.
-- ikeward's install, tailscale's up and otelcol's `claude.env` take their inputs with no
-  credential ([The profile's inputs](../ikeward/README.md#the-profiles-inputs),
+- ikeward's install, tailscale's up, otelcol's `claude.env` and notify's `notify.env` take their
+  inputs with no credential ([The profile's inputs](../ikeward/README.md#the-profiles-inputs),
   [The input](../tailscale/README.md#the-input),
-  [claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)).
+  [claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere),
+  [The inputs](../notify/README.md#the-inputs)). The bot's token takes none, as an alert must
+  outlive a broken TPM seal.
 
 ### The plugin
 

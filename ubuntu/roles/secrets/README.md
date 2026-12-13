@@ -75,6 +75,7 @@ say what each input holds:
 | `WS_REVIEW_CLAUDE_TOKEN` | [fork](../fork/README.md#the-claude-token) |
 | `WS_IKEWARD_P12`, `WS_IKEWARD_SSWAN`, `WS_IKEWARD_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) |
 | `WS_TAILSCALE_AUTHKEY` | [tailscale](../tailscale/README.md#the-input) |
+| `WS_TELEGRAM_TOKEN`, `WS_TELEGRAM_CHAT` | [notify](../notify/README.md#the-inputs) |
 
 #### References
 

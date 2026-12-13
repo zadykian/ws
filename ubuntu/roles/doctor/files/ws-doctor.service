@@ -4,7 +4,6 @@ Description=Check that the running host works by ws ubuntu host doctor
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ws ubuntu host doctor --json
-# A failed check is the doctor's verdict, which the report holds, not the unit's. A failed unit
-# would fail the check failed at each run after.
-SuccessExitStatus=1
+# It prints the doctor's report, and sends a change of verdict to the host's bot. It fails only
+# where the doctor gave no report: a failed check is the verdict, not the unit's failure.
+ExecStart=/usr/local/bin/ws ubuntu host notify doctor

@@ -42,9 +42,14 @@ too.
 - `ws ubuntu host doctor` must pass after the guests' cases. Where the runner asks for a reboot,
   [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a mise file of its own
   ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The timer's service must run it and
-  pass there too ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
+  pass there too, as the verdict's line in that run's journal says
+  ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
 - The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
   stand-in repository ([secrets-key-checks.sh](../secrets-key-checks.sh)).
+- The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
+  `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
+  doctor's verdict, must reach it, with no token in the journal
+  ([notify-checks.sh](../notify-checks.sh), [notify](../../ubuntu/roles/notify/README.md)).
 
 ### The try cases
 
