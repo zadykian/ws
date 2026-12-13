@@ -32,16 +32,21 @@ must "bash's history keeps no line with a token's shape" history_clean
 # matches a heredoc's body too, and the line after them stays
 # (internal/shellcfg/README.md#the-history). bash runs atuin's hooks with no ble.sh on a pipe.
 atuin_clean() {
-    local token kept rows
-    token=ghp_$(tr -d - </proc/sys/kernel/random/uuid | cut -c 1-32)abcd
+    local db=/var/lib/ws/history/history.db token kept rows
+    # 32 characters, which atuin's own secrets_filter lets pass, so history_filter alone drops it.
+    token=ghp_$(tr -d - </proc/sys/kernel/random/uuid)
     kept="echo kept-$(tr -d - </proc/sys/kernel/random/uuid) >/dev/null"
-    printf '%s\n' "echo $token >/dev/null" "cat <<EOF >/dev/null" "${token}b" EOF "$kept" exit |
+    # A one-line token reaches atuin by ble.sh's hook in a terminal. On a pipe, HISTIGNORE keeps it
+    # from atuin's hook, so the case hands it over as ble.sh's hook does.
+    ATUIN_SESSION=ws-ci ATUIN_CONFIG_DIR=/etc/ws/atuin ATUIN_DB_PATH=$db \
+        /usr/local/bin/atuin history start -- "echo $token >/dev/null" >/dev/null || return
+    printf '%s\n' "cat <<EOF >/dev/null" "${token}b" EOF "$kept" exit |
         HISTFILE=/dev/null bash -i >/dev/null 2>&1 || true
     rows=$(python3 -I -c 'import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 held = "select count(*) from history where instr(command, ?) > 0"
 print(*(db.execute(held, (text,)).fetchone()[0] for text in sys.argv[2:]))' \
-        /var/lib/ws/history/history.db "$token" "$kept") && [ "$rows" = "0 1" ]
+        "$db" "$token" "$kept") && [ "$rows" = "0 1" ]
 }
 must "atuin's history keeps no line with a token's shape" atuin_clean
 

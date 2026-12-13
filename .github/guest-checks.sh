@@ -129,18 +129,7 @@ must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
 must "the plans that must fail do" "$(dirname "$0")/guest-plan.sh"
 must "the values file is root's at 600" test "$(stat -c '%u:%g %a' /etc/ws/values.yml)" = '0:0 600'
 
-# Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
-fresh_config() {
-    local shown
-    shown=$(mktemp)
-    fresh --cmd config show >"$shown" &&
-        "$(dirname "$0")/fresh-config-check.sh" /root/.config/fresh/config.json "$shown"
-}
-must "Fresh loads the config that ws wrote" fresh_config
-# A login shell reads /etc/profile.d/ws-editor.sh, which names ws's Fresh the editor.
-# shellcheck disable=SC2016 # the login shell expands the variables, not this one
-must "a login shell's editor is ws's Fresh" env -u EDITOR -u VISUAL bash -lc \
-    'test "$EDITOR" = fresh && test "$VISUAL" = fresh && test "$(command -v fresh)" = /usr/local/bin/fresh'
+must "Fresh loads its config, and a login shell names it the editor" "$(dirname "$0")/fresh-checks.sh"
 
 # The installed rex is Superlogical's, by ws's pin: Ubuntu's archive holds another rex of a higher
 # version (ubuntu/roles/rex/README.md#the-pin). apt-cache policy marks the installed version by ***.
