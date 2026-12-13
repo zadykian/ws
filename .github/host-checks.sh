@@ -141,10 +141,7 @@ no_core() {
 must "apport is masked" test "$(systemctl is-enabled apport.service || true)" = masked
 must "a crash on the host leaves no core" no_core
 must "zram is the one swap" test "$(swapon --show=NAME --noheadings)" = /dev/zram0
-# A login shell reads /etc/profile.d/ws-editor.sh, which names ws's Fresh the editor.
-# shellcheck disable=SC2016 # the login shell expands the variables, not this one
-must "a login shell's editor is ws's Fresh" env -u EDITOR -u VISUAL bash -lc \
-    'test "$EDITOR" = fresh && test "$VISUAL" = fresh && test "$(command -v fresh)" = /usr/local/bin/fresh'
+must "Fresh loads its config, and a login shell names it the editor" "$(dirname "$0")/fresh-checks.sh"
 
 # For root, sshd takes keys alone, and no command or CA of keys lets another in.
 keys_alone() {
