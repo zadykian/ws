@@ -95,14 +95,14 @@
   "lsp": {
     "csharp": [
       {
-        "command": "/root/.dotnet/tools/roslyn-language-server",
+        "command": {{ json .LSP.Roslyn }},
         "args": ["--stdio", "--autoLoadProjects", "--telemetryLevel", "off"],
         "auto_start": true
       }
     ],
     "docker-compose": [
       {
-        "command": "/usr/local/bin/docker-language-server",
+        "command": {{ json .LSP.Docker }},
         "args": ["start", "--stdio"],
         "auto_start": true,
         "initialization_options": {
@@ -114,12 +114,12 @@
     ],
     "dockerfile": [
       {
-        "command": "/root/.local/lib/language-servers/node_modules/.bin/docker-langserver",
+        "command": {{ json .LSP.Dockerfile }},
         "args": ["--stdio"],
         "auto_start": true
       },
       {
-        "command": "/usr/local/bin/docker-language-server",
+        "command": {{ json .LSP.Docker }},
         "args": ["start", "--stdio"],
         "auto_start": true,
         "initialization_options": {
@@ -129,18 +129,18 @@
       }
     ],
     "go": [
-      { "command": "/usr/local/bin/gopls", "args": ["-mode=stdio"], "auto_start": true }
+      { "command": {{ json .LSP.Gopls }}, "args": ["-mode=stdio"], "auto_start": true }
     ],
     "html": [
       {
-        "command": "/root/.local/lib/language-servers/node_modules/.bin/vscode-html-language-server",
+        "command": {{ json .LSP.HTML }},
         "args": ["--stdio"],
         "auto_start": true
       }
     ],
     "sql": [
       {
-        "command": "/usr/local/bin/postgres-language-server",
+        "command": {{ json .LSP.Postgres }},
         "args": ["lsp-proxy"],
         "auto_start": true
       }

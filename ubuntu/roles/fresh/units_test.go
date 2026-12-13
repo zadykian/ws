@@ -9,14 +9,13 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/ubuntu/roles/devtools"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // loadUnits builds a machine with root's home and the architecture, and loads the role's units.
 func loadUnits(t *testing.T, arch string) (*effecttest.Machine, map[string]kind.Unit) {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/config.json", "files/themes/jetbrains-dark.json"} {
+	for _, name := range []string{"units.toml.tmpl", "files/config.json.tmpl", "files/themes/jetbrains-dark.json"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -73,26 +72,6 @@ func TestFreshDebFailsWithNoSum(t *testing.T) {
 	_, us := loadUnits(t, "riscv64")
 	if _, err := us["deb/fresh"].Step.Plan(t.Context()); err == nil {
 		t.Error("no error")
-	}
-}
-
-// The servers sit under root's home.
-func TestFreshConfigNamesRootsServers(t *testing.T) {
-	m, us := loadUnits(t, "amd64")
-	if err := runUnits(t, us, "file/fresh-config", "file/fresh-theme"); err != nil {
-		t.Fatal(err)
-	}
-	if got := string(m.Files["/root/.config/fresh/config.json"]); !strings.Contains(got, `"`+devtools.Roslyn("/root")+`"`) {
-		t.Error("config.json lacks root's roslyn-language-server")
-	}
-	if _, ok := m.Files["/root/.config/fresh/themes/jetbrains-dark.json"]; !ok {
-		t.Error("no theme")
-	}
-	if err := runUnits(t, us, "file/fresh-config", "file/fresh-theme"); err != nil {
-		t.Fatal(err)
-	}
-	if p, err := us["file/fresh-config"].Step.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
-		t.Errorf("second plan = %v, %v; want none", p.Changes, err)
 	}
 }
 

@@ -28,15 +28,6 @@ func withoutComments(data []byte) []byte {
 	return out.Bytes()
 }
 
-// configFile is the config that the role writes, internal/fresh's by its link.
-func configFile(t *testing.T) []byte {
-	data, err := os.ReadFile("files/config.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data
-}
-
 func at(v any, path ...string) any {
 	for _, key := range path {
 		m, _ := v.(map[string]any)

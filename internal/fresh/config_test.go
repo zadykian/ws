@@ -9,6 +9,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"text/template"
+
+	"github.com/zadykian/ws/internal/fresh"
 )
 
 // themeFile is the theme that both sides' roles write.
@@ -55,12 +58,31 @@ func withoutComments(data []byte) []byte {
 	return out.Bytes()
 }
 
+// sample is a side's servers, each under a home whose name a JSON string must escape.
+var sample = fresh.Servers{
+	Roslyn: `/h "q"/roslyn`, Docker: "/h/docker", Dockerfile: "/h/dockerfile", Gopls: "/h/gopls",
+	HTML: "/h/html", Postgres: `/h\pg`,
+}
+
+// configFile is the template rendered with sample, as a side's unit renders it with json alone.
 func configFile(t *testing.T) []byte {
-	data, err := os.ReadFile("config.json")
+	text, err := os.ReadFile("config.json.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return data
+	funcs := template.FuncMap{"json": func(v any) (string, error) {
+		b, err := json.Marshal(v)
+		return string(b), err
+	}}
+	tmpl, err := template.New("config").Option("missingkey=error").Funcs(funcs).Parse(string(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := tmpl.Execute(&out, struct{ LSP fresh.Servers }{sample}); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
 }
 
 // load parses the render into a map, as a struct's zero value hides a missing key, and into the
@@ -123,6 +145,24 @@ func TestEveryBindingNamesAnActionOfFresh(t *testing.T) {
 		if !slices.Contains(known, b.Action) {
 			t.Errorf("%s binds %s, which isn't an action of Fresh", b.spellAll(), b.Action)
 		}
+	}
+}
+
+// Each server's command is the side's, as the json func quotes it.
+func TestTheConfigStartsTheSidesServers(t *testing.T) {
+	loose, _ := load(t)
+	var got []string
+	for _, list := range loose["lsp"].(map[string]any) {
+		for _, entry := range list.([]any) {
+			got = append(got, entry.(map[string]any)["command"].(string))
+		}
+	}
+	slices.Sort(got)
+	want := []string{sample.Postgres, sample.Roslyn, sample.Docker, sample.Docker,
+		sample.Dockerfile, sample.Gopls, sample.HTML}
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("commands %q, want %q", got, want)
 	}
 }
 
