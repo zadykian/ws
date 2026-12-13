@@ -21,3 +21,10 @@
 template = true
 content = '''{{ exec(command="[ -x /usr/local/bin/ws ] || { echo '/usr/local/bin/ws is missing: install.sh writes it' >&2; exit 1; }; /usr/local/bin/ws macos values check") }}
 '''
+
+# ws macos doctor's check of the values, which names each bad key where a person runs it.
+[doctor.checks.values]
+description = "each server's values.yml is whole"
+run = "/usr/local/bin/ws macos values check"
+hint = "ws macos values check names each bad or missing key with its file"
+timeout = "10s"

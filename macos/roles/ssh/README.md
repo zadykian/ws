@@ -62,6 +62,12 @@ place, as a change of the list's order would move it.
 block comes first, with `ProxyJump none` and its own port, or ssh would reach it through itself at
 port 22. Its key sits in `~/.ssh/known_hosts` under `host.NAME`, and a guest's under its name.
 
+### The doctor's checks
+
+`ws macos doctor` runs two checks of this role's. `agent` fails where seward's agent lists not both
+keys of `ws-auth.pub` and `ws-sign.pub`. It lists them alone, as a sign may ask for a touch.
+`servers` runs `ws macos servers check`, within 40 s for all the logins, each of which has 15 s.
+
 ## Limits
 
 - ws's Include goes first in `~/.ssh/config`, as ssh keeps the first value it reads for each key.
