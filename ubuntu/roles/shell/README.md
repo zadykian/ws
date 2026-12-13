@@ -1,6 +1,7 @@
 # shell
 
-The `shell` role sets up bash with bash-completion, ble.sh, starship's prompt, fzf and zoxide.
+The `shell` role sets up bash with bash-completion, ble.sh, starship's prompt, fzf, zoxide and
+atuin's history.
 ws's lines for bash sit in `/etc/ws/bashrc` and `/etc/ws/profile`, which a line at the top of
 `~/.bashrc` and `~/.profile` sources. Those two files stay yours, as `~/.zshrc` does on the Mac.
 
@@ -35,6 +36,7 @@ again.
 
 The keys are the Mac's too ([The Mac's zsh](../../../macos/roles/zsh/README.md#the-keys)):
 
+- **Ctrl+R** searches the history in atuin. Up stays ble.sh's walk of bash's own history.
 - **Ctrl+T** pastes the path of a file that you pick in fzf.
 - **Alt+C** enters a directory that you pick in fzf.
 - **`**` then Tab** completes a path that you pick in fzf, as in `vim **`, from fzf's own walk of
@@ -44,7 +46,8 @@ The keys are the Mac's too ([The Mac's zsh](../../../macos/roles/zsh/README.md#t
 
 Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. Both
 come from Ubuntu's archive. ble.sh binds fzf's keys and completion through its own imports, as
-fzf's stock bindings are readline's. Its keys' import binds Ctrl+R to fzf too.
+fzf's stock bindings are readline's. Its keys' import binds Ctrl+R to fzf too, so atuin's init
+follows it and takes the key.
 
 A shell open before a run takes the keys at its next start. A fork cut before them keeps its
 guest's files as of the cut, and takes neither tool until you remove it and cut it again.
@@ -56,9 +59,26 @@ guest's files as of the cut, and takes neither tool until you remove it and cut 
 
 ### The history
 
-A line that holds a token's shape stays out of `~/.bash_history`, so ble.sh never suggests it
-again. The shapes are the collector's ([otelcol](../otelcol/README.md#the-tokens-shapes)). A line
-that the history held before stays there until you remove it by hand.
+atuin keeps the history of a guest and of each fork of its tree in one database,
+`/var/lib/ws/history/history.db`, on the volume that they share
+([shared volumes](../incus/README.md#the-shared-volumes)). So a command typed in a fork stays
+once the fork goes. atuin's key and its other files stay in each instance's
+`~/.local/share/atuin`, and it syncs nothing
+([the config](../../../internal/shellcfg/README.md#the-history)).
+ble.sh suggests from atuin's search first, then from bash's own history.
+
+A line that holds a token's shape stays out of both. The shapes are the collector's
+([otelcol](../otelcol/README.md#the-tokens-shapes)):
+
+- bash's `HISTIGNORE` keeps them out of `~/.bash_history`, and a hook at each prompt drops what a
+  heredoc's body added.
+- atuin's `history_filter` holds the same shapes as regexes, which a test keeps in step, and its
+  `secrets_filter` drops the secrets that atuin knows.
+
+A line that either history held before stays there until you remove it by hand:
+`atuin search --delete TEXT` in atuin. A fork cut before atuin came runs none until you remove it
+and cut it again, and a cut from it fails with that fix. `atuin import bash` brings bash's file in
+by hand, with no filter.
 
 ### No secrets
 

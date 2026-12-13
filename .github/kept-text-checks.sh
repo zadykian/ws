@@ -28,6 +28,23 @@ history_clean() {
 }
 must "bash's history keeps no line with a token's shape" history_clean
 
+# atuin's database, on the history volume, drops the same lines by its history_filter. The filter
+# matches a heredoc's body too, and the line after them stays
+# (internal/shellcfg/README.md#the-history). bash runs atuin's hooks with no ble.sh on a pipe.
+atuin_clean() {
+    local token kept rows
+    token=ghp_$(tr -d - </proc/sys/kernel/random/uuid | cut -c 1-32)abcd
+    kept="echo kept-$(tr -d - </proc/sys/kernel/random/uuid) >/dev/null"
+    printf '%s\n' "echo $token >/dev/null" "cat <<EOF >/dev/null" "${token}b" EOF "$kept" exit |
+        HISTFILE=/dev/null bash -i >/dev/null 2>&1 || true
+    rows=$(python3 -I -c 'import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+held = "select count(*) from history where instr(command, ?) > 0"
+print(*(db.execute(held, (text,)).fetchone()[0] for text in sys.argv[2:]))' \
+        /var/lib/ws/history/history.db "$token" "$kept") && [ "$rows" = "0 1" ]
+}
+must "atuin's history keeps no line with a token's shape" atuin_clean
+
 # claude keeps a session's transcript for the days that claude-settings-checks.sh checks. A daily
 # timer runs the history command, which exits 0 where no history file is there yet
 # (ubuntu/roles/claude/README.md#what-claude-keeps).

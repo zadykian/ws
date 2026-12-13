@@ -9,6 +9,8 @@
 "ws:file/shell-env" = "in-sync"
 "ws:file/shell-starship" = "in-sync"
 "ws:file/shell-starship-config" = "in-sync"
+"ws:file/shell-atuin" = "in-sync"
+"ws:file/shell-atuin-config" = "in-sync"
 
 [bootstrap.files."/etc/ws/bashrc"]
 source = "files/bashrc"
@@ -22,8 +24,9 @@ owner = "root"
 group = "root"
 mode = "0644"
 
-# starship's release, the Mac's version too (internal/shellcfg/README.md). Ubuntu's archive holds an
-# older one, which the one config would meet beside the Mac's. Locked in
-# ubuntu/guest/mise/mise.guest.lock with its checksum for each platform.
+# starship's and atuin's releases, the Mac's versions too (internal/shellcfg/README.md). Ubuntu's
+# archive holds older ones, which the one config would meet beside the Mac's. Locked in
+# ubuntu/guest/mise/mise.guest.lock with their checksums for each platform.
 [tools]
+"github:atuinsh/atuin" = "18.28.0"
 "github:starship/starship" = "1.28.0"
