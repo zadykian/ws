@@ -1,0 +1,5 @@
+#!/bin/sh
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. smartd runs this
+# for a problem of a drive, with no argument and no standard input, and the warning in its
+# environment. It sends the warning to the host's bot, which fails where the host has none.
+printf '%s\n' "$SMARTD_FULLMESSAGE" | /usr/local/bin/ws ubuntu host notify send

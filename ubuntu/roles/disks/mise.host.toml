@@ -1,0 +1,19 @@
+# smartd, from Ubuntu's package, on ws's config. Both files go in before the package, so that its
+# postinst starts smartd on them where the machine is no virtual one (README.md). No service entry
+# holds smartd, as one held running would read as a change where its unit skips.
+[bootstrap.packages]
+"apt:smartmontools" = "latest"
+
+[bootstrap.files."/etc/smartd.conf"]
+source = "files/smartd.conf"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+
+[bootstrap.files."/usr/local/sbin/ws-smartd-notify"]
+source = "files/ws-smartd-notify"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0755"
