@@ -3,29 +3,57 @@ package lazygit_test
 import (
 	"bytes"
 	_ "embed"
+	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+	"text/template"
 
 	"go.yaml.in/yaml/v3"
 )
 
-//go:embed config.yml
-var config []byte
+//go:embed config.yml.tmpl
+var configTemplate string
 
 //go:embed lazygit
 var wrapper []byte
 
+// sides are the systems that the template renders for, as each side's data names them by OS.
+var sides = []string{"linux", "darwin"}
+
+// render fills the template for the system goos, as a side's unit fills it.
+func render(t *testing.T, goos string) []byte {
+	t.Helper()
+	tmpl, err := template.New("config").Option("missingkey=error").Parse(configTemplate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := tmpl.Execute(&out, struct{ OS string }{goos}); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
 func TestTheConfigStartsWithItsHeader(t *testing.T) {
-	if !bytes.HasPrefix(config, []byte("# Written by github.com/zadykian/ws,")) {
-		t.Error("config.yml lacks the header")
+	for _, goos := range sides {
+		if !bytes.HasPrefix(render(t, goos), []byte("# Written by github.com/zadykian/ws,")) {
+			t.Errorf("%s's config lacks the header", goos)
+		}
 	}
 }
 
-// leaves returns the dotted path of each value in the config that is not a map, such as
+// leaves returns the dotted path of each value in the guest's config that is not a map, such as
 // git.skipHookPrefixes.
 func leaves(t *testing.T) map[string]any {
+	return leavesOf(t, render(t, "linux"))
+}
+
+// leavesOf returns the leaves of a rendered config.
+func leavesOf(t *testing.T, config []byte) map[string]any {
+	t.Helper()
 	var doc map[string]any
 	if err := yaml.Unmarshal(config, &doc); err != nil {
 		t.Fatal(err)
@@ -112,5 +140,27 @@ func TestTheEditorIsFresh(t *testing.T) {
 	}
 	if keys["os.editInTerminal"] != true {
 		t.Error("os.editInTerminal is not true")
+	}
+	if v := keys["os.editAtLine"]; v != "fresh {{filename}}:{{line}}" {
+		t.Errorf("os.editAtLine is %q, want lazygit's placeholders as they are", v)
+	}
+}
+
+// The Mac's config is the guest's but for the link opener, so the tests of the guest's hold for
+// both.
+func TestTheSidesDifferInTheLinkOpenerAlone(t *testing.T) {
+	guest, mac := leaves(t), leavesOf(t, render(t, "darwin"))
+	if mac["os.openLink"] != "open {{link}}" {
+		t.Errorf("the Mac's os.openLink is %q, want lazygit's own for macOS", mac["os.openLink"])
+	}
+	delete(guest, "os.openLink")
+	delete(mac, "os.openLink")
+	for _, key := range slices.Sorted(maps.Keys(guest)) {
+		if !reflect.DeepEqual(guest[key], mac[key]) {
+			t.Errorf("%s: the guest's %v, the Mac's %v", key, guest[key], mac[key])
+		}
+	}
+	if len(guest) != len(mac) {
+		t.Errorf("the guest sets %d keys, the Mac %d", len(guest), len(mac))
 	}
 }

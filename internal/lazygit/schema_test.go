@@ -45,10 +45,12 @@ func instance(t *testing.T, cfg []byte) any {
 // version that the role pins is the only check of the config.
 func TestTheConfigMeetsLazygitsSchema(t *testing.T) {
 	schema := lazygitSchema(t)
-	if err := schema.Validate(instance(t, config)); err != nil {
-		t.Errorf("config.yml: %v", err)
+	for _, goos := range sides {
+		if err := schema.Validate(instance(t, render(t, goos))); err != nil {
+			t.Errorf("%s's config: %v", goos, err)
+		}
 	}
-	misspelt := bytes.Replace(config, []byte("method: never"), []byte("methd: never"), 1)
+	misspelt := bytes.Replace(render(t, "linux"), []byte("method: never"), []byte("methd: never"), 1)
 	if schema.Validate(instance(t, misspelt)) == nil {
 		t.Error("the schema takes a key that lazygit lacks")
 	}

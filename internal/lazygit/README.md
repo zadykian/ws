@@ -7,8 +7,11 @@ serves the role and the tests.
 
 ## Use
 
-- Change a colour of the theme in `config.yml` with the same change in Zed's and Fresh's files, as
-  the [editors' rule](../../.claude/rules/editors.md) asks.
+- Change a colour of the theme in `config.yml.tmpl` with the same change in Zed's and Fresh's
+  files, as the [editors' rule](../../.claude/rules/editors.md) asks.
+- The config is a Go template, whose `.OS` names the side as Go spells it: `linux` or `darwin`.
+  Each of lazygit's own placeholders is quoted, as `{{"{{link}}"}}`, so that the template leaves
+  it as lazygit reads it.
 - A new version of lazygit takes its schema too
   ([A new version](../../ubuntu/roles/lazygit/README.md#a-new-version)).
 

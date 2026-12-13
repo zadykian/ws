@@ -7,11 +7,13 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"text/template"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/values"
+	"go.yaml.in/yaml/v3"
 )
 
 const (
@@ -22,10 +24,10 @@ const (
 )
 
 // loadUnits loads the role's units on a machine with root's home, by name, and returns the
-// config's text.
+// config that the template renders for a guest.
 func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit, []byte) {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/config.yml", "files/lazygit"} {
+	for _, name := range []string{"units.toml.tmpl", "files/config.yml.tmpl", "files/lazygit"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -49,7 +51,15 @@ func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit, []byte)
 	for _, u := range us {
 		byName[u.Name] = u
 	}
-	return m, byName, fsys["lazygit/files/config.yml"].Data
+	tmpl, err := template.New("config").Parse(string(fsys["lazygit/files/config.yml.tmpl"].Data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config bytes.Buffer
+	if err := tmpl.Execute(&config, v); err != nil {
+		t.Fatal(err)
+	}
+	return m, byName, config.Bytes()
 }
 
 // configUnit loads the role's units, and returns the config's.
@@ -72,7 +82,7 @@ func TestLazygitConfigIsRootsAndKeepsACopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(m.Files[configPath], config) || m.Owners[configPath] != [2]int{} {
-		t.Errorf("config = %d bytes, owner %v; want files/config.yml, root's", len(m.Files[configPath]), m.Owners[configPath])
+		t.Errorf("config = %d bytes, owner %v; want the guest's render, root's", len(m.Files[configPath]), m.Owners[configPath])
 	}
 	var copies int
 	for p, data := range m.Files {
@@ -128,5 +138,24 @@ func TestTheWrapperAndDeltaAreWrittenOnce(t *testing.T) {
 	owner, ok := m.Owners[wrapperPath]
 	if string(m.Files[wrapperPath]) != string(wrapper(t)) || m.Modes[wrapperPath] != 0o755 || !ok || owner != [2]int{} {
 		t.Errorf("wrapper %q at %o, owner %v (set %t); want the role's file at 755, root's", m.Files[wrapperPath], m.Modes[wrapperPath], owner, ok)
+	}
+}
+
+// A guest has no browser, so the config that its unit writes copies a link, as Values.OS gives.
+func TestTheGuestsConfigCopiesALink(t *testing.T) {
+	m, u, _ := configUnit(t)
+	if err := write(t, u); err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		OS struct {
+			OpenLink string `yaml:"openLink"`
+		} `yaml:"os"`
+	}
+	if err := yaml.Unmarshal(m.Files[configPath], &c); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(c.OS.OpenLink, `printf '\033]52;c;`) {
+		t.Errorf("os.openLink is %q, want the OSC 52 copy", c.OS.OpenLink)
 	}
 }

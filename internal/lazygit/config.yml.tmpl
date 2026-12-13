@@ -53,17 +53,24 @@ keybinding:
 os:
   # Fresh, through ws's wrapper, in lazygit's terminal. It takes FILE:LINE, and a directory as the
   # one it works in.
-  edit: fresh {{filename}}
-  editAtLine: fresh {{filename}}:{{line}}
-  editAtLineAndWait: fresh {{filename}}:{{line}}
-  openDirInEditor: fresh {{dir}}
+  edit: fresh {{"{{filename}}"}}
+  editAtLine: fresh {{"{{filename}}:{{line}}"}}
+  editAtLineAndWait: fresh {{"{{filename}}:{{line}}"}}
+  openDirInEditor: fresh {{"{{dir}}"}}
   editInTerminal: true
-  # A copy goes to the terminal's clipboard by OSC 52, which reaches the Mac's over ssh.
+  # A copy goes to the Mac's clipboard by OSC 52, which the terminal passes on, over ssh too.
+  # macOS's base64 takes no -w, so tr drops the newlines that GNU's adds.
   copyToClipboardCmd: >-
-    printf '\033]52;c;%s\a' "$(printf %s {{text}} | base64 -w0)" >/dev/tty
-  # ws has no browser, so a link that lazygit would open, such as a new pull request's, is copied.
+    printf '\033]52;c;%s\a' "$(printf %s {{"{{text}}"}} | base64 | tr -d '\n')" >/dev/tty
+{{- if eq .OS "darwin" }}
+  # A link that lazygit would open, such as a new pull request's, opens in the Mac's browser.
+  openLink: open {{"{{link}}"}}
+{{- else }}
+  # A guest has no browser, so a link that lazygit would open, such as a new pull request's, is
+  # copied.
   openLink: >-
-    printf '\033]52;c;%s\a' "$(printf %s {{link}} | base64 -w0)" >/dev/tty
+    printf '\033]52;c;%s\a' "$(printf %s {{"{{link}}"}} | base64 | tr -d '\n')" >/dev/tty
+{{- end }}
 # mise's pin in the role's [tools] sets lazygit's version, so lazygit never looks for a release of
 # its own.
 update:

@@ -20,14 +20,15 @@ pane of Rex's app shows it, and so does Zed's terminal toolbar, but not Zed's ta
 
 - `e` and lazygit's other edits open Fresh in lazygit's terminal, at the line where lazygit names
   one.
-- A copy, and a link that lazygit would open in a browser, go to the Mac's clipboard by OSC 52.
-  lazygit shows no note of a copied link.
+- A copy, and a link that lazygit would open in a browser, go to the Mac's clipboard by OSC 52,
+  as a guest has no browser. lazygit shows no note of a copied link. On the Mac, the config's
+  [template](../../../internal/lazygit/README.md) opens a link in the browser.
 
 ### The theme
 
 The theme is JetBrains Dark, as Zed and [Fresh](../fresh/README.md#the-theme) take it: each colour
-in [`config.yml`](../../../internal/lazygit/config.yml) names the Zed key it comes from. A change
-of theme goes to all three ([editors](../../../.claude/rules/editors.md)).
+in [`config.yml.tmpl`](../../../internal/lazygit/config.yml.tmpl) names the Zed key it comes
+from. A change of theme goes to all three ([editors](../../../.claude/rules/editors.md)).
 
 ### A new version
 
