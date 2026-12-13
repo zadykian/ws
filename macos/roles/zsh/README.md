@@ -48,6 +48,13 @@ are Homebrew's formulae, at their latest. fzf's lines leave Ctrl+R alone, which 
 zshrc sets `FZF_CTRL_R_COMMAND` empty before them. A shell open before a run takes the keys at its
 next start.
 
+### The editor
+
+ws's settings name `fresh`, the [fresh](../fresh/README.md#the-default-editor) role's wrapper, as
+`EDITOR` and `VISUAL`, so git, `crontab -e` and sudo edit by Fresh in a terminal's zsh. A shell
+open before a run takes it at its next start. Under sudo, root runs Fresh with your config
+([the departure](../fresh/README.md#root-runs-the-users-config)).
+
 ## Limits
 
 - oh-my-zsh's own update is off, as it would move the checkout off its pin.

@@ -1,7 +1,7 @@
 # Fresh's units on the Mac. README.md says why each stands.
 
-# Fresh's copy goes in /usr/local/bin, root's, as root runs Fresh under sudo and runs no file of the
-# user's. With no Fresh of mise's this unit alone fails. The check runs as the user.
+# Fresh's copy goes in /usr/local/bin, root's, so the program that sudo runs is root's copy, not
+# mise's under the home. With no Fresh of mise's this unit alone fails. The check runs as the user.
 [state.fresh-editor.run]
 user = "root"
 command = [

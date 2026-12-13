@@ -42,6 +42,15 @@ env -i HOME="$HOME" zsh -ic '
         fail=1
     }
 
+# A login zsh, whose PATH is the system's, edits by the fresh role's wrapper.
+# shellcheck disable=SC2016 # zsh expands the script's variables, not bash
+env -i HOME="$HOME" zsh -lic '
+    [[ $EDITOR == fresh && $VISUAL == fresh && $(whence -p fresh) == /usr/local/bin/fresh ]]' </dev/null ||
+    {
+        echo "::error::zsh -li's EDITOR or VISUAL is not fresh, or fresh is not /usr/local/bin/fresh"
+        fail=1
+    }
+
 # starship is mise's, root's and 0755. It reads ws's config, which the zshrc names, with no
 # warning: it warns of a key it does not know on stderr and still exits 0.
 from=$(cd / && mise -C /opt/ws/macos which starship) && cmp -s /usr/local/bin/starship "$from" &&

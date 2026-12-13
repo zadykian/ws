@@ -19,9 +19,35 @@ version of Fresh by mise, copies it to `/usr/local/bin/fresh-editor`, and puts w
 ### The copy
 
 mise installs Fresh under the user's home, which no shell's `PATH` holds. Root runs Fresh under
-sudo, and runs no file of the user's ([The Mac's frame](../frame/README.md#roots-paths)). So the
-unit copies mise's program to a file of root's, 0755. The check reads as the user, and the copy
-alone asks for sudo. Without a Fresh of mise's, this unit alone fails.
+sudo ([The Mac's frame](../frame/README.md#roots-paths)). So the unit copies mise's program to a
+file of root's, 0755, and the program that sudo runs is root's copy. The check reads as the user,
+and the copy alone asks for sudo. Without a Fresh of mise's, this unit alone fails.
+
+### The default editor
+
+ws's zsh settings ([zsh](../zsh/README.md#the-editor)) name `fresh`, the wrapper, as `EDITOR` and
+`VISUAL`, as on the host and the guests
+([The default editor](../../../ubuntu/roles/fresh/README.md#the-default-editor)). git, `crontab -e`,
+`sudoedit` and gh edit by Fresh in a terminal's zsh, and Zed stays the editor of the desktop. git's
+`core.editor` stays unset, as it leads `EDITOR`. claude runs its commands under `GIT_EDITOR=true`,
+which leads both.
+
+### Root runs the user's config
+
+Apple's sudoers keeps `EDITOR`, `VISUAL` and `HOME`, so `sudo crontab -e` runs Fresh as root with
+the user's home. The program is root's copy, but the wrapper loads the user's config, and Fresh
+runs the user's `~/.config/fresh/init.ts`. Root may start the servers that the config names, which
+sit below the home. A file that Fresh writes there becomes root's: in `~/.config/fresh`, its log in
+`~/.local/state/fresh`, and its locks and recovery files in `~/Library/Application Support/fresh`.
+
+This breaks the rule that root runs no file of the user's, beside
+[ikeward's](../ikeward/README.md#root-runs-the-users-files): a person's sudo alone runs them. No
+sudoers file of ws's drops the two variables, as ws would own a sudoers file, and Apple's `vi`
+reads the user's files under sudo already.
+
+Where `sudo crontab -e` is Fresh's first run, root makes the log's and the locks' directories.
+The user's Fresh then writes no log, takes no lock and keeps no recovery file. Trial 10 runs Fresh
+as the user first and checks the two after sudo. `sudo chown -R "$USER"` of them gives them back.
 
 ### The config
 
@@ -45,4 +71,5 @@ The keys are a guest's ([The keys](../../../ubuntu/roles/fresh/README.md#the-key
   [keyboard](../keyboard/README.md) role turns off macOS's key for the previous input source.
 
 Fresh's keys on a real Mac are part of the trial in Rex's pane
-([The trial in Rex's pane](../../checks/README.md#the-trial-in-rexs-pane)).
+([The trial in Rex's pane](../../checks/README.md#the-trial-in-rexs-pane)). Trial 10 tries the
+default editor in Rex's pane, Zed's terminal and under sudo.
