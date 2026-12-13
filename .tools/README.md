@@ -25,7 +25,9 @@ The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tomb
 ## The pins
 
 `make pins` bumps each pin it can read to its newest release, with its SHA-256 sums. It prints a
-line a move, and writes the body of a pull request of the moves to `.cache/pins/body.md`. It reads:
+line a move, and writes the body of a pull request of the moves to `.cache/pins/body.md`. CI runs
+it each week and opens that pull request ([The pins](../.github/workflows/README.md#the-pins)). It
+reads:
 
 - the gates of `gate-pins.txt` whose files are a GitHub release's;
 - each unit of the roles' `units.toml.tmpl` whose url is a GitHub release's file, by a tag of

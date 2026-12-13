@@ -153,6 +153,12 @@ the reviewer's. Its private key is the secret input `WS_GITHUB_APP_PRIVATE_KEY`,
 host's git proxy mints a token ([gh](ubuntu/roles/devtools/README.md#gh)).
 _Avoid_: service account
 
+**Upkeep App**:
+The GitHub App `ws-upkeep`, which commits `make pins`' moves and opens their weekly pull request
+on ws alone. Its private key is the Actions secret `WS_UPKEEP_PRIVATE_KEY`
+([The pins](.github/workflows/README.md#the-pins)).
+_Avoid_: pins bot
+
 **Reviewer guest**:
 The guest whose own values on the host take `WS_REVIEW`, one of a host at most: `review` by default.
 Its git proxy mints the tokens of the reviewer App `ws-review`, from the secret input

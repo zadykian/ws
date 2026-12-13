@@ -127,6 +127,31 @@ tree's build ([16-install.sh](../client/16-install.sh)).
 `release.yml` runs `ci.yml` on a tag before it publishes
 ([Cutting a release](release.md#cutting-a-release)).
 
+## The pins
+
+`pins.yml` runs `make pins` each Monday and on demand, and opens a pull request of the pins it
+moved ([The pins](../../.tools/README.md#the-pins)). Its two jobs keep a fetched release away
+from a write:
+
+- `bump` runs `make pins` on `main`, which runs the releases it fetches, so it holds no secret:
+  the read-only `github.token` alone, for GitHub's API limit. It uploads the diff and the body,
+  and writes the body to its summary, which names the held and unchecked pins where nothing
+  moved.
+- `open` runs no code of the diff. It refuses a diff that makes, deletes or renames a file, or
+  touches one that holds no pin, and names the file. It closes the pull requests of the weeks
+  before, and deletes each `pins/` branch left. Then it commits the diff on `main` through
+  GitHub's API as the App `ws-upkeep`, with no author, so GitHub signs it. Its pull request on
+  `pins/YYYY-MM-DD` opens ready, so the long jobs run on it.
+
+The App's token, not the workflow's: a pull request that `github.token` opens starts no check. Its
+key is not `ws-author`'s, which reaches each repository a guest may push to. Set the App up once:
+
+1. Make a GitHub App `ws-upkeep` with no webhook, with the repository permissions contents and
+   pull requests, read and write, and install it on ws alone.
+1. Store its private key as the Actions secret `WS_UPKEEP_PRIVATE_KEY`, and its client ID as the
+   Actions variable `WS_UPKEEP_CLIENT_ID`.
+1. Run `pins.yml` once by hand from the Actions tab, and read its pull request.
+
 ## SigNoz's compose files
 
 `signoz` forges SigNoz's compose files again from their casting, and fails where they differ from
