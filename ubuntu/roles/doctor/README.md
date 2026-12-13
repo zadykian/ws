@@ -85,8 +85,9 @@ and exits 1 where any stands.
 - mise runs the checks side by side. Each probe of a guest stops after 10 s, so a guest that
   hangs fails `guests` and leaves the others their time.
 - A check of the same name in a later file replaces the whole entry. CI's `host` job writes
-  `/opt/ws/ubuntu/host/mise.local.toml`, root's and 0644, where the runner asks for a reboot: its
-  `reboot` adds `os = ["macos"]`, so the check skips there.
+  `/opt/ws/ubuntu/host/mise.local.toml`, root's and 0644. doctor-checks.sh writes it where the
+  runner asks for a reboot, whose `reboot` adds `os = ["macos"]`, so the check skips there.
+  notify-checks.sh writes its own on each run, which skips `units` and adds the check `ci-notify`.
 
 ## See also
 

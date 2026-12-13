@@ -7,7 +7,7 @@ set -euo pipefail
 . "$(dirname "$0")/case-checks.sh"
 
 # The runner's image may ask for a reboot that no job takes, so a mise file of the job's skips the
-# check reboot there. The trap removes it, as no later case runs the doctor.
+# check reboot there. The trap removes it, as notify-checks.sh writes its own and fails on this one.
 local=/opt/ws/ubuntu/host/mise.local.toml
 [ ! -e "$local" ] || fail "$local stands before the cases"
 trap 'rm -f -- "$local"' EXIT
