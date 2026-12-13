@@ -179,9 +179,9 @@ nothing where nothing listens.
 ### What reaches it
 
 The ingress ACL allows the tailnet's range to each guest's two addresses, and the host's bridge
-address on TCP 22 alone, for an ssh jump. Each NIC drops the rest. A guest's replies pass, as the
-ACL tracks a connection. What Docker's bridges on the host forward into the guests drops, as
-Docker masquerades a container as the bridge's own address.
+address on TCP 22 alone, for an ssh jump. It allows the slot address on any port, for Caddy's
+proxy. Each NIC drops the rest, and a guest's replies pass. What Docker's bridges on the host
+forward into the guests drops, as Docker masquerades a container as the bridge's own address.
 
 ### ufw
 
