@@ -10,8 +10,10 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/fresh"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/internal/vm"
+	"github.com/zadykian/ws/macos/roles/devtools"
 	"github.com/zadykian/ws/macos/roles/git"
 	"github.com/zadykian/ws/macos/roles/ssh"
 	"github.com/zadykian/ws/macos/roles/tailscale"
@@ -35,6 +37,10 @@ type Mac struct {
 	Ikeward Ikeward
 	// Zsh is the shell's tools that mise installed for the tree.
 	Zsh Zsh
+	// Fresh is the Fresh editor as mise installed it for the tree.
+	Fresh Fresh
+	// LSP is the language servers that Fresh's config starts, at the Mac's paths.
+	LSP fresh.Servers
 }
 
 // SSH is /etc/ws/ssh_config's text, checked as ssh reads it, and the seward that mise installed for
@@ -72,6 +78,13 @@ type Zsh struct {
 	StarshipFrom string
 }
 
+// Fresh is the Fresh editor as mise installed it for the tree, which its unit copies into
+// /usr/local/bin, as root runs Fresh under sudo. From is empty where mise has none: that unit alone
+// fails then.
+type Fresh struct {
+	From string
+}
+
 // Server is one server's values.
 type Server struct {
 	Name string
@@ -100,6 +113,8 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
 	f.Ikeward = Ikeward{From: toolFrom(ctx, m, "ikeward")}
 	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship")}
+	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}
+	f.LSP = devtools.Servers(f.Home, func(name string) string { return toolFrom(ctx, m, name) })
 	return f, nil
 }
 

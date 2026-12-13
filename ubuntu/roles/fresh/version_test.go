@@ -53,3 +53,11 @@ func TestTheWrapperRunsTheToolsFresh(t *testing.T) {
 		t.Errorf("the wrapper runs %q, want %s", got, want)
 	}
 }
+
+// Both sides run one version of Fresh, so the config, its keys and the action list suit both.
+func TestFreshIsOneVersionOnEachSide(t *testing.T) {
+	guest, mac := pinned(t, "mise.guest.toml"), pinned(t, "../../../macos/roles/fresh/mise.macos.toml")
+	if guest != mac {
+		t.Errorf("the guest pins Fresh %s, the Mac %s: bump both", guest, mac)
+	}
+}

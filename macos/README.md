@@ -1,8 +1,9 @@
 # The Mac
 
 The Mac's side sets up the Mac that works on ws's servers. It covers its end of the cable, ssh to
-each server and its guests, git, Zed, Rex, the shell, the apps and the secrets' tools. `ws macos setup`
-runs mise's bootstrap over the roles in [`roles/`](roles), as the server's side does with its own.
+each server and its guests, git, Zed, Fresh, Rex, the shell, the apps and the secrets' tools.
+`ws macos setup` runs mise's bootstrap over the roles in [`roles/`](roles), as the server's side
+does with its own.
 
 ## Use
 

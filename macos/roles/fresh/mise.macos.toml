@@ -1,0 +1,11 @@
+# Fresh, upstream's release by mise's github backend, at the guest's version (version_test.go in
+# ubuntu/roles/fresh). The tree's tool sits on no shell's PATH, so the role's units copy it into
+# /usr/local/bin and put the wrapper beside it. They write the guest's config and theme too.
+[tools]
+"github:sinelaw/fresh" = "0.5.7"
+
+[bootstrap.packages]
+"ws:state/fresh-editor" = "in-sync"
+"ws:file/fresh-wrapper" = "in-sync"
+"ws:file/fresh-config" = "in-sync"
+"ws:file/fresh-theme" = "in-sync"

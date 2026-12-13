@@ -12,15 +12,25 @@ import (
 	"testing"
 )
 
-// wrapper is the role's wrapper, which mise's config writes to /usr/local/bin/fresh.
+// wrapper is the role's wrapper, which its unit writes to /usr/local/bin/fresh.
 //
 //go:embed files/fresh
 var wrapper []byte
 
-// run runs the wrapper with a stub for Fresh, which prints its PID and its arguments and exits 7.
+// wrappers is each side's wrapper, by side. The Mac's is read as a file of the tree, as the Mac's
+// side is no package that Ubuntu's imports.
+func wrappers(t *testing.T) map[string][]byte {
+	mac, err := os.ReadFile("../../../macos/roles/fresh/files/fresh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return map[string][]byte{"guest": wrapper, "mac": mac}
+}
+
+// run runs the wrapper w with a stub for Fresh, which prints its PID and its arguments and exits 7.
 // With config, HOME holds ~/.config/fresh/config.json. The home is "~" in the output, and same
 // says that the stub's PID was the wrapper's.
-func run(t *testing.T, config bool) (out string, same bool, code int) {
+func run(t *testing.T, w []byte, config bool) (out string, same bool, code int) {
 	dir := t.TempDir()
 	stub := filepath.Join(dir, "editor")
 	write := func(path, body string) {
@@ -39,8 +49,8 @@ func run(t *testing.T, config bool) (out string, same bool, code int) {
 		}
 	}
 	path := filepath.Join(dir, "wrapper")
-	script := execLine.ReplaceAllString(string(wrapper), `exec `+stub+` "$$@"`)
-	if script == string(wrapper) {
+	script := execLine.ReplaceAllString(string(w), `exec `+stub+` "$$@"`)
+	if script == string(w) {
 		t.Fatal("the wrapper has no exec of Fresh")
 	}
 	write(path, script)
@@ -65,17 +75,33 @@ func run(t *testing.T, config bool) (out string, same bool, code int) {
 // The wrapper becomes Fresh, with the user's config ahead of the arguments: Fresh's PID is the
 // wrapper's, and nothing else is written.
 func TestTheWrapperBecomesFreshWithTheUsersConfig(t *testing.T) {
-	out, same, code := run(t, true)
-	if want := "editor --config ~/.config/fresh/config.json a b c\n"; out != want {
-		t.Errorf("out %q, want %q", out, want)
-	}
-	if !same || code != 7 {
-		t.Errorf("same PID %v, exit %d; want the wrapper's PID and Fresh's exit", same, code)
+	for side, w := range wrappers(t) {
+		out, same, code := run(t, w, true)
+		if want := "editor --config ~/.config/fresh/config.json a b c\n"; out != want {
+			t.Errorf("%s: out %q, want %q", side, out, want)
+		}
+		if !same || code != 7 {
+			t.Errorf("%s: same PID %v, exit %d; want the wrapper's PID and Fresh's exit", side, same, code)
+		}
 	}
 }
 
 func TestTheWrapperPassesNoConfigWhereThereIsNone(t *testing.T) {
-	if out, _, _ := run(t, false); out != "editor a b c\n" {
-		t.Errorf("out %q", out)
+	for side, w := range wrappers(t) {
+		if out, _, _ := run(t, w, false); out != "editor a b c\n" {
+			t.Errorf("%s: out %q", side, out)
+		}
+	}
+}
+
+// The two sides' wrappers differ in the program they run alone, the Mac's being root's copy.
+func TestTheWrappersDifferInTheirProgramAlone(t *testing.T) {
+	w := wrappers(t)
+	if got := execLine.FindSubmatch(w["mac"]); got == nil || string(got[1]) != "/usr/local/bin/fresh-editor" {
+		t.Errorf("the Mac's wrapper runs %q, want /usr/local/bin/fresh-editor", got)
+	}
+	guest, mac := execLine.ReplaceAll(w["guest"], nil), execLine.ReplaceAll(w["mac"], nil)
+	if !bytes.Equal(guest, mac) {
+		t.Errorf("the wrappers differ beyond their exec line:\n%s\n%s", guest, mac)
 	}
 }

@@ -17,9 +17,12 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
 
 ### A new version
 
-1. Change the version in [`mise.guest.toml`](mise.guest.toml) and in the wrapper's path,
-   [`files/fresh`](files/fresh). In a copy of the tree, lock it:
-   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`.
+1. Change the version in [`mise.guest.toml`](mise.guest.toml), in the wrapper's path,
+   [`files/fresh`](files/fresh), and in the Mac's
+   [`mise.macos.toml`](../../../macos/roles/fresh/mise.macos.toml). In a copy of the tree, lock
+   each side:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64` and
+   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
 2. From the tag's source, take every name of `define_action_str_mapping!` in
    `crates/fresh-editor/src/input/keybindings.rs`, and the handler names of `registerCommand` at
    the top level of `plugins/`, leaving out `plugins/examples`.
@@ -27,7 +30,7 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
    first line with the new version. Leave out `unbind`, a config word, and the plugin commands
    made at run time.
 4. Run `go test ./ubuntu/roles/fresh/ ./internal/fresh/`, which fails until the list names the
-   version, and names any binding whose action is gone.
+   version and both sides pin it, and names any binding whose action is gone.
 
 A name with no action loads with no error, so the list is the only check of a binding.
 
@@ -94,6 +97,7 @@ The maintainer's trial on the Mac has yet to prove these:
 
 ## See also
 
+- [Fresh on the Mac](../../../macos/roles/fresh/README.md): the same config and version on the Mac.
 - [zed](../zed/README.md): the editor whose keys, ruler and theme Fresh shares.
 - [devtools](../devtools/README.md): the language servers that the config names.
 - [Fresh's config](../../../internal/fresh/README.md): the config and the theme, which `files/`

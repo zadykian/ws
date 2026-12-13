@@ -1,0 +1,41 @@
+# Fresh's units on the Mac. README.md says why each stands.
+
+# Fresh's copy goes in /usr/local/bin, root's, as root runs Fresh under sudo and runs no file of the
+# user's. With no Fresh of mise's this unit alone fails. The check runs as the user.
+[state.fresh-editor.run]
+user = "root"
+command = [
+    "sh",
+    "-c",
+    "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.fresh-editor.new && mv -f /usr/local/bin/.fresh-editor.new /usr/local/bin/fresh-editor",
+    "sh",
+    "{{ .Fresh.From }}",
+]
+check = [
+    "sh",
+    "-c",
+    "cmp -s \"$1\" /usr/local/bin/fresh-editor && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/fresh-editor)\" = 0:0:755 ]",
+    "sh",
+    "{{ .Fresh.From }}",
+]
+
+# The wrapper has Fresh load the user's config alone, as on a guest, and runs the copy.
+[file.fresh-wrapper]
+path = "/usr/local/bin/fresh"
+mode = 0o755
+source = "files/fresh"
+after = "state/fresh-editor"
+
+# The guest's config, with the Mac's servers, and its theme. Fresh reads both under ~/.config on
+# macOS too. The old file stays beside the new one, as on a guest.
+[file.fresh-config]
+path = "{{ .Home }}/.config/fresh/config.json"
+owner = "{{ .User }}"
+template = "files/config.json.tmpl"
+backup = true
+
+[file.fresh-theme]
+path = "{{ .Home }}/.config/fresh/themes/jetbrains-dark.json"
+owner = "{{ .User }}"
+source = "files/themes/jetbrains-dark.json"
+backup = true

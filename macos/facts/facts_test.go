@@ -273,6 +273,24 @@ func TestZshFactFromMise(t *testing.T) {
 	}
 }
 
+// Fresh and the servers that mise installs come from mise. The rest of the servers sit below the
+// home whatever mise has.
+func TestFreshFactsFromMise(t *testing.T) {
+	m := mac(nil)
+	f, err := Read(t.Context(), m, env, "/p")
+	if err != nil || f.Fresh != (Fresh{}) || f.LSP.Gopls != "" || f.LSP.Roslyn != "/Users/v/.dotnet/tools/roslyn-language-server" {
+		t.Errorf("read = %+v, %+v, %v; want no Fresh and no gopls, and no error, where mise has none", f.Fresh, f.LSP, err)
+	}
+	editor := "/Users/v/.local/share/mise/installs/github-sinelaw-fresh/0.5.7/fresh"
+	gopls := "/Users/v/.local/share/mise/installs/go-golang-org-x-tools-gopls/0.23.0/bin/gopls"
+	m.Results["mise -C /opt/ws/macos which fresh"] = effecttest.Result{Out: []byte(editor + "\n")}
+	m.Results["mise -C /opt/ws/macos which gopls"] = effecttest.Result{Out: []byte(gopls + "\n")}
+	f, err = Read(t.Context(), m, env, "/p")
+	if err != nil || f.Fresh.From != editor || f.LSP.Gopls != gopls {
+		t.Errorf("read = %+v, %+v, %v; want mise's Fresh and gopls", f.Fresh, f.LSP, err)
+	}
+}
+
 func TestReadNeedsTheUser(t *testing.T) {
 	if _, err := Read(t.Context(), effecttest.NewMachine(), func(string) string { return "" }, "/p"); err == nil {
 		t.Error("read with no USER and HOME = nil, want a refusal")
