@@ -19,13 +19,17 @@ bottles, and checks each against the SHA-256 that Homebrew's API gives at run ti
 the latest alone, as Homebrew keeps the current bottle only. So the formulae are outside the
 SHA-256 rule of the pinned downloads.
 
-`ripgrep` and `tokei` stay formulae. A tool of mise's is on no `PATH` on the Mac, and each would
-take a link of ws's. `tokei` has no build to lock either: mise's registry builds it by cargo.
+`fd`, `ripgrep` and `tokei` stay formulae. A tool of mise's is on no `PATH` on the Mac, and each
+would take a link of ws's. `tokei` has no build to lock either: mise's registry builds it by cargo.
 
 ### The PATH
 
 A login shell finds the formulae, the casks' commands, such as Zed's, and Go by a file in
 `/etc/paths.d`, where Homebrew is not set up.
+
+jq is Apple's `/usr/bin/jq`, which macOS ships from version 15, and no formula. A login shell reads
+`/etc/paths` before `/etc/paths.d`, so `/usr/bin` comes before `/opt/homebrew/bin`, and a shell
+would never run the formula's.
 
 ## Limits
 

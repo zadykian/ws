@@ -24,13 +24,23 @@ case "$goversion" in
     fail=1
     ;;
 esac
-for tool in gpg pinentry-mac ykman rg tokei tree pwgen; do
+for tool in gpg pinentry-mac ykman fd rg tokei tree pwgen; do
     env -i HOME="$HOME" zsh -lc "command -v $tool" | grep -qx "/opt/homebrew/bin/$tool" ||
         {
             echo "::error::a login shell's $tool is not Homebrew's in /opt/homebrew/bin"
             fail=1
         }
 done
+# jq is Apple's, as /etc/paths puts /usr/bin first (macos/roles/devtools/README.md#the-path). The
+# shell reads the system's startup files alone, as the runner's own may put /opt/homebrew/bin first.
+zdotdir=$(mktemp -d)
+jq=$(env -i HOME="$HOME" ZDOTDIR="$zdotdir" zsh -lc 'command -v jq') || jq=
+rmdir "$zdotdir"
+[ "$jq" = /usr/bin/jq ] ||
+    {
+        echo "::error::a login shell's jq is '$jq', not Apple's /usr/bin/jq"
+        fail=1
+    }
 [ "$(stat -f '%Lp' ~/.gnupg)" = 700 ] ||
     {
         echo '::error::~/.gnupg is not at 0700'

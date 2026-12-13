@@ -7,6 +7,7 @@ go = "1.27.3"
 # alone: Homebrew keeps the current bottle. gnupg and ykman bring their dependencies, which mise
 # pours with them. /etc/paths.d/ws puts /opt/homebrew/bin on a login shell's PATH.
 [bootstrap.packages]
+"brew:fd" = "latest"
 "brew:gnupg" = "latest"
 "brew:pinentry-mac" = "latest"
 "brew:pwgen" = "latest"
