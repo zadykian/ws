@@ -1,8 +1,9 @@
 # disks
 
-The `disks` role watches a host's drives, so that a failing drive warns its owner before it breaks
-the host. smartd reads each drive's SMART data and sends a problem to the host's bot. A guest runs
-none of it, as its host holds the drives.
+The `disks` role watches a host's drives, its pool and its guests' snapshots, so that a failing
+drive or a full pool warns its owner before it breaks the host. smartd reads each drive's SMART data
+and sends a problem to the host's bot, and the role's checks of the doctor read the rest. A guest
+runs none of it, as its host holds the drives.
 
 ## Use
 
@@ -60,4 +61,6 @@ shares pass about 82%.
 
 ## See also
 
-- [notify](../notify/README.md), the bot that hears smartd.
+- [notify](../notify/README.md), the bot that hears smartd and the doctor.
+- [Check 37](../../checks/alerts.md#the-checks), which proves on bare metal what CI's runner cannot:
+  that smartd's warning reaches the bot.
