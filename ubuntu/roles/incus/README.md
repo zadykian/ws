@@ -211,8 +211,8 @@ waits for the tables, so a load that fails keeps every guest down.
 - The image's seed, its network and its first ssh key, is the create's alone. A changed key of it
   reaches a guest made after, never one that exists. A guest whose seed holds another slot than its
   values fails the plan: set the old slot again, or remove it and list it anew.
-- cloud-init imports root's ssh keys from `gh:zadykian`. A failed import leaves the guest not set
-  up, and its log says why.
+- cloud-init fetches root's ssh keys from `https://github.com/zadykian.keys`. A failed fetch leaves
+  the guest not set up, and its log says why.
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the
   run: ws never turns it into a guest.
 - A guest of ws's that the list lacks gets a warning, and no deletion.
