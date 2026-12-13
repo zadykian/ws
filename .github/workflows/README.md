@@ -46,6 +46,10 @@ too.
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
 - The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
   stand-in repository ([secrets-key-checks.sh](../secrets-key-checks.sh)).
+- The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
+  `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
+  doctor's verdict, must reach it, with no token in the journal
+  ([notify-checks.sh](../notify-checks.sh), [notify](../../ubuntu/roles/notify/README.md)).
 
 ### The try cases
 
