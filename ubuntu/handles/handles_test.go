@@ -152,9 +152,12 @@ func TestForkPortFitsAnInterfaceName(t *testing.T) {
 	}
 }
 
-func TestClaudeVolumeIsTheGuestsName(t *testing.T) {
+func TestSharedVolumesAreTheGuestsName(t *testing.T) {
 	if got := ClaudeVolume("lab"); got != "lab-claude" {
 		t.Errorf("ClaudeVolume(lab) = %q, want lab-claude", got)
+	}
+	if got := HistoryVolume("lab"); got != "lab-history" {
+		t.Errorf("HistoryVolume(lab) = %q, want lab-history", got)
 	}
 }
 

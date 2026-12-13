@@ -10,8 +10,8 @@ import (
 )
 
 // firstInstance is the place of the first guest's instance among the guests' steps, after the
-// directories' file, the directories and the guest's Docker and claude volumes.
-const firstInstance = 4
+// directories' file, the directories and the guest's Docker, claude and history volumes.
+const firstInstance = 5
 
 // The file holds a line a guest of ws's, a stray too, as a stray keeps its sockets until its
 // removal.
