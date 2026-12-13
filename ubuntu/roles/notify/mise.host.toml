@@ -1,0 +1,3 @@
+# The bot's file, from the host's inputs (units.toml.tmpl).
+[bootstrap.packages]
+"ws:file/notify-env" = "in-sync"

@@ -1,0 +1,21 @@
+# notify's units: the bot's file of root's, which ws ubuntu host notify reads (README.md).
+
+# The bot's token and chat, from the host's inputs, and the API's base. A run without the secrets
+# task reads the file itself, so it keeps what the last run with the task wrote, and an empty token
+# removes it. The token is no credential, as an alert must outlive a broken TPM seal. The check
+# refuses a token or a chat of another form, and names the path alone.
+[file.notify-env]
+path = "/etc/ws/notify.env"
+template = "files/notify.env.tmpl"
+mode = 0o600
+secret = true
+absent_when_empty = true
+check = [
+    "sh",
+    "-c",
+    'grep -qxE "$1" "$3" && grep -qxE "$2" "$3"',
+    "sh",
+    "WS_TELEGRAM_TOKEN=[0-9]+:[A-Za-z0-9_-]+",
+    "WS_TELEGRAM_CHAT=-?[0-9]+",
+    "{}",
+]
