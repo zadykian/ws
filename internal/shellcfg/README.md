@@ -40,6 +40,7 @@ guest, which takes no secret.
 
 ## Use
 
-Edit `starship.toml`, and run each side's setup. Both sides run one starship version, which a test
-in `cmd` holds, so that the file meets one set of keys. `starship print-config` warns of a key it
-does not know and exits 0: CI's `host` and `client` jobs fail on its warning.
+Edit `starship.toml` or `atuin.toml`, and run each side's setup. Both sides run one version of
+each tool, which a test in `cmd` holds, so that each file meets one set of keys. `starship
+print-config` warns of a key it does not know and exits 0: CI's `host` and `client` jobs fail on
+its warning.

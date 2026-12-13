@@ -78,10 +78,11 @@ type Ikeward struct {
 	From string
 }
 
-// Zsh is starship as mise installed it for the tree, which its unit copies into /usr/local/bin,
-// where the zshrc runs it. StarshipFrom is empty where mise has none: that unit alone fails then.
+// Zsh is starship and atuin as mise installed them for the tree, which their units copy into
+// /usr/local/bin, where the zshrc runs them. Each is empty where mise has none: its unit alone
+// fails then.
 type Zsh struct {
-	StarshipFrom string
+	StarshipFrom, AtuinFrom string
 }
 
 // Fresh is the Fresh editor as mise installed it for the tree, which its unit copies into
@@ -124,7 +125,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	f.Git = Git{Texts: git.TextsOf(f.Home), GhFrom: toolFrom(ctx, m, "gh")}
 	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
 	f.Ikeward = Ikeward{From: toolFrom(ctx, m, "ikeward")}
-	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship")}
+	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship"), AtuinFrom: toolFrom(ctx, m, "atuin")}
 	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}
 	f.LSP = devtools.Servers(f.Home, func(name string) string { return toolFrom(ctx, m, name) })
 	f.Lazygit = Lazygit{DeltaFrom: toolFrom(ctx, m, "delta")}

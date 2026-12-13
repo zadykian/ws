@@ -1,6 +1,6 @@
 #!/bin/bash
-# The zshrc, oh-my-zsh, starship, fzf and zoxide that an interactive zsh loads, and the resets it
-# prints before each prompt.
+# The zshrc, oh-my-zsh, starship, fzf, zoxide and atuin that an interactive zsh loads, and the
+# resets it prints before each prompt.
 
 set -eo pipefail
 
@@ -68,6 +68,20 @@ cmp -s "$config" internal/shellcfg/starship.toml &&
         fail=1
     }
 
+# atuin is mise's, root's and 0755, as starship. It reads ws's config, where the zshrc names it.
+from=$(cd / && mise -C /opt/ws/macos which atuin) && cmp -s /usr/local/bin/atuin "$from" &&
+    [ "$(stat -f %u:%g:%Lp /usr/local/bin/atuin)" = 0:0:755 ] ||
+    {
+        echo "::error::/usr/local/bin/atuin is not mise's atuin, root's and 0755"
+        fail=1
+    }
+config=$(sed -n 's/^export ATUIN_CONFIG_DIR=//p' /etc/ws/zshrc)
+cmp -s "$config/config.toml" internal/shellcfg/atuin.toml ||
+    {
+        echo "::error::the zshrc's atuin config '$config/config.toml' is not ws's"
+        fail=1
+    }
+
 # An interactive zsh has no theme of oh-my-zsh's, and runs starship's hook after ws's, which stays
 # first, where $? is the command's.
 # shellcheck disable=SC2016 # zsh expands the script's variables, not bash
@@ -79,9 +93,10 @@ env -i HOME="$HOME" zsh -ic '
         fail=1
     }
 
-# fzf's keys and completion and zoxide's z, in a login zsh: it finds Homebrew's formulae by
-# /etc/paths.d. The fzf lines leave atuin's Ctrl+R alone. Ctrl+T and Alt+C list by fd, which skips
-# .git and what git ignores.
+# fzf's keys and completion, zoxide's z and atuin's Ctrl+R, in a login zsh: it finds Homebrew's
+# formulae by /etc/paths.d. The fzf lines leave Ctrl+R to atuin, which leaves Up to zsh and is
+# zsh-autosuggestions' one strategy. Ctrl+T and Alt+C list by fd, which skips .git and what git
+# ignores.
 keys=$(mktemp -d)
 mkdir "$keys/sub" "$keys/gone"
 git -C "$keys" init -q
@@ -90,6 +105,8 @@ touch "$keys/kept" "$keys/ignored"
 # shellcheck disable=SC2016 # zsh expands the script's variables, not bash
 out=$(cd "$keys" && env -i HOME="$HOME" zsh -lic '
     bindkey "^T"; bindkey "\ec"; bindkey "^R"; bindkey "^I"; whence -w z
+    print -r "strategy=${(j:,:)ZSH_AUTOSUGGEST_STRATEGY}"
+    bindkey | grep -q atuin-up-search && print -r up=atuin
     print -r "files=$(eval "$FZF_CTRL_T_COMMAND" | sort | paste -sd , -)"
     print -r "dirs=$(eval "$FZF_ALT_C_COMMAND" | sort | paste -sd , -)"' </dev/null 2>&1) || out=
 rm -rf "$keys"
@@ -97,6 +114,11 @@ if ! grep -qxF '"^T" fzf-file-widget' <<<"$out" || ! grep -qxF '"^[c" fzf-cd-wid
     ! grep -qxF '"^I" fzf-completion' <<<"$out" || grep -q fzf-history-widget <<<"$out" ||
     ! grep -qxF 'z: function' <<<"$out"; then
     echo "::error::zsh -li lacks fzf's Ctrl+T, Alt+C or Tab, or zoxide's z, or gives fzf Ctrl+R: $out"
+    fail=1
+fi
+if ! grep -qxF '"^R" atuin-search' <<<"$out" || ! grep -qx 'strategy=atuin' <<<"$out" ||
+    grep -qx 'up=atuin' <<<"$out"; then
+    echo "::error::zsh -li lacks atuin's Ctrl+R, suggests from more than atuin, or gives it Up: $out"
     fail=1
 fi
 if ! grep -qx 'files=.gitignore,kept' <<<"$out" || ! grep -qx 'dirs=sub/' <<<"$out"; then

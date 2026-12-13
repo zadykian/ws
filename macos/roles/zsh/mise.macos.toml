@@ -7,6 +7,8 @@
 "ws:file/zsh-rc" = "in-sync"
 "ws:state/zsh-starship" = "in-sync"
 "ws:file/zsh-starship-config" = "in-sync"
+"ws:state/zsh-atuin" = "in-sync"
+"ws:file/zsh-atuin-config" = "in-sync"
 
 # mise clones in this order, and refuses a directory with files in it, so oh-my-zsh comes first.
 # Its plugins go in its custom directory, which its .gitignore leaves out of its status.
@@ -15,10 +17,12 @@
 "~/.oh-my-zsh/custom/plugins/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", ref = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5" }
 "~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting" = { url = "https://github.com/zsh-users/zsh-syntax-highlighting.git", ref = "e6683f20e5c38d3e5447f45845d04ddda75d0f23" }
 
-# starship's release, the guest's version too (internal/shellcfg/README.md). Homebrew's formula is
-# its latest, which the one config would meet beside the guest's. It stays the tree's tool alone,
-# on no shell's PATH, so the role's unit copies it into /usr/local/bin.
+# starship's and atuin's releases, the guest's versions too (internal/shellcfg/README.md).
+# Homebrew's formulae are their latest, which the one config would meet beside the guest's. They
+# stay the tree's tools alone, on no shell's PATH, so the role's units copy them into
+# /usr/local/bin.
 [tools]
+"github:atuinsh/atuin" = "18.28.0"
 "github:starship/starship" = "1.28.0"
 
 # The line that sources the hook, added at the end of ~/.zshrc where that exact line is missing, and
