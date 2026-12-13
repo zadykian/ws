@@ -15,6 +15,14 @@ each Sunday at 02:00, and leaves a drive in standby asleep. It sends each proble
 ([Sending](../notify/README.md#sending)). A host with no bot logs the failed send in smartd's
 journal.
 
+### The floors
+
+These values set the shares of free space that the check of the space holds to, each from 1 to 99:
+
+| Key | Default | The share of |
+| --- | --- | --- |
+| `WS_DISKS_ROOT_FREE_PERCENT` | 15 | root's filesystem that stays free, as df counts it |
+
 ## Limits
 
 - smartd runs on bare metal alone: the package's `smartmontools.service` holds
