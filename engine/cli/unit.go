@@ -108,7 +108,7 @@ func (ss sides) pick(pwd string) (UnitSide, error) {
 func Unit(p Env, first UnitSide, more ...UnitSide) *cobra.Command {
 	ss := append(sides{first}, more...)
 	return Group("unit", "plan and apply the units of ws's kinds, KIND/NAME, for mise",
-		unitList(p, ss), unitRead(p, ss), unitWrite(p, ss), unitVerify(p, ss))
+		unitList(p, ss), unitRead(p, ss), unitWrite(p, ss), unitVerify(p, ss), unitActive(p, ss))
 }
 
 func unitList(p Env, ss sides) *cobra.Command {

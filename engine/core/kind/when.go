@@ -101,34 +101,41 @@ func (w when) gate(e Env, unit string, parts func(context.Context) ([]resource.R
 	if len(w) == 0 {
 		return parts
 	}
-	off := func(format string, args ...any) {
-		e.Out.Say("%s: off on this machine, as "+format, append([]any{unit}, args...)...)
-	}
 	return func(ctx context.Context) ([]resource.Resource, error) {
-		keys := slices.Sorted(maps.Keys(w))
-		for _, key := range keys {
-			if want, _ := w.want(key); want == "" {
-				off("its when gives no %s", key)
-				return nil, nil
-			}
+		why, err := w.off(ctx, e)
+		if err != nil {
+			return nil, err
 		}
-		for _, key := range keys {
-			want, negated := w.want(key)
-			gives, err := whenFacts[key].holds(ctx, e, want)
-			if err != nil {
-				return nil, fmt.Errorf("when %s: %w", key, err)
-			}
-			if gives == negated {
-				if negated {
-					off("its %s is %q", key, want)
-				} else {
-					off("its %s is not %q", key, want)
-				}
-				return nil, nil
-			}
+		if why != "" {
+			e.Out.Say("%s: off on this machine, as %s", unit, why)
+			return nil, nil
 		}
 		return parts(ctx)
 	}
+}
+
+// off returns why the unit is off on the machine, or "" where every key holds.
+func (w when) off(ctx context.Context, e Env) (string, error) {
+	keys := slices.Sorted(maps.Keys(w))
+	for _, key := range keys {
+		if want, _ := w.want(key); want == "" {
+			return fmt.Sprintf("its when gives no %s", key), nil
+		}
+	}
+	for _, key := range keys {
+		want, negated := w.want(key)
+		gives, err := whenFacts[key].holds(ctx, e, want)
+		if err != nil {
+			return "", fmt.Errorf("when %s: %w", key, err)
+		}
+		if gives == negated {
+			if negated {
+				return fmt.Sprintf("its %s is %q", key, want), nil
+			}
+			return fmt.Sprintf("its %s is not %q", key, want), nil
+		}
+	}
+	return "", nil
 }
 
 const boardVendorFile = "/sys/class/dmi/id/board_vendor"
