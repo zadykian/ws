@@ -109,6 +109,15 @@ A new root of the host, as after [the keys' reset](#the-keys-reset), takes these
 profile replaces the old one where installed, as both carry the host's name. A renamed host's old
 profile stays: remove it on each device, under Device Management.
 
+### A guest's dev server
+
+A device of the tailnet that trusts [the host's root](#the-hosts-root) opens a guest's port as
+`https://PORT-MACHINE.HOST.internal` ([caddy](roles/caddy/README.md#the-sites)):
+
+1. Bind the server to every address, as `vite --host` does, or publish its container's port on
+   `0.0.0.0` ([docker](roles/docker/README.md#published-ports)).
+2. Allow the host's names as its host: Vite's `server.allowedHosts: ['.HOST.internal']`, for one.
+
 ### The SSH keys
 
 `ws ubuntu ssh` keeps root's keys, on a host and on a guest.
