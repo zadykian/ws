@@ -146,6 +146,27 @@ steps once:
 6. On the Mac, for a host that already runs, run `ws macos servers enroll --server NAME`, whose
    setup under the secrets gives the guest its App. A new server takes it at its enroll.
 
+### The bot
+
+A host sends its failed units and a change of its doctor's verdict to a Telegram bot
+([notify](roles/notify/README.md)). A host with no token sends nothing. Set the bot up once:
+
+1. In Telegram, send BotFather `/newbot`, and keep the token that it answers with.
+2. Send the new bot `/start` from the account that takes the alerts, or add it to a group.
+3. On the Mac, read the chat's id once, with the token outside any argument, which `ps` would show:
+
+   ```sh
+   printf 'url = "https://api.telegram.org/bot%s/getUpdates"\n' "$TOKEN" |
+       curl -s -K - | jq '.result[].message.chat.id'
+   ```
+
+4. Run `ws macos secrets init` again, which declares the inputs of the release that brought the
+   bot ([The secrets](../macos/runbook.md#the-secrets)).
+5. Set the token as `WS_TELEGRAM_TOKEN` and the id as `WS_TELEGRAM_CHAT`, by steps 4 to 6 of
+   [The secrets](../macos/runbook.md#the-secrets). Shared values give every host one bot, as each
+   message starts with the host's name, and a host's own values give it a bot of its own.
+6. On the host, `ws ubuntu host notify test` sends a message.
+
 ### The TPM's lockout
 
 Until lockoutAuth is set, any root on the host may clear the TPM, and its keys with it. Set it once,

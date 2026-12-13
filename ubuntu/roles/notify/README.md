@@ -12,7 +12,8 @@ The bot's token, `123456:ABC-def...`, is the host's secret input `WS_TELEGRAM_TO
 chat's numeric id is `WS_TELEGRAM_CHAT` ([Secret inputs](../frame/README.md#secret-inputs)). A
 run of the secrets task writes both to `/etc/ws/notify.env`, root's and 0600, and removes the file
 where the token is empty. Its check refuses a token of another form, or a token with no chat. A
-run without the task keeps the file as the last run with it wrote it.
+run without the task keeps the file as the last run with it wrote it. The runbook makes the bot
+and sets both ([The bot](../../runbook.md#the-bot)).
 
 The token takes no credential, as an alert must outlive a broken TPM seal: the file system alone
 guards it, as it does three other inputs.
@@ -79,3 +80,5 @@ check `failed` then lists. It stays failed until a start that the limit lets thr
 
 - [The secrets](../secrets/README.md#the-inputs), for where the inputs' values live.
 - [doctor](../doctor/README.md), the checks whose verdict the bot hears.
+- [Check 36](../../checks/alerts.md#the-checks), which proves on a host what CI's fake API cannot:
+  Telegram's answer, and a unit that systemd runs for a command alone.
