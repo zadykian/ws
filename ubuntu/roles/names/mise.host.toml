@@ -1,0 +1,8 @@
+# The host answers its names, so the role has no mise.guest.toml. dnsmasq-base holds the binary
+# alone: the package dnsmasq's own service listens on every address.
+[bootstrap.packages]
+"apt:dnsmasq-base" = "latest"
+"ws:file/names-netdev" = "in-sync"
+"ws:file/names-network" = "in-sync"
+"ws:service/names" = "in-sync"
+"ws:state/names-ufw" = "in-sync"
