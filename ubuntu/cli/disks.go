@@ -8,13 +8,16 @@ import (
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/disks"
+	"github.com/zadykian/ws/ubuntu/roles/incus"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // newDisksCmd returns ws ubuntu host disks, the reads that the disks role's checks of the doctor
 // run (ubuntu/roles/disks/README.md).
 func newDisksCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("disks", "read the host's drives", disksSmart(p))
+	return enginecli.Group("disks", "read the host's drives and its free space", disksSmart(p), disksSpace(p))
 }
 
 func disksSmart(p enginecli.Env) *cobra.Command {
@@ -34,6 +37,49 @@ func disksSmart(p enginecli.Env) *cobra.Command {
 				return err
 			}
 			return report(c.OutOrStdout(), faults, notes, "smart: no drive reports failing")
+		},
+	}
+}
+
+func disksSpace(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "space",
+		Short: "fail where root or the pool keeps less free than its floor",
+		Long: "It prints the share of root's filesystem that stays free, beside its floor in " + hostVars + ". It does " +
+			"the same for the pool's space outside its volumes' reservations, and exits 1 where either falls under its floor.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			if p.Euid != 0 {
+				return errors.New("run it as root")
+			}
+			v, err := values.ReadHost(p.Machine, hostVars)
+			if err != nil {
+				return err
+			}
+			avail, size, err := disks.RootFree(c.Context(), p.Machine)
+			if err != nil {
+				return err
+			}
+			var faults, notes []string
+			add := func(s disks.Share) {
+				if line, under := s.Line(); under {
+					faults = append(faults, line)
+				} else {
+					notes = append(notes, line)
+				}
+			}
+			add(disks.Share{What: "/", Avail: avail, Size: size, Key: "WS_DISKS_ROOT_FREE_PERCENT", Floor: v.Disks.RootFreePercent})
+			avail, unreserved, err := incus.PoolFree(c.Context(), p.Machine)
+			if err != nil {
+				return err
+			}
+			if unreserved <= 0 {
+				faults = append(faults, "the reservations take the pool "+handles.Pool+" whole")
+			} else {
+				add(disks.Share{What: "the pool " + handles.Pool + "'s unreserved space", Avail: avail, Size: unreserved,
+					Key: "WS_DISKS_POOL_FREE_PERCENT", Floor: v.Disks.PoolFreePercent})
+			}
+			return report(c.OutOrStdout(), faults, notes, "space: each keeps its floor")
 		},
 	}
 }

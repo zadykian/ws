@@ -33,3 +33,9 @@ description = "the pool ws is healthy, with no data error"
 run = '''/usr/sbin/zpool status -x ws | grep -qxF "pool 'ws' is healthy"'''
 hint = "zpool status -v ws shows the pool's devices and its errors"
 timeout = "30s"
+
+[doctor.checks.disks-space]
+description = "root and the pool's unreserved space each keep their floor free"
+run = "/usr/local/bin/ws ubuntu host disks space"
+hint = "ws ubuntu host disks space prints each share beside its floor"
+timeout = "30s"

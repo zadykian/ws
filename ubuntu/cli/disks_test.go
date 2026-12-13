@@ -40,3 +40,41 @@ func TestDisksRefusesAnyoneButRoot(t *testing.T) {
 		t.Errorf("status %d, stderr %q, calls %q", status, stderr, m.Calls)
 	}
 }
+
+// spaceHost is a host whose root keeps rootAvail of 100 blocks, and whose pool of 1000 bytes
+// reserves 600 and has poolAvail.
+func spaceHost(rootAvail, poolAvail string) *effecttest.Machine {
+	m := effecttest.NewMachine()
+	m.Results["stat -f -c %S %b %a /"] = effecttest.Result{Out: []byte("4096 100 " + rootAvail + "\n")}
+	m.Results["zpool list -H -p -o size ws"] = effecttest.Result{Out: []byte("1000\n")}
+	m.Results["zfs get -Hp -o value available ws"] = effecttest.Result{Out: []byte(poolAvail + "\n")}
+	m.Results["zfs list -Hp -r -t filesystem,volume -o reservation,refreservation ws"] = effecttest.Result{Out: []byte("0\t0\n0\t600\n")}
+	return m
+}
+
+// space prints each share beside its floor, and exits 1 where one falls under it. The floors come
+// from the values.
+func TestDisksSpaceHoldsEachFloor(t *testing.T) {
+	m := spaceHost("40", "200")
+	status, stdout, _ := runDisks(m, 0, "space")
+	want := "/ keeps 40% free, at least WS_DISKS_ROOT_FREE_PERCENT's 15%\n" +
+		"the pool ws's unreserved space keeps 50% free, at least WS_DISKS_POOL_FREE_PERCENT's 15%\nspace: each keeps its floor\n"
+	if status != 0 || stdout != want {
+		t.Errorf("status %d, stdout %q; want 0 and %q", status, stdout, want)
+	}
+	m = spaceHost("9", "40")
+	status, stdout, _ = runDisks(m, 0, "space")
+	want = "/ keeps 9% free, under WS_DISKS_ROOT_FREE_PERCENT's 15%\n" +
+		"the pool ws's unreserved space keeps 10% free, under WS_DISKS_POOL_FREE_PERCENT's 15%\n"
+	if status != 1 || stdout != want {
+		t.Errorf("status %d, stdout %q; want 1 and %q", status, stdout, want)
+	}
+	m.Files[hostVars] = []byte("WS_DISKS_ROOT_FREE_PERCENT: 5\nWS_DISKS_POOL_FREE_PERCENT: 10\n")
+	if status, stdout, _ = runDisks(m, 0, "space"); status != 0 {
+		t.Errorf("status %d, stdout %q; want the values' lower floors to pass", status, stdout)
+	}
+	m.Results["zfs list -Hp -r -t filesystem,volume -o reservation,refreservation ws"] = effecttest.Result{Out: []byte("0\t1000\n")}
+	if status, stdout, _ = runDisks(m, 0, "space"); status != 1 || !strings.Contains(stdout, "the reservations take the pool ws whole\n") {
+		t.Errorf("status %d, stdout %q; want the pool reserved whole", status, stdout)
+	}
+}

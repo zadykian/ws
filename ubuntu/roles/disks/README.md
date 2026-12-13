@@ -27,15 +27,23 @@ read to run by hand, as root:
 - `disks-pool` passes where `zpool status -x ws` reads the pool healthy: no device lost and no
   data error. zfsutils-linux scrubs each pool on a month's second Sunday, so it sees what a scrub
   finds within a month, and ws adds no scrub of its own. `zpool status -v ws` shows the errors.
+- `disks-space` runs `ws ubuntu host disks space`, which prints the share that root and the pool
+  keep free, each beside its floor ([The floors](#the-floors)).
 
 ### The floors
 
-These values set the shares of free space that the check of the space holds to, each from 1 to 99:
+These values set the shares of free space that `disks-space` holds to, each from 1 to 99:
 
 | Key | Default | The share of |
 | --- | --- | --- |
 | `WS_DISKS_ROOT_FREE_PERCENT` | 15 | root's filesystem that stays free, as df counts it |
 | `WS_DISKS_POOL_FREE_PERCENT` | 15 | the pool's space outside its volumes' reservations that stays free |
+
+The pool's share is its root dataset's `available` over the pool's size less its volumes'
+reservations. That is the space where the guests' snapshots, the claude volumes and the forks
+write, and where a full pool fails them ([The pool](../incus/README.md#the-pool)). zpool's `FREE`
+counts the reserved space free, and a share of the whole pool would fail at once where the guests'
+shares pass about 82%.
 
 ## Limits
 
