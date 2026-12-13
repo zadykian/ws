@@ -36,3 +36,9 @@ direction = "incoming"
 action = "allow"
 protocol = "udp"
 port = 41641
+
+[doctor.checks.tailnet]
+description = "the node is up and the tailnet serves the host's route"
+run = "/usr/local/bin/ws ubuntu host tailscale check"
+hint = "ws ubuntu host tailscale check says which fails"
+timeout = "20s"

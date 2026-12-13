@@ -58,7 +58,7 @@ GPU.** Again after a driver update and a cold boot.
 
 **5. ikeward on the host: the VPN comes up, and no guest holds it.**
 
-- Run `host.sh 5`.
+- Run `host.sh 5`. The doctor's checks `ikeward` and `guests` run its probes too.
 
 **6. A snapshot older than the latest restores a wrecked guest.**
 
@@ -112,7 +112,7 @@ the guest's `host.name`.**
 with its own host key and name.**
 
 - Run `guests.sh 11`, with two or more guests, after `ws ubuntu host setup` and
-  `ws ubuntu host guests setup NAME` make one.
+  `ws ubuntu host guests setup NAME` make one. The doctor's check `guests` runs its `incus exec`.
 - `incus config device show NAME | grep -E 'isolation|filtering'` shows both set on its NIC.
 - In a guest, `resolvectl dns` names the values' resolvers, never the bridge.
 - `cat /proc/self/uid_map` in each guest shows a range apart from the others'.
@@ -167,7 +167,8 @@ Again after a reboot, and after an update of the board's firmware.
 
 **15. No guest holds a secret.**
 
-- Run `host-secrets.sh 15`. In a guest that holds images, its scan reads for minutes.
+- Run `host-secrets.sh 15`. In a guest that holds images, its scan reads for minutes. The doctor's
+  check `guests` runs its probes that read no value, and leaves the scan to the script.
 - From a guest, a push to the secrets' repository fails.
 - `systemctl is-enabled apport.service` prints `masked`. After a reboot,
   `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`.
