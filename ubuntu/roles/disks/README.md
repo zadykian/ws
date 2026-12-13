@@ -15,6 +15,19 @@ each Sunday at 02:00, and leaves a drive in standby asleep. It sends each proble
 ([Sending](../notify/README.md#sending)). A host with no bot logs the failed send in smartd's
 journal.
 
+### The checks
+
+The role adds these to `ws ubuntu host doctor`, whose verdict the bot hears
+([The checks](../doctor/README.md#the-checks)). A check that fails shows its hint, which names the
+read to run by hand, as root:
+
+- `disks-smart` runs `ws ubuntu host disks smart`, which reads each drive's health by smartctl and
+  prints each drive that fails. A drive with no status, as one in standby, is a note, as is a host
+  where smartd's unit skipped itself, which passes.
+- `disks-pool` passes where `zpool status -x ws` reads the pool healthy: no device lost and no
+  data error. zfsutils-linux scrubs each pool on a month's second Sunday, so it sees what a scrub
+  finds within a month, and ws adds no scrub of its own. `zpool status -v ws` shows the errors.
+
 ### The floors
 
 These values set the shares of free space that the check of the space holds to, each from 1 to 99:

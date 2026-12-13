@@ -27,6 +27,8 @@ where a check that it `depends` on did not pass.
 | `tailnet` | tailscale | the node is not `Running`, or the tailnet serves not the host's route |
 | `guests` | incus | a guest is down, lists a failed unit, or holds a key, a token, the VPN or the host's files |
 | `ikeward` | ikeward | the host runs a VPN, and `ikeward status` fails |
+| `disks-smart` | disks | SMART reports a drive failing |
+| `disks-pool` | disks | the pool `ws` lost a device, or holds a data error |
 
 ### Reading a fail
 
@@ -34,8 +36,9 @@ mise discards a check's output, so a fail shows its hint alone. The hint names t
 says what fails, which you run by hand:
 
 - `ws unit active`, in `/opt/ws/ubuntu/host`, names each unit that is not active.
-- `ws ubuntu host tailscale check`, `ws ubuntu host guests check` and
-  `ws ubuntu host ikeward status` print a line for each problem.
+- `ws ubuntu host tailscale check`, `ws ubuntu host guests check`,
+  `ws ubuntu host ikeward status` and `ws ubuntu host disks smart` print a line for each problem.
+- `zpool status -v ws` shows the pool's devices and the files that hold an error.
 - `systemctl list-units --state=failed` lists the failed units. `systemctl reset-failed UNIT`
   clears one that you mended.
 
@@ -65,9 +68,10 @@ the host's conf.d link loads. It sets each of these keys:
 
 `depends` names a check whose fail blocks it. `run`, `description` and `hint` are mise's
 templates, so none holds `{{`. A path in `run` is whole, `/usr/local/bin/ws`, as a timer's PATH
-may lack `/usr/local/bin`. A check that loops, or reads the values, calls a read of ws's: a
-subcommand `check` of the role's group, or `status` where `check` is taken. It prints a line for
-each problem, names no secret, and exits 1 where any stands.
+may lack `/usr/local/bin`. A check that loops, or reads the values, calls a read of ws's. That is
+a subcommand `check` of the role's group, or `status` where `check` is taken. A role of several
+parts takes one for each, as `disks smart`. It prints a line for each problem, names no secret,
+and exits 1 where any stands.
 
 ## Limits
 
