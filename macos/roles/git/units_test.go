@@ -28,7 +28,8 @@ const (
 )
 
 // ghChecks are the checks of the units that ask GitHub, which pass unless a test sets them.
-var ghChecks = []string{runPath + " /ws macos git login --check"}
+var ghChecks = []string{runPath + " /ws macos git login --check", runPath + " /ws macos git auth-key --check",
+	runPath + " /ws macos git sign-key --check"}
 
 // runPath is the env and PATH that a run state's lines start with.
 const runPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"

@@ -9,8 +9,9 @@ runs mise's bootstrap over the roles in [`roles/`](roles), as the server's side 
 ### Setup
 
 1. Take the runbook's steps before setup, which install ws ([the runbook](runbook.md)).
-2. Run `ws macos setup` as yourself. It asks for sudo's password where a change needs root, and
-   opens Apple's dialog for the command line tools where they are missing.
+2. Run `ws macos setup` as yourself, in a terminal. It asks for sudo's password where a change
+   needs root, and opens Apple's dialog for the command line tools where they are missing. Its
+   first run logs gh in, in the browser ([GitHub](runbook.md#github)).
 3. Log Tailscale's app in, then run `ws macos setup` again, so that ssh takes each host's address
    on the tailnet ([The node](roles/tailscale/README.md#the-node)).
 4. Add each server after setup, as its seward writes the key that the server's answers name

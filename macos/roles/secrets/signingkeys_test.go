@@ -72,3 +72,19 @@ func TestSigningKeysRefuses(t *testing.T) {
 		}
 	}
 }
+
+// Setup titles the Mac's own signing key with the Mac's name and ws-sign, the title of no guest's
+// key. So a removal of a server of the same name leaves it.
+func TestDropSigningKeysLeavesTheMacsOwn(t *testing.T) {
+	m := signingMachine("3\tmain@studio\t" + mainSign + "\n4\tstudio ws-sign 1A2B3C4D\t" + devSign + "\n")
+	m.Results[secrets.GH+" api --include user"] = effecttest.Result{Out: []byte("HTTP/2.0 200 OK\nX-Oauth-Scopes: admin:ssh_signing_key\n\n{}")}
+	m.Results[secrets.GH+" api -X DELETE user/ssh_signing_keys/3"] = effecttest.Result{}
+	var out strings.Builder
+	if byHand, err := secrets.DropSigningKeys(context.Background(), m, &out, "studio"); err != nil || len(byHand) > 0 {
+		t.Fatalf("DropSigningKeys = %q, %v", byHand, err)
+	}
+	if deletes := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.Contains(c, "DELETE") }); !slices.Equal(deletes,
+		[]string{"run " + secrets.GH + " api -X DELETE user/ssh_signing_keys/3"}) {
+		t.Errorf("deletes = %q; want main@studio's alone", deletes)
+	}
+}

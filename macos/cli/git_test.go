@@ -45,8 +45,8 @@ func TestGitLoginRefusesRootAndRunsNothing(t *testing.T) {
 	}
 }
 
-// A run stops at its first failed unit, and the login waits on a person: it comes after what it
-// needs, and before Tailscale's, whose login a new Mac lacks too.
+// A run stops at its first failed unit. So the login comes after what it needs, and before
+// Tailscale's, whose login a new Mac lacks too.
 func TestTheLoginRunsBetweenItsNeedsAndTailscale(t *testing.T) {
 	names := macSpecNames(t, twoServerFacts())
 	at := func(name string) int {
@@ -62,7 +62,33 @@ func TestTheLoginRunsBetweenItsNeedsAndTailscale(t *testing.T) {
 			t.Errorf("%s runs after state/gh-login; want it before, in %q", before, names)
 		}
 	}
+	for _, key := range []string{"state/gh-auth-key", "state/gh-sign-key"} {
+		if at(key) < login || at(key) > at("state/tailscale") {
+			t.Errorf("%s runs outside state/gh-login and state/tailscale; want it between, in %q", key, names)
+		}
+	}
 	if at("state/tailscale") < login {
 		t.Errorf("state/tailscale runs before state/gh-login; want it after, in %q", names)
+	}
+}
+
+func TestGitKeyCheckExitsByTheAccountsKeys(t *testing.T) {
+	const key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAKey"
+	list := ghcli.GH + " api --paginate user/ssh_signing_keys --jq .[] | [.id, .title, .key] | @tsv"
+	for listed, want := range map[string]int{"9\tstudio ws-sign 1A2B3C4D\t" + key + "\n": 0, "": 1} {
+		p := withEnv(fakeProcess(), map[string]string{"HOME": "/Users/v"})
+		m := p.Machine.(*effecttest.Machine)
+		m.Files["/Users/v/.ssh/ws-sign.pub"] = []byte(key + " ws-sign\n")
+		m.Results["scutil --get LocalHostName"] = effecttest.Result{Out: []byte("studio\n")}
+		m.Results["ioreg -rd1 -c IOPlatformExpertDevice"] = effecttest.Result{
+			Out: []byte(`"IOPlatformUUID" = "1A2B3C4D-0000-4000-8000-000000000001"`),
+		}
+		m.Results[list] = effecttest.Result{Out: []byte(listed)}
+		if status, _, stderr := runWs(p, "macos", "git", "sign-key", "--check"); status != want {
+			t.Errorf("listed %q: status = %d, stderr = %q; want %d", listed, status, stderr, want)
+		}
+		if w := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.Contains(c, " -X ") }); len(w) > 0 {
+			t.Errorf("listed %q: writes = %q; want none from --check", listed, w)
+		}
 	}
 }

@@ -9,6 +9,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/macos/internal/ghcli"
 	"github.com/zadykian/ws/macos/roles/git"
 )
 
@@ -27,5 +28,25 @@ func newGitCmd(p enginecli.Env) *cobra.Command {
 					return nil, errors.New("run it as yourself, not root")
 				}
 				return []resource.Resource{git.Login{M: p.Machine, Terminal: p.Console.IsTerminal()}}, nil
-			}))
+			}),
+		newGitKeyCmd(p, "auth-key", "ws-auth", ghcli.Auth, "root on a server takes these at its first boot"),
+		newGitKeyCmd(p, "sign-key", "ws-sign", ghcli.Signing, "GitHub verifies the Mac's commits by these"))
+}
+
+// newGitKeyCmd returns the command that keeps seward's key name on GitHub as a key of kind k.
+func newGitKeyCmd(p enginecli.Env, use, name string, k ghcli.Kind, why string) *cobra.Command {
+	return enginecli.Procedure(use, "keep ~/.ssh/"+name+".pub on GitHub among the "+k.Name+"s of gh's login",
+		"It adds the key where the account lacks it, as "+why+". Its title is the Mac's LocalHostName, "+name+
+			" and hardware ID. Each "+k.Name+" of that title with another key is seward's old one, which the "+
+			"command replaces: it deletes no key of another title or kind.",
+		func(context.Context, effect.Out) ([]resource.Resource, error) {
+			if p.Euid == 0 {
+				return nil, errors.New("run it as yourself, not root")
+			}
+			home, err := userHome(p)
+			if err != nil {
+				return nil, err
+			}
+			return []resource.Resource{git.Key{M: p.Machine, Kind: k, Home: home, Name: name}}, nil
+		})
 }

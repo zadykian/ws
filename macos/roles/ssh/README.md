@@ -23,7 +23,8 @@ at the console. To read its log, run `log stream --predicate 'subsystem == "sewa
 Setup makes two keys by seward, `ws-auth` for the logins and `ws-sign` for git. It makes them in
 the user's own session, as a key that root's session made fails to sign in the user's. On a real
 Mac the keys live in the Secure Enclave, and a Mac with none fails there. A virtual machine holds
-them as files.
+them as files. The role `git` puts both on GitHub
+([The keys on GitHub](../git/README.md#the-keys-on-github)).
 
 Where a `.pub` is left alone, run `seward remove NAME`, and the next run makes the key again.
 

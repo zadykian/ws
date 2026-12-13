@@ -64,3 +64,24 @@ when = { set = "{{ if not .VM }}yes{{ end }}" }
 user = "{{ .User }}"
 command = ["{{ self }}", "macos", "git", "login"]
 check = ["{{ self }}", "macos", "git", "login", "--check"]
+
+# seward's two keys on the account at GitHub, after the login. Root on a server takes ws-auth.pub,
+# an authentication key, at its first boot, and GitHub verifies the Mac's commits by ws-sign.pub, a
+# signing key. A new key of seward's replaces the old of the Mac's title.
+[state.gh-auth-key]
+after = "state/gh-login"
+when = { set = "{{ if not .VM }}yes{{ end }}" }
+
+[state.gh-auth-key.run]
+user = "{{ .User }}"
+command = ["{{ self }}", "macos", "git", "auth-key"]
+check = ["{{ self }}", "macos", "git", "auth-key", "--check"]
+
+[state.gh-sign-key]
+after = "state/gh-login"
+when = { set = "{{ if not .VM }}yes{{ end }}" }
+
+[state.gh-sign-key.run]
+user = "{{ .User }}"
+command = ["{{ self }}", "macos", "git", "sign-key"]
+check = ["{{ self }}", "macos", "git", "sign-key", "--check"]
