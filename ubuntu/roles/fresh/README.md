@@ -1,8 +1,9 @@
 # fresh
 
-The `fresh` role sets up the Fresh editor for root on every guest: mise's pinned release, its
-config with the language servers and Zed's keys, and Zed's theme. Fresh runs in a terminal, so it
-serves where Zed cannot reach, as from an iPad.
+The `fresh` role sets up the Fresh editor for root on the host and every guest. It installs
+mise's pinned release, its config with the language servers and Zed's keys, and Zed's theme. Fresh
+runs in a terminal, so it serves where Zed cannot reach, as from an iPad. The host's config names a
+guest's servers, which the host lacks, so Fresh starts none there.
 
 ## Use
 
@@ -17,11 +18,12 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
 
 ### A new version
 
-1. Change the version in [`mise.guest.toml`](mise.guest.toml), in the wrapper's path,
-   [`files/fresh`](files/fresh), and in the Mac's
+1. Change the version in [`mise.guest.toml`](mise.guest.toml), [`mise.host.toml`](mise.host.toml),
+   the wrapper's path, [`files/fresh`](files/fresh), and the Mac's
    [`mise.macos.toml`](../../../macos/roles/fresh/mise.macos.toml). In a copy of the tree, lock
    each side:
-   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64` and
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`,
+   `MISE_ENV=host MISE_LOCKED=0 mise -C ubuntu/host lock --platform linux-x64,linux-arm64` and
    `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
 2. From the tag's source, take every name of `define_action_str_mapping!` in
    `crates/fresh-editor/src/input/keybindings.rs`, and the handler names of `registerCommand` at
@@ -35,6 +37,21 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
 A name with no action loads with no error, so the list is the only check of a binding.
 
 ## Limits
+
+### The default editor
+
+`/etc/profile.d/ws-editor.sh` names `fresh`, ws's wrapper, as `EDITOR` and `VISUAL` on the host
+and each guest. A login shell reads it, so git, `crontab -e`, `systemctl edit`, `sudoedit` and gh
+edit by Fresh there.
+
+- A command that reads no profile keeps Ubuntu's fallback editor, as it lacks ws's `PATH`:
+  `incus exec`, `ssh HOST CMD` and `fork -- CMD`.
+- claude runs its commands under `GIT_EDITOR=true`, which leads both, in a bash that reads no
+  profile.
+- git's `core.editor` stays unset: it leads `EDITOR`, so a session could pick no other editor by
+  its environment.
+- Where Fresh fails one of these edits, the fix goes in its config, its wrapper or upstream: no
+  other editor takes them.
 
 ### The wrapper
 
@@ -88,12 +105,16 @@ A change to the theme file keeps to Fresh's format, which fails with no error:
 
 ### Unproven
 
-The maintainer's trial on the Mac has yet to prove these:
+The maintainer's trial from the Mac has yet to prove these:
 
 - the keys through Rex's app and server, and Termius's Alt keys;
 - the terminal's keys, and the theme's italics;
 - the arm64 binary, and gopls with Fresh;
-- a worktree's trust.
+- a worktree's trust;
+- `git commit` and `git rebase -i` waiting until Fresh quits, and a commit's message asking no
+  trust of the repository;
+- Fresh opening a file on the host, which holds no server;
+- `echo $EDITOR` printing `fresh` in Rex's pane, Zed's terminal and a fork's shell.
 
 ## See also
 

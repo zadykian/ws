@@ -18,3 +18,7 @@ func (Values) LSP() fresh.Servers {
 		Postgres:   p["postgres-language-server"],
 	}
 }
+
+// LSP is a guest's servers on the host too, as one config serves both. The host installs none of
+// them, so Fresh there starts no server.
+func (Host) LSP() fresh.Servers { return Values{}.LSP() }

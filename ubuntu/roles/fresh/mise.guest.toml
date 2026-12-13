@@ -1,9 +1,10 @@
-# Fresh, upstream's release by mise's github backend, which unpacks its .tar.xz. The Mac pins the
-# same version (version_test.go), and the wrapper names it in its path.
+# Fresh, upstream's release by mise's github backend, which unpacks its .tar.xz. The host and the
+# Mac pin the same version (version_test.go), and the wrapper names it in its path.
 [tools]
 "github:sinelaw/fresh" = "0.5.7"
 
 [bootstrap.packages]
 "ws:file/fresh-config" = "in-sync"
+"ws:file/fresh-profile" = "in-sync"
 "ws:file/fresh-theme" = "in-sync"
 "ws:file/fresh-wrapper" = "in-sync"

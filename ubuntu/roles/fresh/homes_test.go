@@ -1,9 +1,14 @@
 package fresh_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/engine/core/step"
 )
 
 // configFile is the config that file/fresh-config writes on a guest, with the theme beside it. A
@@ -43,5 +48,25 @@ func TestTheServersSitUnderRootsHome(t *testing.T) {
 	}
 	if n == 0 {
 		t.Error("the config starts no server")
+	}
+}
+
+// The host writes the guest's files, as its shells edit by the same Fresh.
+func TestTheHostWritesTheGuestsFiles(t *testing.T) {
+	guest, gus := loadUnits(t)
+	if err := runUnits(t, gus, "file/fresh-config", "file/fresh-theme", "file/fresh-wrapper", "file/fresh-profile"); err != nil {
+		t.Fatal(err)
+	}
+	host, us := hostUnits(t)
+	if _, err := step.Run(t.Context(), kind.Steps(us), &effecttest.Out{}, false); err != nil {
+		t.Fatal(err)
+	}
+	if len(host.Files) != len(guest.Files) {
+		t.Errorf("the host writes %d files, the guest %d", len(host.Files), len(guest.Files))
+	}
+	for path, want := range guest.Files {
+		if got, ok := host.Files[path]; !ok || !bytes.Equal(got, want) || host.Modes[path] != guest.Modes[path] {
+			t.Errorf("%s: the host's differs from the guest's", path)
+		}
 	}
 }

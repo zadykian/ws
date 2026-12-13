@@ -18,3 +18,10 @@ backup = true
 path = "/usr/local/bin/fresh"
 mode = 0o755
 source = "files/fresh"
+
+# Every login shell reads the file, so no line goes in a user's file. A shell that reads no
+# profile keeps Ubuntu's fallback editor (README.md#the-default-editor).
+[file.fresh-profile]
+path = "/etc/profile.d/ws-editor.sh"
+source = "files/ws-editor.sh"
+after = "file/fresh-wrapper"

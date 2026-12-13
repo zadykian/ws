@@ -16,7 +16,7 @@ import (
 // loadUnits builds a machine with root's home, and loads the role's units.
 func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit) {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/config.json.tmpl", "files/themes/jetbrains-dark.json", "files/fresh"} {
+	for _, name := range []string{"units.toml.tmpl", "files/config.json.tmpl", "files/themes/jetbrains-dark.json", "files/fresh", "files/ws-editor.sh"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -39,7 +39,7 @@ func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit) {
 	for _, u := range us {
 		byName[u.Name] = u
 	}
-	want := []string{"file/fresh-config", "file/fresh-theme", "file/fresh-wrapper"}
+	want := []string{"file/fresh-config", "file/fresh-theme", "file/fresh-wrapper", "file/fresh-profile"}
 	if got := kind.Names(us); !slices.Equal(got, want) {
 		t.Fatalf("units = %v; want %v", got, want)
 	}
