@@ -3,7 +3,7 @@
 `internal/shellcfg` holds what a guest's bash and the Mac's zsh share: ws's starship config,
 `starship.toml`. Each side's role links it from its `files/` and writes it to
 `/etc/ws/starship.toml`, which the shell's `STARSHIP_CONFIG` names
-([shell](../../ubuntu/roles/shell/README.md#the-prompt), [zsh](../../macos/roles/zsh/README.md)).
+([shell](../../ubuntu/roles/shell/README.md#the-prompt), [zsh](../../macos/roles/zsh/README.md#the-prompt)).
 
 ## The prompt
 

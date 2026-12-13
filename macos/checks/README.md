@@ -122,11 +122,13 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 - A failure changes: the `claude-code` cask of [apps](../roles/apps/README.md), or devtools'
   `gpg-agent.conf`. Where claude's updater replaces the binary, the role says how to turn it off.
 
-**10. A new shell loads the plugins, and oh-my-zsh asks no update.**
+**10. A new shell loads the plugins and starship's prompt, and oh-my-zsh asks no update.**
 
 - Where: in a terminal opened after the first run, run `setup.sh 10`.
-- Passes: every line is `ok`. In Terminal.app, a dropped ssh leaves the tab's modes reset.
-- A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins.
+- Passes: every line is `ok`. In Terminal.app, a dropped ssh leaves the tab's modes reset. The
+  prompt is starship's, with no box for a glyph: it names the Mac, and `false` shows `1`.
+- A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins, or
+  [the shells' config](../../internal/shellcfg/README.md).
 
 **11. seward's keys log in, sign and list, in a terminal of the login session.**
 

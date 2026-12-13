@@ -33,6 +33,8 @@ type Mac struct {
 	Secrets Secrets
 	// Ikeward is ikeward as mise installed it for the tree.
 	Ikeward Ikeward
+	// Zsh is the shell's tools that mise installed for the tree.
+	Zsh Zsh
 }
 
 // SSH is /etc/ws/ssh_config's text, checked as ssh reads it, and the seward that mise installed for
@@ -64,6 +66,12 @@ type Ikeward struct {
 	From string
 }
 
+// Zsh is starship as mise installed it for the tree, which its unit copies into /usr/local/bin,
+// where the zshrc runs it. StarshipFrom is empty where mise has none: that unit alone fails then.
+type Zsh struct {
+	StarshipFrom string
+}
+
 // Server is one server's values.
 type Server struct {
 	Name string
@@ -91,6 +99,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	f.Git = Git{Texts: git.TextsOf(f.Home), GhFrom: toolFrom(ctx, m, "gh")}
 	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
 	f.Ikeward = Ikeward{From: toolFrom(ctx, m, "ikeward")}
+	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship")}
 	return f, nil
 }
 
