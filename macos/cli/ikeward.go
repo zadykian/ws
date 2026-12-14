@@ -52,17 +52,24 @@ func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun 
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
 	}
-	ctx, m, home := c.Context(), p.Machine, p.Getenv("HOME")
+	ctx := c.Context()
 	s, err := ikewardServer(p, server)
 	if err != nil {
 		return err
 	}
-	install := ikeward.Install{M: m, Out: c.OutOrStdout(), Name: s.Name, DNS: s.Conf.IkewardDNS,
+	install := ikeward.Install{M: p.Machine, Out: c.OutOrStdout(), Name: s.Name, DNS: s.Conf.IkewardDNS,
 		Domains: strings.Fields(s.Conf.IkewardDomains), Floors: strings.Fields(s.Conf.IkewardFloors),
 		DryRun: dryRun}
 	if err := install.Ready(ctx); err != nil {
 		return err
 	}
+	return withServerProfile(c, p, s, func(profile ikeward.Profile) error { return install.Run(ctx, profile) })
+}
+
+// withServerProfile reads the VPN's profile from the secrets of s, a touch of the Nano for each
+// input, and runs f on it while the secrets' clone stands.
+func withServerProfile(c *cobra.Command, p enginecli.Env, s values.Server, f func(ikeward.Profile) error) error {
+	ctx, m, home := c.Context(), p.Machine, p.Getenv("HOME")
 	keyFile, err := secrets.KeyFile(p.Getenv)
 	if err != nil {
 		return err
@@ -92,7 +99,7 @@ func runIkewardInstall(c *cobra.Command, p enginecli.Env, server string, dryRun 
 	if err != nil {
 		return err
 	}
-	return install.Run(ctx, profile)
+	return f(profile)
 }
 
 // ikewardServer returns the server that server names, or else the one whose file holds ikeward's

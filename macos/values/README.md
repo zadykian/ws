@@ -44,7 +44,8 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 ### The VPN's keys
 
 The three keys name the networks that ikeward takes on the Mac, from the profile of the server
-whose file holds them. They come together, each on one line.
+whose file holds them. They come together, each on one line. The profile of
+[macOS's own client](../roles/vpn/README.md) takes the first two.
 
 - `WS_IKEWARD_DNS`: the VPN's resolver, an address inside a floor.
 - `WS_IKEWARD_DOMAINS`: the domains whose names go to that resolver, split by blanks.
