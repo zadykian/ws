@@ -17,7 +17,6 @@ no file: the Mac reaches it through its host.
    WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
    WS_IKEWARD_DNS: 10.30.0.53
    WS_IKEWARD_DOMAINS: corp.example lab.corp.example
-   WS_IKEWARD_FLOORS: 10.30.0.0/16 192.0.2.0/24
    ```
 
    - `WS_TARGET`: `lan` by default, a machine on the router's LAN, or `cloud`, a VM at a provider.
@@ -27,8 +26,8 @@ no file: the Mac reaches it through its host.
      knows, and its SSH port, 22 by default.
    - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN, none by
      default ([The cable](../README.md#the-cable)).
-   - `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS`:
-     [the VPN's keys](#the-vpns-keys), none by default.
+   - `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS`: [the VPN's keys](#the-vpns-keys), none by
+     default.
 
 3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
    plan run it first too.
@@ -46,9 +45,11 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 The keys name the server whose secrets hold the VPN's keys, and the VPN's split DNS, for the
 profile of [macOS's own client](../roles/vpn/README.md). They come together, each on one line.
 
-- `WS_IKEWARD_DNS`: the VPN's resolver, an address inside a floor.
+- `WS_IKEWARD_DNS`: the VPN's resolver, a global unicast address.
 - `WS_IKEWARD_DOMAINS`: the domains whose names go to that resolver, split by blanks.
-- `WS_IKEWARD_FLOORS`: the VPN's networks, split by blanks, each a /8 to a /31.
+
+The server's `WS_IKEWARD_FLOORS` stays on the host: macOS's client sets no reject route, and takes
+the VPN's routes from the server.
 
 ### A move to another target
 
@@ -77,8 +78,6 @@ it again to end the removal. Where NAME held the cable, give the service DHCP ag
   - `WS_REMOTE_SSH_PORT` behind one `WS_REMOTE`, as the router forwards a port to one server.
 
   A refused file fails every unit's read, and its error names `ws macos servers remove NAME`.
-- A floor wider than /8 would take the VPN server's own traffic. While the VPN is on, a floor over
-  a server's address cuts the Mac's path to that server.
 
 ## See also
 

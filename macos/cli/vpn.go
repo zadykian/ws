@@ -19,7 +19,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-const vpnKeys = "WS_IKEWARD_DNS, WS_IKEWARD_DOMAINS and WS_IKEWARD_FLOORS"
+const vpnKeys = "WS_IKEWARD_DNS and WS_IKEWARD_DOMAINS"
 
 func newVPNCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("vpn", "the commands of macOS's own VPN client, the Mac's backup way to the VPN's networks",

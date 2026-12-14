@@ -8,7 +8,6 @@ var unsetByDefault = map[string]string{
 	"WS_REMOTE":          "a cloud VM's name or address, which its provider gives",
 	"WS_IKEWARD_DNS":     "the VPN's resolver, which only its profile knows",
 	"WS_IKEWARD_DOMAINS": "the VPN's domains, which only its profile knows",
-	"WS_IKEWARD_FLOORS":  "the VPN's ranges, which only its profile knows",
 	"WS_CABLE_SERVICE":   "the Mac's adapter, as networksetup names it",
 	"WS_CABLE_INTERFACE": "the host's port, as ip link names it",
 }

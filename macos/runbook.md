@@ -128,8 +128,8 @@ Skip it where no server's secrets hold the VPN's keys. macOS's own client is the
 to the VPN's networks, for when the host or the tailnet is down ([vpn](roles/vpn/README.md)). Run
 each command as the user, in the Mac's Terminal.
 
-1. Write `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` in that server's file, as
-   root, from its profile ([The VPN's keys](values/README.md#the-vpns-keys)).
+1. Write `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` in that server's file, as root, from its
+   profile ([The VPN's keys](values/README.md#the-vpns-keys)).
 2. Run `ws macos vpn install`. The Nano asks its PIN and a touch for each of its reads.
 3. In System Settings › General › Device Management, open the profile and press Install. Give your
    password, then the one-time password that install printed.

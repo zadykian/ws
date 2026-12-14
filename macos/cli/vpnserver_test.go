@@ -13,8 +13,7 @@ import (
 )
 
 // labKeys is lab's file with the VPN's keys; its hostname is ws-a.
-var labKeys = values.Text("WS_SLOT", "1", "WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS", "corp.test",
-	"WS_IKEWARD_FLOORS", "10.20.0.0/16 10.30.0.0/16")
+var labKeys = values.Text("WS_SLOT", "1", "WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS", "corp.test")
 
 // fnoxGet is the line of fnox get of name in ws-a's profile, in mac's clone.
 func fnoxGet(mac *secretstest.Mac, name string) string {
