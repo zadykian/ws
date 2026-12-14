@@ -54,6 +54,9 @@ type Env struct {
 	// LookupEnv reads the run's env, and tells a variable set but empty from one the run never set.
 	// Nil reads none.
 	LookupEnv func(string) (string, bool)
+	// ToolsFile is the mise file of a role on this side, as mise.guest.toml, beside its spec. The
+	// spec func tool reads its [tools]. Empty fails a spec that calls tool.
+	ToolsFile string
 }
 
 // Unit is one unit of a spec: its name, KIND/NAME, and the step that sets it up.
@@ -84,7 +87,7 @@ func Load(e Env, specs fs.FS) ([]Unit, error) {
 		if err != nil {
 			return nil, err
 		}
-		s, err := parse(e, f, text)
+		s, err := parse(e, specs, f, text)
 		if err != nil {
 			return nil, err
 		}

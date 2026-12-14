@@ -58,6 +58,16 @@ client_tree_mise() {
     (cd / && PATH="$client_trace:$PATH" mise -C /opt/ws/macos "$@" </dev/null)
 }
 
+# locked TOOL prints the version of TOOL's first entry in the Mac's lock in /opt/ws, so that a case
+# holds no copy of the pin. It fails where the lock holds no entry for TOOL.
+locked() {
+    awk -v bare="[[tools.$1]]" -v quoted="[[tools.\"$1\"]]" '
+        $0 == bare || $0 == quoted { found = 1; next }
+        found && /^version = / { gsub(/"/, "", $3); print $3; done = 1; exit }
+        found && /^\[/ { exit }
+        END { exit !done }' /opt/ws/macos/mise/mise.macos.lock
+}
+
 # client_cask CASK fails unless mise's packages status names CASK as a package that mise manages.
 # mise's casks need no Homebrew.
 client_cask() {

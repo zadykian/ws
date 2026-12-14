@@ -31,6 +31,8 @@ in `config.yml` names the Zed key it comes from. A change of theme goes to all t
 
 ### A new version
 
+`make pins` holds `lazygit-schema`, as it follows Ubuntu's archive, so a new version is by hand:
+
 1. In `.tools/gate-pins.txt`, give `lazygit-schema` the new version, and the SHA-256 of the new
    tag's `schema/config.json`.
 2. Run `make gotest`, which names each key or value of the config that the new schema refuses.

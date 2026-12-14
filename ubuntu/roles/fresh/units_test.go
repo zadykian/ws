@@ -6,6 +6,8 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/pelletier/go-toml/v2"
+
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
@@ -56,15 +58,30 @@ func runUnits(t *testing.T, us map[string]kind.Unit, names ...string) error {
 	return err
 }
 
-// The .deb is the pin: the release's file for the architecture, checked by its sum.
+// The .deb is the pin: the release's file for the architecture, checked by its sum. The test reads
+// the pin from the spec, so a bump changes the spec alone.
 func TestFreshDebIsThePin(t *testing.T) {
+	text, err := os.ReadFile("units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		Deb map[string]struct {
+			Version string `toml:"version"`
+			URL     string `toml:"url"`
+		} `toml:"deb"`
+	}
+	if err := toml.Unmarshal(text, &spec); err != nil {
+		t.Fatal(err)
+	}
+	pin := spec.Deb["fresh"]
 	_, us := loadUnits(t, "arm64")
 	p, err := us["deb/fresh"].Step.Plan(t.Context())
-	if err != nil || len(p.Changes) != 3 || p.Changes[2].String() != "install fresh-editor 0.5.7-1" {
-		t.Fatalf("plan = %v, %v; want the directory, the fetch and the install", p.Changes, err)
+	if err != nil || len(p.Changes) != 3 || p.Changes[2].String() != "install fresh-editor "+pin.Version {
+		t.Fatalf("plan = %v, %v; want the directory, the fetch and the install of %s", p.Changes, err, pin.Version)
 	}
-	want := "https://github.com/sinelaw/fresh/releases/download/v0.5.7/fresh-editor_0.5.7-1_arm64.deb"
-	if got := p.Changes[1].String(); !strings.Contains(got, want) {
+	want := strings.NewReplacer("{version}", pin.Version, "{arch}", "arm64").Replace(pin.URL)
+	if got := p.Changes[1].String(); pin.Version == "" || !strings.Contains(got, want) {
 		t.Errorf("fetch = %q, want it to name %s", got, want)
 	}
 }

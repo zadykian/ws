@@ -31,12 +31,22 @@ const (
 // adds.
 var roleFiles = []string{"mise.guest.toml", "mise.host.toml", "mise.secrets.toml"}
 
+// sideOf returns ws unit's side by its name, guest or host, whose mise files the tests load as a
+// run does.
+func sideOf(name string) enginecli.UnitSide {
+	if name == "host" {
+		return hostSide("")
+	}
+	return unitSide("")
+}
+
 // specNames returns the names of the units that the roles' specs give the side for v, the side's
 // values.
 func specNames(side string, v any) ([]string, error) {
-	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath,
-		Hidden: secretInputs}
-	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), "mise."+side+".toml"))
+	s := sideOf(side)
+	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: s.Name, Self: selfPath,
+		Hidden: secretInputs, ToolsFile: s.ToolsFile}
+	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), s.RoleFile))
 	if err != nil {
 		return nil, err
 	}

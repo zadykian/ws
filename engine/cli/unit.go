@@ -57,6 +57,9 @@ type UnitSide struct {
 	Hidden []string
 	// Task is the mise task whose run gives the hidden variables their values (Env.TaskEnv).
 	Task string
+	// ToolsFile is the mise file of a role on the side, whose [tools] a spec reads by tool
+	// (kind.Env.ToolsFile).
+	ToolsFile string
 }
 
 // unitRun is one call of ws unit, over the units of the side's specs in run order.
@@ -168,7 +171,7 @@ func loadUnits(c *cobra.Command, p Env, s UnitSide) (unitRun, error) {
 		return r, fmt.Errorf("finding the file ws runs from: %w", err)
 	}
 	env := kind.Env{M: p.Machine, U: s.Units, Out: r.out, Data: data, System: s.System, Side: s.Name, Self: self,
-		Hidden: s.Hidden, LookupEnv: p.TaskEnv(s.Task)}
+		Hidden: s.Hidden, LookupEnv: p.TaskEnv(s.Task), ToolsFile: s.ToolsFile}
 	if s.User != nil {
 		env.User = s.User(data)
 	}

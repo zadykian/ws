@@ -1,0 +1,86 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// title is the title of the pull request of the moves, and its commit's header.
+const title = "build(pins): bump the stale pins"
+
+// outOfScope are the pins that make pins never reads, each bumped by hand or by its own tool.
+var outOfScope = []string{
+	"go.mod and go.sum, by `go get`",
+	"the actions' SHAs in `.github/workflows/`, by hand, and the toolkit's, by its `tools/pin`",
+	"`.github/lint-requirements.txt`, by uv from its `.in`",
+	"devtools' `package-lock.json`, by npm",
+	"CI's `ubuntu:26.04` and alpine digests, by hand",
+	"foundryctl, by hand",
+	"SigNoz's image, as its dashboards want a refresh by hand",
+}
+
+// move is a pin that make pins moved.
+type move struct{ id, old, new string }
+
+// pinAt is a pin that make pins cannot bump, and where it sits.
+type pinAt struct{ id, where string }
+
+// report is what a run found: the moves, the pins it cannot bump, and notes for the body.
+type report struct {
+	moves     []move
+	unchecked []pinAt
+	notes     []string
+}
+
+// ahead reports whether latest is newer than pin, and notes a latest older than pin, which stays.
+// GitHub's latest release is the newest by its commit's date, which a patch of an older line can be.
+func (r *report) ahead(id, pin, latest string) bool {
+	if newer(latest, pin) {
+		return true
+	}
+	if latest != pin {
+		r.notes = append(r.notes, fmt.Sprintf("%s: GitHub's latest release, %s, is older than the pin %s, which stays.", id, latest, pin))
+	}
+	return false
+}
+
+// body returns the pull request's description: the moves, the holds, the pins left to a hand, and
+// the notes. The moves sit in a code block, as they are a list of IDs and versions.
+func (r *report) body() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# %s\n\n## Problem\n\n", title)
+	if len(r.moves) == 0 {
+		b.WriteString("`make pins` found each pin it reads at its newest release.\n\n## Changes\n\n")
+	} else {
+		b.WriteString("`make pins` found the pins below behind their newest releases. A pin that ages ")
+		b.WriteString("until it breaks is a fix in a hurry.\n\n## Changes\n\n")
+		b.WriteString("- Moves each pin below to its newest release, with its SHA-256 sums, and locks each side whose mise tools moved:\n\n  ```text\n")
+		for _, m := range r.moves {
+			fmt.Fprintf(&b, "  %s %s -> %s\n", m.id, m.old, m.new)
+		}
+		b.WriteString("  ```\n\n")
+	}
+	ids := make([]string, 0, len(holds))
+	for id := range holds {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	held := make([]string, 0, len(ids))
+	for _, id := range ids {
+		held = append(held, fmt.Sprintf("`%s`, as %s", id, holds[id]))
+	}
+	fmt.Fprintf(&b, "- Holds, by `.tools/pins/holds.go`: %s.\n", strings.Join(held, "; "))
+	unchecked := make([]string, 0, len(r.unchecked))
+	for _, p := range r.unchecked {
+		unchecked = append(unchecked, fmt.Sprintf("`%s` (`%s`)", p.id, p.where))
+	}
+	if len(unchecked) > 0 {
+		fmt.Fprintf(&b, "- Unchecked, bumped by hand: %s.\n", strings.Join(unchecked, ", "))
+	}
+	fmt.Fprintf(&b, "- Out of scope: %s.\n", strings.Join(outOfScope, "; "))
+	for _, n := range r.notes {
+		fmt.Fprintf(&b, "- %s\n", n)
+	}
+	return b.String()
+}

@@ -9,8 +9,9 @@ gh's login.
 
 - Keep your own settings in `~/.gitconfig`. It includes ws's at its top, so that yours win where
   both set one, such as `user.email`.
-- To move gh on, change its pin in [`mise.macos.toml`](mise.macos.toml) and lock it again. The lock
-  must hold the new release's URL and SHA-256, as gh's release lists them.
+- `make pins` moves gh on, with the lock ([The pins](../../../.tools/README.md#the-pins)). By hand,
+  change its pin in [`mise.macos.toml`](mise.macos.toml) and lock it again with `MISE_LOCKED=0`.
+  The lock must hold the new release's URL and SHA-256, as gh's release lists them.
 
 ### The signing key
 
