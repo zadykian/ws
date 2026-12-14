@@ -1,18 +1,19 @@
 # devtools on the Mac
 
 The `devtools` role puts Go, gpg, the YubiKey's command line and the command-line tools on the Mac,
-by [`mise.macos.toml`](mise.macos.toml), as the server's
+by [`mise.macos.toml`](mise.macos.toml) and its `mise.toml`, as the server's
 [devtools](../../../ubuntu/roles/devtools/README.md) does on Linux. It installs a guest's language
 servers too.
 
 ## Use
 
-- `make pins` bumps `[tools]` and writes the lock ([The pins](../../../.tools/README.md#the-pins)).
-  By hand, change `[tools]`, then run `MISE_LOCKED=0 mise lock` for `macos-arm64`. Go's link reads
-  its version from `[tools]`. Node's link names its version, so a bump of Node changes it too.
-- To bump a language server by hand, change its version on both sides, a guest's
-  ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)) and the Mac's, then lock
-  each.
+- `make pins` bumps `[tools]` and writes the locks ([The pins](../../../.tools/README.md#the-pins)).
+  By hand, change `[tools]` of `mise.macos.toml`, then run `MISE_LOCKED=0 mise lock` for
+  `macos-arm64`. Node's link names its version, so a bump of Node changes it too.
+- Go, gopls and the github servers are a guest's too, pinned once in
+  [`tools.toml`](../../../internal/devtools/tools.toml), this role's `mise.toml`. A bump there
+  locks each side that loads it ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)).
+  Go's link reads its version by `tool`.
 - To upgrade the formulae, run `ws macos upgrade`
   ([the runbook](../../runbook.md#what-stays-by-hand)), as mise never upgrades one by itself.
 - Make gpg's keys and the YubiKey's by hand.
@@ -29,11 +30,10 @@ would take a link of ws's. `tokei` has no build to lock either: mise's registry 
 
 ### The language servers
 
-The Mac runs a guest's language servers, at its versions, so that Fresh's one config meets the
-same servers on both sides. gopls, `postgres-language-server` and `docker-language-server` are
-tools of mise's, locked, and on no `PATH`: an editor names each by its path, which
-`mise -C /opt/ws/macos which NAME` prints. A test on the guest's side fails where the two sides'
-versions part. Zed's extensions still fetch their own.
+The Mac runs a guest's language servers, pinned once for both sides, so that Fresh's one config
+meets the same servers on both sides. gopls, `postgres-language-server` and
+`docker-language-server` are tools of mise's, locked, and on no `PATH`. An editor names each by its
+path, which `mise -C /opt/ws/macos which NAME` prints. Zed's extensions still fetch their own.
 
 The npm servers come from a guest's lock, in [langservers](../../../internal/langservers/README.md),
 under the Node that `[tools]` pins: `vscode-html-language-server`, `docker-langserver`, the

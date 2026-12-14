@@ -28,7 +28,7 @@ func specs(t *testing.T) fstest.MapFS {
 	for _, name := range []string{"claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
 		"claude/files/ws-claude-history.timer", "claude/files/skill-fork.md", "claude/files/skill-review-round.md",
 		"claude/files/skill-review-ask.md", "claude/files/ws-guest.md.tmpl",
-		"devtools/units.toml.tmpl", "devtools/mise.guest.toml", "devtools/files/gh-hosts.yml.tmpl",
+		"devtools/units.toml.tmpl", "devtools/mise.toml", "devtools/mise.guest.toml", "devtools/files/gh-hosts.yml.tmpl",
 		"devtools/files/install_location", "devtools/files/npm/package.json", "devtools/files/npm/package-lock.json",
 		"devtools/files/dotnet/sdks.toml"} {
 		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above

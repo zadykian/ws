@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
 
+	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/roles/devtools"
 )
 
@@ -24,6 +26,26 @@ func (c miseConfig) version(t *testing.T, tool string) string {
 	}
 	t.Fatalf("[tools] pins no version of %s: %v", tool, c.Tools[tool])
 	return ""
+}
+
+// fakePins is the role's mise.toml that the tests load: the shared tools at a version of their own.
+const fakePins = `[tools]
+go = "VERSION"
+"go:golang.org/x/tools/gopls" = "VERSION"
+"github:supabase-community/postgres-language-server" = "VERSION"
+"github:docker/docker-language-server" = "VERSION"
+`
+
+// pinned is the version that the tests' role pins for the tool: fakePins's, or the guest file's.
+func pinned(t *testing.T, tool string) string {
+	var c miseConfig
+	if err := toml.Unmarshal([]byte(fakePins), &c); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.Tools[tool]; ok {
+		return c.version(t, tool)
+	}
+	return readConfig(t).version(t, tool)
 }
 
 // installs is where mise puts a tool, under root's data directory, which mise takes by default.
@@ -74,7 +96,7 @@ func TestDevtoolsLinksRenderTheToolsPins(t *testing.T) {
 	c := readConfig(t)
 	dir := strings.NewReplacer(":", "-", "/", "-", ".", "-")
 	for name, l := range links {
-		if _, got := linkOf(t, name); got != installs+dir.Replace(l.tool)+"/"+c.version(t, l.tool)+l.below {
+		if _, got := linkOf(t, name); got != installs+dir.Replace(l.tool)+"/"+pinned(t, l.tool)+l.below {
 			t.Errorf("%s links to %q, want %s's directory at its pin", name, got, l.tool)
 		}
 		if c.Bootstrap.Packages["ws:file/"+name] != "in-sync" {
@@ -103,24 +125,41 @@ func TestServerPathsAreTheLinks(t *testing.T) {
 	}
 }
 
-// lockEntry is a tool's entry in mise's lock: its version, and the platforms' tables beside it.
-type lockEntry map[string]any
-
-// The lock holds each tool at its version, under the tree's locked = true. A download's entry holds
-// its url and SHA-256 for both platforms. The lock holds other roles' tools too, so the sides'
-// TestSideLocksHoldEachPinnedTool counts them.
-func TestDevtoolsLockHoldsEachTool(t *testing.T) {
-	text, err := os.ReadFile("../../guest/mise/mise.guest.lock")
+// The role's own mise.toml, the shared file, pins each tool that a link names beside the guest's
+// file, so each link writes.
+func TestTheRolesPinsNameEachLinkedTool(t *testing.T) {
+	pins, err := os.ReadFile("mise.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var lock struct {
-		Tools map[string][]lockEntry `toml:"tools"`
-	}
-	if err := toml.Unmarshal(text, &lock); err != nil {
+	_, e := machine(t)
+	all, err := kind.Load(e, roleWith(t, pins))
+	if err != nil {
 		t.Fatal(err)
 	}
-	c := readConfig(t)
+	for name := range links {
+		i := slices.IndexFunc(all, func(u kind.Unit) bool { return u.Name == "file/"+name })
+		if i < 0 {
+			t.Errorf("no unit file/%s", name)
+		} else if _, err := all[i].Step.Plan(t.Context()); err != nil {
+			t.Errorf("file/%s: %v", name, err)
+		}
+	}
+}
+
+// lockEntry is a tool's entry in mise's lock: its version, and the platforms' tables beside it.
+type lockEntry map[string]any
+
+// guestLocks are the guest's locks by the role file whose pins each holds.
+var guestLocks = map[string]string{
+	"mise.toml":       "../../guest/mise/mise.lock",
+	"mise.guest.toml": "../../guest/mise/mise.guest.lock",
+}
+
+// Each lock holds each tool of its file at its version, under the tree's locked = true. A
+// download's entry holds its url and SHA-256 for both platforms. The locks hold other roles' tools
+// too, so the sides' TestSideLocksHoldEachPinnedTool counts them.
+func TestDevtoolsLockHoldsEachTool(t *testing.T) {
 	// Go and the github: tools download a file, and the go: tools, built from source, carry the
 	// version alone.
 	downloads := map[string]bool{
@@ -129,21 +168,34 @@ func TestDevtoolsLockHoldsEachTool(t *testing.T) {
 		"github:docker/docker-language-server":               true,
 	}
 	sha := regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-	for tool := range c.Tools {
-		entries := lock.Tools[tool]
-		if len(entries) != 1 || entries[0]["version"] != c.version(t, tool) {
-			t.Errorf("%s: the lock holds %v, want one entry at %s", tool, entries, c.version(t, tool))
-			continue
+	for file, path := range guestLocks {
+		text, err := os.ReadFile(path) //nolint:gosec // a lock of the tree, named above
+		if err != nil {
+			t.Fatal(err)
 		}
-		download := downloads[tool]
-		for _, platform := range []string{"linux-x64", "linux-arm64"} {
-			p, _ := entries[0]["platforms."+platform].(map[string]any)
-			switch {
-			case !download && p != nil:
-				t.Errorf("%s: %s has a download, want the version alone", tool, platform)
-			case !download:
-			case p == nil || !sha.MatchString(fmt.Sprint(p["checksum"])) || p["url"] == nil:
-				t.Errorf("%s: %s has %v, want a url and a sha256", tool, platform, p)
+		var lock struct {
+			Tools map[string][]lockEntry `toml:"tools"`
+		}
+		if err := toml.Unmarshal(text, &lock); err != nil {
+			t.Fatal(err)
+		}
+		c := readMise(t, file)
+		for tool := range c.Tools {
+			entries := lock.Tools[tool]
+			if len(entries) != 1 || entries[0]["version"] != c.version(t, tool) {
+				t.Errorf("%s: %s holds %v, want one entry at %s", tool, path, entries, c.version(t, tool))
+				continue
+			}
+			download := downloads[tool]
+			for _, platform := range []string{"linux-x64", "linux-arm64"} {
+				p, _ := entries[0]["platforms."+platform].(map[string]any)
+				switch {
+				case !download && p != nil:
+					t.Errorf("%s: %s has a download, want the version alone", tool, platform)
+				case !download:
+				case p == nil || !sha.MatchString(fmt.Sprint(p["checksum"])) || p["url"] == nil:
+					t.Errorf("%s: %s has %v, want a url and a sha256", tool, platform, p)
+				}
 			}
 		}
 	}

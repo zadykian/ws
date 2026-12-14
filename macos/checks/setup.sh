@@ -52,7 +52,7 @@ dock_order() {
 # go_of_mise succeeds where a login shell's go, asked from the home directory, is the lock's Go.
 go_of_mise() {
     local want out
-    want=$(sed -n 's/^go = "\([^"]*\)".*/\1/p' "$tree/macos/roles/devtools/mise.macos.toml")
+    want=$(sed -n 's/^go = "\([^"]*\)".*/\1/p' "$tree/macos/roles/devtools/mise.toml")
     [ -n "$want" ] || {
         echo "devtools' file names no Go version"
         return 1

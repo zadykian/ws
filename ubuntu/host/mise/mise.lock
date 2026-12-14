@@ -34,6 +34,21 @@ checksum = "sha256:eca9c305f0164bc51413f68aa0722c5bf9d879881fe006a65464ff4325519
 url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-x86_64-unknown-linux-gnu.tar.gz"
 url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805654304"
 
+[[tools."github:docker/docker-language-server"]]
+version = "0.20.1"
+backend = "github:docker/docker-language-server"
+specifiers = ["0.20.1"]
+
+[tools."github:docker/docker-language-server"."platforms.linux-arm64"]
+checksum = "sha256:bd56c7815e0a22cfb708669f3d5e817de91d9b54039ff7e52867142a132ad8d7"
+url = "https://github.com/docker/docker-language-server/releases/download/v0.20.1/docker-language-server-linux-arm64-v0.20.1"
+url_api = "https://api.github.com/repos/docker/docker-language-server/releases/assets/304258709"
+
+[tools."github:docker/docker-language-server"."platforms.linux-x64"]
+checksum = "sha256:01907aa5b0eae11e44cffea0a993d08aa155542a9af570295dd1dff39e67692a"
+url = "https://github.com/docker/docker-language-server/releases/download/v0.20.1/docker-language-server-linux-amd64-v0.20.1"
+url_api = "https://api.github.com/repos/docker/docker-language-server/releases/assets/304258571"
+
 [[tools."github:jdx/fnox"]]
 version = "1.50.0"
 backend = "github:jdx/fnox"
@@ -97,3 +112,36 @@ url_api = "https://api.github.com/repos/starship/starship/releases/assets/841245
 checksum = "sha256:354eb37cf2e7ccbaead900d07e7b2f20e3e981ad0b2e6ea1390572fc5cb1d136"
 url = "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-unknown-linux-gnu.tar.gz"
 url_api = "https://api.github.com/repos/starship/starship/releases/assets/841245351"
+
+[[tools."github:supabase-community/postgres-language-server"]]
+version = "0.28.2"
+backend = "github:supabase-community/postgres-language-server"
+specifiers = ["0.28.2"]
+
+[tools."github:supabase-community/postgres-language-server"."platforms.linux-arm64"]
+checksum = "sha256:7be7de3660df047fd712f8fca4d6c42ecf1515daad952715eb02e29053ce256c"
+url = "https://github.com/supabase-community/postgres-language-server/releases/download/0.28.2/postgres-language-server_aarch64-unknown-linux-gnu"
+url_api = "https://api.github.com/repos/supabase-community/postgres-language-server/releases/assets/638351239"
+
+[tools."github:supabase-community/postgres-language-server"."platforms.linux-x64"]
+checksum = "sha256:82ff82e39be65824378afa5d02626a1b42e8d8e48f97cb4938e4d477c8a9be52"
+url = "https://github.com/supabase-community/postgres-language-server/releases/download/0.28.2/postgres-language-server_x86_64-unknown-linux-gnu"
+url_api = "https://api.github.com/repos/supabase-community/postgres-language-server/releases/assets/638351225"
+
+[[tools.go]]
+version = "1.27.5"
+backend = "core:go"
+specifiers = ["1.27.5"]
+
+[tools.go."platforms.linux-arm64"]
+checksum = "sha256:6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"
+url = "https://dl.google.com/go/go1.27.5.linux-arm64.tar.gz"
+
+[tools.go."platforms.linux-x64"]
+checksum = "sha256:174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+url = "https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz"
+
+[[tools."go:golang.org/x/tools/gopls"]]
+version = "0.23.0"
+backend = "go:golang.org/x/tools/gopls"
+specifiers = ["0.23.0"]

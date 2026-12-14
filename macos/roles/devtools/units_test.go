@@ -2,10 +2,9 @@ package devtools_test
 
 import (
 	"os"
+	"strings"
 	"testing"
 	"testing/fstest"
-
-	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
@@ -13,9 +12,22 @@ import (
 	"github.com/zadykian/ws/macos/facts"
 )
 
-// macUnits loads the role's units on a Mac of the user v.
+// fakePins is the role's mise.toml that the tests load: the shared tools at a version of their own.
+const fakePins = `[tools]
+go = "VERSION"
+"go:golang.org/x/tools/gopls" = "VERSION"
+"github:supabase-community/postgres-language-server" = "VERSION"
+"github:docker/docker-language-server" = "VERSION"
+`
+
+// macUnits loads the role's units as macRole does, with fakePins as the role's mise.toml.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
-	fsys := fstest.MapFS{}
+	return macRole(t, m, []byte(fakePins))
+}
+
+// macRole loads the role's units on a Mac of the user v, with pins as the role's mise.toml.
+func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
+	fsys := fstest.MapFS{"devtools/mise.toml": &fstest.MapFile{Data: pins}}
 	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/paths", "files/npm/package.json", "files/npm/package-lock.json"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
@@ -55,18 +67,7 @@ func TestGoIsLinkedToMisesInstall(t *testing.T) {
 	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
-	text, err := os.ReadFile("mise.macos.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var c struct {
-		Tools map[string]any `toml:"tools"`
-	}
-	if err := toml.Unmarshal(text, &c); err != nil {
-		t.Fatal(err)
-	}
-	goVersion, _ := c.Tools["go"].(string)
-	want := "/Users/v/.local/share/mise/installs/go/" + goVersion
+	want := "/Users/v/.local/share/mise/installs/go/VERSION"
 	if got := m.Links["/usr/local/go"]; got != want {
 		t.Errorf("/usr/local/go -> %q, want %q", got, want)
 	}
@@ -74,5 +75,21 @@ func TestGoIsLinkedToMisesInstall(t *testing.T) {
 		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
 			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
 		}
+	}
+}
+
+// The role's own mise.toml, the shared file, pins the Go that the link names, so the role loads.
+func TestTheRolesPinsNameGo(t *testing.T) {
+	pins, err := os.ReadFile("mise.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := effecttest.NewMachine()
+	npmInstalls(t, m)
+	if _, err := step.Run(t.Context(), kind.Steps(macRole(t, m, pins)), &effecttest.Out{}, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Links["/usr/local/go"]; !strings.HasPrefix(got, "/Users/v/.local/share/mise/installs/go/") {
+		t.Errorf("/usr/local/go -> %q, want mise's Go", got)
 	}
 }

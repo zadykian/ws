@@ -16,9 +16,15 @@ import (
 
 const systemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-// role is devtools' spec with its files and its mise file, as kind.Load finds a role's.
+// role is devtools' spec with its files and its mise files, as kind.Load finds a role's, with
+// fakePins as its mise.toml.
 func role(t *testing.T) fstest.MapFS {
-	fsys, dir := fstest.MapFS{}, os.DirFS(".")
+	return roleWith(t, []byte(fakePins))
+}
+
+// roleWith is role with pins as the role's mise.toml.
+func roleWith(t *testing.T, pins []byte) fstest.MapFS {
+	fsys, dir := fstest.MapFS{"devtools/mise.toml": &fstest.MapFile{Data: pins}}, os.DirFS(".")
 	err := fs.WalkDir(dir, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || (name != "units.toml.tmpl" && name != "mise.guest.toml" && !strings.HasPrefix(name, "files/")) {
 			return err

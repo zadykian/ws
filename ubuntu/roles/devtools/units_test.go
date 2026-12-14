@@ -47,8 +47,14 @@ type miseConfig struct {
 	Tools map[string]any `toml:"tools"`
 }
 
+// readConfig reads the guest's own mise file.
 func readConfig(t *testing.T) miseConfig {
-	text, err := os.ReadFile("mise.guest.toml")
+	return readMise(t, "mise.guest.toml")
+}
+
+// readMise reads the role's mise file of the name.
+func readMise(t *testing.T, name string) miseConfig {
+	text, err := os.ReadFile(name) //nolint:gosec // a mise file of the role, named by the test
 	if err != nil {
 		t.Fatal(err)
 	}
