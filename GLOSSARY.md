@@ -181,7 +181,8 @@ _Avoid_: download, release asset, artifact
 **Profile**:
 One server's values in the repository of ws's secrets, `fnox.HOSTNAME.toml`, by its hostname
 ([The files](ubuntu/roles/secrets/README.md#the-files)). ikeward's VPN profile differs: its
-files go in a host's profile as values.
+files go in a host's profile as values. The Mac's VPN profile differs too: macOS's configuration
+profile `ws.vpn.NAME`, which ws builds from those files ([vpn](macos/roles/vpn/README.md)).
 _Avoid_: host file
 
 **Recipient**:
