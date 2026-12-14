@@ -17,6 +17,13 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/apt"
 )
 
+// dnsLabel matches one DNS label of lower case: 1 to 63 letters, digits and dashes, with no dash
+// at either end.
+var dnsLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// IsDNSLabel is whether text is one DNS label of lower case, the template func dns_label.
+func IsDNSLabel(text string) bool { return dnsLabel.MatchString(text) }
+
 // pure returns the funcs that read nothing: those of a spec's text, which fills at load, before
 // any unit has run.
 func pure() template.FuncMap {
@@ -29,6 +36,9 @@ func pure() template.FuncMap {
 			}
 			return a / b, nil
 		},
+		// dns_label is whether a text is one DNS label of lower case, as a host's name must be to
+		// stand in a name under it.
+		"dns_label": IsDNSLabel,
 		// fail stops the render with msg, where a template finds the machine or the values unfit.
 		"fail": func(msg string) (string, error) { return "", errors.New(msg) },
 		// has_prefix is whether a text starts with a prefix.
@@ -53,7 +63,7 @@ func facts(ctx context.Context, e Env) template.FuncMap {
 		if v, ok := e.input(name); ok {
 			return v, nil
 		}
-		return envVar(e.M, file, name)
+		return EnvVar(e.M, file, name)
 	}
 	// mem_mib is the memory, MemTotal, in whole MiB.
 	fm["mem_mib"] = func() (int, error) { return memMiB(e.M) }
@@ -188,10 +198,10 @@ func (e Env) input(name string) (string, bool) {
 	return e.LookupEnv(name)
 }
 
-// envVar returns the value of name in an env file: the last line that sets it, as the shell does,
+// EnvVar returns the value of name in an env file: the last line that sets it, as the shell does,
 // with one pair of quotes removed. The file is read, not sourced, so that nothing in it runs as
 // root. A missing file or variable gives "".
-func envVar(m effect.Machine, file, name string) (string, error) {
+func EnvVar(m effect.Machine, file, name string) (string, error) {
 	text, err := m.ReadRootFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil

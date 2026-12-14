@@ -1,5 +1,6 @@
 # claude's lines for the Mac, units of ws's.
 [bootstrap.packages]
+"ws:file/claude-rules-mac" = "in-sync"
 "ws:state/claude-plugins" = "in-sync"
 "ws:state/claude-settings" = "in-sync"
 
@@ -14,3 +15,10 @@ merge = true
 [dotfiles."~/.claude/settings.json/choices"]
 source = "../../../internal/claudecfg/files/settings/choices.json"
 merge = "missing"
+
+# The facts that hold on every machine ws sets up, which claude loads into each session. A link
+# into the tree, which is root's, so no hand change sticks. mise never replaces a real file with a
+# link: it stops the run and names the path.
+[dotfiles."~/.claude/rules/ws.md"]
+source = "../../../internal/claudecfg/files/rules/ws.md"
+mode = "symlink"

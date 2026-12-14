@@ -60,6 +60,8 @@ type Env struct {
 type Unit struct {
 	Name string
 	Step step.Step
+	// running is set for a service whose run is "running", which RunningServices reads.
+	running *runningService
 }
 
 // UnknownUnit is a name that no spec holds, which a caller takes for a usage error.
@@ -127,7 +129,11 @@ func Load(e Env, specs fs.FS) ([]Unit, error) {
 			return nil, fmt.Errorf("%s: unit %s: %w", where[name], name, err)
 		}
 		parts = k.condition().gate(e, name, parts)
-		units = append(units, Unit{name, resource.Lazy{Title: name, After: k.waits(), Parts: parts}})
+		u := Unit{Name: name, Step: resource.Lazy{Title: name, After: k.waits(), Parts: parts}}
+		if svc, ok := k.(serviceSpec); ok && svc.Run == "running" {
+			u.running = &runningService{unit: svc.Unit, when: svc.condition(), env: e}
+		}
+		units = append(units, u)
 	}
 	return units, nil
 }

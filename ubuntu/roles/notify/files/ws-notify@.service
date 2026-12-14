@@ -1,0 +1,17 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Each failed
+# service, socket and mount starts an instance by its OnFailure drop-in (README.md#failed-units).
+[Unit]
+Description=Send %i's failure to the host's Telegram bot
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/notify/README.md
+# A host with no token skips the instance, which so fails nothing more.
+ConditionPathExists=/etc/ws/notify.env
+# systemd starts an instance at each failure of a unit that restarts, every few seconds in a loop.
+# So a unit takes three an hour at most, and the instance fails after them till the hour passes.
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+# %i, not %I, which would turn a mount's dash into a slash; -- keeps the root's, -.mount, no flag.
+ExecStart=/usr/local/bin/ws ubuntu host notify unit -- %i
+TimeoutStartSec=60

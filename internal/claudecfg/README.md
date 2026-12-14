@@ -2,8 +2,8 @@
 
 `internal/claudecfg` holds the user settings of claude that each side's claude role puts in
 `~/.claude/settings.json`: a permission set, the choices and the held keys. It holds the toolkit's
-plugins too. So every project of the user, on a guest and on the Mac, starts with the same rules
-and plugins.
+plugins, and the facts that every session loads, too. So every project of the user, on a guest and
+on the Mac, starts with the same rules and plugins.
 
 ## Use
 
@@ -59,6 +59,15 @@ plugins. Each side's command adds the marketplace where claude lists none of tha
 installs each plugin at user scope that is not enabled there. None of it needs a claude login.
 claude clones the marketplace at its default branch, with no digest to check it against.
 
+### The rules
+
+`files/rules/ws.md` holds what holds on every machine that ws sets up: where its files and tools
+come from, and that ws's next run replaces a file with ws's header. Each side's claude role links
+it into `~/.claude/rules/ws.md` by mise's `[dotfiles]`, and claude loads each file of
+`~/.claude/rules/` that names no `paths` into every session. The roles write each machine's own
+file beside it: `ws-guest.md` on a guest, `ws-fork.md` in a fork and `ws-mac.md` on the Mac. A
+machine's files hold 60 lines at most, which the roles' tests sum.
+
 ## Limits
 
 - A marketplace of that name from another repository fails the run. A project that pins the
@@ -71,6 +80,8 @@ claude clones the marketplace at its default branch, with no digest to check it 
 - In `auto` mode, claude's own check passes or refuses an action that no rule names, with no
   prompt. So a set's `allow` rules name what runs with no check, not the limit of what claude does.
   A `deny` rule still refuses.
+- A real file at `~/.claude/rules/ws.md` stops the bootstrap, as mise's link never replaces one.
+  Move it away, and run setup again.
 - Setup's plan shows no merge of mise's, as the bootstrap merges before ws's units run. The status
   that setup's plan reads shows it.
 

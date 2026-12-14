@@ -20,6 +20,7 @@ only reads: each run of setup and each step by hand are yours.
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9 |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11 |
 | [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 14 |
+| [sudo.sh](sudo.sh) | As the user. | 19 |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
 the formulae and the hotkeys from its roles' files, so a change of a role reaches them.
@@ -91,13 +92,21 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 - A failure changes: [apps](../roles/apps/README.md)'s `login_items`. An app that adds its item back
   has its own open-at-login turned off, or the role drops `exclusive`.
 
-**6. Updates are off, and the display stays on.**
+**6. macOS installs its security fixes alone, the App Store none, and the display stays on.**
 
-- Where: run `prefs.sh 6`.
-- Passes: both lines are `ok`. System Settings › General › Software Update › Automatic Updates shows
-  "Install application updates" off.
-- A failure changes: [power](../roles/power/README.md)'s check and command, its page and CI's case
-  88, where another key rules on macOS 27.
+- Where: run `prefs.sh 6`. Then find the key of Background Security Improvements. Save
+  `defaults read` of each file of `/Library/Preferences`, and flip Automatically Install under
+  System Settings › Privacy & Security › Background Security Improvements. Save it again, diff the
+  two, and flip the switch back.
+- Passes: every line is `ok`. System Settings › General › Software Update › Automatic Updates shows
+  each switch as [updates](../roles/updates/README.md) sets it, "Install application updates" off.
+  Before the flip, Background Security Improvements show Automatically Install on.
+- Record: the key that the switch flips, or that none does, and whether the schedule's read, as
+  the user, asked for a password.
+- A failure changes: updates' units, its page and CI's case 63, where another key rules on
+  macOS 27, or [power](../roles/power/README.md)'s for the display. A key that works for
+  Background Security Improvements joins updates' units, which must set it on where the switch
+  starts off.
 
 **7. The wallpaper is Stone on a second Space and on a second screen.**
 
@@ -239,6 +248,19 @@ lazygit works alike.**
   where the pane shows no OSC 2, or its config, where the app drops OSC 52. On the Mac,
   [lazygit on the Mac](../roles/lazygit/README.md), where `lsof` names no directory or a link
   stays unopened.
+
+### The trial of sudo
+
+It needs the Mac's Touch ID, with the lid open. A failure changes [sudo](../roles/sudo/README.md).
+
+**19. A fingerprint answers sudo in Terminal.app.**
+
+- Where: at the Mac, run `sudo.sh`. Then in Terminal.app, run `sudo -k`, then `sudo true`. Do the
+  same in a Mac pane of Rex.
+- Passes: both checks are `ok`, and Touch ID asks for a finger in Terminal.app, which answers sudo.
+  In Rex, either a finger or the password answers: both pass.
+- Record: which of the two answered in Rex. sudo's page says that Rex may ask for the password:
+  where a finger answered, the page says so in its place.
 
 ## Limits
 

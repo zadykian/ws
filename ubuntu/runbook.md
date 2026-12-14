@@ -68,7 +68,7 @@ whose `/usr/bin` programs the wrapper and delta's link in `/usr/local/bin` pass 
 
 ### The tailnet
 
-The maintainer takes these steps once for the tailnet, and the last two for each host
+The maintainer takes these steps once for the tailnet, and the last three for each host
 ([tailscale](roles/tailscale/README.md)). Every host shares the client's secret.
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
@@ -83,7 +83,12 @@ The maintainer takes these steps once for the tailnet, and the last two for each
    the secret on standard input, and land it by a pull request.
 5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
    the host to the tailnet.
-6. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
+6. On the console's DNS page, add a nameserver, Custom, at the host's slot address `10.99.H.B`,
+   restricted to the domain `NAME.internal` ([names](roles/names/README.md#the-address)). Keep
+   the global nameservers empty, and Override DNS servers off, so a device's other lookups stay
+   its own. A renamed host or a moved slot address takes its entry anew. On the Mac,
+   `ws macos servers list` then shows the address under `NAMES`.
+7. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
    behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
    RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:
 
@@ -101,6 +106,31 @@ The maintainer takes these steps once for the tailnet, and the last two for each
    /ip nat-pmp interfaces add interface=ether1 type=external
    /ip nat-pmp interfaces add interface=bridge type=internal
    ```
+
+### The host's root
+
+A device trusts the host's sites once it trusts the host's root
+([caddy](roles/caddy/README.md#the-root)). On the Mac, for each host:
+
+1. Run `ssh host.NAME ws ubuntu host ca > NAME.mobileconfig`, and open the file. Install it in
+   System Settings, under General, Device Management.
+2. In Keychain Access, search for `NAME.internal`, open its root, and set Trust to Always Trust.
+3. To trust it on the iPad, AirDrop the file there, and install it in Settings, under General, VPN
+   & Device Management. Then turn on its full trust in Settings, under General, About,
+   Certificate Trust Settings.
+
+A new root of the host, as after [the keys' reset](#the-keys-reset), takes these steps anew. Its
+profile replaces the old one where installed, as both carry the host's name. A renamed host's old
+profile stays: remove it on each device, under Device Management.
+
+### A guest's dev server
+
+A device of the tailnet that trusts [the host's root](#the-hosts-root) opens a guest's port as
+`https://PORT-MACHINE.HOST.internal` ([caddy](roles/caddy/README.md#the-sites)):
+
+1. Bind the server to every address, as `vite --host` does, or publish its container's port on
+   `0.0.0.0` ([docker](roles/docker/README.md#published-ports)).
+2. Allow the host's names as its host: Vite's `server.allowedHosts: ['.HOST.internal']`, for one.
 
 ### The SSH keys
 
@@ -160,6 +190,30 @@ steps once:
 6. On the Mac, for a host that already runs, run `ws macos servers enroll --server NAME`, whose
    setup under the secrets gives the guest its App. A new server takes it at its enroll.
 
+### The bot
+
+A host sends its failed units, a change of its doctor's verdict and smartd's warnings to a
+Telegram bot ([notify](roles/notify/README.md)). A host with no token sends nothing. Set the bot up once:
+
+1. In Telegram, send BotFather `/newbot`, and keep the token that it answers with.
+2. Send the new bot `/start` from the account that takes the alerts, or add it to a group.
+3. On the Mac, read the chat's id once. `read -rs` takes the token with no echo and keeps it out of
+   the shell's history, and it stays outside any argument, which `ps` would show:
+
+   ```sh
+   read -rs TOKEN
+   printf 'url = "https://api.telegram.org/bot%s/getUpdates"\n' "$TOKEN" |
+       curl -s -K - | jq '.result[].message.chat.id'
+   unset TOKEN
+   ```
+
+4. Run `ws macos secrets init` again, which declares the inputs of the release that brought the
+   bot ([The secrets](../macos/runbook.md#the-secrets)).
+5. Set the token as `WS_TELEGRAM_TOKEN` and the id as `WS_TELEGRAM_CHAT`, by steps 4 to 6 of
+   [The secrets](../macos/runbook.md#the-secrets). Shared values give every host one bot, as each
+   message starts with the host's name, and a host's own values give it a bot of its own.
+6. On the host, `ws ubuntu host notify test` sends a message.
+
 ### The TPM's lockout
 
 Until lockoutAuth is set, any root on the host may clear the TPM, and its keys with it. Set it once,
@@ -177,15 +231,17 @@ on a host with a TPM:
 After a TPM is turned on, off or cleared, or the host has a new board, the host's keys fail to
 open, and setup fails on them. Then make every key anew:
 
-1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets` and
-   `/etc/credstore.encrypted/ws-*`.
+1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`,
+   `/etc/credstore.encrypted/ws-*`, `/etc/credstore.encrypted/caddy-root-key` and
+   `/etc/caddy/ws-root.crt`.
 2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
 3. On the Mac, run `ws macos secrets add NAME` where the host has a profile, which takes its new
    secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
    `GUEST@NAME` at <https://github.com/settings/keys>.
-5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
+5. Trust the host's new root on each device ([The host's root](#the-hosts-root)).
+6. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
    or a new board leaves it unset.
 
 ### SigNoz's volume

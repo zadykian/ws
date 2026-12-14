@@ -7,7 +7,7 @@ creds=$store
 scan=$(dirname "${BASH_SOURCE[0]}")/scan.sh
 
 # The files that no guest holds: the clone, the signing key, and what a guest's secrets' run wrote
-# of old, which a guest set up then may keep.
+# of old, which a guest set up then may keep. Keep it in step with hostOnly of the incus role.
 held=(/etc/ws/git-tokens.toml /var/lib/ws/secrets /etc/ws/gh-token /etc/ws/env /etc/otelcol-contrib/claude.env /root/.ssh/ws-sign)
 
 # holds_none succeeds where the guest holds no file of held, and no private key under root's .ssh.

@@ -1,9 +1,9 @@
 # The Mac
 
 The Mac's side sets up the Mac that works on ws's servers. It covers its end of the cable, ssh to
-each server and its guests, git, lazygit, Zed, Fresh, Rex, the shell, the apps and the secrets'
-tools. `ws macos setup` runs mise's bootstrap over the roles in [`roles/`](roles), as the server's
-side does with its own.
+each server and its guests, git, lazygit, Zed, Fresh, Rex, the shell, the apps, the secrets' tools
+and Touch ID for sudo. `ws macos setup` runs mise's bootstrap over the roles in [`roles/`](roles),
+as the server's side does with its own.
 
 ## Use
 
@@ -12,7 +12,8 @@ side does with its own.
 1. Take the runbook's steps before setup, which install ws ([the runbook](runbook.md)).
 2. Run `ws macos setup` as yourself, in a terminal. It asks for sudo's password where a change
    needs root, and opens Apple's dialog for the command line tools where they are missing. Its
-   first run logs gh in, in the browser ([GitHub](runbook.md#github)).
+   first run logs gh in, in the browser ([GitHub](runbook.md#github)). After it, Touch ID answers
+   sudo in Terminal.app ([sudo](roles/sudo/README.md)).
 3. Log Tailscale's app in, then run `ws macos setup` again, so that ssh takes each host's address
    on the tailnet ([The node](roles/tailscale/README.md#the-node)).
 4. Add each server after setup, as its seward writes the key that the server's answers name
@@ -24,7 +25,8 @@ side does with its own.
 
 - `ws macos setup --plan` shows what setup and the units would change, the preferences, the Dock,
   the login items and the dotfiles included.
-- `ws macos servers list` shows each server's link on the tailnet.
+- `ws macos servers list` shows each server's link on the tailnet, and the address that its names
+  under `NAME.internal` resolve to, so a missing or stale entry of the tailnet's DNS shows.
 - `ws macos cable --check` warns of a cable's service that is disabled, which no bootstrap shows.
 
 ### The servers' values

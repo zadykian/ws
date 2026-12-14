@@ -33,6 +33,7 @@ func TestHostValuesCheck(t *testing.T) {
 		{"a pass", "---\nWS_BASE_LOCALE: C\n", valuesChecked + "\n", "", 0},
 		{"a bad value", "WS_BASE_SWAPPINESS: 400\n", "", "WS_BASE_SWAPPINESS is 400", 1},
 		{"a guest's key", "WS_ZED_NOFILE: 1\n", "", "edit " + hostVars + " by hand", 1},
+		{"the bot's API in the clear", "WS_NOTIFY_API: http://api.example\n", "", "WS_NOTIFY_API", 1},
 	} {
 		p, _ := valuesProcess(tc.file)
 		status, stdout, stderr := runWs(p, "", "ubuntu", "host", "values", "check")

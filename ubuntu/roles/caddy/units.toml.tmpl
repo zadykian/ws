@@ -1,0 +1,47 @@
+# The package starts Caddy with its own Caddyfile, a page on :80 of every address: it stays off
+# until the service below sets it up. Caddy binds the slot address, which the names role puts on
+# its link.
+[deb.caddy]
+after = "service/names"
+package = "caddy"
+version = "2.11.9"
+url = "https://github.com/caddyserver/caddy/releases/download/v{version}/caddy_{version}_linux_{arch}.deb"
+sha256 = { amd64 = "bbea4aeaadc86b233c168cc33bad9daa1cbce756dc08949b783b45398f8e65cb", arm64 = "a226cafaddf2db7f392d232cecccc8b3bfaf8b2919f65d80e5e6aed15a97fe66" }
+stop = "caddy.service"
+when = { side = "host" }
+
+# Made once. One of another name, or whose key does not open, fails the run.
+[state.caddy-root]
+after = "deb/caddy"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "caddy", "root"], check = ["{{ self }}", "ubuntu", "host", "caddy", "root", "--check"] }
+when = { side = "host" }
+
+# The service owns the drop-in and the Caddyfile, so that its first start finds both. A change of
+# either restarts it once, as a reload would leave a new drop-in unread.
+[service.caddy]
+after = "state/caddy-root"
+unit = "caddy.service"
+enabled = true
+run = "running"
+when = { side = "host" }
+
+[[service.caddy.file]]
+path = "/etc/systemd/system/caddy.service.d/ws.conf"
+source = "files/ws.conf"
+
+# The package's own conffile, written whole. apt keeps it at an upgrade, by --force-confold.
+[[service.caddy.file]]
+path = "/etc/caddy/Caddyfile"
+template = "files/Caddyfile.tmpl"
+check = ["/usr/bin/caddy", "adapt", "--config", "{}", "--adapter", "caddyfile"]
+
+# ufw lets HTTPS in from the tailnet to the slot address alone, so no guest reaches Caddy.
+[state.caddy-ufw]
+after = "service/caddy"
+when = { side = "host" }
+
+[state.caddy-ufw.ufw]
+comment = "caddy: HTTPS from the tailnet"
+rules = [
+  { action = "allow", proto = "tcp", to = "{{ .Incus.SlotAddress }}", to_port = "443", from = "0.0.0.0/0", from_port = "any", dir = "in", interface = "tailscale0" },
+]

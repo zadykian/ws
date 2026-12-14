@@ -1,0 +1,55 @@
+# The gates' pins, which .tools/run reads: a line a tool and platform, with the fields NAME VERSION
+# TAG PLATFORM URL MEMBER SHA256. TAG is v{version}, lychee-v{version} or {version}, and URL and
+# MEMBER take {tag} and {version}. PLATFORM all serves every one. MEMBER - takes the download
+# itself, or for go its whole tree.
+actionlint 1.7.12 v{version} linux-amd64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_linux_amd64.tar.gz actionlint 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+actionlint 1.7.12 v{version} linux-arm64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_linux_arm64.tar.gz actionlint 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
+actionlint 1.7.12 v{version} darwin-amd64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_darwin_amd64.tar.gz actionlint 5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644
+actionlint 1.7.12 v{version} darwin-arm64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_darwin_arm64.tar.gz actionlint aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f
+# Go comes from go.dev, and its sums are those of go.dev/dl/?mode=json&include=all.
+go 1.27.5 {version} linux-amd64 https://go.dev/dl/go{version}.linux-amd64.tar.gz - 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+go 1.27.5 {version} linux-arm64 https://go.dev/dl/go{version}.linux-arm64.tar.gz - 6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
+go 1.27.5 {version} darwin-amd64 https://go.dev/dl/go{version}.darwin-amd64.tar.gz - 830cfc7aa9cac957f03908131bee2a0e0e5d5b22f1596e2b5dcdd8740e1ee597
+go 1.27.5 {version} darwin-arm64 https://go.dev/dl/go{version}.darwin-arm64.tar.gz - fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0
+gitleaks 8.30.1 v{version} linux-amd64 https://github.com/gitleaks/gitleaks/releases/download/{tag}/gitleaks_{version}_linux_x64.tar.gz gitleaks 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+gitleaks 8.30.1 v{version} linux-arm64 https://github.com/gitleaks/gitleaks/releases/download/{tag}/gitleaks_{version}_linux_arm64.tar.gz gitleaks e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+gitleaks 8.30.1 v{version} darwin-amd64 https://github.com/gitleaks/gitleaks/releases/download/{tag}/gitleaks_{version}_darwin_x64.tar.gz gitleaks dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709
+gitleaks 8.30.1 v{version} darwin-arm64 https://github.com/gitleaks/gitleaks/releases/download/{tag}/gitleaks_{version}_darwin_arm64.tar.gz gitleaks b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5
+golangci-lint 2.15.0 v{version} linux-amd64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-linux-amd64.tar.gz golangci-lint-{version}-linux-amd64/golangci-lint 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+golangci-lint 2.15.0 v{version} linux-arm64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-linux-arm64.tar.gz golangci-lint-{version}-linux-arm64/golangci-lint b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998
+golangci-lint 2.15.0 v{version} darwin-amd64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-darwin-amd64.tar.gz golangci-lint-{version}-darwin-amd64/golangci-lint 767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8
+golangci-lint 2.15.0 v{version} darwin-arm64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-darwin-arm64.tar.gz golangci-lint-{version}-darwin-arm64/golangci-lint d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5
+# The version that the lazygit role pins in mise's [tools] (internal/lazygit).
+lazygit-schema 0.68.0 v{version} all https://raw.githubusercontent.com/jesseduffield/lazygit/{tag}/schema/config.json - 96a8ea591f13ae13e048fa268e647780e4b3777abca3fbeb5027ab0b98df3270
+lychee 0.24.2 lychee-v{version} linux-amd64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-x86_64-unknown-linux-musl.tar.gz lychee-x86_64-unknown-linux-musl/lychee 73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5
+lychee 0.24.2 lychee-v{version} linux-arm64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-aarch64-unknown-linux-musl.tar.gz lychee-aarch64-unknown-linux-musl/lychee 5d0b0e3aeab240f41920c633a6eaf97599be6eedda034b36e858ede7dba5e535
+lychee 0.24.2 lychee-v{version} darwin-amd64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-x86_64-apple-darwin.tar.gz lychee-x86_64-apple-darwin/lychee 887503a9cff667d322b8d0892b40bf49976eb9507af8483220a3706cdad55978
+lychee 0.24.2 lychee-v{version} darwin-arm64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-aarch64-apple-darwin.tar.gz lychee-aarch64-apple-darwin/lychee c9d3740ea2d891854d37116c9fba840f37b6e7c89d330e7db84ac333631c4977
+rumdl 0.2.78 v{version} linux-amd64 https://github.com/rvben/rumdl/releases/download/{tag}/rumdl-v{version}-x86_64-unknown-linux-musl.tar.gz rumdl 507d2243ca3582094588c0610c2ee5c3bcd0a50a8564149dcce4268cdf50de82
+rumdl 0.2.78 v{version} linux-arm64 https://github.com/rvben/rumdl/releases/download/{tag}/rumdl-v{version}-aarch64-unknown-linux-musl.tar.gz rumdl 83afca5be68f8710cf5e3faef103927af8ef8dec3b19bd33ceebef348f3e546e
+rumdl 0.2.78 v{version} darwin-amd64 https://github.com/rvben/rumdl/releases/download/{tag}/rumdl-v{version}-x86_64-apple-darwin.tar.gz rumdl 0cb4eecf286798e770c1f9e85fbf532ee135becc248a25fab388355c998543f9
+rumdl 0.2.78 v{version} darwin-arm64 https://github.com/rvben/rumdl/releases/download/{tag}/rumdl-v{version}-aarch64-apple-darwin.tar.gz rumdl 450f00cdbf1da3bc3fbdf56c52dc9e6b2ab08bfd1ee6a26b44848e52a180dba5
+shellcheck 0.11.0 v{version} linux-amd64 https://github.com/koalaman/shellcheck/releases/download/{tag}/shellcheck-v{version}.linux.x86_64.tar.gz shellcheck-v{version}/shellcheck b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
+shellcheck 0.11.0 v{version} linux-arm64 https://github.com/koalaman/shellcheck/releases/download/{tag}/shellcheck-v{version}.linux.aarch64.tar.gz shellcheck-v{version}/shellcheck 68a8133197a50beb8803f8d42f9908d1af1c5540d4bb05fdfca8c1fa47decefc
+shellcheck 0.11.0 v{version} darwin-amd64 https://github.com/koalaman/shellcheck/releases/download/{tag}/shellcheck-v{version}.darwin.x86_64.tar.gz shellcheck-v{version}/shellcheck c2c15e08df0e8fbc374c335b230a7ee958c313fa5714817a59aa59f1aa594f51
+shellcheck 0.11.0 v{version} darwin-arm64 https://github.com/koalaman/shellcheck/releases/download/{tag}/shellcheck-v{version}.darwin.aarch64.tar.gz shellcheck-v{version}/shellcheck 339b930feb1ea764467013cc1f72d09cd6b869ebf1013296ba9055ab2ffbd26f
+shfmt 3.14.1 v{version} linux-amd64 https://github.com/mvdan/sh/releases/download/{tag}/shfmt_v{version}_linux_amd64 - 76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
+shfmt 3.14.1 v{version} linux-arm64 https://github.com/mvdan/sh/releases/download/{tag}/shfmt_v{version}_linux_arm64 - 5f2db09dae91fca848f7adbdd014632e921a383863a2ad7e0450ad3aba0c6489
+shfmt 3.14.1 v{version} darwin-amd64 https://github.com/mvdan/sh/releases/download/{tag}/shfmt_v{version}_darwin_amd64 - d33eee0da0f92835b3562e9767a05cee7e4eaeef47daa03bfd09da17b4b590a6
+shfmt 3.14.1 v{version} darwin-arm64 https://github.com/mvdan/sh/releases/download/{tag}/shfmt_v{version}_darwin_arm64 - b7c872db63553ccffc7253aba3ed7d4885a27d83f1ba567b1138c6315a5847e5
+stylua 2.6.0 v{version} linux-amd64 https://github.com/JohnnyMorganz/StyLua/releases/download/{tag}/stylua-linux-x86_64-musl.zip stylua 48ee7db28346f96f4bd545e190ab080a88a7b5a664e97649cf5d5c60426f402d
+stylua 2.6.0 v{version} linux-arm64 https://github.com/JohnnyMorganz/StyLua/releases/download/{tag}/stylua-linux-aarch64-musl.zip stylua 278495597e3827417f3af7b9ad38011ad4a5ec725503553160ab69b7301059bb
+stylua 2.6.0 v{version} darwin-amd64 https://github.com/JohnnyMorganz/StyLua/releases/download/{tag}/stylua-macos-x86_64.zip stylua 90779aa873837b2dff8eb3361bd27950303914c24265a59cae0a0d0629d71585
+stylua 2.6.0 v{version} darwin-arm64 https://github.com/JohnnyMorganz/StyLua/releases/download/{tag}/stylua-macos-aarch64.zip stylua dab9b66d340ca5ffc8225211f1dcf89b84783e09b8cbec8c518497eba81f3c42
+tombi 1.9.9 v{version} linux-amd64 https://github.com/tombi-toml/tombi/releases/download/{tag}/tombi-cli-{version}-x86_64-unknown-linux-musl.tar.gz tombi-cli-{version}-x86_64-unknown-linux-musl/tombi f6094fb14fd962c9611ccd7bc73dc7e8b03fe8859fd662e022b8d0a25649b5fc
+tombi 1.9.9 v{version} linux-arm64 https://github.com/tombi-toml/tombi/releases/download/{tag}/tombi-cli-{version}-aarch64-unknown-linux-musl.tar.gz tombi-cli-{version}-aarch64-unknown-linux-musl/tombi a3ce42ce0825c3ff8c054e443dd8ded013ec5a708bba02e7b4a537b287c75734
+tombi 1.9.9 v{version} darwin-amd64 https://github.com/tombi-toml/tombi/releases/download/{tag}/tombi-cli-{version}-x86_64-apple-darwin.tar.gz tombi-cli-{version}-x86_64-apple-darwin/tombi 6d7d545c4f33fb7e0547b31f6e0b23bffed801f9a58664563fd9e5df10f52802
+tombi 1.9.9 v{version} darwin-arm64 https://github.com/tombi-toml/tombi/releases/download/{tag}/tombi-cli-{version}-aarch64-apple-darwin.tar.gz tombi-cli-{version}-aarch64-apple-darwin/tombi 3e156ba88ae4228b93071d9a4548e6dd64ae0e71d476ae09ee106a0d9a6ca070
+vale 3.23.0 v{version} linux-amd64 https://github.com/errata-ai/vale/releases/download/{tag}/vale_{version}_Linux_64-bit.tar.gz vale cc35445a45186b8f0b01e11c01359694cf941e72cf6ab0fc44774f0e54c9d5fc
+vale 3.23.0 v{version} linux-arm64 https://github.com/errata-ai/vale/releases/download/{tag}/vale_{version}_Linux_arm64.tar.gz vale 45720aadcb01401ac394641287a2c74e094045a89a450f5edcf98c8969df0884
+vale 3.23.0 v{version} darwin-amd64 https://github.com/errata-ai/vale/releases/download/{tag}/vale_{version}_macOS_64-bit.tar.gz vale 416fdd3ba32e32dc71c87b479cb86757bb6437bcebc7a3e4a095e863b7ce583d
+vale 3.23.0 v{version} darwin-arm64 https://github.com/errata-ai/vale/releases/download/{tag}/vale_{version}_macOS_arm64.tar.gz vale b913574b2c83b541d8bc2d8938e53a58a2fb06bab15135efcc755afb074f4430
+zizmor 1.30.1 v{version} linux-amd64 https://github.com/zizmorcore/zizmor/releases/download/{tag}/zizmor-x86_64-unknown-linux-gnu.tar.gz zizmor e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
+zizmor 1.30.1 v{version} linux-arm64 https://github.com/zizmorcore/zizmor/releases/download/{tag}/zizmor-aarch64-unknown-linux-gnu.tar.gz zizmor 7ff1dce33bdd18fd2a4affe63bdd47efcccca97b2cec1c1863ec26e9e2647540
+zizmor 1.30.1 v{version} darwin-amd64 https://github.com/zizmorcore/zizmor/releases/download/{tag}/zizmor-x86_64-apple-darwin.tar.gz zizmor 10e6b18b11ea07e515a16f0f0518c7b07527bc9977c1fd5698181ce7f3554202
+zizmor 1.30.1 v{version} darwin-arm64 https://github.com/zizmorcore/zizmor/releases/download/{tag}/zizmor-aarch64-apple-darwin.tar.gz zizmor e28d22b087f9ebb8d99da6e740d348c930f559961c7c3f12badda54f882195a2

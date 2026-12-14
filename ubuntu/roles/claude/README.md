@@ -1,10 +1,10 @@
 # claude
 
 The `claude` role sets claude up for root on every guest. It sets claude's permissions and its
-telemetry to the host's collector, and adds the toolkit's plugins and a skill on when to fork. The
-reviewer guest gets the reviewer's skill too, and every other guest the author's. A guest and its
-forks share one tree of transcripts and one login, so the guest can resume a session that a fork
-started.
+telemetry to the host's collector. It adds the toolkit's plugins, a skill on when to fork, and the
+[facts](#the-rules) that each session loads. The reviewer guest gets the reviewer's skill too, and
+every other guest the author's. A guest and its forks share one tree of transcripts and one login,
+so the guest can resume a session that a fork started.
 
 ## Use
 
@@ -108,6 +108,29 @@ fork. Instead the guest and its forks share one volume
   dialog.
 - Where the swept transcript of a fork's record is gone, `session` says so and claude starts
   anew.
+
+### The rules
+
+claude loads each file of `~/.claude/rules/` into every session. The role links `ws.md`, the facts
+of every machine that ws sets up ([The rules](../../../internal/claudecfg/README.md#the-rules)).
+It writes `ws-guest.md` from the guest's values. That file says the guest holds no token, and
+names the App that its calls act as and the address a port goes on. It says that the host's agent
+signs, and that the forks share the tree.
+
+- A change to one of those facts changes `files/ws-guest.md.tmpl` in the same commit, and the
+  texts it gives in `testdata/`, which `rules_test.go` holds it to and Vale reads.
+  `rules_test.go` ties the App's bot and the address to the code. The other facts follow their
+  pages:
+  - no token: [gitproxy](../gitproxy/README.md), and no token where the host holds no App's key:
+    [The App's token](../gitproxy/README.md#the-apps-token);
+  - `ws-author` and `ws-review`: [The App's token](../gitproxy/README.md#the-apps-token) and
+    [The reviewer's token](../gitproxy/README.md#the-reviewers-token);
+  - the host's agent: [sshagent](../sshagent/README.md);
+  - the address: [Published ports](../docker/README.md#published-ports);
+  - the shared tree: `Shared` in `share.go`.
+- The files of one machine hold 60 lines at most, which `rules_test.go` sums, as each session
+  loads them whole.
+- A fork inherits both by its clone.
 
 ### The fork skill
 

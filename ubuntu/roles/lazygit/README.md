@@ -38,9 +38,9 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
    [`units.toml.tmpl`](units.toml.tmpl), for delta. In a copy of the tree, lock each side:
    `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64` and
    `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
-2. For lazygit, give `lazygit-schema` in `.tools/run` the new version, and the SHA-256 of the new
-   tag's `schema/config.json`. Rename each key that the release notes rename: lazygit writes a
-   migrated file back at its start, and the next run plans a change.
+2. For lazygit, give `lazygit-schema` in `.tools/gate-pins.txt` the new version, and the SHA-256
+   of the new tag's `schema/config.json`. Rename each key that the release notes rename: lazygit
+   writes a migrated file back at its start, and the next run plans a change.
 3. Run `make gotest`, which names each key or value of the config that the new schema refuses, and
    a path that names another version than `[tools]`.
 

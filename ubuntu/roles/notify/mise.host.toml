@@ -1,0 +1,10 @@
+# The bot's file, from the host's inputs, and the drop-ins that send each failed unit to it
+# (units.toml.tmpl).
+[bootstrap.packages]
+"ws:file/notify-env" = "in-sync"
+"ws:file/notify-mask-doctor" = "in-sync"
+"ws:file/notify-mask-notify" = "in-sync"
+"ws:file/notify-on-failure-mount" = "in-sync"
+"ws:file/notify-on-failure-service" = "in-sync"
+"ws:file/notify-on-failure-socket" = "in-sync"
+"ws:file/notify-service" = "in-sync"

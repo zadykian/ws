@@ -20,9 +20,9 @@ type Held struct {
 // Place returns the list with each left-out address filled, in the list's order. A written address
 // stays. A guest that Incus holds keeps its NIC's address, as its seed keeps its routed address,
 // and Place refuses another guest that writes that address. A new guest takes the lowest address
-// from .10 that no NIC, written address or earlier pick holds, and is marked Picked. Incus's NIC
-// keeps the address once the guest is made, so every unit that reads the list before then gives
-// the same address.
+// from .10 that no NIC, written address or earlier pick holds, and is marked Picked. Its last byte
+// is never the host's own in its slot. Incus's NIC keeps the address once the guest is made, so
+// every unit that reads the list before then gives the same address.
 func (i Incus) Place(h Held) (Incus, error) {
 	bridge, err := netip.ParsePrefix(i.BridgeAddress)
 	if err != nil {
@@ -30,7 +30,8 @@ func (i Incus) Place(h Held) (Incus, error) {
 	}
 	guests := slices.Clone(i.Guests)
 	used := map[netip.Addr]bool{bridge.Addr(): true}
-	lasts := map[byte]bool{}
+	own := i.SlotAddress()
+	lasts := map[byte]bool{own.As4()[3]: true}
 	writer := map[netip.Addr]string{}
 	for _, a := range h.Taken {
 		used[a] = true
@@ -59,7 +60,7 @@ func (i Incus) Place(h Held) (Incus, error) {
 		used[ip], lasts[ip.As4()[3]] = true, true
 	}
 	i.Guests = guests
-	if err := guestsCheck(guests, bridge); err != nil {
+	if err := guestsCheck(guests, bridge, own); err != nil {
 		return Incus{}, err
 	}
 	return i, nil

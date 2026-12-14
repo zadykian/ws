@@ -121,7 +121,7 @@ func nicKeys(g values.Guest) map[string]any {
 }
 
 // seedNetwork is the guest's network-config. It holds DHCP on eth0, which gives the NIC's address,
-// and the slot address. The tailnet's route ends on the host, which routes that address to the
+// and its routed address. The tailnet's route ends on the host, which routes that address to the
 // guest. So the guest holds it as a host route.
 func seedNetwork(g values.Guest) string {
 	return fmt.Sprintf("version: 2\nethernets:\n  eth0:\n    dhcp4: true\n    addresses: [%s/32]\n", g.RoutedAddress())
@@ -181,7 +181,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 }
 
 // refuseChangedSlots fails where a guest of ws's that Incus holds has a seed that names another
-// slot address than its host's slot gives. The seed is the create's alone, so an edit of the
+// routed address than its host's slot gives. The seed is the create's alone, so an edit of the
 // route would send the traffic to an address that the guest does not hold.
 func refuseChangedSlots(held []Instance, guests []values.Guest) error {
 	for _, g := range guests {
@@ -200,7 +200,7 @@ func refuseChangedSlots(held []Instance, guests []values.Guest) error {
 	return nil
 }
 
-// seedAddress reads the slot address off a guest's network-config, and whether it holds one.
+// seedAddress reads the routed address off a guest's network-config, and whether it holds one.
 func seedAddress(seed string) (string, bool) {
 	var cfg struct {
 		Ethernets map[string]struct {

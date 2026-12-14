@@ -26,10 +26,19 @@ type Instance struct {
 	ExpandedDevices map[string]map[string]string `json:"expanded_devices"`
 	// LastUsed is the time of its last start, whoever made it.
 	LastUsed time.Time `json:"last_used_at"`
+	// CreatedAt is the time of its create, and Snapshots its disk's snapshots, oldest first.
+	CreatedAt time.Time  `json:"created_at"`
+	Snapshots []Snapshot `json:"snapshots"`
 	// State holds the PID on the host of a running instance's init.
 	State struct {
 		PID int `json:"pid"`
 	} `json:"state"`
+}
+
+// Snapshot is a snapshot of an instance, by its own name.
+type Snapshot struct {
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // Instances lists every instance that Incus holds.
@@ -59,6 +68,40 @@ func Strays(all []Instance, guests []values.Guest) []string {
 		}
 	}
 	return names
+}
+
+// SnapshotAge is the age past which a guest's newest snapshot is stale: two days, so that one
+// missed @daily snapshot fits within it.
+const SnapshotAge = 48 * time.Hour
+
+// Stale names each guest of the list whose newest snapshot is older than SnapshotAge at now. A guest
+// with none is stale once its instance is that old, so a new guest passes till its first snapshot.
+// A guest that Incus lacks is a fault too. A fork takes no snapshot, and the list names none.
+func Stale(all []Instance, guests []string, now time.Time) []string {
+	var faults []string
+	for _, name := range guests {
+		at := slices.IndexFunc(all, func(i Instance) bool { return i.Name == name })
+		if at < 0 {
+			faults = append(faults, name+": no instance")
+			continue
+		}
+		i := all[at]
+		newest := i.CreatedAt
+		for _, s := range i.Snapshots {
+			if s.CreatedAt.After(newest) {
+				newest = s.CreatedAt
+			}
+		}
+		hours := int(now.Sub(newest) / time.Hour)
+		switch {
+		case now.Sub(newest) <= SnapshotAge:
+		case len(i.Snapshots) == 0:
+			faults = append(faults, fmt.Sprintf("%s: no snapshot, %d hours after its create", name, hours))
+		default:
+			faults = append(faults, fmt.Sprintf("%s: its newest snapshot is %d hours old", name, hours))
+		}
+	}
+	return faults
 }
 
 // Running starts a guest that is stopped, as a reboot or a crash leaves it. A guest that Incus

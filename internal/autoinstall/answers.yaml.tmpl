@@ -25,6 +25,7 @@ autoinstall:
   # its package and file (ubuntu/roles/base/README.md).
   packages:
     - avahi-daemon
+    - ufw
   # No identity and no network key: a wired host takes the screen's default. That is DHCP on each
   # wired port that got an address there, and no entry for one that got none, as the cable's port.
   # Its check refuses a glob that fits other ports (ubuntu/roles/cable/README.md).
@@ -32,6 +33,14 @@ autoinstall:
     install-server: true
     allow-pw: false
   late-commands:
+    - - curtin
+      - in-target
+      - --target=/target
+      - --
+      - sh
+      - -ec
+      - |
+{{ include "firewall" . | indent 8 }}
     - - curtin
       - in-target
       - --target=/target
@@ -50,6 +59,16 @@ autoinstall:
 {{ include "fetch" . | indent 8 }}
   user-data:
 {{ include "machine" . | indent 4 }}
+{{- end }}
+
+{{- /* The new host takes SSH alone from its first boot, by the rule that mise renders for the security
+role's rule ssh, which the role then owns. ENABLED=yes loads the rules at each boot, before the
+network, where ufw enable in the target would act on the installer's kernel. */ -}}
+{{- define "firewall" -}}
+ufw default deny incoming
+ufw allow proto tcp from any to any port 22 comment 'mise:ssh'
+sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+grep -qx ENABLED=yes /etc/ufw/ufw.conf
 {{- end }}
 
 {{- /* Root's keys are the GitHub account's alone, and a run that got none fails here, as root
@@ -118,7 +137,14 @@ write_files:
 # host's. The secrets come after, by ws macos servers enroll.
 runcmd:
 {{- if .Cloud }}
-  # No installer runs on a cloud VM, so its first boot takes the installer's late commands.
+  # No installer runs on a cloud VM, so its first boot takes the installer's late commands. ufw
+  # started there with ENABLED=no, so it would take itself as on with no rule loaded and fail
+  # mise's first rule. The restart loads the rules, TCP 22 allowed, on the VM's own kernel.
+  - - sh
+    - -ec
+    - |
+{{ include "firewall" . | indent 6 }}
+      systemctl restart ufw
   - - sh
     - -ec
     - |

@@ -14,8 +14,14 @@ must "the guest's NIC holds both ACLs and drops the rest both ways" \
     bash -c "[ \"\$(incus config device get main eth0 security.acls)\" = ws-egress,ws-ingress ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.egress.action)\" = drop ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.ingress.action)\" = drop ]"
-must "the ingress ACL lets the tailnet in, and no peer" \
-    bash -c "incus network acl show ws-ingress | grep -qF 100.64.0.0/10 && ! incus network acl show ws-ingress | grep -qE 'source: 10\.99\.'"
+# no_peer holds where the ingress ACL lets the tailnet in, and no peer's routed address. Of the
+# slots' range it lets in the host's slot address alone, 10.99.2.1, which Caddy dials from.
+no_peer() {
+    local acl
+    acl=$(incus network acl show ws-ingress)
+    grep -qF 100.64.0.0/10 <<<"$acl" && ! grep -E 'source: 10\.99\.' <<<"$acl" | grep -qvx ' *source: 10\.99\.2\.1'
+}
+must "the ingress ACL lets the tailnet in, and no peer" no_peer
 must "the VPN's egress ACL is made, with no floor out of its drop" \
     bash -c "incus network acl show ws-egress-vpn | grep -qF 10.0.0.0/8"
 must "ws_guest_out ends with the drop out ikeward0" \

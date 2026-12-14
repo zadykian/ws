@@ -3,7 +3,7 @@
 #
 #   .tools/build GOOS GOARCH FILE [PACKAGE]
 #
-# The targets are darwin arm64, linux amd64 and linux arm64. It uses the Go that .tools/run pins,
+# The targets are darwin arm64, linux amd64 and linux arm64. It uses the Go of .tools/gate-pins.txt,
 # with its caches in .cache, and stamps the commit's version, as a release does. It stamps the
 # SHA-256 of the tree's install.sh too, which the installer's answers check the release's against.
 # It writes FILE.new and moves it over FILE, so that no one runs a half-written binary. Run it from anywhere. PACKAGE,

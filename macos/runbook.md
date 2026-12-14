@@ -165,15 +165,17 @@ Skip it on a cloud host.
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
 - The upgrades: setup installs each cask and formula at its latest and never upgrades it.
-  `mise -C /opt/ws/macos -E ws,apps bootstrap packages upgrade` does, as the user. A cask that
-  updates itself is left to itself.
+  `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
+  unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left
+  to itself. mise's tools move by a pin's bump, with ws's next release.
 
 ## Limits
 
 - Setup removes nothing that no role sets up: remove such a tool or app by hand.
 - A failure in the apps' env leaves ws's units set up, and fails setup, as mise ends a run at its
   first failed step ([The apps' env](roles/frame/README.md#the-apps-env)).
-- A new host faces the internet until its `security` role runs.
+- A new cloud VM faces the internet, past its provider's firewall, until its first boot loads
+  ufw's rules.
 
 ## See also
 

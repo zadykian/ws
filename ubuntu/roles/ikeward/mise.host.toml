@@ -6,3 +6,9 @@
 "ws:guard/ikeward" = "in-sync"
 "ws:state/ikeward-install" = "in-sync"
 "ws:state/ikeward-wait" = "in-sync"
+
+[doctor.checks.ikeward]
+description = "the host's VPN is up, where the host runs one"
+run = "/usr/local/bin/ws ubuntu host ikeward status"
+hint = "ws ubuntu host ikeward status says why"
+timeout = "30s"

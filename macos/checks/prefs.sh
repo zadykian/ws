@@ -220,13 +220,41 @@ displaysleep0() {
     pmset -g custom | awk '/^AC Power:/ {ac = 1; next} /^[^ ]/ {ac = 0} ac && $1 == "displaysleep" && $2 == 0 {found = 1} END {exit !found}'
 }
 
+# software_key KEY VALUE succeeds where root's com.apple.SoftwareUpdate holds KEY as VALUE, 1 for a
+# true boolean and 0 for a false one.
+software_key() {
+    local got
+    got=$(defaults read /Library/Preferences/com.apple.SoftwareUpdate "$1" 2>&1)
+    [ "$got" = "$2" ] || {
+        echo "$1 reads '$got', not $2"
+        return 1
+    }
+}
+
+# schedule_on succeeds where softwareupdate reads its schedule on. softwareupdated keeps it in a
+# store of its own and deletes the plist's AutomaticCheckEnabled.
+schedule_on() {
+    local got
+    got=$(softwareupdate --schedule 2>&1)
+    case $got in
+    *" on") ;;
+    *)
+        echo "softwareupdate --schedule reads '$got', not on"
+        return 1
+        ;;
+    esac
+}
+
 check6() {
     local key
     check "6 the display stays on while on power" displaysleep0
     check "6 the App Store's AutoUpdate is 0" test "$(defaults read /Library/Preferences/com.apple.commerce AutoUpdate 2>&1)" = 0
-    for key in AutomaticCheckEnabled AutomaticDownload CriticalUpdateInstall AutomaticallyInstallMacOSUpdates AutomaticallyInstallAppUpdates; do
-        info "com.apple.SoftwareUpdate $key: $(defaults read /Library/Preferences/com.apple.SoftwareUpdate "$key" 2>&1)"
+    check "6 softwareupdate's schedule is on" schedule_on
+    for key in AutomaticDownload CriticalUpdateInstall ConfigDataInstall; do
+        check "6 com.apple.SoftwareUpdate $key is 1" software_key "$key" 1
     done
+    check "6 com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates is 0" software_key AutomaticallyInstallMacOSUpdates 0
+    info "com.apple.SoftwareUpdate AutomaticallyInstallAppUpdates: $(defaults read /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallAppUpdates 2>&1)"
     info "com.apple.commerce AutoUpdateRestartRequired: $(defaults read /Library/Preferences/com.apple.commerce AutoUpdateRestartRequired 2>&1)"
 }
 

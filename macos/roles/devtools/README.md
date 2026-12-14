@@ -12,8 +12,8 @@ servers too.
 - To bump a language server, change its version on both sides, a guest's
   ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)) and the Mac's, then lock
   each.
-- To upgrade the formulae, run the command in [the runbook](../../runbook.md#what-stays-by-hand),
-  as mise never upgrades one by itself.
+- To upgrade the formulae, run `ws macos upgrade`
+  ([the runbook](../../runbook.md#what-stays-by-hand)), as mise never upgrades one by itself.
 - Make gpg's keys and the YubiKey's by hand.
 
 ### The formulae

@@ -1,0 +1,4 @@
+# The updates role's lines, units of ws's.
+[bootstrap.packages]
+"ws:state/updates-store" = "in-sync"
+"ws:state/updates-software" = "in-sync"

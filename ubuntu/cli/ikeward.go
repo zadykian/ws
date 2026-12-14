@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -9,6 +10,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -16,8 +18,34 @@ import (
 // newIkewardCmd returns ws ubuntu host ikeward: the commands that the ikeward role's units run.
 // The wait is tries tries, pause apart.
 func newIkewardCmd(p enginecli.Env, tries int, pause time.Duration) *cobra.Command {
-	return enginecli.Group("ikeward", "the ikeward role's check, install and wait, which its units run",
-		newIkewardCheckCmd(p), newIkewardInstallCmd(p), newIkewardWaitCmd(p, tries, pause))
+	return enginecli.Group("ikeward", "the ikeward role's check, install and wait, which its units run, and the doctor's status",
+		newIkewardCheckCmd(p), newIkewardInstallCmd(p), newIkewardStatusCmd(p), newIkewardWaitCmd(p, tries, pause))
+}
+
+func newIkewardStatusCmd(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "status",
+		Short: "fail where the host's VPN is down, as one ikeward status says",
+		Long: "A host whose WS_IKEWARD_PROFILE is empty runs no VPN, and passes with a note. It runs ikeward " +
+			"status once and prints none of its standard output. Where it fails, it prints the failure with " +
+			"ikeward's error output, and exits 1.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			v, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return err
+			}
+			if v.Ikeward.Profile == "" {
+				_, err := fmt.Fprintln(c.OutOrStdout(), "ikeward: no profile, so the host runs no VPN")
+				return err
+			}
+			var problems []string
+			if _, err := p.Machine.Run(c.Context(), ikewardinstall.Binary, "status"); err != nil {
+				problems = append(problems, fmt.Sprintf("ikeward status failed: %v", err))
+			}
+			return verdict(c.OutOrStdout(), problems, "ikeward: the VPN is up")
+		},
+	}
 }
 
 func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {

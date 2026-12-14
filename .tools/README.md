@@ -20,6 +20,7 @@ linters: the pins, the lists of files, the size cap and Vale's readers of commen
 The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tombi`, `stylua`,
 `actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint`, `govulncheck`, `gotest` and
 `checks`. The `Makefile` gives the command of each, and `lint/` each linter's config.
+`gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads.
 
 ## The gates of one file
 

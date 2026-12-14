@@ -57,6 +57,13 @@ pushes to that guest. The guest sends the domains' names to the VPN's resolver, 
 name out eth0. The incus role gives the rest of that guest
 ([The VPN's guest](../incus/README.md#the-vpns-guest)).
 
+### The status
+
+`ws ubuntu host ikeward status` runs `ikeward status` once and prints none of its standard
+output. Where it fails, it prints the failure with ikeward's error output, and exits 1. A host
+without `WS_IKEWARD_PROFILE` passes with a note. The doctor's check `ikeward` runs it, and the check
+`guests` fails a guest that holds the VPN ([doctor](../doctor/README.md)).
+
 ## Limits
 
 - Without `WS_IKEWARD_PROFILE`, each of the host's units says so and leaves the VPN untouched. The

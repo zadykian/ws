@@ -97,3 +97,48 @@ func PoolBytes(ctx context.Context, m effect.Machine) (int64, error) {
 	}
 	return n, nil
 }
+
+// PoolFree is the pool's root dataset's available bytes, and the pool's size less what its
+// datasets reserve. A dataset counts the larger of its reservation and its refreservation, as one
+// covers the other, so a volume with both counts once. zpool's FREE is not read, as it counts the
+// reserved space free. unreserved is 0 or less where the reservations take the pool whole.
+func PoolFree(ctx context.Context, m effect.Machine) (avail, unreserved int64, err error) {
+	size, err := PoolBytes(ctx, m)
+	if err != nil {
+		return 0, 0, err
+	}
+	out, err := m.Run(ctx, "zfs", "get", "-Hp", "-o", "value", "available", handles.Pool)
+	if err != nil {
+		return 0, 0, fmt.Errorf("the pool %s: %w", handles.Pool, err)
+	}
+	if avail, err = zfsBytes(string(out)); err != nil {
+		return 0, 0, fmt.Errorf("the pool %s's available: %w", handles.Pool, err)
+	}
+	out, err = m.Run(ctx, "zfs", "list", "-Hp", "-r", "-t", "filesystem,volume", "-o", "reservation,refreservation", handles.Pool)
+	if err != nil {
+		return 0, 0, fmt.Errorf("the pool %s: %w", handles.Pool, err)
+	}
+	var reserved int64
+	for line := range strings.Lines(string(out)) {
+		res, refres, ok := strings.Cut(strings.TrimSpace(line), "\t")
+		a, aerr := zfsBytes(res)
+		b, berr := zfsBytes(refres)
+		if !ok || aerr != nil || berr != nil {
+			return 0, 0, fmt.Errorf("the pool %s: zfs lists the reservations %q, not two byte counts", handles.Pool, strings.TrimSpace(line))
+		}
+		reserved += max(a, b)
+	}
+	return avail, size - reserved, nil
+}
+
+// zfsBytes reads a byte count of zfs's -p output, where none is 0.
+func zfsBytes(s string) (int64, error) {
+	if s = strings.TrimSpace(s); s == "none" || s == "-" {
+		return 0, nil
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("%q is not a byte count", s)
+	}
+	return n, nil
+}
