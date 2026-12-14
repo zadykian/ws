@@ -17,6 +17,7 @@ import (
 	"github.com/zadykian/ws/internal/etcws"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/roles/ikeward"
+	"github.com/zadykian/ws/macos/roles/vpn"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -26,8 +27,8 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
 		Long: "It takes NAME's key out of the secrets and gives the fleet a new key, sent to each server left, " +
-			"which asks the Nano. Then it takes ikeward's profile where NAME's file names its keys, and deletes the " +
-			"Mac's files of NAME. The argument is the consent: it asks nothing, and refuses the Mac's last server.",
+			"which asks the Nano. Then it takes ikeward's profile where NAME's file names its keys, and NAME's VPN " +
+			"profile where one stands, and deletes the Mac's files of NAME. The argument is the consent: it asks nothing, and refuses the Mac's last server.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that remove still removes its clone.
@@ -84,7 +85,7 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	if gone.Err == nil {
 		cable = gone.Conf.CableService
 	}
-	// The secrets go first, as they read the host's key, then ikeward's profile, then the host: a
+	// The secrets go first, as they read the host's key, then the VPN's profiles, then the host. A
 	// failure of any leaves the server whole, and remove runs again.
 	byHand, err := dropSecrets(c, p, name, skip, stays)
 	if err != nil {
@@ -102,6 +103,10 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		if unsure, err = ikeward.Installed(p.Machine); err != nil {
 			return fmt.Errorf("%s stays on the Mac: %w", name, err)
 		}
+	}
+	// The profile's name is the server's, whatever its file holds now.
+	if _, err := vpn.Uninstall(c.Context(), p.Machine, name, "ws macos servers remove "+name); err != nil {
+		return fmt.Errorf("%s stays on the Mac: %w", name, err)
 	}
 	if err := forgetHost(c, p, name); err != nil {
 		return err
