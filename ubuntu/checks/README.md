@@ -201,15 +201,15 @@ after each of `systemctl restart incus`, `systemctl restart ufw` and `systemctl 
 **18. gh and git in a guest reach GitHub by the host's git proxy, with the owner's token.**
 
 - Run `reach.sh 18 GIT_REPO=URL`, URL a repository on a server of
-  `/etc/ws/git-proxy/git-servers.toml`.
+  `/etc/ws/git-proxy/git-servers.toml`, which each guest lists by its route.
 - In a guest, in a sandbox repository of the owner's, push a branch, and clone a gist and push to
   it. Open two stacked pull requests and land them as `/flow:land` does. Each passes, and
   `journalctl -u ws-git-proxy@GUEST.service` holds its lines with no 401.
 - In a guest, `mise settings get github.gh_cli_tokens` prints `false`.
 - A run that seals a token anew restarts each `ws-git-proxy@NAME.service` once, its
   `ActiveEnterTimestamp` after the credential's time, and a second run restarts none.
-- On the host, the VPN's guest's `ws-git-proxy@NAME.service.d/ws-git-tokens.conf` allows the
-  VPN's floors by `IPAddressAllow`, so that its git proxy reaches a server of the VPN's.
+- On the host, `systemctl cat ws-git-proxy@NAME.service` shows each guest's git proxy load
+  `ws-git-tokens` and allow the VPN's floors by `IPAddressAllow`, the reviewer's too.
 
 **28. The installer's first boot reaches the host's setup.**
 

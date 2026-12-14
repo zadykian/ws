@@ -34,9 +34,8 @@ After a reboot, Rex brings each pane back as a shell, and
 
 A git URL off GitHub ends in `.git`, as claude reads one without it as a hosted
 `marketplace.json`. A source that names a private server stays out of this repository. One behind
-the host's VPN is in reach of the guest that sets `WS_IKEWARD_VIA_HOST` alone
-([The guests](../ikeward/README.md#the-guests)), and the host's git proxy adds its token
-([Git's other servers](../gitproxy/README.md#gits-other-servers)).
+the host's VPN is in reach of every guest ([The guests](../ikeward/README.md#the-guests)), and the
+host's git proxy adds its token ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 
 The role adds marketplaces and never removes one, nor installs a plugin of the list. A name that
 claude already lists from another source fails the run: remove it first, by

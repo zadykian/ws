@@ -23,7 +23,7 @@ type Config struct {
 	Guest string
 	// App mints GitHub's token, which TokenHosts get. Nil, a call goes with no token.
 	App *App
-	// Servers are git's other servers, which this guest alone reaches.
+	// Servers are git's other servers, of WS_GIT_TOKENS.
 	Servers []Server
 	// Transport calls the upstream: Transport's, in a real run.
 	Transport http.RoundTripper

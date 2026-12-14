@@ -284,8 +284,8 @@ guest's disks, and masks `console-getty.service`, as no account of a guest has a
 
 ### A guest's setup
 
-- The host pushes the guest its `ws`, `mise`, values, signing key's `.pub` and the mirrors' file.
-  A build that names no release pushes the host's tree too, and the guest's setup runs on it.
+- The host pushes the guest its `ws`, `mise`, values, signing key's `.pub`, the mirrors' file and
+  git's servers' file. A build that names no release pushes the host's tree, where the setup runs.
 - A guest that took a tree holds no checkout, so a release's setup fails there until you remove
   `/opt/ws` by hand.
 - A guest's root controls what the host reads from it. So each command in it stops after a limit,

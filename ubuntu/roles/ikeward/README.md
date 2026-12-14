@@ -51,13 +51,8 @@ Every guest and fork of a host with a profile reaches the VPN's networks, the ho
 VPN's names. The host writes its `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` into the copy of each
 guest's file that it pushes, and refuses both keys in a guest's own file. The guest sends the
 domains' names to the VPN's resolver, and every other name out eth0. A fork keeps its guest's.
-
-One guest reaches git's other servers too, by a switch in its own file on the host, out of its
-root's reach. The switch is off by default:
-
-```yaml
-WS_IKEWARD_VIA_HOST: true # this guest reaches git's other servers
-```
+Each guest's git proxy dials the floors, so its git reaches a server of `WS_GIT_TOKENS` behind the
+VPN ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 
 ### The relay
 

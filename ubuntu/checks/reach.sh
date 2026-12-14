@@ -9,9 +9,9 @@
 # token, and its journal. 20 is a fork of each of two guests, which both reach the VPN and resolve
 # NAME, and a stopped fork's address, which reaches nothing. It acts on each guest of the host's
 # list, or on those that guest=NAME names. GIT_REPO is a repository on a server of git's that the
-# VPN's guest lists. It prints a line a check, ok or FAIL, and exits 1 where any fails. It reads
-# GitHub and changes nothing but a temp dir in each guest, which it removes. Check 20 makes two
-# forks and removes them.
+# host's servers' file lists. It prints a line a check, ok or FAIL, and exits 1 where any fails. It
+# reads GitHub and changes nothing but a temp dir in each guest, which it removes. Check 20 makes
+# two forks and removes them.
 set -uo pipefail
 
 fails=0
@@ -190,10 +190,8 @@ run_log() {
 }
 
 check18() {
-    local g since log p
+    local g since log
     log=$(mktemp)
-    p=$(private_guest)
-    [ -z "$git_repo" ] || [ -n "$p" ] || fail "18 a guest holds WS_IKEWARD_VIA_HOST, for GIT_REPO" "none does"
     for g in $(guests); do
         since=$(date +%s)
         printf 'info %s runs %s\n' "$g" "$(in_guest "$g" gh --version | head -n 1)"
@@ -202,7 +200,7 @@ check18() {
         check "18 $g: gh release download follows its redirect" release_download "$g"
         check "18 $g: gh run view --log reads Actions' blob hosts" run_log "$g"
         check "18 $g: git lists ws's main" in_guest "$g" git ls-remote https://github.com/$repo refs/heads/main
-        if [ -n "$git_repo" ] && [ "$g" = "$p" ]; then
+        if [ -n "$git_repo" ]; then
             check "18 $g: git lists $git_repo by its server's route" in_guest "$g" git ls-remote "$git_repo" HEAD
         fi
         sleep 2
