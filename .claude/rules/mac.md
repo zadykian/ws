@@ -26,9 +26,7 @@ The rules a change to the ws CLI keeps, each with its check or its reason
 - The Mac's units read as the user and never through sudo, so that a run that changes nothing asks
   no password. CI's `client` job fails on a sudo in its second run. Root runs no file of the
   user's, as one that did would let anything that runs as the user become root
-  ([The Mac's frame](../../macos/roles/frame/README.md#roots-paths)). The role `ikeward` breaks
-  the rule, on a person's command alone
-  ([the departure](../../macos/roles/ikeward/README.md#root-runs-the-users-files)). So does Fresh
+  ([The Mac's frame](../../macos/roles/frame/README.md#roots-paths)). Fresh breaks the rule
   under sudo, as the default editor, with the user's config
   ([the departure](../../macos/roles/fresh/README.md#root-runs-the-users-config)).
 - No cgo: ws builds with `CGO_ENABLED=0`, and the race detector's cgo is the tests' alone

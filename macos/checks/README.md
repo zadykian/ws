@@ -19,7 +19,7 @@ only reads: each run of setup and each step by hand are yours.
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7 |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9 |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11 |
-| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 14 |
+| [vpn.sh](vpn.sh) `TRIAL [ARG...]` | As the user. | 12 to 14 |
 | [sudo.sh](sudo.sh) | As the user. | 19 |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
@@ -36,8 +36,8 @@ the formulae and the hotkeys from its roles' files, so a change of a role reache
 
 ### The trials
 
-Run them in order: trials 1 and 2 put every later trial's state in place. Trial 13's install comes
-before trials 12 and 14. Trials 15 to 18 need a guest.
+Run them in order: trials 1 and 2 put every later trial's state in place. Trials 15 to 18 need a
+guest.
 
 **1. The first run installs everything, and the Mac then converges.**
 
@@ -162,31 +162,34 @@ update.**
 - `ws macos doctor`'s checks `agent` and `servers` are the list and the logins of this trial, with
   no signature.
 
-### The trials of ikeward's switch
+### The trials of the VPN's client
 
 They need a server whose file holds [the VPN's keys](../values/README.md#the-vpns-keys), its
-secrets, and the Nano. A failure changes [ikeward](../roles/ikeward/README.md).
+secrets, the Nano, and Tailscale logged in. A failure changes [vpn](../roles/vpn/README.md).
 
-**12. A reboot while on.**
+**12. `install` from the real secrets.**
 
-- Where: with the VPN on, reboot, log in without a run of setup, and run `ikeward.sh 12 booted`.
-  Run `ws macos ikeward off` and `ikeward.sh 12 off`.
-- Passes: every line is `ok`, and `scutil --dns` lists no resolver for ikeward's domains.
-- A failure changes: ikeward's `off`.
+- Where: run `ws macos vpn install`, approve the profile in System Settings, and count the touches,
+  the PIN's asks and the approval's prompts. Then run `vpn.sh 12`.
+- Passes: every line is `ok`. Three PINs and three touches, then your password and the one-time
+  password at the approval, and no prompt of sudo. The two `info` lines name `ws.vpn.NAME` and
+  `"ws NAME"`.
+- A failure changes: the install, or `vpn.Present` where an `info` line is empty.
 
-**13. `install` from the real secrets.**
+**13. The switch beside Tailscale.**
 
-- Where: run `ws macos ikeward install`, and count the touches and the PIN's asks. Then run
-  `ikeward.sh 13`.
-- Passes: every line is `ok`. Three PINs and three touches, no prompt of sudo beside the keys, and
-  `sudo /usr/local/sbin/ikeward status` exits 5.
-- A failure changes: the install.
+- Where: run `ws macos vpn on`, then `vpn.sh 13 on DOMAIN`, DOMAIN one of `WS_IKEWARD_DOMAINS`.
+  Ping `WS_IKEWARD_DNS`, and run `ssh ws true`. Run `ws macos vpn off` and
+  `vpn.sh 13 off DOMAIN`.
+- Passes: every line is `ok`, the ping answers, and ssh reaches the server over the tailnet while
+  the VPN is on.
+- A failure changes: the switch, or the profile's DNS and routes.
 
 **14. Setup's run while on changes nothing.**
 
-- Where: with the VPN on, run `sudo -k` and `ws macos setup` in one terminal, then `ikeward.sh 14`.
+- Where: with the VPN on, run `sudo -k` and `ws macos setup` in one terminal, then `vpn.sh 14`.
 - Passes: every line is `ok`, and the run asked no password.
-- A failure changes: the unit of the copy.
+- A failure changes: setup's units.
 
 ### The trials of Rex
 
@@ -275,4 +278,3 @@ It needs the Mac's Touch ID, with the lid open. A failure changes [sudo](../role
 ## See also
 
 - [The server's checks](../../ubuntu/checks/README.md).
-- [ikeward's own trials](https://github.com/zadykian/ikeward/issues/51).

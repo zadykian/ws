@@ -14,7 +14,7 @@ func pairs(c Conf) []Error {
 	if away := foreign(c); len(away) > 0 {
 		return refuse("WS_TARGET=" + c.Target + " takes no " + List(away) + ": drop them")
 	}
-	return ikewardPairs(c)
+	return vpnPairs(c)
 }
 
 // foreign lists the keys of another target's way, which would lead ssh to a host that this target

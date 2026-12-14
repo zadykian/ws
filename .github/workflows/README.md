@@ -117,6 +117,9 @@ and a later run must call no sudo.
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
   no tailnet login and no server, so [60-doctor.sh](../client/60-doctor.sh) skips `tailnet` and
   `servers` by a `mise.local.toml` of its own, which its trap removes.
+- The runner has no VPN's secrets and no one to approve a profile, so
+  [66-vpn.sh](../client/66-vpn.sh) installs none. It runs the Go test that checks a fixture's
+  profile by `plutil -lint`, and `ws macos vpn status`, `off` and `uninstall` with no profile.
 
 ## The install job
 

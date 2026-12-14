@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"strconv"
+
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
@@ -26,3 +28,9 @@ func writeWsValues(m *effecttest.Machine, server string) {
 	m.Files["/etc/ws/servers/ws/values.yml"] = []byte(server)
 	m.Dirs["/etc/ws/servers"], m.Dirs["/etc/ws/servers/ws"] = 0o755, 0o755
 }
+
+// exitError is a command's error with its exit status.
+type exitError int
+
+func (e exitError) Error() string { return "exit status " + strconv.Itoa(int(e)) }
+func (e exitError) ExitCode() int { return int(e) }
