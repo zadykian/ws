@@ -8,7 +8,7 @@ at 18, and a failure reopens the issue of its part.
 ## Use
 
 1. Set the host and two guests up, as [the real machine's checks](README.md) say, with
-   `ws-forks.service` active. One guest holds `WS_IKEWARD_VIA_HOST`, and one the GPU.
+   `ws-forks.service` active. One guest holds the GPU, and the host the VPN.
 1. Sign Rex's app on the Mac in to a guest, for the keys that stay by hand.
 1. For checks 19 and 27, set their trial values in `/etc/ws/values.yml`, and run
    `ws ubuntu host forks reload` after each change. Put the values back after.

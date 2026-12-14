@@ -63,10 +63,9 @@ func TestTheACLLeavesOutTheTunnelsAddress(t *testing.T) {
 	}
 }
 
-// Every guest's NIC takes ws-egress, the guest of WS_IKEWARD_VIA_HOST's too, with both defaults at
-// drop. A fork takes its root guest's.
+// Every guest's NIC takes ws-egress, with both defaults at drop. A fork takes its root guest's.
 func TestEveryGuestsNICTakesTheOneEgressACL(t *testing.T) {
-	for _, text := range []string{"---\n", "WS_IKEWARD_VIA_HOST: true\n"} {
+	for _, text := range []string{"---\n", "WS_NVIDIA_GPU: true\n"} {
 		nic := nicDevice(nicKeys(resolvedWith(t, lab, text).WithHostSlot(1)))
 		if nic["security.acls"] != "ws-egress,ws-ingress" || nic["security.acls.default.egress.action"] != "drop" ||
 			nic["security.acls.default.ingress.action"] != "drop" {

@@ -45,26 +45,19 @@ func guestOut(t *testing.T, host string, guests map[string]string) []string {
 const floorGuard = `iifname "incusbr0" oifname != "ikeward0" ip daddr { 10.20.0.0/16, 198.51.100.0/24 } drop`
 
 // What leaves by ikeward0 is the ACLs', ufw's and Docker's to decide, so ws_guest_out holds no
-// accept and no drop of it. With floors, the bridge reaches one by ikeward0 alone, whichever guest
-// takes WS_IKEWARD_VIA_HOST.
+// accept and no drop of it. With floors, the bridge reaches one by ikeward0 alone.
 func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
-	floors := vpnProfile + "WS_IKEWARD_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n"
 	for _, tc := range []struct {
-		name, host, private string
-		want                []string
+		name, host string
+		want       []string
 	}{
-		{"floors", floors, "", []string{floorGuard}},
-		{"floors and lab private", floors, "lab", []string{floorGuard}},
-		{"a profile alone", vpnProfile, "", nil},
-		{"floors and no profile", "WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", "", nil},
-		{"no VPN", "", "", nil},
+		{"floors", vpnProfile + "WS_IKEWARD_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
+		{"a profile alone", vpnProfile, nil},
+		{"floors and no profile", "WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", nil},
+		{"no VPN", "", nil},
 	} {
-		guests := map[string]string{}
-		if tc.private != "" {
-			guests[tc.private] = "WS_IKEWARD_VIA_HOST: true\n"
-		}
 		want := append([]string{"type filter hook forward priority -300; policy accept;", dockerDrop}, tc.want...)
-		if got := guestOut(t, tc.host, guests); !slices.Equal(got, want) {
+		if got := guestOut(t, tc.host, nil); !slices.Equal(got, want) {
 			t.Errorf("%s: the chain is:\n%s\nwant:\n%s", tc.name, strings.Join(got, "\n"), strings.Join(want, "\n"))
 		}
 	}
@@ -72,7 +65,7 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 
 // ws_guest_out holds no set: no guest's address decides what leaves by ikeward0.
 func TestGuestOutHoldsNoSet(t *testing.T) {
-	_, out, _ := strings.Cut(guestOutTable(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", map[string]string{"lab": "WS_IKEWARD_VIA_HOST: true\n"}),
+	_, out, _ := strings.Cut(guestOutTable(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", nil),
 		"table ip ws_guest_out {\n")
 	if strings.Contains(out, "set ") {
 		t.Errorf("ws_guest_out holds a set:\n%s", out)

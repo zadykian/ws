@@ -31,13 +31,6 @@ guests() {
 
 address_of() { list | awk -F'\t' -v n="$1" '$1 == n { print $2 }'; }
 
-# private_guest prints the guest whose own values hold WS_IKEWARD_VIA_HOST: true, from DIR, as YAML
-# reads a bool: True too, and a comment after it.
-private_guest() {
-    grep -liE '^WS_IKEWARD_VIA_HOST: *true *(#.*)?$' "${1:-/etc/ws/guests}"/*/values.yml 2>/dev/null |
-        awk -F/ '{ print $(NF - 1) }'
-}
-
 # in_guest runs the command in the guest, as root with a cleared env, as a login would find it.
 in_guest() {
     local g=$1

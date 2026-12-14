@@ -232,15 +232,6 @@ expect "the same on reach.sh" ok reach no_guest 16
 # shellcheck source=ubuntu/checks/host-secrets-cases.sh
 . "$here/host-secrets-cases.sh"
 
-# The VPN's guest is the one whose values hold WS_IKEWARD_VIA_HOST: true.
-mkdir -p "$tmp/guests/lab" "$tmp/guests/build"
-printf 'WS_IKEWARD_VIA_HOST: true\n' >"$tmp/guests/lab/values.yml"
-printf 'WS_IKEWARD_VIA_HOST: false\n' >"$tmp/guests/build/values.yml"
-vpn_guest() { [ "$(private_guest "$tmp/guests")" = lab ]; }
-expect "the VPN's guest is lab alone" ok reach vpn_guest
-printf 'WS_IKEWARD_VIA_HOST: True # the VPN\n' >"$tmp/guests/lab/values.yml"
-expect "the VPN's guest, as YAML reads a bool" ok reach vpn_guest
-
 # The git proxy's journal: a line a call, and no token's shape.
 {
     echo 'guest=lab method="GET" host="api.github.com" path="/user" status=200'

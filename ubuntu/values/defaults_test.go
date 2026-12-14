@@ -15,7 +15,6 @@ var unsetByDefault = map[string]string{
 	"WS_DOCKER_BUILD_CACHE_RESERVED_SPACE": "a share of the disk",
 	"WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE": "a share of the disk",
 	"WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE": "a share of the disk",
-	"WS_IKEWARD_VIA_HOST":                  "no guest reaches the VPN",
 	"WS_IKEWARD_DNS":                       "the VPN's resolver, which only its profile knows",
 	"WS_IKEWARD_DOMAINS":                   "the VPN's domains, which only its profile knows",
 	"WS_IKEWARD_PROFILE":                   "no VPN",

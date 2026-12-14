@@ -10,8 +10,8 @@ import (
 const vpnHost = labAndBuild + "WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWARD_DNS: 10.20.0.53\n" +
 	"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
 
-// privateLab is lab's own file with the switch.
-const privateLab = "WS_NVIDIA_GPU: true\nWS_IKEWARD_VIA_HOST: true\n"
+// gpuLab is lab's own file.
+const gpuLab = "WS_NVIDIA_GPU: true\n"
 
 const plainBuild = "WS_BASE_TIMEZONE: UTC\n"
 
@@ -23,20 +23,31 @@ func loadErr(hostFile string, files map[string]string) error {
 	return err
 }
 
-func TestAHostWithAFloorGivesOneGuestTheVPN(t *testing.T) {
-	h := loadedHost(t, vpnHost, map[string]string{"lab": privateLab, "build": plainBuild})
-	g, ok := h.Incus.ViaHostGuest()
-	if !ok || g.Name != "lab" || !g.ViaHost() || h.Incus.Guests[1].ViaHost() {
-		t.Errorf("ViaHostGuest = %s, %v; want lab alone", g.Name, ok)
+// Every guest reaches the VPN, so no guest's file takes a switch for it. WS_IKEWARD_VIA_HOST fails
+// the guest's load as any unknown key does, and another guest keeps its values.
+func TestTheVPNsSwitchIsAnUnknownKey(t *testing.T) {
+	h := loadedHost(t, vpnHost, map[string]string{"lab": gpuLab + "WS_IKEWARD_VIA_HOST: true\n", "build": plainBuild})
+	if _, err := h.Incus.Guests[0].Own(); err == nil || !strings.Contains(err.Error(), "field WS_IKEWARD_VIA_HOST not found") {
+		t.Errorf("lab's own values = %v, want the key refused", err)
 	}
-	if f := h.Ikeward.FloorPrefixes(); len(f) != 1 || f[0].String() != "10.20.0.0/16" {
-		t.Errorf("floors = %v", f)
+	if _, err := h.Incus.Guests[1].Own(); err != nil {
+		t.Errorf("build's own values = %v, want them read", err)
 	}
-	if _, ok := loadedHost(t, vpnHost, nil).Incus.ViaHostGuest(); ok {
-		t.Error("a host whose guests hold no switch gave one the VPN")
+	if _, err := Parse([]byte("WS_IKEWARD_VIA_HOST: false\n")); err == nil || !strings.Contains(err.Error(), "field WS_IKEWARD_VIA_HOST not found") {
+		t.Errorf("Parse = %v, want the key refused", err)
 	}
 }
 
+func TestTheFloorsAreMaskedPrefixes(t *testing.T) {
+	h := loadedHost(t, strings.Replace(vpnHost, "[10.20.0.0/16]", "[10.20.1.0/16]", 1), nil)
+	if f := h.Ikeward.FloorPrefixes(); len(f) != 1 || f[0].String() != "10.20.0.0/16" {
+		t.Errorf("floors = %v", f)
+	}
+}
+
+// A host with a profile advertises its floors to the tailnet, so the load refuses a floor over its
+// own networks and a resolver outside every floor. It refuses the keys that the host writes in a
+// guest's own file.
 func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 	floors := func(f string) string {
 		return strings.Replace(vpnHost, "[10.20.0.0/16]", f, 1)
@@ -44,16 +55,13 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 	for name, tc := range map[string]struct {
 		host, lab, build, want string
 	}{
-		"no profile": {labAndBuild, privateLab, plainBuild, "no WS_IKEWARD_PROFILE"},
-		"two switches": {vpnHost, privateLab, plainBuild + "WS_IKEWARD_VIA_HOST: true\n",
-			"WS_IKEWARD_VIA_HOST is on in lab and build"},
-		"no floor":                 {floors("[]"), privateLab, plainBuild, "WS_IKEWARD_FLOORS is empty"},
-		"a floor over the bridge":  {floors("[10.20.0.0/16, 10.100.0.0/16]"), privateLab, plainBuild, "the bridge's subnet"},
-		"a floor over the slots":   {floors("[10.0.0.0/8]"), privateLab, plainBuild, "overlaps"},
-		"a floor over the cable":   {floors("[10.20.0.0/16, 10.77.0.0/29]"), privateLab, plainBuild, "the cable's subnet"},
-		"a floor over the tailnet": {floors("[10.20.0.0/16, 100.64.0.0/10]"), privateLab, plainBuild, "the tailnet's range"},
-		"a resolver outside":       {floors("[10.30.0.0/16]"), privateLab, plainBuild, "WS_IKEWARD_DNS 10.20.0.53 lies in no range"},
-		"the resolver in the own file": {vpnHost, privateLab + "WS_IKEWARD_DNS: 10.20.0.53\n", plainBuild,
+		"a floor over the bridge":  {floors("[10.20.0.0/16, 10.100.0.0/16]"), gpuLab, plainBuild, "the bridge's subnet"},
+		"a floor over the slots":   {floors("[10.20.0.0/16, 10.99.8.0/22]"), gpuLab, plainBuild, "the hosts' slots"},
+		"a floor over all":         {floors("[10.0.0.0/8]"), gpuLab, plainBuild, "overlaps"},
+		"a floor over the cable":   {floors("[10.20.0.0/16, 10.77.0.0/29]"), gpuLab, plainBuild, "the cable's subnet"},
+		"a floor over the tailnet": {floors("[10.20.0.0/16, 100.100.0.0/16]"), gpuLab, plainBuild, "the tailnet's range"},
+		"a resolver outside":       {floors("[10.30.0.0/16]"), gpuLab, plainBuild, "WS_IKEWARD_DNS 10.20.0.53 lies in no range"},
+		"the resolver in the own file": {vpnHost, gpuLab + "WS_IKEWARD_DNS: 10.20.0.53\n", plainBuild,
 			"/etc/ws/guests/lab/values.yml holds WS_IKEWARD_DNS"},
 		"the domains in the own file": {vpnHost, plainBuild, "WS_IKEWARD_DOMAINS: [example.internal]\n",
 			"/etc/ws/guests/build/values.yml holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS"},
@@ -63,12 +71,17 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 			t.Errorf("%s: LoadHost = %v, want %q", name, err, tc.want)
 		}
 	}
+	for _, host := range []string{vpnHost, floors("[]"), labAndBuild} {
+		if err := loadErr(host, map[string]string{"lab": gpuLab, "build": plainBuild}); err != nil {
+			t.Errorf("LoadHost = %v, want a relay's floors, or none, taken", err)
+		}
+	}
 }
 
 // The copy that the host pushes holds the resolver and the domains, which the guest's load takes.
 func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
-	v, err := Parse([]byte(privateLab + "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"))
-	if err != nil || !v.Ikeward.ViaHost || v.Ikeward.DNS != "10.20.0.53" ||
+	v, err := Parse([]byte(gpuLab + "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"))
+	if err != nil || !v.Nvidia.GPU || v.Ikeward.DNS != "10.20.0.53" ||
 		strings.Join(v.Ikeward.Domains, ",") != "example.internal,corp.example" {
 		t.Errorf("Parse = %+v, %v", v.Ikeward, err)
 	}
@@ -79,27 +92,6 @@ func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
 	} {
 		if _, err := Parse([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Parse(%q) = %v, want %q", in, err, want)
-		}
-	}
-}
-
-// A host with a profile and no guest of WS_IKEWARD_VIA_HOST still advertises its floors to the
-// tailnet, so the load refuses the same floors and resolver.
-func TestTheLoadRefusesWhatTheRelayCannotAdvertise(t *testing.T) {
-	plain := map[string]string{"lab": plainBuild, "build": plainBuild}
-	for name, tc := range map[string]struct{ floors, want string }{
-		"a floor over the slots":   {"[10.20.0.0/16, 10.99.8.0/22]", "the hosts' slots"},
-		"a floor over the tailnet": {"[10.20.0.0/16, 100.100.0.0/16]", "the tailnet's range"},
-		"a resolver outside":       {"[10.30.0.0/16]", "WS_IKEWARD_DNS 10.20.0.53 lies in no range"},
-	} {
-		err := loadErr(strings.Replace(vpnHost, "[10.20.0.0/16]", tc.floors, 1), plain)
-		if err == nil || !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("%s: LoadHost = %v, want %q", name, err, tc.want)
-		}
-	}
-	for _, host := range []string{vpnHost, strings.Replace(vpnHost, "[10.20.0.0/16]", "[]", 1)} {
-		if err := loadErr(host, plain); err != nil {
-			t.Errorf("LoadHost = %v, want a relay's floors, or none, taken", err)
 		}
 	}
 }
@@ -119,7 +111,7 @@ func TestAFloorIsAnIPv4Range(t *testing.T) {
 // profile pushes none.
 func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	h := loadedHost(t, strings.Replace(vpnHost, "[example.internal]", "[example.internal, corp.example]", 1),
-		map[string]string{"lab": "---\n" + strings.TrimSuffix(privateLab, "\n")})
+		map[string]string{"lab": "---\n" + strings.TrimSuffix(gpuLab, "\n")})
 	want := "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"
 	for _, g := range h.Incus.Guests {
 		if keys := g.PushedKeys(); keys != want {
@@ -127,7 +119,7 @@ func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 		}
 	}
 	lab, build := h.Incus.Guests[0], h.Incus.Guests[1]
-	v, err := Parse(Pushed([]byte("---\n"+strings.TrimSuffix(privateLab, "\n")), lab.PushedKeys()))
+	v, err := Parse(Pushed([]byte("---\n"+strings.TrimSuffix(gpuLab, "\n")), lab.PushedKeys()))
 	if err != nil || v.Ikeward.DNS != "10.20.0.53" || len(v.Ikeward.Domains) != 2 || !v.Nvidia.GPU {
 		t.Errorf("lab's copy parses to %+v, %v", v, err)
 	}
@@ -165,8 +157,8 @@ func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
 // second, and the host's keys would land there.
 func TestAValuesFileIsOneDocument(t *testing.T) {
 	for name, own := range map[string]string{
-		"an empty second document": privateLab + "---\n",
-		"a second document":        privateLab + "---\nWS_BASE_TIMEZONE: UTC\n",
+		"an empty second document": gpuLab + "---\n",
+		"a second document":        gpuLab + "---\nWS_BASE_TIMEZONE: UTC\n",
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
 		if _, err := lab.Own(); err == nil || !strings.Contains(err.Error(), "/etc/ws/guests/lab/values.yml: ") ||

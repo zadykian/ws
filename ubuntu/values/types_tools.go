@@ -32,12 +32,8 @@ type Ikeward struct {
 	Floors []string `yaml:"WS_IKEWARD_FLOORS"`
 }
 
-// IkewardGuest is a guest's keys of the VPN. The host reads the switch from the
-// guest's own file, and writes the resolver and the domains into the copy that it pushes.
+// IkewardGuest is a guest's keys of the VPN, which the host writes into the copy that it pushes.
 type IkewardGuest struct {
-	// ViaHost has the guest reach the VPN's networks, its floors, through the host. One guest of a
-	// host at most takes it.
-	ViaHost bool `yaml:"WS_IKEWARD_VIA_HOST"`
 	// DNS and Domains are the host's own values of the same keys, which a host with a profile adds
 	// to every guest's pushed values for its resolver.
 	DNS     string   `yaml:"WS_IKEWARD_DNS"`
