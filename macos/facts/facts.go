@@ -10,8 +10,10 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/fresh"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/internal/vm"
+	"github.com/zadykian/ws/macos/roles/devtools"
 	"github.com/zadykian/ws/macos/roles/git"
 	"github.com/zadykian/ws/macos/roles/ssh"
 	"github.com/zadykian/ws/macos/roles/tailscale"
@@ -33,7 +35,19 @@ type Mac struct {
 	Secrets Secrets
 	// Ikeward is ikeward as mise installed it for the tree.
 	Ikeward Ikeward
+	// Zsh is the shell's tools that mise installed for the tree.
+	Zsh Zsh
+	// Fresh is the Fresh editor as mise installed it for the tree.
+	Fresh Fresh
+	// LSP is the language servers that Fresh's config starts, at the Mac's paths.
+	LSP fresh.Servers
+	// Lazygit is lazygit's tools that mise installed for the tree.
+	Lazygit Lazygit
 }
+
+// OS names the system that the templates render for, as Go spells it. Ubuntu's values give linux
+// by the same name, so that a template both sides share tells them apart.
+func (Mac) OS() string { return "darwin" }
 
 // SSH is /etc/ws/ssh_config's text, checked as ssh reads it, and the seward that mise installed for
 // the tree, which its unit copies into /usr/local/bin.
@@ -64,6 +78,26 @@ type Ikeward struct {
 	From string
 }
 
+// Zsh is starship and atuin as mise installed them for the tree, which their units copy into
+// /usr/local/bin, where the zshrc runs them. Each is empty where mise has none: its unit alone
+// fails then.
+type Zsh struct {
+	StarshipFrom, AtuinFrom string
+}
+
+// Fresh is the Fresh editor as mise installed it for the tree, which its unit copies into
+// /usr/local/bin, as root runs Fresh under sudo. From is empty where mise has none: that unit alone
+// fails then.
+type Fresh struct {
+	From string
+}
+
+// Lazygit is delta as mise installed it for the tree, which its unit copies into /usr/local/bin,
+// where lazygit's pager runs it. DeltaFrom is empty where mise has none: that unit alone fails then.
+type Lazygit struct {
+	DeltaFrom string
+}
+
 // Server is one server's values.
 type Server struct {
 	Name string
@@ -91,6 +125,10 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	f.Git = Git{Texts: git.TextsOf(f.Home), GhFrom: toolFrom(ctx, m, "gh")}
 	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
 	f.Ikeward = Ikeward{From: toolFrom(ctx, m, "ikeward")}
+	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship"), AtuinFrom: toolFrom(ctx, m, "atuin")}
+	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}
+	f.LSP = devtools.Servers(f.Home, func(name string) string { return toolFrom(ctx, m, name) })
+	f.Lazygit = Lazygit{DeltaFrom: toolFrom(ctx, m, "delta")}
 	return f, nil
 }
 

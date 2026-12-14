@@ -16,7 +16,7 @@ import (
 // macUnits loads the role's units on a Mac of the user v.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/paths"} {
+	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/paths", "files/npm/package.json", "files/npm/package-lock.json"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -38,6 +38,7 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 
 func TestPathNamesHomebrewsAndGosBin(t *testing.T) {
 	m := effecttest.NewMachine()
+	npmInstalls(t, m)
 	units := macUnits(t, m)
 	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
@@ -49,6 +50,7 @@ func TestPathNamesHomebrewsAndGosBin(t *testing.T) {
 
 func TestGoIsLinkedToMisesInstall(t *testing.T) {
 	m := effecttest.NewMachine()
+	npmInstalls(t, m)
 	units := macUnits(t, m)
 	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
@@ -58,12 +60,13 @@ func TestGoIsLinkedToMisesInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	var c struct {
-		Tools map[string]string `toml:"tools"`
+		Tools map[string]any `toml:"tools"`
 	}
 	if err := toml.Unmarshal(text, &c); err != nil {
 		t.Fatal(err)
 	}
-	want := "/Users/v/.local/share/mise/installs/go/" + c.Tools["go"]
+	goVersion, _ := c.Tools["go"].(string)
+	want := "/Users/v/.local/share/mise/installs/go/" + goVersion
 	if got := m.Links["/usr/local/go"]; got != want {
 		t.Errorf("/usr/local/go -> %q, want %q", got, want)
 	}

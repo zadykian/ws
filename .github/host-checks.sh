@@ -129,21 +129,7 @@ must "tailscaled runs at -500" bash -c \
 
 "$(dirname "$0")/hardware-checks.sh" "$log"
 
-must "apt reboots the host after an upgrade that asks for it" \
-    bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
-
-# A crash leaves no core, though root raises its own limit: the pipe to false keeps none, and apport,
-# masked, writes none to /var/crash. The same holds in a guest, whose core settings are the host's.
-no_core() {
-    local dir crashes
-    dir=$(mktemp -d)
-    crashes=$(ls -A /var/crash 2>/dev/null || true)
-    (cd "$dir" && bash -c "ulimit -c unlimited 2>/dev/null; kill -SEGV \$\$") || true
-    [ -z "$(ls -A "$dir")" ] && [ "$(ls -A /var/crash 2>/dev/null || true)" = "$crashes" ]
-}
-must "apport is masked" test "$(systemctl is-enabled apport.service || true)" = masked
-must "a crash on the host leaves no core" no_core
-must "zram is the one swap" test "$(swapon --show=NAME --noheadings)" = /dev/zram0
+"$(dirname "$0")/base-checks.sh"
 
 # For root, sshd takes keys alone, and no command or CA of keys lets another in.
 keys_alone() {

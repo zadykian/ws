@@ -1,13 +1,10 @@
-[bootstrap.packages]
-"ws:deb/fresh" = "in-sync"
-"ws:file/fresh-config" = "in-sync"
-"ws:file/fresh-theme" = "in-sync"
+# Fresh, upstream's release by mise's github backend, which unpacks its .tar.xz. The host and the
+# Mac pin the same version (version_test.go), and the wrapper names it in its path.
+[tools]
+"github:sinelaw/fresh" = "0.5.7"
 
-# The wrapper has Fresh load the user's config alone. It comes before the .deb's /usr/bin/fresh on
-# every PATH of Ubuntu's. It runs nothing before a call, so it may land before the .deb.
-[bootstrap.files."/usr/local/bin/fresh"]
-source = "files/fresh"
-owner = "root"
-group = "root"
-mode = "0755"
-phase = "post-packages"
+[bootstrap.packages]
+"ws:file/fresh-config" = "in-sync"
+"ws:file/fresh-profile" = "in-sync"
+"ws:file/fresh-theme" = "in-sync"
+"ws:file/fresh-wrapper" = "in-sync"

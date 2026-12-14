@@ -1,5 +1,6 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 # ws's lines for bash, which ~/.bashrc sources at its top.
+# shellcheck shell=bash
 
 # A shell that is not interactive stops here, in this file alone.
 [[ $- == *i* ]] || return
@@ -29,6 +30,7 @@ PROMPT_COMMAND="_ws_history_drop${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
 # PROMPT_COMMAND and DEBUG trap would print "[ble: press RET to continue]" after every command
 # (ble.sh#709). The default suggestion face has a grey background, a box on dark themes, and the
 # default errexit mark prints "[ble: exit N]" after every failing command.
+# shellcheck source=/dev/null # ble.sh is the guest's, from its package
 [[ $- == *i* && -f /usr/share/blesh/ble.sh ]] && source -- /usr/share/blesh/ble.sh
 if [[ ${BLE_VERSION-} ]]; then
     ble-face auto_complete=fg=242
@@ -39,5 +41,31 @@ fi
 # ~/.local/share/bash-completion/completions need. A login shell has it from /etc/profile already.
 if [ -z "${BASH_COMPLETION_VERSINFO-}" ] && ! shopt -oq posix &&
     [ -f /usr/share/bash-completion/bash_completion ]; then
+    # shellcheck source=/dev/null # the guest's, from its package
     . /usr/share/bash-completion/bash_completion
 fi
+
+# Ctrl+T pastes a file's path and Alt+C enters a directory, each listed by fd, which skips what git
+# ignores; ** then Tab completes a path. The keys' import binds Ctrl+R to fzf too, so it runs now,
+# before atuin's init: with -d, after it.
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+if [[ ${BLE_VERSION-} ]] && type -P fzf >/dev/null; then
+    ble-import integration/fzf-key-bindings
+    ble-import integration/fzf-completion
+fi
+
+# zoxide's z enters a directory by a part of its name, among those entered before.
+type -P zoxide >/dev/null && eval "$(zoxide init bash)"
+
+# atuin keeps the history in one database for the guest and its forks, on their shared volume, and
+# Ctrl+R searches it. Its init follows fzf's import, which binds Ctrl+R too, and puts its search
+# first among ble.sh's suggestions. bash's own file stays, for Up.
+export ATUIN_CONFIG_DIR=/etc/ws/atuin ATUIN_DB_PATH=/var/lib/ws/history/history.db
+[[ -x /usr/local/bin/atuin ]] && eval "$(/usr/local/bin/atuin init bash)"
+
+# starship's prompt, from the config that the Mac reads too. With ble.sh it hooks ble.sh's PRECMD
+# and PREEXEC and leaves PROMPT_COMMAND alone, so the history's drop above still runs at each prompt.
+export STARSHIP_CONFIG=/etc/ws/starship.toml
+[[ -x /usr/local/bin/starship ]] && eval "$(/usr/local/bin/starship init bash)"

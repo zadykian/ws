@@ -115,7 +115,8 @@ After [Tailscale](#tailscale), with `ssh NAME` working
    `host.NAME`, add none by `rex hosts`, and leave Rex's Tailscale off
    ([The hosts](roles/rex/README.md#the-hosts)).
 2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
-   In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
+   In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys and fzf's Alt+C
+   need it.
 3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
    notifications where macOS asks, or in System Settings › Notifications › Rex.
 4. Open a tab on a guest: it must show a shell there. Press `ctrl+cmd+n` in it: a new session

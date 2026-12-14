@@ -14,7 +14,6 @@ var unitSpecFiles = []string{
 	"ubuntu/roles/ikeward/units.toml.tmpl",
 	"ubuntu/roles/otelcol/units.toml.tmpl",
 	"ubuntu/roles/registry/units.toml.tmpl",
-	"ubuntu/roles/fresh/units.toml.tmpl",
 	"ubuntu/roles/fans/units.toml.tmpl",
 	"ubuntu/roles/devtools/units.toml.tmpl",
 	"macos/roles/dotnet/units.toml.tmpl",
@@ -74,11 +73,6 @@ func TestUnitsBumpsEachReleaseToItsLatest(t *testing.T) {
 	}
 	if !slices.Equal(unchecked, want) {
 		t.Errorf("unchecked %q; want %q", unchecked, want)
-	}
-	for _, p := range f.asked {
-		if strings.Contains(p, "fresh") {
-			t.Errorf("asked %s; want the held Fresh left unread", p)
-		}
 	}
 }
 
@@ -159,8 +153,8 @@ func TestTreesUnitPinsAreFound(t *testing.T) {
 	if want := []string{"caddy/deb.caddy", "ikeward/binary.ikeward", "otelcol/deb.otelcol", "registry/tree.registry"}; !slices.Equal(release, want) {
 		t.Errorf("release pins %v; want %v", release, want)
 	}
-	if !slices.Equal(held, []string{"fresh/deb.fresh"}) {
-		t.Errorf("held %v; want Fresh alone", held)
+	if len(held) != 0 {
+		t.Errorf("held %v; want none", held)
 	}
 	if want := []string{"devtools/tree.devtools-dotnet", "devtools/tree.devtools-dotnet", "fans/dkms.fans", "dotnet/tree.dotnet", "dotnet/tree.dotnet"}; !slices.Equal(other, want) {
 		t.Errorf("unchecked %v; want %v", other, want)

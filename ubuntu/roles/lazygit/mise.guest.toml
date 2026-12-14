@@ -1,13 +1,10 @@
-[bootstrap.packages]
-"apt:git-delta" = "latest"
-"apt:lazygit" = "latest"
-"ws:file/lazygit-config" = "in-sync"
+# lazygit and delta, upstream's releases by mise's github backend. The Mac pins the same versions
+# (cmd/tools_test.go), and the wrapper and delta's link name them in their paths.
+[tools]
+"github:dandavison/delta" = "0.23.0"
+"github:jesseduffield/lazygit" = "0.68.0"
 
-# The wrapper puts the repository and its branch in the terminal's title. It runs the package's
-# binary, and /usr/local/bin comes before /usr/bin on every PATH of Ubuntu's.
-[bootstrap.files."/usr/local/bin/lazygit"]
-source = "files/lazygit"
-owner = "root"
-group = "root"
-mode = "0755"
-phase = "post-packages"
+[bootstrap.packages]
+"ws:file/lazygit-config" = "in-sync"
+"ws:file/lazygit-delta" = "in-sync"
+"ws:file/lazygit-wrapper" = "in-sync"

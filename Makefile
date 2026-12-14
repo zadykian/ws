@@ -128,7 +128,7 @@ govulncheck:
 	@set -ef; go=$$(.tools/run -path go); "$$go" tool govulncheck ./... $(TOOLS_GO)
 
 # The race detector needs cgo, for the tests alone. LAZYGIT_SCHEMA names lazygit's config schema,
-# which the lazygit role's test holds its config to.
+# which the test of internal/lazygit holds the config to.
 gotest:
 	@set -ef; go=$$(.tools/run -path go); schema=$$(.tools/run -path lazygit-schema); \
 		LAZYGIT_SCHEMA=$$schema CGO_ENABLED=1 "$$go" test -race -count=1 ./... $(TOOLS_GO)

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -19,6 +20,9 @@ const (
 )
 
 func osc(title string) string { return "\033]2;" + title + "\007" }
+
+// program is the wrapper's line that names the lazygit it runs, which a test swaps for its stub.
+var program = regexp.MustCompile(`(?m)^lazygit=(.*)$`)
 
 // gitIn runs git in dir with no config of the machine's or the user's, and returns its output. Of
 // the test's environment it takes PATH alone, as a rebase's exec sets GIT_DIR to the outer one.
@@ -46,12 +50,19 @@ func repository(t *testing.T, dir string) string {
 }
 
 // wrapped says how run builds the wrapper's surroundings. Its lazygit is the stub's body, which
-// replaces the wrapper as lazygit does. Its terminal drops the test for a terminal, as a test's
-// stdin and stdout are pipes.
+// replaces the wrapper as lazygit does, and its program a file that the wrapper runs in the stub's
+// place. Its terminal drops the test for a terminal, as a test's stdin and stdout are pipes. A
+// stand-in of uname prints its system, where one is given.
 type wrapped struct {
-	dir, lazygit string
-	terminal     bool
+	dir, lazygit, program, system string
+	terminal                      bool
 }
+
+// lsofOnLinux stands in for macOS's lsof on Linux. Given the wrapper's arguments alone, it prints
+// the process's directory from /proc, as lsof's -Fn does.
+const lsofOnLinux = `[ "$*" = "-a -p $3 -d cwd -Fn" ] || exit 1
+printf 'p%s\nfcwd\nn%s\n' "$3" "$(readlink "/proc/$3/cwd")"
+`
 
 // run runs the wrapper in w.dir, with a stub for lazygit that prints its arguments and exits 3. It
 // returns the output and the exit status.
@@ -68,7 +79,14 @@ func run(t *testing.T, w wrapped) (out string, code int) {
 	// The ceiling keeps git from finding a repository that holds the test's directories.
 	env := []string{"PATH=" + bin + ":/usr/bin:/bin", "HOME=" + bin, "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CEILING_DIRECTORIES=" + os.TempDir()}
-	script := strings.ReplaceAll(string(wrapper), "/usr/bin/lazygit", stub)
+	if w.program == "" {
+		w.program = stub
+	}
+	if w.system == "Darwin" {
+		write(filepath.Join(bin, "uname"), "echo Darwin\n")
+		write(filepath.Join(bin, "lsof"), lsofOnLinux)
+	}
+	script := program.ReplaceAllLiteralString(string(wrapper), "lazygit="+w.program)
 	script = strings.ReplaceAll(script, "sleep 1", "sleep 0.1")
 	if w.terminal {
 		script = strings.ReplaceAll(script, "[ ! -t 0 ] || [ ! -t 1 ]", "false")
@@ -80,7 +98,7 @@ func run(t *testing.T, w wrapped) (out string, code int) {
 	// The watcher holds the output open until it sees lazygit gone.
 	cmd.WaitDelay = 5 * time.Second
 	var stdout bytes.Buffer
-	cmd.Stdout = &stdout
+	cmd.Stdout, cmd.Stderr = &stdout, &stdout
 	err := cmd.Run()
 	var ee *exec.ExitError
 	if !errors.As(err, &ee) {
@@ -89,12 +107,19 @@ func run(t *testing.T, w wrapped) (out string, code int) {
 	return stdout.String(), ee.ExitCode()
 }
 
-// linux skips a test of the watcher, which reads lazygit's directory from /proc.
-func linux(t *testing.T) {
+// watchers are the systems whose watcher a test can run here, as uname names them, "" for the
+// machine's own. On Linux, macOS's runs too, by stand-ins of uname and lsof that read /proc. On a
+// Mac, its own lsof runs.
+func watchers(t *testing.T) []string {
 	t.Helper()
-	if runtime.GOOS != "linux" {
-		t.Skip("the watcher reads /proc")
+	switch runtime.GOOS {
+	case "linux":
+		return []string{"", "Darwin"}
+	case "darwin":
+		return []string{""}
 	}
+	t.Skip("the watcher reads /proc on Linux and lsof on macOS")
+	return nil
 }
 
 func TestTheWrapperPassesAPipeThrough(t *testing.T) {
@@ -116,23 +141,44 @@ func TestTheWrapperNamesTheRepositoryAndBranch(t *testing.T) {
 }
 
 func TestTheWrapperFollowsACheckout(t *testing.T) {
-	linux(t)
-	dir := repository(t, filepath.Join(t.TempDir(), "ws"))
-	gitIn(t, dir, "branch", "feat/x")
-	out, _ := run(t, wrapped{dir: dir, terminal: true, lazygit: "git switch -q feat/x\nsleep 0.5"})
-	if want := push + osc("ws: main") + osc("ws: feat/x") + "lazygit a b c\n" + pop; out != want {
-		t.Errorf("out %q, want %q", out, want)
+	for _, system := range watchers(t) {
+		dir := repository(t, filepath.Join(t.TempDir(), "ws"))
+		gitIn(t, dir, "branch", "feat/x")
+		out, _ := run(t, wrapped{dir: dir, terminal: true, system: system, lazygit: "git switch -q feat/x\nsleep 0.5"})
+		if want := push + osc("ws: main") + osc("ws: feat/x") + "lazygit a b c\n" + pop; out != want {
+			t.Errorf("%q: out %q, want %q", system, out, want)
+		}
 	}
 }
 
 func TestTheWrapperFollowsAnotherRepository(t *testing.T) {
-	linux(t)
-	root := t.TempDir()
-	dir := repository(t, filepath.Join(root, "ws"))
-	other := repository(t, filepath.Join(root, "ikeward"))
-	out, _ := run(t, wrapped{dir: dir, terminal: true, lazygit: "cd " + other + "\nsleep 0.5"})
-	if want := push + osc("ws: main") + osc("ikeward: main") + "lazygit a b c\n" + pop; out != want {
-		t.Errorf("out %q, want %q", out, want)
+	for _, system := range watchers(t) {
+		root := t.TempDir()
+		dir := repository(t, filepath.Join(root, "ws"))
+		other := repository(t, filepath.Join(root, "ikeward"))
+		out, _ := run(t, wrapped{dir: dir, terminal: true, system: system, lazygit: "cd " + other + "\nsleep 0.5"})
+		if want := push + osc("ws: main") + osc("ikeward: main") + "lazygit a b c\n" + pop; out != want {
+			t.Errorf("%q: out %q, want %q", system, out, want)
+		}
+	}
+}
+
+// A lazygit of another user's is refused before it runs, so that root runs no file of the user's
+// on the Mac. A test as root gives its program to nobody, and another test takes one of root's.
+func TestTheWrapperRefusesAnotherUsersLazygit(t *testing.T) {
+	program := "/bin/sh"
+	if os.Geteuid() == 0 {
+		program = filepath.Join(t.TempDir(), "lazygit")
+		if err := os.WriteFile(program, []byte("#!/bin/sh\necho ran\n"), 0o755); err != nil { //nolint:gosec // a test's stub
+			t.Fatal(err)
+		}
+		if err := os.Chown(program, 65534, 65534); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, code := run(t, wrapped{dir: t.TempDir(), program: program})
+	if want := "lazygit: " + program + " is another user's: run lazygit as that user\n"; out != want || code != 1 {
+		t.Errorf("out %q, exit %d; want %q, 1", out, code, want)
 	}
 }
 

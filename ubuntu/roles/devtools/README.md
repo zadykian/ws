@@ -30,17 +30,15 @@ writes the lock again ([The pins](../../../.tools/README.md#the-pins)). To bump 
 3. Run `go test ./ubuntu/...`, which fails where the lock and `[tools]` disagree.
 4. On the server, after the run, drop the old versions by `mise -C /opt/ws/ubuntu/guest prune`.
 
-A new minor Go may need a newer Delve, as Delve supports a range of Go's versions.
+A new minor Go may need a newer Delve, as Delve supports a range of Go's versions. The Mac pins
+gopls and the two github servers at a guest's versions: a bump changes the Mac's
+[devtools](../../../macos/roles/devtools/README.md#the-language-servers) too, which
+`TestTheMacsServersAreTheGuestsVersions` holds.
 
 ### The npm servers
 
-To bump an npm server:
-
-1. Edit its version in `files/npm/package.json`.
-2. In `ubuntu/roles/devtools/files/npm`, run
-   `npm install --package-lock-only --ignore-scripts --no-audit --no-fund`.
-3. Check each `integrity` against `npm view PACKAGE@VERSION dist.integrity`, then commit both
-   files.
+`files/npm/` links `package.json` and its lock from
+[langservers](../../../internal/langservers/README.md#a-bump), which says how to bump a server.
 
 ### A project's SQL server
 

@@ -19,8 +19,8 @@ golangci-lint 2.15.0 v{version} linux-amd64 https://github.com/golangci/golangci
 golangci-lint 2.15.0 v{version} linux-arm64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-linux-arm64.tar.gz golangci-lint-{version}-linux-arm64/golangci-lint b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998
 golangci-lint 2.15.0 v{version} darwin-amd64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-darwin-amd64.tar.gz golangci-lint-{version}-darwin-amd64/golangci-lint 767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8
 golangci-lint 2.15.0 v{version} darwin-arm64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-darwin-arm64.tar.gz golangci-lint-{version}-darwin-arm64/golangci-lint d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5
-# The version that Ubuntu's archive holds, as the lazygit role installs it.
-lazygit-schema 0.57.0 v{version} all https://raw.githubusercontent.com/jesseduffield/lazygit/{tag}/schema/config.json - 514b510c7990012502050f71cb0cbf37348f15c36db88c86f46c7a45f755221e
+# The version that the lazygit role pins in mise's [tools] (internal/lazygit).
+lazygit-schema 0.68.0 v{version} all https://raw.githubusercontent.com/jesseduffield/lazygit/{tag}/schema/config.json - 96a8ea591f13ae13e048fa268e647780e4b3777abca3fbeb5027ab0b98df3270
 lychee 0.24.2 lychee-v{version} linux-amd64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-x86_64-unknown-linux-musl.tar.gz lychee-x86_64-unknown-linux-musl/lychee 73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5
 lychee 0.24.2 lychee-v{version} linux-arm64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-aarch64-unknown-linux-musl.tar.gz lychee-aarch64-unknown-linux-musl/lychee 5d0b0e3aeab240f41920c633a6eaf97599be6eedda034b36e858ede7dba5e535
 lychee 0.24.2 lychee-v{version} darwin-amd64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-x86_64-apple-darwin.tar.gz lychee-x86_64-apple-darwin/lychee 887503a9cff667d322b8d0892b40bf49976eb9507af8483220a3706cdad55978

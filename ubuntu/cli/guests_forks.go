@@ -131,8 +131,8 @@ func goneFork(err error) bool {
 }
 
 // removeLeft removes the forks of a guest that is gone, which a sweep after it failed to remove, so
-// that a rerun mends what the first left. Its claude volume goes after them, as a guest of the same
-// name would take it whole. A name that Incus holds is no such guest.
+// that a rerun mends what the first left. Its shared volumes go after them, as a guest of the same
+// name would take them whole. A name that Incus holds is no such guest.
 func removeLeft(c *cobra.Command, m effect.Machine, forks guestForks, held []incus.Instance, name string) error {
 	notGuest := fmt.Errorf("no guest of ws's named %s in Incus", name)
 	if slices.ContainsFunc(held, func(i incus.Instance) bool { return i.Name == name }) {
@@ -142,28 +142,39 @@ func removeLeft(c *cobra.Command, m effect.Machine, forks guestForks, held []inc
 	if err != nil {
 		return err
 	}
-	vol := handles.ClaudeVolume(name)
-	left, err := incus.HasVolume(c.Context(), m, vol)
+	vols, err := incus.CustomVolumes(c.Context(), m)
 	if err != nil {
 		return err
 	}
-	if len(sub.all) == 0 && !left {
+	var left, named []string
+	for _, v := range []struct{ vol, what string }{
+		{handles.ClaudeVolume(name), "claude volume"}, {handles.HistoryVolume(name), "history volume"},
+	} {
+		if slices.Contains(vols, v.vol) {
+			left, named = append(left, v.vol), append(named, "its "+v.what+" "+v.vol)
+		}
+	}
+	if len(sub.all) == 0 && len(left) == 0 {
 		return notGuest
 	}
 	what := sub.question("its forks ")
-	if left {
-		what = "its claude volume " + vol + sub.question(", and its forks ")
+	if len(left) > 0 {
+		what = strings.Join(named, ", ") + sub.question(", and its forks ")
 	}
 	if err := askYes(c, bufio.NewReader(c.InOrStdin()), "Remove what the deleted guest "+name+" left: "+what, "what "+name+" left stays"); err != nil {
 		return err
 	}
 	say := func(line string) { _, _ = fmt.Fprintln(c.OutOrStdout(), line) }
-	if err := sub.remove(c.Context(), forks, name, say); err != nil || !left {
+	if err := sub.remove(c.Context(), forks, name, say); err != nil {
 		return err
 	}
-	if err := incus.DeleteVolume(c.Context(), m, vol); err != nil {
-		return err
+	var errs []error
+	for i, vol := range left {
+		if err := incus.DeleteVolume(c.Context(), m, vol); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		say("deleted " + named[i])
 	}
-	say("deleted its claude volume " + vol)
-	return nil
+	return errors.Join(errs...)
 }

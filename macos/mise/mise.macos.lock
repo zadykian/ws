@@ -23,6 +23,38 @@ url = "https://github.com/cli/cli/releases/download/v2.104.0/gh_2.104.0_macOS_ar
 url_api = "https://api.github.com/repos/cli/cli/releases/assets/740719079"
 provenance = "github-attestations"
 
+[[tools."github:atuinsh/atuin"]]
+version = "18.28.0"
+backend = "github:atuinsh/atuin"
+specifiers = ["18.28.0"]
+
+[tools."github:atuinsh/atuin"."platforms.macos-arm64"]
+checksum = "sha256:5cd735f8522a202249b371707dab09bd78669c557fac6c31360878fe7a861c34"
+url = "https://github.com/atuinsh/atuin/releases/download/v18.28.0/atuin-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/atuinsh/atuin/releases/assets/868091492"
+provenance = "github-attestations"
+
+[[tools."github:dandavison/delta"]]
+version = "0.23.0"
+backend = "github:dandavison/delta"
+specifiers = ["0.23.0"]
+
+[tools."github:dandavison/delta"."platforms.macos-arm64"]
+checksum = "sha256:59d7c09bf77d0e7c16de6a763401192a0fb21d72f76d037caa75493fbbfa751e"
+checksum_source = "mise-versions"
+url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805655133"
+
+[[tools."github:docker/docker-language-server"]]
+version = "0.20.1"
+backend = "github:docker/docker-language-server"
+specifiers = ["0.20.1"]
+
+[tools."github:docker/docker-language-server"."platforms.macos-arm64"]
+checksum = "sha256:5a9d48fd2b1334d7d20a62faf542e611cca32dc79a478553ad65c27437467fac"
+url = "https://github.com/docker/docker-language-server/releases/download/v0.20.1/docker-language-server-darwin-arm64-v0.20.1"
+url_api = "https://api.github.com/repos/docker/docker-language-server/releases/assets/304258708"
+
 [[tools."github:jdx/fnox"]]
 version = "1.50.0"
 backend = "github:jdx/fnox"
@@ -33,6 +65,49 @@ checksum = "sha256:cf8301a5355c3249284b4102c871b0c4b5e5924cd7b61397f7539f4328041
 url = "https://github.com/jdx/fnox/releases/download/v1.50.0/fnox-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/jdx/fnox/releases/assets/762180647"
 provenance = "github-attestations"
+
+[[tools."github:jesseduffield/lazygit"]]
+version = "0.68.0"
+backend = "github:jesseduffield/lazygit"
+specifiers = ["0.68.0"]
+
+[tools."github:jesseduffield/lazygit"."platforms.macos-arm64"]
+checksum = "sha256:fe9fec74347dd42eb82d89c85ad0cfc8182b127d64ab1abc10168ae5c810862e"
+checksum_source = "mise-versions"
+url = "https://github.com/jesseduffield/lazygit/releases/download/v0.68.0/lazygit_0.68.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/jesseduffield/lazygit/releases/assets/870635626"
+
+[[tools."github:sinelaw/fresh"]]
+version = "0.5.7"
+backend = "github:sinelaw/fresh"
+specifiers = ["0.5.7"]
+
+[tools."github:sinelaw/fresh"."platforms.macos-arm64"]
+checksum = "sha256:766775670793f08615819b25ea373b21e3a34c6d1e1996c482720ac227142303"
+url = "https://github.com/sinelaw/fresh/releases/download/v0.5.7/fresh-editor-aarch64-apple-darwin.tar.xz"
+url_api = "https://api.github.com/repos/sinelaw/fresh/releases/assets/696197881"
+provenance = "github-attestations"
+
+[[tools."github:starship/starship"]]
+version = "1.28.0"
+backend = "github:starship/starship"
+specifiers = ["1.28.0"]
+
+[tools."github:starship/starship"."platforms.macos-arm64"]
+checksum = "sha256:216b41285a4e07ba8029ecc3e084f7c695186c274f4ae157d8787de25d93498e"
+checksum_source = "mise-versions"
+url = "https://github.com/starship/starship/releases/download/v1.28.0/starship-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/starship/starship/releases/assets/841245030"
+
+[[tools."github:supabase-community/postgres-language-server"]]
+version = "0.28.2"
+backend = "github:supabase-community/postgres-language-server"
+specifiers = ["0.28.2"]
+
+[tools."github:supabase-community/postgres-language-server"."platforms.macos-arm64"]
+checksum = "sha256:e6d113284280977265e9d9000a47d9600d0fb58fe6d5d076726328678f5a66ec"
+url = "https://github.com/supabase-community/postgres-language-server/releases/download/0.28.2/postgres-language-server_aarch64-apple-darwin"
+url_api = "https://api.github.com/repos/supabase-community/postgres-language-server/releases/assets/638351229"
 
 [[tools."github:zadykian/ikeward"]]
 version = "0.4.1"
@@ -64,3 +139,17 @@ specifiers = ["1.27.3"]
 [tools.go."platforms.macos-arm64"]
 checksum = "sha256:dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2"
 url = "https://dl.google.com/go/go1.27.3.darwin-arm64.tar.gz"
+
+[[tools."go:golang.org/x/tools/gopls"]]
+version = "0.23.0"
+backend = "go:golang.org/x/tools/gopls"
+specifiers = ["0.23.0"]
+
+[[tools.node]]
+version = "24.24.0"
+backend = "core:node"
+specifiers = ["24.24.0"]
+
+[tools.node."platforms.macos-arm64"]
+checksum = "sha256:a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"
+url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz"

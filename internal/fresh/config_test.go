@@ -9,17 +9,15 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"text/template"
 
-	"github.com/pelletier/go-toml/v2"
+	"github.com/zadykian/ws/internal/fresh"
 )
 
-// themeFile and wrapper are the role's files, as the mise config reads them.
+// themeFile is the theme that both sides' roles write.
 //
-//go:embed files/themes/jetbrains-dark.json
+//go:embed themes/jetbrains-dark.json
 var themeFile []byte
-
-//go:embed files/fresh
-var wrapper []byte
 
 // A malformed config makes Fresh load its defaults and exit 0, so these tests are its only check.
 
@@ -60,12 +58,31 @@ func withoutComments(data []byte) []byte {
 	return out.Bytes()
 }
 
+// sample is a side's servers, each under a home whose name a JSON string must escape.
+var sample = fresh.Servers{
+	Roslyn: `/h "q"/roslyn`, Docker: "/h/docker", Dockerfile: "/h/dockerfile", Gopls: "/h/gopls",
+	HTML: "/h/html", Postgres: `/h\pg`,
+}
+
+// configFile is the template rendered with sample, as a side's unit renders it with json alone.
 func configFile(t *testing.T) []byte {
-	data, err := os.ReadFile("files/config.json")
+	text, err := os.ReadFile("config.json.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return data
+	funcs := template.FuncMap{"json": func(v any) (string, error) {
+		b, err := json.Marshal(v)
+		return string(b), err
+	}}
+	tmpl, err := template.New("config").Option("missingkey=error").Funcs(funcs).Parse(string(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := tmpl.Execute(&out, struct{ LSP fresh.Servers }{sample}); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
 }
 
 // load parses the render into a map, as a struct's zero value hides a missing key, and into the
@@ -110,7 +127,7 @@ func TestTheConfigTurnsUpdatesAndSessionsOff(t *testing.T) {
 }
 
 func TestEveryBindingNamesAnActionOfFresh(t *testing.T) {
-	data, err := os.ReadFile("files/actions.txt")
+	data, err := os.ReadFile("actions.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,6 +145,24 @@ func TestEveryBindingNamesAnActionOfFresh(t *testing.T) {
 		if !slices.Contains(known, b.Action) {
 			t.Errorf("%s binds %s, which isn't an action of Fresh", b.spellAll(), b.Action)
 		}
+	}
+}
+
+// Each server's command is the side's, as the json func quotes it.
+func TestTheConfigStartsTheSidesServers(t *testing.T) {
+	loose, _ := load(t)
+	var got []string
+	for _, list := range loose["lsp"].(map[string]any) {
+		for _, entry := range list.([]any) {
+			got = append(got, entry.(map[string]any)["command"].(string))
+		}
+	}
+	slices.Sort(got)
+	want := []string{sample.Postgres, sample.Roslyn, sample.Docker, sample.Docker,
+		sample.Dockerfile, sample.Gopls, sample.HTML}
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("commands %q, want %q", got, want)
 	}
 }
 
@@ -236,28 +271,6 @@ func TestEachShellKeyIsNoopInTheTerminal(t *testing.T) {
 		if bound["terminal "+way] == "noop" {
 			t.Errorf("%s is Fresh's way out of its terminal", way)
 		}
-	}
-}
-
-func TestTheActionListNamesThePinnedVersion(t *testing.T) {
-	data, err := os.ReadFile("files/actions.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	line, _, _ := strings.Cut(string(data), "\n")
-	pin, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var units struct {
-		Deb struct{ Fresh struct{ Version string } }
-	}
-	if err := toml.Unmarshal(pin, &units); err != nil {
-		t.Fatal(err)
-	}
-	version, _, _ := strings.Cut(units.Deb.Fresh.Version, "-")
-	if want := "Fresh " + version + ":"; !strings.Contains(line, want) {
-		t.Errorf("the list's first line %q lacks %q: list the actions of the new version", line, want)
 	}
 }
 

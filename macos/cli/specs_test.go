@@ -235,7 +235,8 @@ func TestAMergeKeepsTheUsersFile(t *testing.T) {
 
 // TestMacLockHoldsEachTool keeps macos/mise/mise.macos.lock beside the Mac's tools. The bootstrap
 // runs with the tree's setting locked: it refuses a tool that the lock lacks, and installs one by
-// its url and checksum alone. So no tool goes in unchecked. An entry that no role pins is stale.
+// its url and checksum alone. A go: tool builds through Go's checksum database. So no tool goes in
+// unchecked. An entry that no role pins is stale.
 func TestMacLockHoldsEachTool(t *testing.T) {
 	text, err := os.ReadFile(macLock)
 	if err != nil {
@@ -254,17 +255,25 @@ func TestMacLockHoldsEachTool(t *testing.T) {
 			t.Fatal(err)
 		}
 		var c struct {
-			Tools map[string]string `toml:"tools"`
+			// Tools holds a version, or a table with one and the tool's options.
+			Tools map[string]any `toml:"tools"`
 		}
 		if err := toml.Unmarshal(text, &c); err != nil {
 			t.Fatalf("%s: %v", f, err)
 		}
-		for name, version := range c.Tools {
+		for name, pin := range c.Tools {
 			pinned[name] = true
+			version, _ := pin.(string)
+			if table, ok := pin.(map[string]any); ok {
+				version, _ = table["version"].(string)
+			}
 			i := slices.IndexFunc(lock.Tools[name], func(e map[string]any) bool { return e["version"] == version })
 			if i < 0 {
 				t.Errorf("%s: %s %s is not in macos/mise/mise.macos.lock: run mise lock for macos-arm64", f, name, version)
 				continue
+			}
+			if strings.HasPrefix(name, "go:") {
+				continue // go install builds it, checked by Go's checksum database: no url to pin
 			}
 			mac, _ := lock.Tools[name][i]["platforms.macos-arm64"].(map[string]any)
 			url, _ := mac["url"].(string)

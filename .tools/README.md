@@ -40,8 +40,8 @@ reads:
 
 Beyond those:
 
-- `pins/holds.go` lists the pins it holds, each with its reason: Fresh's .deb, and
-  `lazygit-schema`, which follows the lazygit of Ubuntu's archive.
+- `pins/holds.go` lists the pins it holds, each with its reason: `lazygit-schema`, which follows
+  the lazygit of mise's `[tools]`.
 - It leaves unchecked a pin of no GitHub release: the gates' Go from go.dev, the .NET SDKs and
   the fans driver's commit. The body names each one.
 - It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
@@ -62,7 +62,8 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
 - Lua: `stylua`, `vale` and `sizecheck`;
 - a check's script or its test, in `.github/` or in a `checks/`: `shell`, `vale`, `sizecheck` and
   `checks`;
-- any other file: `shell` on a script, by extension or shebang, `vale` and `sizecheck`.
+- any other file: `shell` on a script, by extension, shebang or ShellCheck's shell directive,
+  `vale` and `sizecheck`.
 
 ## Limits
 

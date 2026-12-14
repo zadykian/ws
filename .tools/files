@@ -6,7 +6,8 @@
 # KIND is go, md, py, sh, yaml, j2, toml or lua. Without a FILE, the files are those git lists, new ones
 # included but not those it ignores. With FILEs, they are those of the FILEs of the KIND, so that any list
 # of files will do. A shell script is found by its extension or its shebang, as shfmt -f finds it,
-# since the hooks in .githooks have no extension. The gates split the list at whitespace, so a
+# since the hooks in .githooks have no extension. A sourced file that has neither, as a bashrc, is
+# found by ShellCheck's shell directive among its first comments. The gates split the list at whitespace, so a
 # name that holds any fails here. So does a name git quotes, one that holds a control character, a
 # quote or a backslash. Run it from the repository's root.
 
@@ -68,7 +69,13 @@ main() {
         grep -E "$pattern" "$tmp/files" || true
     elif [ -s "$tmp/files" ]; then
         # shfmt -f takes the files as arguments, which tr separates with NULs for xargs -0.
-        tr '\n' '\0' <"$tmp/files" | xargs -0 "$(dirname -- "$0")/run" shfmt -f
+        # ShellCheck takes a directive from the comments above a file's first command, and awk
+        # reads those alone.
+        tr '\n' '\0' <"$tmp/files" | xargs -0 "$(dirname -- "$0")/run" shfmt -f >"$tmp/sh"
+        tr '\n' '\0' <"$tmp/files" | xargs -0 awk '
+            /^# shellcheck shell=/ { print FILENAME; nextfile }
+            !/^#/ && !/^$/ { nextfile }' >>"$tmp/sh"
+        LC_ALL=C sort -u "$tmp/sh"
     fi
 }
 

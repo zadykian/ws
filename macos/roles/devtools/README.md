@@ -2,13 +2,17 @@
 
 The `devtools` role puts Go, gpg, the YubiKey's command line and the command-line tools on the Mac,
 by [`mise.macos.toml`](mise.macos.toml), as the server's
-[devtools](../../../ubuntu/roles/devtools/README.md) does on Linux.
+[devtools](../../../ubuntu/roles/devtools/README.md) does on Linux. It installs a guest's language
+servers too.
 
 ## Use
 
-- `make pins` bumps Go and writes the lock ([The pins](../../../.tools/README.md#the-pins)). By
-  hand, change `[tools]`, then run `MISE_LOCKED=0 mise lock` for `macos-arm64`. The unit's link
-  reads the version from `[tools]`.
+- `make pins` bumps `[tools]` and writes the lock ([The pins](../../../.tools/README.md#the-pins)).
+  By hand, change `[tools]`, then run `MISE_LOCKED=0 mise lock` for `macos-arm64`. Go's link reads
+  its version from `[tools]`. Node's link names its version, so a bump of Node changes it too.
+- To bump a language server by hand, change its version on both sides, a guest's
+  ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)) and the Mac's, then lock
+  each.
 - To upgrade the formulae, run `ws macos upgrade`
   ([the runbook](../../runbook.md#what-stays-by-hand)), as mise never upgrades one by itself.
 - Make gpg's keys and the YubiKey's by hand.
@@ -20,13 +24,32 @@ bottles, and checks each against the SHA-256 that Homebrew's API gives at run ti
 the latest alone, as Homebrew keeps the current bottle only. So the formulae are outside the
 SHA-256 rule of the pinned downloads.
 
-`ripgrep` and `tokei` stay formulae. A tool of mise's is on no `PATH` on the Mac, and each would
-take a link of ws's. `tokei` has no build to lock either: mise's registry builds it by cargo.
+`fd`, `ripgrep` and `tokei` stay formulae. A tool of mise's is on no `PATH` on the Mac, and each
+would take a link of ws's. `tokei` has no build to lock either: mise's registry builds it by cargo.
+
+### The language servers
+
+The Mac runs a guest's language servers, at its versions, so that Fresh's one config meets the
+same servers on both sides. gopls, `postgres-language-server` and `docker-language-server` are
+tools of mise's, locked, and on no `PATH`: an editor names each by its path, which
+`mise -C /opt/ws/macos which NAME` prints. A test on the guest's side fails where the two sides'
+versions part. Zed's extensions still fetch their own.
+
+The npm servers come from a guest's lock, in [langservers](../../../internal/langservers/README.md),
+under the Node that `[tools]` pins: `vscode-html-language-server`, `docker-langserver`, the
+ansible server and `sql-formatter`, in `~/.local/lib/language-servers`. The unit runs `npm ci` as
+the user, by `mise exec`, where the stamp of the two files' sums fails its check. Each server
+starts by `env node`, so `/usr/local/bin/node` links to mise's Node: `/etc/paths` names
+`/usr/local/bin` for a login shell.
 
 ### The PATH
 
 A login shell finds the formulae, the casks' commands, such as Zed's, and Go by a file in
 `/etc/paths.d`, where Homebrew is not set up.
+
+jq is Apple's `/usr/bin/jq`, which macOS ships from version 15, and no formula. A login shell reads
+`/etc/paths` before `/etc/paths.d`, so `/usr/bin` comes before `/opt/homebrew/bin`, and a shell
+would never run the formula's.
 
 ## Limits
 

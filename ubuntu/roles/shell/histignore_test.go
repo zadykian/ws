@@ -4,8 +4,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/pelletier/go-toml/v2"
 )
 
 // historyBlock returns the paragraph of files/bashrc that sets HISTIGNORE and the hook that goes
@@ -64,5 +68,41 @@ func TestHistoryKeepsNoLineWithATokensShape(t *testing.T) {
 	}
 	if !strings.Contains(string(history), "echo kept") {
 		t.Errorf("the history lost the line with no token:\n%s", history)
+	}
+}
+
+// atuin's history_filter holds HISTIGNORE's shapes, in its order, as regexes that match anywhere in
+// a command. A change of one list fails until the other follows.
+func TestAtuinFiltersTheShapesThatHistignoreHolds(t *testing.T) {
+	set := regexp.MustCompile(`(?m)^HISTIGNORE='([^']+)'$`).FindStringSubmatch(historyBlock(t))
+	if set == nil {
+		t.Fatal("files/bashrc's HISTIGNORE is not one quoted line")
+	}
+	var want []string
+	for _, glob := range strings.Split(set[1], ":") {
+		shape, ok := strings.CutPrefix(glob, "*")
+		shape, ok2 := strings.CutSuffix(shape, "*")
+		if !ok || !ok2 || strings.ContainsAny(shape, "*?[") {
+			t.Fatalf("HISTIGNORE's %q is no *SHAPE* of plain text", glob)
+		}
+		want = append(want, regexp.QuoteMeta(shape))
+	}
+	text, err := os.ReadFile("files/atuin.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		HistoryFilter []string `toml:"history_filter"`
+	}
+	if err := toml.Unmarshal(text, &c); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(c.HistoryFilter, want) {
+		t.Errorf("history_filter = %q, want HISTIGNORE's shapes %q", c.HistoryFilter, want)
+	}
+	for _, re := range c.HistoryFilter {
+		if _, err := regexp.Compile(re); err != nil {
+			t.Errorf("history_filter's %q: %v", re, err)
+		}
 	}
 }

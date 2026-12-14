@@ -28,7 +28,9 @@ The rules a change to the ws CLI keeps, each with its check or its reason
   user's, as one that did would let anything that runs as the user become root
   ([The Mac's frame](../../macos/roles/frame/README.md#roots-paths)). The role `ikeward` breaks
   the rule, on a person's command alone
-  ([the departure](../../macos/roles/ikeward/README.md#root-runs-the-users-files)).
+  ([the departure](../../macos/roles/ikeward/README.md#root-runs-the-users-files)). So does Fresh
+  under sudo, as the default editor, with the user's config
+  ([the departure](../../macos/roles/fresh/README.md#root-runs-the-users-config)).
 - No cgo: ws builds with `CGO_ENABLED=0`, and the race detector's cgo is the tests' alone
   ([Makefile](../../Makefile)).
 - `ws macos servers remove NAME` changes nothing on the server itself. A failure before the Mac's

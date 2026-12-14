@@ -2,21 +2,48 @@
 # ~/.zshrc sources this file. It sets up oh-my-zsh, paths and aliases (macos/roles/zsh/README.md).
 # Then the hook turns off the modes that a dropped ssh leaves on (macos/roles/zsh/README.md).
 
-# oh-my-zsh, where mise has cloned it. Its own update is off, as it would move the checkout off its
-# pin. zsh-syntax-highlighting must come last of the plugins.
+# oh-my-zsh, where mise has cloned it, with no theme, as starship draws the prompt. Its own update
+# is off, as it would move the checkout off its pin. zsh-syntax-highlighting must come last of the
+# plugins.
 if [[ -r $HOME/.oh-my-zsh/oh-my-zsh.sh ]]; then
     export ZSH=$HOME/.oh-my-zsh
-    ZSH_THEME=robbyrussell
+    ZSH_THEME=""
     zstyle ':omz:update' mode disabled
     plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
     source $ZSH/oh-my-zsh.sh
 fi
 
 # ~/.local/bin first, and once in a nest of shells. gpg-agent's pinentry asks on this terminal.
+# git, crontab -e and sudo edit by Fresh, ws's wrapper in /usr/local/bin.
 typeset -U path
 path=($HOME/.local/bin $path)
 export GPG_TTY=$(tty 2>/dev/null)
+export EDITOR=fresh VISUAL=fresh
 alias genpass='pwgen -s 24 1'
+
+# Ctrl+T pastes a file's path and Alt+C enters a directory, each listed by fd, which skips what git
+# ignores; ** then Tab completes a path. An empty FZF_CTRL_R_COMMAND leaves Ctrl+R to atuin.
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+FZF_CTRL_R_COMMAND=
+(( $+commands[fzf] )) && source <(fzf --zsh)
+
+# zoxide's z enters a directory by a part of its name, among those entered before.
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+
+# atuin keeps the history in a local database, and Ctrl+R searches it. Its search is
+# zsh-autosuggestions' one strategy: zsh's own history keeps what atuin's filter drops.
+export ATUIN_CONFIG_DIR=/etc/ws/atuin
+if [[ -x /usr/local/bin/atuin ]]; then
+    eval "$(/usr/local/bin/atuin init zsh)"
+    ZSH_AUTOSUGGEST_STRATEGY=(atuin)
+fi
+
+# starship's prompt, from the config that a guest reads too. It starts after oh-my-zsh, whose theme
+# would set the prompt over it.
+export STARSHIP_CONFIG=/etc/ws/starship.toml
+[[ -x /usr/local/bin/starship ]] && eval "$(/usr/local/bin/starship init zsh)"
 
 # seward's agent, where its socket exists: until the agent runs there is none, and the shell keeps
 # the agent that macOS starts. ssh and git reach seward's agent by their own settings.

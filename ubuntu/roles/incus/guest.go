@@ -38,7 +38,9 @@ func guestKind(alias string) object.Kind {
 // no guest of ws's.
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
 	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(string(g.Disk)), "gpu": gpuDevice(gpu),
-		handles.DockerDevice: dockerDevice(handles.DockerVolume(g.Name)), handles.ClaudeDevice: claudeDevice(handles.ClaudeVolume(g.Name))}
+		handles.DockerDevice:  dockerDevice(handles.DockerVolume(g.Name)),
+		handles.ClaudeDevice:  sharedDevice(handles.ClaudeVolume(g.Name), handles.ClaudeDir),
+		handles.HistoryDevice: sharedDevice(handles.HistoryVolume(g.Name), handles.HistoryDir)}
 	for _, h := range append(handles.All(), extra...) {
 		devices[h.Device] = h.Proxy(GuestDir{Name: g.Name}.Path(), id)
 	}
@@ -171,7 +173,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	}
 	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
 	for i, g := range guests {
-		steps = append(steps, DockerVolume(m, g), ClaudeVolume(m, g), Guest(m, g, ids[i], gpus[i], alias, extra...),
+		steps = append(steps, DockerVolume(m, g), ClaudeVolume(m, g), HistoryVolume(m, g), Guest(m, g, ids[i], gpus[i], alias, extra...),
 			Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, version, false, out)...)
 	}

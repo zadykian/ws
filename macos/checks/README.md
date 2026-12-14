@@ -131,11 +131,23 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 - A failure changes: the `claude-code` cask of [apps](../roles/apps/README.md), or devtools'
   `gpg-agent.conf`. Where claude's updater replaces the binary, the role says how to turn it off.
 
-**10. A new shell loads the plugins, and oh-my-zsh asks no update.**
+**10. A new shell loads the plugins, starship's prompt, fzf's and atuin's keys, and asks no
+update.**
 
 - Where: in a terminal opened after the first run, run `setup.sh 10`.
-- Passes: every line is `ok`. In Terminal.app, a dropped ssh leaves the tab's modes reset.
-- A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins.
+- Passes: every line is `ok`. In Terminal.app, a dropped ssh leaves the tab's modes reset. The
+  prompt is starship's, with no box for a glyph: it names the Mac, and `false` shows `1`. In a Mac
+  session's pane of Rex, `ctrl+t` pastes a file's path from fzf's list, and `alt+c` enters a
+  directory from it. `vim **` then `tab` completes a path from fzf's list. `z` and a part of a
+  directory's name, entered before, enters it. After `echo kept-10` and `echo ghp_10`, `ctrl+r`
+  and `10` list `echo kept-10` alone, typing `echo g` suggests no `echo ghp_10`, and `up` walks
+  zsh's history. `echo $EDITOR` prints `fresh` there and in Zed's terminal. `git commit` waits
+  until Fresh quits, and `sudo crontab -e` opens Fresh with ws's theme. After it,
+  `find ~/.local/state/fresh ~/Library/Application\ Support/fresh -type d -user root` prints
+  nothing.
+- A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins,
+  [the shells' config](../../internal/shellcfg/README.md), or
+  [fresh](../roles/fresh/README.md)'s wrapper or config.
 
 **11. seward's keys log in, sign and list, in a terminal of the login session.**
 
@@ -214,23 +226,30 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
 ### The trial in Rex's pane
 
 Fresh and lazygit write to Rex's pane with nothing of ws's between. It needs a clone on NAME with
-two branches.
+two branches, and a clone on the Mac with two branches and a remote on GitHub.
 
-**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane.**
+**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane, and the Mac's own
+lazygit works alike.**
 
 - Where: in a tab on NAME, in the clone, run `fresh FILE`, type a word, then press ctrl+z and
   ctrl+shift+z. Press a Cmd key that no menu of the app lists, as cmd+j. Quit Fresh and run
   `lazygit`. Check the other branch out, copy a commit's hash from the commits panel, and quit.
-  Run `pbpaste` in Terminal.app.
+  Run `pbpaste` in Terminal.app. Then run `lazygit` in a tab of the Mac itself, in the Mac's
+  clone. Check the other branch out, press `e` on a file and quit Fresh, copy a hash, and press `o`
+  on a branch to open its pull request.
 - Checks: ctrl+shift+z redoes what ctrl+z undid, and the Cmd key leaves Fresh unchanged. The pane's
   title reads `REPOSITORY: BRANCH` while lazygit runs, follows the checkout within a second, and is
-  the shell's again after lazygit quits. `pbpaste` prints the hash.
-- Passes: each of the four holds with no setting changed by hand.
+  the shell's again after lazygit quits. `pbpaste` prints the hash. On the Mac, the title follows
+  as on NAME, `e` opens the file in Fresh, `pbpaste` prints the hash, and the browser opens the
+  pull request's page.
+- Passes: each of the eight holds with no setting changed by hand.
 - Record: the app's version, `rex version` on NAME, and what `od -c` in the pane prints for a key
   that fails.
 - A failure changes: [Fresh's keys](../../ubuntu/roles/fresh/README.md#the-keys), where Rex passes
   no kitty's keys or passes a Cmd key. [lazygit](../../ubuntu/roles/lazygit/README.md)'s wrapper,
-  where the pane shows no OSC 2, or its config, where the app drops OSC 52.
+  where the pane shows no OSC 2, or its config, where the app drops OSC 52. On the Mac,
+  [lazygit on the Mac](../roles/lazygit/README.md), where `lsof` names no directory or a link
+  stays unopened.
 
 ### The trial of sudo
 

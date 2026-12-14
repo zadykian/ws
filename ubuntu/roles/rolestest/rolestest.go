@@ -1,7 +1,7 @@
 // Package rolestest holds what the unit tests of the roles share: their specs, loaded on a fake
-// machine with root's account, and a unit's plan. The specs take a guest's values, which suit a
-// host's role that reads none. A failure names the call that made it, as no test function hides a
-// frame.
+// machine with root's account, and a unit's plan. Units gives the specs a guest's values, which
+// suit a host's role that reads none, and HostUnits the host's. A failure names the call that made
+// it, as no test function hides a frame.
 package rolestest
 
 import (
@@ -41,13 +41,29 @@ func Units(t testing.TB, specs fs.FS) (*effecttest.Machine, []kind.Unit) {
 	if err != nil {
 		t.Fatalf("rolestest.Units: %v", err)
 	}
+	return load(t, "rolestest.Units", specs, v, "")
+}
+
+// HostUnits loads specs as Units does, on the host's side, with the host's default values.
+func HostUnits(t testing.TB, specs fs.FS) (*effecttest.Machine, []kind.Unit) {
+	return load(t, "rolestest.HostUnits", specs, values.DefaultHost(), "host")
+}
+
+// load loads specs with data, for side, on a machine that knows root's account. A failure names
+// call.
+func load(t testing.TB, call string, specs fs.FS, data any, side string) (*effecttest.Machine, []kind.Unit) {
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
-	// Every spec that calls tool is a guest role's: a host spec's test that calls it builds its own env.
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: Self, ToolsFile: "mise.guest.toml"}
+	// A spec's tool reads its role's mise file on the side: a guest's mise.guest.toml, a host's
+	// mise.host.toml.
+	tools := "mise.guest.toml"
+	if side == "host" {
+		tools = "mise.host.toml"
+	}
+	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side, Self: Self, ToolsFile: tools}
 	us, err := kind.Load(e, specs)
 	if err != nil {
-		t.Fatalf("rolestest.Units: %v", err)
+		t.Fatalf("%s: %v", call, err)
 	}
 	return m, us
 }

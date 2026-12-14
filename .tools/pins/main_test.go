@@ -43,7 +43,6 @@ func TestRunBumpsEachKindAndWritesTheBody(t *testing.T) {
 		"# " + title + "\n\n## Problem\n\n`make pins` found the pins below",
 		"\n## Changes\n\n- Moves each pin",
 		"  zizmor 1.30.1 -> 9.0.0\n  ikeward/binary.ikeward 0.3.0 -> 0.9.0\n",
-		"`fresh/deb.fresh`, as its version holds",
 		"`lazygit-schema`, as it follows",
 		"- Unchecked, bumped by hand: `go` (`.tools/gate-pins.txt:",
 		"`fans/dkms.fans` (`ubuntu/roles/fans/units.toml.tmpl:12`)",

@@ -1,8 +1,8 @@
 # lazygit
 
-The `lazygit` role sets up lazygit on a guest, from Ubuntu's archive, with delta for its diffs. A
-wrapper names the repository and its branch in the terminal's title, and a config gives it the
-theme of Zed and Fresh.
+The `lazygit` role sets up lazygit on a guest, with delta for its diffs, each mise's pinned release
+of upstream's. A wrapper names the repository and its branch in the terminal's title, and a config
+gives it the theme of Zed and Fresh.
 
 ## Use
 
@@ -20,29 +20,41 @@ pane of Rex's app shows it, and so does Zed's terminal toolbar, but not Zed's ta
 
 - `e` and lazygit's other edits open Fresh in lazygit's terminal, at the line where lazygit names
   one.
-- A copy, and a link that lazygit would open in a browser, go to the Mac's clipboard by OSC 52.
-  lazygit shows no note of a copied link.
+- A copy, and a link that lazygit would open in a browser, go to the Mac's clipboard by OSC 52,
+  as a guest has no browser. lazygit shows no note of a copied link. On the Mac, the config's
+  [template](../../../internal/lazygit/README.md) opens a link in the browser.
 
 ### The theme
 
 The theme is JetBrains Dark, as Zed and [Fresh](../fresh/README.md#the-theme) take it: each colour
-in `config.yml` names the Zed key it comes from. A change of theme goes to all three
-([editors](../../../.claude/rules/editors.md)).
+in [`config.yml.tmpl`](../../../internal/lazygit/config.yml.tmpl) names the Zed key it comes
+from. A change of theme goes to all three ([editors](../../../.claude/rules/editors.md)).
 
 ### A new version
 
-`make pins` holds `lazygit-schema`, as it follows Ubuntu's archive, so a new version is by hand:
+`make pins` bumps `[tools]` alone, and holds `lazygit-schema`, so a new version is by hand:
 
-1. In `.tools/gate-pins.txt`, give `lazygit-schema` the new version, and the SHA-256 of the new
-   tag's `schema/config.json`.
-2. Run `make gotest`, which names each key or value of the config that the new schema refuses.
+1. Change the version in [`mise.guest.toml`](mise.guest.toml) and the Mac's
+   [`mise.macos.toml`](../../../macos/roles/lazygit/mise.macos.toml), and in the wrapper's path,
+   [`files/lazygit`](files/lazygit), for lazygit, or in `file/lazygit-delta`'s link, in
+   [`units.toml.tmpl`](units.toml.tmpl), for delta. In a copy of the tree, lock each side:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64` and
+   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
+2. For lazygit, give `lazygit-schema` in `.tools/gate-pins.txt` the new version, and the SHA-256
+   of the new tag's `schema/config.json`. Rename each key that the release notes rename: lazygit
+   writes a migrated file back at its start, and the next run plans a change.
+3. Run `make gotest`, which names each key or value of the config that the new schema refuses, and
+   a path that names another version than `[tools]`.
 
 ## Limits
 
 - A run replaces ws's config, `~/.config/lazygit/config.yml`, and keeps the old one beside it.
 - A commit always runs the hooks of `.githooks`: `w` is unbound, and no summary prefix skips them.
 - lazygit shows no tip and no note at its start. So a version's breaking changes are in its release
-  notes alone, after apt updates it.
+  notes alone.
+- `lazygit` and `delta` on the `PATH` are ws's, in `/usr/local/bin`. Ubuntu's packages of either,
+  which an older guest keeps, sit behind them
+  ([the runbook](../../runbook.md#lazygits-packages)).
 - The title may leave stray characters where it lands inside a frame that lazygit draws, until
   those cells change. Where a terminal keeps no stack of titles, the shell's next prompt sets its
   own.
@@ -51,3 +63,7 @@ in `config.yml` names the Zed key it comes from. A change of theme goes to all t
 ## See also
 
 - [Fresh](../fresh/README.md), the editor that lazygit opens, and the [git](../git/README.md) role.
+- [lazygit on the Mac](../../../macos/roles/lazygit/README.md): the same config and versions on the
+  Mac.
+- [lazygit's files](../../../internal/lazygit/README.md): the config and the wrapper, which
+  `files/` links.
