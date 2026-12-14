@@ -126,18 +126,15 @@ fork20() {
 # shellcheck disable=SC2034,SC2329 # reach.sh reads the values and calls the functions
 swept20() {
     named=(lab build)
-    private_guest() { echo lab; }
     vpn_fork_checks() { :; }
     check20
 }
-WS_OUT=$(printf '%s\t%s\t%s\trunning\t/root\n' lab-1 lab ws-check-20-vpn build-1 build ws-check-20-other \
+WS_OUT=$(printf '%s\t%s\t%s\trunning\t/root\n' lab-1 lab ws-check-20-first build-1 build ws-check-20-second \
     lab-2 lab ws-check-23-run) reach fork20 swept20 >/dev/null 2>&1
 expect "check 20 removes its two forks as it exits, and no other check's" ok \
-    test "$(cat "$tmp/removed" 2>/dev/null)" = "$(printf 'lab ws-check-20-vpn\nbuild ws-check-20-other')"
+    test "$(cat "$tmp/removed" 2>/dev/null)" = "$(printf 'lab ws-check-20-first\nbuild ws-check-20-second')"
 ADDR='' reach fork20 vpn_fork_checks lab-1 build-1 >"$tmp/vpn20" 2>&1
 expect "a fork's NIC with no address, as one that passes a check" fail grep -q '^ok ' "$tmp/vpn20"
-expect "a fork that reaches no VPN" ok reach fork20 reaches_none build-1 10.200.0.5:443
-DOWN=yes expect "a fork whose exec fails, as one that reaches no VPN" fail reach fork20 reaches_none build-1 10.200.0.5:443
 took=(reach fork20 took_over build-1 10.100.0.230 10.200.0.5:443)
 expect "a fork that reaches no VPN under a stopped fork's address" ok "${took[@]}"
 NC=0 expect "a fork that reaches the VPN under a stopped fork's address" fail "${took[@]}"

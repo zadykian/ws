@@ -8,8 +8,8 @@ set -euo pipefail
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
 
-# The NIC holds both ACLs, and the VPN's ACL drops what ws-egress drops, as this runner has no
-# profile. So ws_guest_out holds no floor to guard, and names no ikeward0.
+# The NIC holds both ACLs. This runner has no profile, so ws-egress leaves no floor out of its drop,
+# and ws_guest_out holds no floor to guard and names no ikeward0.
 must "the guest's NIC holds both ACLs and drops the rest both ways" \
     bash -c "[ \"\$(incus config device get main eth0 security.acls)\" = ws-egress,ws-ingress ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.egress.action)\" = drop ] &&
@@ -22,8 +22,8 @@ no_peer() {
     grep -qF 100.64.0.0/10 <<<"$acl" && ! grep -E 'source: 10\.99\.' <<<"$acl" | grep -qvx ' *source: 10\.99\.2\.1'
 }
 must "the ingress ACL lets the tailnet in, and no peer" no_peer
-must "the VPN's egress ACL is made, with no floor out of its drop" \
-    bash -c "incus network acl show ws-egress-vpn | grep -qF 10.0.0.0/8"
+must "ws-egress drops 10.0.0.0/8 whole, as this runner has no profile" \
+    bash -c "incus network acl show ws-egress | grep -qF 10.0.0.0/8"
 # no_vpn_rule holds where ws_guest_out's chain lists, and names no ikeward0.
 no_vpn_rule() {
     local chain

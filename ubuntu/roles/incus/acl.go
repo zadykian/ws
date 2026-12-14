@@ -11,21 +11,16 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// ACLName is the egress ACL that each guest's NIC carries, and VPNACLName the one of the guest of
-// WS_IKEWARD_VIA_HOST.
-const (
-	ACLName    = "ws-egress"
-	VPNACLName = handles.VPNACL
-)
+// ACLName is the egress ACL that each guest's and fork's NIC carries.
+const ACLName = "ws-egress"
 
 const (
 	aclDescription    = "ws: a guest reaches the internet, and none of the private ranges"
-	vpnACLDescription = "ws: the guest of WS_IKEWARD_VIA_HOST reaches the internet and the VPN's floors, and no other private range"
+	vpnACLDescription = "ws: a guest reaches the internet and the VPN's floors, and no other private range"
 	dropDescription   = "the private ranges, a provider's addresses and the host's own"
 	allowDescription  = "the rest, which is the internet"
 )
@@ -43,22 +38,21 @@ var aclKind = object.Kind{
 // host's global addresses outside the ranges, and allows the rest. Its plan reads the host's
 // addresses, so a VM's public address that moves edits the drop. Incus applies each drop before
 // any allow, so the order of the rules means nothing. A NIC's default for egress is drop, so a
-// guest reaches what an allow names alone. Ingress is ws-ingress's, not this one's.
-func EgressACL(m effect.Machine) resource.Resource {
-	return egressACL{m: m, name: ACLName, description: aclDescription}
-}
-
-// VPNEgressACL is EgressACL with the floors left out of its drop, as the private ranges less the
-// floors. An allow of a floor would never match after a drop of its range.
-// The host's addresses in a floor stay dropped.
-func VPNEgressACL(m effect.Machine, floors []netip.Prefix) resource.Resource {
-	return egressACL{m: m, name: VPNACLName, description: vpnACLDescription, floors: floors}
+// guest reaches what an allow names alone. Ingress is ws-ingress's, not this one's. The drop takes
+// the private ranges less the VPN's floors, none with no profile, as an allow of a floor would never
+// match after a drop of its range. The host's addresses in a floor stay dropped, ikeward0's aside.
+func EgressACL(m effect.Machine, floors []netip.Prefix) resource.Resource {
+	description := aclDescription
+	if len(floors) > 0 {
+		description = vpnACLDescription
+	}
+	return egressACL{m: m, description: description, floors: floors}
 }
 
 type egressACL struct {
-	m                 effect.Machine
-	name, description string
-	floors            []netip.Prefix
+	m           effect.Machine
+	description string
+	floors      []netip.Prefix
 }
 
 // Plan reads the host's addresses, then plans the ACL that drops them.
@@ -77,7 +71,7 @@ func (a egressACL) Plan(ctx context.Context) ([]resource.Change, error) {
 	}
 	dropped = append(append(dropped, values.PlatformAddresses...), own...)
 	return object.Object{
-		M: a.m, Kind: aclKind, Name: a.name,
+		M: a.m, Kind: aclKind, Name: ACLName,
 		Want: map[string]any{
 			"description": a.description,
 			"egress": []any{
@@ -114,15 +108,20 @@ func lastOf(p netip.Prefix) netip.Addr {
 	return netip.AddrFrom4(a)
 }
 
+// tunnelLink is the VPN's link, which ikeward makes as the tunnel comes up.
+const tunnelLink = "ikeward0"
+
 // ipLink is a link of `ip -j -4 address show`, with its addresses.
 type ipLink struct {
+	Name  string `json:"ifname"`
 	Addrs []struct {
 		Local string `json:"local"`
 	} `json:"addr_info"`
 }
 
 // ownAddresses are the host's global IPv4 addresses outside dropped, each as a /32, sorted and
-// once each. One inside a dropped range is dropped by its range already.
+// once each. One inside a dropped range is dropped by its range already. ikeward0's are left out,
+// as they come and go with the tunnel: ufw's input rules keep a guest from the host there.
 func ownAddresses(ctx context.Context, m effect.Machine, dropped []netip.Prefix) ([]string, error) {
 	out, err := m.Run(ctx, "ip", "-j", "-4", "address", "show", "scope", "global")
 	if err != nil {
@@ -134,6 +133,9 @@ func ownAddresses(ctx context.Context, m effect.Machine, dropped []netip.Prefix)
 	}
 	var addrs []netip.Addr
 	for _, l := range links {
+		if l.Name == tunnelLink {
+			continue
+		}
 		for _, a := range l.Addrs {
 			if a.Local == "" {
 				continue // ip prints `{}` for an address that its scope filter drops

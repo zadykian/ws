@@ -110,14 +110,9 @@ func gpuDevice(on bool) any {
 }
 
 // nicKeys are the NIC's own keys. Its address in the host's slot is a route, so Incus sends that
-// address to this NIC, where the tailnet's route for the guest delivers. The guest of
-// WS_IKEWARD_VIA_HOST takes the egress ACL that leaves the VPN's floors out of its drop.
+// address to this NIC, where the tailnet's route for the guest delivers.
 func nicKeys(g values.Guest) map[string]any {
-	keys := map[string]any{"host_name": g.Port(), "ipv4.address": g.Address, "ipv4.routes": g.RoutedAddress() + "/32"}
-	if g.ViaHost() {
-		keys["security.acls"] = VPNACLName + "," + IngressACLName
-	}
-	return keys
+	return map[string]any{"host_name": g.Port(), "ipv4.address": g.Address, "ipv4.routes": g.RoutedAddress() + "/32"}
 }
 
 // seedNetwork is the guest's network-config. It holds DHCP on eth0, which gives the NIC's address,

@@ -91,12 +91,12 @@ or a port alone:
 
 A host's run adds a handle to a guest that runs, and the guest needs no new image.
 
-### The VPN's guest
+### The VPN's floors
 
-One guest may reach the VPN's networks, by `WS_IKEWARD_VIA_HOST` in its own values
-([ikeward](../ikeward/README.md#the-guests)). Its NIC and its forks' take `ws-egress-vpn`, which
-drops what `ws-egress` drops less the floors. While the VPN is down, a packet to a floor fails with
-"No route to host", and none leaves by the uplink.
+On a host with `WS_IKEWARD_PROFILE`, `ws-egress` leaves the floors out of its drop, so every guest
+and fork reaches the VPN's networks through the host ([ikeward](../ikeward/README.md#the-guests)).
+While the VPN is down, a packet to a floor fails with "No route to host", and none leaves by the
+uplink. The drop leaves out ikeward0's own address, as it comes and goes with the tunnel.
 
 ### The host before the guests
 
@@ -171,10 +171,10 @@ instance leaves them out, and `guests remove` deletes them after the guest's for
 ### The bridge's filters
 
 The egress ACL drops the private ranges, `100.64.0.0/10`, link-local, multicast, the host's global
-addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a
-device of the tailnet, or a provider's metadata. The values refuse a bridge address outside the
-private ranges, and a resolver inside them. A check of a drop needs an open twin, as a drop proves
-nothing where nothing listens.
+addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a device
+of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the private
+ranges. The values refuse a bridge address outside the private ranges, and a resolver inside them. A
+check of a drop needs an open twin, as a drop proves nothing where nothing listens.
 
 ### What reaches it
 

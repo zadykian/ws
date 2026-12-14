@@ -49,16 +49,16 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 }
 
 func incusACL(p enginecli.Env) *cobra.Command {
-	return procedure("acl", "make the egress ACLs of the guests",
+	return procedure("acl", "make the egress ACL of the guests",
 		"ws-egress drops the private ranges, Azure's platform address and the host's global addresses, and "+
-			"allows the rest. ws-egress-vpn, which the guest of WS_IKEWARD_VIA_HOST takes, drops the same less the "+
-			"ranges of WS_IKEWARD_FLOORS.",
+			"allows the rest. On a host with WS_IKEWARD_PROFILE, it leaves the ranges of WS_IKEWARD_FLOORS out of "+
+			"its drop, so every guest and fork reaches the VPN.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			return []resource.Resource{incus.EgressACL(p.Machine), incus.VPNEgressACL(p.Machine, h.Ikeward.FloorPrefixes())}, nil
+			return []resource.Resource{incus.EgressACL(p.Machine, h.Ikeward.FloorPrefixes())}, nil
 		})
 }
 

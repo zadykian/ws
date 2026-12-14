@@ -2,8 +2,8 @@
 
 The `ikeward` role keeps a host on an IKEv2 VPN with
 [ikeward](https://github.com/zadykian/ikeward), from a client profile that hwdsl2's `ikev2setup.sh`
-makes. One VPN serves a host. No guest holds its key or runs it. One guest, and the tailnet's
-members, may reach its networks through the host.
+makes. One VPN serves a host. No guest holds its key or runs it. Every guest and fork, and the
+tailnet's members, reach its networks through the host.
 
 ## Use
 
@@ -45,17 +45,18 @@ and land the change on its `main` by a pull request.
 
 ### The guests
 
-One guest of a host may reach the VPN's networks, the host's `WS_IKEWARD_FLOORS`, by a switch in
-its own file on the host, out of its root's reach. The switch is off by default:
+Every guest and fork of a host with a profile reaches the VPN's networks, the host's
+`WS_IKEWARD_FLOORS` ([The VPN's floors](../incus/README.md#the-vpns-floors)). One guest takes the
+VPN's resolver and git's other servers too, by a switch in its own file on the host, out of its
+root's reach. The switch is off by default:
 
 ```yaml
-WS_IKEWARD_VIA_HOST: true # this guest reaches the floors through the host
+WS_IKEWARD_VIA_HOST: true # this guest resolves the VPN's names
 ```
 
 The host writes its `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` into the copy of the file that it
 pushes to that guest. The guest sends the domains' names to the VPN's resolver, and every other
-name out eth0. The incus role gives the rest of that guest
-([The VPN's guest](../incus/README.md#the-vpns-guest)).
+name out eth0.
 
 ### The relay
 

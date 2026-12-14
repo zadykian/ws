@@ -127,9 +127,8 @@ change of the text keeps what it has.
 
 ### The host's tables
 
-A fork takes its root guest's ACLs at each start, as that guest may have become the VPN's since
-the copy. A host run that moves the VPN fails its `forks reload --check`, and its reload mends the
-running forks' ACLs.
+A fork takes its root guest's ACLs at each start, as a host's run may have changed them since the
+copy. Such a run fails `forks reload --check`, and its reload mends the running forks' ACLs.
 
 ### A fork's disk in its ancestors
 

@@ -31,9 +31,10 @@ WS_FORKS: {running: 16, total: 17, depth: 2}
   server's. No fork may run on the host as it starts, as its bounds count every guest's forks.
 - Its `info` lines say what sixteen forks cost in memory and in the pool.
 
-**20. A fork of the VPN's guest reaches the VPN, and a fork of another guest does not.**
+**20. A fork of each guest reaches the VPN, and a stopped fork's address reaches nothing.**
 
-- Run `reach.sh 20 VPN_TCP=ADDRESS:PORT`, ADDRESS:PORT as check 16 takes it.
+- Run `reach.sh 20 VPN_TCP=ADDRESS:PORT`, ADDRESS:PORT as check 16 takes it. It forks the first
+  two guests of the host's list.
 
 **21. A fork uses the GPU beside its parent.**
 

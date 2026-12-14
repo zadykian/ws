@@ -182,12 +182,12 @@ Again after a reboot, and after an update of the board's firmware.
 - Change `WS_BASE_SWAP_SIZE_MIB` and run the setup: `zramctl` shows the new size, and
   `/dev/zram0` is the one swap. At `0`, after a reboot, there is no `/dev/zram0`.
 
-**16. The VPN's guest reaches the VPN, and no other guest does.** Again after each of
-`systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
+**16. Each guest and the host's containers reach the VPN, and the VPN's guest its names.** Again
+after each of `systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
 
 - Run `host.sh 5`, then `reach.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT is a TCP
   service of the VPN's networks, and NAME a name in one of its domains.
-- `mac.sh 4 GUEST.NAME=ADDRESS` still logs in to the VPN's guest.
+- A host's container opens ADDRESS:PORT. `mac.sh 4 GUEST.NAME=ADDRESS` reaches the VPN's guest.
 - `ufw status` holds one route rule out `ikeward0`, the tailnet's. In the guest, `resolvectl domain`
   shows `~.` on eth0, and `networkctl status eth0` names `10-netplan-eth0.network`.
 - Once [the relay's](../roles/ikeward/README.md#the-relay) console steps are taken, the Mac reaches
