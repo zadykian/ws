@@ -62,3 +62,24 @@ func TestVPNInstallHelpSaysEachReadAsksThePIN(t *testing.T) {
 		t.Errorf("the help says %q, want the PIN asked for each read", long)
 	}
 }
+
+// The Mac's WS_VPN: false, or a file that ws refuses, stops install before the Nano's touches.
+func TestVPNInstallRefusesWhereTheMacTakesNoVPN(t *testing.T) {
+	for text, reads := range map[string]string{
+		"WS_VPN: false\n": "/etc/ws/values.yml sets WS_VPN: false",
+		"WS_VPN: off\n":   "WS_VPN=off is not true or false",
+	} {
+		p, mac := vpnFixture(t)
+		mac.Machine.Files["/etc/ws/values.yml"] = []byte(text)
+		status, _, stderr := runWs(p, "macos", "vpn", "install")
+		if status == 0 || !strings.Contains(stderr, reads) || callAt(mac.Calls, "git clone") >= 0 ||
+			callAt(mac.Calls, "fnox") >= 0 {
+			t.Errorf("%q: status %d, stderr %q, calls %q; want %q before the clone", text, status, stderr, mac.Calls, reads)
+		}
+	}
+	p, mac := vpnFixture(t)
+	mac.Machine.Files["/etc/ws/values.yml"] = []byte("WS_VPN: true\n")
+	if status, _, stderr := runWs(p, "macos", "vpn", "install"); status != 0 {
+		t.Errorf("WS_VPN: true: status %d, stderr %q; want the install", status, stderr)
+	}
+}

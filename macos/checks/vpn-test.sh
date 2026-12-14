@@ -25,6 +25,11 @@ mkdir "$tmp/ws-vpn"
 ST_OUT=$tmp/st-off ST=5 expect "the profile's directory left" fail nofail vpn.sh check12
 rmdir "$tmp/ws-vpn"
 ST_OUT=$tmp/st-none ST=5 expect "an install with no profile after it" fail nofail vpn.sh check12
+ST_OUT=$tmp/st-none ST=5 expect "a refused install under WS_VPN: false" ok nofail vpn.sh check12 off
+ST_OUT=$tmp/st-off ST=5 expect "a profile under WS_VPN: false" fail nofail vpn.sh check12 off
+mkdir "$tmp/ws-vpn"
+ST_OUT=$tmp/st-none ST=5 expect "a refused install that left its directory" fail nofail vpn.sh check12 off
+rmdir "$tmp/ws-vpn"
 
 # Trial 13: on and off, by the resolver of the profile's domain.
 ST_OUT=$tmp/st-on ST=0 DNS_OUT=$tmp/dns-on expect "a VPN on with its resolver" ok nofail vpn.sh check13 on corp.test

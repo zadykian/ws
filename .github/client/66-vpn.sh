@@ -1,7 +1,8 @@
 #!/bin/bash
 # The VPN's profile of macOS's own client: a fixture's profile must pass plutil -lint. With no
-# profile, status, off and uninstall must change nothing and call no sudo. CI has no VPN's secrets
-# and no one to approve a profile, so no case installs or switches one.
+# profile, status, off and uninstall must change nothing and call no sudo, and install under the
+# Mac's WS_VPN: false must refuse. CI has no VPN's secrets and no one to approve a profile, so no
+# case installs or switches one.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
@@ -40,6 +41,10 @@ vpn() {
 vpn status 5 'no VPN profile of ws stands'
 vpn off 0 'off changes nothing'
 vpn uninstall 0 'uninstall changes nothing'
+# The Mac's own file turns the VPN off, so install refuses before the secrets' clone.
+printf 'WS_VPN: false\n' | sudo tee /etc/ws/values.yml >/dev/null
+vpn install 1 'sets WS_VPN: false'
+sudo rm -f /etc/ws/values.yml
 calls=$(client_calls)
 [ "$calls" = 0 ] || error "ws macos vpn status, off and uninstall called sudo $calls times with no profile, where none was due"
 exit "$fail"

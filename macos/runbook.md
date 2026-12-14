@@ -124,9 +124,10 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 
 ### The VPN
 
-Skip it where the shared secrets hold no `WS_VPN_P12`. macOS's own client is the Mac's backup way
-to the VPN's networks, for when the host or the tailnet is down ([vpn](roles/vpn/README.md)). Run
-each command as the user, in the Mac's Terminal.
+Skip it where the shared secrets hold no `WS_VPN_P12`, or where the Mac's `/etc/ws/values.yml`
+sets `WS_VPN: false`. macOS's own client is the Mac's backup way to the VPN's networks, for when
+the host or the tailnet is down ([vpn](roles/vpn/README.md)). Run each command as the user, in the
+Mac's Terminal.
 
 1. Set the VPN's values in the shared secrets, as
    [the host's VPN](../ubuntu/roles/ikeward/README.md#the-profiles-inputs) says.

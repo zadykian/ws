@@ -16,6 +16,7 @@ import (
 	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/roles/vpn"
+	"github.com/zadykian/ws/macos/values"
 )
 
 func newVPNCmd(p enginecli.Env) *cobra.Command {
@@ -29,7 +30,8 @@ func newVPNInstallCmd(p enginecli.Env) *cobra.Command {
 		Short: "install the VPN's profile from the shared secrets",
 		Long: "The Nano asks its PIN and a touch for each of the five values it reads from the shared secrets, " +
 			"which every host's VPN takes too. Then System Settings asks to approve the profile, with your " +
-			"password and the one-time password that install prints.",
+			"password and the one-time password that install prints. It refuses where /etc/ws/values.yml sets " +
+			"WS_VPN: false.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that install still removes its file.
@@ -44,6 +46,14 @@ func newVPNInstallCmd(p enginecli.Env) *cobra.Command {
 func runVPNInstall(c *cobra.Command, p enginecli.Env) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
+	}
+	mac, err := values.LoadMac(p.Machine, values.MacFile)
+	if err != nil {
+		return err
+	}
+	if !mac.VPN {
+		return fmt.Errorf("%s sets %s: false, so the Mac takes no VPN's profile: drop the line to install it",
+			values.MacFile, values.VPNKey)
 	}
 	install := vpn.Install{M: p.Machine, Out: c.OutOrStdout(), In: c.InOrStdin(), TmpDir: p.Getenv("TMPDIR")}
 	// Before the Nano's touches, as the install refuses it too.

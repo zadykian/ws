@@ -25,6 +25,16 @@ status_is() {
     }
 }
 
+# no_profile succeeds where ws macos vpn status exits 5 and finds no profile.
+no_profile() {
+    local code=0 out
+    out=$("$ws" macos vpn status 2>&1) || code=$?
+    if [ "$code" -ne 5 ] || ! grep -q '^no VPN profile of ws stands' <<<"$out"; then
+        echo "ws macos vpn status exits $code, not 5 with no profile: $(head -n 1 <<<"$out")"
+        return 1
+    fi
+}
+
 # no_files succeeds where install left no directory of the profile.
 no_files() {
     [ ! -e "$files" ] || {
@@ -53,7 +63,13 @@ no_sudo_ticket() {
     }
 }
 
+# check12 reads the Mac after install, and check12 off after a refused install under WS_VPN: false.
 check12() {
+    if [ "${1:-}" = off ]; then
+        check "12 install left no file of the profile" no_files
+        check "12 no profile stands under WS_VPN: false" no_profile
+        return
+    fi
     check "12 install left no file of the profile" no_files
     check "12 the VPN is installed and off" status_is 5
     info "12 profiles: $(profiles list 2>&1 | grep -Fw ws.vpn | tr '\n' ' ')"
@@ -96,7 +112,7 @@ main() {
     local arg=${1:-}
     [ $# -gt 0 ] && shift
     case $arg in
-    12) check12 ;;
+    12) check12 "$@" ;;
     13) check13 "$@" ;;
     14) check14 ;;
     *)

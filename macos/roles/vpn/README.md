@@ -13,7 +13,8 @@ nothing for it.
    [the host's VPN](../../../ubuntu/roles/ikeward/README.md#the-profiles-inputs) says.
 2. Plug the Nano in, and run `ws macos vpn install` as yourself, in the Mac's Terminal. It reads
    five values from the shared secrets, with a touch of the Nano for each, and opens the profile it
-   builds, which System Settings takes. No server takes part.
+   builds, which System Settings takes. No server takes part. It refuses where the Mac's own
+   file sets `WS_VPN: false` ([The Mac's own file](../../values/README.md#the-macs-own-file)).
 3. In System Settings › General › Device Management, open the profile and press Install. macOS
    asks your password, then the one-time password that install printed.
 

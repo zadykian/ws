@@ -175,6 +175,9 @@ Nano, and Tailscale logged in. A failure changes [vpn](../roles/vpn/README.md).
   password at the approval, and no prompt of sudo. The two `info` lines name `ws.vpn` and
   `"ws VPN"`.
 - A failure changes: the install, or `vpn.Present` where an `info` line is empty.
+- Then, with `WS_VPN: false` in `/etc/ws/values.yml`: run `ws macos vpn uninstall` and
+  `ws macos vpn install`, which must refuse before the Nano's first touch, then `vpn.sh 12 off`.
+  Every line is `ok`. Drop the line again.
 
 **13. The switch beside Tailscale.**
 

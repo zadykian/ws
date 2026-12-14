@@ -120,6 +120,7 @@ and a later run must call no sudo.
 - The runner has no VPN's secrets and no one to approve a profile, so
   [66-vpn.sh](../client/66-vpn.sh) installs none. It runs the Go test that checks a fixture's
   profile by `plutil -lint`, and `ws macos vpn status`, `off` and `uninstall` with no profile.
+  Under a `/etc/ws/values.yml` of `WS_VPN: false`, which it removes after, install must refuse.
 
 ## The install job
 
