@@ -4,7 +4,8 @@
 # and a try case, which waits on a service outside the runner, warns alone (case-checks.sh).
 set -euo pipefail
 
-image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+# shellcheck source=.github/alpine.sh
+. "$(dirname "$0")/alpine.sh"
 # The runner's sudo keeps its environment, and its /etc/environment names its own directories, which
 # would send root's settings to the runner's home. Its apt takes a variant that no machine has.
 unset XDG_CONFIG_HOME

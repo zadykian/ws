@@ -1,17 +1,18 @@
 #!/bin/bash
 # The real machine's checks that run inside a guest, as root: ubuntu/checks/README.md. Run as
 #
-#   guest.sh CHECK... [NAME=ADDRESS...]
+#   guest.sh image=IMAGE CHECK... [NAME=ADDRESS...]
 #
-# CHECK is 1 (Docker and a compose stack), 2 (the GPU's CUDA), 3 (what drops) or 9 (OTLP from a
-# container, whose record carries token=TOKEN). Check 3 probes each NAME=ADDRESS, which must drop.
-# Then the internet must pass. Then a packet under another guest's address and MAC must drop:
-# other-addr=ADDRESS and other-mac=MAC. It prints a line a check, ok or FAIL, and exits 1 where any
-# fails. guests.sh pushes it to a guest, runs it and removes it. It changes nothing but the address
+# IMAGE is the image of checks 1 and 9, .github/alpine.sh's. CHECK is 1 (Docker and a compose
+# stack), 2 (the GPU's CUDA), 3 (what drops) or 9 (OTLP from a container, whose record carries
+# token=TOKEN). Check 3 probes each NAME=ADDRESS, which must drop. Then the internet must pass. Then
+# a packet under another guest's address and MAC must drop: other-addr=ADDRESS and other-mac=MAC.
+# It prints a line a check, ok or FAIL, and exits 1 where any fails. guests.sh pushes it to a
+# guest, runs it with the image and removes it. It changes nothing but the address
 # and MAC that check 3 borrows, which it puts back.
 set -uo pipefail
 
-image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+image=
 internet=9.9.9.9
 fails=0
 work=
@@ -162,6 +163,7 @@ check3() {
         case $arg in
         other-addr=*) other_addr=${arg#*=} ;;
         other-mac=*) other_mac=${arg#*=} ;;
+        image=*) ;;
         *=*) check "3 $arg drops" dropped "${arg#*=}" ;;
         esac
     done
@@ -222,7 +224,14 @@ check9() {
 main() {
     local arg
     [ $# -gt 0 ] || {
-        echo "usage: guest.sh CHECK... [NAME=ADDRESS...]" >&2
+        echo "usage: guest.sh image=IMAGE CHECK... [NAME=ADDRESS...]" >&2
+        exit 2
+    }
+    for arg in "$@"; do
+        case $arg in image=*) image=${arg#*=} ;; esac
+    done
+    [ -n "$image" ] || {
+        echo "guest.sh: no image=IMAGE, which guests.sh passes from .github/alpine.sh" >&2
         exit 2
     }
     work=$(mktemp -d)

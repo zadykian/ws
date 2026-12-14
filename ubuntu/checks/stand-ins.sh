@@ -151,8 +151,8 @@ case "$*" in
 esac
 STUB
 
-# incus pushes a file and runs a guest's script as PUSH and RUN say, and keeps what scan.sh reads in
-# SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
+# incus pushes a file and runs a guest's script as PUSH and RUN say, and writes that run's command
+# line to the file RAN where RAN is set. It keeps what scan.sh reads in SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
 # A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. A fork's mark is
 # MARK, its marker file's text MARKER, the SHA-256 of its ws FORK_SHA and the address of its NIC
 # ADDR and its ACLs ACLS. Rex enters the labels of REENTERED, makes the session SESSION and lists
@@ -198,7 +198,10 @@ case "$*" in
 *"-- mise "*" ls") echo "${TOOLS:-gh 2.83.1}" && exit "${MISE:-0}" ;;
 *"-- bash /root/ws-scan.sh") cat >"${SCANNED:-/dev/null}" && echo "ok   no value" && exit "${RUN:-0}" ;;
 *"test -e"* | *"link show"* | *"is-active"* | *" grep "*) exit "${HELD:-1}" ;;
-*bash*) echo "ok   fine" && exit "${RUN:-0}" ;;
+*bash*)
+    [ -z "${RAN:-}" ] || echo "$*" >"$RAN"
+    echo "ok   fine" && exit "${RUN:-0}"
+    ;;
 esac
 STUB
 printf '#!/bin/sh\necho 1\n' >"$bin/docker"

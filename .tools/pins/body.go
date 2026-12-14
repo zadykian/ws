@@ -15,7 +15,7 @@ var outOfScope = []string{
 	"the actions' SHAs in `.github/workflows/`, by hand, and the toolkit's, by its `tools/pin`",
 	"`.github/lint-requirements.txt`, by uv from its `.in`",
 	"devtools' `package-lock.json`, by npm",
-	"CI's `ubuntu:26.04` and alpine digests, by hand",
+	"the digests of CI's `ubuntu:26.04` and of `.github/alpine.sh`'s Alpine, by hand",
 	"foundryctl, by hand",
 	"SigNoz's image, as its dashboards want a refresh by hand",
 }

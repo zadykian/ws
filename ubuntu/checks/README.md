@@ -88,9 +88,9 @@ holds. Nothing loads `br_netfilter`.**
 the guest's `host.name`.**
 
 - Run `guests.sh 9`.
-- On the host, run `docker run --rm -i alpine:3.24.3 ...` as `.github/otlp-checks.sh` does, once
-  on the default bridge and once with `--network n` after `docker network create n`. SigNoz shows
-  both under the host's `host.name`.
+- On the host, run `docker run --rm -i IMAGE ...` as `.github/otlp-checks.sh` does, with the
+  image of `.github/alpine.sh`, once on the default bridge and once with `--network n` after
+  `docker network create n`. SigNoz shows both under the host's `host.name`.
 - `ufw show added | grep 4317` holds the rule, and
   `pgrep -u "$(incus config get NAME user.ws.uid)" -f forkproxy` finds the guest's proxy.
 - Change `WS_DOCKER_BRIDGE_IP` and run `ws ubuntu host setup`: `ss -ltn | grep 4317` shows the new

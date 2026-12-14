@@ -209,20 +209,6 @@ expect "a guest with no ikeward" ok host no_ikeward g1
 HELD=0 expect "a guest that holds ikeward" fail host no_ikeward g1
 REACH=1 expect "a guest that runs no command" fail host no_ikeward g1
 
-# A guest's run is a failure where incus fails or the script exits non-zero, with no FAIL line.
-# fails_after runs a check on guest g1 and prints the count of failures.
-fails_after() {
-    # shellcheck disable=SC2329 # the checks call it
-    guests() { echo g1; }
-    "$@" >/dev/null 2>&1
-    # shellcheck disable=SC2154 # guests.sh sets it
-    [ "$fails" -gt 0 ]
-}
-expect "a guest's run that passes" fail guest_side fails_after check1
-expect "a run of check 9 that passes" fail guest_side fails_after check9
-PUSH=1 expect "a push that fails" ok guest_side fails_after check1
-RUN=1 expect "a run that exits 1 with no FAIL line" ok guest_side fails_after check1
-RUN=1 expect "the same on check 9" ok guest_side fails_after check9
 # no_guest runs a script's checks where ws lists no guest: it fails by that line alone, before any
 # check, as a loop over no guest passes.
 no_guest() {
@@ -236,9 +222,10 @@ expect "a host that lists no guest" ok guest_side no_guest 1
 expect "the same on host.sh" ok host no_guest 5
 expect "the same on host-secrets.sh" ok host_secrets no_guest 15
 expect "the same on reach.sh" ok reach no_guest 16
-expect "a guest whose mise lists no fnox" ok guest_side no_fnox g1
-TOOLS='fnox 1.9.0' expect "a guest whose mise lists fnox" fail guest_side no_fnox g1
-MISE=1 expect "a guest whose mise fails" fail guest_side no_fnox g1
+
+# The cases of guests.sh and guest.sh.
+# shellcheck source=ubuntu/checks/guests-cases.sh
+. "$here/guests-cases.sh"
 
 # The cases of host-secrets.sh, held.sh and scan.sh.
 # shellcheck source=ubuntu/checks/host-secrets-cases.sh
