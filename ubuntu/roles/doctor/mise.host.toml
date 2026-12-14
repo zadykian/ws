@@ -1,0 +1,23 @@
+# The checks of the host as a whole, which ws ubuntu host doctor runs (README.md). Each run's
+# output goes unseen, so its hint names the read that says what fails.
+[doctor.checks.services]
+description = "each service of mise's bootstrap runs as its config says"
+run = "/usr/local/bin/mise -C /opt/ws/ubuntu/host bootstrap services status --missing"
+hint = "mise bootstrap services status, run in /opt/ws/ubuntu/host, lists each service"
+timeout = "30s"
+
+[doctor.checks.units]
+description = "each systemd unit that a service of ws's keeps running is active"
+run = "cd /opt/ws/ubuntu/host && /usr/local/bin/ws unit active"
+hint = "ws unit active, run in /opt/ws/ubuntu/host, says which unit is not active"
+timeout = "30s"
+
+[doctor.checks.failed]
+description = "systemd lists no failed unit"
+run = 'test -z "$(systemctl list-units --state=failed --no-legend --plain)"'
+hint = "systemctl list-units --state=failed lists them; systemctl reset-failed UNIT clears one mended"
+timeout = "10s"
+
+# The timer that runs the doctor hourly (units.toml.tmpl).
+[bootstrap.packages]
+"ws:service/doctor" = "in-sync"

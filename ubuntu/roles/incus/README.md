@@ -35,6 +35,7 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
 | Command | What it does |
 | --- | --- |
 | `ws ubuntu host guests list` | Lists the guests with their addresses and states, and each guest of ws's that the list lacks. |
+| `ws ubuntu host guests check` | Fails where a guest is down, lists a failed unit or holds what is the host's: the doctor's check `guests` ([doctor](../doctor/README.md)). |
 | `ws ubuntu host guests setup NAME` | Pushes to the guest and runs its setup, whatever its plan says. |
 | `ws ubuntu host guests remove NAME` | Asks, then deletes a guest that the list leaves out, with its forks, its volumes and its snapshots. |
 
@@ -121,8 +122,7 @@ services win the CPU when they ask for it, and an idle host lends it all to the 
 
 ### The ID range
 
-`/etc/subuid` and `/etc/subgid` hold root's range alone, and each guest maps a range of it of its
-own. No other user of the host takes a range.
+`/etc/subuid` and `/etc/subgid` hold root's range alone, and each guest maps its own part of it.
 
 ### The guests' values
 
@@ -202,8 +202,7 @@ waits for the tables, so a load that fails keeps every guest down.
 - A guest is unprivileged, with nesting and IDs of its own, and no `/dev/incus`, whose answers
   hold its instance's config.
 - Docker in a guest takes the modules that the profile names. `br_netfilter` is not one, so a
-  Docker network with `enable_icc` off, or with the userland proxy off, fails: ws does not support
-  it.
+  Docker network with `enable_icc` off, or with the userland proxy off, fails.
 - A guest holds no VPN, and none of ikeward's modules.
 
 ### A guest's instance
@@ -275,12 +274,13 @@ Any process of any guest pushes to the build cache and pulls from it
 ([registry](../registry/README.md#the-build-cache)). A fork's device is its parent's, so a fork's
 build warms its parent's next.
 
-### The directory of handles
+### The image's files
 
-A device makes its socket and no directory, and a guest whose directory is missing fails to start.
-The image makes `/var/lib/ws/handles`, outside `/run` and `/tmp`, which a guest mounts over after
-its devices start. A guest made from an image that lacks it stops at its start: take it out of
-`WS_INCUS_GUESTS`, run `ws ubuntu host guests remove NAME`, and list it again.
+The image makes `/var/lib/ws/handles` as Incus makes a guest, outside `/run` and `/tmp`, which a
+guest mounts over after its devices start. A device makes its socket and no directory. A guest
+made from an image that lacks it stops at its start: take it out of `WS_INCUS_GUESTS`, run
+`ws ubuntu host guests remove NAME`, and list it again. It empties `/etc/fstab`, as Incus mounts a
+guest's disks, and masks `console-getty.service`, as no account of a guest has a password.
 
 ### A guest's setup
 

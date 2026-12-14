@@ -4,7 +4,7 @@ These checks settle on a real host what CI's `host` job cannot: its runner has n
 Wi-Fi, VPN, LAN or Mac, and never reboots. Run them once a change to the host or its guests
 lands. A failure of check 1, 3 or 5 reopens the design of the host and its guests, and any other
 the issue of its part. Checks 19 to 27, of the forks, the registry mirrors and Rex's sessions, are
-on [their own page](forks.md).
+on [their own page](forks.md), and checks from 36, of the host's alerts, on [theirs](alerts.md).
 
 ## Use
 
@@ -58,7 +58,7 @@ GPU.** Again after a driver update and a cold boot.
 
 **5. ikeward on the host: the VPN comes up, and no guest holds it.**
 
-- Run `host.sh 5`.
+- Run `host.sh 5`. The doctor's checks `ikeward` and `guests` run its reads too.
 
 **6. A snapshot older than the latest restores a wrecked guest.**
 
@@ -112,7 +112,7 @@ the guest's `host.name`.**
 with its own host key and name.**
 
 - Run `guests.sh 11`, with two or more guests, after `ws ubuntu host setup` and
-  `ws ubuntu host guests setup NAME` make one.
+  `ws ubuntu host guests setup NAME` make one. The doctor's check `guests` runs its `incus exec`.
 - `incus config device show NAME | grep -E 'isolation|filtering'` shows both set on its NIC.
 - In a guest, `resolvectl dns` names the values' resolvers, never the bridge.
 - `cat /proc/self/uid_map` in each guest shows a range apart from the others'.
@@ -167,7 +167,8 @@ Again after a reboot, and after an update of the board's firmware.
 
 **15. No guest holds a secret.**
 
-- Run `host-secrets.sh 15`. In a guest that holds images, its scan reads for minutes.
+- Run `host-secrets.sh 15`. In a guest that holds images, its scan reads for minutes. The doctor's
+  check `guests` runs its reads that take no value, and leaves the scan to the script.
 - From a guest, a push to the secrets' repository fails.
 - `systemctl is-enabled apport.service` prints `masked`. After a reboot,
   `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`.
@@ -211,6 +212,8 @@ Again after a reboot, and after an update of the board's firmware.
 
 - Install a host from the answers that `ws macos servers add` writes. `cloud-init status --long`
   ends `done`, and `ws ubuntu host values check` exits 0.
+- From another machine on the LAN, during the first boot, `nmap -Pn -p- ADDRESS` finds TCP 22
+  alone open.
 - `ssh-keygen -lf /root/.ssh/authorized_keys` prints one line, of
   `WS_SECURITY_MAC_KEY_FINGERPRINT`, and `apt-config dump | grep Automatic-Reboot` prints `"true"`.
 - With no `WS_INCUS_POOL_SOURCE`, the first boot's setup makes the pool on `ws-pool`, beside root.

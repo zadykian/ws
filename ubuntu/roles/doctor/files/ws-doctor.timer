@@ -1,0 +1,12 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Half past keeps
+# clear of the secrets' fetch on the hour and of base's 04:00 reboot. A boot runs none, as a host
+# that is starting fails checks that it passes once up.
+[Unit]
+Description=Check that the running host works hourly
+
+[Timer]
+OnCalendar=*:30
+Persistent=false
+
+[Install]
+WantedBy=timers.target

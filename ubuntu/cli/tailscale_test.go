@@ -26,6 +26,7 @@ func tailscaleTask(key string) map[string]string {
 func loggedOutHost() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files[tailscaleBin] = []byte("tailscale")
+	m.Files[tailscale.Mark] = []byte("a run of ws ubuntu host tailscale up held an auth key\n")
 	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(`{"BackendState": "NeedsLogin"}`)}
 	m.Results[tailscaleBin+" debug prefs"] = effecttest.Result{Out: []byte(
 		`{"RouteAll": false, "CorpDNS": true, "NetfilterMode": 2, "AdvertiseTags": null, "AutoUpdate": {"Apply": "unset"}}`)}
@@ -104,5 +105,23 @@ func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
 	if status, _, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up"); status != 0 {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
+	}
+}
+
+// The check prints a line for each problem and exits 1, and a host with no mark passes with a note.
+func TestTailscaleCheckSaysWhatFails(t *testing.T) {
+	m := loggedOutHost()
+	status, stdout, _ := runTailscale(m, nil, "check")
+	if status != 1 || !strings.Contains(stdout, "the node is NeedsLogin, not Running\n") ||
+		!strings.Contains(stdout, "the tailnet serves no route 10.99.0.0/24") {
+		t.Errorf("status = %d, stdout %q; want the two problems", status, stdout)
+	}
+	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(`{"BackendState": "Running", "Self": {"PrimaryRoutes": ["10.99.0.0/24"]}}`)}
+	if status, stdout, _ := runTailscale(m, nil, "check"); status != 0 || stdout != "tailscale: the node is Running, and the tailnet serves 10.99.0.0/24\n" {
+		t.Errorf("status = %d, stdout %q; want a pass", status, stdout)
+	}
+	delete(m.Files, tailscale.Mark)
+	if status, stdout, _ := runTailscale(m, nil, "check"); status != 0 || !strings.Contains(stdout, "goes unchecked") {
+		t.Errorf("status = %d, stdout %q; want a note", status, stdout)
 	}
 }

@@ -62,7 +62,8 @@ if len(keep) != 1 or keep[0] > setup or runcmd[keep[0]][:2] != ["sh", "-ec"]:
 with open(f"{tmp}/keep.sh", "w") as out:
     out.write(runcmd[keep[0]][-1])
 # A cloud VM's cloud-config: the same keys at the top, and the installer's late commands first in
-# runcmd. So root's keys come in and install.sh runs before the line that keeps one key.
+# runcmd. The firewall's ends with a restart of ufw, which loads its rules. So root's keys come in
+# and install.sh runs before the line that keeps one key.
 cloud = yaml.safe_load(open(sys.argv[2]))
 if "autoinstall" in cloud:
     sys.exit("::error::the cloud-config holds the installer's key")
@@ -72,17 +73,39 @@ for key in ("users", "disable_root", "hostname", "chpasswd", "write_files"):
 if cloud.get("ssh_pwauth") is not False:
     sys.exit("::error::the cloud-config lets ssh take a password")
 steps = cloud["runcmd"]
-if steps[:2] != [["sh", "-ec", c[-1]] for c in doc["late-commands"]] or steps[2:] != runcmd:
+late = [["sh", "-ec", c[-1]] for c in doc["late-commands"]]
+late[0][2] += "systemctl restart ufw\n"
+n = len(late)
+if steps[:n] != late or steps[n:] != runcmd:
     sys.exit("::error::the cloud-config's runcmd is not the late commands, then the first boot's")
 PY
 cloud-init schema --config-file "$tmp/machine-data" || fail "cloud-init refuses the file's user-data"
 for script in "$tmp"/late-*.sh; do
     sh -n "$script" || fail "$(basename "$script") of late-commands does not parse"
 done
+mkdir "$tmp/bin"
+
+# The late command that sets the firewall, first, runs against a stub ufw that logs its words, on a
+# ufw.conf of the temporary directory. It loads no rule, and fails where the file has no ENABLED.
+[ "$(grep -lF 'ufw default' "$tmp"/late-*.sh)" = "$tmp/late-0.sh" ] || fail "late-commands do not set the firewall first"
+cat >"$tmp/bin/ufw" <<STUB
+#!/bin/sh
+printf '[%s]' "\$@" >>'$tmp/ufw.log'
+echo >>'$tmp/ufw.log'
+STUB
+chmod +x "$tmp/bin/ufw"
+sed "s#/etc/ufw/ufw.conf#$tmp/ufw.conf#g" "$tmp/late-0.sh" >"$tmp/firewall.sh"
+printf '%s\n' '# /etc/ufw/ufw.conf' ENABLED=no LOGLEVEL=low >"$tmp/ufw.conf"
+PATH="$tmp/bin:$PATH" sh -e "$tmp/firewall.sh" || fail "the late command that sets the firewall fails"
+printf '%s\n' '[default][deny][incoming]' '[allow][proto][tcp][from][any][to][any][port][22][comment][mise:ssh]' |
+    cmp -s - "$tmp/ufw.log" || fail "the firewall runs other ufw commands than the security role's: $(cat "$tmp/ufw.log")"
+printf '%s\n' '# /etc/ufw/ufw.conf' ENABLED=yes LOGLEVEL=low | cmp -s - "$tmp/ufw.conf" ||
+    fail "the firewall does not turn ufw on at boot alone: $(cat "$tmp/ufw.conf")"
+printf '%s\n' LOGLEVEL=low >"$tmp/ufw.conf"
+! PATH="$tmp/bin:$PATH" sh -e "$tmp/firewall.sh" 2>/dev/null || fail "the firewall passes a ufw.conf with no ENABLED"
 
 # The late command that fetches install.sh runs against a stub curl. A request that does not
 # follow redirects gets an empty file and a success, as GitHub's release address answers it.
-mkdir "$tmp/bin"
 cat >"$tmp/bin/curl" <<STUB
 #!/bin/sh
 # Serves $dir/install.sh.

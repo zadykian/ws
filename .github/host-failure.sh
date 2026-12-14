@@ -14,6 +14,9 @@ show() {
 show cat /proc/swaps
 show cat /sys/block/zram0/disksize
 show systemctl status --no-pager --full systemd-zram-setup@zram0.service dev-zram0.swap
+# The shares of root and the pool beside their floors, as the doctor's check disks-space reads them.
+show /usr/local/bin/ws ubuntu host disks space
+show df -h /
 show incus list
 show incus config show main --expanded
 show incus exec main -- cloud-init status --long
@@ -32,4 +35,9 @@ show journalctl -n 60 --no-pager -u incus.service
 # The host holds the guest due where the guest's plan does, and prints none of it.
 show incus exec main -- sh -c '/usr/local/bin/ws ubuntu guest setup --plan --in-place 2>&1 | grep -v "^unchanged "'
 show incus exec main -- systemctl --failed --no-pager
+# Each failed unit of main says why it failed, as the doctor's check guests names it alone.
+# shellcheck disable=SC2016 # the guest's shell expands the list
+show incus exec main -- sh -c 'for unit in $(systemctl list-units --state=failed --no-legend --plain | cut -d " " -f 1); do
+    systemctl status --no-pager --full -n 40 "$unit"
+done'
 exit 0

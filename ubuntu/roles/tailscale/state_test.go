@@ -49,6 +49,7 @@ func nodeMachine(state []byte, prefs []byte) *effecttest.Machine {
 	m.Files[binary] = []byte("tailscale")
 	m.Results[statusCmd] = effecttest.Result{Out: state}
 	m.Results[prefsCmd] = effecttest.Result{Out: prefs}
+	m.Files[Mark] = []byte(markText)
 	return m
 }
 

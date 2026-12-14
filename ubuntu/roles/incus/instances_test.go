@@ -3,6 +3,7 @@ package incus
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
@@ -65,5 +66,48 @@ func TestStraysSkipAFork(t *testing.T) {
 	}
 	if got := Strays(all, nil); !slices.Equal(got, []string{"lab"}) {
 		t.Errorf("strays = %q, want lab alone", got)
+	}
+}
+
+// A guest is stale where its newest snapshot, and its own create, are both past two days. A new
+// guest with none passes; a fork, which no list names, is left out.
+func TestStaleNamesTheGuestsWithNoFreshSnapshot(t *testing.T) {
+	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	ago := func(h int) time.Time { return now.Add(-time.Duration(h) * time.Hour) }
+	all := []Instance{
+		{Name: "fresh", CreatedAt: ago(500), Snapshots: []Snapshot{{Name: "snap0", CreatedAt: ago(400)}, {Name: "snap1", CreatedAt: ago(20)}}},
+		{Name: "old", CreatedAt: ago(500), Snapshots: []Snapshot{{Name: "snap0", CreatedAt: ago(72)}}},
+		{Name: "newborn", CreatedAt: ago(24)},
+		{Name: "orphan", CreatedAt: ago(72)},
+		{Name: "nil", CreatedAt: ago(10)},
+		{Name: "fresh-1", CreatedAt: ago(500), Config: map[string]string{handles.ParentKey: "fresh"}},
+	}
+	got := Stale(all, []string{"fresh", "old", "newborn", "orphan", "nil", "gone"}, now)
+	want := []string{"old: its newest snapshot is 72 hours old", "orphan: no snapshot, 72 hours after its create", "gone: no instance"}
+	if !slices.Equal(got, want) {
+		t.Errorf("stale = %q, want %q", got, want)
+	}
+	if got := Stale(all, []string{"fresh"}, ago(-28)); len(got) != 0 {
+		t.Errorf("stale at 48 hours = %q, want none: the age is a bound", got)
+	}
+	if got := Stale(all, []string{"fresh"}, ago(-29)); !slices.Equal(got, []string{"fresh: its newest snapshot is 49 hours old"}) {
+		t.Errorf("stale a day later = %q, want fresh's snapshot past 48 hours", got)
+	}
+}
+
+// incus list holds an instance's create and its snapshots, which may be null.
+func TestInstancesReadTheSnapshots(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","created_at":"2026-12-01T10:00:00Z",
+		"snapshots":[{"name":"snap0","created_at":"2026-12-12T00:00:05.123Z"}]},{"name":"b","snapshots":null}]`)}
+	all, err := Instances(t.Context(), m)
+	if err != nil || len(all) != 2 {
+		t.Fatalf("all = %v, err = %v", all, err)
+	}
+	if a := all[0]; a.CreatedAt.Day() != 1 || len(a.Snapshots) != 1 || a.Snapshots[0].Name != "snap0" || a.Snapshots[0].CreatedAt.Day() != 12 {
+		t.Errorf("a = %+v, want its create and its snapshot", a)
+	}
+	if b := all[1]; b.Snapshots != nil {
+		t.Errorf("b's snapshots = %v, want none", b.Snapshots)
 	}
 }

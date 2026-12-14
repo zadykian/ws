@@ -39,8 +39,22 @@ too.
 - Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
   [The try cases](#the-try-cases), with the service that it waits on.
 - No step of the job is a `try`, as its cases share the script's state.
+- `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
+  runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
+  runner asks for a reboot, [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a
+  mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The timer's service
+  must run it and pass there too, as the verdict's line in that run's journal says
+  ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
+- The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
+  read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
+  runner's root holds its image's tools, so its floor is 5%
+  ([disks-checks.sh](../disks-checks.sh), [disks](../../ubuntu/roles/disks/README.md)).
 - The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
   stand-in repository ([secrets-key-checks.sh](../secrets-key-checks.sh)).
+- The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
+  `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
+  doctor's verdict, must reach it, with no token in the journal
+  ([notify-checks.sh](../notify-checks.sh), [notify](../../ubuntu/roles/notify/README.md)).
 
 ### The try cases
 

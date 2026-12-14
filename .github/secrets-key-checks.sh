@@ -86,6 +86,14 @@ endpoint=https://ci-$(openssl rand -hex 8).invalid:4317
 echo "::add-mask::$endpoint"
 printf '%s\n' "$endpoint" >"$work/endpoint"
 printf %s "$endpoint" | fx -P "$host" set OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT --provider host
+# The bot's token, of BotFather's form and made up, and a chat. notify.env holds the token on the
+# host, so it stays out of the values that the scan of the host's files reads, as the endpoint does.
+bot_token="$(shuf -i 100000000-999999999 -n 1):ci$(openssl rand -hex 16)"
+echo "::add-mask::$bot_token"
+printf '%s\n' "$bot_token" >"$work/telegram"
+printf '%s\n' "-100$(shuf -i 1000000000-1999999999 -n 1)" >"$work/chat"
+printf %s "$bot_token" | fx -P "$host" set WS_TELEGRAM_TOKEN --provider host
+tr -d '\n' <"$work/chat" | fx -P "$host" set WS_TELEGRAM_CHAT --provider host
 inputs=$(mise -C /opt/ws/ubuntu/host -E ws,secrets bootstrap secrets status --json | jq -r '.[].env')
 # Each input is declared empty in fnox.toml, as the Mac's init declares each, so that the cases
 # prove that the profile's value wins under -P.
@@ -143,6 +151,8 @@ must "the host's metrics/claude takes both receivers" \
     grep -qxF '      receivers: [otlp, otlp/guests]' <(grep -A 1 -xF '    metrics/claude:' "$otel/config.yaml")
 must "main holds no claude.env" incus exec main -- test ! -e "$otel/claude.env"
 must "main's config has no exporter of claude's" incus exec main -- bash -c "! grep -qF otlp_grpc/claude $otel/config.yaml"
+# The bot's cases, on the file that this run wrote (notify-checks.sh).
+bash "$(dirname "$0")/notify-checks.sh" "$work" "$start"
 must "the run leaves nothing to do" task --plan
 before=$(sums)
 must "the second run runs" task
@@ -189,12 +199,12 @@ bash "$(dirname "$0")/secrets-checks.sh" "$work"
 
 # main holds no value in a file changed since start, a process's environment or command line, or its
 # journal. scan.sh's mark shows that each reader sees one (ubuntu/checks/README.md).
-in_main() { cat "$work/values" "$work/endpoint" | incus exec main -- bash /opt/ws/ubuntu/checks/scan.sh "$start"; }
+in_main() { cat "$work/values" "$work/endpoint" "$work/telegram" | incus exec main -- bash /opt/ws/ubuntu/checks/scan.sh "$start"; }
 must "main holds no value in its files, its processes or its journal" in_main
 # The config is read whole first, so that a failed read fails the case.
 config_clean() {
     local config
-    config=$(incus config show main --expanded) && ! grep -qF -f "$work/values" -f "$work/endpoint" <<<"$config"
+    config=$(incus config show main --expanded) && ! grep -qF -f "$work/values" -f "$work/endpoint" -f "$work/telegram" <<<"$config"
 }
 must "main's config holds no value" config_clean
 # The values reach no file of the host: root's, the machine's own and ws's. Only files changed
@@ -224,7 +234,7 @@ leaks=$(xargs -0 -r -a "$listed" sh -c '
 [ -z "$leaks" ] || fail "a file of the host holds a value: $leaks"
 [ "$status" -eq 0 ] || fail "grep failed in the scan of the host's files"
 echo "ok: no file of the host holds a value"
-if grep -qF -f "$work/values" -f "$work/endpoint" "$work/out"; then
+if grep -qF -f "$work/values" -f "$work/endpoint" -f "$work/telegram" "$work/out"; then
     fail "an output of the task's holds a value"
 fi
 echo "ok: no output of the task's holds a value"
