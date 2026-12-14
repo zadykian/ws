@@ -19,6 +19,7 @@ func TestFailedCreateLeavesNoInstanceVolumeOrDirectory(t *testing.T) {
 		"the copy":       {copyErr: errors.New("no room")},
 		"the machine-id": {fail: "incus file push --uid 0 --gid 0 --mode 0444 - a-2/etc/machine-id", instance: true},
 		"the mark":       {fail: "incus file push --uid 0 --gid 0 --mode 0444 - a-2/etc/ws/fork", instance: true},
+		"the rules":      {fail: "incus file push --uid 0 --gid 0 --mode 0444 - a-2/root/.claude/rules/ws-fork.md", instance: true},
 		"the root":       {fail: "incus storage volume set ws container/a-2 zfs.reserve_space=false", instance: true},
 		"the quota":      {fail: "incus config device set a-2 root size=24GiB", instance: true},
 	} {

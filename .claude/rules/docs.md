@@ -30,3 +30,7 @@ What each kind of page holds. Its sections follow the outline of the `writing` s
   no page holds a server's address, a secret or a word of the local list (CLAUDE.md).
 - A change goes together across the role, its comments, its page, and
   `.github/workflows/README.md` where CI changes.
+- claude loads the rules files that ws writes into every session: `ws.md`
+  (`internal/claudecfg/files/rules/`), `ws-guest.md.tmpl` (`ubuntu/roles/claude/files/`),
+  `ws-fork.md` (`ubuntu/roles/fork/daemon/`) and `ws-mac.md` (`macos/roles/claude/files/`). A
+  change to a fact that one states changes that file in the same commit.

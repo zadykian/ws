@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -15,13 +16,22 @@ import (
 // inPath is how the unit runs a command as the user, with the system's PATH.
 const inPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
 
+// roleFiles is the role's spec and its file, as kind.Load finds them.
+func roleFiles(t *testing.T) fstest.MapFS {
+	fsys := fstest.MapFS{}
+	for _, name := range []string{"units.toml.tmpl", "files/ws-mac.md"} {
+		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
+		if err != nil {
+			t.Fatal(err)
+		}
+		fsys["claude/"+name] = &fstest.MapFile{Data: text}
+	}
+	return fsys
+}
+
 // The units run ws macos claude settings, then plugins, as the user where a check fails, and run
 // nothing where the checks pass.
 func TestUnitsRunTheirCommandsAsTheUser(t *testing.T) {
-	text, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
 	m := effecttest.NewMachine()
 	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
 	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
@@ -31,8 +41,9 @@ func TestUnitsRunTheirCommandsAsTheUser(t *testing.T) {
 		m.Results[inPath+"/ws macos claude "+c+" --check"] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
 		m.Results[inPath+"/ws macos claude "+c] = effecttest.Result{}
 	}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Self: "/ws", System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v"}}, fstest.MapFS{"claude/units.toml.tmpl": &fstest.MapFile{Data: text}})
+	all, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Self: "/ws", System: kind.MacOS, User: "v",
+		Data: facts.Mac{User: "v", Home: "/Users/v"}}, roleFiles(t))
+	units := slices.DeleteFunc(all, func(u kind.Unit) bool { return !strings.HasPrefix(u.Name, "state/") })
 	if got := kind.Names(units); err != nil || !slices.Equal(got, []string{"state/claude-settings", "state/claude-plugins"}) {
 		t.Fatalf("units = %q, %v; want the settings, then the plugins", got, err)
 	}

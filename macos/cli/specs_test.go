@@ -158,7 +158,7 @@ func TestMacConfigHoldsNoRootPath(t *testing.T) {
 			case !strings.HasPrefix(target, "~/"):
 				t.Errorf("%s: [dotfiles.%q] is outside ~/, where mise writes the entry as the user, with no sudo: make it a unit of ws's", f, target)
 			case !keepsTheUsersFile(entry):
-				t.Errorf("%s: [dotfiles.%q] overwrites the user's own file on each apply, or stops the run on it: make it one made where missing alone (create_if_missing), its permissions alone, a line, or a merge", f, target)
+				t.Errorf("%s: [dotfiles.%q] overwrites the user's own file on each apply: make it one made where missing alone (create_if_missing), its permissions alone, a line, a merge, or a link", f, target)
 			}
 		}
 	}
@@ -200,9 +200,9 @@ func macHomeParts(t *testing.T, f string) macHomeConfig {
 	return c
 }
 
-// keepsTheUsersFile reports whether a [dotfiles] entry leaves the user's own file alone. Four do:
-// one made where missing alone, one that sets the permissions alone, a line edit, and a merge, which
-// owns the keys of its source alone.
+// keepsTheUsersFile reports whether a [dotfiles] entry leaves the user's own file alone. Five do:
+// one made where missing alone, one that sets the permissions alone, a line edit, a merge and a
+// link. A merge owns the keys of its source alone, and a link stops the run at a real file.
 func keepsTheUsersFile(entry any) bool {
 	part, ok := entry.(map[string]any)
 	if !ok {
@@ -211,7 +211,8 @@ func keepsTheUsersFile(entry any) bool {
 	_, line := part["line"]
 	_, mode := part["permissions"]
 	merge := part["merge"] == true || part["merge"] == "missing"
-	return part["create_if_missing"] == true || line || mode && len(part) == 1 || merge
+	link := part["mode"] == "symlink" && len(part) == 2
+	return part["create_if_missing"] == true || line || mode && len(part) == 1 || merge || link
 }
 
 func TestAMergeKeepsTheUsersFile(t *testing.T) {
@@ -223,6 +224,8 @@ func TestAMergeKeepsTheUsersFile(t *testing.T) {
 		{map[string]any{"source": "s.json", "merge": "missing"}, true},
 		{map[string]any{"source": "s.json", "merge": false}, false},
 		{map[string]any{"source": "s.json", "mode": "copy"}, false},
+		{map[string]any{"source": "s.md", "mode": "symlink"}, true},
+		{map[string]any{"source": "s.md"}, false},
 	} {
 		if got := keepsTheUsersFile(c.entry); got != c.keeps {
 			t.Errorf("%v keeps the user's file = %v, want %v", c.entry, got, c.keeps)

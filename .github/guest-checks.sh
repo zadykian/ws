@@ -162,6 +162,15 @@ must "claude's settings hold the developer set, the choices, the days and the ca
 must "claude lists the toolkit and its plugins on at user scope" \
     "$(dirname "$0")/claude-toolkit-checks.sh" /root/.local/bin/claude
 
+# The rules that each session loads (ubuntu/roles/claude/README.md#the-rules). ws.md is mise's
+# link into the tree, and ws-guest.md is ws's file, with the default address.
+guest_rules() {
+    local rules=/root/.claude/rules mark='Written by github.com/zadykian/ws'
+    [ -L "$rules/ws.md" ] && head -n 1 "$rules/ws.md" | grep -qF "$mark" &&
+        head -n 1 "$rules/ws-guest.md" | grep -qF "$mark" && grep -qF ' 127.0.0.1.' "$rules/ws-guest.md"
+}
+must "root's ~/.claude/rules holds ws.md, a link of ws's, and ws-guest.md" guest_rules
+
 # An empty commit in a new repository must be signed by the host's agent, verify, and carry the one
 # trailer of ws's hook. The file's text alone cannot tell that git opens a path, or runs the hook.
 signed_commit() {

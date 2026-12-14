@@ -10,19 +10,20 @@ import (
 )
 
 // sources is where a role's mise file finds the shared files, from the role's directory.
-const sources = "../../../internal/claudecfg/files/settings/"
+const sources = "../../../internal/claudecfg/files/"
 
-// mergeEntries are the two entries on claude's settings: the held keys over a value set by hand,
-// then the choices where the file lacks them.
-var mergeEntries = map[string]map[string]any{
-	"~/.claude/settings.json/held":    {"source": sources + "held.json", "template": "tera", "merge": true},
-	"~/.claude/settings.json/choices": {"source": sources + "choices.json", "merge": "missing"},
+// entries are claude's three: the held keys over a value set by hand, then the choices where the
+// settings lack them. The third links the rules that every session loads.
+var entries = map[string]map[string]any{
+	"~/.claude/settings.json/held":    {"source": sources + "settings/held.json", "template": "tera", "merge": true},
+	"~/.claude/settings.json/choices": {"source": sources + "settings/choices.json", "merge": "missing"},
+	"~/.claude/rules/ws.md":           {"source": sources + "rules/ws.md", "mode": "symlink"},
 }
 
-// MergeEntries fails the test where the mise file f lacks the two entries on claude's settings,
-// or holds another [dotfiles] entry. Each source must reach the shared file from linked, the role's
+// Dotfiles fails the test where the mise file f lacks one of claude's [dotfiles] entries, or holds
+// another. Each source must reach the shared file from linked, the role's
 // directory through its side's conf.d link, unclean, as mise reads it and the kernel resolves it.
-func MergeEntries(t *testing.T, f, linked string) {
+func Dotfiles(t *testing.T, f, linked string) {
 	text, err := os.ReadFile(f) //nolint:gosec // a mise file of the tree, which the test names
 	if err != nil {
 		t.Fatal(err)
@@ -33,10 +34,10 @@ func MergeEntries(t *testing.T, f, linked string) {
 	if err := toml.Unmarshal(text, &c); err != nil {
 		t.Fatalf("%s: %v", f, err)
 	}
-	if !maps.EqualFunc(c.Dotfiles, mergeEntries, maps.Equal) {
-		t.Errorf("%s: [dotfiles] = %v, want %v", f, c.Dotfiles, mergeEntries)
+	if !maps.EqualFunc(c.Dotfiles, entries, maps.Equal) {
+		t.Errorf("%s: [dotfiles] = %v, want %v", f, c.Dotfiles, entries)
 	}
-	for target, entry := range mergeEntries {
+	for target, entry := range entries {
 		source, _ := entry["source"].(string)
 		through, err := os.Stat(linked + "/" + source)
 		if err != nil {

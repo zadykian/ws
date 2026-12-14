@@ -31,8 +31,8 @@ func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
 	}
 }
 
-// mise merges the held keys and the choices into root's settings, from the shared files, which the
-// sources reach through the guest's conf.d link.
-func TestMiseMergesTheHeldKeysAndTheChoices(t *testing.T) {
-	claudecfgtest.MergeEntries(t, "mise.guest.toml", "../../guest/mise/conf.d/claude")
+// mise merges the held keys and the choices into root's settings, and links the rules. Each source
+// is a shared file, which it reaches through the guest's conf.d link.
+func TestMiseEntriesReachTheSharedFiles(t *testing.T) {
+	claudecfgtest.Dotfiles(t, "mise.guest.toml", "../../guest/mise/conf.d/claude")
 }

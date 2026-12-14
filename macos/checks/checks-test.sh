@@ -262,6 +262,8 @@ expect "an empty file" fail inside tools.sh downloaded "$tmp/torrent-empty"
 
 # shellcheck source=macos/checks/keys-test.sh
 . "$dir/keys-test.sh"
+# shellcheck source=macos/checks/sudo-test.sh
+. "$dir/sudo-test.sh"
 
 [ "$failed" -eq 0 ] || exit 1
 echo "checks-test: ok"

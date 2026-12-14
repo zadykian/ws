@@ -20,6 +20,7 @@ only reads: each run of setup and each step by hand are yours.
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9 |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11 |
 | [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 14 |
+| [sudo.sh](sudo.sh) | As the user. | 19 |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
 the formulae and the hotkeys from its roles' files, so a change of a role reaches them.
@@ -220,6 +221,19 @@ two branches.
 - A failure changes: [Fresh's keys](../../ubuntu/roles/fresh/README.md#the-keys), where Rex passes
   no kitty's keys or passes a Cmd key. [lazygit](../../ubuntu/roles/lazygit/README.md)'s wrapper,
   where the pane shows no OSC 2, or its config, where the app drops OSC 52.
+
+### The trial of sudo
+
+It needs the Mac's Touch ID, with the lid open. A failure changes [sudo](../roles/sudo/README.md).
+
+**19. A fingerprint answers sudo in Terminal.app.**
+
+- Where: at the Mac, run `sudo.sh`. Then in Terminal.app, run `sudo -k`, then `sudo true`. Do the
+  same in a Mac pane of Rex.
+- Passes: both checks are `ok`, and Touch ID asks for a finger in Terminal.app, which answers sudo.
+  In Rex, either a finger or the password answers: both pass.
+- Record: which of the two answered in Rex. sudo's page says that Rex may ask for the password:
+  where a finger answered, the page says so in its place.
 
 ## Limits
 
