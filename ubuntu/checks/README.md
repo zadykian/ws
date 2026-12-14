@@ -188,8 +188,8 @@ Again after a reboot, and after an update of the board's firmware.
 - Run `host.sh 5`, then `reach.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT is a TCP
   service of the VPN's networks, and NAME a name in one of its domains.
 - `mac.sh 4 GUEST.NAME=ADDRESS` still logs in to the VPN's guest.
-- `ufw status` holds no route rule out `ikeward0`. In the guest, `resolvectl domain` shows `~.` on
-  eth0, and `networkctl status eth0` names `10-netplan-eth0.network`.
+- `ufw status` holds one route rule out `ikeward0`, the tailnet's. In the guest, `resolvectl domain`
+  shows `~.` on eth0, and `networkctl status eth0` names `10-netplan-eth0.network`.
 
 **17. A guest's claude metrics reach the remote collector, with no machine's name.**
 
