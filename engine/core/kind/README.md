@@ -21,7 +21,8 @@ To add a unit to a role:
    the side, and `{{ self }}` the ws that runs the units: `["{{ self }}", "ubuntu", "{{ side }}"]`.
    `{{ tool "NAME" }}` is the version that `[tools]` of the role's mise files pins for NAME: its
    plain `mise.toml` or the side's own, as `mise.guest.toml`. A tool pinned in neither, or in
-   both, fails the load. A path into mise's installs names it, so that it follows a bump.
+   both, fails the spec's load or the template's plan. A path into mise's installs names it, in
+   the spec or in a file's template, so that it follows a bump. A wrapper so becomes a `.tmpl`.
    `{{ data "FILE" }}` is a TOML file below the role's directory, as a map. A file of pins that
    both sides install links there from `internal/`, so that one file holds them.
 4. Where the unit needs another first, give `after = "KIND/NAME"` ([Limits](#limits)).

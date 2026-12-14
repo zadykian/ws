@@ -97,6 +97,27 @@ func TestToolFailsWithNoPin(t *testing.T) {
 	}
 }
 
+// TestToolRendersInAFileTemplate: a file's template names a tool of each of its role's mise files,
+// as a wrapper names the path of mise's install. A tool that none pins fails the plan.
+func TestToolRendersInAFileTemplate(t *testing.T) {
+	e, m, _, _ := testEnv()
+	e.ToolsFiles = toolsFiles
+	m.Dirs["/usr/local/bin"] = 0o755
+	files := map[string]string{
+		"files/w.tmpl": "exec /opt/go/{{ tool \"go\" }}/rg/{{ tool \"rg\" }}\n",
+		"mise.toml":    "[tools]\ngo = \"1.2.3\"\n", "mise.guest.toml": "[tools]\nrg = \"4.5.6\"\n",
+	}
+	units := loadOne(t, e, "[file.w]\npath = \"/usr/local/bin/w\"\ntemplate = \"files/w.tmpl\"\n", files)
+	if err := run(t, e, units); err != nil || string(m.Files["/usr/local/bin/w"]) != "exec /opt/go/1.2.3/rg/4.5.6\n" {
+		t.Errorf("run = %v, file %q; want the paths of both pins", err, m.Files["/usr/local/bin/w"])
+	}
+	files["files/w.tmpl"] = "exec {{ tool \"fd\" }}\n"
+	units = loadOne(t, e, "[file.w]\npath = \"/usr/local/bin/w\"\ntemplate = \"files/w.tmpl\"\n", files)
+	if _, err := units[0].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "tool: none of mise.toml, mise.guest.toml pins fd") {
+		t.Errorf("plan = %v, want the tool that no file pins", err)
+	}
+}
+
 // TestASpecWithoutToolNeedsNoMiseFile: a role with no mise file loads where its spec calls no
 // tool, whatever the side names.
 func TestASpecWithoutToolNeedsNoMiseFile(t *testing.T) {

@@ -100,13 +100,16 @@ func checkTemplateName(name string) error {
 	return nil
 }
 
-// render fills the template file name of dir with e.Data and facts' funcs.
+// render fills the template file name of dir, a role's directory, with e.Data, facts' funcs and
+// tool. A wrapper so names the path of mise's install that the role's pin gives.
 func render(ctx context.Context, e Env, dir fs.FS, name string) ([]byte, error) {
 	text, err := fs.ReadFile(dir, name)
 	if err != nil {
 		return nil, err
 	}
-	return fill(name, text, facts(ctx, e), e.Data)
+	funcs := facts(ctx, e)
+	funcs["tool"] = toolFunc(e, dir, ".")
+	return fill(name, text, funcs, e.Data)
 }
 
 // fill fills text, named name in errors, with data and funcs. A key that data lacks is an error,
