@@ -87,7 +87,9 @@ The maintainer takes these steps once for the tailnet, and the last three for ea
    restricted to the domain `NAME.internal` ([names](roles/names/README.md#the-address)). Keep
    the global nameservers empty, and Override DNS servers off, so a device's other lookups stay
    its own. A renamed host or a moved slot address takes its entry anew. On the Mac,
-   `ws macos servers list` then shows the address under `NAMES`.
+   `ws macos servers list` then shows the address under `NAMES`. A host with a VPN takes two steps
+   more, which [The relay](roles/ikeward/README.md#the-relay) gives: approve its floors, and send
+   the VPN's domains to its resolver.
 7. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
    behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
    RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:

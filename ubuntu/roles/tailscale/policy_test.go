@@ -108,11 +108,11 @@ func TestPolicyAdminOwnsTheTag(t *testing.T) {
 	}
 }
 
-// The one grant reaches the hosts, and the hosts' slots, 10.99.0.0/20:
-// a host advertises its own /24 of it.
-func TestPolicyOneGrantMembersToHosts(t *testing.T) {
+// The one grant reaches every node and every route that the console approved. Those are the hosts,
+// their slots and the VPN's floors that a host relays, whose ranges never enter the file.
+func TestPolicyOneGrantMembersToEveryRoute(t *testing.T) {
 	p, _ := loadPolicy(t)
-	want := grant{Src: []string{"autogroup:member"}, Dst: []string{tailnet.HostTag, slot.Range.String()}, IP: []string{"*"}}
+	want := grant{Src: []string{"autogroup:member"}, Dst: []string{"*"}, IP: []string{"*"}}
 	if len(p.Grants) != 1 || !slices.Equal(p.Grants[0].Src, want.Src) ||
 		!slices.Equal(p.Grants[0].Dst, want.Dst) || !slices.Equal(p.Grants[0].IP, want.IP) {
 		t.Errorf("grants = %+v, want the one grant %+v", p.Grants, want)

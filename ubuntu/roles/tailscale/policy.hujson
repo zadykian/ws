@@ -7,21 +7,22 @@
 	},
 
 	// A host advertises its slot, a /24 of 10.99.0.0/20, and the policy approves it, as no
-	// other route or exit node.
+	// other route or exit node: a VPN's floors wait for the console.
 	"autoApprovers": {
 		"routes": {
 			"10.99.0.0/20": ["tag:ws-host"],
 		},
 	},
 
-	// A member's device reaches each port of a host, and of the hosts' slots. No rule has a host
-	// as its source, so a host reaches nothing. The empty list keeps the older allow-all default
-	// from applying.
+	// A member's device reaches each port of any node and of any route the console approved: the
+	// hosts, their slots and the VPN's floors that a host relays. Members reach one another too. No
+	// rule has a host as its source, so a host reaches nothing. The empty list keeps the older
+	// allow-all default from applying.
 	"acls": [],
 	"grants": [
 		{
 			"src": ["autogroup:member"],
-			"dst": ["tag:ws-host", "10.99.0.0/20"],
+			"dst": ["*"],
 			"ip":  ["*"],
 		},
 	],

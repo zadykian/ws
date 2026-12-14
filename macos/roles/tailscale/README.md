@@ -22,7 +22,9 @@ or gives no answer within 10 s ([The doctor](../../README.md#the-doctor)).
 ws sets `--accept-routes` and `--accept-dns` on the node, and no ws command turns either off. The
 tailnet's DNS sends each host's `.internal` names to the host
 ([names](../../../ubuntu/roles/names/README.md)), and MagicDNS's names reach the Mac too. The
-console's global nameservers stay empty, so the Mac's other lookups stay its own.
+console's global nameservers stay empty, so the Mac's other lookups stay its own. Where a host
+relays its VPN, the VPN's networks and names come through it too
+([The relay](../../../ubuntu/roles/ikeward/README.md#the-relay)).
 
 ### The app
 
