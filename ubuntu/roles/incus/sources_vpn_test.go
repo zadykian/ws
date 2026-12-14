@@ -52,7 +52,6 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 		want       []string
 	}{
 		{"floors", vpnProfile + "WS_IKEWARD_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
-		{"a profile alone", vpnProfile, nil},
 		{"floors and no profile", "WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", nil},
 		{"no VPN", "", nil},
 	} {

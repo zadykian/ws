@@ -8,7 +8,8 @@ import (
 )
 
 func goodIkeward() Ikeward {
-	return Ikeward{Profile: "/root/vpn/vpnclient", DNS: "10.20.0.53", Domains: []string{"example.internal"}}
+	return Ikeward{Profile: "/root/vpn/vpnclient", DNS: "10.20.0.53", Domains: []string{"example.internal"},
+		Floors: []string{"10.20.0.0/16"}}
 }
 
 func TestIkewardRefusesWhatTheRoleCannotUse(t *testing.T) {
@@ -25,6 +26,7 @@ func TestIkewardRefusesWhatTheRoleCannotUse(t *testing.T) {
 		"a newline":         {func(v *Ikeward) { v.Profile = "/a\nb" }, "a control character"},
 		"no resolver":       {func(v *Ikeward) { v.DNS = "" }, "WS_IKEWARD_DNS"},
 		"no domain":         {func(v *Ikeward) { v.Domains = nil }, "WS_IKEWARD_DOMAINS"},
+		"no floor":          {func(v *Ikeward) { v.Floors = nil }, "a profile needs at least one range in WS_IKEWARD_FLOORS"},
 		"a resolver's name": {func(v *Ikeward) { v.DNS = "dns.example.internal" }, "is not an IPv4 address"},
 		"a domain's space":  {func(v *Ikeward) { v.Domains = []string{"a b"} }, "no domain's name"},
 	} {
@@ -54,7 +56,6 @@ func TestParseHostTakesTheVPN(t *testing.T) {
 	h, err := ParseHost([]byte("WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWARD_DNS: 10.20.0.53\n" +
 		"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"))
 	want := goodIkeward()
-	want.Floors = []string{"10.20.0.0/16"}
 	if err != nil || h.Ikeward.Profile != want.Profile || h.Ikeward.DNS != want.DNS ||
 		strings.Join(h.Ikeward.Domains, ",") != "example.internal" || strings.Join(h.Ikeward.Floors, ",") != "10.20.0.0/16" {
 		t.Errorf("ParseHost = %+v, %v; want %+v", h.Ikeward, err, want)

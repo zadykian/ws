@@ -21,7 +21,8 @@ tailnet's members, reach its networks through the host.
 
    `WS_IKEWARD_PROFILE` is an absolute path, less the extension, and empty by default, which sets
    up no VPN. A profile needs the resolver, an IPv4 address, and a domain, a DNS name, as each
-   guest's resolved takes both and the host refuses others. The floors may be left out. ikeward's
+   guest's resolved takes both and the host refuses others. It needs a floor too, as the guests
+   and the tailnet reach the floors alone. ikeward's
    [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each
    means.
 2. Put the profile's inputs in the host's fnox file, below.

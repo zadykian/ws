@@ -17,10 +17,10 @@ import (
 const (
 	ikewardBin    = "/usr/local/sbin/ikeward"
 	ikewardValues = "---\nWS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWARD_DNS: 10.20.0.53\n" +
-		"WS_IKEWARD_DOMAINS: [example.internal]\n"
+		"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
 	// ikewardInstall is install's command line from those values, on the profile's files in /run.
 	ikewardInstall = "run " + ikewardBin + " install --p12 /run/ikeward-profile/vpnclient.p12 --sswan " +
-		"/run/ikeward-profile/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal"
+		"/run/ikeward-profile/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal --floor=10.20.0.0/16"
 	ikewardPassword = "dummy-password"
 )
 

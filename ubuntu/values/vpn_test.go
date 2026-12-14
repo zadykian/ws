@@ -71,9 +71,9 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 			t.Errorf("%s: LoadHost = %v, want %q", name, err, tc.want)
 		}
 	}
-	for _, host := range []string{vpnHost, floors("[]"), labAndBuild} {
+	for _, host := range []string{vpnHost, labAndBuild} {
 		if err := loadErr(host, map[string]string{"lab": gpuLab, "build": plainBuild}); err != nil {
-			t.Errorf("LoadHost = %v, want a relay's floors, or none, taken", err)
+			t.Errorf("LoadHost = %v, want a relay's floors, or no VPN, taken", err)
 		}
 	}
 }
