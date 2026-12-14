@@ -41,7 +41,7 @@ so an edit in the UI lasts until the next run. Edit a copy of it to keep your ch
 
 SigNoz's [Foundry](https://github.com/SigNoz/foundry) forges the compose files from
 `casting.yaml`, which pins every image. To change them, change the casting, then forge again with
-foundryctl 0.3.0 and commit what it writes:
+the foundryctl that [`ci.yml`](../../../.github/workflows/ci.yml) pins and commit what it writes:
 
 ```sh
 cd ubuntu/roles/signoz

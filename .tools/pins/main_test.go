@@ -62,3 +62,14 @@ func TestBodyOfNoMoveSaysSo(t *testing.T) {
 		t.Errorf("the body of no move:\n%s", body)
 	}
 }
+
+func TestBodyNamesTheStepOfAMoveOnce(t *testing.T) {
+	r := &report{moves: []move{{"guest:github:sinelaw/fresh", "0.5.7", "0.9.9"},
+		{"host:github:sinelaw/fresh", "0.5.7", "0.9.9"}, {"macos:github:sinelaw/fresh", "0.5.7", "0.9.9"}}}
+	if body := r.body(); strings.Count(body, "`internal/fresh/actions.txt`") != 1 {
+		t.Errorf("the body names Fresh's action list %d times; want once:\n%s", strings.Count(body, "`internal/fresh/actions.txt`"), body)
+	}
+	if body := (&report{moves: []move{{"guest:go", "1.27.3", "1.28.0"}}}).body(); strings.Contains(body, "actions.txt") {
+		t.Errorf("the body names Fresh's action list with no move of Fresh:\n%s", body)
+	}
+}

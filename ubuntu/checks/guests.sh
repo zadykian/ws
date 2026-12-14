@@ -8,8 +8,8 @@
 # is what a guest's root cannot reach. 9 is a container's OTLP in SigNoz. 11 is leases, names, host
 # keys and secrets. It acts on each guest of the host's list, or on those that guest=NAME names.
 # MAC_LAN is the Mac's address on the home LAN. MAC_CABLE is its end of the cable, 10.77.0.2 unless
-# given. It pushes guest.sh to each guest, runs it and removes it. It prints a line a check, ok or
-# FAIL, and exits 1 where any fails.
+# given. It pushes guest.sh to each guest, runs it with the image of .github/alpine.sh and removes
+# it. It prints a line a check, ok or FAIL, and exits 1 where any fails.
 set -uo pipefail
 
 fails=0
@@ -18,6 +18,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 mac_lan=
 mac_cable=10.77.0.2
 named=()
+# shellcheck source=.github/alpine.sh
+. "$here/../../.github/alpine.sh"
 
 pass() { printf 'ok   %s\n' "$1"; }
 fail() {
@@ -48,8 +50,8 @@ routed_of() {
     echo "10.99.$slot.${1##*.}"
 }
 
-# run_in pushes guest.sh to the guest, runs it there with the arguments and removes it. The exit
-# status is the script's.
+# run_in pushes guest.sh to the guest, runs it there with the image and the arguments and removes
+# it. The exit status is the script's.
 run_in() {
     local g=$1 status
     shift
@@ -57,7 +59,7 @@ run_in() {
         echo "FAIL the push of guest.sh failed"
         return 1
     }
-    incus exec "$g" -- bash /root/ws-guest-checks.sh "$@"
+    incus exec "$g" -- bash /root/ws-guest-checks.sh image="$image" "$@"
     status=$?
     incus exec "$g" -- rm -f /root/ws-guest-checks.sh
     return $status

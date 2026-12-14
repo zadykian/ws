@@ -31,7 +31,7 @@ update-alternatives: warning: skip creation of /usr/share/man/man1/lzma.1.gz
 sysctl: setting key "kernel.sysrq", ignoring: Read-only file system
 level=warning msg="WARNING: No cpuset support"
 hint: Using 'master' as the name for the initial branch.
-Unable to find image 'alpine:3.24.3' locally
+Unable to find image 'alpine:1.0.0' locally
 W: Some index files failed to download.
 E: Unable to locate package nonesuch
 DEPRECATION: the key is deprecated
