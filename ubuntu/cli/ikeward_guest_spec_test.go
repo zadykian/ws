@@ -24,7 +24,7 @@ func vpnGuestUnits(t *testing.T, m effect.Machine, u *effecttest.Units, text str
 	return loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: selfPath})
 }
 
-// A guest of a host with a profile routes the VPN's domains alone to its resolver, and resolved
+// A guest of a host whose VPN is on routes the VPN's domains alone to its resolver, and resolved
 // restarts. The file goes once the host's copy holds no resolver.
 func TestAGuestRoutesTheVPNsDomainsToItsResolver(t *testing.T) {
 	m := effecttest.NewMachine()

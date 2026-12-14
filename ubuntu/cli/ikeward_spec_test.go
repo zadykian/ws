@@ -27,9 +27,17 @@ func TestIkewardRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-func TestIkewardSpecOffWithoutProfile(t *testing.T) {
+// No VPN's file, or WS_VPN false over one, turns every unit of the host's off.
+func TestIkewardSpecOffWithTheVPNOff(t *testing.T) {
+	for _, yml := range []string{"---\n", ikewardValues + vpnOff} {
+		ikewardSpecOff(t, yml)
+	}
+}
+
+func ikewardSpecOff(t *testing.T, yml string) {
+	t.Helper()
 	m := effecttest.NewMachine()
-	units, out := cableUnits(t, m, "---\n")
+	units, out := cableUnits(t, m, yml)
 	for _, name := range ikewardUnits {
 		if got := applyUnit(t, units, name); got != nil {
 			t.Errorf("%s planned %q, want nothing", name, got)

@@ -227,7 +227,7 @@ const (
 // SetUp returns the resources that set a running guest up. It pushes ws's binary and the host's
 // mise, the guest's own values and the .pub of its signing key, then runs the guest's setup. The
 // host's setup put mise at ws's pin, so the guest's setup downloads none. The guest's copy of its
-// values is its own file, or empty where the host holds none. On a host with a profile, the VPN's
+// values is its own file, or empty where the host holds none. On a host whose VPN is on, the VPN's
 // resolver follows. Every guest gets the file that names the registry mirrors, and the host's file
 // of git's servers where the host holds one. Where version, the host's ws's, names no release, the
 // guest has no tag to check out. So the host's tree goes too, and the guest runs it in place. The setup is due where the guest's own plan is, or

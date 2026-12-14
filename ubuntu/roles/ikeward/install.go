@@ -28,18 +28,17 @@ type Install struct {
 	InRun   bool
 }
 
-// Ready fails where the run gives the secrets but not both of the profile's files. A run without
-// the secrets passes. The error names the profile and the variables, and holds no value.
+// Ready fails where the VPN is on and the run gives the secrets but not both of the profile's files.
+// A run without the secrets passes. The error names the variables, and holds no value.
 func (i Install) Ready() error {
-	if i.Values.Profile == "" || !i.InRun || i.profile().present() {
+	if !i.Values.On() || !i.InRun || i.profile().present() {
 		return nil
 	}
-	return fmt.Errorf("WS_IKEWARD_PROFILE is %s, and %s or %s is empty", i.Values.Profile, ikewardinstall.P12Var,
-		ikewardinstall.SswanVar)
+	return fmt.Errorf("the VPN is on, and %s or %s is empty", ikewardinstall.P12Var, ikewardinstall.SswanVar)
 }
 
 func (i Install) profile() profile {
-	return profile{m: i.M, name: i.Values.Profile, files: i.Profile}
+	return profile{m: i.M, files: i.Profile}
 }
 
 func (i Install) args(p profile) []string {

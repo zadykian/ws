@@ -30,10 +30,11 @@ func newIkewardValuesCmd(p enginecli.Env) *cobra.Command {
 		Use:   "values",
 		Short: "write the VPN's resolver, domains and floors from the run's secrets, before the bootstrap",
 		Long: "The host's secrets task runs it before the bootstrap, whose templates read " + values.VPNFile +
-			". It writes the file, root's alone, from " + ikewardinstall.DNSVar + ", " + ikewardinstall.DomainsVar +
-			" and " + ikewardinstall.FloorsVar + ": empty values remove it, and outside that run it stays. It " +
-			"refuses a resolver outside every floor, a floor over the host's own networks and a value of the " +
-			"wrong form, and quotes none.",
+			", the VPN's switch. It writes the file, root's alone, from " + ikewardinstall.DNSVar + ", " +
+			ikewardinstall.DomainsVar + " and " + ikewardinstall.FloorsVar + " where WS_VPN is true and " +
+			ikewardinstall.P12Var + " is set, removes it otherwise, and keeps it outside that run. It refuses " +
+			"a missing value, a resolver outside the floors, a floor over the host's networks or a value of " +
+			"the wrong form, and quotes none.",
 		Args: cobra.NoArgs,
 	}
 	plan := c.Flags().Bool("plan", false, "change nothing, and exit 2 where a change is due")
@@ -62,7 +63,7 @@ func newIkewardStatusCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
 		Short: "fail where the host's VPN is down, as one ikeward status says",
-		Long: "A host whose WS_IKEWARD_PROFILE is empty runs no VPN, and passes with a note. It runs ikeward " +
+		Long: "A host whose VPN is off runs none, and passes with a note. It runs ikeward " +
 			"status once and prints none of its standard output. Where it fails, it prints the failure with " +
 			"ikeward's error output, and exits 1.",
 		Args: cobra.NoArgs,
@@ -71,8 +72,8 @@ func newIkewardStatusCmd(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if v.Ikeward.Profile == "" {
-				_, err := fmt.Fprintln(c.OutOrStdout(), "ikeward: no profile, so the host runs no VPN")
+			if !v.Ikeward.On() {
+				_, err := fmt.Fprintln(c.OutOrStdout(), "ikeward: the VPN is off, so the host runs none")
 				return err
 			}
 			var problems []string
@@ -87,9 +88,10 @@ func newIkewardStatusCmd(p enginecli.Env) *cobra.Command {
 func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
-		Short: "fail where the run's secrets hold no profile for WS_IKEWARD_PROFILE",
-		Long: "It fails where WS_IKEWARD_PROFILE is empty, and in the run of the host's secrets task where a " +
-			"file of the profile is empty, as install would.",
+		Short: "fail where the host's VPN is off, or the run's secrets hold no profile for it",
+		Long: "It fails where the VPN is off: WS_VPN is false, or the secrets task wrote no " + values.VPNFile +
+			", as their WS_VPN_P12 is empty. In the run of that task, it fails where a file of the profile is " +
+			"empty, as install would.",
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			_, err := ikewardReady(p, nil)
@@ -98,16 +100,16 @@ func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// ikewardReady returns the install of the values' profile from the secrets task's env, which says
-// on out, or fails where the run's secrets hold no profile for it. A check, which applies nothing,
-// passes no out.
+// ikewardReady returns the install of the profile from the secrets task's env, which says on out.
+// It fails where the VPN is off, or the run's secrets hold no profile for it. A check, which applies
+// nothing, passes no out.
 func ikewardReady(p enginecli.Env, out effect.Out) (ikeward.Install, error) {
 	v, err := values.LoadHost(p.Machine, hostVars)
 	if err != nil {
 		return ikeward.Install{}, err
 	}
-	if v.Ikeward.Profile == "" {
-		return ikeward.Install{}, errors.New("WS_IKEWARD_PROFILE is empty: set it to the profile to install")
+	if !v.Ikeward.On() {
+		return ikeward.Install{}, errors.New("the VPN is off: WS_VPN is false, or the secrets hold no WS_VPN_P12")
 	}
 	profile, inRun, err := ikeward.ProfileFrom(p.TaskEnv(secretsTask))
 	if err != nil {

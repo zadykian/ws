@@ -19,9 +19,12 @@ import (
 
 const (
 	ikewardBin = "/usr/local/sbin/ikeward"
-	// ikewardValues are the profile and the VPN's values, which vpnHostFiles puts in their files.
-	ikewardValues = "---\nWS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_VPN_DNS: 10.20.0.53\n" +
-		"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
+	// ikewardValues are the VPN's values, which vpnHostFiles puts in the VPN's file, so the VPN is on.
+	ikewardValues = "---\nWS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
+	// vpnResolver is the VPN's resolver and domain, which a VPN's file holds beside its floors.
+	vpnResolver = "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
+	// vpnOff is the host's switch of the VPN, off.
+	vpnOff = "WS_VPN: false\n"
 	// ikewardInstall is install's command line from those values, on the profile's files in /run.
 	ikewardInstall = "run " + ikewardBin + " install --p12 /run/ikeward-profile/vpnclient.p12 --sswan " +
 		"/run/ikeward-profile/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal --floor=10.20.0.0/16"
@@ -42,7 +45,8 @@ func exitCode(t *testing.T, code string) error {
 var ikewardProfile = map[string]string{"MISE_TASK_NAME": secretsTask,
 	ikewardinstall.P12Var: base64.StdEncoding.EncodeToString([]byte("p12")), ikewardinstall.SswanVar: "sswan", ikewardinstall.PasswordVar: ikewardPassword}
 
-// ikewardNoProfile is the env of the secrets task's run on a host whose profile is empty.
+// ikewardNoProfile is the env of the secrets task's run whose profile is empty, under a VPN's file
+// that an earlier run left.
 var ikewardNoProfile = map[string]string{"MISE_TASK_NAME": secretsTask,
 	ikewardinstall.P12Var: "", ikewardinstall.SswanVar: "", ikewardinstall.PasswordVar: ""}
 
@@ -142,9 +146,15 @@ func TestIkewardInstallNeedsTheProfile(t *testing.T) {
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, ikewardBin) }) {
 		t.Errorf("calls %q; want no run of ikeward", m.Calls)
 	}
-	m.Files[hostVars] = []byte("---\n")
-	if status, _, stderr := runIkeward(m, ikewardProfile, "install"); status != 1 || !strings.Contains(stderr, "WS_IKEWARD_PROFILE is empty") {
-		t.Errorf("no profile: status = %d, stderr %q", status, stderr)
+	for name, files := range map[string]func(){
+		"no VPN's file": func() { delete(m.Files, values.VPNFile) },
+		"WS_VPN false":  func() { vpnHostFiles(m, ikewardValues+vpnOff) },
+	} {
+		m = ikewardMachine()
+		files()
+		if status, _, stderr := runIkeward(m, ikewardProfile, "install"); status != 1 || !strings.Contains(stderr, "the VPN is off") {
+			t.Errorf("%s: status = %d, stderr %q; want the VPN off", name, status, stderr)
+		}
 	}
 }
 

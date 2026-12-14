@@ -92,8 +92,8 @@ A host's run adds a handle to a guest that runs, and the guest needs no new imag
 
 ### The VPN's floors
 
-On a host with `WS_IKEWARD_PROFILE`, `ws-egress` leaves the floors out of its drop, so every guest
-and fork reaches the VPN's networks through the host ([ikeward](../ikeward/README.md#the-guests)).
+On a host whose VPN is on, `ws-egress` leaves the floors out of its drop, so every guest and
+fork reaches the VPN's networks through the host ([ikeward](../ikeward/README.md#the-guests)).
 The tailnet's membership and each service's own token guard the VPN's services. While the VPN is
 down, a packet to a floor fails with "No route to host", and none leaves by the uplink. The drop
 leaves out ikeward0's own address, as it comes and goes with the tunnel.

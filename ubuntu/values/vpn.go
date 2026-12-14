@@ -29,10 +29,10 @@ func (v IkewardGuest) check() error {
 	return nil
 }
 
-// FloorPrefixes are the floors as prefixes, each masked, or none without a profile, as the role is
-// then off. The load has refused a floor that is no IPv4 prefix.
+// FloorPrefixes are the floors as prefixes, each masked, or none where the VPN is off. The load has
+// refused a floor that is no IPv4 prefix.
 func (v Ikeward) FloorPrefixes() []netip.Prefix {
-	if v.Profile == "" {
+	if !v.On() {
 		return nil
 	}
 	var floors []netip.Prefix
@@ -59,9 +59,9 @@ func (h Host) vpnCheck() error {
 }
 
 // resolverKeys are the host's resolver and domains, as the keys that every guest reads from its
-// copy of its own file, or none on a host with no profile.
+// copy of its own file. A host whose VPN is off gives none.
 func (h Host) resolverKeys() (string, error) {
-	if h.Ikeward.Profile == "" {
+	if !h.Ikeward.On() {
 		return "", nil
 	}
 	keys, err := yaml.Marshal(struct {
@@ -72,7 +72,7 @@ func (h Host) resolverKeys() (string, error) {
 }
 
 // PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. On a host
-// with a profile, every guest takes the VPN's resolver and domains, and the host's load refuses
+// whose VPN is on, every guest takes the VPN's resolver and domains, and the host's load refuses
 // both keys in the own file. The guest named review takes WS_REVIEW where its file sets none.
 func (g Guest) PushedKeys() string { return g.pushed }
 

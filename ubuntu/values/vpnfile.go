@@ -27,13 +27,22 @@ type VPN struct {
 	Floors  []string `yaml:"WS_VPN_FLOORS,flow,omitempty"`
 }
 
-// Empty says whether v holds no value, which leaves no file.
-func (v VPN) Empty() bool { return v.DNS == "" && len(v.Domains) == 0 && len(v.Floors) == 0 }
-
-// Check refuses a resolver that is no IPv4 address or lies in no floor, and a domain that resolved
-// cannot hold. It refuses a floor that is no IPv4 range or overlaps h's own networks. A floor over the slots would pass the policy's autoApprovers, and one over the tailnet
-// would drop a guest's replies to a device. An error names a key, never a value of the secrets.
+// Check refuses a VPN without a resolver, a domain or a floor. Every guest's resolved takes the
+// first two, and the guests and the tailnet reach the floors alone. It refuses a resolver that is no
+// IPv4 address or lies in no floor, and a domain that resolved cannot hold. It refuses a floor that
+// is no IPv4 range or overlaps h's own networks. A floor over the slots would pass the policy's
+// autoApprovers, and one over the tailnet would drop a guest's replies to a device. An error names
+// a key, never a value of the secrets.
 func (v VPN) Check(h Host) error {
+	switch {
+	case v.DNS == "":
+		return errors.New("the VPN needs WS_VPN_DNS in the secrets, the remote network's resolver, " +
+			"in a range of WS_VPN_FLOORS")
+	case len(v.Domains) == 0:
+		return errors.New("the VPN needs at least one domain in WS_VPN_DOMAINS, in the secrets")
+	case len(v.Floors) == 0:
+		return errors.New("the VPN needs at least one range in WS_VPN_FLOORS, in the secrets")
+	}
 	for _, d := range v.Domains {
 		if !domainName.MatchString(d) {
 			return errors.New("WS_VPN_DOMAINS holds a name that is no domain's, as example.internal")
@@ -61,9 +70,6 @@ func (v VPN) Check(h Host) error {
 		}
 		floors = append(floors, p)
 	}
-	if v.DNS == "" {
-		return nil
-	}
 	dns, err := netip.ParseAddr(v.DNS)
 	if err != nil || !dns.Is4() {
 		return errors.New("WS_VPN_DNS is no IPv4 address")
@@ -75,7 +81,7 @@ func (v VPN) Check(h Host) error {
 }
 
 // readVPN reads VPNFile on m, and checks it again for h, as a hand may have changed it since the
-// task wrote it. A file that does not exist gives no value.
+// task wrote it. A file that does not exist gives no value, and the VPN is off.
 func readVPN(m effect.Machine, h Host) (VPN, error) {
 	data, err := m.ReadFile(VPNFile)
 	if errors.Is(err, fs.ErrNotExist) {

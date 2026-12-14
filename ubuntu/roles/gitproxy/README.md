@@ -17,7 +17,7 @@ elsewhere.
    ([Git credentials](../git/README.md#git-credentials)).
 
 Every guest's git proxy loads the tokens, the reviewer's too. A server behind the VPN is in reach
-on a host with a profile, whose git proxies dial its floors
+on a host whose VPN is on, as its git proxies dial the VPN's floors
 ([The guests](../ikeward/README.md#the-guests)). An empty `WS_GIT_TOKENS` removes the host's list
 of servers. The guests' copies stay, and the git proxy answers their routes with 404.
 
@@ -35,7 +35,7 @@ the guest can open git's port, so git's socket takes git's routes alone.
   and answers any other with 403. A redirect goes back to the guest as GitHub sent it.
 - It replaces a guest's own `Authorization`.
 - It dials no loopback, private, link-local or multicast address, so a name that resolves to one
-  gets 502. On a host with a profile, it dials the ranges of `WS_VPN_FLOORS` all the same.
+  gets 502. On a host whose VPN is on, it dials the ranges of `WS_VPN_FLOORS` all the same.
 - Behind NAT64, a network's own prefix is unknown, so its forms of the refused ranges pass.
 - The journal holds a line a call, with no header, body or query, so no token.
 - A guest's root can still call GitHub with the tokens while the guest runs, through its own

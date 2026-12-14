@@ -23,11 +23,12 @@ type Nvidia struct {
 
 // Ikeward is roles/ikeward's keys, a host's own: no guest runs the VPN.
 type Ikeward struct {
-	// Profile is the IKEv2 profile's .p12 file. Empty, the role does nothing.
-	Profile string `yaml:"WS_IKEWARD_PROFILE"`
+	// VPN is the host's switch of the VPN, on by default. On, the secrets' WS_VPN_P12 turns the
+	// VPN on (On). A second host of the same certificate turns it off, as one gives one address.
+	VPN bool `yaml:"WS_VPN"`
 	// DNS is the remote network's resolver, and Domains the domains whose names go to it alone.
 	// Floors are the ranges kept off the uplink from boot on. LoadHost reads the three from
-	// VPNFile, and the host's own file holds none.
+	// VPNFile where VPN is true, and the host's own file holds none.
 	DNS     string   `yaml:"-"`
 	Domains []string `yaml:"-"`
 	Floors  []string `yaml:"-"`
@@ -35,8 +36,8 @@ type Ikeward struct {
 
 // IkewardGuest is a guest's keys of the VPN, which the host writes into the copy that it pushes.
 type IkewardGuest struct {
-	// DNS and Domains are the host's resolver and domains, which a host with a profile adds to
-	// every guest's pushed values.
+	// DNS and Domains are the host's resolver and domains, which a host whose VPN is on adds
+	// to every guest's pushed values.
 	DNS     string   `yaml:"WS_VPN_DNS"`
 	Domains []string `yaml:"WS_VPN_DOMAINS"`
 }

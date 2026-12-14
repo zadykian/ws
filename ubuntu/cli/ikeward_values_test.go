@@ -8,9 +8,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// vpnValues is the env of the secrets task's run with the VPN's plain values, made up.
+// vpnValues is the env of the secrets task's run with a .p12 and the VPN's plain values, made up.
 func vpnValues(dns, domains, floors string) map[string]string {
-	return map[string]string{"MISE_TASK_NAME": secretsTask,
+	return map[string]string{"MISE_TASK_NAME": secretsTask, ikewardinstall.P12Var: "cDEy",
 		ikewardinstall.DNSVar: dns, ikewardinstall.DomainsVar: domains, ikewardinstall.FloorsVar: floors}
 }
 
@@ -37,26 +37,45 @@ func TestIkewardValuesWritesTheFileRootsAlone(t *testing.T) {
 }
 
 // A plan writes nothing and exits 2 where the file would change. A run outside the task keeps the
-// file, and empty values remove it.
+// file, and empty values remove it, as does an empty .p12 with no error.
 func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
+	empty := vpnValues("", "", "")
+	empty[ikewardinstall.P12Var] = ""
+	for name, env := range map[string]map[string]string{
+		"empty values": empty,
+		"no .p12": {"MISE_TASK_NAME": secretsTask, ikewardinstall.P12Var: " ", ikewardinstall.DNSVar: "10.20.0.53",
+			ikewardinstall.DomainsVar: "example.internal", ikewardinstall.FloorsVar: "10.20.0.0/16"},
+	} {
+		m := ikewardMachine()
+		m.Files[hostVars] = []byte("---\n")
+		was := string(m.Files[values.VPNFile])
+		if status, _, stderr := runIkeward(m, env, "values", "--plan"); status != 2 || !strings.Contains(stderr, values.VPNFile) {
+			t.Errorf("%s: plan: status %d, stderr %q; want 2 and the file", name, status, stderr)
+		}
+		if string(m.Files[values.VPNFile]) != was {
+			t.Errorf("%s: the plan changed the file", name)
+		}
+		if status, _, stderr := runIkeward(m, map[string]string{ikewardinstall.P12Var: ""}, "values"); status != 0 || string(m.Files[values.VPNFile]) != was {
+			t.Errorf("%s: outside the task: status %d, stderr %q; want the file kept", name, status, stderr)
+		}
+		if status, _, stderr := runIkeward(m, env, "values"); status != 0 || stderr == "" {
+			t.Fatalf("%s: status %d, stderr %q; want the removal said", name, status, stderr)
+		}
+		if _, held := m.Files[values.VPNFile]; held {
+			t.Errorf("%s: kept the file", name)
+		}
+	}
+}
+
+// WS_VPN false removes the file in the task's run, with the secrets' values whole.
+func TestIkewardValuesRemovesTheFileWithTheVPNOff(t *testing.T) {
 	m := ikewardMachine()
-	m.Files[hostVars] = []byte("---\n")
-	m.Files[values.VPNFile] = []byte("WS_VPN_DNS: 10.20.0.53\n")
-	was := string(m.Files[values.VPNFile])
-	if status, _, stderr := runIkeward(m, vpnValues("10.20.0.53", "", "10.20.0.0/16"), "values", "--plan"); status != 2 || !strings.Contains(stderr, values.VPNFile) {
-		t.Errorf("plan: status %d, stderr %q; want 2 and the file", status, stderr)
-	}
-	if string(m.Files[values.VPNFile]) != was {
-		t.Error("the plan changed the file")
-	}
-	if status, _, stderr := runIkeward(m, map[string]string{ikewardinstall.DNSVar: ""}, "values"); status != 0 || string(m.Files[values.VPNFile]) != was {
-		t.Errorf("outside the task: status %d, stderr %q; want the file kept", status, stderr)
-	}
-	if status, _, stderr := runIkeward(m, vpnValues("", "", ""), "values"); status != 0 {
-		t.Fatalf("empty: status %d, stderr %q", status, stderr)
+	m.Files[hostVars] = []byte("WS_VPN: false\n")
+	if status, _, stderr := runIkeward(m, vpnValues("10.20.0.53", "example.internal", "10.20.0.0/16"), "values"); status != 0 {
+		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
 	if _, held := m.Files[values.VPNFile]; held {
-		t.Error("empty values kept the file")
+		t.Error("WS_VPN false kept the file")
 	}
 }
 
@@ -65,11 +84,13 @@ func TestIkewardValuesRefusesWithNoValue(t *testing.T) {
 		name, dns, domains, floors, says string
 	}{
 		{"a resolver outside the floors", "10.30.0.53", "example.internal", "10.20.0.0/16", "WS_VPN_DNS lies in no range"},
-		{"a resolver with no floor", "10.30.0.53", "", "", "WS_VPN_DNS lies in no range"},
-		{"a floor over the tailnet", "", "", "100.100.0.0/16", "overlaps the tailnet's range"},
-		{"a floor over the slots", "", "", "10.99.0.0/16", "overlaps the hosts' slots"},
-		{"a floor that is no range", "", "", "10.40.0.0", "WS_VPN_FLOORS holds a range that is no IPv4 range"},
-		{"a domain of the wrong form", "", "-bad-.example", "", "WS_VPN_DOMAINS holds a name"},
+		{"no resolver", "", "example.internal", "10.20.0.0/16", "the VPN needs WS_VPN_DNS"},
+		{"no domain", "10.20.0.53", "", "10.20.0.0/16", "at least one domain in WS_VPN_DOMAINS"},
+		{"no floor", "10.30.0.53", "example.internal", "", "at least one range in WS_VPN_FLOORS"},
+		{"a floor over the tailnet", "10.20.0.53", "example.internal", "10.20.0.0/16 100.100.0.0/16", "overlaps the tailnet's range"},
+		{"a floor over the slots", "10.20.0.53", "example.internal", "10.20.0.0/16 10.99.0.0/16", "overlaps the hosts' slots"},
+		{"a floor that is no range", "10.20.0.53", "example.internal", "10.20.0.0/16 10.40.0.0", "WS_VPN_FLOORS holds a range that is no IPv4 range"},
+		{"a domain of the wrong form", "10.20.0.53", "-bad-.example", "10.20.0.0/16", "WS_VPN_DOMAINS holds a name"},
 	} {
 		m := ikewardMachine()
 		m.Files[hostVars] = []byte("---\n")

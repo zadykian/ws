@@ -13,20 +13,22 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// Values is values.VPNFile from the VPN's plain inputs, by lookup, in the run of the secrets task,
-// which sets each. Empty inputs remove it, and a run without the task keeps it. host is the host's
+// Values is values.VPNFile from the VPN's inputs, by lookup, in the run of the secrets task, which
+// sets each. The file carries the switch to a run without the task, which keeps it. The task writes
+// it where host's WS_VPN is true and WS_VPN_P12 is set, and removes it otherwise. host is the host's
 // own file, whose networks no floor may overlap. The file shows no diff, as the secrets give it.
 func Values(m effect.Machine, host values.Host, lookup func(string) (string, bool)) ([]resource.Resource, error) {
+	p12, p12Set := lookup(ikewardinstall.P12Var)
 	dns, dnsSet := lookup(ikewardinstall.DNSVar)
 	domains, domainsSet := lookup(ikewardinstall.DomainsVar)
 	floors, floorsSet := lookup(ikewardinstall.FloorsVar)
-	if !dnsSet && !domainsSet && !floorsSet {
+	if !p12Set && !dnsSet && !domainsSet && !floorsSet {
 		return nil, nil
 	}
-	v := values.VPN{DNS: strings.TrimSpace(dns), Domains: strings.Fields(domains), Floors: strings.Fields(floors)}
-	if v.Empty() {
+	if !host.Ikeward.VPN || strings.TrimSpace(p12) == "" {
 		return []resource.Resource{file.Absent{M: m, Path: values.VPNFile}}, nil
 	}
+	v := values.VPN{DNS: strings.TrimSpace(dns), Domains: strings.Fields(domains), Floors: strings.Fields(floors)}
 	if err := v.Check(host); err != nil {
 		return nil, err
 	}

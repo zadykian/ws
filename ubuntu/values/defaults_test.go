@@ -17,7 +17,6 @@ var unsetByDefault = map[string]string{
 	"WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE": "a share of the disk",
 	"WS_VPN_DNS":                           "the VPN's resolver, which the host pushes from the secrets",
 	"WS_VPN_DOMAINS":                       "the VPN's domains, which the host pushes from the secrets",
-	"WS_IKEWARD_PROFILE":                   "no VPN",
 	"WS_GIT_CLONES":                        "no clone",
 	"WS_NVIDIA_GPU":                        "no card in the guest",
 	"WS_REVIEW":                            "no reviewer, but in the guest named review",

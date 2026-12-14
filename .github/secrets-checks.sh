@@ -97,33 +97,62 @@ gs push -q origin main
 must "a run after the refusals runs" task
 must "a plan after the refusals leaves nothing to do" task --plan
 
-# The VPN's plain values, shared and made up: the task writes their file before the bootstrap, a run
-# outside the task keeps it, and empty values remove it. This runner has no profile, so no unit
-# takes them.
+# The VPN's values, shared and made up. The task writes their file where WS_VPN is true and
+# WS_VPN_P12 is set, and removes it otherwise. A file turns the VPN on, which this runner cannot
+# bring up, so no task runs while one stands.
 vpn=/etc/ws/vpn.yml
 vpn_values() {
     printf %s "$1" | fx set WS_VPN_DNS --provider age
     printf %s "$2" | fx set WS_VPN_DOMAINS --provider age
     printf %s "$3" | fx set WS_VPN_FLOORS --provider age
+    printf %s "$4" | fx set WS_VPN_P12 --provider age
     publish "ci: set the VPN's values"
 }
-vpn_values 198.51.100.53 example.internal 198.51.100.0/24
-status=0
-out=$(NO_COLOR=1 "${setup[@]}" --plan </dev/null 2>&1) || status=$?
-printf '%s\n' "$out" >>"$work/out"
-must "a plan through the task exits 2 on the VPN's values" test "$status" = 2
+vpn_values 198.51.100.53 example.internal 198.51.100.0/24 ''
+must "a run with the values and no .p12 runs" task
+must "no .p12 writes no file of the VPN's values" test ! -e "$vpn"
+must "a plan with the values and no .p12 leaves nothing to do" task --plan
+# vpn_write run|plan runs or plans the write in the env of the task's run: a .p12 and the values.
+# Each is made up where the caller sets no WS_VPN_ of its own.
+vpn_write() {
+    local plan=()
+    [ "$1" != plan ] || plan=(--plan)
+    MISE_TASK_NAME=secrets WS_VPN_P12=${WS_VPN_P12-cDEy} WS_VPN_DNS=${WS_VPN_DNS-198.51.100.53} \
+        WS_VPN_DOMAINS=${WS_VPN_DOMAINS-example.internal} WS_VPN_FLOORS=${WS_VPN_FLOORS-198.51.100.0/24} \
+        /usr/local/bin/ws ubuntu host ikeward values "${plan[@]}" 2>&1 | tee -a "$work/out"
+    return "${PIPESTATUS[0]}"
+}
+# vpn_refused NAME TEXT: the write fails, says TEXT, and keeps the VPN's file.
+vpn_refused() {
+    local out
+    if out=$(vpn_write run); then
+        fail "$1: the write ran"
+    fi
+    grep -qF -- "$2" <<<"$out" || fail "$1: the write never says '$2'"
+    [ "$sum" = "$(sha256sum "$vpn")" ] || fail "$1: the VPN's file changed"
+    echo "ok: $1"
+}
+must "a plan of the write exits 2" exits 2 vpn_write plan
 must "the plan writes no file of the VPN's values" test ! -e "$vpn"
-must "a run writes the VPN's values" task
+must "a .p12 with the values writes their file" vpn_write run
 must "the VPN's file is root's 600" test "$(stat -c '%U %a' "$vpn")" = 'root 600'
 must "the VPN's file holds the floor" grep -qxF 'WS_VPN_FLOORS: [198.51.100.0/24]' "$vpn"
-must "a plan after it leaves nothing to do" task --plan
+must "a plan of the write after it leaves nothing to do" vpn_write plan
 sum=$(sha256sum "$vpn")
 must "the values' command outside the task runs" /usr/local/bin/ws ubuntu host ikeward values
 must "a run outside the task keeps the VPN's file" test "$sum" = "$(sha256sum "$vpn")"
-vpn_values 198.51.100.53 example.internal 100.100.0.0/16
-refusal "a floor over the tailnet is refused" "overlaps the tailnet's range"
-must "the refusal keeps the VPN's file" test "$sum" = "$(sha256sum "$vpn")"
-vpn_values '' '' ''
+WS_VPN_FLOORS='198.51.100.0/24 100.100.0.0/16' vpn_refused "a floor over the tailnet is refused" \
+    "overlaps the tailnet's range"
+WS_VPN_DOMAINS='' vpn_refused "a .p12 with no domain is refused" "at least one domain in WS_VPN_DOMAINS"
+# WS_VPN false turns the VPN off: the task removes the file, with a .p12 in the secrets.
+cp -p /etc/ws/values.yml "$work/host-values.yml"
+printf 'WS_VPN: false\n' >>/etc/ws/values.yml
+vpn_values 198.51.100.53 example.internal 198.51.100.0/24 cDEy
+must "a run with WS_VPN false runs" task
+must "WS_VPN false removes the VPN's file" test ! -e "$vpn"
+must "a plan with WS_VPN false leaves nothing to do" task --plan
+cp -p "$work/host-values.yml" /etc/ws/values.yml
+vpn_values '' '' '' ''
 must "a run with empty values runs" task
-must "empty values remove the VPN's file" test ! -e "$vpn"
-must "a plan after the removal leaves nothing to do" task --plan
+must "empty values leave no VPN's file" test ! -e "$vpn"
+must "a plan after the VPN's cases leaves nothing to do" task --plan

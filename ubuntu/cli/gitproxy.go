@@ -59,7 +59,7 @@ func hostGuests(p enginecli.Env) (values.Host, []string, error) {
 func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("credentials", "load the credentials in each guest's git proxy",
 		"Each guest's git proxy loads "+gitproxy.GitHubAppKey+" and "+gitproxy.GitTokens+
-			", and dials WS_VPN_FLOORS on a host with a profile. The guest of WS_REVIEW's loads "+gitproxy.ReviewAppKey+
+			", and dials WS_VPN_FLOORS on a host whose VPN is on. The guest of WS_REVIEW's loads "+gitproxy.ReviewAppKey+
 			" and mints by it alone; a guest whose own values do not read fails the command. It restarts a "+
 			"running git proxy that started before its credential, its unit or ws's binary last changed.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {

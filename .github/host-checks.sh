@@ -231,7 +231,7 @@ must "the host's journal keeps the collector's tokens out" "$(dirname "$0")/jour
 must "the guest holds its own values, as the host pushed them" \
     bash -c "incus exec main -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/main/values.yml"
 must "review's copy of its values takes WS_REVIEW" incus exec review -- grep -qxF 'WS_REVIEW: {}' /etc/ws/values.yml
-# The runner's host has no profile, so main's copy holds no resolver of the VPN. main then writes
+# The runner's VPN is off, so main's copy holds no resolver of the VPN. main then writes
 # neither the resolver's file nor eth0's route for every other name.
 must "the guest holds no resolver of the VPN" bash -c \
     "! incus exec main -- sh -c 'test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || test -e /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf'"

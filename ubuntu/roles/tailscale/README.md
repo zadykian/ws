@@ -39,8 +39,8 @@ guest at its address in it ([the guests' addresses](../incus/README.md#the-hosts
 masquerades nothing, so a guest sees the device's own address
 ([what reaches it](../incus/README.md#what-reaches-it)).
 
-A host with `WS_IKEWARD_PROFILE` advertises its `WS_VPN_FLOORS` too, and relays the VPN to the
-tailnet's members ([The relay](../ikeward/README.md#the-relay)). The tailnet serves a floor once
+A host whose VPN is on advertises its `WS_VPN_FLOORS` too, and relays the VPN to the tailnet's
+members ([The relay](../ikeward/README.md#the-relay)). The tailnet serves a floor once
 the console approves it by hand. A change of floors advertises again at the next run.
 
 ### The check

@@ -13,8 +13,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// vpnProfile is the host's profile, but its floors.
-const vpnProfile = "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
+// vpnResolver is the VPN's file, but its floors.
+const vpnResolver = "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
 
 // vpnHostFiles puts yml in the host's values file, but its lines of the VPN's keys, which go to the
 // VPN's file, where the secrets task writes them.
@@ -68,8 +68,8 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 		name, host string
 		want       []string
 	}{
-		{"floors", vpnProfile + "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
-		{"floors and no profile", "WS_VPN_FLOORS: [10.20.0.0/16]\n", nil},
+		{"floors", vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
+		{"floors with WS_VPN false", "WS_VPN: false\n" + vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16]\n", nil},
 		{"no VPN", "", nil},
 	} {
 		want := append([]string{"type filter hook forward priority -300; policy accept;", dockerDrop}, tc.want...)
@@ -81,7 +81,7 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 
 // ws_guest_out holds no set: no guest's address decides what leaves by ikeward0.
 func TestGuestOutHoldsNoSet(t *testing.T) {
-	_, out, _ := strings.Cut(guestOutTable(t, vpnProfile+"WS_VPN_FLOORS: [10.20.0.0/16]\n", nil),
+	_, out, _ := strings.Cut(guestOutTable(t, vpnResolver+"WS_VPN_FLOORS: [10.20.0.0/16]\n", nil),
 		"table ip ws_guest_out {\n")
 	if strings.Contains(out, "set ") {
 		t.Errorf("ws_guest_out holds a set:\n%s", out)

@@ -45,14 +45,15 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 	}
 }
 
-// On a host with a profile, each guest's setup pushes its values with the host's resolver after
-// them, a guest with no file of its own too. On a host with no profile, each pushes them as they are.
+// On a host whose VPN is on, each guest's setup pushes its values with the host's resolver after
+// them, a guest with no file of its own too. On a host whose VPN is off, each pushes them as they
+// are.
 func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
-	vpn := "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_VPN_DNS: 10.20.0.53\n" +
-		"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
+	vpn := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for host, want := range map[string]string{
-		sourcesGuests + vpn: "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n",
-		sourcesGuests:       "",
+		sourcesGuests + vpn:                     "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n",
+		sourcesGuests:                           "",
+		sourcesGuests + "WS_VPN: false\n" + vpn: "",
 	} {
 		m := effecttest.NewMachine()
 		vpnHostFiles(m, host)
@@ -71,9 +72,9 @@ func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 	}
 }
 
-// A guest with no file of its own, whose copy took the VPN's resolver, loses it once the host drops
-// its profile: the copy is then empty.
-func TestAGuestWithNoFileLosesTheResolverWithTheProfile(t *testing.T) {
+// A guest with no file of its own, whose copy took the VPN's resolver, loses it once the host's VPN
+// is off: the copy is then empty.
+func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests)
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}

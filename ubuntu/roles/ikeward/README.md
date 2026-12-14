@@ -9,18 +9,26 @@ tailnet's members, reach its networks through the host.
 
 ### The profile
 
-1. Set the profile in the host's `/etc/ws/values.yml`
-   ([Values](../../../README.md#running-it-again)):
+1. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
+2. Remove the profile's plain files, which hold the client's key.
+3. Run `ws ubuntu host setup --secrets`.
 
-   ```yaml
-   WS_IKEWARD_PROFILE: /root/vpn/vpnclient    # vpnclient.p12 and vpnclient.sswan
-   ```
+### The switch
 
-   `WS_IKEWARD_PROFILE` is an absolute path, less the extension, and empty by default, which sets
-   up no VPN.
-2. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
-3. Remove the profile's plain files, which hold the client's key.
-4. Run `ws ubuntu host setup --secrets`.
+`WS_VPN`, a key of the host's `/etc/ws/values.yml`
+([Values](../../../README.md#running-it-again)), switches the VPN, and is `true` by default. A host
+then runs the VPN where the secrets hold `WS_VPN_P12`. Where they hold none, as on CI's runners, the
+host sets up nothing and says no error.
+
+```yaml
+WS_VPN: false    # no VPN on this host
+```
+
+The secrets task carries the switch to the runs without it: it writes `/etc/ws/vpn.yml`
+([The VPN's values](#the-vpns-values)) only where `WS_VPN` is true and `WS_VPN_P12` is set, and
+removes it otherwise. A run turns the VPN on where `WS_VPN` is true and the file stands. With
+`WS_VPN: false`, the next run drops the relay, the ACL's opening of the floors and the guests'
+resolver, and leaves a running VPN alone ([Limits](#limits)).
 
 ### The profile's inputs
 
@@ -54,19 +62,19 @@ The VPN's resolver, domains and floors are three more shared inputs, set as the 
 | `WS_VPN_FLOORS` | The IPv4 ranges kept off the uplink from boot on, split by blanks. |
 
 Before the bootstrap, the secrets task runs `ws ubuntu host ikeward values`, which writes them to
-`/etc/ws/vpn.yml`, root's alone, as the bootstrap's templates read them. A run without the task
-keeps the file, and empty values remove it. Before the bootstrap starts, the command refuses a
-resolver outside every floor and a value of the wrong form. It refuses a floor that overlaps the
-bridge, the hosts' slots, the cable or the tailnet too. The host's load reads the file and checks
-it again. No message quotes a value.
+`/etc/ws/vpn.yml`, root's alone, as the bootstrap's templates read them. It writes the file where
+the switch is on ([The switch](#the-switch)), and removes it otherwise. A run without the task
+keeps the file. Before the bootstrap starts, the command refuses a resolver outside every floor and
+a value of the wrong form. It refuses a floor that overlaps the bridge, the hosts' slots, the cable
+or the tailnet too. The host's load reads the file and checks it again. No message quotes a value.
 
-A profile needs the resolver and a domain, as each guest's resolved takes both. The resolver lies
-in a floor, as the guests and the tailnet reach the floors alone. ikeward's
+A `.p12` needs the resolver, a domain and a floor, as each guest's resolved takes the first two.
+The resolver lies in a floor, as the guests and the tailnet reach the floors alone. ikeward's
 [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each means.
 
 ### The guests
 
-Every guest and fork of a host with a profile reaches the VPN's networks, the host's
+Every guest and fork of a host whose VPN is on reaches the VPN's networks, the host's
 `WS_VPN_FLOORS` ([The VPN's floors](../incus/README.md#the-vpns-floors)), and resolves the
 VPN's names. The host writes its `WS_VPN_DNS` and `WS_VPN_DOMAINS` into the copy of each
 guest's file that it pushes, and refuses both keys in a guest's own file. The guest sends the
@@ -80,7 +88,7 @@ membership and each service's own token guard them. A guest still starts nothing
 
 ### The relay
 
-A host with `WS_IKEWARD_PROFILE` relays the VPN to the tailnet's members. It advertises its
+A host whose VPN is on relays the VPN to the tailnet's members. It advertises its
 `WS_VPN_FLOORS` beside its slot ([The routes](../tailscale/README.md#the-routes)), and forwards
 what comes in on `tailscale0` out `ikeward0`. tailscaled lets in what the policy grants alone
 ([The policy](../tailscale/README.md#the-policy)). ikeward masquerades whatever leaves `ikeward0`,
@@ -102,17 +110,16 @@ and again where its values change:
 
 `ws ubuntu host ikeward status` runs `ikeward status` once and prints none of its standard
 output. Where it fails, it prints the failure with ikeward's error output, and exits 1. A host
-without `WS_IKEWARD_PROFILE` passes with a note. The doctor's check `ikeward` runs it, and the check
+whose VPN is off passes with a note. The doctor's check `ikeward` runs it, and the check
 `guests` fails a guest that holds the VPN ([doctor](../doctor/README.md)).
 
 ## Limits
 
-- Without `WS_IKEWARD_PROFILE`, each of the host's units says so and leaves the VPN untouched. The
+- With the VPN off, each of the host's units says so and leaves the VPN untouched. The
   role never removes the VPN: ikeward's
   [Stop and uninstall](https://github.com/zadykian/ikeward/blob/main/README.md#stop-and-uninstall)
   says how. The VPN's server, and the profile that `ikev2setup.sh` makes there, are set up by hand.
-- A run without the secrets task, as CI's `host` bootstrap, holds no profile: it installs no VPN
-  and waits for none.
+- A run without the secrets task holds no profile: it installs no VPN and waits for none.
 - A run installs again where ikeward's dry run finds a change: a new version, a new value, or a
   file of ikeward's edited by hand. It then waits about 2 minutes for `ikeward status` to pass.
 - A plan runs the install's dry run too. Where the binary is still to download, the install shows

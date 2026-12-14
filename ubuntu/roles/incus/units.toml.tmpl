@@ -3,7 +3,7 @@
 # pool. A guest launches from the image, and its address goes in the set before it runs.
 
 # The egress ACL: the private ranges, a provider's addresses and the host's own dropped, the rest
-# allowed. On a host with a profile, the VPN's floors stay out of the drop, for every guest.
+# allowed. On a host whose VPN is on, its floors stay out of the drop, for every guest.
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
@@ -61,7 +61,7 @@ rules = [
   { action = "allow", proto = "udp", to_port = "67", dir = "in", interface = "incusbr0" },
   { action = "allow", interface = "incusbr0", out = "any" },
   { action = "allow", interface = "tailscale0", out = "incusbr0" },
-{{- if .Ikeward.Profile }}
+{{- if .Ikeward.On }}
   # The VPN's relay to the tailnet's members, which tailscaled's filter narrows to the policy's grants.
   { action = "allow", interface = "tailscale0", out = "ikeward0" },
 {{- end }}

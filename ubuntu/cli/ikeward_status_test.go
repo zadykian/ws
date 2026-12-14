@@ -7,10 +7,10 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-func TestIkewardStatusPassesAHostWithNoProfile(t *testing.T) {
+func TestIkewardStatusPassesAHostWithTheVPNOff(t *testing.T) {
 	m := effecttest.NewMachine()
 	status, stdout, _ := runIkeward(m, nil, "status")
-	if status != 0 || stdout != "ikeward: no profile, so the host runs no VPN\n" {
+	if status != 0 || stdout != "ikeward: the VPN is off, so the host runs none\n" {
 		t.Errorf("status = %d, stdout %q", status, stdout)
 	}
 	for _, c := range m.Calls {

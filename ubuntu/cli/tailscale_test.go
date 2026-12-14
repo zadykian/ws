@@ -108,14 +108,14 @@ func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
 	}
 }
 
-// A host with a VPN advertises its floors after its slot, each once, and one with floors but no
-// profile its slot alone. The check names a floor that the console has not approved.
+// A host with a VPN advertises its floors after its slot, each once, and one whose VPN is off its
+// slot alone. The check names a floor that the console has not approved.
 func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
 	const floors = "WS_SLOT: 2\nWS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n"
-	const profile = "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
 	const twice = "WS_SLOT: 2\nWS_VPN_FLOORS: [10.20.0.0/16, 10.20.9.0/16]\n"
 	for yml, routes := range map[string]string{
-		floors + profile: "10.99.2.0/24,10.20.0.0/16,198.51.100.0/24", floors: "10.99.2.0/24", twice + profile: "10.99.2.0/24,10.20.0.0/16",
+		floors + vpnResolver: "10.99.2.0/24,10.20.0.0/16,198.51.100.0/24", vpnOff + floors + vpnResolver: "10.99.2.0/24",
+		twice + vpnResolver: "10.99.2.0/24,10.20.0.0/16",
 	} {
 		m := loggedOutHost()
 		vpnHostFiles(m, yml)
@@ -128,7 +128,7 @@ func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
 		}
 	}
 	m := loggedOutHost()
-	vpnHostFiles(m, floors+profile)
+	vpnHostFiles(m, floors+vpnResolver)
 	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(
 		`{"BackendState": "Running", "Self": {"PrimaryRoutes": ["10.99.2.0/24", "10.20.0.0/16"]}}`)}
 	status, stdout, _ := runTailscale(m, nil, "check")

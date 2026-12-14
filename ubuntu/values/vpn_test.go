@@ -7,9 +7,9 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// vpnHost is a host's file with a profile and the guests lab and build, and the VPN's file, whose
-// floor holds its resolver (hostMachine).
-const vpnHost = labAndBuild + "WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_VPN_DNS: 10.20.0.53\n" +
+// vpnHost is a host's file with the guests lab and build, and the VPN's file, whose floor holds its
+// resolver (hostMachine).
+const vpnHost = labAndBuild + "WS_VPN_DNS: 10.20.0.53\n" +
 	"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 
 // gpuLab is lab's own file.
@@ -48,7 +48,7 @@ func TestTheFloorsAreMaskedPrefixes(t *testing.T) {
 
 // The host advertises its floors to the tailnet, so the load checks the VPN's file again. It
 // refuses a floor over the host's own networks and a resolver outside every floor, quoting
-// neither. It refuses a profile without the VPN's values, and the host's keys in a guest's file.
+// neither. It refuses a VPN's file without one of its values, and the host's keys in a guest's file.
 func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 	floors := func(f string) string {
 		return strings.Replace(vpnHost, "[10.20.0.0/16]", f, 1)
@@ -66,9 +66,9 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 		"the floors as a scalar":   {floors("10.20.0.0/16"), gpuLab, plainBuild, "line 3: a value of the wrong form"},
 		"the domains as a scalar":  {strings.Replace(vpnHost, "[example.internal]", "example.internal", 1), gpuLab, plainBuild, "line 2: a value of the wrong form"},
 		"an unknown key":           {vpnHost + "WS_VPN_OTHER: x\n", gpuLab, plainBuild, "field WS_VPN_OTHER not found"},
-		"no resolver":              {strings.Replace(vpnHost, "WS_VPN_DNS: 10.20.0.53\n", "", 1), gpuLab, plainBuild, "a profile needs WS_VPN_DNS"},
+		"no resolver":              {strings.Replace(vpnHost, "WS_VPN_DNS: 10.20.0.53\n", "", 1), gpuLab, plainBuild, "the VPN needs WS_VPN_DNS"},
 		"no domain":                {strings.Replace(vpnHost, "WS_VPN_DOMAINS: [example.internal]\n", "", 1), gpuLab, plainBuild, "WS_VPN_DOMAINS"},
-		"no floor":                 {floors("[]"), gpuLab, plainBuild, "WS_VPN_DNS lies in no range"},
+		"no floor":                 {floors("[]"), gpuLab, plainBuild, "at least one range in WS_VPN_FLOORS"},
 		"the resolver in the own file": {vpnHost, gpuLab + "WS_VPN_DNS: 10.20.0.53\n", plainBuild,
 			"/etc/ws/guests/lab/values.yml holds WS_VPN_DNS"},
 		"the domains in the own file": {vpnHost, plainBuild, "WS_VPN_DOMAINS: [example.internal]\n",
@@ -109,7 +109,7 @@ func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
 }
 
 // A host's own file holds no key of the VPN's values, under the inputs' name or ikeward's: each
-// names the secrets' input. The VPN's file alone, without a profile, loads.
+// names the secrets' input. A VPN's file without a resolver fails the load.
 func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 	for key, input := range map[string]string{
 		"WS_IKEWARD_DNS: 10.20.0.53": "WS_VPN_DNS", "WS_VPN_DOMAINS: [example.internal]": "WS_VPN_DOMAINS",
@@ -124,14 +124,14 @@ func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 	}
 	m := effecttest.NewMachine()
 	m.Files[VPNFile] = []byte("WS_VPN_FLOORS: [10.20.0.0/16]\n")
-	if h, err := LoadHost(m, "/etc/ws/values.yml"); err != nil || h.Ikeward.FloorPrefixes() != nil {
-		t.Errorf("LoadHost with no profile = %v, %v; want the file read and no floor in force", h.Ikeward, err)
+	if _, err := LoadHost(m, "/etc/ws/values.yml"); err == nil || !strings.Contains(err.Error(), VPNFile+": the VPN needs WS_VPN_DNS") {
+		t.Errorf("LoadHost with the floors alone = %v, want the resolver asked", err)
 	}
 }
 
-// On a host with a profile, the host adds its resolver and domains after every guest's own file, and
-// the guest's load reads them back. A guest with no file takes the keys alone. A host with no
-// profile pushes none.
+// On a host whose VPN is on, the host adds its resolver and domains after every guest's own file,
+// and the guest's load reads them back. A guest with no file takes the keys alone. A host whose VPN
+// is off pushes none.
 func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	h := loadedHost(t, strings.Replace(vpnHost, "[example.internal]", "[example.internal, corp.example]", 1),
 		map[string]string{"lab": "---\n" + strings.TrimSuffix(gpuLab, "\n")})
@@ -151,7 +151,7 @@ func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	}
 	for _, g := range loadedHost(t, labAndBuild, map[string]string{"build": plainBuild}).Incus.Guests {
 		if keys := g.PushedKeys(); keys != "" {
-			t.Errorf("%s's keys on a host with no profile = %q, want none", g.Name, keys)
+			t.Errorf("%s's keys on a host whose VPN is off = %q, want none", g.Name, keys)
 		}
 	}
 	if got := string(Pushed([]byte("A: 1"), "")); got != "A: 1" {
