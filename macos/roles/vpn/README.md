@@ -64,4 +64,6 @@ replaces it by that identifier. It holds three payloads:
 
 ## See also
 
+- [The Mac's checks](../../checks/README.md#the-trials-of-the-vpns-client): trials 12 to 14 try
+  the install and the switch on a real Mac.
 - [ikeward on the host](../../../ubuntu/roles/ikeward/README.md), whose VPN profile gives the keys.
