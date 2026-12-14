@@ -14,7 +14,7 @@ import (
 
 const (
 	guestList  = "incus list --format json"
-	guestAlias = "ws-ubuntu-26.04-20261108-0a1b2c3d"
+	guestAlias = "ws-ubuntu-VERSION-RELEASE-0a1b2c3d"
 )
 
 // slotted is guest g in the host's slot 1, where it holds its routed address 10.99.1.G.
