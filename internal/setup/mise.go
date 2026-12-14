@@ -32,9 +32,9 @@ type MiseRelease struct {
 	Sums    map[string]string
 }
 
-// PinnedMise is the release ws installs. Where mise moves, take the sums of the .tar.zst assets
-// from the release's SHASUMS256.txt. The targets are the release's asset names. The archive is a
-// quarter of the binary's size.
+// PinnedMise is the release ws installs. make pins writes its version and the sums of its .tar.zst
+// assets, GitHub's digests. The targets are the release's asset names. The archive is a quarter of
+// the binary's size.
 var PinnedMise = MiseRelease{
 	Version: "2026.11.9",
 	Sums: map[string]string{

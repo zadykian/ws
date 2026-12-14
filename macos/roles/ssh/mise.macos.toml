@@ -12,10 +12,9 @@
 "ws:state/ssh-sign-key" = "in-sync"
 
 # seward's agent, a LaunchAgent in the user's login session, after ws's units, which copy seward.
-# A new pin changes the plist through WS_SEWARD_VERSION, and mise restarts the agent then, or where
-# its job has stopped.
+# mise restarts it where its job has stopped, and the unit that copies a new seward restarts it,
+# as a new pin leaves the plist unchanged.
 [bootstrap.services.seward]
 scope = "user"
 command = "/usr/local/bin/seward agent"
 requires_tools = true
-environment = { WS_SEWARD_VERSION = "0.1.0" }

@@ -93,17 +93,17 @@ func TestThePagerIsDeltaOnThePath(t *testing.T) {
 	}
 }
 
-// schemaVersion is the version of lazygit-schema's block in .tools/run.
-var schemaVersion = regexp.MustCompile(`(?m)^\s+lazygit-schema\)\n(?:\s+#.*\n)*\s+version=(\S+)$`)
+// schemaVersion is the version of lazygit-schema's line in .tools/gate-pins.txt.
+var schemaVersion = regexp.MustCompile(`(?m)^lazygit-schema (\S+) `)
 
 // The config's test holds it to the schema of the version that both sides run.
 func TestTheSchemaIsLazygitsVersion(t *testing.T) {
-	text, err := os.ReadFile("../../../.tools/run")
+	text, err := os.ReadFile("../../../.tools/gate-pins.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := schemaVersion.FindSubmatch(text)
 	if want := pinned(t, "mise.guest.toml", lazygitTool); got == nil || string(got[1]) != want {
-		t.Errorf(".tools/run's lazygit-schema is %q, want lazygit's %s", got, want)
+		t.Errorf(".tools/gate-pins.txt's lazygit-schema is %q, want lazygit's %s", got, want)
 	}
 }

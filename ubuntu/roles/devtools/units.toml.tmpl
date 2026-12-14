@@ -1,28 +1,29 @@
 # mise installs Go and the servers as tools, by the versions of mise.guest.toml's [tools]. The
 # first units give each a path that names no version.
 
-# Each link names its tool's version, which a bump of [tools] changes with it: a link to `latest`
-# would keep a newer version that a downgrade leaves installed. shell's profile puts
-# /usr/local/go/bin on PATH, and gopls runs the go it finds there.
+# Each link names its tool's version, which tool reads from [tools], in a literal string so that
+# the spec reads as TOML before a render. A link to `latest` would keep a newer version that a
+# downgrade leaves installed. shell's profile puts /usr/local/go/bin on PATH, and gopls runs the go
+# it finds there.
 [file.devtools-go]
 path = "/usr/local/go"
-link = "/root/.local/share/mise/installs/go/1.27.3"
+link = '/root/.local/share/mise/installs/go/{{ tool "go" }}'
 
 [file.devtools-gopls]
 path = "/usr/local/bin/gopls"
-link = "/root/.local/share/mise/installs/go-golang-org-x-tools-gopls/0.23.0/bin/gopls"
+link = '/root/.local/share/mise/installs/go-golang-org-x-tools-gopls/{{ tool "go:golang.org/x/tools/gopls" }}/bin/gopls'
 
 [file.devtools-dlv]
 path = "/usr/local/bin/dlv"
-link = "/root/.local/share/mise/installs/go-github-com-go-delve-delve-cmd-dlv/1.27.2/bin/dlv"
+link = '/root/.local/share/mise/installs/go-github-com-go-delve-delve-cmd-dlv/{{ tool "go:github.com/go-delve/delve/cmd/dlv" }}/bin/dlv'
 
 [file.devtools-pgls]
 path = "/usr/local/bin/postgres-language-server"
-link = "/root/.local/share/mise/installs/github-supabase-community-postgres-language-server/0.28.2/postgres-language-server"
+link = '/root/.local/share/mise/installs/github-supabase-community-postgres-language-server/{{ tool "github:supabase-community/postgres-language-server" }}/postgres-language-server'
 
 [file.devtools-docker-ls]
 path = "/usr/local/bin/docker-language-server"
-link = "/root/.local/share/mise/installs/github-docker-docker-language-server/0.20.1/docker-language-server"
+link = '/root/.local/share/mise/installs/github-docker-docker-language-server/{{ tool "github:docker/docker-language-server" }}/docker-language-server'
 
 # .NET's SDKs side by side in one root, from Microsoft's tarballs: Ubuntu's archive holds 10.0.1xx
 # alone, and no .NET 11. The later archive's dotnet and host are the newer. A bump pins the SHA-256

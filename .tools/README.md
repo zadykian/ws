@@ -22,6 +22,35 @@ The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tomb
 `checks`. The `Makefile` gives the command of each, and `lint/` each linter's config.
 `gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads.
 
+## The pins
+
+`make pins` bumps each pin it can read to its newest release, with its SHA-256 sums. It prints a
+line a move, and writes the body of a pull request of the moves to `.cache/pins/body.md`. CI runs
+it each week and opens that pull request ([The pins](../.github/workflows/README.md#the-pins)). It
+reads:
+
+- the gates of `gate-pins.txt` whose files are a GitHub release's;
+- each unit of the roles' `units.toml.tmpl` whose url is a GitHub release's file, by a tag of
+  `v{version}` or `{version}`;
+- each side's mise tools, by `mise outdated --bump`, which installs nothing. Then
+  `MISE_LOCKED=0 mise lock` writes the lock of each side that moved. That mise is the one ws pins,
+  run with an environment of its own;
+- mise's own release, in `internal/setup/mise.go`, and the guests' image, the newest dated release
+  of its Ubuntu version.
+
+Beyond those:
+
+- `pins/holds.go` lists the pins it holds, each with its reason: `lazygit-schema`, which follows
+  the lazygit of mise's `[tools]`.
+- It leaves unchecked a pin of no GitHub release: the gates' Go from go.dev, the .NET SDKs and
+  the fans driver's commit. The body names each one.
+- It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
+  dashboards want a refresh by hand.
+- It never reads go.mod, the actions' SHAs, the Python and npm locks, CI's image digests or
+  foundryctl, each bumped by hand or by its own tool.
+- It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
+  the newest by its commit's date, which a patch of an older line can be.
+
 ## The gates of one file
 
 After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind on that file alone:

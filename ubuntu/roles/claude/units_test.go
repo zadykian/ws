@@ -28,7 +28,7 @@ func specs(t *testing.T) fstest.MapFS {
 	for _, name := range []string{"claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
 		"claude/files/ws-claude-history.timer", "claude/files/skill-fork.md", "claude/files/skill-review-round.md",
 		"claude/files/skill-review-ask.md", "claude/files/ws-guest.md.tmpl",
-		"devtools/units.toml.tmpl", "devtools/files/gh-hosts.yml.tmpl",
+		"devtools/units.toml.tmpl", "devtools/mise.guest.toml", "devtools/files/gh-hosts.yml.tmpl",
 		"devtools/files/install_location", "devtools/files/npm/package.json", "devtools/files/npm/package-lock.json"} {
 		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
 		if err != nil {
@@ -53,7 +53,8 @@ func guest(t *testing.T, yml string) (*effecttest.Machine, kind.Env) {
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"] = 0o750
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: self}
+	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: self,
+		ToolsFile: "mise.guest.toml"}
 }
 
 // units loads the specs on e, and keeps claude's.

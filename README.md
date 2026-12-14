@@ -144,6 +144,8 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
 - the ruleset on every branch of ws and ikeward, which requires signed commits
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
+- the GitHub App `ws-upkeep`, which opens the weekly pull request of the stale pins, and its key
+  ([The pins](.github/workflows/README.md#the-pins));
 - the local list of words: the secret `FORBIDDEN_WORDS` on GitHub, and
   `~/.config/ws/forbidden-words`, mode 600, on each machine that commits
   ([The hooks](.github/workflows/README.md#the-hooks)).

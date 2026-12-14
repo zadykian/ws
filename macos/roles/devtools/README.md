@@ -7,9 +7,10 @@ servers too.
 
 ## Use
 
-- To bump Go or Node, change `[tools]` and the version in its unit's link together, then run
-  `mise lock` for `macos-arm64`.
-- To bump a language server, change its version on both sides, a guest's
+- `make pins` bumps `[tools]` and writes the lock ([The pins](../../../.tools/README.md#the-pins)).
+  By hand, change `[tools]`, then run `MISE_LOCKED=0 mise lock` for `macos-arm64`. Go's link reads
+  its version from `[tools]`. Node's link names its version, so a bump of Node changes it too.
+- To bump a language server by hand, change its version on both sides, a guest's
   ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)) and the Mac's, then lock
   each.
 - To upgrade the formulae, run `ws macos upgrade`

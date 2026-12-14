@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"reflect"
 	"strings"
 
@@ -62,9 +63,10 @@ type spec struct {
 	Credential map[string]credentialSpec `toml:"credential"`
 }
 
-// parse fills the spec's text, named name in errors, with e.Data, pure's funcs, self and side, and
-// decodes it. A field that no kind has is an error.
-func parse(e Env, name string, text []byte) (spec, error) {
+// parse fills the spec's text, named name in errors, with e.Data, pure's funcs, self, side and tool,
+// and decodes it. specs holds the roles, the spec's own among them. A field that no kind has is an
+// error.
+func parse(e Env, specs fs.FS, name string, text []byte) (spec, error) {
 	funcs := pure()
 	// self is the path of the ws that runs the units, for a command of ws in a spec.
 	funcs["self"] = func() (string, error) {
@@ -80,6 +82,14 @@ func parse(e Env, name string, text []byte) (spec, error) {
 		}
 		return e.Side, nil
 	}
+	// tool is the version that the role's mise file pins for a tool, so that a path into mise's
+	// installs follows a bump of [tools].
+	funcs["tool"] = func(tool string) (string, error) {
+		if e.ToolsFile == "" {
+			return "", errors.New("tool: ws unit names no mise file of the role here")
+		}
+		return pinned(specs, path.Join(path.Dir(name), e.ToolsFile), tool)
+	}
 	filled, err := fill(name, text, funcs, e.Data)
 	if err != nil {
 		return spec{}, err
@@ -91,6 +101,29 @@ func parse(e Env, name string, text []byte) (spec, error) {
 		return spec{}, fmt.Errorf("%s: %w", name, describe(err))
 	}
 	return s, nil
+}
+
+// pinned returns the version that [tools] of file pins for tool: a string, or a table's version.
+func pinned(specs fs.FS, file, tool string) (string, error) {
+	text, err := fs.ReadFile(specs, file)
+	if err != nil {
+		return "", fmt.Errorf("tool: %w", err)
+	}
+	var c struct {
+		Tools map[string]any `toml:"tools"`
+	}
+	if err := toml.Unmarshal(text, &c); err != nil {
+		return "", fmt.Errorf("tool: %s: %w", file, err)
+	}
+	switch v := c.Tools[tool].(type) {
+	case string:
+		return v, nil
+	case map[string]any:
+		if s, ok := v["version"].(string); ok {
+			return s, nil
+		}
+	}
+	return "", fmt.Errorf("tool: %s pins no version of %s", file, tool)
 }
 
 // describe says where in the spec go-toml's error lies, as its own text names no field.

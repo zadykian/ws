@@ -16,11 +16,11 @@ import (
 
 const systemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-// role is devtools' spec with its files, as kind.Load finds a role's.
+// role is devtools' spec with its files and its mise file, as kind.Load finds a role's.
 func role(t *testing.T) fstest.MapFS {
 	fsys, dir := fstest.MapFS{}, os.DirFS(".")
 	err := fs.WalkDir(dir, ".", func(name string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || (name != "units.toml.tmpl" && !strings.HasPrefix(name, "files/")) {
+		if err != nil || d.IsDir() || (name != "units.toml.tmpl" && name != "mise.guest.toml" && !strings.HasPrefix(name, "files/")) {
 			return err
 		}
 		text, err := fs.ReadFile(dir, name)
@@ -42,7 +42,8 @@ func machine(t *testing.T) (*effecttest.Machine, kind.Env) {
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"], m.Dirs["/etc"], m.Dirs["/etc/ws"] = 0o700, 0o755, 0o755
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: "/usr/local/bin/ws"}
+	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: "/usr/local/bin/ws",
+		ToolsFile: "mise.guest.toml"}
 }
 
 // units loads devtools' units on e, and keeps those named, or all where none is.

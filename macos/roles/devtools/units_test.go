@@ -16,7 +16,7 @@ import (
 // macUnits loads the role's units on a Mac of the user v.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/paths", "files/npm/package.json", "files/npm/package-lock.json"} {
+	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/paths", "files/npm/package.json", "files/npm/package-lock.json"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -29,7 +29,7 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	m.Dirs["/Users/v"], m.Dirs["/usr/local"], m.Dirs["/etc/paths.d"] = 0o750, 0o755, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
 	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v"},
-		System: kind.MacOS, User: "v"}, fsys)
+		System: kind.MacOS, User: "v", ToolsFile: "mise.macos.toml"}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}

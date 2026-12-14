@@ -111,11 +111,12 @@ sealed. Where the host may be lost to another, make each value that it opened an
 
 ### The tools
 
-To move fnox or age-plugin-yubikey on, change its pin in [`mise.macos.toml`](mise.macos.toml) and
-lock it again in a copy of the tree:
+`make pins` moves fnox and age-plugin-yubikey on, with the lock
+([The pins](../../../.tools/README.md#the-pins)). By hand, change the pin in
+[`mise.macos.toml`](mise.macos.toml) and lock it again in a copy of the tree:
 
 ```sh
-MISE_ENV=macos mise -C macos lock --platform macos-arm64
+MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64
 ```
 
 Both sides pin one fnox, as they read one secrets' repository. A unit copies each tool into

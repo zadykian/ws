@@ -26,6 +26,8 @@ it fails, run it again. The binary and strongSwan stay, as setup installs them.
 
 ### A new release of ikeward
 
+`make pins` bumps it with the lock ([The pins](../../../.tools/README.md#the-pins)). By hand:
+
 1. Change the pin in [`mise.macos.toml`](mise.macos.toml).
 2. In a copy of the tree, lock it:
    `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`. Under the tree's

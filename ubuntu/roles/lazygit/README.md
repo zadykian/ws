@@ -32,6 +32,8 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
 
 ### A new version
 
+`make pins` bumps `[tools]` alone, and holds `lazygit-schema`, so a new version is by hand:
+
 1. Change the version in [`mise.guest.toml`](mise.guest.toml) and the Mac's
    [`mise.macos.toml`](../../../macos/roles/lazygit/mise.macos.toml), and in the wrapper's path,
    [`files/lazygit`](files/lazygit), for lazygit, or in `file/lazygit-delta`'s link, in
