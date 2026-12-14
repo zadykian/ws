@@ -43,15 +43,12 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 
 ### The VPN's keys
 
-The three keys name the networks that ikeward takes on the Mac, from the profile of the server
-whose file holds them. They come together, each on one line. The profile of
-[macOS's own client](../roles/vpn/README.md) takes the first two.
+The keys name the server whose secrets hold the VPN's keys, and the VPN's split DNS, for the
+profile of [macOS's own client](../roles/vpn/README.md). They come together, each on one line.
 
 - `WS_IKEWARD_DNS`: the VPN's resolver, an address inside a floor.
 - `WS_IKEWARD_DOMAINS`: the domains whose names go to that resolver, split by blanks.
-- `WS_IKEWARD_FLOORS`: the networks that ikeward holds while on, split by blanks, each a /8 to a
-  /31. A floor must take every range that the VPN grants, as ikeward routes a grant inside a floor
-  alone. For one address, give its /31: macOS's one table would let a grant's route replace a /32.
+- `WS_IKEWARD_FLOORS`: the VPN's networks, split by blanks, each a /8 to a /31.
 
 ### A move to another target
 
@@ -74,7 +71,7 @@ it again to end the removal. Where NAME held the cable, give the service DHCP ag
   map, a value wrapped over lines and a `---` marker are refused. A key with an empty value counts
   as missing.
 - Two servers may not share:
-  - `WS_IKEWARD_DNS`, as ikeward serves the profile of one server;
+  - `WS_IKEWARD_DNS`, as the Mac's VPN takes the keys of one server;
   - `WS_CABLE_SERVICE`, as the cable reaches one server;
   - `WS_SLOT`, as each host's guests are the subnet of its slot;
   - `WS_REMOTE_SSH_PORT` behind one `WS_REMOTE`, as the router forwards a port to one server.
@@ -86,4 +83,4 @@ it again to end the removal. Where NAME held the cable, give the service DHCP ag
 ## See also
 
 - [The Mac](../README.md).
-- [ikeward on the Mac](../roles/ikeward/README.md).
+- [The VPN by macOS's own client](../roles/vpn/README.md).

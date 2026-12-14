@@ -1,6 +1,6 @@
 # sudo on the Mac
 
-The `sudo` role lets Touch ID answer sudo, so that a first setup, an upgrade and ikeward's switch
+The `sudo` role lets Touch ID answer sudo, so that a first setup, an upgrade and the VPN's uninstall
 take a fingerprint in place of the password. It writes `/etc/pam.d/sudo_local`, root's and readable
 by all, with ws's header and the line `auth sufficient pam_tid.so`.
 

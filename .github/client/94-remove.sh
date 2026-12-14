@@ -42,9 +42,9 @@ grep -q "^By hand: this Mac has no fnox key, .*: from a Mac that has one, drop t
     exit 1
 }
 
-# lab's file holds no keys of ikeward, so remove goes as before, and says nothing of it.
-! grep -qi ikeward "$RUNNER_TEMP/remove.out" || {
-    echo "::error::ws macos servers remove lab, whose file holds no keys of ikeward, printed of ikeward"
+# No VPN profile of lab stands, so remove takes none, and says nothing of one.
+! grep -qi vpn "$RUNNER_TEMP/remove.out" || {
+    echo "::error::ws macos servers remove lab, with no VPN profile, printed of one"
     exit 1
 }
 

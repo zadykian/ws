@@ -1,5 +1,5 @@
-// Package ikewardinstall is what ikeward's install takes on either side: its binary, the VPN
-// profile's secret inputs and install's arguments.
+// Package ikewardinstall holds the VPN profile's secret inputs, which each client of the profile
+// reads, and the binary and the arguments of ikeward's install.
 package ikewardinstall
 
 import (
@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Binary is where each side puts ikeward: install refuses to run as any other program.
+// Binary is where ikeward goes: install refuses to run as any other program.
 const Binary = "/usr/local/sbin/ikeward"
 
 // The secret inputs of the profile, in a server's fnox profile. The .p12 is binary, so its input

@@ -33,8 +33,6 @@ type Mac struct {
 	Git Git
 	// Secrets is the secrets' tools that mise installed for the tree.
 	Secrets Secrets
-	// Ikeward is ikeward as mise installed it for the tree.
-	Ikeward Ikeward
 	// Zsh is the shell's tools that mise installed for the tree.
 	Zsh Zsh
 	// Fresh is the Fresh editor as mise installed it for the tree.
@@ -70,12 +68,6 @@ type Git struct {
 // empty where mise has none: that tool's unit alone fails then.
 type Secrets struct {
 	FnoxFrom, PluginFrom string
-}
-
-// Ikeward is ikeward as mise installed it for the tree, which its unit copies into /usr/local/sbin.
-// From is empty where mise has none: that unit alone fails then.
-type Ikeward struct {
-	From string
 }
 
 // Zsh is starship and atuin as mise installed them for the tree, which their units copy into
@@ -124,7 +116,6 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	f.SSH.SewardFrom = toolFrom(ctx, m, "seward")
 	f.Git = Git{Texts: git.TextsOf(f.Home), GhFrom: toolFrom(ctx, m, "gh")}
 	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
-	f.Ikeward = Ikeward{From: toolFrom(ctx, m, "ikeward")}
 	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship"), AtuinFrom: toolFrom(ctx, m, "atuin")}
 	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}
 	f.LSP = devtools.Servers(f.Home, func(name string) string { return toolFrom(ctx, m, name) })

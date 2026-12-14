@@ -48,19 +48,6 @@ func TestSSHFactsSewardFromMise(t *testing.T) {
 	}
 }
 
-func TestIkewardFactFromMise(t *testing.T) {
-	m := mac(nil)
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Ikeward != (Ikeward{}) {
-		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Ikeward, err)
-	}
-	ikeward := "/Users/v/.local/share/mise/installs/github-zadykian-ikeward/VERSION/ikeward"
-	m.Results["mise -C /opt/ws/macos which ikeward"] = effecttest.Result{Out: []byte(ikeward + "\n")}
-	f, err := Read(t.Context(), m, env, "/p")
-	if err != nil || f.Ikeward.From != ikeward {
-		t.Errorf("read = %+v, %v; want mise's %s", f.Ikeward, err, ikeward)
-	}
-}
-
 func TestZshFactFromMise(t *testing.T) {
 	m := mac(nil)
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Zsh != (Zsh{}) {

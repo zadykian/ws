@@ -40,8 +40,7 @@ runs the user's `~/.config/fresh/init.ts`. Root may start the servers that the c
 sit below the home. A file that Fresh writes there becomes root's: in `~/.config/fresh`, its log in
 `~/.local/state/fresh`, and its locks and recovery files in `~/Library/Application Support/fresh`.
 
-This breaks the rule that root runs no file of the user's, beside
-[ikeward's](../ikeward/README.md#root-runs-the-users-files): a person's sudo alone runs them. No
+This breaks the rule that root runs no file of the user's: a person's sudo alone runs them. No
 sudoers file of ws's drops the two variables, as ws would own a sudoers file, and Apple's `vi`
 reads the user's files under sudo already.
 

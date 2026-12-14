@@ -152,4 +152,5 @@ key's identity enters `fleet.age` alone, sealed.
 
 - [The server's secrets](../../../ubuntu/roles/secrets/README.md): the repository's files and
   recipients, and the host's fetch.
-- [ikeward on the Mac](../ikeward/README.md), which reads a server's values from the secrets.
+- [The VPN by macOS's own client](../vpn/README.md), which reads a server's values from the
+  secrets.

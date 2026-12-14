@@ -109,17 +109,6 @@ checksum = "sha256:e6d113284280977265e9d9000a47d9600d0fb58fe6d5d076726328678f5a6
 url = "https://github.com/supabase-community/postgres-language-server/releases/download/0.28.2/postgres-language-server_aarch64-apple-darwin"
 url_api = "https://api.github.com/repos/supabase-community/postgres-language-server/releases/assets/638351229"
 
-[[tools."github:zadykian/ikeward"]]
-version = "0.4.1"
-backend = "github:zadykian/ikeward"
-specifiers = ["0.4.1"]
-
-[tools."github:zadykian/ikeward"."platforms.macos-arm64"]
-checksum = "sha256:284c5c4d8fa0f3d07d26f573e403d8f135678ba9db814fad8f9a5b12b131f421"
-url = "https://github.com/zadykian/ikeward/releases/download/v0.4.1/ikeward-darwin-arm64"
-url_api = "https://api.github.com/repos/zadykian/ikeward/releases/assets/813249622"
-provenance = "github-attestations"
-
 [[tools."github:zadykian/seward"]]
 version = "0.1.0"
 backend = "github:zadykian/seward"
