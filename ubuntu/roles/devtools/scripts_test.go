@@ -178,30 +178,57 @@ func TestGHTelemetryCheckWantsDisabled(t *testing.T) {
 	}
 }
 
+// roslynVersion is the version of roslyn-language-server that the shared file pins.
+func roslynVersion(t *testing.T) string {
+	text, err := os.ReadFile("files/dotnet/sdks.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d struct {
+		Roslyn struct {
+			Version string `toml:"version"`
+		} `toml:"roslyn"`
+	}
+	if err := toml.Unmarshal(text, &d); err != nil || d.Roslyn.Version == "" {
+		t.Fatalf("files/dotnet/sdks.toml pins no roslyn: %v", err)
+	}
+	return d.Roslyn.Version
+}
+
 // roslyn's check reads the store's one directory, which NuGet names by the version in lower case.
+// The command and the check render one version, the shared file's.
 func TestRoslynCheckNamesTheCommandsVersion(t *testing.T) {
 	r := readRuns(t)["devtools-roslyn"]
 	i := slices.Index(r.Command, "--version")
-	if i < 0 || len(r.Check) != 6 || r.Check[5] != r.Command[i+1] || r.Check[5] != strings.ToLower(r.Check[5]) {
+	if i < 0 || len(r.Check) != 6 || r.Check[5] != r.Command[i+1] {
 		t.Fatalf("command %q and check %q name another version", r.Command, r.Check)
 	}
 	if r.Check[4] != "/root/.dotnet/tools/.store/roslyn-language-server" {
 		t.Errorf("the check reads %q", r.Check[4])
 	}
+	version := roslynVersion(t)
+	if version != strings.ToLower(version) {
+		t.Errorf("roslyn's version %q is not in lower case, as the store names it", version)
+	}
+	m, e := machine(t)
+	changes(t, units(t, e, "state/devtools-roslyn")[0])
+	if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasSuffix(c, " "+r.Check[4]+" "+version) }) {
+		t.Errorf("calls %q, want the check of %s", m.Calls, version)
+	}
 	store := t.TempDir()
 	check := func() bool {
-		cmd := exec.Command(r.Check[0], r.Check[1], r.Check[2], r.Check[3], store, r.Check[5]) //nolint:gosec // G204: the role's own line
+		cmd := exec.Command(r.Check[0], r.Check[1], r.Check[2], r.Check[3], store, version) //nolint:gosec // G204: the role's own line
 		cmd.Env = []string{"PATH=/usr/bin:/bin"}
 		return cmd.Run() == nil
 	}
 	if check() {
 		t.Error("an empty store passed")
 	}
-	for _, v := range []string{r.Check[5], "5.11.0"} {
+	for _, v := range []string{version, "0.1.0"} {
 		if err := os.Mkdir(filepath.Join(store, v), 0o750); err != nil {
 			t.Fatal(err)
 		}
-		if got, want := check(), v == r.Check[5]; got != want {
+		if got, want := check(), v == version; got != want {
 			t.Errorf("with %s: the check passes %v, want %v", v, got, want)
 		}
 	}

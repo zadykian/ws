@@ -1,0 +1,24 @@
+# .NET's SDKs, which a guest's devtools and the Mac's dotnet unpack side by side, in this order:
+# the later archive's dotnet and host are the newer. Each sum is the SHA-256 of the SDK's tarball,
+# keyed by Microsoft's name of its platform (README.md).
+
+[[sdk]]
+version = "10.0.404"
+
+[sdk.sha256]
+linux-x64 = "c0610757a818fde4b960d27a0ac421f273068a05dc5ec7abafc01dbf84e9cb4d"
+linux-arm64 = "dcc820a4277ab6bb3f648c609d86f2a7912ba9a3d166545e7b95dff419c12f0f"
+osx-arm64 = "acf7ebe726a030fa3d2bd03b06196971bd9ef123c579b9345d380bc0ef0d4e44"
+
+[[sdk]]
+version = "11.0.100"
+
+[sdk.sha256]
+linux-x64 = "6fdb8822f47ccdba28f507dcd5d92e632d5b99cd27908d6838f0cc575be33baf"
+linux-arm64 = "699951697c76af6ba714fbbe9b45372d1f189d00f303a67ba2e90d53acf630b2"
+osx-arm64 = "a2e6635ffec544e9a7a98bde44d75bfbc71b2c19b33c3c088774ef2498edf380"
+
+# roslyn-language-server, C#'s server, a .NET tool that both sides install on the SDKs. Its version
+# is in lower case, as the tool store names its directory.
+[roslyn]
+version = "5.12.0-1.26475.2"

@@ -36,8 +36,10 @@ The invariants a change to a role keeps, each with its check or its reason. The 
   `User.ReadHome`), which refuses a link on the way
   ([Links under the home](../../ubuntu/roles/security/README.md#links-under-the-home)). ws's
   lines in a home file are `Account.Lines`, which refuses any link.
-- A version is pinned in the package of the role that installs it. SigNoz's images are pinned in
-  `ubuntu/roles/signoz/casting.yaml`, as its compose files are forged from it.
+- A version is pinned in the package of the role that installs it. One that both sides install
+  is pinned once in `internal/`, which their roles link, as `internal/dotnet/sdks.toml`.
+  SigNoz's images are pinned in `ubuntu/roles/signoz/casting.yaml`, as its compose files are
+  forged from it.
 - A restart or a reload that a watched change calls for is `resource.Forced`. It runs after a
   failed change too, as the next run finds the file right and plans none. It waits, owed, where a
   watched change itself did not apply, such as a file that its check refused

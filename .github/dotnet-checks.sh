@@ -3,9 +3,10 @@
 # own program must find that .NET with no DOTNET_ROOT.
 set -euo pipefail
 
-# The SDKs that devtools' archives pin, in the order and form that dotnet lists them.
-want=$(awk '/^\[\[tree\..*\.archive\]\]$/ { a = 1; next } /^\[/ { a = 0 }
-    a && /^version = / { gsub(/"/, "", $3); print $3 }' /opt/ws/ubuntu/roles/devtools/units.toml.tmpl |
+# The SDKs that devtools' link to internal/dotnet/sdks.toml pins, in the order and form that dotnet
+# lists them.
+want=$(awk '/^\[\[sdk\]\]$/ { a = 1; next } /^\[/ { a = 0 }
+    a && /^version = / { gsub(/"/, "", $3); print $3 }' /opt/ws/ubuntu/roles/devtools/files/dotnet/sdks.toml |
     sort -t. -k1,1n -k2,2n -k3,3n | tr '\n' ' ')
 sdks=$(dotnet --list-sdks | cut -d ' ' -f 1 | tr '\n' ' ')
 echo "SDKs: $sdks, want $want"

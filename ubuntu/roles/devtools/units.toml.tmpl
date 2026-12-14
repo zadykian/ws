@@ -25,22 +25,19 @@ link = '/root/.local/share/mise/installs/github-supabase-community-postgres-lang
 path = "/usr/local/bin/docker-language-server"
 link = '/root/.local/share/mise/installs/github-docker-docker-language-server/{{ tool "github:docker/docker-language-server" }}/docker-language-server'
 
-# .NET's SDKs side by side in one root, from Microsoft's tarballs: Ubuntu's archive holds 10.0.1xx
-# alone, and no .NET 11. The later archive's dotnet and host are the newer. A bump pins the SHA-256
-# of a file whose SHA-512 matches its channel's releases.json (README.md).
+# .NET's SDKs side by side, from Microsoft's tarballs, as Ubuntu's archive lacks most of ws's. They
+# are internal/dotnet/sdks.toml's, which the Mac's dotnet links too. The range's actions sit in
+# comments, so that the spec reads as TOML before a render, as the role's tests read it.
 [tree.devtools-dotnet]
 path = "/usr/local/share/dotnet"
 arch_names = { amd64 = "x64" }
 
+# {{ range (data "files/dotnet/sdks.toml").sdk }}
 [[tree.devtools-dotnet.archive]]
-version = "10.0.404"
+version = "{{ .version }}"
 url = "https://builds.dotnet.microsoft.com/dotnet/Sdk/{version}/dotnet-sdk-{version}-linux-{arch}.tar.gz"
-sha256 = { amd64 = "c0610757a818fde4b960d27a0ac421f273068a05dc5ec7abafc01dbf84e9cb4d", arm64 = "dcc820a4277ab6bb3f648c609d86f2a7912ba9a3d166545e7b95dff419c12f0f" }
-
-[[tree.devtools-dotnet.archive]]
-version = "11.0.100"
-url = "https://builds.dotnet.microsoft.com/dotnet/Sdk/{version}/dotnet-sdk-{version}-linux-{arch}.tar.gz"
-sha256 = { amd64 = "6fdb8822f47ccdba28f507dcd5d92e632d5b99cd27908d6838f0cc575be33baf", arm64 = "699951697c76af6ba714fbbe9b45372d1f189d00f303a67ba2e90d53acf630b2" }
+sha256 = { amd64 = '{{ index .sha256 "linux-x64" }}', arm64 = '{{ index .sha256 "linux-arm64" }}' }
+# {{ end }}
 
 # dotnet on every PATH, root's. Through the link, it finds the SDKs beside its own file.
 [file.devtools-dotnet]
@@ -126,13 +123,14 @@ absent = true
 require_mark = true
 
 # roslyn-language-server, C#'s server, from nuget.org, where every version is a prerelease. The
-# version alone pins it, as nuget.org refuses a version's second upload. From 5.13.0-1.26514.10 the
-# server defaults telemetry to all (roslyn#86066): a bump adds --telemetryLevel off to every command
-# that starts it. update installs it where missing too, and --allow-downgrade lets the pin go back.
-# NuGet asks every feed of root's NuGet config, and one it cannot reach fails the install,
-# so --source asks nuget.org alone. The store keeps a directory per version, in lower case. dotnet
-# warns where PATH lacks its tools' directory, and as root writes a profile.d script that adds it,
-# so the unit puts it first. DOTNET_NOLOGO keeps its first run's welcome and advice off.
+# version alone pins it, in sdks.toml for both sides, as nuget.org refuses a version's second
+# upload. From 5.13.0-1.26514.10 the server defaults telemetry to all (roslyn#86066): a bump adds
+# --telemetryLevel off to every command that starts it. update installs it where missing too, and
+# --allow-downgrade lets the pin go back. NuGet asks every feed of root's NuGet config, and one it
+# cannot reach fails the install, so --source asks nuget.org alone. The store keeps a directory per
+# version, in lower case. dotnet warns where PATH lacks its tools' directory, and as root writes a
+# profile.d script that adds it, so the unit puts it first. DOTNET_NOLOGO keeps its first run's
+# welcome and advice off.
 [state.devtools-roslyn]
 after = "file/devtools-dotnet"
 
@@ -149,7 +147,7 @@ command = [
     "--global",
     "roslyn-language-server",
     "--version",
-    "5.12.0-1.26475.2",
+    '{{ (data "files/dotnet/sdks.toml").roslyn.version }}',
     "--allow-downgrade",
     "--source",
     "https://api.nuget.org/v3/index.json",
@@ -160,7 +158,7 @@ check = [
     '[ "$(ls "$1")" = "$2" ]',
     "sh",
     "/root/.dotnet/tools/.store/roslyn-language-server",
-    "5.12.0-1.26475.2",
+    '{{ (data "files/dotnet/sdks.toml").roslyn.version }}',
 ]
 
 # rustup and Rust's stable toolchain, in ~/.cargo and ~/.rustup, where missing: rustup updates

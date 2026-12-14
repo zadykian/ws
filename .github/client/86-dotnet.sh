@@ -4,9 +4,10 @@
 set -eo pipefail
 
 fail=0
-# The SDKs that the role's archives pin, in the order and form that dotnet lists them.
-want=$(awk '/^\[\[tree\..*\.archive\]\]$/ { a = 1; next } /^\[/ { a = 0 }
-    a && /^version = / { gsub(/"/, "", $3); print $3 }' /opt/ws/macos/roles/dotnet/units.toml.tmpl |
+# The SDKs that the role's link to internal/dotnet/sdks.toml pins, in the order and form that dotnet
+# lists them.
+want=$(awk '/^\[\[sdk\]\]$/ { a = 1; next } /^\[/ { a = 0 }
+    a && /^version = / { gsub(/"/, "", $3); print $3 }' /opt/ws/macos/roles/dotnet/files/sdks.toml |
     sort -t. -k1,1n -k2,2n -k3,3n | tr '\n' ' ')
 sdks=$(/usr/local/share/dotnet/dotnet --list-sdks | cut -d ' ' -f 1 | tr '\n' ' ')
 [ -n "$want" ] && [ "$sdks" = "$want" ] ||
