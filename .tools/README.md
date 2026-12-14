@@ -34,7 +34,9 @@ reads:
   `v{version}` or `{version}`;
 - each side's mise tools, by `mise outdated --bump`, which installs nothing. Then
   `MISE_LOCKED=0 mise lock` writes the lock of each side that moved. That mise is the one ws pins,
-  run with an environment of its own;
+  run with an environment of its own. A role's file is its side's own, or a plain `mise.toml`
+  that links to `internal/PKG/tools.toml`. Such a shared file moves once for every side that
+  loads it, and sides that find two newest versions of its pin fail the run;
 - mise's own release, in `internal/setup/mise.go`, and the guests' image, the newest dated release
   of its Ubuntu version.
 

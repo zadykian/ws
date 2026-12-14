@@ -43,11 +43,11 @@ func fakeMise(t *testing.T, outdated map[string]string) (string, string) {
 }
 
 func TestBumpToolFailsOnAnotherPin(t *testing.T) {
-	lines := []string{"[tools]", `go = "1.27.3"`, "", "[env]", `x = "1.27.3"`}
-	if _, err := bumpTool(lines, "go", "1.26.0", "1.28.0"); err == nil {
+	lines := []string{"[tools]", `a = "1.0.0"`, "", "[env]", `x = "1.0.0"`}
+	if _, err := bumpTool(lines, "a", "1.1.0", "2.0.0"); err == nil {
 		t.Error("bumpTool of a pin the file lacks passed")
 	}
-	if _, err := bumpTool(lines, "x", "1.27.3", "1.28.0"); err == nil {
+	if _, err := bumpTool(lines, "x", "1.0.0", "2.0.0"); err == nil {
 		t.Error("bumpTool outside [tools] passed")
 	}
 }
