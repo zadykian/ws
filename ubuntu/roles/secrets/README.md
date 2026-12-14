@@ -22,6 +22,10 @@ ws ubuntu host setup --secrets --plan
   refuses to run without them. Its plan is then the bare bootstrap's alone.
 - A timer runs the task hourly, once `ws macos servers enroll` has sealed the fleet key, so a value
   merged lands within the hour. It runs on the tree in place, and fetches no release.
+- Before the bootstrap, the task runs `ws ubuntu host ikeward values` under the same values, as
+  the bootstrap's templates read the file that it writes
+  ([The VPN's values](../ikeward/README.md#the-vpns-values)). A plan writes nothing, and exits 2
+  where the file would change.
 - The task's exit is the bootstrap's, and each refusal of its own exits 1. A plan that finds a
   change exits 2, and mise prints `[secrets] ERROR task failed` for it, as for any task that exits
   other than 0 ([The host job](../../../.github/workflows/README.md#the-host-job)).
@@ -74,6 +78,7 @@ say what each input holds:
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) |
 | `WS_REVIEW_CLAUDE_TOKEN` | [fork](../fork/README.md#the-claude-token) |
 | `WS_VPN_P12`, `WS_VPN_SSWAN`, `WS_VPN_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) |
+| `WS_VPN_DNS`, `WS_VPN_DOMAINS`, `WS_VPN_FLOORS` | [ikeward](../ikeward/README.md#the-vpns-values) |
 | `WS_TAILSCALE_AUTHKEY` | [tailscale](../tailscale/README.md#the-input) |
 | `WS_TELEGRAM_TOKEN`, `WS_TELEGRAM_CHAT` | [notify](../notify/README.md#the-inputs) |
 

@@ -27,6 +27,7 @@ const (
 	hostKeep   = "/run/ws/secretskey"
 	hostLock   = "/run/ws/secrets.lock"
 	hostRan    = "/var/lib/ws/secrets-key/ran"
+	hostWs     = "/usr/local/bin/ws"
 )
 
 // fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
@@ -74,6 +75,11 @@ echo IDENTITY-OF-THE-FAKE-SECRETS-KEY`,
 	"findmnt": `echo "$*" >>"$FAKE_LOG/findmnt"
 echo "${FAKE_FSTYPE-tmpfs}"`,
 }
+
+// fakeWs stands in for /usr/local/bin/ws under the prefix. It logs its arguments, and whether the
+// bootstrap ran before it, and exits FAKE_WS.
+const fakeWs = `echo "$* bootstrap=$([ -e "$FAKE_LOG/mise" ] && echo ran || echo none)" >>"$FAKE_LOG/ws"
+exit "${FAKE_WS:-0}"`
 
 // fixture is a host for the task under a temporary directory. A prefix stands for /, a bare
 // repository of secrets is on main, a work tree pushes to it, and the fakes come first in PATH.
@@ -144,6 +150,12 @@ func (f *fixture) hostParts() {
 		if err := os.WriteFile(f.prefix+p, []byte(text), 0o600); err != nil {
 			f.t.Fatal(err)
 		}
+	}
+	if err := os.MkdirAll(filepath.Dir(f.prefix+hostWs), 0o700); err != nil {
+		f.t.Fatal(err)
+	}
+	if err := os.WriteFile(f.prefix+hostWs, []byte("#!/bin/bash\n"+fakeWs+"\n"), 0o700); err != nil { //nolint:gosec // a fake that the task runs
+		f.t.Fatal(err)
 	}
 	// A socket's path has a cap of 108 bytes, so the socket starts short and moves in.
 	short, err := os.MkdirTemp("", "s")

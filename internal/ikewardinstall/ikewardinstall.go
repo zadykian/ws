@@ -19,6 +19,15 @@ const (
 	PasswordVar = "WS_VPN_PASSWORD"
 )
 
+// The VPN's plain values, shared values of the secrets too. They are the remote network's resolver,
+// the domains whose names go to it, and the floors, the ranges kept off the uplink. A list is split
+// by blanks.
+const (
+	DNSVar     = "WS_VPN_DNS"
+	DomainsVar = "WS_VPN_DOMAINS"
+	FloorsVar  = "WS_VPN_FLOORS"
+)
+
 // DecodeP12 reads the .p12 from P12Var's text. An error names the input alone, never its value.
 func DecodeP12(text string) ([]byte, error) {
 	// base64 without -w0 wraps its lines, so the decode drops any space between them.

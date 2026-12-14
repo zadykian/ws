@@ -48,6 +48,22 @@ land the change on its `main` by a pull request. A host's profile may override o
 A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each again under
 its `WS_VPN_` name, by hand, once, as ws never writes there.
 
+### The VPN's values
+
+The VPN's resolver, domains and floors are three more shared inputs, set as the profile's are:
+
+| Input | What it holds |
+| --- | --- |
+| `WS_VPN_DNS` | The remote network's resolver, an IPv4 address in a floor. |
+| `WS_VPN_DOMAINS` | The domains whose names go to it alone, split by blanks. |
+| `WS_VPN_FLOORS` | The IPv4 ranges kept off the uplink from boot on, split by blanks. |
+
+Before the bootstrap, the secrets task runs `ws ubuntu host ikeward values`, which writes them to
+`/etc/ws/vpn.yml`, root's alone, as the bootstrap's templates read them. A run without the task
+keeps the file, and empty values remove it. The command refuses a resolver outside every floor, a
+floor that overlaps the host's own networks, and a value of the wrong form, before the bootstrap
+starts. No message quotes a value.
+
 ### The guests
 
 Every guest and fork of a host with a profile reaches the VPN's networks, the host's

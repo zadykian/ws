@@ -96,3 +96,34 @@ gs revert --no-edit HEAD >/dev/null
 gs push -q origin main
 must "a run after the refusals runs" task
 must "a plan after the refusals leaves nothing to do" task --plan
+
+# The VPN's plain values, shared and made up: the task writes their file before the bootstrap, a run
+# outside the task keeps it, and empty values remove it. This runner has no profile, so no unit
+# takes them.
+vpn=/etc/ws/vpn.yml
+vpn_values() {
+    printf %s "$1" | fx set WS_VPN_DNS --provider age
+    printf %s "$2" | fx set WS_VPN_DOMAINS --provider age
+    printf %s "$3" | fx set WS_VPN_FLOORS --provider age
+    publish "ci: set the VPN's values"
+}
+vpn_values 198.51.100.53 example.internal 198.51.100.0/24
+status=0
+out=$(NO_COLOR=1 "${setup[@]}" --plan </dev/null 2>&1) || status=$?
+printf '%s\n' "$out" >>"$work/out"
+must "a plan through the task exits 2 on the VPN's values" test "$status" = 2
+must "the plan writes no file of the VPN's values" test ! -e "$vpn"
+must "a run writes the VPN's values" task
+must "the VPN's file is root's 600" test "$(stat -c '%U %a' "$vpn")" = 'root 600'
+must "the VPN's file holds the floor" grep -qxF 'WS_VPN_FLOORS: [198.51.100.0/24]' "$vpn"
+must "a plan after it leaves nothing to do" task --plan
+sum=$(sha256sum "$vpn")
+must "the values' command outside the task runs" /usr/local/bin/ws ubuntu host ikeward values
+must "a run outside the task keeps the VPN's file" test "$sum" = "$(sha256sum "$vpn")"
+vpn_values 198.51.100.53 example.internal 100.100.0.0/16
+refusal "a floor over the tailnet is refused" "overlaps the tailnet's range"
+must "the refusal keeps the VPN's file" test "$sum" = "$(sha256sum "$vpn")"
+vpn_values '' '' ''
+must "a run with empty values runs" task
+must "empty values remove the VPN's file" test ! -e "$vpn"
+must "a plan after the removal leaves nothing to do" task --plan

@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
@@ -18,8 +19,43 @@ import (
 // newIkewardCmd returns ws ubuntu host ikeward: the commands that the ikeward role's units run.
 // The wait is tries tries, pause apart.
 func newIkewardCmd(p enginecli.Env, tries int, pause time.Duration) *cobra.Command {
-	return enginecli.Group("ikeward", "the ikeward role's check, install and wait, which its units run, and the doctor's status",
-		newIkewardCheckCmd(p), newIkewardInstallCmd(p), newIkewardStatusCmd(p), newIkewardWaitCmd(p, tries, pause))
+	return enginecli.Group("ikeward", "the ikeward role's check, install and wait, which its units run, the doctor's status, "+
+		"and the VPN's values, which the secrets task writes",
+		newIkewardCheckCmd(p), newIkewardInstallCmd(p), newIkewardStatusCmd(p), newIkewardValuesCmd(p),
+		newIkewardWaitCmd(p, tries, pause))
+}
+
+func newIkewardValuesCmd(p enginecli.Env) *cobra.Command {
+	c := &cobra.Command{
+		Use:   "values",
+		Short: "write the VPN's resolver, domains and floors from the run's secrets, before the bootstrap",
+		Long: "The host's secrets task runs it before the bootstrap, whose templates read " + values.VPNFile +
+			". It writes the file, root's alone, from " + ikewardinstall.DNSVar + ", " + ikewardinstall.DomainsVar +
+			" and " + ikewardinstall.FloorsVar + ": empty values remove it, and outside that run it stays. It " +
+			"refuses a resolver outside every floor, a floor over the host's own networks and a value of the " +
+			"wrong form, and quotes none.",
+		Args: cobra.NoArgs,
+	}
+	plan := c.Flags().Bool("plan", false, "change nothing, and exit 2 where a change is due")
+	c.RunE = func(c *cobra.Command, _ []string) error {
+		term := effect.NewTerminal(c.ErrOrStderr())
+		defer term.Flush()
+		lines := linesOf(term, c.CommandPath())
+		h, err := values.ReadHost(p.Machine, hostVars)
+		if err != nil {
+			return err
+		}
+		rs, err := ikeward.Values(p.Machine, h, p.TaskEnv(secretsTask))
+		if err != nil {
+			return err
+		}
+		err = settle(c.Context(), lines, rs, *plan)
+		if errors.Is(err, enginecli.ErrDue) {
+			return engine.ExitStatus{Code: 2, Err: err}
+		}
+		return err
+	}
+	return c
 }
 
 func newIkewardStatusCmd(p enginecli.Env) *cobra.Command {
