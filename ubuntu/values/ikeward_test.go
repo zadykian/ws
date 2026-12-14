@@ -19,12 +19,14 @@ func TestIkewardRefusesWhatTheRoleCannotUse(t *testing.T) {
 		change func(*Ikeward)
 		want   string
 	}{
-		"relative profile": {func(v *Ikeward) { v.Profile = "vpn/vpnclient" }, "not an absolute path"},
-		"a quote":          {func(v *Ikeward) { v.Profile = `/a", interface = "eth9` }, "WS_IKEWARD_PROFILE"},
-		"a backslash":      {func(v *Ikeward) { v.Profile = `/a\b` }, "a backslash"},
-		"a newline":        {func(v *Ikeward) { v.Profile = "/a\nb" }, "a control character"},
-		"no resolver":      {func(v *Ikeward) { v.DNS = "" }, "WS_IKEWARD_DNS"},
-		"no domain":        {func(v *Ikeward) { v.Domains = nil }, "WS_IKEWARD_DOMAINS"},
+		"relative profile":  {func(v *Ikeward) { v.Profile = "vpn/vpnclient" }, "not an absolute path"},
+		"a quote":           {func(v *Ikeward) { v.Profile = `/a", interface = "eth9` }, "WS_IKEWARD_PROFILE"},
+		"a backslash":       {func(v *Ikeward) { v.Profile = `/a\b` }, "a backslash"},
+		"a newline":         {func(v *Ikeward) { v.Profile = "/a\nb" }, "a control character"},
+		"no resolver":       {func(v *Ikeward) { v.DNS = "" }, "WS_IKEWARD_DNS"},
+		"no domain":         {func(v *Ikeward) { v.Domains = nil }, "WS_IKEWARD_DOMAINS"},
+		"a resolver's name": {func(v *Ikeward) { v.DNS = "dns.example.internal" }, "is not an IPv4 address"},
+		"a domain's space":  {func(v *Ikeward) { v.Domains = []string{"a b"} }, "no domain's name"},
 	} {
 		v := goodIkeward()
 		tc.change(&v)

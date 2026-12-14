@@ -226,17 +226,18 @@ const (
 
 // SetUp returns the resources that set a running guest up. It pushes ws's binary and the host's
 // mise, the guest's own values and the .pub of its signing key, then runs the guest's setup. The
-// host's setup put mise at ws's pin, so the guest's setup downloads none. The values file is pushed
-// where the host holds one, the VPN's resolver after it for the guest of WS_IKEWARD_VIA_HOST. That
-// guest gets the host's file of git's servers too, where the host holds one. Every guest gets the
-// file that names the registry mirrors. Where version, the host's ws's, names no release, the guest
-// has no tag to check out. So the host's tree goes too, and the guest runs it in place. The setup
-// is due where the guest's own plan is, or always with force. What the setup prints goes to out.
+// host's setup put mise at ws's pin, so the guest's setup downloads none. The guest's copy of its
+// values is its own file, or empty where the host holds none. On a host with a profile, the VPN's
+// resolver follows. The guest of WS_IKEWARD_VIA_HOST gets the host's file of git's servers too,
+// where the host holds one. Every guest gets the file that names the registry mirrors. Where
+// version, the host's ws's, names no release, the guest has no tag to check out. So the host's tree
+// goes too, and the guest runs it in place. The setup is due where the guest's own plan is, or
+// always with force. What the setup prints goes to out.
 func SetUp(m effect.Machine, g values.Guest, version string, force bool, out effect.Out) []resource.Resource {
 	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},
 		Pushed{M: m, Guest: g.Name, From: setup.MisePath, To: setup.MisePath, Mode: "0755"},
-		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true, After: g.PushedKeys()},
+		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Empty: true, After: g.PushedKeys()},
 		Pushed{M: m, Guest: g.Name, From: path.Join(values.SSHAgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
 			MadeBy: sshAgentKeysUnit},
 	}

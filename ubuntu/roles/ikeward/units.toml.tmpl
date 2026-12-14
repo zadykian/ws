@@ -47,7 +47,7 @@ after = "state/ikeward-install"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "wait"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "wait", "--check"] }
 when = { side = "host", set = "{{ $profile }}" }
 
-# The VPN's resolver is global, so the guest of WS_IKEWARD_VIA_HOST would send it every name.
+# The VPN's resolver is global, so a guest would send it every name.
 [file.ikeward-link]
 path = "/etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf"
 template = "link.conf.tmpl"

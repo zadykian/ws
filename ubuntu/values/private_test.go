@@ -114,40 +114,48 @@ func TestAFloorIsAnIPv4Range(t *testing.T) {
 	}
 }
 
-// The host adds its resolver and domains after the own file of the guest of WS_IKEWARD_VIA_HOST,
-// and the guest's load reads them back. Another guest's copy is its own file alone.
-func TestTheVPNsGuestsCopyTakesTheHostsResolver(t *testing.T) {
+// On a host with a profile, the host adds its resolver and domains after every guest's own file, and
+// the guest's load reads them back. A guest with no file takes the keys alone. A host with no
+// profile pushes none.
+func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	h := loadedHost(t, strings.Replace(vpnHost, "[example.internal]", "[example.internal, corp.example]", 1),
-		map[string]string{"lab": "---\n" + strings.TrimSuffix(privateLab, "\n"), "build": plainBuild})
+		map[string]string{"lab": "---\n" + strings.TrimSuffix(privateLab, "\n")})
+	want := "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"
+	for _, g := range h.Incus.Guests {
+		if keys := g.PushedKeys(); keys != want {
+			t.Errorf("%s's keys = %q, want %q", g.Name, keys, want)
+		}
+	}
 	lab, build := h.Incus.Guests[0], h.Incus.Guests[1]
-	if keys := build.PushedKeys(); keys != "" {
-		t.Errorf("build's keys = %q, want none", keys)
-	}
-	keys := lab.PushedKeys()
-	if want := "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"; keys != want {
-		t.Errorf("lab's keys = %q, want %q", keys, want)
-	}
 	v, err := Parse(Pushed([]byte("---\n"+strings.TrimSuffix(privateLab, "\n")), lab.PushedKeys()))
-	if err != nil || v.Ikeward.DNS != "10.20.0.53" || len(v.Ikeward.Domains) != 2 || !v.Ikeward.ViaHost {
-		t.Errorf("the copy parses to %+v, %v", v.Ikeward, err)
+	if err != nil || v.Ikeward.DNS != "10.20.0.53" || len(v.Ikeward.Domains) != 2 || !v.Nvidia.GPU {
+		t.Errorf("lab's copy parses to %+v, %v", v, err)
+	}
+	if v, err := Parse(Pushed(nil, build.PushedKeys())); err != nil || v.Ikeward.DNS != "10.20.0.53" {
+		t.Errorf("build's copy, with no own file, parses to %+v, %v", v.Ikeward, err)
+	}
+	for _, g := range loadedHost(t, labAndBuild, map[string]string{"build": plainBuild}).Incus.Guests {
+		if keys := g.PushedKeys(); keys != "" {
+			t.Errorf("%s's keys on a host with no profile = %q, want none", g.Name, keys)
+		}
 	}
 	if got := string(Pushed([]byte("A: 1"), "")); got != "A: 1" {
 		t.Errorf("a copy with no keys = %q, want the file as it is", got)
 	}
 }
 
-// The host's resolver and domains reach the guest of WS_IKEWARD_VIA_HOST in each form of its own
-// file that the values' parser reads as one mapping.
+// The host's resolver and domains reach a guest in each form of its own file that the values'
+// parser reads as one mapping.
 func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
 	for name, own := range map[string]string{
-		"a block mapping":  privateLab,
-		"a flow mapping":   "{WS_NVIDIA_GPU: true, WS_IKEWARD_VIA_HOST: true}\n",
-		"a document's end": "---\n# lab\n" + privateLab + "...\n",
+		"a block mapping":  "WS_NVIDIA_GPU: true\n",
+		"a flow mapping":   "{WS_NVIDIA_GPU: true}\n",
+		"a document's end": "---\n# lab\nWS_NVIDIA_GPU: true\n...\n",
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
 		v, err := Parse(Pushed([]byte(own), lab.PushedKeys()))
 		if err != nil || v.Ikeward.DNS != "10.20.0.53" || strings.Join(v.Ikeward.Domains, ",") != "example.internal" ||
-			!v.Ikeward.ViaHost || !v.Nvidia.GPU {
+			!v.Nvidia.GPU {
 			t.Errorf("%s: the copy parses to %+v, %v", name, v.Ikeward, err)
 		}
 	}

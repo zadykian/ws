@@ -11,7 +11,8 @@ import (
 // check refuses, where a profile is set, the values the ikeward role cannot use. The role's units
 // quote the profile's path in TOML's double quotes, which a quote, a backslash or a control
 // character would end or break. ikeward install refuses to run without the resolver and a domain,
-// but its error names its flags, not these keys.
+// but its error names its flags, not these keys. Every guest's resolved takes both, as its own
+// load checks them.
 func (v Ikeward) check() error {
 	if v.Profile == "" {
 		return nil
@@ -27,6 +28,9 @@ func (v Ikeward) check() error {
 	}
 	if len(v.Domains) == 0 {
 		return errors.New("a profile needs at least one domain in WS_IKEWARD_DOMAINS")
+	}
+	if err := (IkewardGuest{DNS: v.DNS, Domains: v.Domains}).check(); err != nil {
+		return err
 	}
 	return v.floorsCheck()
 }

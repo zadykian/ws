@@ -114,10 +114,7 @@ func (h Host) privateHostCheck(name string) error {
 	case len(h.Ikeward.FloorPrefixes()) == 0:
 		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, but WS_IKEWARD_FLOORS is empty: list the ranges it reaches through the VPN", name)
 	}
-	if err := h.relayCheck(); err != nil {
-		return err
-	}
-	return IkewardGuest{Domains: h.Ikeward.Domains}.check()
+	return h.relayCheck()
 }
 
 // relayCheck refuses the floors that a host with a profile advertises, where one overlaps its own
@@ -151,17 +148,21 @@ func (h Host) relayCheck() error {
 	return nil
 }
 
-// privateKeys are the host's resolver and domains, as the keys that the guest of
-// WS_IKEWARD_VIA_HOST reads from its copy of its own file.
-func (h Host) privateKeys() ([]byte, error) {
-	return yaml.Marshal(struct {
+// resolverKeys are the host's resolver and domains, as the keys that every guest reads from its
+// copy of its own file, or none on a host with no profile.
+func (h Host) resolverKeys() (string, error) {
+	if h.Ikeward.Profile == "" {
+		return "", nil
+	}
+	keys, err := yaml.Marshal(struct {
 		DNS     string   `yaml:"WS_IKEWARD_DNS"`
 		Domains []string `yaml:"WS_IKEWARD_DOMAINS,flow,omitempty"`
 	}{h.Ikeward.DNS, h.Ikeward.Domains})
+	return string(keys), err
 }
 
-// PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. The
-// guest of WS_IKEWARD_VIA_HOST takes the VPN's resolver and domains, and the host's load refuses
+// PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. On a host
+// with a profile, every guest takes the VPN's resolver and domains, and the host's load refuses
 // both keys in the own file. The guest named review takes WS_REVIEW where its file sets none.
 func (g Guest) PushedKeys() string { return g.pushed }
 

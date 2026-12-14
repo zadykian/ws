@@ -4,14 +4,14 @@
 #
 #   reach.sh CHECK... [guest=NAME...] [VPN_TCP=ADDRESS:PORT] [VPN_NAME=NAME] [GIT_REPO=URL]
 #
-# CHECK is a check's number on the page. 16 is each guest's ACL and reach of a VPN's ADDRESS:PORT.
-# It tries the resolver of the VPN's guest too, the one whose values hold WS_IKEWARD_VIA_HOST, which
-# alone resolves NAME. 18 is gh and git through the git proxy, with the owner's token, and its
-# journal. 20 is a fork of each of two guests, which both reach the VPN, and a stopped fork's
-# address, which reaches nothing. It acts on each guest of the host's list, or on those that
-# guest=NAME names. GIT_REPO is a repository on a server of git's that the VPN's guest lists. It
-# prints a line a check, ok or FAIL, and exits 1 where any fails. It reads GitHub and changes
-# nothing but a temp dir in each guest, which it removes. Check 20 makes two forks and removes them.
+# CHECK is a check's number on the page. 16 is each guest's ACL, its reach of a VPN's ADDRESS:PORT
+# and its resolver of the VPN's NAME. 18 is gh and git through the git proxy, with the owner's
+# token, and its journal. 20 is a fork of each of two guests, which both reach the VPN and resolve
+# NAME, and a stopped fork's address, which reaches nothing. It acts on each guest of the host's
+# list, or on those that guest=NAME names. GIT_REPO is a repository on a server of git's that the
+# VPN's guest lists. It prints a line a check, ok or FAIL, and exits 1 where any fails. It reads
+# GitHub and changes nothing but a temp dir in each guest, which it removes. Check 20 makes two
+# forks and removes them.
 set -uo pipefail
 
 fails=0
@@ -70,26 +70,16 @@ routed_from() {
 routed_out() { routed_from "$(address_of "$1")" "$2"; }
 
 check16() {
-    local g p o
+    local g
     check "16 the host's VPN is up" /usr/local/sbin/ikeward status
     for g in $(guests); do
         check "16 the NIC of $g holds ws-egress" acls_are "$g" ws-egress,ws-ingress
         [ -z "$vpn_tcp" ] || check "16 the host routes $g to ${vpn_tcp%:*} out ikeward0" routed_out "$g" "$vpn_tcp"
         [ -z "$vpn_tcp" ] || check "16 $g reaches $vpn_tcp" connects "$g" "$vpn_tcp"
-    done
-    p=$(private_guest)
-    [ "$(printf '%s' "$p" | grep -c .)" = 1 ] || {
-        fail "16 one guest holds WS_IKEWARD_VIA_HOST, for the VPN's resolver" "found: $(printf '%s' "$p" | tr '\n' ' ')"
-        return
-    }
-    check "16 $p routes the VPN's domains to its resolver" incus exec "$p" -- test -f /etc/systemd/resolved.conf.d/ws-vpn.conf
-    check "16 $p's eth0 takes every other name" incus exec "$p" -- test -f /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf
-    check "16 $p resolves a name outside the VPN" in_guest "$p" getent hosts github.com
-    if [ -n "$vpn_name" ]; then
-        check "16 $p resolves $vpn_name by the VPN's resolver" in_guest "$p" resolvectl query "$vpn_name"
-    fi
-    for o in $(guests); do
-        [ "$o" = "$p" ] || [ -z "$vpn_name" ] || check "16 $o resolves no $vpn_name" bash -c "! incus exec $o -- getent hosts $vpn_name"
+        check "16 $g routes the VPN's domains to its resolver" incus exec "$g" -- test -f /etc/systemd/resolved.conf.d/ws-vpn.conf
+        check "16 $g's eth0 takes every other name" incus exec "$g" -- test -f /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf
+        check "16 $g resolves a name outside the VPN" in_guest "$g" getent hosts github.com
+        [ -z "$vpn_name" ] || check "16 $g resolves $vpn_name by the VPN's resolver" in_guest "$g" resolvectl query "$vpn_name"
     done
 }
 
@@ -115,12 +105,13 @@ took_over() {
     return 1
 }
 
-# reaches_vpn tries the fork's ACLs, its route out ikeward0 and its reach of the VPN.
+# reaches_vpn tries the fork's ACLs, its route out ikeward0, its reach of the VPN and its resolver.
 reaches_vpn() {
     local f=$1 addr=$2
     check "20 the NIC of $f holds ws-egress" acls_are "$f" ws-egress,ws-ingress
     check "20 the host routes $f to ${vpn_tcp%:*} out ikeward0" routed_from "$addr" "$vpn_tcp"
     check "20 $f reaches $vpn_tcp" connects "$f" "$vpn_tcp"
+    [ -z "$vpn_name" ] || check "20 $f resolves $vpn_name by the VPN's resolver" in_guest "$f" resolvectl query "$vpn_name"
 }
 
 # vpn_fork_checks tries the forks PF and OF, each of its own guest: each reaches the VPN. Then the

@@ -20,7 +20,8 @@ tailnet's members, reach its networks through the host.
    ```
 
    `WS_IKEWARD_PROFILE` is an absolute path, less the extension, and empty by default, which sets
-   up no VPN. A profile needs the resolver and a domain; the floors may be left out. ikeward's
+   up no VPN. A profile needs the resolver, an IPv4 address, and a domain, a DNS name, as each
+   guest's resolved takes both and the host refuses others. The floors may be left out. ikeward's
    [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each
    means.
 2. Put the profile's inputs in the host's fnox file, below.
@@ -46,17 +47,17 @@ and land the change on its `main` by a pull request.
 ### The guests
 
 Every guest and fork of a host with a profile reaches the VPN's networks, the host's
-`WS_IKEWARD_FLOORS` ([The VPN's floors](../incus/README.md#the-vpns-floors)). One guest takes the
-VPN's resolver and git's other servers too, by a switch in its own file on the host, out of its
+`WS_IKEWARD_FLOORS` ([The VPN's floors](../incus/README.md#the-vpns-floors)), and resolves the
+VPN's names. The host writes its `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` into the copy of each
+guest's file that it pushes, and refuses both keys in a guest's own file. The guest sends the
+domains' names to the VPN's resolver, and every other name out eth0. A fork keeps its guest's.
+
+One guest reaches git's other servers too, by a switch in its own file on the host, out of its
 root's reach. The switch is off by default:
 
 ```yaml
-WS_IKEWARD_VIA_HOST: true # this guest resolves the VPN's names
+WS_IKEWARD_VIA_HOST: true # this guest reaches git's other servers
 ```
-
-The host writes its `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` into the copy of the file that it
-pushes to that guest. The guest sends the domains' names to the VPN's resolver, and every other
-name out eth0.
 
 ### The relay
 

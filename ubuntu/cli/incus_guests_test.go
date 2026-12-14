@@ -47,7 +47,6 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	pushedAll(m)
-	pushed(m, "0600", "/etc/ws/guests/lab/values.yml", "/etc/ws/values.yml")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
