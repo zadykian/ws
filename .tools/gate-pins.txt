@@ -1,16 +1,11 @@
 # The gates' pins, which .tools/run reads: a line a tool and platform, with the fields NAME VERSION
-# TAG PLATFORM URL MEMBER SHA256. TAG is v{version}, lychee-v{version} or {version}, and URL and
+# TAG PLATFORM URL MEMBER SHA256. TAG is v{version} or lychee-v{version}, and URL and
 # MEMBER take {tag} and {version}. PLATFORM all serves every one. MEMBER - takes the download
-# itself, or for go its whole tree. make pins writes the versions and sums of GitHub's releases.
+# itself. make pins writes the versions and sums of GitHub's releases. Go is devtools' (.tools/run).
 actionlint 1.7.12 v{version} linux-amd64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_linux_amd64.tar.gz actionlint 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 actionlint 1.7.12 v{version} linux-arm64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_linux_arm64.tar.gz actionlint 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
 actionlint 1.7.12 v{version} darwin-amd64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_darwin_amd64.tar.gz actionlint 5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644
 actionlint 1.7.12 v{version} darwin-arm64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_darwin_arm64.tar.gz actionlint aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f
-# Go comes from go.dev, and its sums are those of go.dev/dl/?mode=json&include=all.
-go 1.27.5 {version} linux-amd64 https://go.dev/dl/go{version}.linux-amd64.tar.gz - 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
-go 1.27.5 {version} linux-arm64 https://go.dev/dl/go{version}.linux-arm64.tar.gz - 6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
-go 1.27.5 {version} darwin-amd64 https://go.dev/dl/go{version}.darwin-amd64.tar.gz - 830cfc7aa9cac957f03908131bee2a0e0e5d5b22f1596e2b5dcdd8740e1ee597
-go 1.27.5 {version} darwin-arm64 https://go.dev/dl/go{version}.darwin-arm64.tar.gz - fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0
 gitleaks 8.30.1 v{version} linux-amd64 https://github.com/gitleaks/gitleaks/releases/download/{tag}/gitleaks_{version}_linux_x64.tar.gz gitleaks 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 gitleaks 8.30.1 v{version} linux-arm64 https://github.com/gitleaks/gitleaks/releases/download/{tag}/gitleaks_{version}_linux_arm64.tar.gz gitleaks e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 gitleaks 8.30.1 v{version} darwin-amd64 https://github.com/gitleaks/gitleaks/releases/download/{tag}/gitleaks_{version}_darwin_x64.tar.gz gitleaks dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709

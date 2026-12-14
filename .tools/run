@@ -5,11 +5,11 @@
 #   .tools/run -path NAME      prints the path of the tool's executable, or of its file
 #
 # lazygit-schema is a file to read, not to run: lazygit's config schema, which gotest hands the
-# test of lazygit's config (internal/lazygit/README.md).
+# test of lazygit's config (internal/lazygit/README.md). Go is devtools' Go: its version in
+# internal/devtools/tools.toml, and its URL and SHA-256 in mise's lock of the guests or the Mac.
 #
-# The first run of a tool downloads it into .cache/tools. A bump changes a tool's version and each
-# platform's sum in .tools/gate-pins.txt, which the release's checksums file or GitHub's asset
-# digests give. It needs curl, tar, unzip, sed, and sha256sum or shasum.
+# The first run of a tool downloads it into .cache/tools. make pins bumps the pins
+# (.tools/README.md). It needs curl, tar, unzip, sed, awk, and sha256sum or shasum.
 
 set -eu
 
@@ -41,13 +41,83 @@ fill() {
     printf '%s\n' "$1" | sed -e "s|{tag}|$tag|g" -e "s|{version}|$version|g"
 }
 
+# toolpin prints the version of mise's tool $2 in the [tools] of the file $1. It reads KEY = "V",
+# KEY bare or quoted, and the version line of the table [tools.KEY].
+toolpin() {
+    awk -v key="$2" '
+        function value(v) {
+            v = $0
+            sub(/^[^=]*=[ \t]*"/, "", v)
+            sub(/".*/, "", v)
+            return v
+        }
+        /^[ \t]*\[/ { table = $0; gsub(/[ \t]/, "", table); next }
+        {
+            k = $0
+            sub(/[ \t]*=.*/, "", k)
+            sub(/^[ \t]*/, "", k)
+        }
+        table == "[tools]" && (k == key || k == "\"" key "\"") { print value(); exit }
+        (table == "[tools." key "]" || table == "[tools.\"" key "\"]") && k == "version" { print value(); exit }
+    ' "$1"
+}
+
+# lockpin prints the URL and the SHA-256 of the tool $2 at the version $3 on mise's platform $4, a
+# space apart. Its entry in mise's lock $1 is [[tools.NAME]], with [tools.NAME."platforms.P"].
+lockpin() {
+    awk -v tool="$2" -v version="$3" -v platform="$4" '
+        function value(v) {
+            v = $0
+            sub(/^[^=]*=[ \t]*"/, "", v)
+            sub(/".*/, "", v)
+            return v
+        }
+        /^[ \t]*\[/ {
+            table = $0
+            gsub(/[ \t]/, "", table)
+            sub_table = entry && index(table, "[tools." tool ".\"platforms.") == 1
+            here = sub_table && at == version && table == "[tools." tool ".\"platforms." platform "\"]"
+            if (table == "[[tools." tool "]]") {
+                entry = 1
+                at = ""
+            } else if (!sub_table) {
+                entry = 0
+            }
+            next
+        }
+        entry && !sub_table && $1 == "version" { at = value() }
+        here && $1 == "url" { url = value() }
+        here && $1 == "checksum" { sum = value(); sub(/^sha256:/, "", sum) }
+        END { if (url != "" && sum != "") print url, sum }
+    ' "$1"
+}
+
+# gopin sets Go's pin as pin does: the version from devtools' tools.toml, and the URL and sum
+# from mise's lock. The guests' lock holds Linux's, and the Mac's holds macOS's on arm64.
+gopin() {
+    tools=internal/devtools/tools.toml
+    case $os-$arch in
+    linux-amd64) src=ubuntu/guest/mise/mise.lock lock_platform=linux-x64 ;;
+    linux-arm64) src=ubuntu/guest/mise/mise.lock lock_platform=linux-arm64 ;;
+    darwin-arm64) src=macos/mise/mise.lock lock_platform=macos-arm64 ;;
+    *) die "mise's locks pin no Go for $os-$arch: the gates run on Linux, or on macOS on arm64" ;;
+    esac
+    version=$(toolpin "$root/$tools" go)
+    [ -n "$version" ] || die "$tools pins no go"
+    locked=$(lockpin "$root/$src" go "$version" "$lock_platform")
+    [ -n "$locked" ] || die "$src holds no go $version for $lock_platform: lock each side after a bump of $tools"
+    url=${locked% *} sum=${locked##* }
+    member=
+    exe=go/bin/go tree=true file=false
+}
+
 # pin sets version, url, sum and member for the tool $1, from its line in .tools/gate-pins.txt for
 # this platform. member is the executable's path in the archive, or empty where the download is the
 # executable itself. exe is the executable's path in the tool's directory,
 # .cache/tools/NAME-VERSION. tree is true where the tool is the whole archive, as Go's is, and then
 # exe is the path inside it. file is true where the tool is a file to read.
 pin() {
-    url='' tag='' line=0
+    url='' tag='' line=0 src=.tools/gate-pins.txt
     while read -r p_name p_version p_tag p_platform p_url p_member p_sum p_rest ||
         [ -n "$p_name" ]; do
         line=$((line + 1))
@@ -73,7 +143,6 @@ pin() {
     esac
     exe=$1 tree=false file=false
     case $1 in
-    go) exe=go/bin/go tree=true ;;
     lazygit-schema) exe=config.json file=true ;;
     esac
 }
@@ -97,7 +166,7 @@ fetch() {
     curl -fsSL --retry 3 --proto-redir =https -o "$tmp/download" "$url" ||
         die "cannot download $url"
     [ "$(sha256 "$tmp/download")" = "$sum" ] ||
-        die "$url does not match the SHA-256 pinned in $pins"
+        die "$url does not match the SHA-256 pinned in $src"
     if $tree; then
         mkdir "$tmp/tree"
         tar -xzf "$tmp/download" -C "$tmp/tree" || die "cannot unpack $url"
@@ -136,7 +205,11 @@ main() {
     platform
     root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
     pins=$root/.tools/gate-pins.txt
-    pin "$name"
+    if [ "$name" = go ]; then
+        gopin
+    else
+        pin "$name"
+    fi
     cache=$root/.cache/tools
     bin=$cache/$name-$version/$exe
     if $file; then

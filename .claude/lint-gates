@@ -1,8 +1,12 @@
 # The gate code beyond the lint plugin's defaults, which no gate runs while it differs from HEAD.
 # The defaults name tools at the root alone, so it holds .tools, the gates' tools and the linters'
 # settings. It holds the pins of the Python tool, Go's module and workspace, and any Python, Go,
-# bytecode or extension module. python3 -m venv imports the modules from the tree's root.
+# bytecode or extension module. python3 -m venv imports the modules from the tree's root. The
+# gates' Go takes its version from devtools' tools.toml, and its URL and sum from mise's locks.
 .tools
+internal/devtools/tools.toml
+ubuntu/guest/mise/mise.lock
+macos/mise/mise.lock
 .github/lint-requirements.in
 .github/lint-requirements.txt
 go.mod

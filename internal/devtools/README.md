@@ -4,7 +4,9 @@
 servers for both sides. A guest's [devtools](../../ubuntu/roles/devtools/README.md) and the Mac's
 [devtools](../../macos/roles/devtools/README.md) link it as their `mise.toml`. So Fresh's one
 config meets the same servers on both sides, and the npm servers of
-[langservers](../langservers/README.md) run under one Node.
+[langservers](../langservers/README.md) run under one Node. The gates build and test with its Go
+too: `.tools/run` reads the version here, and the URL and SHA-256 from the guests' and the Mac's
+`mise.lock` ([The gates](../../.tools/README.md)).
 
 ## Use
 

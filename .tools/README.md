@@ -20,7 +20,9 @@ linters: the pins, the lists of files, the size cap and Vale's readers of commen
 The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tombi`, `stylua`,
 `actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint`, `govulncheck`, `gotest` and
 `checks`. The `Makefile` gives the command of each, and `lint/` each linter's config.
-`gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads.
+`gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads. Go is
+devtools' Go: `.tools/run` takes its version from `internal/devtools/tools.toml`, and its URL and
+SHA-256 from mise's lock of the guests, or the Mac's on macOS.
 
 ## The pins
 
@@ -44,8 +46,8 @@ Beyond those:
 
 - `pins/holds.go` lists the pins it holds, each with its reason: `lazygit-schema`, which follows
   the lazygit of mise's `[tools]`.
-- It leaves unchecked a pin of no GitHub release: the gates' Go from go.dev, the .NET SDKs and
-  the fans driver's commit. The body names each one.
+- It leaves unchecked a pin of no GitHub release: the .NET SDKs and the fans driver's commit. The
+  body names each one.
 - It names in the body the step by hand that a tool's move wants: a new Fresh's action list.
 - It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
   dashboards want a refresh by hand.
