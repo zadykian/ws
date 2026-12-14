@@ -1,9 +1,12 @@
 package cli
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
@@ -11,13 +14,10 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// The board and the kernel of the fans' tests, and what the role's spec pins.
+// The board and the kernel of the fans' tests.
 const (
 	fansBoard   = "Micro-Star International Co., Ltd."
 	fansKernel  = "7.0.0-38-generic"
-	fansPin     = "nct6687d/7e3d7b36c55f"
-	fansTree    = "/usr/src/nct6687d-7e3d7b36c55f"
-	fansURL     = "https://github.com/Fred78290/nct6687d/archive/7e3d7b36c55f06ab5bb2077bc85329f592996b2a.tar.gz"
 	fansInForce = "sh -c readlink /proc/$(systemctl show -P MainPID ws-fans.service)/exe"
 	fansLoads   = "readlink -f /usr/local/bin/ws"
 )
@@ -132,27 +132,53 @@ func TestFansPackagesNameTheRunningKernelsHeaders(t *testing.T) {
 	}
 }
 
+// fansDriver reads the driver's pin from the role's spec: its version, DKMS's name for it, the
+// tree DKMS builds and the URL of its source.
+func fansDriver(t *testing.T) (version, pin, tree, url string) {
+	t.Helper()
+	text, err := os.ReadFile(rolesDir + "/fans/units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		Dkms map[string]struct {
+			Module  string `toml:"module"`
+			Version string `toml:"version"`
+			URL     string `toml:"url"`
+		} `toml:"dkms"`
+	}
+	if err := toml.Unmarshal(text, &c); err != nil {
+		t.Fatal(err)
+	}
+	d := c.Dkms["fans"]
+	if d.Module == "" || d.Version == "" || d.URL == "" {
+		t.Fatalf("dkms.fans = %+v, want its module, version and url", d)
+	}
+	return d.Version, d.Module + "/" + d.Version, "/usr/src/" + d.Module + "-" + d.Version, d.URL
+}
+
 func TestFansDriverIsThePinnedSource(t *testing.T) {
+	version, pin, tree, source := fansDriver(t)
 	got, err := planned(t, hostSteps(t, fansMachine(), &effecttest.Out{}), "dkms/fans")
 	if err != nil || len(got) < 6 {
 		t.Fatalf("plan = %q, %v; want the source, its conf, the build and the load", got, err)
 	}
-	if want := "install " + fansURL + " in " + fansTree; got[2] != want {
+	if want := "install " + source + " in " + tree; got[2] != want {
 		t.Errorf("plan = %q, want its third %q", got, want)
 	}
-	if want := []string{"add " + fansPin + " to DKMS", "build and install " + fansPin + " for " + fansKernel,
+	if want := []string{"add " + pin + " to DKMS", "build and install " + pin + " for " + fansKernel,
 		"load the module nct6687"}; !slices.Equal(got[len(got)-3:], want) {
 		t.Errorf("plan = %q, want it to end %q", got, want)
 	}
 	m := fansMachine()
-	m.Files[fansTree+"/.ws-source"] = []byte(fansURL + "\n")
+	m.Files[tree+"/.ws-source"] = []byte(source + "\n")
 	m.Dirs["/sys/module/nct6683"] = 0o755
-	for _, c := range []string{"dkms add " + fansPin, "dkms install " + fansPin + " -k " + fansKernel,
+	for _, c := range []string{"dkms add " + pin, "dkms install " + pin + " -k " + fansKernel,
 		"modprobe -r nct6683", "modprobe nct6687"} {
 		m.Results[c] = effecttest.Result{}
 	}
 	apply(t, hostSteps(t, m, &effecttest.Out{}), "dkms/fans")
-	if conf := string(m.Files[fansTree+"/dkms.conf"]); !strings.Contains(conf, "PACKAGE_VERSION=\"7e3d7b36c55f\"\n") {
+	if conf := string(m.Files[tree+"/dkms.conf"]); !strings.Contains(conf, "PACKAGE_VERSION=\""+version+"\"\n") {
 		t.Errorf("dkms.conf = %q, want the pin's version", conf)
 	}
 	var ran []string
@@ -161,7 +187,7 @@ func TestFansDriverIsThePinnedSource(t *testing.T) {
 			ran = append(ran, c)
 		}
 	}
-	if want := []string{"root dkms add " + fansPin, "root dkms install " + fansPin + " -k " + fansKernel,
+	if want := []string{"root dkms add " + pin, "root dkms install " + pin + " -k " + fansKernel,
 		"root modprobe -r nct6683", "root modprobe nct6687"}; !slices.Equal(ran, want) {
 		t.Errorf("ran %q, want %q", ran, want)
 	}

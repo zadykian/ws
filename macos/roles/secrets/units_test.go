@@ -15,8 +15,8 @@ import (
 
 // Where mise installs the tree's fnox and age-plugin-yubikey.
 const (
-	misesFnox   = "/Users/v/.local/share/mise/installs/github-jdx-fnox/1.50.0/fnox"
-	misesPlugin = "/Users/v/.local/share/mise/installs/age-plugin-yubikey/0.5.1/age-plugin-yubikey"
+	misesFnox   = "/Users/v/.local/share/mise/installs/github-jdx-fnox/VERSION/fnox"
+	misesPlugin = "/Users/v/.local/share/mise/installs/age-plugin-yubikey/VERSION/age-plugin-yubikey"
 )
 
 // runs is the prefix of each line that a state unit runs, with the PATH it gives.
