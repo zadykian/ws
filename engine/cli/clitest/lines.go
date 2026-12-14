@@ -1,7 +1,9 @@
 package clitest
 
 import (
+	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -83,6 +85,42 @@ func LinksRoles(t testing.TB, link, want string) {
 	for _, e := range entries {
 		if !e.IsDir() {
 			t.Errorf("%s: mise would load it in every env: a role is a directory", filepath.Join(link, e.Name()))
+		}
+	}
+}
+
+// SharedTools fails the test on each file of glob that is no relative link to a file of the
+// pattern shared, from root, or whose target holds more than [tools]. A role's plain mise.toml
+// loads in every env of its side, so it holds the pins that the sides share alone.
+func SharedTools(t testing.TB, root, glob, shared string) {
+	files, err := filepath.Glob(glob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		to, err := os.Readlink(f)
+		if err != nil || filepath.IsAbs(to) {
+			t.Errorf("%s is no relative link (%q, %v): link it to a file %s", f, to, err, shared)
+			continue
+		}
+		rel, err := filepath.Rel(root, filepath.Join(filepath.Dir(f), to))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok, _ := path.Match(shared, filepath.ToSlash(rel)); !ok {
+			t.Errorf("%s leads to %s, want a file %s", f, rel, shared)
+			continue
+		}
+		text, err := os.ReadFile(f) //nolint:gosec // a file of the tree, found by the test
+		if err != nil {
+			t.Fatal(err)
+		}
+		var c map[string]any
+		if err := toml.Unmarshal(text, &c); err != nil {
+			t.Fatalf("%s: %v", rel, err)
+		}
+		if tables := slices.Sorted(maps.Keys(c)); !slices.Equal(tables, []string{"tools"}) {
+			t.Errorf("%s holds %v, want [tools] alone", rel, tables)
 		}
 	}
 }

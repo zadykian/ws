@@ -26,10 +26,10 @@ const (
 	selfPath = "/usr/local/bin/ws"
 )
 
-// roleFiles are the mise files a role may hold, each loaded by its env. A plain mise.toml would
-// load in every env. mise.secrets.toml loads under the env secrets, which the host's secrets task
-// adds.
-var roleFiles = []string{"mise.guest.toml", "mise.host.toml", "mise.secrets.toml"}
+// roleFiles are the mise files a role may hold, each loaded by its env. A plain mise.toml loads in
+// every env, a link to the [tools] that the sides share. mise.secrets.toml loads under the env
+// secrets, which the host's secrets task adds.
+var roleFiles = []string{"mise.toml", "mise.guest.toml", "mise.host.toml", "mise.secrets.toml"}
 
 // sideOf returns ws unit's side by its name, guest or host, whose mise files the tests load as a
 // run does.

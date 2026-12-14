@@ -12,7 +12,8 @@ unit from going unseen. The Mac shares `mise.toml` alone with the server.
    roles' directory, so the role lands with its directory alone.
 2. Put mise's own parts in its `mise.macos.toml`, and a line `"ws:KIND/NAME" = "in-sync"` under
    `[bootstrap.packages]` for each unit of ws's. The units go in `units.toml.tmpl`, beside their
-   templates ([kind](../../../engine/core/kind/README.md)).
+   templates ([kind](../../../engine/core/kind/README.md)). A `[tools]` that the server shares
+   goes in a file of `internal/`, which the role links as its plain `mise.toml`.
 3. Put casks in `mise.apps.toml` ([The apps' env](#the-apps-env)).
 4. Run `go test ./macos/...`. Its tests fail on a unit's line that is missing or extra, a `ws:`
    line in an apps' file, and a path of root's in mise's config.

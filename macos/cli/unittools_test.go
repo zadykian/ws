@@ -5,6 +5,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
@@ -34,4 +35,10 @@ func TestTheMacReadsThePlainToolsFile(t *testing.T) {
 	if want := "create /Users/v/1.2.3-4.5.6"; err != nil || !slices.Contains(got, want) {
 		t.Errorf("plan = %q, %v; want %q", got, err, want)
 	}
+}
+
+// TestAMacRolesPlainFileLinksSharedTools holds each of the Mac's roles' plain mise.toml, which
+// every env of the Mac loads, to a link to a shared file of [tools] alone.
+func TestAMacRolesPlainFileLinksSharedTools(t *testing.T) {
+	clitest.SharedTools(t, macTreeRoot, macRolesDir+"/*/mise.toml", "internal/*/tools.toml")
 }

@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
@@ -32,4 +33,10 @@ func TestEachSideReadsThePlainToolsFile(t *testing.T) {
 			t.Errorf("the %s's plan = %q, %v; want %q", side, got, err, want)
 		}
 	}
+}
+
+// TestARolesPlainFileLinksSharedTools holds each role's plain mise.toml, which the host and every
+// guest load, to a link to a shared file of [tools] alone.
+func TestARolesPlainFileLinksSharedTools(t *testing.T) {
+	clitest.SharedTools(t, treeRoot, rolesDir+"/*/mise.toml", "internal/*/tools.toml")
 }

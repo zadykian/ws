@@ -91,8 +91,8 @@ func TestTheAppsEnvHoldsNoUnit(t *testing.T) {
 	}
 }
 
-// macRoleDirs returns the directories of the Mac's roles that hold a spec or a mise file, and
-// fails the test on any mise file but those two.
+// macRoleDirs returns the directories of the Mac's roles that hold a spec or a mise file. It
+// fails the test on any mise file but those two and a plain mise.toml.
 func macRoleDirs(t *testing.T) []string {
 	entries, err := os.ReadDir(macRolesDir)
 	if err != nil {
@@ -109,8 +109,8 @@ func macRoleDirs(t *testing.T) []string {
 			t.Fatal(err)
 		}
 		for _, f := range files {
-			if base := filepath.Base(f); base != macRoleFile && base != appsFile {
-				t.Errorf("%s: a role of the Mac's holds %s and %s alone", f, macRoleFile, appsFile)
+			if base := filepath.Base(f); base != macRoleFile && base != appsFile && base != "mise.toml" {
+				t.Errorf("%s: a role of the Mac's holds mise.toml, %s and %s alone", f, macRoleFile, appsFile)
 			}
 		}
 		if _, err := os.Stat(filepath.Join(dir, "units.toml.tmpl")); err == nil || len(files) > 0 {
@@ -133,7 +133,7 @@ func TestTheMacLinksItsRoles(t *testing.T) {
 // TestNoMacRoleSetsAFramesKey keeps each of the Mac's roles off the keys of its frame, which loads
 // before the roles through the side's link.
 func TestNoMacRoleSetsAFramesKey(t *testing.T) {
-	for _, name := range []string{macRoleFile, appsFile} {
+	for _, name := range []string{"mise.toml", macRoleFile, appsFile} {
 		clitest.FrameKeys(t, []string{macTreeRoot + "/mise.toml", macTreeRoot + "/" + macRoleFile}, macRolesDir+"/*/"+name)
 	}
 }
