@@ -16,7 +16,7 @@ value that is missing or differs, as the user.
 
 The formula `wallpaper` takes `latest`, as Homebrew keeps the current bottle alone
 ([The formulae](../devtools/README.md#the-formulae)).
-[The runbook](../../runbook.md#what-stays-by-hand) gives its upgrade. Its unit sets Stone on
+`ws macos upgrade` upgrades it ([the runbook](../../runbook.md#what-stays-by-hand)). Its unit sets Stone on
 each screen, as the user, in the login session.
 
 ## Limits
