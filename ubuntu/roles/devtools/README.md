@@ -9,14 +9,9 @@ reaches GitHub through the host's git proxy, so no guest holds a token.
 
 ### The .NET SDKs
 
-To bump an SDK:
-
-1. Take its files' SHA-512 from its channel's `releases.json`, such as
-   `https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json`.
-2. Check each architecture's tarball against it with `sha512sum -c`.
-3. Pin the tarball's `sha256sum` and the version in `units.toml.tmpl`.
-
-The Mac's [dotnet](../../../macos/roles/dotnet/README.md) pins its own.
+The SDKs and their sums are those of `files/dotnet/sdks.toml`, a link to the one file that the
+Mac's [dotnet](../../../macos/roles/dotnet/README.md) reads too. A bump changes it there
+([dotnet](../../../internal/dotnet/README.md#a-bump)).
 
 ### The tools
 

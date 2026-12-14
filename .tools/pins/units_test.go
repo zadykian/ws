@@ -65,11 +65,9 @@ func TestUnitsBumpsEachReleaseToItsLatest(t *testing.T) {
 		unchecked = append(unchecked, p.id+" "+p.where)
 	}
 	want := []string{
-		"devtools/tree.devtools-dotnet ubuntu/roles/devtools/units.toml.tmpl:37",
-		"devtools/tree.devtools-dotnet ubuntu/roles/devtools/units.toml.tmpl:42",
+		"devtools/tree.devtools-dotnet ubuntu/roles/devtools/units.toml.tmpl:38",
 		"fans/dkms.fans ubuntu/roles/fans/units.toml.tmpl:12",
 		"dotnet/tree.dotnet macos/roles/dotnet/units.toml.tmpl:10",
-		"dotnet/tree.dotnet macos/roles/dotnet/units.toml.tmpl:15",
 	}
 	if !slices.Equal(unchecked, want) {
 		t.Errorf("unchecked %q; want %q", unchecked, want)
@@ -156,7 +154,7 @@ func TestTreesUnitPinsAreFound(t *testing.T) {
 	if len(held) != 0 {
 		t.Errorf("held %v; want none", held)
 	}
-	if want := []string{"devtools/tree.devtools-dotnet", "devtools/tree.devtools-dotnet", "fans/dkms.fans", "dotnet/tree.dotnet", "dotnet/tree.dotnet"}; !slices.Equal(other, want) {
+	if want := []string{"devtools/tree.devtools-dotnet", "fans/dkms.fans", "dotnet/tree.dotnet"}; !slices.Equal(other, want) {
 		t.Errorf("unchecked %v; want %v", other, want)
 	}
 }
