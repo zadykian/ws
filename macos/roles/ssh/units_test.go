@@ -20,7 +20,7 @@ const userPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sb
 const unitsConfig = "# Written by github.com/zadykian/ws\nHost ws\n"
 
 // misesSeward is where mise installs the tree's seward.
-const misesSeward = "/Users/v/.local/share/mise/installs/github-zadykian-seward/0.1.0/seward"
+const misesSeward = "/Users/v/.local/share/mise/installs/github-zadykian-seward/VERSION/seward"
 
 // macUnits loads the role's units on a Mac of the user v, whose ws is /ws.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit { return unitsOn(t, m, false) }
