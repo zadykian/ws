@@ -119,7 +119,7 @@ and a later run must call no sudo.
   `servers` by a `mise.local.toml` of its own, which its trap removes.
 - The runner has no VPN's secrets and no one to approve a profile, so
   [66-vpn.sh](../client/66-vpn.sh) installs none. It runs the Go test that checks a fixture's
-  profile by `plutil -lint`, and `ws macos vpn uninstall` with no profile.
+  profile by `plutil -lint`, and `ws macos vpn status`, `off` and `uninstall` with no profile.
 
 ## The install job
 

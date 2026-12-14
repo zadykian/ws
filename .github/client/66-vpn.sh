@@ -1,7 +1,7 @@
 #!/bin/bash
-# The VPN's profile of macOS's own client: a fixture's profile must pass plutil -lint, and uninstall
-# with no profile must change nothing and call no sudo. CI has no VPN's secrets and no one to
-# approve a profile, so no case installs one.
+# The VPN's profile of macOS's own client: a fixture's profile must pass plutil -lint. With no
+# profile, status, off and uninstall must change nothing and call no sudo. CI has no VPN's secrets
+# and no one to approve a profile, so no case installs or switches one.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
@@ -28,12 +28,18 @@ grep -q -- '--- PASS: TestTheProfilePassesPlutil' <<<"$out" || error "plutil -li
 
 client_trace_sudo
 client_mark
-status=0
-out=$(cd / && PATH="$client_trace:$PATH" ws macos vpn uninstall </dev/null 2>&1) || status=$?
-printf '%s\n' "$out"
-if [ "$status" != 0 ] || ! grep -qF 'uninstall changes nothing' <<<"$out"; then
-    error "ws macos vpn uninstall exited $status with no profile, where 0 and no change were due"
-fi
+# vpn VERB CODE WORDS: ws macos vpn VERB with no profile must exit CODE and print WORDS.
+vpn() {
+    local status=0 out
+    out=$(cd / && PATH="$client_trace:$PATH" ws macos vpn "$1" </dev/null 2>&1) || status=$?
+    printf '%s\n' "$out"
+    if [ "$status" != "$2" ] || ! grep -qF "$3" <<<"$out"; then
+        error "ws macos vpn $1 exited $status with no profile, where $2 and '$3' were due"
+    fi
+}
+vpn status 5 'no VPN profile of ws stands'
+vpn off 0 'off changes nothing'
+vpn uninstall 0 'uninstall changes nothing'
 calls=$(client_calls)
-[ "$calls" = 0 ] || error "ws macos vpn uninstall called sudo $calls times with no profile, not once"
+[ "$calls" = 0 ] || error "ws macos vpn status, off and uninstall called sudo $calls times with no profile, where none was due"
 exit "$fail"

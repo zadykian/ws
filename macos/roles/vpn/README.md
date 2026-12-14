@@ -19,6 +19,16 @@ install waits five minutes at most for the profile to show, and removes its file
 Where a profile of the server stands already, the list cannot tell the new one: press Return once
 System Settings shows it installed again.
 
+### The switch
+
+- Run `ws macos vpn on` and `ws macos vpn off`, or switch `ws NAME` in the menu bar. Neither asks
+  a password. on waits 30 seconds at most for the VPN to connect, and turns it off again where it
+  does not.
+- `ws macos vpn status` exits 0 where the VPN is on, 5 where off or where no profile stands, and 1
+  while it connects or fails.
+- Each takes the one profile that stands, or `--server NAME`'s where several do. on runs with
+  Tailscale up or down: macOS decides which tunnel takes a route.
+
 ### The uninstall
 
 Run `ws macos vpn uninstall`, which takes each server's profile off, or `--server NAME`'s alone.
@@ -48,8 +58,9 @@ replaces it by that identifier. It holds three payloads:
 - The CA becomes a root that the Mac trusts for every use.
 - install writes the profile in a directory of yours under `$TMPDIR`, as `open` takes a file. A
   crash leaves it there, with the key under the one-time password alone.
-- ws reads whether a profile stands by `profiles list` and `scutil --nc list`, as the user. On a
-  real Mac, whether either shows a System profile stays unproved, as do the approval's prompts.
+- ws reads whether a profile stands by `profiles list` and `scutil --nc list`, and switches it by
+  `scutil --nc`, as the user. On a real Mac, whether scutil reaches a System profile's VPN stays
+  unproved, as do the approval's prompts and the VPN beside Tailscale's tunnel.
 
 ## See also
 

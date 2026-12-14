@@ -18,7 +18,8 @@ import (
 
 func newVPNCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("vpn", "the commands of macOS's own VPN client, the Mac's backup way to the VPN's networks",
-		newVPNInstallCmd(p, server), newVPNUninstallCmd(p, server))
+		newVPNInstallCmd(p, server), newVPNOnCmd(p, server), newVPNOffCmd(p, server),
+		newVPNStatusCmd(p, server), newVPNUninstallCmd(p, server))
 }
 
 func newVPNInstallCmd(p enginecli.Env, server *string) *cobra.Command {
