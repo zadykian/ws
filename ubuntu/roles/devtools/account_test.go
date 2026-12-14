@@ -82,7 +82,7 @@ func changes(t *testing.T, u kind.Unit) []string {
 }
 
 // Each command runs as root in its home.
-// roslyn's finds dotnet's tools first on its PATH.
+// roslyn's finds dotnet's tools first on its PATH, and npm's mise's Node.
 func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
 	m, e := machine(t)
 	names := kind.Names(units(t, e))
@@ -98,7 +98,8 @@ func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
 	}
 	const as = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS "
 	tools := "PATH=/root/.dotnet/tools:" + strings.TrimPrefix(systemPath, "PATH=")
-	for name, path := range map[string]string{"state/devtools-npm": systemPath, "state/devtools-gh-telemetry": systemPath,
+	node := "PATH=/root/.local/share/mise/installs/node/VERSION/bin:" + strings.TrimPrefix(systemPath, "PATH=")
+	for name, path := range map[string]string{"state/devtools-npm": node, "state/devtools-gh-telemetry": systemPath,
 		"state/devtools-gh-socket": systemPath, "state/devtools-roslyn": tools} {
 		m.Calls = nil
 		if got := changes(t, units(t, e, name)[0]); len(got) != 1 {

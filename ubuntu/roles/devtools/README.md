@@ -15,7 +15,7 @@ A bump changes it there ([dotnet](../../../internal/dotnet/README.md#a-bump)).
 
 ### The tools
 
-Go, gopls and the github servers are the Mac's too, pinned once in
+Go, Node, gopls and the github servers are the Mac's too, pinned once in
 [`tools.toml`](../../../internal/devtools/tools.toml), which this role and the Mac's link as their
 `mise.toml`. Delve is the guest's own, in `mise.guest.toml`. `make pins` bumps each, and writes
 the locks again ([The pins](../../../.tools/README.md#the-pins)). To bump one by hand:
@@ -35,6 +35,8 @@ A new minor Go may need a newer Delve, as Delve supports a range of Go's version
 
 `files/npm/` links `package.json` and its lock from
 [langservers](../../../internal/langservers/README.md#a-bump), which says how to bump a server.
+`npm ci` runs under mise's Node, which `/usr/local/bin` links as `node`, `npm` and `npx`: each
+server starts by `env node`.
 
 ### A project's SQL server
 
@@ -86,7 +88,7 @@ them.
   `mise -C /opt/ws/ubuntu/guest install --force TOOL`.
 - A `/usr/local/go` that is a directory fails its link: remove it by `rm -rf /usr/local/go`.
 - mise never removes a source or a package. A source that a vendor's own instructions added, such
-  as NodeSource's setup script, conflicts with mise's: remove it by hand.
+  as gh's, conflicts with mise's: remove it by hand.
 - roslyn-language-server is pinned by its version alone, as nuget.org refuses a second upload of a
   version.
 

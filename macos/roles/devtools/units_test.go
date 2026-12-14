@@ -16,6 +16,7 @@ import (
 const fakePins = `[tools]
 go = "VERSION"
 "go:golang.org/x/tools/gopls" = "VERSION"
+node = "VERSION"
 "github:supabase-community/postgres-language-server" = "VERSION"
 "github:docker/docker-language-server" = "VERSION"
 `

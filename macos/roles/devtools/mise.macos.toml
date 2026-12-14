@@ -1,8 +1,3 @@
-# Node for the npm servers, which a unit of ws's installs by npm ci of a guest's lock. They start
-# by /usr/local/bin/node, ws's link to it. Go and the language servers are mise.toml's.
-[tools]
-node = "24.24.0"
-
 # The command-line tools, as mise's formulae, which need no Homebrew. A formula takes the latest
 # alone: Homebrew keeps the current bottle. gnupg and ykman bring their dependencies, which mise
 # pours with them. /etc/paths.d/ws puts /opt/homebrew/bin on a login shell's PATH.

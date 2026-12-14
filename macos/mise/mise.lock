@@ -98,3 +98,12 @@ url = "https://dl.google.com/go/go1.27.5.darwin-arm64.tar.gz"
 version = "0.23.0"
 backend = "go:golang.org/x/tools/gopls"
 specifiers = ["0.23.0"]
+
+[[tools.node]]
+version = "24.24.0"
+backend = "core:node"
+specifiers = ["24.24.0"]
+
+[tools.node."platforms.macos-arm64"]
+checksum = "sha256:a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"
+url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz"

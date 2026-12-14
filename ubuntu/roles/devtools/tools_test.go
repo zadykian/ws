@@ -32,6 +32,7 @@ func (c miseConfig) version(t *testing.T, tool string) string {
 const fakePins = `[tools]
 go = "VERSION"
 "go:golang.org/x/tools/gopls" = "VERSION"
+node = "VERSION"
 "github:supabase-community/postgres-language-server" = "VERSION"
 "github:docker/docker-language-server" = "VERSION"
 `
@@ -57,6 +58,9 @@ var links = map[string]struct{ tool, below string }{
 	"devtools-go":        {"go", ""},
 	"devtools-gopls":     {"go:golang.org/x/tools/gopls", "/bin/gopls"},
 	"devtools-dlv":       {"go:github.com/go-delve/delve/cmd/dlv", "/bin/dlv"},
+	"devtools-node":      {"node", "/bin/node"},
+	"devtools-node-npm":  {"node", "/bin/npm"},
+	"devtools-node-npx":  {"node", "/bin/npx"},
 	"devtools-pgls":      {"github:supabase-community/postgres-language-server", "/postgres-language-server"},
 	"devtools-docker-ls": {"github:docker/docker-language-server", "/docker-language-server"},
 }
@@ -120,6 +124,12 @@ func TestServerPathsAreTheLinks(t *testing.T) {
 	if dlv, _ := linkOf(t, "devtools-dlv"); dlv != devtools.DlvPath {
 		t.Errorf("dlv at %q, want %s", dlv, devtools.DlvPath)
 	}
+	if node, _ := linkOf(t, "devtools-node"); node != devtools.NodePath {
+		t.Errorf("node at %q, want %s", node, devtools.NodePath)
+	}
+	if npm, _ := linkOf(t, "devtools-node-npm"); npm != devtools.NpmPath {
+		t.Errorf("npm at %q, want %s", npm, devtools.NpmPath)
+	}
 	if goDir, _ := linkOf(t, "devtools-go"); goDir != "/usr/local/go" {
 		t.Errorf("go at %q, want /usr/local/go", goDir)
 	}
@@ -160,10 +170,11 @@ var guestLocks = map[string]string{
 // download's entry holds its url and SHA-256 for both platforms. The locks hold other roles' tools
 // too, so the sides' TestSideLocksHoldEachPinnedTool counts them.
 func TestDevtoolsLockHoldsEachTool(t *testing.T) {
-	// Go and the github: tools download a file, and the go: tools, built from source, carry the
-	// version alone.
+	// Go, Node and the github: tools download a file, and the go: tools, built from source, carry
+	// the version alone.
 	downloads := map[string]bool{
-		"go": true,
+		"go":   true,
+		"node": true,
 		"github:supabase-community/postgres-language-server": true,
 		"github:docker/docker-language-server":               true,
 	}

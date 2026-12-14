@@ -9,6 +9,9 @@ const (
 	DlvPath      = "/usr/local/bin/dlv"
 	pglsPath     = "/usr/local/bin/postgres-language-server"
 	dockerLSPath = "/usr/local/bin/docker-language-server"
+	// NodePath and NpmPath are mise's Node and its npm, which Zed runs.
+	NodePath = "/usr/local/bin/node"
+	NpmPath  = "/usr/local/bin/npm"
 )
 
 // Roslyn returns where dotnet tool install --global puts roslyn-language-server for the home.
