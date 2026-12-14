@@ -20,9 +20,10 @@ func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
 func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
-		Short: "list the Mac's servers with their target, slot and tailnet link",
-		Long: "A server whose file ws refuses shows -, its errors follow the list, and list exits 1. On a VM " +
-			"it reads no status, and shows each server offline.",
+		Short: "list the Mac's servers with their target, slot, tailnet link and names",
+		Long: "NAMES is the address that the Mac's resolver gives NAME.internal, by the tailnet's split DNS, or " +
+			"none where it gives none. A server whose file ws refuses shows -, its errors follow the list, and " +
+			"list exits 1. On a VM it reads no status, and shows each server offline, with no names.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {
@@ -39,7 +40,7 @@ func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 			var refused []error
 			tailnet := tailscale.Read(c.Context(), p.Machine)
 			w := tabwriter.NewWriter(c.OutOrStdout(), 0, 0, 2, ' ', 0)
-			fmt.Fprintln(w, "NAME\tTARGET\tSLOT\tTAILNET") //nolint:errcheck // tabwriter buffers, and Flush returns the error
+			fmt.Fprintln(w, "NAME\tTARGET\tSLOT\tTAILNET\tNAMES") //nolint:errcheck // tabwriter buffers, and Flush returns the error
 			for _, s := range fleet.Servers {
 				target, slot := "-", "-"
 				if s.Err != nil {
@@ -47,7 +48,8 @@ func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 				} else {
 					target, slot = s.Conf.Target, fmt.Sprint(s.Conf.HostSlot())
 				}
-				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", s.Name, target, slot, linkOf(tailnet, s.Name)) //nolint:errcheck // as above
+				fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", s.Name, target, slot, linkOf(tailnet, s.Name), //nolint:errcheck // as above
+					tailscale.Lookup(c.Context(), p.Machine, s.Name))
 			}
 			return errors.Join(append(refused, w.Flush())...)
 		},

@@ -1,6 +1,7 @@
 package kind
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -163,5 +164,18 @@ func TestTrimSuffix(t *testing.T) {
 	got, err := fill("t", []byte(`{{ trim_suffix "/h/.ssh/k.pub" ".pub" }} {{ trim_suffix "/h/k" ".pub" }}`), pure(), nil)
 	if want := "/h/.ssh/k /h/k"; err != nil || string(got) != want {
 		t.Errorf("fill = %q, %v; want %q", got, err, want)
+	}
+}
+
+func TestDNSLabelTakesOneLowerCaseLabel(t *testing.T) {
+	long := strings.Repeat("a", 63)
+	for text, want := range map[string]bool{
+		"ws": true, "a": true, "a-b": true, "runner-1": true, long: true,
+		"": false, "-a": false, "a-": false, "A": false, "Ws": false, "a.b": false, long + "a": false, "a_b": false,
+	} {
+		got, err := fill("t", []byte(`{{ dns_label .X }}`), pure(), map[string]string{"X": text})
+		if err != nil || string(got) != fmt.Sprint(want) {
+			t.Errorf("dns_label %q = %s, %v; want %v", text, got, err, want)
+		}
 	}
 }

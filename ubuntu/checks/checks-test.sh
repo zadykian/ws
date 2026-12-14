@@ -85,17 +85,23 @@ cat >"$tmp/ufw-added" <<'UFW'
 Added user rules (see 'ufw status' for running firewall):
 ufw allow 22/tcp
 ufw allow 41641/udp comment 'mise:tailscale'
+ufw allow in on tailscale0 to 10.99.2.1 port 53 comment 'names: DNS from the tailnet'
+ufw allow in on tailscale0 to 10.99.2.1 port 443 proto tcp comment 'caddy: HTTPS from the tailnet'
 ufw route allow in on tailscale0 out on incusbr0
 ufw route allow in on incusbr0 out on incusbr0
 UFW
 { cat "$tmp/ufw-added" && echo "ufw route allow in on tailscale1 out on incusbr0"; } >"$tmp/ufw-ts"
 { cat "$tmp/ufw-added" && echo "ufw route allow in on tailscale0 out on ikeward0"; } >"$tmp/ufw-out"
 { cat "$tmp/ufw-added" && echo "ufw allow 51820/udp"; } >"$tmp/ufw-udp"
+{ cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to 10.99.2.1 port 53"; } >"$tmp/ufw-dns"
+{ cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to 10.99.2.1 port 443 proto tcp"; } >"$tmp/ufw-https"
 export IP_STATE=$tmp/ip
 UFW_STATUS=$tmp/ufw-added expect "the rules that the roles open" ok host stray_rules
 UFW_STATUS=$tmp/ufw-ts expect "a route in on tailscale1" fail host stray_rules
 UFW_STATUS=$tmp/ufw-out expect "a route from tailscale0 out ikeward0" fail host stray_rules
 UFW_STATUS=$tmp/ufw-udp expect "a UDP port beside Tailscale's" fail host stray_rules
+UFW_STATUS=$tmp/ufw-dns expect "DNS in from the bridge" fail host stray_rules
+UFW_STATUS=$tmp/ufw-https expect "HTTPS in from the bridge" fail host stray_rules
 
 cat >"$tmp/ss-host" <<'SS'
 udp   UNCONN 0      0             127.0.0.54:53           0.0.0.0:*

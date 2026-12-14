@@ -159,9 +159,10 @@ func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 }
 
 // guestsCheck refuses a list that no guest could run by: a guest's bad field, or a name, an address
-// or an address's last byte twice. bridge is the bridge's address with its prefix length. A
-// left-out address passes, for Place to fill.
-func guestsCheck(guests []Guest, bridge netip.Prefix) error {
+// or an address's last byte twice. It refuses own's last byte too, own being the host's address in
+// its slot. bridge is the bridge's address with its prefix length. A left-out address passes, for
+// Place to fill.
+func guestsCheck(guests []Guest, bridge netip.Prefix, own netip.Addr) error {
 	names, addrs, lasts := map[string]bool{}, map[netip.Addr]bool{}, map[byte]string{}
 	for i, g := range guests {
 		if err := g.check(bridge); err != nil {
@@ -179,6 +180,9 @@ func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 			return fmt.Errorf("WS_INCUS_GUESTS holds the address %s twice", g.Address)
 		}
 		last := ip.As4()[3]
+		if last == own.As4()[3] {
+			return fmt.Errorf("WS_INCUS_GUESTS: %s ends in .%d, the host's own address in its slot (%s): give it another address", g.Name, last, own)
+		}
 		if other, taken := lasts[last]; taken {
 			return fmt.Errorf("WS_INCUS_GUESTS: %s and %s both end in .%d, so they share one address in the host's slot", other, g.Name, last)
 		}

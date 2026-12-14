@@ -241,6 +241,17 @@ of the tailnet takes. It picks the subnet that the host advertises to the tailne
 guests' addresses fall in. `ws macos servers add` writes it to both, the smallest that no other
 server of the Mac holds.
 
+**Slot address**:
+The host's own address in its slot, `10.99.H.B`, B the last byte of the bridge's address, which no
+guest takes. The host answers its names under `NAME.internal` there
+([names](ubuntu/roles/names/README.md)).
+
+**The host's root**:
+The CA that a host makes once, for the names under `NAME.internal` alone, whose key stays sealed
+on the host. Caddy signs the host's sites under it, and each device of the tailnet trusts it by
+hand ([caddy](ubuntu/roles/caddy/README.md)).
+_Avoid_: the CA, Caddy's root
+
 **ws's directory**:
 `/etc/ws` on both sides, root's: the files that ws writes for the machine, such as git's config.
 Only sudo writes it on the Mac.

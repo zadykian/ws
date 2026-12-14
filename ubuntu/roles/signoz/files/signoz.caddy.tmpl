@@ -1,0 +1,21 @@
+{{- $host := root_file "/etc/hostname" }}
+{{- if not (dns_label $host) }}{{ fail (printf "/etc/hostname holds %q, no DNS label of lower case: rename the host with hostnamectl, as the names page says" $host) }}{{ end -}}
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+#
+# Caddy's site of the host's zone imports this route before it splits PORT-MACHINE, so the UI
+# takes the zone's one certificate. The casting keeps the UI on loopback.
+@signoz host signoz.{{ $host }}.internal
+handle @signoz {
+	# SigNoz asks no login, so a page of another name, as a guest's dev server, could post to its
+	# API from a browser of the tailnet. Caddy refuses what such a page asks, but a link's load.
+	@foreign {
+		header Sec-Fetch-Site *-site
+		not {
+			method GET
+			header Sec-Fetch-Mode navigate
+			header Sec-Fetch-Dest document
+		}
+	}
+	respond @foreign 403
+	reverse_proxy 127.0.0.1:3301
+}

@@ -31,6 +31,7 @@ where a check that it `depends` on did not pass.
 | `disks-pool` | disks | the pool `ws` lost a device, or holds a data error |
 | `disks-space` | disks | root, or the pool's space outside the reservations, keeps less free than its floor |
 | `disks-snapshots` | disks | a guest of the list holds no snapshot under two days old, and is older |
+| `names` | names | the host answers not its names under `HOST.internal` on its slot address |
 
 ### Reading a fail
 
@@ -38,7 +39,7 @@ mise discards a check's output, so a fail shows its hint alone. The hint names t
 says what fails, which you run by hand:
 
 - `ws unit active`, in `/opt/ws/ubuntu/host`, names each unit that is not active.
-- `ws ubuntu host tailscale check`, `ws ubuntu host guests check`,
+- `ws ubuntu host tailscale check`, `ws ubuntu host guests check`, `ws ubuntu host names check`,
   `ws ubuntu host ikeward status` and `ws ubuntu host disks smart`, `space` and `snapshots` print a
   line for each problem.
 - `zpool status -v ws` shows the pool's devices and the files that hold an error.
