@@ -1,7 +1,7 @@
 ---
-# SigNoz on Docker Compose, from which foundryctl 0.3.0 forges casting.yaml.lock and deployment/
-# beside it. After a change here, forge them again, as ubuntu/roles/signoz/README.md says: CI
-# forges them again too and fails on a difference.
+# SigNoz on Docker Compose, from which the foundryctl that ci.yml pins forges casting.yaml.lock
+# and deployment/ beside it. After a change here, forge them again, as
+# ubuntu/roles/signoz/README.md says: CI forges them again too and fails on a difference.
 #
 # Each image is pinned by its tag and digest, a word too long for one line, hence the >-.
 apiVersion: v1alpha1
@@ -30,8 +30,8 @@ spec:
         SIGNOZ_STATSREPORTER_ENABLED: "false"
   ingester:
     spec:
-      # SigNoz names no collector release for v0.145.0. This one, the latest when it came out, has
-      # every component Foundry's ingester.yaml uses.
+      # SigNoz's release above names no collector release. This one, the latest when it came out,
+      # has every component Foundry's ingester.yaml uses.
       image: >-
         signoz/signoz-otel-collector:v0.144.12@sha256:deb566a7a3c0ba544ee58ccc92ee1f0e6da827bc40383e52f3c824705e100a3d
   telemetrystore:

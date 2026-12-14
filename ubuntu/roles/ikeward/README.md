@@ -21,7 +21,7 @@ networks through the host.
 
    `WS_IKEWARD_PROFILE` is an absolute path, less the extension, and empty by default, which sets
    up no VPN. A profile needs the resolver and a domain; the floors may be left out. ikeward's
-   [Set up](https://github.com/zadykian/ikeward/blob/v0.3.0/README.md#set-up) says what each
+   [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each
    means.
 2. Put the profile's inputs in the host's fnox file, below.
 3. Remove the profile's plain files, which hold the client's key.
@@ -68,7 +68,7 @@ without `WS_IKEWARD_PROFILE` passes with a note. The doctor's check `ikeward` ru
 
 - Without `WS_IKEWARD_PROFILE`, each of the host's units says so and leaves the VPN untouched. The
   role never removes the VPN: ikeward's
-  [Stop and uninstall](https://github.com/zadykian/ikeward/blob/v0.3.0/README.md#stop-and-uninstall)
+  [Stop and uninstall](https://github.com/zadykian/ikeward/blob/main/README.md#stop-and-uninstall)
   says how. The VPN's server, and the profile that `ikev2setup.sh` makes there, are set up by hand.
 - A run without the secrets task, as CI's `host` bootstrap, holds no profile: it installs no VPN
   and waits for none.
@@ -95,6 +95,6 @@ first start takes them, and no run restarts the VPN for them.
 
 ## See also
 
-- ikeward's [README](https://github.com/zadykian/ikeward/blob/v0.3.0/README.md) and
-  [its page on the profile](https://github.com/zadykian/ikeward/blob/v0.3.0/docs/profile.md).
+- ikeward's [README](https://github.com/zadykian/ikeward/blob/main/README.md) and
+  [its page on the profile](https://github.com/zadykian/ikeward/blob/main/docs/profile.md).
 - [The frame](../frame/README.md), and the help of `ws ubuntu host ikeward`.

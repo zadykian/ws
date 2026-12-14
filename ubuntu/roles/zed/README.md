@@ -130,7 +130,7 @@ In Zed, `site.yml` and `roles/NAME/tasks/main.yml` then say Ansible in the statu
 - ALS drops its lint results after an edit (zed#55730): reopen the file. A restored buffer may open
   as YAML (zed#59487). yaml-language-server indents by 3 (zed#54043).
 - Make's recipe lines get run buttons that fail (zed#12688, `caius/zed-make#30`).
-- ALS 26.6.0 end to end in Zed, and `session.trust_all_worktrees` from the Mac, are untested.
+- ALS end to end in Zed, and `session.trust_all_worktrees` from the Mac, are untested.
 
 ### The Go and C# servers
 
