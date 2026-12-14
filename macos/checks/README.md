@@ -147,6 +147,8 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
   log in to a server from Zed, sign a commit with the screen locked, and see that the agent answers
   after a reboot and a login.
 - A failure goes to seward as an issue, or changes [ssh](../roles/ssh/README.md)'s units.
+- `ws macos doctor`'s checks `agent` and `servers` are the list and the logins of this trial, with
+  no signature.
 
 ### The trials of ikeward's switch
 

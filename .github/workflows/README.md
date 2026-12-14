@@ -114,6 +114,9 @@ and a later run must call no sudo.
   `conf_write` adds `WS_SLOT: 0` where the lines hold none.
 - The cases of a second server run before the last bootstrap's case, as the job stops at the first
   case that fails.
+- `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
+  no tailnet login and no server, so [60-doctor.sh](../client/60-doctor.sh) skips `tailnet` and
+  `servers` by a `mise.local.toml` of its own, which its trap removes.
 
 ## The install job
 

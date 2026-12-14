@@ -16,6 +16,9 @@ tailnet address ([ssh's hosts](../ssh/README.md#sshs-hosts)).
    `NAMES` column gives the address of `NAME.internal`, the host's slot address, or `none` where
    the tailnet's entry for the host is missing ([The tailnet](../../../ubuntu/runbook.md#the-tailnet)).
 
+`ws macos doctor`'s check `tailnet` fails where the app's status says that the node is not up,
+or gives no answer within 10 s ([The doctor](../../README.md#the-doctor)).
+
 ws sets `--accept-routes` and `--accept-dns` on the node, and no ws command turns either off. The
 tailnet's DNS sends each host's `.internal` names to the host
 ([names](../../../ubuntu/roles/names/README.md)), and MagicDNS's names reach the Mac too. The

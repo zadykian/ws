@@ -21,6 +21,8 @@ may write, it names the chown to run.
    Where the command line tools are missing, it opens Apple's dialog and waits for them.
 3. Run `ws macos setup --plan`: it must exit 0, as a second run changes nothing and asks no
    password.
+4. Once a server is added and Tailscale is logged in, run `ws macos doctor`: it must exit 0. Run
+   it again whenever something is off ([The doctor](README.md#the-doctor)).
 
 ### GitHub
 

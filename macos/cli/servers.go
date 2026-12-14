@@ -13,8 +13,9 @@ import (
 )
 
 func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
-	return enginecli.Group("servers", "add, enroll, list and remove the Mac's servers",
-		newAddCmd(p, server), newServersEnrollCmd(p, server), newServersListCmd(p, server), newRemoveCmd(p, server))
+	return enginecli.Group("servers", "add, check, enroll, list and remove the Mac's servers",
+		newAddCmd(p, server), newServersCheckCmd(p, server), newServersEnrollCmd(p, server), newServersListCmd(p, server),
+		newRemoveCmd(p, server))
 }
 
 func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {

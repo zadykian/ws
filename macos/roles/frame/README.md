@@ -44,7 +44,8 @@ failed cask stops none of ws's units. The plan and the status read both envs.
 A template in the root's [`mise.macos.toml`](../../../mise.macos.toml) runs
 `ws macos values check` before any unit reads a value. So a plan or a run fails at a bad or
 missing key, and names it with its file. A template runs it, as a template renders before the
-units' phase.
+units' phase. The same file holds `ws macos doctor`'s check `values`, which runs it too, as the
+values are the frame's and no role's.
 
 ## Limits
 

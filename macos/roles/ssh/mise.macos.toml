@@ -18,3 +18,18 @@
 scope = "user"
 command = "/usr/local/bin/seward agent"
 requires_tools = true
+
+# ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch. awk
+# takes the two .pub files' keys first, then counts each that the agent lists once.
+[doctor.checks.agent]
+description = "seward's agent lists the keys of ws-auth.pub and ws-sign.pub"
+run = '''SSH_AUTH_SOCK="$HOME/.ssh/seward.sock" ssh-add -L | awk 'FNR == 1 { f++ } f <= 2 { want[$2]; next } $2 in want { delete want[$2]; n++ } END { exit (n != 2) }' "$HOME/.ssh/ws-auth.pub" "$HOME/.ssh/ws-sign.pub" -'''
+hint = "seward list lists the keys: log in at the console, and run ws macos setup, which starts the agent"
+timeout = "10s"
+
+# Each login has 15 s, and all run at once.
+[doctor.checks.servers]
+description = "ssh logs in to each server's host and its guest main with no prompt"
+run = "/usr/local/bin/ws macos servers check"
+hint = "ws macos servers check names each login that fails; log in once by ssh NAME where main's key is not yet known"
+timeout = "40s"
