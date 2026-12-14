@@ -72,6 +72,19 @@ A `.p12` needs the resolver, a domain and a floor, as each guest's resolved take
 The resolver lies in a floor, as the guests and the tailnet reach the floors alone. ikeward's
 [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each means.
 
+### The fleet's VPN
+
+The VPN's six inputs are shared values, so one client of the VPN's server serves the fleet. That
+has three costs:
+
+- Every host that holds the fleet key opens the client's key and its password.
+- A removed host keeps what it opened. After `ws macos servers remove NAME`, make a new client at
+  the VPN's server, revoke the old one, and set the inputs again
+  ([After remove](../../../macos/roles/secrets/README.md#after-remove)).
+- A client takes one address of the VPN's pool, so one host runs the VPN. Every other host sets
+  `WS_VPN: false` before its first run of the secrets task, which its enroll starts. Nothing else
+  keeps a second host from bringing the same client up.
+
 ### The guests
 
 Every guest and fork of a host whose VPN is on reaches the VPN's networks, the host's
