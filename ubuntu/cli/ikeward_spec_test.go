@@ -9,7 +9,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // ikewardUnits are ikeward's six units, a host's alone.
@@ -91,10 +90,7 @@ func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
 	}
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{}
-	v, err := values.ParseHost([]byte(ikewardValues))
-	if err != nil {
-		t.Fatal(err)
-	}
+	v := hostParsed(t, ikewardValues)
 	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
 	applyUnit(t, units, "file/ikeward-journal")
 	if got, want := patterns(m.Files[dropIn]), patterns(collector); len(got) != 5 || !slices.Equal(got, want) {
@@ -114,10 +110,7 @@ func TestIkewardScoresTheDaemon(t *testing.T) {
 	const dropIn = "/etc/systemd/system/strongswan.service.d/ws-oom.conf"
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{}
-	v, err := values.ParseHost([]byte(ikewardValues))
-	if err != nil {
-		t.Fatal(err)
-	}
+	v := hostParsed(t, ikewardValues)
 	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
 	applyUnit(t, units, "file/ikeward-oom")
 	if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {

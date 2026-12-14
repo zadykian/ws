@@ -26,18 +26,19 @@ type Ikeward struct {
 	// Profile is the IKEv2 profile's .p12 file. Empty, the role does nothing.
 	Profile string `yaml:"WS_IKEWARD_PROFILE"`
 	// DNS is the remote network's resolver, and Domains the domains whose names go to it alone.
-	DNS     string   `yaml:"WS_IKEWARD_DNS"`
-	Domains []string `yaml:"WS_IKEWARD_DOMAINS"`
-	// Floors are the ranges kept off the uplink from boot on.
-	Floors []string `yaml:"WS_IKEWARD_FLOORS"`
+	// Floors are the ranges kept off the uplink from boot on. LoadHost reads the three from
+	// VPNFile, and the host's own file holds none.
+	DNS     string   `yaml:"-"`
+	Domains []string `yaml:"-"`
+	Floors  []string `yaml:"-"`
 }
 
 // IkewardGuest is a guest's keys of the VPN, which the host writes into the copy that it pushes.
 type IkewardGuest struct {
-	// DNS and Domains are the host's own values of the same keys, which a host with a profile adds
-	// to every guest's pushed values for its resolver.
-	DNS     string   `yaml:"WS_IKEWARD_DNS"`
-	Domains []string `yaml:"WS_IKEWARD_DOMAINS"`
+	// DNS and Domains are the host's resolver and domains, which a host with a profile adds to
+	// every guest's pushed values.
+	DNS     string   `yaml:"WS_VPN_DNS"`
+	Domains []string `yaml:"WS_VPN_DOMAINS"`
 }
 
 // Cable is roles/cable's keys.

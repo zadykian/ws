@@ -51,7 +51,7 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 func incusACL(p enginecli.Env) *cobra.Command {
 	return procedure("acl", "make the egress ACL of the guests",
 		"ws-egress drops the private ranges, Azure's platform address and the host's global addresses, and "+
-			"allows the rest. On a host with WS_IKEWARD_PROFILE, it leaves the ranges of WS_IKEWARD_FLOORS out of "+
+			"allows the rest. On a host with WS_IKEWARD_PROFILE, it leaves the ranges of WS_VPN_FLOORS out of "+
 			"its drop, so every guest and fork reaches the VPN.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)

@@ -8,11 +8,8 @@ import (
 	"unicode"
 )
 
-// check refuses, where a profile is set, the values the ikeward role cannot use. The role's units
-// quote the profile's path in TOML's double quotes, which a quote, a backslash or a control
-// character would end or break. ikeward install refuses to run without the resolver and a domain,
-// but its error names its flags, not these keys. Every guest's resolved takes both, as its own
-// load checks them. A profile takes a floor, as the guests and the tailnet reach the floors alone.
+// check refuses a profile's path that the ikeward role cannot use. The role's units quote it in
+// TOML's double quotes, which a quote, a backslash or a control character would end or break.
 func (v Ikeward) check() error {
 	if v.Profile == "" {
 		return nil
@@ -23,17 +20,22 @@ func (v Ikeward) check() error {
 	if !path.IsAbs(v.Profile) {
 		return fmt.Errorf("WS_IKEWARD_PROFILE is %s, which is not an absolute path", v.Profile)
 	}
-	if v.DNS == "" {
-		return errors.New("a profile needs WS_IKEWARD_DNS, the remote network's resolver")
+	return nil
+}
+
+// needs refuses a profile without the VPN's values that the secrets give. ikeward install refuses
+// to run without the resolver and a domain, but its error names its flags, not these inputs. Every
+// guest's resolved takes both. The resolver lies in a floor (VPN.Check), so a profile takes a floor
+// too, as the guests and the tailnet reach the floors alone.
+func (v Ikeward) needs() error {
+	switch {
+	case v.Profile == "":
+		return nil
+	case v.DNS == "":
+		return errors.New("a profile needs WS_VPN_DNS in the secrets, the remote network's resolver, " +
+			"in a range of WS_VPN_FLOORS")
+	case len(v.Domains) == 0:
+		return errors.New("a profile needs at least one domain in WS_VPN_DOMAINS, in the secrets")
 	}
-	if len(v.Domains) == 0 {
-		return errors.New("a profile needs at least one domain in WS_IKEWARD_DOMAINS")
-	}
-	if len(v.Floors) == 0 {
-		return errors.New("a profile needs at least one range in WS_IKEWARD_FLOORS, the networks that the guests reach through it")
-	}
-	if err := (IkewardGuest{DNS: v.DNS, Domains: v.Domains}).check(); err != nil {
-		return err
-	}
-	return v.floorsCheck()
+	return nil
 }

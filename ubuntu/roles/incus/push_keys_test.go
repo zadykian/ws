@@ -19,10 +19,10 @@ func keysPush(sum string) (Pushed, *effecttest.Machine) {
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[key(inGuest("lab", SumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
 	return Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600",
-		Empty: true, After: "WS_IKEWARD_DNS: 10.20.0.53\n"}, m
+		Empty: true, After: "WS_VPN_DNS: 10.20.0.53\n"}, m
 }
 
-const withKeys = "WS_NVIDIA_GPU: true\nWS_IKEWARD_DNS: 10.20.0.53\n"
+const withKeys = "WS_NVIDIA_GPU: true\nWS_VPN_DNS: 10.20.0.53\n"
 
 // The guest's copy is the file with the keys after it, which the guest compares and the push
 // writes whole through incus exec.
@@ -48,14 +48,14 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 // On a host with a profile, each guest's setup pushes its values with the host's resolver after
 // them, a guest with no file of its own too. On a host with no profile, each pushes them as they are.
 func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
-	vpn := "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\n" +
-		"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
+	vpn := "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_VPN_DNS: 10.20.0.53\n" +
+		"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for host, want := range map[string]string{
-		sourcesGuests + vpn: "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n",
+		sourcesGuests + vpn: "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n",
 		sourcesGuests:       "",
 	} {
 		m := effecttest.NewMachine()
-		m.Files["/etc/ws/values.yml"] = []byte(host)
+		vpnHostFiles(m, host)
 		m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NVIDIA_GPU: true\n")
 		h, err := values.LoadHost(m, "/etc/ws/values.yml")
 		if err != nil {
@@ -77,7 +77,7 @@ func TestAGuestWithNoFileLosesTheResolverWithTheProfile(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests)
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-	was := "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n"
+	was := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
 	m.Results[key(inGuest("lab", SumScript, guestValuesPath))] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  %s\n", sha256.Sum256([]byte(was)), guestValuesPath)}
 	m.Results[key(inGuest("lab", writeScript, guestValuesPath, "0600"))] = effecttest.Result{}

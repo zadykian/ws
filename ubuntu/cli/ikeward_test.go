@@ -9,15 +9,19 @@ import (
 	"testing"
 	"time"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/ikewardinstall"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const (
-	ikewardBin    = "/usr/local/sbin/ikeward"
-	ikewardValues = "---\nWS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWARD_DNS: 10.20.0.53\n" +
-		"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
+	ikewardBin = "/usr/local/sbin/ikeward"
+	// ikewardValues are the profile and the VPN's values, which vpnHostFiles puts in their files.
+	ikewardValues = "---\nWS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_VPN_DNS: 10.20.0.53\n" +
+		"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	// ikewardInstall is install's command line from those values, on the profile's files in /run.
 	ikewardInstall = "run " + ikewardBin + " install --p12 /run/ikeward-profile/vpnclient.p12 --sswan " +
 		"/run/ikeward-profile/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal --floor=10.20.0.0/16"
@@ -46,8 +50,45 @@ var ikewardNoProfile = map[string]string{"MISE_TASK_NAME": secretsTask,
 func ikewardMachine() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Dirs["/etc/ws"] = 0o755
-	m.Files[hostVars] = []byte(ikewardValues)
+	vpnHostFiles(m, ikewardValues)
 	return m
+}
+
+// vpnHostFiles puts yml in the host's values file, but its lines of the VPN's keys, which go to the
+// VPN's file, where the secrets task writes them.
+func vpnHostFiles(m *effecttest.Machine, yml string) {
+	own, vpn := splitVPN(yml)
+	m.Files[hostVars] = []byte(own)
+	if vpn != "" {
+		m.Files[values.VPNFile] = []byte(vpn)
+	}
+}
+
+// hostParsed is the host's values from yml, the VPN's values from its lines of the VPN's keys.
+func hostParsed(t *testing.T, yml string) values.Host {
+	t.Helper()
+	own, vpn := splitVPN(yml)
+	h, err := values.ParseHost([]byte(own))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v values.VPN
+	if err := yaml.Unmarshal([]byte(vpn), &v); err != nil {
+		t.Fatal(err)
+	}
+	h.Ikeward.DNS, h.Ikeward.Domains, h.Ikeward.Floors = v.DNS, v.Domains, v.Floors
+	return h
+}
+
+func splitVPN(yml string) (own, vpn string) {
+	for _, line := range strings.SplitAfter(yml, "\n") {
+		if strings.HasPrefix(line, "WS_VPN_") {
+			vpn += line
+		} else {
+			own += line
+		}
+	}
+	return own, vpn
 }
 
 // runIkeward runs ws ubuntu host ikeward with args on m, in a run whose env is env.

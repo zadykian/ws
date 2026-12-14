@@ -38,10 +38,8 @@ network:
 // cableUnits loads the host's specs for the values in yml on m, and returns their units in the
 // order they run, with what they say on out.
 func cableUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *effecttest.Out) {
-	v, err := values.ParseHost([]byte(yml))
-	if err != nil {
-		t.Fatal(err)
-	}
+	v := hostParsed(t, yml)
+	var err error
 	if v.Incus, err = v.Incus.Place(values.Held{}); err != nil {
 		t.Fatal(err)
 	}

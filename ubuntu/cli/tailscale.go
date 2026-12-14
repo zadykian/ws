@@ -23,7 +23,7 @@ func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 			"In the run of the host's secrets task, it joins the host by "+tailscale.AuthKeyVar+" under "+
 				tailnet.HostTag+", and without a key it leaves the node alone. The settings take no netfilter rule, "+
 				"no DNS and no route of the tailnet's, no auto-update, and no masquerade. The host advertises its "+
-				"slot's /24, WS_SLOT's, to the tailnet, and WS_IKEWARD_FLOORS where WS_IKEWARD_PROFILE is set.",
+				"slot's /24, WS_SLOT's, to the tailnet, and WS_VPN_FLOORS where WS_IKEWARD_PROFILE is set.",
 			func(_ context.Context, out effect.Out) ([]resource.Resource, error) {
 				key := tailscale.AuthKeyFrom(p.TaskEnv(secretsTask))
 				h, err := values.LoadHost(p.Machine, hostVars)

@@ -95,6 +95,8 @@ side's setup writes it, with `/etc/mise/config.toml`, which trusts `/opt/ws`.
   [claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere),
   [The inputs](../notify/README.md#the-inputs)). The bot's token takes none, as an alert must
   outlive a broken TPM seal.
+- `ws ubuntu host ikeward values`, a command of ws's own, writes the VPN's values to a file of
+  root's ([The VPN's values](../ikeward/README.md#the-vpns-values)).
 
 ### The plugin
 

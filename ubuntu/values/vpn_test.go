@@ -3,12 +3,14 @@ package values
 import (
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// vpnHost is a host's file with a profile whose floor holds its resolver, and the guests lab and
-// build.
-const vpnHost = labAndBuild + "WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWARD_DNS: 10.20.0.53\n" +
-	"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
+// vpnHost is a host's file with a profile and the guests lab and build, and the VPN's file, whose
+// floor holds its resolver (hostMachine).
+const vpnHost = labAndBuild + "WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_VPN_DNS: 10.20.0.53\n" +
+	"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 
 // gpuLab is lab's own file.
 const gpuLab = "WS_NVIDIA_GPU: true\n"
@@ -17,8 +19,7 @@ const plainBuild = "WS_BASE_TIMEZONE: UTC\n"
 
 // loadErr loads the host's file with the guests' own files, and returns the load's error.
 func loadErr(hostFile string, files map[string]string) error {
-	m := guestMachine(files)
-	m.Files["/etc/ws/values.yml"] = []byte(hostFile)
+	m := hostMachine(hostFile, files)
 	_, err := LoadHost(m, "/etc/ws/values.yml")
 	return err
 }
@@ -45,9 +46,9 @@ func TestTheFloorsAreMaskedPrefixes(t *testing.T) {
 	}
 }
 
-// A host with a profile advertises its floors to the tailnet, so the load refuses a floor over its
-// own networks and a resolver outside every floor. It refuses the keys that the host writes in a
-// guest's own file.
+// The host advertises its floors to the tailnet, so the load checks the VPN's file again. It
+// refuses a floor over the host's own networks and a resolver outside every floor, quoting
+// neither. It refuses a profile without the VPN's values, and the host's keys in a guest's file.
 func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 	floors := func(f string) string {
 		return strings.Replace(vpnHost, "[10.20.0.0/16]", f, 1)
@@ -60,15 +61,26 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 		"a floor over all":         {floors("[10.0.0.0/8]"), gpuLab, plainBuild, "overlaps"},
 		"a floor over the cable":   {floors("[10.20.0.0/16, 10.77.0.0/29]"), gpuLab, plainBuild, "the cable's subnet"},
 		"a floor over the tailnet": {floors("[10.20.0.0/16, 100.100.0.0/16]"), gpuLab, plainBuild, "the tailnet's range"},
-		"a resolver outside":       {floors("[10.30.0.0/16]"), gpuLab, plainBuild, "WS_IKEWARD_DNS 10.20.0.53 lies in no range"},
-		"the resolver in the own file": {vpnHost, gpuLab + "WS_IKEWARD_DNS: 10.20.0.53\n", plainBuild,
-			"/etc/ws/guests/lab/values.yml holds WS_IKEWARD_DNS"},
-		"the domains in the own file": {vpnHost, plainBuild, "WS_IKEWARD_DOMAINS: [example.internal]\n",
-			"/etc/ws/guests/build/values.yml holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS"},
+		"a resolver outside":       {floors("[10.30.0.0/16]"), gpuLab, plainBuild, VPNFile + ": WS_VPN_DNS lies in no range"},
+		"a floor of no range":      {floors("[example.internal]"), gpuLab, plainBuild, "no IPv4 range"},
+		"the floors as a scalar":   {floors("10.20.0.0/16"), gpuLab, plainBuild, "line 3: a value of the wrong form"},
+		"the domains as a scalar":  {strings.Replace(vpnHost, "[example.internal]", "example.internal", 1), gpuLab, plainBuild, "line 2: a value of the wrong form"},
+		"an unknown key":           {vpnHost + "WS_VPN_OTHER: x\n", gpuLab, plainBuild, "field WS_VPN_OTHER not found"},
+		"no resolver":              {strings.Replace(vpnHost, "WS_VPN_DNS: 10.20.0.53\n", "", 1), gpuLab, plainBuild, "a profile needs WS_VPN_DNS"},
+		"no domain":                {strings.Replace(vpnHost, "WS_VPN_DOMAINS: [example.internal]\n", "", 1), gpuLab, plainBuild, "WS_VPN_DOMAINS"},
+		"no floor":                 {floors("[]"), gpuLab, plainBuild, "WS_VPN_DNS lies in no range"},
+		"the resolver in the own file": {vpnHost, gpuLab + "WS_VPN_DNS: 10.20.0.53\n", plainBuild,
+			"/etc/ws/guests/lab/values.yml holds WS_VPN_DNS"},
+		"the domains in the own file": {vpnHost, plainBuild, "WS_VPN_DOMAINS: [example.internal]\n",
+			"/etc/ws/guests/build/values.yml holds WS_VPN_DNS or WS_VPN_DOMAINS"},
 	} {
 		err := loadErr(tc.host, map[string]string{"lab": tc.lab, "build": tc.build})
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: LoadHost = %v, want %q", name, err, tc.want)
+		}
+		if err != nil && (strings.Contains(err.Error(), "10.20.") || strings.Contains(err.Error(), "10.30.") ||
+			strings.Contains(err.Error(), "`")) {
+			t.Errorf("%s: LoadHost = %v, which quotes a value", name, err)
 		}
 	}
 	for _, host := range []string{vpnHost, labAndBuild} {
@@ -80,15 +92,15 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 
 // The copy that the host pushes holds the resolver and the domains, which the guest's load takes.
 func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
-	v, err := Parse([]byte(gpuLab + "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"))
+	v, err := Parse([]byte(gpuLab + "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal, corp.example]\n"))
 	if err != nil || !v.Nvidia.GPU || v.Ikeward.DNS != "10.20.0.53" ||
 		strings.Join(v.Ikeward.Domains, ",") != "example.internal,corp.example" {
 		t.Errorf("Parse = %+v, %v", v.Ikeward, err)
 	}
 	for in, want := range map[string]string{
-		"WS_IKEWARD_DNS: example.internal\n":      "WS_IKEWARD_DNS",
-		"WS_IKEWARD_DOMAINS: [\"a b\"]\n":         "no domain's name",
-		"WS_IKEWARD_DOMAINS: [\"a\\nDNS=1.1\"]\n": "no domain's name",
+		"WS_VPN_DNS: example.internal\n":      "WS_VPN_DNS is no IPv4 address",
+		"WS_VPN_DOMAINS: [\"a b\"]\n":         "no domain's",
+		"WS_VPN_DOMAINS: [\"a\\nDNS=1.1\"]\n": "no domain's",
 	} {
 		if _, err := Parse([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Parse(%q) = %v, want %q", in, err, want)
@@ -96,13 +108,24 @@ func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
 	}
 }
 
-func TestAFloorIsAnIPv4Range(t *testing.T) {
-	_, err := ParseHost([]byte(strings.Replace(vpnHost, "[10.20.0.0/16]", "[example.internal]", 1)))
-	if err == nil || !strings.Contains(err.Error(), "no IPv4 range") {
-		t.Errorf("ParseHost = %v, want the floor refused", err)
+// A host's own file holds no key of the VPN's values, under the inputs' name or ikeward's: each
+// names the secrets' input. The VPN's file alone, without a profile, loads.
+func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
+	for key, input := range map[string]string{
+		"WS_IKEWARD_DNS: 10.20.0.53": "WS_VPN_DNS", "WS_VPN_DOMAINS: [example.internal]": "WS_VPN_DOMAINS",
+		"WS_IKEWARD_FLOORS: [10.20.0.0/16]": "WS_VPN_FLOORS",
+	} {
+		name, _, _ := strings.Cut(key, ":")
+		_, err := ParseHost([]byte("WS_SLOT: 9\n" + key + "\n"))
+		if err == nil || !strings.Contains(err.Error(), name+" is a value of the secrets") ||
+			!strings.Contains(err.Error(), "fnox set "+input+" --provider age") {
+			t.Errorf("ParseHost of %s = %v, want it refused, naming %s", name, err, input)
+		}
 	}
-	if _, err := ParseHost([]byte("WS_IKEWARD_FLOORS: [x]\n")); err != nil {
-		t.Errorf("ParseHost with no profile = %v, want nothing checked", err)
+	m := effecttest.NewMachine()
+	m.Files[VPNFile] = []byte("WS_VPN_FLOORS: [10.20.0.0/16]\n")
+	if h, err := LoadHost(m, "/etc/ws/values.yml"); err != nil || h.Ikeward.FloorPrefixes() != nil {
+		t.Errorf("LoadHost with no profile = %v, %v; want the file read and no floor in force", h.Ikeward, err)
 	}
 }
 
@@ -112,7 +135,7 @@ func TestAFloorIsAnIPv4Range(t *testing.T) {
 func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	h := loadedHost(t, strings.Replace(vpnHost, "[example.internal]", "[example.internal, corp.example]", 1),
 		map[string]string{"lab": "---\n" + strings.TrimSuffix(gpuLab, "\n")})
-	want := "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal, corp.example]\n"
+	want := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal, corp.example]\n"
 	for _, g := range h.Incus.Guests {
 		if keys := g.PushedKeys(); keys != want {
 			t.Errorf("%s's keys = %q, want %q", g.Name, keys, want)
@@ -172,7 +195,7 @@ func TestAValuesFileIsOneDocument(t *testing.T) {
 			t.Errorf("%s: the guest's load = %v, want the file refused by its name", name, err)
 		}
 	}
-	if _, err := ParseHost([]byte(vpnHost + "---\n")); err == nil || !strings.Contains(err.Error(), "second YAML document") {
+	if _, err := ParseHost([]byte(labAndBuild + "---\n")); err == nil || !strings.Contains(err.Error(), "second YAML document") {
 		t.Errorf("ParseHost = %v, want the host's file refused", err)
 	}
 }

@@ -2,39 +2,35 @@ package values
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net/netip"
 	"regexp"
-	"slices"
 
 	"go.yaml.in/yaml/v3"
-
-	"github.com/zadykian/ws/internal/cablenet"
-	"github.com/zadykian/ws/internal/slot"
-	"github.com/zadykian/ws/internal/tailnet"
 )
 
 // domainName is a name that resolved's Domains= takes after its ~.
 var domainName = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.?$`)
 
 // check refuses a resolver or a domain that the guest's drop-in of resolved could not hold. The
-// host writes both, from its own values.
+// host writes both, from the secrets, so an error quotes neither.
 func (v IkewardGuest) check() error {
 	if v.DNS != "" {
 		if ip, err := netip.ParseAddr(v.DNS); err != nil || !ip.Is4() {
-			return fmt.Errorf("WS_IKEWARD_DNS %q is not an IPv4 address", v.DNS)
+			return errors.New("WS_VPN_DNS is no IPv4 address")
 		}
 	}
 	for _, d := range v.Domains {
 		if !domainName.MatchString(d) {
-			return fmt.Errorf("WS_IKEWARD_DOMAINS holds %q, which is no domain's name", d)
+			return errors.New("WS_VPN_DOMAINS holds a name that is no domain's, as example.internal")
 		}
 	}
 	return nil
 }
 
-// FloorPrefixes are WS_IKEWARD_FLOORS as prefixes, each masked, or none without a profile, as the
-// role is then off. check has refused a floor that is no IPv4 prefix.
+// FloorPrefixes are the floors as prefixes, each masked, or none without a profile, as the role is
+// then off. The load has refused a floor that is no IPv4 prefix.
 func (v Ikeward) FloorPrefixes() []netip.Prefix {
 	if v.Profile == "" {
 		return nil
@@ -48,59 +44,16 @@ func (v Ikeward) FloorPrefixes() []netip.Prefix {
 	return floors
 }
 
-// floorsCheck refuses a floor that is no IPv4 range, as the guests' ACL, routes and table name
-// each.
-func (v Ikeward) floorsCheck() error {
-	for _, f := range v.Floors {
-		if p, err := netip.ParsePrefix(f); err != nil || !p.Addr().Is4() {
-			return fmt.Errorf("WS_IKEWARD_FLOORS holds %q, which is no IPv4 range, as 10.20.0.0/16", f)
-		}
-	}
-	return nil
-}
-
-// vpnCheck refuses the VPN's keys that a guest's own file holds and the host writes, then the
-// floors that the host cannot advertise. A guest whose file did not read holds its reason, which
-// Own gives.
+// vpnCheck refuses the VPN's keys that a guest's own file holds and the host writes. A guest whose
+// file did not read holds its reason, which Own gives.
 func (h Host) vpnCheck() error {
 	for _, g := range h.Incus.Guests {
 		if g.own == nil {
 			continue
 		}
 		if own := g.own.Ikeward; own.DNS != "" || len(own.Domains) > 0 {
-			return fmt.Errorf("%s holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS, which the host writes: take them out", g.File())
+			return fmt.Errorf("%s holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out", g.File())
 		}
-	}
-	return h.relayCheck()
-}
-
-// relayCheck refuses the floors that a host with a profile advertises, where one overlaps its own
-// networks or none holds the resolver. A floor over the slots would pass the policy's
-// autoApprovers, and one over the tailnet would drop a guest's replies to a device.
-func (h Host) relayCheck() error {
-	floors := h.Ikeward.FloorPrefixes()
-	if len(floors) == 0 {
-		return nil
-	}
-	own := []struct {
-		what string
-		net  netip.Prefix
-	}{
-		{"the bridge's subnet", netip.MustParsePrefix(h.Incus.BridgeSubnet())},
-		{"the hosts' slots", slot.Range},
-		{"the cable's subnet", cablenet.Net},
-		{"the tailnet's range", tailnet.Range},
-	}
-	for _, f := range floors {
-		for _, o := range own {
-			if f.Overlaps(o.net) {
-				return fmt.Errorf("WS_IKEWARD_FLOORS holds %s, which overlaps %s, %s", f, o.what, o.net)
-			}
-		}
-	}
-	dns, err := netip.ParseAddr(h.Ikeward.DNS)
-	if err != nil || !slices.ContainsFunc(floors, func(f netip.Prefix) bool { return f.Contains(dns) }) {
-		return fmt.Errorf("WS_IKEWARD_DNS %s lies in no range of WS_IKEWARD_FLOORS: add a range that holds it", h.Ikeward.DNS)
 	}
 	return nil
 }
@@ -112,8 +65,8 @@ func (h Host) resolverKeys() (string, error) {
 		return "", nil
 	}
 	keys, err := yaml.Marshal(struct {
-		DNS     string   `yaml:"WS_IKEWARD_DNS"`
-		Domains []string `yaml:"WS_IKEWARD_DOMAINS,flow,omitempty"`
+		DNS     string   `yaml:"WS_VPN_DNS"`
+		Domains []string `yaml:"WS_VPN_DOMAINS,flow,omitempty"`
 	}{h.Ikeward.DNS, h.Ikeward.Domains})
 	return string(keys), err
 }

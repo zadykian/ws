@@ -73,6 +73,7 @@ func TestIkewardValuesRefusesWithNoValue(t *testing.T) {
 	} {
 		m := ikewardMachine()
 		m.Files[hostVars] = []byte("---\n")
+		was := string(m.Files[values.VPNFile])
 		status, stdout, stderr := runIkeward(m, vpnValues(tc.dns, tc.domains, tc.floors), "values")
 		if status != 1 || !strings.Contains(stderr, tc.says) {
 			t.Errorf("%s: status %d, stderr %q; want 1 and %q", tc.name, status, stderr, tc.says)
@@ -82,8 +83,8 @@ func TestIkewardValuesRefusesWithNoValue(t *testing.T) {
 				t.Errorf("%s: the output quotes %q", tc.name, v)
 			}
 		}
-		if _, held := m.Files[values.VPNFile]; held {
-			t.Errorf("%s: the refusal wrote the file", tc.name)
+		if got := string(m.Files[values.VPNFile]); got != was {
+			t.Errorf("%s: the refusal changed the file to %q", tc.name, got)
 		}
 	}
 }

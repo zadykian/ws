@@ -240,11 +240,11 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 // The host's floors reach ws-egress: with a profile its drop leaves them out, and with none it
 // drops 10.0.0.0/8 whole.
 func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
-	const floors = "WS_SLOT: 9\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
-	const profile = "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n"
+	const floors = "WS_SLOT: 9\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
+	const profile = "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
 	for yml, whole := range map[string]bool{floors + profile: false, floors: true} {
 		m := effecttest.NewMachine()
-		m.Files[hostVars] = []byte(yml)
+		vpnHostFiles(m, yml)
 		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}
 		m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
 		m.Results["incus network acl create ws-egress"] = effecttest.Result{}

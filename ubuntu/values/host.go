@@ -83,6 +83,9 @@ func ParseHost(data []byte) (Host, error) {
 
 // decodeHost is ParseHost without the checks, for a part of a file.
 func decodeHost(data []byte) (Host, error) {
+	if err := vpnKeysCheck(data); err != nil {
+		return Host{}, err
+	}
 	h := DefaultHost()
 	if err := decodeOne(data, &h); err != nil {
 		return Host{}, err
@@ -104,15 +107,24 @@ func ReadHost(m effect.Machine, path string) (Host, error) {
 	return h, nil
 }
 
-// LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
-// file that does not exist gives DefaultHost. A guest's file that does not read fails nothing here:
-// the guest holds the reason, and Own gives it. A guest's file that holds the VPN's keys that the
-// host writes fails the load, as do floors that it cannot advertise and WS_REVIEW in two guests.
-// On a host with a profile, each guest's copy takes the VPN's resolver and domains. The guest named
-// review takes WS_REVIEW where its file sets none, and its copy takes the key after the VPN's.
+// LoadHost reads the host's values at path on m, with the VPN's of VPNFile, and resolves each guest
+// from its own values. A file that does not exist gives DefaultHost. A profile without the VPN's
+// values fails the load. A guest's file that does not read fails nothing here: the guest holds the
+// reason, and Own gives it. A guest's file that holds the VPN's keys that the host writes fails the
+// load, as does WS_REVIEW in two guests. On a host with a profile, each guest's copy takes the
+// VPN's resolver and domains. The guest named review takes WS_REVIEW where its file sets none, and
+// its copy takes the key after the VPN's.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
+		return Host{}, err
+	}
+	vpn, err := readVPN(m, h)
+	if err != nil {
+		return Host{}, err
+	}
+	h.Ikeward.DNS, h.Ikeward.Domains, h.Ikeward.Floors = vpn.DNS, vpn.Domains, vpn.Floors
+	if err := h.Ikeward.needs(); err != nil {
 		return Host{}, err
 	}
 	hostSlot := h.Incus.HostSlot()
