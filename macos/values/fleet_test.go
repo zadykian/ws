@@ -102,17 +102,17 @@ func TestFleetReadsNoServerBesideAMissingServersDir(t *testing.T) {
 // the lines that pass where a line is refused.
 func TestFleetKeepsTheLinesOfARefusedFile(t *testing.T) {
 	m := machineWith("pair", "line", "yaml")
-	m.Files[ServerPath(dirPath, "pair")] = []byte(Text("WS_SLOT", "1", "WS_IKEWARD_DOMAINS", "corp.test"))
-	m.Files[ServerPath(dirPath, "line")] = []byte(Text("WS_SLOT", "2", "WS_IKEWARD_DNS", "corp"))
+	m.Files[ServerPath(dirPath, "pair")] = []byte(Text("WS_SLOT", "1", "WS_REMOTE", "a.test"))
+	m.Files[ServerPath(dirPath, "line")] = []byte(Text("WS_SLOT", "2", "WS_REMOTE_SSH_PORT", "x"))
 	m.Files[ServerPath(dirPath, "yaml")] = []byte("WS_SLOT: [3\n")
 	f := ReadFleet(m, dirPath)
 	for name, want := range map[string]struct {
-		slot, domains string
-		whole         bool
-	}{"pair": {"1", "corp.test", true}, "line": {"2", "", false}, "yaml": {"0", "", false}} {
+		slot, remote string
+		whole        bool
+	}{"pair": {"1", "a.test", true}, "line": {"2", "", false}, "yaml": {"0", "", false}} {
 		s, _ := f.Server(name)
 		c, whole := s.Lines()
-		if s.Err == nil || s.Conf.Slot != "" || c.Slot != want.slot || c.IkewardDomains != want.domains || whole != want.whole {
+		if s.Err == nil || s.Conf.Slot != "" || c.Slot != want.slot || c.Remote != want.remote || whole != want.whole {
 			t.Errorf("%s: Err = %v, Conf.Slot = %q, Lines = %+v, %t; want a refusal, no Conf and %+v", name, s.Err,
 				s.Conf.Slot, c, whole, want)
 		}

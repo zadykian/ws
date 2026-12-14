@@ -12,7 +12,6 @@ import (
 type Conf struct {
 	Target, Slot, Remote, RemoteSSHPort string
 	CableService, CablePort             string
-	IkewardDNS, IkewardDomains          string
 }
 
 // HostSlot gives the slot that c.Slot names, the host's. ReadFleet has checked it, and an empty one
@@ -43,10 +42,6 @@ var keys = []key{
 	{"WS_REMOTE", func(c *Conf) *string { return &c.Remote }, check.Name,
 		"a host name or an IPv4 address"},
 	{"WS_REMOTE_SSH_PORT", func(c *Conf) *string { return &c.RemoteSSHPort }, check.Port, port},
-	{"WS_IKEWARD_DNS", func(c *Conf) *string { return &c.IkewardDNS }, check.IPv4,
-		"the VPN's resolver, a global unicast IPv4 address"},
-	{"WS_IKEWARD_DOMAINS", func(c *Conf) *string { return &c.IkewardDomains }, check.Domains,
-		"domains split by blanks, as corp.example, each once and in lower case"},
 	{"WS_CABLE_SERVICE", func(c *Conf) *string { return &c.CableService }, check.CableService,
 		"a network service as networksetup -listallnetworkservices prints it, no * first"},
 	{"WS_CABLE_INTERFACE", func(c *Conf) *string { return &c.CablePort }, check.CablePort,

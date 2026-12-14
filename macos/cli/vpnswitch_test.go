@@ -8,9 +8,9 @@ import (
 )
 
 const (
-	vpnStatus  = "scutil --nc status ws lab"
-	vpnStop    = "scutil --nc stop ws lab"
-	vpnService = `* (Disconnected)   0A1B   IPSec   "ws lab"   [IPSec]` + "\n"
+	vpnStatus  = "scutil --nc status ws VPN"
+	vpnStop    = "scutil --nc stop ws VPN"
+	vpnService = `* (Disconnected)   0A1B   IPSec   "ws VPN"   [IPSec]` + "\n"
 )
 
 func TestVPNStatusWithNoProfileExitsOffAndAsksNoSudo(t *testing.T) {
@@ -33,12 +33,12 @@ func TestVPNStatusReadsTheServiceOfTheProfileThatStands(t *testing.T) {
 	mac.Results["scutil --nc list"] = effecttest.Result{Out: []byte(vpnNoService + vpnService)}
 	mac.Results[vpnStatus] = effecttest.Result{Out: []byte("Connected\n")}
 	status, stdout, stderr := runWs(p, "macos", "vpn", "status")
-	if status != 0 || !strings.Contains(stdout, `the VPN "ws lab": on`) || rooted(mac.Calls) {
-		t.Errorf("status %d, stdout %q, stderr %q, calls %q; want lab's VPN on", status, stdout, stderr, mac.Calls)
+	if status != 0 || !strings.Contains(stdout, `the VPN "ws VPN": on`) || rooted(mac.Calls) {
+		t.Errorf("status %d, stdout %q, stderr %q, calls %q; want the VPN on", status, stdout, stderr, mac.Calls)
 	}
 	mac.Results[vpnStatus] = effecttest.Result{Out: []byte("Disconnected\n")}
 	if status, stdout, _ := runWs(p, "macos", "vpn", "status"); status != 5 || !strings.Contains(stdout, ": off") {
-		t.Errorf("status %d, stdout %q; want 5 and lab's VPN off", status, stdout)
+		t.Errorf("status %d, stdout %q; want 5 and the VPN off", status, stdout)
 	}
 }
 
@@ -50,21 +50,6 @@ func TestVPNOffStopsTheServiceThatStands(t *testing.T) {
 	mac.After[vpnStop] = map[string]effecttest.Result{vpnStatus: {Out: []byte("Disconnected\n")}}
 	status, stdout, stderr := runWs(p, "macos", "vpn", "off")
 	if status != 0 || callAt(mac.Calls, "run "+vpnStop) < 0 || rooted(mac.Calls) || !strings.Contains(stdout, "is off") {
-		t.Errorf("status %d, stdout %q, stderr %q, calls %q; want lab's VPN stopped", status, stdout, stderr, mac.Calls)
-	}
-}
-
-func TestVPNSwitchRefusesTwoProfilesWithNoServer(t *testing.T) {
-	p, mac := vpnFixture(t)
-	mac.Results["profiles list"] = effecttest.Result{Out: []byte(vpnShown +
-		"_computerlevel[2] attribute: profileIdentifier: ws.vpn.ws\n")}
-	status, _, stderr := runWs(p, "macos", "vpn", "status")
-	if status != 1 || !strings.Contains(stderr, "name one by --server") {
-		t.Errorf("status %d, stderr %q; want both refused", status, stderr)
-	}
-	mac.Results[vpnStatus] = effecttest.Result{Out: []byte("Disconnected\n")}
-	if status, stdout, stderr := runWs(p, "macos", "vpn", "status", "--server", "lab"); status != 5 ||
-		!strings.Contains(stdout, `"ws lab": off`) {
-		t.Errorf("--server lab: status %d, stdout %q, stderr %q; want lab's VPN off", status, stdout, stderr)
+		t.Errorf("status %d, stdout %q, stderr %q, calls %q; want the VPN stopped", status, stdout, stderr, mac.Calls)
 	}
 }

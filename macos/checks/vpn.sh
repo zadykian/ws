@@ -56,12 +56,12 @@ no_sudo_ticket() {
 check12() {
     check "12 install left no file of the profile" no_files
     check "12 the VPN is installed and off" status_is 5
-    info "12 profiles: $(profiles list 2>&1 | grep -F ws.vpn. | tr '\n' ' ')"
+    info "12 profiles: $(profiles list 2>&1 | grep -Fw ws.vpn | tr '\n' ' ')"
     info "12 services: $(scutil --nc list 2>&1 | grep -F '"ws ' | tr '\n' ' ')"
 }
 
 # check13 on DOMAIN reads the Mac after ws's on, and off DOMAIN after ws's off, DOMAIN one of
-# WS_IKEWARD_DOMAINS.
+# WS_VPN_DOMAINS.
 check13() {
     local domain=${2:-}
     if [ -z "$domain" ]; then

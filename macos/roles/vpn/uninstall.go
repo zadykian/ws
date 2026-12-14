@@ -28,31 +28,30 @@ func Present(ctx context.Context, m effect.Machine) (Seen, error) {
 	return Seen{string(profiles), string(services)}, nil
 }
 
-// Holds reports whether the profile of the server called name stands: profiles names its
-// identifier as a word, or scutil its service, in quotes.
-func (s Seen) Holds(name string) bool {
-	return slices.Contains(strings.Fields(s.profiles), Identifier(name)) ||
-		strings.Contains(s.services, `"`+Service(name)+`"`)
+// Holds reports whether the profile stands: profiles names its identifier as a word, or scutil its
+// service, in quotes.
+func (s Seen) Holds() bool {
+	return slices.Contains(strings.Fields(s.profiles), Identifier) ||
+		strings.Contains(s.services, `"`+Service+`"`)
 }
 
-// Uninstall takes the profile of the server called name off the Mac, by sudo, where it stands, and
-// reports whether it did. With no profile it asks no password. again is the command that runs it
-// again.
-func Uninstall(ctx context.Context, m effect.Machine, name, again string) (bool, error) {
+// Uninstall takes the profile off the Mac, by sudo, where it stands, and reports whether it did.
+// With no profile it asks no password.
+func Uninstall(ctx context.Context, m effect.Machine) (bool, error) {
 	seen, err := Present(ctx, m)
-	if err != nil || !seen.Holds(name) {
+	if err != nil || !seen.Holds() {
 		return false, err
 	}
 	// As root with no -user, profiles takes a System profile.
-	if err := m.Pass(ctx, true, "profiles", "remove", "-identifier", Identifier(name)); err != nil {
-		return false, fmt.Errorf("profiles remove of %s: %w: run %s again", Identifier(name), err, again)
+	if err := m.Pass(ctx, true, "profiles", "remove", "-identifier", Identifier); err != nil {
+		return false, fmt.Errorf("profiles remove of %s: %w: run ws macos vpn uninstall again", Identifier, err)
 	}
 	if seen, err = Present(ctx, m); err != nil {
 		return true, err
 	}
-	if seen.Holds(name) {
+	if seen.Holds() {
 		return true, fmt.Errorf("%s or the VPN %q still stands after its removal: remove it in System Settings "+
-			"› General › Device Management, or the VPN under VPN", Identifier(name), Service(name))
+			"› General › Device Management, or the VPN under VPN", Identifier, Service)
 	}
 	return true, nil
 }

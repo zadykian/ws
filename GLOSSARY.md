@@ -182,7 +182,7 @@ _Avoid_: download, release asset, artifact
 One server's values in the repository of ws's secrets, `fnox.HOSTNAME.toml`, by its hostname
 ([The files](ubuntu/roles/secrets/README.md#the-files)). ikeward's VPN profile differs: its
 files go in the shared values. The Mac's VPN profile differs too: macOS's configuration
-profile `ws.vpn.NAME`, which ws builds from those files ([vpn](macos/roles/vpn/README.md)).
+profile `ws.vpn`, which ws builds from those values ([vpn](macos/roles/vpn/README.md)).
 _Avoid_: host file
 
 **Recipient**:

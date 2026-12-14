@@ -28,12 +28,11 @@ const (
 	disconnected = "Disconnected"
 )
 
-// Switch turns the VPN of the server called Name on and off by scutil, as the user: the menu bar's
-// switch asks no password either. Sleep and Now are as Install's.
+// Switch turns the VPN on and off by scutil, as the user: the menu bar's switch asks no password
+// either. Sleep and Now are as Install's.
 type Switch struct {
-	M    effect.Machine
-	Out  io.Writer
-	Name string
+	M   effect.Machine
+	Out io.Writer
 	// Sleep waits between the reads of the state, and fails where ctx ends. Nil means a timer.
 	Sleep func(ctx context.Context, d time.Duration) error
 	// Now is the wait's clock. Nil means time.Now.
@@ -42,9 +41,9 @@ type Switch struct {
 
 // state reads the service's state, scutil's first line, and its whole output.
 func (s Switch) state(ctx context.Context) (string, []byte, error) {
-	out, err := s.M.Run(ctx, "scutil", "--nc", "status", Service(s.Name))
+	out, err := s.M.Run(ctx, "scutil", "--nc", "status", Service)
 	if err != nil {
-		return "", out, fmt.Errorf("scutil --nc status %q: %w", Service(s.Name), err)
+		return "", out, fmt.Errorf("scutil --nc status %q: %w", Service, err)
 	}
 	first, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
 	return strings.TrimSpace(first), out, nil
@@ -58,20 +57,20 @@ func (s Switch) On(ctx context.Context) error {
 		return err
 	}
 	if state == connected {
-		_, err := fmt.Fprintf(s.Out, "the VPN %q is on already: on changes nothing\n", Service(s.Name))
+		_, err := fmt.Fprintf(s.Out, "the VPN %q is on already: on changes nothing\n", Service)
 		return err
 	}
-	if _, err := s.M.Run(ctx, "scutil", "--nc", "start", Service(s.Name)); err != nil {
-		return fmt.Errorf("scutil --nc start %q: %w: run ws macos vpn on again", Service(s.Name), err)
+	if _, err := s.M.Run(ctx, "scutil", "--nc", "start", Service); err != nil {
+		return fmt.Errorf("scutil --nc start %q: %w: run ws macos vpn on again", Service, err)
 	}
 	if err := s.wait(ctx, connected); err != nil {
-		if _, stop := s.M.Run(context.WithoutCancel(ctx), "scutil", "--nc", "stop", Service(s.Name)); stop != nil {
+		if _, stop := s.M.Run(context.WithoutCancel(ctx), "scutil", "--nc", "stop", Service); stop != nil {
 			return errors.Join(err, fmt.Errorf("the way back failed too: scutil --nc stop %q: %w: run ws macos "+
-				"vpn off", Service(s.Name), stop))
+				"vpn off", Service, stop))
 		}
 		return fmt.Errorf("%w: on stopped the VPN again", err)
 	}
-	_, err = fmt.Fprintf(s.Out, "the VPN %q is on\n", Service(s.Name))
+	_, err = fmt.Fprintf(s.Out, "the VPN %q is on\n", Service)
 	return err
 }
 
@@ -82,16 +81,16 @@ func (s Switch) Off(ctx context.Context) error {
 		return err
 	}
 	if state == disconnected {
-		_, err := fmt.Fprintf(s.Out, "the VPN %q is off already: off changes nothing\n", Service(s.Name))
+		_, err := fmt.Fprintf(s.Out, "the VPN %q is off already: off changes nothing\n", Service)
 		return err
 	}
-	if _, err := s.M.Run(ctx, "scutil", "--nc", "stop", Service(s.Name)); err != nil {
-		return fmt.Errorf("scutil --nc stop %q: %w: run ws macos vpn off again", Service(s.Name), err)
+	if _, err := s.M.Run(ctx, "scutil", "--nc", "stop", Service); err != nil {
+		return fmt.Errorf("scutil --nc stop %q: %w: run ws macos vpn off again", Service, err)
 	}
 	if err := s.wait(ctx, disconnected); err != nil {
 		return fmt.Errorf("%w: run ws macos vpn off again", err)
 	}
-	_, err = fmt.Fprintf(s.Out, "the VPN %q is off\n", Service(s.Name))
+	_, err = fmt.Fprintf(s.Out, "the VPN %q is off\n", Service)
 	return err
 }
 
@@ -114,10 +113,10 @@ func (s Switch) wait(ctx context.Context, want string) error {
 			return nil
 		}
 		if now().Sub(start) >= SwitchWait {
-			return fmt.Errorf("the VPN %q is %s, not %s, after %v", Service(s.Name), state, want, SwitchWait)
+			return fmt.Errorf("the VPN %q is %s, not %s, after %v", Service, state, want, SwitchWait)
 		}
 		if err := sleep(ctx, poll); err != nil {
-			return fmt.Errorf("stopped while the VPN %q was %s: %w", Service(s.Name), state, err)
+			return fmt.Errorf("stopped while the VPN %q was %s: %w", Service, state, err)
 		}
 	}
 }
@@ -136,6 +135,6 @@ func (s Switch) Show(ctx context.Context) (int, error) {
 	case disconnected:
 		code, label = StatusOff, "off"
 	}
-	_, err = fmt.Fprintf(s.Out, "the VPN %q: %s\n%s\n", Service(s.Name), label, strings.TrimSpace(string(out)))
+	_, err = fmt.Fprintf(s.Out, "the VPN %q: %s\n%s\n", Service, label, strings.TrimSpace(string(out)))
 	return code, err
 }

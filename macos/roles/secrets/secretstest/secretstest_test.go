@@ -61,10 +61,10 @@ func TestMacAnswersFnoxGet(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close(ctx)
-	if got, err := c.FnoxGet(ctx, "ws-a", "S1"); err != nil || string(got) != secretstest.Plain {
+	if got, err := c.FnoxGet(ctx, "S1"); err != nil || string(got) != secretstest.Plain {
 		t.Errorf("FnoxGet gives %q, %v, want Plain", got, err)
 	}
-	if fnoxed := mac.Fnoxed(); len(fnoxed) != 1 || !slices.Equal(fnoxed[0], []string{"-P", "ws-a", "get", "S1"}) {
+	if fnoxed := mac.Fnoxed(); len(fnoxed) != 1 || !slices.Equal(fnoxed[0], []string{"get", "S1"}) {
 		t.Errorf("the fake ran fnox %q, want the one get", fnoxed)
 	}
 }

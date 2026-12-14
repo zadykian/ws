@@ -85,6 +85,9 @@ has three costs:
   `WS_VPN: false` before its first run of the secrets task, which its enroll starts. Nothing else
   keeps a second host from bringing the same client up.
 
+The Mac's backup profile takes the same client from the same shared values
+([vpn](../../../macos/roles/vpn/README.md)), so switch it on only while the host's VPN is down.
+
 ### The guests
 
 Every guest and fork of a host whose VPN is on reaches the VPN's networks, the host's

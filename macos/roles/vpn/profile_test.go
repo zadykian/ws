@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/macos/roles/vpn/vpntest"
 )
 
-var lab = Network{Name: "lab", DNS: "10.20.0.53", Domains: []string{"corp.test", "corp.example"}}
+var corp = Network{DNS: "10.20.0.53", Domains: []string{"corp.test", "corp.example"}}
 
 func build(t *testing.T, n Network, sswan string) (map[string]any, string, vpntest.Inputs) {
 	t.Helper()
@@ -30,8 +30,8 @@ func build(t *testing.T, n Network, sswan string) (map[string]any, string, vpnte
 }
 
 func TestTheProfileIsASystemOneThatAReinstallReplaces(t *testing.T) {
-	top, _, _ := build(t, lab, vpntest.Sswan)
-	for key, want := range map[string]any{"PayloadType": "Configuration", "PayloadIdentifier": "ws.vpn.lab",
+	top, _, _ := build(t, corp, vpntest.Sswan)
+	for key, want := range map[string]any{"PayloadType": "Configuration", "PayloadIdentifier": "ws.vpn",
 		"PayloadScope": "System", "PayloadRemovalDisallowed": false, "PayloadVersion": 1} {
 		if top[key] != want {
 			t.Errorf("%s = %v, want %v", key, top[key], want)
@@ -43,12 +43,12 @@ func TestTheProfileIsASystemOneThatAReinstallReplaces(t *testing.T) {
 	}
 }
 
-func TestTheVPNTakesTheSswansAddressAndTheValuesDNS(t *testing.T) {
-	top, _, _ := build(t, lab, vpntest.Sswan)
+func TestTheVPNTakesTheSswansAddressAndTheSecretsDNS(t *testing.T) {
+	top, _, _ := build(t, corp, vpntest.Sswan)
 	by := payloads(t, top)
 	vpn := by["com.apple.vpn.managed"]
-	if vpn["VPNType"] != "IKEv2" || vpn["UserDefinedName"] != "ws lab" {
-		t.Errorf("VPNType %v and UserDefinedName %v, want IKEv2 and ws lab", vpn["VPNType"], vpn["UserDefinedName"])
+	if vpn["VPNType"] != "IKEv2" || vpn["UserDefinedName"] != "ws VPN" {
+		t.Errorf("VPNType %v and UserDefinedName %v, want IKEv2 and ws VPN", vpn["VPNType"], vpn["UserDefinedName"])
 	}
 	ikev2, _ := vpn["IKEv2"].(map[string]any)
 	for key, want := range map[string]any{"RemoteAddress": "198.51.100.7", "RemoteIdentifier": "198.51.100.7",
@@ -69,10 +69,10 @@ func TestTheVPNTakesTheSswansAddressAndTheValuesDNS(t *testing.T) {
 	}
 	dns, _ := vpn["DNS"].(map[string]any)
 	if got := dns["ServerAddresses"]; len(got.([]any)) != 1 || got.([]any)[0] != "10.20.0.53" {
-		t.Errorf("ServerAddresses = %v, want WS_IKEWARD_DNS alone", got)
+		t.Errorf("ServerAddresses = %v, want WS_VPN_DNS alone", got)
 	}
 	if got := dns["SupplementalMatchDomains"].([]any); len(got) != 2 || got[0] != "corp.test" || got[1] != "corp.example" {
-		t.Errorf("SupplementalMatchDomains = %v, want WS_IKEWARD_DOMAINS", got)
+		t.Errorf("SupplementalMatchDomains = %v, want WS_VPN_DOMAINS", got)
 	}
 	if dns["DNSProtocol"] != "Cleartext" || dns["SupplementalMatchDomainsNoSearch"] != 1 {
 		t.Errorf("the DNS is %v, want Cleartext with no search", dns)
@@ -81,7 +81,7 @@ func TestTheVPNTakesTheSswansAddressAndTheValuesDNS(t *testing.T) {
 
 func TestTheSswansIdentitiesWinOverTheDefaults(t *testing.T) {
 	sswan := `{"remote": {"addr": "vpn.example", "id": "@server"}, "local": {"id": "@client"}}`
-	top, _, _ := build(t, lab, sswan)
+	top, _, _ := build(t, corp, sswan)
 	ikev2, _ := payloads(t, top)["com.apple.vpn.managed"]["IKEv2"].(map[string]any)
 	if ikev2["RemoteAddress"] != "vpn.example" || ikev2["RemoteIdentifier"] != "@server" || ikev2["LocalIdentifier"] != "@client" {
 		t.Errorf("IKEv2 is %v, want the .sswan's address and ids", ikev2)
@@ -90,7 +90,7 @@ func TestTheSswansIdentitiesWinOverTheDefaults(t *testing.T) {
 
 // The .p12 inside opens by the one-time password alone, and the profile holds no password.
 func TestTheKeyGoesInANewP12UnderTheOneTimePassword(t *testing.T) {
-	top, password, in := build(t, lab, vpntest.Sswan)
+	top, password, in := build(t, corp, vpntest.Sswan)
 	by := payloads(t, top)
 	p12, _ := by["com.apple.security.pkcs12"]["PayloadContent"].([]byte)
 	if len(password) < 20 {
@@ -109,11 +109,11 @@ func TestTheKeyGoesInANewP12UnderTheOneTimePassword(t *testing.T) {
 	if ca, _ := by["com.apple.security.root"]["PayloadContent"].([]byte); !bytes.Equal(ca, in.CA.Raw) {
 		t.Error("the root payload is not the CA")
 	}
-	_, other, err := Build(lab, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte(vpntest.Sswan)})
+	_, other, err := Build(corp, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte(vpntest.Sswan)})
 	if err != nil || other == password {
 		t.Errorf("a second build gave the password again, or failed: %v", err)
 	}
-	data, _, _ := Build(lab, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte(vpntest.Sswan)})
+	data, _, _ := Build(corp, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte(vpntest.Sswan)})
 	if bytes.Contains(data, []byte(vpntest.Password)) {
 		t.Error("the profile holds the real password")
 	}
@@ -128,13 +128,17 @@ func TestBuildRefusesAndKeepsTheValuesOut(t *testing.T) {
 		s     Secrets
 		names string
 	}{
-		"a bad name":          {Network{Name: "Lab!"}, Secrets{}, "no server's name"},
-		"a .sswan of no JSON": {lab, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte("secret-sswan")}, ikewardinstall.SswanVar},
-		"no address":          {lab, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte(`{"remote": {}}`)}, "remote.addr"},
-		"a wrong password":    {lab, Secrets{P12: in.P12, Password: []byte("secret-wrong"), Sswan: []byte(vpntest.Sswan)}, ikewardinstall.PasswordVar},
-		"a .p12 of no .p12":   {lab, Secrets{P12: []byte("secret-p12"), Password: []byte(vpntest.Password), Sswan: []byte(vpntest.Sswan)}, ikewardinstall.P12Var},
-		"another CA's remote": {lab, Secrets{P12: stripped(t, in), Password: []byte(vpntest.Password), Sswan: []byte(remoteCert(other))}, "the CA that signed"},
-		"a remote.cert of no base64": {lab, Secrets{P12: in.P12, Password: []byte(vpntest.Password),
+		"a loopback resolver":  {Network{DNS: "127.0.0.53", Domains: corp.Domains}, Secrets{}, ikewardinstall.DNSVar},
+		"no resolver":          {Network{Domains: corp.Domains}, Secrets{}, ikewardinstall.DNSVar},
+		"no domain":            {Network{DNS: corp.DNS}, Secrets{}, ikewardinstall.DomainsVar},
+		"a domain twice":       {Network{DNS: corp.DNS, Domains: []string{"corp.test", "corp.test"}}, Secrets{}, ikewardinstall.DomainsVar},
+		"a domain in capitals": {Network{DNS: corp.DNS, Domains: []string{"Corp.test"}}, Secrets{}, ikewardinstall.DomainsVar},
+		"a .sswan of no JSON":  {corp, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte("secret-sswan")}, ikewardinstall.SswanVar},
+		"no address":           {corp, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte(`{"remote": {}}`)}, "remote.addr"},
+		"a wrong password":     {corp, Secrets{P12: in.P12, Password: []byte("secret-wrong"), Sswan: []byte(vpntest.Sswan)}, ikewardinstall.PasswordVar},
+		"a .p12 of no .p12":    {corp, Secrets{P12: []byte("secret-p12"), Password: []byte(vpntest.Password), Sswan: []byte(vpntest.Sswan)}, ikewardinstall.P12Var},
+		"another CA's remote":  {corp, Secrets{P12: stripped(t, in), Password: []byte(vpntest.Password), Sswan: []byte(remoteCert(other))}, "the CA that signed"},
+		"a remote.cert of no base64": {corp, Secrets{P12: in.P12, Password: []byte(vpntest.Password),
 			Sswan: []byte(`{"remote": {"addr": "198.51.100.7", "cert": "secret!"}}`)}, "not base64"},
 	} {
 		_, _, err := Build(tt.n, tt.s)
@@ -147,7 +151,7 @@ func TestBuildRefusesAndKeepsTheValuesOut(t *testing.T) {
 // The CA comes from the .sswan where the .p12 lacks it.
 func TestTheCAComesFromTheSswanToo(t *testing.T) {
 	in := vpntest.New(t)
-	data, _, err := Build(lab, Secrets{P12: stripped(t, in), Password: []byte(vpntest.Password), Sswan: []byte(remoteCert(in))})
+	data, _, err := Build(corp, Secrets{P12: stripped(t, in), Password: []byte(vpntest.Password), Sswan: []byte(remoteCert(in))})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,11 +185,11 @@ func TestTheProfilePassesPlutil(t *testing.T) {
 		t.Skip("plutil is macOS's")
 	}
 	in := vpntest.New(t)
-	data, _, err := Build(lab, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte(vpntest.Sswan)})
+	data, _, err := Build(corp, Secrets{P12: in.P12, Password: []byte(vpntest.Password), Sswan: []byte(vpntest.Sswan)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := filepath.Join(t.TempDir(), "lab.mobileconfig")
+	file := filepath.Join(t.TempDir(), "corp.mobileconfig")
 	if err := os.WriteFile(file, data, 0o600); err != nil {
 		t.Fatal(err)
 	}

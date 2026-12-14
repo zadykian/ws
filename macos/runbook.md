@@ -124,19 +124,20 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 
 ### The VPN
 
-Skip it where no server's secrets hold the VPN's keys. macOS's own client is the Mac's backup way
+Skip it where the shared secrets hold no `WS_VPN_P12`. macOS's own client is the Mac's backup way
 to the VPN's networks, for when the host or the tailnet is down ([vpn](roles/vpn/README.md)). Run
 each command as the user, in the Mac's Terminal.
 
-1. Write `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` in that server's file, as root, from its
-   profile ([The VPN's keys](values/README.md#the-vpns-keys)).
-2. Run `ws macos vpn install`. The Nano asks its PIN and a touch for each of its reads.
+1. Set the VPN's values in the shared secrets, as
+   [the host's VPN](../ubuntu/roles/ikeward/README.md#the-profiles-inputs) says.
+2. Run `ws macos vpn install`. The Nano asks its PIN and a touch for each of its five reads.
 3. In System Settings › General › Device Management, open the profile and press Install. Give your
    password, then the one-time password that install printed.
-4. Run `ws macos vpn on`. Ping `WS_IKEWARD_DNS`: `ws macos vpn status` must exit 0.
+4. Run `ws macos vpn on`. Ping `WS_VPN_DNS`: `ws macos vpn status` must exit 0.
 5. Run `ws macos vpn off`. `ws macos vpn status` must exit 5.
 
-To change the keys later, run `install` again: the approval replaces the profile.
+To change the values later, set them in the secrets and run `install` again: the approval replaces
+the profile.
 
 ### The cable
 

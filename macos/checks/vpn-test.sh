@@ -13,8 +13,8 @@ stub scutil '[ "$1" = --dns ] && cat "${DNS_OUT:-/dev/null}"; exit 0'
 stub profiles 'exit 0'
 stub sudo '[ "$1" = -n ] && exit "${TICKET:-1}"; "$@"'
 
-printf 'the VPN "ws lab": on\nConnected\n' >"$tmp/st-on"
-printf 'the VPN "ws lab": off\nDisconnected\n' >"$tmp/st-off"
+printf 'the VPN "ws VPN": on\nConnected\n' >"$tmp/st-on"
+printf 'the VPN "ws VPN": off\nDisconnected\n' >"$tmp/st-off"
 printf 'no VPN profile of ws stands: run ws macos vpn install\n' >"$tmp/st-none"
 printf 'resolver #8\n  domain   : corp.test\n  nameserver[0] : 10.20.0.53\n' >"$tmp/dns-on"
 printf 'resolver #1\n  nameserver[0] : 1.1.1.1\n' >"$tmp/dns-off"

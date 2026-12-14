@@ -45,14 +45,13 @@ func addSlot(fleet values.Fleet, name string, f serverFlags, dir string) (slot.S
 }
 
 // keptValues returns the lines of the keys that a rewrite keeps from c, which no flag sets. They
-// are the VPN's, and the cable's where lan says the new target is the LAN: a cloud VM takes none.
+// are the cable's, where lan says the new target is the LAN: a cloud VM takes none.
 func keptValues(c values.Conf, lan bool) string {
-	keys := []string{"WS_IKEWARD_DNS", "WS_IKEWARD_DOMAINS"}
-	if lan {
-		keys = append([]string{"WS_CABLE_SERVICE", "WS_CABLE_INTERFACE"}, keys...)
+	if !lan {
+		return ""
 	}
 	var pairs []string
-	for _, k := range keys {
+	for _, k := range []string{"WS_CABLE_SERVICE", "WS_CABLE_INTERFACE"} {
 		if v := c.Value(k); v != "" {
 			pairs = append(pairs, k, v)
 		}

@@ -18,10 +18,10 @@ import (
 const (
 	tmp       = "/t"
 	dir       = tmp + "/ws-vpn"
-	file      = dir + "/lab.mobileconfig"
+	file      = dir + "/vpn.mobileconfig"
 	noProfile = "There are no configuration profiles installed\n"
 	noService = "Available network connection services in the current set (*=enabled):\n"
-	labShown  = "_computerlevel[1] attribute: profileIdentifier: ws.vpn.lab\n"
+	shown     = "_computerlevel[1] attribute: profileIdentifier: ws.vpn\n"
 )
 
 // clock moves on by each sleep, and ends the context at the sleep that stopAt counts.
@@ -50,7 +50,7 @@ func fixture(t *testing.T) (*effecttest.Machine, Install, *bytes.Buffer, *clock)
 	m.Results["open "+file] = effecttest.Result{}
 	var out bytes.Buffer
 	k := &clock{now: time.Unix(0, 0)}
-	i := Install{M: m, Out: &out, In: strings.NewReader(""), TmpDir: tmp, Network: lab, Sleep: k.sleep,
+	i := Install{M: m, Out: &out, In: strings.NewReader(""), TmpDir: tmp, Network: corp, Sleep: k.sleep,
 		Now: func() time.Time { return k.now }}
 	return m, i, &out, k
 }
@@ -77,7 +77,7 @@ func TestInstallOpensTheProfileAndWaitsForIt(t *testing.T) {
 	var seen []byte
 	i.Sleep = func(ctx context.Context, d time.Duration) error {
 		if reads++; reads == 2 {
-			m.Results["profiles list"] = Result{Out: []byte(noProfile + labShown)}
+			m.Results["profiles list"] = Result{Out: []byte(noProfile + shown)}
 			seen = m.Files[file]
 		}
 		return k.sleep(ctx, d)
@@ -98,7 +98,7 @@ func TestInstallOpensTheProfileAndWaitsForIt(t *testing.T) {
 	if _, _, _, err := pkcs12.DecodeChain(p12, password(out.String())); err != nil {
 		t.Errorf("the printed password opens no .p12 of the profile: %v", err)
 	}
-	if !strings.Contains(out.String(), `installed ws.vpn.lab, the VPN "ws lab"`) || k.slept != 2 {
+	if !strings.Contains(out.String(), `installed ws.vpn, the VPN "ws VPN"`) || k.slept != 2 {
 		t.Errorf("printed %q after %d sleeps, want the install after 2", out, k.slept)
 	}
 }
@@ -128,7 +128,7 @@ func TestACtrlCStopsTheWaitAndRemovesTheFile(t *testing.T) {
 func TestAReinstallWaitsForReturn(t *testing.T) {
 	for in, ok := range map[string]bool{"\n": true, "": false} {
 		m, i, out, k := fixture(t)
-		m.Results["scutil --nc list"] = Result{Out: []byte(noService + `* (Disconnected)   0A1B   IPSec   "ws lab"   [IPSec]` + "\n")}
+		m.Results["scutil --nc list"] = Result{Out: []byte(noService + `* (Disconnected)   0A1B   IPSec   "ws VPN"   [IPSec]` + "\n")}
 		i.In = strings.NewReader(in)
 		err := i.Run(t.Context(), secrets(t))
 		if ok != (err == nil) || k.slept != 0 || !strings.Contains(out.String(), "press Return") {
@@ -142,9 +142,9 @@ func TestAReinstallWaitsForReturn(t *testing.T) {
 
 func TestInstallRefusesBeforeAnyFile(t *testing.T) {
 	for name, set := range map[string]func(*Install, *Secrets){
-		"no TMPDIR":  func(i *Install, _ *Secrets) { i.TmpDir = "" },
-		"a bad name": func(i *Install, _ *Secrets) { i.Name = "../x" },
-		"no .sswan":  func(_ *Install, s *Secrets) { s.Sswan = nil },
+		"no TMPDIR":   func(i *Install, _ *Secrets) { i.TmpDir = "" },
+		"no resolver": func(i *Install, _ *Secrets) { i.DNS = "" },
+		"no .sswan":   func(_ *Install, s *Secrets) { s.Sswan = nil },
 	} {
 		m, i, _, _ := fixture(t)
 		s := secrets(t)
