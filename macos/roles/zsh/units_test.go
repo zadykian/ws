@@ -21,8 +21,8 @@ import (
 
 // misesStarship and misesAtuin are where mise installs the tree's starship and atuin.
 const (
-	misesStarship = "/Users/v/.local/share/mise/installs/github-starship-starship/1.28.0/starship"
-	misesAtuin    = "/Users/v/.local/share/mise/installs/github-atuinsh-atuin/18.28.0/atuin"
+	misesStarship = "/Users/v/.local/share/mise/installs/github-starship-starship/VERSION/starship"
+	misesAtuin    = "/Users/v/.local/share/mise/installs/github-atuinsh-atuin/VERSION/atuin"
 )
 
 // macUnits loads the role's units on a Mac of the user v, with mise's starship and atuin.

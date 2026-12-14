@@ -17,7 +17,7 @@ import (
 const (
 	// installs is where the user's mise puts the tree's tools.
 	installs   = "/Users/v/.local/share/mise/installs/"
-	misesFresh = installs + "github-sinelaw-fresh/0.5.7/fresh"
+	misesFresh = installs + "github-sinelaw-fresh/VERSION/fresh"
 	configPath = "/Users/v/.config/fresh/config.json"
 )
 
@@ -37,9 +37,9 @@ func copyLines(from string) (check, cp string) {
 // which answers as the user's mise does for the tree's servers.
 func which(name string) string {
 	return map[string]string{
-		"gopls":                    installs + "go-golang-org-x-tools-gopls/0.23.0/bin/gopls",
-		"postgres-language-server": installs + "github-supabase-community-postgres-language-server/0.28.2/postgres-language-server",
-		"docker-language-server":   installs + "github-docker-docker-language-server/0.20.1/docker-language-server",
+		"gopls":                    installs + "go-golang-org-x-tools-gopls/VERSION/bin/gopls",
+		"postgres-language-server": installs + "github-supabase-community-postgres-language-server/VERSION/postgres-language-server",
+		"docker-language-server":   installs + "github-docker-docker-language-server/VERSION/docker-language-server",
 	}[name]
 }
 

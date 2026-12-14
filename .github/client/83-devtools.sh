@@ -10,6 +10,10 @@ go=$(locked go) || {
     echo "::error::the Mac's lock holds no go"
     exit 1
 }
+node=$(locked node) || {
+    echo "::error::the Mac's lock holds no node"
+    exit 1
+}
 [ "$(readlink /usr/local/go)" = "$HOME/.local/share/mise/installs/go/$go" ] ||
     {
         echo "::error::/usr/local/go does not link to mise's Go $go"
@@ -70,14 +74,14 @@ done
         echo "::error::$servers/node_modules/.ws-sha256 does not hold the sums of its two files"
         fail=1
     }
-# Each server starts by `env node`: a login shell's node is the link to mise's Node 24.24.0, from
+# Each server starts by `env node`: a login shell's node is the link to mise's locked Node, from
 # the system's startup files alone. With no stream named, a server stops on an error that names
 # --stdio; perl's alarm bounds it, as macOS has no timeout.
 zdotdir=$(mktemp -d)
-node=$(env -i HOME="$HOME" ZDOTDIR="$zdotdir" zsh -lc 'command -v node; node --version' | tr '\n' ' ') || node=
-[ "$node" = '/usr/local/bin/node v24.24.0 ' ] ||
+shellnode=$(env -i HOME="$HOME" ZDOTDIR="$zdotdir" zsh -lc 'command -v node; node --version' | tr '\n' ' ') || shellnode=
+[ "$shellnode" = "/usr/local/bin/node v$node " ] ||
     {
-        echo "::error::a login shell's node is '$node', not mise's v24.24.0 by /usr/local/bin/node"
+        echo "::error::a login shell's node is '$shellnode', not mise's v$node by /usr/local/bin/node"
         fail=1
     }
 for tool in vscode-html-language-server docker-langserver; do

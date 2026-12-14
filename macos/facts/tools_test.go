@@ -14,7 +14,7 @@ func TestGitFactsGhFromMise(t *testing.T) {
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Git.GhFrom != "" {
 		t.Errorf("read = %q, %v; want no gh, and no error, where mise has none", f.Git.GhFrom, err)
 	}
-	gh := "/Users/v/.local/share/mise/installs/gh/2.104.0/gh_2.104.0_macOS_arm64/bin/gh"
+	gh := "/Users/v/.local/share/mise/installs/gh/VERSION/gh_VERSION_macOS_arm64/bin/gh"
 	m.Results["mise -C /opt/ws/macos which gh"] = effecttest.Result{Out: []byte(gh + "\n")}
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Git.GhFrom != gh {
 		t.Errorf("read = %q, %v; want mise's gh", f.Git.GhFrom, err)
@@ -26,8 +26,8 @@ func TestSecretsFactsFromMise(t *testing.T) {
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Secrets != (Secrets{}) {
 		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Secrets, err)
 	}
-	fnox := "/Users/v/.local/share/mise/installs/github-jdx-fnox/1.50.0/fnox"
-	plugin := "/Users/v/.local/share/mise/installs/age-plugin-yubikey/0.5.1/age-plugin-yubikey"
+	fnox := "/Users/v/.local/share/mise/installs/github-jdx-fnox/VERSION/fnox"
+	plugin := "/Users/v/.local/share/mise/installs/age-plugin-yubikey/VERSION/age-plugin-yubikey"
 	m.Results["mise -C /opt/ws/macos which fnox"] = effecttest.Result{Out: []byte(fnox + "\n")}
 	m.Results["mise -C /opt/ws/macos which age-plugin-yubikey"] = effecttest.Result{Out: []byte(plugin + "\n")}
 	f, err := Read(t.Context(), m, env, "/p")
@@ -41,7 +41,7 @@ func TestSSHFactsSewardFromMise(t *testing.T) {
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != "" {
 		t.Errorf("read = %q, %v; want no seward, and no error, where mise has none", f.SSH.SewardFrom, err)
 	}
-	seward := "/Users/v/.local/share/mise/installs/github-zadykian-seward/0.1.0/seward"
+	seward := "/Users/v/.local/share/mise/installs/github-zadykian-seward/VERSION/seward"
 	m.Results["mise -C /opt/ws/macos which seward"] = effecttest.Result{Out: []byte(seward + "\n")}
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != seward {
 		t.Errorf("read = %q, %v; want mise's seward", f.SSH.SewardFrom, err)
@@ -53,7 +53,7 @@ func TestIkewardFactFromMise(t *testing.T) {
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Ikeward != (Ikeward{}) {
 		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Ikeward, err)
 	}
-	ikeward := "/Users/v/.local/share/mise/installs/github-zadykian-ikeward/0.4.1/ikeward"
+	ikeward := "/Users/v/.local/share/mise/installs/github-zadykian-ikeward/VERSION/ikeward"
 	m.Results["mise -C /opt/ws/macos which ikeward"] = effecttest.Result{Out: []byte(ikeward + "\n")}
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil || f.Ikeward.From != ikeward {
@@ -66,8 +66,8 @@ func TestZshFactFromMise(t *testing.T) {
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Zsh != (Zsh{}) {
 		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Zsh, err)
 	}
-	starship := "/Users/v/.local/share/mise/installs/github-starship-starship/1.28.0/starship"
-	atuin := "/Users/v/.local/share/mise/installs/github-atuinsh-atuin/18.28.0/atuin"
+	starship := "/Users/v/.local/share/mise/installs/github-starship-starship/VERSION/starship"
+	atuin := "/Users/v/.local/share/mise/installs/github-atuinsh-atuin/VERSION/atuin"
 	m.Results["mise -C /opt/ws/macos which starship"] = effecttest.Result{Out: []byte(starship + "\n")}
 	m.Results["mise -C /opt/ws/macos which atuin"] = effecttest.Result{Out: []byte(atuin + "\n")}
 	f, err := Read(t.Context(), m, env, "/p")
@@ -84,8 +84,8 @@ func TestFreshFactsFromMise(t *testing.T) {
 	if err != nil || f.Fresh != (Fresh{}) || f.LSP.Gopls != "" || f.LSP.Roslyn != "/Users/v/.dotnet/tools/roslyn-language-server" {
 		t.Errorf("read = %+v, %+v, %v; want no Fresh and no gopls, and no error, where mise has none", f.Fresh, f.LSP, err)
 	}
-	editor := "/Users/v/.local/share/mise/installs/github-sinelaw-fresh/0.5.7/fresh"
-	gopls := "/Users/v/.local/share/mise/installs/go-golang-org-x-tools-gopls/0.23.0/bin/gopls"
+	editor := "/Users/v/.local/share/mise/installs/github-sinelaw-fresh/VERSION/fresh"
+	gopls := "/Users/v/.local/share/mise/installs/go-golang-org-x-tools-gopls/VERSION/bin/gopls"
 	m.Results["mise -C /opt/ws/macos which fresh"] = effecttest.Result{Out: []byte(editor + "\n")}
 	m.Results["mise -C /opt/ws/macos which gopls"] = effecttest.Result{Out: []byte(gopls + "\n")}
 	f, err = Read(t.Context(), m, env, "/p")
@@ -101,7 +101,7 @@ func TestLazygitFactsFromMise(t *testing.T) {
 	if err != nil || f.Lazygit != (Lazygit{}) || f.OS() != "darwin" {
 		t.Errorf("read = %+v, %q, %v; want no delta and no error, where mise has none, on darwin", f.Lazygit, f.OS(), err)
 	}
-	delta := "/Users/v/.local/share/mise/installs/github-dandavison-delta/0.23.0/delta"
+	delta := "/Users/v/.local/share/mise/installs/github-dandavison-delta/VERSION/delta"
 	m.Results["mise -C /opt/ws/macos which delta"] = effecttest.Result{Out: []byte(delta + "\n")}
 	f, err = Read(t.Context(), m, env, "/p")
 	if err != nil || f.Lazygit.DeltaFrom != delta {

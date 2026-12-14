@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	misesDelta = "/Users/v/.local/share/mise/installs/github-dandavison-delta/0.23.0/delta"
+	misesDelta = "/Users/v/.local/share/mise/installs/github-dandavison-delta/VERSION/delta"
 	configPath = "/Users/v/Library/Application Support/lazygit/config.yml"
 )
 
