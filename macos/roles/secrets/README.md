@@ -111,15 +111,19 @@ sealed. Where the host may be lost to another, make each value that it opened an
 
 ### The tools
 
-`make pins` moves fnox and age-plugin-yubikey on, with the lock
-([The pins](../../../.tools/README.md#the-pins)). By hand, change the pin in
-[`mise.macos.toml`](mise.macos.toml) and lock it again in a copy of the tree:
+`make pins` moves fnox and age-plugin-yubikey on, with the locks
+([The pins](../../../.tools/README.md#the-pins)). fnox's pin is the role's `mise.toml`, which links
+the server's [`tools.toml`](../../../internal/fnox/tools.toml), and the plugin's is in
+[`mise.macos.toml`](mise.macos.toml). By hand, change the pin and lock it again in a copy of the
+tree:
 
 ```sh
 MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64
 ```
 
-Both sides pin one fnox, as they read one secrets' repository. A unit copies each tool into
+A bump of fnox locks the server's sides too ([fnox](../../../ubuntu/roles/secrets/README.md#fnox)).
+
+Both sides run one fnox, as they read one secrets' repository. A unit copies each tool into
 `/usr/local/bin`, as fnox and ws's own age run the plugin from `PATH`, and you run `fnox` by hand
 in a clone. ws puts `/usr/local/bin` first on both's `PATH`, so another copy that yours puts first
 never gets the Nano.

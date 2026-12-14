@@ -256,7 +256,7 @@ Again after a reboot, and after an update of the board's firmware.
   secret. With the host up, it drops the host's secrets key and deploy key on the secrets'
   repository. Either way, the fleet key changes, and each server left still opens the shared values.
 
-**33. The host's locks hold each platform's pins.**
+**33. The host's lock holds each platform's pins.**
 
 - In a clone, not `/opt/ws`, run
   `MISE_ENV=host mise -C ubuntu/host lock --platform linux-x64,linux-arm64`.
