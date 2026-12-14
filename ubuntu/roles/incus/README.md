@@ -2,8 +2,7 @@
 
 The `incus` role runs a host's guests as Incus's system containers, from Zabbly's `lts-7.0`
 repository. It makes the pool, the bridge, the ACLs and the profile from code, with no preseed. Each
-guest runs its own `ws ubuntu guest setup`, and reaches the host's services by its
-[handles](#the-handles).
+guest runs `ws ubuntu guest setup`, and reaches the host's services by its [handles](#the-handles).
 
 ## Use
 
@@ -95,8 +94,9 @@ A host's run adds a handle to a guest that runs, and the guest needs no new imag
 
 On a host with `WS_IKEWARD_PROFILE`, `ws-egress` leaves the floors out of its drop, so every guest
 and fork reaches the VPN's networks through the host ([ikeward](../ikeward/README.md#the-guests)).
-While the VPN is down, a packet to a floor fails with "No route to host", and none leaves by the
-uplink. The drop leaves out ikeward0's own address, as it comes and goes with the tunnel.
+The tailnet's membership and each service's own token guard the VPN's services. While the VPN is
+down, a packet to a floor fails with "No route to host", and none leaves by the uplink. The drop
+leaves out ikeward0's own address, as it comes and goes with the tunnel.
 
 ### The host before the guests
 

@@ -55,6 +55,10 @@ domains' names to the VPN's resolver, and every other name out eth0. A fork keep
 Each guest's git proxy dials the floors, so its git reaches a server of `WS_GIT_TOKENS` behind the
 VPN ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 
+No rule of ws's keeps a guest, a fork or a member from a service of the VPN's. The tailnet's
+membership and each service's own token guard them. A guest still starts nothing on the tailnet, as
+`ws-egress` drops its range ([The bridge's filters](../incus/README.md#the-bridges-filters)).
+
 ### The relay
 
 A host with `WS_IKEWARD_PROFILE` relays the VPN to the tailnet's members. It advertises its
