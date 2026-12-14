@@ -24,7 +24,7 @@ func readFile(t *testing.T, name string) string {
 
 // fakeGates is a fake tree's data file of the gates. a, b, c and d are GitHub releases' files: a's
 // on two platforms, b's member names its version, and b's tag has a prefix. e comes from another
-// host.
+// host. f follows the pin of mise's tool s in the shared file of miseFiles.
 const fakeGates = "# The gates' pins.\n" +
 	"a 1.0.0 v{version} linux-amd64 https://github.com/gates/a/releases/download/{tag}/a_{version}_linux_amd64.tar.gz a " + zeros + "\n" +
 	"a 1.0.0 v{version} darwin-arm64 https://github.com/gates/a/releases/download/{tag}/a_{version}_darwin_arm64.tar.gz a " + ones + "\n" +
@@ -32,7 +32,8 @@ const fakeGates = "# The gates' pins.\n" +
 	"b 1.0.0 b-v{version} linux-amd64 https://github.com/gates/b/releases/download/{tag}/b-{version}-linux-amd64.tar.gz b-{version}-linux-amd64/b " + zeros + "\n" +
 	"c 1.0.0 v{version} all https://github.com/gates/c/releases/download/{tag}/c - " + zeros + "\n" +
 	"d 1.0.0 v{version} all https://github.com/gates/d/releases/download/{tag}/d - " + zeros + "\n" +
-	"e 1.0.0 {version} all https://example.com/e/{version}/e.tar.gz - " + zeros + "\n"
+	"e 1.0.0 {version} all https://example.com/e/{version}/e.tar.gz - " + zeros + "\n" +
+	"f internal/shared/tools.toml#github:example/s v{version} all https://example.com/f/{tag}/f.json - " + zeros + "\n"
 
 // gatesTree writes a tree that holds the fake data file of the gates, and returns its root.
 func gatesTree(t *testing.T) string {
@@ -124,6 +125,71 @@ func TestGatesLeavesALatestOlderThanItsPin(t *testing.T) {
 	}
 }
 
+// followersTree writes a tree that holds the fake gates, whose follower f the fake GitHub f serves,
+// and the shared file at shared. It returns the root.
+func followersTree(t *testing.T, f *fakeGitHub, shared string) string {
+	t.Helper()
+	return writeTree(t, map[string]string{
+		gatePinsFile:                 strings.Replace(fakeGates, "https://example.com/f/", f.srv.URL+"/dl/gates/f/", 1),
+		"internal/shared/tools.toml": shared,
+	})
+}
+
+func TestFollowersRefreshTheSumsOfAToolThatMoved(t *testing.T) {
+	for name, shared := range map[string]string{
+		"a key":   "[tools]\n\"github:example/s\" = \"1.2.0\"\n",
+		"a table": "[tools.\"github:example/s\"]\nversion = \"1.2.0\"\nbin = \"s\"\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFakeGitHub(t, map[string]fakeRelease{"gates/f/v1.2.0": {files: map[string]string{"f.json": "f 1.2.0"}}})
+			root := followersTree(t, f, shared)
+			before := readFile(t, filepath.Join(root, gatePinsFile))
+			tr := &tree{root: root, gh: f.client()}
+			tr.r.moves = []move{{"a", "1.0.0", "2.0.0"}, {"macos:github:example/s", "1.0.0", "1.2.0"}}
+			if err := tr.followers(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			lines := strings.Split(before, "\n")
+			lines[8] = strings.Replace(lines[8], zeros, sumOf("f 1.2.0"), 1)
+			if got, want := readFile(t, filepath.Join(root, gatePinsFile)), strings.Join(lines, "\n"); got != want {
+				t.Errorf("the data file:\n%s\nwant:\n%s", got, want)
+			}
+			if want := []move{{"a", "1.0.0", "2.0.0"}, {"macos:github:example/s", "1.0.0", "1.2.0"}, {"f", "1.0.0", "1.2.0"}}; !slices.Equal(tr.r.moves, want) {
+				t.Errorf("moves %v; want %v", tr.r.moves, want)
+			}
+		})
+	}
+}
+
+func TestFollowersLeaveAToolThatStayed(t *testing.T) {
+	f := newFakeGitHub(t, nil)
+	root := followersTree(t, f, "[tools]\n\"github:example/s\" = \"1.0.0\"\n")
+	before := readFile(t, filepath.Join(root, gatePinsFile))
+	tr := &tree{root: root, gh: f.client()}
+	tr.r.moves = []move{{"guest:github:example/sx", "1.0.0", "2.0.0"}}
+	if err := tr.followers(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if readFile(t, filepath.Join(root, gatePinsFile)) != before || len(tr.r.moves) != 1 || len(f.asked) != 0 {
+		t.Errorf("moves %v, asked %v, or the file changed; want f left", tr.r.moves, f.asked)
+	}
+}
+
+func TestFollowersFailOnAToolTheFileLacks(t *testing.T) {
+	f := newFakeGitHub(t, nil)
+	root := followersTree(t, f, "[tools]\n\"github:example/t\" = \"1.2.0\"\n")
+	before := readFile(t, filepath.Join(root, gatePinsFile))
+	tr := &tree{root: root, gh: f.client()}
+	tr.r.moves = []move{{"host:github:example/s", "1.0.0", "1.2.0"}}
+	err := tr.followers(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "gate f: ") || !strings.Contains(err.Error(), "pins no version of github:example/s") {
+		t.Errorf("followers: %v; want the gate and the tool named", err)
+	}
+	if readFile(t, filepath.Join(root, gatePinsFile)) != before {
+		t.Error("a failed refresh wrote the data file")
+	}
+}
+
 func TestGatesFailsOnATagOffItsForm(t *testing.T) {
 	tr := &tree{root: gatesTree(t), gh: newFakeGitHub(t, map[string]fakeRelease{"gates/a": {tag: "release-2"}}).client()}
 	err := tr.gates(context.Background())
@@ -180,11 +246,18 @@ func TestTreesPinsAreFound(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var names, unread []string
+	var names, followers []string
 	for _, p := range pins {
 		names = append(names, p.name)
+		if file, tool, ok := p.follows(); ok {
+			followers = append(followers, p.name)
+			if _, err := toolVersion(filepath.Join(realRoot, file), tool); err != nil {
+				t.Errorf("%s: %v", p.name, err)
+			}
+			continue
+		}
 		if _, ok := releaseRepo(p.lines[0].fields[4]); !ok {
-			unread = append(unread, p.name)
+			t.Errorf("%s's file is no GitHub release's", p.name)
 		}
 		if _, err := versionOf(strings.Replace(p.tag, "{version}", p.version, 1), p.tag); err != nil {
 			t.Errorf("%s: %v", p.name, err)
@@ -195,7 +268,7 @@ func TestTreesPinsAreFound(t *testing.T) {
 	if !slices.Equal(names, want) {
 		t.Errorf("gates %v; want %v", names, want)
 	}
-	if !slices.Equal(unread, []string{"lazygit-schema"}) {
-		t.Errorf("gates of no GitHub release %v; want the held lazygit-schema", unread)
+	if !slices.Equal(followers, []string{"lazygit-schema"}) {
+		t.Errorf("gates that follow a tool of mise's %v; want lazygit-schema", followers)
 	}
 }

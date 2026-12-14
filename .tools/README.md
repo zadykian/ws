@@ -44,8 +44,10 @@ reads:
 
 Beyond those:
 
-- `pins/holds.go` lists the pins it holds, each with its reason: `lazygit-schema`, which follows
-  the lazygit of mise's `[tools]`.
+- `pins/holds.go` lists the pins it holds, each with its reason.
+- A gate whose version names a tool of mise's, as `lazygit-schema` names lazygit, takes that
+  tool's pin. Where the tool moved, the run sums the gate's files again at the new version. A tool
+  that stayed leaves the sums, so a file changed under its tag fails `.tools/run`.
 - It leaves unchecked a pin of no GitHub release: the .NET SDKs and the fans driver's commit. The
   body names each one.
 - It names in the body the step by hand that a tool's move wants: a new Fresh's action list.

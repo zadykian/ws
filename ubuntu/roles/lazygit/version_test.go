@@ -3,11 +3,9 @@ package lazygit_test
 import (
 	"bytes"
 	"os"
-	"regexp"
 	"strings"
 	"testing"
 
-	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -19,25 +17,6 @@ const (
 
 // fakePins is the role's mise.toml that the tests load: both tools at a version of their own.
 const fakePins = "[tools]\n\"" + deltaTool + "\" = \"VERSION\"\n\"" + lazygitTool + "\" = \"VERSION\"\n"
-
-// pinned is the version of tool that the mise config at path pins.
-func pinned(t *testing.T, path, tool string) string {
-	t.Helper()
-	text, err := os.ReadFile(path) //nolint:gosec // a mise config of the tree, named by the test
-	if err != nil {
-		t.Fatal(err)
-	}
-	var c struct {
-		Tools map[string]string `toml:"tools"`
-	}
-	if err := toml.Unmarshal(text, &c); err != nil {
-		t.Fatal(err)
-	}
-	if c.Tools[tool] == "" {
-		t.Fatalf("%s pins no %s", path, tool)
-	}
-	return c.Tools[tool]
-}
 
 // wrapper is the role's wrapper as its unit writes it with fakePins: the template, with lazygit's
 // version.
@@ -82,20 +61,5 @@ func TestThePagerIsDeltaOnThePath(t *testing.T) {
 	name, _, _ := strings.Cut(c.Git.DiffRenderers[0].Command, " ")
 	if "/usr/local/bin/"+name != deltaPath {
 		t.Errorf("the pager runs %q, want delta, at %s", name, deltaPath)
-	}
-}
-
-// schemaVersion is the version of lazygit-schema's line in .tools/gate-pins.txt.
-var schemaVersion = regexp.MustCompile(`(?m)^lazygit-schema (\S+) `)
-
-// The config's test holds it to the schema of the version that both sides run.
-func TestTheSchemaIsLazygitsVersion(t *testing.T) {
-	text, err := os.ReadFile("../../../.tools/gate-pins.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := schemaVersion.FindSubmatch(text)
-	if want := pinned(t, "mise.toml", lazygitTool); got == nil || string(got[1]) != want {
-		t.Errorf(".tools/gate-pins.txt's lazygit-schema is %q, want lazygit's %s", got, want)
 	}
 }

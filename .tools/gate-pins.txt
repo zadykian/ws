@@ -1,7 +1,9 @@
 # The gates' pins, which .tools/run reads: a line a tool and platform, with the fields NAME VERSION
 # TAG PLATFORM URL MEMBER SHA256. TAG is v{version} or lychee-v{version}, and URL and
 # MEMBER take {tag} and {version}. PLATFORM all serves every one. MEMBER - takes the download
-# itself. make pins writes the versions and sums of GitHub's releases. Go is devtools' (.tools/run).
+# itself. A VERSION of FILE#KEY takes the version that FILE pins of mise's tool KEY. make pins
+# writes the versions and sums of GitHub's releases, and a follower's sums where its tool moved.
+# Go is devtools' (.tools/run).
 actionlint 1.7.12 v{version} linux-amd64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_linux_amd64.tar.gz actionlint 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 actionlint 1.7.12 v{version} linux-arm64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_linux_arm64.tar.gz actionlint 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
 actionlint 1.7.12 v{version} darwin-amd64 https://github.com/rhysd/actionlint/releases/download/{tag}/actionlint_{version}_darwin_amd64.tar.gz actionlint 5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644
@@ -14,8 +16,8 @@ golangci-lint 2.15.0 v{version} linux-amd64 https://github.com/golangci/golangci
 golangci-lint 2.15.0 v{version} linux-arm64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-linux-arm64.tar.gz golangci-lint-{version}-linux-arm64/golangci-lint b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998
 golangci-lint 2.15.0 v{version} darwin-amd64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-darwin-amd64.tar.gz golangci-lint-{version}-darwin-amd64/golangci-lint 767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8
 golangci-lint 2.15.0 v{version} darwin-arm64 https://github.com/golangci/golangci-lint/releases/download/{tag}/golangci-lint-{version}-darwin-arm64.tar.gz golangci-lint-{version}-darwin-arm64/golangci-lint d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5
-# The version that the lazygit role pins in mise's [tools] (internal/lazygit).
-lazygit-schema 0.68.0 v{version} all https://raw.githubusercontent.com/jesseduffield/lazygit/{tag}/schema/config.json - 96a8ea591f13ae13e048fa268e647780e4b3777abca3fbeb5027ab0b98df3270
+# lazygit's schema, at the version of lazygit's pin.
+lazygit-schema internal/lazygit/tools.toml#github:jesseduffield/lazygit v{version} all https://raw.githubusercontent.com/jesseduffield/lazygit/{tag}/schema/config.json - 96a8ea591f13ae13e048fa268e647780e4b3777abca3fbeb5027ab0b98df3270
 lychee 0.24.2 lychee-v{version} linux-amd64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-x86_64-unknown-linux-musl.tar.gz lychee-x86_64-unknown-linux-musl/lychee 73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5
 lychee 0.24.2 lychee-v{version} linux-arm64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-aarch64-unknown-linux-musl.tar.gz lychee-aarch64-unknown-linux-musl/lychee 5d0b0e3aeab240f41920c633a6eaf97599be6eedda034b36e858ede7dba5e535
 lychee 0.24.2 lychee-v{version} darwin-amd64 https://github.com/lycheeverse/lychee/releases/download/{tag}/lychee-x86_64-apple-darwin.tar.gz lychee-x86_64-apple-darwin/lychee 887503a9cff667d322b8d0892b40bf49976eb9507af8483220a3706cdad55978

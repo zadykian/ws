@@ -106,7 +106,7 @@ func TestRunTakesGoFromDevtoolsAndTheLocks(t *testing.T) {
 			if err != nil {
 				t.Fatalf("run: %v: %s", err, out)
 			}
-			if want := filepath.Join(root, ".cache/tools/go-1.0.0/go/bin/go"); strings.TrimSpace(lastLine(out)) != want {
+			if want := filepath.Join(root, ".cache/tools/go-1.0.0/go/bin/go"); lastLine(out) != want {
 				t.Errorf("run printed %q; want %s", out, want)
 			}
 			if len(urls) != 1 || urls[0] != c.url {
@@ -150,6 +150,33 @@ func TestRunFailsOnGoThatNoLockPins(t *testing.T) {
 				t.Error("a failed run left Go in the cache")
 			}
 		})
+	}
+}
+
+func TestRunTakesTheSchemaAtItsToolsPin(t *testing.T) {
+	gate := "lazygit-schema internal/l/tools.toml#github:o/l v{version} all https://example.com/{tag}/config.json - " + sumOf("schema") + "\n"
+	for name, tools := range map[string]string{
+		"a key":   "[tools]\n\"github:o/l\" = \"1.0.0\"\n\"github:o/lx\" = \"2.0.0\"\n",
+		"a table": "[tools]\nx = \"2.0.0\"\n\n[tools.\"github:o/l\"]\nbin = \"l\"\nversion = \"1.0.0\"\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := runTree(t, map[string]string{gatePinsFile: gate, "internal/l/tools.toml": tools},
+				map[string]string{"config.json": "schema"})
+			out, urls, err := runTool(t, root, "Linux", "x86_64", "lazygit-schema")
+			if err != nil {
+				t.Fatalf("run: %v: %s", err, out)
+			}
+			if want := filepath.Join(root, ".cache/tools/lazygit-schema-1.0.0/config.json"); lastLine(out) != want {
+				t.Errorf("run printed %q; want %s", out, want)
+			}
+			if want := "https://example.com/v1.0.0/config.json"; len(urls) != 1 || urls[0] != want {
+				t.Errorf("run fetched %q; want %s", urls, want)
+			}
+		})
+	}
+	root := runTree(t, map[string]string{gatePinsFile: gate, "internal/l/tools.toml": "[tools]\nx = \"1.0.0\"\n"}, nil)
+	if out, _, err := runTool(t, root, "Linux", "x86_64", "lazygit-schema"); err == nil || !strings.Contains(out, "internal/l/tools.toml pins no github:o/l, which lazygit-schema follows") {
+		t.Errorf("run of a tool the file lacks: %v: %s; want a failure that names both", err, out)
 	}
 }
 
