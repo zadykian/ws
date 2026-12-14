@@ -7,15 +7,28 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 )
 
-// wrapper is the role's wrapper, which its unit writes to /usr/local/bin/fresh.
+// tool is the name of Fresh in mise's [tools].
+const tool = "github:sinelaw/fresh"
+
+// fakePins is the role's mise.toml that the tests load: Fresh at a version of its own.
+const fakePins = "[tools]\n\"" + tool + "\" = \"VERSION\"\n"
+
+// template is the role's wrapper, a template of the path of mise's Fresh.
 //
-//go:embed files/fresh
-var wrapper []byte
+//go:embed files/fresh.tmpl
+var template string
+
+// wrapper is the wrapper that the role's unit writes to /usr/local/bin/fresh with fakePins.
+var wrapper = []byte(strings.ReplaceAll(template, `{{ tool "`+tool+`" }}`, "VERSION"))
+
+// execLine is the wrapper's exec of Fresh, with the program's path.
+var execLine = regexp.MustCompile(`(?m)^exec (\S+) "\$@"$`)
 
 // wrappers is each side's wrapper, by side. The Mac's is read as a file of the tree, as the Mac's
 // side is no package that Ubuntu's imports.
@@ -94,9 +107,13 @@ func TestTheWrapperPassesNoConfigWhereThereIsNone(t *testing.T) {
 	}
 }
 
-// The two sides' wrappers differ in the program they run alone, the Mac's being root's copy.
+// The two sides' wrappers differ in the program they run alone: a guest's runs mise's Fresh at the
+// role's pin, and the Mac's root's copy.
 func TestTheWrappersDifferInTheirProgramAlone(t *testing.T) {
 	w := wrappers(t)
+	if got := execLine.FindSubmatch(w["guest"]); got == nil || string(got[1]) != "/root/.local/share/mise/installs/github-sinelaw-fresh/VERSION/fresh" {
+		t.Errorf("the guest's wrapper runs %q, want mise's Fresh at its pin", got)
+	}
 	if got := execLine.FindSubmatch(w["mac"]); got == nil || string(got[1]) != "/usr/local/bin/fresh-editor" {
 		t.Errorf("the Mac's wrapper runs %q, want /usr/local/bin/fresh-editor", got)
 	}

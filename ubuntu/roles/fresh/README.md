@@ -18,9 +18,9 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
 
 ### A new version
 
-1. Change the version in [`mise.guest.toml`](mise.guest.toml), [`mise.host.toml`](mise.host.toml),
-   the wrapper's path, [`files/fresh`](files/fresh), and the Mac's
-   [`mise.macos.toml`](../../../macos/roles/fresh/mise.macos.toml). In a copy of the tree, lock
+1. Change the version in [`tools.toml`](../../../internal/fresh/tools.toml), which this role and
+   the Mac's link as their `mise.toml`. The wrapper's path reads it by `tool`. `make pins` makes
+   this step, locks included, and leaves the rest to a person. By hand, in a copy of the tree, lock
    each side:
    `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`,
    `MISE_ENV=host MISE_LOCKED=0 mise -C ubuntu/host lock --platform linux-x64,linux-arm64` and
@@ -30,8 +30,7 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
    the top level of `plugins/`, leaving out `plugins/examples`.
 3. Write them to [`internal/fresh/actions.txt`](../../../internal/fresh/actions.txt), under its
    first line. Leave out `unbind`, a config word, and the plugin commands made at run time.
-4. Run `go test ./ubuntu/roles/fresh/ ./internal/fresh/`, which fails until both sides pin the
-   version, and names any binding whose action is gone.
+4. Run `go test ./internal/fresh/`, which names any binding whose action is gone.
 
 A name with no action loads with no error, so the list is the only check of a binding. Where
 `make pins` moves Fresh, its pull request's body names steps 2 to 4.
@@ -121,6 +120,6 @@ The maintainer's trial from the Mac has yet to prove these:
 - [Fresh on the Mac](../../../macos/roles/fresh/README.md): the same config and version on the Mac.
 - [zed](../zed/README.md): the editor whose keys, ruler and theme Fresh shares.
 - [devtools](../devtools/README.md): the language servers that the config names.
-- [Fresh's config](../../../internal/fresh/README.md): the config and the theme, which `files/`
-  links.
+- [Fresh's config](../../../internal/fresh/README.md): the pin, the config and the theme, which
+  the role links.
 - [The trial in Rex's pane](../../../macos/checks/README.md#the-trial-in-rexs-pane): the keys' trial.

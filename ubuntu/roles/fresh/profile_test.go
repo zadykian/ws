@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
@@ -17,10 +18,33 @@ const (
 	wrapperPath = "/usr/local/bin/fresh"
 )
 
-// hostUnits loads the role's units on the host's side.
+// hostUnits loads the role's units on the host's side, with fakePins as the role's mise.toml.
 func hostUnits(t *testing.T) (*effecttest.Machine, []kind.Unit) {
-	return rolestest.HostUnits(t, rolestest.Specs(t, "fresh/units.toml.tmpl", "fresh/files/config.json.tmpl",
-		"fresh/files/themes/jetbrains-dark.json", "fresh/files/fresh", "fresh/files/ws-editor.sh"))
+	specs := hostSpecs(t)
+	specs["fresh/mise.toml"] = &fstest.MapFile{Data: []byte(fakePins)}
+	return rolestest.HostUnits(t, specs)
+}
+
+// hostSpecs reads the role's files that the host loads, its own mise.toml among them.
+func hostSpecs(t *testing.T) fstest.MapFS {
+	return rolestest.Specs(t, "fresh/units.toml.tmpl", "fresh/files/config.json.tmpl",
+		"fresh/files/themes/jetbrains-dark.json", "fresh/files/fresh.tmpl", "fresh/files/ws-editor.sh", "fresh/mise.toml")
+}
+
+// The role's own mise.toml, the shared file, pins the Fresh that the wrapper names, on each side.
+func TestTheRolesPinsNameFresh(t *testing.T) {
+	pins, err := os.ReadFile("mise.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, gus := loadRole(t, pins)
+	if err := runUnits(t, gus, "file/fresh-wrapper"); err != nil {
+		t.Errorf("the guest's wrapper: %v", err)
+	}
+	_, hus := rolestest.HostUnits(t, hostSpecs(t))
+	if _, err := step.Run(t.Context(), kind.Steps([]kind.Unit{rolestest.Unit(t, hus, "file/fresh-wrapper")}), &effecttest.Out{}, false); err != nil {
+		t.Errorf("the host's wrapper: %v", err)
+	}
 }
 
 // editors sources the profile in sh, with no editor in its environment, and returns EDITOR and

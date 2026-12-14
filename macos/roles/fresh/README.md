@@ -11,8 +11,7 @@ version of Fresh by mise, copies it to `/usr/local/bin/fresh-editor`, and puts w
 - Run `fresh FILE` in a terminal. A project's trust works as on a guest
   ([Trust each project](../../../ubuntu/roles/fresh/README.md#trust-each-project)).
 - To bump Fresh, follow [A new version](../../../ubuntu/roles/fresh/README.md#a-new-version): the
-  version in [`mise.macos.toml`](mise.macos.toml) goes with the guest's, and the lock for
-  `macos-arm64` follows.
+  role's `mise.toml` links the guest's pin, so the lock for `macos-arm64` alone follows.
 
 ## Limits
 

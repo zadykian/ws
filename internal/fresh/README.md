@@ -2,9 +2,10 @@
 
 `internal/fresh` holds the files of the Fresh editor that both sides' roles write, Ubuntu's
 [fresh](../../ubuntu/roles/fresh/README.md), on the host and each guest, and the Mac's
-[fresh](../../macos/roles/fresh/README.md). They are the config, its theme, and the list of
-Fresh's actions that the tests check each binding against. Each role's `files/` names the config
-and the theme by links, so one file serves both roles and the tests.
+[fresh](../../macos/roles/fresh/README.md). They are Fresh's pin, the config, its theme, and the
+list of Fresh's actions that the tests check each binding against. Each role links the pin,
+`tools.toml`, as its `mise.toml`, and its `files/` names the config and the theme by links, so one
+file serves both roles and the tests.
 
 The config is a template, `config.json.tmpl`, which fills the commands of its language servers
 alone. `Servers` names them, and each side gives its own paths: Ubuntu's values by `LSP`, from

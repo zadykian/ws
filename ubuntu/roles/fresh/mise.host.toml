@@ -1,8 +1,4 @@
-# Fresh, the guest's version and wrapper, so that the host's shells edit by it too. The host's lock
-# holds it beside the guest's, byte for byte.
-[tools]
-"github:sinelaw/fresh" = "0.5.7"
-
+# Fresh from mise.toml, with the guest's wrapper and files, so that the host's shells edit by it too.
 [bootstrap.packages]
 "ws:file/fresh-config" = "in-sync"
 "ws:file/fresh-profile" = "in-sync"
