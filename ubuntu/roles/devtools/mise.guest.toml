@@ -87,7 +87,7 @@ github.gh_cli_tokens = false
 # that run, and never again where Go changes. Delve 1.27.2 supports Go 1.25 to 1.27
 # (pkg/goversion/compat.go:14-17 at v1.27.2): a Go 1.28 goes with a newer Delve.
 [tools]
-go = "1.27.3"
+go = "1.27.5"
 "go:golang.org/x/tools/gopls" = "0.23.0"
 "go:github.com/go-delve/delve/cmd/dlv" = "1.27.2"
 

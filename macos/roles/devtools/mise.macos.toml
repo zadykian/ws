@@ -2,7 +2,7 @@
 # installs it under the user's data directory, and a unit of ws's links /usr/local/go to it.
 # The language servers are a guest's, at its versions, for Fresh: a bump changes both sides.
 [tools]
-go = "1.27.3"
+go = "1.27.5"
 "go:golang.org/x/tools/gopls" = "0.23.0"
 # Node for the npm servers, which a unit of ws's installs by npm ci of a guest's lock. They start
 # by /usr/local/bin/node, ws's link to it.
