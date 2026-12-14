@@ -94,9 +94,9 @@ A host's run adds a handle to a guest that runs, and the guest needs no new imag
 ### The VPN's guest
 
 One guest may reach the VPN's networks, by `WS_IKEWARD_VIA_HOST` in its own values
-([ikeward](../ikeward/README.md#the-guests)). Its NIC takes `ws-egress-vpn`, which drops what
-`ws-egress` drops less the floors. Its forks take it too. While the VPN is down, a packet to a floor
-fails with "No route to host", and none leaves by the uplink.
+([ikeward](../ikeward/README.md#the-guests)). Its NIC and its forks' take `ws-egress-vpn`, which
+drops what `ws-egress` drops less the floors. While the VPN is down, a packet to a floor fails with
+"No route to host", and none leaves by the uplink.
 
 ### The host before the guests
 
@@ -192,10 +192,10 @@ routes what the bridge sends, which the egress ACL narrows, and the tailnet's pa
 ### The table of sources
 
 Incus's MAC filter and port isolation hold no IP address. So `ws_sources` drops a guest's frame
-whose source is not one of its own addresses. It drops any frame but ARP, IPv4 and IPv6 too, as a
-VLAN tag would hide its source. `ws_guest_out` drops every forward out `ikeward0`, a container's
-too, but the VPN's guest's and [the tailnet's](../ikeward/README.md#the-relay). The host's own
-packets leave by `ikeward0`. Incus waits for the tables, so a failed load keeps every guest down.
+whose source is not one of its own addresses. It drops any frame but ARP, IPv4 and IPv6, as a VLAN
+tag would hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0` alone, as a
+LAN in a floor has the more specific route. ACLs, ufw and Docker decide the rest, so a container
+reaches the VPN too. Incus waits for the tables, so a failed load keeps every guest down.
 
 ### The profile
 

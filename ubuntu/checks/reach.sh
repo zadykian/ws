@@ -31,14 +31,6 @@ guests() {
 
 address_of() { list | awk -F'\t' -v n="$1" '$1 == n { print $2 }'; }
 
-# in_vpn4 succeeds where the host's set of the VPN's guests holds the address.
-in_vpn4() {
-    nft list set ip ws_guest_out vpn4 | grep -qE "(^|[[:space:],{])${1//./\\.}([[:space:],}]|\$)" || {
-        echo "vpn4 holds no $1"
-        return 1
-    }
-}
-
 # private_guest prints the guest whose own values hold WS_IKEWARD_VIA_HOST: true, from DIR, as YAML
 # reads a bool: True too, and a comment after it.
 private_guest() {
@@ -138,17 +130,8 @@ took_over() {
     return 1
 }
 
-# absent_from_vpn4 succeeds where the host's set of the VPN's guests holds no such address.
-absent_from_vpn4() {
-    ! in_vpn4 "$1" >/dev/null 2>&1 || {
-        echo "vpn4 holds $1 still"
-        return 1
-    }
-}
-
-# vpn_fork_checks tries the fork PF of the VPN's guest: its ACLs, its place in vpn4, its route and
-# its reach. Then its stop: vpn4 loses the address, and the other guest's fork OF takes it and
-# reaches nothing.
+# vpn_fork_checks tries the fork PF of the VPN's guest: its ACLs, its route and its reach. Then its
+# stop: the other guest's fork OF takes its address and reaches nothing.
 vpn_fork_checks() {
     local pf=$1 of=$2 addr
     addr=$(fork_address "$pf")
@@ -157,13 +140,11 @@ vpn_fork_checks() {
         return
     }
     check "20 the NIC of $pf holds ws-egress-vpn" acls_are "$pf" ws-egress-vpn,ws-ingress
-    check "20 vpn4 holds the address $addr of $pf" in_vpn4 "$addr"
     check "20 the host routes $pf to ${vpn_tcp%:*} out ikeward0" routed_from "$addr" "$vpn_tcp"
     check "20 $pf reaches $vpn_tcp" connects "$pf" "$vpn_tcp"
     check "20 the NIC of $of holds ws-egress" acls_are "$of" ws-egress,ws-ingress
     check "20 $of reaches no $vpn_tcp" reaches_none "$of" "$vpn_tcp"
     check "20 a stop of $pf" "$ws" ubuntu host forks stop "$pf"
-    check "20 vpn4 holds no address of $pf after its stop" absent_from_vpn4 "$addr"
     check "20 $of reaches no $vpn_tcp under the address of $pf" took_over "$of" "$addr" "$vpn_tcp"
 }
 

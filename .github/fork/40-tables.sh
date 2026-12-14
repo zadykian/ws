@@ -1,6 +1,6 @@
 #!/bin/bash
-# The fork cases of the host's tables, on a fork that main runs. vpn4 lacks its address, as main takes
-# no VPN. The ACL drops a ping of the host, so the fork reaches the bridge's resolver alone.
+# The fork cases of the host's tables, on a fork that main runs. The ACL drops a ping of the host, so
+# the fork reaches the bridge's resolver alone.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
@@ -39,7 +39,6 @@ acls=$(incus config device get main eth0 security.acls)
 must "the fork's port is $port" test "$(incus config device get "$name" eth0 host_name)" = "$port"
 must "owned4 holds the fork's address and port" holds "$element" bridge ws_sources owned4
 must "the service's file holds them, root's alone" filed "$element"
-must "vpn4 does not hold the fork, as main takes no VPN" lacks "$addr" ip ws_guest_out vpn4
 must "the fork reaches the bridge's resolver from its own address" incus exec "$name" -- nc -z -w 5 "$resolver" 53
 must "the fork takes a second address" incus exec "$name" -- ip address add "$second/24" dev eth0
 must "a connection from the second address gets no answer" unanswered "$name" "$second" "$resolver"

@@ -18,12 +18,10 @@ import (
 	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-// member is a running fork's share of the host's sets. owned4 takes its address with its port,
-// and vpn4 its address where its NIC takes the VPN's ACL.
+// member is a running fork's element of owned4: its address with its port.
 type member struct {
 	addr netip.Addr
 	port string
-	vpn  bool
 }
 
 // tables keeps the running forks' members in the host's sets, and in the file that a reload of
@@ -36,7 +34,7 @@ type tables struct {
 
 // tablesPart adds a fork's members once its address is given, before its boot, and again once it
 // runs, for a start that Incus made. A stop takes them out. The fork's NIC first takes its root
-// guest's ACLs, as that guest may have become the VPN's.
+// guest's ACLs, as a host's run may have changed them.
 func tablesPart(s *Service) Part {
 	t := &tables{s: s, running: map[string]member{}}
 	// Past the boot a failed add only logs, so the later parts' Started, the guard's stamp among
@@ -61,12 +59,11 @@ func (t *tables) bring(ctx context.Context, f Fork) error {
 	if err != nil {
 		return err
 	}
-	acls, err := t.align(ctx, all, f.Name)
-	if err != nil {
+	if err := t.align(ctx, all, f.Name); err != nil {
 		return err
 	}
 	at := slices.IndexFunc(all, func(i Instance) bool { return i.Name == f.Name })
-	m, ok := memberOf(all[at], acls)
+	m, ok := memberOf(all[at])
 	if !ok {
 		return fmt.Errorf("the fork %s holds no address, so the host's sets do not pass it", f.Name)
 	}
@@ -79,25 +76,25 @@ func (t *tables) bring(ctx context.Context, f Fork) error {
 	return t.set(ctx, next, gone, []member{m})
 }
 
-// align sets the fork's NIC's ACLs to its root guest's, which Incus takes on a running NIC too,
-// and returns the root's. A fork with no root has none.
-func (t *tables) align(ctx context.Context, all []Instance, name string) (string, error) {
+// align sets the fork's NIC's ACLs to its root guest's, which Incus takes on a running NIC too. A
+// fork with no root fails.
+func (t *tables) align(ctx context.Context, all []Instance, name string) error {
 	tree := NewTree(all)
 	root, ok := tree.Root(name)
 	at := slices.IndexFunc(all, func(i Instance) bool { return i.Name == name })
 	if !ok || at < 0 {
-		return "", fmt.Errorf("the fork %s has no listed guest above it", name)
+		return fmt.Errorf("the fork %s has no listed guest above it", name)
 	}
 	want := all[slices.IndexFunc(all, func(i Instance) bool { return i.Name == root })].ExpandedDevices[nic]["security.acls"]
 	if all[at].ExpandedDevices[nic]["security.acls"] == want {
-		return want, nil
+		return nil
 	}
 	args := []string{"config", "device", "unset", name, nic, "security.acls"}
 	if want != "" {
 		args = []string{"config", "device", "set", name, nic, "security.acls=" + want}
 	}
 	_, err := incus(ctx, t.s.M, editLimit, args...)
-	return want, err
+	return err
 }
 
 // drop destroys the fork's members: those it added, else those its NIC holds.
@@ -114,7 +111,7 @@ func (t *tables) drop(ctx context.Context, f Fork) error {
 		if at < 0 {
 			return nil
 		}
-		if m, held = memberOf(all[at], all[at].ExpandedDevices[nic]["security.acls"]); !held {
+		if m, held = memberOf(all[at]); !held {
 			return nil
 		}
 	}
@@ -124,7 +121,7 @@ func (t *tables) drop(ctx context.Context, f Fork) error {
 }
 
 // reconcile adds the members of each running fork, and of one that the service is starting. Its
-// NIC takes its root's ACLs first, as a host's run may have moved the VPN. It destroys those of a
+// NIC takes its root's ACLs first, as a host's run may have changed them. It destroys those of a
 // fork that runs no more, whose stop it missed, and writes the file whole.
 func (t *tables) reconcile(ctx context.Context) error {
 	t.mu.Lock()
@@ -142,13 +139,12 @@ func (t *tables) reconcile(ctx context.Context) error {
 			continue
 		}
 		up := i.Status == "Running" || t.s.events.starting(i.Name)
-		acls := i.ExpandedDevices[nic]["security.acls"]
 		if up {
-			if acls, err = t.align(ctx, all, i.Name); err != nil {
+			if err := t.align(ctx, all, i.Name); err != nil {
 				errs = append(errs, err)
 			}
 		}
-		m, ok := memberOf(i, acls)
+		m, ok := memberOf(i)
 		switch {
 		case !ok:
 		case up:
@@ -166,9 +162,9 @@ func (t *tables) reconcile(ctx context.Context) error {
 	return errors.Join(append(errs, t.set(ctx, want, slices.Compact(gone), sorted(want)))...)
 }
 
-// drift names each running fork whose NIC lacks its root's ACLs, or whose vpn4 member they no
-// longer make, as a host run that moved the VPN leaves. A guest's NIC and a fork's are their own
-// devices, so the tree's hold the ACLs that align reads.
+// drift names each running fork whose NIC lacks its root's ACLs, as a host run that changed them
+// leaves. A guest's NIC and a fork's are their own devices, so the tree's hold the ACLs that align
+// reads.
 func (t *tables) drift(tree *Tree) []string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -180,9 +176,7 @@ func (t *tables) drift(tree *Tree) []string {
 			continue
 		}
 		r, _ := tree.Node(root)
-		want := r.Devices[nic]["security.acls"]
-		m, held := t.running[name]
-		if n.Devices[nic]["security.acls"] != want || held && m.vpn != slices.Contains(strings.Split(want, ","), handles.VPNACL) {
+		if n.Devices[nic]["security.acls"] != r.Devices[nic]["security.acls"] {
 			out = append(out, fmt.Sprintf("%s lacks the ACLs of %s", name, root))
 		}
 	}
@@ -204,19 +198,19 @@ func (t *tables) set(ctx context.Context, next map[string]member, gone, add []me
 
 // memberOf is the fork's member, by the incus role's source of a fork, which a host's run leaves
 // to the service, and whether it has one.
-func memberOf(i Instance, acls string) (member, bool) {
+func memberOf(i Instance) (member, bool) {
 	source, port, ok := incusrole.ForkSource(i)
 	addr, err := netip.ParseAddr(source)
 	if !ok || err != nil {
 		return member{}, false
 	}
-	return member{addr: addr, port: port, vpn: slices.Contains(strings.Split(acls, ","), handles.VPNACL)}, true
+	return member{addr: addr, port: port}, true
 }
 
 // apply destroys gone, then adds add, in one nft transaction. A destroy of an element that the set
 // lacks is no error, as a host's run may have taken it out first.
 func (t *tables) apply(ctx context.Context, gone, add []member) error {
-	script := script("destroy", gone, true) + script("add", add, false)
+	script := script("destroy", gone) + script("add", add)
 	if script == "" {
 		return nil
 	}
@@ -226,24 +220,16 @@ func (t *tables) apply(ctx context.Context, gone, add []member) error {
 	return err
 }
 
-// script is nft's lines of the verb on both sets' members, a line a set that has any. With all
-// set, vpn4 takes each member's address, as a destroy of one it lacks passes.
-func script(verb string, ms []member, all bool) string {
-	var owned, vpn []string
+// script is nft's line of the verb on the members, or none where there is none.
+func script(verb string, ms []member) string {
+	if len(ms) == 0 {
+		return ""
+	}
+	var owned []string
 	for _, m := range ms {
 		owned = append(owned, incusrole.Element(m.addr.String(), m.port))
-		if m.vpn || all {
-			vpn = append(vpn, m.addr.String())
-		}
 	}
-	var b strings.Builder
-	if len(owned) > 0 {
-		fmt.Fprintf(&b, "%s element %s { %s }\n", verb, incusrole.Owned4, strings.Join(owned, ", "))
-	}
-	if len(vpn) > 0 {
-		fmt.Fprintf(&b, "%s element %s { %s }\n", verb, incusrole.VPN4, strings.Join(vpn, ", "))
-	}
-	return b.String()
+	return fmt.Sprintf("%s element %s { %s }\n", verb, incusrole.Owned4, strings.Join(owned, ", "))
 }
 
 // write replaces the file of the running forks' members, which a reload of the table includes.
@@ -255,7 +241,7 @@ func (t *tables) write(running map[string]member) error {
 		}
 	}
 	head := file.Header("#") + "\n# The fork service writes it at each start and stop of a fork.\n"
-	return t.s.M.WriteAtomic(handles.ForkSets, []byte(head+script("add", sorted(running), false)), effect.Attrs{Mode: 0o600})
+	return t.s.M.WriteAtomic(handles.ForkSets, []byte(head+script("add", sorted(running))), effect.Attrs{Mode: 0o600})
 }
 
 func sorted(ms map[string]member) []member {

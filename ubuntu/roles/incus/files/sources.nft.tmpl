@@ -7,15 +7,15 @@
 # passes too. Any other IPv4 source drops: Incus's NAT rewrites the bridge's subnet alone, so it
 # would leave the host unchanged.
 #
-# The table ws_guest_out drops every forward out ikeward0, the host's VPN, whatever link it came
-# by, but the guest of WS_IKEWARD_VIA_HOST's and its forks'. A host with a VPN passes the tailnet's.
+# The table ws_guest_out leaves what goes out ikeward0, the host's VPN, to the guests' ACL, ufw's
+# route rules and Docker's chains. It drops the bridge's packets to a floor by any other link.
 #
 # A frame of another ether type drops first. A VLAN tag would hide a source from the rules below,
 # and the host strips the tag and takes the frame.
 #
-# The set owned4 holds the addresses of the guests, each with the name of its port, and vpn4 those
-# that pass out ikeward0. The load fills both, and the running forks' from the fork service's file
-# at its end. So a boot or a reload leaves no moment when a running guest or fork owns no address.
+# The set owned4 holds the addresses of the guests, each with the name of its port. The load fills
+# it, and the running forks' from the fork service's file at its end. So a boot or a reload leaves
+# no moment when a running guest or fork owns no address.
 # The ranges sit in the rules, not in a set: the kernel fills a set of ranges after its rules take
 # effect, and a packet may pass a reload.
 destroy table bridge ws_sources
@@ -55,38 +55,19 @@ table bridge ws_sources {
     }
 }
 
-# The guest of WS_IKEWARD_VIA_HOST and its forks, each from its own address, pass out ikeward0, and
-# ufw still decides, as an accept ends this chain alone. Any other packet from the bridge to a floor
-# drops, so a LAN inside a floor stays shut. That drop names no guest: a NIC keeps its ACL until
-# state/incus-guests, so the guest that was private keeps ws-egress-vpn after this file reloads. No
-# other forward leaves by ikeward0, a guest's, a container's or a fork's. With a profile, what
-# comes in on tailscale0 passes out ikeward0 too, as tailscaled's filter passes the policy's grants
-# alone. The last drop names no source, so it holds with no VPN too, and ends the chain.
-# The first drops what Docker's bridges forward into incusbr0 as a new connection: Docker
-# masquerades it as the bridge's address, which ws-ingress lets reach TCP 22.
+# Docker masquerades a container as the bridge's address, which ws-ingress lets reach TCP 22, so a
+# new connection from its bridges into incusbr0 drops. The bridge reaches a floor by ikeward0 alone,
+# as a LAN in a floor has the more specific route. A guest's ACL, ufw and Docker decide the rest.
 table ip ws_guest_out {
-    # The guest of WS_IKEWARD_VIA_HOST's address, and its running forks' at any depth.
-    set vpn4 {
-        type ipv4_addr
-{{- range .Placed.Incus.Guests }}{{ if .ViaHost }}
-        elements = { {{ .Address }} }
-{{- end }}{{ end }}
-    }
-
     chain forward {
         type filter hook forward priority -300; policy accept;
         iifname { "docker0", "br-*" } oifname "incusbr0" ct state != { established, related } drop
-        oifname "ikeward0" iifname "incusbr0" ip saddr @vpn4 accept
 {{- with .Ikeward.FloorPrefixes }}
-        iifname "incusbr0" ip daddr { {{ range $i, $f := . }}{{ if $i }}, {{ end }}{{ $f }}{{ end }} } drop
+        iifname "incusbr0" oifname != "ikeward0" ip daddr { {{ range $i, $f := . }}{{ if $i }}, {{ end }}{{ $f }}{{ end }} } drop
 {{- end }}
-{{- if .Ikeward.Profile }}
-        iifname "tailscale0" oifname "ikeward0" accept
-{{- end }}
-        oifname "ikeward0" drop
     }
 }
 
-# The running forks' members of both sets, which the fork service writes. A boot finds no file,
+# The running forks' members of owned4, which the fork service writes. A boot finds no file,
 # which is no error.
 include "/run/ws/forks/sets/*.nft"

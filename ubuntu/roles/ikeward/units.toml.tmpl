@@ -3,7 +3,7 @@
 {{- $profile := "" }}{{ if eq side "host" }}{{ $profile = .Ikeward.Profile }}{{ end }}
 
 # Fails as install would, but before the download and in a plan too. After the table of sources,
-# so that no ikeward0 exists before its drop out ikeward0 is in force.
+# so that no ikeward0 exists before its guard of the floors is in force.
 [guard.ikeward]
 after = "service/incus-sources"
 command = ["{{ self }}", "ubuntu", "host", "ikeward", "check"]

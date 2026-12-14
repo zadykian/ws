@@ -96,24 +96,9 @@ MARK=g1-1 expect "a fork that holds its mark" ok forks marked g1-1
 MARK=g1 expect "a fork whose mark names its parent" fail forks marked g1-1
 expect "the same on forks.sh" ok forks no_guest 19
 
-# vpn4 lists the addresses of the VPN's guests and of their forks. nft's stand-in reads a set by
-# its family, table and name.
+# nft's stand-in reads a set by its family, table and name, from a file of forks-life-cases.sh.
 mkdir "$tmp/sets"
-cat >"$tmp/sets/ip-ws_guest_out-vpn4" <<'SET'
-table ip ws_guest_out {
-	set vpn4 {
-		type ipv4_addr
-		elements = { 10.100.0.10, 10.100.0.230,
-			     10.100.0.231 }
-	}
-}
-SET
 export NFT_SETS=$tmp/sets
-expect "an address in vpn4" ok reach in_vpn4 10.100.0.230
-expect "the last address of vpn4" ok reach in_vpn4 10.100.0.231
-expect "an address that vpn4 lacks" fail reach in_vpn4 10.100.0.23
-expect "an address that vpn4 still holds, as absent" fail reach absent_from_vpn4 10.100.0.10
-expect "an address that vpn4 lacks, as absent" ok reach absent_from_vpn4 10.100.0.99
 
 # fork20 runs a function of check 20 with the stand-in ws and an incus that logs each removal of a
 # fork to removed. Its exec runs a fork's sh here, and fails where DOWN is set, as on a stopped
@@ -150,7 +135,7 @@ WS_OUT=$(printf '%s\t%s\t%s\trunning\t/root\n' lab-1 lab ws-check-20-vpn build-1
 expect "check 20 removes its two forks as it exits, and no other check's" ok \
     test "$(cat "$tmp/removed" 2>/dev/null)" = "$(printf 'lab ws-check-20-vpn\nbuild ws-check-20-other')"
 ADDR='' reach fork20 vpn_fork_checks lab-1 build-1 >"$tmp/vpn20" 2>&1
-expect "a fork's NIC with no address, as in vpn4" fail grep -q '^ok   20 vpn4 holds' "$tmp/vpn20"
+expect "a fork's NIC with no address, as one that passes a check" fail grep -q '^ok ' "$tmp/vpn20"
 expect "a fork that reaches no VPN" ok reach fork20 reaches_none build-1 10.200.0.5:443
 DOWN=yes expect "a fork whose exec fails, as one that reaches no VPN" fail reach fork20 reaches_none build-1 10.200.0.5:443
 took=(reach fork20 took_over build-1 10.100.0.230 10.200.0.5:443)

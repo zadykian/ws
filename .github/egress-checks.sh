@@ -9,7 +9,7 @@ set -euo pipefail
 . "$(dirname "$0")/case-checks.sh"
 
 # The NIC holds both ACLs, and the VPN's ACL drops what ws-egress drops, as this runner has no
-# profile. No forward leaves by the host's VPN either: the drop ends ws_guest_out.
+# profile. So ws_guest_out holds no floor to guard, and names no ikeward0.
 must "the guest's NIC holds both ACLs and drops the rest both ways" \
     bash -c "[ \"\$(incus config device get main eth0 security.acls)\" = ws-egress,ws-ingress ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.egress.action)\" = drop ] &&
@@ -24,8 +24,12 @@ no_peer() {
 must "the ingress ACL lets the tailnet in, and no peer" no_peer
 must "the VPN's egress ACL is made, with no floor out of its drop" \
     bash -c "incus network acl show ws-egress-vpn | grep -qF 10.0.0.0/8"
-must "ws_guest_out ends with the drop out ikeward0" \
-    bash -c "nft list chain ip ws_guest_out forward | grep -v '^[[:space:]]*}' | grep . | tail -n 1 | grep -qx '[[:space:]]*oifname \"ikeward0\" drop'"
+# no_vpn_rule holds where ws_guest_out's chain lists, and names no ikeward0.
+no_vpn_rule() {
+    local chain
+    chain=$(nft list chain ip ws_guest_out forward) && ! grep -qF ikeward0 <<<"$chain"
+}
+must "ws_guest_out names no ikeward0, as this runner has no profile" no_vpn_rule
 
 # opens WHERE ADDR PORT opens a TCP connection from the host or from the guest WHERE, in 5 seconds.
 opens() {

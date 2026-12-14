@@ -96,7 +96,8 @@ without `WS_IKEWARD_PROFILE` passes with a note. The doctor's check `ikeward` ru
   file of ikeward's edited by hand. It then waits about 2 minutes for `ikeward status` to pass.
 - A plan runs the install's dry run too. Where the binary is still to download, the install shows
   as due.
-- Every forward out `ikeward0` drops, but the VPN's guest's and the tailnet's
+- No rule of ws's names a forward out `ikeward0` but the floors' guard. The guests' ACL, ufw and
+  Docker decide, so the host's containers reach the VPN too
   ([The table of sources](../incus/README.md#the-table-of-sources)). The host refuses the switch
   without `WS_IKEWARD_PROFILE`, on a second guest, or with no floor. It refuses a floor that
   overlaps the bridge, the hosts' slots, the cable or the tailnet, and a resolver outside every

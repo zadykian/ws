@@ -42,9 +42,8 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 				"under an alias that names the release. Where Incus holds the alias, it does nothing.",
 			func(values.Incus) resource.Resource { return incus.Image{M: p.Machine} }),
 		incusObject(p, "owned", "fill the host's sets with each guest's address",
-			"It fills owned4 of ws_sources with each guest's address and port, and vpn4 of ws_guest_out with the "+
-				"address of the guest of WS_IKEWARD_VIA_HOST. It destroys an element that none holds, and leaves each "+
-				"fork's address to the fork service.",
+			"It fills owned4 of ws_sources with each guest's address and port. It destroys an element that no "+
+				"guest holds, and leaves each fork's address to the fork service.",
 			func(v values.Incus) resource.Resource { return incus.Owned{M: p.Machine, Guests: v.Guests} }),
 		incusGuests(p))
 }

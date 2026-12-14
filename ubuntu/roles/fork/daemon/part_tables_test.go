@@ -16,8 +16,10 @@ import (
 )
 
 const (
-	addA2    = "add element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n"
-	addA2VPN = "add element ip ws_guest_out vpn4 { 10.100.0.20 }\n"
+	addA2 = "add element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n"
+	// guestACLs are the ACLs of a guest's NIC, and oldACLs others that a host's run since replaced.
+	guestACLs = "ws-egress,ws-ingress"
+	oldACLs   = "ws-ingress"
 )
 
 // tablesHost is a service whose one part is the tables'. a's NIC takes acls, and its fork a-2's,
@@ -47,31 +49,31 @@ func setsFile(t *testing.T, m *effecttest.Machine) string {
 	return string(data)
 }
 
-func TestStartAddsBothElementsAndWritesTheFile(t *testing.T) {
-	_, m, part := tablesHost(t, handles.VPNACL+",ws-ingress", handles.VPNACL+",ws-ingress", "Stopped")
+func TestStartAddsTheElementAndWritesTheFile(t *testing.T) {
+	_, m, part := tablesHost(t, guestACLs, guestACLs, "Stopped")
 	if err := part.Starting(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{addA2 + addA2VPN}; !slices.Equal(m.Inputs, want) {
+	if want := []string{addA2}; !slices.Equal(m.Inputs, want) {
 		t.Errorf("nft got %q, want %q", m.Inputs, want)
 	}
-	if got := setsFile(t, m); !strings.HasSuffix(got, "\n"+addA2+addA2VPN) || !strings.HasPrefix(got, file.Header("#")+"\n") {
-		t.Errorf("file = %q, want the header and both elements", got)
+	if got := setsFile(t, m); !strings.HasSuffix(got, "\n"+addA2) || !strings.HasPrefix(got, file.Header("#")+"\n") {
+		t.Errorf("file = %q, want the header and the element", got)
 	}
 	if mode := m.Modes[handles.ForkSets]; mode != 0o600 {
 		t.Errorf("file's mode = %o, want 600", mode)
 	}
 }
 
-func TestStopDestroysThemAndRewritesTheFile(t *testing.T) {
-	_, m, part := tablesHost(t, handles.VPNACL, handles.VPNACL, "Running")
+func TestStopDestroysItAndRewritesTheFile(t *testing.T) {
+	_, m, part := tablesHost(t, guestACLs, guestACLs, "Running")
 	if err := part.Starting(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	if err := part.Stopped(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	want := "destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\ndestroy element ip ws_guest_out vpn4 { 10.100.0.20 }\n"
+	want := "destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n"
 	if len(m.Inputs) != 2 || m.Inputs[1] != want {
 		t.Errorf("nft got %q, want %q last", m.Inputs, want)
 	}
@@ -80,22 +82,11 @@ func TestStopDestroysThemAndRewritesTheFile(t *testing.T) {
 	}
 }
 
-// A fork whose root guest takes no VPN stays out of vpn4.
-func TestAnotherGuestsForkStaysOutOfVPN4(t *testing.T) {
-	_, m, part := tablesHost(t, "", "", "Running")
-	if err := part.Started(t.Context(), forkOf); err != nil {
-		t.Fatal(err)
-	}
-	if want := []string{addA2}; !slices.Equal(m.Inputs, want) {
-		t.Errorf("nft got %q, want %q", m.Inputs, want)
-	}
-}
-
-// A fork's NIC takes its root guest's ACLs as it starts, where the root's changed since the copy.
-// The root may have become the VPN's guest, or left it.
+// A fork's NIC takes its root guest's ACLs as it starts, where the root's changed since the copy,
+// and loses its own where the root holds none.
 func TestForkTakesItsRootsACLs(t *testing.T) {
-	_, m, part := tablesHost(t, handles.VPNACL+",ws-ingress", "", "Stopped")
-	set := "incus config device set a-2 eth0 security.acls=" + handles.VPNACL + ",ws-ingress"
+	_, m, part := tablesHost(t, guestACLs, "", "Stopped")
+	set := "incus config device set a-2 eth0 security.acls=" + guestACLs
 	m.Results[set] = effecttest.Result{}
 	if err := part.Starting(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -103,32 +94,32 @@ func TestForkTakesItsRootsACLs(t *testing.T) {
 	if at := called(m.Calls, "run "+set); at < 0 || at > called(m.Calls, "run nft") {
 		t.Errorf("calls = %q, want %s before the sets", m.Calls, set)
 	}
-	if want := []string{addA2 + addA2VPN}; !slices.Equal(m.Inputs, want) {
+	if want := []string{addA2}; !slices.Equal(m.Inputs, want) {
 		t.Errorf("nft got %q, want %q", m.Inputs, want)
 	}
-	_, m, part = tablesHost(t, "", handles.VPNACL, "Stopped")
+	_, m, part = tablesHost(t, "", oldACLs, "Stopped")
 	unset := "incus config device unset a-2 eth0 security.acls"
 	m.Results[unset] = effecttest.Result{}
 	if err := part.Starting(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	if called(m.Calls, "run "+unset) < 0 || !slices.Equal(m.Inputs, []string{addA2}) {
-		t.Errorf("calls = %q, nft %q; want the ACLs unset and no vpn4", m.Calls, m.Inputs)
+		t.Errorf("calls = %q, nft %q; want the ACLs unset and the element added", m.Calls, m.Inputs)
 	}
 }
 
 // Reconcile writes the file from the running forks and adds them, and destroys what it kept of a
 // fork that no longer runs.
 func TestReconcileWritesTheFileFromTheRunningForks(t *testing.T) {
-	_, m, part := tablesHost(t, handles.VPNACL, handles.VPNACL, "Running")
+	_, m, part := tablesHost(t, guestACLs, guestACLs, "Running")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	both := "add element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\", 10.100.0.21 . \"ws-f8\" }\n" + addA2VPN
+	both := "add element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\", 10.100.0.21 . \"ws-f8\" }\n"
 	if !slices.Equal(m.Inputs, []string{both}) || !strings.HasSuffix(setsFile(t, m), "\n"+both) {
 		t.Errorf("nft got %q, file %q", m.Inputs, setsFile(t, m))
 	}
-	_, stopped, _ := tablesHost(t, handles.VPNACL, handles.VPNACL, "Stopped")
+	_, stopped, _ := tablesHost(t, guestACLs, guestACLs, "Stopped")
 	m.Results[listCommand] = stopped.Results[listCommand]
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
@@ -167,17 +158,17 @@ func TestRootWalksUpToTheListedGuest(t *testing.T) {
 	}
 }
 
-// Reconcile gives a running fork its root's ACLs, and puts it in vpn4 by them: the VPN may have
-// moved to another guest since the fork started.
+// Reconcile gives a running fork its root's ACLs, as a host's run may have changed them since the
+// fork started, and adds its element of owned4 alone.
 func TestReconcileGivesARunningForkItsRootsACLs(t *testing.T) {
-	_, m, part := tablesHost(t, "ws-egress,ws-ingress", handles.VPNACL+",ws-ingress", "Running")
-	set := "incus config device set a-2 eth0 security.acls=ws-egress,ws-ingress"
+	_, m, part := tablesHost(t, guestACLs, oldACLs, "Running")
+	set := "incus config device set a-2 eth0 security.acls=" + guestACLs
 	m.Results[set] = effecttest.Result{}
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(m.Inputs, ""); called(m.Calls, "run "+set) < 0 || strings.Contains(got, "vpn4") {
-		t.Errorf("calls = %q, nft %q; want a's ACLs set and no vpn4", m.Calls, m.Inputs)
+	if got := strings.Join(m.Inputs, ""); called(m.Calls, "run "+set) < 0 || strings.Count(got, "\n") != 1 || !strings.HasPrefix(got, "add element bridge ws_sources owned4 {") {
+		t.Errorf("calls = %q, nft %q; want a's ACLs set and owned4's elements added", m.Calls, m.Inputs)
 	}
 }
 
@@ -257,10 +248,10 @@ func TestOutsideStartWithNoAddressStillStamps(t *testing.T) {
 	}
 }
 
-// A running fork deleted outside the service loses its members at the delete's event, as its
-// stop's event found it unlisted. No later fork then takes its address in vpn4.
+// A running fork deleted outside the service loses its member at the delete's event, as its
+// stop's event found it unlisted. No later fork then sends from its address by its old port.
 func TestOutsideDeleteDestroysTheForksMembers(t *testing.T) {
-	svc, m, part := tablesHost(t, handles.VPNACL, handles.VPNACL, "Running")
+	svc, m, part := tablesHost(t, guestACLs, guestACLs, "Running")
 	if err := part.Started(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
@@ -269,8 +260,8 @@ func TestOutsideDeleteDestroysTheForksMembers(t *testing.T) {
 	svc.event(t.Context(), eventLine("instance-stopped", "a-2"))
 	svc.event(t.Context(), eventLine("instance-deleted", "a-2"))
 	svc.wg.Wait()
-	if got := m.Inputs[len(m.Inputs)-1]; !strings.Contains(got, "destroy element ip ws_guest_out vpn4 { 10.100.0.20 }") {
-		t.Errorf("nft got %q last, want a-2's vpn4 element destroyed", got)
+	if got := m.Inputs[len(m.Inputs)-1]; got != "destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n" {
+		t.Errorf("nft got %q last, want a-2's element destroyed", got)
 	}
 	if got := setsFile(t, m); strings.Contains(got, "10.100.0.20") {
 		t.Errorf("file = %q, want no a-2 after its delete", got)
