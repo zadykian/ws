@@ -20,7 +20,9 @@ To add a unit to a role:
    template as it plans, with the machine's facts too ([funcs.go](funcs.go)). `{{ side }}` names
    the side, and `{{ self }}` the ws that runs the units: `["{{ self }}", "ubuntu", "{{ side }}"]`.
    `{{ tool "NAME" }}` is the version that `[tools]` of the role's own mise file pins for NAME. A
-   path into mise's installs names it, so that it follows a bump.
+   path into mise's installs names it, so that it follows a bump. `{{ data "FILE" }}` is a TOML
+   file below the role's directory, as a map. A file of pins that both sides install links there
+   from `internal/`, so that one file holds them.
 4. Where the unit needs another first, give `after = "KIND/NAME"` ([Limits](#limits)).
 5. Where the unit suits some machines alone, give `when = { FACT = "WANT" }`, or `"!WANT"` where
    the fact must not give it. The facts are `whenFacts` in [when.go](when.go). A unit whose `when`

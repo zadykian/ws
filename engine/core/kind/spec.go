@@ -63,8 +63,8 @@ type spec struct {
 	Credential map[string]credentialSpec `toml:"credential"`
 }
 
-// parse fills the spec's text, named name in errors, with e.Data, pure's funcs, self, side and tool,
-// and decodes it. specs holds the roles, the spec's own among them. A field that no kind has is an
+// parse fills the spec's text, named name in errors, with e.Data, pure's funcs, self, side, tool
+// and data, and decodes it. specs holds the roles, the spec's own among them. A field that no kind has is an
 // error.
 func parse(e Env, specs fs.FS, name string, text []byte) (spec, error) {
 	funcs := pure()
@@ -89,6 +89,11 @@ func parse(e Env, specs fs.FS, name string, text []byte) (spec, error) {
 			return "", errors.New("tool: ws unit names no mise file of the role here")
 		}
 		return pinned(specs, path.Join(path.Dir(name), e.ToolsFile), tool)
+	}
+	// data is a TOML file of the role's directory, as a map, so that both sides' specs read one
+	// file of pins that their roles link.
+	funcs["data"] = func(file string) (map[string]any, error) {
+		return tomlData(specs, path.Dir(name), file)
 	}
 	filled, err := fill(name, text, funcs, e.Data)
 	if err != nil {
@@ -124,6 +129,23 @@ func pinned(specs fs.FS, file, tool string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("tool: %s pins no version of %s", file, tool)
+}
+
+// tomlData decodes file, a path below the role's directory dir, as TOML. A path that leaves the
+// directory is refused, so that a spec reads its own role's files alone.
+func tomlData(specs fs.FS, dir, file string) (map[string]any, error) {
+	if !fs.ValidPath(file) {
+		return nil, fmt.Errorf("data: %q is no path below the role's directory", file)
+	}
+	text, err := fs.ReadFile(specs, path.Join(dir, file))
+	if err != nil {
+		return nil, fmt.Errorf("data: %w", err)
+	}
+	var v map[string]any
+	if err := toml.Unmarshal(text, &v); err != nil {
+		return nil, fmt.Errorf("data: %s: %w", path.Join(dir, file), err)
+	}
+	return v, nil
 }
 
 // describe says where in the spec go-toml's error lies, as its own text names no field.
