@@ -1,7 +1,8 @@
 # The shells' config
 
 `internal/shellcfg` holds what a guest's bash and the Mac's zsh share: ws's starship config,
-`starship.toml`, and ws's atuin config, `atuin.toml`. Each side's role links them from its `files/`
+`starship.toml`, ws's atuin config, `atuin.toml`, and both tools' pins, `tools.toml`. Each side's
+role links the pins as its `mise.toml`, and the configs from its `files/`
 and writes them to `/etc/ws/starship.toml` and `/etc/ws/atuin/config.toml`, which the shell's
 `STARSHIP_CONFIG` and `ATUIN_CONFIG_DIR` name
 ([shell](../../ubuntu/roles/shell/README.md#the-prompt), [zsh](../../macos/roles/zsh/README.md#the-prompt)).
@@ -40,7 +41,9 @@ guest, which takes no secret.
 
 ## Use
 
-Edit `starship.toml` or `atuin.toml`, and run each side's setup. Both sides run one version of
-each tool, which a test in `cmd` holds, so that each file meets one set of keys. `starship
+Edit `starship.toml` or `atuin.toml`, and run each side's setup. Both sides run the versions of
+`tools.toml`, so that each file meets one set of keys. `make pins` bumps that file and each
+side's lock, or by hand, each side's `mise lock`, as
+[A new version](../../ubuntu/roles/lazygit/README.md#a-new-version) of lazygit runs it. `starship
 print-config` warns of a key it does not know and exits 0: CI's `host` and `client` jobs fail on
 its warning.

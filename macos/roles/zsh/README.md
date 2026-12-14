@@ -24,10 +24,10 @@ off. It leaves the alternate screen only after `ssh` exits 255, as a drop makes 
 
 starship draws the prompt from `/etc/ws/starship.toml`, a guest's config too: what it shows is
 [the shells' config](../../../internal/shellcfg/README.md#the-prompt). oh-my-zsh's theme is empty,
-and starship starts after oh-my-zsh, whose plugins stay. mise installs starship's release, a
-guest's version, for the tree alone, and a unit copies it into `/usr/local/bin`, root's and 0755,
-as the secrets' role does fnox. Homebrew's formula is its latest, which the one config would meet
-beside a guest's.
+and starship starts after oh-my-zsh, whose plugins stay. mise installs starship's release for the
+tree alone, by the role's `mise.toml`, which links a guest's pins. A unit copies it into
+`/usr/local/bin`, root's and 0755, as the secrets' role does fnox. Homebrew's formula is its
+latest, which the one config would meet beside a guest's.
 
 A shell open before a run shows the new prompt at its next start.
 
@@ -62,7 +62,7 @@ atuin keeps the Mac's history in a database of its own, at atuin's own path in
 `~/.local/share/atuin`, from the config that a guest reads too
 ([the shells' config](../../../internal/shellcfg/README.md#the-history)). Nothing of it reaches a
 guest, where an agent could read it. Its search is zsh-autosuggestions' one strategy, as zsh's own
-history keeps what atuin's filter drops. mise installs atuin's release, a guest's version, and a
+history keeps what atuin's filter drops. mise installs atuin's release by the same file, and a
 unit copies it into `/usr/local/bin`, as starship's.
 
 `~/.zsh_history` stays, for Up. `atuin import zsh` brings it in by hand, and skips the filters: a

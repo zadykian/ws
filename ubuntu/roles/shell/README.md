@@ -25,8 +25,9 @@ fi
 
 starship draws the prompt from `/etc/ws/starship.toml`, the Mac's config too: what it shows is
 [the shells' config](../../../internal/shellcfg/README.md#the-prompt). mise installs starship's
-release, the Mac's version, and a link puts it at `/usr/local/bin/starship`. Ubuntu's archive
-holds an older starship, which the one config would meet beside the Mac's.
+release, and a link puts it at `/usr/local/bin/starship`. The role's `mise.toml` links the shells'
+[`tools.toml`](../../../internal/shellcfg/tools.toml), which the Mac's zsh links too. Ubuntu's
+archive holds an older starship, which the one config would meet beside the Mac's.
 
 A shell open before a run shows the new prompt at its next start. A fork keeps its guest's files
 as of its cut, so one cut before starship came keeps the stock prompt until you remove it and cut it
@@ -56,6 +57,8 @@ guest's files as of the cut, and takes neither tool until you remove it and cut 
 
 - A link at one of your files, or at a directory on the way to it, fails its unit alone
   ([Links under the home](../security/README.md#links-under-the-home)).
+- The host installs starship and atuin too, as every env loads the role's `mise.toml`. It runs
+  none of the role's units, so its shells keep their own prompt and history.
 
 ### The history
 

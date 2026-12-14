@@ -1,18 +1,18 @@
 package shell_test
 
 import (
-	"fmt"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
 
+	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/internal/shellcfg"
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// miseConfig is what the tests read of mise.guest.toml.
+// miseConfig is what the tests read of a role's mise file.
 type miseConfig struct {
 	Tools     map[string]string `toml:"tools"`
 	Bootstrap struct {
@@ -48,32 +48,41 @@ const (
 	installs = "/root/.local/share/mise/installs/"
 )
 
-// linked are the tools that a unit links into /usr/local/bin: the unit, the tool and its program.
-var linked = []struct{ unit, tool, program string }{
-	{"shell-starship", starship, "github-starship-starship/%s/starship"},
-	{"shell-atuin", atuin, "github-atuinsh-atuin/%s/atuin"},
+// Each link names the program that mise installed at the role's pin, as mise names its directory,
+// and the guest's env file lists both units and their configs.
+func TestShellLinksNameThePinnedPrograms(t *testing.T) {
+	m, e := machine(t)
+	if err := write(t, e, units(t, e, "file/shell-starship", "file/shell-atuin")); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{
+		"/usr/local/bin/starship": installs + "github-starship-starship/VERSION/starship",
+		"/usr/local/bin/atuin":    installs + "github-atuinsh-atuin/VERSION/atuin",
+	} {
+		if got := m.Links[path]; got != want {
+			t.Errorf("%s links to %q, want %q", path, got, want)
+		}
+	}
+	var c miseConfig
+	readTOML(t, "mise.guest.toml", &c)
+	for _, unit := range []string{"shell-starship", "shell-starship-config", "shell-atuin", "shell-atuin-config"} {
+		if c.Bootstrap.Packages["ws:file/"+unit] != "in-sync" {
+			t.Errorf("mise.guest.toml lacks ws:file/%s", unit)
+		}
+	}
 }
 
-// Each link names the version that [tools] pins, as mise names the directory, so that a bump of
-// [tools] alone fails here.
-func TestShellLinksNameThePinnedVersions(t *testing.T) {
-	var c miseConfig
-	var u unitsFile
-	readTOML(t, "mise.guest.toml", &c)
-	readTOML(t, "units.toml.tmpl", &u)
-	for _, l := range linked {
-		version := c.Tools[l.tool]
-		if version == "" {
-			t.Fatalf("[tools] pins no %s", l.tool)
-		}
-		if got, want := u.File[l.unit].Link, installs+fmt.Sprintf(l.program, version); got != want {
-			t.Errorf("%s links to %q, want %q", l.unit, got, want)
-		}
-		for _, unit := range []string{"ws:file/" + l.unit, "ws:file/" + l.unit + "-config"} {
-			if c.Bootstrap.Packages[unit] != "in-sync" {
-				t.Errorf("mise.guest.toml lacks %s", unit)
-			}
-		}
+// The role's own mise.toml, the shared file, pins both tools that the links name.
+func TestTheRolesPinsNameBothTools(t *testing.T) {
+	pins, err := os.ReadFile("mise.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fsys := role(t)
+	fsys["shell/mise.toml"].Data = pins
+	_, e := machine(t)
+	if _, err := kind.Load(e, fsys); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -128,15 +137,15 @@ func TestBashrcKeepsTheHistoryDropFirst(t *testing.T) {
 	}
 }
 
-// The lock holds starship's and atuin's releases for both platforms, each with its sum. The sums
-// are the lock's, which mise writes, so the test repeats none.
+// The lock of the shared files holds starship's and atuin's releases for both platforms, each with
+// its sum. The sums are the lock's, which mise writes, so the test repeats none.
 func TestShellLockHoldsTheTools(t *testing.T) {
 	var lock struct {
 		Tools map[string][]map[string]any `toml:"tools"`
 	}
 	var c miseConfig
-	readTOML(t, "../../guest/mise/mise.guest.lock", &lock)
-	readTOML(t, "mise.guest.toml", &c)
+	readTOML(t, "../../guest/mise/mise.lock", &lock)
+	readTOML(t, "mise.toml", &c)
 	for _, tool := range []struct{ name, release string }{
 		{starship, "https://github.com/starship/"},
 		{atuin, "https://github.com/atuinsh/"},
