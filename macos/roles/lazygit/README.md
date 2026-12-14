@@ -11,9 +11,8 @@ macOS, `~/Library/Application Support/lazygit/config.yml`.
 - Run `lazygit` in a repository. The title, the theme and the edits in Fresh work as on a guest
   ([lazygit](../../../ubuntu/roles/lazygit/README.md)).
 - To bump lazygit or delta, follow
-  [A new version](../../../ubuntu/roles/lazygit/README.md#a-new-version): the version in
-  [`mise.macos.toml`](mise.macos.toml) goes with the guest's, and the lock for `macos-arm64`
-  follows.
+  [A new version](../../../ubuntu/roles/lazygit/README.md#a-new-version): the role's `mise.toml`
+  links the guest's pins, so the lock for `macos-arm64` alone follows.
 
 ## Limits
 

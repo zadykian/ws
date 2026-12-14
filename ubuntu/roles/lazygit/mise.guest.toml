@@ -1,9 +1,4 @@
-# lazygit and delta, upstream's releases by mise's github backend. The Mac pins the same versions
-# (cmd/tools_test.go), and the wrapper and delta's link name them in their paths.
-[tools]
-"github:dandavison/delta" = "0.23.0"
-"github:jesseduffield/lazygit" = "0.68.0"
-
+# lazygit and delta come from mise.toml, which the Mac's role links too.
 [bootstrap.packages]
 "ws:file/lazygit-config" = "in-sync"
 "ws:file/lazygit-delta" = "in-sync"

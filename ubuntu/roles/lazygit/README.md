@@ -34,21 +34,22 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
 
 `make pins` bumps `[tools]` alone, and holds `lazygit-schema`, so a new version is by hand:
 
-1. Change the version in [`mise.guest.toml`](mise.guest.toml) and the Mac's
-   [`mise.macos.toml`](../../../macos/roles/lazygit/mise.macos.toml), and in the wrapper's path,
-   [`files/lazygit`](files/lazygit), for lazygit, or in `file/lazygit-delta`'s link, in
-   [`units.toml.tmpl`](units.toml.tmpl), for delta. In a copy of the tree, lock each side:
-   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64` and
+1. Change the version in [`tools.toml`](../../../internal/lazygit/tools.toml), which this role and
+   the Mac's link as their `mise.toml`. The wrapper and delta's link read it by `tool`. In a copy
+   of the tree, lock each side that loads it:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`, the
+   same with `MISE_ENV=host` and `ubuntu/host`, and
    `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
 2. For lazygit, give `lazygit-schema` in `.tools/gate-pins.txt` the new version, and the SHA-256
    of the new tag's `schema/config.json`. Rename each key that the release notes rename: lazygit
    writes a migrated file back at its start, and the next run plans a change.
-3. Run `make gotest`, which names each key or value of the config that the new schema refuses, and
-   a path that names another version than `[tools]`.
+3. Run `make gotest`, which names each key or value of the config that the new schema refuses.
 
 ## Limits
 
 - A run replaces ws's config, `~/.config/lazygit/config.yml`, and keeps the old one beside it.
+- The host installs both tools too, as every env loads the role's `mise.toml`. It runs none of the
+  role's units, so it gets no wrapper, link or config.
 - A commit always runs the hooks of `.githooks`: `w` is unbound, and no summary prefix skips them.
 - lazygit shows no tip and no note at its start. So a version's breaking changes are in its release
   notes alone.
@@ -65,5 +66,5 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
 - [Fresh](../fresh/README.md), the editor that lazygit opens, and the [git](../git/README.md) role.
 - [lazygit on the Mac](../../../macos/roles/lazygit/README.md): the same config and versions on the
   Mac.
-- [lazygit's files](../../../internal/lazygit/README.md): the config and the wrapper, which
-  `files/` links.
+- [lazygit's files](../../../internal/lazygit/README.md): the pins, the config and the wrapper,
+  which the role links.

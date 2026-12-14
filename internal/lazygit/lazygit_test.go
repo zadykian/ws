@@ -17,7 +17,7 @@ import (
 //go:embed config.yml.tmpl
 var configTemplate string
 
-//go:embed lazygit
+//go:embed lazygit.tmpl
 var wrapper []byte
 
 // sides are the systems that the template renders for, as each side's data names them by OS.

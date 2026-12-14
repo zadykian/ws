@@ -1,6 +1,7 @@
 package lazygit_test
 
 import (
+	"bytes"
 	"os"
 	"regexp"
 	"strings"
@@ -10,15 +11,14 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// The tools' names in mise's [tools] on each side.
+// The tools' names in mise's [tools].
 const (
 	lazygitTool = "github:jesseduffield/lazygit"
 	deltaTool   = "github:dandavison/delta"
 )
 
-// installs is where root's mise puts a guest's tools, each in a directory named by the tool with
-// each ':' and '/' made '-'.
-const installs = "/root/.local/share/mise/installs/"
+// fakePins is the role's mise.toml that the tests load: both tools at a version of their own.
+const fakePins = "[tools]\n\"" + deltaTool + "\" = \"VERSION\"\n\"" + lazygitTool + "\" = \"VERSION\"\n"
 
 // pinned is the version of tool that the mise config at path pins.
 func pinned(t *testing.T, path, tool string) string {
@@ -39,37 +39,29 @@ func pinned(t *testing.T, path, tool string) string {
 	return c.Tools[tool]
 }
 
-// wrapper is the role's wrapper, the file that its unit writes.
+// wrapper is the role's wrapper as its unit writes it with fakePins: the template, with lazygit's
+// version.
 func wrapper(t *testing.T) []byte {
 	t.Helper()
-	text, err := os.ReadFile("files/lazygit")
+	text, err := os.ReadFile("files/lazygit.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return text
+	return bytes.ReplaceAll(text, []byte(`{{ tool "`+lazygitTool+`" }}`), []byte("VERSION"))
 }
 
-// deltaLink is where delta's link must point: mise's delta at the pinned version.
-func deltaLink(t *testing.T) string {
-	t.Helper()
-	return installs + "github-dandavison-delta/" + pinned(t, "mise.guest.toml", deltaTool) + "/delta"
-}
-
-// program is the wrapper's line that names mise's lazygit under the user's home.
-var program = regexp.MustCompile(`(?m)^lazygit="\$\{HOME:\?\}/\.local/share/mise/installs/github-jesseduffield-lazygit/([^/"]+)/lazygit"$`)
-
-// The wrapper and delta's link name the versions of [tools], so a bump of [tools] alone fails here.
-func TestTheLinksAreTheToolsVersions(t *testing.T) {
-	got := program.FindSubmatch(wrapper(t))
-	if want := pinned(t, "mise.guest.toml", lazygitTool); got == nil || string(got[1]) != want {
-		t.Errorf("the wrapper runs lazygit %q, want mise's %s", got, want)
-	}
-	m, us, _ := loadUnits(t)
-	if err := write(t, us["file/lazygit-delta"]); err != nil {
+// The role's own mise.toml, the shared file, pins both tools that the wrapper and delta's link
+// name, so each unit writes.
+func TestTheRolesPinsNameBothTools(t *testing.T) {
+	pins, err := os.ReadFile("mise.toml")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got := m.Links[deltaPath]; got != deltaLink(t) {
-		t.Errorf("%s links to %q, want %s", deltaPath, got, deltaLink(t))
+	_, us, _ := loadRole(t, pins)
+	for _, name := range []string{"file/lazygit-wrapper", "file/lazygit-delta"} {
+		if err := write(t, us[name]); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }
 
@@ -103,7 +95,7 @@ func TestTheSchemaIsLazygitsVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := schemaVersion.FindSubmatch(text)
-	if want := pinned(t, "mise.guest.toml", lazygitTool); got == nil || string(got[1]) != want {
+	if want := pinned(t, "mise.toml", lazygitTool); got == nil || string(got[1]) != want {
 		t.Errorf(".tools/gate-pins.txt's lazygit-schema is %q, want lazygit's %s", got, want)
 	}
 }

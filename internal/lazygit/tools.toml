@@ -1,0 +1,6 @@
+# lazygit and delta, upstream's releases by mise's github backend. Ubuntu's lazygit role and the
+# Mac's link this file as their mise.toml, which the host loads too. The wrapper and delta's link
+# take the version by tool.
+[tools]
+"github:dandavison/delta" = "0.23.0"
+"github:jesseduffield/lazygit" = "0.68.0"

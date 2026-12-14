@@ -34,10 +34,19 @@ func copyLines(from string) (check, cp string) {
 // all is the role's units, in the order of its mise file.
 var all = []string{"state/lazygit-delta", "file/lazygit-wrapper", "file/lazygit-config"}
 
-// macUnits loads the role's units on a Mac of the user v, with mise's delta at from.
+// fakePins is the role's mise.toml that the tests load: lazygit at a version of its own.
+const fakePins = "[tools]\n\"github:jesseduffield/lazygit\" = \"VERSION\"\n"
+
+// macUnits loads the role's units as macRole does, with fakePins as the role's mise.toml.
 func macUnits(t *testing.T, m *effecttest.Machine, from string) map[string]kind.Unit {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/lazygit", "files/config.yml.tmpl"} {
+	return macRole(t, m, from, []byte(fakePins))
+}
+
+// macRole loads the role's units on a Mac of the user v, with mise's delta at from and pins as the
+// role's mise.toml.
+func macRole(t *testing.T, m *effecttest.Machine, from string, pins []byte) map[string]kind.Unit {
+	fsys := fstest.MapFS{"lazygit/mise.toml": &fstest.MapFile{Data: pins}}
+	for _, name := range []string{"units.toml.tmpl", "files/lazygit.tmpl", "files/config.yml.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -52,7 +61,7 @@ func macUnits(t *testing.T, m *effecttest.Machine, from string) map[string]kind.
 	m.Dirs["/Users/v/Library"], m.Dirs["/Users/v/Library/Application Support"] = 0o700, 0o700
 	m.Owners["/Users/v/Library"], m.Owners["/Users/v/Library/Application Support"] = [2]int{501, 20}, [2]int{501, 20}
 	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v", Lazygit: facts.Lazygit{DeltaFrom: from}}}, fsys)
+		ToolsFiles: []string{"mise.toml", "mise.macos.toml"}, Data: facts.Mac{User: "v", Home: "/Users/v", Lazygit: facts.Lazygit{DeltaFrom: from}}}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,12 +100,13 @@ func TestLazygitUnitsCopyMisesDeltaAndWriteTheirFiles(t *testing.T) {
 	if !slices.Contains(m.Calls, "run "+check) || !slices.Contains(m.Calls, "root "+cp) {
 		t.Errorf("calls = %q, want the check as the user and the copy through sudo", m.Calls)
 	}
-	wrapper, err := os.ReadFile("files/lazygit")
+	template, err := os.ReadFile("files/lazygit.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := m.Files["/usr/local/bin/lazygit"]; string(got) != string(wrapper) || m.Modes["/usr/local/bin/lazygit"] != 0o755 {
-		t.Errorf("wrapper %q at %o, want the role's file at 755", got, m.Modes["/usr/local/bin/lazygit"])
+	wrapper := strings.ReplaceAll(string(template), `{{ tool "github:jesseduffield/lazygit" }}`, "VERSION")
+	if got := m.Files["/usr/local/bin/lazygit"]; string(got) != wrapper || m.Modes["/usr/local/bin/lazygit"] != 0o755 {
+		t.Errorf("wrapper %q at %o, want the role's template at the pin, at 755", got, m.Modes["/usr/local/bin/lazygit"])
 	}
 	if owner := m.Owners[configPath]; owner != [2]int{501, 20} {
 		t.Errorf("%s owner = %v, want the user's", configPath, owner)
@@ -148,4 +158,13 @@ func TestTheMacsConfigOpensALink(t *testing.T) {
 	if c.OS.OpenLink != "open {{link}}" {
 		t.Errorf("os.openLink is %q, want open {{link}}", c.OS.OpenLink)
 	}
+}
+
+// The role's own mise.toml, the shared file, pins the lazygit that the wrapper names.
+func TestTheMacsPinsNameLazygit(t *testing.T) {
+	pins, err := os.ReadFile("mise.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply(t, macRole(t, effecttest.NewMachine(), misesDelta, pins), "file/lazygit-wrapper")
 }

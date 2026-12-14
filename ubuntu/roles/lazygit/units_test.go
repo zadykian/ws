@@ -23,11 +23,16 @@ const (
 	deltaPath   = "/usr/local/bin/delta"
 )
 
-// loadUnits loads the role's units on a machine with root's home, by name, and returns the
-// config that the template renders for a guest.
+// loadUnits loads the role's units as loadRole does, with fakePins as the role's mise.toml.
 func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit, []byte) {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/config.yml.tmpl", "files/lazygit"} {
+	return loadRole(t, []byte(fakePins))
+}
+
+// loadRole loads the role's units by name, on a machine with root's home and with pins as the
+// role's mise.toml. It returns the config that the template renders for a guest too.
+func loadRole(t *testing.T, pins []byte) (*effecttest.Machine, map[string]kind.Unit, []byte) {
+	fsys := fstest.MapFS{"lazygit/mise.toml": &fstest.MapFile{Data: pins}}
+	for _, name := range []string{"units.toml.tmpl", "files/config.yml.tmpl", "files/lazygit.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -41,7 +46,7 @@ func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit, []byte)
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0::/root:/bin/bash\n")}
 	m.Dirs[home] = 0o750
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v}
+	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
 	us, err := kind.Load(e, fsys)
 	want := []string{"file/lazygit-config", "file/lazygit-delta", "file/lazygit-wrapper"}
 	if err != nil || !slices.Equal(kind.Names(us), want) {
@@ -124,7 +129,8 @@ func TestLazygitConfigRefusesALink(t *testing.T) {
 	}
 }
 
-// The wrapper is root's, at 0755, and a second plan of it or of delta's link changes nothing.
+// The wrapper is root's, at 0755, and names mise's lazygit at the role's pin, as delta's link does
+// mise's delta. A second plan of either changes nothing.
 func TestTheWrapperAndDeltaAreWrittenOnce(t *testing.T) {
 	m, us, _ := loadUnits(t)
 	for _, name := range []string{"file/lazygit-wrapper", "file/lazygit-delta"} {
@@ -138,6 +144,12 @@ func TestTheWrapperAndDeltaAreWrittenOnce(t *testing.T) {
 	owner, ok := m.Owners[wrapperPath]
 	if string(m.Files[wrapperPath]) != string(wrapper(t)) || m.Modes[wrapperPath] != 0o755 || !ok || owner != [2]int{} {
 		t.Errorf("wrapper %q at %o, owner %v (set %t); want the role's file at 755, root's", m.Files[wrapperPath], m.Modes[wrapperPath], owner, ok)
+	}
+	if want := "lazygit=\"${HOME:?}/.local/share/mise/installs/github-jesseduffield-lazygit/VERSION/lazygit\"\n"; !strings.Contains(string(m.Files[wrapperPath]), want) {
+		t.Errorf("the wrapper lacks %q", want)
+	}
+	if got, want := m.Links[deltaPath], "/root/.local/share/mise/installs/github-dandavison-delta/VERSION/delta"; got != want {
+		t.Errorf("%s links to %q, want %s", deltaPath, got, want)
 	}
 }
 

@@ -16,7 +16,7 @@ To add a role:
 2. Write its mise files by env: `mise.guest.toml` for what every guest gets, `mise.host.toml` for
    what every host gets, or both. A role's file names its side. A plain `mise.toml` loads in every
    env. A role holds one only for the `[tools]` that the Mac shares, as a link to a file of
-   `internal/`.
+   `internal/`. mise locks its pins in each side's `mise/mise.lock`, beside the env's own lock.
 3. Write its spec, `units.toml.tmpl`, where it has units, with the templates and files that it
    names beside it ([The specs](../../../engine/core/kind/README.md#the-specs)). A Go template ends
    in `.tmpl`.

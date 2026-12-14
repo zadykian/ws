@@ -19,23 +19,6 @@ url = "https://github.com/atuinsh/atuin/releases/download/v18.28.0/atuin-x86_64-
 url_api = "https://api.github.com/repos/atuinsh/atuin/releases/assets/868091812"
 provenance = "github-attestations"
 
-[[tools."github:dandavison/delta"]]
-version = "0.23.0"
-backend = "github:dandavison/delta"
-specifiers = ["0.23.0"]
-
-[tools."github:dandavison/delta"."platforms.linux-arm64"]
-checksum = "sha256:372f3247b8a53201f254a914afebf168e56428d2bb4a2066c6cdf917c6a2ba21"
-checksum_source = "mise-versions"
-url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805657477"
-
-[tools."github:dandavison/delta"."platforms.linux-x64"]
-checksum = "sha256:eca9c305f0164bc51413f68aa0722c5bf9d879881fe006a65464ff4325519f26"
-checksum_source = "mise-versions"
-url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805654304"
-
 [[tools."github:docker/docker-language-server"]]
 version = "0.20.1"
 backend = "github:docker/docker-language-server"
@@ -50,23 +33,6 @@ url_api = "https://api.github.com/repos/docker/docker-language-server/releases/a
 checksum = "sha256:01907aa5b0eae11e44cffea0a993d08aa155542a9af570295dd1dff39e67692a"
 url = "https://github.com/docker/docker-language-server/releases/download/v0.20.1/docker-language-server-linux-amd64-v0.20.1"
 url_api = "https://api.github.com/repos/docker/docker-language-server/releases/assets/304258571"
-
-[[tools."github:jesseduffield/lazygit"]]
-version = "0.68.0"
-backend = "github:jesseduffield/lazygit"
-specifiers = ["0.68.0"]
-
-[tools."github:jesseduffield/lazygit"."platforms.linux-arm64"]
-checksum = "sha256:13b33efd07da18bb72728c794aafbcd5a5f6dd21ad427a235e4edf161660ccce"
-checksum_source = "mise-versions"
-url = "https://github.com/jesseduffield/lazygit/releases/download/v0.68.0/lazygit_0.68.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/jesseduffield/lazygit/releases/assets/870635471"
-
-[tools."github:jesseduffield/lazygit"."platforms.linux-x64"]
-checksum = "sha256:a6d8b2b1e193f5a51cd69d7f33009d38842e57740a38099deb0a2865cd7c58a4"
-checksum_source = "mise-versions"
-url = "https://github.com/jesseduffield/lazygit/releases/download/v0.68.0/lazygit_0.68.0_linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/jesseduffield/lazygit/releases/assets/870635625"
 
 [[tools."github:sinelaw/fresh"]]
 version = "0.5.7"
