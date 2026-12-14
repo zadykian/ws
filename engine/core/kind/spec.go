@@ -82,14 +82,9 @@ func parse(e Env, specs fs.FS, name string, text []byte) (spec, error) {
 		}
 		return e.Side, nil
 	}
-	// tool is the version that the role's mise file pins for a tool, so that a path into mise's
+	// tool is the version that the role's mise files pin for a tool, so that a path into mise's
 	// installs follows a bump of [tools].
-	funcs["tool"] = func(tool string) (string, error) {
-		if e.ToolsFile == "" {
-			return "", errors.New("tool: ws unit names no mise file of the role here")
-		}
-		return pinned(specs, path.Join(path.Dir(name), e.ToolsFile), tool)
-	}
+	funcs["tool"] = toolFunc(e, specs, path.Dir(name))
 	// data is a TOML file of the role's directory, as a map, so that both sides' specs read one
 	// file of pins that their roles link.
 	funcs["data"] = func(file string) (map[string]any, error) {
@@ -108,19 +103,52 @@ func parse(e Env, specs fs.FS, name string, text []byte) (spec, error) {
 	return s, nil
 }
 
-// pinned returns the version that [tools] of file pins for tool: a string, or a table's version.
-func pinned(specs fs.FS, file, tool string) (string, error) {
-	text, err := fs.ReadFile(specs, file)
-	if err != nil {
-		return "", fmt.Errorf("tool: %w", err)
+// toolFunc returns the template func tool for the role in dir of specs: the version that one of
+// e.ToolsFiles there pins, as mise loads them all.
+func toolFunc(e Env, specs fs.FS, dir string) func(string) (string, error) {
+	return func(tool string) (string, error) {
+		if len(e.ToolsFiles) == 0 {
+			return "", errors.New("tool: ws unit names no mise file of the role here")
+		}
+		var files []string
+		for _, f := range e.ToolsFiles {
+			files = append(files, path.Join(dir, f))
+		}
+		return pinned(specs, files, tool)
 	}
-	var c struct {
-		Tools map[string]any `toml:"tools"`
+}
+
+// pinned returns the version that [tools] of one of files pins for tool: a string, or a table's
+// version. A missing file pins nothing. A tool in none of them, or in two, fails, as two pins
+// of one tool would leave the version to mise's order of its files.
+func pinned(specs fs.FS, files []string, tool string) (string, error) {
+	var in []string
+	var pin any
+	for _, file := range files {
+		text, err := fs.ReadFile(specs, file)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return "", fmt.Errorf("tool: %w", err)
+		}
+		var c struct {
+			Tools map[string]any `toml:"tools"`
+		}
+		if err := toml.Unmarshal(text, &c); err != nil {
+			return "", fmt.Errorf("tool: %s: %w", file, err)
+		}
+		if v, ok := c.Tools[tool]; ok {
+			in, pin = append(in, file), v
+		}
 	}
-	if err := toml.Unmarshal(text, &c); err != nil {
-		return "", fmt.Errorf("tool: %s: %w", file, err)
+	if len(in) == 0 {
+		return "", fmt.Errorf("tool: none of %s pins %s", strings.Join(files, ", "), tool)
 	}
-	switch v := c.Tools[tool].(type) {
+	if len(in) > 1 {
+		return "", fmt.Errorf("tool: %s is pinned in each of %s; pin it in one", tool, strings.Join(in, ", "))
+	}
+	switch v := pin.(type) {
 	case string:
 		return v, nil
 	case map[string]any:
@@ -128,7 +156,7 @@ func pinned(specs fs.FS, file, tool string) (string, error) {
 			return s, nil
 		}
 	}
-	return "", fmt.Errorf("tool: %s pins no version of %s", file, tool)
+	return "", fmt.Errorf("tool: %s pins no version of %s", in[0], tool)
 }
 
 // tomlData decodes file, a path below the role's directory dir, as TOML. A path that leaves the

@@ -19,10 +19,11 @@ To add a unit to a role:
 3. Fill in the side's values by Go's templates. The spec's text fills as it loads, and a unit's
    template as it plans, with the machine's facts too ([funcs.go](funcs.go)). `{{ side }}` names
    the side, and `{{ self }}` the ws that runs the units: `["{{ self }}", "ubuntu", "{{ side }}"]`.
-   `{{ tool "NAME" }}` is the version that `[tools]` of the role's own mise file pins for NAME. A
-   path into mise's installs names it, so that it follows a bump. `{{ data "FILE" }}` is a TOML
-   file below the role's directory, as a map. A file of pins that both sides install links there
-   from `internal/`, so that one file holds them.
+   `{{ tool "NAME" }}` is the version that `[tools]` of the role's mise files pins for NAME: its
+   plain `mise.toml` or the side's own, as `mise.guest.toml`. A tool pinned in neither, or in
+   both, fails the load. A path into mise's installs names it, so that it follows a bump.
+   `{{ data "FILE" }}` is a TOML file below the role's directory, as a map. A file of pins that
+   both sides install links there from `internal/`, so that one file holds them.
 4. Where the unit needs another first, give `after = "KIND/NAME"` ([Limits](#limits)).
 5. Where the unit suits some machines alone, give `when = { FACT = "WANT" }`, or `"!WANT"` where
    the fact must not give it. The facts are `whenFacts` in [when.go](when.go). A unit whose `when`

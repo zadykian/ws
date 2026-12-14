@@ -45,7 +45,7 @@ func sideOf(name string) enginecli.UnitSide {
 func specNames(side string, v any) ([]string, error) {
 	s := sideOf(side)
 	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: s.Name, Self: selfPath,
-		Hidden: secretInputs, ToolsFile: s.ToolsFile}
+		Hidden: secretInputs, ToolsFiles: s.ToolsFiles}
 	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), s.RoleFile))
 	if err != nil {
 		return nil, err

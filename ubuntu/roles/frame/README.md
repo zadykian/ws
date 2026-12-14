@@ -14,8 +14,9 @@ To add a role:
 1. Make its directory, `ubuntu/roles/NAME/`, with its page, `README.md`, and its line in the root
    README.
 2. Write its mise files by env: `mise.guest.toml` for what every guest gets, `mise.host.toml` for
-   what every host gets, or both. A role's file names its side. A plain `mise.toml` would load in
-   every env, so a role holds none.
+   what every host gets, or both. A role's file names its side. A plain `mise.toml` loads in every
+   env. A role holds one only for the `[tools]` that the Mac shares, as a link to a file of
+   `internal/`.
 3. Write its spec, `units.toml.tmpl`, where it has units, with the templates and files that it
    names beside it ([The specs](../../../engine/core/kind/README.md#the-specs)). A Go template ends
    in `.tmpl`.

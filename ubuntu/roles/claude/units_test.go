@@ -55,7 +55,7 @@ func guest(t *testing.T, yml string) (*effecttest.Machine, kind.Env) {
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"] = 0o750
 	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: self,
-		ToolsFile: "mise.guest.toml"}
+		ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
 }
 
 // units loads the specs on e, and keeps claude's.

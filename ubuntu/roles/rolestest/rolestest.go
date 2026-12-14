@@ -54,13 +54,13 @@ func HostUnits(t testing.TB, specs fs.FS) (*effecttest.Machine, []kind.Unit) {
 func load(t testing.TB, call string, specs fs.FS, data any, side string) (*effecttest.Machine, []kind.Unit) {
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
-	// A spec's tool reads its role's mise file on the side: a guest's mise.guest.toml, a host's
-	// mise.host.toml.
-	tools := "mise.guest.toml"
+	// A spec's tool reads its role's mise files on the side: mise.toml, and a guest's
+	// mise.guest.toml or a host's mise.host.toml.
+	tools := []string{"mise.toml", "mise.guest.toml"}
 	if side == "host" {
-		tools = "mise.host.toml"
+		tools[1] = "mise.host.toml"
 	}
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side, Self: Self, ToolsFile: tools}
+	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side, Self: Self, ToolsFiles: tools}
 	us, err := kind.Load(e, specs)
 	if err != nil {
 		t.Fatalf("%s: %v", call, err)

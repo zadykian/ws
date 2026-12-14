@@ -43,7 +43,7 @@ func machine(t *testing.T) (*effecttest.Machine, kind.Env) {
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"], m.Dirs["/etc"], m.Dirs["/etc/ws"] = 0o700, 0o755, 0o755
 	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: "/usr/local/bin/ws",
-		ToolsFile: "mise.guest.toml"}
+		ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
 }
 
 // units loads devtools' units on e, and keeps those named, or all where none is.

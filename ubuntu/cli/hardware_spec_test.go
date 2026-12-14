@@ -59,7 +59,7 @@ func guestUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *
 // their units in the order they run.
 func loadSpecs(t *testing.T, e kind.Env) []kind.Unit {
 	s := sideOf(e.Side)
-	e.ToolsFile = s.ToolsFile
+	e.ToolsFiles = s.ToolsFiles
 	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), s.RoleFile))
 	if err != nil {
 		t.Fatalf("the specs: %v", err)
