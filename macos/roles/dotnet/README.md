@@ -8,13 +8,8 @@ sides. It installs a guest's
 
 ## Use
 
-To bump an SDK, change it in [the shared file](../../../internal/dotnet/README.md#a-bump), which
-moves a guest's too.
-
-To bump `roslyn-language-server`, change its version in the unit's command and check, and a
-guest's with it, as `TestTheMacsRoslynIsTheGuestsVersion` holds the two sides to one. From
-5.13.0-1.26514.10 the server sends telemetry unless told not to: a bump adds
-`--telemetryLevel off` to every command that starts it.
+To bump an SDK or `roslyn-language-server`, change it in
+[the shared file](../../../internal/dotnet/README.md#a-bump), which moves a guest's too.
 
 ## Limits
 

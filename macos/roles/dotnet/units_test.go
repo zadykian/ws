@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -31,6 +32,9 @@ func sdkTar(t *testing.T, body string) []byte {
 	}
 	return buf.Bytes()
 }
+
+// roslyn is a data file's pin of roslyn-language-server, at a fake version.
+const roslyn = "[roslyn]\nversion = \"0.1.0-fake\"\n"
 
 // macUnits loads the role's units on a Mac of the user v, its SDKs those of sdks, a file of the
 // test's own.
@@ -69,7 +73,7 @@ func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
 		sdks += fmt.Sprintf("[[sdk]]\nversion = %q\nsha256 = { linux-x64 = \"%x\", osx-arm64 = \"%x\" }\n",
 			v, sha256.Sum256([]byte(v)), sha256.Sum256(body))
 	}
-	units := macUnits(t, m, sdks)
+	units := macUnits(t, m, sdks+roslyn)
 	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "tree/dotnet" })
 	if i < 0 {
 		t.Fatalf("no tree/dotnet in %q", kind.Names(units))
@@ -84,6 +88,32 @@ func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
 	}
 	if got := string(m.Files["/usr/local/share/dotnet/sdk"]); got != "2.0.100" {
 		t.Errorf("sdk = %q, want the later archive's 2.0.100", got)
+	}
+}
+
+// roslyn-language-server's command installs the shared file's version, and its check reads that
+// version's directory of the store.
+func TestRoslynIsTheSharedFilesVersion(t *testing.T) {
+	m := effecttest.NewMachine()
+	units := macUnits(t, m, "[[sdk]]\nversion = \"1.0.100\"\nsha256 = { osx-arm64 = \""+strings.Repeat("0", 64)+"\" }\n"+roslyn)
+	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "state/dotnet-roslyn" })
+	if i < 0 {
+		t.Fatalf("no state/dotnet-roslyn in %q", kind.Names(units))
+	}
+	p, err := units[i].Step.Plan(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range p.Changes {
+		got = append(got, step.Headline(c))
+	}
+	if len(got) != 1 || !strings.Contains(got[0], " --version 0.1.0-fake ") {
+		t.Errorf("plan = %q, want the install of 0.1.0-fake", got)
+	}
+	store := "/Users/v/.dotnet/tools/.store/roslyn-language-server 0.1.0-fake"
+	if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasSuffix(c, store) }) {
+		t.Errorf("calls %q, want the check of 0.1.0-fake's directory", m.Calls)
 	}
 }
 

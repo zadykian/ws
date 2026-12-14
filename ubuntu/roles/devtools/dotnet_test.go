@@ -51,7 +51,7 @@ func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
 			}
 		}
 		fsys := role(t)
-		fsys["devtools/files/dotnet/sdks.toml"] = &fstest.MapFile{Data: []byte(data)}
+		fsys["devtools/files/dotnet/sdks.toml"] = &fstest.MapFile{Data: []byte(data + "[roslyn]\nversion = \"0.1.0\"\n")}
 		all, err := kind.Load(e, fsys)
 		if err != nil {
 			t.Fatal(err)

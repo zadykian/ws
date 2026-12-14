@@ -17,3 +17,8 @@ version = "11.0.100"
 linux-x64 = "6fdb8822f47ccdba28f507dcd5d92e632d5b99cd27908d6838f0cc575be33baf"
 linux-arm64 = "699951697c76af6ba714fbbe9b45372d1f189d00f303a67ba2e90d53acf630b2"
 osx-arm64 = "a2e6635ffec544e9a7a98bde44d75bfbc71b2c19b33c3c088774ef2498edf380"
+
+# roslyn-language-server, C#'s server, a .NET tool that both sides install on the SDKs. Its version
+# is in lower case, as the tool store names its directory.
+[roslyn]
+version = "5.12.0-1.26475.2"

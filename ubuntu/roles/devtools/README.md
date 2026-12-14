@@ -9,9 +9,9 @@ reaches GitHub through the host's git proxy, so no guest holds a token.
 
 ### The .NET SDKs
 
-The SDKs and their sums are those of `files/dotnet/sdks.toml`, a link to the one file that the
-Mac's [dotnet](../../../macos/roles/dotnet/README.md) reads too. A bump changes it there
-([dotnet](../../../internal/dotnet/README.md#a-bump)).
+The SDKs, their sums and roslyn-language-server's version are those of `files/dotnet/sdks.toml`,
+a link to the one file that the Mac's [dotnet](../../../macos/roles/dotnet/README.md) reads too.
+A bump changes it there ([dotnet](../../../internal/dotnet/README.md#a-bump)).
 
 ### The tools
 
