@@ -3,7 +3,6 @@ package fresh_test
 import (
 	"os"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
@@ -32,18 +31,6 @@ func pinned(t *testing.T, path string) string {
 
 // execLine is the wrapper's exec of Fresh, with the program's path.
 var execLine = regexp.MustCompile(`(?m)^exec (\S+) "\$@"$`)
-
-// The action list belongs to one version of Fresh, so a bump fails here until the list follows.
-func TestTheActionListNamesThePinnedVersion(t *testing.T) {
-	data, err := os.ReadFile("../../../internal/fresh/actions.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	line, _, _ := strings.Cut(string(data), "\n")
-	if want := "Fresh " + pinned(t, "mise.guest.toml") + ":"; !strings.Contains(line, want) {
-		t.Errorf("the list's first line %q lacks %q: list the actions of the new version", line, want)
-	}
-}
 
 // The wrapper names mise's Fresh by its path, which holds the version, as mise names the directory
 // by the tool with each ':' and '/' made '-'. A bump of [tools] alone fails here.

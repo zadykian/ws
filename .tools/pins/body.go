@@ -20,6 +20,12 @@ var outOfScope = []string{
 	"SigNoz's image, as its dashboards want a refresh by hand",
 }
 
+// steps are the tools whose move wants a step by hand, by mise's name, each with that step. The
+// body names a step once where its tool moved, on any side.
+var steps = map[string]string{
+	"github:sinelaw/fresh": "Fresh moved: write its actions to `internal/fresh/actions.txt`, as its page's \"A new version\" tells, as a binding to a gone action loads with no error.",
+}
+
 // move is a pin that make pins moved.
 type move struct{ id, old, new string }
 
@@ -45,8 +51,8 @@ func (r *report) ahead(id, pin, latest string) bool {
 	return false
 }
 
-// body returns the pull request's description: the moves, the holds, the pins left to a hand, and
-// the notes. The moves sit in a code block, as they are a list of IDs and versions.
+// body returns the pull request's description: the moves, the holds, the pins left to a hand, the
+// steps a move wants, and the notes. The moves sit in a code block, as they are a list of IDs and versions.
 func (r *report) body() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s\n\n## Problem\n\n", title)
@@ -79,6 +85,14 @@ func (r *report) body() string {
 		fmt.Fprintf(&b, "- Unchecked, bumped by hand: %s.\n", strings.Join(unchecked, ", "))
 	}
 	fmt.Fprintf(&b, "- Out of scope: %s.\n", strings.Join(outOfScope, "; "))
+	named := map[string]bool{}
+	for _, m := range r.moves {
+		_, tool, _ := strings.Cut(m.id, ":")
+		if step, ok := steps[tool]; ok && !named[tool] {
+			named[tool] = true
+			fmt.Fprintf(&b, "- %s\n", step)
+		}
+	}
 	for _, n := range r.notes {
 		fmt.Fprintf(&b, "- %s\n", n)
 	}

@@ -29,12 +29,12 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
    `crates/fresh-editor/src/input/keybindings.rs`, and the handler names of `registerCommand` at
    the top level of `plugins/`, leaving out `plugins/examples`.
 3. Write them to [`internal/fresh/actions.txt`](../../../internal/fresh/actions.txt), under its
-   first line with the new version. Leave out `unbind`, a config word, and the plugin commands
-   made at run time.
-4. Run `go test ./ubuntu/roles/fresh/ ./internal/fresh/`, which fails until the list names the
-   version and both sides pin it, and names any binding whose action is gone.
+   first line. Leave out `unbind`, a config word, and the plugin commands made at run time.
+4. Run `go test ./ubuntu/roles/fresh/ ./internal/fresh/`, which fails until both sides pin the
+   version, and names any binding whose action is gone.
 
-A name with no action loads with no error, so the list is the only check of a binding.
+A name with no action loads with no error, so the list is the only check of a binding. Where
+`make pins` moves Fresh, its pull request's body names steps 2 to 4.
 
 ## Limits
 

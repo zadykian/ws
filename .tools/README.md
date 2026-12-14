@@ -44,6 +44,7 @@ Beyond those:
   the lazygit of mise's `[tools]`.
 - It leaves unchecked a pin of no GitHub release: the gates' Go from go.dev, the .NET SDKs and
   the fans driver's commit. The body names each one.
+- It names in the body the step by hand that a tool's move wants: a new Fresh's action list.
 - It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
   dashboards want a refresh by hand.
 - It never reads go.mod, the actions' SHAs, the Python and npm locks, CI's image digests or
