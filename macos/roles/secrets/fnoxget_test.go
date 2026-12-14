@@ -10,10 +10,10 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// getLine is fnox get of ws-a's WS_IKEWARD_PASSWORD in the clone, and value what it prints.
+// getLine is fnox get of ws-a's WS_VPN_PASSWORD in the clone, and value what it prints.
 const (
 	getLine = "env -u FNOX_AGE_KEY -u FNOX_PROFILE FNOX_AGE_KEY_FILE=/h/.config/fnox/age.txt " +
-		`sh -c cd "$1" && shift && exec "$@" sh ` + cloneDir + " fnox -P ws-a get WS_IKEWARD_PASSWORD"
+		`sh -c cd "$1" && shift && exec "$@" sh ` + cloneDir + " fnox -P ws-a get WS_VPN_PASSWORD"
 	value = "the-value-of-the-password"
 )
 
@@ -28,7 +28,7 @@ func getting(t *testing.T, r effecttest.Result) (*effecttest.Machine, *secrets.C
 
 func TestFnoxGetReadsTheValueOnTheTerminal(t *testing.T) {
 	m, c := getting(t, effecttest.Result{Out: []byte(value + "\n")})
-	got, err := c.FnoxGet(context.Background(), "ws-a", "WS_IKEWARD_PASSWORD")
+	got, err := c.FnoxGet(context.Background(), "ws-a", "WS_VPN_PASSWORD")
 	if err != nil || string(got) != value {
 		t.Fatalf("FnoxGet = %q, %v; want the value without fnox's newline", got, err)
 	}
@@ -43,15 +43,15 @@ func TestFnoxGetReadsTheValueOnTheTerminal(t *testing.T) {
 // fnox.toml declares each input empty, so a server without its own value reads "".
 func TestFnoxGetRefusesAnEmptyValue(t *testing.T) {
 	_, c := getting(t, effecttest.Result{Out: []byte("\n")})
-	got, err := c.FnoxGet(context.Background(), "ws-a", "WS_IKEWARD_PASSWORD")
-	if err == nil || got != nil || !strings.Contains(err.Error(), "fnox -P ws-a set WS_IKEWARD_PASSWORD --provider host") {
+	got, err := c.FnoxGet(context.Background(), "ws-a", "WS_VPN_PASSWORD")
+	if err == nil || got != nil || !strings.Contains(err.Error(), "fnox -P ws-a set WS_VPN_PASSWORD --provider host") {
 		t.Errorf("an empty value gives %q, %v; want an error naming the set of ws-a's own", got, err)
 	}
 }
 
 func TestFnoxGetKeepsTheValueOutOfItsError(t *testing.T) {
 	_, c := getting(t, effecttest.Result{Out: []byte(value + "\n"), Err: errors.New("exit status 1")})
-	got, err := c.FnoxGet(context.Background(), "ws-a", "WS_IKEWARD_PASSWORD")
+	got, err := c.FnoxGet(context.Background(), "ws-a", "WS_VPN_PASSWORD")
 	if err == nil || got != nil || strings.Contains(err.Error(), value) || !strings.Contains(err.Error(), "touch") {
 		t.Errorf("a failed fnox get gives %q, %v; want an error without the value, naming the touch", got, err)
 	}

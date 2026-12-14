@@ -49,17 +49,17 @@ func TestVPNInstallRefusesAndSaysWhatToDo(t *testing.T) {
 			return p
 		}, reads: "run ws macos secrets init, then ws macos secrets add lab"},
 		"an empty input": {set: func(p enginecli.Env, mac *secretstest.Mac) enginecli.Env {
-			mac.Results[fnoxGet(mac, "WS_IKEWARD_SSWAN")] = effecttest.Result{Out: []byte("\n")}
+			mac.Results[fnoxGet(mac, "WS_VPN_SSWAN")] = effecttest.Result{Out: []byte("\n")}
 			return p
-		}, reads: "fnox -P ws-a set WS_IKEWARD_SSWAN --provider host"},
+		}, reads: "fnox -P ws-a set WS_VPN_SSWAN --provider host"},
 		"a missing input": {set: func(p enginecli.Env, mac *secretstest.Mac) enginecli.Env {
-			mac.Results[fnoxGet(mac, "WS_IKEWARD_PASSWORD")] = effecttest.Result{Err: errors.New("exit status 1")}
+			mac.Results[fnoxGet(mac, "WS_VPN_PASSWORD")] = effecttest.Result{Err: errors.New("exit status 1")}
 			return p
 		}, reads: "run ws macos secrets init"},
 		"a .p12 of no base64": {set: func(p enginecli.Env, mac *secretstest.Mac) enginecli.Env {
-			mac.Results[fnoxGet(mac, "WS_IKEWARD_P12")] = effecttest.Result{Out: []byte("not base64!\n")}
+			mac.Results[fnoxGet(mac, "WS_VPN_P12")] = effecttest.Result{Out: []byte("not base64!\n")}
 			return p
-		}, reads: "set it again by fnox -P ws-a set WS_IKEWARD_P12"},
+		}, reads: "set it again by fnox -P ws-a set WS_VPN_P12"},
 	} {
 		p, mac := vpnFixture(t)
 		status, _, stderr := runWs(tt.set(p, mac), append([]string{"macos", "vpn", "install"}, tt.args...)...)

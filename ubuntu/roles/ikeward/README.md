@@ -25,7 +25,7 @@ tailnet's members, reach its networks through the host.
    and the tailnet reach the floors alone. ikeward's
    [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each
    means.
-2. Put the profile's inputs in the host's fnox file, below.
+2. Put the profile's inputs in the shared values of the secrets, below.
 3. Remove the profile's plain files, which hold the client's key.
 4. Run `ws ubuntu host setup --secrets`.
 
@@ -37,13 +37,16 @@ The profile reaches the run as three of mise's secret inputs
 
 | Input | What it holds |
 | --- | --- |
-| `WS_IKEWARD_P12` | The `.p12` in base64, as `base64 <vpnclient.p12` prints it. |
-| `WS_IKEWARD_SSWAN` | The `.sswan`, whole. |
-| `WS_IKEWARD_PASSWORD` | The `.p12`'s password, empty where it has none. |
+| `WS_VPN_P12` | The `.p12` in base64, as `base64 <vpnclient.p12` prints it. |
+| `WS_VPN_SSWAN` | The `.sswan`, whole. |
+| `WS_VPN_PASSWORD` | The `.p12`'s password, empty where it has none. |
 
-They are one host's, so they go in its own `fnox.HOSTNAME.toml`. In a clone of the secrets'
-repository, run `fnox -P HOSTNAME set NAME --provider host` for each, the value on standard input,
-and land the change on its `main` by a pull request.
+They are shared values of `fnox.toml`, which the fleet key opens on every host. In a clone of the
+secrets' repository, run `fnox set NAME --provider age` for each, the value on standard input, and
+land the change on its `main` by a pull request. A host's profile may override one.
+
+A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each again under
+its `WS_VPN_` name, by hand, once, as ws never writes there.
 
 ### The guests
 

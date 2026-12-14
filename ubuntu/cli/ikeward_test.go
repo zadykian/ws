@@ -95,7 +95,7 @@ func TestIkewardInstallWritesNoProfileAfter(t *testing.T) {
 func TestIkewardInstallNeedsTheProfile(t *testing.T) {
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, ikewardNoProfile, "install", "--check")
-	if status != 1 || !strings.Contains(stderr, "WS_IKEWARD_P12 or WS_IKEWARD_SSWAN is empty") {
+	if status != 1 || !strings.Contains(stderr, "WS_VPN_P12 or WS_VPN_SSWAN is empty") {
 		t.Errorf("status = %d, stderr %q; want the profile missing", status, stderr)
 	}
 	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, ikewardBin) }) {
@@ -110,7 +110,7 @@ func TestIkewardInstallNeedsTheProfile(t *testing.T) {
 func TestIkewardCheckNeedsTheProfile(t *testing.T) {
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, ikewardNoProfile, "check")
-	if status != 1 || !strings.Contains(stderr, "WS_IKEWARD_P12 or WS_IKEWARD_SSWAN is empty") {
+	if status != 1 || !strings.Contains(stderr, "WS_VPN_P12 or WS_VPN_SSWAN is empty") {
 		t.Errorf("no profile: status = %d, stderr %q", status, stderr)
 	}
 	// A run without the secrets, and one with a profile, pass.

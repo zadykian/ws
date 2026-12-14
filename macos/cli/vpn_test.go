@@ -27,8 +27,8 @@ func vpnFixture(t *testing.T) (enginecli.Env, *secretstest.Mac) {
 	p = withEnv(p, map[string]string{"HOME": "/h", "TMPDIR": "/t/"})
 	mac.Machine.Files["/etc/ws/servers/lab/values.yml"] = []byte(labKeys)
 	in := vpntest.New(t)
-	for name, value := range map[string]string{"WS_IKEWARD_P12": base64.StdEncoding.EncodeToString(in.P12),
-		"WS_IKEWARD_SSWAN": vpntest.Sswan, "WS_IKEWARD_PASSWORD": vpntest.Password} {
+	for name, value := range map[string]string{"WS_VPN_P12": base64.StdEncoding.EncodeToString(in.P12),
+		"WS_VPN_SSWAN": vpntest.Sswan, "WS_VPN_PASSWORD": vpntest.Password} {
 		mac.Results[fnoxGet(mac, name)] = effecttest.Result{Out: []byte(value + "\n")}
 	}
 	mac.Results["profiles list"] = effecttest.Result{Out: []byte("There are no configuration profiles installed\n")}
@@ -50,8 +50,8 @@ func TestVPNInstallReadsTheSecretsThenOpensTheProfile(t *testing.T) {
 		t.Fatalf("install: status = %d, stderr = %q", status, stderr)
 	}
 	at := -1
-	for _, part := range []string{" git clone ", "terminal " + fnoxGet(mac, "WS_IKEWARD_P12"),
-		"terminal " + fnoxGet(mac, "WS_IKEWARD_PASSWORD"), "mkdir " + vpnDir + " 700", "write " + vpnFile + " 600",
+	for _, part := range []string{" git clone ", "terminal " + fnoxGet(mac, "WS_VPN_P12"),
+		"terminal " + fnoxGet(mac, "WS_VPN_PASSWORD"), "mkdir " + vpnDir + " 700", "write " + vpnFile + " 600",
 		"run open " + vpnFile, "run profiles list", "run rm -rf -- " + vpnDir, "run rm -rf " + mac.Base} {
 		i := callAt(mac.Calls[at+1:], part)
 		if i < 0 {
