@@ -90,7 +90,7 @@ func (h Host) privateCheck() error {
 	}
 	switch len(private) {
 	case 0:
-		return nil
+		return h.relayCheck()
 	case 1:
 		return h.privateHostCheck(private[0])
 	}
@@ -106,15 +106,27 @@ func (g Guest) privateCheck() error {
 	return nil
 }
 
-// privateHostCheck refuses a host that cannot give the guest name the VPN's networks. A floor over
-// the tailnet would drop a guest's replies to a tailnet device.
+// privateHostCheck refuses a host that cannot give the guest name the VPN's networks.
 func (h Host) privateHostCheck(name string) error {
-	floors := h.Ikeward.FloorPrefixes()
 	switch {
 	case h.Ikeward.Profile == "":
 		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, but the host has no WS_IKEWARD_PROFILE: set one, or turn the key off", name)
-	case len(floors) == 0:
+	case len(h.Ikeward.FloorPrefixes()) == 0:
 		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, but WS_IKEWARD_FLOORS is empty: list the ranges it reaches through the VPN", name)
+	}
+	if err := h.relayCheck(); err != nil {
+		return err
+	}
+	return IkewardGuest{Domains: h.Ikeward.Domains}.check()
+}
+
+// relayCheck refuses the floors that a host with a profile advertises, where one overlaps its own
+// networks or none holds the resolver. A floor over the slots would pass the policy's
+// autoApprovers, and one over the tailnet would drop a guest's replies to a device.
+func (h Host) relayCheck() error {
+	floors := h.Ikeward.FloorPrefixes()
+	if len(floors) == 0 {
+		return nil
 	}
 	own := []struct {
 		what string
@@ -136,7 +148,7 @@ func (h Host) privateHostCheck(name string) error {
 	if err != nil || !slices.ContainsFunc(floors, func(f netip.Prefix) bool { return f.Contains(dns) }) {
 		return fmt.Errorf("WS_IKEWARD_DNS %s lies in no range of WS_IKEWARD_FLOORS: add a range that holds it", h.Ikeward.DNS)
 	}
-	return IkewardGuest{Domains: h.Ikeward.Domains}.check()
+	return nil
 }
 
 // privateKeys are the host's resolver and domains, as the keys that the guest of

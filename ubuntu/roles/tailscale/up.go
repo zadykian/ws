@@ -49,8 +49,9 @@ type Up struct {
 	Out effect.Out
 	// AuthKey is the secret, empty where the run holds none.
 	AuthKey string
-	// Route is the prefix that the node advertises to the tailnet, the host's slot's /24.
-	Route string
+	// Routes are the prefixes that the node advertises to the tailnet: the host's slot's /24, then
+	// the VPN's floors where the host runs one.
+	Routes []string
 }
 
 // check fails where the secret is no OAuth client's, or holds a query that would replace the key's
@@ -81,7 +82,7 @@ func (u Up) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	diff := n.differences(u.Route)
+	diff := n.differences(u.Routes)
 	if len(diff) == 0 {
 		return changes, nil
 	}
@@ -132,8 +133,8 @@ func (c upNow) withKey(ctx context.Context, f func() error) error {
 
 // settings are the flags of `tailscale up` and of `tailscale set` alike, which hold the node's
 // settings. They give no netfilter rule of tailscaled's, no DNS and no route of the tailnet's. They
-// offer the host's own route with no masquerade. An empty `--advertise-routes=` takes a route away.
+// offer the host's routes with no masquerade. An empty `--advertise-routes=` takes them away.
 func (c upNow) settings() []string {
 	return []string{"--netfilter-mode=off", "--accept-dns=false", "--accept-routes=false", "--snat-subnet-routes=false",
-		"--advertise-routes=" + c.u.Route}
+		"--advertise-routes=" + strings.Join(c.u.Routes, ",")}
 }
