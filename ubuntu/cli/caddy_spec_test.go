@@ -69,7 +69,7 @@ func TestCaddyServesTheHostsZoneOnTheSlotAddress(t *testing.T) {
 	text := string(m.Files[caddyfile])
 	for _, line := range []string{
 		"\tskip_install_trust\n", "\tauto_https disable_redirects\n", "\tdefault_bind 10.99.9.1\n",
-		"\t\t\t\tcert /etc/caddy/ws-root.crt\n", "\t\t\t\tkey {$CREDENTIALS_DIRECTORY}/caddy-root-key\n",
+		"\t\t\t\tcert /etc/caddy/ws-root.crt\n", "\t\t\t\tkey /run/credentials/caddy.service/caddy-root-key\n",
 		"\n*.runner-1.internal {\n", "\tbind 10.99.9.1\n", "\t\t\tca ws\n",
 		"\t\treverse_proxy {re.split.2}.incus:{re.split.1} {\n", "\t\t\t\tresolvers 10.100.0.1\n", "\t\t\t\tlocal_address 10.99.9.1\n",
 	} {
