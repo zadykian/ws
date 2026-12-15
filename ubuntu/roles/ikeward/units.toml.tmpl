@@ -1,13 +1,13 @@
-# ikeward's units: a host on an IKEv2 VPN, from the profile of the secrets task's run. A unit that
-# is off leaves the VPN untouched.
-{{- $profile := "" }}{{ if eq side "host" }}{{ $profile = .Ikeward.Profile }}{{ end }}
+# ikeward's units: a host on an IKEv2 VPN, from the profile of the secrets task's run, where its VPN
+# is on. A unit that is off leaves the VPN untouched.
+{{- $on := "" }}{{ if eq side "host" }}{{ if .Ikeward.On }}{{ $on = "on" }}{{ end }}{{ end }}
 
 # Fails as install would, but before the download and in a plan too. After the table of sources,
 # so that no ikeward0 exists before its guard of the floors is in force.
 [guard.ikeward]
 after = "service/incus-sources"
 command = ["{{ self }}", "ubuntu", "host", "ikeward", "check"]
-when = { side = "host", set = "{{ $profile }}" }
+when = { side = "host", set = "{{ $on }}" }
 
 # The path of ikeward's own install.sh: install refuses any other program.
 [binary.ikeward]
@@ -16,7 +16,7 @@ version = "0.3.0"
 url = "https://github.com/zadykian/ikeward/releases/download/v{version}/ikeward-linux-{arch}"
 sha256 = { amd64 = "b78ba9456f246ddaa5f08f34706cf96b975ad3717a69f142cbcbd893294b2d23", arm64 = "711b9a1c72b59ce7bc453d94c790855588b529803b8789abc72ed3b405e83e3b" }
 path = "/usr/local/sbin/ikeward"
-when = { side = "host", set = "{{ $profile }}" }
+when = { side = "host", set = "{{ $on }}" }
 
 # Before the install, so that the daemon's first start has it. A daemon already running takes it as
 # it next starts.
@@ -24,7 +24,7 @@ when = { side = "host", set = "{{ $profile }}" }
 after = "binary/ikeward"
 path = "/etc/systemd/system/strongswan.service.d/ws-tokens.conf"
 source = "tokens.conf"
-when = { side = "host", set = "{{ $profile }}" }
+when = { side = "host", set = "{{ $on }}" }
 
 # charon under the guests' OOM score, as the package's unit holds none. Before the install too, so
 # the daemon's first start takes it and no run restarts the VPN for it.
@@ -32,20 +32,20 @@ when = { side = "host", set = "{{ $profile }}" }
 after = "file/ikeward-journal"
 path = "/etc/systemd/system/strongswan.service.d/ws-oom.conf"
 source = "oom.conf"
-when = { side = "host", set = "{{ $profile }}" }
+when = { side = "host", set = "{{ $on }}" }
 
 # The profile reaches install by the run's env, which keeps the secret inputs for ws's own commands
 # alone.
 [state.ikeward-install]
 after = "file/ikeward-oom"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "install"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "install", "--check"] }
-when = { side = "host", set = "{{ $profile }}" }
+when = { side = "host", set = "{{ $on }}" }
 
 # A later unit may need the VPN up.
 [state.ikeward-wait]
 after = "state/ikeward-install"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "wait"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "wait", "--check"] }
-when = { side = "host", set = "{{ $profile }}" }
+when = { side = "host", set = "{{ $on }}" }
 
 # The VPN's resolver is global, so a guest would send it every name.
 [file.ikeward-link]

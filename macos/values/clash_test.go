@@ -56,25 +56,6 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 	}
 }
 
-// vpn returns a file's keys of the VPN.
-func vpn(dns, domains string) string {
-	return Text("WS_IKEWARD_DNS", dns, "WS_IKEWARD_DOMAINS", domains)
-}
-
-func TestClashesRefuseTwoVPNs(t *testing.T) {
-	got := clashes(parse(t, vpn("10.20.0.53", "a.test")), sibling(vpn("10.30.0.53", "b.test")))
-	want := "WS_IKEWARD_DNS is server lab's too: set the VPN's keys for one server alone"
-	if len(got) != 1 || !strings.Contains(got[0].Msg, want) {
-		t.Errorf("clashes = %+v, want %q", got, want)
-	}
-}
-
-func TestClashesAllowAVPNBesideAServerWithNone(t *testing.T) {
-	if got := clashes(parse(t, vpn("10.20.0.53", "a.test")), sibling(Text("WS_SLOT", "1"))); len(got) != 0 {
-		t.Errorf("clashes = %+v, want none", got)
-	}
-}
-
 func TestClashesIgnoreAServerWithNoKeys(t *testing.T) {
 	if got := clashes(parse(t, Text("WS_SLOT", "1")), sibling("")); len(got) != 0 {
 		t.Errorf("clashes = %+v, want none", got)

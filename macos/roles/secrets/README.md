@@ -105,7 +105,8 @@ sealed. Where the host may be lost to another, make each value that it opened an
 1. Revoke each value of its profile, `fnox.HOSTNAME.toml`, at its source, such as a token at GitHub.
    A rebuild of the host gets new ones.
 2. Make each shared value of `fnox.toml` anew at its source, and set it by
-   `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)).
+   `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)). The VPN's is a new
+   client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 3. Run `ws macos servers enroll --server NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
 
@@ -156,5 +157,5 @@ key's identity enters `fleet.age` alone, sealed.
 
 - [The server's secrets](../../../ubuntu/roles/secrets/README.md): the repository's files and
   recipients, and the host's fetch.
-- [The VPN by macOS's own client](../vpn/README.md), which reads a server's values from the
+- [The VPN by macOS's own client](../vpn/README.md), which reads the VPN's shared values from the
   secrets.

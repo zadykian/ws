@@ -82,6 +82,9 @@ its host's hostname. A step that stops says why, and what to run, in its own err
    - A host with a profile, `fnox.NAME.toml`: run `ws macos secrets add NAME` before enroll, once
      the first boot ends by the line `secrets key: …` in `/var/log/cloud-init-output.log`
      ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
+   - A host beside the one that runs the VPN: add `WS_VPN: false` to its `/etc/ws/values.yml` by
+     `ssh host.NAME` before enroll, as one client serves the fleet
+     ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 4. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
    prints `main`. `ssh host.NAME` reaches the host ([Login](macos/runbook.md#login)).
 5. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest
@@ -89,7 +92,7 @@ its host's hostname. A step that stops says why, and what to run, in its own err
    to Rex, whose tab on it must show a shell ([Rex](macos/runbook.md#rex)).
 
 A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
-step 1. It keeps the server's slot, its file's keys of the VPN, and those of the cable on the LAN.
+step 1. It keeps the server's slot, and its file's keys of the cable on the LAN.
 To a cloud VM, it names the cable's service, which keeps its address, as one to free by hand.
 Before step 3, drop the old host keys by `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME`
 for each guest. After it, delete each old `GUEST@NAME` at <https://github.com/settings/keys>. Where

@@ -39,8 +39,9 @@ var aclKind = object.Kind{
 // addresses, so a VM's public address that moves edits the drop. Incus applies each drop before
 // any allow, so the order of the rules means nothing. A NIC's default for egress is drop, so a
 // guest reaches what an allow names alone. Ingress is ws-ingress's, not this one's. The drop takes
-// the private ranges less the VPN's floors, none with no profile, as an allow of a floor would never
-// match after a drop of its range. The host's addresses in a floor stay dropped, ikeward0's aside.
+// the private ranges less the VPN's floors, which are none with the VPN off. An allow of a floor
+// would never match after a drop of its range. The host's addresses in a floor stay dropped,
+// ikeward0's aside.
 func EgressACL(m effect.Machine, floors []netip.Prefix) resource.Resource {
 	description := aclDescription
 	if len(floors) > 0 {

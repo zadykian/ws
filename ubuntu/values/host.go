@@ -52,7 +52,7 @@ func (h Host) WithPlacer(place func() (Host, error)) Host {
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Notify: defaultNotify(), Disks: defaultDisks(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{VPN: true}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Notify: defaultNotify(), Disks: defaultDisks(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
 	}
 }
 
@@ -73,7 +73,7 @@ func ParseHost(data []byte) (Host, error) {
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i] = g.withDefaults()
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Ikeward.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Disks.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Cable.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Disks.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
@@ -83,6 +83,9 @@ func ParseHost(data []byte) (Host, error) {
 
 // decodeHost is ParseHost without the checks, for a part of a file.
 func decodeHost(data []byte) (Host, error) {
+	if err := vpnKeysCheck(data); err != nil {
+		return Host{}, err
+	}
 	h := DefaultHost()
 	if err := decodeOne(data, &h); err != nil {
 		return Host{}, err
@@ -104,16 +107,24 @@ func ReadHost(m effect.Machine, path string) (Host, error) {
 	return h, nil
 }
 
-// LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
-// file that does not exist gives DefaultHost. A guest's file that does not read fails nothing here:
-// the guest holds the reason, and Own gives it. A guest's file that holds the VPN's keys that the
-// host writes fails the load, as do floors that it cannot advertise and WS_REVIEW in two guests.
-// On a host with a profile, each guest's copy takes the VPN's resolver and domains. The guest named
-// review takes WS_REVIEW where its file sets none, and its copy takes the key after the VPN's.
+// LoadHost reads the host's values at path on m, with the VPN's of VPNFile where WS_VPN is true,
+// and resolves each guest from its own values. A file that does not exist gives DefaultHost. A
+// VPN's file without a resolver, a domain or a floor fails the load. A guest's file that does not
+// read fails nothing here: the guest holds the reason, and Own gives it. A guest's file that holds
+// the VPN's keys that the host writes fails the load, as does WS_REVIEW in two guests. On a host
+// whose VPN is on, each guest's copy takes the VPN's resolver and domains. The guest named review
+// takes WS_REVIEW where its file sets none, and its copy takes the key after the VPN's.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
 		return Host{}, err
+	}
+	if h.Ikeward.VPN {
+		vpn, err := readVPN(m, h)
+		if err != nil {
+			return Host{}, err
+		}
+		h.Ikeward.DNS, h.Ikeward.Domains, h.Ikeward.Floors = vpn.DNS, vpn.Domains, vpn.Floors
 	}
 	hostSlot := h.Incus.HostSlot()
 	for i, g := range h.Incus.Guests {

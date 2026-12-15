@@ -71,7 +71,7 @@ func TestCredentialsWritesTheDropIns(t *testing.T) {
 	}
 }
 
-// A host with no floors, as one with no profile, loads git's tokens and allows no range.
+// A host with no floors, as one whose VPN is off, loads git's tokens and allows no range.
 func TestCredentialsWithNoFloorsAllowNoRange(t *testing.T) {
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755

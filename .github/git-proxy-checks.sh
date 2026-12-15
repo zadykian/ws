@@ -43,7 +43,7 @@ done
 must "the service allows resolved's stub" grep -qxF 127.0.0.53/32 <(systemctl show -P IPAddressAllow "$unit.service" | tr ' ' '\n')
 must "every git proxy loads the App's key" grep -qxF LoadCredentialEncrypted=ws-github-app-private-key <(systemctl cat "$unit.service")
 must "every git proxy loads git's tokens" grep -qxF LoadCredentialEncrypted=ws-git-tokens <(systemctl cat "$unit.service")
-must "main's git proxy allows no floor, as this runner has no profile" bash -c "! systemctl cat $unit.service | grep -qF WS_GIT_PROXY_ALLOW"
+must "main's git proxy allows no floor, as this runner's VPN is off" bash -c "! systemctl cat $unit.service | grep -qF WS_GIT_PROXY_ALLOW"
 must "Host 127.0.0.1 gets 403" test "$(status http://127.0.0.1/)" = 403
 must "a Host off the list gets 403" test "$(status http://example.com/)" = 403
 must "git's loopback on gh's socket gets 403" test "$(status http://127.0.0.1:14380/github.com/zadykian/ws.git/info/refs)" = 403

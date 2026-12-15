@@ -26,7 +26,7 @@ backup = "` + backupKey + `"
 ws-a = "` + hostRecipient + `"
 
 [secrets]
-WS_IKEWARD_PASSWORD= { provider = "host", value = "fnox-age-batch-v1:YWdl" }
+WS_VPN_PASSWORD= { provider = "host", value = "fnox-age-batch-v1:YWdl" }
 `
 
 // repository is a clone's files once ws-a is added.

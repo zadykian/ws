@@ -22,10 +22,28 @@ func guestMachine(files map[string]string) *effecttest.Machine {
 	return m
 }
 
+// hostMachine is guestMachine with the host's file. The file's lines of the VPN's keys go to
+// VPNFile, where the secrets task writes them.
+func hostMachine(hostFile string, files map[string]string) *effecttest.Machine {
+	m := guestMachine(files)
+	var own, vpn string
+	for _, line := range strings.SplitAfter(hostFile, "\n") {
+		if strings.HasPrefix(line, "WS_VPN_") {
+			vpn += line
+		} else {
+			own += line
+		}
+	}
+	m.Files["/etc/ws/values.yml"] = []byte(own)
+	if vpn != "" {
+		m.Files[VPNFile] = []byte(vpn)
+	}
+	return m
+}
+
 // loadedHost loads the host's file with each guest's own file, as the host's commands do.
 func loadedHost(t *testing.T, hostFile string, files map[string]string) Host {
-	m := guestMachine(files)
-	m.Files["/etc/ws/values.yml"] = []byte(hostFile)
+	m := hostMachine(hostFile, files)
 	h, err := LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {
 		t.Fatal(err)

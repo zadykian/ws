@@ -164,22 +164,25 @@ update.**
 
 ### The trials of the VPN's client
 
-They need a server whose file holds [the VPN's keys](../values/README.md#the-vpns-keys), its
-secrets, the Nano, and Tailscale logged in. A failure changes [vpn](../roles/vpn/README.md).
+They need the VPN's values in the shared secrets ([vpn](../roles/vpn/README.md#the-install)), the
+Nano, and Tailscale logged in. A failure changes [vpn](../roles/vpn/README.md).
 
 **12. `install` from the real secrets.**
 
 - Where: run `ws macos vpn install`, approve the profile in System Settings, and count the touches,
   the PIN's asks and the approval's prompts. Then run `vpn.sh 12`.
-- Passes: every line is `ok`. Three PINs and three touches, then your password and the one-time
-  password at the approval, and no prompt of sudo. The two `info` lines name `ws.vpn.NAME` and
-  `"ws NAME"`.
+- Passes: every line is `ok`. Five PINs and five touches, then your password and the one-time
+  password at the approval, and no prompt of sudo. The two `info` lines name `ws.vpn` and
+  `"ws VPN"`.
 - A failure changes: the install, or `vpn.Present` where an `info` line is empty.
+- Then, with `WS_VPN: false` in `/etc/ws/values.yml`: run `ws macos vpn uninstall` and
+  `ws macos vpn install`, which must refuse before the Nano's first touch, then `vpn.sh 12 off`.
+  Every line is `ok`. Drop the line again.
 
 **13. The switch beside Tailscale.**
 
-- Where: run `ws macos vpn on`, then `vpn.sh 13 on DOMAIN`, DOMAIN one of `WS_IKEWARD_DOMAINS`.
-  Ping `WS_IKEWARD_DNS`, and run `ssh ws true`. Run `ws macos vpn off` and
+- Where: run `ws macos vpn on`, then `vpn.sh 13 on DOMAIN`, DOMAIN one of `WS_VPN_DOMAINS`.
+  Ping `WS_VPN_DNS`, and run `ssh ws true`. Run `ws macos vpn off` and
   `vpn.sh 13 off DOMAIN`.
 - Passes: every line is `ok`, the ping answers, and ssh reaches the server over the tailnet while
   the VPN is on.

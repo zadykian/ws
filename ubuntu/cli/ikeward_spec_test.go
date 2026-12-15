@@ -9,7 +9,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // ikewardUnits are ikeward's six units, a host's alone.
@@ -28,9 +27,17 @@ func TestIkewardRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-func TestIkewardSpecOffWithoutProfile(t *testing.T) {
+// No VPN's file, or WS_VPN false over one, turns every unit of the host's off.
+func TestIkewardSpecOffWithTheVPNOff(t *testing.T) {
+	for _, yml := range []string{"---\n", ikewardValues + vpnOff} {
+		ikewardSpecOff(t, yml)
+	}
+}
+
+func ikewardSpecOff(t *testing.T, yml string) {
+	t.Helper()
 	m := effecttest.NewMachine()
-	units, out := cableUnits(t, m, "---\n")
+	units, out := cableUnits(t, m, yml)
 	for _, name := range ikewardUnits {
 		if got := applyUnit(t, units, name); got != nil {
 			t.Errorf("%s planned %q, want nothing", name, got)
@@ -46,10 +53,10 @@ func TestIkewardSpecOffWithoutProfile(t *testing.T) {
 
 func TestIkewardGuardRunsTheCheck(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_IKEWARD_P12 or WS_IKEWARD_SSWAN is empty")}
+	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_P12 or WS_VPN_SSWAN is empty")}
 	units, _ := cableUnits(t, m, ikewardValues)
 	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "guard/ikeward" })
-	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_IKEWARD_P12 or WS_IKEWARD_SSWAN is empty") {
+	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_VPN_P12 or WS_VPN_SSWAN is empty") {
 		t.Errorf("plan = %v, want the check's failure", err)
 	}
 }
@@ -91,10 +98,7 @@ func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
 	}
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{}
-	v, err := values.ParseHost([]byte(ikewardValues))
-	if err != nil {
-		t.Fatal(err)
-	}
+	v := hostParsed(t, ikewardValues)
 	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
 	applyUnit(t, units, "file/ikeward-journal")
 	if got, want := patterns(m.Files[dropIn]), patterns(collector); len(got) != 5 || !slices.Equal(got, want) {
@@ -114,10 +118,7 @@ func TestIkewardScoresTheDaemon(t *testing.T) {
 	const dropIn = "/etc/systemd/system/strongswan.service.d/ws-oom.conf"
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{}
-	v, err := values.ParseHost([]byte(ikewardValues))
-	if err != nil {
-		t.Fatal(err)
-	}
+	v := hostParsed(t, ikewardValues)
 	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
 	applyUnit(t, units, "file/ikeward-oom")
 	if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {

@@ -237,14 +237,13 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 	}
 }
 
-// The host's floors reach ws-egress: with a profile its drop leaves them out, and with none it
+// The host's floors reach ws-egress: with the VPN on its drop leaves them out, and with it off it
 // drops 10.0.0.0/8 whole.
 func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
-	const floors = "WS_SLOT: 9\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
-	const profile = "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n"
-	for yml, whole := range map[string]bool{floors + profile: false, floors: true} {
+	const floors = "WS_SLOT: 9\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
+	for yml, whole := range map[string]bool{floors + vpnResolver: false, vpnOff + floors + vpnResolver: true} {
 		m := effecttest.NewMachine()
-		m.Files[hostVars] = []byte(yml)
+		vpnHostFiles(m, yml)
 		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}
 		m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
 		m.Results["incus network acl create ws-egress"] = effecttest.Result{}
@@ -252,10 +251,10 @@ func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
 			t.Fatalf("acl = %v, with %d writes", err, len(m.Inputs))
 		}
 		if got := strings.Contains(m.Inputs[0], "10.0.0.0/8"); got != whole || strings.Contains(m.Inputs[0], "10.20.0.0/16") {
-			t.Errorf("profile %t: the ACL:\n%s\nwant 10.0.0.0/8 whole %t and no floor", !whole, m.Inputs[0], whole)
+			t.Errorf("VPN on %t: the ACL:\n%s\nwant 10.0.0.0/8 whole %t and no floor", !whole, m.Inputs[0], whole)
 		}
 		if !whole && !strings.Contains(m.Inputs[0], "10.21.0.0/16") {
-			t.Errorf("the ACL with a profile:\n%s\nwant 10.0.0.0/8 less the floor", m.Inputs[0])
+			t.Errorf("the ACL with the VPN on:\n%s\nwant 10.0.0.0/8 less the floor", m.Inputs[0])
 		}
 	}
 }

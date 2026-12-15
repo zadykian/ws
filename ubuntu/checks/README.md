@@ -11,7 +11,7 @@ and check 38, of the host's sites on the Mac and the iPad, on [a third](sites.md
 
 1. Set the host and its guests `main` and `review` up, as
    [A new server](../../README.md#a-new-server) says. Give one guest `WS_NVIDIA_GPU: true`, and
-   set the host's ikeward values.
+   set the VPN's values in the secrets ([ikeward](../roles/ikeward/README.md#the-profile)).
 1. Run `ws ubuntu host setup` twice, then `ws ubuntu host guests setup NAME` for each guest.
 1. Take the snapshots of each guest, as check 6 says.
 1. Run each check's script where the check says, as root on the host unless it says otherwise.

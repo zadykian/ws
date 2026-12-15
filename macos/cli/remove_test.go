@@ -55,8 +55,6 @@ func removeFixture() (enginecli.Env, *effecttest.Machine) {
 		m.Results["ssh -T -G -F /tmp/x/"+file+" ws"] = effecttest.Result{}
 	}
 	m.Results[removeHostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
-	m.Results["profiles list"] = effecttest.Result{Out: []byte("There are no configuration profiles installed\n")}
-	m.Results["scutil --nc list"] = effecttest.Result{Out: []byte(vpnNoService)}
 	for _, line := range []string{"rm -rf /etc/ws/servers/lab", "ssh-keygen -R host.lab", "ssh-keygen -R main.lab",
 		"ssh-keygen -R review.lab"} {
 		m.Results[line] = effecttest.Result{}

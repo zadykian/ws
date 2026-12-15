@@ -51,16 +51,16 @@ func (i Install) Run(ctx context.Context, s Secrets) error {
 	if err != nil {
 		return err
 	}
-	stood := seen.Holds(i.Name)
+	stood := seen.Holds()
 	dir := path.Join(i.TmpDir, "ws-vpn")
-	file := effect.SecretFile{Name: i.Name + ".mobileconfig", Data: profile}
+	file := effect.SecretFile{Name: "vpn.mobileconfig", Data: profile}
 	return effect.WithUserSecretDir(ctx, i.M, dir, []effect.SecretFile{file}, func() error {
 		if _, err := i.M.Run(ctx, "open", path.Join(dir, file.Name)); err != nil {
 			return fmt.Errorf("cannot open the profile: %w: run %s again", err, Again)
 		}
 		_, _ = fmt.Fprintf(i.Out, "The profile %s waits in System Settings › General › Device Management. Open "+
 			"it, press Install, and give your password, then this one-time password of its key:\n\n    %s\n\n",
-			Identifier(i.Name), password)
+			Identifier, password)
 		if stood {
 			return i.waitReturn(ctx)
 		}
@@ -84,16 +84,16 @@ func (i Install) waitShown(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if seen.Holds(i.Name) {
-			_, err := fmt.Fprintf(i.Out, "installed %s, the VPN %q\n", Identifier(i.Name), Service(i.Name))
+		if seen.Holds() {
+			_, err := fmt.Fprintf(i.Out, "installed %s, the VPN %q\n", Identifier, Service)
 			return err
 		}
 		if now().Sub(start) >= Wait {
 			return fmt.Errorf("%s has not shown in %v: approve it in System Settings with the password above, "+
-				"or run %s again", Identifier(i.Name), Wait, Again)
+				"or run %s again", Identifier, Wait, Again)
 		}
 		if err := sleep(ctx, poll); err != nil {
-			return fmt.Errorf("stopped before the approval of %s: %w", Identifier(i.Name), err)
+			return fmt.Errorf("stopped before the approval of %s: %w", Identifier, err)
 		}
 	}
 }
@@ -102,7 +102,7 @@ func (i Install) waitShown(ctx context.Context) error {
 // new one alike.
 func (i Install) waitReturn(ctx context.Context) error {
 	_, _ = fmt.Fprintf(i.Out, "%s stands already, and the approval replaces it: press Return once System "+
-		"Settings shows it installed again, or Ctrl-C to stop\n", Identifier(i.Name))
+		"Settings shows it installed again, or Ctrl-C to stop\n", Identifier)
 	read := make(chan error, 1)
 	go func() {
 		_, err := bufio.NewReader(i.In).ReadString('\n')
@@ -110,14 +110,14 @@ func (i Install) waitReturn(ctx context.Context) error {
 	}()
 	select {
 	case <-ctx.Done():
-		return fmt.Errorf("stopped before the approval of %s: %w", Identifier(i.Name), ctx.Err())
+		return fmt.Errorf("stopped before the approval of %s: %w", Identifier, ctx.Err())
 	case err := <-read:
 		if err != nil {
 			return fmt.Errorf("no Return came before the input ended: approve %s in System Settings with the "+
-				"password above, or run %s again", Identifier(i.Name), Again)
+				"password above, or run %s again", Identifier, Again)
 		}
 	}
-	_, err := fmt.Fprintf(i.Out, "installed %s, the VPN %q\n", Identifier(i.Name), Service(i.Name))
+	_, err := fmt.Fprintf(i.Out, "installed %s, the VPN %q\n", Identifier, Service)
 	return err
 }
 

@@ -126,11 +126,11 @@ func TestAnotherGuestTakesNoWSReview(t *testing.T) {
 	}
 }
 
-// The guest named review takes WS_REVIEW after the VPN's keys, on a host with a profile.
+// The guest named review takes WS_REVIEW after the VPN's keys, on a host whose VPN is on.
 func TestTheReviewKeyFollowsTheVPNsKeys(t *testing.T) {
 	host := strings.Replace(vpnHost, "name: build,", "name: review,", 1)
 	h := loadedHost(t, host, map[string]string{"review": plainBuild})
-	want := "WS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n" + reviewKey
+	want := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n" + reviewKey
 	if got := h.Incus.Guests[1].PushedKeys(); got != want {
 		t.Errorf("review's keys = %q, want %q", got, want)
 	}

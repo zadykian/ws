@@ -1,8 +1,8 @@
 # The Mac's values
 
 Each of the Mac's servers is a host, a machine on the LAN or a cloud VM, with a values file on the
-Mac. The file names the Mac's ways to the server and the networks of the server's VPN. A guest has
-no file: the Mac reaches it through its host.
+Mac. The file names the Mac's ways to the server. A guest has no file: the Mac reaches it through
+its host. The Mac's own file, `/etc/ws/values.yml`, holds the keys of the Mac itself.
 
 ## Use
 
@@ -15,8 +15,6 @@ no file: the Mac reaches it through its host.
    ```yaml
    WS_SLOT: 0
    WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
-   WS_IKEWARD_DNS: 10.30.0.53
-   WS_IKEWARD_DOMAINS: corp.example lab.corp.example
    ```
 
    - `WS_TARGET`: `lan` by default, a machine on the router's LAN, or `cloud`, a VM at a provider.
@@ -26,30 +24,27 @@ no file: the Mac reaches it through its host.
      knows, and its SSH port, 22 by default.
    - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN, none by
      default ([The cable](../README.md#the-cable)).
-   - `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS`: [the VPN's keys](#the-vpns-keys), none by
-     default.
 
 3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
    plan run it first too.
 
 `WS_SERVERS` names another directory for the files, the user's.
 
+### The Mac's own file
+
+`/etc/ws/values.yml` is root's, of the same form, and may be missing:
+
+- `WS_VPN`: `true` by default, or `false`, where the Mac takes no VPN's profile.
+  `ws macos vpn install` refuses then, and a profile that stands stays until
+  `ws macos vpn uninstall` ([vpn](../roles/vpn/README.md)).
+
+`ws macos values check` reads it beside the servers' files.
+
 ### A cloud VM
 
 A cloud VM takes the cloud-config that `ws macos servers add NAME --target cloud` prints, as
 [A new server](../../README.md#a-new-server) says. Its root takes the Mac's key alone, and it
 leaves no user but root. A provider that takes no cloud-config has no written path.
-
-### The VPN's keys
-
-The keys name the server whose secrets hold the VPN's keys, and the VPN's split DNS, for the
-profile of [macOS's own client](../roles/vpn/README.md). They come together, each on one line.
-
-- `WS_IKEWARD_DNS`: the VPN's resolver, a global unicast address.
-- `WS_IKEWARD_DOMAINS`: the domains whose names go to that resolver, split by blanks.
-
-The server's `WS_IKEWARD_FLOORS` stays on the host: macOS's client sets no reject route, and takes
-the VPN's routes from the server.
 
 ### A move to another target
 
@@ -72,7 +67,6 @@ it again to end the removal. Where NAME held the cable, give the service DHCP ag
   map, a value wrapped over lines and a `---` marker are refused. A key with an empty value counts
   as missing.
 - Two servers may not share:
-  - `WS_IKEWARD_DNS`, as the Mac's VPN takes the keys of one server;
   - `WS_CABLE_SERVICE`, as the cable reaches one server;
   - `WS_SLOT`, as each host's guests are the subnet of its slot;
   - `WS_REMOTE_SSH_PORT` behind one `WS_REMOTE`, as the router forwards a port to one server.

@@ -145,14 +145,13 @@ func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
 
 func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
 	p, m, fingerprint := serverAddFixture(t)
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "5", "WS_IKEWARD_DNS", "10.30.0.53",
-		"WS_IKEWARD_DOMAINS", "corp.example"))
+	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "5", "WS_CABLE_SERVICE", "USB LAN"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
 	status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--rewrite", "--volume", "/Volumes/CIDATA")
 	if status != 0 {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
-	want := values.Text("WS_SLOT", "5", "WS_IKEWARD_DNS", "10.30.0.53", "WS_IKEWARD_DOMAINS", "corp.example")
+	want := values.Text("WS_SLOT", "5", "WS_CABLE_SERVICE", "USB LAN")
 	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != want {
 		t.Errorf("the Mac's file = %q, want %q", got, want)
 	}

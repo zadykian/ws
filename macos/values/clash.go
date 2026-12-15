@@ -13,7 +13,6 @@ func clashes(c Conf, others []Sibling) []Error {
 	for _, o := range others {
 		errs = append(errs, slotClashes(c, o)...)
 		errs = append(errs, portClashes(c, o)...)
-		errs = append(errs, vpnClashes(c, o)...)
 		if c.CableService != "" && o.Conf.CableService != "" {
 			errs = append(errs, Error{Msg: fmt.Sprintf(
 				"WS_CABLE_SERVICE is server %s's too: set it for one server alone", o.Name)})

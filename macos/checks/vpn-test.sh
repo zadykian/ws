@@ -13,8 +13,8 @@ stub scutil '[ "$1" = --dns ] && cat "${DNS_OUT:-/dev/null}"; exit 0'
 stub profiles 'exit 0'
 stub sudo '[ "$1" = -n ] && exit "${TICKET:-1}"; "$@"'
 
-printf 'the VPN "ws lab": on\nConnected\n' >"$tmp/st-on"
-printf 'the VPN "ws lab": off\nDisconnected\n' >"$tmp/st-off"
+printf 'the VPN "ws VPN": on\nConnected\n' >"$tmp/st-on"
+printf 'the VPN "ws VPN": off\nDisconnected\n' >"$tmp/st-off"
 printf 'no VPN profile of ws stands: run ws macos vpn install\n' >"$tmp/st-none"
 printf 'resolver #8\n  domain   : corp.test\n  nameserver[0] : 10.20.0.53\n' >"$tmp/dns-on"
 printf 'resolver #1\n  nameserver[0] : 1.1.1.1\n' >"$tmp/dns-off"
@@ -25,6 +25,11 @@ mkdir "$tmp/ws-vpn"
 ST_OUT=$tmp/st-off ST=5 expect "the profile's directory left" fail nofail vpn.sh check12
 rmdir "$tmp/ws-vpn"
 ST_OUT=$tmp/st-none ST=5 expect "an install with no profile after it" fail nofail vpn.sh check12
+ST_OUT=$tmp/st-none ST=5 expect "a refused install under WS_VPN: false" ok nofail vpn.sh check12 off
+ST_OUT=$tmp/st-off ST=5 expect "a profile under WS_VPN: false" fail nofail vpn.sh check12 off
+mkdir "$tmp/ws-vpn"
+ST_OUT=$tmp/st-none ST=5 expect "a refused install that left its directory" fail nofail vpn.sh check12 off
+rmdir "$tmp/ws-vpn"
 
 # Trial 13: on and off, by the resolver of the profile's domain.
 ST_OUT=$tmp/st-on ST=0 DNS_OUT=$tmp/dns-on expect "a VPN on with its resolver" ok nofail vpn.sh check13 on corp.test

@@ -15,7 +15,7 @@ import (
 )
 
 func newProfile(m *effecttest.Machine) profile {
-	return profile{m: m, name: "/root/vpn/vpnclient", files: Profile{P12: []byte("p12"), Sswan: []byte("sswan")}}
+	return profile{m: m, files: Profile{P12: []byte("p12"), Sswan: []byte("sswan")}}
 }
 
 func lookupOf(env map[string]string) func(string) (string, bool) {

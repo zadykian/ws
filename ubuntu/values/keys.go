@@ -72,6 +72,9 @@ func fields(t reflect.Type, place []int) []field {
 		}
 		at := append(slices.Clone(place), i)
 		name, options, _ := strings.Cut(f.Tag.Get("yaml"), ",")
+		if name == "-" {
+			continue
+		}
 		if options == "inline" {
 			all = append(all, fields(f.Type, at)...)
 		} else {

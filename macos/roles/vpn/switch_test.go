@@ -13,15 +13,15 @@ import (
 )
 
 const (
-	statusLine = `scutil --nc status ws lab`
-	startLine  = `scutil --nc start ws lab`
-	stopLine   = `scutil --nc stop ws lab`
+	statusLine = `scutil --nc status ws VPN`
+	startLine  = `scutil --nc start ws VPN`
+	stopLine   = `scutil --nc stop ws VPN`
 	isOn       = "Connected\nExtended Status <dictionary> {\n  Status : 2\n}\n"
 	isOff      = "Disconnected\nExtended Status <dictionary> {\n  Status : 0\n}\n"
 	isStarting = "Connecting\n"
 )
 
-// switchFixture is lab's VPN in the state that status prints, on a clock that each sleep moves on.
+// switchFixture is the VPN in the state that status prints, on a clock that each sleep moves on.
 func switchFixture(status string) (*effecttest.Machine, Switch, *bytes.Buffer, *clock) {
 	m := effecttest.NewMachine()
 	m.Results[statusLine] = Result{Out: []byte(status)}
@@ -29,7 +29,7 @@ func switchFixture(status string) (*effecttest.Machine, Switch, *bytes.Buffer, *
 	m.Results[stopLine] = Result{}
 	var out bytes.Buffer
 	k := &clock{now: time.Unix(0, 0)}
-	return m, Switch{M: m, Out: &out, Name: "lab", Sleep: k.sleep, Now: func() time.Time { return k.now }}, &out, k
+	return m, Switch{M: m, Out: &out, Sleep: k.sleep, Now: func() time.Time { return k.now }}, &out, k
 }
 
 func noRoot(t *testing.T, m *effecttest.Machine) {
@@ -53,7 +53,7 @@ func TestOnStartsTheServiceAndWaitsForConnected(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"run " + statusLine, "run " + startLine, "run " + statusLine, "run " + statusLine, "run " + statusLine}
-	if !slices.Equal(m.Calls, want) || !strings.Contains(out.String(), `the VPN "ws lab" is on`) {
+	if !slices.Equal(m.Calls, want) || !strings.Contains(out.String(), `the VPN "ws VPN" is on`) {
 		t.Errorf("calls %q, printed %q; want %q and the VPN on", m.Calls, out, want)
 	}
 	noRoot(t, m)
@@ -70,7 +70,7 @@ func TestOnStopsTheServiceWhereItDoesNotConnect(t *testing.T) {
 	m, s, _, k := switchFixture(isOff)
 	m.After = map[string]map[string]Result{startLine: {statusLine: {Out: []byte(isStarting)}}}
 	err := s.On(t.Context())
-	if err == nil || !strings.Contains(err.Error(), `"ws lab" is Connecting, not Connected, after 30s`) ||
+	if err == nil || !strings.Contains(err.Error(), `"ws VPN" is Connecting, not Connected, after 30s`) ||
 		!strings.Contains(err.Error(), "on stopped the VPN again") {
 		t.Errorf("error = %v, want the wait's end and the way back", err)
 	}
@@ -126,7 +126,7 @@ func TestOffStopsTheServiceAndWaitsForDisconnected(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want := []string{"run " + statusLine, "run " + stopLine, "run " + statusLine}; !slices.Equal(m.Calls, want) ||
-		!strings.Contains(out.String(), `the VPN "ws lab" is off`) {
+		!strings.Contains(out.String(), `the VPN "ws VPN" is off`) {
 		t.Errorf("calls %q, printed %q; want %q and the VPN off", m.Calls, out, want)
 	}
 	noRoot(t, m)
@@ -153,7 +153,7 @@ func TestShowExitsByTheState(t *testing.T) {
 	}{isOn: {StatusOn, "on"}, isOff: {StatusOff, "off"}, isStarting: {StatusFailing, "connecting"}} {
 		_, s, out, _ := switchFixture(status)
 		code, err := s.Show(t.Context())
-		if err != nil || code != want.code || !strings.HasPrefix(out.String(), `the VPN "ws lab": `+want.label+"\n") ||
+		if err != nil || code != want.code || !strings.HasPrefix(out.String(), `the VPN "ws VPN": `+want.label+"\n") ||
 			!strings.Contains(out.String(), strings.TrimSpace(status)) {
 			t.Errorf("status %q: code %d, error %v, printed %q; want %d and %s", status, code, err, out, want.code, want.label)
 		}

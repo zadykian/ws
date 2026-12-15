@@ -13,14 +13,31 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// vpnProfile is the host's profile, but its floors.
-const vpnProfile = "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n"
+// vpnResolver is the VPN's file, but its floors.
+const vpnResolver = "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
+
+// vpnHostFiles puts yml in the host's values file, but its lines of the VPN's keys, which go to the
+// VPN's file, where the secrets task writes them.
+func vpnHostFiles(m *effecttest.Machine, yml string) {
+	var own, vpn string
+	for _, line := range strings.SplitAfter(yml, "\n") {
+		if strings.HasPrefix(line, "WS_VPN_") {
+			vpn += line
+		} else {
+			own += line
+		}
+	}
+	m.Files["/etc/ws/values.yml"] = []byte(own)
+	if vpn != "" {
+		m.Files[values.VPNFile] = []byte(vpn)
+	}
+}
 
 // guestOutTable returns the table of sources for lab and build, with host added to the host's
 // values and each guest's own file from guests.
 func guestOutTable(t *testing.T, host string, guests map[string]string) string {
 	m := effecttest.NewMachine()
-	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests + host)
+	vpnHostFiles(m, sourcesGuests+host)
 	for name, yml := range guests {
 		m.Files["/etc/ws/guests/"+name+"/values.yml"] = []byte(yml)
 	}
@@ -51,8 +68,8 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 		name, host string
 		want       []string
 	}{
-		{"floors", vpnProfile + "WS_IKEWARD_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
-		{"floors and no profile", "WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", nil},
+		{"floors", vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
+		{"floors with WS_VPN false", "WS_VPN: false\n" + vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16]\n", nil},
 		{"no VPN", "", nil},
 	} {
 		want := append([]string{"type filter hook forward priority -300; policy accept;", dockerDrop}, tc.want...)
@@ -64,7 +81,7 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 
 // ws_guest_out holds no set: no guest's address decides what leaves by ikeward0.
 func TestGuestOutHoldsNoSet(t *testing.T) {
-	_, out, _ := strings.Cut(guestOutTable(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", nil),
+	_, out, _ := strings.Cut(guestOutTable(t, vpnResolver+"WS_VPN_FLOORS: [10.20.0.0/16]\n", nil),
 		"table ip ws_guest_out {\n")
 	if strings.Contains(out, "set ") {
 		t.Errorf("ws_guest_out holds a set:\n%s", out)

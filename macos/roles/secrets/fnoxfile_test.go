@@ -86,9 +86,9 @@ func TestReadConfigTakesFnoxsInlineSecrets(t *testing.T) {
 	}
 
 	m.Files[profileFile] = []byte("[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\n" +
-		"ws-a = \"" + hostKey + "\"\n\n[secrets]\nWS_IKEWARD_PASSWORD= { provider = \"host\", value = \"YWdl\" }\n")
+		"ws-a = \"" + hostKey + "\"\n\n[secrets]\nWS_VPN_PASSWORD= { provider = \"host\", value = \"YWdl\" }\n")
 	conf, _, err = secrets.ReadConfig(m, profileFile, "host")
-	if err != nil || conf.Recipients["ws-a"] != hostKey || !slices.Equal(conf.Secrets, []string{"WS_IKEWARD_PASSWORD"}) {
+	if err != nil || conf.Recipients["ws-a"] != hostKey || !slices.Equal(conf.Secrets, []string{"WS_VPN_PASSWORD"}) {
 		t.Errorf("ReadConfig of a profile's file gives %+v, %v", conf, err)
 	}
 }
