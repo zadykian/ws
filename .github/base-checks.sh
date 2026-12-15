@@ -20,5 +20,6 @@ no_core() {
 }
 must "apport is masked" test "$(systemctl is-enabled apport.service || true)" = masked
 must "a crash on the host leaves no core" no_core
+must "a crash in the guest leaves no core" incus exec main -- bash -c "$(declare -f no_core); no_core"
 must "zram is the one swap" test "$(swapon --show=NAME --noheadings)" = /dev/zram0
 must "Fresh loads its config, and a login shell names it the editor" "$(dirname "$0")/fresh-checks.sh"

@@ -11,9 +11,13 @@ show() {
 }
 
 # A reset of zram0 that the kernel refuses is read here: the swap on it, its size and its units.
+# Their journal follows, as a status ends at ten lines, short of the generator's own error and
+# of what started the setup unit again. The notifier's instances are what a failed unit starts.
 show cat /proc/swaps
 show cat /sys/block/zram0/disksize
 show systemctl status --no-pager --full systemd-zram-setup@zram0.service dev-zram0.swap
+show journalctl --no-pager -o short-precise -n 120 -u systemd-zram-setup@zram0.service \
+    -u dev-zram0.swap -u 'ws-notify@*'
 # The shares of root and the pool beside their floors, as the doctor's check disks-space reads them.
 show /usr/local/bin/ws ubuntu host disks space
 show df -h /
