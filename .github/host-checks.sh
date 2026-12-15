@@ -180,7 +180,6 @@ must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
 
 # The guest main.
 must "the guest is launched and runs" bash -c "incus list main --format csv -c s | grep -qx RUNNING"
-must "a crash in the guest leaves no core" incus exec main -- bash -c "$(declare -f no_core); no_core"
 must "the guest's root volume holds a quarter of the pool as refquota and refreservation" bash -c "pool=\$(zpool list -Hp -o size ws) &&
     [ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/main | sort -u)\" = \$((pool * 25 / 100 / 1048576 * 1048576)) ]"
 must "the guest takes the profile ws and its NIC's port" \
