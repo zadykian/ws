@@ -33,6 +33,9 @@ Where the Mac's key changes, change its line and the value together, by hand.
   and the guard reads neither.
 - fail2ban bans an address for an hour after 5 failed logins in 10 minutes, on every network, with
   no peer exempt.
+- A host with a VPN gives every guest and fork, and the tailnet's members, the VPN's networks
+  ([ikeward](../ikeward/README.md#the-guests)). The tailnet's membership and each service's own
+  token guard the VPN's services, as no rule of ws's does.
 
 ### No filter
 

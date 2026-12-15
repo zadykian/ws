@@ -2,8 +2,7 @@
 
 The `incus` role runs a host's guests as Incus's system containers, from Zabbly's `lts-7.0`
 repository. It makes the pool, the bridge, the ACLs and the profile from code, with no preseed. Each
-guest runs its own `ws ubuntu guest setup`, and reaches the host's services by its
-[handles](#the-handles).
+guest runs `ws ubuntu guest setup`, and reaches the host's services by its [handles](#the-handles).
 
 ## Use
 
@@ -28,7 +27,7 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
 2. Put a guest's own values, where it has any, in `/etc/ws/guests/NAME/values.yml` on the host,
-   root's and 600. The host pushes them to the guest, which never edits them.
+   root's and 600. The host pushes them, or an empty file, to the guest, which never edits them.
 3. Run `ws ubuntu host setup`. It launches each guest that Incus lacks, edits the rest, and runs
    each one's setup where its plan is due.
 
@@ -91,12 +90,13 @@ or a port alone:
 
 A host's run adds a handle to a guest that runs, and the guest needs no new image.
 
-### The VPN's guest
+### The VPN's floors
 
-One guest may reach the VPN's networks, by `WS_IKEWARD_VIA_HOST` in its own values
-([ikeward](../ikeward/README.md#the-guests)). Its NIC takes `ws-egress-vpn`, which drops what
-`ws-egress` drops less the floors. Its forks take it too. While the VPN is down, a packet to a floor
-fails with "No route to host", and none leaves by the uplink.
+On a host with `WS_IKEWARD_PROFILE`, `ws-egress` leaves the floors out of its drop, so every guest
+and fork reaches the VPN's networks through the host ([ikeward](../ikeward/README.md#the-guests)).
+The tailnet's membership and each service's own token guard the VPN's services. While the VPN is
+down, a packet to a floor fails with "No route to host", and none leaves by the uplink. The drop
+leaves out ikeward0's own address, as it comes and goes with the tunnel.
 
 ### The host before the guests
 
@@ -171,10 +171,10 @@ instance leaves them out, and `guests remove` deletes them after the guest's for
 ### The bridge's filters
 
 The egress ACL drops the private ranges, `100.64.0.0/10`, link-local, multicast, the host's global
-addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a
-device of the tailnet, or a provider's metadata. The values refuse a bridge address outside the
-private ranges, and a resolver inside them. A check of a drop needs an open twin, as a drop proves
-nothing where nothing listens.
+addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a device
+of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the private
+ranges. The values refuse a bridge address outside the private ranges, and a resolver inside them. A
+check of a drop needs an open twin, as a drop proves nothing where nothing listens.
 
 ### What reaches it
 
@@ -192,10 +192,10 @@ routes what the bridge sends, which the egress ACL narrows, and the tailnet's pa
 ### The table of sources
 
 Incus's MAC filter and port isolation hold no IP address. So `ws_sources` drops a guest's frame
-whose source is not one of its own addresses. It drops any frame but ARP, IPv4 and IPv6 too, as a
-VLAN tag would hide its source. `ws_guest_out` drops every forward out `ikeward0`, a container's
-too, but the VPN's guest's and [the tailnet's](../ikeward/README.md#the-relay). The host's own
-packets leave by `ikeward0`. Incus waits for the tables, so a failed load keeps every guest down.
+whose source is not one of its own addresses. It drops any frame but ARP, IPv4 and IPv6, as a VLAN
+tag would hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0` alone, as a
+LAN in a floor has the more specific route. ACLs, ufw and Docker decide the rest, so a container
+reaches the VPN too. Incus waits for the tables, so a failed load keeps every guest down.
 
 ### The profile
 
@@ -284,8 +284,8 @@ guest's disks, and masks `console-getty.service`, as no account of a guest has a
 
 ### A guest's setup
 
-- The host pushes the guest its `ws`, `mise`, values, signing key's `.pub` and the mirrors' file.
-  A build that names no release pushes the host's tree too, and the guest's setup runs on it.
+- The host pushes the guest its `ws`, `mise`, values, signing key's `.pub`, the mirrors' file and
+  git's servers' file. A build that names no release pushes the host's tree, where the setup runs.
 - A guest that took a tree holds no checkout, so a release's setup fails there until you remove
   `/opt/ws` by hand.
 - A guest's root controls what the host reads from it. So each command in it stops after a limit,

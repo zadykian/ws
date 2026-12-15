@@ -6,7 +6,6 @@ import (
 	"net/netip"
 	"regexp"
 	"slices"
-	"strings"
 
 	"go.yaml.in/yaml/v3"
 
@@ -60,64 +59,19 @@ func (v Ikeward) floorsCheck() error {
 	return nil
 }
 
-// ViaHost reports whether the guest's own values on the host take WS_IKEWARD_VIA_HOST.
-func (g Guest) ViaHost() bool { return g.own != nil && g.own.Ikeward.ViaHost }
-
-// ViaHostGuest returns the guest that takes WS_IKEWARD_VIA_HOST, and whether one does. The host's
-// load refuses a second.
-func (i Incus) ViaHostGuest() (Guest, bool) {
-	at := slices.IndexFunc(i.Guests, Guest.ViaHost)
-	if at < 0 {
-		return Guest{}, false
-	}
-	return i.Guests[at], true
-}
-
-// privateCheck refuses what the guests' own files ask of the VPN and the host cannot give. A guest
-// whose file did not read holds its reason, which Own gives.
-func (h Host) privateCheck() error {
-	var private []string
+// vpnCheck refuses the VPN's keys that a guest's own file holds and the host writes, then the
+// floors that the host cannot advertise. A guest whose file did not read holds its reason, which
+// Own gives.
+func (h Host) vpnCheck() error {
 	for _, g := range h.Incus.Guests {
 		if g.own == nil {
 			continue
 		}
-		if err := g.privateCheck(); err != nil {
-			return err
-		}
-		if g.ViaHost() {
-			private = append(private, g.Name)
+		if own := g.own.Ikeward; own.DNS != "" || len(own.Domains) > 0 {
+			return fmt.Errorf("%s holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS, which the host writes: take them out", g.File())
 		}
 	}
-	switch len(private) {
-	case 0:
-		return h.relayCheck()
-	case 1:
-		return h.privateHostCheck(private[0])
-	}
-	return fmt.Errorf("WS_IKEWARD_VIA_HOST is on in %s: keep it on in one guest alone", strings.Join(private, " and "))
-}
-
-// privateCheck refuses the keys that the guest's own file holds and the host writes.
-func (g Guest) privateCheck() error {
-	own := g.own.Ikeward
-	if own.DNS != "" || len(own.Domains) > 0 {
-		return fmt.Errorf("%s holds WS_IKEWARD_DNS or WS_IKEWARD_DOMAINS, which the host writes: take them out", g.File())
-	}
-	return nil
-}
-
-// privateHostCheck refuses a host that cannot give the guest name the VPN's networks.
-func (h Host) privateHostCheck(name string) error {
-	switch {
-	case h.Ikeward.Profile == "":
-		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, but the host has no WS_IKEWARD_PROFILE: set one, or turn the key off", name)
-	case len(h.Ikeward.FloorPrefixes()) == 0:
-		return fmt.Errorf("%s takes WS_IKEWARD_VIA_HOST, but WS_IKEWARD_FLOORS is empty: list the ranges it reaches through the VPN", name)
-	}
-	if err := h.relayCheck(); err != nil {
-		return err
-	}
-	return IkewardGuest{Domains: h.Ikeward.Domains}.check()
+	return h.relayCheck()
 }
 
 // relayCheck refuses the floors that a host with a profile advertises, where one overlaps its own
@@ -151,17 +105,21 @@ func (h Host) relayCheck() error {
 	return nil
 }
 
-// privateKeys are the host's resolver and domains, as the keys that the guest of
-// WS_IKEWARD_VIA_HOST reads from its copy of its own file.
-func (h Host) privateKeys() ([]byte, error) {
-	return yaml.Marshal(struct {
+// resolverKeys are the host's resolver and domains, as the keys that every guest reads from its
+// copy of its own file, or none on a host with no profile.
+func (h Host) resolverKeys() (string, error) {
+	if h.Ikeward.Profile == "" {
+		return "", nil
+	}
+	keys, err := yaml.Marshal(struct {
 		DNS     string   `yaml:"WS_IKEWARD_DNS"`
 		Domains []string `yaml:"WS_IKEWARD_DOMAINS,flow,omitempty"`
 	}{h.Ikeward.DNS, h.Ikeward.Domains})
+	return string(keys), err
 }
 
-// PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. The
-// guest of WS_IKEWARD_VIA_HOST takes the VPN's resolver and domains, and the host's load refuses
+// PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. On a host
+// with a profile, every guest takes the VPN's resolver and domains, and the host's load refuses
 // both keys in the own file. The guest named review takes WS_REVIEW where its file sets none.
 func (g Guest) PushedKeys() string { return g.pushed }
 

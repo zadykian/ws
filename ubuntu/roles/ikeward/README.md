@@ -2,8 +2,8 @@
 
 The `ikeward` role keeps a host on an IKEv2 VPN with
 [ikeward](https://github.com/zadykian/ikeward), from a client profile that hwdsl2's `ikev2setup.sh`
-makes. One VPN serves a host. No guest holds its key or runs it. One guest, and the tailnet's
-members, may reach its networks through the host.
+makes. One VPN serves a host. No guest holds its key or runs it. Every guest and fork, and the
+tailnet's members, reach its networks through the host.
 
 ## Use
 
@@ -20,7 +20,9 @@ members, may reach its networks through the host.
    ```
 
    `WS_IKEWARD_PROFILE` is an absolute path, less the extension, and empty by default, which sets
-   up no VPN. A profile needs the resolver and a domain; the floors may be left out. ikeward's
+   up no VPN. A profile needs the resolver, an IPv4 address, and a domain, a DNS name, as each
+   guest's resolved takes both and the host refuses others. It needs a floor too, as the guests
+   and the tailnet reach the floors alone. ikeward's
    [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each
    means.
 2. Put the profile's inputs in the host's fnox file, below.
@@ -45,17 +47,17 @@ and land the change on its `main` by a pull request.
 
 ### The guests
 
-One guest of a host may reach the VPN's networks, the host's `WS_IKEWARD_FLOORS`, by a switch in
-its own file on the host, out of its root's reach. The switch is off by default:
+Every guest and fork of a host with a profile reaches the VPN's networks, the host's
+`WS_IKEWARD_FLOORS` ([The VPN's floors](../incus/README.md#the-vpns-floors)), and resolves the
+VPN's names. The host writes its `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` into the copy of each
+guest's file that it pushes, and refuses both keys in a guest's own file. The guest sends the
+domains' names to the VPN's resolver, and every other name out eth0. A fork keeps its guest's.
+Each guest's git proxy dials the floors, so its git reaches a server of `WS_GIT_TOKENS` behind the
+VPN ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 
-```yaml
-WS_IKEWARD_VIA_HOST: true # this guest reaches the floors through the host
-```
-
-The host writes its `WS_IKEWARD_DNS` and `WS_IKEWARD_DOMAINS` into the copy of the file that it
-pushes to that guest. The guest sends the domains' names to the VPN's resolver, and every other
-name out eth0. The incus role gives the rest of that guest
-([The VPN's guest](../incus/README.md#the-vpns-guest)).
+No rule of ws's keeps a guest, a fork or a member from a service of the VPN's. The tailnet's
+membership and each service's own token guard them. A guest still starts nothing on the tailnet, as
+`ws-egress` drops its range ([The bridge's filters](../incus/README.md#the-bridges-filters)).
 
 ### The relay
 
@@ -96,9 +98,9 @@ without `WS_IKEWARD_PROFILE` passes with a note. The doctor's check `ikeward` ru
   file of ikeward's edited by hand. It then waits about 2 minutes for `ikeward status` to pass.
 - A plan runs the install's dry run too. Where the binary is still to download, the install shows
   as due.
-- Every forward out `ikeward0` drops, but the VPN's guest's and the tailnet's
-  ([The table of sources](../incus/README.md#the-table-of-sources)). The host refuses the switch
-  without `WS_IKEWARD_PROFILE`, on a second guest, or with no floor. It refuses a floor that
+- No rule of ws's names a forward out `ikeward0` but the floors' guard. The guests' ACL, ufw and
+  Docker decide, so the host's containers reach the VPN too
+  ([The table of sources](../incus/README.md#the-table-of-sources)). The host refuses a floor that
   overlaps the bridge, the hosts' slots, the cable or the tailnet, and a resolver outside every
   floor.
 

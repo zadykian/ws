@@ -104,7 +104,7 @@ which adds the token. A remote keeps its URL, and `git remote -v` shows it as se
   `https://GitHub.com/` goes to GitHub with no token, so a private clone or a push fails.
 - An ssh form that no line leads away, as `ssh://git@github.com:22/` or an alias, needs a key for
   GitHub that a guest lacks.
-- Another server's token reaches the guest of `WS_IKEWARD_VIA_HOST` alone
+- Another server's token reaches every guest's git proxy
   ([Git's other servers](../gitproxy/README.md#gits-other-servers)). The guard refuses a server's
   URL that is not `https://`, or that git's config could not hold whole.
 - A tokens' file by hand at `/etc/ws/git-tokens.toml` stops the run: move its value into the

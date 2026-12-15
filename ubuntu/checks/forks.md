@@ -8,7 +8,7 @@ at 18, and a failure reopens the issue of its part.
 ## Use
 
 1. Set the host and two guests up, as [the real machine's checks](README.md) say, with
-   `ws-forks.service` active. One guest holds `WS_IKEWARD_VIA_HOST`, and one the GPU.
+   `ws-forks.service` active. One guest holds the GPU, and the host the VPN.
 1. Sign Rex's app on the Mac in to a guest, for the keys that stay by hand.
 1. For checks 19 and 27, set their trial values in `/etc/ws/values.yml`, and run
    `ws ubuntu host forks reload` after each change. Put the values back after.
@@ -31,9 +31,11 @@ WS_FORKS: {running: 16, total: 17, depth: 2}
   server's. No fork may run on the host as it starts, as its bounds count every guest's forks.
 - Its `info` lines say what sixteen forks cost in memory and in the pool.
 
-**20. A fork of the VPN's guest reaches the VPN, and a fork of another guest does not.**
+**20. A fork of each guest reaches the VPN and its names, and a stopped fork's address reaches
+nothing.**
 
-- Run `reach.sh 20 VPN_TCP=ADDRESS:PORT`, ADDRESS:PORT as check 16 takes it.
+- Run `reach.sh 20 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`, both as check 16 takes them. It forks the
+  first two guests of the host's list.
 
 **21. A fork uses the GPU beside its parent.**
 

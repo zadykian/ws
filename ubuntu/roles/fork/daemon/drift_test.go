@@ -4,13 +4,12 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// A host run that moved the VPN leaves a running fork's NIC and vpn4 member as they were, so a
-// reload's check names the fork and changes nothing. Once both are its root's, it names none.
+// A host run that changed a guest's ACLs leaves a running fork's NIC unchanged, so a reload's check
+// names the fork and changes nothing. Once its ACLs are its root's, it names none.
 func TestReloadCheckNamesAForkThatLacksItsRootsACLs(t *testing.T) {
-	svc, m, part := tablesHost(t, handles.VPNACL, handles.VPNACL, "Running")
+	svc, m, part := tablesHost(t, guestACLs, guestACLs, "Running")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +21,7 @@ func TestReloadCheckNamesAForkThatLacksItsRootsACLs(t *testing.T) {
 	for _, tc := range []struct {
 		root, fork string
 		drift      bool
-	}{{"ws-egress", handles.VPNACL, true}, {"ws-egress", "ws-egress", true}, {handles.VPNACL, handles.VPNACL, false}} {
+	}{{guestACLs, oldACLs, true}, {oldACLs, guestACLs, true}, {guestACLs, guestACLs, false}} {
 		m.Results[listCommand] = effecttest.Result{Out: instanceList(t, nic(guestA(), tc.root), nic(a2, tc.fork))}
 		m.Inputs = nil
 		reply, err := svc.Reload(t.Context(), true)

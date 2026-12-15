@@ -47,7 +47,6 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	pushedAll(m)
-	pushed(m, "0600", "/etc/ws/guests/lab/values.yml", "/etc/ws/values.yml")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
@@ -95,23 +94,21 @@ func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
 	}
 }
 
-// ownedSets answers the lists of owned4 and vpn4, both empty, and nft's changes.
+// ownedSets answers an empty list of owned4, and nft's changes.
 func ownedSets(m *effecttest.Machine) {
 	m.Results["nft -j list set bridge ws_sources owned4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"owned4"}}]}`)}
-	m.Results["nft -j list set ip ws_guest_out vpn4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"vpn4"}}]}`)}
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["nft -f -"] = effecttest.Result{}
 }
 
-// The table passes out the VPN by the set vpn4, and ends with the include of the forks' elements.
-func TestIncusSourcesRendersVPN4(t *testing.T) {
+// The unit renders the table with no set of the VPN's, and ends it with the include of the forks'
+// elements.
+func TestIncusSourcesRendersTheForksInclude(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
-	for _, line := range []string{"set vpn4 {", `oifname "ikeward0" iifname "incusbr0" ip saddr @vpn4 accept`, `include "/run/ws/forks/sets/*.nft"`} {
-		if !strings.Contains(table, line) {
-			t.Errorf("the table lacks %q:\n%s", line, table)
-		}
+	if !strings.HasSuffix(strings.TrimSpace(table), `include "/run/ws/forks/sets/*.nft"`) || strings.Contains(table, "vpn4") {
+		t.Errorf("the table holds vpn4, or ends with no include of the forks' file:\n%s", table)
 	}
 }
 
@@ -150,7 +147,8 @@ func TestSourcesTableOwnsAGuestsSlotAddress(t *testing.T) {
 	}
 }
 
-// The table filters at the bridge. It holds ws_guest_out, whose last drop is out ikeward0.
+// The table filters at the bridge. It holds ws_guest_out, which drops what Docker's bridges open
+// into incusbr0.
 func TestSourcesTableHoldsGuestOut(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")

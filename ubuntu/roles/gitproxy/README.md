@@ -12,13 +12,14 @@ elsewhere.
 1. Add the server's URL and token to `WS_GIT_TOKENS` in the secrets' repository
    ([The repository](../secrets/README.md#the-repository)).
 2. Run the host's [secrets task](../secrets/README.md#the-task), which writes the servers, with no
-   token, and pushes them to the guest of `WS_IKEWARD_VIA_HOST`.
-3. In that guest, use the server's own URL: git's routes lead it to the git proxy
+   token, and pushes them to every guest.
+3. In a guest, use the server's own URL: git's routes lead it to the git proxy
    ([Git credentials](../git/README.md#git-credentials)).
 
-Another guest's git proxy holds no such token, and answers the server's route with 404. An empty
-`WS_GIT_TOKENS` removes the host's list of servers. The guest's copy stays, and the git proxy
-answers its routes with 404.
+Every guest's git proxy loads the tokens, the reviewer's too. A server behind the VPN is in reach
+on a host with a profile, whose git proxies dial its floors
+([The guests](../ikeward/README.md#the-guests)). An empty `WS_GIT_TOKENS` removes the host's list
+of servers. The guests' copies stay, and the git proxy answers their routes with 404.
 
 ## Limits
 
@@ -34,7 +35,7 @@ the guest can open git's port, so git's socket takes git's routes alone.
   and answers any other with 403. A redirect goes back to the guest as GitHub sent it.
 - It replaces a guest's own `Authorization`.
 - It dials no loopback, private, link-local or multicast address, so a name that resolves to one
-  gets 502. The git proxy of the VPN's guest dials the ranges of `WS_IKEWARD_FLOORS` all the same.
+  gets 502. On a host with a profile, it dials the ranges of `WS_IKEWARD_FLOORS` all the same.
 - Behind NAT64, a network's own prefix is unknown, so its forms of the refused ranges pass.
 - The journal holds a line a call, with no header, body or query, so no token.
 - A guest's root can still call GitHub with the tokens while the guest runs, through its own
@@ -70,7 +71,8 @@ so its calls act as `ws-review[bot]`, never as the author it reviews.
 
 - A missing credential is no failure: its part stays empty.
 - A running git proxy restarts where its credential, its drop-in, its unit or ws's binary changed.
-  It restarts too where a credential left the store, so it drops the token.
+  It restarts too where a credential left the store, so it drops the token. The drop-ins of the
+  App's key and of git's tokens are every instance's, so a change of one restarts each.
 - A changed socket unit takes effect when the socket next starts.
 
 ## See also

@@ -2,8 +2,8 @@
 # ws's, whose --check fails where a change is due. The profile names the ACLs, the bridge and the
 # pool. A guest launches from the image, and its address goes in the set before it runs.
 
-# The egress ACLs: the private ranges, a provider's addresses and the host's own dropped, the rest
-# allowed. ws-egress-vpn, of the guest of WS_IKEWARD_VIA_HOST, leaves the floors out of its drop.
+# The egress ACL: the private ranges, a provider's addresses and the host's own dropped, the rest
+# allowed. On a host with a profile, the VPN's floors stay out of the drop, for every guest.
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 

@@ -10,8 +10,8 @@ and check 38, of the host's sites on the Mac and the iPad, on [a third](sites.md
 ## Use
 
 1. Set the host and its guests `main` and `review` up, as
-   [A new server](../../README.md#a-new-server) says. Give one guest `WS_NVIDIA_GPU: true` and one
-   `WS_IKEWARD_VIA_HOST`, and set the host's ikeward values.
+   [A new server](../../README.md#a-new-server) says. Give one guest `WS_NVIDIA_GPU: true`, and
+   set the host's ikeward values.
 1. Run `ws ubuntu host setup` twice, then `ws ubuntu host guests setup NAME` for each guest.
 1. Take the snapshots of each guest, as check 6 says.
 1. Run each check's script where the check says, as root on the host unless it says otherwise.
@@ -182,13 +182,13 @@ Again after a reboot, and after an update of the board's firmware.
 - Change `WS_BASE_SWAP_SIZE_MIB` and run the setup: `zramctl` shows the new size, and
   `/dev/zram0` is the one swap. At `0`, after a reboot, there is no `/dev/zram0`.
 
-**16. The VPN's guest reaches the VPN, and no other guest does.** Again after each of
-`systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
+**16. Each guest and the host's containers reach the VPN, and each guest resolves its names.** Again
+after each of `systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
 
 - Run `host.sh 5`, then `reach.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT is a TCP
   service of the VPN's networks, and NAME a name in one of its domains.
-- `mac.sh 4 GUEST.NAME=ADDRESS` still logs in to the VPN's guest.
-- `ufw status` holds one route rule out `ikeward0`, the tailnet's. In the guest, `resolvectl domain`
+- A host's container opens ADDRESS:PORT. `mac.sh 4 GUEST.NAME=ADDRESS` reaches a guest.
+- `ufw status` holds one route rule out `ikeward0`, the tailnet's. In a guest, `resolvectl domain`
   shows `~.` on eth0, and `networkctl status eth0` names `10-netplan-eth0.network`.
 - Once [the relay's](../roles/ikeward/README.md#the-relay) console steps are taken, the Mac reaches
   ADDRESS:PORT by `nc -z`, and `dscacheutil -q host -a name NAME` answers with an address.
@@ -201,15 +201,15 @@ Again after a reboot, and after an update of the board's firmware.
 **18. gh and git in a guest reach GitHub by the host's git proxy, with the owner's token.**
 
 - Run `reach.sh 18 GIT_REPO=URL`, URL a repository on a server of
-  `/etc/ws/git-proxy/git-servers.toml`.
+  `/etc/ws/git-proxy/git-servers.toml`, which each guest lists by its route.
 - In a guest, in a sandbox repository of the owner's, push a branch, and clone a gist and push to
   it. Open two stacked pull requests and land them as `/flow:land` does. Each passes, and
   `journalctl -u ws-git-proxy@GUEST.service` holds its lines with no 401.
 - In a guest, `mise settings get github.gh_cli_tokens` prints `false`.
 - A run that seals a token anew restarts each `ws-git-proxy@NAME.service` once, its
   `ActiveEnterTimestamp` after the credential's time, and a second run restarts none.
-- On the host, the VPN's guest's `ws-git-proxy@NAME.service.d/ws-git-tokens.conf` allows the
-  VPN's floors by `IPAddressAllow`, so that its git proxy reaches a server of the VPN's.
+- On the host, `systemctl cat ws-git-proxy@NAME.service` shows each guest's git proxy load
+  `ws-git-tokens` and allow the VPN's floors by `IPAddressAllow`, the reviewer's too.
 
 **28. The installer's first boot reaches the host's setup.**
 

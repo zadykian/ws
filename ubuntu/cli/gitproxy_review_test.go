@@ -87,3 +87,28 @@ func TestGitProxyCredentialsFailOnAGuestsBadFile(t *testing.T) {
 		t.Error("lab lost its reviewer drop-in")
 	}
 }
+
+// Every guest's git proxy loads git's other tokens and dials the floors of a host with a profile,
+// by the template's drop-in. A host with no profile gives the floors to none.
+func TestGitProxyCredentialsGiveEveryGuestGitsTokens(t *testing.T) {
+	const conf = "/etc/systemd/system/ws-git-proxy@.service.d/ws-git-tokens.conf"
+	const floors = "WS_IKEWARD_FLOORS: [10.20.0.0/16]\n"
+	const profile = "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n"
+	for yml, allowed := range map[string]bool{guestsFile + floors + profile: true, guestsFile + floors: false} {
+		m := effecttest.NewMachine()
+		m.Files[hostVars] = []byte(yml)
+		m.Dirs["/etc/systemd/system"] = 0o755
+		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}
+		c := newGitProxyCmd(enginecli.Env{Machine: m}, &effecttest.Units{}, nil)
+		c.SetArgs([]string{"credentials"})
+		c.SetOut(io.Discard)
+		c.SetErr(io.Discard)
+		if err := c.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		got := string(m.Files[conf])
+		if !strings.Contains(got, "LoadCredentialEncrypted=ws-git-tokens\n") || strings.Contains(got, "IPAddressAllow=10.20.0.0/16\n") != allowed {
+			t.Errorf("profile %t: the tokens' drop-in %q, want the floors allowed %t", allowed, got, allowed)
+		}
+	}
+}

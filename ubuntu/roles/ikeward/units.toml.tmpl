@@ -3,7 +3,7 @@
 {{- $profile := "" }}{{ if eq side "host" }}{{ $profile = .Ikeward.Profile }}{{ end }}
 
 # Fails as install would, but before the download and in a plan too. After the table of sources,
-# so that no ikeward0 exists before its drop out ikeward0 is in force.
+# so that no ikeward0 exists before its guard of the floors is in force.
 [guard.ikeward]
 after = "service/incus-sources"
 command = ["{{ self }}", "ubuntu", "host", "ikeward", "check"]
@@ -47,7 +47,7 @@ after = "state/ikeward-install"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "ikeward", "wait"], check = ["{{ self }}", "ubuntu", "host", "ikeward", "wait", "--check"] }
 when = { side = "host", set = "{{ $profile }}" }
 
-# The VPN's resolver is global, so the guest of WS_IKEWARD_VIA_HOST would send it every name.
+# The VPN's resolver is global, so a guest would send it every name.
 [file.ikeward-link]
 path = "/etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf"
 template = "link.conf.tmpl"

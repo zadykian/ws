@@ -75,19 +75,6 @@ func TestSourcesTableFiltersIncusBridgeAlone(t *testing.T) {
 	}
 }
 
-// The host's VPN is ikeward0, and no forward leaves by it: not a guest's, a container's, nor a
-// peer's. The drop ends the chain, with no guest and with two, so a pass may sit before it.
-func TestGuestOutDropsEveryForwardOutTheVPN(t *testing.T) {
-	for name, yml := range map[string]string{"no guest": "WS_INCUS_GUESTS: []\n", "two guests": sourcesGuests} {
-		_, out, _ := strings.Cut(sourcesTable(t, yml), "table ip ws_guest_out {\n")
-		rules := chainRules(out, "    chain forward {\n")
-		if len(rules) == 0 || rules[len(rules)-1] != `oifname "ikeward0" drop` {
-			t.Errorf("%s: ws_guest_out's forward chain is\n%s\nwant it to end with the drop out ikeward0",
-				name, strings.Join(rules, "\n"))
-		}
-	}
-}
-
 const dockerDrop = `iifname { "docker0", "br-*" } oifname "` + BridgeName + `" ct state != { established, related } drop`
 
 // Docker accepts its bridges' forwards before ufw and masquerades them out of incusbr0 as the

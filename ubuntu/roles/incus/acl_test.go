@@ -31,7 +31,7 @@ func created(t *testing.T, addrs string) string {
 	m := aclMachine(addrs)
 	m.Results[aclList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-egress"] = effecttest.Result{}
-	changes, err := EgressACL(m).Plan(context.Background())
+	changes, err := EgressACL(m, nil).Plan(context.Background())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -89,7 +89,7 @@ func TestAnEmptyAddressEntryOfALinkIsSkipped(t *testing.T) {
 func TestAnEgressACLWithItsRulesIsLeftAlone(t *testing.T) {
 	m := aclMachine(privateAddrs)
 	m.Results[aclList] = effecttest.Result{Out: existing(strings.Join(append(slices.Clone(values.PrivateRanges), values.PlatformAddresses...), ","))}
-	changes, err := EgressACL(m).Plan(context.Background())
+	changes, err := EgressACL(m, nil).Plan(context.Background())
 	if err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none", changes, err)
 	}
@@ -99,7 +99,7 @@ func TestAnEgressACLWithItsRulesIsLeftAlone(t *testing.T) {
 func TestAnEgressACLOfAnotherAddressIsEdited(t *testing.T) {
 	m := aclMachine(`[{"ifname":"ens3","addr_info":[{"family":"inet","local":"203.0.113.6","prefixlen":24,"scope":"global"}]}]`)
 	m.Results[aclList] = effecttest.Result{Out: existing(strings.Join(append(slices.Clone(values.PrivateRanges), values.PlatformAddresses[0], "203.0.113.5/32"), ","))}
-	changes, err := EgressACL(m).Plan(context.Background())
+	changes, err := EgressACL(m, nil).Plan(context.Background())
 	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "203.0.113.6/32") {
 		t.Errorf("changes = %v, err = %v, want an edit to the new address", changes, err)
 	}
@@ -108,11 +108,11 @@ func TestAnEgressACLOfAnotherAddressIsEdited(t *testing.T) {
 func TestAnEgressACLFailsWhereTheHostsAddressesAreUnread(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[hostAddrs] = effecttest.Result{Err: errors.New("exit status 1")}
-	if _, err := EgressACL(m).Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "ip -j -4 address show") {
+	if _, err := EgressACL(m, nil).Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "ip -j -4 address show") {
 		t.Errorf("err = %v, want one that names the read", err)
 	}
 	m.Results[hostAddrs] = effecttest.Result{Out: []byte(`[{"ifname":"ens3","addr_info":[{"local":"not an address"}]}]`)}
-	if _, err := EgressACL(m).Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "not an address") {
+	if _, err := EgressACL(m, nil).Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "not an address") {
 		t.Errorf("err = %v, want one that names the bad address", err)
 	}
 }
@@ -120,7 +120,7 @@ func TestAnEgressACLFailsWhereTheHostsAddressesAreUnread(t *testing.T) {
 func TestAnEgressACLWithAnAllowedRangeIsEdited(t *testing.T) {
 	m := aclMachine(privateAddrs)
 	m.Results[aclList] = effecttest.Result{Out: []byte(`[{"name":"ws-egress","egress":[{"action":"allow","state":"enabled"}]}]`)}
-	changes, err := EgressACL(m).Plan(context.Background())
+	changes, err := EgressACL(m, nil).Plan(context.Background())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
