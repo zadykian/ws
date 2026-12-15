@@ -17,12 +17,14 @@
 		protocols h1 h2
 	}
 	# Caddy signs an intermediate of its own under the root, and the site's certificate under that.
+	# The key's path stands whole: systemd gives a reload's command no $CREDENTIALS_DIRECTORY, and
+	# that command is the one that reads this file.
 	pki {
 		ca ws {
 			name "ws {{ $host }}.internal"
 			root {
 				cert /etc/caddy/ws-root.crt
-				key {$CREDENTIALS_DIRECTORY}/caddy-root-key
+				key /run/credentials/caddy.service/caddy-root-key
 			}
 		}
 	}
