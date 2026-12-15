@@ -53,7 +53,7 @@ func macUnits(t *testing.T, m *effecttest.Machine, sdks string) []kind.Unit {
 	m.Dirs["/Users/v"], m.Dirs["/usr/local"], m.Dirs["/usr/local/share"] = 0o750, 0o755, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
 	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v"},
-		System: kind.MacOS, User: "v", ToolsFile: "mise.macos.toml"}, fsys)
+		System: kind.MacOS, User: "v", ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}

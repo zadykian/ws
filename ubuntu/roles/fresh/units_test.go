@@ -13,10 +13,16 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// loadUnits builds a machine with root's home, and loads the role's units.
+// loadUnits loads the role's units as loadRole does, with fakePins as the role's mise.toml.
 func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit) {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/config.json.tmpl", "files/themes/jetbrains-dark.json", "files/fresh", "files/ws-editor.sh"} {
+	return loadRole(t, []byte(fakePins))
+}
+
+// loadRole builds a machine with root's home, and loads the role's units with pins as the role's
+// mise.toml.
+func loadRole(t *testing.T, pins []byte) (*effecttest.Machine, map[string]kind.Unit) {
+	fsys := fstest.MapFS{"fresh/mise.toml": &fstest.MapFile{Data: pins}}
+	for _, name := range []string{"units.toml.tmpl", "files/config.json.tmpl", "files/themes/jetbrains-dark.json", "files/fresh.tmpl", "files/ws-editor.sh"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -30,7 +36,7 @@ func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit) {
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0::/root:/bin/bash\n")}
 	m.Dirs["/root"] = 0o750
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v}
+	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
 	us, err := kind.Load(e, fsys)
 	if err != nil {
 		t.Fatal(err)
@@ -69,7 +75,8 @@ func TestFreshConfigRefusesALink(t *testing.T) {
 	}
 }
 
-// The wrapper is root's, at 0755, and runs mise's Fresh, so a second plan changes nothing.
+// The wrapper is root's, at 0755, and runs mise's Fresh at the role's pin, so a second plan changes
+// nothing.
 func TestTheWrapperIsWrittenOnce(t *testing.T) {
 	m, us := loadUnits(t)
 	if err := runUnits(t, us, "file/fresh-wrapper"); err != nil {

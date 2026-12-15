@@ -26,10 +26,10 @@ const (
 	selfPath = "/usr/local/bin/ws"
 )
 
-// roleFiles are the mise files a role may hold, each loaded by its env. A plain mise.toml would
-// load in every env. mise.secrets.toml loads under the env secrets, which the host's secrets task
-// adds.
-var roleFiles = []string{"mise.guest.toml", "mise.host.toml", "mise.secrets.toml"}
+// roleFiles are the mise files a role may hold, each loaded by its env. A plain mise.toml loads in
+// every env, a link to the [tools] that the sides share. mise.secrets.toml loads under the env
+// secrets, which the host's secrets task adds.
+var roleFiles = []string{"mise.toml", "mise.guest.toml", "mise.host.toml", "mise.secrets.toml"}
 
 // sideOf returns ws unit's side by its name, guest or host, whose mise files the tests load as a
 // run does.
@@ -45,7 +45,7 @@ func sideOf(name string) enginecli.UnitSide {
 func specNames(side string, v any) ([]string, error) {
 	s := sideOf(side)
 	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: s.Name, Self: selfPath,
-		Hidden: secretInputs, ToolsFile: s.ToolsFile}
+		Hidden: secretInputs, ToolsFiles: s.ToolsFiles}
 	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), s.RoleFile))
 	if err != nil {
 		return nil, err

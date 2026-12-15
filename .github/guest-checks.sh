@@ -122,6 +122,9 @@ cli_tools() {
     done
 }
 must "fd is Ubuntu's fdfind by base's link, and fd, jq, tokei and tree run" cli_tools
+# devtools links node, npm and npx to mise's Node (ubuntu/roles/devtools/README.md#the-npm-servers).
+must "node, npm and npx run mise's Node by devtools' links" bash -c \
+    "[[ \$(readlink /usr/local/bin/node) == /root/.local/share/mise/installs/node/*/bin/node ]] && node -v && npm -v && npx -v"
 
 must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
     "$(dirname "$0")/dotnet-checks.sh"

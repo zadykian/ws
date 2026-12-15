@@ -21,7 +21,7 @@ require_mark = true
 # `latest` would keep a newer version that a downgrade leaves installed.
 [file.shell-starship]
 path = "/usr/local/bin/starship"
-link = "/root/.local/share/mise/installs/github-starship-starship/1.28.0/starship"
+link = '/root/.local/share/mise/installs/github-starship-starship/{{ tool "github:starship/starship" }}/starship'
 
 # The prompt's config, the Mac's too (internal/shellcfg/README.md).
 [file.shell-starship-config]
@@ -32,7 +32,7 @@ require_mark = true
 # atuin where the bashrc runs it, by a link that names the version mise installed, as starship's.
 [file.shell-atuin]
 path = "/usr/local/bin/atuin"
-link = "/root/.local/share/mise/installs/github-atuinsh-atuin/18.28.0/atuin"
+link = '/root/.local/share/mise/installs/github-atuinsh-atuin/{{ tool "github:atuinsh/atuin" }}/atuin'
 
 # The history's config, the Mac's too (internal/shellcfg/README.md), where the bashrc's
 # ATUIN_CONFIG_DIR names it. The unit makes /etc/ws/atuin.

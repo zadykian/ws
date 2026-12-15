@@ -29,10 +29,10 @@ path = "{{ .Home }}/.local/lib/language-servers/package.json"
 source = "files/npm/package.json"
 
 # Each npm server starts by `env node`, and mise's Node is on no PATH. /etc/paths names
-# /usr/local/bin. The link names its version, which a bump of [tools] changes with it.
+# /usr/local/bin. The link names the version that [tools] pins, by tool.
 [file.devtools-node]
 path = "/usr/local/bin/node"
-link = "{{ .Home }}/.local/share/mise/installs/node/24.24.0/bin/node"
+link = '{{ .Home }}/.local/share/mise/installs/node/{{ tool "node" }}/bin/node'
 
 [state.devtools-npm]
 after = "file/devtools-npm-package"

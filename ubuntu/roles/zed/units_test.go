@@ -100,7 +100,7 @@ func TestZedSettingsNameTheToolPathsUnderRootsHome(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := string(m.Files["/root/.config/zed/settings.json"])
-	for _, want := range []string{devtools.GoplsPath, devtools.Roslyn("/root"), devtools.DlvPath} {
+	for _, want := range []string{devtools.GoplsPath, devtools.Roslyn("/root"), devtools.DlvPath, devtools.NodePath, devtools.NpmPath} {
 		if !strings.Contains(got, `"`+want+`"`) {
 			t.Errorf("settings lack %q", want)
 		}

@@ -6,4 +6,4 @@ config="${HOME:-}/.config/fresh/config.json"
 if [ -f "$config" ]; then
     set -- --config "$config" "$@"
 fi
-exec /root/.local/share/mise/installs/github-sinelaw-fresh/0.5.7/fresh "$@"
+exec /root/.local/share/mise/installs/github-sinelaw-fresh/{{ tool "github:sinelaw/fresh" }}/fresh "$@"

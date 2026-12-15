@@ -155,7 +155,8 @@ In Zed, `site.yml` and `roles/NAME/tasks/main.yml` then say Ansible in the statu
 - The extensions, and the servers they download. So is `delve-shim-dap`, whose latest release Zed
   fetches from GitHub, the pinned Delve aside.
 - Zed's own JSON, CSS and YAML servers, and Prettier, at their latest.
-- Zed takes ws's Node from PATH, and downloads its own only where it finds no Node 22 or newer.
+- Zed takes ws's Node by its settings' path, devtools' link, and downloads its own only where it
+  finds no Node 22 or newer.
 
 ### JSON with comments
 

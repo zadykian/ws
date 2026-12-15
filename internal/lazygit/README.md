@@ -1,13 +1,14 @@
 # lazygit's files
 
 `internal/lazygit` holds the files of lazygit that both sides' roles write: the config, and the
-wrapper that names the repository in the terminal's title. The roles are a guest's
+wrapper that names the repository in the terminal's title. Its `tools.toml` pins lazygit and delta
+for both sides, as each role's `mise.toml`. The roles are a guest's
 [lazygit](../../ubuntu/roles/lazygit/README.md) and the Mac's
 [lazygit](../../macos/roles/lazygit/README.md). Each role's `files/` names them by links, so one file serves
 both roles and the tests.
 
 The wrapper runs mise's lazygit under the user's home, and reads lazygit's directory by `/proc` on
-Linux and by `lsof` on macOS.
+Linux and by `lsof` on macOS. Its template takes the path's version from lazygit's pin, by `tool`.
 
 ## Use
 

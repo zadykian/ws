@@ -3,6 +3,8 @@
 # through the wrapper and read its config where ws wrote it, and delta must render a diff.
 
 set -eo pipefail
+# shellcheck source=.github/client-mise.sh
+. .github/client-mise.sh
 
 fail=0
 # error MESSAGE... prints an ::error:: line, and fails the case at its end.
@@ -16,8 +18,15 @@ if from=$(cd / && mise -C /opt/ws/macos which delta); then
 else
     error "mise has no delta for /opt/ws"
 fi
-cmp -s /usr/local/bin/lazygit macos/roles/lazygit/files/lazygit ||
-    error "/usr/local/bin/lazygit is not macos/roles/lazygit/files/lazygit"
+# The wrapper is the role's template, rendered at the lock's lazygit.
+template=macos/roles/lazygit/files/lazygit.tmpl
+if pin=$(locked github:jesseduffield/lazygit); then
+    want=$(awk -v tool='{{ tool "github:jesseduffield/lazygit" }}' -v pin="$pin" '
+        (i = index($0, tool)) { $0 = substr($0, 1, i - 1) pin substr($0, i + length(tool)) } 1' "$template")
+    [ "$(cat /usr/local/bin/lazygit)" = "$want" ] || error "/usr/local/bin/lazygit is not $template at lazygit $pin"
+else
+    error "the Mac's locks hold no lazygit"
+fi
 for path in /usr/local/bin/delta /usr/local/bin/lazygit; do
     owner=$(stat -f '%Su:%Sg %Lp' "$path") || {
         error "$path cannot be read"

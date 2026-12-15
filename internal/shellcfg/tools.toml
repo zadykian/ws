@@ -1,0 +1,6 @@
+# starship's and atuin's releases, by mise's github backend. Ubuntu's shell role and the Mac's zsh
+# link this file as their mise.toml, so both sides run the one config with one version. Ubuntu's
+# archive and Homebrew hold others. The links to the programs read each version by tool.
+[tools]
+"github:atuinsh/atuin" = "18.28.0"
+"github:starship/starship" = "1.28.0"

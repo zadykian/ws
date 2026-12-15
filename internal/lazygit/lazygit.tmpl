@@ -3,8 +3,8 @@
 # lazygit sets no title, so a tab keeps the shell's. This names the repository and its branch in
 # the title, and follows lazygit to another branch or repository. lazygit replaces the script, so
 # that it stays the shell's job, with its own signals and exit status.
-# It runs mise's lazygit, at the version of the role's [tools], from the user's installs.
-lazygit="${HOME:?}/.local/share/mise/installs/github-jesseduffield-lazygit/0.68.0/lazygit"
+# It runs mise's lazygit, at the version that the role's mise.toml pins, from the user's installs.
+lazygit="${HOME:?}/.local/share/mise/installs/github-jesseduffield-lazygit/{{ tool "github:jesseduffield/lazygit" }}/lazygit"
 # Root runs no file of another user's, as one that did would let that user become root.
 if [ -n "$(find "$lazygit" -prune ! -user "$(id -u)" 2>/dev/null)" ]; then
     echo "lazygit: $lazygit is another user's: run lazygit as that user" >&2

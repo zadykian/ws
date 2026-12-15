@@ -9,16 +9,6 @@ import (
 	"testing"
 )
 
-// unitSpecFiles are the specs that pin a download today, which main_test.go's run copies.
-var unitSpecFiles = []string{
-	"ubuntu/roles/ikeward/units.toml.tmpl",
-	"ubuntu/roles/otelcol/units.toml.tmpl",
-	"ubuntu/roles/registry/units.toml.tmpl",
-	"ubuntu/roles/fans/units.toml.tmpl",
-	"ubuntu/roles/devtools/units.toml.tmpl",
-	"macos/roles/dotnet/units.toml.tmpl",
-}
-
 // The specs of a fake tree, one of each form that make pins reads. A release's binary, a package
 // with one digest, and a tree at its latest come from GitHub's releases. A commit's tarball and
 // another host's archives come from no release.

@@ -110,13 +110,13 @@ DOCK=$tmp/dock-back expect "the Dock in another order" fail inside setup.sh dock
 
 # The lock's Go, read apart from the script's read of devtools' file, which must find the same.
 go_lock=$(awk '/^\[\[tools\.go\]\]/ { on = 1; next } on && /^version/ { gsub(/^[^"]*"|".*$/, ""); print; exit }' \
-    "$dir/../mise/mise.macos.lock")
+    "$dir/../mise/mise.lock")
 expect "the lock names Go's version" ok test -n "$go_lock"
 stub zsh 'case "$1" in -lc) echo "go version go'"$go_lock"' darwin/arm64" ;; *) cat "$ZSH_OUT" ;; esac'
 expect "the lock's Go in a login shell" ok inside setup.sh go_of_mise
 stub zsh 'echo "go version go0.0.1 darwin/arm64"'
 expect "another Go in a login shell" fail inside setup.sh go_of_mise
-printf '[tools]\ngo = { version = "%s" }\n' "$go_lock" >"$tmp/tree/macos/roles/devtools/mise.macos.toml"
+printf '[tools]\ngo = { version = "%s" }\n' "$go_lock" >"$tmp/tree/macos/roles/devtools/mise.toml"
 stub zsh 'echo "go version go darwin/arm64"'
 WS_TREE=$tmp/tree expect "a Go pin that the script cannot read" fail inside setup.sh go_of_mise
 

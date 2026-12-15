@@ -34,10 +34,11 @@ func main() {
 	}
 }
 
-// run bumps each kind of pin in turn, then writes the body and prints a line a move. A failure
+// run bumps each kind of pin in turn, then writes the body and prints a line a move. A gate that
+// follows a tool of mise's comes after mise's tools, which move that tool. A failure
 // stops it, with the files that the kinds before wrote left as they are.
 func (t *tree) run(ctx context.Context, out io.Writer) error {
-	for _, bump := range []func(context.Context) error{t.gates, t.units, t.miseTools, t.miseRelease, t.image, t.signoz} {
+	for _, bump := range []func(context.Context) error{t.gates, t.units, t.miseTools, t.followers, t.miseRelease, t.image, t.signoz} {
 		if err := bump(ctx); err != nil {
 			return err
 		}

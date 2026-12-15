@@ -62,6 +62,42 @@ func TestLinksRolesNamesAFileOrAnotherTarget(t *testing.T) {
 	}
 }
 
+// TestSharedToolsNamesAFileOrALinkElsewhere passes a role's relative link to a shared file of
+// [tools] alone, and fails a plain file, an absolute link, a link elsewhere and a wider target.
+func TestSharedToolsNamesAFileOrALinkElsewhere(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, text string) {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := func(name, to string) {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(to, filepath.Join(root, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("internal/a/tools.toml", "[tools]\na = \"1.0.0\"\n")
+	write("internal/b/tools.toml", "[tools]\nb = \"1.0.0\"\n[env]\nB = \"1\"\n")
+	write("other/tools.toml", "[tools]\nc = \"1.0.0\"\n")
+	write("roles/plain/mise.toml", "[tools]\nd = \"1.0.0\"\n")
+	link("roles/good/mise.toml", "../../internal/a/tools.toml")
+	link("roles/wide/mise.toml", "../../internal/b/tools.toml")
+	link("roles/away/mise.toml", "../../other/tools.toml")
+	link("roles/abs/mise.toml", filepath.Join(root, "internal/a/tools.toml"))
+	for role, errs := range map[string]int{"good": 0, "wide": 1, "away": 1, "abs": 1, "plain": 1} {
+		r := &recorder{TB: t}
+		if SharedTools(r, root, filepath.Join(root, "roles", role, "mise.toml"), "internal/*/tools.toml"); len(r.errs) != errs {
+			t.Errorf("roles/%s: %v, want %d errors", role, r.errs, errs)
+		}
+	}
+}
+
 // TestFrameKeysNamesASharedKey fails a role's entry of a path that the frame declares, and passes
 // two apart and a shared table that merges.
 func TestFrameKeysNamesASharedKey(t *testing.T) {

@@ -1,4 +1,4 @@
-# mise installs Go and the servers as tools, by the versions of mise.guest.toml's [tools]. The
+# mise installs Go, Node and the servers as tools, by the versions of the role's mise files. The
 # first units give each a path that names no version.
 
 # Each link names its tool's version, which tool reads from [tools], in a literal string so that
@@ -16,6 +16,19 @@ link = '/root/.local/share/mise/installs/go-golang-org-x-tools-gopls/{{ tool "go
 [file.devtools-dlv]
 path = "/usr/local/bin/dlv"
 link = '/root/.local/share/mise/installs/go-github-com-go-delve-delve-cmd-dlv/{{ tool "go:github.com/go-delve/delve/cmd/dlv" }}/bin/dlv'
+
+# Node, with npm and npx, on every PATH, root's: each npm server starts by `env node`.
+[file.devtools-node]
+path = "/usr/local/bin/node"
+link = '/root/.local/share/mise/installs/node/{{ tool "node" }}/bin/node'
+
+[file.devtools-node-npm]
+path = "/usr/local/bin/npm"
+link = '/root/.local/share/mise/installs/node/{{ tool "node" }}/bin/npm'
+
+[file.devtools-node-npx]
+path = "/usr/local/bin/npx"
+link = '/root/.local/share/mise/installs/node/{{ tool "node" }}/bin/npx'
 
 [file.devtools-pgls]
 path = "/usr/local/bin/postgres-language-server"
@@ -52,12 +65,12 @@ after = "tree/devtools-dotnet"
 path = "/etc/dotnet/install_location"
 source = "files/install_location"
 
-# Root's tools. Their commands get the system's PATH, where mise's packages put npm and gh, and
+# Root's tools. Their commands get the system's PATH, where mise's packages put gh, and
 # file/devtools-dotnet puts dotnet.
 
-# The npm servers, from a lock that pins each package by its sha512 integrity. npm ci refuses a
-# lock that disagrees with package.json, or a download whose integrity differs. Its stamp holds the
-# sums of both files: a bump of either, or a node_modules removed, runs it again.
+# The npm servers, by mise's Node, from a lock that pins each package by its sha512 integrity. npm
+# ci refuses a lock that disagrees with package.json, or a download whose integrity differs. Its
+# stamp holds both files' sums: a bump of either, or a node_modules removed, runs it again.
 [file.devtools-npm-lock]
 owner = "root"
 path = "/root/.local/lib/language-servers/package-lock.json"
@@ -74,6 +87,7 @@ after = "file/devtools-npm-package"
 
 [state.devtools-npm.run]
 user = "root"
+path = ['/root/.local/share/mise/installs/node/{{ tool "node" }}/bin']
 command = [
     "sh",
     "-c",

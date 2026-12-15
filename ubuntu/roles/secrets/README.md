@@ -113,13 +113,15 @@ more than `${NAME}` references.
 
 ### fnox
 
-`make pins` bumps fnox on both sides, with their locks
-([The pins](../../../.tools/README.md#the-pins)). To bump it by hand:
+The role's `mise.toml` links [`tools.toml`](../../../internal/fnox/tools.toml), the one pin of
+fnox, which the Mac's role links too, as both sides read one repository. `make pins` bumps it with
+each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by hand:
 
-1. Change its version in `[tools]` of `mise.host.toml`.
-2. Write the host's lock again, in a container with git and mise:
-   `MISE_ENV=host MISE_LOCKED=0 mise -C ubuntu/host lock --platform linux-x64,linux-arm64`.
-3. Bump the Mac's fnox to the same version, as both sides read one repository.
+1. Change its version in `tools.toml`.
+2. Write the locks again, in a container with git and mise:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`,
+   `MISE_ENV=host MISE_LOCKED=0 mise -C ubuntu/host lock --platform linux-x64,linux-arm64` and
+   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
 
 ## Limits
 

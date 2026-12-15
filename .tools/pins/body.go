@@ -76,7 +76,9 @@ func (r *report) body() string {
 	for _, id := range ids {
 		held = append(held, fmt.Sprintf("`%s`, as %s", id, holds[id]))
 	}
-	fmt.Fprintf(&b, "- Holds, by `.tools/pins/holds.go`: %s.\n", strings.Join(held, "; "))
+	if len(held) > 0 {
+		fmt.Fprintf(&b, "- Holds, by `.tools/pins/holds.go`: %s.\n", strings.Join(held, "; "))
+	}
 	unchecked := make([]string, 0, len(r.unchecked))
 	for _, p := range r.unchecked {
 		unchecked = append(unchecked, fmt.Sprintf("`%s` (`%s`)", p.id, p.where))

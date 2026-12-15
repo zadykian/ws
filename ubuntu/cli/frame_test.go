@@ -16,7 +16,9 @@ import (
 // TestNoRoleSetsAFramesKey keeps each role off the keys of the server's frame, which loads before
 // the roles through the side's link.
 func TestNoRoleSetsAFramesKey(t *testing.T) {
-	clitest.FrameKeys(t, []string{treeRoot + "/mise.toml", treeRoot + "/mise.guest.toml", treeRoot + "/mise.host.toml"}, rolesDir+"/*/mise.*.toml")
+	frames := []string{treeRoot + "/mise.toml", treeRoot + "/mise.guest.toml", treeRoot + "/mise.host.toml"}
+	clitest.FrameKeys(t, frames, rolesDir+"/*/mise.*.toml")
+	clitest.FrameKeys(t, frames, rolesDir+"/*/mise.toml")
 }
 
 // checkCommand returns the shell command of the frame's check against a silent skip, as mise's

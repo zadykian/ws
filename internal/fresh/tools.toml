@@ -1,0 +1,5 @@
+# Fresh, upstream's release by mise's github backend, which unpacks its .tar.xz. Ubuntu's fresh
+# role and the Mac's link this file as their mise.toml. So the host, each guest and the Mac run one
+# version, which the config, its keys and the action list suit. The guest's wrapper reads it by tool.
+[tools]
+"github:sinelaw/fresh" = "0.5.7"

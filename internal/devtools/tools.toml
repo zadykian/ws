@@ -1,0 +1,19 @@
+# The developer tools that both sides install. Ubuntu's devtools role and the Mac's link this file
+# as their mise.toml, which the host loads too. Each side's units link a tool's install by tool.
+[tools]
+# Go, for the compiler and gopls's own go. mise builds gopls once, with the Go of that run.
+go = "1.27.5"
+"go:golang.org/x/tools/gopls" = "0.23.0"
+# Node for the npm servers, which a unit of ws's installs by npm ci of langservers' package lock.
+# Each side links its node into /usr/local/bin, where a server's `env node` finds it.
+node = "24.24.0"
+
+# postgres-language-server, SQL's language server.
+[tools."github:supabase-community/postgres-language-server"]
+version = "0.28.2"
+bin = "postgres-language-server"
+
+# docker-language-server, Dockerfile's and Compose's language server.
+[tools."github:docker/docker-language-server"]
+version = "0.20.1"
+bin = "docker-language-server"

@@ -4,8 +4,8 @@ The language servers that npm installs, and the lock that pins each by its sha51
 guest and the Mac install the same four packages from these two files, so a bump changes both
 sides. Each side's devtools role links them from its `files/npm/` and runs `npm ci` on them: the
 guest's [devtools](../../ubuntu/roles/devtools/README.md) as root, the Mac's
-[devtools](../../macos/roles/devtools/README.md#the-language-servers) as the user, under mise's
-Node.
+[devtools](../../macos/roles/devtools/README.md#the-language-servers) as the user. Both run the
+Node of [devtools' pins](../devtools/README.md).
 
 ## Use
 

@@ -179,7 +179,7 @@ func TestNpmStampCoversBothFiles(t *testing.T) {
 }
 
 // Each npm server starts by `env node`, and mise's Node is on no PATH: /usr/local/bin, which
-// /etc/paths names, links to the Node of [tools]. The link names its version, as Go's does.
+// /etc/paths names, links to the Node of [tools]. The link names its version by tool, as Go's does.
 func TestNodeIsLinkedToMisesInstall(t *testing.T) {
 	m := effecttest.NewMachine()
 	npmInstalls(t, m)
@@ -187,19 +187,8 @@ func TestNodeIsLinkedToMisesInstall(t *testing.T) {
 	if _, err := step.Run(t.Context(), kind.Steps(macUnits(t, m)), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
-	text, err := os.ReadFile("mise.macos.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var c struct {
-		Tools map[string]any `toml:"tools"`
-	}
-	if err := toml.Unmarshal(text, &c); err != nil {
-		t.Fatal(err)
-	}
-	version, _ := c.Tools["node"].(string)
-	want := "/Users/v/.local/share/mise/installs/node/" + version + "/bin/node"
-	if got := m.Links["/usr/local/bin/node"]; version == "" || got != want {
+	want := "/Users/v/.local/share/mise/installs/node/VERSION/bin/node"
+	if got := m.Links["/usr/local/bin/node"]; got != want {
 		t.Errorf("/usr/local/bin/node -> %q, want %q", got, want)
 	}
 }

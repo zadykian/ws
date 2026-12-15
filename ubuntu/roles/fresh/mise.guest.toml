@@ -1,8 +1,4 @@
-# Fresh, upstream's release by mise's github backend, which unpacks its .tar.xz. The host and the
-# Mac pin the same version (version_test.go), and the wrapper names it in its path.
-[tools]
-"github:sinelaw/fresh" = "0.5.7"
-
+# Fresh comes from mise.toml, which the host loads too and the Mac's role links.
 [bootstrap.packages]
 "ws:file/fresh-config" = "in-sync"
 "ws:file/fresh-profile" = "in-sync"

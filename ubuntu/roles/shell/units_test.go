@@ -12,9 +12,13 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// role is the shell's spec and the file its units write, as kind.Load finds a role's.
+// fakePins is the role's mise.toml that the tests load: each tool at a version of its own.
+const fakePins = "[tools]\n\"" + atuin + "\" = \"VERSION\"\n\"" + starship + "\" = \"VERSION\"\n"
+
+// role is the shell's spec and the file its units write, as kind.Load finds a role's, with
+// fakePins as its mise.toml.
 func role(t *testing.T) fstest.MapFS {
-	fsys := fstest.MapFS{}
+	fsys := fstest.MapFS{"shell/mise.toml": &fstest.MapFile{Data: []byte(fakePins)}}
 	for _, name := range []string{"units.toml.tmpl", "files/starship.toml", "files/atuin.toml"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
@@ -34,7 +38,7 @@ func machine(t *testing.T) (*effecttest.Machine, kind.Env) {
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"], m.Dirs["/etc"], m.Dirs["/etc/ws"] = 0o700, 0o755, 0o755
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v}
+	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
 }
 
 // units loads the shell's units on e, and keeps those named.

@@ -40,6 +40,3 @@ no_image() {
     [ "$status" -eq 2 ] && [ "$out" = 'guest.sh: no image=IMAGE, which guests.sh passes from .github/alpine.sh' ]
 }
 expect "a guest's run with no image" ok guest no_image
-expect "a guest whose mise lists no fnox" ok guest_side no_fnox g1
-TOOLS='fnox 1.9.0' expect "a guest whose mise lists fnox" fail guest_side no_fnox g1
-MISE=1 expect "a guest whose mise fails" fail guest_side no_fnox g1

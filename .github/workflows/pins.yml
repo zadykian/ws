@@ -81,8 +81,9 @@ jobs:
         with:
           name: pins
           path: ${{ runner.temp }}/pins
-      # The issue's allowlist: a role's units and mise files, the locks, the gates' data file,
-      # mise's release and the guests' image. No file is made, deleted, renamed or given a mode.
+      # The issue's allowlist: a role's units and mise files, a shared tools file, the locks, the
+      # gates' data file, mise's release and the guests' image. No file is made, deleted, renamed
+      # or given a mode.
       - name: The diff touches pin files alone
         run: |
           diff=$RUNNER_TEMP/pins/pins.diff
@@ -96,12 +97,15 @@ jobs:
           bad=0
           while IFS= read -r path; do
               case $path in
-                  ubuntu/roles/*/*/* | macos/roles/*/*/*) ok=false ;;
+                  ubuntu/roles/*/*/* | macos/roles/*/*/* | internal/*/*/*) ok=false ;;
                   ubuntu/roles/*/units.toml.tmpl | macos/roles/*/units.toml.tmpl) ok=true ;;
                   ubuntu/roles/*/mise.host.toml | ubuntu/roles/*/mise.guest.toml) ok=true ;;
                   macos/roles/*/mise.macos.toml) ok=true ;;
                   ubuntu/host/mise/mise.host.lock | ubuntu/guest/mise/mise.guest.lock) ok=true ;;
                   macos/mise/mise.macos.lock | .tools/gate-pins.txt) ok=true ;;
+                  internal/*/tools.toml) ok=true ;;
+                  ubuntu/host/mise/mise.lock | ubuntu/guest/mise/mise.lock) ok=true ;;
+                  macos/mise/mise.lock) ok=true ;;
                   internal/setup/mise.go) ok=true ;;
                   ubuntu/roles/incus/metadata.go | ubuntu/roles/incus/image.go) ok=true ;;
                   *) ok=false ;;
