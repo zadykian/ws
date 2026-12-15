@@ -37,8 +37,9 @@ func units(t *testing.T, yml string) (*effecttest.Machine, kind.Env, kind.Unit) 
 	return m, e, rolestest.Unit(t, us, "service/review-prune")
 }
 
-// The reviewer guest's timer runs the cleanup every 10 minutes, and its service runs none in a
-// fork, which clones the units. A second run changes nothing.
+// The reviewer guest's timer runs the cleanup every 10 minutes, the first run 10 minutes after
+// its start. Its service runs none in a fork, which clones the units. A second run changes
+// nothing.
 func TestTheReviewerGuestPrunesEveryTenMinutes(t *testing.T) {
 	m, e, u := units(t, "WS_REVIEW: {}\n")
 	p := rolestest.Plan(t, u)
@@ -48,7 +49,7 @@ func TestTheReviewerGuestPrunesEveryTenMinutes(t *testing.T) {
 	for path, wants := range map[string][]string{
 		"/etc/systemd/system/ws-review-prune.service": {"Type=oneshot\n", "ExecStart=" + rolestest.Self + " ubuntu guest review prune\n",
 			"ConditionPathExists=!/etc/ws/fork\n", "Environment=HOME=/root\n"},
-		"/etc/systemd/system/ws-review-prune.timer": {"OnCalendar=*:0/10\n", "Persistent=false\n", "WantedBy=timers.target\n"},
+		"/etc/systemd/system/ws-review-prune.timer": {"OnActiveSec=10min\n", "OnUnitActiveSec=10min\n", "WantedBy=timers.target\n"},
 	} {
 		for _, want := range wants {
 			if !strings.Contains(string(m.Files[path]), want) {

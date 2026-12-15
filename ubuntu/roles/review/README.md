@@ -77,8 +77,9 @@ state between rounds, so a fork holds nothing that its removal loses:
 ### The cleanup
 
 The timer `ws-review-prune.timer` runs `ws ubuntu guest review prune` in the reviewer guest every
-10 minutes, and its service runs nothing in a fork. The command removes the forks of rounds whose
-pull request is merged or closed:
+10 minutes, and its service runs nothing in a fork. The first run comes 10 minutes after the timer
+starts: a new host starts the fork service after its guests' setup, and a run before that fails.
+The command removes the forks of rounds whose pull request is merged or closed:
 
 1. It lists the guest's own forks whose label the operation `review` gave.
 2. It reads each one's pull request from the fork's root, `/forks/NAME`. A fork that holds none
