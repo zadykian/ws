@@ -108,7 +108,7 @@ func ReadHost(m effect.Machine, path string) (Host, error) {
 // LoadHost reads the host's values at path on m, and resolves each guest from its own values. A
 // file that does not exist gives DefaultHost. A guest's file that does not read fails nothing here:
 // the guest holds the reason, and Own gives it. What the guests' files ask of the VPN and the host
-// cannot give fails the load, as does WS_REVIEW in two guests. The guest named review takes
+// cannot give fails the load, as do floors that it cannot advertise and WS_REVIEW in two guests. The guest named review takes
 // WS_REVIEW where its file sets none, and its copy takes the key after the VPN's.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)

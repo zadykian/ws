@@ -2,8 +2,8 @@
 
 The `ikeward` role keeps a host on an IKEv2 VPN with
 [ikeward](https://github.com/zadykian/ikeward), from a client profile that hwdsl2's `ikev2setup.sh`
-makes. One VPN serves a host. No guest holds its key or runs it, and one guest may reach its
-networks through the host.
+makes. One VPN serves a host. No guest holds its key or runs it. One guest, and the tailnet's
+members, may reach its networks through the host.
 
 ## Use
 
@@ -57,6 +57,26 @@ pushes to that guest. The guest sends the domains' names to the VPN's resolver, 
 name out eth0. The incus role gives the rest of that guest
 ([The VPN's guest](../incus/README.md#the-vpns-guest)).
 
+### The relay
+
+A host with `WS_IKEWARD_PROFILE` relays the VPN to the tailnet's members. It advertises its
+`WS_IKEWARD_FLOORS` beside its slot ([The routes](../tailscale/README.md#the-routes)), and forwards
+what comes in on `tailscale0` out `ikeward0`. tailscaled lets in what the policy grants alone
+([The policy](../tailscale/README.md#the-policy)). ikeward masquerades whatever leaves `ikeward0`,
+so a member's packet reaches the VPN from the host's pool address, and tailscaled masquerades
+nothing. A member's device, the Mac or the iPad, then reaches the VPN's networks and the guests
+over Tailscale at once. The floors keep its packets off the uplink while the VPN is down, as they
+keep the guest's.
+
+No range or domain of the VPN's enters ws, so the console takes two steps by hand, once for a host
+and again where its values change:
+
+1. On the Machines page, approve each of the host's floors among its subnet routes, as the policy
+   approves the slots alone. `ws ubuntu host tailscale check` names a floor still to approve.
+2. On the DNS page, add a nameserver, Custom, at `WS_IKEWARD_DNS`, restricted to each domain of
+   `WS_IKEWARD_DOMAINS`. A member's lookup of such a name then goes to the VPN's resolver through
+   the host.
+
 ### The status
 
 `ws ubuntu host ikeward status` runs `ikeward status` once and prints none of its standard
@@ -76,7 +96,7 @@ without `WS_IKEWARD_PROFILE` passes with a note. The doctor's check `ikeward` ru
   file of ikeward's edited by hand. It then waits about 2 minutes for `ikeward status` to pass.
 - A plan runs the install's dry run too. Where the binary is still to download, the install shows
   as due.
-- Every forward out `ikeward0` drops, but the VPN's guest's
+- Every forward out `ikeward0` drops, but the VPN's guest's and the tailnet's
   ([The table of sources](../incus/README.md#the-table-of-sources)). The host refuses the switch
   without `WS_IKEWARD_PROFILE`, on a second guest, or with no floor. It refuses a floor that
   overlaps the bridge, the hosts' slots, the cable or the tailnet, and a resolver outside every

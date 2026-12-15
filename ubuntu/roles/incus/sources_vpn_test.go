@@ -41,16 +41,19 @@ func guestOut(t *testing.T, host string, guests map[string]string) []string {
 	return chainRules(out, "    chain forward {\n")
 }
 
-// The guest of WS_IKEWARD_VIA_HOST, by the set vpn4, passes out ikeward0 ahead of the drop. A
-// packet from the bridge to a floor drops, whichever guest is private, and with none. A NIC keeps
-// ws-egress-vpn until state/incus-guests, long after the table reloads.
+// tailnetAccept passes the tailnet's members out ikeward0, the VPN's relay.
+const tailnetAccept = `iifname "tailscale0" oifname "ikeward0" accept`
+
+// The guest of WS_IKEWARD_VIA_HOST, by the set vpn4, passes out ikeward0 ahead of the drop, and so
+// does the tailnet. A packet from the bridge to a floor drops, whichever guest is private, and with
+// none. A NIC keeps ws-egress-vpn until state/incus-guests, long after the table reloads.
 func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 	const acceptVPN4 = `oifname "ikeward0" iifname "incusbr0" ip saddr @vpn4 accept`
 	const floorDrop = `iifname "incusbr0" ip daddr { 10.20.0.0/16, 198.51.100.0/24 } drop`
 	for private, want := range map[string][]string{
-		"lab":   {acceptVPN4, floorDrop},
-		"build": {acceptVPN4, floorDrop},
-		"":      {acceptVPN4, floorDrop},
+		"lab":   {acceptVPN4, floorDrop, tailnetAccept},
+		"build": {acceptVPN4, floorDrop, tailnetAccept},
+		"":      {acceptVPN4, floorDrop, tailnetAccept},
 	} {
 		guests := map[string]string{}
 		if private != "" {
@@ -65,12 +68,23 @@ func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
 	}
 }
 
-// A host with no profile has no floor to drop.
+// A host with no profile has no floor to drop, and relays nothing from the tailnet, its floors set
+// or not.
 func TestGuestOutHasNoFloorDropWithNoProfile(t *testing.T) {
-	for _, r := range guestOut(t, "", nil) {
-		if strings.Contains(r, "daddr") {
-			t.Errorf("the chain holds %q, want no floor's drop", r)
+	for _, host := range []string{"", "WS_IKEWARD_FLOORS: [10.20.0.0/16]\n"} {
+		for _, r := range guestOut(t, host, nil) {
+			if strings.Contains(r, "daddr") || strings.Contains(r, "tailscale0") {
+				t.Errorf("with %q, the chain holds %q, want no floor's drop and no relay", host, r)
+			}
 		}
+	}
+}
+
+// A host with a profile but no floor still relays the tailnet, ahead of the last drop.
+func TestGuestOutRelaysTheTailnetWithAProfileAlone(t *testing.T) {
+	got := guestOut(t, vpnProfile, nil)
+	if len(got) < 2 || got[len(got)-2] != tailnetAccept || got[len(got)-1] != `oifname "ikeward0" drop` {
+		t.Errorf("the chain is:\n%s\nwant the relay's accept before the last drop", strings.Join(got, "\n"))
 	}
 }
 

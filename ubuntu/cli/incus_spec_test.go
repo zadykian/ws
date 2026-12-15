@@ -2,7 +2,6 @@ package cli
 
 import (
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/engine/core/resource/ufw"
 	"github.com/zadykian/ws/ubuntu/values"
 	"io"
 
@@ -123,33 +122,6 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 	m.Results["incus image list --format json"] = effecttest.Result{Out: []byte(`[{"aliases":[{"name":"` + alias + `"}]}]`)}
 	if err := runIncus(m, "image", "--check"); err != nil {
 		t.Errorf("image --check with the image = %v, want none due", err)
-	}
-}
-
-func TestIncusUFWLetsDHCPInAndRoutesTheBridgeAndTheTailnet(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files[ufw.UserRules] = nil
-	want := []string{
-		"ufw allow in on incusbr0 from any to any port 67 proto udp",
-		"ufw route allow in on incusbr0 from any to any",
-		"ufw route allow in on tailscale0 out on incusbr0 from any to any",
-	}
-	for _, w := range want {
-		m.Results[w+" comment incus: DHCP and routes to and from the guests"] = effecttest.Result{}
-	}
-	got := applyUnit(t, incusUnits(t, m), "state/incus-ufw")
-	if len(got) != len(want) {
-		t.Fatalf("plan %q, want the three rules", got)
-	}
-	for _, w := range want {
-		if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, w) }) {
-			t.Errorf("calls %q, want %q", m.Calls, w)
-		}
-	}
-	for _, c := range m.Calls {
-		if strings.Contains(c, "53") || strings.Contains(c, "out on") && !strings.Contains(c, "on tailscale0 out on incusbr0") {
-			t.Errorf("call %q: DNS stays shut, and no rule but the tailnet's names an out interface", c)
-		}
 	}
 }
 

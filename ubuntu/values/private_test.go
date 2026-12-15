@@ -83,6 +83,27 @@ func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
 	}
 }
 
+// A host with a profile and no guest of WS_IKEWARD_VIA_HOST still advertises its floors to the
+// tailnet, so the load refuses the same floors and resolver.
+func TestTheLoadRefusesWhatTheRelayCannotAdvertise(t *testing.T) {
+	plain := map[string]string{"lab": plainBuild, "build": plainBuild}
+	for name, tc := range map[string]struct{ floors, want string }{
+		"a floor over the slots":   {"[10.20.0.0/16, 10.99.8.0/22]", "the hosts' slots"},
+		"a floor over the tailnet": {"[10.20.0.0/16, 100.100.0.0/16]", "the tailnet's range"},
+		"a resolver outside":       {"[10.30.0.0/16]", "WS_IKEWARD_DNS 10.20.0.53 lies in no range"},
+	} {
+		err := loadErr(strings.Replace(vpnHost, "[10.20.0.0/16]", tc.floors, 1), plain)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: LoadHost = %v, want %q", name, err, tc.want)
+		}
+	}
+	for _, host := range []string{vpnHost, strings.Replace(vpnHost, "[10.20.0.0/16]", "[]", 1)} {
+		if err := loadErr(host, plain); err != nil {
+			t.Errorf("LoadHost = %v, want a relay's floors, or none, taken", err)
+		}
+	}
+}
+
 func TestAFloorIsAnIPv4Range(t *testing.T) {
 	_, err := ParseHost([]byte(strings.Replace(vpnHost, "[10.20.0.0/16]", "[example.internal]", 1)))
 	if err == nil || !strings.Contains(err.Error(), "no IPv4 range") {

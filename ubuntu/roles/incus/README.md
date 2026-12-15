@@ -186,16 +186,16 @@ forward into the guests drops, as Docker masquerades a container as the bridge's
 ### ufw
 
 A host's ufw lets DHCP in on the bridge from any address, as a guest asks before it holds one. It
-routes what the bridge sends, which the egress ACL narrows, and the tailnet's packets to it. DNS to
-the host stays shut.
+routes what the bridge sends, which the egress ACL narrows, and the tailnet's packets to it, and out
+`ikeward0` on a host with a VPN. DNS to the host stays shut.
 
 ### The table of sources
 
 Incus's MAC filter and port isolation hold no IP address. So `ws_sources` drops a guest's frame
 whose source is not one of its own addresses. It drops any frame but ARP, IPv4 and IPv6 too, as a
-VLAN tag would hide its source. `ws_guest_out` drops every forward out `ikeward0`, a Docker
-container's too, but the VPN's guest's. The host's own packets still leave by `ikeward0`. Incus
-waits for the tables, so a load that fails keeps every guest down.
+VLAN tag would hide its source. `ws_guest_out` drops every forward out `ikeward0`, a container's
+too, but the VPN's guest's and [the tailnet's](../ikeward/README.md#the-relay). The host's own
+packets leave by `ikeward0`. Incus waits for the tables, so a failed load keeps every guest down.
 
 ### The profile
 
