@@ -14,8 +14,9 @@ To add a role:
 1. Make its directory, `ubuntu/roles/NAME/`, with its page, `README.md`, and its line in the root
    README.
 2. Write its mise files by env: `mise.guest.toml` for what every guest gets, `mise.host.toml` for
-   what every host gets, or both. A role's file names its side. A plain `mise.toml` would load in
-   every env, so a role holds none.
+   what every host gets, or both. A role's file names its side. A plain `mise.toml` loads in every
+   env. A role holds one only for the `[tools]` that the Mac shares, as a link to a file of
+   `internal/`. mise locks its pins in each side's `mise/mise.lock`, beside the env's own lock.
 3. Write its spec, `units.toml.tmpl`, where it has units, with the templates and files that it
    names beside it ([The specs](../../../engine/core/kind/README.md#the-specs)). A Go template ends
    in `.tmpl`.
@@ -88,10 +89,14 @@ side's setup writes it, with `/etc/mise/config.toml`, which trusts `/opt/ws`.
 - No command that ws starts gets an input in its env, but a command of ws's own. A command that
   needs a value takes it on its standard input or from a file of root's.
 - What mise itself runs, as its apt packages and their maintainer scripts, keeps every input.
-- ikeward's install, tailscale's up and otelcol's `claude.env` take their inputs with no
-  credential ([The profile's inputs](../ikeward/README.md#the-profiles-inputs),
+- ikeward's install, tailscale's up, otelcol's `claude.env` and notify's `notify.env` take their
+  inputs with no credential ([The profile's inputs](../ikeward/README.md#the-profiles-inputs),
   [The input](../tailscale/README.md#the-input),
-  [claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)).
+  [claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere),
+  [The inputs](../notify/README.md#the-inputs)). The bot's token takes none, as an alert must
+  outlive a broken TPM seal.
+- `ws ubuntu host ikeward values`, a command of ws's own, writes the VPN's values to a file of
+  root's ([The VPN's values](../ikeward/README.md#the-vpns-values)).
 
 ### The plugin
 

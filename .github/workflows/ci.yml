@@ -97,6 +97,12 @@ jobs:
       - name: Give apt the packages
         if: steps.apt.outputs.cache-matched-key != ''
         run: bash .github/host-apt.sh give
+      # The runner's image may leave units failed that are not ws's. The step prints each and resets
+      # it, so that the doctor's check failed counts the units that ws's setup failed alone.
+      - name: Reset the runner's failed units
+        run: |
+          sudo systemctl list-units --state=failed --no-legend --plain
+          sudo systemctl reset-failed
       - name: The cases
         id: cases
         run: sudo bash .github/host-checks.sh

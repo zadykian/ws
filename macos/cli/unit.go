@@ -21,7 +21,7 @@ func UnitCmd(p enginecli.Env) *cobra.Command { return enginecli.Unit(p, unitSide
 
 // unitSide returns the Mac's side of ws unit, with its facts read from p's environment.
 func unitSide(p enginecli.Env) enginecli.UnitSide {
-	return enginecli.UnitSide{Dir: unitsDir, System: kind.MacOS,
+	return enginecli.UnitSide{Dir: unitsDir, System: kind.MacOS, ToolsFiles: []string{"mise.toml", "mise.macos.toml"},
 		Values: func(ctx context.Context, m effect.Machine) (any, error) {
 			if p.Euid == 0 {
 				// As root, a unit's file of the home would be root's, and its read would ask nothing.

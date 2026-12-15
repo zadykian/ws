@@ -12,3 +12,13 @@ check = ["{{ self }}", "macos", "claude", "settings", "--check"]
 [state.claude-plugins]
 after = "state/claude-settings"
 run = { user = "{{ .User }}", command = ["{{ self }}", "macos", "claude", "plugins"], check = ["{{ self }}", "macos", "claude", "plugins", "--check"] }
+
+# The Mac's facts, which claude loads into each session beside the link of ws's rules. A file of
+# the user's own there stays, with a warning, and ws's comes once the user removes it.
+[file.claude-rules-mac]
+path = "{{ .Home }}/.claude/rules/ws-mac.md"
+owner = "{{ .User }}"
+source = "files/ws-mac.md"
+require_mark = true
+comment_sign = "<!--"
+keep_foreign = true

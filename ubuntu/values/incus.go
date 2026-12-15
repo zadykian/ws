@@ -76,6 +76,14 @@ func (i Incus) HostSlot() slot.Slot {
 	return s
 }
 
+// BridgeIP is the bridge's own address, without its prefix length: what the host sends to a guest
+// from, and where Incus's dnsmasq answers the guests' names.
+func (i Incus) BridgeIP() netip.Addr { return netip.MustParsePrefix(i.BridgeAddress).Addr() }
+
+// SlotAddress is the host's own address in its slot, 10.99.H.B with B the last byte of the
+// bridge's address, which no guest takes. The names service and Caddy bind it.
+func (i Incus) SlotAddress() netip.Addr { return i.HostSlot().At(i.BridgeIP().As4()[3]) }
+
 // OwnPoolText is "yes" where WS_INCUS_POOL_SOURCE is unset, so that the pool takes ws-pool beside
 // root, and empty where it names a device. A spec's `set` reads it, as a `set` cannot be negated.
 func (i Incus) OwnPoolText() string {
@@ -111,6 +119,9 @@ func (i Incus) check() error {
 	if err != nil {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %q is not an address with its prefix length, as 10.100.0.1/24: %w", i.BridgeAddress, err)
 	}
+	if last := parsed.Addr().As4()[3]; last == 0 || last == 255 {
+		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s ends in .%d: its last byte is the host's in its slot, and a slot's .0 and .255 are no host's", i.BridgeAddress, last)
+	}
 	bridge := parsed.Masked()
 	if !inPrivateRanges(bridge) {
 		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s is outside the private ranges", i.BridgeAddress)
@@ -141,5 +152,5 @@ func (i Incus) check() error {
 			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds the provider's address %s, which the guests' egress ACL drops: name another resolver", s)
 		}
 	}
-	return guestsCheck(i.Guests, parsed)
+	return guestsCheck(i.Guests, parsed, i.SlotAddress())
 }

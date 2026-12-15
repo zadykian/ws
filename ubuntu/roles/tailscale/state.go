@@ -57,10 +57,10 @@ func (n node) joined() bool {
 		slices.Equal(n.prefs.AdvertiseTags, []string{tailnet.HostTag})
 }
 
-// differences lists each setting of the node that is not the role's, said as a reason. The route is
-// the prefix that the node should advertise, empty where it should advertise none. A node that
-// is not installed or not joined has no setting to compare, and says why alone.
-func (n node) differences(route string) []string {
+// differences lists each setting of the node that is not the role's, said as a reason. The routes
+// are the prefixes that the node should advertise, in any order. A node that is not installed or
+// not joined has no setting to compare, and says why alone.
+func (n node) differences(routes []string) []string {
 	switch {
 	case !n.installed:
 		return []string{"tailscale is not installed"}
@@ -82,7 +82,7 @@ func (n node) differences(route string) []string {
 	if n.prefs.NoSNAT == nil || !*n.prefs.NoSNAT {
 		diff = append(diff, "the node masquerades the subnet routes it serves")
 	}
-	if !slices.Equal(n.prefs.AdvertiseRoutes, wantRoutes(route)) {
+	if !slices.Equal(sorted(n.prefs.AdvertiseRoutes), sorted(routes)) {
 		diff = append(diff, "the advertised routes are others")
 	}
 	if string(n.prefs.AutoUpdate.Apply) != "false" {
@@ -91,10 +91,11 @@ func (n node) differences(route string) []string {
 	return diff
 }
 
-// wantRoutes gives the prefixes of a route, and none for an empty route.
-func wantRoutes(route string) []string {
-	if route == "" {
+// sorted is a sorted copy of routes, each once, as the client keeps its own order and each route
+// once, and nil where none.
+func sorted(routes []string) []string {
+	if len(routes) == 0 {
 		return nil
 	}
-	return []string{route}
+	return slices.Compact(slices.Sorted(slices.Values(routes)))
 }

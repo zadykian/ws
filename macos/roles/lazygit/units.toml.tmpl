@@ -1,0 +1,36 @@
+# lazygit's units on the Mac. README.md says why each stands.
+
+# delta's copy goes in /usr/local/bin, which /etc/paths puts on every shell's PATH, as the config's
+# pager runs it by its name. With no delta of mise's this unit alone fails. The check runs as the
+# user.
+[state.lazygit-delta.run]
+user = "root"
+command = [
+    "sh",
+    "-c",
+    "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.delta.new && mv -f /usr/local/bin/.delta.new /usr/local/bin/delta",
+    "sh",
+    "{{ .Lazygit.DeltaFrom }}",
+]
+check = [
+    "sh",
+    "-c",
+    "cmp -s \"$1\" /usr/local/bin/delta && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/delta)\" = 0:0:755 ]",
+    "sh",
+    "{{ .Lazygit.DeltaFrom }}",
+]
+
+# The guest's wrapper, which names the repository and its branch in the title, and runs mise's
+# lazygit under the user's home.
+[file.lazygit-wrapper]
+path = "/usr/local/bin/lazygit"
+mode = 0o755
+template = "files/lazygit.tmpl"
+
+# The guest's config, whose link opens in the Mac's browser, at lazygit's path on macOS. The old
+# file stays beside the new one, as on a guest.
+[file.lazygit-config]
+path = "{{ .Home }}/Library/Application Support/lazygit/config.yml"
+owner = "{{ .User }}"
+template = "files/config.yml.tmpl"
+backup = true

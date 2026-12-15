@@ -122,7 +122,7 @@ func TestAGuestThatDoesNotRunHoldsNoFileAndIsNotRead(t *testing.T) {
 
 func TestAnOptionalFileThatTheHostLacksIsLeftAlone(t *testing.T) {
 	m := effecttest.NewMachine()
-	p := Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600", Optional: true}
+	p := Pushed{M: m, Guest: "lab", From: values.GitServersFile, To: values.GitServersFile, Mode: "0644", Optional: true}
 	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none", changes, err)
 	}

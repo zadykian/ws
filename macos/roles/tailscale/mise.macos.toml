@@ -3,3 +3,11 @@
 [bootstrap.packages]
 "brew-cask:tailscale-app" = "latest"
 "ws:state/tailscale" = "in-sync"
+
+# The app's command line may give no answer, as where its extension is not allowed, so the timeout
+# ends it. Its status exits non-zero unless the node runs.
+[doctor.checks.tailnet]
+description = "the Mac's node is up on the tailnet"
+run = "TAILSCALE_BE_CLI=1 /Applications/Tailscale.app/Contents/MacOS/Tailscale status --peers=false"
+hint = "open Tailscale's app and log it in, as the runbook's step Tailscale says"
+timeout = "10s"

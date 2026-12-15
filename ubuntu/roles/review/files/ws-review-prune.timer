@@ -3,8 +3,10 @@
 Description=Remove the reviewer guest's forks of closed pull requests every 10 minutes
 
 [Timer]
-OnCalendar=*:0/10
-Persistent=false
+# The first run waits 10 minutes from the timer's start. A new host starts its fork service
+# after its guests' setup, and a run before that finds no socket of the service and fails.
+OnActiveSec=10min
+OnUnitActiveSec=10min
 
 [Install]
 WantedBy=timers.target

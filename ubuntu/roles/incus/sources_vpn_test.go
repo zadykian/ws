@@ -13,14 +13,31 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// vpnProfile is the host's profile, but its floors.
-const vpnProfile = "WS_IKEWARD_PROFILE: /root/vpn/c\nWS_IKEWARD_DNS: 10.20.0.53\nWS_IKEWARD_DOMAINS: [example.internal]\n"
+// vpnResolver is the VPN's file, but its floors.
+const vpnResolver = "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
+
+// vpnHostFiles puts yml in the host's values file, but its lines of the VPN's keys, which go to the
+// VPN's file, where the secrets task writes them.
+func vpnHostFiles(m *effecttest.Machine, yml string) {
+	var own, vpn string
+	for _, line := range strings.SplitAfter(yml, "\n") {
+		if strings.HasPrefix(line, "WS_VPN_") {
+			vpn += line
+		} else {
+			own += line
+		}
+	}
+	m.Files["/etc/ws/values.yml"] = []byte(own)
+	if vpn != "" {
+		m.Files[values.VPNFile] = []byte(vpn)
+	}
+}
 
 // guestOutTable returns the table of sources for lab and build, with host added to the host's
 // values and each guest's own file from guests.
 func guestOutTable(t *testing.T, host string, guests map[string]string) string {
 	m := effecttest.NewMachine()
-	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests + host)
+	vpnHostFiles(m, sourcesGuests+host)
 	for name, yml := range guests {
 		m.Files["/etc/ws/guests/"+name+"/values.yml"] = []byte(yml)
 	}
@@ -41,58 +58,33 @@ func guestOut(t *testing.T, host string, guests map[string]string) []string {
 	return chainRules(out, "    chain forward {\n")
 }
 
-// The guest of WS_IKEWARD_VIA_HOST, by the set vpn4, passes out ikeward0 ahead of the drop. A
-// packet from the bridge to a floor drops, whichever guest is private, and with none. A NIC keeps
-// ws-egress-vpn until state/incus-guests, long after the table reloads.
-func TestGuestOutShutsTheFloorsToAllButTheVPNsGuest(t *testing.T) {
-	const acceptVPN4 = `oifname "ikeward0" iifname "incusbr0" ip saddr @vpn4 accept`
-	const floorDrop = `iifname "incusbr0" ip daddr { 10.20.0.0/16, 198.51.100.0/24 } drop`
-	for private, want := range map[string][]string{
-		"lab":   {acceptVPN4, floorDrop},
-		"build": {acceptVPN4, floorDrop},
-		"":      {acceptVPN4, floorDrop},
+// floorGuard drops what the bridge sends to a floor by any link but ikeward0.
+const floorGuard = `iifname "incusbr0" oifname != "ikeward0" ip daddr { 10.20.0.0/16, 198.51.100.0/24 } drop`
+
+// What leaves by ikeward0 is the ACLs', ufw's and Docker's to decide, so ws_guest_out holds no
+// accept and no drop of it. With floors, the bridge reaches one by ikeward0 alone.
+func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
+	for _, tc := range []struct {
+		name, host string
+		want       []string
+	}{
+		{"floors", vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
+		{"floors with WS_VPN false", "WS_VPN: false\n" + vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16]\n", nil},
+		{"no VPN", "", nil},
 	} {
-		guests := map[string]string{}
-		if private != "" {
-			guests[private] = "WS_IKEWARD_VIA_HOST: true\n"
-		}
-		want = append(append([]string{"type filter hook forward priority -300; policy accept;", dockerDrop}, want...),
-			`oifname "ikeward0" drop`)
-		got := guestOut(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", guests)
-		if !slices.Equal(got, want) {
-			t.Errorf("with %q private, the chain is:\n%s\nwant:\n%s", private, strings.Join(got, "\n"), strings.Join(want, "\n"))
+		want := append([]string{"type filter hook forward priority -300; policy accept;", dockerDrop}, tc.want...)
+		if got := guestOut(t, tc.host, nil); !slices.Equal(got, want) {
+			t.Errorf("%s: the chain is:\n%s\nwant:\n%s", tc.name, strings.Join(got, "\n"), strings.Join(want, "\n"))
 		}
 	}
 }
 
-// A host with no profile has no floor to drop.
-func TestGuestOutHasNoFloorDropWithNoProfile(t *testing.T) {
-	for _, r := range guestOut(t, "", nil) {
-		if strings.Contains(r, "daddr") {
-			t.Errorf("the chain holds %q, want no floor's drop", r)
-		}
-	}
-}
-
-// vpn4 holds the private guest's address alone, which the fork service's file adds its forks to,
-// and no element with no private guest.
-func TestTableWithNoPrivateGuestHoldsAnEmptyVPNSet(t *testing.T) {
-	for private, want := range map[string]string{"lab": "elements = { 10.100.0.10 }", "build": "elements = { 10.100.0.11 }", "": ""} {
-		guests := map[string]string{}
-		if private != "" {
-			guests[private] += "WS_IKEWARD_VIA_HOST: true\n"
-		}
-		_, set, _ := strings.Cut(guestOutTable(t, vpnProfile+"WS_IKEWARD_FLOORS: [10.20.0.0/16]\n", guests), "set vpn4 {\n")
-		set, _, _ = strings.Cut(set, "\n    }\n")
-		got := ""
-		for line := range strings.Lines(set) {
-			if line = strings.TrimSpace(line); strings.HasPrefix(line, "elements") {
-				got = line
-			}
-		}
-		if got != want || !strings.Contains(set, "type ipv4_addr") {
-			t.Errorf("with %q private, vpn4 is %q, want %q", private, set, want)
-		}
+// ws_guest_out holds no set: no guest's address decides what leaves by ikeward0.
+func TestGuestOutHoldsNoSet(t *testing.T) {
+	_, out, _ := strings.Cut(guestOutTable(t, vpnResolver+"WS_VPN_FLOORS: [10.20.0.0/16]\n", nil),
+		"table ip ws_guest_out {\n")
+	if strings.Contains(out, "set ") {
+		t.Errorf("ws_guest_out holds a set:\n%s", out)
 	}
 }
 

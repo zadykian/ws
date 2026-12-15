@@ -5,3 +5,53 @@
 path = "/etc/ws/zshrc"
 source = "files/zshrc"
 require_mark = true
+
+# starship's copy goes in /usr/local/bin, which /etc/paths puts on every shell's PATH, as fnox's
+# does. With no starship of mise's this unit alone fails. The check runs as the user.
+[state.zsh-starship.run]
+user = "root"
+command = [
+    "sh",
+    "-c",
+    "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.starship.new && mv -f /usr/local/bin/.starship.new /usr/local/bin/starship",
+    "sh",
+    "{{ .Zsh.StarshipFrom }}",
+]
+check = [
+    "sh",
+    "-c",
+    "cmp -s \"$1\" /usr/local/bin/starship && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/starship)\" = 0:0:755 ]",
+    "sh",
+    "{{ .Zsh.StarshipFrom }}",
+]
+
+# The prompt's config, the guest's too (internal/shellcfg/README.md).
+[file.zsh-starship-config]
+path = "/etc/ws/starship.toml"
+source = "files/starship.toml"
+require_mark = true
+
+# atuin's copy, as starship's: the zshrc runs it from /usr/local/bin.
+[state.zsh-atuin.run]
+user = "root"
+command = [
+    "sh",
+    "-c",
+    "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.atuin.new && mv -f /usr/local/bin/.atuin.new /usr/local/bin/atuin",
+    "sh",
+    "{{ .Zsh.AtuinFrom }}",
+]
+check = [
+    "sh",
+    "-c",
+    "cmp -s \"$1\" /usr/local/bin/atuin && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/atuin)\" = 0:0:755 ]",
+    "sh",
+    "{{ .Zsh.AtuinFrom }}",
+]
+
+# The history's config, the guest's too (internal/shellcfg/README.md), where the zshrc's
+# ATUIN_CONFIG_DIR names it. The unit makes /etc/ws/atuin.
+[file.zsh-atuin-config]
+path = "/etc/ws/atuin/config.toml"
+source = "files/atuin.toml"
+require_mark = true

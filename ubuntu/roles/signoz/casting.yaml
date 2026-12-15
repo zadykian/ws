@@ -1,7 +1,7 @@
 ---
-# SigNoz on Docker Compose, from which foundryctl 0.3.0 forges casting.yaml.lock and deployment/
-# beside it. After a change here, forge them again, as ubuntu/roles/signoz/README.md says: CI
-# forges them again too and fails on a difference.
+# SigNoz on Docker Compose, from which the foundryctl that ci.yml pins forges casting.yaml.lock
+# and deployment/ beside it. After a change here, forge them again, as
+# ubuntu/roles/signoz/README.md says: CI forges them again too and fails on a difference.
 #
 # Each image is pinned by its tag and digest, a word too long for one line, hence the >-.
 apiVersion: v1alpha1
@@ -18,8 +18,9 @@ spec:
         signoz/signoz:v0.145.0@sha256:1301f2df51f01ba4227dfd5a8281e61d10aa09b771d2b20a30027bc68dba993d
       env:
         # No one logs in. SigNoz creates its root user from these settings and root.env, which holds
-        # the password the role generates on the machine. It serves every request as that user. Only
-        # an SSH tunnel reaches the UI. Impersonation requires the tokenizer and API keys off.
+        # the password the role generates on the machine. It serves every request as that user. A
+        # device of the tailnet reaches the UI through Caddy's route, and an SSH tunnel too.
+        # Impersonation requires the tokenizer and API keys off.
         SIGNOZ_USER_ROOT_ENABLED: "true"
         SIGNOZ_USER_ROOT_EMAIL: root@signoz.local
         SIGNOZ_IDENTN_IMPERSONATION_ENABLED: "true"
@@ -29,8 +30,8 @@ spec:
         SIGNOZ_STATSREPORTER_ENABLED: "false"
   ingester:
     spec:
-      # SigNoz names no collector release for v0.145.0. This one, the latest when it came out, has
-      # every component Foundry's ingester.yaml uses.
+      # SigNoz's release above names no collector release. This one, the latest when it came out,
+      # has every component Foundry's ingester.yaml uses.
       image: >-
         signoz/signoz-otel-collector:v0.144.12@sha256:deb566a7a3c0ba544ee58ccc92ee1f0e6da827bc40383e52f3c824705e100a3d
   telemetrystore:

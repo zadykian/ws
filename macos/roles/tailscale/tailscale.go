@@ -19,8 +19,9 @@ import (
 type App struct{ M effect.Machine }
 
 // Plan returns the change that sets the node's routes and DNS, or none where they are set. The
-// node must accept the hosts' routes, and leave the Mac's DNS to the Mac: no ws command turns
-// --accept-routes off. It fails where the app is missing, not running or logged out.
+// node must accept the hosts' routes, and the tailnet's DNS, whose split entries send each host's
+// .internal names to the host: no ws command turns either off. It fails where the app is missing,
+// not running or logged out.
 func (a App) Plan(ctx context.Context) ([]resource.Change, error) {
 	if info, err := a.M.Stat(tscli.CLI); errors.Is(err, fs.ErrNotExist) || (err == nil && info.Mode&0o111 == 0) {
 		return nil, fmt.Errorf("%s is missing: run ws macos setup", tscli.CLI)
@@ -39,7 +40,7 @@ func (a App) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	if p.RouteAll && !p.CorpDNS {
+	if p.RouteAll && p.CorpDNS {
 		return nil, nil
 	}
 	return []resource.Change{set{a}}, nil
@@ -49,9 +50,9 @@ func (a App) Plan(ctx context.Context) ([]resource.Change, error) {
 type set struct{ a App }
 
 func (set) String() string {
-	return "would set Tailscale's --accept-routes and --accept-dns=false"
+	return "would set Tailscale's --accept-routes and --accept-dns"
 }
 
 func (s set) Apply(ctx context.Context) error {
-	return tscli.Set(ctx, s.a.M, "--accept-routes=true", "--accept-dns=false")
+	return tscli.Set(ctx, s.a.M, "--accept-routes=true", "--accept-dns=true")
 }

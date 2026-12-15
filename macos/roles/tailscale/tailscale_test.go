@@ -21,12 +21,12 @@ func appOf(backend string, routeAll, corpDNS bool) (tailscale.App, *effecttest.M
 	prefs := map[bool]string{true: "true", false: "false"}
 	m.Results[tsclitest.Line("debug", "prefs")] = effecttest.Result{
 		Out: []byte(`{"RouteAll":` + prefs[routeAll] + `,"CorpDNS":` + prefs[corpDNS] + `}`)}
-	m.Results[tsclitest.Line("set", "--accept-routes=true", "--accept-dns=false")] = effecttest.Result{}
+	m.Results[tsclitest.Line("set", "--accept-routes=true", "--accept-dns=true")] = effecttest.Result{}
 	return tailscale.App{M: m}, m
 }
 
-func TestPlanIsEmptyWhereTheNodeRunsAndTakesNoDNS(t *testing.T) {
-	a, m := appOf("Running", true, false)
+func TestPlanIsEmptyWhereTheNodeRunsAndTakesTheTailnetsDNS(t *testing.T) {
+	a, m := appOf("Running", true, true)
 	if cs, err := a.Plan(t.Context()); err != nil || len(cs) != 0 {
 		t.Errorf("Plan = %v, %v; want none", cs, err)
 	}
@@ -39,18 +39,18 @@ func TestPlanIsEmptyWhereTheNodeRunsAndTakesNoDNS(t *testing.T) {
 
 func TestPlanSetsWhereARouteOrDNSIsWrong(t *testing.T) {
 	for name, tc := range map[string]struct{ routeAll, corpDNS bool }{
-		"routes off": {false, false}, "dns on": {true, true}, "both": {false, true},
+		"routes off": {false, true}, "dns off": {true, false}, "both": {false, false},
 	} {
 		a, _ := appOf("Running", tc.routeAll, tc.corpDNS)
 		cs, err := a.Plan(t.Context())
-		if err != nil || len(cs) != 1 || !strings.Contains(cs[0].String(), "--accept-dns=false") {
+		if err != nil || len(cs) != 1 || !strings.HasSuffix(cs[0].String(), "--accept-dns") {
 			t.Errorf("%s: Plan = %v, %v; want the one change", name, cs, err)
 		}
 	}
 }
 
 func TestApplySetsBothSettingsOnceAndNothingElse(t *testing.T) {
-	a, m := appOf("Running", false, true)
+	a, m := appOf("Running", false, false)
 	cs, err := a.Plan(t.Context())
 	if err != nil || len(cs) != 1 {
 		t.Fatalf("Plan = %v, %v", cs, err)
@@ -59,7 +59,7 @@ func TestApplySetsBothSettingsOnceAndNothingElse(t *testing.T) {
 	if err := cs[0].Apply(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"run " + tsclitest.Line("set", "--accept-routes=true", "--accept-dns=false")}
+	want := []string{"run " + tsclitest.Line("set", "--accept-routes=true", "--accept-dns=true")}
 	if !slices.Equal(m.Calls, want) {
 		t.Errorf("Apply called %q; want %q", m.Calls, want)
 	}
@@ -67,7 +67,7 @@ func TestApplySetsBothSettingsOnceAndNothingElse(t *testing.T) {
 
 func TestPlanFailsWhereTheNodeIsNotRunning(t *testing.T) {
 	for _, backend := range []string{"NeedsLogin", "Stopped", "NoState", "NeedsMachineAuth", "Starting"} {
-		a, m := appOf(backend, true, false)
+		a, m := appOf(backend, true, true)
 		_, err := a.Plan(t.Context())
 		if err == nil || !strings.Contains(err.Error(), backend) || !strings.Contains(err.Error(), "runbook") {
 			t.Errorf("%s: Plan error = %v; want one that names the state and the runbook", backend, err)
@@ -79,7 +79,7 @@ func TestPlanFailsWhereTheNodeIsNotRunning(t *testing.T) {
 }
 
 func TestPlanFailsWhereTheCommandLineFails(t *testing.T) {
-	a, m := appOf("Running", true, false)
+	a, m := appOf("Running", true, true)
 	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Err: errors.New("exit status 1")}
 	if _, err := a.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "runbook") {
 		t.Errorf("Plan error = %v; want one that names the runbook", err)
@@ -88,8 +88,8 @@ func TestPlanFailsWhereTheCommandLineFails(t *testing.T) {
 
 // A client that omits a pref would plan a set at every run: the plan fails, as the host's does.
 func TestPlanFailsWhereAPrefIsMissing(t *testing.T) {
-	for name, prefs := range map[string]string{"RouteAll": `{"CorpDNS":false}`, "CorpDNS": `{"RouteAll":true}`} {
-		a, m := appOf("Running", true, false)
+	for name, prefs := range map[string]string{"RouteAll": `{"CorpDNS":true}`, "CorpDNS": `{"RouteAll":true}`} {
+		a, m := appOf("Running", true, true)
 		m.Results[tsclitest.Line("debug", "prefs")] = effecttest.Result{Out: []byte(prefs)}
 		if cs, err := a.Plan(t.Context()); err == nil || len(cs) != 0 {
 			t.Errorf("%s missing: Plan = %v, %v; want a failure and no change", name, cs, err)
@@ -99,7 +99,7 @@ func TestPlanFailsWhereAPrefIsMissing(t *testing.T) {
 
 // A logged-out app may exit non-zero and say its state in JSON, which the plan names.
 func TestPlanNamesTheStateOfAnAppThatExitsWithJSON(t *testing.T) {
-	a, m := appOf("Running", true, false)
+	a, m := appOf("Running", true, true)
 	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{BackendState: "NeedsLogin"}), Err: errors.New("exit status 1")}
 	if _, err := a.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "NeedsLogin") {
 		t.Errorf("Plan error = %v; want one that names NeedsLogin", err)
@@ -107,7 +107,7 @@ func TestPlanNamesTheStateOfAnAppThatExitsWithJSON(t *testing.T) {
 }
 
 func TestPlanFailsWhereTheAppIsMissing(t *testing.T) {
-	a, m := appOf("Running", true, false)
+	a, m := appOf("Running", true, true)
 	delete(m.Files, tscli.CLI)
 	delete(m.Modes, tscli.CLI)
 	_, err := a.Plan(t.Context())

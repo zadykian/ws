@@ -18,8 +18,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// The release of Ubuntu's cloud images that ws pins, by its version and its date. A newer release
-// is a new pin: this date, and imageSHA256's sum for each architecture.
+// The release of Ubuntu's cloud images that ws pins, by its version and its date. make pins moves
+// the date to the newest release, with imageSHA256's sum for each architecture.
 const (
 	imageVersion = "26.04"
 	imageRelease = "20261108"
@@ -51,6 +51,16 @@ var seeds = []struct{ file, key, fallback string }{
 // its socket, never its directory, and a missing one fails the guest's start. Incus makes a
 // template's directory, so the image holds it by this file.
 const socketMark = "sockets.tpl"
+
+// The files that a container boots with in place of the cloud image's, so that no unit fails at
+// boot. maskedUnit is empty, which systemd takes as masked: no account of a guest has a password
+// for the console's getty, and incus exec serves in its place.
+const (
+	fstabFile  = "fstab.tpl"
+	maskedUnit = "masked.tpl"
+)
+
+var bootFiles = map[string]string{"/etc/fstab": fstabFile, "/etc/systemd/system/console-getty.service": maskedUnit}
 
 // incusArch names the architectures of an image as Incus does, by dpkg's name.
 var incusArch = map[string]string{"amd64": "x86_64", "arm64": "aarch64"}
@@ -84,6 +94,15 @@ func Metadata(arch string) (tarball []byte, id string, err error) {
 	}
 	files[path.Join("templates", socketMark)] = mark
 	templates[path.Join(handles.Dir, "README")] = map[string]any{"when": []string{"create", "copy"}, "template": socketMark}
+	fstab, err := fs.ReadFile(imageFiles, path.Join("files/image", fstabFile))
+	if err != nil {
+		return nil, "", err
+	}
+	files[path.Join("templates", fstabFile)] = fstab
+	files[path.Join("templates", maskedUnit)] = nil
+	for target, tpl := range bootFiles {
+		templates[target] = map[string]any{"when": []string{"create", "copy"}, "template": tpl}
+	}
 	created := imageCreated()
 	meta, err := yaml.Marshal(map[string]any{
 		"architecture":  incus,

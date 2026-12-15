@@ -1,6 +1,6 @@
 // Written by github.com/zadykian/ws, whose next run replaces any change made here.
 {
-  "node": { "path": "/usr/bin/node", "npm_path": "/usr/bin/npm" },
+  "node": { "path": "/usr/local/bin/node", "npm_path": "/usr/local/bin/npm" },
   "lsp": {
     "gopls": {
       "binary": { "path": "/usr/local/bin/gopls", "arguments": ["-mode=stdio"] }

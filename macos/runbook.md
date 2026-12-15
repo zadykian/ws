@@ -21,6 +21,8 @@ may write, it names the chown to run.
    Where the command line tools are missing, it opens Apple's dialog and waits for them.
 3. Run `ws macos setup --plan`: it must exit 0, as a second run changes nothing and asks no
    password.
+4. Once a server is added and Tailscale is logged in, run `ws macos doctor`: it must exit 0. Run
+   it again whenever something is off ([The doctor](README.md#the-doctor)).
 
 ### GitHub
 
@@ -113,25 +115,30 @@ After [Tailscale](#tailscale), with `ssh NAME` working
    `host.NAME`, add none by `rex hosts`, and leave Rex's Tailscale off
    ([The hosts](roles/rex/README.md#the-hosts)).
 2. In Settings › Terminal › Typography, pick JetBrainsMono Nerd Font Mono as the terminal font.
-   In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys need it.
+   In Settings › Terminal › Keyboard, set the Option key to Alt: Fresh's Alt keys and fzf's Alt+C
+   need it.
 3. In Settings › Notifications › Program Activity, turn on Show system notifications. Allow Rex's
    notifications where macOS asks, or in System Settings › Notifications › Rex.
 4. Open a tab on a guest: it must show a shell there. Press `ctrl+cmd+n` in it: a new session
    starts claude in a fork. After a run that changed ws's module, quit and open the app first.
 
-### ikeward
+### The VPN
 
-Skip it where no server's secrets hold ikeward's profile. Run each command as the user, which asks
-sudo ([ikeward](roles/ikeward/README.md)).
+Skip it where the shared secrets hold no `WS_VPN_P12`, or where the Mac's `/etc/ws/values.yml`
+sets `WS_VPN: false`. macOS's own client is the Mac's backup way to the VPN's networks, for when
+the host or the tailnet is down ([vpn](roles/vpn/README.md)). Run each command as the user, in the
+Mac's Terminal.
 
-1. Write `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` and `WS_IKEWARD_FLOORS` in that server's file, as
-   root, from its profile ([The VPN's keys](values/README.md#the-vpns-keys)).
-2. Run `ws macos ikeward install`. The Nano asks its PIN and a touch for each of its reads.
-3. Run `ws macos ikeward on`.
-4. Ping an address of the floors, as `WS_IKEWARD_DNS`. `ws macos ikeward status` must exit 0.
-5. Run `ws macos ikeward off`. `ws macos ikeward status` must exit 5.
+1. Set the VPN's values in the shared secrets, as
+   [the host's VPN](../ubuntu/roles/ikeward/README.md#the-profiles-inputs) says.
+2. Run `ws macos vpn install`. The Nano asks its PIN and a touch for each of its five reads.
+3. In System Settings › General › Device Management, open the profile and press Install. Give your
+   password, then the one-time password that install printed.
+4. Run `ws macos vpn on`. Ping `WS_VPN_DNS`: `ws macos vpn status` must exit 0.
+5. Run `ws macos vpn off`. `ws macos vpn status` must exit 5.
 
-To change the keys later, run `off`, then `install`, then `on`: install refuses while the VPN is on.
+To change the values later, set them in the secrets and run `install` again: the approval replaces
+the profile.
 
 ### The cable
 
@@ -159,20 +166,22 @@ Skip it on a cloud host.
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
 - Tailscale's login, key expiry and the iPad's app, by [its step](#tailscale).
-- ikeward's profile and its start, by [its step](#ikeward).
+- The VPN's profile, its approval and its switch, by [its step](#the-vpn).
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
 - The upgrades: setup installs each cask and formula at its latest and never upgrades it.
-  `mise -C /opt/ws/macos -E ws,apps bootstrap packages upgrade` does, as the user. A cask that
-  updates itself is left to itself.
+  `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
+  unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left
+  to itself. mise's tools move by a pin's bump, with ws's next release.
 
 ## Limits
 
 - Setup removes nothing that no role sets up: remove such a tool or app by hand.
 - A failure in the apps' env leaves ws's units set up, and fails setup, as mise ends a run at its
   first failed step ([The apps' env](roles/frame/README.md#the-apps-env)).
-- A new host faces the internet until its `security` role runs.
+- A new cloud VM faces the internet, past its provider's firewall, until its first boot loads
+  ufw's rules.
 
 ## See also
 

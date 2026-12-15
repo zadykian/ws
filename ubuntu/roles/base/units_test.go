@@ -2,10 +2,16 @@ package base_test
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // miseFiles are the mise files that every side of the role holds.
@@ -113,5 +119,56 @@ func TestAHostRebootsAfterAnUpgradeAtFour(t *testing.T) {
 	}
 	if !strings.Contains(string(spec), `path = "/etc/apt/apt.conf.d/`+name+`"`) {
 		t.Errorf("units.toml.tmpl writes no /etc/apt/apt.conf.d/%s", name)
+	}
+}
+
+// sideUnits loads the role's spec, with its files, on a fake machine of side, host or guest, with
+// the values of an empty file.
+func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
+	specs := rolestest.Specs(t, "base/units.toml.tmpl", "base/files/20auto-upgrades",
+		"base/files/51unattended-upgrades-reboot", "base/files/journald-syslog.conf",
+		"base/files/99-swappiness.conf.tmpl", "base/files/99-cores.conf", "base/files/99-core-limit.conf")
+	var data any
+	var err error
+	if side == "host" {
+		data, err = values.ParseHost(nil)
+	} else {
+		data, err = values.Parse(nil)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := effecttest.NewMachine()
+	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side, Self: rolestest.Self}
+	us, err := kind.Load(e, specs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m, us
+}
+
+// Ubuntu names fd's program fdfind, so a guest links fd's name to it, as the Mac's formula names
+// it. A host keeps fdfind alone.
+func TestFdLinksToFdfindOnAGuestAlone(t *testing.T) {
+	m, us := sideUnits(t, "guest")
+	for _, d := range []string{"/usr", "/usr/local", "/usr/local/bin"} {
+		m.Dirs[d] = 0o755
+	}
+	u := rolestest.Unit(t, us, "file/base-fd")
+	p := rolestest.Plan(t, u)
+	if got := rolestest.Changes(t, u); !slices.Equal(got, []string{"link /usr/local/bin/fd to /usr/bin/fdfind"}) {
+		t.Fatalf("a guest's first plan = %q, want the link", got)
+	}
+	if err := u.Step.Apply(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Links["/usr/local/bin/fd"]; got != "/usr/bin/fdfind" {
+		t.Errorf("/usr/local/bin/fd links to %q, want /usr/bin/fdfind", got)
+	}
+	if got := rolestest.Changes(t, u); len(got) != 0 {
+		t.Errorf("a guest's second plan = %q, want none", got)
+	}
+	if _, host := sideUnits(t, "host"); slices.Contains(kind.Names(host), "file/base-fd") {
+		t.Errorf("a host's units %q hold file/base-fd", kind.Names(host))
 	}
 }

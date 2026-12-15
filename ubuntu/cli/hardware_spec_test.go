@@ -58,7 +58,9 @@ func guestUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *
 // loadSpecs loads the specs of the roles that hold the mise file of e's side, on e, and returns
 // their units in the order they run.
 func loadSpecs(t *testing.T, e kind.Env) []kind.Unit {
-	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), "mise."+e.Side+".toml"))
+	s := sideOf(e.Side)
+	e.ToolsFiles = s.ToolsFiles
+	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), s.RoleFile))
 	if err != nil {
 		t.Fatalf("the specs: %v", err)
 	}

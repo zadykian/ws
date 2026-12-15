@@ -1,13 +1,5 @@
+# lazygit and delta come from mise.toml, which the Mac's role links too.
 [bootstrap.packages]
-"apt:git-delta" = "latest"
-"apt:lazygit" = "latest"
 "ws:file/lazygit-config" = "in-sync"
-
-# The wrapper puts the repository and its branch in the terminal's title. It runs the package's
-# binary, and /usr/local/bin comes before /usr/bin on every PATH of Ubuntu's.
-[bootstrap.files."/usr/local/bin/lazygit"]
-source = "files/lazygit"
-owner = "root"
-group = "root"
-mode = "0755"
-phase = "post-packages"
+"ws:file/lazygit-delta" = "in-sync"
+"ws:file/lazygit-wrapper" = "in-sync"

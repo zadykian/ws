@@ -1,5 +1,5 @@
-// Package ikewardinstall is what ikeward's install takes on either side: its binary, the VPN
-// profile's secret inputs and install's arguments.
+// Package ikewardinstall holds the VPN profile's secret inputs, which each client of the profile
+// reads, and the binary and the arguments of ikeward's install.
 package ikewardinstall
 
 import (
@@ -8,15 +8,24 @@ import (
 	"strings"
 )
 
-// Binary is where each side puts ikeward: install refuses to run as any other program.
+// Binary is where ikeward goes: install refuses to run as any other program.
 const Binary = "/usr/local/sbin/ikeward"
 
-// The secret inputs of the profile, in a server's fnox profile. The .p12 is binary, so its input
-// holds it in base64.
+// The secret inputs of the profile, shared values of the secrets that a host's profile may
+// override. The .p12 is binary, so its input holds it in base64.
 const (
-	P12Var      = "WS_IKEWARD_P12"
-	SswanVar    = "WS_IKEWARD_SSWAN"
-	PasswordVar = "WS_IKEWARD_PASSWORD" //nolint:gosec // G101: a variable's name, no credential
+	P12Var      = "WS_VPN_P12"
+	SswanVar    = "WS_VPN_SSWAN"
+	PasswordVar = "WS_VPN_PASSWORD"
+)
+
+// The VPN's plain values, shared values of the secrets too. They are the remote network's resolver,
+// the domains whose names go to it, and the floors, the ranges kept off the uplink. A list is split
+// by blanks.
+const (
+	DNSVar     = "WS_VPN_DNS"
+	DomainsVar = "WS_VPN_DOMAINS"
+	FloorsVar  = "WS_VPN_FLOORS"
 )
 
 // DecodeP12 reads the .p12 from P12Var's text. An error names the input alone, never its value.

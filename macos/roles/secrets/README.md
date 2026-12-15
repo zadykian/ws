@@ -105,20 +105,26 @@ sealed. Where the host may be lost to another, make each value that it opened an
 1. Revoke each value of its profile, `fnox.HOSTNAME.toml`, at its source, such as a token at GitHub.
    A rebuild of the host gets new ones.
 2. Make each shared value of `fnox.toml` anew at its source, and set it by
-   `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)).
+   `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)). The VPN's is a new
+   client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 3. Run `ws macos servers enroll --server NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
 
 ### The tools
 
-To move fnox or age-plugin-yubikey on, change its pin in [`mise.macos.toml`](mise.macos.toml) and
-lock it again in a copy of the tree:
+`make pins` moves fnox and age-plugin-yubikey on, with the locks
+([The pins](../../../.tools/README.md#the-pins)). fnox's pin is the role's `mise.toml`, which links
+the server's [`tools.toml`](../../../internal/fnox/tools.toml), and the plugin's is in
+[`mise.macos.toml`](mise.macos.toml). By hand, change the pin and lock it again in a copy of the
+tree:
 
 ```sh
-MISE_ENV=macos mise -C macos lock --platform macos-arm64
+MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64
 ```
 
-Both sides pin one fnox, as they read one secrets' repository. A unit copies each tool into
+A bump of fnox locks the server's sides too ([fnox](../../../ubuntu/roles/secrets/README.md#fnox)).
+
+Both sides run one fnox, as they read one secrets' repository. A unit copies each tool into
 `/usr/local/bin`, as fnox and ws's own age run the plugin from `PATH`, and you run `fnox` by hand
 in a clone. ws puts `/usr/local/bin` first on both's `PATH`, so another copy that yours puts first
 never gets the Nano.
@@ -151,4 +157,5 @@ key's identity enters `fleet.age` alone, sealed.
 
 - [The server's secrets](../../../ubuntu/roles/secrets/README.md): the repository's files and
   recipients, and the host's fetch.
-- [ikeward on the Mac](../ikeward/README.md), which reads a server's values from the secrets.
+- [The VPN by macOS's own client](../vpn/README.md), which reads the VPN's shared values from the
+  secrets.

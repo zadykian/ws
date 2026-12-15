@@ -15,6 +15,9 @@ dumps off, keeps the journal out of rsyslog, and announces the host's name on th
 
 The packages are mise's lines: another list is a change to `mise.guest.toml` and `mise.host.toml`.
 
+`fd`, `jq`, `rg`, `tokei` and `tree` run by the same names on a guest as on the Mac. Ubuntu names
+fd's program `fdfind`, so on a guest `/usr/local/bin/fd` links to it. A host keeps `fdfind` alone.
+
 ## Limits
 
 ### Git
@@ -31,7 +34,9 @@ unattended-upgrades installs each of its releases.
 ### Unattended upgrades
 
 - A host reboots at 04:00 after an upgrade that asks for a reboot, as a kernel's fix does. A guest
-  shares its host's kernel, and never reboots for one.
+  shares its host's kernel, and never reboots for one. The doctor's check `reboot` fails where an
+  upgrade asks for one and none is scheduled, as after an upgrade by hand
+  ([doctor](../doctor/README.md)).
 - An upgrade of unattended-upgrades that ships other settings asks which file to keep, as ucf takes
   ws's header for a change by hand. With no answer it keeps ws's; where you take the package's,
   the next run writes ws's back.

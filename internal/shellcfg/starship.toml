@@ -1,0 +1,27 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# ws's prompt, for bash on a guest and zsh on the Mac (README.md). Its symbols are plain text, as
+# Termius on the iPad has no Nerd Font.
+format = "$hostname$directory$git_branch$git_state$cmd_duration$status$line_break$character"
+add_newline = false
+
+# The name on every shell, as a fork's and a Rex pane's shell has no SSH_CONNECTION.
+[hostname]
+ssh_only = false
+ssh_symbol = ""
+
+[directory]
+read_only = " ro"
+
+[git_branch]
+symbol = ""
+
+# A rebase, a merge or a bisect under way, and its step.
+[git_state]
+
+[cmd_duration]
+min_time = 2000
+
+# A failed command's exit code, which starship leaves out by default.
+[status]
+disabled = false
+format = "[$status]($style) "

@@ -13,8 +13,8 @@ func GitServerKey(url string) string {
 	return notKey.ReplaceAllString(strings.TrimPrefix(url, "https://"), "_")
 }
 
-// GitServersFile names each of git's other servers that the VPN's guest reaches through its
-// git proxy. The host writes it, and pushes it to that guest, whose git routes each URL by it.
+// GitServersFile names each of git's other servers that a guest reaches through its git proxy.
+// The host writes it, and pushes it to every guest, whose git routes each URL by it.
 const GitServersFile = "/etc/ws/git-proxy/git-servers.toml"
 
 // GitServers is GitServersFile's form. It holds no token, so that a guest's git may read it.

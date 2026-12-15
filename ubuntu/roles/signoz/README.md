@@ -6,15 +6,19 @@ SigNoz: its collector sends to the host's ([the link](../incus/README.md#the-lin
 
 ## Use
 
-1. Reach the UI through an SSH tunnel:
+Open `https://signoz.HOST.internal` from a device of the tailnet, HOST being the host's name. The
+device trusts [the host's root](../../runbook.md#the-hosts-root) and asks the host's names
+([The tailnet](../../runbook.md#the-tailnet), step 6). The [caddy](../caddy/README.md#the-sites)
+role serves the name, by a route that this role writes, and passes it to the UI on `127.0.0.1:3301`.
 
-   ```sh
-   ssh -N -L 3301:127.0.0.1:3301 root@SERVER
-   ```
+No one logs in: SigNoz serves every request as its root user, and its UI says so. So the tailnet
+is its guard: a member's device reaches the UI, and no host or guest does. A page of another name
+in that device's browser, as a guest's dev server, could still send SigNoz a request. So the route
+refuses one whose `Sec-Fetch-Site` header names another site, and passes a link's page load.
 
-   A `LocalForward 3301 127.0.0.1:3301` in the client's `~/.ssh/config` does the same.
-2. Open `http://localhost:3301`. No one logs in: SigNoz serves every request as its root user, and
-   its UI says so.
+An SSH tunnel reaches the UI too, as `ssh -N -L 3301:127.0.0.1:3301 root@SERVER`, or a
+`LocalForward 3301 127.0.0.1:3301` in the client's `~/.ssh/config`. Then open
+`http://localhost:3301`.
 
 The host's values set the role, by its keys `WS_SIGNOZ_*`. ws reaches SigNoz's API at
 `WS_SIGNOZ_URL`, `http://127.0.0.1:3301` by default.
@@ -37,7 +41,7 @@ so an edit in the UI lasts until the next run. Edit a copy of it to keep your ch
 
 SigNoz's [Foundry](https://github.com/SigNoz/foundry) forges the compose files from
 `casting.yaml`, which pins every image. To change them, change the casting, then forge again with
-foundryctl 0.3.0 and commit what it writes:
+the foundryctl that [`ci.yml`](../../../.github/workflows/ci.yml) pins and commit what it writes:
 
 ```sh
 cd ubuntu/roles/signoz

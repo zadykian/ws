@@ -1,0 +1,9 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+[Unit]
+Description=Check that the running host works by ws ubuntu host doctor
+
+[Service]
+Type=oneshot
+# It prints the doctor's report, and sends a change of verdict to the host's bot. It fails only
+# where the doctor gave no report: a failed check is the verdict, not the unit's failure.
+ExecStart=/usr/local/bin/ws ubuntu host notify doctor

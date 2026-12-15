@@ -22,6 +22,10 @@ ws ubuntu host setup --secrets --plan
   refuses to run without them. Its plan is then the bare bootstrap's alone.
 - A timer runs the task hourly, once `ws macos servers enroll` has sealed the fleet key, so a value
   merged lands within the hour. It runs on the tree in place, and fetches no release.
+- Before the bootstrap, the task runs `ws ubuntu host ikeward values` under the same values, as
+  the bootstrap's templates read the file that it writes
+  ([The VPN's values](../ikeward/README.md#the-vpns-values)). A plan writes nothing, and exits 2
+  where the file would change.
 - The task's exit is the bootstrap's, and each refusal of its own exits 1. A plan that finds a
   change exits 2, and mise prints `[secrets] ERROR task failed` for it, as for any task that exits
   other than 0 ([The host job](../../../.github/workflows/README.md#the-host-job)).
@@ -73,8 +77,10 @@ say what each input holds:
 | `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` | [gitproxy](../gitproxy/README.md#the-reviewers-token) |
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) |
 | `WS_REVIEW_CLAUDE_TOKEN` | [fork](../fork/README.md#the-claude-token) |
-| `WS_IKEWARD_P12`, `WS_IKEWARD_SSWAN`, `WS_IKEWARD_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) |
+| `WS_VPN_P12`, `WS_VPN_SSWAN`, `WS_VPN_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) |
+| `WS_VPN_DNS`, `WS_VPN_DOMAINS`, `WS_VPN_FLOORS` | [ikeward](../ikeward/README.md#the-vpns-values) |
 | `WS_TAILSCALE_AUTHKEY` | [tailscale](../tailscale/README.md#the-input) |
+| `WS_TELEGRAM_TOKEN`, `WS_TELEGRAM_CHAT` | [notify](../notify/README.md#the-inputs) |
 
 #### References
 
@@ -112,13 +118,15 @@ more than `${NAME}` references.
 
 ### fnox
 
-To bump fnox:
+The role's `mise.toml` links [`tools.toml`](../../../internal/fnox/tools.toml), the one pin of
+fnox, which the Mac's role links too, as both sides read one repository. `make pins` bumps it with
+each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by hand:
 
-1. Change its version in `[tools]` of `mise.host.toml`, and the sums in `pins_test.go` to GitHub's
-   digests of the new assets.
-2. Write the host's lock again, in a container with git and mise:
-   `MISE_ENV=host mise -C ubuntu/host lock --platform linux-x64,linux-arm64`.
-3. Bump the Mac's fnox to the same version, as both sides read one repository.
+1. Change its version in `tools.toml`.
+2. Write the locks again, in a container with git and mise:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`,
+   `MISE_ENV=host MISE_LOCKED=0 mise -C ubuntu/host lock --platform linux-x64,linux-arm64` and
+   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
 
 ## Limits
 

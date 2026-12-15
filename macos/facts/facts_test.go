@@ -195,45 +195,6 @@ func TestGitFactsSignWithSewardsKey(t *testing.T) {
 	}
 }
 
-func TestGitFactsGhFromMise(t *testing.T) {
-	m := mac(nil)
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Git.GhFrom != "" {
-		t.Errorf("read = %q, %v; want no gh, and no error, where mise has none", f.Git.GhFrom, err)
-	}
-	gh := "/Users/v/.local/share/mise/installs/gh/2.104.0/gh_2.104.0_macOS_arm64/bin/gh"
-	m.Results["mise -C /opt/ws/macos which gh"] = effecttest.Result{Out: []byte(gh + "\n")}
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Git.GhFrom != gh {
-		t.Errorf("read = %q, %v; want mise's gh", f.Git.GhFrom, err)
-	}
-}
-
-func TestSecretsFactsFromMise(t *testing.T) {
-	m := mac(nil)
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Secrets != (Secrets{}) {
-		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Secrets, err)
-	}
-	fnox := "/Users/v/.local/share/mise/installs/github-jdx-fnox/1.50.0/fnox"
-	plugin := "/Users/v/.local/share/mise/installs/age-plugin-yubikey/0.5.1/age-plugin-yubikey"
-	m.Results["mise -C /opt/ws/macos which fnox"] = effecttest.Result{Out: []byte(fnox + "\n")}
-	m.Results["mise -C /opt/ws/macos which age-plugin-yubikey"] = effecttest.Result{Out: []byte(plugin + "\n")}
-	f, err := Read(t.Context(), m, env, "/p")
-	if want := (Secrets{FnoxFrom: fnox, PluginFrom: plugin}); err != nil || f.Secrets != want {
-		t.Errorf("read = %+v, %v; want mise's %+v", f.Secrets, err, want)
-	}
-}
-
-func TestSSHFactsSewardFromMise(t *testing.T) {
-	m := mac(nil)
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != "" {
-		t.Errorf("read = %q, %v; want no seward, and no error, where mise has none", f.SSH.SewardFrom, err)
-	}
-	seward := "/Users/v/.local/share/mise/installs/github-zadykian-seward/0.1.0/seward"
-	m.Results["mise -C /opt/ws/macos which seward"] = effecttest.Result{Out: []byte(seward + "\n")}
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != seward {
-		t.Errorf("read = %q, %v; want mise's seward", f.SSH.SewardFrom, err)
-	}
-}
-
 func TestVMFactIsTheHypervisorBit(t *testing.T) {
 	for out, want := range map[string]bool{"1\n": true, "0\n": false, "": false} {
 		m := mac(nil)
@@ -244,19 +205,6 @@ func TestVMFactIsTheHypervisorBit(t *testing.T) {
 	}
 	if f, err := Read(t.Context(), mac(nil), env, "/p"); err != nil || f.VM {
 		t.Errorf("with no sysctl answer: VM = %v, %v; want false and no error", f.VM, err)
-	}
-}
-
-func TestIkewardFactFromMise(t *testing.T) {
-	m := mac(nil)
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Ikeward != (Ikeward{}) {
-		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Ikeward, err)
-	}
-	ikeward := "/Users/v/.local/share/mise/installs/github-zadykian-ikeward/0.4.1/ikeward"
-	m.Results["mise -C /opt/ws/macos which ikeward"] = effecttest.Result{Out: []byte(ikeward + "\n")}
-	f, err := Read(t.Context(), m, env, "/p")
-	if err != nil || f.Ikeward.From != ikeward {
-		t.Errorf("read = %+v, %v; want mise's %s", f.Ikeward, err, ikeward)
 	}
 }
 

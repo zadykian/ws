@@ -2,8 +2,7 @@
 
 The `incus` role runs a host's guests as Incus's system containers, from Zabbly's `lts-7.0`
 repository. It makes the pool, the bridge, the ACLs and the profile from code, with no preseed. Each
-guest runs its own `ws ubuntu guest setup`, and reaches the host's services by its
-[handles](#the-handles).
+guest runs `ws ubuntu guest setup`, and reaches the host's services by its [handles](#the-handles).
 
 ## Use
 
@@ -28,13 +27,14 @@ guest runs its own `ws ubuntu guest setup`, and reaches the host's services by i
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
 2. Put a guest's own values, where it has any, in `/etc/ws/guests/NAME/values.yml` on the host,
-   root's and 600. The host pushes them to the guest, which never edits them.
+   root's and 600. The host pushes them, or an empty file, to the guest, which never edits them.
 3. Run `ws ubuntu host setup`. It launches each guest that Incus lacks, edits the rest, and runs
    each one's setup where its plan is due.
 
 | Command | What it does |
 | --- | --- |
 | `ws ubuntu host guests list` | Lists the guests with their addresses and states, and each guest of ws's that the list lacks. |
+| `ws ubuntu host guests check` | Fails where a guest is down, lists a failed unit or holds what is the host's: the doctor's check `guests` ([doctor](../doctor/README.md)). |
 | `ws ubuntu host guests setup NAME` | Pushes to the guest and runs its setup, whatever its plan says. |
 | `ws ubuntu host guests remove NAME` | Asks, then deletes a guest that the list leaves out, with its forks, its volumes and its snapshots. |
 
@@ -90,12 +90,13 @@ or a port alone:
 
 A host's run adds a handle to a guest that runs, and the guest needs no new image.
 
-### The VPN's guest
+### The VPN's floors
 
-One guest may reach the VPN's networks, by `WS_IKEWARD_VIA_HOST` in its own values
-([ikeward](../ikeward/README.md#the-guests)). Its NIC takes `ws-egress-vpn`, which drops what
-`ws-egress` drops less the floors. Its forks take it too. While the VPN is down, a packet to a floor
-fails with "No route to host", and none leaves by the uplink.
+On a host whose VPN is on, `ws-egress` leaves the floors out of its drop, so every guest and
+fork reaches the VPN's networks through the host ([ikeward](../ikeward/README.md#the-guests)).
+The tailnet's membership and each service's own token guard the VPN's services. While the VPN is
+down, a packet to a floor fails with "No route to host", and none leaves by the uplink. The drop
+leaves out ikeward0's own address, as it comes and goes with the tunnel.
 
 ### The host before the guests
 
@@ -121,8 +122,7 @@ services win the CPU when they ask for it, and an idle host lends it all to the 
 
 ### The ID range
 
-`/etc/subuid` and `/etc/subgid` hold root's range alone, and each guest maps a range of it of its
-own. No other user of the host takes a range.
+`/etc/subuid` and `/etc/subgid` hold root's range alone, and each guest maps its own part of it.
 
 ### The guests' values
 
@@ -152,8 +152,8 @@ host's, fails its plan, but the host's other units run. A missing file gives the
   unit to whole MiB of the pool's size by `zpool list`. ZFS keeps 1/32 of a pool that no quota
   reserves. So the values refuse shares over 96% in sum, and the unit sizes over the pool less that
   and 1 GiB. A guest's daily snapshots, kept two weeks, sit in the space that no guest reserves.
-- That space, 40% by the defaults, holds the claude volumes and the forks too. A full pool fails a
-  snapshot, and a fork's or a claude volume's write, but none to a disk.
+- That space, 40% by the defaults, holds the shared volumes and the forks too. A full pool fails a
+  snapshot, and a fork's or a shared volume's write, but none to a disk.
 
 ### The Docker volume
 
@@ -161,49 +161,48 @@ A guest's Docker data, a named volume's included, sits on a volume of its own at
 A snapshot or a clone of the guest leaves it out, as Docker's data can be pulled or built again. A
 change of `docker` resizes it, and `guests remove` deletes it.
 
-### The claude volume
+### The shared volumes
 
-A guest and the forks of its tree share one volume at `/var/lib/ws/claude`, for claude's
-transcripts, memory and login ([claude](../claude/README.md#shared-with-the-forks)). No other guest
-sees it, and the pool alone bounds it. A snapshot, a copy or a delete of an instance leaves it out.
-`guests remove` deletes it after the guest's forks.
+A guest and its forks share two volumes, which the pool alone bounds: `NAME-claude` at
+`/var/lib/ws/claude` ([claude](../claude/README.md#shared-with-the-forks)), and `NAME-history` at
+`/var/lib/ws/history` ([shell](../shell/README.md#the-history)). A snapshot, copy or delete of an
+instance leaves them out, and `guests remove` deletes them after the guest's forks.
 
 ### The bridge's filters
 
 The egress ACL drops the private ranges, `100.64.0.0/10`, link-local, multicast, the host's global
-addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a
-device of the tailnet, or a provider's metadata. The values refuse a bridge address outside the
-private ranges, and a resolver inside them. A check of a drop needs an open twin, as a drop proves
-nothing where nothing listens.
+addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a device
+of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the private
+ranges. The values refuse a bridge address outside the private ranges, and a resolver inside them. A
+check of a drop needs an open twin, as a drop proves nothing where nothing listens.
 
 ### What reaches it
 
 The ingress ACL allows the tailnet's range to each guest's two addresses, and the host's bridge
-address on TCP 22 alone, for an ssh jump. Each NIC drops the rest. A guest's replies pass, as the
-ACL tracks a connection. What Docker's bridges on the host forward into the guests drops, as
-Docker masquerades a container as the bridge's own address.
+address on TCP 22 alone, for an ssh jump. It allows the slot address on any port, for Caddy's
+proxy. Each NIC drops the rest, and a guest's replies pass. What Docker's bridges on the host
+forward into the guests drops, as Docker masquerades a container as the bridge's own address.
 
 ### ufw
 
 A host's ufw lets DHCP in on the bridge from any address, as a guest asks before it holds one. It
-routes what the bridge sends, which the egress ACL narrows, and the tailnet's packets to it. DNS to
-the host stays shut.
+routes what the bridge sends, which the egress ACL narrows, and the tailnet's packets to it, and out
+`ikeward0` on a host with a VPN. DNS to the host stays shut.
 
 ### The table of sources
 
 Incus's MAC filter and port isolation hold no IP address. So `ws_sources` drops a guest's frame
-whose source is not one of its own addresses. It drops any frame but ARP, IPv4 and IPv6 too, as a
-VLAN tag would hide its source. `ws_guest_out` drops every forward out `ikeward0`, a Docker
-container's too, but the VPN's guest's. The host's own packets still leave by `ikeward0`. Incus
-waits for the tables, so a load that fails keeps every guest down.
+whose source is not one of its own addresses. It drops any frame but ARP, IPv4 and IPv6, as a VLAN
+tag would hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0` alone, as a
+LAN in a floor has the more specific route. ACLs, ufw and Docker decide the rest, so a container
+reaches the VPN too. Incus waits for the tables, so a failed load keeps every guest down.
 
 ### The profile
 
 - A guest is unprivileged, with nesting and IDs of its own, and no `/dev/incus`, whose answers
   hold its instance's config.
 - Docker in a guest takes the modules that the profile names. `br_netfilter` is not one, so a
-  Docker network with `enable_icc` off, or with the userland proxy off, fails: ws does not support
-  it.
+  Docker network with `enable_icc` off, or with the userland proxy off, fails.
 - A guest holds no VPN, and none of ikeward's modules.
 
 ### A guest's instance
@@ -275,17 +274,18 @@ Any process of any guest pushes to the build cache and pulls from it
 ([registry](../registry/README.md#the-build-cache)). A fork's device is its parent's, so a fork's
 build warms its parent's next.
 
-### The directory of handles
+### The image's files
 
-A device makes its socket and no directory, and a guest whose directory is missing fails to start.
-The image makes `/var/lib/ws/handles`, outside `/run` and `/tmp`, which a guest mounts over after
-its devices start. A guest made from an image that lacks it stops at its start: take it out of
-`WS_INCUS_GUESTS`, run `ws ubuntu host guests remove NAME`, and list it again.
+The image makes `/var/lib/ws/handles` as Incus makes a guest, outside `/run` and `/tmp`, which a
+guest mounts over after its devices start. A device makes its socket and no directory. A guest
+made from an image that lacks it stops at its start: take it out of `WS_INCUS_GUESTS`, run
+`ws ubuntu host guests remove NAME`, and list it again. It empties `/etc/fstab`, as Incus mounts a
+guest's disks, and masks `console-getty.service`, as no account of a guest has a password.
 
 ### A guest's setup
 
-- The host pushes the guest its `ws`, `mise`, values, signing key's `.pub` and the mirrors' file.
-  A build that names no release pushes the host's tree too, and the guest's setup runs on it.
+- The host pushes the guest its `ws`, `mise`, values, signing key's `.pub`, the mirrors' file and
+  git's servers' file. A build that names no release pushes the host's tree, where the setup runs.
 - A guest that took a tree holds no checkout, so a release's setup fails there until you remove
   `/opt/ws` by hand.
 - A guest's root controls what the host reads from it. So each command in it stops after a limit,

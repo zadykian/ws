@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
 
+	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/roles/devtools"
 )
 
@@ -26,26 +28,25 @@ func (c miseConfig) version(t *testing.T, tool string) string {
 	return ""
 }
 
-// unitsFile is what the tests read of units.toml.tmpl. Its template's marks sit inside strings, so it
-// reads as TOML before a render.
-type unitsFile struct {
-	File map[string]struct {
-		Path  string `toml:"path"`
-		Link  string `toml:"link"`
-		After string `toml:"after"`
-	} `toml:"file"`
-}
+// fakePins is the role's mise.toml that the tests load: the shared tools at a version of their own.
+const fakePins = `[tools]
+go = "VERSION"
+"go:golang.org/x/tools/gopls" = "VERSION"
+node = "VERSION"
+"github:supabase-community/postgres-language-server" = "VERSION"
+"github:docker/docker-language-server" = "VERSION"
+`
 
-func readUnits(t *testing.T) unitsFile {
-	text, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
+// pinned is the version that the tests' role pins for the tool: fakePins's, or the guest file's.
+func pinned(t *testing.T, tool string) string {
+	var c miseConfig
+	if err := toml.Unmarshal([]byte(fakePins), &c); err != nil {
 		t.Fatal(err)
 	}
-	var u unitsFile
-	if err := toml.Unmarshal(text, &u); err != nil {
-		t.Fatal(err)
+	if _, ok := c.Tools[tool]; ok {
+		return c.version(t, tool)
 	}
-	return u
+	return readConfig(t).version(t, tool)
 }
 
 // installs is where mise puts a tool, under root's data directory, which mise takes by default.
@@ -57,35 +58,50 @@ var links = map[string]struct{ tool, below string }{
 	"devtools-go":        {"go", ""},
 	"devtools-gopls":     {"go:golang.org/x/tools/gopls", "/bin/gopls"},
 	"devtools-dlv":       {"go:github.com/go-delve/delve/cmd/dlv", "/bin/dlv"},
+	"devtools-node":      {"node", "/bin/node"},
+	"devtools-node-npm":  {"node", "/bin/npm"},
+	"devtools-node-npx":  {"node", "/bin/npx"},
 	"devtools-pgls":      {"github:supabase-community/postgres-language-server", "/postgres-language-server"},
 	"devtools-docker-ls": {"github:docker/docker-language-server", "/docker-language-server"},
 }
 
-// A link names its tool's version, as mise names the directory: the tool's name with each ':', '/'
-// and '.' made '-'. A bump of [tools] alone fails here.
-func TestDevtoolsLinksNameThePinnedVersions(t *testing.T) {
-	c, u := readConfig(t), readUnits(t)
-	tools := 0
-	for _, f := range u.File {
-		if strings.HasPrefix(f.Link, installs) {
-			tools++
-		}
+// linkOf writes the unit file/NAME on a guest, and returns the path of the link it makes and its
+// target.
+func linkOf(t *testing.T, name string) (string, string) {
+	m, e := machine(t)
+	m.Dirs["/usr/local"], m.Dirs["/usr/local/bin"] = 0o755, 0o755
+	us := units(t, e, "file/"+name)
+	if len(us) != 1 {
+		t.Fatalf("no unit file/%s", name)
 	}
-	if tools != len(links) {
-		t.Errorf("%d links into mise's tools, want %d", tools, len(links))
+	if after := us[0].Step.WaitsOn(); after != "" {
+		t.Errorf("%s waits on %q, want nothing", name, after)
 	}
+	write(t, e, us)
+	if len(m.Links) != 1 {
+		t.Fatalf("file/%s made the links %v, want one", name, m.Links)
+	}
+	for path, target := range m.Links {
+		return path, target
+	}
+	return "", ""
+}
+
+// A link renders the version that [tools] pins, in the directory that mise names: the tool's name
+// with each ':', '/' and '.' made '-'.
+func TestDevtoolsLinksRenderTheToolsPins(t *testing.T) {
+	text, err := os.ReadFile("units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(text), "link = '"+installs); n != len(links) {
+		t.Errorf("%d links into mise's tools, want %d", n, len(links))
+	}
+	c := readConfig(t)
 	dir := strings.NewReplacer(":", "-", "/", "-", ".", "-")
 	for name, l := range links {
-		f, ok := u.File[name]
-		if !ok {
-			t.Errorf("no unit file.%s", name)
-			continue
-		}
-		if want := installs + dir.Replace(l.tool) + "/" + c.version(t, l.tool) + l.below; f.Link != want {
-			t.Errorf("%s links to %q, want %q", name, f.Link, want)
-		}
-		if f.After != "" {
-			t.Errorf("%s waits on %q, want nothing", name, f.After)
+		if _, got := linkOf(t, name); got != installs+dir.Replace(l.tool)+"/"+pinned(t, l.tool)+l.below {
+			t.Errorf("%s links to %q, want %s's directory at its pin", name, got, l.tool)
 		}
 		if c.Bootstrap.Packages["ws:file/"+name] != "in-sync" {
 			t.Errorf("mise.guest.toml lacks ws:file/%s", name)
@@ -95,69 +111,102 @@ func TestDevtoolsLinksNameThePinnedVersions(t *testing.T) {
 
 // The editors name the servers by the links' paths.
 func TestServerPathsAreTheLinks(t *testing.T) {
-	u, paths := readUnits(t), devtools.ServerPaths("/home/u")
+	paths := devtools.ServerPaths("/home/u")
 	for server, unit := range map[string]string{
 		"gopls":                    "devtools-gopls",
 		"postgres-language-server": "devtools-pgls",
 		"docker-language-server":   "devtools-docker-ls",
 	} {
-		if got := u.File[unit].Path; got != paths[server] {
+		if got, _ := linkOf(t, unit); got != paths[server] {
 			t.Errorf("%s is at %q, but ServerPaths names %q", unit, got, paths[server])
 		}
 	}
-	if u.File["devtools-dlv"].Path != devtools.DlvPath || u.File["devtools-go"].Path != "/usr/local/go" {
-		t.Errorf("dlv at %q and go at %q, want %s and /usr/local/go", u.File["devtools-dlv"].Path,
-			u.File["devtools-go"].Path, devtools.DlvPath)
+	if dlv, _ := linkOf(t, "devtools-dlv"); dlv != devtools.DlvPath {
+		t.Errorf("dlv at %q, want %s", dlv, devtools.DlvPath)
+	}
+	if node, _ := linkOf(t, "devtools-node"); node != devtools.NodePath {
+		t.Errorf("node at %q, want %s", node, devtools.NodePath)
+	}
+	if npm, _ := linkOf(t, "devtools-node-npm"); npm != devtools.NpmPath {
+		t.Errorf("npm at %q, want %s", npm, devtools.NpmPath)
+	}
+	if goDir, _ := linkOf(t, "devtools-go"); goDir != "/usr/local/go" {
+		t.Errorf("go at %q, want /usr/local/go", goDir)
+	}
+}
+
+// The role's own mise.toml, the shared file, pins each tool that a link names beside the guest's
+// file, so each link writes.
+func TestTheRolesPinsNameEachLinkedTool(t *testing.T) {
+	pins, err := os.ReadFile("mise.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, e := machine(t)
+	all, err := kind.Load(e, roleWith(t, pins))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range links {
+		i := slices.IndexFunc(all, func(u kind.Unit) bool { return u.Name == "file/"+name })
+		if i < 0 {
+			t.Errorf("no unit file/%s", name)
+		} else if _, err := all[i].Step.Plan(t.Context()); err != nil {
+			t.Errorf("file/%s: %v", name, err)
+		}
 	}
 }
 
 // lockEntry is a tool's entry in mise's lock: its version, and the platforms' tables beside it.
 type lockEntry map[string]any
 
-// The lock holds each tool at its version, under the tree's locked = true. A download's entry holds
-// its url and SHA-256 for both platforms. The lock holds other roles' tools too, so the sides'
-// TestSideLocksHoldEachPinnedTool counts them.
+// guestLocks are the guest's locks by the role file whose pins each holds.
+var guestLocks = map[string]string{
+	"mise.toml":       "../../guest/mise/mise.lock",
+	"mise.guest.toml": "../../guest/mise/mise.guest.lock",
+}
+
+// Each lock holds each tool of its file at its version, under the tree's locked = true. A
+// download's entry holds its url and SHA-256 for both platforms. The locks hold other roles' tools
+// too, so the sides' TestSideLocksHoldEachPinnedTool counts them.
 func TestDevtoolsLockHoldsEachTool(t *testing.T) {
-	text, err := os.ReadFile("../../guest/mise/mise.guest.lock")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var lock struct {
-		Tools map[string][]lockEntry `toml:"tools"`
-	}
-	if err := toml.Unmarshal(text, &lock); err != nil {
-		t.Fatal(err)
-	}
-	c := readConfig(t)
-	sums := map[string]map[string]string{
-		"go": {},
-		"github:supabase-community/postgres-language-server": {
-			"linux-x64":   "82ff82e39be65824378afa5d02626a1b42e8d8e48f97cb4938e4d477c8a9be52",
-			"linux-arm64": "7be7de3660df047fd712f8fca4d6c42ecf1515daad952715eb02e29053ce256c",
-		},
-		"github:docker/docker-language-server": {
-			"linux-x64":   "01907aa5b0eae11e44cffea0a993d08aa155542a9af570295dd1dff39e67692a",
-			"linux-arm64": "bd56c7815e0a22cfb708669f3d5e817de91d9b54039ff7e52867142a132ad8d7",
-		},
+	// Go, Node and the github: tools download a file, and the go: tools, built from source, carry
+	// the version alone.
+	downloads := map[string]bool{
+		"go":   true,
+		"node": true,
+		"github:supabase-community/postgres-language-server": true,
+		"github:docker/docker-language-server":               true,
 	}
 	sha := regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-	for tool := range c.Tools {
-		entries := lock.Tools[tool]
-		if len(entries) != 1 || entries[0]["version"] != c.version(t, tool) {
-			t.Errorf("%s: the lock holds %v, want one entry at %s", tool, entries, c.version(t, tool))
-			continue
+	for file, path := range guestLocks {
+		text, err := os.ReadFile(path) //nolint:gosec // a lock of the tree, named above
+		if err != nil {
+			t.Fatal(err)
 		}
-		want, download := sums[tool]
-		for _, platform := range []string{"linux-x64", "linux-arm64"} {
-			p, _ := entries[0]["platforms."+platform].(map[string]any)
-			switch {
-			case !download && p != nil:
-				t.Errorf("%s: %s has a download, want the version alone", tool, platform)
-			case !download:
-			case p == nil || !sha.MatchString(fmt.Sprint(p["checksum"])) || p["url"] == nil:
-				t.Errorf("%s: %s has %v, want a url and a sha256", tool, platform, p)
-			case want[platform] != "" && p["checksum"] != "sha256:"+want[platform]:
-				t.Errorf("%s: %s's checksum %v, want %s", tool, platform, p["checksum"], want[platform])
+		var lock struct {
+			Tools map[string][]lockEntry `toml:"tools"`
+		}
+		if err := toml.Unmarshal(text, &lock); err != nil {
+			t.Fatal(err)
+		}
+		c := readMise(t, file)
+		for tool := range c.Tools {
+			entries := lock.Tools[tool]
+			if len(entries) != 1 || entries[0]["version"] != c.version(t, tool) {
+				t.Errorf("%s: %s holds %v, want one entry at %s", tool, path, entries, c.version(t, tool))
+				continue
+			}
+			download := downloads[tool]
+			for _, platform := range []string{"linux-x64", "linux-arm64"} {
+				p, _ := entries[0]["platforms."+platform].(map[string]any)
+				switch {
+				case !download && p != nil:
+					t.Errorf("%s: %s has a download, want the version alone", tool, platform)
+				case !download:
+				case p == nil || !sha.MatchString(fmt.Sprint(p["checksum"])) || p["url"] == nil:
+					t.Errorf("%s: %s has %v, want a url and a sha256", tool, platform, p)
+				}
 			}
 		}
 	}

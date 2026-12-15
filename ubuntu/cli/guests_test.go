@@ -29,12 +29,14 @@ func pushed(m *effecttest.Machine, mode, from, to string) {
 	m.Results["incus exec lab -- mv -f -- "+to+".ws-new "+to] = effecttest.Result{}
 }
 
-// pushedAll lets lab take ws, mise, the .pub of its key and the file of the registry mirrors.
+// pushedAll lets lab take ws, mise, the .pub of its key and the file of the registry mirrors, and
+// its values, which the push writes through incus exec.
 func pushedAll(m *effecttest.Machine) {
 	pushed(m, "0755", "/usr/local/bin/ws", "/usr/local/bin/ws")
 	pushed(m, "0755", "/usr/local/bin/mise", "/usr/local/bin/mise")
 	pushed(m, "0644", labPub, "/root/.ssh/ws-sign.pub")
 	pushed(m, "0644", values.MirrorsFile, values.MirrorsFile)
+	m.Starts["incus exec lab -- sh -c set -e\n"] = effecttest.Result{}
 }
 
 // runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
@@ -87,14 +89,17 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Files["/usr/local/bin/mise"] = []byte("mise")
-	// lab runs and is in sync: it holds the host's ws and mise, and its own plan finds no change. So
-	// only a forced setup runs its setup.
+	// lab runs and is in sync: it holds the host's ws and mise, its values, empty as the host holds
+	// none, and its own plan finds no change. So only a forced setup runs its setup.
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
 	}
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/mise`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/mise\n", sha256.Sum256([]byte("mise"))),
+	}
+	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /etc/ws/values.yml`] = effecttest.Result{
+		Out: fmt.Appendf(nil, "%x  /etc/ws/values.yml\n", sha256.Sum256(nil)),
 	}
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
@@ -156,9 +161,10 @@ func removeMachine() *effecttest.Machine {
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
-	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\nold-claude\n")}
+	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\nold-claude\nold-history\n")}
 	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
 	m.Results["incus storage volume delete ws old-claude"] = effecttest.Result{}
+	m.Results["incus storage volume delete ws old-history"] = effecttest.Result{}
 	return m
 }
 

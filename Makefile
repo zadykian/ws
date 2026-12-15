@@ -29,7 +29,7 @@ TOOLS_GO := $(patsubst %/,./%,$(sort $(dir \
 	$(shell find .tools -name '*.go' ! -path '*/testdata/*'))))
 
 .PHONY: lint shell yamllint tombi stylua sizecheck vale lychee rumdl actionlint zizmor \
-	gitleaks gofmt govet golangci-lint govulncheck gotest checks lint-file lint-tree
+	gitleaks gofmt govet golangci-lint govulncheck gotest checks lint-file lint-tree pins
 
 lint: shell yamllint tombi stylua sizecheck vale lychee rumdl actionlint zizmor gitleaks \
 	gofmt govet golangci-lint govulncheck gotest checks
@@ -128,10 +128,14 @@ govulncheck:
 	@set -ef; go=$$(.tools/run -path go); "$$go" tool govulncheck ./... $(TOOLS_GO)
 
 # The race detector needs cgo, for the tests alone. LAZYGIT_SCHEMA names lazygit's config schema,
-# which the lazygit role's test holds its config to.
+# which the test of internal/lazygit holds the config to.
 gotest:
 	@set -ef; go=$$(.tools/run -path go); schema=$$(.tools/run -path lazygit-schema); \
 		LAZYGIT_SCHEMA=$$schema CGO_ENABLED=1 "$$go" test -race -count=1 ./... $(TOOLS_GO)
+
+# The pins' bump, which edits the tree and is no gate (.tools/README.md#the-pins).
+pins:
+	@set -ef; go=$$(.tools/run -path go); "$$go" run ./.tools/pins
 
 # The checks' own tests are shell and run whole, whatever FILES holds, so that an edit to a check or
 # to its test runs them.

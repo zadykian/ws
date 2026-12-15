@@ -45,7 +45,6 @@ shown_in() { [ "$(incus exec "$1" -- cat "/forks/$2$marker" 2>/dev/null)" = "$3"
 unmounted() { ! findmnt -n "/var/lib/ws/forks/$1" >/dev/null 2>&1; }
 
 # in_sets succeeds where owned4, the host's set of the guests' sources, holds the fork's address.
-# Where the fork's NIC holds the VPN's ACL, vpn4 holds it too.
 in_sets() {
     local addr
     addr=$(incus config device get "$1" eth0 ipv4.address)
@@ -53,14 +52,6 @@ in_sets() {
         echo "owned4 holds no address of $1"
         return 1
     fi
-    case $(incus config device get "$1" eth0 security.acls) in
-    *ws-egress-vpn*)
-        nft list set ip ws_guest_out vpn4 | grep -qwF "$addr" || {
-            echo "vpn4 holds no $addr of $1"
-            return 1
-        }
-        ;;
-    esac
 }
 
 # differs succeeds where the file holds a value and VALUE is another. An empty one, as a failed

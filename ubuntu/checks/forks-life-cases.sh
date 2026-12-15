@@ -41,7 +41,7 @@ unsaved() {
 }
 expect "a ws with no saved sum" fail life unsaved ws_changed
 expect "a service with no saved invocation" fail life unsaved service_restarted
-# owned4 holds each guest's and running fork's address with its port: vpn4 lacks 10.100.0.240.
+# owned4 holds each guest's and running fork's address with its port.
 cat >"$tmp/sets/bridge-ws_sources-owned4" <<'SET'
 table bridge ws_sources {
 	set owned4 {
@@ -54,8 +54,6 @@ SET
 ADDR=10.100.0.230 expect "an address that owned4 holds" ok life in_sets g1-1
 ADDR=10.100.0.23 expect "an address that owned4 lacks" fail life in_sets g1-1
 expect "a fork with no address" fail life in_sets g1-1
-ADDR=10.100.0.230 ACLS=ws-egress-vpn,ws-ingress expect "a VPN fork that vpn4 holds" ok life in_sets g1-1
-ADDR=10.100.0.240 ACLS=ws-egress-vpn,ws-ingress expect "a VPN fork that owned4 holds and vpn4 lacks" fail life in_sets g1-1
 expect "a pass of waits" ok life waits 1 true
 expect "no check and no step" fail life main
 expect "a check that does not exist" fail life main 25 verify

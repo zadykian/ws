@@ -49,9 +49,18 @@ owner = "root"
 source = "files/skill-review-ask.md"
 when = { side = "guest", set = "{{ if not $review }}yes{{ end }}" }
 
+# The guest's facts, which claude loads into each session beside ws.md, from the guest's own
+# values. A fork inherits the file by its clone.
+[file.claude-rules-guest]
+after = "file/claude-skill-review-ask"
+path = "/root/.claude/rules/ws-guest.md"
+owner = "root"
+template = "files/ws-guest.md.tmpl"
+when = { side = "guest" }
+
 # The last of claude's units that writes its settings.
 [state.claude-plugins]
-after = "file/claude-skill-review-ask"
+after = "file/claude-rules-guest"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "plugins"], check = ["{{ self }}", "ubuntu", "guest", "claude", "plugins", "--check"] }
 
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older

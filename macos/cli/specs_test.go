@@ -52,8 +52,8 @@ func twoServerFacts() facts.Mac {
 }
 
 func macSpecNames(t *testing.T, f facts.Mac) []string {
-	e := kind.Env{M: effecttest.NewMachine(), Out: &effecttest.Out{}, Data: f, System: kind.MacOS,
-		Self: "/Users/v/.local/share/mise/installs/http-ws/0.12.0/ws", User: f.User}
+	e := kind.Env{M: effecttest.NewMachine(), Out: &effecttest.Out{}, Data: f, System: kind.MacOS, ToolsFiles: unitSide(fakeProcess()).ToolsFiles,
+		Self: "/Users/v/.local/share/mise/installs/http-ws/VERSION/ws", User: f.User}
 	units, err := kind.Load(e, os.DirFS(macRolesDir))
 	if err != nil {
 		t.Fatalf("the Mac's specs: %v", err)
@@ -91,8 +91,8 @@ func TestTheAppsEnvHoldsNoUnit(t *testing.T) {
 	}
 }
 
-// macRoleDirs returns the directories of the Mac's roles that hold a spec or a mise file, and
-// fails the test on any mise file but those two.
+// macRoleDirs returns the directories of the Mac's roles that hold a spec or a mise file. It
+// fails the test on any mise file but those two and a plain mise.toml.
 func macRoleDirs(t *testing.T) []string {
 	entries, err := os.ReadDir(macRolesDir)
 	if err != nil {
@@ -109,8 +109,8 @@ func macRoleDirs(t *testing.T) []string {
 			t.Fatal(err)
 		}
 		for _, f := range files {
-			if base := filepath.Base(f); base != macRoleFile && base != appsFile {
-				t.Errorf("%s: a role of the Mac's holds %s and %s alone", f, macRoleFile, appsFile)
+			if base := filepath.Base(f); base != macRoleFile && base != appsFile && base != "mise.toml" {
+				t.Errorf("%s: a role of the Mac's holds mise.toml, %s and %s alone", f, macRoleFile, appsFile)
 			}
 		}
 		if _, err := os.Stat(filepath.Join(dir, "units.toml.tmpl")); err == nil || len(files) > 0 {
@@ -133,7 +133,7 @@ func TestTheMacLinksItsRoles(t *testing.T) {
 // TestNoMacRoleSetsAFramesKey keeps each of the Mac's roles off the keys of its frame, which loads
 // before the roles through the side's link.
 func TestNoMacRoleSetsAFramesKey(t *testing.T) {
-	for _, name := range []string{macRoleFile, appsFile} {
+	for _, name := range []string{"mise.toml", macRoleFile, appsFile} {
 		clitest.FrameKeys(t, []string{macTreeRoot + "/mise.toml", macTreeRoot + "/" + macRoleFile}, macRolesDir+"/*/"+name)
 	}
 }
@@ -158,7 +158,7 @@ func TestMacConfigHoldsNoRootPath(t *testing.T) {
 			case !strings.HasPrefix(target, "~/"):
 				t.Errorf("%s: [dotfiles.%q] is outside ~/, where mise writes the entry as the user, with no sudo: make it a unit of ws's", f, target)
 			case !keepsTheUsersFile(entry):
-				t.Errorf("%s: [dotfiles.%q] overwrites the user's own file on each apply, or stops the run on it: make it one made where missing alone (create_if_missing), its permissions alone, a line, or a merge", f, target)
+				t.Errorf("%s: [dotfiles.%q] overwrites the user's own file on each apply: make it one made where missing alone (create_if_missing), its permissions alone, a line, a merge, or a link", f, target)
 			}
 		}
 	}
@@ -200,9 +200,9 @@ func macHomeParts(t *testing.T, f string) macHomeConfig {
 	return c
 }
 
-// keepsTheUsersFile reports whether a [dotfiles] entry leaves the user's own file alone. Four do:
-// one made where missing alone, one that sets the permissions alone, a line edit, and a merge, which
-// owns the keys of its source alone.
+// keepsTheUsersFile reports whether a [dotfiles] entry leaves the user's own file alone. Five do:
+// one made where missing alone, one that sets the permissions alone, a line edit, a merge and a
+// link. A merge owns the keys of its source alone, and a link stops the run at a real file.
 func keepsTheUsersFile(entry any) bool {
 	part, ok := entry.(map[string]any)
 	if !ok {
@@ -211,7 +211,8 @@ func keepsTheUsersFile(entry any) bool {
 	_, line := part["line"]
 	_, mode := part["permissions"]
 	merge := part["merge"] == true || part["merge"] == "missing"
-	return part["create_if_missing"] == true || line || mode && len(part) == 1 || merge
+	link := part["mode"] == "symlink" && len(part) == 2
+	return part["create_if_missing"] == true || line || mode && len(part) == 1 || merge || link
 }
 
 func TestAMergeKeepsTheUsersFile(t *testing.T) {
@@ -223,60 +224,11 @@ func TestAMergeKeepsTheUsersFile(t *testing.T) {
 		{map[string]any{"source": "s.json", "merge": "missing"}, true},
 		{map[string]any{"source": "s.json", "merge": false}, false},
 		{map[string]any{"source": "s.json", "mode": "copy"}, false},
+		{map[string]any{"source": "s.md", "mode": "symlink"}, true},
+		{map[string]any{"source": "s.md"}, false},
 	} {
 		if got := keepsTheUsersFile(c.entry); got != c.keeps {
 			t.Errorf("%v keeps the user's file = %v, want %v", c.entry, got, c.keeps)
-		}
-	}
-}
-
-// TestMacLockHoldsEachTool keeps macos/mise/mise.macos.lock beside the Mac's tools. The bootstrap
-// runs with the tree's setting locked: it refuses a tool that the lock lacks, and installs one by
-// its url and checksum alone. So no tool goes in unchecked. An entry that no role pins is stale.
-func TestMacLockHoldsEachTool(t *testing.T) {
-	text, err := os.ReadFile(macLock)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var lock struct {
-		Tools map[string][]map[string]any `toml:"tools"`
-	}
-	if err := toml.Unmarshal(text, &lock); err != nil {
-		t.Fatalf("mise.macos.lock: %v", err)
-	}
-	pinned := map[string]bool{}
-	for _, f := range macMiseFiles(t) {
-		text, err := os.ReadFile(f) //nolint:gosec // a file of the tree, found by the test
-		if err != nil {
-			t.Fatal(err)
-		}
-		var c struct {
-			Tools map[string]string `toml:"tools"`
-		}
-		if err := toml.Unmarshal(text, &c); err != nil {
-			t.Fatalf("%s: %v", f, err)
-		}
-		for name, version := range c.Tools {
-			pinned[name] = true
-			i := slices.IndexFunc(lock.Tools[name], func(e map[string]any) bool { return e["version"] == version })
-			if i < 0 {
-				t.Errorf("%s: %s %s is not in macos/mise/mise.macos.lock: run mise lock for macos-arm64", f, name, version)
-				continue
-			}
-			mac, _ := lock.Tools[name][i]["platforms.macos-arm64"].(map[string]any)
-			url, _ := mac["url"].(string)
-			sum, _ := mac["checksum"].(string)
-			if !strings.HasPrefix(url, "https://") || !strings.HasPrefix(sum, "sha256:") {
-				t.Errorf("%s: the lock's %s %s lacks a url and a sha256 for macos-arm64: %v", f, name, version, mac)
-			}
-		}
-	}
-	if len(pinned) == 0 {
-		t.Error("no role of the Mac's names a tool, want gh at least")
-	}
-	for name := range lock.Tools {
-		if !pinned[name] {
-			t.Errorf("macos/mise/mise.macos.lock holds %s, which no role pins: run mise lock for macos-arm64", name)
 		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"reflect"
 	"strings"
 
@@ -62,9 +63,10 @@ type spec struct {
 	Credential map[string]credentialSpec `toml:"credential"`
 }
 
-// parse fills the spec's text, named name in errors, with e.Data, pure's funcs, self and side, and
-// decodes it. A field that no kind has is an error.
-func parse(e Env, name string, text []byte) (spec, error) {
+// parse fills the spec's text, named name in errors, with e.Data, pure's funcs, self, side, tool
+// and data, and decodes it. specs holds the roles, the spec's own among them. A field that no kind has is an
+// error.
+func parse(e Env, specs fs.FS, name string, text []byte) (spec, error) {
 	funcs := pure()
 	// self is the path of the ws that runs the units, for a command of ws in a spec.
 	funcs["self"] = func() (string, error) {
@@ -80,6 +82,14 @@ func parse(e Env, name string, text []byte) (spec, error) {
 		}
 		return e.Side, nil
 	}
+	// tool is the version that the role's mise files pin for a tool, so that a path into mise's
+	// installs follows a bump of [tools].
+	funcs["tool"] = toolFunc(e, specs, path.Dir(name))
+	// data is a TOML file of the role's directory, as a map, so that both sides' specs read one
+	// file of pins that their roles link.
+	funcs["data"] = func(file string) (map[string]any, error) {
+		return tomlData(specs, path.Dir(name), file)
+	}
 	filled, err := fill(name, text, funcs, e.Data)
 	if err != nil {
 		return spec{}, err
@@ -91,6 +101,79 @@ func parse(e Env, name string, text []byte) (spec, error) {
 		return spec{}, fmt.Errorf("%s: %w", name, describe(err))
 	}
 	return s, nil
+}
+
+// toolFunc returns the template func tool for the role in dir of specs: the version that one of
+// e.ToolsFiles there pins, as mise loads them all.
+func toolFunc(e Env, specs fs.FS, dir string) func(string) (string, error) {
+	return func(tool string) (string, error) {
+		if len(e.ToolsFiles) == 0 {
+			return "", errors.New("tool: ws unit names no mise file of the role here")
+		}
+		var files []string
+		for _, f := range e.ToolsFiles {
+			files = append(files, path.Join(dir, f))
+		}
+		return pinned(specs, files, tool)
+	}
+}
+
+// pinned returns the version that [tools] of one of files pins for tool: a string, or a table's
+// version. A missing file pins nothing. A tool in none of them, or in two, fails, as two pins
+// of one tool would leave the version to mise's order of its files.
+func pinned(specs fs.FS, files []string, tool string) (string, error) {
+	var in []string
+	var pin any
+	for _, file := range files {
+		text, err := fs.ReadFile(specs, file)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return "", fmt.Errorf("tool: %w", err)
+		}
+		var c struct {
+			Tools map[string]any `toml:"tools"`
+		}
+		if err := toml.Unmarshal(text, &c); err != nil {
+			return "", fmt.Errorf("tool: %s: %w", file, err)
+		}
+		if v, ok := c.Tools[tool]; ok {
+			in, pin = append(in, file), v
+		}
+	}
+	if len(in) == 0 {
+		return "", fmt.Errorf("tool: none of %s pins %s", strings.Join(files, ", "), tool)
+	}
+	if len(in) > 1 {
+		return "", fmt.Errorf("tool: %s is pinned in each of %s; pin it in one", tool, strings.Join(in, ", "))
+	}
+	switch v := pin.(type) {
+	case string:
+		return v, nil
+	case map[string]any:
+		if s, ok := v["version"].(string); ok {
+			return s, nil
+		}
+	}
+	return "", fmt.Errorf("tool: %s pins no version of %s", in[0], tool)
+}
+
+// tomlData decodes file, a path below the role's directory dir, as TOML. A path that leaves the
+// directory is refused, so that a spec reads its own role's files alone.
+func tomlData(specs fs.FS, dir, file string) (map[string]any, error) {
+	if !fs.ValidPath(file) {
+		return nil, fmt.Errorf("data: %q is no path below the role's directory", file)
+	}
+	text, err := fs.ReadFile(specs, path.Join(dir, file))
+	if err != nil {
+		return nil, fmt.Errorf("data: %w", err)
+	}
+	var v map[string]any
+	if err := toml.Unmarshal(text, &v); err != nil {
+		return nil, fmt.Errorf("data: %s: %w", path.Join(dir, file), err)
+	}
+	return v, nil
 }
 
 // describe says where in the spec go-toml's error lies, as its own text names no field.

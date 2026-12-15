@@ -4,7 +4,8 @@
 # and a try case, which waits on a service outside the runner, warns alone (case-checks.sh).
 set -euo pipefail
 
-image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+# shellcheck source=.github/alpine.sh
+. "$(dirname "$0")/alpine.sh"
 # The runner's sudo keeps its environment, and its /etc/environment names its own directories, which
 # would send root's settings to the runner's home. Its apt takes a variant that no machine has.
 unset XDG_CONFIG_HOME
@@ -48,9 +49,12 @@ mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 # The default guests, main and review, at their default sizes and addresses: no list names them.
 # main's own file is empty, and review holds none, so it takes WS_REVIEW by default.
 # WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a value read.
+# WS_NOTIFY_API names notify-checks.sh's stand-in for Telegram's Bot API, on the runner's loopback.
+# The runner's root holds its image's tools beside the job's, so its floor of free space is 5%.
 install -d -m 700 /etc/ws/guests/main
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
-    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' | install -m 600 /dev/stdin /etc/ws/values.yml
+    'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' \
+    'WS_NOTIFY_API: http://127.0.0.1:18080' 'WS_DISKS_ROOT_FREE_PERCENT: 5' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/main/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
@@ -126,21 +130,7 @@ must "tailscaled runs at -500" bash -c \
 
 "$(dirname "$0")/hardware-checks.sh" "$log"
 
-must "apt reboots the host after an upgrade that asks for it" \
-    bash -c "apt-config dump | grep -qF 'Unattended-Upgrade::Automatic-Reboot \"true\";'"
-
-# A crash leaves no core, though root raises its own limit: the pipe to false keeps none, and apport,
-# masked, writes none to /var/crash. The same holds in a guest, whose core settings are the host's.
-no_core() {
-    local dir crashes
-    dir=$(mktemp -d)
-    crashes=$(ls -A /var/crash 2>/dev/null || true)
-    (cd "$dir" && bash -c "ulimit -c unlimited 2>/dev/null; kill -SEGV \$\$") || true
-    [ -z "$(ls -A "$dir")" ] && [ "$(ls -A /var/crash 2>/dev/null || true)" = "$crashes" ]
-}
-must "apport is masked" test "$(systemctl is-enabled apport.service || true)" = masked
-must "a crash on the host leaves no core" no_core
-must "zram is the one swap" test "$(swapon --show=NAME --noheadings)" = /dev/zram0
+"$(dirname "$0")/base-checks.sh"
 
 # For root, sshd takes keys alone, and no command or CA of keys lets another in.
 keys_alone() {
@@ -190,7 +180,6 @@ must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
 
 # The guest main.
 must "the guest is launched and runs" bash -c "incus list main --format csv -c s | grep -qx RUNNING"
-must "a crash in the guest leaves no core" incus exec main -- bash -c "$(declare -f no_core); no_core"
 must "the guest's root volume holds a quarter of the pool as refquota and refreservation" bash -c "pool=\$(zpool list -Hp -o size ws) &&
     [ \"\$(zfs get -Hp -o value refquota,refreservation ws/containers/main | sort -u)\" = \$((pool * 25 / 100 / 1048576 * 1048576)) ]"
 must "the guest takes the profile ws and its NIC's port" \
@@ -241,8 +230,8 @@ must "the host's journal keeps the collector's tokens out" "$(dirname "$0")/jour
 must "the guest holds its own values, as the host pushed them" \
     bash -c "incus exec main -- cat /etc/ws/values.yml | cmp - /etc/ws/guests/main/values.yml"
 must "review's copy of its values takes WS_REVIEW" incus exec review -- grep -qxF 'WS_REVIEW: {}' /etc/ws/values.yml
-# main takes no WS_IKEWARD_VIA_HOST, so its copy holds no resolver of the VPN, and it writes neither
-# the resolver's file nor eth0's route for every other name.
+# The runner's VPN is off, so main's copy holds no resolver of the VPN. main then writes
+# neither the resolver's file nor eth0's route for every other name.
 must "the guest holds no resolver of the VPN" bash -c \
     "! incus exec main -- sh -c 'test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || test -e /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf'"
 # The guest's directory of sockets: its id passes it, and another id does not. The guests unit's
@@ -261,7 +250,9 @@ connects() {
 }
 must "the guest's id connects to a socket in its directory" connects 900001
 must "another id cannot pass the guest's directory" exits 1 connects 900002
+# /bin/true accepts no connection, so both units may end failed, which a stop keeps: reset them.
 systemctl stop ws-check-sock.socket ws-check-sock.service
+systemctl reset-failed 'ws-check-sock.*'
 # With no TPM, each key is sealed by the host's key and ws's agent serves it. Each agent lists the
 # key of its .pub, and the guest's refuses to drop it.
 keydir=/var/lib/ws/keys
@@ -290,4 +281,6 @@ must "main holds the host's .pub of its key" bash -c "incus exec main -- cat /ro
 must "the image made the guest's directory of handles" incus exec main -- test -d /var/lib/ws/handles
 must "ws lists main at .10 and review at .11, both running" bash -c "/usr/local/bin/ws ubuntu host guests list |
     grep -cE '^(main[[:space:]]+10.100.0.10|review[[:space:]]+10.100.0.11)[[:space:]]+Running' | grep -qx 2"
+"$(dirname "$0")/disks-checks.sh"
+"$(dirname "$0")/doctor-checks.sh"
 "$(dirname "$0")/ci-services-checks.sh" "$image"

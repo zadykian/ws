@@ -1,10 +1,18 @@
 # zsh's hook, a file of root's, as a unit of ws's, and the line of ~/.zshrc that sources it as
-# mise's edit. oh-my-zsh and two plugins are mise's clones, each at a full commit and with no depth.
+# mise's edit. fzf and zoxide are formulae, which take the latest alone. starship and atuin come
+# from mise.toml, the tree's tools alone, which the role's units copy into /usr/local/bin.
 [bootstrap.packages]
+"brew:fzf" = "latest"
+"brew:zoxide" = "latest"
 "ws:file/zsh-rc" = "in-sync"
+"ws:state/zsh-starship" = "in-sync"
+"ws:file/zsh-starship-config" = "in-sync"
+"ws:state/zsh-atuin" = "in-sync"
+"ws:file/zsh-atuin-config" = "in-sync"
 
-# mise clones in this order, and refuses a directory with files in it, so oh-my-zsh comes first.
-# Its plugins go in its custom directory, which its .gitignore leaves out of its status.
+# oh-my-zsh and two plugins, each at a full commit and with no depth. mise clones in this order, and
+# refuses a directory with files in it, so oh-my-zsh comes first. Its plugins go in its custom
+# directory, which its .gitignore leaves out of its status.
 [bootstrap.repos]
 "~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git", ref = "93b87c9c9aaae2f56b41a1f7fdf64fc1d603a9b7" }
 "~/.oh-my-zsh/custom/plugins/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", ref = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5" }

@@ -4,13 +4,14 @@ These checks settle on a real host what CI's `host` job cannot: its runner has n
 Wi-Fi, VPN, LAN or Mac, and never reboots. Run them once a change to the host or its guests
 lands. A failure of check 1, 3 or 5 reopens the design of the host and its guests, and any other
 the issue of its part. Checks 19 to 27, of the forks, the registry mirrors and Rex's sessions, are
-on [their own page](forks.md).
+on [their own page](forks.md). Checks 36 and 37, of the host's alerts, are on [another](alerts.md),
+and check 38, of the host's sites on the Mac and the iPad, on [a third](sites.md).
 
 ## Use
 
 1. Set the host and its guests `main` and `review` up, as
-   [A new server](../../README.md#a-new-server) says. Give one guest `WS_NVIDIA_GPU: true` and one
-   `WS_IKEWARD_VIA_HOST`, and set the host's ikeward values.
+   [A new server](../../README.md#a-new-server) says. Give one guest `WS_NVIDIA_GPU: true`, and
+   set the VPN's values in the secrets ([ikeward](../roles/ikeward/README.md#the-profile)).
 1. Run `ws ubuntu host setup` twice, then `ws ubuntu host guests setup NAME` for each guest.
 1. Take the snapshots of each guest, as check 6 says.
 1. Run each check's script where the check says, as root on the host unless it says otherwise.
@@ -58,7 +59,7 @@ GPU.** Again after a driver update and a cold boot.
 
 **5. ikeward on the host: the VPN comes up, and no guest holds it.**
 
-- Run `host.sh 5`.
+- Run `host.sh 5`. The doctor's checks `ikeward` and `guests` run its reads too.
 
 **6. A snapshot older than the latest restores a wrecked guest.**
 
@@ -87,9 +88,9 @@ holds. Nothing loads `br_netfilter`.**
 the guest's `host.name`.**
 
 - Run `guests.sh 9`.
-- On the host, run `docker run --rm -i alpine:3.24.3 ...` as `.github/otlp-checks.sh` does, once
-  on the default bridge and once with `--network n` after `docker network create n`. SigNoz shows
-  both under the host's `host.name`.
+- On the host, run `docker run --rm -i IMAGE ...` as `.github/otlp-checks.sh` does, with the
+  image of `.github/alpine.sh`, once on the default bridge and once with `--network n` after
+  `docker network create n`. SigNoz shows both under the host's `host.name`.
 - `ufw show added | grep 4317` holds the rule, and
   `pgrep -u "$(incus config get NAME user.ws.uid)" -f forkproxy` finds the guest's proxy.
 - Change `WS_DOCKER_BRIDGE_IP` and run `ws ubuntu host setup`: `ss -ltn | grep 4317` shows the new
@@ -112,7 +113,7 @@ the guest's `host.name`.**
 with its own host key and name.**
 
 - Run `guests.sh 11`, with two or more guests, after `ws ubuntu host setup` and
-  `ws ubuntu host guests setup NAME` make one.
+  `ws ubuntu host guests setup NAME` make one. The doctor's check `guests` runs its `incus exec`.
 - `incus config device show NAME | grep -E 'isolation|filtering'` shows both set on its NIC.
 - In a guest, `resolvectl dns` names the values' resolvers, never the bridge.
 - `cat /proc/self/uid_map` in each guest shows a range apart from the others'.
@@ -167,7 +168,8 @@ Again after a reboot, and after an update of the board's firmware.
 
 **15. No guest holds a secret.**
 
-- Run `host-secrets.sh 15`. In a guest that holds images, its scan reads for minutes.
+- Run `host-secrets.sh 15`. In a guest that holds images, its scan reads for minutes. The doctor's
+  check `guests` runs its reads that take no value, and leaves the scan to the script.
 - From a guest, a push to the secrets' repository fails.
 - `systemctl is-enabled apport.service` prints `masked`. After a reboot,
   `sysctl -n kernel.core_pattern fs.suid_dumpable` prints `|/bin/false` and `0`.
@@ -180,14 +182,16 @@ Again after a reboot, and after an update of the board's firmware.
 - Change `WS_BASE_SWAP_SIZE_MIB` and run the setup: `zramctl` shows the new size, and
   `/dev/zram0` is the one swap. At `0`, after a reboot, there is no `/dev/zram0`.
 
-**16. The VPN's guest reaches the VPN, and no other guest does.** Again after each of
-`systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
+**16. Each guest and the host's containers reach the VPN, and each guest resolves its names.** Again
+after each of `systemctl restart incus`, `systemctl restart ufw` and `systemctl restart docker`.
 
 - Run `host.sh 5`, then `reach.sh 16 VPN_TCP=ADDRESS:PORT VPN_NAME=NAME`. ADDRESS:PORT is a TCP
   service of the VPN's networks, and NAME a name in one of its domains.
-- `mac.sh 4 GUEST.NAME=ADDRESS` still logs in to the VPN's guest.
-- `ufw status` holds no route rule out `ikeward0`. In the guest, `resolvectl domain` shows `~.` on
-  eth0, and `networkctl status eth0` names `10-netplan-eth0.network`.
+- A host's container opens ADDRESS:PORT. `mac.sh 4 GUEST.NAME=ADDRESS` reaches a guest.
+- `ufw status` holds one route rule out `ikeward0`, the tailnet's. In a guest, `resolvectl domain`
+  shows `~.` on eth0, and `networkctl status eth0` names `10-netplan-eth0.network`.
+- Once [the relay's](../roles/ikeward/README.md#the-relay) console steps are taken, the Mac reaches
+  ADDRESS:PORT by `nc -z`, and `dscacheutil -q host -a name NAME` answers with an address.
 
 **17. A guest's claude metrics reach the remote collector, with no machine's name.**
 
@@ -197,20 +201,22 @@ Again after a reboot, and after an update of the board's firmware.
 **18. gh and git in a guest reach GitHub by the host's git proxy, with the owner's token.**
 
 - Run `reach.sh 18 GIT_REPO=URL`, URL a repository on a server of
-  `/etc/ws/git-proxy/git-servers.toml`.
+  `/etc/ws/git-proxy/git-servers.toml`, which each guest lists by its route.
 - In a guest, in a sandbox repository of the owner's, push a branch, and clone a gist and push to
   it. Open two stacked pull requests and land them as `/flow:land` does. Each passes, and
   `journalctl -u ws-git-proxy@GUEST.service` holds its lines with no 401.
 - In a guest, `mise settings get github.gh_cli_tokens` prints `false`.
 - A run that seals a token anew restarts each `ws-git-proxy@NAME.service` once, its
   `ActiveEnterTimestamp` after the credential's time, and a second run restarts none.
-- On the host, the VPN's guest's `ws-git-proxy@NAME.service.d/ws-git-tokens.conf` allows the
-  VPN's floors by `IPAddressAllow`, so that its git proxy reaches a server of the VPN's.
+- On the host, `systemctl cat ws-git-proxy@NAME.service` shows each guest's git proxy load
+  `ws-git-tokens` and allow the VPN's floors by `IPAddressAllow`, the reviewer's too.
 
 **28. The installer's first boot reaches the host's setup.**
 
 - Install a host from the answers that `ws macos servers add` writes. `cloud-init status --long`
   ends `done`, and `ws ubuntu host values check` exits 0.
+- From another machine on the LAN, during the first boot, `nmap -Pn -p- ADDRESS` finds TCP 22
+  alone open.
 - `ssh-keygen -lf /root/.ssh/authorized_keys` prints one line, of
   `WS_SECURITY_MAC_KEY_FINGERPRINT`, and `apt-config dump | grep Automatic-Reboot` prints `"true"`.
 - With no `WS_INCUS_POOL_SOURCE`, the first boot's setup makes the pool on `ws-pool`, beside root.
@@ -252,11 +258,11 @@ Again after a reboot, and after an update of the board's firmware.
   secret. With the host up, it drops the host's secrets key and deploy key on the secrets'
   repository. Either way, the fleet key changes, and each server left still opens the shared values.
 
-**33. The host's lock holds each platform's fnox.**
+**33. The host's lock holds each platform's pins.**
 
 - In a clone, not `/opt/ws`, run
   `MISE_ENV=host mise -C ubuntu/host lock --platform linux-x64,linux-arm64`.
-  `git diff --exit-code ubuntu/host/mise/mise.host.lock` exits 0.
+  `git diff --exit-code ubuntu/host/mise/` exits 0.
 
 **34. The installer's LVM layout holds root, ws-pool and the pool at their sizes.**
 

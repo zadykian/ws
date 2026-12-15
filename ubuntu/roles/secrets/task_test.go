@@ -38,8 +38,8 @@ func TestTaskClonesAndRunsTheBootstrapUnderFnox(t *testing.T) {
 		}
 	}
 	own := regexp.MustCompile(`(?m)^config_dir=` + regexp.QuoteMeta(filepath.Join(f.root, "tmp")) + `/[^/]+/fnox$`)
-	if n := len(own.FindAllString(fnox, -1)); n != 3 {
-		t.Errorf("fnox ran %d times in the task's own config directory, want 3:\n%s", n, fnox)
+	if n := len(own.FindAllString(fnox, -1)); n != 4 {
+		t.Errorf("fnox ran %d times in the task's own config directory, want 4:\n%s", n, fnox)
 	}
 	if got := f.log("mise"); got != bootstrap+"\n" {
 		t.Errorf("mise ran %q, want %q", got, bootstrap)

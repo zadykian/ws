@@ -38,7 +38,9 @@ func guestKind(alias string) object.Kind {
 // no guest of ws's.
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
 	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(string(g.Disk)), "gpu": gpuDevice(gpu),
-		handles.DockerDevice: dockerDevice(handles.DockerVolume(g.Name)), handles.ClaudeDevice: claudeDevice(handles.ClaudeVolume(g.Name))}
+		handles.DockerDevice:  dockerDevice(handles.DockerVolume(g.Name)),
+		handles.ClaudeDevice:  sharedDevice(handles.ClaudeVolume(g.Name), handles.ClaudeDir),
+		handles.HistoryDevice: sharedDevice(handles.HistoryVolume(g.Name), handles.HistoryDir)}
 	for _, h := range append(handles.All(), extra...) {
 		devices[h.Device] = h.Proxy(GuestDir{Name: g.Name}.Path(), id)
 	}
@@ -108,18 +110,13 @@ func gpuDevice(on bool) any {
 }
 
 // nicKeys are the NIC's own keys. Its address in the host's slot is a route, so Incus sends that
-// address to this NIC, where the tailnet's route for the guest delivers. The guest of
-// WS_IKEWARD_VIA_HOST takes the egress ACL that leaves the VPN's floors out of its drop.
+// address to this NIC, where the tailnet's route for the guest delivers.
 func nicKeys(g values.Guest) map[string]any {
-	keys := map[string]any{"host_name": g.Port(), "ipv4.address": g.Address, "ipv4.routes": g.RoutedAddress() + "/32"}
-	if g.ViaHost() {
-		keys["security.acls"] = VPNACLName + "," + IngressACLName
-	}
-	return keys
+	return map[string]any{"host_name": g.Port(), "ipv4.address": g.Address, "ipv4.routes": g.RoutedAddress() + "/32"}
 }
 
 // seedNetwork is the guest's network-config. It holds DHCP on eth0, which gives the NIC's address,
-// and the slot address. The tailnet's route ends on the host, which routes that address to the
+// and its routed address. The tailnet's route ends on the host, which routes that address to the
 // guest. So the guest holds it as a host route.
 func seedNetwork(g values.Guest) string {
 	return fmt.Sprintf("version: 2\nethernets:\n  eth0:\n    dhcp4: true\n    addresses: [%s/32]\n", g.RoutedAddress())
@@ -171,7 +168,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	}
 	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
 	for i, g := range guests {
-		steps = append(steps, DockerVolume(m, g), ClaudeVolume(m, g), Guest(m, g, ids[i], gpus[i], alias, extra...),
+		steps = append(steps, DockerVolume(m, g), ClaudeVolume(m, g), HistoryVolume(m, g), Guest(m, g, ids[i], gpus[i], alias, extra...),
 			Running{M: m, Name: g.Name})
 		steps = append(steps, SetUp(m, g, version, false, out)...)
 	}
@@ -179,7 +176,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 }
 
 // refuseChangedSlots fails where a guest of ws's that Incus holds has a seed that names another
-// slot address than its host's slot gives. The seed is the create's alone, so an edit of the
+// routed address than its host's slot gives. The seed is the create's alone, so an edit of the
 // route would send the traffic to an address that the guest does not hold.
 func refuseChangedSlots(held []Instance, guests []values.Guest) error {
 	for _, g := range guests {
@@ -198,7 +195,7 @@ func refuseChangedSlots(held []Instance, guests []values.Guest) error {
 	return nil
 }
 
-// seedAddress reads the slot address off a guest's network-config, and whether it holds one.
+// seedAddress reads the routed address off a guest's network-config, and whether it holds one.
 func seedAddress(seed string) (string, bool) {
 	var cfg struct {
 		Ethernets map[string]struct {
@@ -229,24 +226,21 @@ const (
 
 // SetUp returns the resources that set a running guest up. It pushes ws's binary and the host's
 // mise, the guest's own values and the .pub of its signing key, then runs the guest's setup. The
-// host's setup put mise at ws's pin, so the guest's setup downloads none. The values file is pushed
-// where the host holds one, the VPN's resolver after it for the guest of WS_IKEWARD_VIA_HOST. That
-// guest gets the host's file of git's servers too, where the host holds one. Every guest gets the
-// file that names the registry mirrors. Where version, the host's ws's, names no release, the guest
-// has no tag to check out. So the host's tree goes too, and the guest runs it in place. The setup
-// is due where the guest's own plan is, or always with force. What the setup prints goes to out.
+// host's setup put mise at ws's pin, so the guest's setup downloads none. The guest's copy of its
+// values is its own file, or empty where the host holds none. On a host whose VPN is on, the VPN's
+// resolver follows. Every guest gets the file that names the registry mirrors, and the host's file
+// of git's servers where the host holds one. Where version, the host's ws's, names no release, the
+// guest has no tag to check out. So the host's tree goes too, and the guest runs it in place. The setup is due where the guest's own plan is, or
+// always with force. What the setup prints goes to out.
 func SetUp(m effect.Machine, g values.Guest, version string, force bool, out effect.Out) []resource.Resource {
 	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},
 		Pushed{M: m, Guest: g.Name, From: setup.MisePath, To: setup.MisePath, Mode: "0755"},
-		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Optional: true, After: g.PushedKeys()},
+		Pushed{M: m, Guest: g.Name, From: g.File(), To: guestValuesPath, Mode: "0600", Empty: true, After: g.PushedKeys()},
 		Pushed{M: m, Guest: g.Name, From: path.Join(values.SSHAgentKeyDir, "guests", g.Name, "sign.pub"), To: signPub, Mode: "0644",
 			MadeBy: sshAgentKeysUnit},
-	}
-	steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.MirrorsFile, To: values.MirrorsFile, Mode: "0644", MadeBy: registryUnit})
-	if g.ViaHost() {
-		steps = append(steps, Pushed{M: m, Guest: g.Name, From: values.GitServersFile, To: values.GitServersFile, Mode: "0644",
-			Optional: true})
+		Pushed{M: m, Guest: g.Name, From: values.MirrorsFile, To: values.MirrorsFile, Mode: "0644", MadeBy: registryUnit},
+		Pushed{M: m, Guest: g.Name, From: values.GitServersFile, To: values.GitServersFile, Mode: "0644", Optional: true},
 	}
 	inPlace := !check.Release(version)
 	if inPlace {

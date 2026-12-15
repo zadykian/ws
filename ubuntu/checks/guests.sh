@@ -8,8 +8,8 @@
 # is what a guest's root cannot reach. 9 is a container's OTLP in SigNoz. 11 is leases, names, host
 # keys and secrets. It acts on each guest of the host's list, or on those that guest=NAME names.
 # MAC_LAN is the Mac's address on the home LAN. MAC_CABLE is its end of the cable, 10.77.0.2 unless
-# given. It pushes guest.sh to each guest, runs it and removes it. It prints a line a check, ok or
-# FAIL, and exits 1 where any fails.
+# given. It pushes guest.sh to each guest, runs it with the image of .github/alpine.sh and removes
+# it. It prints a line a check, ok or FAIL, and exits 1 where any fails.
 set -uo pipefail
 
 fails=0
@@ -18,6 +18,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 mac_lan=
 mac_cable=10.77.0.2
 named=()
+# shellcheck source=.github/alpine.sh
+. "$here/../../.github/alpine.sh"
 
 pass() { printf 'ok   %s\n' "$1"; }
 fail() {
@@ -48,8 +50,8 @@ routed_of() {
     echo "10.99.$slot.${1##*.}"
 }
 
-# run_in pushes guest.sh to the guest, runs it there with the arguments and removes it. The exit
-# status is the script's.
+# run_in pushes guest.sh to the guest, runs it there with the image and the arguments and removes
+# it. The exit status is the script's.
 run_in() {
     local g=$1 status
     shift
@@ -57,7 +59,7 @@ run_in() {
         echo "FAIL the push of guest.sh failed"
         return 1
     }
-    incus exec "$g" -- bash /root/ws-guest-checks.sh "$@"
+    incus exec "$g" -- bash /root/ws-guest-checks.sh image="$image" "$@"
     status=$?
     incus exec "$g" -- rm -f /root/ws-guest-checks.sh
     return $status
@@ -147,17 +149,6 @@ key_of() { incus exec "$1" -- ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub |
 
 lease() { incus list "$1" --format csv -c 4 | grep -q "^$2 "; }
 
-# no_fnox succeeds where the guest's mise lists its tools and none is fnox. A mise that fails proves
-# nothing, so it fails the check.
-no_fnox() {
-    local tools
-    tools=$(incus exec "$1" -- mise -C /opt/ws/ubuntu/guest ls) || {
-        echo "the guest $1's mise lists no tool"
-        return 1
-    }
-    ! grep -qw fnox <<<"$tools"
-}
-
 check11() {
     local g keys=''
     for g in $(guests); do
@@ -165,7 +156,6 @@ check11() {
         check "11 $g is named $g" bash -c "[ \"\$(incus exec $g -- hostname)\" = $g ]"
         check "11 $g resolves a name" incus exec "$g" -- getent hosts github.com
         check "11 $g holds no clone of the secrets" incus exec "$g" -- test ! -e /var/lib/ws/secrets
-        check "11 $g's mise has no fnox" no_fnox "$g"
         keys+="$(key_of "$g")"$'\n'
     done
     [ "$(printf '%s' "$keys" | grep -c .)" -ge 2 ] || fail "11 several guests run" "set up a second guest"

@@ -1,16 +1,9 @@
-# The tag is written out, as {version} holds the .deb's revision too.
-[deb.fresh]
-package = "fresh-editor"
-version = "0.5.7-1"
-url = "https://github.com/sinelaw/fresh/releases/download/v0.5.7/fresh-editor_{version}_{arch}.deb"
-sha256 = { amd64 = "d98b2cac0d46dbc1c8111eed15fb56c956a338d95740e07fd3ddae72ad397523", arm64 = "fb5472fb8c24369b3b191a6dd9cda9239483df4f5a95e2180b991b38c34d1eb9" }
-
 # The old file stays beside the new one: Fresh's scan of themes/ takes only .json, so the copy is
 # no theme.
 [file.fresh-config]
 path = "/root/.config/fresh/config.json"
 owner = "root"
-source = "files/config.json"
+template = "files/config.json.tmpl"
 backup = true
 
 [file.fresh-theme]
@@ -18,3 +11,17 @@ path = "/root/.config/fresh/themes/jetbrains-dark.json"
 owner = "root"
 source = "files/themes/jetbrains-dark.json"
 backup = true
+
+# The wrapper has Fresh load the user's config alone. It names mise's Fresh by its path, which is
+# on no shell's PATH, and comes before any other fresh on every PATH of Ubuntu's.
+[file.fresh-wrapper]
+path = "/usr/local/bin/fresh"
+mode = 0o755
+template = "files/fresh.tmpl"
+
+# Every login shell reads the file, so no line goes in a user's file. A shell that reads no
+# profile keeps Ubuntu's fallback editor (README.md#the-default-editor).
+[file.fresh-profile]
+path = "/etc/profile.d/ws-editor.sh"
+source = "files/ws-editor.sh"
+after = "file/fresh-wrapper"

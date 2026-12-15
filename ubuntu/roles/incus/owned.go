@@ -15,10 +15,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// Owned mends the sets of the host's tables. owned4 holds each guest's addresses and port, and vpn4
-// the address of the guest of WS_IKEWARD_VIA_HOST. A fork's elements are the fork service's alone.
-// So this leaves each at a fork's address, in owned4 at its port too, and takes out any other. The
-// table's file fills the sets as it loads, so this finds a hand edit. A table that is not loaded
+// Owned mends owned4, the set of each guest's addresses and port. A fork's elements are the fork
+// service's alone. So this leaves each at a fork's address and port, and takes out any other. The
+// table's file fills the set as it loads, so this finds a hand edit. A table that is not loaded
 // fails the run, as the unit of the table comes first.
 type Owned struct {
 	M      effect.Machine
@@ -28,12 +27,9 @@ type Owned struct {
 // HostSet is a set of the host's tables, by its family, table and name.
 type HostSet struct{ family, table, name string }
 
-// Owned4 holds an address with the port that carries it, and VPN4 an address that passes out the
-// VPN. The fork service writes its forks' elements by them, so that this finds them as its own.
-var (
-	Owned4 = HostSet{"bridge", "ws_sources", "owned4"}
-	VPN4   = HostSet{"ip", "ws_guest_out", "vpn4"}
-)
+// Owned4 holds an address with the port that carries it. The fork service writes its forks'
+// elements by it, so that this finds them as its own.
+var Owned4 = HostSet{"bridge", "ws_sources", "owned4"}
 
 func (s HostSet) String() string { return s.family + " " + s.table + " " + s.name }
 
@@ -51,9 +47,9 @@ func ForkSource(i Instance) (address, port string, ok bool) {
 	return address, handles.ForkPort(id), true
 }
 
-// held returns the elements that the set holds, as Element writes those of owned4, and as plain
-// addresses those of vpn4.
-func (o Owned) held(ctx context.Context, set HostSet) ([]string, error) {
+// held returns the elements that owned4 holds, as Element writes them.
+func (o Owned) held(ctx context.Context) ([]string, error) {
+	set := Owned4
 	out, err := o.M.Run(ctx, "nft", "-j", "list", "set", set.family, set.table, set.name)
 	if err != nil {
 		return nil, err
@@ -74,7 +70,7 @@ func (o Owned) held(ctx context.Context, set HostSet) ([]string, error) {
 			continue
 		}
 		for _, raw := range item.Set.Elem {
-			e, err := parseElement(set, raw)
+			e, err := parseElement(raw)
 			if err != nil {
 				return nil, fmt.Errorf("nft list set %s: %w", set.name, err)
 			}
@@ -84,15 +80,8 @@ func (o Owned) held(ctx context.Context, set HostSet) ([]string, error) {
 	return held, nil
 }
 
-// parseElement reads an element of owned4, an address and a port, or of vpn4, an address.
-func parseElement(set HostSet, raw json.RawMessage) (string, error) {
-	if set == VPN4 {
-		var addr string
-		if err := json.Unmarshal(raw, &addr); err != nil {
-			return "", fmt.Errorf("an element that is no address: %s", raw)
-		}
-		return addr, nil
-	}
+// parseElement reads an element of owned4, an address and a port.
+func parseElement(raw json.RawMessage) (string, error) {
 	var e struct {
 		Concat []string `json:"concat"`
 	}
@@ -102,54 +91,44 @@ func parseElement(set HostSet, raw json.RawMessage) (string, error) {
 	return Element(e.Concat[0], e.Concat[1]), nil
 }
 
-// Plan plans, for each set, one change to add the missing elements and one to destroy the others,
-// but a fork's. It reads the sets before the instances, so an element that a fork's start adds
-// after its read stays. A destroy passes where a stop took one first.
+// Plan plans one change to add the missing elements and one to destroy the others, but a fork's.
+// It reads the set before the instances, so an element that a fork's start adds after its read
+// stays. A destroy passes where a stop took one first.
 func (o Owned) Plan(ctx context.Context) ([]resource.Change, error) {
-	held := map[HostSet][]string{}
-	for _, set := range []HostSet{Owned4, VPN4} {
-		h, err := o.held(ctx, set)
-		if err != nil {
-			return nil, err
-		}
-		held[set] = h
+	held, err := o.held(ctx)
+	if err != nil {
+		return nil, err
 	}
 	all, err := Instances(ctx, o.M)
 	if err != nil {
 		return nil, err
 	}
-	forks, wanted := forkAddresses(all), o.wanted()
+	forks, want := forkAddresses(all), o.wanted()
+	add := slices.DeleteFunc(slices.Clone(want), func(e string) bool { return ofFork(forks, e) || slices.Contains(held, e) })
+	drop := slices.DeleteFunc(slices.Clone(held), func(e string) bool { return ofFork(forks, e) || slices.Contains(want, e) })
 	var changes []resource.Change
-	for _, set := range []HostSet{Owned4, VPN4} {
-		want := wanted[set]
-		add := slices.DeleteFunc(slices.Clone(want), func(e string) bool { return ofFork(forks, e) || slices.Contains(held[set], e) })
-		drop := slices.DeleteFunc(slices.Clone(held[set]), func(e string) bool { return ofFork(forks, e) || slices.Contains(want, e) })
-		if len(add) > 0 {
-			changes = append(changes, setElements{o.M, "add", set, add})
-		}
-		if len(drop) > 0 {
-			changes = append(changes, setElements{o.M, "destroy", set, drop})
-		}
+	if len(add) > 0 {
+		changes = append(changes, setElements{o.M, "add", Owned4, add})
+	}
+	if len(drop) > 0 {
+		changes = append(changes, setElements{o.M, "destroy", Owned4, drop})
 	}
 	return changes, nil
 }
 
-// wanted returns each set's elements: the guests' sources, and the private guest's address.
-func (o Owned) wanted() map[HostSet][]string {
-	want := map[HostSet][]string{Owned4: nil, VPN4: nil}
+// wanted returns the guests' sources, as elements of owned4.
+func (o Owned) wanted() []string {
+	var want []string
 	for _, g := range o.Guests {
 		for _, src := range g.Sources() {
-			want[Owned4] = append(want[Owned4], Element(src.Address, src.Port))
-		}
-		if g.ViaHost() {
-			want[VPN4] = append(want[VPN4], g.Address)
+			want = append(want, Element(src.Address, src.Port))
 		}
 	}
 	return want
 }
 
 // forkAddresses returns each address that a fork's NIC holds, with the port that its id names. The
-// fork service alone adds and destroys their elements, by its own rule for vpn4.
+// fork service alone adds and destroys their elements.
 func forkAddresses(all []Instance) map[string]string {
 	addrs := map[string]string{}
 	for _, i := range all {
@@ -160,12 +139,12 @@ func forkAddresses(all []Instance) map[string]string {
 	return addrs
 }
 
-// ofFork reports whether e is a fork's: in vpn4 by its address, and in owned4 by its port too. A
-// stale port at the address would let the fork that takes that port again send from it.
+// ofFork reports whether e is a fork's, by its address and its port. A stale port at the address
+// would let the fork that takes that port again send from it.
 func ofFork(forks map[string]string, e string) bool {
-	addr, _, owned := strings.Cut(e, " ")
+	addr, _, _ := strings.Cut(e, " ")
 	port, ok := forks[addr]
-	return ok && (!owned || e == Element(addr, port))
+	return ok && e == Element(addr, port)
 }
 
 // setElements adds elements to a set, or destroys them.

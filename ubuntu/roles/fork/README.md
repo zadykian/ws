@@ -99,6 +99,12 @@ since the birth.
 Each fork holds `/etc/ws/fork`, its own name, so a guest's roles tell a fork from a listed guest,
 as [Rex's](../rex/README.md#a-fork) do. A listed guest holds none.
 
+Beside it the create leaves `/root/.claude/rules/ws-fork.md`, from `daemon/ws-fork.md`, which
+claude loads into each session of the fork beside the guest's rules
+([The rules](../claude/README.md#the-rules)). It says that the machine is a fork, that its work
+leaves by a push alone, and what [the guard](#the-guard) does not see. A fork made before a
+change of the text keeps what it has.
+
 ### Idle forks
 
 - A fork with no command running past `WS_FORKS` idle is stopped. A clean one that holds no fork is
@@ -113,15 +119,16 @@ as [Rex's](../rex/README.md#a-fork) do. A listed guest holds none.
 
 - A fork's sockets are its root guest's, as only that guest's id passes the directory that holds
   the sockets of secrets. Its `fork` device alone leads to its own directory.
-- A fork shares its root guest's claude volume
-  ([claude](../claude/README.md#shared-with-the-forks)). A create fails where that guest has none.
+- A fork shares its root guest's claude and history volumes
+  ([shared volumes](../incus/README.md#the-shared-volumes)). A create fails where that guest
+  lacks one. A cut from a fork made before the history volume fails too: cut from the guest, or
+  remove that fork and cut it again.
 - A fork's Docker volume starts empty.
 
 ### The host's tables
 
-A fork takes its root guest's ACLs at each start, as that guest may have become the VPN's since
-the copy. A host run that moves the VPN fails its `forks reload --check`, and its reload mends the
-running forks' ACLs.
+A fork takes its root guest's ACLs at each start, as a host's run may have changed them since the
+copy. Such a run fails `forks reload --check`, and its reload mends the running forks' ACLs.
 
 ### A fork's disk in its ancestors
 

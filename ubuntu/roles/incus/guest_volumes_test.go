@@ -11,14 +11,16 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// dockerJSON and claudeJSON are lab's devices of its two volumes as Incus lists them.
+// dockerJSON, claudeJSON and historyJSON are lab's devices of its three volumes as Incus lists
+// them.
 const (
-	dockerJSON = `"docker":{"type":"disk","pool":"ws","source":"lab-docker","path":"/var/lib/docker"}`
-	claudeJSON = `"claude":{"type":"disk","pool":"ws","source":"lab-claude","path":"/var/lib/ws/claude"}`
+	dockerJSON  = `"docker":{"type":"disk","pool":"ws","source":"lab-docker","path":"/var/lib/docker"}`
+	claudeJSON  = `"claude":{"type":"disk","pool":"ws","source":"lab-claude","path":"/var/lib/ws/claude"}`
+	historyJSON = `"history":{"type":"disk","pool":"ws","source":"lab-history","path":"/var/lib/ws/history"}`
 )
 
-// guestVolumes are lab's two custom volumes, each with no snapshot schedule: Docker's data has a
-// size, and claude's files are shifted, with no size.
+// guestVolumes are lab's three custom volumes, each with no snapshot schedule: Docker's data has a
+// size, and the two that the forks share are shifted, with no size.
 var guestVolumes = []struct {
 	name   string
 	volume func(effect.Machine, values.Guest) object.Object
@@ -29,6 +31,7 @@ var guestVolumes = []struct {
 }{
 	{"lab-docker", DockerVolume, "config:\n    size: 100GiB\ndescription: ws's Docker data of lab\n", "docker", "/var/lib/docker", dockerJSON},
 	{"lab-claude", ClaudeVolume, "config:\n    security.shifted: \"true\"\ndescription: ws's claude files of lab\n", "claude", "/var/lib/ws/claude", claudeJSON},
+	{"lab-history", HistoryVolume, "config:\n    security.shifted: \"true\"\ndescription: ws's shell history of lab\n", "history", "/var/lib/ws/history", historyJSON},
 }
 
 func TestAGuestsVolumeIsCreatedWithItsConfigAndNoSchedule(t *testing.T) {

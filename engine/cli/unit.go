@@ -57,6 +57,9 @@ type UnitSide struct {
 	Hidden []string
 	// Task is the mise task whose run gives the hidden variables their values (Env.TaskEnv).
 	Task string
+	// ToolsFiles are the mise files of a role on the side, whose [tools] a spec reads by tool
+	// (kind.Env.ToolsFiles).
+	ToolsFiles []string
 }
 
 // unitRun is one call of ws unit, over the units of the side's specs in run order.
@@ -108,7 +111,7 @@ func (ss sides) pick(pwd string) (UnitSide, error) {
 func Unit(p Env, first UnitSide, more ...UnitSide) *cobra.Command {
 	ss := append(sides{first}, more...)
 	return Group("unit", "plan and apply the units of ws's kinds, KIND/NAME, for mise",
-		unitList(p, ss), unitRead(p, ss), unitWrite(p, ss), unitVerify(p, ss))
+		unitList(p, ss), unitRead(p, ss), unitWrite(p, ss), unitVerify(p, ss), unitActive(p, ss))
 }
 
 func unitList(p Env, ss sides) *cobra.Command {
@@ -168,7 +171,7 @@ func loadUnits(c *cobra.Command, p Env, s UnitSide) (unitRun, error) {
 		return r, fmt.Errorf("finding the file ws runs from: %w", err)
 	}
 	env := kind.Env{M: p.Machine, U: s.Units, Out: r.out, Data: data, System: s.System, Side: s.Name, Self: self,
-		Hidden: s.Hidden, LookupEnv: p.TaskEnv(s.Task)}
+		Hidden: s.Hidden, LookupEnv: p.TaskEnv(s.Task), ToolsFiles: s.ToolsFiles}
 	if s.User != nil {
 		env.User = s.User(data)
 	}

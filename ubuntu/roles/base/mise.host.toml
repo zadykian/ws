@@ -80,3 +80,11 @@ phase = "pre-packages"
 state = "running"
 enabled = true
 on_change = "restart"
+
+# An upgrade that needs a reboot waits for the 04:00 one, which unattended-upgrades schedules
+# through logind after its run. A file with no reboot scheduled is an upgrade by hand.
+[doctor.checks.reboot]
+description = "an upgrade that needs a reboot has one scheduled"
+run = "test ! -e /run/reboot-required || test -e /run/systemd/shutdown/scheduled"
+hint = "/run/reboot-required stands, and logind holds no reboot: reboot the host"
+timeout = "5s"

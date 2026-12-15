@@ -54,12 +54,17 @@ type Env struct {
 	// LookupEnv reads the run's env, and tells a variable set but empty from one the run never set.
 	// Nil reads none.
 	LookupEnv func(string) (string, bool)
+	// ToolsFiles are the mise files of a role on this side, as mise.toml and mise.guest.toml, beside
+	// its spec. The spec func tool reads their [tools]. None fails a spec that calls tool.
+	ToolsFiles []string
 }
 
 // Unit is one unit of a spec: its name, KIND/NAME, and the step that sets it up.
 type Unit struct {
 	Name string
 	Step step.Step
+	// running is set for a service whose run is "running", which RunningServices reads.
+	running *runningService
 }
 
 // UnknownUnit is a name that no spec holds, which a caller takes for a usage error.
@@ -82,7 +87,7 @@ func Load(e Env, specs fs.FS) ([]Unit, error) {
 		if err != nil {
 			return nil, err
 		}
-		s, err := parse(e, f, text)
+		s, err := parse(e, specs, f, text)
 		if err != nil {
 			return nil, err
 		}
@@ -127,7 +132,11 @@ func Load(e Env, specs fs.FS) ([]Unit, error) {
 			return nil, fmt.Errorf("%s: unit %s: %w", where[name], name, err)
 		}
 		parts = k.condition().gate(e, name, parts)
-		units = append(units, Unit{name, resource.Lazy{Title: name, After: k.waits(), Parts: parts}})
+		u := Unit{Name: name, Step: resource.Lazy{Title: name, After: k.waits(), Parts: parts}}
+		if svc, ok := k.(serviceSpec); ok && svc.Run == "running" {
+			u.running = &runningService{unit: svc.Unit, when: svc.condition(), env: e}
+		}
+		units = append(units, u)
 	}
 	return units, nil
 }

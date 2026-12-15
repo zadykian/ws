@@ -39,8 +39,29 @@ too.
 - Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
   [The try cases](#the-try-cases), with the service that it waits on.
 - No step of the job is a `try`, as its cases share the script's state.
+- [names-checks.sh](../names-checks.sh) asks the host's names at its slot address, as a device of
+  the tailnet does, and `main` must not reach them. CI joins no tailnet, so the Mac's lookup is a
+  [trial](../../ubuntu/checks/sites.md) on a real host.
+- [caddy-checks.sh](../caddy-checks.sh) opens a page server of `main` and SigNoz's readyz
+  through Caddy, by the host's root and names of its zone, and `main` must reach neither. Caddy
+  must refuse a request to SigNoz that another site's page sends. The Mac's and the iPad's trust
+  of the root is a [trial](../../ubuntu/checks/sites.md) on a real host.
+- `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
+  runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
+  runner asks for a reboot, [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a
+  mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The timer's service
+  must run it and pass there too, as the verdict's line in that run's journal says
+  ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
+- The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
+  read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
+  runner's root holds its image's tools, so its floor is 5%
+  ([disks-checks.sh](../disks-checks.sh), [disks](../../ubuntu/roles/disks/README.md)).
 - The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
   stand-in repository ([secrets-key-checks.sh](../secrets-key-checks.sh)).
+- The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
+  `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
+  doctor's verdict, must reach it, with no token in the journal
+  ([notify-checks.sh](../notify-checks.sh), [notify](../../ubuntu/roles/notify/README.md)).
 
 ### The try cases
 
@@ -93,6 +114,13 @@ and a later run must call no sudo.
   `conf_write` adds `WS_SLOT: 0` where the lines hold none.
 - The cases of a second server run before the last bootstrap's case, as the job stops at the first
   case that fails.
+- `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
+  no tailnet login and no server, so [60-doctor.sh](../client/60-doctor.sh) skips `tailnet` and
+  `servers` by a `mise.local.toml` of its own, which its trap removes.
+- The runner has no VPN's secrets and no one to approve a profile, so
+  [66-vpn.sh](../client/66-vpn.sh) installs none. It runs the Go test that checks a fixture's
+  profile by `plutil -lint`, and `ws macos vpn status`, `off` and `uninstall` with no profile.
+  Under a `/etc/ws/values.yml` of `WS_VPN: false`, which it removes after, install must refuse.
 
 ## The install job
 
@@ -105,6 +133,31 @@ tree's build ([16-install.sh](../client/16-install.sh)).
 
 `release.yml` runs `ci.yml` on a tag before it publishes
 ([Cutting a release](release.md#cutting-a-release)).
+
+## The pins
+
+`pins.yml` runs `make pins` each Monday and on demand, and opens a pull request of the pins it
+moved ([The pins](../../.tools/README.md#the-pins)). Its two jobs keep a fetched release away
+from a write:
+
+- `bump` runs `make pins` on `main`, which runs the releases it fetches, so it holds no secret:
+  the read-only `github.token` alone, for GitHub's API limit. It uploads the diff and the body,
+  and writes the body to its summary, which names the held and unchecked pins where nothing
+  moved.
+- `open` runs no code of the diff. It refuses a diff that makes, deletes or renames a file, or
+  touches one that holds no pin, and names the file. It closes the pull requests of the weeks
+  before, and deletes each `pins/` branch left. Then it commits the diff on `main` through
+  GitHub's API as the App `ws-upkeep`, with no author, so GitHub signs it. Its pull request on
+  `pins/YYYY-MM-DD` opens ready, so the long jobs run on it.
+
+The App's token, not the workflow's: a pull request that `github.token` opens starts no check. Its
+key is not `ws-author`'s, which reaches each repository a guest may push to. Set the App up once:
+
+1. Make a GitHub App `ws-upkeep` with no webhook, with the repository permissions contents and
+   pull requests, read and write, and install it on ws alone.
+1. Store its private key as the Actions secret `WS_UPKEEP_PRIVATE_KEY`, and its client ID as the
+   Actions variable `WS_UPKEEP_CLIENT_ID`.
+1. Run `pins.yml` once by hand from the Actions tab, and read its pull request.
 
 ## SigNoz's compose files
 
@@ -165,8 +218,9 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
   every device, so no case shows a device added to a running guest.
   [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
-  has no screen. It holds no tailnet, no VPN profile and no YubiKey, and cannot approve Tailscale's
-  extension. [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
+  has no screen. It holds no tailnet, no VPN profile, no YubiKey and no Touch ID, and cannot approve
+  Tailscale's extension: case 62 reads sudo's file alone.
+  [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.

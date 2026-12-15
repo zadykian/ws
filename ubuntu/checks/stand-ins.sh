@@ -151,17 +151,17 @@ case "$*" in
 esac
 STUB
 
-# incus pushes a file and runs a guest's script as PUSH and RUN say, and keeps what scan.sh reads in
-# SCANNED. It finds a guest's file, link, running daemon or a line that grep seeks where HELD is 0.
-# A guest runs true as REACH says, and its mise lists TOOLS and exits as MISE says. A fork's mark is
-# MARK, its marker file's text MARKER, the SHA-256 of its ws FORK_SHA and the address of its NIC
-# ADDR and its ACLs ACLS. Rex enters the labels of REENTERED, makes the session SESSION and lists
-# REX_OUT. A read of the forks' records prints those in SESSIONS. Where PROCS is set, pgrep matches
-# its pattern against the processes that it lists, else it exits as CLAUDE says. Where CLAUDE_FOR is
-# set, pgrep finds a claude on its first CLAUDE_FOR calls and none after, counted in the file
-# CLAUDE_COUNT. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it lists no guest by
-# default. ws-forks.service's invocation is FORKS_RUN. A fork refuses a label that ends in a dash
-# and digits, the shape of a fork's name, as the service does.
+# incus pushes a file and runs a guest's script as PUSH and RUN say, and writes that run's command
+# line to the file RAN where RAN is set. It keeps what scan.sh reads in SCANNED. It finds a guest's
+# file, link, running daemon or a line that grep seeks where HELD is 0. A guest runs true as REACH
+# says. A fork's mark is MARK, its marker file's text MARKER, the SHA-256 of its ws FORK_SHA and the
+# address of its NIC ADDR and its ACLs ACLS. Rex enters the labels of REENTERED, makes the session
+# SESSION and lists REX_OUT. A read of the forks' records prints those in SESSIONS. Where PROCS is
+# set, pgrep matches its pattern against the processes that it lists, else it exits as CLAUDE says.
+# Where CLAUDE_FOR is set, pgrep finds a claude on its first CLAUDE_FOR calls and none after,
+# counted in the file CLAUDE_COUNT. ws prints WS_OUT, a line a call, and exits as WS_EXIT says: it
+# lists no guest by default. ws-forks.service's invocation is FORKS_RUN. A fork refuses a label that
+# ends in a dash and digits, the shape of a fork's name, as the service does.
 cat >"$bin/incus" <<'STUB'
 #!/bin/sh
 case "$*" in
@@ -195,10 +195,12 @@ case "$*" in
     exit "${CLAUDE:-1}"
     ;;
 *"-- true") exit "${REACH:-0}" ;;
-*"-- mise "*" ls") echo "${TOOLS:-gh 2.83.1}" && exit "${MISE:-0}" ;;
 *"-- bash /root/ws-scan.sh") cat >"${SCANNED:-/dev/null}" && echo "ok   no value" && exit "${RUN:-0}" ;;
 *"test -e"* | *"link show"* | *"is-active"* | *" grep "*) exit "${HELD:-1}" ;;
-*bash*) echo "ok   fine" && exit "${RUN:-0}" ;;
+*bash*)
+    [ -z "${RAN:-}" ] || echo "$*" >"$RAN"
+    echo "ok   fine" && exit "${RUN:-0}"
+    ;;
 esac
 STUB
 printf '#!/bin/sh\necho 1\n' >"$bin/docker"

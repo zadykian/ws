@@ -1,0 +1,106 @@
+package cli
+
+import (
+	"encoding/base64"
+	"strings"
+	"testing"
+
+	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
+	"github.com/zadykian/ws/macos/roles/vpn/vpntest"
+)
+
+const (
+	vpnDir       = "/t/ws-vpn"
+	vpnFile      = vpnDir + "/vpn.mobileconfig"
+	vpnShown     = "_computerlevel[1] attribute: profileIdentifier: ws.vpn\n"
+	vpnRemove    = "profiles remove -identifier ws.vpn"
+	vpnNoService = "Available network connection services in the current set (*=enabled):\n"
+)
+
+// vpnFixture is a Mac whose shared secrets hold the VPN's values, with a fixture's profile. The Mac
+// holds no VPN profile, and System Settings takes the profile as install opens it.
+func vpnFixture(t *testing.T) (enginecli.Env, *secretstest.Mac) {
+	t.Helper()
+	p, mac := addFixture(nil)
+	p = withEnv(p, map[string]string{"HOME": "/h", "TMPDIR": "/t/"})
+	in := vpntest.New(t)
+	for name, value := range map[string]string{"WS_VPN_P12": base64.StdEncoding.EncodeToString(in.P12),
+		"WS_VPN_SSWAN": vpntest.Sswan, "WS_VPN_PASSWORD": vpntest.Password, "WS_VPN_DNS": "10.20.0.53",
+		"WS_VPN_DOMAINS": "corp.test corp.example"} {
+		mac.Results[fnoxGet(mac, name)] = effecttest.Result{Out: []byte(value + "\n")}
+	}
+	mac.Results["profiles list"] = effecttest.Result{Out: []byte("There are no configuration profiles installed\n")}
+	mac.Results["scutil --nc list"] = effecttest.Result{Out: []byte(vpnNoService)}
+	mac.Results["rm -rf -- "+vpnDir] = effecttest.Result{}
+	mac.Results["open "+vpnFile] = effecttest.Result{}
+	mac.Results[vpnRemove] = effecttest.Result{}
+	mac.After = map[string]map[string]effecttest.Result{
+		"open " + vpnFile: {"profiles list": {Out: []byte(vpnShown)}},
+		vpnRemove:         {"profiles list": {Out: []byte("There are no configuration profiles installed\n")}},
+	}
+	return p, mac
+}
+
+func TestVPNInstallReadsTheSharedSecretsThenOpensTheProfile(t *testing.T) {
+	p, mac := vpnFixture(t)
+	status, stdout, stderr := runWs(p, "macos", "vpn", "install")
+	if status != 0 {
+		t.Fatalf("install: status = %d, stderr = %q", status, stderr)
+	}
+	at := -1
+	for _, part := range []string{" git clone ", "terminal " + fnoxGet(mac, "WS_VPN_P12"),
+		"terminal " + fnoxGet(mac, "WS_VPN_PASSWORD"), "terminal " + fnoxGet(mac, "WS_VPN_DNS"),
+		"terminal " + fnoxGet(mac, "WS_VPN_DOMAINS"), "mkdir " + vpnDir + " 700", "write " + vpnFile + " 600",
+		"run open " + vpnFile, "run profiles list", "run rm -rf -- " + vpnDir, "run rm -rf " + mac.Base} {
+		i := callAt(mac.Calls[at+1:], part)
+		if i < 0 {
+			t.Fatalf("%q does not come after %d in\n%q", part, at, mac.Calls)
+		}
+		at += i + 1
+	}
+	// The shared values need no server: install reaches none.
+	if rooted(mac.Calls) || callAt(mac.Calls, "ssh ") >= 0 || !strings.Contains(stdout, "installed ws.vpn,") {
+		t.Errorf("calls %q, stdout %q; want no sudo, no ssh, and the install said", mac.Calls, stdout)
+	}
+	seen := strings.Join(mac.Calls, "\n") + stdout + stderr
+	for _, data := range mac.Machine.Files {
+		seen += string(data)
+	}
+	if strings.Contains(seen, vpntest.Password) {
+		t.Error("the .p12's real password reached a call, a file or the output")
+	}
+}
+
+// Each refusal comes before the Nano's touches.
+func TestVPNInstallRefusesBeforeTheSecrets(t *testing.T) {
+	for name, set := range map[string]func(enginecli.Env) enginecli.Env{
+		"no TMPDIR": func(p enginecli.Env) enginecli.Env { return withEnv(p, map[string]string{"HOME": "/h"}) },
+		"root":      func(p enginecli.Env) enginecli.Env { p.Euid = 0; return p },
+	} {
+		p, mac := vpnFixture(t)
+		status, _, stderr := runWs(set(p), "macos", "vpn", "install")
+		if status == 0 || callAt(mac.Calls, " git clone ") >= 0 || callAt(mac.Calls, "fnox") >= 0 {
+			t.Errorf("%s: status %d, stderr %q, calls %q; want a refusal before the clone", name, status, stderr, mac.Calls)
+		}
+	}
+}
+
+func TestVPNUninstallWithNoProfileAsksNoSudo(t *testing.T) {
+	p, mac := vpnFixture(t)
+	status, stdout, stderr := runWs(p, "macos", "vpn", "uninstall")
+	if status != 0 || rooted(mac.Calls) || !strings.Contains(stdout, "uninstall changes nothing") {
+		t.Errorf("status %d, stdout %q, stderr %q, calls %q; want nothing done and no sudo", status, stdout, stderr, mac.Calls)
+	}
+}
+
+func TestVPNUninstallTakesTheProfile(t *testing.T) {
+	p, mac := vpnFixture(t)
+	mac.Results["profiles list"] = effecttest.Result{Out: []byte(vpnShown)}
+	status, stdout, stderr := runWs(p, "macos", "vpn", "uninstall")
+	if status != 0 || callAt(mac.Calls, "root "+vpnRemove) < 0 || !strings.Contains(stdout, "took ws.vpn off") {
+		t.Errorf("status %d, stdout %q, stderr %q, calls %q; want the profile removed by sudo", status, stdout,
+			stderr, mac.Calls)
+	}
+}

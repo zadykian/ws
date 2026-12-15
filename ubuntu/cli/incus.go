@@ -42,24 +42,23 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 				"under an alias that names the release. Where Incus holds the alias, it does nothing.",
 			func(values.Incus) resource.Resource { return incus.Image{M: p.Machine} }),
 		incusObject(p, "owned", "fill the host's sets with each guest's address",
-			"It fills owned4 of ws_sources with each guest's address and port, and vpn4 of ws_guest_out with the "+
-				"address of the guest of WS_IKEWARD_VIA_HOST. It destroys an element that none holds, and leaves each "+
-				"fork's address to the fork service.",
+			"It fills owned4 of ws_sources with each guest's address and port. It destroys an element that no "+
+				"guest holds, and leaves each fork's address to the fork service.",
 			func(v values.Incus) resource.Resource { return incus.Owned{M: p.Machine, Guests: v.Guests} }),
 		incusGuests(p))
 }
 
 func incusACL(p enginecli.Env) *cobra.Command {
-	return procedure("acl", "make the egress ACLs of the guests",
+	return procedure("acl", "make the egress ACL of the guests",
 		"ws-egress drops the private ranges, Azure's platform address and the host's global addresses, and "+
-			"allows the rest. ws-egress-vpn, which the guest of WS_IKEWARD_VIA_HOST takes, drops the same less the "+
-			"ranges of WS_IKEWARD_FLOORS.",
+			"allows the rest. On a host whose VPN is on, it leaves the ranges of WS_VPN_FLOORS out of "+
+			"its drop, so every guest and fork reaches the VPN.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			return []resource.Resource{incus.EgressACL(p.Machine), incus.VPNEgressACL(p.Machine, h.Ikeward.FloorPrefixes())}, nil
+			return []resource.Resource{incus.EgressACL(p.Machine, h.Ikeward.FloorPrefixes())}, nil
 		})
 }
 

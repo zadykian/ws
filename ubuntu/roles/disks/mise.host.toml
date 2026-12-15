@@ -1,0 +1,47 @@
+# smartd, from Ubuntu's package, on ws's config. Both files go in before the package, so that its
+# postinst starts smartd on them where the machine is no virtual one (README.md). No service entry
+# holds smartd, as one held running would read as a change where its unit skips.
+[bootstrap.packages]
+"apt:smartmontools" = "latest"
+
+[bootstrap.files."/etc/smartd.conf"]
+source = "files/smartd.conf"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+
+[bootstrap.files."/usr/local/sbin/ws-smartd-notify"]
+source = "files/ws-smartd-notify"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0755"
+
+# The doctor's checks of the drives and the pool (README.md#the-checks). The pool is incus's, and
+# its checks sit here, beside the reads under ws ubuntu host disks.
+[doctor.checks.disks-smart]
+description = "SMART reports no drive failing"
+run = "/usr/local/bin/ws ubuntu host disks smart"
+hint = "ws ubuntu host disks smart names each drive that fails"
+timeout = "60s"
+
+# zpool's -x reads a pool with a data error, or a device lost, as unhealthy. The monthly scrub of
+# zfsutils-linux's cron finds what a read alone would not.
+[doctor.checks.disks-pool]
+description = "the pool ws is healthy, with no data error"
+run = '''/usr/sbin/zpool status -x ws | grep -qxF "pool 'ws' is healthy"'''
+hint = "zpool status -v ws shows the pool's devices and its errors"
+timeout = "30s"
+
+[doctor.checks.disks-space]
+description = "root and the pool's unreserved space each keep their floor free"
+run = "/usr/local/bin/ws ubuntu host disks space"
+hint = "ws ubuntu host disks space prints each share beside its floor"
+timeout = "30s"
+
+[doctor.checks.disks-snapshots]
+description = "each guest of the list holds a snapshot under two days old"
+run = "/usr/local/bin/ws ubuntu host disks snapshots"
+hint = "ws ubuntu host disks snapshots names each guest whose newest snapshot is old"
+timeout = "30s"

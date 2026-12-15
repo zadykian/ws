@@ -49,6 +49,7 @@ func nodeMachine(state []byte, prefs []byte) *effecttest.Machine {
 	m.Files[binary] = []byte("tailscale")
 	m.Results[statusCmd] = effecttest.Result{Out: state}
 	m.Results[prefsCmd] = effecttest.Result{Out: prefs}
+	m.Files[Mark] = []byte(markText)
 	return m
 }
 
@@ -57,7 +58,7 @@ func TestReadsAMissingClientAsAnEmptyNode(t *testing.T) {
 	if err != nil || n.installed {
 		t.Errorf("read = %+v, %v; want a node with no client", n, err)
 	}
-	if d := n.differences(""); len(d) != 1 || d[0] != "tailscale is not installed" {
+	if d := n.differences(nil); len(d) != 1 || d[0] != "tailscale is not installed" {
 		t.Errorf("differences = %q", d)
 	}
 }
@@ -69,7 +70,7 @@ func TestReadsALoggedOutNodeThatExitsNonZero(t *testing.T) {
 	if err != nil || n.joined() {
 		t.Fatalf("read = %+v, %v; want a node that is not joined", n, err)
 	}
-	if d := n.differences(""); len(d) != 1 || !strings.Contains(d[0], "NeedsLogin") {
+	if d := n.differences(nil); len(d) != 1 || !strings.Contains(d[0], "NeedsLogin") {
 		t.Errorf("differences = %q, want the state", d)
 	}
 }
@@ -120,12 +121,12 @@ func TestDifferencesAreOneForEachSetting(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d := n.differences(""); len(d) != 1 || d[0] != c.want {
+		if d := n.differences(nil); len(d) != 1 || d[0] != c.want {
 			t.Errorf("%s: differences = %q, want %q", name, d, c.want)
 		}
 	}
 	n, _ := read(t.Context(), nodeMachine(statusJSON("Running", tailnet.HostTag), prefsJSON(0, false, false, "false")))
-	if d := n.differences(""); len(d) != 0 {
+	if d := n.differences(nil); len(d) != 0 {
 		t.Errorf("a node of the role's settings differs: %q", d)
 	}
 }
@@ -136,7 +137,7 @@ func TestANodeWithNoTagOrAnotherDiffers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d := n.differences(""); len(d) != 1 || !strings.Contains(d[0], tailnet.HostTag) {
+		if d := n.differences(nil); len(d) != 1 || !strings.Contains(d[0], tailnet.HostTag) {
 			t.Errorf("tags %q: differences = %q, want the tag", tags, d)
 		}
 	}

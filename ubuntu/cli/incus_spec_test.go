@@ -2,7 +2,6 @@ package cli
 
 import (
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/engine/core/resource/ufw"
 	"github.com/zadykian/ws/ubuntu/values"
 	"io"
 
@@ -86,7 +85,7 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 		object, list string
 		creates      []string
 	}{
-		{"acl", "network acl list", []string{"network acl create ws-egress", "network acl create ws-egress-vpn"}},
+		{"acl", "network acl list", []string{"network acl create ws-egress"}},
 		{"ingress", "network acl list", []string{"network acl create ws-ingress"}},
 		{"bridge", "network list", []string{"network create incusbr0 --type bridge"}},
 		{"profile", "profile list", []string{"profile create ws", "profile create ws-fork"}},
@@ -123,33 +122,6 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 	m.Results["incus image list --format json"] = effecttest.Result{Out: []byte(`[{"aliases":[{"name":"` + alias + `"}]}]`)}
 	if err := runIncus(m, "image", "--check"); err != nil {
 		t.Errorf("image --check with the image = %v, want none due", err)
-	}
-}
-
-func TestIncusUFWLetsDHCPInAndRoutesTheBridgeAndTheTailnet(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files[ufw.UserRules] = nil
-	want := []string{
-		"ufw allow in on incusbr0 from any to any port 67 proto udp",
-		"ufw route allow in on incusbr0 from any to any",
-		"ufw route allow in on tailscale0 out on incusbr0 from any to any",
-	}
-	for _, w := range want {
-		m.Results[w+" comment incus: DHCP and routes to and from the guests"] = effecttest.Result{}
-	}
-	got := applyUnit(t, incusUnits(t, m), "state/incus-ufw")
-	if len(got) != len(want) {
-		t.Fatalf("plan %q, want the three rules", got)
-	}
-	for _, w := range want {
-		if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, w) }) {
-			t.Errorf("calls %q, want %q", m.Calls, w)
-		}
-	}
-	for _, c := range m.Calls {
-		if strings.Contains(c, "53") || strings.Contains(c, "out on") && !strings.Contains(c, "on tailscale0 out on incusbr0") {
-			t.Errorf("call %q: DNS stays shut, and no rule but the tailnet's names an out interface", c)
-		}
 	}
 }
 
@@ -261,6 +233,28 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 		})
 		if got != tc.reloads {
 			t.Errorf("in force %q: unit calls %q, want a reload or restart %t", tc.in, u.Calls, tc.reloads)
+		}
+	}
+}
+
+// The host's floors reach ws-egress: with the VPN on its drop leaves them out, and with it off it
+// drops 10.0.0.0/8 whole.
+func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
+	const floors = "WS_SLOT: 9\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
+	for yml, whole := range map[string]bool{floors + vpnResolver: false, vpnOff + floors + vpnResolver: true} {
+		m := effecttest.NewMachine()
+		vpnHostFiles(m, yml)
+		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}
+		m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
+		m.Results["incus network acl create ws-egress"] = effecttest.Result{}
+		if err := runIncus(m, "acl"); err != nil || len(m.Inputs) != 1 {
+			t.Fatalf("acl = %v, with %d writes", err, len(m.Inputs))
+		}
+		if got := strings.Contains(m.Inputs[0], "10.0.0.0/8"); got != whole || strings.Contains(m.Inputs[0], "10.20.0.0/16") {
+			t.Errorf("VPN on %t: the ACL:\n%s\nwant 10.0.0.0/8 whole %t and no floor", !whole, m.Inputs[0], whole)
+		}
+		if !whole && !strings.Contains(m.Inputs[0], "10.21.0.0/16") {
+			t.Errorf("the ACL with the VPN on:\n%s\nwant 10.0.0.0/8 less the floor", m.Inputs[0])
 		}
 	}
 }

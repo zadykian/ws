@@ -65,8 +65,10 @@ func TestAuthKeyFrom(t *testing.T) {
 	}
 }
 
+// A run with no key plans no mark, and reads nothing.
 func TestUpIsOffWithoutTheKey(t *testing.T) {
 	m := loggedOut()
+	delete(m.Files, Mark)
 	u, out := upOf(m, "")
 	changes, err := u.Plan(t.Context())
 	if err != nil || len(changes) != 0 || len(m.Calls) != 0 {
@@ -195,7 +197,9 @@ func TestUpIsSettledWhenAllHold(t *testing.T) {
 }
 
 func TestUpIsDueWhereTheClientIsMissing(t *testing.T) {
-	u, _ := upOf(effecttest.NewMachine(), madeUpKey)
+	m := effecttest.NewMachine()
+	m.Files[Mark] = []byte(markText)
+	u, _ := upOf(m, madeUpKey)
 	if changes, err := u.Plan(t.Context()); err != nil || len(changes) != 1 {
 		t.Errorf("plan = %v, %v; want one change", changes, err)
 	}
@@ -234,44 +238,6 @@ func TestTheKeyReachesNoCallNorOutput(t *testing.T) {
 	seen := strings.Join(m.Calls, "\n") + strings.Join(m.Inputs, "\n") + strings.Join(out.Lines, "\n") + changes[0].String()
 	if strings.Contains(seen, "tskey-client-") || len(m.Inputs) != 0 {
 		t.Errorf("a call, an input, a line or a headline holds the key: %q", seen)
-	}
-}
-
-// A host with a slot advertises its /24, and keeps its replies unmasked: a guest sees the tailnet
-// address of the device that reached it.
-func TestUpAdvertisesTheHostsSlot(t *testing.T) {
-	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsJSON(0, false, false, "false"))
-	call := setAll + "10.99.2.0/24"
-	m.Results[strings.TrimPrefix(call, "run ")] = effecttest.Result{}
-	u, _ := upOf(m, madeUpKey)
-	u.Route = "10.99.2.0/24"
-	changes, err := u.Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("plan = %v, %v; want one change for the route", changes, err)
-	}
-	if got := changes[0].String(); !strings.Contains(got, "advertised routes") {
-		t.Errorf("change %q, want the routes named", got)
-	}
-	if err := changes[0].Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Contains(m.Calls, call) {
-		t.Errorf("calls %q, want %q", m.Calls, call)
-	}
-}
-
-// A settled node with the route holds, and a host that lost its slot takes the route away.
-func TestUpSettlesOnTheRouteAndDropsOneThatIsGone(t *testing.T) {
-	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": ["10.99.2.0/24"], "NoSNAT": true`))
-	u, _ := upOf(m, madeUpKey)
-	u.Route = "10.99.2.0/24"
-	if changes, err := u.Plan(t.Context()); err != nil || len(changes) != 0 {
-		t.Errorf("the node holds the route: plan = %v, %v; want none", changes, err)
-	}
-	u.Route = ""
-	changes, err := u.Plan(t.Context())
-	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "advertised routes") {
-		t.Errorf("the slot is gone: plan = %v, %v; want one change", changes, err)
 	}
 }
 

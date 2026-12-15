@@ -98,6 +98,11 @@ func TestSignozRunsAfterDocker(t *testing.T) {
 	before(t, "service/docker", "compose/signoz")
 }
 
+// signoz's route goes in once Caddy runs, which imports it.
+func TestSignozRouteRunsAfterCaddy(t *testing.T) {
+	before(t, "service/caddy", "file/signoz-route")
+}
+
 // signoz's units run in order: the password, the volume and its mount, the project, then the
 // sync. ClickHouse's data sits on the mount, which the project starts after.
 func TestSignozUnitsRunInOrder(t *testing.T) {

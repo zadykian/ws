@@ -16,11 +16,17 @@ import (
 
 const systemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-// role is devtools' spec with its files, as kind.Load finds a role's.
+// role is devtools' spec with its files and its mise files, as kind.Load finds a role's, with
+// fakePins as its mise.toml.
 func role(t *testing.T) fstest.MapFS {
-	fsys, dir := fstest.MapFS{}, os.DirFS(".")
+	return roleWith(t, []byte(fakePins))
+}
+
+// roleWith is role with pins as the role's mise.toml.
+func roleWith(t *testing.T, pins []byte) fstest.MapFS {
+	fsys, dir := fstest.MapFS{"devtools/mise.toml": &fstest.MapFile{Data: pins}}, os.DirFS(".")
 	err := fs.WalkDir(dir, ".", func(name string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || (name != "units.toml.tmpl" && !strings.HasPrefix(name, "files/")) {
+		if err != nil || d.IsDir() || (name != "units.toml.tmpl" && name != "mise.guest.toml" && !strings.HasPrefix(name, "files/")) {
 			return err
 		}
 		text, err := fs.ReadFile(dir, name)
@@ -42,7 +48,8 @@ func machine(t *testing.T) (*effecttest.Machine, kind.Env) {
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"], m.Dirs["/etc"], m.Dirs["/etc/ws"] = 0o700, 0o755, 0o755
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: "/usr/local/bin/ws"}
+	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: "/usr/local/bin/ws",
+		ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
 }
 
 // units loads devtools' units on e, and keeps those named, or all where none is.
@@ -75,7 +82,7 @@ func changes(t *testing.T, u kind.Unit) []string {
 }
 
 // Each command runs as root in its home.
-// roslyn's finds dotnet's tools first on its PATH.
+// roslyn's finds dotnet's tools first on its PATH, and npm's mise's Node.
 func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
 	m, e := machine(t)
 	names := kind.Names(units(t, e))
@@ -91,7 +98,8 @@ func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
 	}
 	const as = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS "
 	tools := "PATH=/root/.dotnet/tools:" + strings.TrimPrefix(systemPath, "PATH=")
-	for name, path := range map[string]string{"state/devtools-npm": systemPath, "state/devtools-gh-telemetry": systemPath,
+	node := "PATH=/root/.local/share/mise/installs/node/VERSION/bin:" + strings.TrimPrefix(systemPath, "PATH=")
+	for name, path := range map[string]string{"state/devtools-npm": node, "state/devtools-gh-telemetry": systemPath,
 		"state/devtools-gh-socket": systemPath, "state/devtools-roslyn": tools} {
 		m.Calls = nil
 		if got := changes(t, units(t, e, name)[0]); len(got) != 1 {

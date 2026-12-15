@@ -14,7 +14,8 @@ func Command(p enginecli.Env) *cobra.Command {
 		newValuesCmd(p, &server),
 		newServersCmd(p, &server), newCableCmd(p), newSSHCmd(p), newGitCmd(p), newRexCmd(),
 		newClaudeCmd(p),
-		newSecretsCmd(p, &server), newIkewardCmd(p, &server), newTailscaleCmd(p), newSetupCmd(p, &server, liveSetup()))
+		newSecretsCmd(p, &server), newVPNCmd(p), newTailscaleCmd(p), newSetupCmd(p, &server, liveSetup()),
+		newUpgradeCmd(p, &server), newDoctorCmd(p, &server))
 	g.PersistentFlags().StringVar(&server, "server", "", "the server to act on, which may be left out where there is one")
 	return g
 }

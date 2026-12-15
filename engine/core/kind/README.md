@@ -19,6 +19,12 @@ To add a unit to a role:
 3. Fill in the side's values by Go's templates. The spec's text fills as it loads, and a unit's
    template as it plans, with the machine's facts too ([funcs.go](funcs.go)). `{{ side }}` names
    the side, and `{{ self }}` the ws that runs the units: `["{{ self }}", "ubuntu", "{{ side }}"]`.
+   `{{ tool "NAME" }}` is the version that `[tools]` of the role's mise files pins for NAME: its
+   plain `mise.toml` or the side's own, as `mise.guest.toml`. A tool pinned in neither, or in
+   both, fails the spec's load or the template's plan. A path into mise's installs names it, in
+   the spec or in a file's template, so that it follows a bump. A wrapper so becomes a `.tmpl`.
+   `{{ data "FILE" }}` is a TOML file below the role's directory, as a map. A file of pins that
+   both sides install links there from `internal/`, so that one file holds them.
 4. Where the unit needs another first, give `after = "KIND/NAME"` ([Limits](#limits)).
 5. Where the unit suits some machines alone, give `when = { FACT = "WANT" }`, or `"!WANT"` where
    the fact must not give it. The facts are `whenFacts` in [when.go](when.go). A unit whose `when`
@@ -41,6 +47,9 @@ Mac:
    where it waits on a unit with changes, or `fails: WHY`.
 3. Run `ws unit write --dry-run UNIT` to see its changes, a file's diff included but a secret's.
    `ws unit write UNIT` sets up that unit alone.
+4. Run `ws unit active` on a server to see each systemd unit that a service keeps `running`, where
+   its `when` holds, that is not active. The host's doctor runs it
+   ([doctor](../../../ubuntu/roles/doctor/README.md)).
 
 ## Limits
 

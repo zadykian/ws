@@ -33,6 +33,9 @@ Where the Mac's key changes, change its line and the value together, by hand.
   and the guard reads neither.
 - fail2ban bans an address for an hour after 5 failed logins in 10 minutes, on every network, with
   no peer exempt.
+- A host with a VPN gives every guest and fork, and the tailnet's members, the VPN's networks
+  ([ikeward](../ikeward/README.md#the-guests)). The tailnet's membership and each service's own
+  token guard the VPN's services, as no rule of ws's does.
 
 ### No filter
 
@@ -57,8 +60,14 @@ none:
   `ssh`.
 - ufw's stock rules pass DHCP's answers, ICMP, IPv6's neighbour discovery and mDNS. ws edits
   none of them. [avahi](../base/README.md#the-hosts-name) answers mDNS.
-- A provider's firewall takes the same ports, by hand
-  ([A new server](../../../README.md#a-new-server)).
+- The installer's answers write ufw's rules into a new host and turn ufw on at boot, so its
+  first boot takes SSH alone. Their rule on TCP 22 carries the comment `mise:ssh`, as mise writes
+  the rule `ssh`. So the role's first run takes it as its own and adds the rest
+  ([The installer's answers](../../../.github/workflows/release.md#the-installers-answers)).
+- A cloud VM runs the same commands at its first boot, after sshd is up, then restarts ufw to
+  load them. ufw started before them with `ENABLED=no`, and would take itself as on with no rule
+  loaded, which fails the role's first rule. A provider's firewall takes the same ports, by hand,
+  and covers the window before ([A new server](../../../README.md#a-new-server)).
 
 ### Links under the home
 

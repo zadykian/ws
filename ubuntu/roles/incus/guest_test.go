@@ -14,7 +14,7 @@ import (
 
 const (
 	guestList  = "incus list --format json"
-	guestAlias = "ws-ubuntu-26.04-20261108-0a1b2c3d"
+	guestAlias = "ws-ubuntu-VERSION-RELEASE-0a1b2c3d"
 )
 
 // slotted is guest g in the host's slot 1, where it holds its routed address 10.99.1.G.
@@ -54,7 +54,7 @@ const heldGuest = `[{"name":"other","status":"Running","profiles":["default"]},
 "profiles":["ws"],"expanded_config":{"boot.autostart":"true"},
 "config":{"limits.cpu":"4","limits.memory":"8GiB","user.ws.uid":"900001","cloud-init.network-config":"version: 2\n","image.os":"Ubuntu","volatile.idmap.base":"1000000","volatile.eth0.hwaddr":"00:16:3e:aa:bb:cc"},
 "devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","host_name":"ws-lab","ipv4.address":"10.100.0.10","ipv4.routes":"10.99.1.10/32","security.mac_filtering":"true","security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","security.port_isolation":"true"},
-"root":{"type":"disk","path":"/","pool":"ws","size":"200GiB"},` + otlpJSON + `,` + sshAgentJSON + `,` + gitProxyJSON + `,` + aptCacheJSON + `,` + forkJSON + `,` + dockerJSON + `,` + claudeJSON + `}}]`
+"root":{"type":"disk","path":"/","pool":"ws","size":"200GiB"},` + otlpJSON + `,` + sshAgentJSON + `,` + gitProxyJSON + `,` + aptCacheJSON + `,` + forkJSON + `,` + dockerJSON + `,` + claudeJSON + `,` + historyJSON + `}}]`
 
 func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
 	m := effecttest.NewMachine()

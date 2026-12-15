@@ -7,55 +7,41 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-func goodIkeward() Ikeward {
-	return Ikeward{Profile: "/root/vpn/vpnclient", DNS: "10.20.0.53", Domains: []string{"example.internal"}}
-}
-
-func TestIkewardRefusesWhatTheRoleCannotUse(t *testing.T) {
-	if err := goodIkeward().check(); err != nil {
-		t.Fatalf("good values: %v", err)
-	}
-	for name, tc := range map[string]struct {
-		change func(*Ikeward)
-		want   string
-	}{
-		"relative profile": {func(v *Ikeward) { v.Profile = "vpn/vpnclient" }, "not an absolute path"},
-		"a quote":          {func(v *Ikeward) { v.Profile = `/a", interface = "eth9` }, "WS_IKEWARD_PROFILE"},
-		"a backslash":      {func(v *Ikeward) { v.Profile = `/a\b` }, "a backslash"},
-		"a newline":        {func(v *Ikeward) { v.Profile = "/a\nb" }, "a control character"},
-		"no resolver":      {func(v *Ikeward) { v.DNS = "" }, "WS_IKEWARD_DNS"},
-		"no domain":        {func(v *Ikeward) { v.Domains = nil }, "WS_IKEWARD_DOMAINS"},
-	} {
-		v := goodIkeward()
-		tc.change(&v)
-		if err := v.check(); err == nil || !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("%s: error %v, want one naming %q", name, err, tc.want)
-		}
-	}
-}
-
-func TestIkewardUnsetChecksNothing(t *testing.T) {
-	if err := (Ikeward{DNS: "", Domains: nil}).check(); err != nil {
-		t.Errorf("check = %v, want none without a profile", err)
-	}
-}
-
-func TestParseHostRefusesABadIkeward(t *testing.T) {
-	data := "WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWARD_DOMAINS: [example.internal]\n"
-	if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "WS_IKEWARD_DNS") {
-		t.Errorf("ParseHost = %v, want the resolver missing", err)
-	}
-}
-
-// The VPN is a host's: its file takes the profile and the remote network's values.
-func TestParseHostTakesTheVPN(t *testing.T) {
-	h, err := ParseHost([]byte("WS_IKEWARD_PROFILE: /root/vpn/vpnclient\nWS_IKEWARD_DNS: 10.20.0.53\n" +
-		"WS_IKEWARD_DOMAINS: [example.internal]\nWS_IKEWARD_FLOORS: [10.20.0.0/16]\n"))
-	want := goodIkeward()
-	want.Floors = []string{"10.20.0.0/16"}
-	if err != nil || h.Ikeward.Profile != want.Profile || h.Ikeward.DNS != want.DNS ||
+// The VPN is a host's: WS_VPN switches it, on by default, and the load takes the remote network's
+// values from the VPN's file, which turns it on.
+func TestLoadHostTakesTheVPN(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files[VPNFile] = []byte("WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n")
+	h, err := LoadHost(m, "/etc/ws/values.yml")
+	if err != nil || !h.Ikeward.On() || h.Ikeward.DNS != "10.20.0.53" ||
 		strings.Join(h.Ikeward.Domains, ",") != "example.internal" || strings.Join(h.Ikeward.Floors, ",") != "10.20.0.0/16" {
-		t.Errorf("ParseHost = %+v, %v; want %+v", h.Ikeward, err, want)
+		t.Errorf("LoadHost = %+v, %v; want the VPN on, with the file's values", h.Ikeward, err)
+	}
+	if h, err := ParseHost(nil); err != nil || !h.Ikeward.VPN || h.Ikeward.On() {
+		t.Errorf("ParseHost = %+v, %v; want WS_VPN true and the VPN off, as the load adds the file", h.Ikeward, err)
+	}
+	delete(m.Files, VPNFile)
+	if h, err := LoadHost(m, "/etc/ws/values.yml"); err != nil || h.Ikeward.On() {
+		t.Errorf("LoadHost with no VPN's file = %+v, %v; want the VPN off", h.Ikeward, err)
+	}
+}
+
+// WS_VPN false turns the VPN off before the task removes the file, so a run without the task drops
+// the relay too. The file is then no part of the load: a broken one fails nothing.
+func TestWSVPNFalseTurnsTheVPNOff(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files["/etc/ws/values.yml"] = []byte("WS_VPN: false\n")
+	m.Files[VPNFile] = []byte("WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n")
+	h, err := LoadHost(m, "/etc/ws/values.yml")
+	if err != nil || h.Ikeward.On() || h.Ikeward.FloorPrefixes() != nil || h.Ikeward.DNS != "" {
+		t.Errorf("LoadHost = %+v, %v; want the VPN off and no value of the file", h.Ikeward, err)
+	}
+	m.Files[VPNFile] = []byte("WS_VPN_FLOORS: [10.0.0.0/8]\n")
+	if _, err := LoadHost(m, "/etc/ws/values.yml"); err != nil {
+		t.Errorf("LoadHost = %v, want the file left unread", err)
+	}
+	if _, err := ParseHost([]byte("WS_VPN: maybe\n")); err == nil {
+		t.Error("ParseHost of WS_VPN: maybe passed, want it refused")
 	}
 }
 
@@ -63,8 +49,7 @@ func TestParseHostTakesTheVPN(t *testing.T) {
 // host pushes.
 func TestParseRefusesTheVPNsKeys(t *testing.T) {
 	for _, line := range []string{
-		"WS_IKEWARD_PROFILE: /root/vpn/vpnclient", "WS_IKEWARD_FLOORS: [10.20.0.0/16]",
-		"WS_IKEWARD_FORWARD_FROM: [10.99.1.2]",
+		"WS_VPN: true", "WS_VPN_FLOORS: [10.20.0.0/16]", "WS_IKEWARD_DNS: 10.20.0.53",
 	} {
 		key, _, _ := strings.Cut(line, ":")
 		if _, err := Parse([]byte(line + "\n")); err == nil || !strings.Contains(err.Error(), "field "+key) {
@@ -78,9 +63,9 @@ func TestParseRefusesTheVPNsKeys(t *testing.T) {
 func TestAGuestsOwnFileRefusesTheVPNsKeys(t *testing.T) {
 	m := effecttest.NewMachine()
 	g := Guest{Name: "lab"}
-	m.Files[g.File()] = []byte("WS_IKEWARD_PROFILE: /root/vpn/vpnclient\n")
+	m.Files[g.File()] = []byte("WS_VPN: true\n")
 	if _, _, err := g.Read(m); err == nil || !strings.Contains(err.Error(), g.File()) ||
-		!strings.Contains(err.Error(), "WS_IKEWARD_PROFILE") {
+		!strings.Contains(err.Error(), "WS_VPN") {
 		t.Errorf("Read = %v, want the key refused, naming %s", err, g.File())
 	}
 }

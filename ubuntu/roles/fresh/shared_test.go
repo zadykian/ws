@@ -1,6 +1,8 @@
 package fresh_test
 
 import (
+	"bufio"
+	"bytes"
 	"encoding/json"
 	"os"
 	"reflect"
@@ -12,6 +14,19 @@ import (
 
 // The two editors take the same choices in their own files. These tests read both files as they
 // are, so that a change to one that the other lacks fails here.
+
+// withoutComments drops the lines whose first non-blank characters are //, which Fresh skips.
+func withoutComments(data []byte) []byte {
+	var out bytes.Buffer
+	sc := bufio.NewScanner(bytes.NewReader(data))
+	for sc.Scan() {
+		if !strings.HasPrefix(strings.TrimSpace(sc.Text()), "//") {
+			out.Write(sc.Bytes())
+			out.WriteByte('\n')
+		}
+	}
+	return out.Bytes()
+}
 
 func at(v any, path ...string) any {
 	for _, key := range path {
@@ -30,8 +45,7 @@ func sharedFiles(t *testing.T) (fresh, zed, macZed map[string]any) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fresh, _ = load(t)
-	for data, out := range map[string]*map[string]any{string(zedText): &zed, string(macText): &macZed} {
+	for data, out := range map[string]*map[string]any{string(zedText): &zed, string(macText): &macZed, string(configFile(t)): &fresh} {
 		if err := json.Unmarshal(withoutComments([]byte(data)), out); err != nil {
 			t.Fatal(err)
 		}

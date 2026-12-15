@@ -1,0 +1,6 @@
+# lazygit and delta come from mise.toml, a guest's too. mise's delta sits on no shell's PATH, so
+# state/lazygit-delta copies it into /usr/local/bin, and the wrapper runs mise's lazygit by its path.
+[bootstrap.packages]
+"ws:state/lazygit-delta" = "in-sync"
+"ws:file/lazygit-wrapper" = "in-sync"
+"ws:file/lazygit-config" = "in-sync"

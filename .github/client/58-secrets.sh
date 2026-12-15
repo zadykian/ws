@@ -35,9 +35,11 @@ done
 client_bootstrap || error "mise bootstrap over the stand-ins of fnox and age-plugin-yubikey failed"
 client_bootstrap plan --detailed-exitcode || error "the plan after the stand-ins gave way exited $?, not 0"
 copies
-for want in 'fnox 1.50.0' 'age-plugin-yubikey 0.5.1'; do
-    got=$("/usr/local/bin/${want% *}" --version) || true
-    [ "$got" = "$want" ] || error "${want% *} --version prints '$got', not '$want'"
+for tool in github:jdx/fnox age-plugin-yubikey; do
+    name=${tool##*/}
+    pin=$(locked "$tool") || error "the Mac's lock holds no $tool"
+    got=$("/usr/local/bin/$name" --version) || true
+    [ "$got" = "$name $pin" ] || error "$name --version prints '$got', not '$name $pin'"
 done
 
 # A repository of one value. fnox reads fnox.toml from the directory it runs in, and its key from

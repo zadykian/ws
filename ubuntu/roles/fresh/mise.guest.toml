@@ -1,13 +1,6 @@
+# Fresh comes from mise.toml, which the host loads too and the Mac's role links.
 [bootstrap.packages]
-"ws:deb/fresh" = "in-sync"
 "ws:file/fresh-config" = "in-sync"
+"ws:file/fresh-profile" = "in-sync"
 "ws:file/fresh-theme" = "in-sync"
-
-# The wrapper has Fresh load the user's config alone. It comes before the .deb's /usr/bin/fresh on
-# every PATH of Ubuntu's. It runs nothing before a call, so it may land before the .deb.
-[bootstrap.files."/usr/local/bin/fresh"]
-source = "files/fresh"
-owner = "root"
-group = "root"
-mode = "0755"
-phase = "post-packages"
+"ws:file/fresh-wrapper" = "in-sync"

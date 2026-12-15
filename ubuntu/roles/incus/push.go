@@ -23,13 +23,15 @@ type Pushed struct {
 	From, To string
 	// Mode is the file's mode in the guest, as 0755.
 	Mode string
-	// Optional leaves the guest's copy alone where the host holds no file and After is empty. With
-	// After, the copy is After alone.
+	// Optional leaves the guest's copy alone where the host holds no file.
 	Optional bool
+	// Empty reads a file that the host lacks as empty, so the copy is After alone, or empty: a key
+	// that the host stops adding then leaves the guest too. The push writes it through incus exec.
+	Empty bool
 	// MadeBy names the host's unit that makes From, which a missing file's error names.
 	MadeBy string
-	// After are lines that the guest's copy holds after From's, as the host's resolver in the
-	// values of the guest of WS_IKEWARD_VIA_HOST. A push with none copies From unchanged.
+	// After are lines that the guest's copy holds after From's, as the host's resolver in a
+	// guest's values. A push with none copies From unchanged.
 	After string
 }
 
@@ -74,11 +76,10 @@ func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
 	return nil, nil
 }
 
-// read reads From, or gives no bytes for a missing From that is Optional and takes After, which
-// the copy then holds alone.
+// read reads From, or gives no bytes for a missing From where the push is Empty.
 func (p Pushed) read() ([]byte, error) {
 	data, err := p.M.ReadFile(p.From)
-	if errors.Is(err, fs.ErrNotExist) && p.Optional && p.After != "" {
+	if errors.Is(err, fs.ErrNotExist) && p.Empty {
 		return nil, nil
 	}
 	return data, err
@@ -91,7 +92,7 @@ func (c push) String() string {
 }
 
 func (c push) Apply(ctx context.Context) error {
-	if len(c.p.After) > 0 {
+	if c.p.Empty || len(c.p.After) > 0 {
 		data, err := c.p.read()
 		if err != nil {
 			return err

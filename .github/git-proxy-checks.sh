@@ -42,11 +42,15 @@ for range in 127.0.0.0/8 ::/96 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0
 done
 must "the service allows resolved's stub" grep -qxF 127.0.0.53/32 <(systemctl show -P IPAddressAllow "$unit.service" | tr ' ' '\n')
 must "every git proxy loads the App's key" grep -qxF LoadCredentialEncrypted=ws-github-app-private-key <(systemctl cat "$unit.service")
-must "main's git proxy loads no git tokens" bash -c "! systemctl cat $unit.service | grep -qF ws-git-tokens"
+must "every git proxy loads git's tokens" grep -qxF LoadCredentialEncrypted=ws-git-tokens <(systemctl cat "$unit.service")
+must "main's git proxy allows no floor, as this runner's VPN is off" bash -c "! systemctl cat $unit.service | grep -qF WS_GIT_PROXY_ALLOW"
 must "Host 127.0.0.1 gets 403" test "$(status http://127.0.0.1/)" = 403
 must "a Host off the list gets 403" test "$(status http://example.com/)" = 403
 must "git's loopback on gh's socket gets 403" test "$(status http://127.0.0.1:14380/github.com/zadykian/ws.git/info/refs)" = 403
-must "a server's route on git's socket gets 404 on main" test "$(gitstatus http://127.0.0.1:14380/git.ws.invalid/r.git/info/refs)" = 404
+# main's git proxy holds the server of git.ws.invalid, whose name resolves nowhere, so its route
+# gets 502. A key of no server gets 404.
+must "a server's route on git's socket gets 502 on main" test "$(gitstatus http://127.0.0.1:14380/git.ws.invalid/r.git/info/refs)" = 502
+must "a key of no server gets 404 on git's socket" test "$(gitstatus http://127.0.0.1:14380/git.none.invalid/r.git/info/refs)" = 404
 must "GitHub's API on git's socket gets 403" test "$(gitstatus http://api.github.com/installation/repositories)" = 403
 must "git's servers file names the key, root's and 0644" bash -c "grep -qxF \"key = 'git.ws.invalid'\" /etc/ws/git-proxy/git-servers.toml &&
     test \"\$(stat -c '%a %U' /etc/ws/git-proxy/git-servers.toml)\" = '644 root'"

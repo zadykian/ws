@@ -9,17 +9,22 @@ from the repository.
 ## What it sets up
 
 **A host** ([ubuntu/roles](ubuntu/roles)) holds the base system, SSH by key, its firewall, the
-tailnet and the guests. It keeps the secrets, and serves its guests what needs them, by handles.
-These are an ssh agent, a git proxy with the GitHub App's tokens, the image mirrors, an apt cache,
-the forks and SigNoz, which keeps the telemetry. Its hardware's roles, the fans, the cable to the
-Mac, NVIDIA's driver and the Wi-Fi's power save, stay off on a machine that lacks the hardware.
+tailnet, a resolver of its `.internal` names for the tailnet, the Fresh editor and the guests. Caddy
+serves the guests' dev servers and SigNoz's UI to the tailnet by those names, over HTTPS under the
+host's root. The host keeps the secrets, and serves its guests what needs them, by handles. These
+are an ssh agent, a git proxy with the GitHub App's tokens, the image mirrors, an apt cache, the
+forks and SigNoz, which keeps the telemetry. A Telegram bot of its own hears its failed units and a
+change of its doctor's verdict. smartd watches its drives, and the doctor its pool's health and free
+space and its guests' snapshots. Its hardware's roles, the fans, the cable to the Mac, NVIDIA's
+driver and the Wi-Fi's power save, stay off on a machine that lacks the hardware.
 
 **A guest** ([ubuntu/roles](ubuntu/roles)) holds the shell, git, Docker, the language tools,
 claude, Rex's server, lazygit, the Fresh editor and Zed's server. A fork of a guest gives one agent
 session a copy of its own.
 
 **The Mac** ([macos/roles](macos/roles)) holds its apps, tools and settings, the ssh and git that
-reach the servers, Rex's app, Tailscale and the secrets' tools ([The Mac](macos/README.md)).
+reach the servers, lazygit, the Fresh editor, Rex's app, Tailscale and the secrets' tools
+([The Mac](macos/README.md)).
 
 Each role's page says what it sets up and the values that change it. [GLOSSARY.md](GLOSSARY.md)
 gives the words of both sides.
@@ -77,6 +82,9 @@ its host's hostname. A step that stops says why, and what to run, in its own err
    - A host with a profile, `fnox.NAME.toml`: run `ws macos secrets add NAME` before enroll, once
      the first boot ends by the line `secrets key: …` in `/var/log/cloud-init-output.log`
      ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
+   - A host beside the one that runs the VPN: add `WS_VPN: false` to its `/etc/ws/values.yml` by
+     `ssh host.NAME` before enroll, as one client serves the fleet
+     ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 4. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
    prints `main`. `ssh host.NAME` reaches the host ([Login](macos/runbook.md#login)).
 5. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest
@@ -84,7 +92,7 @@ its host's hostname. A step that stops says why, and what to run, in its own err
    to Rex, whose tab on it must show a shell ([Rex](macos/runbook.md#rex)).
 
 A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
-step 1. It keeps the server's slot, its file's keys of the VPN, and those of the cable on the LAN.
+step 1. It keeps the server's slot, and its file's keys of the cable on the LAN.
 To a cloud VM, it names the cable's service, which keeps its address, as one to free by hand.
 Before step 3, drop the old host keys by `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME`
 for each guest. After it, delete each old `GUEST@NAME` at <https://github.com/settings/keys>. Where
@@ -139,6 +147,8 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
 - the ruleset on every branch of ws and ikeward, which requires signed commits
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
+- the GitHub App `ws-upkeep`, which opens the weekly pull request of the stale pins, and its key
+  ([The pins](.github/workflows/README.md#the-pins));
 - the local list of words: the secret `FORBIDDEN_WORDS` on GitHub, and
   `~/.config/ws/forbidden-words`, mode 600, on each machine that commits
   ([The hooks](.github/workflows/README.md#the-hooks)).

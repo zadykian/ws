@@ -36,16 +36,17 @@ func (c *copying) Run(ctx context.Context, name string, args ...string) ([]byte,
 	return c.Machine.Run(ctx, name, args...)
 }
 
-// devices are an instance's own devices, as the incus role gives a guest: its NIC, its disk, its
-// GPU, its Docker and claude volumes and a proxy a handle. dir is the directory its sockets lead
-// to, and id the id that its proxies run as.
+// devices are an instance's own devices, as the incus role gives a guest. They are its NIC, disk,
+// GPU, Docker, claude and history volumes, and a proxy a handle. dir is the directory its sockets
+// lead to, and id the id that its proxies run as.
 func devices(name, dir string, id int, addr string) map[string]map[string]string {
 	out := map[string]map[string]string{
-		"eth0":               {"type": "nic", "network": "incusbr0", "host_name": "ws-" + name, "ipv4.address": addr, "ipv4.routes": "10.99.0.1/32"},
-		"root":               {"type": "disk", "path": "/", "pool": "ws", "size": "24GiB"},
-		"gpu":                {"type": "gpu", "vendorid": "10de"},
-		handles.DockerDevice: {"type": "disk", "pool": "ws", "source": handles.DockerVolume(name), "path": "/var/lib/docker"},
-		handles.ClaudeDevice: {"type": "disk", "pool": "ws", "source": handles.ClaudeVolume(name), "path": handles.ClaudeDir},
+		"eth0":                {"type": "nic", "network": "incusbr0", "host_name": "ws-" + name, "ipv4.address": addr, "ipv4.routes": "10.99.0.1/32"},
+		"root":                {"type": "disk", "path": "/", "pool": "ws", "size": "24GiB"},
+		"gpu":                 {"type": "gpu", "vendorid": "10de"},
+		handles.DockerDevice:  {"type": "disk", "pool": "ws", "source": handles.DockerVolume(name), "path": "/var/lib/docker"},
+		handles.ClaudeDevice:  {"type": "disk", "pool": "ws", "source": handles.ClaudeVolume(name), "path": handles.ClaudeDir},
+		handles.HistoryDevice: {"type": "disk", "pool": "ws", "source": handles.HistoryVolume(name), "path": handles.HistoryDir},
 	}
 	for _, h := range handles.All() {
 		dev := map[string]string{}
@@ -124,6 +125,7 @@ func copyResults(t *testing.T, m *copying) {
 	m.Results["incus storage volume create ws a-2-docker size=8GiB zfs.reserve_space=false"] = effecttest.Result{}
 	m.Results["incus file push --uid 0 --gid 0 --mode 0444 - a-2/etc/machine-id"] = effecttest.Result{}
 	m.Results["incus file push --uid 0 --gid 0 --mode 0444 - a-2/etc/ws/fork"] = effecttest.Result{}
+	m.Results["incus file push --uid 0 --gid 0 --mode 0444 - a-2/root/.claude/rules/ws-fork.md"] = effecttest.Result{}
 	m.Results["incus storage volume set ws container/a-2 zfs.reserve_space=false"] = effecttest.Result{}
 	m.Results["incus config device set a-2 root size=24GiB"] = effecttest.Result{}
 	m.Results["incus config set a-2 user.ws.born=2026-12-05T10:00:00Z"] = effecttest.Result{}

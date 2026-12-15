@@ -19,7 +19,8 @@ only reads: each run of setup and each step by hand are yours.
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7 |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9 |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11 |
-| [ikeward.sh](ikeward.sh) `TRIAL [ARG...]` | As the user. `sudo` reads ikeward's state. | 12 to 14 |
+| [vpn.sh](vpn.sh) `TRIAL [ARG...]` | As the user. | 12 to 14 |
+| [sudo.sh](sudo.sh) | As the user. | 19 |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
 the formulae and the hotkeys from its roles' files, so a change of a role reaches them.
@@ -35,8 +36,8 @@ the formulae and the hotkeys from its roles' files, so a change of a role reache
 
 ### The trials
 
-Run them in order: trials 1 and 2 put every later trial's state in place. Trial 13's install comes
-before trials 12 and 14. Trials 15 to 18 need a guest.
+Run them in order: trials 1 and 2 put every later trial's state in place. Trials 15 to 18 need a
+guest.
 
 **1. The first run installs everything, and the Mac then converges.**
 
@@ -91,13 +92,21 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 - A failure changes: [apps](../roles/apps/README.md)'s `login_items`. An app that adds its item back
   has its own open-at-login turned off, or the role drops `exclusive`.
 
-**6. Updates are off, and the display stays on.**
+**6. macOS installs its security fixes alone, the App Store none, and the display stays on.**
 
-- Where: run `prefs.sh 6`.
-- Passes: both lines are `ok`. System Settings › General › Software Update › Automatic Updates shows
-  "Install application updates" off.
-- A failure changes: [power](../roles/power/README.md)'s check and command, its page and CI's case
-  88, where another key rules on macOS 27.
+- Where: run `prefs.sh 6`. Then find the key of Background Security Improvements. Save
+  `defaults read` of each file of `/Library/Preferences`, and flip Automatically Install under
+  System Settings › Privacy & Security › Background Security Improvements. Save it again, diff the
+  two, and flip the switch back.
+- Passes: every line is `ok`. System Settings › General › Software Update › Automatic Updates shows
+  each switch as [updates](../roles/updates/README.md) sets it, "Install application updates" off.
+  Before the flip, Background Security Improvements show Automatically Install on.
+- Record: the key that the switch flips, or that none does, and whether the schedule's read, as
+  the user, asked for a password.
+- A failure changes: updates' units, its page and CI's case 63, where another key rules on
+  macOS 27, or [power](../roles/power/README.md)'s for the display. A key that works for
+  Background Security Improvements joins updates' units, which must set it on where the switch
+  starts off.
 
 **7. The wallpaper is Stone on a second Space and on a second screen.**
 
@@ -122,11 +131,23 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
 - A failure changes: the `claude-code` cask of [apps](../roles/apps/README.md), or devtools'
   `gpg-agent.conf`. Where claude's updater replaces the binary, the role says how to turn it off.
 
-**10. A new shell loads the plugins, and oh-my-zsh asks no update.**
+**10. A new shell loads the plugins, starship's prompt, fzf's and atuin's keys, and asks no
+update.**
 
 - Where: in a terminal opened after the first run, run `setup.sh 10`.
-- Passes: every line is `ok`. In Terminal.app, a dropped ssh leaves the tab's modes reset.
-- A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins.
+- Passes: every line is `ok`. In Terminal.app, a dropped ssh leaves the tab's modes reset. The
+  prompt is starship's, with no box for a glyph: it names the Mac, and `false` shows `1`. In a Mac
+  session's pane of Rex, `ctrl+t` pastes a file's path from fzf's list, and `alt+c` enters a
+  directory from it. `vim **` then `tab` completes a path from fzf's list. `z` and a part of a
+  directory's name, entered before, enters it. After `echo kept-10` and `echo ghp_10`, `ctrl+r`
+  and `10` list `echo kept-10` alone, typing `echo g` suggests no `echo ghp_10`, and `up` walks
+  zsh's history. `echo $EDITOR` prints `fresh` there and in Zed's terminal. `git commit` waits
+  until Fresh quits, and `sudo crontab -e` opens Fresh with ws's theme. After it,
+  `find ~/.local/state/fresh ~/Library/Application\ Support/fresh -type d -user root` prints
+  nothing.
+- A failure changes: [zsh](../roles/zsh/README.md)'s `zshrc` or its clones' pins,
+  [the shells' config](../../internal/shellcfg/README.md), or
+  [fresh](../roles/fresh/README.md)'s wrapper or config.
 
 **11. seward's keys log in, sign and list, in a terminal of the login session.**
 
@@ -138,32 +159,40 @@ before trials 12 and 14. Trials 15 to 18 need a guest.
   log in to a server from Zed, sign a commit with the screen locked, and see that the agent answers
   after a reboot and a login.
 - A failure goes to seward as an issue, or changes [ssh](../roles/ssh/README.md)'s units.
+- `ws macos doctor`'s checks `agent` and `servers` are the list and the logins of this trial, with
+  no signature.
 
-### The trials of ikeward's switch
+### The trials of the VPN's client
 
-They need a server whose file holds [the VPN's keys](../values/README.md#the-vpns-keys), its
-secrets, and the Nano. A failure changes [ikeward](../roles/ikeward/README.md).
+They need the VPN's values in the shared secrets ([vpn](../roles/vpn/README.md#the-install)), the
+Nano, and Tailscale logged in. A failure changes [vpn](../roles/vpn/README.md).
 
-**12. A reboot while on.**
+**12. `install` from the real secrets.**
 
-- Where: with the VPN on, reboot, log in without a run of setup, and run `ikeward.sh 12 booted`.
-  Run `ws macos ikeward off` and `ikeward.sh 12 off`.
-- Passes: every line is `ok`, and `scutil --dns` lists no resolver for ikeward's domains.
-- A failure changes: ikeward's `off`.
+- Where: run `ws macos vpn install`, approve the profile in System Settings, and count the touches,
+  the PIN's asks and the approval's prompts. Then run `vpn.sh 12`.
+- Passes: every line is `ok`. Five PINs and five touches, then your password and the one-time
+  password at the approval, and no prompt of sudo. The two `info` lines name `ws.vpn` and
+  `"ws VPN"`.
+- A failure changes: the install, or `vpn.Present` where an `info` line is empty.
+- Then, with `WS_VPN: false` in `/etc/ws/values.yml`: run `ws macos vpn uninstall` and
+  `ws macos vpn install`, which must refuse before the Nano's first touch, then `vpn.sh 12 off`.
+  Every line is `ok`. Drop the line again.
 
-**13. `install` from the real secrets.**
+**13. The switch beside Tailscale.**
 
-- Where: run `ws macos ikeward install`, and count the touches and the PIN's asks. Then run
-  `ikeward.sh 13`.
-- Passes: every line is `ok`. Three PINs and three touches, no prompt of sudo beside the keys, and
-  `sudo /usr/local/sbin/ikeward status` exits 5.
-- A failure changes: the install.
+- Where: run `ws macos vpn on`, then `vpn.sh 13 on DOMAIN`, DOMAIN one of `WS_VPN_DOMAINS`.
+  Ping `WS_VPN_DNS`, and run `ssh ws true`. Run `ws macos vpn off` and
+  `vpn.sh 13 off DOMAIN`.
+- Passes: every line is `ok`, the ping answers, and ssh reaches the server over the tailnet while
+  the VPN is on.
+- A failure changes: the switch, or the profile's DNS and routes.
 
 **14. Setup's run while on changes nothing.**
 
-- Where: with the VPN on, run `sudo -k` and `ws macos setup` in one terminal, then `ikeward.sh 14`.
+- Where: with the VPN on, run `sudo -k` and `ws macos setup` in one terminal, then `vpn.sh 14`.
 - Passes: every line is `ok`, and the run asked no password.
-- A failure changes: the unit of the copy.
+- A failure changes: setup's units.
 
 ### The trials of Rex
 
@@ -203,23 +232,43 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
 ### The trial in Rex's pane
 
 Fresh and lazygit write to Rex's pane with nothing of ws's between. It needs a clone on NAME with
-two branches.
+two branches, and a clone on the Mac with two branches and a remote on GitHub.
 
-**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane.**
+**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane, and the Mac's own
+lazygit works alike.**
 
 - Where: in a tab on NAME, in the clone, run `fresh FILE`, type a word, then press ctrl+z and
   ctrl+shift+z. Press a Cmd key that no menu of the app lists, as cmd+j. Quit Fresh and run
   `lazygit`. Check the other branch out, copy a commit's hash from the commits panel, and quit.
-  Run `pbpaste` in Terminal.app.
+  Run `pbpaste` in Terminal.app. Then run `lazygit` in a tab of the Mac itself, in the Mac's
+  clone. Check the other branch out, press `e` on a file and quit Fresh, copy a hash, and press `o`
+  on a branch to open its pull request.
 - Checks: ctrl+shift+z redoes what ctrl+z undid, and the Cmd key leaves Fresh unchanged. The pane's
   title reads `REPOSITORY: BRANCH` while lazygit runs, follows the checkout within a second, and is
-  the shell's again after lazygit quits. `pbpaste` prints the hash.
-- Passes: each of the four holds with no setting changed by hand.
+  the shell's again after lazygit quits. `pbpaste` prints the hash. On the Mac, the title follows
+  as on NAME, `e` opens the file in Fresh, `pbpaste` prints the hash, and the browser opens the
+  pull request's page.
+- Passes: each of the eight holds with no setting changed by hand.
 - Record: the app's version, `rex version` on NAME, and what `od -c` in the pane prints for a key
   that fails.
 - A failure changes: [Fresh's keys](../../ubuntu/roles/fresh/README.md#the-keys), where Rex passes
   no kitty's keys or passes a Cmd key. [lazygit](../../ubuntu/roles/lazygit/README.md)'s wrapper,
-  where the pane shows no OSC 2, or its config, where the app drops OSC 52.
+  where the pane shows no OSC 2, or its config, where the app drops OSC 52. On the Mac,
+  [lazygit on the Mac](../roles/lazygit/README.md), where `lsof` names no directory or a link
+  stays unopened.
+
+### The trial of sudo
+
+It needs the Mac's Touch ID, with the lid open. A failure changes [sudo](../roles/sudo/README.md).
+
+**19. A fingerprint answers sudo in Terminal.app.**
+
+- Where: at the Mac, run `sudo.sh`. Then in Terminal.app, run `sudo -k`, then `sudo true`. Do the
+  same in a Mac pane of Rex.
+- Passes: both checks are `ok`, and Touch ID asks for a finger in Terminal.app, which answers sudo.
+  In Rex, either a finger or the password answers: both pass.
+- Record: which of the two answered in Rex. sudo's page says that Rex may ask for the password:
+  where a finger answered, the page says so in its place.
 
 ## Limits
 
@@ -232,4 +281,3 @@ two branches.
 ## See also
 
 - [The server's checks](../../ubuntu/checks/README.md).
-- [ikeward's own trials](https://github.com/zadykian/ikeward/issues/51).

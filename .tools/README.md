@@ -20,6 +20,43 @@ linters: the pins, the lists of files, the size cap and Vale's readers of commen
 The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tombi`, `stylua`,
 `actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint`, `govulncheck`, `gotest` and
 `checks`. The `Makefile` gives the command of each, and `lint/` each linter's config.
+`gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads. Go is
+devtools' Go: `.tools/run` takes its version from `internal/devtools/tools.toml`, and its URL and
+SHA-256 from mise's lock of the guests, or the Mac's on macOS.
+
+## The pins
+
+`make pins` bumps each pin it can read to its newest release, with its SHA-256 sums. It prints a
+line a move, and writes the body of a pull request of the moves to `.cache/pins/body.md`. CI runs
+it each week and opens that pull request ([The pins](../.github/workflows/README.md#the-pins)). It
+reads:
+
+- the gates of `gate-pins.txt` whose files are a GitHub release's;
+- each unit of the roles' `units.toml.tmpl` whose url is a GitHub release's file, by a tag of
+  `v{version}` or `{version}`;
+- each side's mise tools, by `mise outdated --bump`, which installs nothing. Then
+  `MISE_LOCKED=0 mise lock` writes the lock of each side that moved. That mise is the one ws pins,
+  run with an environment of its own. A role's file is its side's own, or a plain `mise.toml`
+  that links to `internal/PKG/tools.toml`. Such a shared file moves once for every side that
+  loads it, and sides that find two newest versions of its pin fail the run;
+- mise's own release, in `internal/setup/mise.go`, and the guests' image, the newest dated release
+  of its Ubuntu version.
+
+Beyond those:
+
+- `pins/holds.go` lists the pins it holds, each with its reason.
+- A gate whose version names a tool of mise's, as `lazygit-schema` names lazygit, takes that
+  tool's pin. Where the tool moved, the run sums the gate's files again at the new version. A tool
+  that stayed leaves the sums, so a file changed under its tag fails `.tools/run`.
+- It leaves unchecked a pin of no GitHub release: the .NET SDKs and the fans driver's commit. The
+  body names each one.
+- It names in the body the step by hand that a tool's move wants: a new Fresh's action list.
+- It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
+  dashboards want a refresh by hand.
+- It never reads go.mod, the actions' SHAs, the Python and npm locks, CI's image digests or
+  foundryctl, each bumped by hand or by its own tool.
+- It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
+  the newest by its commit's date, which a patch of an older line can be.
 
 ## The gates of one file
 
@@ -32,7 +69,8 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
 - Lua: `stylua`, `vale` and `sizecheck`;
 - a check's script or its test, in `.github/` or in a `checks/`: `shell`, `vale`, `sizecheck` and
   `checks`;
-- any other file: `shell` on a script, by extension or shebang, `vale` and `sizecheck`.
+- any other file: `shell` on a script, by extension, shebang or ShellCheck's shell directive,
+  `vale` and `sizecheck`.
 
 ## Limits
 

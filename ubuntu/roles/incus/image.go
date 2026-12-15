@@ -14,9 +14,8 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// imageSHA256 is the SHA-256 of Ubuntu's root tarball for each architecture, as the SHA256SUMS of
-// the dated release lists it:
-// https://cloud-images.ubuntu.com/releases/26.04/release-20261108/SHA256SUMS.
+// imageSHA256 is the SHA-256 of Ubuntu's root tarball for each architecture. The SHA256SUMS of the
+// dated release lists it: cloud-images.ubuntu.com/releases/VERSION/release-DATE/SHA256SUMS.
 var imageSHA256 = map[string]string{
 	"amd64": "daf9ae2d3f458072f7192839be1befb9b261def6ab69e75b47df0a44d468113d",
 	"arm64": "766fbd0896c0dfb871100b58dfd78470d99cfa2066400557f2256c625144f268",

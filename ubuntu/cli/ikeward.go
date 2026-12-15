@@ -2,13 +2,16 @@ package cli
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -16,16 +19,79 @@ import (
 // newIkewardCmd returns ws ubuntu host ikeward: the commands that the ikeward role's units run.
 // The wait is tries tries, pause apart.
 func newIkewardCmd(p enginecli.Env, tries int, pause time.Duration) *cobra.Command {
-	return enginecli.Group("ikeward", "the ikeward role's check, install and wait, which its units run",
-		newIkewardCheckCmd(p), newIkewardInstallCmd(p), newIkewardWaitCmd(p, tries, pause))
+	return enginecli.Group("ikeward", "the ikeward role's check, install and wait, which its units run, the doctor's status, "+
+		"and the VPN's values, which the secrets task writes",
+		newIkewardCheckCmd(p), newIkewardInstallCmd(p), newIkewardStatusCmd(p), newIkewardValuesCmd(p),
+		newIkewardWaitCmd(p, tries, pause))
+}
+
+func newIkewardValuesCmd(p enginecli.Env) *cobra.Command {
+	c := &cobra.Command{
+		Use:   "values",
+		Short: "write the VPN's resolver, domains and floors from the run's secrets, before the bootstrap",
+		Long: "The host's secrets task runs it before the bootstrap, whose templates read " + values.VPNFile +
+			", the VPN's switch. It writes the file, root's alone, from " + ikewardinstall.DNSVar + ", " +
+			ikewardinstall.DomainsVar + " and " + ikewardinstall.FloorsVar + " where WS_VPN is true and " +
+			ikewardinstall.P12Var + " is set, removes it otherwise, and keeps it outside that run. It refuses " +
+			"a missing value, a resolver outside the floors, a floor over the host's networks or a value of " +
+			"the wrong form, and quotes none.",
+		Args: cobra.NoArgs,
+	}
+	plan := c.Flags().Bool("plan", false, "change nothing, and exit 2 where a change is due")
+	c.RunE = func(c *cobra.Command, _ []string) error {
+		term := effect.NewTerminal(c.ErrOrStderr())
+		defer term.Flush()
+		lines := linesOf(term, c.CommandPath())
+		h, err := values.ReadHost(p.Machine, hostVars)
+		if err != nil {
+			return err
+		}
+		rs, err := ikeward.Values(p.Machine, h, p.TaskEnv(secretsTask))
+		if err != nil {
+			return err
+		}
+		err = settle(c.Context(), lines, rs, *plan)
+		if errors.Is(err, enginecli.ErrDue) {
+			return engine.ExitStatus{Code: 2, Err: err}
+		}
+		return err
+	}
+	return c
+}
+
+func newIkewardStatusCmd(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "status",
+		Short: "fail where the host's VPN is down, as one ikeward status says",
+		Long: "A host whose VPN is off runs none, and passes with a note. It runs ikeward " +
+			"status once and prints none of its standard output. Where it fails, it prints the failure with " +
+			"ikeward's error output, and exits 1.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			v, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return err
+			}
+			if !v.Ikeward.On() {
+				_, err := fmt.Fprintln(c.OutOrStdout(), "ikeward: the VPN is off, so the host runs none")
+				return err
+			}
+			var problems []string
+			if _, err := p.Machine.Run(c.Context(), ikewardinstall.Binary, "status"); err != nil {
+				problems = append(problems, fmt.Sprintf("ikeward status failed: %v", err))
+			}
+			return verdict(c.OutOrStdout(), problems, "ikeward: the VPN is up")
+		},
+	}
 }
 
 func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
-		Short: "fail where the run's secrets hold no profile for WS_IKEWARD_PROFILE",
-		Long: "It fails where WS_IKEWARD_PROFILE is empty, and in the run of the host's secrets task where a " +
-			"file of the profile is empty, as install would.",
+		Short: "fail where the host's VPN is off, or the run's secrets hold no profile for it",
+		Long: "It fails where the VPN is off: WS_VPN is false, or the secrets task wrote no " + values.VPNFile +
+			", as their WS_VPN_P12 is empty. In the run of that task, it fails where a file of the profile is " +
+			"empty, as install would.",
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			_, err := ikewardReady(p, nil)
@@ -34,16 +100,16 @@ func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// ikewardReady returns the install of the values' profile from the secrets task's env, which says
-// on out, or fails where the run's secrets hold no profile for it. A check, which applies nothing,
-// passes no out.
+// ikewardReady returns the install of the profile from the secrets task's env, which says on out.
+// It fails where the VPN is off, or the run's secrets hold no profile for it. A check, which applies
+// nothing, passes no out.
 func ikewardReady(p enginecli.Env, out effect.Out) (ikeward.Install, error) {
 	v, err := values.LoadHost(p.Machine, hostVars)
 	if err != nil {
 		return ikeward.Install{}, err
 	}
-	if v.Ikeward.Profile == "" {
-		return ikeward.Install{}, errors.New("WS_IKEWARD_PROFILE is empty: set it to the profile to install")
+	if !v.Ikeward.On() {
+		return ikeward.Install{}, errors.New("the VPN is off: WS_VPN is false, or the secrets hold no WS_VPN_P12")
 	}
 	profile, inRun, err := ikeward.ProfileFrom(p.TaskEnv(secretsTask))
 	if err != nil {

@@ -15,7 +15,7 @@ import (
 )
 
 // misesGh is where mise installs the tree's gh.
-const misesGh = "/Users/v/.local/share/mise/installs/gh/2.104.0/gh_2.104.0_macOS_arm64/bin/gh"
+const misesGh = "/Users/v/.local/share/mise/installs/gh/VERSION/gh_VERSION_macOS_arm64/bin/gh"
 
 // The run state's lines of gh: its check, which runs as the user, and its command, which runs as
 // root.

@@ -12,7 +12,9 @@ unit from going unseen. The Mac shares `mise.toml` alone with the server.
    roles' directory, so the role lands with its directory alone.
 2. Put mise's own parts in its `mise.macos.toml`, and a line `"ws:KIND/NAME" = "in-sync"` under
    `[bootstrap.packages]` for each unit of ws's. The units go in `units.toml.tmpl`, beside their
-   templates ([kind](../../../engine/core/kind/README.md)).
+   templates ([kind](../../../engine/core/kind/README.md)). A `[tools]` that the server shares
+   goes in a file of `internal/`, which the role links as its plain `mise.toml`. mise locks it in
+   `macos/mise/mise.lock`, beside `mise.macos.lock`.
 3. Put casks in `mise.apps.toml` ([The apps' env](#the-apps-env)).
 4. Run `go test ./macos/...`. Its tests fail on a unit's line that is missing or extra, a `ws:`
    line in an apps' file, and a path of root's in mise's config.
@@ -28,8 +30,9 @@ reads as the user and asks sudo for a change alone, so a run that changes nothin
 password. A file of root's that a unit writes is readable by all, or its spec fails to load.
 
 A `[dotfiles]` entry must never replace the user's own file. Take one made where missing alone
-(`create_if_missing`), one that sets the permissions alone, a line edit, or a merge. A copy, a
-template or inline content overwrites the file on each apply. `bootstrap plan` shows no
+(`create_if_missing`), one that sets the permissions alone, a line edit, a merge, or a link into
+the tree (`mode = "symlink"`). A link never replaces a real file: mise stops the run and names it.
+A copy, a template or inline content overwrites the file on each apply. `bootstrap plan` shows no
 `[dotfiles]` entry, and `bootstrap status --missing` does, which setup's plan reads too.
 
 ### The apps' env
@@ -43,7 +46,8 @@ failed cask stops none of ws's units. The plan and the status read both envs.
 A template in the root's [`mise.macos.toml`](../../../mise.macos.toml) runs
 `ws macos values check` before any unit reads a value. So a plan or a run fails at a bad or
 missing key, and names it with its file. A template runs it, as a template renders before the
-units' phase.
+units' phase. The same file holds `ws macos doctor`'s check `values`, which runs it too, as the
+values are the frame's and no role's.
 
 ## Limits
 

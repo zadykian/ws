@@ -9,36 +9,34 @@ reaches GitHub through the host's git proxy, so no guest holds a token.
 
 ### The .NET SDKs
 
-To bump an SDK:
-
-1. Take its files' SHA-512 from its channel's `releases.json`, such as
-   `https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json`.
-2. Check each architecture's tarball against it with `sha512sum -c`.
-3. Pin the tarball's `sha256sum` and the version in `units.toml.tmpl`.
-
-The Mac's [dotnet](../../../macos/roles/dotnet/README.md) pins its own.
+The SDKs, their sums and roslyn-language-server's version are those of `files/dotnet/sdks.toml`,
+a link to the one file that the Mac's [dotnet](../../../macos/roles/dotnet/README.md) reads too.
+A bump changes it there ([dotnet](../../../internal/dotnet/README.md#a-bump)).
 
 ### The tools
 
-To bump Go, gopls, Delve, postgres-language-server or docker-language-server:
+Go, Node, gopls and the github servers are the Mac's too, pinned once in
+[`tools.toml`](../../../internal/devtools/tools.toml), which this role and the Mac's link as their
+`mise.toml`. Delve is the guest's own, in `mise.guest.toml`. `make pins` bumps each, and writes
+the locks again ([The pins](../../../.tools/README.md#the-pins)). To bump one by hand:
 
-1. Change its version in `[tools]` of `mise.guest.toml`, and its link in `units.toml.tmpl`.
-2. Write the lock again, in a container with git and mise:
-   `MISE_ENV=guest mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`.
-3. Run `go test ./ubuntu/...`, which fails where a link, the lock and `[tools]` disagree.
-4. On the server, after the run, drop the old versions by `mise -C /opt/ws/ubuntu/guest prune`.
+1. Change its version in its file. Its link in `units.toml.tmpl` reads the version by `tool`.
+2. In a copy of the tree, with git and mise, lock each side that loads the file:
+   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`,
+   and for `tools.toml` the same with `MISE_ENV=host` and `ubuntu/host`, and
+   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
+3. Run `go test ./ubuntu/... ./macos/...`, which fails where a lock and its file disagree.
+4. After the run, drop the old versions: on the host by `mise -C /opt/ws/ubuntu/host prune`, and
+   in each guest by `mise -C /opt/ws/ubuntu/guest prune`.
 
 A new minor Go may need a newer Delve, as Delve supports a range of Go's versions.
 
 ### The npm servers
 
-To bump an npm server:
-
-1. Edit its version in `files/npm/package.json`.
-2. In `ubuntu/roles/devtools/files/npm`, run
-   `npm install --package-lock-only --ignore-scripts --no-audit --no-fund`.
-3. Check each `integrity` against `npm view PACKAGE@VERSION dist.integrity`, then commit both
-   files.
+`files/npm/` links `package.json` and its lock from
+[langservers](../../../internal/langservers/README.md#a-bump), which says how to bump a server.
+`npm ci` runs under mise's Node, which `/usr/local/bin` links as `node`, `npm` and `npx`: each
+server starts by `env node`.
 
 ### A project's SQL server
 
@@ -90,7 +88,7 @@ them.
   `mise -C /opt/ws/ubuntu/guest install --force TOOL`.
 - A `/usr/local/go` that is a directory fails its link: remove it by `rm -rf /usr/local/go`.
 - mise never removes a source or a package. A source that a vendor's own instructions added, such
-  as NodeSource's setup script, conflicts with mise's: remove it by hand.
+  as gh's, conflicts with mise's: remove it by hand.
 - roslyn-language-server is pinned by its version alone, as nuget.org refuses a second upload of a
   version.
 

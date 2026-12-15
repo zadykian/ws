@@ -10,10 +10,13 @@ the whole bootstrap and changes nothing.
 
 ### seward
 
-seward is the Mac's ssh agent and keys' tool. To move it on, change its pin in
-[`mise.macos.toml`](mise.macos.toml), lock it again, and change `WS_SEWARD_VERSION` in the service
-there, which a test holds equal. The new version changes the agent's plist, so mise restarts the
-agent.
+seward is the Mac's ssh agent and keys' tool. `make pins` moves it on, with the lock
+([The pins](../../../.tools/README.md#the-pins)). By hand, change its pin in
+[`mise.macos.toml`](mise.macos.toml) and lock it again with `MISE_LOCKED=0`. The run copies the new seward into
+`/usr/local/bin`, then restarts the agent, as the plist stays the same and mise restarts a service
+only where its plist changes. On a first run, mise starts the agent after the copy. The copy leaves
+`/usr/local/bin/.seward.restart` until the restart is done, so a run that fails between them fails
+the check, and the next run copies and restarts again.
 
 The agent runs as mise's user service, in the user's login session. Setup needs the user logged in
 at the console. To read its log, run `log stream --predicate 'subsystem == "seward"'`.
@@ -46,6 +49,9 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
    `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
    It leaves a hashed line of a guest other than `main` and `review`.
+5. Run `ws macos servers check`, which logs in to each `host.NAME` and `NAME` by ssh with
+   `BatchMode`, and names each login that fails with ssh's last line. A login to a key that ssh
+   does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
 
 A host's fallback is `NAME.local` for a machine on the LAN, and a cloud VM's `WS_REMOTE` at
 `WS_REMOTE_SSH_PORT`. A guest goes through its host, so a new guest or a fork needs no step on the
@@ -55,6 +61,12 @@ place, as a change of the list's order would move it.
 `host.NAME` matches the guests' `*.NAME` too, and ssh keeps a setting's first value. So the host's
 block comes first, with `ProxyJump none` and its own port, or ssh would reach it through itself at
 port 22. Its key sits in `~/.ssh/known_hosts` under `host.NAME`, and a guest's under its name.
+
+### The doctor's checks
+
+`ws macos doctor` runs two checks of this role's. `agent` fails where seward's agent lists not both
+keys of `ws-auth.pub` and `ws-sign.pub`. It lists them alone, as a sign may ask for a touch.
+`servers` runs `ws macos servers check`, within 40 s for all the logins, each of which has 15 s.
 
 ## Limits
 

@@ -1,4 +1,4 @@
-# ikeward's units on a host, whose VPN one guest may reach.
+# ikeward's units on a host, whose VPN every guest reaches.
 [bootstrap.packages]
 "ws:binary/ikeward" = "in-sync"
 "ws:file/ikeward-journal" = "in-sync"
@@ -6,3 +6,9 @@
 "ws:guard/ikeward" = "in-sync"
 "ws:state/ikeward-install" = "in-sync"
 "ws:state/ikeward-wait" = "in-sync"
+
+[doctor.checks.ikeward]
+description = "the host's VPN is up, where the host runs one"
+run = "/usr/local/bin/ws ubuntu host ikeward status"
+hint = "ws ubuntu host ikeward status says why"
+timeout = "30s"

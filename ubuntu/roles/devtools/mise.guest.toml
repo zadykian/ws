@@ -1,14 +1,5 @@
 # mise writes a source as mise-NAME.sources, with its key.
 
-# Ubuntu's archive has an older Node. The repository's latest is Node 24: mise's apt never
-# converges on a pin such as 24.*.
-[bootstrap.apt.sources.nodesource]
-uris = "https://deb.nodesource.com/node_24.x"
-suites = "nodistro"
-components = "main"
-key = "https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key"
-fingerprint = "6F71F525282841EEDAF851B42F59B5F99B1BE0B4"
-
 # Ubuntu's archive has an older glow.
 [bootstrap.apt.sources.charm]
 uris = "https://repo.charm.sh/apt/"
@@ -30,7 +21,6 @@ fingerprint = [
 ]
 
 [bootstrap.packages]
-"apt:nodejs" = "latest"
 "apt:gh" = "latest"
 "apt:glow" = "latest"
 # .NET's ICU, which Microsoft's SDKs leave to the system: without it the SDK aborts.
@@ -58,6 +48,9 @@ fingerprint = [
 "ws:file/devtools-gh-token" = "in-sync"
 "ws:file/devtools-go" = "in-sync"
 "ws:file/devtools-gopls" = "in-sync"
+"ws:file/devtools-node" = "in-sync"
+"ws:file/devtools-node-npm" = "in-sync"
+"ws:file/devtools-node-npx" = "in-sync"
 "ws:file/devtools-npm-lock" = "in-sync"
 "ws:file/devtools-npm-package" = "in-sync"
 "ws:file/devtools-pgls" = "in-sync"
@@ -81,22 +74,8 @@ mode = "0644"
 [settings]
 github.gh_cli_tokens = false
 
-# The tools, each locked in ubuntu/guest/mise/mise.guest.lock with its checksum for each
-# platform, or built through Go's checksum database. A bump changes the version here, the link of
-# units.toml.tmpl and the lock (README.md). mise builds a go: tool once, with the Go of that run, and
-# never again where Go changes. Delve 1.27.2 supports Go 1.25 to 1.27
-# (pkg/goversion/compat.go:14-17 at v1.27.2): a Go 1.28 goes with a newer Delve.
+# Delve, built through Go's checksum database and locked in ubuntu/guest/mise/mise.guest.lock. The
+# shared tools are mise.toml's. Delve supports a range of Go's minor versions
+# (pkg/goversion/compat.go): a newer minor Go goes with a newer Delve.
 [tools]
-go = "1.27.3"
-"go:golang.org/x/tools/gopls" = "0.23.0"
 "go:github.com/go-delve/delve/cmd/dlv" = "1.27.2"
-
-# postgres-language-server, SQL's language server.
-[tools."github:supabase-community/postgres-language-server"]
-version = "0.28.2"
-bin = "postgres-language-server"
-
-# docker-language-server, Dockerfile's and Compose's language server.
-[tools."github:docker/docker-language-server"]
-version = "0.20.1"
-bin = "docker-language-server"

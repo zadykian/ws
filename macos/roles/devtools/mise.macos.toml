@@ -1,12 +1,8 @@
-# Go, as a tool that the lock pins, for the compiler and the language server's own go. mise
-# installs it under the user's data directory, and a unit of ws's links /usr/local/go to it.
-[tools]
-go = "1.27.3"
-
 # The command-line tools, as mise's formulae, which need no Homebrew. A formula takes the latest
 # alone: Homebrew keeps the current bottle. gnupg and ykman bring their dependencies, which mise
 # pours with them. /etc/paths.d/ws puts /opt/homebrew/bin on a login shell's PATH.
 [bootstrap.packages]
+"brew:fd" = "latest"
 "brew:gnupg" = "latest"
 "brew:pinentry-mac" = "latest"
 "brew:pwgen" = "latest"
@@ -15,7 +11,11 @@ go = "1.27.3"
 "brew:tree" = "latest"
 "brew:ykman" = "latest"
 "ws:file/devtools-go" = "in-sync"
+"ws:file/devtools-node" = "in-sync"
+"ws:file/devtools-npm-lock" = "in-sync"
+"ws:file/devtools-npm-package" = "in-sync"
 "ws:file/devtools-path" = "in-sync"
+"ws:state/devtools-npm" = "in-sync"
 
 # ~/.gnupg, the user's and 0700, as gpg makes it. mise makes it before ws's units run, and keeps
 # its mode on each run.

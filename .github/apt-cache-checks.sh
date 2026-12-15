@@ -25,10 +25,11 @@ must "main's device apt-cache connects as its id, to its socket" test "$(forward
     "tcp:127.0.0.1:3142,unix:$dir/apt-cache.sock,900001,900001,,,,"
 must "main's apt cache socket listens, open to all and root's" bash -c \
     "systemctl is-active --quiet ws-apt-cache@main.socket && test \"\$(stat -c '%a %u %g' $dir/apt-cache.sock)\" = '666 0 0'"
-# lazygit is a guest's package alone, and acng logs |O| for a hit and a miss, so a run that restored
-# the store passes too. Only a remapped request's path starts with uburep/. Each client is 127.0.0.1.
+# libxdamage1 is a guest's package alone, devtools', and acng logs |O| for a hit and a miss, so a
+# run that restored the store passes too. Only a remapped request's path starts with uburep/. Each
+# client is 127.0.0.1.
 must "main's packages came through the cache" grep -Eq \
-    '\|O\|[0-9]+\|127\.0\.0\.1\|uburep/pool/universe/l/lazygit/lazygit_[^|]+\.deb$' "$log"
+    '\|O\|[0-9]+\|127\.0\.0\.1\|uburep/pool/main/libx/libxdamage/libxdamage1_[^|]+\.deb$' "$log"
 # main reaches its git proxy by gh's socket and git's port, devices that connect as its id
 # (ubuntu/roles/incus/README.md#the-links-to-the-git-proxy). Only gh's socket takes an owner.
 must "main's device git-proxy-gh connects as its id, its socket root's at 0600" test "$(forward_device git-proxy-gh)" = \

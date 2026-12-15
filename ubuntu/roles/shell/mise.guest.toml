@@ -2,9 +2,15 @@
 [bootstrap.packages]
 "apt:bash-completion" = "latest"
 "apt:ble.sh" = "latest"
+"apt:fzf" = "latest"
+"apt:zoxide" = "latest"
 "ws:file/shell-bashrc-line" = "in-sync"
 "ws:file/shell-profile-line" = "in-sync"
 "ws:file/shell-env" = "in-sync"
+"ws:file/shell-starship" = "in-sync"
+"ws:file/shell-starship-config" = "in-sync"
+"ws:file/shell-atuin" = "in-sync"
+"ws:file/shell-atuin-config" = "in-sync"
 
 [bootstrap.files."/etc/ws/bashrc"]
 source = "files/bashrc"

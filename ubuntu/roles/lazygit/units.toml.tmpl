@@ -2,5 +2,17 @@
 [file.lazygit-config]
 path = "/root/.config/lazygit/config.yml"
 owner = "root"
-source = "files/config.yml"
+template = "files/config.yml.tmpl"
 backup = true
+
+# The config's pager runs delta by its name, and mise's delta is on no shell's PATH.
+[file.lazygit-delta]
+path = "/usr/local/bin/delta"
+link = '/root/.local/share/mise/installs/github-dandavison-delta/{{ tool "github:dandavison/delta" }}/delta'
+
+# The wrapper puts the repository and its branch in the terminal's title, and runs mise's lazygit
+# by its path. /usr/local/bin comes before /usr/bin on every PATH of Ubuntu's.
+[file.lazygit-wrapper]
+path = "/usr/local/bin/lazygit"
+mode = 0o755
+template = "files/lazygit.tmpl"

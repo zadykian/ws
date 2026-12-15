@@ -39,6 +39,14 @@ func TestParseStatusReadsSelfAndPeers(t *testing.T) {
 	}
 }
 
+// PrimaryRoutes is read from Tailscale's own key, which lists an approved route alone.
+func TestParseStatusReadsTheRoutesThatTheNodeServes(t *testing.T) {
+	s, err := tailnet.ParseStatus([]byte(`{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.3.0/24"]}}`), nil)
+	if err != nil || len(s.Self.PrimaryRoutes) != 1 || s.Self.PrimaryRoutes[0] != "10.99.3.0/24" {
+		t.Errorf("ParseStatus = %+v, %v; want the route", s, err)
+	}
+}
+
 // LastSeen is read from Tailscale's own key and form, an RFC 3339 time, so a rename fails here.
 func TestParseStatusReadsLastSeenOfAPeer(t *testing.T) {
 	s, err := tailnet.ParseStatus([]byte(`{"Peer":{"k":{"Online":false,"LastSeen":"2026-12-05T10:30:00.5Z"}}}`), nil)

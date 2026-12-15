@@ -1,0 +1,6 @@
+# Fresh from mise.toml, with the guest's wrapper and files, so that the host's shells edit by it too.
+[bootstrap.packages]
+"ws:file/fresh-config" = "in-sync"
+"ws:file/fresh-profile" = "in-sync"
+"ws:file/fresh-theme" = "in-sync"
+"ws:file/fresh-wrapper" = "in-sync"

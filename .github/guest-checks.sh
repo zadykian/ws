@@ -4,7 +4,8 @@
 # setup refuses everything.
 set -euo pipefail
 
-image=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+# shellcheck source=.github/alpine.sh
+. "$(dirname "$0")/alpine.sh"
 web='while true; do printf "HTTP/1.0 200 OK\r\n\r\nhi\n" | nc -l -p 80; done'
 export HOME=/root DEBIAN_FRONTEND=noninteractive
 
@@ -110,6 +111,21 @@ git_from_ppa() {
 }
 must "git is 2.54 or above, from the git-core PPA" git_from_ppa
 
+# fd, jq, tokei and tree run by the names they have on the Mac. Ubuntu names fd's program fdfind,
+# and base's link gives it fd's name (ubuntu/roles/base/README.md#use).
+cli_tools() {
+    local tool
+    [ "$(readlink /usr/local/bin/fd)" = /usr/bin/fdfind ] && [ "$(command -v fd)" = /usr/local/bin/fd ] ||
+        return 1
+    for tool in fd jq tokei tree; do
+        "$tool" --version || return 1
+    done
+}
+must "fd is Ubuntu's fdfind by base's link, and fd, jq, tokei and tree run" cli_tools
+# devtools links node, npm and npx to mise's Node (ubuntu/roles/devtools/README.md#the-npm-servers).
+must "node, npm and npx run mise's Node by devtools' links" bash -c \
+    "[[ \$(readlink /usr/local/bin/node) == /root/.local/share/mise/installs/node/*/bin/node ]] && node -v && npm -v && npx -v"
+
 must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
     "$(dirname "$0")/dotnet-checks.sh"
 # What the runs wrote, which needs no container. The values file, which the host pushed and compares
@@ -117,14 +133,7 @@ must "dotnet lists devtools' SDKs alone, which roslyn-language-server finds" \
 must "the plans that must fail do" "$(dirname "$0")/guest-plan.sh"
 must "the values file is root's at 600" test "$(stat -c '%u:%g %a' /etc/ws/values.yml)" = '0:0 600'
 
-# Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
-fresh_config() {
-    local shown
-    shown=$(mktemp)
-    fresh --cmd config show >"$shown" &&
-        "$(dirname "$0")/fresh-config-check.sh" /root/.config/fresh/config.json "$shown"
-}
-must "Fresh loads the config that ws wrote" fresh_config
+must "Fresh loads its config, and a login shell names it the editor" "$(dirname "$0")/fresh-checks.sh"
 
 # The installed rex is Superlogical's, by ws's pin: Ubuntu's archive holds another rex of a higher
 # version (ubuntu/roles/rex/README.md#the-pin). apt-cache policy marks the installed version by ***.
@@ -161,6 +170,15 @@ must "claude's settings hold the developer set, the choices, the days and the ca
 # (internal/claudecfg/README.md#the-toolkit). The host's plan to 0 ran the unit's check before.
 must "claude lists the toolkit and its plugins on at user scope" \
     "$(dirname "$0")/claude-toolkit-checks.sh" /root/.local/bin/claude
+
+# The rules that each session loads (ubuntu/roles/claude/README.md#the-rules). ws.md is mise's
+# link into the tree, and ws-guest.md is ws's file, with the default address.
+guest_rules() {
+    local rules=/root/.claude/rules mark='Written by github.com/zadykian/ws'
+    [ -L "$rules/ws.md" ] && head -n 1 "$rules/ws.md" | grep -qF "$mark" &&
+        head -n 1 "$rules/ws-guest.md" | grep -qF "$mark" && grep -qF ' 127.0.0.1.' "$rules/ws-guest.md"
+}
+must "root's ~/.claude/rules holds ws.md, a link of ws's, and ws-guest.md" guest_rules
 
 # An empty commit in a new repository must be signed by the host's agent, verify, and carry the one
 # trailer of ws's hook. The file's text alone cannot tell that git opens a path, or runs the hook.
@@ -260,16 +278,8 @@ docker stop -t 0 ws-probe >/dev/null
 # The places that keep text hold no line with a token's shape.
 must "the history, claude's files and the journal keep no token's shape" "$(dirname "$0")/kept-text-checks.sh"
 
-# The shell's line refuses a link at ~/.bashrc. A dry run is enough, as the refusal is in the plan.
-mv /root/.bashrc /root/.bashrc.orig
-ln -s /etc/hostname /root/.bashrc
-# ws unit picks its side by the directory mise runs in, so the call runs in the guest's.
-if out=$(cd /opt/ws/ubuntu/guest && ws unit write --dry-run file/shell-bashrc-line 2>&1); then
-    fail "ws unit write planned through a link at ~/.bashrc"
-fi
-must "a link at ~/.bashrc is refused" grep -q 'is a link to /etc/hostname' <<<"$out"
-rm /root/.bashrc
-mv /root/.bashrc.orig /root/.bashrc
+# The shell role's cases: ws's line in ~/.bashrc, starship's prompt, atuin's history, and the keys.
+must "the shell's line, prompt and keys hold" "$(dirname "$0")/shell-checks.sh"
 
 # main reaches the host's apt cache by its device, on its loopback. The cache serves Ubuntu's archive
 # alone, takes no CONNECT, and refuses the expiry page that its password shuts.

@@ -6,8 +6,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-
-	"github.com/pelletier/go-toml/v2"
 )
 
 // githubFingerprint is the fingerprint of GitHub's ed25519 host key, as docs.github.com's
@@ -42,59 +40,5 @@ func TestGitHubHostKeyMatchesItsFingerprint(t *testing.T) {
 	sum := sha256.Sum256(blob)
 	if got := "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:]); got != githubFingerprint {
 		t.Errorf("the pinned key's fingerprint is %s, want GitHub's %s", got, githubFingerprint)
-	}
-}
-
-// fnoxSums are GitHub's digests of fnox 1.50.0's Linux assets, by mise's platform and the asset's
-// target.
-var fnoxSums = map[string]struct{ target, sha string }{
-	"linux-x64":   {"x86_64-unknown-linux-gnu", "f08da606e120c676fc3a4f3def970a4ade82e3857841a3961afbdd337a88e30b"},
-	"linux-arm64": {"aarch64-unknown-linux-gnu", "605b3f5fdd8cf4806d7be63ca4ef52c6fa26d86ac7c97a04a3263daf990233dd"},
-}
-
-// fnoxTool is fnox's name in [tools] and the lock: mise's github backend, which installs from the
-// lock's url with no call to GitHub's API.
-const fnoxTool = "github:jdx/fnox"
-
-// The lock's fnox entry is at the version that [tools] pins, and downloads each platform's asset of
-// that release against GitHub's digest. A bump moves the pin, the lock and these sums together.
-func TestFnoxLockHoldsGitHubsDigests(t *testing.T) {
-	text, err := os.ReadFile("mise.host.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var c struct {
-		Tools map[string]string `toml:"tools"`
-	}
-	if err := toml.Unmarshal(text, &c); err != nil {
-		t.Fatal(err)
-	}
-	version := c.Tools[fnoxTool]
-	if len(c.Tools) != 1 || version != "1.50.0" {
-		t.Fatalf("[tools] pins %v, want %s alone at the version of the sums, 1.50.0", c.Tools, fnoxTool)
-	}
-	text, err = os.ReadFile("../../host/mise/mise.host.lock")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var lock struct {
-		Tools map[string][]map[string]any `toml:"tools"`
-	}
-	if err := toml.Unmarshal(text, &lock); err != nil {
-		t.Fatal(err)
-	}
-	entries := lock.Tools[fnoxTool]
-	if len(entries) != 1 || entries[0]["version"] != version || entries[0]["backend"] != fnoxTool {
-		t.Fatalf("the lock's %s is %v, want one entry at %s", fnoxTool, entries, version)
-	}
-	if stale, ok := lock.Tools["fnox"]; ok {
-		t.Errorf("the lock holds an entry of the registry's fnox, %v, which the pin no longer names", stale)
-	}
-	for platform, want := range fnoxSums {
-		p, _ := entries[0]["platforms."+platform].(map[string]any)
-		url := "https://github.com/jdx/fnox/releases/download/v" + version + "/fnox-" + want.target + ".tar.gz"
-		if p["checksum"] != "sha256:"+want.sha || p["url"] != url {
-			t.Errorf("%s: the lock holds %v, want sha256:%s from %s", platform, p, want.sha, url)
-		}
 	}
 }

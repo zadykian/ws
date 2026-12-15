@@ -17,7 +17,7 @@ const installArgs = binary + " install --p12 " + runDir + "/vpnclient.p12 --sswa
 
 // good are a host's values with a VPN, which the values' check takes.
 func good() values.Ikeward {
-	return values.Ikeward{Profile: "/root/vpn/vpnclient", DNS: "10.20.0.53", Domains: []string{"example.internal"}}
+	return values.Ikeward{VPN: true, DNS: "10.20.0.53", Domains: []string{"example.internal"}}
 }
 
 func exitError(t *testing.T, code string) error {
@@ -120,8 +120,8 @@ func TestReadyWithoutTheRunsSecrets(t *testing.T) {
 	}
 }
 
-// A run with the secrets whose host has no profile sets its variables empty: the error names the
-// variables alone.
+// A run with the secrets whose VPN is on, from a file that an earlier run left, may set a file's
+// variable empty: the error names the variables alone.
 func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
 	for _, p := range []Profile{{}, {P12: []byte("p12")}, {Sswan: []byte("sswan"), Password: "hunter2"}} {
 		i := installOf(effecttest.NewMachine())
@@ -140,5 +140,14 @@ func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
 	}
 	if err := installOf(effecttest.NewMachine()).Ready(); err != nil {
 		t.Errorf("ready = %v on a whole profile", err)
+	}
+}
+
+// A host whose VPN is off asks no profile of the run: no unit of the role runs there.
+func TestReadyWithTheVPNOff(t *testing.T) {
+	i := installOf(effecttest.NewMachine())
+	i.Profile, i.Values.VPN = Profile{}, false
+	if err := i.Ready(); err != nil {
+		t.Errorf("ready = %v, want nil with WS_VPN false", err)
 	}
 }

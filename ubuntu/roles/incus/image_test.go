@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -58,7 +59,7 @@ func TestAnImageUnderTheAliasIsLeftAlone(t *testing.T) {
 
 func TestAMissingImageIsDownloadedImportedAndDropped(t *testing.T) {
 	m, image, alias := imageMachine(t, "rootfs", "[]")
-	m.Results["incus image import /var/cache/ws/"+alias+"-metadata.tar.gz /var/cache/ws/ubuntu-26.04-server-cloudimg-amd64-root.tar.xz --alias "+alias] = effecttest.Result{}
+	m.Results["incus image import /var/cache/ws/"+alias+"-metadata.tar.gz /var/cache/ws/"+path.Base(imageURL(imageRelease, "amd64"))+" --alias "+alias] = effecttest.Result{}
 	changes, err := image.Plan(t.Context())
 	if err != nil {
 		t.Fatal(err)

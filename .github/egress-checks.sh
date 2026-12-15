@@ -8,18 +8,28 @@ set -euo pipefail
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
 
-# The NIC holds both ACLs, and the VPN's ACL drops what ws-egress drops, as this runner has no
-# profile. No forward leaves by the host's VPN either: the drop ends ws_guest_out.
+# The NIC holds both ACLs. This runner's VPN is off, so ws-egress leaves no floor out of its drop,
+# and ws_guest_out holds no floor to guard and names no ikeward0.
 must "the guest's NIC holds both ACLs and drops the rest both ways" \
     bash -c "[ \"\$(incus config device get main eth0 security.acls)\" = ws-egress,ws-ingress ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.egress.action)\" = drop ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.ingress.action)\" = drop ]"
-must "the ingress ACL lets the tailnet in, and no peer" \
-    bash -c "incus network acl show ws-ingress | grep -qF 100.64.0.0/10 && ! incus network acl show ws-ingress | grep -qE 'source: 10\.99\.'"
-must "the VPN's egress ACL is made, with no floor out of its drop" \
-    bash -c "incus network acl show ws-egress-vpn | grep -qF 10.0.0.0/8"
-must "ws_guest_out ends with the drop out ikeward0" \
-    bash -c "nft list chain ip ws_guest_out forward | grep -v '^[[:space:]]*}' | grep . | tail -n 1 | grep -qx '[[:space:]]*oifname \"ikeward0\" drop'"
+# no_peer holds where the ingress ACL lets the tailnet in, and no peer's routed address. Of the
+# slots' range it lets in the host's slot address alone, 10.99.2.1, which Caddy dials from.
+no_peer() {
+    local acl
+    acl=$(incus network acl show ws-ingress)
+    grep -qF 100.64.0.0/10 <<<"$acl" && ! grep -E 'source: 10\.99\.' <<<"$acl" | grep -qvx ' *source: 10\.99\.2\.1'
+}
+must "the ingress ACL lets the tailnet in, and no peer" no_peer
+must "ws-egress drops 10.0.0.0/8 whole, as this runner's VPN is off" \
+    bash -c "incus network acl show ws-egress | grep -qF 10.0.0.0/8"
+# no_vpn_rule holds where ws_guest_out's chain lists, and names no ikeward0.
+no_vpn_rule() {
+    local chain
+    chain=$(nft list chain ip ws_guest_out forward) && ! grep -qF ikeward0 <<<"$chain"
+}
+must "ws_guest_out names no ikeward0, as this runner's VPN is off" no_vpn_rule
 
 # opens WHERE ADDR PORT opens a TCP connection from the host or from the guest WHERE, in 5 seconds.
 opens() {
