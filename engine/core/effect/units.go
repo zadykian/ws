@@ -9,7 +9,7 @@ import (
 // UnitState is what systemd reports of a unit.
 type UnitState struct {
 	Enabled bool // the unit's file is enabled, so that boot starts it
-	Active  bool // the unit runs
+	Active  bool // the unit runs, through a reload too
 	Failed  bool // the unit failed and was not reset
 	// NeedsReload is set where the unit's file changed after systemd read it, as `systemctl show`
 	// reports NeedDaemonReload.
