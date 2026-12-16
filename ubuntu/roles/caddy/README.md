@@ -56,6 +56,10 @@ against its checksum database.
 host's zone is `HOST.WS_DOMAIN`. The value is a zone of its own at Cloudflare, never a name under
 one.
 
+`WS_ACME_DIRECTORY` names the ACME directory of the CA that signs a host's certificate, Let's
+Encrypt's by default, `https://acme-v02.api.letsencrypt.org/directory`. Let's Encrypt's staging
+serves a trial, as CI's: no device trusts what it signs.
+
 ### The root
 
 `ws ubuntu host caddy root` makes the root once: a P-256 CA for `HOST.internal` and the names under
