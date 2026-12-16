@@ -19,7 +19,7 @@ only reads: each run of setup and each step by hand are yours.
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7 |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9 |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11 |
-| [sudo.sh](sudo.sh) | As the user. | 19 |
+| [sudo.sh](sudo.sh) | As the user. | 16 |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
 the formulae and the hotkeys from its roles' files, so a change of a role reaches them.
@@ -35,7 +35,7 @@ the formulae and the hotkeys from its roles' files, so a change of a role reache
 
 ### The trials
 
-Run them in order: trials 1 and 2 put every later trial's state in place. Trials 15 to 18 need a
+Run them in order: trials 1 and 2 put every later trial's state in place. Trials 12 to 15 need a
 guest.
 
 **1. The first run installs everything, and the Mac then converges.**
@@ -169,7 +169,7 @@ No script reads them: each is by hand, in the app and on a guest, NAME below: `S
 `ssh NAME` that logs in through its host. A failure changes [rex](../roles/rex/README.md)'s page,
 the runbook or [ssh](../roles/ssh/README.md)'s Host block.
 
-**15. The app reaches a guest by ws's Host block and seward's key.**
+**12. The app reaches a guest by ws's Host block and seward's key.**
 
 - Where: run `ssh -G NAME`, and read its `proxyjump`, `identityagent` and `identityfile` lines. In
   Rex, open a tab on `ssh://NAME`, and run `hostname` and `rex ls` there.
@@ -179,7 +179,7 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
   its session.
 - Record: Rex's message, and the last lines of `ssh -v NAME true`, where the tab fails.
 
-**16. A session is there again after the Mac sleeps.**
+**13. A session is there again after the Mac sleeps.**
 
 - Where: in a tab on NAME, run `while :; do date; sleep 5; done`, and note the session's ID by
   `rex ls` in a second tab. Put the Mac to sleep for ten minutes, then wake it and log in.
@@ -187,7 +187,7 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
   and each date is at most 6 s past the one above.
 - Record: how long the tab took to come back, and any click it needed.
 
-**17. A blocked claude notifies.**
+**14. A blocked claude notifies.**
 
 - Where: after the runbook's claude login, start `claude` on NAME in a scratch directory, and ask
   for a step that waits on a permission prompt. Switch to another app before the prompt shows.
@@ -201,7 +201,7 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
 Fresh and lazygit write to Rex's pane with nothing of ws's between. It needs a clone on NAME with
 two branches, and a clone on the Mac with two branches and a remote on GitHub.
 
-**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane, and the Mac's own
+**15. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane, and the Mac's own
 lazygit works alike.**
 
 - Where: in a tab on NAME, in the clone, run `fresh FILE`, type a word, then press ctrl+z and
@@ -228,7 +228,7 @@ lazygit works alike.**
 
 It needs the Mac's Touch ID, with the lid open. A failure changes [sudo](../roles/sudo/README.md).
 
-**19. A fingerprint answers sudo in Terminal.app.**
+**16. A fingerprint answers sudo in Terminal.app.**
 
 - Where: at the Mac, run `sudo.sh`. Then in Terminal.app, run `sudo -k`, then `sudo true`. Do the
   same in a Mac pane of Rex.

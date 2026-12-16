@@ -25,5 +25,5 @@ finger. Where no sensor answers, sudo asks for the password, as before.
 
 ## See also
 
-- [The Mac's checks](../../checks/README.md): trial 19 reads the file, and tries sudo in
+- [The Mac's checks](../../checks/README.md): trial 16 reads the file, and tries sudo in
   Terminal.app and in Rex.
