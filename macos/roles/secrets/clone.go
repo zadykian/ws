@@ -1,7 +1,6 @@
 package secrets
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -119,25 +118,6 @@ func (c *Clone) Fnox(ctx context.Context, stdin []byte, args ...string) ([]byte,
 // asks there for the Nano's PIN and touch. fnox's output goes to stderr.
 func (c *Clone) FnoxPass(ctx context.Context, args ...string) error {
 	return c.M.Pass(ctx, false, "env", c.fnoxArgv(args)...)
-}
-
-// FnoxGet reads the shared value of name, fnox.toml's, by fnox get with no profile, as a host's own
-// file may override it. The Nano asks its PIN and touch on the terminal, and the value comes back
-// unshown, less fnox's newline. An empty one stops it, as fnox.toml declares each input empty.
-func (c *Clone) FnoxGet(ctx context.Context, name string) ([]byte, error) {
-	if !inputName.MatchString(name) {
-		return nil, fmt.Errorf("%q is no input's name, of A-Z, 0-9 and _", name)
-	}
-	out, err := c.M.RunTerminal(ctx, "env", c.fnoxArgv([]string{"get", name})...)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read %s by fnox get: %w: give the Nano's PIN and a touch, and where "+
-			"fnox.toml declares no %s, run ws macos secrets init", name, err, name)
-	}
-	if value := bytes.TrimSuffix(out, []byte("\n")); len(value) > 0 {
-		return value, nil
-	}
-	return nil, fmt.Errorf("%s is empty: set it in a clone of %s, by fnox set %s --provider %s",
-		name, c.Repo.Slug(), name, SharedProvider)
 }
 
 // fnoxArgv is env's arguments that run fnox with args in the clone.
