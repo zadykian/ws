@@ -121,7 +121,7 @@ func TestOSMachineUnpackIntoRootsDirectoryGoesThroughSudo(t *testing.T) {
 	}
 }
 
-func TestOSMachineUnpackIntoItsOwnDirectoryStaysOffSudo(t *testing.T) {
+func TestOSMachineUnpackIntoItsOwnDirectoryStaysOffSudo(t *testing.T) { //nolint:paralleltest // it sets euid, which other tests read
 	m, log := loggedSudo(t)
 	local.RunAs(t, os.Getuid(), true)
 	if err := m.Unpack(context.Background(), tarGz(t, "top/f"), filepath.Join(t.TempDir(), "d"), 1); err != nil {

@@ -32,7 +32,7 @@ func TestOSMachineRun(t *testing.T) {
 
 // A hook or a rebase's exec exports GIT_DIR and its kin. A command gets none of them, through sudo
 // or not, and keeps the rest of ws's environment.
-func TestOSMachineDropsTheVariablesThatNameARepository(t *testing.T) {
+func TestOSMachineDropsTheVariablesThatNameARepository(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	for name, value := range map[string]string{"GIT_DIR": "/elsewhere/.git", "GIT_WORK_TREE": "/elsewhere",
 		"GIT_INDEX_FILE": "/elsewhere/.git/index", "GIT_COMMON_DIR": "/elsewhere/.git", "GIT_CONFIG_COUNT": "1",
 		"GIT_CONFIG_GLOBAL": "/dev/null", "WS_KEPT": "1"} {

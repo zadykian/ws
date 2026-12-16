@@ -82,6 +82,10 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
   that a verb such as `%s` alone fills at run time. An error built otherwise escapes it.
 - `vale` reads each command's help through `.tools/vale-help`, from the tree that ws builds, but
   only where `FILES` is empty or holds a Go file.
+- `golangci-lint` fails a top-level test that calls no `t.Parallel()`, and passes over subtests. A
+  test that changes the process or a package variable stays serial. A program that a test writes and
+  runs goes through [WriteProgram](../engine/core/effect/effecttest/program.go), which a parallel
+  test needs.
 - `tombi` reads no role's spec, as `units.toml.tmpl` ends in `.tmpl`. ws's strict load checks a
   spec once rendered.
 - `sizecheck` caps no data file, such as TOML, JSON or a conf file, and none that nobody writes

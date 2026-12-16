@@ -221,7 +221,7 @@ func TestMiseToolsFailsOnTwoNewestOfASharedPin(t *testing.T) {
 
 // TestMiseToolsLeavesASharedPinThatASideHolds holds a hold of one side, which leaves the file that
 // the other sides share with it.
-func TestMiseToolsLeavesASharedPinThatASideHolds(t *testing.T) {
+func TestMiseToolsLeavesASharedPinThatASideHolds(t *testing.T) { //nolint:paralleltest // it sets holds, which other tests read
 	holds["macos:github:example/s"] = "a test's hold"
 	t.Cleanup(func() { delete(holds, "macos:github:example/s") })
 	root := miseTree(t, nil, nil)

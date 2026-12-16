@@ -19,7 +19,7 @@ var stops = []syscall.Signal{syscall.SIGINT, syscall.SIGTERM}
 // pending is what gh prints of checks that still run, so that the landing waits.
 const pending = `[{"name":"values","bucket":"pending"}]`
 
-func TestSecretsAddRemovesTheCloneOnASignal(t *testing.T) {
+func TestSecretsAddRemovesTheCloneOnASignal(t *testing.T) { //nolint:paralleltest // it sends a signal to its own process
 	for _, sig := range stops {
 		p, mac := addFixture(nil)
 		mac.Results[checksLine] = effecttest.Result{Out: []byte(pending)}
@@ -34,7 +34,7 @@ func TestSecretsAddRemovesTheCloneOnASignal(t *testing.T) {
 	}
 }
 
-func TestRemoveRemovesTheCloneOnASignal(t *testing.T) {
+func TestRemoveRemovesTheCloneOnASignal(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, sig := range stops {
 		p, mac := removeSecretsFixture(t, heldBy(labRecipient))
 		mac.Results[checksLine] = effecttest.Result{Out: []byte(pending)}
@@ -53,7 +53,7 @@ func TestRemoveRemovesTheCloneOnASignal(t *testing.T) {
 
 // A signal at the question on the scanned key ends add, which would otherwise wait for an answer
 // that never comes.
-func TestSecretsAddStopsAtTheFingerprintOnASignal(t *testing.T) {
+func TestSecretsAddStopsAtTheFingerprintOnASignal(t *testing.T) { //nolint:paralleltest // it sends a signal to its own process
 	for _, sig := range stops {
 		p, mac := addFixture(nil)
 		scannable(mac, "host.lab")

@@ -277,7 +277,7 @@ func (h hanging) Run(ctx context.Context, name string, args ...string) ([]byte, 
 }
 
 // A guest whose root stalls its boot check would hold up the guests and the units after it.
-func TestAGuestThatNeverAnswersEndsTheWaitAtItsLimit(t *testing.T) {
+func TestAGuestThatNeverAnswersEndsTheWaitAtItsLimit(t *testing.T) { //nolint:paralleltest // it sets readyTimeout, which other tests read
 	old := readyTimeout
 	readyTimeout = 20 * time.Millisecond
 	t.Cleanup(func() { readyTimeout = old })

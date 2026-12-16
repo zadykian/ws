@@ -56,7 +56,7 @@ func TestSemRunTakesTheCommandAfterTheDash(t *testing.T) {
 
 // Once CMD runs, a terminal's HUP, INT and QUIT reach it as they reach ws. So ws leaves CMD to
 // stop on its own, and TERM alone ends CMD by ws.
-func TestSemRunLeavesTheTerminalsSignalsToTheCommand(t *testing.T) {
+func TestSemRunLeavesTheTerminalsSignalsToTheCommand(t *testing.T) { //nolint:paralleltest // it sends a signal to its own process
 	sock := semService(t, make(chan wire.SemRunRequest, 1))
 	e := clitest.Env()
 	var cut error

@@ -91,7 +91,7 @@ func content(t *testing.T, path string) string {
 	return string(data)
 }
 
-func TestCheckoutFirstRunThenAPlanFindsNoChange(t *testing.T) {
+func TestCheckoutFirstRunThenAPlanFindsNoChange(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.2.3")
 	if n := run(t, c); n != 1 {
 		t.Fatalf("first run planned %d changes", n)
@@ -104,7 +104,7 @@ func TestCheckoutFirstRunThenAPlanFindsNoChange(t *testing.T) {
 	}
 }
 
-func TestCheckoutMovesToANewerTagAndDropsWhatGitDoesNotTrack(t *testing.T) {
+func TestCheckoutMovesToANewerTagAndDropsWhatGitDoesNotTrack(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, repo := upstream(t, "v1.2.3")
 	run(t, c)
 	release(t, repo, "v1.2.4")
@@ -136,7 +136,7 @@ func TestCheckoutMovesToANewerTagAndDropsWhatGitDoesNotTrack(t *testing.T) {
 	}
 }
 
-func TestCheckoutPlansTheCleanOfAnIgnoredFile(t *testing.T) {
+func TestCheckoutPlansTheCleanOfAnIgnoredFile(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.2.3")
 	run(t, c)
 	if err := os.WriteFile(filepath.Join(c.Dir, "mise.local.toml"), []byte("x"), 0o600); err != nil {
@@ -147,7 +147,7 @@ func TestCheckoutPlansTheCleanOfAnIgnoredFile(t *testing.T) {
 	}
 }
 
-func TestCheckoutTakesAnRC(t *testing.T) {
+func TestCheckoutTakesAnRC(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.3.0-rc.2")
 	if n := run(t, c); n != 1 {
 		t.Fatalf("planned %d changes", n)
@@ -157,7 +157,7 @@ func TestCheckoutTakesAnRC(t *testing.T) {
 	}
 }
 
-func TestCheckoutInPlaceLeavesTheTreeAsItStands(t *testing.T) {
+func TestCheckoutInPlaceLeavesTheTreeAsItStands(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.2.3")
 	run(t, c)
 	stray := filepath.Join(c.Dir, "stray")
@@ -173,7 +173,7 @@ func TestCheckoutInPlaceLeavesTheTreeAsItStands(t *testing.T) {
 	}
 }
 
-func TestCheckoutRefusesADirectoryThatHoldsNoCheckout(t *testing.T) {
+func TestCheckoutRefusesADirectoryThatHoldsNoCheckout(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.2.3")
 	if err := os.Mkdir(c.Dir, 0o750); err != nil {
 		t.Fatal(err)
@@ -183,7 +183,7 @@ func TestCheckoutRefusesADirectoryThatHoldsNoCheckout(t *testing.T) {
 	}
 }
 
-func TestCheckoutRefusesAnythingButAReleaseTag(t *testing.T) {
+func TestCheckoutRefusesAnythingButAReleaseTag(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.2.3")
 	for _, tag := range []string{"", "main", "v1.2", "v01.2.3", "v1.2.3+dirty", "v1.2.4-0.20260101-abc", "v1.2.3-rc.0"} {
 		c.Tag = tag
@@ -209,7 +209,7 @@ func TestReleaseTag(t *testing.T) {
 	}
 }
 
-func TestCheckoutAsUserChangesTheTreeBySudoAndReadsItAsTheUser(t *testing.T) {
+func TestCheckoutAsUserChangesTheTreeBySudoAndReadsItAsTheUser(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.2.3")
 	log := filepath.Join(t.TempDir(), "sudo.log")
 	c.M = local.OSMachine{Sudo: []string{"sh", "-c", `printf '%s\n' "$*" >>"$0"; exec "$@"`, log}}

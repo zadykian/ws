@@ -62,7 +62,7 @@ func sealByName(t *testing.T) {
 	t.Cleanup(func() { macAge = kept })
 }
 
-func TestSecretsInitRemovesTheCloneOnASignal(t *testing.T) {
+func TestSecretsInitRemovesTheCloneOnASignal(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	sealByName(t)
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM} {
 		m := effecttest.NewMachine()
@@ -115,7 +115,7 @@ func TestSecretsInitTakesNoArgument(t *testing.T) {
 	}
 }
 
-func TestSecretsInitReadsTheTree(t *testing.T) {
+func TestSecretsInitReadsTheTree(t *testing.T) { //nolint:paralleltest // init runs macAge, which sets PATH of the process
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init")
 	if status != 1 || !strings.Contains(stderr, "/opt/ws/mise.toml") {
 		t.Errorf("init without a tree: status = %d, stderr = %q", status, stderr)

@@ -30,7 +30,7 @@ func typed(t *testing.T, text string) {
 	})
 }
 
-func TestOSMachinePassStdin(t *testing.T) {
+func TestOSMachinePassStdin(t *testing.T) { //nolint:paralleltest // it sets os.Stdin, which other tests read
 	typed(t, "typed\n")
 	tests := []struct {
 		name  string
@@ -75,7 +75,7 @@ func TestOSMachineStdinStopsGitAndSSHAsking(t *testing.T) {
 
 // A PIN that a command asks for comes from ws's own stdin, nil Stdin as the Mac's, and its prompt
 // shows. The value it prints comes back, never shown and never in an error.
-func TestOSMachineRunTerminalShowsThePromptAndKeepsTheOutput(t *testing.T) {
+func TestOSMachineRunTerminalShowsThePromptAndKeepsTheOutput(t *testing.T) { //nolint:paralleltest // it sets os.Stdin, which other tests read
 	typed(t, "1234\n")
 	var shown bytes.Buffer
 	m := local.OSMachine{Stderr: &shown}

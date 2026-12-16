@@ -74,7 +74,7 @@ func TestBodyNamesTheStepOfAMoveOnce(t *testing.T) {
 	}
 }
 
-func TestBodyNamesEachHold(t *testing.T) {
+func TestBodyNamesEachHold(t *testing.T) { //nolint:paralleltest // it sets holds, which other tests read
 	holdGate(t, "a")
 	if body := (&report{}).body(); !strings.Contains(body, "\n- Holds, by `.tools/pins/holds.go`: `a`, as a test's hold.\n") {
 		t.Errorf("the body lacks the hold:\n%s", body)

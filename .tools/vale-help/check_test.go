@@ -20,7 +20,7 @@ func withVale(t *testing.T, script string) {
 	t.Cleanup(func() { valeCommand = []string{".tools/run", "vale"} })
 }
 
-func TestCheck(t *testing.T) {
+func TestCheck(t *testing.T) { //nolint:paralleltest // it sets valeCommand, which other tests read
 	withVale(t, fakeVale)
 	// The files sort as text, so 1.md comes last.
 	found, err := check([]text{{"ws", "short help", "set up"}, {"ws a", "long help", "Have b.\nThen c."}}, os.Stderr)
@@ -48,7 +48,7 @@ func TestFindings(t *testing.T) {
 	}
 }
 
-func TestRun(t *testing.T) {
+func TestRun(t *testing.T) { //nolint:paralleltest // it sets valeCommand, which other tests read
 	withVale(t, fakeVale)
 	var stdout, stderr bytes.Buffer
 	if code := run([]*cobra.Command{tree("Have b.\nThen c.")}, &stdout, &stderr); code != 1 || !strings.HasSuffix(stdout.String(), ":2:3 X.Rule m.\n") {

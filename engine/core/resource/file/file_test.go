@@ -67,7 +67,7 @@ func TestFileSecretShowsNoDiff(t *testing.T) {
 	}
 }
 
-func TestFileBackupKeepsTheOldFileOnce(t *testing.T) {
+func TestFileBackupKeepsTheOldFileOnce(t *testing.T) { //nolint:paralleltest // it sets backupName, which other tests read
 	defer file.FixBackupName("1")()
 	m := effecttest.NewMachine()
 	m.Files["/srv/a"] = []byte("old\n")

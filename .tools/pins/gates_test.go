@@ -77,7 +77,7 @@ func holdGate(t *testing.T, name string) {
 	t.Cleanup(func() { delete(holds, name) })
 }
 
-func TestGatesBumpsEachReleaseToItsLatest(t *testing.T) {
+func TestGatesBumpsEachReleaseToItsLatest(t *testing.T) { //nolint:paralleltest // it sets holds, which other tests read
 	root := gatesTree(t)
 	holdGate(t, "d")
 	// c's latest is its pin, so it stays.

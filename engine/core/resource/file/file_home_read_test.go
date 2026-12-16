@@ -33,7 +33,7 @@ func TestHomeFilePlanReadsThroughTheOneOpen(t *testing.T) {
 	}
 }
 
-func TestHomeFileBackupCopiesTheBytesAndAttributesOfOneRead(t *testing.T) {
+func TestHomeFileBackupCopiesTheBytesAndAttributesOfOneRead(t *testing.T) { //nolint:paralleltest // it sets backupName, which other tests read
 	defer FixBackupName("1")()
 	m := effecttest.NewMachine()
 	f := homeFileAt(m)
@@ -61,7 +61,7 @@ func (l linkAfterGuard) Stat(path string) (effect.Info, error) {
 	return info, err
 }
 
-func TestHomeFileBackupCopiesNoLinkSwappedInAfterTheGuard(t *testing.T) {
+func TestHomeFileBackupCopiesNoLinkSwappedInAfterTheGuard(t *testing.T) { //nolint:paralleltest // it sets backupName, which other tests read
 	defer FixBackupName("1")()
 	m := effecttest.NewMachine()
 	f := homeFileAt(m)

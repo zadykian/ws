@@ -70,7 +70,7 @@ func TestDownloadRefusesARedirectToPlainHTTP(t *testing.T) {
 	}
 }
 
-func TestDownloadGivesUpOnAServerThatNeverAnswers(t *testing.T) {
+func TestDownloadGivesUpOnAServerThatNeverAnswers(t *testing.T) { //nolint:paralleltest // it changes the timeout of web, which other tests share
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
 	defer srv.Close()

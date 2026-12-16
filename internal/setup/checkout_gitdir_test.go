@@ -38,7 +38,7 @@ func elsewhere(t *testing.T) func() {
 	}
 }
 
-func TestCheckoutLeavesTheRepositoryThatGitDirNamesAlone(t *testing.T) {
+func TestCheckoutLeavesTheRepositoryThatGitDirNamesAlone(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.2.3")
 	unchanged := elsewhere(t)
 	if n := run(t, c); n != 1 {
@@ -57,7 +57,7 @@ func TestCheckoutLeavesTheRepositoryThatGitDirNamesAlone(t *testing.T) {
 	unchanged()
 }
 
-func TestCheckoutAsUserFindsNoChangeAfterItsRunWithGitDirSet(t *testing.T) {
+func TestCheckoutAsUserFindsNoChangeAfterItsRunWithGitDirSet(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, _ := upstream(t, "v1.2.3")
 	unchanged := elsewhere(t)
 	// sudo drops the repository's variables, as its env_reset does, so that the reads alone see them.

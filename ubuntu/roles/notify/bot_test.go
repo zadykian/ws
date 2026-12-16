@@ -61,7 +61,7 @@ func TestSendPostsTheTextToTheChat(t *testing.T) {
 
 // Each error that a send can meet holds no token: an answer that echoes the path, a closed server,
 // and a server slower than the default client's timeout. The test shortens that timeout.
-func TestASendsErrorHoldsNoToken(t *testing.T) {
+func TestASendsErrorHoldsNoToken(t *testing.T) { //nolint:paralleltest // it sets timeout, which other tests read
 	t.Cleanup(notify.FixTimeout(50 * time.Millisecond))
 	echo, _ := fakeAPI(t, http.StatusUnauthorized, `{"ok":false,"error_code":401,"description":"Unauthorized: /bot`+token+`/sendMessage"}`)
 	closed := httptest.NewServer(http.NotFoundHandler())
