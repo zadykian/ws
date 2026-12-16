@@ -42,10 +42,15 @@ jobs:
               exit 1
           fi
 
-  # Its host and client jobs run, as the tag's push event has no stack.
   ci:
     needs: check
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint rejects $/
+    permissions:
+      contents: read
+
+  e2e:
+    needs: check
+    uses: ./.github/workflows/e2e.yml # zizmor: ignore[self-repository] actionlint rejects $/
     permissions:
       contents: read
 
@@ -98,7 +103,7 @@ jobs:
   # A pre-release is never the latest, so releases/latest and install.sh keep the last full
   # release.
   publish:
-    needs: [check, ci, build]
+    needs: [check, ci, e2e, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

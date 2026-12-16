@@ -1,31 +1,26 @@
 name: ci
 
-# Every pull request, whatever its base, as pull requests are stacked. On release.yml's call the
-# event is the tag's push and stack is null, so host and client run as they run on a push.
+# The short jobs, on every pull request, whatever its base, and on main's push. e2e.yml holds the
+# jobs that run after the merge.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_call:
 
 # A newer push to a pull request cancels its runs in progress, as their head is gone. A push to
-# main and a release's call never cancel. The run of ready_for_review skips lint, which the
-# ruleset requires, so it takes a group apart: it must not cancel the lint of the run before it.
-# The name is written out, as in release.yml's call github.workflow names the caller.
+# main and a release's call never cancel. The name is written out, as in release.yml's call
+# github.workflow names the caller.
 concurrency:
-  group: >-
-    ci-${{ github.event.pull_request.number || github.run_id
-    }}-${{ github.event.action == 'ready_for_review' }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
 jobs:
   lint:
-    if: github.event.action != 'ready_for_review'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -44,168 +39,3 @@ jobs:
         env:
           # zizmor's online audits, which look the actions up on GitHub, need a token.
           GH_TOKEN: ${{ github.token }}
-
-  # In a stack, host and client run on the top pull request alone, which holds every change below
-  # it. Run on each of a stack of 20, they kept its pull requests waiting for runners past 50
-  # minutes. They skip a pull request onto another branch, such as an integration branch: that
-  # branch's pull request to main runs them.
-  # A stack's pull requests open as drafts, before gh stack link joins them, so a draft's opened
-  # event names no stack and is skipped. ready_for_review is the first event to name the stack.
-  # Outside a stack, and on a push, stack is null, and null == null holds. There the pull
-  # request's own base stands for the stack's. GitHub's stack metadata:
-  # https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/optimizing-ci-for-stacked-pull-requests
-  # host needs a booted runner, as Docker's forward policy and its published ports need systemd.
-  host:
-    if: >-
-      (github.event.action != 'opened' || !github.event.pull_request.draft) &&
-      github.event.pull_request.stack.position == github.event.pull_request.stack.size &&
-      (github.event_name != 'pull_request' ||
-      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
-      github.event.repository.default_branch)
-    runs-on: ubuntu-26.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
-        with:
-          persist-credentials: false
-      # The tree's build, never a release's: the build names no release, so the guests take the
-      # tree too.
-      # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
-      - name: Build ws
-        run: |
-          sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
-          .tools/install-build
-      # apt's packages from main's last save, as a source that is down failed the first setup:
-      # Launchpad's 503s, in #1511. The run's ID matches no key, so the newest save of the prefix
-      # comes back. The action can't write apt's directory, root's, so the files wait in temp,
-      # and host-apt.sh hands them over.
-      - name: Restore apt's packages
-        id: apt
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/apt
-          key: host-apt-run-${{ github.run_id }}
-          restore-keys: host-apt-
-      # A miss means no save matches the prefix: a rename that empties the cache shows in the
-      # run's summary, as the step below skips without a word.
-      - name: Show a miss of apt's packages
-        if: steps.apt.outputs.cache-matched-key == ''
-        run: echo "::notice::No cache entry matches host-apt-, so apt downloads the host's packages"
-      - name: Give apt the packages
-        if: steps.apt.outputs.cache-matched-key != ''
-        run: bash .github/host-apt.sh give
-      # The runner's image may leave units failed that are not ws's. The step prints each and resets
-      # it, so that the doctor's check failed counts the units that ws's setup failed alone.
-      - name: Reset the runner's failed units
-        run: |
-          sudo systemctl list-units --state=failed --no-legend --plain
-          sudo systemctl reset-failed
-      - name: The cases
-        id: cases
-        run: sudo bash .github/host-checks.sh
-      # A push to main saves the packages, and a pull request none, so only a writer of ws writes
-      # the cache. The save runs where the cases failed, as a failure in the guest main's apt came
-      # after the host's own downloads.
-      - name: Keep apt's packages
-        id: kept
-        if: >-
-          always() && steps.cases.outcome != 'skipped' &&
-          github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: bash .github/host-apt.sh keep
-      - name: Save apt's packages
-        if: >-
-          always() && steps.kept.outputs.key != '' &&
-          steps.kept.outputs.key != steps.apt.outputs.cache-matched-key
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/apt
-          key: ${{ steps.kept.outputs.key }}
-      - name: The guest's cases
-        run: sudo incus exec main -- bash /opt/ws/.github/guest-checks.sh
-      # age-keygen from go.sum's module makes the fleet key.
-      - name: The secrets key
-        run: |
-          .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
-          sudo bash .github/secrets-key-checks.sh "$RUNNER_TEMP/age-keygen"
-      # Last, as the cases above count on a guest main that never restarted.
-      - name: Rex across main's restart
-        run: sudo bash .github/rex-restart-checks.sh
-      # A failed start of Docker points only to its log, on the host and in main.
-      - name: The daemon's log
-        if: failure()
-        run: |
-          sudo journalctl -n 80 --no-pager -u docker.service
-          sudo incus exec main -- journalctl -n 80 --no-pager -u docker.service || true
-      # A guest that never came up says why in cloud-init's log, and a refused swap in its state.
-      - name: The host's swap and the guest's first boot
-        if: failure()
-        run: sudo bash .github/host-failure.sh || true
-
-  # Gated as host.
-  client:
-    if: >-
-      (github.event.action != 'opened' || !github.event.pull_request.draft) &&
-      github.event.pull_request.stack.position == github.event.pull_request.stack.size &&
-      (github.event_name != 'pull_request' ||
-      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
-      github.event.repository.default_branch)
-    runs-on: macos-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    # bash with pipefail, rather than the default bash -e, so that a failing command fails its step
-    # through a tee too.
-    defaults:
-      run:
-        shell: bash
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: "1"
-      HOMEBREW_NO_INSTALL_CLEANUP: "1"
-      HOMEBREW_NO_ENV_HINTS: "1"
-      WS_BIN: /usr/local/bin/ws
-      # The file of the regular style of the font that Zed's settings name.
-      FONT: JetBrainsMonoNerdFontMono-Regular.ttf
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
-        with:
-          persist-credentials: false
-      - name: Build ws
-        run: sh .tools/install-build darwin arm64
-      # A new case goes in .github/client, and nothing here.
-      - name: The cases
-        run: sh .github/client/checks.sh
-
-  # It runs on each pull request of a stack on main. A stack's pull request above the bottom
-  # opens as a draft and names no stack yet, so ready_for_review starts its first run. The bottom
-  # one and a pull request outside a stack took theirs as they opened, and skip that event.
-  install:
-    if: >-
-      (github.event.action != 'ready_for_review' || github.event.pull_request.stack.position > 1) &&
-      (github.event_name != 'pull_request' ||
-      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
-      github.event.repository.default_branch)
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
-        with:
-          persist-credentials: false
-      - name: install.sh's cases
-        run: .github/install-checks.sh
-      - name: ws update's cases
-        run: .github/update-checks.sh
-      # The runner's cloud-init is Ubuntu 26.04's, as the installer's. A Go test writes the answers,
-      # as the Mac's commands build here too.
-      - name: The installer's answers
-        run: |
-          go=$(sh .tools/run -path go)
-          WS_ANSWERS_DIR=$RUNNER_TEMP/answers "$go" test -count=1 -run '^TestWriteAnswers$' \
-              ./internal/autoinstall
-          .github/autoinstall-checks.sh "$RUNNER_TEMP/answers"
