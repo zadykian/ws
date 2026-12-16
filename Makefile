@@ -135,7 +135,7 @@ test:
 	go=$$(.tools/run -path go) && schema=$$(.tools/run -path lazygit-schema) && \
 		LAZYGIT_SCHEMA=$$schema CGO_ENABLED=1 "$$go" test -race -count=1 ./... $(TOOLS_GO) || status=1; \
 	for t in .github/words-check-test.sh .github/warnings-check-test.sh \
-		.github/update-checks-test.sh .github/case-checks-test.sh \
+		.github/update-checks-test.sh .github/case-checks-test.sh .github/e2e-issue-test.sh \
 		ubuntu/checks/checks-test.sh macos/checks/checks-test.sh; do \
 		echo "$$t"; "$$t" || { echo "$$t failed" >&2; status=1; }; \
 	done; exit $$status

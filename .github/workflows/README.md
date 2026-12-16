@@ -9,16 +9,21 @@ CI tries ws as far as a runner can, in two workflows:
   tries `install.sh` and `ws update`. They run on no pull request, as `host` can take most of an
   hour.
 
+`e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night.
+
 ## Use
 
 1. Run `make lint` and `make test` before a push, as `lint` and `test` run them
    ([The gates](../../.tools/README.md)).
-1. Follow a merge's run of `e2e.yml` to its end. Merges go on while `main`'s run is red.
+1. Read the open issue labelled `e2e`, which is there while `main`'s run of `e2e.yml` is red. Each
+   red run adds its link with each failed job and step, and the next green run closes the issue.
+   Merges go on meanwhile.
 1. Leave a run of `e2e.yml` by hand to the maintainer, who tries a branch by
    `gh workflow run e2e.yml --ref BRANCH`. No agent starts one, and no landing waits for one.
 1. Read a failure in its step's log. A step of `host` that fails prints the system daemon's log, on
    the host and in `main`, the host's swap, and `main`'s first boot.
-1. Rerun a job that a mirror's 503 failed.
+1. Rerun a job that a mirror's 503 failed. A rerun that ends green closes the issue too, unless a
+   newer run is red.
 1. Add a case where its job runs it: see [The host job](#the-host-job) and [The Mac](#the-mac).
 1. Enable the hooks in each clone, as [The hooks](#the-hooks) says.
 

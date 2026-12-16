@@ -1,0 +1,45 @@
+name: e2e-issue
+
+# Opens one issue where main's run of e2e.yml is red, and closes it at the next green one
+# (README.md, beside it). GitHub runs this file from main alone. release.yml calls e2e.yml inside
+# its own run, so a tag starts none of this.
+on:
+  # zizmor: ignore[dangerous-triggers] it runs main's tree and takes no artifact or text of the run
+  workflow_run:
+    workflows: [e2e]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  issue:
+    if: github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Two red ends run one at a time, so that they open one issue. A green one takes a group of its
+    # own: GitHub keeps one waiting job a group, and a green end would replace a red one there. The
+    # middle of three red ends goes unreported, as actionlint rejects `queue: max`.
+    concurrency:
+      group: e2e-issue-${{ github.event.workflow_run.conclusion == 'success' }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
+        with:
+          ref: main
+          persist-credentials: false
+      - name: The issue
+        run: .github/e2e-issue.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
