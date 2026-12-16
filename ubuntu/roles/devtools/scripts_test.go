@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // run is a run state's fields, as units.toml.tmpl gives them before a render.
@@ -57,9 +59,7 @@ func script(t *testing.T, argv []string, bin, arg string) (string, bool) {
 
 // fake writes a command of the name into bin, whose body is a shell script.
 func fake(t *testing.T, bin, name, body string) {
-	if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil { //nolint:gosec // G306: the test's own fake runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, filepath.Join(bin, name), "#!/bin/sh\n"+body+"\n")
 }
 
 // templateAction matches an action of the spec's template, the one way a value reaches a command's

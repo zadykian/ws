@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
@@ -60,9 +61,7 @@ func TestTheScriptSignsByTheAgentWithNoKeyFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := filepath.Join(dir, "agent-ssh-keygen")
-	if err := os.WriteFile(script, []byte(strings.ReplaceAll(string(text), handles.SSHAgent.Socket, sock)), 0o700); err != nil { //nolint:gosec // G306: the script runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, script, strings.ReplaceAll(string(text), handles.SSHAgent.Socket, sock))
 	public, err := os.ReadFile(key + ".pub") //nolint:gosec // G304: the .pub that the test's ssh-keygen made
 	if err != nil {
 		t.Fatal(err)

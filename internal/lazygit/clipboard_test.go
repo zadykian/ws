@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // command returns the config's command at key, with placeholder filled as lazygit quotes text.
@@ -28,9 +30,7 @@ const macBase64 = "[ $# -eq 0 ] || { echo \"base64: invalid option -- $1\" >&2; 
 func TestACopyIsOSC52ToTheTerminal(t *testing.T) {
 	text := "a \"b\" $c `d` \\e\nf " + strings.Repeat("long ", 30)
 	mac := t.TempDir()
-	if err := os.WriteFile(filepath.Join(mac, "base64"), []byte("#!/bin/sh\n"+macBase64), 0o755); err != nil { //nolint:gosec // a test's stub runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, filepath.Join(mac, "base64"), "#!/bin/sh\n"+macBase64)
 	for name, path := range map[string]string{"GNU's": "/usr/bin:/bin", "macOS's": mac + ":/usr/bin:/bin"} {
 		tty := filepath.Join(t.TempDir(), "tty")
 		script := strings.ReplaceAll(command(t, "os.copyToClipboardCmd", "{{text}}", text), "/dev/tty", tty)

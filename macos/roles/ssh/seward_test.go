@@ -125,7 +125,5 @@ func shLine(env []string, line string, args ...string) ([]byte, error) {
 
 // standIn writes an executable of the name into dir, whose body is a shell script.
 func standIn(t *testing.T, dir, name, body string) {
-	if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil { //nolint:gosec // G306: the test's own stand-in runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, filepath.Join(dir, name), "#!/bin/sh\n"+body+"\n")
 }

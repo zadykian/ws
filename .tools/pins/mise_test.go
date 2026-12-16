@@ -15,6 +15,7 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/setup"
 )
 
@@ -36,9 +37,7 @@ func fakeMise(t *testing.T, outdated map[string]string) (string, string) {
 		"echo >>" + log + "\n" +
 		"case \"$*\" in *outdated*) cat " + dir + "/\"$MISE_ENV\".json 2>/dev/null || echo '{}' ;; esac\n"
 	bin := filepath.Join(dir, "mise")
-	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil { //nolint:gosec // G306: the stand-in runs as a program
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, bin, script)
 	return bin, log
 }
 

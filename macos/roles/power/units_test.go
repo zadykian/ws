@@ -91,9 +91,7 @@ func runCheck(t *testing.T, dir, script string) bool {
 // fake writes the program name into dir, a script that prints out and exits with status.
 func fake(t *testing.T, dir, name, out string, status int) {
 	text := "#!/bin/sh\ncat <<'END'\n" + out + "END\nexit " + strconv.Itoa(status) + "\n"
-	if err := os.WriteFile(dir+"/"+name, []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, dir+"/"+name, text)
 }
 
 // TestDisplayCheckReadsTheACSection runs the check on canned output of pmset -g custom, as macOS 26

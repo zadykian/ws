@@ -164,9 +164,7 @@ func installScript(t *testing.T) string {
 // shell it pipes the script into printed.
 func runInstaller(t *testing.T, curlBody string) (string, error) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "curl"), []byte("#!/bin/sh\n"+curlBody+"\n"), 0o755); err != nil { //nolint:gosec // G306: the test's own curl runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, filepath.Join(dir, "curl"), "#!/bin/sh\n"+curlBody+"\n")
 	cmd := exec.Command("sh", "-c", installScript(t), "sh", "https://example.test/install.sh", "WS_TEST=given", "sh") //nolint:gosec // G204: the role's own script
 	cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin"}
 	out, err := cmd.Output()

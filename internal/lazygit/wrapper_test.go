@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // The title's escapes: the stack's push and pop, and OSC 2.
@@ -70,9 +72,7 @@ func run(t *testing.T, w wrapped) (out string, code int) {
 	t.Helper()
 	bin := t.TempDir()
 	write := func(path, body string) {
-		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body), 0o755); err != nil { //nolint:gosec // a test's stub runs
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, path, "#!/bin/sh\n"+body)
 	}
 	stub := filepath.Join(bin, "lazygit")
 	write(stub, w.lazygit+"\necho \"lazygit $*\"\nexit 3\n")
@@ -169,9 +169,7 @@ func TestTheWrapperRefusesAnotherUsersLazygit(t *testing.T) {
 	program := "/bin/sh"
 	if os.Geteuid() == 0 {
 		program = filepath.Join(t.TempDir(), "lazygit")
-		if err := os.WriteFile(program, []byte("#!/bin/sh\necho ran\n"), 0o755); err != nil { //nolint:gosec // a test's stub
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, program, "#!/bin/sh\necho ran\n")
 		if err := os.Chown(program, 65534, 65534); err != nil {
 			t.Fatal(err)
 		}

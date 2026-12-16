@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // doctorCheck is an entry of mise's [doctor.checks].
@@ -93,9 +95,7 @@ func TestMacDoctorAgentCheckWantsBothKeys(t *testing.T) {
 				if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(path, []byte(text), 0o700); err != nil { //nolint:gosec // ssh-add is a stand-in that sh runs
-					t.Fatal(err)
-				}
+				effecttest.WriteProgram(t, path, text)
 			}
 			cmd := exec.Command("sh", "-c", run) //nolint:gosec // the role's own check, read from the tree
 			cmd.Env = []string{"HOME=" + home, "PATH=" + bin + ":/usr/bin:/bin"}

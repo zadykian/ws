@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // The hook's script stands for ws: it logs its arguments and its standard input, and exits as the
@@ -21,9 +23,7 @@ func TestGitHookRunsWsPrePushOnAPush(t *testing.T) {
 	log := filepath.Join(home, "log")
 	script := filepath.Join(home, "ws-stub")
 	body := "#!/bin/sh\necho \"$@\" >" + log + "\ncat >>" + log + "\nexit \"${STATUS-0}\"\n"
-	if err := os.WriteFile(script, []byte(body), 0o700); err != nil { //nolint:gosec // the test's own script
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, script, body)
 	config := strings.ReplaceAll(string(m.Files["/etc/ws/gitconfig"]), "/usr/local/bin/ws", script)
 	if strings.Contains(config, "/etc/ws/routes.gitconfig") {
 		config = strings.ReplaceAll(config, "/etc/ws/routes.gitconfig", filepath.Join(home, "none"))

@@ -92,9 +92,7 @@ func TestCheckReadsEachScreen(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			text := "#!/bin/sh\ncat <<'END'\n" + tc.out + "END\nexit " + strconv.Itoa(tc.status) + "\n"
-			if err := os.WriteFile(dir+"/wallpaper", []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-				t.Fatal(err)
-			}
+			effecttest.WriteProgram(t, dir+"/wallpaper", text)
 			cmd := exec.CommandContext(t.Context(), "sh", "-c", script)
 			cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin"}
 			if got := cmd.Run() == nil; got != tc.want {

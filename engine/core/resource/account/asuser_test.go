@@ -2,7 +2,6 @@ package account_test
 
 import (
 	"context"
-	"os"
 	"os/exec"
 	"runtime"
 	"slices"
@@ -69,9 +68,7 @@ func TestUserCommandGetsNoneOfTheCallersEnv(t *testing.T) {
 	home := t.TempDir()
 	probe := home + "/probe"
 	script := "#!/bin/sh\n[ -z \"${WS_CI_SHARED+set}\" ] && [ \"$HOME\" = \"" + home + "\" ] && [ \"$PWD\" = \"" + home + "\" ]\n"
-	if err := os.WriteFile(probe, []byte(script), 0o700); err != nil { //nolint:gosec // the probe must run
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, probe, script)
 	callerEnv := []string{"WS_CI_SHARED=x", "HOME=/root", "PATH=/usr/bin:/bin"}
 	direct := exec.Command(probe) //nolint:gosec // the test wrote the probe in its own directory
 	direct.Env = callerEnv

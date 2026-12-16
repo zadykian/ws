@@ -93,9 +93,7 @@ func TestFirewallCheckReadsTheText(t *testing.T) {
 			fakeText := "#!/bin/sh\ncase \"$1\" in\n--getglobalstate) echo '" + tc.global + "' ;;\n--getblockall) echo '" +
 				tc.blockAll + "' ;;\nesac\n"
 			fake := dir + "/socketfilterfw"
-			if err := os.WriteFile(fake, []byte(fakeText), 0o700); err != nil { //nolint:gosec // a script that the test runs
-				t.Fatal(err)
-			}
+			effecttest.WriteProgram(t, fake, fakeText)
 			//nolint:gosec // the check's own script, pointed at the fake in the test's directory
 			err := exec.CommandContext(t.Context(), "sh", "-c", strings.ReplaceAll(script, socketfilterfw, fake)).Run()
 			if got := err == nil; got != tc.want {

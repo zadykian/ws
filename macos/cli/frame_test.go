@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 const valuesCheckFile = "~/Library/Caches/ws-values.checked"
@@ -72,9 +74,7 @@ func TestValuesCheckRunsTheCommand(t *testing.T) {
 			ws := filepath.Join(t.TempDir(), "ws")
 			if c.ws != "" {
 				script := "#!/bin/sh\n[ \"$*\" = 'macos values check' ] || exit 2\n" + c.ws + "\n"
-				if err := os.WriteFile(ws, []byte(script), 0o700); err != nil { //nolint:gosec // a stand-in that sh runs
-					t.Fatal(err)
-				}
+				effecttest.WriteProgram(t, ws, script)
 			}
 			cmd := exec.Command("sh", "-o", "errexit", "-c", strings.ReplaceAll(command, "/usr/local/bin/ws", ws)) //nolint:gosec // the frame's own command, read from the tree
 			cmd.Env = []string{"PATH=" + os.Getenv("PATH")}

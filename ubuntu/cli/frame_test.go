@@ -11,6 +11,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // TestNoRoleSetsAFramesKey keeps each role off the keys of the server's frame, which loads before
@@ -67,9 +68,7 @@ func TestTheCheckNeedsTheSidesDirectory(t *testing.T) {
 func theCheckNeedsTheSidesDirectory(t *testing.T, side string) {
 	bin := t.TempDir()
 	ws := filepath.Join(bin, "ws")
-	if err := os.WriteFile(ws, []byte("#!/bin/sh\necho 'ws units: none missing'\n"), 0o700); err != nil { //nolint:gosec // a stand-in for ws, which sh runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, ws, "#!/bin/sh\necho 'ws units: none missing'\n")
 	dir, mac, root := t.TempDir(), t.TempDir(), t.TempDir()
 	for _, file := range []string{
 		filepath.Join(dir, "mise", "conf.d", "frame", "mise."+side+".toml"),

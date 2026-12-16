@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // tool is the name of Fresh in mise's [tools].
@@ -47,9 +49,7 @@ func run(t *testing.T, w []byte, config bool) (out string, same bool, code int) 
 	dir := t.TempDir()
 	stub := filepath.Join(dir, "editor")
 	write := func(path, body string) {
-		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body), 0o755); err != nil { //nolint:gosec // a test's stub runs
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, path, "#!/bin/sh\n"+body)
 	}
 	write(stub, "echo \"$$ editor $*\"\nexit 7\n")
 	if config {

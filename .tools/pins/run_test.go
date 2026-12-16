@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // The tests of .tools/run, which reads the pins that make pins writes. Each runs the script in a
@@ -53,23 +55,25 @@ func goLock(version, sum string, platforms ...string) string {
 // files of downloads, and returns its root.
 func runTree(t *testing.T, files, downloads map[string]string) string {
 	t.Helper()
-	script := readFile(t, filepath.Join(realRoot, ".tools/run"))
-	all := map[string]string{".tools/run": script, gatePinsFile: "# no gate\n"}
+	all := map[string]string{gatePinsFile: "# no gate\n"}
 	for name, text := range files {
 		all[name] = text
 	}
 	for name, text := range downloads {
 		all["downloads/"+name] = text
 	}
-	all["bin/uname"] = "#!/bin/sh\ncase $1 in -s) echo \"$FAKE_OS\" ;; -m) echo \"$FAKE_ARCH\" ;; esac\n"
-	all["bin/curl"] = "#!/bin/sh\nout= url=\nwhile [ $# -gt 0 ]; do\n" +
-		"    case $1 in -o) out=$2; shift ;; -*) ;; *) url=$1 ;; esac\n    shift\ndone\n" +
-		"echo \"$url\" >>\"$FAKE_ROOT/curl.log\"\ncp \"$FAKE_ROOT/downloads/${url##*/}\" \"$out\"\n"
 	root := writeTree(t, all)
-	for _, f := range []string{".tools/run", "bin/uname", "bin/curl"} {
-		if err := os.Chmod(filepath.Join(root, f), 0o700); err != nil { //nolint:gosec // G302: the stand-ins and the script run as programs
-			t.Fatal(err)
-		}
+	if err := os.Mkdir(filepath.Join(root, "bin"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{
+		".tools/run": readFile(t, filepath.Join(realRoot, ".tools/run")),
+		"bin/uname":  "#!/bin/sh\ncase $1 in -s) echo \"$FAKE_OS\" ;; -m) echo \"$FAKE_ARCH\" ;; esac\n",
+		"bin/curl": "#!/bin/sh\nout= url=\nwhile [ $# -gt 0 ]; do\n" +
+			"    case $1 in -o) out=$2; shift ;; -*) ;; *) url=$1 ;; esac\n    shift\ndone\n" +
+			"echo \"$url\" >>\"$FAKE_ROOT/curl.log\"\ncp \"$FAKE_ROOT/downloads/${url##*/}\" \"$out\"\n",
+	} {
+		effecttest.WriteProgram(t, filepath.Join(root, name), text)
 	}
 	return root
 }

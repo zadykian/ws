@@ -127,9 +127,7 @@ func TestNpmStampCoversBothFiles(t *testing.T) {
 		"npm":    `[ "$1" = ci ] && rm -rf node_modules && mkdir node_modules && [ ! -e fail ]`,
 		"shasum": `exec ` + shasum + ` "$@"`,
 	} {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil { //nolint:gosec // G306: the test's own fake runs
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, filepath.Join(bin, name), "#!/bin/sh\n"+body+"\n")
 	}
 	sh := func(argv []string) bool {
 		cmd := exec.Command(argv[0], argv[1], argv[2], argv[3], dir) //nolint:gosec // G204: the role's own line

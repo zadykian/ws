@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/gitcfg"
 )
 
@@ -141,9 +142,7 @@ func TestGitHookRunsBesideARepositorysOwnHooksPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := "#!/bin/sh\ngrep -c '^" + trailer() + "$' \"$1\" >" + ran + "\n"
-	if err := os.WriteFile(filepath.Join(hooks, "commit-msg"), []byte(script), 0o755); err != nil { //nolint:gosec // a test's hook runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, filepath.Join(hooks, "commit-msg"), script)
 	r.git("config", "core.hooksPath", ".githooks")
 	r.git("commit", "-q", "--allow-empty", "-m", "one")
 	if n := r.count(); n != 1 {

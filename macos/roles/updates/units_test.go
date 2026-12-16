@@ -123,9 +123,7 @@ func runCheck(t *testing.T, dir, script string, args ...string) bool {
 // fake writes the program name into dir, a script that prints out and exits with status.
 func fake(t *testing.T, dir, name, out string, status int) {
 	text := "#!/bin/sh\ncat <<'END'\n" + out + "END\nexit " + strconv.Itoa(status) + "\n"
-	if err := os.WriteFile(dir+"/"+name, []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, dir+"/"+name, text)
 }
 
 // TestStoreCheckReadsTheKey runs the check where defaults prints 0 for a false boolean, 1 for a
@@ -158,9 +156,7 @@ func fakeDefaults(t *testing.T, dir string, values []string) {
 	}
 	text := "#!/bin/sh\n[ \"$1\" = write ] && { echo \"$*\" >>" + dir + "/writes; exit 0; }\n" +
 		"[ \"$2\" = " + software + " ] || exit 1\ngrep \"^$3=\" " + dir + "/values | cut -d= -f2 | grep .\n"
-	if err := os.WriteFile(dir+"/defaults", []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, dir+"/defaults", text)
 }
 
 // heldKeys returns each key as the command leaves it, KEY=VALUE, as fakeDefaults reads values.
@@ -231,9 +227,7 @@ func TestSoftwareCommandWritesEachKey(t *testing.T) {
 	dir := t.TempDir()
 	fakeDefaults(t, dir, nil)
 	text := "#!/bin/sh\necho \"softwareupdate $*\" >>" + dir + "/writes\n"
-	if err := os.WriteFile(dir+"/softwareupdate", []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, dir+"/softwareupdate", text)
 	if !runCheck(t, dir, run, "sh", software) {
 		t.Fatal("the command fails")
 	}
