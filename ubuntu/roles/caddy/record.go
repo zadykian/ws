@@ -41,7 +41,8 @@ func TailnetAddr(ctx context.Context, m effect.Machine) (netip.Addr, error) {
 
 // CheckRecord asks r for a name under zone, within wait, and wants at alone, as the host's public
 // record gives it. It returns a line for a fault, with the cure: a restart has Caddy write the
-// record, but Cloudflare's module writes none over two.
+// record, but Cloudflare's module writes none over two. A resolver that drops private addresses
+// answers as where there is no record, so that line names both causes.
 func CheckRecord(ctx context.Context, r *net.Resolver, zone string, at netip.Addr, wait time.Duration) []string {
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
@@ -49,7 +50,8 @@ func CheckRecord(ctx context.Context, r *net.Resolver, zone string, at netip.Add
 	var dnsErr *net.DNSError
 	switch {
 	case errors.As(err, &dnsErr) && dnsErr.IsNotFound:
-		return []string{fmt.Sprintf("the record *.%s is missing, not at %s: a restart of Caddy writes it", zone, at)}
+		return []string{fmt.Sprintf("the host's resolver finds no record *.%s, wanted at %s: a restart of "+
+			"Caddy writes it, but a resolver that drops private addresses from answers hides it", zone, at)}
 	case err != nil:
 		return []string{fmt.Sprintf("the host's resolver gave no answer for the record *.%s: %v", zone, err)}
 	case len(got) > 1:

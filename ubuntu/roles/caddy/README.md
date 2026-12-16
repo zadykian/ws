@@ -135,6 +135,9 @@ line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/READ
 - It asks the host's resolver for a name of the zone, and wants the address of `tailscale0`. A
   resolver may keep an answer of no such name for half an hour, so the check may fail that long
   after the first write.
+- Where the LAN's resolver drops private addresses from answers, it finds no record, though the
+  record stands. The check then fails at each run, and hides a later fault of the certificate. Give
+  the host another resolver, or the router an exception for `WS_DOMAIN`.
 - A host with no token sealed passes, as Caddy is off. One with no tailnet address has no record,
   and passes too.
 
