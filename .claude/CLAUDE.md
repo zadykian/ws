@@ -54,8 +54,8 @@ LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//'
   [`/flow:land`](https://github.com/zadykian/toolkit/blob/main/skills/land/SKILL.md) does. A pull
   request's signed commits land as they are, under a merge commit that GitHub signs.
 - The ruleset on `main` allows the merge method alone. It requires signed commits, the checks
-  `lint`, `rules` and `words`, and branches up to date, so that a merge's tree is the tree `lint`
-  checked.
+  `lint`, `test`, `rules` and `words`, and branches up to date, so that a merge's tree is the tree
+  `lint` and `test` checked.
 - A pull request that changes `.github/workflows` lands like any other.
 - `.claude/settings.json` denies the usual forms of a push to `main`, but not `gh pr merge`, which
   `/flow:land` runs. A rule matches the command as written, so the ruleset on `main` stays the

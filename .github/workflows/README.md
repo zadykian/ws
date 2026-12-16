@@ -3,7 +3,7 @@
 CI tries ws as far as a runner can, in two workflows:
 
 - `ci.yml` runs `lint`, the linters, and `test`, every test, on every pull request, whatever its
-  base, and on each push to `main`.
+  base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host` sets a runner up as a host with a guest, `client` sets up a Mac, and `install`
   tries `install.sh` and `ws update`. They run on no pull request, as `host` can take most of an

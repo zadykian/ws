@@ -156,7 +156,8 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
 ### A change
 
 1. Run `make lint` and `make test`, which CI runs too ([The gates](.tools/README.md)).
-2. Open a pull request. It lands on `main` by GitHub's merge commit, as the
+2. Open a pull request. `main` requires its checks `lint`, `test`, `rules` and `words`. It lands by
+   GitHub's merge commit, as the
    [land](https://github.com/zadykian/toolkit/blob/main/skills/land/SKILL.md) skill says, with its
    commits signed.
 3. Read the run that its merge starts, which sets a host, a guest and a Mac up on CI's runners
