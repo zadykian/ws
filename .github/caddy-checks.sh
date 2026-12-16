@@ -21,19 +21,25 @@ built() {
         grep -qx dynamic_dns <<<"$modules" && [ "$(dpkg-divert --truename /usr/bin/caddy)" = /usr/bin/caddy.deb ] &&
         [ -x /usr/bin/caddy.deb ]
 }
-# status NAME [PATH] prints the HTTP status of https://NAME.ZONE/PATH on loopback, under
-# staging's roots alone. An error of TLS or of the connection prints 000.
+# url NAME[:PORT] [PATH] prints the address of NAME in the host's zone.
+url() {
+    local name=${1%%:*}
+    echo "https://$name.$zone${1#"$name"}/${2:-}"
+}
+# status NAME[:PORT] [PATH] prints the HTTP status of NAME's PATH, under staging's roots alone. It
+# asks Caddy's own port for each, as the table of ports takes no packet of the host's. An error of
+# TLS or of the connection prints 000.
 status() {
     curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 \
-        --resolve "$1.$zone:443:$at" --cacert "$roots" "https://$1.$zone/${2:-}" || true
+        --connect-to "::$at:443" --cacert "$roots" "$(url "$@")" || true
 }
-# gives CODE NAME [PATH] holds where NAME's PATH answers CODE. Where it does not, it prints the
-# journal's end.
+# gives CODE NAME[:PORT] [PATH] holds where NAME's PATH answers CODE. Where it does not, it prints
+# the journal's end.
 gives() {
     local got
-    got=$(status "$2" "${3:-}")
+    got=$(status "${@:2}")
     [ "$got" = "$1" ] && return
-    echo "$2.$zone/${3:-} gave $got, not $1"
+    echo "$(url "${@:2}") gave $got, not $1"
     journalctl --unit caddy.service --no-pager --lines 20 || true
     return 1
 }
@@ -73,8 +79,8 @@ no_record() {
     log=$(journalctl --unit caddy.service --no-pager -o cat)
     grep -qF 'initial IP lookup failed' <<<"$log" && ! grep -qF 'updating DNS record' <<<"$log"
 }
-page() { [ "$(status 8080-main)" = 200 ]; }
-first_page() { waits 30 page || gives 200 8080-main; }
+page() { [ "$(status main:8080)" = 200 ]; }
+first_page() { waits 30 page || gives 200 main:8080; }
 # SigNoz's route passes its name to the UI's port, which serves SigNoz's API too.
 readyz=api/v2/readyz
 ui() { [ "$(status signoz $readyz)" = 200 ]; }
@@ -123,9 +129,10 @@ must "Caddy gets the certificate of the host's zone from Let's Encrypt's staging
 must "Caddy's journal, environment and files hold no DNS token" token_kept_out
 must "Caddy writes no public record, as the runner holds no tailnet address" no_record
 must "main serves a page on its port 8080" serving
-must "Caddy passes 8080-main to main's port 8080, under staging's root" first_page
-must "a name of no machine gives 502" gives 502 8080-nomachine
-must "a name of the zone with no port gives 404" gives 404 www
+must "Caddy passes main.HOST.DOMAIN:8080 to main's port 8080, under staging's root" first_page
+must "a port of main's where nothing listens gives 502" gives 502 main:8081
+must "a name of no guest gives 502" gives 502 noguest:8080
+must "a guest's name with no port gives 404" gives 404 main
 must "Caddy passes signoz.HOST.DOMAIN to SigNoz's UI, under staging's root" ui_ready
 must "Caddy refuses another site's page a request to SigNoz's UI" foreign_refused
 must "Caddy listens on TCP 443 of every address and its admin port alone" listens
