@@ -1,6 +1,7 @@
 package incus
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"slices"
@@ -45,7 +46,7 @@ func created(t *testing.T, addrs string) string {
 func existing(dropped string) []byte {
 	return []byte(`[{"name":"ws-egress","description":"` + aclDescription + `","used_by":["/1.0/networks/incusbr0"],
 "ingress":null,"egress":[{"action":"drop","state":"enabled","destination":"` + dropped + `","description":"` + dropDescription + `"},
-{"action":"allow","state":"enabled","description":"` + allowDescription + `"}],"config":{}}]`)
+{"action":"allow","state":"enabled","destination":"0.0.0.0/0","description":"` + allowDescription + `"}],"config":{}}]`)
 }
 
 func TestAMissingEgressACLDropsThePrivateRangesAndAllowsTheRest(t *testing.T) {
@@ -83,6 +84,21 @@ func TestAnEmptyAddressEntryOfALinkIsSkipped(t *testing.T) {
 	want := strings.Join(append(append(slices.Clone(values.PrivateRanges), values.PlatformAddresses...), "203.0.113.5/32"), ",")
 	if !strings.Contains(body, "destination: "+want+"\n") {
 		t.Errorf("the drop is not the ranges, the platform's and the host's one:\n%s", body)
+	}
+}
+
+// An allow with no destination accepts a frame of any ether type. One in a VLAN tag then passes with
+// a source that no filter reads, so a held ACL with such an allow is edited.
+func TestTheEgressACLAllowsIPv4Alone(t *testing.T) {
+	if body := created(t, privateAddrs); !strings.Contains(body, "destination: 0.0.0.0/0\n") {
+		t.Errorf("the allow names no IPv4 destination:\n%s", body)
+	}
+	dropped := strings.Join(append(slices.Clone(values.PrivateRanges), values.PlatformAddresses...), ",")
+	m := aclMachine(privateAddrs)
+	m.Results[aclList] = effecttest.Result{Out: bytes.Replace(existing(dropped), []byte(`"destination":"0.0.0.0/0",`), nil, 1)}
+	changes, err := EgressACL(m, nil).Plan(t.Context())
+	if err != nil || len(changes) != 1 || !strings.HasPrefix(changes[0].String(), "edit the network ACL ws-egress: egress") {
+		t.Errorf("changes = %v, err = %v, want an edit of the egress rules", changes, err)
 	}
 }
 

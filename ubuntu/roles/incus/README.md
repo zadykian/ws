@@ -171,11 +171,11 @@ instance leaves them out, and `guests remove` deletes them after the guest's for
 ### The bridge's filters
 
 The egress ACL drops the private ranges, `100.64.0.0/10`, link-local, multicast, the host's global
-addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a device
-of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the private
-ranges. So the bridge's DHCP hands out public resolvers, `WS_INCUS_BRIDGE_DNS`, `9.9.9.9` and
-`1.1.1.1` by default, and the values refuse a private one. A check of a drop needs an open twin, as
-a drop proves nothing where nothing listens.
+addresses and Azure's platform address, then allows the rest of IPv4. So no guest reaches the LAN, a
+device of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the
+private ranges. So the bridge's DHCP hands out public resolvers, `WS_INCUS_BRIDGE_DNS`, `9.9.9.9`
+and `1.1.1.1` by default, and the values refuse a private one. A check of a drop needs an open twin,
+as a drop proves nothing where nothing listens.
 
 ### What reaches it
 
