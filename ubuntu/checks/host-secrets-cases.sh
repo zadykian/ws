@@ -79,5 +79,9 @@ rm "$tmp/creds/ws-github-review-app-private-key"
 expect "a guest whose scan finds not the rounds' claude token" ok host_secrets in_store scanned g1
 expect "the scan reads the rounds' claude token" ok cmp "$SCANNED" <(printf 'made-up-%s\n' github claude git)
 rm "$tmp/creds/ws-review-claude-token"
+: >"$tmp/creds/ws-dns-token"
+expect "a guest whose scan finds not Caddy's DNS token" ok host_secrets in_store scanned g1
+expect "the scan reads Caddy's DNS token" ok cmp "$SCANNED" <(printf 'made-up-%s\n' github dns git)
+rm "$tmp/creds/ws-dns-token"
 RUN=1 expect "a guest whose scan finds one" fail host_secrets in_store scanned g1
 PUSH=1 expect "a guest that takes no scan" fail host_secrets in_store scanned g1

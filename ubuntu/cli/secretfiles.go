@@ -3,6 +3,7 @@ package cli
 import (
 	"slices"
 
+	"github.com/zadykian/ws/ubuntu/roles/caddy"
 	"github.com/zadykian/ws/ubuntu/roles/git"
 	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/ikeward"
@@ -19,7 +20,7 @@ import (
 var secretInputs = []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", gitproxy.AppKeyVar, gitproxy.ReviewAppKeyVar, review.TokenVar, git.TokensVar,
 	ikeward.SswanVar, ikeward.PasswordVar, ikeward.DNSVar,
 	ikeward.DomainsVar, ikeward.FloorsVar, tailscale.AuthKeyVar,
-	notify.TokenVar, notify.ChatVar}
+	notify.TokenVar, notify.ChatVar, caddy.TokenVar}
 
 // SecretInputs returns the secret inputs, which the server's machine drops from the env of every
 // command it starts (local.OSMachine.Hidden).

@@ -33,13 +33,17 @@ const (
 // fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
 // logs how the task called it under FAKE_LOG. fnox runs what follows its --, as fnox exec does.
 // The task's exec of true exits FAKE_DECRYPT on the shared values, and FAKE_DECRYPT_PROFILE under
-// a profile.
+// a profile. mise prints FAKE_INPUTS as the state of the inputs.
 var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as systemd-creds, hold no secret
 	"id":       `echo "${FAKE_UID:-0}"`,
 	"hostname": `echo "${FAKE_HOST-ws-a}"`,
 	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ws,secrets settings get locked" ]; then
 	echo "${FAKE_LOCKED-true}"
 	exit 0
+fi
+if [ "$*" = "-C $FAKE_SIDE -E ws,secrets bootstrap secrets status --json" ]; then
+	echo "${FAKE_INPUTS-[]}"
+	exit "${FAKE_INPUTS_STATUS:-0}"
 fi
 echo "$*" >>"$FAKE_LOG/mise"
 echo "umask=$(umask) git=${GIT_SSH_COMMAND+s}${GIT_CONFIG_GLOBAL+g}${GIT_CONFIG_NOSYSTEM+n}${GIT_TERMINAL_PROMPT+p}" >>"$FAKE_LOG/mise-env"

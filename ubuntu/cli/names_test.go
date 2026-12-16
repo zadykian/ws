@@ -29,7 +29,7 @@ func TestNamesCheckRefusesAnEmptyHostsName(t *testing.T) {
 
 func TestNamesCheckSaysWhatItAsks(t *testing.T) {
 	status, stdout, _ := runNames(effecttest.NewMachine(), "check", "--help")
-	if status != 0 || !strings.Contains(stdout, "HOST.internal") || !strings.Contains(stdout, "exits 1") {
+	if status != 0 || !strings.Contains(stdout, "HOST.DOMAIN") || !strings.Contains(stdout, "exits 1") {
 		t.Errorf("status = %d, help %q", status, stdout)
 	}
 }

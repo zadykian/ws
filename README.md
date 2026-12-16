@@ -9,14 +9,14 @@ from the repository.
 ## What it sets up
 
 **A host** ([ubuntu/roles](ubuntu/roles)) holds the base system, SSH by key, its firewall, the
-tailnet, a resolver of its `.internal` names for the tailnet, the Fresh editor and the guests. Caddy
-serves the guests' dev servers and SigNoz's UI to the tailnet by those names, over HTTPS under the
-host's root. The host keeps the secrets, and serves its guests what needs them, by handles. These
-are an ssh agent, a git proxy with the GitHub App's tokens, the image mirrors, an apt cache, the
-forks and SigNoz, which keeps the telemetry. A Telegram bot of its own hears its failed units and a
-change of its doctor's verdict. smartd watches its drives, and the doctor its pool's health and free
-space and its guests' snapshots. Its hardware's roles, the fans, the cable to the Mac, NVIDIA's
-driver and the Wi-Fi's power save, stay off on a machine that lacks the hardware.
+tailnet, a resolver of its names for the tailnet, the Fresh editor and the guests. Caddy serves the
+guests' dev servers and SigNoz's UI to the tailnet by those names, over HTTPS with a certificate of
+Let's Encrypt's. The host keeps the secrets, and serves its guests what needs them, by handles.
+These are an ssh agent, a git proxy with the GitHub App's tokens, the image mirrors, an apt cache,
+the forks and SigNoz, which keeps the telemetry. A Telegram bot of its own hears its failed units
+and a change of its doctor's verdict. smartd watches its drives, and the doctor its pool's health
+and free space and its guests' snapshots. Its hardware's roles, the fans, the cable to the Mac,
+NVIDIA's driver and the Wi-Fi's power save, stay off on a machine that lacks the hardware.
 
 **A guest** ([ubuntu/roles](ubuntu/roles)) holds the shell, git, Docker, the language tools,
 claude, Rex's server, lazygit, the Fresh editor and Zed's server. A fork of a guest gives one agent
@@ -43,6 +43,9 @@ Each of these is done once, and its page holds its steps:
   ([The secrets](macos/runbook.md#the-secrets));
 - the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`
   ([The tailnet](ubuntu/runbook.md#the-tailnet));
+- the hosts' domain at Cloudflare, and the token that writes its records as `WS_DNS_TOKEN`, with no
+  value of which a host's run under the secrets stops
+  ([The DNS token](ubuntu/runbook.md#the-dns-token));
 - the GitHub App `ws-author`, installed on the repositories a guest may reach and never on the
   secrets' repository, its key as `WS_GITHUB_APP_PRIVATE_KEY`
   ([The App's token](ubuntu/roles/gitproxy/README.md#the-apps-token));
@@ -149,6 +152,8 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
 - the GitHub App `ws-upkeep`, which opens the weekly pull request of the stale pins, and its key
   ([The pins](.github/workflows/README.md#the-pins));
+- CI's own DNS token, the secret `WS_CI_DNS_TOKEN` on GitHub
+  ([The DNS token of CI](.github/workflows/README.md#the-dns-token-of-ci));
 - the local list of words: the secret `FORBIDDEN_WORDS` on GitHub, and
   `~/.config/ws/forbidden-words`, mode 600, on each machine that commits
   ([The hooks](.github/workflows/README.md#the-hooks)).

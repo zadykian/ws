@@ -1,16 +1,16 @@
 # caddy
 
 The `caddy` role serves a guest's dev server to the tailnet over HTTPS, at
-`https://PORT-MACHINE.HOST.internal`, under the host's root, a CA of its own. Caddy ends TLS on
-the host and passes each request to `MACHINE.incus:PORT`. HOST is the host's name,
-`/etc/hostname`, whose names the [names](../names/README.md) role answers.
+`https://PORT-MACHINE.HOST.DOMAIN`, with a certificate of Let's Encrypt's. Caddy ends TLS on the
+host and passes each request to `MACHINE.incus:PORT`. HOST is the host's name, `/etc/hostname`, and
+DOMAIN is `WS_DOMAIN`. The [names](../names/README.md) role answers the names.
 
 ## Use
 
 ### The sites
 
 Caddy listens on the host's slot address alone, `10.99.H.B` on TCP 443, with one certificate for
-every name of `*.HOST.internal`. ufw lets it in from `tailscale0` alone, so no guest reaches
+every name of `*.HOST.DOMAIN`. ufw lets it in from `tailscale0` alone, so no guest reaches
 Caddy. Caddy asks Incus's dnsmasq on the bridge for `MACHINE.incus`, and sends from the slot
 address, which the [ingress ACL](../incus/README.md#what-reaches-it) lets reach every guest's
 port.
@@ -19,13 +19,13 @@ port.
   address, or the guest's own, and allows the name as its host: Vite's `allowedHosts`, for one.
 - A machine that does not exist, or a port where nothing listens, gives 502.
 - A role's route, a file of `/etc/caddy/routes.d`, serves a name of its own before the split,
-  as [signoz](../signoz/README.md#use) serves `signoz.HOST.internal`. A guest named as one stays
+  as [signoz](../signoz/README.md#use) serves `signoz.HOST.DOMAIN`. A guest named as one stays
   reachable by its `PORT-MACHINE` names.
 - Any other name of the zone gives 404, and Caddy asks no guest.
 
 Caddy runs as the package's `caddy.service`. ws writes its Caddyfile whole and a drop-in that
-gives it the root's key, and restarts it where either changes. A route's change reloads it. Caddy
-opens no port 80 and adds nothing to the host's own trust.
+gives it the token, and restarts it where either changes. A route's change reloads it. Caddy
+opens no port 80.
 
 ### The build
 
@@ -50,27 +50,52 @@ against its checksum database.
   `build-info` names the modules that others need too. To drop it at once, remove
   `/usr/bin/caddy` and run the setup.
 
-### The root
+### The domain
 
-`ws ubuntu host caddy root` makes the root once: a P-256 CA for `HOST.internal` and the names under
-it alone, valid for ten years, HOST being the host's name, `/etc/hostname`. Its constraint excludes
-every IP address too, so its key signs for no real site. systemd-creds seals the key as
-`/etc/credstore.encrypted/caddy-root-key`, by the host's key and its TPM where it has one. The
-certificate is `/etc/caddy/ws-root.crt`, which anyone may read.
+`WS_DOMAIN` names the public domain that holds the hosts' zones, `zadykian.work` by default. A
+host's zone is `HOST.WS_DOMAIN`. The value is a zone of its own at Cloudflare, never a name under
+one.
 
-`ws ubuntu host ca` prints the root as a `.mobileconfig` profile, which each device installs and
-trusts by hand ([The host's root](../../runbook.md#the-hosts-root)). Its identifier holds the
-host's name, so a new root's profile replaces the old.
+`WS_ACME_DIRECTORY` names the ACME directory of the CA that signs a host's certificate, Let's
+Encrypt's by default, `https://acme-v02.api.letsencrypt.org/directory`. Let's Encrypt's staging
+serves a trial, as CI's: no device trusts what it signs.
 
-A root of another name, as after a rename of the host, fails the run and stays, as each device
-trusts it. So does one whose key does not open, as after a TPM's clear, or is gone. The runbook
-makes a new one ([The host's root](../../runbook.md#the-hosts-root)). A lone key, which a run cut
-short leaves, as it writes the key first, is replaced.
+### The token
 
-A new root takes away Caddy's intermediate, which the old one signed, and the certificates under
-it. Then Caddy restarts where it runs, and signs them anew.
+Let's Encrypt signs a wildcard by a DNS record alone. Caddy writes that record, under
+`_acme-challenge`, by a Cloudflare token, the host's secret input `WS_DNS_TOKEN`
+([Secret inputs](../frame/README.md#secret-inputs)). The token holds two permissions on the one
+zone `WS_DOMAIN`: Zone.DNS:Edit writes the records, and Zone.Zone:Read finds the zone by its name.
+Every host takes the one token, so a host that leaks it lets its reader change any record of the
+domain. The runbook makes the token and rotates it
+([The DNS token](../../runbook.md#the-dns-token)).
+
+systemd-creds seals it as `/etc/credstore.encrypted/ws-dns-token`, and systemd opens it for Caddy
+alone, as a file that its config names by path. The run of setup that seals a new token restarts
+Caddy.
+
+Until a token is sealed, Caddy stays off, as after a new host's first setup, which runs with no
+secrets. A run under the secrets refuses an empty token before it changes anything. Where the
+sealed token goes later, as at the keys' reset, the unit's condition keeps a start of Caddy from
+failing.
+
+### The certificate
+
+Caddy asks for the certificate as it starts, and the first takes a minute or two, while the record
+reaches the zone's nameservers. Caddy renews it once a third of its life is left. It keeps the
+certificate, its key and the ACME account's in `/var/lib/caddy`. No port of the host opens to the
+internet for it.
+
+`ws ubuntu host caddy check` asks Caddy at the slot address for the certificate, and exits 1 where
+it serves none, one of other names, or one with under 10 days left. It checks no chain, so a host
+on staging passes. The doctor's check `caddy` runs it ([doctor](../doctor/README.md)). A host with
+no token sealed passes, as Caddy is off.
 
 ## Limits
 
-- The root's key never leaves the host, and no backup holds it: a rebuilt host makes a new root,
-  which each device trusts anew.
+- Each certificate stands in the public logs of Certificate Transparency, so anyone may read the
+  names of the hosts. The wildcard keeps the guests' names out.
+- Let's Encrypt signs at most five certificates a week for the same names. No backup holds
+  `/var/lib/caddy`, so a host rebuilt more often than that waits with no certificate.
+- Caddy prints a malformed token whole as it fails to start. Its unit drops that line from the
+  journal, so a start that fails with no reason there holds such a token.

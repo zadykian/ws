@@ -8,46 +8,26 @@ failure reopens the issue of its part.
 ## Use
 
 1. Set the host and its guest `main` up, as [the real machine's checks](README.md) say.
-1. Trust the host's root on the Mac and the iPad, as
-   [The host's root](../runbook.md#the-hosts-root) says.
+1. Give it its DNS token, as [The DNS token](../runbook.md#the-dns-token) says, with
+   `WS_ACME_DIRECTORY` at its default, as no device trusts staging's certificate.
 
 ## The checks
 
-**38. A device of the tailnet finds and trusts the host's sites, and no name outside its zone.**
+**38. A device of the tailnet finds and trusts the host's sites, with nothing installed on it.**
 
-- `ws macos servers list` shows `10.99.H.B` under `NAMES`.
-- In `main`, make a Vite project and start it by `npx vite --host`, with `.HOST.internal` in its
+- On the Mac, `dscacheutil -q host -a name HOST.DOMAIN` prints `10.99.H.B`.
+- In `main`, make a Vite project and start it by `npx vite --host`, with `.HOST.DOMAIN` in its
   `server.allowedHosts` ([A guest's dev server](../runbook.md#a-guests-dev-server)). Safari on the
-  Mac and the iPad, with Private Relay on, opens `https://5173-main.HOST.internal`. An edit of the
+  Mac and the iPad, with Private Relay on, opens `https://5173-main.HOST.DOMAIN`. An edit of the
   page in the guest reloads it on both, by Vite's WebSocket through Caddy.
-- Safari on the Mac and the iPad opens SigNoz's UI at `https://signoz.HOST.internal`, with no
+- Safari on the Mac and the iPad opens SigNoz's UI at `https://signoz.HOST.DOMAIN`, with no
   warning of its certificate. Its Logs page's Live view shows the host's new lines through Caddy.
-- On the host, sign a certificate for `other.internal` by Caddy's intermediate, which the root
-  signed, in a temporary directory:
-
-  ```sh
-  ca=/var/lib/caddy/.local/share/caddy/pki/authorities/ws
-  openssl req -x509 -CA $ca/intermediate.crt -CAkey $ca/intermediate.key -days 1 -nodes \
-      -newkey ec -pkeyopt ec_paramgen_curve:P-256 -keyout other.key -out other.crt \
-      -subj /CN=other.internal -addext subjectAltName=DNS:other.internal \
-      -addext extendedKeyUsage=serverAuth
-  ```
-
-- Run `systemctl stop caddy`, then serve it in Caddy's place:
-
-  ```sh
-  openssl s_server -accept 10.99.H.B:443 -cert other.crt -key other.key \
-      -cert_chain $ca/intermediate.crt -www
-  ```
-
-- On the Mac, add `10.99.H.B other.internal` to `/etc/hosts`. Safari refuses
-  `https://other.internal`, as the name is outside the root's constraint.
-- End `s_server`, run `systemctl start caddy`, and remove the line and the directory.
-- Record: Safari's reason for the refusal, and the versions of macOS and iPadOS.
+- On the host, `journalctl -u caddy` names the obtained certificate, and holds no token.
+- Make a second token, and set it in place of the first, as the runbook's rotation says. After the
+  host's next hourly fetch, `systemctl show -P ActiveEnterTimestamp caddy` shows a restart, and
+  the sites open.
+- Record: the time that the first certificate took, and the versions of macOS and iPadOS.
 
 ## Limits
 
-- The refusal is tried on the Mac alone, as the iPad has no `/etc/hosts`. Both apply the same
-  constraint, which the root marks critical.
-- The certificate carries the serverAuth usage and a short life, as Apple's rules for a TLS
-  certificate want, so that Safari refuses it for its name alone.
+- The renewal is not tried, as it comes weeks later. The doctor tells of one that fails.

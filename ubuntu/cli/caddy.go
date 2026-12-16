@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/netip"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -13,11 +15,18 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/ubuntu/roles/caddy"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
+// caddyWait bounds the check's one handshake.
+const caddyWait = 10 * time.Second
+
+// caddyChecker is the form of caddy.Check, which a test replaces to see what the command asks.
+type caddyChecker func(ctx context.Context, zone string, server netip.AddrPort, now time.Time, wait time.Duration) []string
+
 // newCaddyCmd returns ws ubuntu host caddy: the caddy role's commands.
-func newCaddyCmd(p enginecli.Env, u effect.Units) *cobra.Command {
-	return enginecli.Group("caddy", "the caddy role's commands: Caddy's build, and the host's root, which it signs its sites under",
+func newCaddyCmd(p enginecli.Env) *cobra.Command {
+	return enginecli.Group("caddy", "the caddy role's commands: Caddy's build, and the check of its certificate",
 		procedure("build", "build Caddy with its DNS modules in place of the package's binary",
 			"It builds the package's version of Caddy as "+caddy.Binary+", with the modules that ws pins, and "+
 				"dpkg-divert keeps the package's own beside it. A binary that names these versions is kept, and a "+
@@ -25,21 +34,42 @@ func newCaddyCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
 				return caddy.Build(p.Machine, hostSetup.dir()), nil
 			}),
-		procedure("root", "make the host's root for HOST.internal once, its key sealed",
-			"It makes a P-256 root for HOST.internal alone, HOST being /etc/hostname, as "+caddy.CertPath+
-				", and seals its key by systemd-creds. A root that stands is kept, and a lone "+
-				"key, which a run cut short leaves, replaced. One of another name, whose key does not open or is gone, "+
-				"fails, as its reset is the runbook's.",
-			func(context.Context, effect.Out) ([]resource.Resource, error) {
-				host, err := hostName(p.Machine)
-				if err != nil {
-					return nil, err
-				}
-				return caddy.Root(p.Machine, u, host)
-			}))
+		caddyCheck(p, caddy.Check))
 }
 
-// hostName reads the host's name, which names its zone HOST.internal.
+// caddyCheck returns ws ubuntu host caddy check, which the doctor's check caddy runs. A host with no
+// token passes: the secrets task refuses an empty one, so no run under the secrets leaves it so.
+func caddyCheck(p enginecli.Env, check caddyChecker) *cobra.Command {
+	return &cobra.Command{
+		Use:   "check",
+		Short: "fail where Caddy serves no valid certificate of the host's zone",
+		Long: "It asks Caddy at the host's slot address for a name under HOST.DOMAIN, DOMAIN being WS_DOMAIN, and changes " +
+			"nothing. It wants a certificate of *.HOST.DOMAIN with 10 days left, as Caddy renews it well before, and prints a " +
+			"line for each fault. It exits 1 where any stands, and 0 where no DNS token is sealed, as Caddy is off then.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			h, err := values.LoadHost(p.Machine, hostVars)
+			if err != nil {
+				return err
+			}
+			host, err := hostName(p.Machine)
+			if err != nil {
+				return err
+			}
+			if _, err := p.Machine.RootAttrs(caddy.TokenPath); errors.Is(err, fs.ErrNotExist) {
+				_, err := fmt.Fprintf(c.OutOrStdout(), "caddy: off, as no DNS token is sealed at %s: ws macos servers enroll brings it\n", caddy.TokenPath)
+				return err
+			} else if err != nil {
+				return err
+			}
+			zone := host + "." + h.Domain.Name
+			problems := check(c.Context(), zone, netip.AddrPortFrom(h.Incus.SlotAddress(), 443), time.Now(), caddyWait)
+			return verdict(c.OutOrStdout(), problems, "caddy: the host serves a certificate of *."+zone)
+		},
+	}
+}
+
+// hostName reads the host's name, which is the first label of its zone.
 func hostName(m effect.Machine) (string, error) {
 	data, err := m.ReadFile("/etc/hostname")
 	if err != nil {
@@ -50,31 +80,4 @@ func hostName(m effect.Machine) (string, error) {
 		return "", errors.New("/etc/hostname is empty: set the host's name with hostnamectl")
 	}
 	return host, nil
-}
-
-// newCACmd returns ws ubuntu host ca, which prints the host's root as a profile to install.
-func newCACmd(p enginecli.Env) *cobra.Command {
-	return &cobra.Command{
-		Use:   "ca",
-		Short: "print the host's root as a .mobileconfig profile for the Mac and the iPad",
-		Long: "It prints a profile whose one payload is the root of " + caddy.CertPath + ", and changes nothing. " +
-			"A device that installs and trusts it trusts the host's sites under HOST.internal, and no other name. " +
-			"The runbook gives the steps, on the Mac and on the iPad.",
-		Args: cobra.NoArgs,
-		RunE: func(c *cobra.Command, _ []string) error {
-			cert, err := caddy.Read(p.Machine)
-			if errors.Is(err, fs.ErrNotExist) {
-				return fmt.Errorf("%s is missing: ws ubuntu host setup makes it", caddy.CertPath)
-			}
-			if err != nil {
-				return err
-			}
-			data, err := caddy.Profile(cert)
-			if err != nil {
-				return err
-			}
-			_, err = c.OutOrStdout().Write(data)
-			return err
-		},
-	}
 }

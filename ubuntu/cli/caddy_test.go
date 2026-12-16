@@ -1,24 +1,19 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"io"
+	"net/netip"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/caddy"
 )
-
-// caddyRoot runs ws ubuntu host caddy root with args on m.
-func caddyRoot(m *effecttest.Machine, args ...string) error {
-	c := newCaddyCmd(enginecli.Env{Machine: m}, &effecttest.Units{})
-	c.SetArgs(append([]string{"root"}, args...))
-	c.SetOut(io.Discard)
-	c.SetErr(io.Discard)
-	return c.Execute()
-}
 
 // The build takes its tools from the mise of the host's tree.
 func TestCaddyBuildChecksByTheHostsGo(t *testing.T) {
@@ -31,7 +26,7 @@ func TestCaddyBuildChecksByTheHostsGo(t *testing.T) {
 	} {
 		m.Results[line] = effecttest.Result{Out: []byte(out)}
 	}
-	c := newCaddyCmd(enginecli.Env{Machine: m}, &effecttest.Units{})
+	c := newCaddyCmd(enginecli.Env{Machine: m})
 	c.SetArgs([]string{"build", "--check"})
 	c.SetOut(io.Discard)
 	c.SetErr(io.Discard)
@@ -40,54 +35,63 @@ func TestCaddyBuildChecksByTheHostsGo(t *testing.T) {
 	}
 }
 
-// The root's zone is the host's name, which the command reads from /etc/hostname.
-func TestCaddyRootChecksThenMakesTheRootOfTheHostsName(t *testing.T) {
-	m := effecttest.NewMachine()
+// runCaddyCheck runs ws ubuntu host caddy check on m, a host named box.
+func runCaddyCheck(m *effecttest.Machine) (int, string, string) {
 	m.Files["/etc/hostname"] = []byte("box\n")
-	m.Results["systemd-creds encrypt --with-key=host --name=caddy-root-key - -"] = effecttest.Result{Out: []byte("sealed")}
-	if err := caddyRoot(m, "--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "box.internal") || len(m.Inputs) != 0 {
-		t.Fatalf("root --check = %v, inputs %d; want the root due and none made", err, len(m.Inputs))
-	}
-	if err := caddyRoot(m); err != nil || len(m.Inputs) != 1 {
-		t.Fatalf("root = %v, inputs %d; want one key sealed", err, len(m.Inputs))
-	}
-	m.Results["systemd-creds decrypt --name=caddy-root-key --newline=no "+caddy.KeyPath+" -"] = effecttest.Result{Out: []byte(m.Inputs[0])}
-	if err := caddyRoot(m, "--check"); err != nil {
-		t.Errorf("root --check after a run = %v, want nothing due", err)
+	p := fakeProcess()
+	p.Machine, p.Euid = m, 0
+	return runWs(p, "", "ubuntu", "host", "caddy", "check")
+}
+
+// The doctor stays green on a host that no run under the secrets has reached yet.
+func TestCaddyCheckPassesWithNoTokenSealed(t *testing.T) {
+	if status, stdout, stderr := runCaddyCheck(effecttest.NewMachine()); status != 0 || !strings.Contains(stdout, "caddy: off, as no DNS token") {
+		t.Errorf("status = %d, stdout %q, stderr %q; want Caddy said to be off", status, stdout, stderr)
 	}
 }
 
-func TestCaddyRootRefusesAnEmptyHostsName(t *testing.T) {
+// A value that does not read is a fail of its own, never a check of the default's zone.
+func TestCaddyCheckRefusesABadValue(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files["/etc/hostname"] = []byte("\n")
-	if err := caddyRoot(m); err == nil || !strings.Contains(err.Error(), "/etc/hostname is empty") || len(m.Inputs) != 0 {
-		t.Errorf("root = %v, want the empty name refused", err)
+	m.Files[hostVars] = []byte("WS_DOMAIN: bad\n")
+	if status, _, stderr := runCaddyCheck(m); status != 1 || !strings.Contains(stderr, "WS_DOMAIN") {
+		t.Errorf("status = %d, stderr %q; want WS_DOMAIN refused", status, stderr)
 	}
 }
 
-// ws ubuntu host ca prints the root that caddy root made, as a profile of the host's name.
-func TestCAPrintsTheRootAsAProfile(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files["/etc/hostname"] = []byte("box\n")
-	m.Results["systemd-creds encrypt --with-key=host --name=caddy-root-key - -"] = effecttest.Result{Out: []byte("sealed")}
-	ca := func() (string, error) {
-		var out strings.Builder
-		c := newCACmd(enginecli.Env{Machine: m})
-		c.SilenceUsage = true
-		c.SetArgs(nil)
-		c.SetOut(&out)
-		c.SetErr(io.Discard)
-		err := c.Execute()
-		return out.String(), err
-	}
-	if out, err := ca(); err == nil || !strings.Contains(err.Error(), "ws ubuntu host setup makes it") || out != "" {
-		t.Errorf("ca before the root = %q, %v; want the setup named", out, err)
-	}
-	if err := caddyRoot(m); err != nil {
-		t.Fatal(err)
-	}
-	out, err := ca()
-	if err != nil || !strings.Contains(out, "<string>com.github.zadykian.ws.root.box</string>") || !strings.Contains(out, "<string>com.apple.security.root</string>") {
-		t.Errorf("ca = %v:\n%s", err, out)
+// Once a token is sealed, the check asks the slot address of the values for the zone under
+// WS_DOMAIN, and a fault fails it.
+func TestCaddyCheckAsksForTheZoneOnceATokenIsSealed(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		faults []string
+		err    error
+		out    string
+	}{
+		{name: "served", out: "caddy: the host serves a certificate of *.box.example.org\n"},
+		{name: "fault", faults: []string{"it ends soon"}, err: engine.ExitStatus{Code: 1}, out: "it ends soon\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := effecttest.NewMachine()
+			m.Files["/etc/hostname"] = []byte("box\n")
+			m.Files[hostVars] = []byte("WS_SLOT: 2\nWS_DOMAIN: example.org\n")
+			m.Files[caddy.TokenPath] = []byte("sealed")
+			var asked []string
+			c := caddyCheck(enginecli.Env{Machine: m}, func(_ context.Context, zone string, server netip.AddrPort, _ time.Time, _ time.Duration) []string {
+				asked = append(asked, zone+" at "+server.String())
+				return tc.faults
+			})
+			var out strings.Builder
+			c.SilenceUsage = true // as the root sets it
+			c.SetArgs(nil)
+			c.SetOut(&out)
+			c.SetErr(io.Discard)
+			if err := c.Execute(); !errors.Is(err, tc.err) || out.String() != tc.out {
+				t.Errorf("check = %v, %q; want %v, %q", err, out.String(), tc.err, tc.out)
+			}
+			if got := strings.Join(asked, ", "); got != "box.example.org at 10.99.2.1:443" {
+				t.Errorf("it asked %q, want box.example.org at 10.99.2.1:443 once", got)
+			}
+		})
 	}
 }

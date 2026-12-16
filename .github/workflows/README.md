@@ -35,7 +35,8 @@ and the scripts that each sources. A failed case fails the pull request, and `re
 too.
 
 - A case is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A case waits on a
-  service outside the runner only as a `try`, which warns alone.
+  service outside the runner only as a `try`, which warns alone. Caddy's certificate is the one
+  exception ([The DNS token of CI](#the-dns-token-of-ci)).
 - Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
   [The try cases](#the-try-cases), with the service that it waits on.
 - No step of the job is a `try`, as its cases share the script's state.
@@ -43,9 +44,9 @@ too.
   the tailnet does, and `main` must not reach them. CI joins no tailnet, so the Mac's lookup is a
   [trial](../../ubuntu/checks/sites.md) on a real host.
 - [caddy-checks.sh](../caddy-checks.sh) opens a page server of `main` and SigNoz's readyz
-  through Caddy, by the host's root and names of its zone, and `main` must reach neither. Caddy
-  must refuse a request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the
-  DNS modules, beside the package's own. The Mac's and the iPad's trust of the root is a
+  through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
+  request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
+  beside the package's own. The Mac's and the iPad's trust is a
   [trial](../../ubuntu/checks/sites.md) on a real host.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
@@ -63,6 +64,21 @@ too.
   `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
   doctor's verdict, must reach it, with no token in the journal
   ([notify-checks.sh](../notify-checks.sh), [notify](../../ubuntu/roles/notify/README.md)).
+
+### The DNS token of CI
+
+Caddy gets its certificate from Let's Encrypt's staging for real, so `host` needs the secret
+`WS_CI_DNS_TOKEN`. This Cloudflare token is CI's own, with Zone.DNS:Edit and Zone.Zone:Read on the
+zone of `WS_DOMAIN`'s default. An empty one fails the job at its first step, as on a fork's pull request,
+which gets no secret.
+
+- [dns-token.sh](../dns-token.sh) seals it by the runner's key, and no later step reads the secret.
+- The first setup runs with no token and must leave Caddy off
+  ([caddy-off-checks.sh](../caddy-off-checks.sh)). The second must start it.
+- The certificate is a `must`, though it waits on two services outside the runner, for 5 minutes:
+  a warning would hide a host with no site.
+- The secrets' step first proves that an empty `WS_DNS_TOKEN` fails the run and changes nothing.
+  It then sets a made-up one, so no case after it may ask for a certificate.
 
 ### The try cases
 

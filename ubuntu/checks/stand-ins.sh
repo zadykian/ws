@@ -147,6 +147,7 @@ case "$*" in
 *ws-git-tokens*) printf '["https://git.invalid"]\ntoken = "made-up-git"\n' ;;
 *ws-github-review-app-private-key*) printf made-up-review ;;
 *ws-review-claude-token*) printf made-up-claude ;;
+*ws-dns-token*) printf made-up-dns ;;
 *) printf made-up-github ;;
 esac
 STUB

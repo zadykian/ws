@@ -72,8 +72,8 @@ func TestNamesServiceAnswersTheHostsZoneOnTheSlotAddress(t *testing.T) {
 	}
 	text := string(m.Files[namesService])
 	exec := "ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --pid-file= --conf-file=/dev/null --user=dnsmasq " +
-		"--bind-dynamic --listen-address=10.99.9.1 --no-resolv --no-hosts --address=/runner-1.internal/10.99.9.1 " +
-		"--local=/runner-1.internal/ --local-ttl=300\n"
+		"--bind-dynamic --listen-address=10.99.9.1 --no-resolv --no-hosts --address=/runner-1.zadykian.work/10.99.9.1 " +
+		"--local=/runner-1.zadykian.work/ --local-ttl=300\n"
 	if !strings.HasPrefix(text, "# Written by github.com/zadykian/ws") || !strings.Contains(text, exec) ||
 		!strings.Contains(text, "After=systemd-networkd.service\n") {
 		t.Errorf("%s:\n%s", namesService, text)

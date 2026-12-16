@@ -15,21 +15,25 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const route = "/etc/caddy/routes.d/signoz.caddy"
+const (
+	route       = "/etc/caddy/routes.d/signoz.caddy"
+	caddySealed = "/etc/credstore.encrypted/ws-dns-token"
+)
 
 // routeUnit loads signoz's spec, with a stand-in for caddy's service, on a host named host whose
-// Caddy runs.
+// Caddy runs, as its token is sealed.
 func routeUnit(t *testing.T, host string) (*effecttest.Machine, *effecttest.Units, kind.Unit) {
 	t.Helper()
 	fsys := rolestest.Specs(t, "signoz/units.toml.tmpl", "signoz/files/signoz.caddy.tmpl",
 		"signoz/files/var-lib-ws-signoz-clickhouse.mount", "signoz/files/ws-signoz-trim.service", "signoz/files/ws-signoz-trim.timer")
 	fsys["caddy/units.toml.tmpl"] = &fstest.MapFile{Data: []byte("[service.caddy]\nunit = \"caddy.service\"\nrun = \"running\"\n")}
-	v, err := values.Parse(nil)
+	v, err := values.ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte(host + "\n")
+	m.Files[caddySealed] = []byte("sealed")
 	m.Dirs["/etc"], m.Dirs["/etc/caddy"] = 0o755, 0o755
 	u := &effecttest.Units{States: map[string]effect.UnitState{"caddy.service": {Active: true, Enabled: true}}}
 	us, err := kind.Load(kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Self: rolestest.Self}, fsys)
@@ -59,7 +63,7 @@ func TestTheRoutePassesSignozsNameToTheUI(t *testing.T) {
 	if !strings.HasPrefix(text, "# Written by github.com/zadykian/ws") {
 		t.Errorf("%s has no header:\n%s", route, text)
 	}
-	for _, line := range []string{"\n@signoz host signoz.box.internal\n", "\nhandle @signoz {\n", "\n\treverse_proxy 127.0.0.1:3301\n"} {
+	for _, line := range []string{"\n@signoz host signoz.box.zadykian.work\n", "\nhandle @signoz {\n", "\n\treverse_proxy 127.0.0.1:3301\n"} {
 		if !strings.Contains(text, line) {
 			t.Errorf("%s lacks %q:\n%s", route, line, text)
 		}
@@ -69,6 +73,16 @@ func TestTheRoutePassesSignozsNameToTheUI(t *testing.T) {
 	}
 	if got := rolestest.Changes(t, u); got != nil {
 		t.Errorf("second plan %q, want none", got)
+	}
+}
+
+// The route's reload would start a Caddy that is off, so the route waits for the token.
+func TestTheRouteWaitsForCaddysToken(t *testing.T) {
+	m, units, u := routeUnit(t, "box")
+	delete(m.Files, caddySealed)
+	units.States["caddy.service"] = effect.UnitState{}
+	if got := rolestest.Changes(t, u); got != nil {
+		t.Errorf("plan %q with Caddy off, want none", got)
 	}
 }
 

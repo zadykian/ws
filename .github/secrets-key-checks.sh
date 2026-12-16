@@ -133,7 +133,27 @@ fingerprint=SHA256:$(printf %s "$recipient" | openssl dgst -sha256 -binary | bas
 must "the fleet key seals" /usr/local/bin/ws ubuntu host secrets-key fleet <<<"$fleet"
 must "the fleet key sent again is unchanged" grep -qxF 'the fleet key is unchanged' \
     <(/usr/local/bin/ws ubuntu host secrets-key fleet <<<"$fleet")
+# The DNS token alone may not stay empty: the task names it and changes nothing. A made-up one, of
+# Cloudflare's form, then takes the place of the job's, so Caddy renews nothing after this step.
+before=$(sums)
+if out=$("${setup[@]}" </dev/null 2>&1); then
+    fail "an empty DNS token: the run ran"
+fi
+printf '%s\n' "$out" >>"$work/out"
+must "an empty DNS token fails the run, which names it and its page" \
+    grep -qE 'the input WS_DNS_TOKEN is empty: .*ubuntu/runbook.md#the-dns-token' <<<"$out"
+must "the refused run keeps the secrets key and the credentials" test "$before" = "$(sums)"
+must "the refused run leaves Caddy up" systemctl is-active --quiet caddy.service
+dns_token=$(openssl rand -hex 20)
+echo "::add-mask::$dns_token"
+printf '%s\n' "$dns_token" >>"$work/values"
+printf %s "$dns_token" | fx set WS_DNS_TOKEN --provider age
+gs commit -q -a -m "ci: set the DNS token"
+gs push -q origin main
 must "the first run under the secrets key runs" task
+must "the DNS token opens by the fleet key" opens ws-dns-token "$dns_token"
+must "Caddy runs with the new DNS token" cmp -s /run/credentials/caddy.service/ws-dns-token <(printf %s "$dns_token")
+must "Caddy keeps its certificate" /usr/local/bin/ws ubuntu host caddy check
 must "setup ends by the secrets key's recipient and fingerprint" grep -qxF "secrets key: $recipient $fingerprint" "$work/out"
 must "the App's key opens whole, with its newlines" opens ws-github-app-private-key "$key"
 must "git's tokens open" opens ws-git-tokens "$git_tokens"

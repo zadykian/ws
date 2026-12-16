@@ -17,23 +17,25 @@ after = "deb/caddy"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "caddy", "build"], check = ["{{ self }}", "ubuntu", "host", "caddy", "build", "--check"] }
 when = { side = "host" }
 
-# Made once. One of another name, or whose key does not open, fails the run.
-[state.caddy-root]
+# The token that writes the zone's DNS records, for the certificate. A run with no secrets keeps it.
+[credential.ws-dns-token]
 after = "state/caddy-build"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "caddy", "root"], check = ["{{ self }}", "ubuntu", "host", "caddy", "root", "--check"] }
+envvar = "WS_DNS_TOKEN"
+hint = "a TPM turned on, off or cleared, or a new board, needs the reset of ubuntu/runbook.md#the-keys-reset"
 when = { side = "host" }
 
-# The service owns the drop-in and the Caddyfile, so that its first start finds both. A change of
-# either restarts it once, as a reload would leave a new drop-in unread. So does a new build: the
-# running process's binary is then the deleted one, or the package's own.
+# Off until a run seals the token, as no site has a certificate without it. The service owns the
+# drop-in and the Caddyfile, so that its first start finds both. A change of either restarts it, as
+# a reload reads no drop-in. So does a new build or token: the process then runs a deleted binary
+# or the package's own, or systemd opened its credential before the sealed file came.
 [service.caddy]
-after = "state/caddy-root"
+after = "credential/ws-dns-token"
 unit = "caddy.service"
 enabled = true
 run = "running"
-live = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID caddy.service)/exe"]
-configured = ["readlink", "-f", "/usr/bin/caddy"]
-when = { side = "host" }
+live = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID caddy.service)/exe; [ /run/credentials/caddy.service/ws-dns-token -nt /etc/credstore.encrypted/ws-dns-token ] && echo token || echo old token"]
+configured = ["sh", "-c", "readlink -f /usr/bin/caddy && echo token"]
+when = { side = "host", exists = "/etc/credstore.encrypted/ws-dns-token" }
 
 [[service.caddy.file]]
 path = "/etc/systemd/system/caddy.service.d/ws.conf"

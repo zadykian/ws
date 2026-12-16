@@ -1,4 +1,4 @@
-// Package names reads the host's answers to the names under HOST.internal, as a device of the
+// Package names reads the host's answers to the names under HOST.DOMAIN, as a device of the
 // tailnet gets them. ws ubuntu host names check runs it, as the doctor's check names does.
 package names
 
@@ -18,10 +18,10 @@ const Probe = "ws-names-check"
 // lameReferral is the text of Go's error for an empty answer that sets neither AA nor RA.
 const lameReferral = "lame referral"
 
-// Check asks server for the names of host's zone, each query within wait. It wants an A of at for
-// HOST.internal and a name under it, and an empty answer to an AAAA. A name outside the zone must
+// Check asks server for the names of zone, each query within wait. It wants an A of at for the
+// zone's own name and a name under it, and an empty answer to an AAAA. A name outside the zone must
 // give no address, as the host forwards nothing. It returns a line for each answer that differs.
-func Check(ctx context.Context, host string, at netip.Addr, server netip.AddrPort, wait time.Duration) []string {
+func Check(ctx context.Context, zone string, at netip.Addr, server netip.AddrPort, wait time.Duration) []string {
 	r := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
 		var d net.Dialer
 		return d.DialContext(ctx, network, server.String())
@@ -31,7 +31,6 @@ func Check(ctx context.Context, host string, at netip.Addr, server netip.AddrPor
 		defer cancel()
 		return r.LookupNetIP(ctx, network, name)
 	}
-	zone := host + ".internal"
 	var problems []string
 	for _, name := range []string{zone, Probe + "." + zone} {
 		got, err := lookup("ip4", name+".")

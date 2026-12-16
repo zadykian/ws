@@ -1,3 +1,4 @@
+// Package caddy is the host's Caddy: its binary, built with the modules that the package's lacks.
 package caddy
 
 import (

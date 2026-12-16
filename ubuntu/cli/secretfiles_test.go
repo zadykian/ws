@@ -23,8 +23,9 @@ var inputName = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
 type secretsKeyFile struct {
 	Bootstrap struct {
 		Secrets map[string]struct {
-			Env        string `toml:"env"`
-			AllowEmpty bool   `toml:"allow_empty"`
+			Env         string `toml:"env"`
+			Description string `toml:"description"`
+			AllowEmpty  bool   `toml:"allow_empty"`
 		} `toml:"secrets"`
 	} `toml:"bootstrap"`
 }
@@ -57,15 +58,16 @@ func secretsKeyFiles(t *testing.T) map[string]secretsKeyFile {
 	return files
 }
 
-// Each input is a table whose env is its own name, empty allowed. fnox exports a secret by the name
-// it holds, and an input that a host's secrets leave empty must not stop the run.
+// Each input is a table whose env is its own name, as fnox exports a secret by the name it holds.
+// Empty is allowed, as an input that a host's secrets leave empty must not stop the run. One that
+// stops it has a description, which the task prints to name the page of its value.
 func TestSecretInputsTakeOneForm(t *testing.T) {
 	seen := map[string]string{}
 	for role, f := range secretsKeyFiles(t) {
 		for name, in := range f.Bootstrap.Secrets {
-			if !inputName.MatchString(name) || in.Env != name || !in.AllowEmpty {
-				t.Errorf("%s: input %s has env %q, allow_empty %v; want a name of %s, env the same, allow_empty",
-					role, name, in.Env, in.AllowEmpty, inputName)
+			if !inputName.MatchString(name) || in.Env != name || in.AllowEmpty == (in.Description != "") {
+				t.Errorf("%s: input %s has env %q, allow_empty %v, description %q; want a name of %s, env the same, and allow_empty or a description",
+					role, name, in.Env, in.AllowEmpty, in.Description, inputName)
 			}
 			if other, twice := seen[name]; twice {
 				t.Errorf("%s is an input of %s and %s: one role declares it", name, other, role)

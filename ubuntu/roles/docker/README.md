@@ -60,7 +60,7 @@ address. A port published on another address, as in `-p 0.0.0.0:8080:80`, is ope
 the machine is on.
 
 So a guest's dev server in a container reaches the tailnet only on every address, or the guest's
-own: `-p 0.0.0.0:5173:5173` gives `https://5173-MACHINE.HOST.internal` through the host's Caddy
+own: `-p 0.0.0.0:5173:5173` gives `https://5173-MACHINE.HOST.DOMAIN` through the host's Caddy
 ([caddy](../caddy/README.md#the-sites)). On a guest, the ingress ACL lets in the tailnet and
 the host's slot address alone ([incus](../incus/README.md#what-reaches-it)).
 
