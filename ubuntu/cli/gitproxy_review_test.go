@@ -93,7 +93,7 @@ func TestGitProxyCredentialsFailOnAGuestsBadFile(t *testing.T) {
 func TestGitProxyCredentialsGiveEveryGuestGitsTokens(t *testing.T) {
 	const conf = "/etc/systemd/system/ws-git-proxy@.service.d/ws-git-tokens.conf"
 	const floors = "WS_VPN_FLOORS: [10.20.0.0/16]\n"
-	for yml, allowed := range map[string]bool{guestsFile + floors + vpnResolver: true, guestsFile + vpnOff + floors + vpnResolver: false} {
+	for yml, allowed := range map[string]bool{guestsFile + vpnOn + floors + vpnResolver: true, guestsFile + floors + vpnResolver: false} {
 		m := effecttest.NewMachine()
 		vpnHostFiles(m, yml)
 		m.Dirs["/etc/systemd/system"] = 0o755

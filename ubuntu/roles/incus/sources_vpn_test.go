@@ -68,8 +68,9 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 		name, host string
 		want       []string
 	}{
-		{"floors", vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
-		{"floors with WS_VPN false", "WS_VPN: false\n" + vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16]\n", nil},
+		{"floors", "WS_VPN: true\n" + vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n", []string{floorGuard}},
+		{"floors with no WS_VPN", vpnResolver + "WS_VPN_FLOORS: [10.20.0.0/16]\n", nil},
+		{"WS_VPN with no floors", "WS_VPN: true\n", nil},
 		{"no VPN", "", nil},
 	} {
 		want := append([]string{"type filter hook forward priority -300; policy accept;", dockerDrop}, tc.want...)
@@ -81,7 +82,7 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 
 // ws_guest_out holds no set: no guest's address decides what leaves by ikeward0.
 func TestGuestOutHoldsNoSet(t *testing.T) {
-	_, out, _ := strings.Cut(guestOutTable(t, vpnResolver+"WS_VPN_FLOORS: [10.20.0.0/16]\n", nil),
+	_, out, _ := strings.Cut(guestOutTable(t, "WS_VPN: true\n"+vpnResolver+"WS_VPN_FLOORS: [10.20.0.0/16]\n", nil),
 		"table ip ws_guest_out {\n")
 	if strings.Contains(out, "set ") {
 		t.Errorf("ws_guest_out holds a set:\n%s", out)

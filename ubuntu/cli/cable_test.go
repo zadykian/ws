@@ -4,8 +4,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func TestCableCheckPassesWithoutAPort(t *testing.T) {
@@ -13,9 +11,9 @@ func TestCableCheckPassesWithoutAPort(t *testing.T) {
 	if status, stdout, stderr := runWs(p, "", "ubuntu", "host", "cable", "check"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
-	want := []string{"read " + guestVars, "read " + values.VPNFile, "read /etc/ws/guests/main/values.yml", "read /etc/ws/guests/review/values.yml"}
+	want := []string{"read " + guestVars, "read /etc/ws/guests/main/values.yml", "read /etc/ws/guests/review/values.yml"}
 	if !slices.Equal(m.Calls, want) {
-		t.Errorf("calls %q, want the values', the VPN's and the default guests' alone: %q", m.Calls, want)
+		t.Errorf("calls %q, want the values' and the default guests' alone: %q", m.Calls, want)
 	}
 }
 

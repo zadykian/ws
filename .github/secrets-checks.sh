@@ -98,9 +98,11 @@ must "a run after the refusals runs" task
 must "a plan after the refusals leaves nothing to do" task --plan
 
 # The VPN's values, shared and made up. The task writes their file where WS_VPN is true and
-# WS_VPN_P12 is set, and removes it otherwise. A file turns the VPN on, which this runner cannot
-# bring up, so no task runs while one stands.
+# WS_VPN_P12 is set, and removes it otherwise. The two turn the VPN on, which this runner cannot
+# bring up, so no task runs while the file stands under WS_VPN: true.
 vpn=/etc/ws/vpn.yml
+cp -p /etc/ws/values.yml "$work/host-values.yml"
+printf 'WS_VPN: true\n' >>/etc/ws/values.yml
 vpn_values() {
     printf %s "$1" | fx set WS_VPN_DNS --provider age
     printf %s "$2" | fx set WS_VPN_DOMAINS --provider age
@@ -144,14 +146,12 @@ must "a run outside the task keeps the VPN's file" test "$sum" = "$(sha256sum "$
 WS_VPN_FLOORS='198.51.100.0/24 100.100.0.0/16' vpn_refused "a floor over the tailnet is refused" \
     "overlaps the tailnet's range"
 WS_VPN_DOMAINS='' vpn_refused "a .p12 with no domain is refused" "at least one domain in WS_VPN_DOMAINS"
-# WS_VPN false turns the VPN off: the task removes the file, with a .p12 in the secrets.
-cp -p /etc/ws/values.yml "$work/host-values.yml"
-printf 'WS_VPN: false\n' >>/etc/ws/values.yml
-vpn_values 198.51.100.53 example.internal 198.51.100.0/24 cDEy
-must "a run with WS_VPN false runs" task
-must "WS_VPN false removes the VPN's file" test ! -e "$vpn"
-must "a plan with WS_VPN false leaves nothing to do" task --plan
+# No WS_VPN turns the VPN off: the task removes the file, with a .p12 in the secrets.
 cp -p "$work/host-values.yml" /etc/ws/values.yml
+vpn_values 198.51.100.53 example.internal 198.51.100.0/24 cDEy
+must "a run with no WS_VPN runs" task
+must "no WS_VPN removes the VPN's file" test ! -e "$vpn"
+must "a plan with no WS_VPN leaves nothing to do" task --plan
 vpn_values '' '' '' ''
 must "a run with empty values runs" task
 must "empty values leave no VPN's file" test ! -e "$vpn"

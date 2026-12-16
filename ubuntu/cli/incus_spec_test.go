@@ -241,7 +241,7 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 // drops 10.0.0.0/8 whole.
 func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
 	const floors = "WS_SLOT: 9\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
-	for yml, whole := range map[string]bool{floors + vpnResolver: false, vpnOff + floors + vpnResolver: true} {
+	for yml, whole := range map[string]bool{vpnOn + floors + vpnResolver: false, floors + vpnResolver: true} {
 		m := effecttest.NewMachine()
 		vpnHostFiles(m, yml)
 		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}

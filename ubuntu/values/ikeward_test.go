@@ -7,18 +7,19 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// The VPN is a host's: WS_VPN switches it, on by default, and the load takes the remote network's
-// values from the VPN's file, which turns it on.
+// The VPN is a host's: WS_VPN switches it, off by default. On, the load takes the remote network's
+// values from the VPN's file, which turns the VPN on.
 func TestLoadHostTakesTheVPN(t *testing.T) {
 	m := effecttest.NewMachine()
+	m.Files["/etc/ws/values.yml"] = []byte("WS_VPN: true\n")
 	m.Files[VPNFile] = []byte("WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n")
 	h, err := LoadHost(m, "/etc/ws/values.yml")
 	if err != nil || !h.Ikeward.On() || h.Ikeward.DNS != "10.20.0.53" ||
 		strings.Join(h.Ikeward.Domains, ",") != "example.internal" || strings.Join(h.Ikeward.Floors, ",") != "10.20.0.0/16" {
 		t.Errorf("LoadHost = %+v, %v; want the VPN on, with the file's values", h.Ikeward, err)
 	}
-	if h, err := ParseHost(nil); err != nil || !h.Ikeward.VPN || h.Ikeward.On() {
-		t.Errorf("ParseHost = %+v, %v; want WS_VPN true and the VPN off, as the load adds the file", h.Ikeward, err)
+	if h, err := ParseHost(nil); err != nil || h.Ikeward.VPN {
+		t.Errorf("ParseHost = %+v, %v; want WS_VPN false by default", h.Ikeward, err)
 	}
 	delete(m.Files, VPNFile)
 	if h, err := LoadHost(m, "/etc/ws/values.yml"); err != nil || h.Ikeward.On() {
@@ -26,19 +27,22 @@ func TestLoadHostTakesTheVPN(t *testing.T) {
 	}
 }
 
-// WS_VPN false turns the VPN off before the task removes the file, so a run without the task drops
-// the relay too. The file is then no part of the load: a broken one fails nothing.
-func TestWSVPNFalseTurnsTheVPNOff(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files["/etc/ws/values.yml"] = []byte("WS_VPN: false\n")
-	m.Files[VPNFile] = []byte("WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n")
-	h, err := LoadHost(m, "/etc/ws/values.yml")
-	if err != nil || h.Ikeward.On() || h.Ikeward.FloorPrefixes() != nil || h.Ikeward.DNS != "" {
-		t.Errorf("LoadHost = %+v, %v; want the VPN off and no value of the file", h.Ikeward, err)
-	}
-	m.Files[VPNFile] = []byte("WS_VPN_FLOORS: [10.0.0.0/8]\n")
-	if _, err := LoadHost(m, "/etc/ws/values.yml"); err != nil {
-		t.Errorf("LoadHost = %v, want the file left unread", err)
+// A file without WS_VPN, or with it false, turns the VPN off before the task removes the VPN's file,
+// so a run without the task drops the relay too. That file is then no part of the load: a broken one
+// fails nothing.
+func TestAFileWithoutWSVPNTurnsTheVPNOff(t *testing.T) {
+	for _, own := range []string{"---\n", "WS_VPN: false\n"} {
+		m := effecttest.NewMachine()
+		m.Files["/etc/ws/values.yml"] = []byte(own)
+		m.Files[VPNFile] = []byte("WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n")
+		h, err := LoadHost(m, "/etc/ws/values.yml")
+		if err != nil || h.Ikeward.On() || h.Ikeward.FloorPrefixes() != nil || h.Ikeward.DNS != "" {
+			t.Errorf("LoadHost of %q = %+v, %v; want the VPN off and no value of the file", own, h.Ikeward, err)
+		}
+		m.Files[VPNFile] = []byte("WS_VPN_FLOORS: [10.0.0.0/8]\n")
+		if _, err := LoadHost(m, "/etc/ws/values.yml"); err != nil {
+			t.Errorf("LoadHost of %q = %v, want the VPN's file left unread", own, err)
+		}
 	}
 	if _, err := ParseHost([]byte("WS_VPN: maybe\n")); err == nil {
 		t.Error("ParseHost of WS_VPN: maybe passed, want it refused")

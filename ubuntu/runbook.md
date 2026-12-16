@@ -87,10 +87,10 @@ The maintainer takes these steps once for the tailnet, and the last three for ea
    restricted to the domain `NAME.internal` ([names](roles/names/README.md#the-address)). Keep
    the global nameservers empty, and Override DNS servers off, so a device's other lookups stay
    its own. A renamed host or a moved slot address takes its entry anew. On the Mac,
-   `ws macos servers list` then shows the address under `NAMES`. The host that runs the VPN takes
-   two steps more ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`,
-   and send its `WS_VPN_DOMAINS` to its `WS_VPN_DNS`. Every other host takes `WS_VPN: false`, as
-   one client serves the fleet ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)).
+   `ws macos servers list` then shows the address under `NAMES`. The one host that runs the
+   VPN, whose values set `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)),
+   takes two steps more ([The relay](roles/ikeward/README.md#the-relay)): approve its
+   `WS_VPN_FLOORS`, and send its `WS_VPN_DOMAINS` to its `WS_VPN_DNS`.
 7. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
    behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
    RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:

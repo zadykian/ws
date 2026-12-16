@@ -114,8 +114,8 @@ func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
 	const floors = "WS_SLOT: 2\nWS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n"
 	const twice = "WS_SLOT: 2\nWS_VPN_FLOORS: [10.20.0.0/16, 10.20.9.0/16]\n"
 	for yml, routes := range map[string]string{
-		floors + vpnResolver: "10.99.2.0/24,10.20.0.0/16,198.51.100.0/24", vpnOff + floors + vpnResolver: "10.99.2.0/24",
-		twice + vpnResolver: "10.99.2.0/24,10.20.0.0/16",
+		vpnOn + floors + vpnResolver: "10.99.2.0/24,10.20.0.0/16,198.51.100.0/24", floors + vpnResolver: "10.99.2.0/24",
+		vpnOn + twice + vpnResolver: "10.99.2.0/24,10.20.0.0/16",
 	} {
 		m := loggedOutHost()
 		vpnHostFiles(m, yml)
@@ -128,7 +128,7 @@ func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
 		}
 	}
 	m := loggedOutHost()
-	vpnHostFiles(m, floors+vpnResolver)
+	vpnHostFiles(m, vpnOn+floors+vpnResolver)
 	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(
 		`{"BackendState": "Running", "Self": {"PrimaryRoutes": ["10.99.2.0/24", "10.20.0.0/16"]}}`)}
 	status, stdout, _ := runTailscale(m, nil, "check")

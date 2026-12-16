@@ -15,6 +15,7 @@ var unsetByDefault = map[string]string{
 	"WS_DOCKER_BUILD_CACHE_RESERVED_SPACE": "a share of the disk",
 	"WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE": "a share of the disk",
 	"WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE": "a share of the disk",
+	"WS_VPN":                               "off: the one host that runs the fleet's VPN turns it on",
 	"WS_VPN_DNS":                           "the VPN's resolver, which the host pushes from the secrets",
 	"WS_VPN_DOMAINS":                       "the VPN's domains, which the host pushes from the secrets",
 	"WS_GIT_CLONES":                        "no clone",
