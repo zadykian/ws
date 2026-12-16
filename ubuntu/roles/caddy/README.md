@@ -50,6 +50,12 @@ against its checksum database.
   `build-info` names the modules that others need too. To drop it at once, remove
   `/usr/bin/caddy` and run the setup.
 
+### The domain
+
+`WS_DOMAIN` names the public domain that holds the hosts' zones, `zadykian.work` by default. A
+host's zone is `HOST.WS_DOMAIN`. The value is a zone of its own at Cloudflare, never a name under
+one.
+
 ### The root
 
 `ws ubuntu host caddy root` makes the root once: a P-256 CA for `HOST.internal` and the names under
