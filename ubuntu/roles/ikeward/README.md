@@ -9,25 +9,27 @@ tailnet's members, reach its networks through the host.
 
 ### The profile
 
-1. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
-2. Remove the profile's plain files, which hold the client's key.
-3. Run `ws ubuntu host setup --secrets`.
+1. Set `WS_VPN: true` in the `/etc/ws/values.yml` of the one host that runs the VPN.
+2. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
+3. Remove the profile's plain files, which hold the client's key.
+4. On that host, run `ws ubuntu host setup --secrets`.
 
 ### The switch
 
 `WS_VPN`, a key of the host's `/etc/ws/values.yml`
-([Values](../../../README.md#running-it-again)), switches the VPN, and is `true` by default. A host
-then runs the VPN where the secrets hold `WS_VPN_P12`. Where they hold none, as on CI's runners, the
-host sets up nothing and says no error.
+([Values](../../../README.md#running-it-again)), switches the VPN, and is `false` by default. The
+fleet's one host that runs the VPN sets it, and runs the VPN where the secrets hold `WS_VPN_P12`.
+Any other host with the same secrets sets up nothing and says no error, as does one that sets it
+where they hold no `WS_VPN_P12`.
 
 ```yaml
-WS_VPN: false    # no VPN on this host
+WS_VPN: true    # this host runs the fleet's VPN
 ```
 
 The secrets task carries the switch to the runs without it: it writes `/etc/ws/vpn.yml`
 ([The VPN's values](#the-vpns-values)) only where `WS_VPN` is true and `WS_VPN_P12` is set, and
-removes it otherwise. A run turns the VPN on where `WS_VPN` is true and the file stands. With
-`WS_VPN: false`, the next run drops the relay, the ACL's opening of the floors and the guests'
+removes it otherwise. A run turns the VPN on where `WS_VPN` is true and the file stands. Without
+`WS_VPN: true`, the next run drops the relay, the ACL's opening of the floors and the guests'
 resolver, and leaves a running VPN alone ([Limits](#limits)).
 
 ### The profile's inputs
@@ -81,9 +83,8 @@ has three costs:
 - A removed host keeps what it opened. After `ws macos servers remove NAME`, make a new client at
   the VPN's server, revoke the old one, and set the inputs again
   ([After remove](../../../macos/roles/secrets/README.md#after-remove)).
-- A client takes one address of the VPN's pool, so one host runs the VPN. Every other host sets
-  `WS_VPN: false` before its first run of the secrets task, which its enroll starts. Nothing else
-  keeps a second host from bringing the same client up.
+- A client takes one address of the VPN's pool, so one host alone sets `WS_VPN: true`. Nothing
+  keeps a second host that sets it from bringing the same client up.
 
 ### The guests
 

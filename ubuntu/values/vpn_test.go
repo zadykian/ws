@@ -9,7 +9,7 @@ import (
 
 // vpnHost is a host's file with the guests lab and build, and the VPN's file, whose floor holds its
 // resolver (hostMachine).
-const vpnHost = labAndBuild + "WS_VPN_DNS: 10.20.0.53\n" +
+const vpnHost = labAndBuild + "WS_VPN: true\nWS_VPN_DNS: 10.20.0.53\n" +
 	"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 
 // gpuLab is lab's own file.
@@ -123,6 +123,7 @@ func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 		}
 	}
 	m := effecttest.NewMachine()
+	m.Files["/etc/ws/values.yml"] = []byte("WS_VPN: true\n")
 	m.Files[VPNFile] = []byte("WS_VPN_FLOORS: [10.20.0.0/16]\n")
 	if _, err := LoadHost(m, "/etc/ws/values.yml"); err == nil || !strings.Contains(err.Error(), VPNFile+": the VPN needs WS_VPN_DNS") {
 		t.Errorf("LoadHost with the floors alone = %v, want the resolver asked", err)

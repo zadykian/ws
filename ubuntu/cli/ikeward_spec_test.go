@@ -27,9 +27,9 @@ func TestIkewardRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-// No VPN's file, or WS_VPN false over one, turns every unit of the host's off.
+// No VPN's file, or one with no WS_VPN in the host's own, turns every unit of the host's off.
 func TestIkewardSpecOffWithTheVPNOff(t *testing.T) {
-	for _, yml := range []string{"---\n", ikewardValues + vpnOff} {
+	for _, yml := range []string{"---\n", vpnOn, ikewardNoSwitch} {
 		ikewardSpecOff(t, yml)
 	}
 }

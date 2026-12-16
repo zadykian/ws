@@ -19,12 +19,14 @@ import (
 
 const (
 	ikewardBin = "/usr/local/sbin/ikeward"
-	// ikewardValues are the VPN's values, which vpnHostFiles puts in the VPN's file, so the VPN is on.
-	ikewardValues = "---\nWS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
+	// vpnOn is the host's switch of the VPN, on.
+	vpnOn = "WS_VPN: true\n"
+	// ikewardValues are the switch and the VPN's values, which vpnHostFiles puts in the VPN's file,
+	// so the VPN is on. ikewardNoSwitch holds the values alone, so the VPN is off.
+	ikewardValues   = ikewardNoSwitch + vpnOn
+	ikewardNoSwitch = "---\nWS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	// vpnResolver is the VPN's resolver and domain, which a VPN's file holds beside its floors.
 	vpnResolver = "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
-	// vpnOff is the host's switch of the VPN, off.
-	vpnOff = "WS_VPN: false\n"
 	// ikewardInstall is install's command line from those values, on the profile's files in /run.
 	ikewardInstall = "run " + ikewardBin + " install --p12 /run/ikeward-profile/vpnclient.p12 --sswan " +
 		"/run/ikeward-profile/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal --floor=10.20.0.0/16"
@@ -148,7 +150,7 @@ func TestIkewardInstallNeedsTheProfile(t *testing.T) {
 	}
 	for name, files := range map[string]func(){
 		"no VPN's file": func() { delete(m.Files, values.VPNFile) },
-		"WS_VPN false":  func() { vpnHostFiles(m, ikewardValues+vpnOff) },
+		"no WS_VPN":     func() { vpnHostFiles(m, ikewardNoSwitch) },
 	} {
 		m = ikewardMachine()
 		files()

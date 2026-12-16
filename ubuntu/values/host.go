@@ -52,7 +52,7 @@ func (h Host) WithPlacer(place func() (Host, error)) Host {
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Ikeward: Ikeward{VPN: true}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Notify: defaultNotify(), Disks: defaultDisks(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Cable: Cable{}, Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Notify: defaultNotify(), Disks: defaultDisks(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
 	}
 }
 
