@@ -96,7 +96,7 @@ func (s ufwState) resource(e Env) (resource.Resource, error) {
 // (route.Clear).
 type routesState struct {
 	// Pool is a network, in CIDR form, that no route of the moment may overlap, but for an on-link
-	// route of the main table.
+	// route of the main table. Left out, the state checks Net alone.
 	Pool string `toml:"pool"`
 	// Net is a network, in CIDR form, that Interface alone may route.
 	Net string `toml:"net"`
@@ -107,9 +107,12 @@ type routesState struct {
 }
 
 func (s routesState) resource(e Env) (resource.Resource, error) {
-	pool, err := netip.ParsePrefix(s.Pool)
-	if err != nil {
-		return nil, fmt.Errorf("pool: %w", err)
+	var pool netip.Prefix
+	if s.Pool != "" {
+		var err error
+		if pool, err = netip.ParsePrefix(s.Pool); err != nil {
+			return nil, fmt.Errorf("pool: %w", err)
+		}
 	}
 	own, err := netip.ParsePrefix(s.Net)
 	if err != nil {
