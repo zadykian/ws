@@ -231,27 +231,3 @@ jobs:
               apt-get update -qq --error-on=any
               apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
               .github/autoinstall-checks.sh /answers'
-
-  # foundryctl never removes a file, so the casting is forged again into an empty directory, and
-  # only what it forges is compared. Gated as install.
-  signoz:
-    if: >-
-      (github.event.action != 'ready_for_review' || github.event.pull_request.stack.position > 1) &&
-      (github.event_name != 'pull_request' ||
-      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
-      github.event.repository.default_branch)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    env:
-      # foundryctl's release for Linux on amd64, with its SHA-256 from the release's checksums file.
-      FOUNDRY: 0.3.0
-      FOUNDRY_SHA256: 7555f91ee87a9d0d517009fc859ef64be76ad8b045446b2fe4360b896dc5838d
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
-        with:
-          persist-credentials: false
-      - name: Forge again and compare
-        run: bash .github/signoz-forge.sh

@@ -53,8 +53,8 @@ Beyond those:
 - It names in the body the step by hand that a tool's move wants: a new Fresh's action list.
 - It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
   dashboards want a refresh by hand.
-- It never reads go.mod, the actions' SHAs, the Python and npm locks, CI's image digests or
-  foundryctl, each bumped by hand or by its own tool.
+- It never reads go.mod, the actions' SHAs, the Python and npm locks or CI's image digests, each
+  bumped by hand or by its own tool.
 - It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
   the newest by its commit's date, which a patch of an older line can be.
 

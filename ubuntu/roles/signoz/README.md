@@ -41,7 +41,8 @@ so an edit in the UI lasts until the next run. Edit a copy of it to keep your ch
 
 SigNoz's [Foundry](https://github.com/SigNoz/foundry) forges the compose files from
 `casting.yaml`, which pins every image. To change them, change the casting, then forge again with
-the foundryctl that [`ci.yml`](../../../.github/workflows/ci.yml) pins and commit what it writes:
+[foundryctl 0.3.0](https://github.com/SigNoz/foundry/releases/tag/v0.3.0) and commit what it
+writes:
 
 ```sh
 cd ubuntu/roles/signoz
@@ -51,7 +52,7 @@ foundryctl forge --no-ledger --no-updater -f casting.yaml -p .
 
 foundryctl never removes a file, hence the `rm`. Without the two flags, it reports each command to
 SigNoz and asks GitHub for a newer release. A file or directory that a forge adds or drops takes its
-entry in `mise.host.toml` too.
+entry in `mise.host.toml` too. No check compares the files with the casting.
 
 After a change of SigNoz's image, refresh the dashboards' files as their page says, and commit them
 with the casting.

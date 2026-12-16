@@ -1,11 +1,10 @@
 # Checks
 
 CI tries each pull request as far as a runner can. `lint` runs the gates, and `host` sets a runner
-up as a host with a guest. `client` sets up a Mac, `install` tries `install.sh` and `ws update`,
-and `signoz` forges SigNoz's compose files again. `lint` runs on every pull request. `install` and
-`signoz` run on each of a stack on `main`, and `host` and `client`, the longest, on its top one
-alone. So a pull request onto an integration branch takes `lint` alone: that branch's pull request
-to `main` runs the rest.
+up as a host with a guest. `client` sets up a Mac, and `install` tries `install.sh` and
+`ws update`. `lint` runs on every pull request. `install` runs on each of a stack on `main`, and
+`host` and `client`, the longest, on its top one alone. So a pull request onto an integration
+branch takes `lint` alone: that branch's pull request to `main` runs the rest.
 
 ## Use
 
@@ -158,11 +157,6 @@ key is not `ws-author`'s, which reaches each repository a guest may push to. Set
 1. Store its private key as the Actions secret `WS_UPKEEP_PRIVATE_KEY`, and its client ID as the
    Actions variable `WS_UPKEEP_CLIENT_ID`.
 1. Run `pins.yml` once by hand from the Actions tab, and read its pull request.
-
-## SigNoz's compose files
-
-`signoz` forges SigNoz's compose files again from their casting, and fails where they differ from
-the repository's ([The compose files](../../ubuntu/roles/signoz/README.md#the-compose-files)).
 
 ## The rules
 

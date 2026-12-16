@@ -87,7 +87,7 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   [The fetch](../ubuntu/roles/secrets/README.md#the-fetch)).
 - Generated files are never edited by hand:
   - SigNoz's compose files, which foundryctl forges from `casting.yaml`. Change the casting and
-    forge again: CI's `signoz` job fails where they differ
+    forge again. This holds by convention, as no check compares them
     ([The compose files](../ubuntu/roles/signoz/README.md#the-compose-files));
   - Vale's styles in `.tools/lint/vale/styles/`, errata-ai's word lists;
   - `.github/pull_request_template.md` and `.github/ISSUE_TEMPLATE/`, which the toolkit's
