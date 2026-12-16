@@ -106,7 +106,15 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	if cable != "" {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), cableByHand(cable))
 	}
+	_, _ = fmt.Fprintln(c.OutOrStdout(), recordByHand(name))
 	return err
+}
+
+// recordByHand is the line by hand for the public record that name's host wrote of its names, which
+// nothing deletes. A host that runs on writes it again as long as its DNS token holds.
+func recordByHand(name string) string {
+	return fmt.Sprintf("By hand: where no host takes %s's hostname again, delete its public record, *.HOSTNAME, "+
+		"at Cloudflare, once %s is off or its DNS token revoked: see ubuntu/roles/caddy/README.md#the-record", name, name)
 }
 
 // cableByHand is the line by hand for a cable's service that a server's file drops: the service

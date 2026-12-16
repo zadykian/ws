@@ -49,8 +49,8 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 
 Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails, run
 it again to end the removal. Where NAME held the cable, give the service DHCP again by hand
-([The cable](../README.md#the-cable)). Then make anew what the host opened
-([After remove](../roles/secrets/README.md#after-remove)).
+([The cable](../README.md#the-cable)). Then make anew what the host opened, and delete its public
+record ([After remove](../roles/secrets/README.md#after-remove)).
 
 ## Limits
 

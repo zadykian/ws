@@ -116,7 +116,8 @@ by any resolver, with no entry in Tailscale's console, and no other device reach
 - A router whose resolver drops private addresses from answers hides the record from the devices
   that ask it.
 - The wildcard covers the names under `HOST.DOMAIN`, and not that name itself.
-- Nothing deletes the record. Once a host is renamed or retired, delete its `*.HOST` at Cloudflare.
+- Nothing deletes the record. Once a host is renamed or retired, delete its `*.HOST` at Cloudflare,
+  as `ws macos servers remove` says. A retired host goes off first, or its Caddy may write it again.
 
 ### The certificate
 
