@@ -32,7 +32,7 @@ where a check that it `depends` on did not pass.
 | `disks-space` | disks | root, or the pool's space outside the reservations, keeps less free than its floor |
 | `disks-snapshots` | disks | a guest of the list holds no snapshot under two days old, and is older |
 | `names` | names | the host answers not its names under `HOST.DOMAIN` on its slot address |
-| `caddy` | caddy | a token is sealed, and Caddy serves no certificate of `HOST.DOMAIN`, or one that ends within 10 days |
+| `caddy` | caddy | a token is sealed, and Caddy serves no certificate of `HOST.DOMAIN`, or one that ends within 10 days, or the public record gives another address than `tailscale0`'s |
 
 ### Reading a fail
 

@@ -90,6 +90,8 @@ by any resolver, with no entry in Tailscale's console, and no other device reach
 - It then looks each 30 minutes, so a new enrollment's address reaches the record by itself.
 - It writes an address once, and takes a write that Cloudflare refused as done. The next write
   comes with another address or at a restart: run `systemctl restart caddy`.
+- A router whose resolver drops private addresses from answers hides the record from the devices
+  that ask it.
 - The wildcard covers the names under `HOST.DOMAIN`, and not that name itself.
 - Nothing deletes the record. Once a host is renamed or retired, delete its `*.HOST` at Cloudflare.
 
@@ -100,10 +102,18 @@ reaches the zone's nameservers. Caddy renews it once a third of its life is left
 certificate, its key and the ACME account's in `/var/lib/caddy`. No port of the host opens to the
 internet for it.
 
-`ws ubuntu host caddy check` asks Caddy on loopback for the certificate, and exits 1 where
-it serves none, one of other names, or one with under 10 days left. It checks no chain, so a host
-on staging passes. The doctor's check `caddy` runs it ([doctor](../doctor/README.md)). A host with
-no token sealed passes, as Caddy is off.
+### The check
+
+`ws ubuntu host caddy check` fails where a device could not open the host's sites, and prints a
+line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/README.md)).
+
+- It asks Caddy on loopback for the certificate. It wants the host's zone alone, and 10 days left.
+  It checks no chain, so a host on staging passes.
+- It asks the host's resolver for a name of the zone, and wants the address of `tailscale0`. A
+  resolver may keep an answer of no such name for half an hour, so the check may fail that long
+  after the first write.
+- A host with no token sealed passes, as Caddy is off. One with no tailnet address has no record,
+  and passes too.
 
 ## Limits
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/netip"
 	"strings"
 	"testing"
@@ -59,27 +60,38 @@ func TestCaddyCheckRefusesABadValue(t *testing.T) {
 	}
 }
 
-// Once a token is sealed, the check asks Caddy on loopback for the zone under WS_DOMAIN, and a
-// fault fails it.
+// Once a token is sealed, the check asks Caddy on loopback for the zone under WS_DOMAIN, and the
+// resolver for its record once the host is on a tailnet. A fault of either fails it.
 func TestCaddyCheckAsksForTheZoneOnceATokenIsSealed(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		faults []string
-		err    error
-		out    string
+		name         string
+		tailnet      string
+		cert, record []string
+		asked        string
+		err          error
+		out          string
 	}{
-		{name: "served", out: "caddy: the host serves a certificate of *.box.example.org\n"},
-		{name: "fault", faults: []string{"it ends soon"}, err: engine.ExitStatus{Code: 1}, out: "it ends soon\n"},
+		{name: "served", tailnet: `{"local":"100.64.0.7"}`, asked: "box.example.org at 127.0.0.1:443, box.example.org at 100.64.0.7",
+			out: "caddy: the host serves a certificate of *.box.example.org, and its record gives 100.64.0.7\n"},
+		{name: "no tailnet", record: []string{"never asked"}, asked: "box.example.org at 127.0.0.1:443",
+			out: "caddy: the host serves a certificate of *.box.example.org, and has no record of it, as tailscale0 holds no IPv4 address\n"},
+		{name: "faults", tailnet: `{"local":"100.64.0.7"}`, cert: []string{"it ends soon"}, record: []string{"no record"},
+			asked: "box.example.org at 127.0.0.1:443, box.example.org at 100.64.0.7",
+			err:   engine.ExitStatus{Code: 1}, out: "it ends soon\nno record\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := effecttest.NewMachine()
 			m.Files["/etc/hostname"] = []byte("box\n")
 			m.Files[hostVars] = []byte("WS_DOMAIN: example.org\n")
 			m.Files[caddy.TokenPath] = []byte("sealed")
+			m.Results["ip -j -4 address show"] = effecttest.Result{Out: []byte(`[{"ifname":"tailscale0","addr_info":[` + tc.tailnet + `]}]`)}
 			var asked []string
 			c := caddyCheck(enginecli.Env{Machine: m}, func(_ context.Context, zone string, server netip.AddrPort, _ time.Time, _ time.Duration) []string {
 				asked = append(asked, zone+" at "+server.String())
-				return tc.faults
+				return tc.cert
+			}, func(_ context.Context, _ *net.Resolver, zone string, at netip.Addr, _ time.Duration) []string {
+				asked = append(asked, zone+" at "+at.String())
+				return tc.record
 			})
 			var out strings.Builder
 			c.SilenceUsage = true // as the root sets it
@@ -89,8 +101,8 @@ func TestCaddyCheckAsksForTheZoneOnceATokenIsSealed(t *testing.T) {
 			if err := c.Execute(); !errors.Is(err, tc.err) || out.String() != tc.out {
 				t.Errorf("check = %v, %q; want %v, %q", err, out.String(), tc.err, tc.out)
 			}
-			if got := strings.Join(asked, ", "); got != "box.example.org at 127.0.0.1:443" {
-				t.Errorf("it asked %q, want box.example.org at 127.0.0.1:443 once", got)
+			if got := strings.Join(asked, ", "); got != tc.asked {
+				t.Errorf("it asked %q, want %q", got, tc.asked)
 			}
 		})
 	}
