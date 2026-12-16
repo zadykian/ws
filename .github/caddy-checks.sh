@@ -11,6 +11,14 @@ at=10.99.2.1
 zone=$(cat /etc/hostname).internal
 trap 'incus exec main -- systemctl stop ci-http.service || true' EXIT
 
+# built holds where /usr/bin/caddy is ws's build, with its DNS modules, and the package's own stands
+# beside it by dpkg's diversion.
+built() {
+    local modules
+    modules=$(caddy list-modules) && grep -qx dns.providers.cloudflare <<<"$modules" &&
+        grep -qx dynamic_dns <<<"$modules" && [ "$(dpkg-divert --truename /usr/bin/caddy)" = /usr/bin/caddy.deb ] &&
+        [ -x /usr/bin/caddy.deb ]
+}
 # status NAME [PATH] prints the HTTP status of https://NAME.ZONE/PATH at the slot address, under
 # the host's root alone. An error of TLS or of the connection prints 000.
 status() {
@@ -75,6 +83,7 @@ main_no_ui() {
         --resolve "signoz.$zone:443:$at" "https://signoz.$zone/$readyz"
 }
 
+must "caddy is ws's build, with its DNS modules, beside the package's" built
 must "main serves a page on its port 8080" serving
 must "Caddy passes 8080-main to main's port 8080, under the host's root" first_page
 must "a name of no machine gives 502" gives 502 8080-nomachine
