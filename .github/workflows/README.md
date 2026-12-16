@@ -2,8 +2,8 @@
 
 CI tries ws as far as a runner can, in two workflows:
 
-- `ci.yml` runs `lint`, the gates, on every pull request, whatever its base, and on each push to
-  `main`.
+- `ci.yml` runs `lint`, the linters, and `test`, every test, on every pull request, whatever its
+  base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host` sets a runner up as a host with a guest, `client` sets up a Mac, and `install`
   tries `install.sh` and `ws update`. They run on no pull request, as `host` can take most of an
@@ -11,7 +11,8 @@ CI tries ws as far as a runner can, in two workflows:
 
 ## Use
 
-1. Run `make lint` before a push, as `lint` runs it ([The gates](../../.tools/README.md)).
+1. Run `make lint` and `make test` before a push, as `lint` and `test` run them
+   ([The gates](../../.tools/README.md)).
 1. Follow a merge's run of `e2e.yml` to its end. Merges go on while `main`'s run is red.
 1. Leave a run of `e2e.yml` by hand to the maintainer, who tries a branch by
    `gh workflow run e2e.yml --ref BRANCH`. No agent starts one, and no landing waits for one.
@@ -205,6 +206,8 @@ Code run two targets of the `Makefile`, as [its docs][lint] say:
   ([The gates of one file](../../.tools/README.md#the-gates-of-one-file));
 - as Claude ends its turn, `make lint-tree`, which is `make lint` with gitleaks on the branch's own
   commits from `origin/main`.
+
+Neither runs a test, so run `make test` before a push.
 
 Each target runs the work tree's own `Makefile`, `.tools/` and the tools they pin, as root on the
 server. So the plugin runs them only on a tree that the maintainer vouches for, as
