@@ -17,7 +17,14 @@ import (
 
 // newCaddyCmd returns ws ubuntu host caddy: the caddy role's commands.
 func newCaddyCmd(p enginecli.Env, u effect.Units) *cobra.Command {
-	return enginecli.Group("caddy", "the caddy role's commands: the host's root, which Caddy signs its sites under",
+	return enginecli.Group("caddy", "the caddy role's commands: Caddy's build, and the host's root, which it signs its sites under",
+		procedure("build", "build Caddy with its DNS modules in place of the package's binary",
+			"It builds the package's version of Caddy as "+caddy.Binary+", with the modules that ws pins, and "+
+				"dpkg-divert keeps the package's own beside it. A binary that names these versions is kept, and a "+
+				"failed build leaves the one in place. A bump of the package stops Caddy until a setup builds it.",
+			func(context.Context, effect.Out) ([]resource.Resource, error) {
+				return caddy.Build(p.Machine, hostSetup.dir()), nil
+			}),
 		procedure("root", "make the host's root for HOST.internal once, its key sealed",
 			"It makes a P-256 root for HOST.internal alone, HOST being /etc/hostname, as "+caddy.CertPath+
 				", and seals its key by systemd-creds. A root that stands is kept, and a lone "+

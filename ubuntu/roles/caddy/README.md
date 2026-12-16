@@ -27,6 +27,29 @@ Caddy runs as the package's `caddy.service`. ws writes its Caddyfile whole and a
 gives it the root's key, and restarts it where either changes. A route's change reloads it. Caddy
 opens no port 80 and adds nothing to the host's own trust.
 
+### The build
+
+The package's Caddy holds no DNS module, so `ws ubuntu host caddy build` builds the package's
+version with the modules of [files/modules.txt](files/modules.txt). xcaddy runs it with the Go that
+[devtools](../devtools/README.md) pins. Go takes each module from its proxy alone and checks it
+against its checksum database.
+
+- dpkg keeps the package's binary as `/usr/bin/caddy.deb`, by a local diversion, and the build
+  stands at `/usr/bin/caddy`. The package still gives the unit and the user.
+- A run builds anew where the version of the package, of a module or of Go moved, as
+  `caddy build-info` tells. A new xcaddy alone builds nothing.
+- A build takes about a minute on 8 cores and 2 GB in `/var/tmp`, which the run clears. It gets an
+  environment of its own, with no secret of the run.
+- A build that fails, or whose binary lacks a pinned version, fails the run and leaves the binary in
+  place. So does a diversion of `/usr/bin/caddy` that ws did not add.
+- A bump of the package stops Caddy and takes it off the boot until the new build stands. Where
+  that build fails, no site answers until a run builds it: run the setup again.
+- The setup restarts a Caddy that runs another binary than the one in place, so the next run makes
+  up for a restart that a cut-off run missed.
+- A module taken out of `files/modules.txt` stays in the binary until a version moves, as
+  `build-info` names the modules that others need too. To drop it at once, remove
+  `/usr/bin/caddy` and run the setup.
+
 ### The root
 
 `ws ubuntu host caddy root` makes the root once: a P-256 CA for `HOST.internal` and the names under

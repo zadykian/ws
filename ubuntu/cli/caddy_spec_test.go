@@ -13,18 +13,22 @@ import (
 )
 
 // caddyUnits are the caddy role's units, a host's alone, in their order.
-var caddyUnits = []string{"deb/caddy", "state/caddy-root", "service/caddy", "state/caddy-ufw"}
+var caddyUnits = []string{"deb/caddy", "state/caddy-build", "state/caddy-root", "service/caddy", "state/caddy-ufw"}
 
 const (
 	caddyfile   = "/etc/caddy/Caddyfile"
 	caddyDropIn = "/etc/systemd/system/caddy.service.d/ws.conf"
+	caddyRuns   = "sh -c readlink /proc/$(systemctl show -P MainPID caddy.service)/exe"
 )
 
-// caddyMachine is namesMachine, whose caddy takes the new Caddyfile.
+// caddyMachine is namesMachine, whose caddy takes the new Caddyfile and runs the binary in place.
 func caddyMachine(name string) *effecttest.Machine {
 	m := namesMachine(name)
 	m.Dirs["/etc/caddy"] = 0o755
 	m.Results["/usr/bin/caddy adapt --config "+caddyfile+".ws-check --adapter caddyfile"] = effecttest.Result{}
+	for _, line := range []string{caddyRuns, "readlink -f /usr/bin/caddy"} {
+		m.Results[line] = effecttest.Result{Out: []byte("/usr/bin/caddy\n")}
+	}
 	return m
 }
 
@@ -49,6 +53,14 @@ func TestCaddyUnitsRunAfterTheNamesInTheirOrder(t *testing.T) {
 	before(t, "service/names", caddyUnits...)
 	for i := 1; i < len(caddyUnits); i++ {
 		before(t, caddyUnits[i-1], caddyUnits[i])
+	}
+}
+
+// The build's check fails on a new host, so its run is due: ws's own command, as root.
+func TestCaddyIsBuiltByWssCommand(t *testing.T) {
+	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-build")
+	if want := []string{"run /usr/local/bin/ws ubuntu host caddy build as root"}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("plan = %q, %v, want %q", got, err, want)
 	}
 }
 
@@ -85,6 +97,20 @@ func TestCaddyServesTheHostsZoneOnTheSlotAddress(t *testing.T) {
 	}
 	if got := applyUnit(t, units, "service/caddy"); got != nil {
 		t.Errorf("second plan %q, want none", got)
+	}
+}
+
+// A run cut off before the restart leaves Caddy on the old binary: a deleted one, or the package's
+// own, which the diversion renamed. The next run restarts it.
+func TestCaddyRestartsWhereItRunsAnotherBinary(t *testing.T) {
+	for _, exe := range []string{"/usr/bin/caddy (deleted)", "/usr/bin/caddy.deb"} {
+		m := caddyMachine("box")
+		units := slotUnits(t, m)
+		applyUnit(t, units, "service/caddy")
+		m.Results[caddyRuns] = effecttest.Result{Out: []byte(exe + "\n")}
+		if got := applyUnit(t, units, "service/caddy"); !slices.Contains(got, "restart caddy.service") {
+			t.Errorf("with %s running, plan %q; want Caddy restarted", exe, got)
+		}
 	}
 }
 

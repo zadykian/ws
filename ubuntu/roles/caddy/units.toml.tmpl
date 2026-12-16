@@ -10,19 +10,29 @@ sha256 = { amd64 = "bbea4aeaadc86b233c168cc33bad9daa1cbce756dc08949b783b45398f8e
 stop = "caddy.service"
 when = { side = "host" }
 
+# The package gives the unit and the user, and its Caddy holds no DNS module. The built binary names
+# its own versions, so a second run builds nothing, and a moved version builds anew.
+[state.caddy-build]
+after = "deb/caddy"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "caddy", "build"], check = ["{{ self }}", "ubuntu", "host", "caddy", "build", "--check"] }
+when = { side = "host" }
+
 # Made once. One of another name, or whose key does not open, fails the run.
 [state.caddy-root]
-after = "deb/caddy"
+after = "state/caddy-build"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "caddy", "root"], check = ["{{ self }}", "ubuntu", "host", "caddy", "root", "--check"] }
 when = { side = "host" }
 
 # The service owns the drop-in and the Caddyfile, so that its first start finds both. A change of
-# either restarts it once, as a reload would leave a new drop-in unread.
+# either restarts it once, as a reload would leave a new drop-in unread. So does a new build: the
+# running process's binary is then the deleted one, or the package's own.
 [service.caddy]
 after = "state/caddy-root"
 unit = "caddy.service"
 enabled = true
 run = "running"
+live = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID caddy.service)/exe"]
+configured = ["readlink", "-f", "/usr/bin/caddy"]
 when = { side = "host" }
 
 [[service.caddy.file]]

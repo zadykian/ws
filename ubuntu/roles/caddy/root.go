@@ -1,4 +1,5 @@
-// Package caddy is the host's root: the CA that Caddy signs the host's sites under, made once for
+// Package caddy is the host's Caddy: its binary, built with the modules that the package's lacks,
+// and the host's root. That is the CA that Caddy signs the host's sites under, made once for
 // HOST.internal alone, its key sealed by systemd-creds.
 package caddy
 
