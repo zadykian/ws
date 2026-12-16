@@ -18,40 +18,43 @@ tailnet's members, reach its networks through the host.
 
 `WS_VPN`, a key of the host's `/etc/ws/values.yml`
 ([Values](../../../README.md#running-it-again)), switches the VPN, and is `false` by default. The
-fleet's one host that runs the VPN sets it, and runs the VPN where the secrets hold `WS_VPN_P12`.
+fleet's one host that runs the VPN sets it, and runs the VPN where the secrets hold `WS_VPN_SSWAN`.
 Any other host with the same secrets sets up nothing and says no error, as does one that sets it
-where they hold no `WS_VPN_P12`.
+where they hold no `WS_VPN_SSWAN`.
 
 ```yaml
 WS_VPN: true    # this host runs the fleet's VPN
 ```
 
 The secrets task carries the switch to the runs without it: it writes `/etc/ws/vpn.yml`
-([The VPN's values](#the-vpns-values)) only where `WS_VPN` is true and `WS_VPN_P12` is set, and
+([The VPN's values](#the-vpns-values)) only where `WS_VPN` is true and `WS_VPN_SSWAN` is set, and
 removes it otherwise. A run turns the VPN on where `WS_VPN` is true and the file stands. Without
 `WS_VPN: true`, the next run drops the relay, the ACL's opening of the floors and the guests'
 resolver, and leaves a running VPN alone ([Limits](#limits)).
 
 ### The profile's inputs
 
-The profile reaches the run as three of mise's secret inputs
+The profile reaches the run as two of mise's secret inputs
 ([Secret inputs](../frame/README.md#secret-inputs)), which the host's secrets task alone loads
 ([The task](../secrets/README.md#the-task)):
 
 | Input | What it holds |
 | --- | --- |
-| `WS_VPN_P12` | The `.p12` in base64, as `base64 <vpnclient.p12` prints it. |
-| `WS_VPN_SSWAN` | The `.sswan`, whole. |
-| `WS_VPN_PASSWORD` | The `.p12`'s password, empty where it has none. |
+| `WS_VPN_SSWAN` | The `.sswan`, whole. It holds the client's key, in `local.p12`. |
+| `WS_VPN_PASSWORD` | The password of that `.p12`, empty where it has none. |
 
 They are shared values of `fnox.toml`, which the fleet key opens on every host. In a clone of the
 secrets' repository, run `fnox set NAME --provider age` for each, the value on standard input, and
 land the change on its `main` by a pull request. A host's profile may override one.
 
-A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each again under
-its `WS_VPN_` name, by hand, once, as ws never writes there. So does a host's file that holds
-`WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` or `WS_IKEWARD_FLOORS`: the host refuses those keys there,
-and `WS_VPN_`'s, and names the input that takes each.
+A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each but the
+`.p12` again under its `WS_VPN_` name, by hand, once, as ws never writes there. So does a host's
+file that holds `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` or `WS_IKEWARD_FLOORS`: the host refuses
+those keys there, and `WS_VPN_`'s, and names the input that takes each.
+
+Remove the older names from the secrets' repository before the host's next run, the `.p12`'s too.
+The task sets every secret in the run's env, and the run hides its inputs alone from the commands
+it starts.
 
 ### The VPN's values
 
@@ -70,13 +73,13 @@ keeps the file. Before the bootstrap starts, the command refuses a resolver outs
 a value of the wrong form. It refuses a floor that overlaps the bridge, the hosts' slots, the cable
 or the tailnet too. The host's load reads the file and checks it again. No message quotes a value.
 
-A `.p12` needs the resolver, a domain and a floor, as each guest's resolved takes the first two.
+A client needs the resolver, a domain and a floor, as each guest's resolved takes the first two.
 The resolver lies in a floor, as the guests and the tailnet reach the floors alone. ikeward's
 [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each means.
 
 ### The fleet's VPN
 
-The VPN's six inputs are shared values, so one client of the VPN's server serves the fleet. That
+The VPN's five inputs are shared values, so one client of the VPN's server serves the fleet. That
 has three costs:
 
 - Every host that holds the fleet key opens the client's key and its password.

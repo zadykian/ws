@@ -12,9 +12,9 @@ when = { side = "host", set = "{{ $on }}" }
 # The path of ikeward's own install.sh: install refuses any other program.
 [binary.ikeward]
 after = "guard/ikeward"
-version = "0.3.0"
+version = "0.5.0"
 url = "https://github.com/zadykian/ikeward/releases/download/v{version}/ikeward-linux-{arch}"
-sha256 = { amd64 = "b78ba9456f246ddaa5f08f34706cf96b975ad3717a69f142cbcbd893294b2d23", arm64 = "711b9a1c72b59ce7bc453d94c790855588b529803b8789abc72ed3b405e83e3b" }
+sha256 = { amd64 = "dc66cc2f63bfe26975c30d6a5da17a51726d66c9ac5b959d8dd6201dcccb8a7d", arm64 = "a8706c420982c740ce7b65d3aa98b32722815585b5450eb0d345689b701971f2" }
 path = "/usr/local/sbin/ikeward"
 when = { side = "host", set = "{{ $on }}" }
 

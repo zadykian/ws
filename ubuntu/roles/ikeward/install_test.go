@@ -11,7 +11,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const installArgs = Binary + " install --p12 " + runDir + "/vpnclient.p12 --sswan " + runDir +
+const installArgs = Binary + " install --sswan " + runDir +
 	"/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal --floor=10.20.0.0/16"
 
 // good are a host's values with a VPN, which the values' check takes.
@@ -31,7 +31,7 @@ func installOf(m *effecttest.Machine) Install {
 	v := good()
 	v.Floors = []string{"10.20.0.0/16"}
 	return Install{M: m, Out: &effecttest.Out{}, Values: v, InRun: true,
-		Profile: Profile{P12: []byte("p12"), Sswan: []byte("sswan"), Password: "hunter2"}}
+		Profile: Profile{Sswan: []byte("sswan"), Password: "hunter2"}}
 }
 
 func TestRunPassesThePasswordOnStdinAndReadsExitFourAsAChange(t *testing.T) {
@@ -119,18 +119,18 @@ func TestReadyWithoutTheRunsSecrets(t *testing.T) {
 	}
 }
 
-// A run with the secrets whose VPN is on, from a file that an earlier run left, may set a file's
-// variable empty: the error names the variables alone.
+// A run with the secrets whose VPN is on, from a file that an earlier run left, may set
+// the .sswan's variable empty: the error names the variable alone.
 func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
-	for _, p := range []Profile{{}, {P12: []byte("p12")}, {Sswan: []byte("sswan"), Password: "hunter2"}} {
+	for _, p := range []Profile{{}, {Password: "hunter2"}} {
 		i := installOf(effecttest.NewMachine())
 		i.Profile = p
 		err := i.Ready()
-		if err == nil || !strings.Contains(err.Error(), P12Var+" or "+SswanVar+" is empty") {
-			t.Errorf("ready = %v, want the variables named", err)
+		if err == nil || !strings.Contains(err.Error(), SswanVar+" is empty") {
+			t.Errorf("ready = %v, want the variable named", err)
 			continue
 		}
-		if slices.ContainsFunc([]string{"hunter2", "p12", "sswan"}, func(v string) bool { return strings.Contains(err.Error(), v) }) {
+		if strings.Contains(err.Error(), "hunter2") {
 			t.Errorf("ready's error %q holds a value", err)
 		}
 		if _, err := i.Plan(t.Context()); err == nil {

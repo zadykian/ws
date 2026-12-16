@@ -14,17 +14,17 @@ import (
 
 // Values is values.VPNFile from the VPN's inputs, by lookup, in the run of the secrets task, which
 // sets each. The file carries the switch to a run without the task, which keeps it. The task writes
-// it where host's WS_VPN is true and WS_VPN_P12 is set, and removes it otherwise. host is the host's
+// it where host's WS_VPN is true and WS_VPN_SSWAN is set, and removes it otherwise. host is the host's
 // own file, whose networks no floor may overlap. The file shows no diff, as the secrets give it.
 func Values(m effect.Machine, host values.Host, lookup func(string) (string, bool)) ([]resource.Resource, error) {
-	p12, p12Set := lookup(P12Var)
+	sswan, sswanSet := lookup(SswanVar)
 	dns, dnsSet := lookup(DNSVar)
 	domains, domainsSet := lookup(DomainsVar)
 	floors, floorsSet := lookup(FloorsVar)
-	if !p12Set && !dnsSet && !domainsSet && !floorsSet {
+	if !sswanSet && !dnsSet && !domainsSet && !floorsSet {
 		return nil, nil
 	}
-	if !host.Ikeward.VPN || strings.TrimSpace(p12) == "" {
+	if !host.Ikeward.VPN || strings.TrimSpace(sswan) == "" {
 		return []resource.Resource{file.Absent{M: m, Path: values.VPNFile}}, nil
 	}
 	v := values.VPN{DNS: strings.TrimSpace(dns), Domains: strings.Fields(domains), Floors: strings.Fields(floors)}

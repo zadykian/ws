@@ -31,7 +31,7 @@ func newIkewardValuesCmd(p enginecli.Env) *cobra.Command {
 		Long: "The host's secrets task runs it before the bootstrap, whose templates read " + values.VPNFile +
 			", the VPN's switch. It writes the file, root's alone, from " + ikeward.DNSVar + ", " +
 			ikeward.DomainsVar + " and " + ikeward.FloorsVar + " where WS_VPN is true and " +
-			ikeward.P12Var + " is set, removes it otherwise, and keeps it outside that run. It refuses " +
+			ikeward.SswanVar + " is set, removes it otherwise, and keeps it outside that run. It refuses " +
 			"a missing value, a resolver outside the floors, a floor over the host's networks or a value of " +
 			"the wrong form, and quotes none.",
 		Args: cobra.NoArgs,
@@ -89,8 +89,8 @@ func newIkewardCheckCmd(p enginecli.Env) *cobra.Command {
 		Use:   "check",
 		Short: "fail where the host's VPN is off, or the run's secrets hold no profile for it",
 		Long: "It fails where the VPN is off: WS_VPN is false, or the secrets task wrote no " + values.VPNFile +
-			", as their WS_VPN_P12 is empty. In the run of that task, it fails where a file of the profile is " +
-			"empty, as install would.",
+			", as their WS_VPN_SSWAN is empty. In the run of that task, it fails where that input is empty, as " +
+			"install would.",
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			_, err := ikewardReady(p, nil)
@@ -108,12 +108,9 @@ func ikewardReady(p enginecli.Env, out effect.Out) (ikeward.Install, error) {
 		return ikeward.Install{}, err
 	}
 	if !v.Ikeward.On() {
-		return ikeward.Install{}, errors.New("the VPN is off: WS_VPN is false, or the secrets hold no WS_VPN_P12")
+		return ikeward.Install{}, errors.New("the VPN is off: WS_VPN is false, or the secrets hold no WS_VPN_SSWAN")
 	}
-	profile, inRun, err := ikeward.ProfileFrom(p.TaskEnv(secretsTask))
-	if err != nil {
-		return ikeward.Install{}, err
-	}
+	profile, inRun := ikeward.ProfileFrom(p.TaskEnv(secretsTask))
 	i := ikeward.Install{M: p.Machine, Out: out, Values: v.Ikeward, Profile: profile, InRun: inRun}
 	return i, i.Ready()
 }

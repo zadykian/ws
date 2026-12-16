@@ -98,7 +98,7 @@ must "a run after the refusals runs" task
 must "a plan after the refusals leaves nothing to do" task --plan
 
 # The VPN's values, shared and made up. The task writes their file where WS_VPN is true and
-# WS_VPN_P12 is set, and removes it otherwise. The two turn the VPN on, which this runner cannot
+# WS_VPN_SSWAN is set, and removes it otherwise. The two turn the VPN on, which this runner cannot
 # bring up, so no task runs while the file stands under WS_VPN: true.
 vpn=/etc/ws/vpn.yml
 cp -p /etc/ws/values.yml "$work/host-values.yml"
@@ -107,19 +107,19 @@ vpn_values() {
     printf %s "$1" | fx set WS_VPN_DNS --provider age
     printf %s "$2" | fx set WS_VPN_DOMAINS --provider age
     printf %s "$3" | fx set WS_VPN_FLOORS --provider age
-    printf %s "$4" | fx set WS_VPN_P12 --provider age
+    printf %s "$4" | fx set WS_VPN_SSWAN --provider age
     publish "ci: set the VPN's values"
 }
 vpn_values 198.51.100.53 example.internal 198.51.100.0/24 ''
-must "a run with the values and no .p12 runs" task
-must "no .p12 writes no file of the VPN's values" test ! -e "$vpn"
-must "a plan with the values and no .p12 leaves nothing to do" task --plan
-# vpn_write run|plan runs or plans the write in the env of the task's run: a .p12 and the values.
+must "a run with the values and no .sswan runs" task
+must "no .sswan writes no file of the VPN's values" test ! -e "$vpn"
+must "a plan with the values and no .sswan leaves nothing to do" task --plan
+# vpn_write run|plan runs or plans the write in the env of the task's run: a .sswan and the values.
 # Each is made up where the caller sets no WS_VPN_ of its own.
 vpn_write() {
     local plan=()
     [ "$1" != plan ] || plan=(--plan)
-    MISE_TASK_NAME=secrets WS_VPN_P12=${WS_VPN_P12-cDEy} WS_VPN_DNS=${WS_VPN_DNS-198.51.100.53} \
+    MISE_TASK_NAME=secrets WS_VPN_SSWAN=${WS_VPN_SSWAN-sswan} WS_VPN_DNS=${WS_VPN_DNS-198.51.100.53} \
         WS_VPN_DOMAINS=${WS_VPN_DOMAINS-example.internal} WS_VPN_FLOORS=${WS_VPN_FLOORS-198.51.100.0/24} \
         /usr/local/bin/ws ubuntu host ikeward values "${plan[@]}" 2>&1 | tee -a "$work/out"
     return "${PIPESTATUS[0]}"
@@ -136,7 +136,7 @@ vpn_refused() {
 }
 must "a plan of the write exits 2" exits 2 vpn_write plan
 must "the plan writes no file of the VPN's values" test ! -e "$vpn"
-must "a .p12 with the values writes their file" vpn_write run
+must "a .sswan with the values writes their file" vpn_write run
 must "the VPN's file is root's 600" test "$(stat -c '%U %a' "$vpn")" = 'root 600'
 must "the VPN's file holds the floor" grep -qxF 'WS_VPN_FLOORS: [198.51.100.0/24]' "$vpn"
 must "a plan of the write after it leaves nothing to do" vpn_write plan
@@ -145,10 +145,10 @@ must "the values' command outside the task runs" /usr/local/bin/ws ubuntu host i
 must "a run outside the task keeps the VPN's file" test "$sum" = "$(sha256sum "$vpn")"
 WS_VPN_FLOORS='198.51.100.0/24 100.100.0.0/16' vpn_refused "a floor over the tailnet is refused" \
     "overlaps the tailnet's range"
-WS_VPN_DOMAINS='' vpn_refused "a .p12 with no domain is refused" "at least one domain in WS_VPN_DOMAINS"
-# No WS_VPN turns the VPN off: the task removes the file, with a .p12 in the secrets.
+WS_VPN_DOMAINS='' vpn_refused "a .sswan with no domain is refused" "at least one domain in WS_VPN_DOMAINS"
+# No WS_VPN turns the VPN off: the task removes the file, with a .sswan in the secrets.
 cp -p "$work/host-values.yml" /etc/ws/values.yml
-vpn_values 198.51.100.53 example.internal 198.51.100.0/24 cDEy
+vpn_values 198.51.100.53 example.internal 198.51.100.0/24 sswan
 must "a run with no WS_VPN runs" task
 must "no WS_VPN removes the VPN's file" test ! -e "$vpn"
 must "a plan with no WS_VPN leaves nothing to do" task --plan
