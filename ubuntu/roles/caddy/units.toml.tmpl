@@ -56,3 +56,25 @@ comment = "caddy: HTTPS from the tailnet"
 rules = [
   { action = "allow", proto = "tcp", to_port = "443", dir = "in", interface = "tailscale0" },
 ]
+
+# The redirect of the tailnet's ports from 1024 up to Caddy, in a table of the role's own. The table
+# in force is compared with the one that the file loads in a network namespace of its own, so a
+# table changed by hand reloads. It needs no token: while Caddy is off, each such port refuses.
+[service.caddy-ports]
+after = "state/caddy-ufw"
+unit = "ws-caddy-ports.service"
+enabled = true
+run = "running"
+reload = true
+live = ["nft", "list", "table", "ip", "ws_caddy"]
+configured = ["unshare", "--net", "sh", "-c", 'nft -f "$1" && nft list table ip ws_caddy', "sh", "/usr/local/lib/ws/caddy/ports.nft"]
+when = { side = "host" }
+
+[[service.caddy-ports.file]]
+path = "/usr/local/lib/ws/caddy/ports.nft"
+source = "files/ports.nft"
+check = ["/usr/sbin/nft", "-c", "-f", "{}"]
+
+[[service.caddy-ports.file]]
+path = "/etc/systemd/system/ws-caddy-ports.service"
+source = "files/ws-caddy-ports.service"

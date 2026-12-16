@@ -5,6 +5,7 @@
 "ws:credential/ws-dns-token" = "in-sync"
 "ws:service/caddy" = "in-sync"
 "ws:state/caddy-ufw" = "in-sync"
+"ws:service/caddy-ports" = "in-sync"
 
 # A renewal that fails logs alone, weeks before the certificate ends, as does a refused write of the
 # public record. So the doctor asks for both, as a device would.

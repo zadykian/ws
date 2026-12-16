@@ -107,6 +107,7 @@ check7() {
     check "7 the table of sources is loaded" bash -c \
         "nft list table bridge ws_sources >/dev/null && nft list table ip ws_guest_out >/dev/null"
     check "7 the bridge is up" bash -c "ip -br link show incusbr0 | grep -q ' UP '"
+    check "7 the table of the tailnet's ports is loaded" nft list table ip ws_caddy
 }
 
 # allowed prints each allow rule of ufw's that no role of ws's opens. The roles open SSH,

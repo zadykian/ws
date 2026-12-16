@@ -27,6 +27,19 @@ Caddy runs as the package's `caddy.service`. ws writes its Caddyfile whole and a
 gives it the token, and restarts it where either changes. A route's change reloads it. Caddy
 opens no port 80.
 
+### The ports
+
+Caddy listens on 443 alone, as 7,000 listeners took it 700 MB, and one taken port would stop it. So
+the nft table `ws_caddy` sends it what a device of the tailnet opens on the host, on TCP 1024 to
+65535. The unit `ws-caddy-ports.service` loads the table before the network is up, and a run reloads
+it where the one in force differs.
+
+- ufw sees the port 443 that the table gives a packet, so its one rule opens every port.
+- A packet to a guest's own address, or to the VPN's relay, is not the host's, and passes.
+- The table comes before Docker's rules, so no port that a container of the host publishes takes a
+  device's request.
+- While Caddy is off, each port refuses the connection.
+
 ### The build
 
 The package's Caddy holds no DNS module, so `ws ubuntu host caddy build` builds the package's
@@ -121,6 +134,9 @@ line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/READ
   end. The plan fails another name, and an empty one. Rename such a host by
   `hostnamectl hostname NAME`. The host's secrets' profile, `fnox.HOSTNAME.toml`, goes by the name
   too, so rename it in the secrets' repository.
+- A port below 1024 stays the host's, as sshd's 22.
+- A service of the host's own for the tailnet, on a port from 1024 up, takes an accept above the
+  redirect in [files/ports.nft](files/ports.nft), beside its rule of ufw.
 - Each certificate stands in the public logs of Certificate Transparency, so anyone may read the
   names of the hosts. The wildcard keeps the guests' names out. The public record shows each host's
   tailnet address too, which answers the tailnet alone.

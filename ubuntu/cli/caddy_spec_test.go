@@ -14,7 +14,7 @@ import (
 )
 
 // caddyUnits are the caddy role's units, a host's alone, in their order.
-var caddyUnits = []string{"deb/caddy", "state/caddy-build", "credential/ws-dns-token", "service/caddy", "state/caddy-ufw"}
+var caddyUnits = []string{"deb/caddy", "state/caddy-build", "credential/ws-dns-token", "service/caddy", "state/caddy-ufw", "service/caddy-ports"}
 
 const (
 	caddyfile   = "/etc/caddy/Caddyfile"
