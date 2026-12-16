@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tries the scripts' functions, and lan.sh whole, against the stand-ins that stand-ins.sh writes
-# for the tools they call. CI's lint job runs it; the scripts run on the real machine alone.
+# for the tools they call. CI's test job runs it; the scripts run on the real machine alone.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)

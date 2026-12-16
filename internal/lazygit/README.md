@@ -20,5 +20,5 @@ Linux and by `lsof` on macOS. Its template takes the path's version from lazygit
 - A new version of lazygit takes its schema too
   ([A new version](../../ubuntu/roles/lazygit/README.md#a-new-version)).
 
-Run `make gotest` after a change: lazygit loads a key it lacks with no error, so the schema's test
+Run `make test` after a change: lazygit loads a key it lacks with no error, so the schema's test
 is the config's only check, and a plain `go test` skips it.

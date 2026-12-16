@@ -7,16 +7,18 @@ mise's config and ws's units, which `mise bootstrap` applies.
 ## Commands
 
 ```sh
-make lint                         # every gate, as CI's lint job runs it; -k goes past a failure
+make lint                         # every linter, as CI's lint job runs it; -k goes past a failure
 make vale FILES=README.md         # one gate alone; the gates that check files take FILES
 make shell                        # ShellCheck and shfmt -d -i 4 on every shell script
-make gotest                       # the Go gates run at the root, the module; so do govet and gofmt
+make govet                        # the Go gates run at the root, the module; so does gofmt
+make test                         # every test, as CI's test job runs it
 ```
 
 - [The gates](../.tools/README.md) says what each gate runs. `make lint` needs Python 3.12 to 3.14
   and unzip, on Linux or on macOS on arm64. It installs yamllint into `.cache`, and `.tools/run`
   downloads the rest there.
-- Go's `./...` leaves out a dot directory, so the Go gates name the packages of `.tools/` too. Name
+- An agent runs `make test` before a push, as no hook runs a test.
+- Go's `./...` leaves out a dot directory, so the Makefile names the packages of `.tools/` too. Name
   them in any `go test` or `go vet` of your own.
 - The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). `host` and
   `client` set up the runner they run on.
@@ -41,7 +43,8 @@ LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//'
 
 ## How changes land
 
-- Pull requests are stacked, each on the one below it. CI runs `lint` on each, whatever its base.
+- Pull requests are stacked, each on the one below it. CI runs `lint` and `test` on each,
+  whatever its base.
 - `host`, `client` and `install` are post-merge jobs, in `e2e.yml`: they run on `main`'s push, each
   night, on a release's tag and by hand, and on no pull request
   ([Checks](../.github/workflows/README.md#checks)).

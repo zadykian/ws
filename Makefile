@@ -14,7 +14,7 @@ VENV = .cache/venv
 PIP_STAMP = $(VENV)/.installed
 
 # Go's tools, from .tools/run, keep their caches in .cache and never fetch another toolchain. ws
-# builds without cgo; gotest turns it on for the race detector alone.
+# builds without cgo; test turns it on for the race detector alone.
 export GOPATH = $(CURDIR)/.cache/go
 export GOMODCACHE = $(CURDIR)/.cache/go/pkg/mod
 export GOCACHE = $(CURDIR)/.cache/go-build
@@ -29,10 +29,10 @@ TOOLS_GO := $(patsubst %/,./%,$(sort $(dir \
 	$(shell find .tools -name '*.go' ! -path '*/testdata/*'))))
 
 .PHONY: lint shell yamllint tombi stylua sizecheck vale lychee rumdl actionlint zizmor \
-	gitleaks gofmt govet golangci-lint govulncheck gotest checks lint-file lint-tree pins
+	gitleaks gofmt govet golangci-lint govulncheck test lint-file lint-tree pins
 
 lint: shell yamllint tombi stylua sizecheck vale lychee rumdl actionlint zizmor gitleaks \
-	gofmt govet golangci-lint govulncheck gotest checks
+	gofmt govet golangci-lint govulncheck
 
 # Nothing here runs uv, which writes lint-requirements.txt from lint-requirements.in. So the install
 # stops where the .txt lacks a pin of the .in, rather than keep the old pin unseen. pip takes a file
@@ -127,25 +127,22 @@ golangci-lint:
 govulncheck:
 	@set -ef; go=$$(.tools/run -path go); "$$go" tool govulncheck ./... $(TOOLS_GO)
 
-# The race detector needs cgo, for the tests alone. LAZYGIT_SCHEMA names lazygit's config schema,
-# which the test of internal/lazygit holds the config to.
-gotest:
-	@set -ef; go=$$(.tools/run -path go); schema=$$(.tools/run -path lazygit-schema); \
-		LAZYGIT_SCHEMA=$$schema CGO_ENABLED=1 "$$go" test -race -count=1 ./... $(TOOLS_GO)
+# Every test: Go's, then the checks' shell tests, each run whatever failed before it. The trap ends
+# the run at a Ctrl-C, which bash takes for a failure of go's. The race detector needs cgo.
+# LAZYGIT_SCHEMA names lazygit's config schema, which internal/lazygit's test holds the config to.
+test:
+	@trap 'exit 130' INT; status=0; \
+	go=$$(.tools/run -path go) && schema=$$(.tools/run -path lazygit-schema) && \
+		LAZYGIT_SCHEMA=$$schema CGO_ENABLED=1 "$$go" test -race -count=1 ./... $(TOOLS_GO) || status=1; \
+	for t in .github/words-check-test.sh .github/warnings-check-test.sh \
+		.github/update-checks-test.sh .github/case-checks-test.sh \
+		ubuntu/checks/checks-test.sh macos/checks/checks-test.sh; do \
+		echo "$$t"; "$$t" || { echo "$$t failed" >&2; status=1; }; \
+	done; exit $$status
 
 # The pins' bump, which edits the tree and is no gate (.tools/README.md#the-pins).
 pins:
 	@set -ef; go=$$(.tools/run -path go); "$$go" run ./.tools/pins
-
-# The checks' own tests are shell and run whole, whatever FILES holds, so that an edit to a check or
-# to its test runs them.
-checks:
-	sh .github/words-check-test.sh
-	.github/warnings-check-test.sh
-	.github/update-checks-test.sh
-	.github/case-checks-test.sh
-	ubuntu/checks/checks-test.sh
-	macos/checks/checks-test.sh
 
 # The gates of each file of FILES, by its kind, as the lint plugin runs them after Claude edits a
 # file (.github/workflows/README.md). A file of no kind passes, as each gate passes over the files
@@ -158,14 +155,11 @@ lint-file:
 			gates='yamllint actionlint zizmor vale sizecheck' ;; \
 		*.yml | *.yaml) gates='yamllint vale sizecheck' ;; \
 		*.go | go.mod | go.sum) \
-			gates='gofmt govet golangci-lint govulncheck gotest vale sizecheck' ;; \
+			gates='gofmt govet golangci-lint govulncheck vale sizecheck' ;; \
 		*.j2) gates='vale sizecheck' ;; \
 		units.toml.tmpl | */units.toml.tmpl) gates='vale' ;; \
 		*.toml) gates='tombi vale' ;; \
 		*.lua) gates='stylua vale sizecheck' ;; \
-		.github/*-check-test.sh | .github/*-checks-test.sh | .github/*-check.sh | \
-		.github/*-checks.sh | ubuntu/checks/* | macos/checks/*) \
-			gates='shell vale sizecheck checks' ;; \
 		*) gates='shell vale sizecheck' ;; \
 		esac; \
 		$(MAKE) --no-print-directory $$gates FILES="$$file" || status=1; \

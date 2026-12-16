@@ -1,11 +1,11 @@
 #!/bin/sh
-# Runs one of the lint tools `make lint` uses, at the version that .tools/gate-pins.txt pins:
+# Runs one of the tools that `make lint` and `make test` use, at the version that .tools/gate-pins.txt pins:
 #
 #   .tools/run NAME [ARG...]   runs the tool with the ARGs
 #   .tools/run -path NAME      prints the path of the tool's executable, or of its file
 #
 # lazygit-schema is a file to read, not to run: lazygit's config schema at lazygit's mise pin.
-# gotest hands it to the test of lazygit's config (internal/lazygit/README.md). Go is devtools'
+# make test hands it to the test of lazygit's config (internal/lazygit/README.md). Go is devtools'
 # Go: its version in internal/devtools/tools.toml, and its URL and SHA-256 in mise's lock of the
 # guests or the Mac.
 #
