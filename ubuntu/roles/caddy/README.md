@@ -63,8 +63,8 @@ serves a trial, as CI's: no device trusts what it signs.
 ### The token
 
 Let's Encrypt signs a wildcard by a DNS record alone. Caddy writes that record, under
-`_acme-challenge`, by a Cloudflare token, the host's secret input `WS_DNS_TOKEN`
-([Secret inputs](../frame/README.md#secret-inputs)). The token holds two permissions on the one
+`_acme-challenge`, and [the host's own](#the-record) by a Cloudflare token, the host's secret input
+`WS_DNS_TOKEN` ([Secret inputs](../frame/README.md#secret-inputs)). The token holds two permissions on the one
 zone `WS_DOMAIN`: Zone.DNS:Edit writes the records, and Zone.Zone:Read finds the zone by its name.
 Every host takes the one token, so a host that leaks it lets its reader change any record of the
 domain. The runbook makes the token and rotates it
@@ -78,6 +78,20 @@ Until a token is sealed, Caddy stays off, as after a new host's first setup, whi
 secrets. A run under the secrets refuses an empty token before it changes anything. Where the
 sealed token goes later, as at the keys' reset, the unit's condition keeps a start of Caddy from
 failing.
+
+### The record
+
+Caddy's module `dynamic_dns` keeps the host's one public record, the A of `*.HOST` in the zone
+`WS_DOMAIN`, at the IPv4 address of `tailscale0`. So a device of the tailnet finds the host's names
+by any resolver, with no entry in Tailscale's console, and no other device reaches that address.
+
+- Before the host joins the tailnet, the module finds no address. It writes nothing, logs the miss
+  and looks again, at first after 5 seconds, then at 5 minutes at most.
+- It then looks each 30 minutes, so a new enrollment's address reaches the record by itself.
+- It writes an address once, and takes a write that Cloudflare refused as done. The next write
+  comes with another address or at a restart: run `systemctl restart caddy`.
+- The wildcard covers the names under `HOST.DOMAIN`, and not that name itself.
+- Nothing deletes the record. Once a host is renamed or retired, delete its `*.HOST` at Cloudflare.
 
 ### The certificate
 
@@ -94,7 +108,8 @@ no token sealed passes, as Caddy is off.
 ## Limits
 
 - Each certificate stands in the public logs of Certificate Transparency, so anyone may read the
-  names of the hosts. The wildcard keeps the guests' names out.
+  names of the hosts. The wildcard keeps the guests' names out. The public record shows each host's
+  tailnet address too, which answers the tailnet alone.
 - Let's Encrypt signs at most five certificates a week for the same names. No backup holds
   `/var/lib/caddy`, so a host rebuilt more often than that waits with no certificate.
 - Caddy prints a malformed token whole as it fails to start. Its unit drops that line from the

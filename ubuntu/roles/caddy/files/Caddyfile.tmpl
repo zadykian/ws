@@ -17,6 +17,16 @@
 	# The token's path stands whole, as a placeholder takes no other within it. Caddy reads the file
 	# as it starts, so the token is in neither this file nor Caddy's environment.
 	acme_dns cloudflare {file./run/credentials/caddy.service/ws-dns-token}
+	# The host's public record, at its tailnet address. With none, as before the join, the module
+	# writes nothing and looks again within 5 minutes, so Caddy starts in no order after tailscaled.
+	dynamic_dns {
+		provider cloudflare {file./run/credentials/caddy.service/ws-dns-token}
+		domains {
+			{{ .Domain.Name }} *.{{ $host }}
+		}
+		ip_source interface tailscale0
+		versions ipv4
+	}
 }
 
 *.{{ $zone }} {

@@ -87,6 +87,8 @@ func TestCaddyServesTheHostsZone(t *testing.T) {
 		"\tauto_https disable_redirects\n",
 		"\tacme_ca https://acme-v02.api.letsencrypt.org/directory\n",
 		"\tacme_dns cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n",
+		"\tdynamic_dns {\n\t\tprovider cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n" +
+			"\t\tdomains {\n\t\t\tzadykian.work *.runner-1\n\t\t}\n\t\tip_source interface tailscale0\n\t\tversions ipv4\n\t}\n",
 		"\n*.runner-1.zadykian.work {\n",
 		"\t\treverse_proxy {re.split.2}.incus:{re.split.1} {\n", "\t\t\t\tresolvers 10.100.0.1\n",
 	} {

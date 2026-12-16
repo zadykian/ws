@@ -46,8 +46,9 @@ too.
 - [caddy-checks.sh](../caddy-checks.sh) opens a page server of `main` and SigNoz's readyz
   through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
   request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
-  beside the package's own. The Mac's and the iPad's trust is a
-  [trial](../../ubuntu/checks/sites.md) on a real host.
+  beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
+  record to the real zone. The record, and the Mac's and the iPad's trust, are
+  [trials](../../ubuntu/checks/sites.md) on a real host.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
   runner asks for a reboot, [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a

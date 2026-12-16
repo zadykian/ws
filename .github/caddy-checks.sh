@@ -65,6 +65,14 @@ token_kept_out() {
         ! grep -qF -f "$token" "/proc/$(systemctl show -P MainPID caddy.service)/environ" &&
         ! grep -rqF -f "$token" /etc/caddy /var/lib/caddy
 }
+# no_record holds where the runner has no tailnet address, so that Caddy's module looked for one in
+# vain and wrote no record to the domain's real zone.
+no_record() {
+    local log
+    [ -z "$(ip -4 -o addr show dev tailscale0 2>/dev/null)" ] || return 1
+    log=$(journalctl --unit caddy.service --no-pager -o cat)
+    grep -qF 'initial IP lookup failed' <<<"$log" && ! grep -qF 'updating DNS record' <<<"$log"
+}
 page() { [ "$(status 8080-main)" = 200 ]; }
 first_page() { waits 30 page || gives 200 8080-main; }
 # SigNoz's route passes its name to the UI's port, which serves SigNoz's API too.
@@ -113,6 +121,7 @@ must "the second setup started Caddy, which the boot starts too" \
     bash -c "systemctl is-active --quiet caddy.service && systemctl is-enabled --quiet caddy.service"
 must "Caddy gets the certificate of the host's zone from Let's Encrypt's staging" certificate
 must "Caddy's journal, environment and files hold no DNS token" token_kept_out
+must "Caddy writes no public record, as the runner holds no tailnet address" no_record
 must "main serves a page on its port 8080" serving
 must "Caddy passes 8080-main to main's port 8080, under staging's root" first_page
 must "a name of no machine gives 502" gives 502 8080-nomachine
