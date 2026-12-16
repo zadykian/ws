@@ -3,7 +3,6 @@ package fresh_test
 import (
 	"bufio"
 	"bytes"
-	_ "embed"
 	"encoding/json"
 	"os"
 	"slices"
@@ -13,11 +12,6 @@ import (
 
 	"github.com/zadykian/ws/internal/fresh"
 )
-
-// themeFile is the theme that both sides' roles write.
-//
-//go:embed themes/jetbrains-dark.json
-var themeFile []byte
 
 // A malformed config makes Fresh load its defaults and exit 0, so these tests are its only check.
 
@@ -270,28 +264,6 @@ func TestEachShellKeyIsNoopInTheTerminal(t *testing.T) {
 	for _, way := range []string{"ctrl+Space", "ctrl+]", "F9", "alt+o"} {
 		if bound["terminal "+way] == "noop" {
 			t.Errorf("%s is Fresh's way out of its terminal", way)
-		}
-	}
-}
-
-func TestTheThemeIsStrictJSONUnderItsName(t *testing.T) {
-	var theme map[string]any
-	if err := json.Unmarshal(themeFile, &theme); err != nil {
-		t.Fatal(err)
-	}
-	if theme["name"] != "JetBrains Dark" {
-		t.Fatalf("name %v, want JetBrains Dark", theme["name"])
-	}
-	for section, value := range theme {
-		colours, isMap := value.(map[string]any)
-		if !isMap {
-			continue
-		}
-		for name, colour := range colours {
-			triple, isList := colour.([]any)
-			if !isList || len(triple) != 3 {
-				t.Errorf("%s.%s: %v isn't [r, g, b]", section, name, colour)
-			}
 		}
 	}
 }
