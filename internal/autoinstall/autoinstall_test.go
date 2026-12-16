@@ -238,9 +238,9 @@ func TestValuesStayOneScalar(t *testing.T) {
 	}
 }
 
-// TestWriteAnswers writes the answers that the install job's container checks
-// (.github/autoinstall-checks.sh), where WS_ANSWERS_DIR names a directory. They are user-data, an
-// empty meta-data and cloud-config, beside install.sh, which the script's stub curl serves.
+// TestWriteAnswers writes the answers that the install job checks (.github/autoinstall-checks.sh),
+// where WS_ANSWERS_DIR names a directory. They are user-data, an empty meta-data and cloud-config,
+// beside install.sh, which the script's stub curl serves.
 func TestWriteAnswers(t *testing.T) {
 	dir := os.Getenv("WS_ANSWERS_DIR")
 	if dir == "" {
